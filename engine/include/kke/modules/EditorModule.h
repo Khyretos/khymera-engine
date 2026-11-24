@@ -1141,6 +1141,11 @@ private:
     mutable ModelRows m_modelRows; // frameItems()' model rows, kept a little while
     void buildOutline(std::vector<Item>& out, size_t* modelsAt) const; // modelsAt: leave the models out, say where they go
     void appendModelRows(std::vector<Item>& out) const;
+    // A model's row as the Scene tree shows it ("crate.fbx #12"), and picking it.
+    Item modelItem(uint32_t instance) const;
+    void pickModelItem(uint32_t instance);
+    // Undo's way back to an earlier pick: none when there was none or that model is gone.
+    void restorePick(bool had, const Item& item);
     std::set<unsigned> m_seenWindows; // ImGui windows looked at once: a module panel never placed before is docked with Problems
     bool m_dockNew[5] = { false, false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting, Cloth: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the

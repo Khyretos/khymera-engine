@@ -247,8 +247,11 @@ public:
     // saved in editor_placed.json ("added" + their placement under "models")
     // and placed again at the start of every run. `asset` is what models.load
     // takes: a pack asset ("POLYGON_Town/SM_Prop_Crate_01") or a path in the
-    // game's folder. 0 (and why) when it can't be loaded.
-    ModelModule::InstanceId addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why = nullptr);
+    // game's folder. 0 (and why) when it can't be loaded. `loaded`: the model
+    // already in memory for that asset (Ctrl+D copies the picked model's own,
+    // so a copy never reads its file again); 0 loads it by `asset`.
+    ModelModule::InstanceId addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why = nullptr,
+                                           ModelModule::ModelId loaded = 0);
     void removeEditorModel(const std::string& key); // the instance and everything saved for it
     std::string newEditorKey() const;                // "editor#N", unused so far
     bool isEditorKey(const std::string& key) const { return key.rfind("editor#", 0) == 0; }

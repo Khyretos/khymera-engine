@@ -15,6 +15,7 @@
 #include <ctime>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <memory>
@@ -24,6 +25,12 @@
 #include <thread>
 
 namespace kke::projects {
+
+namespace {
+// What one run of a program was told for itself (pictures, recorded input, a frame to quit at, editor commands to run): a
+// program it starts (a project from the launcher, the launcher from File > Open Another Project) starts without them.
+constexpr const char* kRunOnlyEnvironment[] = { "KKE_SHOTS", "KKE_INPUT_PLAYBACK", "KKE_INPUT_RECORD", "KKE_QUIT_AT_FRAME", "KKE_EDITOR_RUN" };
+} // namespace
 
 namespace fs = std::filesystem;
 
@@ -420,7 +427,10 @@ bool open(const Project& project, std::string* error) {
     spec.detached = true; // it keeps running on its own
     spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", "1" }, { "KKE_PROJECT_DIR", project.dir.string() } };
     if (!project.scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", project.scripts.string());
-    spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" }; // the project opens on its scene, not on the start screen
+    // The project opens on its scene, not on the start screen; a picture run's or a test's settings stay with the launcher
+    // (else the game would take the launcher's pictures, replay its recorded input or quit at its frame).
+    spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" };
+    spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));
     std::string why;
     if (!platform::Process::start(spec, &why)) {
         if (error) *error = "can't start " + spec.args[0] + ": " + why;
@@ -448,7 +458,8 @@ bool openLauncher(std::string* error) {
     spec.workingFolder = self.parent_path().string();
     spec.detached = true;
     spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_EDITOR_PAGE", "projects" } };
-    spec.unsetEnvironment = { "KKE_PROJECT_DIR", "KKE_OPEN", "KKE_SCRIPTS_DIR", "KKE_EDITOR_RUN" };
+    spec.unsetEnvironment = { "KKE_PROJECT_DIR", "KKE_OPEN", "KKE_SCRIPTS_DIR" };
+    spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));
     std::string why;
     if (!platform::Process::start(spec, &why)) {
         if (error) *error = "can't start " + spec.args[0] + ": " + why;

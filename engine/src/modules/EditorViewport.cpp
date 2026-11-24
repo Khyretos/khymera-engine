@@ -4,6 +4,7 @@
 // and scale the selection with undo and snapping, and a free camera flies
 // around without the game knowing. The math is in kke/EditorView.h.
 #include "kke/modules/EditorModule.h"
+#include "kke/GameManifest.h"
 #include "kke/InputEvent.h"
 #include "kke/InputKeys.h"
 #include "kke/Platform.h"
@@ -655,8 +656,13 @@ void EditorModule::sceneOverlay() {
     };
     const Camera& cam = m_app->camera();
 
-    // The grid on the ground (y = 0), over the picture: it has no depth, so it shows through hills.
-    if (m_prefs.grid) {
+    // The grid on the ground (y = 0), over the picture: it has no depth, so it shows through hills. Not in a 2D game
+    // (game.json tag "2d"): there is no ground, and the lines ran across the tile level (PC check, 2026-11-24).
+    static const bool flat = [] {
+        const GameManifest m = currentProjectManifest({});
+        return std::find(m.tags.begin(), m.tags.end(), "2d") != m.tags.end();
+    }();
+    if (m_prefs.grid && !flat) {
         const float step = editor::gridStep(cam.position.y);
         constexpr int kLines = 40;
         const float cx = std::round(cam.position.x / step) * step, cz = std::round(cam.position.z / step) * step;
