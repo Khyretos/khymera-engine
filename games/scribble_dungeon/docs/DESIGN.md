@@ -1,6 +1,6 @@
 # Scribble Dungeon: design (not built yet)
 
-Status: a design from the engine's own docs (docs/TWO_D.md, docs/api/lua/gen.yaml, twod.yaml). Nothing here has been
+Status: **[theory]** a design from the engine's own docs (docs/TWO_D.md, docs/api/lua/gen.yaml, twod.yaml). Nothing here has been
 run. The build waits for the editor's Build button (G9) and the 2D panel gaps (G1, G2) in docs/lessons/EDITOR-GAPS.md.
 
 ## What the engine already gives us

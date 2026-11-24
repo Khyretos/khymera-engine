@@ -1,25 +1,25 @@
 # Editor gaps found while writing the beginner lessons
 
-Each entry is one step a beginner needs and the editor can't do yet. Format: the exact step, what should
+Tags (docs/lessons/feel/proof-tags.md): [theory] = read in the docs or source, not clicked; [proven] = clicked by a mouse-driven run, pictures in docs/manual/lessons-media/. Each entry is one step a beginner needs and the editor can't do yet. Format: the exact step, what should
 happen, what happens. Found by reading `docs/EDITOR.md`, `docs/manual/editor.md` and the editor source on
 2026-11-24; each is to be **re-confirmed by hand with the mouse** when the screenshot run is done (marked
 `read, not clicked yet`). Lessons 0 to 3: `docs/manual/lesson-0-*.md` ... `lesson-3-*.md`.
 
-## G1. No "new tilemap" in the 2D panel (read, not clicked yet)
+## G1. No "new tilemap" in the 2D panel [theory] (read, not clicked yet)
 
 - **Step:** Scene view > bottom tab **2D**, in a brand new game made with Projects > New game.
 - **Expected:** a **New tilemap** button: pick a size, pick a Kenney sheet as the atlas, start painting.
 - **Actual:** the 2D panel only lists tilemaps that Lua scripts made with `twod.tilemap` / `twod.tiled`
   (docs/EDITOR.md "The 2D panel"). A new game has none, so the panel is empty and a beginner cannot start.
 
-## G2. No "use this picture as an atlas" (read, not clicked yet)
+## G2. No "use this picture as an atlas" [theory] (read, not clicked yet)
 
 - **Step:** Assets view > **Import** with a Kenney PNG sheet (e.g. `assets/sprites/kenney_scribble/kenney_scribble-dungeons/Tilesheet`).
 - **Expected:** the import window offers "this is a tile sheet: tile size ___" and it then shows as a palette.
 - **Actual:** Import accepts models, textures and sounds only and copies them to `assets/textures/`. The tile size and
   atlas are set in Lua.
 
-## G3. Export has no "Include the game's assets" checkbox (read, not clicked yet)
+## G3. Export has no "Include the game's assets" checkbox [theory] (read, not clicked yet)
 
 - **Step:** File > **Export Game**.
 - **Expected:** a checkbox **Include assets** (default on for free/CC0 art, refused for paid art) and the licence
@@ -29,25 +29,25 @@ happen, what happens. Found by reading `docs/EDITOR.md`, `docs/manual/editor.md`
   Before it: The art that goes in is decided by
   `tools/packaging/export_game.py` (docs/EDITOR.md "Export"). No checkbox. Lesson 3 describes what happens today.
 
-## G4. No view switch for one game in top-down, isometric and side view (read, not clicked yet)
+## G4. No view switch for one game in top-down, isometric and side view [theory] (read, not clicked yet)
 
 - **Step:** try to turn one dungeon into the three views from the editor.
 - **Expected:** a "View" setting on the game.
 - **Actual:** the view is whatever the game's Lua draws. Needs scripts.
 
-## G5. The procedural dungeon generator has no "enemies per room" or "coins" settings (read, not clicked yet)
+## G5. The procedural dungeon generator has no "enemies per room" or "coins" settings [theory] (read, not clicked yet)
 
 - **Step:** Procedural view > Wave Function Collapse: ask for 2 enemies per room and 5 coins.
 - **Expected:** two number boxes.
 - **Actual:** WFC makes tiles; things placed in rooms come from a script.
 
-## G6. Controls (sword, bow, jump) are not editable in the editor (read, not clicked yet)
+## G6. Controls (sword, bow, jump) are not editable in the editor [theory] (read, not clicked yet)
 
 - **Step:** give the player a sword, a bow and "jump on an enemy kills it".
 - **Expected:** tick boxes on a character.
 - **Actual:** Lua only (`docs/skills/lua-scripting`).
 
-## G7. The AI assistant can't point at a part of the editor (read, not clicked yet)
+## G7. The AI assistant can't point at a part of the editor [theory] (read, not clicked yet)
 
 Kees, 2026-11-24: he wants to open the editor, talk to the AI in the assistant window, and have the AI do the work
 **and show him the part he is looking for**.
@@ -63,7 +63,7 @@ Kees, 2026-11-24: he wants to open the editor, talk to the AI in the assistant w
   highlight, clear on click), plus a "Show me" button in the chat. Needs C++ in the editor (kke/EditorUi.h helpers),
   so it is its own task, not part of the lessons.
 
-## G8. The editor is not written for a first-time user (read, not clicked yet)
+## G8. The editor is not written for a first-time user [theory] (read, not clicked yet)
 
 Kees: "think that I am an average person ... otherwise I get lost immediately."
 
@@ -77,7 +77,7 @@ Kees: "think that I am an average person ... otherwise I get lost immediately."
 
 Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/editor/uitest, build with ui_items).
 
-## G9. A project must be built with a terminal command before the editor can open or export it (CONFIRMED)
+## G9. A project must be built with a terminal command before the editor can open or export it [proven]
 
 - **Step:** Projects page > click **Starter Game** > **Open in editor**; or File > **Export Game**; or New game > `my_first` > **Make**.
 - **Expected:** the editor builds it (a Build button with progress), then opens it.
@@ -85,22 +85,25 @@ Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/ed
   (lesson0-02, lesson0-03). After **Make** the line says "Made games/my_first. Build it next: ./kke build my_first"
   (lesson1-04). **Export Game** opens a window that says "No project is built yet: build one (./kke build <name>),
   then export it." A beginner with no terminal is stuck at all three. Lessons 1 and 3 stop here.
+- **Proof:** [../manual/lessons-media/lesson0-03-open-in-editor.jpg](../manual/lessons-media/lesson0-03-open-in-editor.jpg), [lesson1-04-game-made.jpg](../manual/lessons-media/lesson1-04-game-made.jpg). The Export Game text was read from the editor window in the first run (no picture kept): **[theory]** until re-run.
 
-## G10. The Assets view has nothing to drag until a game with assets is open (CONFIRMED)
+## G10. The Assets view has nothing to drag until a game with assets is open [proven]
 
 - **Step:** click the cube icon (Assets) with the showcase running (lesson0-05).
 - **Expected:** pictures of models to drag into the scene (docs/EDITOR.md "Import, and the asset browser's pictures").
 - **Actual:** the left bar says "No game folder ... Open a game with scripts (File > Projects)"; the Asset tab says
   "No model picked". Fine once a game is open, but a first-time user reads it as broken.
+- **Proof:** [../manual/lessons-media/lesson0-05-left-assets.jpg](../manual/lessons-media/lesson0-05-left-assets.jpg).
 
-## G11. Windows opened by the first click are not named for a person (CONFIRMED, small)
+## G11. Windows opened by the first click are not named for a person [proven]
 
 - **Step:** New game box: the name field has the placeholder `my_game` and a tooltip "Name"; the harness found no
   control called "Name" or a text kind it knew, so the click had to be at the field's place on screen.
 - **Expected:** the field is a named control a person (and a test) can find: "Name".
 - **Actual:** it has no label. G11 matters for the AI pointer (G7), which finds controls by name.
+- **Proof:** [../manual/lessons-media/lesson1-03-name-typed.jpg](../manual/lessons-media/lesson1-03-name-typed.jpg).
 
-## G12. Isometric 2D maps draw but do not collide (read in docs/TWO_D.md, not clicked)
+## G12. Isometric 2D maps draw but do not collide [theory] (read, not clicked yet)
 
 - **Step:** build the isometric view of Scribble Dungeon with a player that walks and stops at walls.
 - **Expected:** walls stop the player in the isometric view like in the top-down one.

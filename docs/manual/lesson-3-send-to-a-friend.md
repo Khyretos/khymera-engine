@@ -1,7 +1,7 @@
 # Lesson 3: bake your game and send it to a friend
 
 > [!WARNING]
-> **Not finished, no pictures yet.** With nothing built, File > **Export Game** opens a window that only says
+> **[theory]** Not finished, no pictures yet. With nothing built, File > **Export Game** opens a window that only says
 > *No project is built yet: build one (./kke build <name>), then export it.* So a beginner cannot get past it by
 > clicking (gap G9). The steps below are the plan and were not clicked.
 
