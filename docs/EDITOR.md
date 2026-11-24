@@ -698,6 +698,8 @@ names), **Into** (the repository's `dist/export/` by default), **For** and
 | Windows (.exe) | `<Into>/windows/<game>/` with `<game>.exe` and every DLL beside it, and `<game>-windows.zip` | on this PC, in the Windows build container (MinGW-w64) |
 | Android (.apk) | `<game>-<version>-android-arm64.apk` that starts the game | on this PC, in the Android build container (NDK) |
 
+A game or demo that is not built yet is listed too ("not built yet"): Export builds it first, with every build line shown in the window, so no terminal is needed.
+
 The folder holds everything the game needs (program, libraries,
 `runtime/`), so zipping it and sending it works anywhere. Tick **Include
 the art and sounds** to bake in the Synty art, animations and sounds the

@@ -622,9 +622,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         build = cross_build(plat, game, say)
     elif rebuild:
         say(f"building {game} (cmake --build {build} --target {game})")
-        r = subprocess.run(["cmake", "--build", str(build), "--target", game], capture_output=True, text=True)
-        if r.returncode != 0:
-            raise ExportError("the build failed:\n" + (r.stdout + r.stderr)[-3000:])
+        run_lines(["cmake", "--build", str(build), "--target", game], say, "the build")  # every line shows: a first build takes minutes
     bin_dir = build / "bin"
     if not bin_dir.is_dir():
         raise ExportError(f"{build} has no bin/ folder: build the game first" + (" (export with --rebuild)" if plat == "android" else ""))
