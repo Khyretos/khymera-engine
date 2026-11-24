@@ -28,6 +28,17 @@ functions:
   - {name: reason, type: string|nil, doc: "The file can't be opened"}
   errors: ["must be a relative path inside the scripts folder", "this script already has 16 documents (maxDocumentsPerScript)"]
   example: local menu = assert(ui.load("menu.rml"))
+- name: crosshair
+  tip: Shows or hides the engine's aim mark in the middle of the screen; returns whether it showed.
+  doc: |
+    The look is the player's, in Settings > Controls > CROSSHAIR: a cross or a dot (or off), how
+    many pixels wide, and how thick a cross's lines are (EngineSettings::crosshair). Every game
+    that aims uses this one, so the setting works the same everywhere. ui.crosshair() with no
+    argument only tells whether it shows.
+  params: [{name: on, type: boolean, optional: true, doc: "true shows it, false hides it"}]
+  returns: [{name: was, type: boolean, doc: "Whether it showed before the call"}]
+  errors: []
+  example: ui.crosshair(true)
 - name: show
   tip: Shows or hides one of this script's documents.
   doc: Hidden documents keep their state and handlers; show them again with ui.show(doc).

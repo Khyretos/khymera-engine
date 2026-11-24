@@ -1,0 +1,87 @@
+#include "kke/FirstPersonBody.h"
+
+#include "kke/ModelAsset.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+
+namespace kke {
+
+namespace {
+
+// "head", or a name ending in "head" after a separator (":", "_", "-", ".", " ").
+bool isHeadName(const std::string& name) {
+    std::string n;
+    n.reserve(name.size());
+    for (char c : name) n.push_back(char(std::tolower(static_cast<unsigned char>(c))));
+    if (n == "head") return true;
+    if (n.size() > 4 && n.compare(n.size() - 4, 4, "head") == 0) {
+        const char sep = n[n.size() - 5];
+        return sep == ':' || sep == '_' || sep == '-' || sep == '.' || sep == ' ' || sep == '|';
+    }
+    return false;
+}
+
+} // namespace
+
+bool FirstPersonBody::attach(const ModelData& model) {
+    m_head = -1;
+    m_under.clear();
+    m_seen = false;
+    m_hasHeight = false;
+    for (size_t i = 0; i < model.bones.size(); ++i) {
+        if (isHeadName(model.bones[i].name)) {
+            m_head = int(i);
+            break;
+        }
+    }
+    if (m_head < 0) return false;
+    // Parents come before children (ModelData), so one pass finds every bone under the head.
+    std::vector<char> in(model.bones.size(), 0);
+    in[size_t(m_head)] = 1;
+    m_under.push_back(m_head);
+    for (size_t i = size_t(m_head) + 1; i < model.bones.size(); ++i) {
+        const int p = model.bones[i].parent;
+        if (p >= 0 && in[size_t(p)]) {
+            in[i] = 1;
+            m_under.push_back(int(i));
+        }
+    }
+    return true;
+}
+
+void FirstPersonBody::modify(std::vector<glm::mat4>& bones, bool fold) {
+    if (m_head < 0 || size_t(m_head) >= bones.size()) return;
+    const glm::vec3 joint = glm::vec3(bones[size_t(m_head)][3]);
+    m_headModel = joint;
+    m_seen = true;
+    if (!fold) return;
+    // About the head joint: p' = joint + (p - joint) * s, for the bone's frame and position alike.
+    const float s = std::max(settings.headScale, 0.0f);
+    glm::mat4 squeeze(1.0f);
+    squeeze[0][0] = squeeze[1][1] = squeeze[2][2] = s;
+    squeeze[3] = glm::vec4(joint * (1.0f - s), 1.0f);
+    for (int b : m_under)
+        if (size_t(b) < bones.size()) bones[size_t(b)] = squeeze * bones[size_t(b)];
+}
+
+glm::vec3 FirstPersonBody::eye(const glm::mat4& model, const glm::vec3& feet, float yawDegrees, float pitchDegrees, float dt) {
+    const float yaw = glm::radians(yawDegrees);
+    const glm::vec3 flat(std::sin(yaw), 0.0f, -std::cos(yaw)); // yaw 0 looks along -Z (CameraRig)
+    glm::vec3 head = m_seen ? glm::vec3(model * glm::vec4(m_headModel, 1.0f)) : feet + glm::vec3(0.0f, 1.55f, 0.0f);
+    // The gimbal: height smoothed against the step bob; across, the head as drawn (a lean shows).
+    const float h = head.y - feet.y;
+    if (!m_hasHeight || settings.bobSmoothing <= 0.0f) {
+        m_height = h;
+        m_hasHeight = true;
+    } else {
+        m_height += (h - m_height) * (1.0f - std::exp(-settings.bobSmoothing * std::max(dt, 0.0f)));
+    }
+    const float down = std::clamp(-pitchDegrees / 90.0f, 0.0f, 1.0f);
+    glm::vec3 e(head.x, feet.y + m_height + settings.up, head.z);
+    e += flat * (settings.forward + settings.lookDownForward * down);
+    return e;
+}
+
+} // namespace kke

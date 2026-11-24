@@ -64,7 +64,7 @@ Dutch and Spanish (`assets/locales/nl.json`, `es.json`).
 | Graphics | **Quality** preset (Low, Medium, High, Ultra; Custom once a row below changes), multisampling, SMAA, TAA, shadows and their detail, contact shadows, ray-traced shadows, bounced light, reflections, light probes, glow light, variable-rate shading, far-model detail, picture cards, hidden-object culling, texture streaming, detail and memory, virtual textures, use the whole computer, worker threads |
 | Effects | bloom, depth of field, motion blur, light in the air (volumetric fog), the weather, water and sky amounts (0 = off) |
 | Sound | volume, music, effects, voices, menus and alerts, quiet in the background |
-| Controls | mouse look speed; stick look speed, stick dead zone, trigger press point, vibration; invert up and down, invert left and right; **Change buttons** opens the Controls page; touch screen: **Edit touch layout**, touch controls opacity, touch look speed |
+| Controls | mouse look speed; stick look speed, stick dead zone, trigger press point, vibration; invert up and down, invert left and right; the **crosshair** (cross, dot or off, its width and line thickness in pixels; shown in games that call `ui.crosshair(true)`); **Change buttons** opens the Controls page; touch screen: **Edit touch layout**, touch controls opacity, touch look speed |
 | Accessibility | language, subtitles, their size and background, colour-blind mode, high contrast, reduce motion, screen reader, crash reports |
 | Game | the game's own: `settings(title)` sections and `addGameSetting` / Lua `settings.add` |
 

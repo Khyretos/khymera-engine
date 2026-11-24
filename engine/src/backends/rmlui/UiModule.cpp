@@ -166,6 +166,7 @@ struct UiModule::State {
     std::unique_ptr<Rml::EventListener> earcons;
     std::unique_ptr<Rml::FontEngineInterface> fontEngine; // shapes text (HarfBuzz); outlives Rml::Shutdown
     Rml::ElementDocument* subtitleDoc = nullptr;
+    Rml::ElementDocument* crosshairDoc = nullptr;
     // The slider a mouse drag moves now, and the panel (UiModule::m_dragPanelStartOffset). Real slider-drag state -- see onInput()'s own comment on why this
     // exists at all (RmlUi's own <input type="range"> internals never
     // receive click/drag events directly, confirmed by reading its
@@ -415,6 +416,7 @@ void UiModule::frameStart(const UpdateContext& ctx) {
     }
     Subtitles::get().update(ctx.dt);
     syncSubtitles();
+    syncCrosshair();
     doAccessActions();
     syncAccessibility(false);
     InputModule* input = m_app->getModule<InputModule>();
@@ -626,6 +628,16 @@ void UiModule::init(Application& app) {
     m_state->subtitleDoc = m_state->context->LoadDocumentFromMemory(kSubtitleRml, "subtitles");
     if (m_state->subtitleDoc) m_state->subtitleDoc->Show();
 
+    // The crosshair (setCrosshair): sized in real pixels, not dp, so "2 px thick" is 2 px on any screen.
+    static const char* kCrosshairRml = R"(<rml><head><style>
+        body { width: 100%; height: 100%; pointer-events: none; }
+        div { display: block; position: absolute; pointer-events: none; }
+        #ch { left: 50%; top: 50%; width: 0px; height: 0px; }
+        .bar { background-color: #ffffffe6; }
+        #dot { background-color: #ffffffe6; }
+        </style></head><body><div id="ch"><div id="h" class="bar"></div><div id="v" class="bar"></div><div id="dot"></div></div></body></rml>)";
+    m_state->crosshairDoc = m_state->context->LoadDocumentFromMemory(kCrosshairRml, "crosshair");
+
     if (m_glRenderInterface) std::cout << "[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)" << '\n';
     else std::cout << "[ui] RmlUi initialised with real Vulkan rendering (text via glyph textures, <img>/background-image via stb_image, both real now -- see RmlVulkanRenderInterface.h)" << '\n';
 }
@@ -733,6 +745,12 @@ void UiModule::renderUi() {
 
 void UiModule::onSettingsChanged(const EngineSettings& settings) {
     m_uiScale = settings.graphics.uiScale;
+    if (m_crosshairStyle != settings.crosshair.style || m_crosshairSize != settings.crosshair.size || m_crosshairThickness != settings.crosshair.thickness) {
+        m_crosshairStyle = settings.crosshair.style;
+        m_crosshairSize = settings.crosshair.size;
+        m_crosshairThickness = settings.crosshair.thickness;
+        m_crosshairDirty = true;
+    }
     if (m_subtitleSize != settings.text.subtitleSize || m_subtitleBackground != settings.text.subtitleBackground) {
         m_subtitleSize = settings.text.subtitleSize;
         m_subtitleBackground = settings.text.subtitleBackground;
@@ -830,6 +848,39 @@ void UiModule::doAccessActions() {
         }
         m_accessDirty = true;
     }
+}
+
+void UiModule::setCrosshair(bool shown) {
+    if (shown == m_crosshairOn) return;
+    m_crosshairOn = shown;
+    m_crosshairDirty = true;
+}
+
+// The crosshair's look from the settings, when it or they change: a cross is two bars `size`
+// long and `thickness` thick, a dot a round `size` wide; both centred on the screen's middle.
+void UiModule::syncCrosshair() {
+    if (!m_crosshairDirty || !m_state->crosshairDoc) return;
+    m_crosshairDirty = false;
+    Rml::ElementDocument* doc = m_state->crosshairDoc;
+    const bool cross = m_crosshairStyle == "cross", dot = m_crosshairStyle == "dot";
+    if (!m_crosshairOn || (!cross && !dot)) {
+        doc->Hide();
+        return;
+    }
+    const float size = std::max(1.0f, std::round(m_crosshairSize)), thick = std::max(1.0f, std::round(m_crosshairThickness));
+    auto place = [doc](const char* id, bool shown, float w, float h, float radius) {
+        Rml::Element* e = doc->GetElementById(id);
+        if (!e) return;
+        char style[200];
+        std::snprintf(style, sizeof style, "display: %s; left: %.0fpx; top: %.0fpx; width: %.0fpx; height: %.0fpx; border-radius: %.0fpx;",
+                      shown ? "block" : "none", static_cast<double>(-std::floor(w / 2.0f)), static_cast<double>(-std::floor(h / 2.0f)),
+                      static_cast<double>(w), static_cast<double>(h), static_cast<double>(radius));
+        e->SetAttribute("style", Rml::String(style));
+    };
+    place("h", cross, size, thick, 0.0f);
+    place("v", cross, thick, size, 0.0f);
+    place("dot", dot, size, size, size / 2.0f);
+    doc->Show();
 }
 
 // The lines on screen, when they change: speaker, then the words, newest at the bottom.
@@ -1076,6 +1127,7 @@ void UiModule::shutdown() {
     if (m_localeListener) Localization::get().removeOnChange(m_localeListener);
     m_localeListener = 0;
     m_state->subtitleDoc = nullptr;
+    m_state->crosshairDoc = nullptr;
     if (m_finderSet && m_app)
         if (InputModule* input = m_app->getModule<InputModule>()) {
             input->setScreenButtonFinder(nullptr);

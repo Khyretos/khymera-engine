@@ -1108,6 +1108,16 @@ void ScriptModule::bindUi() {
         lua_pushstring(L, uiProfileName(m_app->uiProfile()));
         return 1;
     });
+    // ui.crosshair(on) -> was it on: the engine's aim mark in the middle of the screen
+    // (UiModule::setCrosshair). Its look (cross or dot, pixels wide, line thickness) is the
+    // player's, in Settings > Controls > CROSSHAIR. ui.crosshair() alone tells whether it shows.
+    vm.registerFunction("ui", "crosshair", [this](lua_State* L) {
+        auto* ui = m_app->getModule<UiModule>();
+        const bool was = ui && ui->crosshairShown();
+        if (ui && !lua_isnone(L, 1)) ui->setCrosshair(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, was);
+        return 1;
+    });
     // ui.text(doc, id, text): plain text, shown as typed (no markup).
     vm.registerFunction("ui", "text", [element](lua_State* L) {
         element(L, "ui.text").setText(luaL_tolstring(L, 3, nullptr));

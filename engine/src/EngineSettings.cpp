@@ -91,6 +91,9 @@ void EngineSettings::sanitize() {
     text.subtitleSize = std::clamp(text.subtitleSize, 0.75f, 2.5f);
     text.subtitleBackground = std::clamp(text.subtitleBackground, 0.0f, 1.0f);
     if (text.language.empty()) text.language = "auto";
+    if (crosshair.style != "cross" && crosshair.style != "dot" && crosshair.style != "off") crosshair.style = "cross";
+    crosshair.size = std::clamp(crosshair.size, 2.0f, 64.0f);
+    crosshair.thickness = std::clamp(crosshair.thickness, 1.0f, 8.0f);
     if (accessibility.colorBlind != "off" && accessibility.colorBlind != "protanopia" && accessibility.colorBlind != "deuteranopia" &&
         accessibility.colorBlind != "tritanopia")
         accessibility.colorBlind = "off";
@@ -124,7 +127,8 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            gameplay.maxPhysicsStepsPerFrame == o.gameplay.maxPhysicsStepsPerFrame &&
            gameplay.showDamageNumbers == o.gameplay.showDamageNumbers &&
            text.language == o.text.language && text.subtitles == o.text.subtitles && text.subtitleSize == o.text.subtitleSize &&
-           text.subtitleBackground == o.text.subtitleBackground && accessibility.colorBlind == o.accessibility.colorBlind &&
+           text.subtitleBackground == o.text.subtitleBackground && crosshair.style == o.crosshair.style &&
+           crosshair.size == o.crosshair.size && crosshair.thickness == o.crosshair.thickness && accessibility.colorBlind == o.accessibility.colorBlind &&
            accessibility.colorBlindStrength == o.accessibility.colorBlindStrength && accessibility.highContrast == o.accessibility.highContrast &&
            accessibility.reduceMotion == o.accessibility.reduceMotion && accessibility.screenReader == o.accessibility.screenReader &&
            privacy.sendCrashReports == o.privacy.sendCrashReports &&
@@ -165,6 +169,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"language", s.text.language}, {"subtitles", s.text.subtitles}, {"subtitleSize", s.text.subtitleSize},
         {"subtitleBackground", s.text.subtitleBackground},
     };
+    j["crosshair"] = { {"style", s.crosshair.style}, {"size", s.crosshair.size}, {"thickness", s.crosshair.thickness} };
     j["accessibility"] = {
         {"colorBlind", s.accessibility.colorBlind}, {"colorBlindStrength", s.accessibility.colorBlindStrength},
         {"highContrast", s.accessibility.highContrast}, {"reduceMotion", s.accessibility.reduceMotion},
@@ -277,6 +282,10 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(tx, "subtitles", s.text.subtitles);
     readIfPresent(tx, "subtitleSize", s.text.subtitleSize);
     readIfPresent(tx, "subtitleBackground", s.text.subtitleBackground);
+    const auto& ch = section(j, "crosshair");
+    readIfPresent(ch, "style", s.crosshair.style);
+    readIfPresent(ch, "size", s.crosshair.size);
+    readIfPresent(ch, "thickness", s.crosshair.thickness);
     const auto& ac = section(j, "accessibility");
     readIfPresent(ac, "colorBlind", s.accessibility.colorBlind);
     readIfPresent(ac, "colorBlindStrength", s.accessibility.colorBlindStrength);
