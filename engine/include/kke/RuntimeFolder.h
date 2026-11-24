@@ -66,6 +66,9 @@ void anchorRelativePathSettings(const std::filesystem::path& startDir);
 // asset-folder settings, KKE_ASSET_ROOT, and the walk up the folders above it: assets are found in its
 // own runtime/ folder or not at all, so a friend's copy and yours load the same files.
 bool isolatedProject();
+// True only for an exported game (runtime/isolated is there): its folder is all it has, so it never looks for a
+// project folder in a source tree it may sit inside.
+bool isExportedGame();
 
 // Sets an environment variable so that every reader sees it: std::getenv
 // (the C runtime's copy, which SDL_setenv_unsafe does not change on

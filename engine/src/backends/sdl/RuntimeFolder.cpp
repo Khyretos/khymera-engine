@@ -149,14 +149,21 @@ std::string anchorSettingPath(std::string_view value, SettingPath kind, const fs
     return std::string(value);
 }
 
-bool isolatedProject() {
-    // Worked out once: the program does not move while it runs.
-    static const bool isolated = [] {
-        if (const char* e = SDL_getenv("KKE_ISOLATE"); e && *e && std::string_view(e) != "0") return true;
+bool isExportedGame() {
+    static const bool exported = [] {
         const char* base = runtimeBasePath();
         if (!base) return false;
         std::error_code ec;
         return fs::exists(fromUtf8(base) / "isolated", ec);
+    }();
+    return exported;
+}
+
+bool isolatedProject() {
+    // Worked out once: the program does not move while it runs.
+    static const bool isolated = [] {
+        if (const char* e = SDL_getenv("KKE_ISOLATE"); e && *e) return std::string_view(e) != "0" || isExportedGame();
+        return isExportedGame();
     }();
     return isolated;
 }
