@@ -37,6 +37,7 @@ GameManifest loadGameManifest(const std::string& gameFolderPath) {
     manifest.icon = datafile::text(json, "icon");
     manifest.banner = datafile::text(json, "banner");
     manifest.engineVersion = datafile::text(json, "engine_version");
+    manifest.mood = datafile::text(json, "mood");
 
     if (json.contains("tags") && json["tags"].is_array()) {
         for (const auto& tag : json["tags"]) {

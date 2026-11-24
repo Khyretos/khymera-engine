@@ -607,6 +607,7 @@ bool applyKit(const std::filesystem::path& repo, const std::string& kitName, con
     join("modules");
     join("packs");
     join("tags");
+    if (add.is_object() && add.contains("mood") && add["mood"].is_string() && !game.contains("mood")) game["mood"] = add["mood"];
     if (!game.contains("kits") || !game["kits"].is_array()) game["kits"] = nlohmann::ordered_json::array();
     if (std::find(game["kits"].begin(), game["kits"].end(), kitName) == game["kits"].end()) game["kits"].push_back(kitName);
     if (!game.contains("host") && !fs::exists(project / "CMakeLists.txt", ec)) game["host"] = "starter_game";

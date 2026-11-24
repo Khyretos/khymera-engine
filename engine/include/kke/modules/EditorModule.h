@@ -705,6 +705,10 @@ private:
     double m_lastClickAt = -1.0;          // a second click on the same model soon after: a double-click (opens the Assets view)
     uint32_t m_lastClickModel = 0;
     bool m_showProblems = true, m_showOutput = true;
+    // The note a new error shows (errorToast).
+    uint32_t m_toastSeenErrors = 0, m_toastNew = 0;
+    double m_toastUntil = 0.0;
+    void errorToast(uint32_t errors);
     std::vector<Module*> m_hiddenPanels; // module panels Ctrl+J hid, shown again by the next Ctrl+J
     std::set<std::string> m_collapsed;   // scene tree nodes closed by hand, by their path
     std::set<std::string> m_openFolders; // scene tree folders (groups) opened by hand: folders start closed

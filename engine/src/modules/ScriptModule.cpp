@@ -1,4 +1,5 @@
 // Credit: see kke/Wfc.h.
+#include "kke/GameManifest.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/InputDevices.h"
 #include "kke/InputKeys.h"
@@ -188,6 +189,15 @@ void ScriptModule::init(Application& app) {
     if (const char* d = dev::env("KKE_SCRIPTS_DIR"); d && *d) m_dir = d;
     // The asset packs are read on a worker thread while the rest starts up (a big pack cache takes seconds).
     startCatalogScan();
+    // A project run by another game's program (a Lua game from the launcher) starts with its own look, not that
+    // program's: game.json "mood" (the starter kits say "studio" or "playful").
+    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) {
+        const GameManifest manifest = currentProjectManifest(gameFolder());
+        if (!manifest.mood.empty()) {
+            std::string why;
+            if (!app.setMood(manifest.mood, &why)) log::get(name())->warn("game.json mood '{}' not used: {}", manifest.mood, why);
+        }
+    }
     // Fixed frame times (replays, bot duels, tests): background scene loads land on the same frame every run.
     if (const char* f = dev::env("KKE_FIXED_DT"); f && *f) deterministicLoads = true;
     // The game's own moods (<game>/moods) come before the engine's: the editor saves an edited mood there.

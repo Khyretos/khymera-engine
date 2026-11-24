@@ -24,6 +24,7 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
+#include "kke/GameManifest.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/Log.h"
 #include "kke/LogoMesh.h"
@@ -312,6 +313,9 @@ std::string sizeText(uintmax_t bytes) {
 
 // The game's name: its window title ("Starter Game"), else its folder's name.
 std::string gameName(Application& app) {
+    // A project run by another game's program (a Lua game opened from the launcher): its own title, not the program's.
+    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project)
+        if (const GameManifest m = currentProjectManifest(project); !m.title.empty()) return m.title;
     if (const std::string& t = app.window().title(); !t.empty()) {
         // "Kreative Kompas Engine - Crowds": the game's part only.
         std::string title = t;
@@ -1061,10 +1065,12 @@ void EditorModule::problemsPanel() {
     }
     const std::vector<Diagnostic> codeRows = codeProblems(code());
     const DiagnosticCounts codeCounts = countDiagnostics(codeRows);
-    char title[96];
-    std::snprintf(title, sizeof title, "%s  Problems (%u)###Problems", ui::utf8(tb::AlertTriangle).s,
-                  counts.errors + counts.warnings + unsigned(codeCounts.errors + codeCounts.warnings));
-    if (!gui::begin(title, &m_showProblems)) {
+    // The counts as a red and a yellow badge on the tab, not "(3)" (Kees 2026-11-24).
+    const int tabErrors = int(counts.errors) + codeCounts.errors, tabWarnings = int(counts.warnings) + codeCounts.warnings;
+    const std::string title = ui::tabTitle((std::string(ui::utf8(tb::AlertTriangle).s) + "  Problems").c_str(), "Problems", tabErrors, tabWarnings);
+    const bool problemsOpen = gui::begin(title.c_str(), &m_showProblems);
+    ui::tabBadges(tabErrors, tabWarnings);
+    if (!problemsOpen) {
         gui::end();
         return;
     }
@@ -1791,17 +1797,12 @@ void EditorModule::statusBar() {
         gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + 2.0f),
                                                   ui::colour(alarm ? ui::Colour::Bad : ui::Colour::Violet));
         gui::setCursorPosY(3.0f);
-        char text[96];
-        // Left: problems, strict, play state, the selection.
-        std::snprintf(text, sizeof text, "%u", c.errors);
-        const bool openProblems1 = flatButton(tb::CircleX, text, "Errors",
-                                              "Distinct errors logged so far: something failed. Click to show Problems (Ctrl+Shift+M).",
-                                              ui::colour(c.errors ? ui::Colour::Bad : ui::Colour::Muted));
+        // Left: problems as a red and a yellow badge (Kees 2026-11-24), strict, play state, the selection.
+        const bool openProblems1 = ui::countButton(tb::CircleX, int(c.errors), ui::Colour::Bad, "Errors",
+                                                   "Errors: something failed. Click to show them in Problems (Ctrl+Shift+M).");
         gui::sameLine();
-        std::snprintf(text, sizeof text, "%u", c.warnings);
-        const bool openProblems2 = flatButton(tb::AlertTriangle, text, "Warnings",
-                                              "Distinct warnings logged so far: zero is the rule. Click to show Problems.",
-                                              ui::colour(c.warnings ? (m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn) : ui::Colour::Muted));
+        const bool openProblems2 = ui::countButton(tb::AlertTriangle, int(c.warnings), m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn, "Warnings",
+                                                   "Warnings: something was worked around and should be fixed (zero is the rule). Click to show them in Problems.");
         if (openProblems1 || openProblems2) runCommand("view.problems");
         gui::sameLine();
         if (m_prefs.strict) {
@@ -1862,6 +1863,44 @@ void EditorModule::statusBar() {
     }
     gui::end();
     gui::popStyleVar(3);
+    gui::popStyleColor(2);
+    errorToast(c.errors);
+}
+
+// A new error says so for a few seconds, bottom right above the status bar (Kees 2026-11-24: "make people aware that
+// there's an error going on"). Click it to see it in Problems.
+void EditorModule::errorToast(uint32_t errors) {
+    const double now = gui::time();
+    if (errors > m_toastSeenErrors) {
+        m_toastNew += errors - m_toastSeenErrors;
+        m_toastUntil = now + 6.0;
+    }
+    m_toastSeenErrors = errors;
+    if (now >= m_toastUntil) {
+        m_toastNew = 0;
+        return;
+    }
+    const float fs = gui::fontSize();
+    const gui::Viewport* vp = gui::mainViewport();
+    gui::setNextWindowPos(vp->pos + vp->size - glm::vec2(fs * 1.0f, fs * 2.6f), 0, glm::vec2(1.0f, 1.0f));
+    gui::setNextWindowBgAlpha(0.96f);
+    gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Panel));
+    gui::pushStyleColor(gui::StyleColor::Border, ui::colour(ui::Colour::Bad));
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 2.0f);
+    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::AlwaysAutoResize | gui::WindowFlags::NoSavedSettings |
+                      gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoNav | gui::WindowFlags::NoDocking;
+    if (gui::begin("##errorToast", nullptr, flags)) {
+        ui::countButton(tb::CircleX, int(m_toastNew), ui::Colour::Bad, "##toastBadge", "New errors since this note appeared.");
+        gui::sameLine();
+        const std::string text = m_toastNew == 1 ? "A new error. Click to see it in Problems." : std::to_string(m_toastNew) + " new errors. Click to see them in Problems.";
+        gui::textUnformatted(text.c_str());
+        if (gui::isWindowHovered() && gui::isMouseClicked(kke::MouseButton::Left)) {
+            runCommand("view.problems");
+            m_toastUntil = 0.0;
+        }
+    }
+    gui::end();
+    gui::popStyleVar();
     gui::popStyleColor(2);
 }
 

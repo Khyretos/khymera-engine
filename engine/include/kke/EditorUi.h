@@ -208,6 +208,14 @@ void field(const char* name, const char* value, const char* tooltip);
 void badge(Icon icon, const char* text, Colour colour, const char* tooltip = nullptr);
 // How wide badge() draws it, to line things up before drawing.
 float badgeWidth(Icon icon, const char* text);
+// Counts on a panel's own tab (Kees 2026-11-24: "not the 1 in brackets: a badge"): a red badge with the errors and
+// a yellow one with the warnings, drawn on the tab of the window begun last (docked) or its title bar. Give the window
+// a title made with tabTitle() so its tab has room for them. Zero counts draw nothing.
+std::string tabTitle(const char* title, const char* id, int errors, int warnings);
+// A count as a clickable filled badge on the line (the status bar's errors and warnings): the icon and the number on
+// `colour`, muted and outlined when it is 0. True when clicked.
+bool countButton(Icon icon, int count, Colour colour, const char* id, const char* tooltip);
+void tabBadges(int errors, int warnings);
 // An (i) after a readout or setting: hover it for what the value means and how to change it (Kees 2026-11-24:
 // "every number gets a plain label and an explanation, no magic numbers").
 void info(const char* what, const char* how = nullptr);

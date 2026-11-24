@@ -28,6 +28,7 @@ struct GameManifest {
     // are read (an empty list: none, the game uses only its own folder, as the starter kits do). Not listed: all.
     std::vector<std::string> packs;
     bool packsListed = false;
+    std::string mood; // the look it starts with (assets/moods/<mood>.yaml: "studio", "playful"), "" for the program's own
     // Whether the program should run module `name`: listed in "modules", or no list at all.
     bool wants(const std::string& name) const;
 
