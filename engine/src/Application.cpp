@@ -888,7 +888,10 @@ void Application::run() {
     if constexpr (dev::kEnabled) {
         bool have = false;
         for (const auto& m : m_modules) have = have || dynamic_cast<EditorModule*>(m.get()) != nullptr;
-        if (!have) addModule<EditorModule>();
+        // An exported game has no editor, no live link and no free drone camera, whatever keys or settings it is given
+        // (docs/EXPORT.md): they are developer tools.
+        if (isExportedGame()) log::get("Application")->info("the editor is not available in an exported game (F2 and KKE_EDITOR do nothing)");
+        if (!have && !isExportedGame()) addModule<EditorModule>();
         // Pictures for the editor's asset browser (task 66): only when the editor opens at start (KKE_EDITOR=1, ./kke editor),
         // so a game run alone pays nothing for them, and only where models are drawn.
         if (const char* ed = dev::env("KKE_EDITOR"); ed && *ed == '1') {
@@ -902,9 +905,9 @@ void Application::run() {
         // The drone camera (task 217): F4 or Share flies a free camera in every game.
         bool drone = false;
         for (const auto& m : m_modules) drone = drone || dynamic_cast<DroneCameraModule*>(m.get()) != nullptr;
-        if (!drone) addModule<DroneCameraModule>();
+        if (!drone && !isExportedGame()) addModule<DroneCameraModule>();
         // The live link (task 227): KKE_LIVE=1 lets ./kke live and AI agents talk to this run.
-        if (dev::flag("KKE_LIVE")) addModule<LiveLinkModule>();
+        if (dev::flag("KKE_LIVE") && !isExportedGame()) addModule<LiveLinkModule>();
     }
     resolveInitOrder();
     // The profiler (kke/Profiler.h): this thread is "main"; a capture also

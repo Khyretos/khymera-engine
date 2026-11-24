@@ -111,6 +111,13 @@ class ExportGame(unittest.TestCase):
         finally:
             export_game.pe_imports = real
 
+    def test_the_f2_tape_presses_f2(self):
+        # F2: SDL scancode 59, key code 0x4000003B; the tape is the engine's own format (docs/TEST_HARNESS.md).
+        lines = export_game.F2_TAPE.splitlines()
+        self.assertEqual(lines[0], "kke-input-tape 1")
+        self.assertIn("keydown 59 1073741883 0 0", lines[1])
+        self.assertEqual(int(lines[1].split()[3]), 0x4000003B)
+
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"
         touch(win / "bin" / "games" / "kke_demo.exe")

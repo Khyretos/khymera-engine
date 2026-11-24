@@ -680,7 +680,30 @@ def isolation_check(folder, game, say, frames=240):
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else []) if not Path(t).resolve().is_relative_to(inside)]
     if r.returncode != 0 or outside or bad:
         raise ExportError(f"{game} is not isolated or not clean (exit {r.returncode}): outside its folder: {outside[:5]}; warnings: {bad[:5]}")
+    editor_probe(folder, game, say)
     say(f"  isolation check: {game} ran {frames} frames, opened {len(trace.read_text().splitlines()) if trace.exists() else 0} art files, all inside its own folder, no warnings")
+
+
+F2_TAPE = "kke-input-tape 1\n30 keydown 59 1073741883 0 0\n32 keyup 59 1073741883 0 0\n60 keydown 59 1073741883 0 0\n62 keyup 59 1073741883 0 0\n"
+
+
+def editor_probe(folder, game, say, frames=150):
+    """An exported game must never open the editor: starts it with KKE_EDITOR=1 and KKE_LIVE=1 set and F2 pressed twice by an
+    input tape, and fails unless the log says the editor is off and no editor line shows (docs/EXPORT.md)."""
+    exe = folder / game
+    tape = folder.parent / f"{game}.f2.tape"
+    tape.write_text(F2_TAPE)
+    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
+           "KKE_INPUT_PLAYBACK": str(tape), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60",
+           "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
+    r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], cwd="/", env=env, capture_output=True, text=True, timeout=420)
+    log = r.stdout + r.stderr
+    tape.unlink(missing_ok=True)
+    said = "the editor is not available in an exported game" in log
+    seen = [l for l in log.splitlines() if re.search(r"\]\[Editor[A-Za-z]*\]|live link|LiveLink|drone camera", l, re.I) and "not available" not in l]
+    if r.returncode != 0 or not said or seen:
+        raise ExportError(f"{game}: the editor is reachable in this exported game (exit {r.returncode}; says it is off: {said}; editor lines: {seen[:3]})")
+    say(f"  editor probe: {game} with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
 def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False):
