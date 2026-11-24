@@ -12113,6 +12113,7 @@ constexpr ApiEntry kEntries[] = {
     { "toolPage", "void toolPage(const glm::vec4& area)", "", "kke/modules/EditorModule.h" },
     { "Tools", "kke::Activity::Tools", "", "kke/modules/EditorModule.h" },
     { "toolsCaptureMouse", "bool toolsCaptureMouse() const", "The developer panels (the debug UI) want the mouse: a game does not take a click they are using.", "kke/Application.h" },
+    { "toolsWantEscape", "bool toolsWantEscape() const", "The editor or a tool panel has a popup, menu or text field open: Escape closes that, so the game leaves it alone (the pause menu opened under the editor's \"n...", "kke/Application.h" },
     { "toolsWantText", "bool toolsWantText() const", "A tool text field has the keyboard (the search box of a panel): skip hotkeys while it does.", "kke/Application.h" },
     { "tooltip", "static void tooltip(const std::string& s)", "", "kke/ui/Panel.h" },
     { "toolWantsText", "bool toolWantsText()", "True when a tool field wants typed text.", "kke/ui/Overlay.h" },

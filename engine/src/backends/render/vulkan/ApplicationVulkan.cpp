@@ -1534,6 +1534,7 @@ glm::uvec2 Application::frameSize() const {
 bool Application::toolsCaptureMouse() const { return m_debugUi && m_debugUi->wantsMouse(); }
 
 bool Application::toolsWantText() const { return m_debugUi && m_debugUi->wantsText(); }
+bool Application::toolsWantEscape() const { return m_debugUi && (m_debugUi->wantsText() || m_debugUi->hasPopup()); }
 
 bool Application::panelsVisible() const { return m_debugUi->visible(); }
 
