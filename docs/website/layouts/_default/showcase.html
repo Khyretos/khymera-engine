@@ -17,11 +17,11 @@
       <h2>{{ $f.title }}</h2>
       <p class="tagline">{{ $f.tagline }}</p>
       <p>{{ $f.summary }}</p>
-      <ul class="points">{{ range $f.points }}<li><i class="fa-solid fa-check"></i> {{ . }}</li>{{ end }}</ul>
+      <ul class="points">{{ range $f.points }}<li><i class="ti ti-check"></i> {{ . }}</li>{{ end }}</ul>
       {{ with $f.code }}<pre class="snippet"><code>{{ . }}</code></pre>{{ end }}
       <p class="meta">
-        {{ with $f.demo }}<span><i class="fa-solid fa-play"></i> Try it: <code>{{ . }}</code></span>{{ end }}
-        {{ with $f.docs }}<a href="{{ printf "docs/%s" . | relURL }}"><i class="fa-solid fa-book"></i> Read the guide</a>{{ end }}
+        {{ with $f.demo }}<span><i class="ti ti-player-play"></i> Try it: <code>{{ . }}</code></span>{{ end }}
+        {{ with $f.docs }}<a href="{{ printf "docs/%s" . | relURL }}"><i class="ti ti-book"></i> Read the guide</a>{{ end }}
       </p>
     </div>
     <div class="feature-media reveal">{{ partial "feature-media.html" $f }}</div>

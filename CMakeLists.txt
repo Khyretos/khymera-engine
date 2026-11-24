@@ -351,6 +351,9 @@ target_compile_definitions(imgui PUBLIC
     # The item hooks (one branch per item while off): the editor's tooltip
     # audit listens to them (kke/TooltipAudit.h, task 158-11).
     IMGUI_ENABLE_TEST_ENGINE
+    # Tabler Icons, the editor's icons, number theirs past U+FFFF (to U+102F6):
+    # 32-bit characters let ImGui draw them (engine/src/backends/imgui/EditorUi.cpp).
+    IMGUI_USE_WCHAR32
 )
 
 # ---------------------------------------------------------------------------

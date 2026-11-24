@@ -32,7 +32,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 namespace {
 float envFloat(const char* name, float fallback) {
@@ -1227,7 +1227,7 @@ std::vector<NetModule::LanGame> NetModule::lanGames() const {
 
 void NetModule::lanSearchUi() {
 #if KKE_NET_UDP
-    if (ui::button(fa::MagnifyingGlass, "Search LAN", "Look for games hosted on this network.")) searchLan();
+    if (ui::button(tb::Search, "Search LAN", "Look for games hosted on this network.")) searchLan();
     if (!m_search) return;
 #else
     gui::textDisabled("No LAN search in a browser: type the host's address");
@@ -1242,7 +1242,7 @@ void NetModule::lanSearchUi() {
         gui::pushId(static_cast<int>(g.port) ^ static_cast<int>(std::hash<std::string>{}(g.address)));
         const bool ours = g.ours;
         gui::beginDisabled(!ours);
-        if (ui::button(fa::RightToBracket, "Join", "Join this game.")) {
+        if (ui::button(tb::Login, "Join", "Join this game.")) {
             const std::string address = g.address;
             const uint16_t port = g.port;
             join(address, port);
@@ -1316,7 +1316,7 @@ void NetModule::directoryUi() {
     ui::tip("A game directory server (host:port) to list public games from.");
     gui::sameLine();
     gui::beginDisabled(m_directoryInput[0] == 0);
-    if (ui::button(fa::ArrowsRotate, "Refresh", "Ask the directory for its list of games again.")) browseDirectory(m_directoryInput);
+    if (ui::button(tb::Refresh, "Refresh", "Ask the directory for its list of games again.")) browseDirectory(m_directoryInput);
     gui::endDisabled();
     if (!m_browseStatus.empty()) gui::textDisabled("%s", m_browseStatus.c_str());
     else if (m_directoryInput[0] == 0) gui::textDisabled("No server list set: type a directory's address (docs/SERVER_HOSTING.md)");
@@ -1330,7 +1330,7 @@ void NetModule::directoryUi() {
         const bool noBrowsers = !e.browsers; // this game can only join over WebSocket
 #endif
         gui::beginDisabled(!sameVersion || full || noBrowsers);
-        const bool clicked = ui::button(fa::RightToBracket, "Join", "Join this game.");
+        const bool clicked = ui::button(tb::Login, "Join", "Join this game.");
         gui::endDisabled();
         gui::sameLine();
         gui::text("%s  %u/%u%s  %s:%u", e.name.c_str(), e.players, e.maxPlayers, e.password ? "  (password)" : "", e.address.c_str(), e.port);
@@ -1361,12 +1361,12 @@ void NetModule::directoryUi() {
 void NetModule::renderUi() {
     const float s = gui::fontSize() / 13.0f;
     gui::setNextWindowSize(glm::vec2(320 * s, 0), gui::Cond::FirstUseEver);
-    if (!gui::begin(ui::title(fa::NetworkWired, "Network").c_str())) { gui::end(); return; }
+    if (!gui::begin(ui::title(tb::Network, "Network").c_str())) { gui::end(); return; }
     gui::textWrapped("%s", m_status.c_str());
     if (const std::string code = joinCode(); !code.empty()) {
         gui::text("Join code: %s", code.c_str());
         gui::sameLine();
-        if (ui::button(fa::Copy, "Copy", "Copy the join code to the clipboard.")) gui::setClipboardText(code.c_str());
+        if (ui::button(tb::Copy, "Copy", "Copy the join code to the clipboard.")) gui::setClipboardText(code.c_str());
     }
     if (m_role == Role::Client && !m_serverMessage.empty()) gui::textWrapped("Server: %s", m_serverMessage.c_str());
     if (m_role == Role::Offline) {
@@ -1374,7 +1374,7 @@ void NetModule::renderUi() {
         ui::tip("Your name as other players see it.");
         if (gui::inputText("Password", m_passwordInput, sizeof(m_passwordInput), gui::InputTextFlags::Password)) m_config.password = m_passwordInput;
         ui::tip("A password players need to join your game. Empty: anyone can join.");
-        if (ui::button(fa::Server, "Host", "Host a game others can join.")) host(0);
+        if (ui::button(tb::Server, "Host", "Host a game others can join.")) host(0);
         gui::sameLine();
         gui::checkbox("Input replay (competitive)", &inputReplay);
         ui::tip("Competitive mode: the host replays every player's input instead of trusting their results.");
@@ -1384,13 +1384,13 @@ void NetModule::renderUi() {
         gui::inputInt("Port", &m_portInput);
         ui::tip("The host's port, when the address has none.");
         m_portInput = std::clamp(m_portInput, 1, 65535);
-        if (ui::button(fa::RightToBracket, "Join", "Join the game at that address.")) join(m_addressInput, static_cast<uint16_t>(m_portInput));
+        if (ui::button(tb::Login, "Join", "Join the game at that address.")) join(m_addressInput, static_cast<uint16_t>(m_portInput));
         gui::separator();
         lanSearchUi();
         gui::separator();
         directoryUi();
     } else {
-        if (ui::button(fa::RightFromBracket, m_role == Role::Host ? "Stop hosting" : "Leave", m_role == Role::Host ? "Stop the game for everyone." : "Leave the game.")) leave();
+        if (ui::button(tb::Logout, m_role == Role::Host ? "Stop hosting" : "Leave", m_role == Role::Host ? "Stop the game for everyone." : "Leave the game.")) leave();
         gui::text("Up %.1f kbit/s, down %.1f kbit/s", static_cast<double>(m_upKbps), static_cast<double>(m_downKbps));
         for (const auto& [slot, g] : m_localGuests) {
             const uint8_t id = localPlayerId(slot);

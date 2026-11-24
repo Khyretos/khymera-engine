@@ -13,7 +13,7 @@
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/EngineSettings.h"
@@ -36,7 +36,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -185,7 +185,7 @@ void EditorModule::lodPanel() {
         if (g_belowFull.size() >= kHistory) g_belowFull.erase(g_belowFull.begin());
         g_belowFull.push_back((g_counts.total > g_counts.noLevels) ? 100.0f * float(g_counts.simpler) / float(g_counts.total - g_counts.noLevels) : 0.0f);
     }
-    const std::string title = std::string(ui::utf8(nf::CodLayers).s) + "  Levels of detail" + editor_windows::kLod;
+    const std::string title = std::string(ui::utf8(tb::Stack2).s) + "  Levels of detail" + editor_windows::kLod;
     if (!gui::begin(title.c_str(), &m_showLod)) {
         gui::end();
         return;
@@ -199,20 +199,20 @@ void EditorModule::lodPanel() {
     const int card = models->impostorLevel();
 
     // The switches (live: the game's settings put them back on the next settings change).
-    ui::heading(nf::CodSettingsGear, "Switches");
+    ui::heading(tb::Settings, "Switches");
     bool on = models->autoLod();
-    if (ui::toggle(nf::CodLayers, "Levels of detail", &on, "Levels of detail",
+    if (ui::toggle(tb::Stack2, "Levels of detail", &on, "Levels of detail",
                    "Far, small models are drawn with simpler meshes (fewer triangles), each level used only once its difference is under "
                    "a pixel. Off draws every model in full: slower, the same picture. Settings: graphics.autoLod."))
         models->setAutoLod(on);
     gui::sameLine();
     bool cards = models->impostors();
-    if (ui::toggle(nf::CodPreview, "Impostors", &cards, "Impostors",
+    if (ui::toggle(tb::EyeCheck, "Impostors", &cards, "Impostors",
                    "A rigid model with a baked card (kke_impostor) is drawn as that one flat card once it is about 20 pixels tall. "
                    "Settings: graphics.impostors."))
         models->setImpostors(cards);
     gui::sameLine();
-    ui::toggle(nf::CodEye, "Show levels in the scene", &m_lodLabels, "Show levels in the scene",
+    ui::toggle(tb::Eye, "Show levels in the scene", &m_lodLabels, "Show levels in the scene",
                "Writes each model's level over it in the scene view, in its colour: L1 green, L2 lime, L3 amber, card violet. Full detail "
                "is left unmarked. Only while this panel is open.");
 
@@ -240,7 +240,7 @@ void EditorModule::lodPanel() {
     ui::explain("Cross-fade", "How long a model that changes level is drawn at both, the new one dithered in. 0, the default, switches at "
                               "once. Settings: graphics.lodFade.");
     gui::sameLine();
-    if (ui::button(nf::CodDiscard, "Defaults", "Puts the switches back to the engine's defaults: on, bias 2, busy above 10000 copies, cross-fade 0.25 s, impostors on.")) {
+    if (ui::button(tb::ArrowBackUp, "Defaults", "Puts the switches back to the engine's defaults: on, bias 2, busy above 10000 copies, cross-fade 0.25 s, impostors on.")) {
         const EngineSettings::Graphics d{};
         models->setLodBusyCopies(d.lodBusyCopies);
         models->setAutoLod(d.autoLod);
@@ -252,7 +252,7 @@ void EditorModule::lodPanel() {
 
     // What it did last frame.
     gui::spacing();
-    ui::heading(nf::CodPulse, "Now");
+    ui::heading(tb::ActivityHeartbeat, "Now");
     const size_t simpler = g_counts.simpler, saved = g_counts.saved;
     const size_t fading = models->lodFadingNow(), cardsDrawn = models->impostorsLastFrame();
     ui::field("Drawn simpler", thousands(simpler).c_str(), "Shown model copies below full detail now (cards included), as the view that drew last picked them, "
@@ -266,7 +266,7 @@ void EditorModule::lodPanel() {
 
     const LodCounts& counts = g_counts;
     gui::spacing();
-    ui::heading(nf::CodGraph, "Copies at each level");
+    ui::heading(tb::ChartBar, "Copies at each level");
     if (counts.total == 0) {
         gui::textDisabled("No model copies are shown.");
     } else {
@@ -312,7 +312,7 @@ void EditorModule::lodPanel() {
         ui::tip("The share of shown copies drawn below full detail, over the last 20 seconds (newest on the right). Fly away from "
                 "the scene (Fly away, or palette \"Levels of Detail: Fly Away\") and it climbs; come back and it falls.");
         gui::sameLine();
-        if (ui::button(nf::CodRocket, m_lodFlyAway >= 0.0f ? "Flying..." : "Fly away",
+        if (ui::button(tb::Rocket, m_lodFlyAway >= 0.0f ? "Flying..." : "Fly away",
                        "The scene camera flies back from where it is for five seconds, faster and faster: watch the bars and this line "
                        "as copies drop to simpler levels. Fly back with the mouse, or F on a picked model."))
             lodFlyAway();
@@ -320,7 +320,7 @@ void EditorModule::lodPanel() {
 
     // The picked model.
     gui::spacing();
-    ui::heading(nf::CodSymbolClass, "Picked model");
+    ui::heading(tb::Box, "Picked model");
     if (!m_hasSelection || m_selected.kind != Kind::Model) {
         ui::hintf("Pick a model (click it in the scene, or a row in the scene tree) to see its level.");
     } else {
@@ -341,7 +341,7 @@ void EditorModule::lodPanel() {
         const ModelModule::ModelLods lods = models->modelLods(mid);
         if (!lods.built) {
             gui::textDisabled("Its levels are made the first time a copy is small enough on screen.");
-            if (ui::button(nf::CodLayers, "Build its levels", "Makes them now (./kke bake <project> makes every model's ahead, so the game never does it mid-frame)."))
+            if (ui::button(tb::Stack2, "Build its levels", "Makes them now (./kke bake <project> makes every model's ahead, so the game never does it mid-frame)."))
                 lodBuildPicked();
         } else if (gui::beginTable("##modelLods", 3, gui::TableFlags::SizingFixedFit | gui::TableFlags::RowBg)) {
             gui::tableSetupColumn("Level");
@@ -371,7 +371,7 @@ void EditorModule::lodPanel() {
                         "switches to it, with this view and the bias in use. Bias above 1 moves them further away.");
         }
         const ModelData* data = models->model(mid);
-        if (data && data->bones.empty() && ui::button(nf::CodFileMedia, hasCard ? "Bake its card again" : "Bake its card",
+        if (data && data->bones.empty() && ui::button(tb::Photo, hasCard ? "Bake its card again" : "Bake its card",
                                                       "Bakes an impostor card (8 x 8 views) into the game's impostors/ folder, as kke_impostor does, and uses it at "
                                                       "once. A card baked again shows after a restart."))
             lodBakePickedCard();

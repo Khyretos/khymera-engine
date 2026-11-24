@@ -116,3 +116,24 @@ TEST(Prefab, WiresInAPrefabReadAndWriteBack) {
     ASSERT_EQ(again.wires.size(), 1u);
     EXPECT_EQ(again.wires[0].input, "toggle");
 }
+
+TEST(Prefab, APrefabInsideAPrefabReadsAndWritesBack) {
+    // Scenes in scenes (Kees 2026-11-24): a guard prefab holding the torch prefab, at its own place, turn and scale.
+    const char* guard = R"({
+      "model": "models/guard.glb",
+      "parts": [ { "name": "torch", "kind": "prefab", "pos": [0.3, 1.1, 0.2], "rot": [0, 45, 0], "asset": "wall_torch", "scale": 0.8 } ]
+    })";
+    prefab::Prefab p;
+    p.name = "guard";
+    std::string why;
+    ASSERT_TRUE(prefab::fromJson(guard, p, &why)) << why;
+    ASSERT_EQ(p.parts.size(), 1u);
+    EXPECT_EQ(p.parts[0].kind, prefab::PartKind::Prefab);
+    EXPECT_EQ(p.parts[0].asset, "wall_torch");
+    EXPECT_FLOAT_EQ(p.parts[0].scale, 0.8f);
+    prefab::Prefab again;
+    ASSERT_TRUE(prefab::fromJson(prefab::toJson(p), again, &why)) << why;
+    EXPECT_EQ(prefab::toJson(again), prefab::toJson(p));
+    EXPECT_FALSE(prefab::fromJson(R"({"model": "a", "parts": [{"name": "x", "kind": "prefab"}]})", p, &why)); // which prefab?
+    EXPECT_NE(why.find("asset"), std::string::npos);
+}

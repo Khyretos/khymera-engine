@@ -79,6 +79,7 @@ public:
     // A panel is under the mouse or being dragged: the game leaves the click alone.
     bool wantsMouse() const;
     bool wantsText() const;
+    bool hasPopup() const; // a popup or menu is open (Escape closes it)
 
     // The frame-rate readout (kke/FpsCounter.h): 0 off, 1 the number, 2 with the
     // frame time and the slowest frame. Drawn top left over everything, also

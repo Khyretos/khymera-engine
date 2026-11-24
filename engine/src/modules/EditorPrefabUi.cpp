@@ -11,7 +11,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Log.h"
@@ -33,7 +33,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -50,12 +50,13 @@ constexpr const char* kAssetPayload = "KKE_ASSET"; // EditorBuilderUi.cpp's: dro
 
 ui::Icon kindIcon(prefab::PartKind k) {
     switch (k) {
-    case prefab::PartKind::Light: return nf::CodLightbulb;
-    case prefab::PartKind::Effect: return nf::CodFlame;
-    case prefab::PartKind::Sound: return nf::CodUnmute;
-    case prefab::PartKind::Model: return nf::CodSymbolMisc;
-    case prefab::PartKind::Socket: return nf::CodPlug;
-    default: return nf::CodTarget;
+    case prefab::PartKind::Light: return tb::Bulb;
+    case prefab::PartKind::Effect: return tb::Flame;
+    case prefab::PartKind::Sound: return tb::Volume;
+    case prefab::PartKind::Model: return tb::Category;
+    case prefab::PartKind::Socket: return tb::Plug;
+    case prefab::PartKind::Prefab: return tb::Packages;
+    default: return tb::Target;
     }
 }
 
@@ -66,6 +67,7 @@ ui::Colour kindColour(prefab::PartKind k) {
     case prefab::PartKind::Sound: return ui::Colour::Cyan;
     case prefab::PartKind::Model: return ui::Colour::Lilac;
     case prefab::PartKind::Socket: return ui::Colour::Lime;
+    case prefab::PartKind::Prefab: return ui::Colour::Periwinkle;
     default: return ui::Colour::Magenta;
     }
 }
@@ -78,6 +80,8 @@ const char* kindWhy(prefab::PartKind k) {
     case prefab::PartKind::Model: return "Another model that belongs to it: a candle on a table, a shade on a lamp. Moves with it.";
     case prefab::PartKind::Socket: return "A named place and turn to hold or attach things: where a hand grips, where a sword hangs. "
                                           "Lua: prefab.point(copy, \"grip\").";
+    case prefab::PartKind::Prefab: return "Another prefab inside this one, with all its own parts: a scene in a scene. A guard with his sword and torch, "
+                                          "a stack of crates, a table set with plates. Change that prefab and every copy here follows.";
     default: return "A named point where something starts: the fire on a torch, a gun's muzzle, a spell's hand. Lua: prefab.point(copy, \"fire\").";
     }
 }
@@ -188,12 +192,12 @@ void EditorModule::prefabInspector(const Item& item) {
     const std::string* namePtr = scripts->prefabOf(item.id);
     gui::spacing();
     if (!namePtr) {
-        ui::Section sec(nf::CodSymbolStructure, "Prefab", true, nullptr);
+        ui::Section sec(tb::BoxModel2, "Prefab", true, nullptr);
         ui::explain("Prefab", "A model with parts that come with it everywhere: lights, effects, sounds, other models, and named points "
                               "(where it is held, where its fire starts). Make one from this model, then place copies from Assets.");
         if (!sec) return;
         ui::hint("Not a prefab yet. A prefab keeps this model's lights, effects and sounds together, so every copy has them.");
-        if (ui::button(nf::CodAdd, "Make prefab", "Make a prefab of this model: its file (prefabs/<name>.prefab.json) with the model, and the "
+        if (ui::button(tb::Plus, "Make prefab", "Make a prefab of this model: its file (prefabs/<name>.prefab.json) with the model, and the "
                                                     "lights a script put within its reach as parts. Then add parts here and place copies from Assets.")) {
             std::string msg;
             makePrefabFrom(item.id, &msg);
@@ -208,7 +212,7 @@ void EditorModule::prefabInspector(const Item& item) {
     if (!p) return;
     const bool dirty = m_prefabsDirty.count(prefabName) > 0;
     const std::string prefabSummary = prefabName + (dirty ? ", not saved" : "");
-    ui::Section sec(nf::CodSymbolStructure, "Prefab", true, nullptr, prefabSummary.c_str());
+    ui::Section sec(tb::BoxModel2, "Prefab", true, nullptr, prefabSummary.c_str());
     ui::explain("Prefab", "This model is a copy of a prefab: its parts below come with every copy. A change here changes the prefab, so "
                           "every copy follows at once; Save (Ctrl+S) writes the file.");
     if (!sec) return;
@@ -262,7 +266,7 @@ void EditorModule::prefabInspector(const Item& item) {
         }
         ui::explain(part.name.c_str(), kindWhy(part.kind));
         gui::sameLine();
-        if (ui::iconButton(nf::CodTrash, "del", "Take this part out of the prefab (every copy).")) remove = int(i);
+        if (ui::iconButton(tb::Trash, "del", "Take this part out of the prefab (every copy).")) remove = int(i);
         gui::popId();
     }
     if (remove >= 0) {
@@ -316,6 +320,24 @@ void EditorModule::prefabInspector(const Item& item) {
             if (part.kind != prefab::PartKind::Sound) remade |= gui::dragFloat("##Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
             else remade |= gui::dragFloat("##Volume", &edit.volume, 0.01f, 0.0f, 4.0f);
             break;
+        case prefab::PartKind::Prefab: {
+            ui::fieldLabel("Prefab");
+            gui::setNextItemWidth(-fs * 4.0f);
+            if (gui::beginCombo("##Prefab", edit.asset.c_str())) {
+                for (const std::string& other : lib.names()) {
+                    if (other == prefabName) continue; // not inside itself
+                    if (gui::selectable(other.c_str(), other == edit.asset)) {
+                        edit.asset = other;
+                        remade = true;
+                    }
+                }
+                gui::endCombo();
+            }
+            ui::explain("Prefab", "Which prefab sits here, with all its parts. Not this one itself.");
+            ui::fieldLabel("Scale");
+            remade |= gui::dragFloat("##Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
+            break;
+        }
         default: break;
         }
         std::snprintf(buf, sizeof buf, "%s", edit.name.c_str());
@@ -353,12 +375,20 @@ void EditorModule::prefabInspector(const Item& item) {
     gui::textDisabled("Add");
     ui::explain("Add", "A new part at the model's middle, picked, so the gizmo puts it where it belongs.");
     static constexpr prefab::PartKind kAdd[] = { prefab::PartKind::Light, prefab::PartKind::Origin, prefab::PartKind::Socket,
-                                                 prefab::PartKind::Effect, prefab::PartKind::Sound, prefab::PartKind::Model };
+                                                 prefab::PartKind::Effect, prefab::PartKind::Sound, prefab::PartKind::Model,
+                                                 prefab::PartKind::Prefab };
+    std::string otherPrefab; // the first prefab that is not this one, for a new Prefab part
+    for (const std::string& other : lib.names())
+        if (other != prefabName && otherPrefab.empty()) otherPrefab = other;
     for (size_t i = 0; i < std::size(kAdd); ++i) {
         if (i % 3 != 0) gui::sameLine();
         std::string label = prefab::kindName(kAdd[i]);
         label[0] = char(std::toupper(static_cast<unsigned char>(label[0])));
-        if (ui::button(kindIcon(kAdd[i]), label.c_str(), kindWhy(kAdd[i]))) {
+        const bool none = kAdd[i] == prefab::PartKind::Prefab && otherPrefab.empty();
+        gui::beginDisabled(none);
+        const bool add = ui::button(kindIcon(kAdd[i]), label.c_str(), none ? "Make another prefab first: then it can go inside this one." : kindWhy(kAdd[i]));
+        gui::endDisabled();
+        if (add) {
             prefab::Prefab next = *p;
             prefab::Part part;
             part.kind = kAdd[i];
@@ -373,6 +403,7 @@ void EditorModule::prefabInspector(const Item& item) {
             if (part.kind == prefab::PartKind::Effect) part.asset = "fire";
             if (part.kind == prefab::PartKind::Sound) part.asset = "fire.torch";
             if (part.kind == prefab::PartKind::Model) part.asset = p->model;
+            if (part.kind == prefab::PartKind::Prefab) part.asset = otherPrefab;
             next.parts.push_back(part);
             m_prefabPart = part.name;
             change(*p, next, "add " + part.name, true);
@@ -381,7 +412,7 @@ void EditorModule::prefabInspector(const Item& item) {
     }
     gui::spacing();
     gui::beginDisabled(!dirty);
-    if (ui::button(nf::CodSave, "Save prefab", "Write this prefab's file now (Ctrl+S saves it too, with the rest).")) {
+    if (ui::button(tb::DeviceFloppy, "Save prefab", "Write this prefab's file now (Ctrl+S saves it too, with the rest).")) {
         std::string msg;
         savePrefab(prefabName, &msg);
         m_status = msg;
@@ -437,6 +468,91 @@ bool EditorModule::makePrefabFrom(uint32_t instance, std::string* message) {
                true);
 }
 
+bool EditorModule::makePrefabFromGroup(const std::string& group, std::string* message) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto say = [&](const std::string& m, bool ok) {
+        if (message) *message = m;
+        log::get(name())->info("{}", m);
+        return ok;
+    };
+    if (!scripts || !models) return say("This game has no scripts module: there is no game folder to keep prefabs in.", false);
+    std::vector<uint32_t> members;
+    for (const Item& it : frameItems())
+        if (it.kind == Kind::Model) {
+            const std::string& g = models->group(it.id);
+            if (g == group || g.rfind(group + "/", 0) == 0) members.push_back(it.id);
+        }
+    if (members.empty()) return say("Nothing in the group '" + group + "'.", false);
+    // The root: the first member that is a plain model with a file (a prefab copy can't be the root, only a part).
+    uint32_t root = 0;
+    for (uint32_t id : members)
+        if (!scripts->prefabOf(id) && !scripts->assetOf(id).empty()) {
+            root = id;
+            break;
+        }
+    if (!root) return say("Not made: the group needs one plain model with a file to stand on (the rest can be prefab copies).", false);
+    prefab::Library& lib = scripts->prefabs();
+    prefab::Prefab p;
+    p.model = scripts->assetOf(root);
+    const std::string base = nameFromAsset(group.substr(group.rfind('/') + 1));
+    p.name = base;
+    for (int n = 2; lib.get(p.name); ++n) p.name = base + "_" + std::to_string(n);
+    p.about = "Made from the group " + group + " in the editor.";
+    const glm::mat4 inv = glm::inverse(models->transform(root));
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    size_t skipped = 0;
+    for (uint32_t id : members) {
+        glm::vec3 a, b;
+        if (models->instanceBounds(id, a, b)) {
+            lo = glm::min(lo, a);
+            hi = glm::max(hi, b);
+        }
+        if (id == root) continue;
+        const PlacedOverride local = decomposePlacement(inv * models->transform(id));
+        prefab::Part part;
+        if (const std::string* inner = scripts->prefabOf(id)) {
+            part.kind = prefab::PartKind::Prefab;
+            part.asset = *inner;
+        } else {
+            part.kind = prefab::PartKind::Model;
+            part.asset = scripts->assetOf(id);
+            if (part.asset.empty()) {
+                ++skipped;
+                continue;
+            }
+        }
+        part.name = p.uniqueName(nameFromAsset(part.asset));
+        part.position = local.position;
+        part.rotationDegrees = glm::vec3(0.0f, local.yawDegrees, 0.0f);
+        part.scale = local.scale.x;
+        p.parts.push_back(std::move(part));
+    }
+    // The lights within the group's box (half a metre round it) come along.
+    const glm::vec3 pad(0.5f);
+    for (const Item& it : frameItems()) {
+        if (it.kind != Kind::Light) continue;
+        const Light& l = m_app->lighting().at(int(it.id));
+        if (l.isDirectional || glm::any(glm::lessThan(l.position, lo - pad)) || glm::any(glm::greaterThan(l.position, hi + pad))) continue;
+        prefab::Part part;
+        part.kind = prefab::PartKind::Light;
+        part.name = p.uniqueName("light");
+        part.position = glm::vec3(inv * glm::vec4(l.position, 1.0f));
+        part.color = l.color;
+        part.intensity = l.intensity;
+        part.range = l.range;
+        part.shadows = l.castsShadows;
+        p.parts.push_back(std::move(part));
+    }
+    std::string error;
+    if (!lib.save(p, &error)) return say("Not made: " + error, false);
+    lib.refresh();
+    return say("Made prefab '" + p.name + "' from the group " + group + ": " + std::to_string(p.parts.size()) + " part(s)" +
+                   (skipped ? ", " + std::to_string(skipped) + " model(s) left out (no file to load them from)" : std::string()) +
+                   ". Place copies from Assets > Prefabs, or put it inside another prefab with its Prefab button.",
+               true);
+}
+
 bool EditorModule::savePrefab(const std::string& prefabName, std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const prefab::Prefab* p = scripts ? scripts->prefabs().get(prefabName) : nullptr;
@@ -460,7 +576,7 @@ void EditorModule::prefabAssets() {
     const std::string filter = lower(m_assetFilter);
     const std::vector<std::string> names = lib.names();
     // A section with its count (docs/editor-ui-guidelines.md rule 3), not a coloured word over loose rows.
-    if (!ui::section(nf::CodSymbolStructure, "Prefabs", true,
+    if (!ui::section(tb::BoxModel2, "Prefabs", true,
                      "The game's prefabs (prefabs/*.prefab.json): a model with its lights, effects, sounds and named points. Drag one into "
                      "the scene view; every copy follows the prefab. Make one from any model's inspector.",
                      std::to_string(names.size()).c_str()))

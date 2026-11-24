@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 
 namespace kke {
@@ -90,6 +91,9 @@ struct EditorOverrides {
     // game's folder or the packs' folder when it is in one.
     std::map<std::string, std::string> textures;      // "level.lua#3" -> "POLYGON_Dungeon/Textures/Dungeon_Texture_01_B.png"
     std::map<std::string, std::string> assetTextures; // "POLYGON_Dungeon/SM_Env_Wall_01" -> the same
+    // Locked in the editor (the lock next to the eye in the Scene tree, Kees 2026-11-24): a locked model can't be
+    // picked in the scene view or moved, so it stays put while you work around it. By the keys above.
+    std::set<std::string> locked;
     // The scene's wires (task 77, docs/WIRES.md): saved with the scene so a level and its wiring stay together. When
     // `hasWires` is set they are the wires of the game (they replace wires.json, which older projects keep using).
     bool hasWires = false;

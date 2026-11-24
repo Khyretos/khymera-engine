@@ -29,7 +29,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 #ifdef __EMSCRIPTEN__
 struct VoiceModule::Capture {
@@ -559,7 +559,7 @@ void VoiceModule::update(const UpdateContext& ctx) {
 void VoiceModule::renderUi() {
     const float sc = gui::fontSize() / 13.0f;
     gui::setNextWindowSize(glm::vec2(300 * sc, 0), gui::Cond::FirstUseEver);
-    if (!gui::begin(ui::title(fa::Microphone, "Voice").c_str())) {
+    if (!gui::begin(ui::title(tb::Microphone, "Voice").c_str())) {
         gui::end();
         return;
     }

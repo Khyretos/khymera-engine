@@ -12,7 +12,7 @@
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/ScriptVM.h"
@@ -32,7 +32,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 namespace {
 std::string baseName(const std::string& path) { return path.empty() ? std::string("engine (C++)") : std::filesystem::path(path).filename().string(); }
@@ -158,7 +158,7 @@ bool EditorModule::showEvents() {
 
 void EditorModule::eventsPanel() {
     if (!m_showEvents) return;
-    const std::string title = std::string(ui::utf8(nf::CodSymbolEvent).s) + "  Events graph" + editor_windows::kEvents;
+    const std::string title = std::string(ui::utf8(tb::Bolt).s) + "  Events graph" + editor_windows::kEvents;
     if (!gui::begin(title.c_str(), &m_showEvents)) {
         gui::end();
         return;

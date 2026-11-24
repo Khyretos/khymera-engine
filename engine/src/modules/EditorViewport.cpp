@@ -12,7 +12,6 @@
 #include "kke/Application.h"
 #include "DebugUi.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/Window.h"
@@ -36,8 +35,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -313,7 +311,7 @@ bool EditorModule::pickAt(float x, float y) {
     const Item* best = nullptr;
     float bestDist = iconRadius;
     for (const Item& it : items) {
-        if (it.kind != Kind::Light) continue;
+        if (it.kind != Kind::Light || itemLocked(it)) continue; // locked: clicks go through it
         Light* l = lightOf(*m_app, it.id);
         glm::vec2 at;
         if (!l || l->isDirectional || !editor::projectPoint(viewProj, rect, l->position, at)) continue;
@@ -330,7 +328,7 @@ bool EditorModule::pickAt(float x, float y) {
         std::vector<std::pair<glm::vec3, glm::vec3>> boxes;
         auto add = [&](Kind kind) {
             for (const Item& it : items) {
-                if (it.kind != kind) continue;
+                if (it.kind != kind || itemLocked(it)) continue;
                 if (kind == Kind::Model)
                     if (auto* models = m_app->getModule<ModelModule>(); models && !models->instanceVisible(it.id)) continue;
                 glm::vec3 lo, hi;
@@ -413,7 +411,7 @@ bool EditorModule::topView() {
 // ---------------------------------------------------------------- handles
 
 bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
-    if (!m_app) return false;
+    if (!m_app || itemLocked(item)) return false; // locked (Scene tree padlock): no handles
     out.label = item.label;
     switch (item.kind) {
     case Kind::Model: {
@@ -531,16 +529,16 @@ void EditorModule::sceneToolbar() {
     };
     gui::beginDisabled(m_gameInput);
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
-    toolButton(nf::CodListSelection, "##select", Tool::Select, "Select", "Click in the scene view to pick what is there. No handles: nothing moves by accident.", "Q");
-    toolButton(nf::CodMove, "##move", Tool::Move, "Move", "Drag an arrow to move the selection along that axis, a square to move it on that plane.", "W");
-    toolButton(nf::CodSync, "##rotate", Tool::Rotate, "Rotate",
+    toolButton(tb::ListDetails, "##select", Tool::Select, "Select", "Click in the scene view to pick what is there. No handles: nothing moves by accident.", "Q");
+    toolButton(tb::ArrowsMove, "##move", Tool::Move, "Move", "Drag an arrow to move the selection along that axis, a square to move it on that plane.", "W");
+    toolButton(tb::RefreshDot, "##rotate", Tool::Rotate, "Rotate",
                "Drag a ring to turn the selection about that axis. Models scripts placed turn about the up axis only; the sun turns the way its light goes.", "E");
-    toolButton(nf::CodScreenFull, "##scale", Tool::Scale, "Scale", "Drag a handle to make the selection bigger or smaller along that axis, the middle for all three.", "R");
+    toolButton(tb::Maximize, "##scale", Tool::Scale, "Scale", "Drag a handle to make the selection bigger or smaller along that axis, the middle for all three.", "R");
     ui::popIconTint();
     gui::textDisabled("|");
     gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Cyan));
-    ui::toggle(m_local ? nf::CodLocation : nf::CodGlobe, "##local", &m_local, m_local ? "Local axes" : "World axes",
+    ui::toggle(m_local ? tb::MapPin : tb::World, "##local", &m_local, m_local ? "Local axes" : "World axes",
                "The handles follow the selection's own axes (local) or the world's x, y and z (world). Scale is always local.", "T");
     gui::sameLine();
     {
@@ -548,10 +546,10 @@ void EditorModule::sceneToolbar() {
         std::snprintf(why, sizeof why,
                       "Handles move in steps: %.2f m, %.0f degrees, %.2f scale. Holding Ctrl while dragging does the opposite. The arrow next to it sets the steps.",
                       double(m_prefs.snapMove), double(m_prefs.snapAngle), double(m_prefs.snapScale));
-        if (ui::toggle(nf::CodMagnet, "##snap", &m_prefs.snap, "Snapping", why)) editor::savePrefs(m_prefs);
+        if (ui::toggle(tb::Magnet, "##snap", &m_prefs.snap, "Snapping", why)) editor::savePrefs(m_prefs);
     }
     gui::sameLine(0.0f, 0.0f);
-    if (ui::iconButton(nf::CodChevronDown, "##snapSteps", "Snapping steps", "How far one step of each handle goes.")) gui::openPopup("##snapStepsPopup");
+    if (ui::iconButton(tb::ChevronDown, "##snapSteps", "Snapping steps", "How far one step of each handle goes.")) gui::openPopup("##snapStepsPopup");
     if (gui::beginPopup("##snapStepsPopup")) {
         bool changed = false;
         ui::fieldLabel("Move step (m)");
@@ -570,31 +568,31 @@ void EditorModule::sceneToolbar() {
         gui::endPopup();
     }
     gui::sameLine();
-    if (ui::toggle(nf::CodArrowDown, "##surface", &m_prefs.surfaceSnap, "Land on surfaces",
+    if (ui::toggle(tb::ArrowDown, "##surface", &m_prefs.surfaceSnap, "Land on surfaces",
                    "Models placed from the asset browser land on whatever is under the mouse (floors, tables, terrain) instead of in the air. End drops the "
                    "picked one onto the surface under it."))
         editor::savePrefs(m_prefs);
     gui::sameLine();
-    if (ui::toggle(nf::CodLayout, "##blueprint", &m_prefs.blueprint, "Blueprint layout",
+    if (ui::toggle(tb::LayoutDashboard, "##blueprint", &m_prefs.blueprint, "Blueprint layout",
                    "Splits the scene view in four: the game's view and three flat plans (top, front, side) of every model's outline. Click a plan to pick, "
                    "drag the picked one to move it on that plane, wheel to zoom, right drag to pan.",
                    "Ctrl+Shift+4"))
         editor::savePrefs(m_prefs);
     gui::sameLine();
-    if (ui::toggle(nf::CodEditorLayout, "##grid", &m_prefs.grid, "Grid",
+    if (ui::toggle(tb::LayoutColumns, "##grid", &m_prefs.grid, "Grid",
                    "A grid on the ground (y = 0): 1 m squares, wider ones as the camera goes up. Drawn over the picture, so it shows through hills."))
         editor::savePrefs(m_prefs);
     gui::sameLine();
-    if (ui::toggle(nf::CodSparkle, "##markers", &m_prefs.showMarkers, "Effect and sound markers",
+    if (ui::toggle(tb::Sparkles, "##markers", &m_prefs.showMarkers, "Effect and sound markers",
                    "Where particle effects and sounds play, as markers you can click: green emits, amber plays once, grey has stopped and its last particles "
                    "are fading; a sound's ring grows with how loud it reaches you."))
         editor::savePrefs(m_prefs);
     gui::sameLine();
-    ui::toggle(nf::CodLightbulb, "##worklight", &m_workLight, "Work light",
+    ui::toggle(tb::Bulb, "##worklight", &m_workLight, "Work light",
                "A lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. "
                "Only the editor's view: the game's lights stay as they are, and it goes off when the editor closes.");
     gui::sameLine();
-    ui::toggle(nf::CodShield, "##hitboxes", &m_showHitboxes, "Hitboxes",
+    ui::toggle(tb::Shield, "##hitboxes", &m_showHitboxes, "Hitboxes",
                "Draws every fighter's hurt boxes (coloured by body zone) and strike volumes (grey at rest, orange while an attack is active) over the scene, "
                "so you can see what a swing can touch (docs/HITBOXES.md). Only in the editor.");
     ui::popIconTint();
@@ -604,13 +602,13 @@ void EditorModule::sceneToolbar() {
     gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
     bool free = m_freeCam;
-    if (ui::toggle(nf::CodDeviceCamera, m_freeCam ? "Free camera##cam" : "Game camera##cam", &free, m_freeCam ? "Free camera" : "Game camera",
+    if (ui::toggle(tb::Camera, m_freeCam ? "Free camera##cam" : "Game camera##cam", &free, m_freeCam ? "Free camera" : "Game camera",
                    "Which camera the scene view draws from: the game's, or the editor's own free camera (the game's stays where the game put it). Hold the "
                    "right mouse button over the scene to fly: W A S D, Q down, E up, Shift faster, the wheel sets the speed. The middle button drags the view."))
         setFreeCamera(free);
     gui::sameLine();
     gui::beginDisabled(!m_hasSelection);
-    if (ui::iconButton(nf::CodTarget, "##frame", "Frame selection", "Fly the free camera to the selection so it fills the view.", "F")) frameSelection();
+    if (ui::iconButton(tb::Target, "##frame", "Frame selection", "Fly the free camera to the selection so it fills the view.", "F")) frameSelection();
     gui::endDisabled();
     ui::popIconTint();
     gui::sameLine();
@@ -618,7 +616,7 @@ void EditorModule::sceneToolbar() {
     gui::sameLine();
     ui::pushIconTint(ui::colour(m_gameInput ? ui::Colour::Good : ui::Colour::Mist));
     bool game = m_gameInput;
-    if (ui::toggle(nf::CodRecordKeys, m_gameInput ? "Game input##input" : "Edit##input", &game,
+    if (ui::toggle(tb::Keyboard, m_gameInput ? "Game input##input" : "Edit##input", &game,
                    m_gameInput ? "Game input: the game has the mouse and keys" : "Edit: the editor has the mouse over the scene",
                    "Edit: clicks in the scene view pick, the handles move things, the right mouse button flies. Game input: the game gets the mouse and the "
                    "keys, to play it; the tools wait.",
@@ -690,7 +688,7 @@ void EditorModule::sceneOverlay() {
         dl.addCircleFilled(glm::vec2(at.x, at.y), iconSize * 0.75f, ui::colour(ui::Colour::Night, 0.7f * a));
         dl.addCircle(glm::vec2(at.x, at.y), iconSize * 0.75f,
                       selected ? ui::colour(ui::Colour::Orange) : gui::toU32(glm::vec4(c.x, c.y, c.z, a)), 0, selected ? 2.0f : 1.0f);
-        const ui::Utf8 glyph = ui::utf8(fa::Lightbulb);
+        const ui::Utf8 glyph = ui::utf8(tb::Bulb);
         const glm::vec2 sz = gui::fontTextSize(font, iconSize * 0.8f, glyph.s);
         dl.addText(font, iconSize * 0.8f, glm::vec2(at.x - sz.x * 0.5f, at.y - sz.y * 0.5f), ui::iconColour(ui::colour(ui::Colour::Warn, a)), glyph.s);
     }
@@ -828,20 +826,20 @@ void EditorModule::sceneOverlay() {
     if (gui::beginPopup("##sceneMenu")) {
         gui::textDisabled("%s", m_selected.label.c_str());
         gui::separator();
-        if (ui::menuItem(nf::CodSymbolProperty, "Open definition", "", false,
+        if (ui::menuItem(tb::AdjustmentsHorizontal, "Open definition", "", false,
                          "Shows this item's definition in the Inspector: its values, and for a model its grip, sit and use points with the ghost hand."))
             m_showInspector = true;
         if (m_selected.kind == Kind::Model &&
-            ui::menuItem(nf::CodPackage, "View asset", "double-click", false,
+            ui::menuItem(tb::Package, "View asset", "double-click", false,
                          "Opens the Assets view on it: its own axes as arrows, which way it points, where a hand holds it, its file and definition.")) {
             openView(Workspace::Assets);
             frameSelection();
         }
-        if (ui::menuItem(nf::CodTarget, "Frame", "F", false, "Fly the free camera to this item so it fills the view.")) runCommand("scene.frame");
-        if (ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, "Make a copy next to it.")) runCommand("edit.duplicate");
-        if (ui::menuItem(nf::CodArrowDown, "Drop to surface", "End", false, "Move it straight down until it rests on something.")) runCommand("edit.dropToSurface");
+        if (ui::menuItem(tb::Target, "Frame", "F", false, "Fly the free camera to this item so it fills the view.")) runCommand("scene.frame");
+        if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "Make a copy next to it.")) runCommand("edit.duplicate");
+        if (ui::menuItem(tb::ArrowDown, "Drop to surface", "End", false, "Move it straight down until it rests on something.")) runCommand("edit.dropToSurface");
         gui::separator();
-        if (ui::menuItem(nf::CodTrash, "Delete", "Del", false, "Remove it from the scene (Ctrl+Z brings it back).")) runCommand("edit.delete");
+        if (ui::menuItem(tb::Trash, "Delete", "Del", false, "Remove it from the scene (Ctrl+Z brings it back).")) runCommand("edit.delete");
         gui::endPopup();
     }
     // How to move about: always in view while editing, so the keys are never a secret.
@@ -849,10 +847,10 @@ void EditorModule::sceneOverlay() {
         char text[200];
         if (m_flying || m_freeCam)
             std::snprintf(text, sizeof text, "%s  Free camera %.1f m/s   Right mouse + W A S D fly   Q down  E up   Shift faster   Wheel speed   Middle drag pan   F focus",
-                          ui::utf8(nf::CodDeviceCamera).s, double(m_fly.speed));
+                          ui::utf8(tb::Camera).s, double(m_fly.speed));
         else
             std::snprintf(text, sizeof text, "%s  Hold the right mouse button and press W A S D to fly the camera   F focus   Ctrl+G play",
-                          ui::utf8(nf::CodDeviceCamera).s);
+                          ui::utf8(tb::Camera).s);
         const glm::vec2 at(rect.x + gui::fontSize() * 0.6f, rect.y + rect.w - gui::fontSize() * 1.8f);
         const glm::vec2 size = gui::calcTextSize(text);
         dl.addRectFilled(glm::vec2(at.x - 6.0f, at.y - 3.0f), glm::vec2(at.x + size.x + 6.0f, at.y + size.y + 3.0f), ui::colour(ui::Colour::Night, 0.75f), 4.0f);

@@ -17,7 +17,6 @@
 #include "DebugUi.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorWatch.h"
 #include "EditorWindows.h"
@@ -53,7 +52,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 namespace {
@@ -488,8 +487,15 @@ std::string EditorModule::placeModel(uint32_t instance, const PlacedOverride& af
     PlacedOverride before = decomposePlacement(models->transform(instance));
     before.tint = models->instanceTint(instance);
     before.visible = models->instanceVisible(instance);
-    applyPlacement(key, after);
-    m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, after] { applyPlacement(key, after); } });
+    PlacedOverride to = after;
+    if (scripts->placedLocked(key)) { // locked: stays where it is; the eye and the colour still work
+        const PlacedOverride look = after;
+        to = before;
+        to.tint = look.tint;
+        to.visible = look.visible;
+    }
+    applyPlacement(key, to);
+    m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, to] { applyPlacement(key, to); } });
     return key;
 }
 
@@ -509,6 +515,29 @@ void EditorModule::setModelGroup(uint32_t instance, const std::string& group) {
     };
     apply(group);
     m_undo.push({ group.empty() ? "Take out of group" : "Put in group " + group, [apply, before] { apply(before); }, [apply, group] { apply(group); } });
+}
+
+std::string EditorModule::lockKey(const Item& item) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return {};
+    if (item.kind == Item::Kind::Model) return scripts->placedKey(item.id);
+    if (item.kind == Item::Kind::Light) return scripts->lightKey(int(item.id));
+    return {};
+}
+
+bool EditorModule::itemLocked(const Item& item) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    return scripts && scripts->placedLocked(lockKey(item));
+}
+
+void EditorModule::setItemLocked(const Item& item, bool on) {
+    const std::string key = lockKey(item);
+    if (key.empty() || itemLocked(item) == on) return;
+    auto apply = [this, key](bool lock) {
+        if (auto* s = m_app->getModule<ScriptModule>()) s->setPlacedLocked(key, lock);
+    };
+    apply(on);
+    m_undo.push({ (on ? "Lock " : "Unlock ") + key, [apply, on] { apply(!on); }, [apply, on] { apply(on); } });
 }
 
 void EditorModule::setOpen(bool open) {
@@ -604,23 +633,23 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
 
 ui::Icon EditorModule::iconOf(const Item& item) {
     switch (item.kind) {
-    case Item::Kind::Camera: return fa::Video;
-    case Item::Kind::Look: return fa::Palette;
-    case Item::Kind::Light: return item.label == "Sun" ? fa::Sun : fa::Lightbulb;
-    case Item::Kind::Model: return fa::Cube;
-    case Item::Kind::Body: return fa::BoxesStacked;
-    case Item::Kind::Probes: return fa::CircleNodes;
-    case Item::Kind::Portal: return fa::DoorOpen;
-    case Item::Kind::Effect: return fa::WandMagicSparkles;
-    case Item::Kind::Particles: return fa::Fire;
-    case Item::Kind::Sound: return fa::VolumeHigh;
-    case Item::Kind::Script: return fa::FileCode;
-    case Item::Kind::Event: return fa::Bolt;
-    case Item::Kind::Mesh: return fa::DrawPolygon;
-    case Item::Kind::Soft: return fa::Cubes;
-    case Item::Kind::Module: return fa::PuzzlePiece;
+    case Item::Kind::Camera: return tb::Video;
+    case Item::Kind::Look: return tb::Palette;
+    case Item::Kind::Light: return item.label == "Sun" ? tb::Sun : tb::Bulb;
+    case Item::Kind::Model: return tb::Cube;
+    case Item::Kind::Body: return tb::Packages;
+    case Item::Kind::Probes: return tb::Affiliate;
+    case Item::Kind::Portal: return tb::DoorEnter;
+    case Item::Kind::Effect: return tb::Wand;
+    case Item::Kind::Particles: return tb::Flame;
+    case Item::Kind::Sound: return tb::Volume;
+    case Item::Kind::Script: return tb::FileCode;
+    case Item::Kind::Event: return tb::Bolt;
+    case Item::Kind::Mesh: return tb::Polygon;
+    case Item::Kind::Soft: return tb::BoxMultiple;
+    case Item::Kind::Module: return tb::Puzzle;
     }
-    return fa::Cube;
+    return tb::Cube;
 }
 
 namespace {
@@ -816,7 +845,7 @@ void EditorModule::fitPanelsToWindow() {
 void EditorModule::inspectorPanel() {
     if (!m_showInspector) return;
     placeNextDebugWindow(glm::vec2(340, 60), glm::vec2(360, 0));
-    static const std::string title = ui::title(ui::icons::nf::CodInspect, "Inspector");
+    static const std::string title = ui::title(ui::icons::tb::PointerSearch, "Inspector");
     if (!gui::begin(title.c_str(), &m_showInspector)) {
         if (!m_showInspector) keepPrefs();
         gui::end();
@@ -969,6 +998,8 @@ void EditorModule::renderUi() {
         pollProblems();
     }
     playHint();
+    if (installerScreen()) return; // a download's first start: only the installer (EditorInstallerUi.cpp)
+    if (startScreen()) return;     // started on its own: the projects to pick from (EditorStartUi.cpp)
     if (!m_open) return;
     shortcuts();
     syncView(); // the view follows a page opened from elsewhere; the game panels follow the view (EditorViews.cpp)

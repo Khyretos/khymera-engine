@@ -76,7 +76,39 @@ ModelModule::InstanceId ScriptModule::spawnPrefab(const std::string& name, const
     live.instance = inst;
     makePrefabParts(live);
     m_livePrefabs.push_back(std::move(live));
+    spawnNestedPrefabs();
     return inst;
+}
+
+void ScriptModule::spawnNestedPrefabs() {
+    constexpr int kMaxDepth = 8; // deeper is a prefab inside itself (a loop): stop there
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    for (size_t n = 0; n < m_nestedPrefabs.size() && n < 4096; ++n) {
+        const NestedPrefab want = m_nestedPrefabs[n]; // a copy: making it can queue more
+        if (want.depth > kMaxDepth) {
+            log::get(name())->warn("prefab {}: more than {} prefabs inside each other (is it inside itself?): not made", want.name, kMaxDepth);
+            continue;
+        }
+        const prefab::Prefab* p = prefabs().get(want.name);
+        std::string why;
+        const ModelModule::ModelId model = p ? loadAsset(p->model, &why) : 0;
+        if (!p || !model || !models) {
+            log::get(name())->warn("prefab part {}: {}", want.name, p ? why : "no prefab of that name in " + m_prefabLib.folder().string());
+            continue;
+        }
+        const ModelModule::InstanceId inst = models->spawn(model, want.at);
+        if (!inst) continue;
+        LivePrefab live;
+        live.name = want.name;
+        live.source = want.source;
+        live.instance = inst;
+        live.depth = want.depth;
+        makePrefabParts(live); // queues its own prefab parts after this one
+        m_livePrefabs.push_back(std::move(live));
+        for (LivePrefab& owner : m_livePrefabs)
+            if (owner.instance == want.owner && want.part < owner.parts.size()) owner.parts[want.part].model = inst; // moves and goes with its owner
+    }
+    m_nestedPrefabs.clear();
 }
 
 void ScriptModule::makePrefabParts(LivePrefab& live) {
@@ -130,6 +162,9 @@ void ScriptModule::makePrefabParts(LivePrefab& live) {
             else log::get(name())->warn("prefab {}: part {}: {}", live.name, part.name, why);
             break;
         }
+        case prefab::PartKind::Prefab: // made after this loop (spawnNestedPrefabs), then moved like a model part
+            m_nestedPrefabs.push_back({ live.instance, i, part.asset, live.source, glm::scale(world, glm::vec3(part.scale)), live.depth + 1 });
+            break;
         default: break; // sockets and origins are places, nothing to make
         }
     }
@@ -243,10 +278,14 @@ void ScriptModule::updatePrefabs(float dt) {
     if (dev::kEnabled && (m_prefabScan -= double(dt)) <= 0.0 && !m_prefabLib.folder().empty()) {
         m_prefabScan = 0.5;
         if (m_prefabLib.refresh())
+        {
             for (LivePrefab& live : m_livePrefabs) {
+                if (live.depth > 0) continue; // inside another copy: that copy makes it again (this one goes with its old parts)
                 dropPrefabParts(live);
                 makePrefabParts(live);
             }
+            spawnNestedPrefabs();
+        }
     }
     if (m_livePrefabs.empty()) return;
     auto* models = m_app->getModule<ModelModule>();
@@ -269,7 +308,8 @@ void ScriptModule::updatePrefabs(float dt) {
                     if (lp.light >= 0) m_app->lighting().at(lp.light).position = glm::vec3(world[3]);
                     if (lp.fx) fxLibrary().move(ParticleLibrary::EmitterId(lp.fx), spotOf(world, p->parts[i].scale));
                     if (lp.voice && audio) audio->mixer().setPosition(lp.voice, glm::vec3(world[3]));
-                    if (lp.model) models->setTransform(lp.model, world);
+                    if (lp.model)
+                        models->setTransform(lp.model, p->parts[i].kind == prefab::PartKind::Prefab ? glm::scale(world, glm::vec3(p->parts[i].scale)) : world);
                     m_wires.bus().setPosition(prefabThingName(live.name, live.instance) + "." + p->parts[i].name, glm::vec3(world[3]));
                 }
             m_wires.bus().setPosition(prefabThingName(live.name, live.instance), glm::vec3(at[3]));
@@ -290,6 +330,7 @@ void ScriptModule::prefabChanged(const std::string& prefabName) {
             dropPrefabParts(live);
             makePrefabParts(live);
         }
+    spawnNestedPrefabs();
 }
 
 void ScriptModule::prefabPlacesChanged(const std::string& prefabName) {

@@ -14,6 +14,7 @@
 #include "EditorLookRows.h"
 #include "EditorWindows.h"
 #include "kke/Application.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorLook.h"
 #include "kke/EditorUi.h"
@@ -38,6 +39,7 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
 using namespace look_rows;
 
@@ -259,7 +261,7 @@ void EditorModule::weatherPanel() {
     if (!sw.active()) {
         ui::hintf("No weather: the game runs none (weather.set or weather.start in its scripts).");
         gui::sameLine();
-        if (ui::button(nf::CodPlay, "Start it here", "Runs the weather in this session from here, starting clear: pick a type on the left. "
+        if (ui::button(tb::PlayerPlay, "Start it here", "Runs the weather in this session from here, starting clear: pick a type on the left. "
                                                      "Live only; Stop gives the light back.")) sw.start(kEditorOwner);
     } else {
         ui::pushFont(ui::font(ui::Font::Heading));
@@ -279,7 +281,7 @@ void EditorModule::weatherPanel() {
         gui::textDisabled("|  %s", mine ? "started here" : ("run by " + sw.owner()).c_str());
         gui::sameLine();
         ui::pushIconTint(ui::colour(ui::Colour::Bad));
-        if (ui::iconButton(nf::CodDebugStop, "##weatherstop", "Stop the weather",
+        if (ui::iconButton(tb::PlayerStop, "##weatherstop", "Stop the weather",
                            mine ? "Stops the weather started here: the rain and snow go and the light is as the mood (or the clock) has it."
                                 : "Stops the game's weather for now: its script starts it again when it next sets the weather.")) {
             sw.stop();
@@ -292,7 +294,7 @@ void EditorModule::weatherPanel() {
         bool random = w.random();
         gui::sameLine(ui::contentRight() - fs * 7.5f);
         ui::pushIconTint(ui::colour(random ? ui::Colour::Good : ui::Colour::Muted));
-        if (ui::toggle(nf::CodSync, "Random", &random, "Weather that changes by itself",
+        if (ui::toggle(tb::RefreshDot, "Random", &random, "Weather that changes by itself",
                        "After a random wait between the two times set on the left it picks what follows by the transitions (clear clouds over, rain "
                        "eases to drizzle...) and blends to it. weather.random(min, max, blend) in a script.")) {
             if (random) sw.start(kEditorOwner);
@@ -728,7 +730,7 @@ void EditorModule::weatherSide() {
     gui::textDisabled("%s", sw.hourFromClock() ? "The warmth follows the clock's hour." : "The warmth's hour was set by the game (weather.time).");
 
     gui::spacing();
-    if (ui::button(nf::CodCopy, "Copy as Lua", "Copies weather.define{...} with this type's numbers (and how the weather is set now), for the game's script. "
+    if (ui::button(tb::Copy, "Copy as Lua", "Copies weather.define{...} with this type's numbers (and how the weather is set now), for the game's script. "
                                                "The weather isn't saved with the mood: it is the game's to run.")) {
         char line[1024];
         std::snprintf(line, sizeof line,

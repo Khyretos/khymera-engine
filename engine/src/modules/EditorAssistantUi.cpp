@@ -12,7 +12,7 @@
 #include "kke/Application.h"
 #include "kke/AudioBackend.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/Log.h"
@@ -38,7 +38,8 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 namespace fs = std::filesystem;
 
 namespace {
@@ -52,6 +53,8 @@ struct Line {
     std::string text, detail;
     bool ok = true;
 };
+// A point tool call keeps the control and its note in `detail`, split by this, for its Show me button.
+constexpr char kPointSplit = '\x1f';
 
 // The microphone while the button is held: mono floats from the audio thread.
 struct Recording {
@@ -138,6 +141,7 @@ void setUp(AssistantState& s, Application* app) {
     s.project = currentProjectFolder();
     if (s.project.empty() && app)
         if (auto* scripts = app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) s.project = fs::path(scripts->gameFolder()).parent_path();
+    if (s.repo.empty() && !s.project.empty()) s.repo = projects::findRepo(s.project); // the build folder elsewhere: from the game's folder
     if (s.repo.empty()) {
         s.setupError = "The engine's tools were not found next to this program (KKE_REPO names the engine folder): the assistant runs "
                        "tools/agent/kke_assistant.py.";
@@ -186,7 +190,10 @@ void readEvents(AssistantState& s) {
                 if (j.contains("args") && j["args"].is_object())
                     for (const auto& [k, v] : j["args"].items()) args += (args.empty() ? "" : ", ") + k + "=" + (v.is_string() ? v.get<std::string>() : v.dump());
                 if (args.size() > 160) args = args.substr(0, 157) + "...";
-                s.lines.push_back({ Line::Kind::Tool, j.value("name", std::string()), args });
+                const std::string tool = j.value("name", std::string());
+                if (tool == "point" && j.contains("args") && j["args"].is_object())
+                    args = j["args"].value("control", std::string()) + kPointSplit + j["args"].value("note", std::string());
+                s.lines.push_back({ Line::Kind::Tool, tool, args });
             } else if (type == "result") {
                 s.lines.push_back({ Line::Kind::Result, j.value("name", std::string()), j.value("text", std::string()), j.value("ok", true) });
             }
@@ -262,7 +269,7 @@ void EditorModule::assistantPanel() {
     if (!m_showAssistant) return;
     if (!s.listed) setUp(s, m_app);
     const float fs = gui::fontSize();
-    const std::string title = std::string(ui::utf8(nf::CodCopilot).s) + "  Assistant" + kAssistant;
+    const std::string title = std::string(ui::utf8(tb::Robot).s) + "  Assistant" + kAssistant;
     // With the inspector, as a tab beside it (the right side bar), the first time it opens.
     if (s.dockFrames > 0 && --s.dockFrames == 0) {
         s.focusFrames = 2;
@@ -277,7 +284,7 @@ void EditorModule::assistantPanel() {
     }
     if (!s.setupError.empty()) {
         ui::message(ui::Colour::Bad, s.setupError.c_str());
-        if (ui::button(nf::CodRefresh, "Try again", "Read the assistant's config again (docs/ASSISTANT.md says what goes in it).")) setUp(s, m_app);
+        if (ui::button(tb::Refresh, "Try again", "Read the assistant's config again (docs/ASSISTANT.md says what goes in it).")) setUp(s, m_app);
         gui::end();
         return;
     }
@@ -294,14 +301,14 @@ void EditorModule::assistantPanel() {
     ui::explain("Model", "Which of your config's models answers. Add models to the config (the gear button): Ollama on this PC, or any "
                          "OpenAI-compatible server with its address and key file.");
     gui::sameLine();
-    if (ui::iconButton(nf::CodAdd, "newchat", "New conversation: the old one is kept next to it (chat-<time>.json).")) {
+    if (ui::iconButton(tb::Plus, "newchat", "New conversation: the old one is kept next to it (chat-<time>.json).")) {
         std::vector<std::string> args = { "--forget" };
         if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
         runNow(s, args);
         s.lines.clear();
     }
     gui::sameLine();
-    if (ui::iconButton(nf::CodDiscard, "undo", "Undo the assistant's last changes: every file its last turn changed goes back as it was, "
+    if (ui::iconButton(tb::ArrowBackUp, "undo", "Undo the assistant's last changes: every file its last turn changed goes back as it was, "
                                                "and files it made are removed.")) {
         std::vector<std::string> args = { "--undo" };
         if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
@@ -322,24 +329,24 @@ void EditorModule::assistantPanel() {
         s.scrollDown = true;
     }
     gui::sameLine();
-    if (ui::iconButton(nf::CodSettingsGear, "config", "Open the config (models, speech server, MCP servers, your rules) in the Code view."))
+    if (ui::iconButton(tb::Settings, "config", "Open the config (models, speech server, MCP servers, your rules) in the Code view."))
         if (!s.config.empty()) openCode(s.config.string());
     gui::endDisabled();
     gui::sameLine();
-    if (ui::iconButton(nf::CodRefresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
+    if (ui::iconButton(tb::Refresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
     if (!s.config.empty() && s.config.filename() == "assistant.example.yaml")
         ui::hint("Using the example config (Ollama on this PC). Copy it to ~/.config/kke/assistant.yaml to set your own models.");
     // The conversation.
     const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs;
     gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);
     if (s.lines.empty() && !running) {
-        ui::emptyState(nf::CodCopilot, "Make the game together",
+        ui::emptyState(tb::Robot, "Make the game together",
                        "Ask anything about your game or the engine, or say what to make. It looks things up in the manual, changes the "
                        "game's scripts and data, runs the game to check, and opens the editor's panels for you.");
         static constexpr const char* kTry[] = { "What is my game missing?", "Where is the graph viewer?", "Add a jump pad near the start",
                                                 "Make the player run faster" };
         for (const char* t : kTry) {
-            if (ui::button(nf::CodComment, t, "Ask this.")) assistantStart(t, {});
+            if (ui::button(tb::Message, t, "Ask this.")) assistantStart(t, {});
         }
     }
     gui::pushTextWrapPos(0.0f);
@@ -350,25 +357,32 @@ void EditorModule::assistantPanel() {
         case Line::Kind::You:
         case Line::Kind::Heard:
             gui::dummy(glm::vec2(0.0f, fs * 0.3f));
-            ui::icon(l.kind == Line::Kind::You ? nf::CodAccount : nf::CodMic, ui::colour(ui::Colour::Lilac));
+            ui::icon(l.kind == Line::Kind::You ? tb::UserCircle : tb::Microphone, ui::colour(ui::Colour::Lilac));
             gui::sameLine();
             gui::textColored(gui::toVec4(ui::colour(ui::Colour::Lilac)), "%s", l.kind == Line::Kind::You ? "You" : "You (spoken)");
             gui::textUnformatted(l.text.c_str());
             break;
         case Line::Kind::Reply:
             gui::dummy(glm::vec2(0.0f, fs * 0.3f));
-            ui::icon(nf::CodCopilot, ui::colour(ui::Colour::Orange));
+            ui::icon(tb::Robot, ui::colour(ui::Colour::Orange));
             gui::sameLine();
             gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "Assistant");
             gui::textUnformatted(l.text.c_str());
             break;
         case Line::Kind::Tool:
-            ui::icon(nf::CodTools, ui::colour(ui::Colour::Muted));
+            if (const size_t split = l.detail.find(kPointSplit); l.text == "point" && split != std::string::npos) { // pointed: show it again
+                const std::string control = l.detail.substr(0, split), note = l.detail.substr(split + 1);
+                if (ui::button(tb::HandFinger, ("Show me: " + control).c_str(),
+                               "Points at it again in the editor: a glowing frame and an arrow with the assistant's note. Click the control (or the note) to close it."))
+                    ui::point(control.c_str(), note.c_str());
+                break;
+            }
+            ui::icon(tb::Tool, ui::colour(ui::Colour::Muted));
             gui::sameLine();
             gui::textDisabled("%s%s%s", l.text.c_str(), l.detail.empty() ? "" : ": ", l.detail.c_str());
             break;
         case Line::Kind::Result:
-            ui::icon(l.ok ? nf::CodCheck : nf::CodError, ui::colour(l.ok ? ui::Colour::Good : ui::Colour::Bad));
+            ui::icon(l.ok ? tb::Check : tb::CircleX, ui::colour(l.ok ? ui::Colour::Good : ui::Colour::Bad));
             gui::sameLine();
             gui::textDisabled("%s %s", l.text.c_str(), l.ok ? "done" : "failed");
             if (!l.detail.empty()) ui::tip(l.detail.c_str());
@@ -392,9 +406,9 @@ void EditorModule::assistantPanel() {
             s.lines.push_back({ Line::Kind::Result, s.askText, std::strcmp(word, "yes") == 0 ? "allowed" : "refused", std::strcmp(word, "yes") == 0 });
             s.askId = 0;
         };
-        if (ui::button(nf::CodCheck, "Allow", "Let it make this change. Undo puts it back afterwards.")) answer("yes");
+        if (ui::button(tb::Check, "Allow", "Let it make this change. Undo puts it back afterwards.")) answer("yes");
         gui::sameLine();
-        if (ui::button(nf::CodClose, "Refuse", "It does not make this change and is told you said no.")) answer("no");
+        if (ui::button(tb::X, "Refuse", "It does not make this change and is told you said no.")) answer("no");
     }
     // What you say: typed (Ctrl+Enter sends) or spoken (the microphone button: press, talk, press again).
     gui::beginDisabled(running);
@@ -406,13 +420,13 @@ void EditorModule::assistantPanel() {
     gui::sameLine();
     gui::beginGroup();
     if (running) {
-        if (ui::iconButton(nf::CodDebugStop, "stop", "Stop this answer.")) {
+        if (ui::iconButton(tb::PlayerStop, "stop", "Stop this answer.")) {
             s.process.reset();
             s.lines.push_back({ Line::Kind::Error, "Stopped.", {} });
         }
     } else {
         gui::beginDisabled(!s.input[0]);
-        if (ui::iconButton(nf::CodSend, "send", "Send (Enter).") || (enter && s.input[0])) {
+        if (ui::iconButton(tb::Send, "send", "Send (Enter).") || (enter && s.input[0])) {
             assistantStart(s.input, {});
             s.input[0] = 0;
         }
@@ -420,7 +434,7 @@ void EditorModule::assistantPanel() {
     }
     gui::beginDisabled(running || !s.speech);
     if (!s.mic) {
-        if (ui::iconButton(nf::CodMic, "mic", s.speech ? "Talk: press, say it, press again to send." : "Add a speech server to the config to talk (speech: in docs/ASSISTANT.md).")) {
+        if (ui::iconButton(tb::Microphone, "mic", s.speech ? "Talk: press, say it, press again to send." : "Add a speech server to the config to talk (speech: in docs/ASSISTANT.md).")) {
             auto rec = std::make_unique<Recording>();
             rec->input = makeAudioInput();
             std::string why = "no microphone";
@@ -433,7 +447,7 @@ void EditorModule::assistantPanel() {
             else
                 s.lines.push_back({ Line::Kind::Error, "The microphone did not start: " + why, {} });
         }
-    } else if (ui::iconButton(nf::CodMicFilled, "micstop", "Listening: press to send what you said.")) {
+    } else if (ui::iconButton(tbf::Microphone, "micstop", "Listening: press to send what you said.")) {
         s.mic->input->stop();
         std::vector<float> samples;
         {

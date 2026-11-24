@@ -21,7 +21,7 @@
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
@@ -44,7 +44,7 @@
 namespace kke {
 
 namespace fs = std::filesystem;
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 struct CodeFile {
     std::string path;
@@ -899,15 +899,15 @@ void EditorModule::codePage() {
     }
     if (c.files.empty()) {
         // An empty page says why and offers what fills it (docs/editor-ui-guidelines.md rule 12).
-        ui::emptyState(nf::CodCode, "No file open",
+        ui::emptyState(tb::Code, "No file open",
                        "Double-click a script, scene, UI file or note in Files; it opens here in a tab, in colour, ready to type in.");
-        if (ui::button(nf::CodFiles, "Show Files", "The game's folder, in the side bar.")) runCommand("view.files");
+        if (ui::button(tb::Files, "Show Files", "The game's folder, in the side bar.")) runCommand("view.files");
         gui::sameLine();
-        if (ui::button(nf::CodChecklist, "Check scripts", "Check every Lua script of the game and list what it finds in Problems."))
+        if (ui::button(tb::ListCheck, "Check scripts", "Check every Lua script of the game and list what it finds in Problems."))
             runCommand("problems.checkScripts");
         if (!c.status.empty()) ui::message(ui::Colour::Bad, c.status.c_str());
         ui::gap();
-        if (ui::section(nf::CodInfo, "What the Code tab does", false, "Checking, completion and docs while you type.")) {
+        if (ui::section(tb::InfoCircle, "What the Code tab does", false, "Checking, completion and docs while you type.")) {
             ui::hint("Lua, C++, JSON, YAML, RML and Markdown open in colour; Markdown also shows a preview beside the text. Problems are underlined "
                      "as you type (hover one to read it) and listed in Problems. Completion pops up under the cursor (Ctrl+Space takes the first); "
                      "hovering an engine function shows its docs. Ctrl+S saves. With clangd or lua-language-server on PATH they add their own "
@@ -929,7 +929,7 @@ void EditorModule::codePage() {
     CodeFile& f = c.files[size_t(c.current)];
     if (f.changedOnDisk) {
         ui::message(ui::Colour::Warn, "This file changed on disk (another editor or git). Reload it, or keep the text here and save over it.");
-        if (ui::button(nf::CodRefresh, "Reload", "Read the file from disk again. Unsaved edits here are lost.")) {
+        if (ui::button(tb::Refresh, "Reload", "Read the file from disk again. Unsaved edits here are lost.")) {
             std::string why;
             if (readFile(f.path, f.text, why)) {
                 f.touched();
@@ -940,7 +940,7 @@ void EditorModule::codePage() {
             f.changedOnDisk = false;
         }
         gui::sameLine();
-        if (ui::button(nf::CodClose, "Keep mine", "Keep the text here; Ctrl+S writes it over the file.")) f.changedOnDisk = false;
+        if (ui::button(tb::X, "Keep mine", "Keep the text here; Ctrl+S writes it over the file.")) f.changedOnDisk = false;
     }
 
     const std::vector<Diagnostic> problems = fileProblems(c, f);
@@ -1018,7 +1018,7 @@ void EditorModule::codePage() {
             page.addText(glm::vec2(top.x + gutter - charW * 1.2f - gui::calcTextSize(num.c_str()).x, at.y),
                           ui::colour(l + 1 == cursorLine ? ui::Colour::Mist : ui::Colour::Muted, l + 1 == cursorLine ? 0.9f : 0.6f), num.c_str());
             if (const DiagnosticFix* fx = fixOn[size_t(l) + 1]) {
-                const ui::Icon bulb = nf::CodLightbulb;
+                const ui::Icon bulb = tb::Bulb;
                 const glm::vec2 lo(top.x, at.y), hi(top.x + charW * 1.6f, at.y + lineH);
                 const bool over = gui::isMouseHoveringRect(lo, hi) && gui::isWindowHovered(gui::HoveredFlags::ChildWindows);
                 page.addText(ui::fontFor(bulb.set), lineH, glm::vec2(top.x + charW * 0.1f, at.y), ui::iconColour(ui::colour(over ? ui::Colour::Good : ui::Colour::Warn)), ui::utf8(bulb).s);
@@ -1151,7 +1151,7 @@ void EditorModule::codePage() {
         const int idx = -2 - c.askClose;
         const bool valid = idx >= 0 && idx < int(c.files.size());
         gui::textUnformatted(valid ? (fs::path(c.files[size_t(idx)].path).filename().string() + " has edits that are not saved.").c_str() : "");
-        if (ui::button(nf::CodSave, "Save and close", "Write the file, then close its tab.") && valid) {
+        if (ui::button(tb::DeviceFloppy, "Save and close", "Write the file, then close its tab.") && valid) {
             c.current = idx;
             saveCode();
             if (c.files[size_t(idx)].server >= 0) c.servers[c.files[size_t(idx)].server].close(c.files[size_t(idx)].path);
@@ -1161,7 +1161,7 @@ void EditorModule::codePage() {
             gui::closeCurrentPopup();
         }
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Discard", "Close the tab and throw the edits away.") && valid) {
+        if (ui::button(tb::Trash, "Discard", "Close the tab and throw the edits away.") && valid) {
             if (c.files[size_t(idx)].server >= 0) c.servers[c.files[size_t(idx)].server].close(c.files[size_t(idx)].path);
             c.files.erase(c.files.begin() + idx);
             c.current = std::min(c.current, int(c.files.size()) - 1);
@@ -1169,7 +1169,7 @@ void EditorModule::codePage() {
             gui::closeCurrentPopup();
         }
         gui::sameLine();
-        if (ui::button(nf::CodClose, "Keep editing", "Leave the tab open.")) {
+        if (ui::button(tb::X, "Keep editing", "Leave the tab open.")) {
             c.askClose = -1;
             gui::closeCurrentPopup();
         }

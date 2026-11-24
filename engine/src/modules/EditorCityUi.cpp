@@ -17,7 +17,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/modules/ScriptModule.h"
@@ -35,7 +35,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using city::City;
 using city::Style;
 
@@ -234,7 +234,7 @@ void EditorModule::cityTick() {
 
 void EditorModule::cityPanel() {
     if (!m_showCity) return;
-    const std::string title = std::string(ui::utf8(nf::CodSymbolField).s) + "  City" + editor_windows::kCity;
+    const std::string title = std::string(ui::utf8(tb::Forms).s) + "  City" + editor_windows::kCity;
     if (!gui::begin(title.c_str(), &m_showCity)) {
         gui::end();
         return;
@@ -259,38 +259,38 @@ void EditorModule::cityPanel() {
     gui::checkbox("Lots", &m_cityLots);
     ui::itemTip("Show the building plots in each block.");
     // Buttons.
-    if (ui::button(nf::CodPlay, "Grow", "Grows roads from every centre along the direction map where the population is enough. Roads you drew stay; the rest are made again.")) {
+    if (ui::button(tb::PlayerPlay, "Grow", "Grows roads from every centre along the direction map where the population is enough. Roads you drew stay; the rest are made again.")) {
         m_city.grow();
         changed = true;
         m_cityLabel = "grow";
     }
     gui::sameLine();
-    if (ui::button(nf::CodClearAll, "Clear roads", "Removes every road, the ones you drew too. The maps stay.")) {
+    if (ui::button(tb::ClearAll, "Clear roads", "Removes every road, the ones you drew too. The maps stay.")) {
         m_city.clearRoads();
         changed = true;
         m_cityLabel = "clear roads";
     }
     gui::sameLine();
-    if (ui::button(nf::CodClearAll, "Clear maps", "Wipes the population and direction maps. The roads stay.")) {
+    if (ui::button(tb::ClearAll, "Clear maps", "Wipes the population and direction maps. The roads stay.")) {
         std::fill(m_city.population.begin(), m_city.population.end(), 0.0f);
         std::fill(m_city.directed.begin(), m_city.directed.end(), uint8_t(0));
         changed = true;
         m_cityLabel = "clear maps";
     }
     gui::sameLine();
-    if (ui::button(nf::CodDiscard, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
+    if (ui::button(tb::ArrowBackUp, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
     gui::sameLine();
-    if (ui::button(nf::CodRedo, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
+    if (ui::button(tb::ArrowForwardUp, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
     gui::sameLine();
-    if (ui::button(nf::CodScreenFull, "Fit", "Fits the whole map in the view.")) m_cityFitted = false;
+    if (ui::button(tb::Maximize, "Fit", "Fits the whole map in the view.")) m_cityFitted = false;
     gui::sameLine();
     gui::setNextItemWidth(gui::fontSize() * 7.5f);
     gui::inputText("##cityname", m_cityName, sizeof(m_cityName));
     ui::itemTip("The file name: city/<name>.json in the game's scripts folder.");
     gui::sameLine();
-    if (ui::button(nf::CodSave, "Save", "Writes the changes to disk.")) citySave(&m_cityMsg);
+    if (ui::button(tb::DeviceFloppy, "Save", "Writes the changes to disk.")) citySave(&m_cityMsg);
     gui::sameLine();
-    if (ui::button(nf::CodFolderOpened, "Load", "Reads the saved file back.")) cityLoad(&m_cityMsg);
+    if (ui::button(tb::FolderOpen, "Load", "Reads the saved file back.")) cityLoad(&m_cityMsg);
     }
     // Rule 2 (docs/editor-ui-guidelines.md): the map fills the left, the settings sit in sections on the right.
     auto settingsColumn = [&] {
@@ -299,7 +299,7 @@ void EditorModule::cityPanel() {
             ui::prop(name, tip);
             return gui::sliderFloat((std::string("##") + name).c_str(), v, lo, hi, fmt);
         };
-        if (ui::section(nf::CodGitMerge, "Roads", true, "How roads grow from the centres.")) {
+        if (ui::section(tb::GitMerge, "Roads", true, "How roads grow from the centres.")) {
             if (ui::beginProps("##cityRoads")) {
                 slider("Spacing", "Metres between side streets when roads grow.", &p.spacing, 24.0f, 160.0f, "%.0f m");
                 slider("Min population", "Roads stop growing where the population is below this.", &p.minPopulation, 0.02f, 0.9f, "%.2f");
@@ -310,7 +310,7 @@ void EditorModule::cityPanel() {
             }
             ui::endSection();
         }
-        if (ui::section(nf::CodSymbolStructure, "Blocks and lots", true, "The building plots inside each block, and the walk score.")) {
+        if (ui::section(tb::BoxModel2, "Blocks and lots", true, "The building plots inside each block, and the walk score.")) {
             if (ui::beginProps("##cityLots")) {
                 lotsChanged |= slider("Lot width", "How wide one building plot is.", &p.lotWidth, 6.0f, 40.0f, "%.0f m");
                 lotsChanged |= slider("Lot depth", "How deep one building plot is.", &p.lotDepth, 6.0f, 40.0f, "%.0f m");
@@ -325,7 +325,7 @@ void EditorModule::cityPanel() {
             changed = true;
             m_cityLabel = "lot settings";
         }
-        if (ui::section(nf::CodPaintcan, "Brush", true, "The population and direction brushes.")) {
+        if (ui::section(tb::Bucket, "Brush", true, "The population and direction brushes.")) {
             if (ui::beginProps("##cityBrush")) {
                 slider("Size", "The brush's radius.", &m_cityBrush, 5.0f, 120.0f, "%.0f m");
                 slider("Amount", "How hard the population brush paints.", &m_cityAmount, 0.05f, 1.0f, "%.2f");
@@ -334,7 +334,7 @@ void EditorModule::cityPanel() {
             ui::endSection();
         }
         // The block picked.
-        if (ui::section(nf::CodSymbolField, "Picked block", true, "Click a block on the map with the Style tool.")) {
+        if (ui::section(tb::Forms, "Picked block", true, "Click a block on the map with the Style tool.")) {
             if (m_citySel >= 0 && size_t(m_citySel) < m_city.blocks.size()) {
                 const city::Block& b = m_city.blocks[size_t(m_citySel)];
                 gui::textWrapped("Block %d: %.0f m2, %zu lots, score %.2f, now %s", m_citySel, double(b.area), b.lots.size(), double(b.score), city::styleName(b.resolved));

@@ -13,7 +13,6 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/HairEdits.h"
@@ -37,8 +36,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 namespace {
@@ -293,7 +291,7 @@ void EditorModule::hairPanel() {
         windOff(c); // closing the panel ends the wind test
         return;
     }
-    const std::string title = std::string(ui::utf8(nf::CodSymbolMisc).s) + "  Hair" + kHair;
+    const std::string title = std::string(ui::utf8(tb::Category).s) + "  Hair" + kHair;
     c.visible = gui::begin(title.c_str(), &m_showHair);
     if (!c.visible) {
         gui::end();
@@ -301,7 +299,7 @@ void EditorModule::hairPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        ui::emptyState(nf::CodSymbolMisc, "No hair here", "A game shows its hair to the editor through its physics world: the game's own world is listed by itself, a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo's Hair scene does). Try ./cloth_demo with KKE_CLOTH_SCENE=Hair.");
+        ui::emptyState(tb::Category, "No hair here", "A game shows its hair to the editor through its physics world: the game's own world is listed by itself, a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo's Hair scene does). Try ./cloth_demo with KKE_CLOTH_SCENE=Hair.");
         gui::end();
         return;
     }
@@ -345,7 +343,7 @@ void EditorModule::hairPanel() {
             const bool changed = was && d && hairTuneOf(*d) != *was;
             ui::pushIconTint(ui::colour(ui::Colour::Teal));
             const std::string label = r.label + (manyWorlds ? "  (" + r.world + ")" : std::string()) + (changed ? "  *" : "") + "##row";
-            if (ui::selectable(nf::CodSymbolMisc, label.c_str(), sel, "A hair: guide strands on a head, tuned as one."))
+            if (ui::selectable(tb::Category, label.c_str(), sel, "A hair: guide strands on a head, tuned as one."))
                 c.picked = r.key;
             ui::popIconTint();
             gui::tableSetColumnIndex(1);
@@ -356,9 +354,9 @@ void EditorModule::hairPanel() {
             gui::text("%u", r.stats.vertices);
             gui::tableSetColumnIndex(4);
             if (r.stats.sleeping)
-                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "%s asleep", ui::utf8(nf::CodEyeClosed).s);
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "%s asleep", ui::utf8(tb::EyeOff).s);
             else
-                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "%s moving", ui::utf8(nf::CodPulse).s);
+                gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "%s moving", ui::utf8(tb::ActivityHeartbeat).s);
             gui::popId();
         }
         gui::endTable();
@@ -378,23 +376,23 @@ void EditorModule::hairPanel() {
     const std::string key = picked->key;
     RigidWorld& world = *picked->in;
     const RigidWorld::HairId id = picked->id;
-    ui::heading(nf::CodSymbolMisc, picked->label.c_str());
+    ui::heading(tb::Category, picked->label.c_str());
     if (!picked->named) {
         gui::sameLine();
-        ui::icon(nf::CodWarning, ui::colour(ui::Colour::Warn));
+        ui::icon(tb::AlertTriangle, ui::colour(ui::Colour::Warn));
         ui::explain("No name", "This hair has no HairDesc::name, so its changes work live but can't be saved: the saved edits find a hair by its "
                                "name. Give it one where the game makes it.");
     }
     ui::hintf("%zu guides, %u points, %d segments a strand, style %s", picked->guides, picked->stats.vertices, d->style.segments, d->style.name.c_str());
 
     // Buttons: reset, revert, save, copy.
-    if (ui::button(nf::CodDebugRestart, "Settle", "Back to its rest pose, at rest (its tune stays): watch it fall and settle with the new numbers."))
+    if (ui::button(tb::RotateClockwise, "Settle", "Back to its rest pose, at rest (its tune stays): watch it fall and settle with the new numbers."))
         world.resetHair(id);
     gui::sameLine();
     const HairTune now = hairTuneOf(*d);
     const HairTune first = c.original.count(key) ? c.original.at(key) : now;
     gui::beginDisabled(now == first);
-    if (ui::button(nf::CodDiscard, "Revert", "Every number back to how the panel first saw this hair (one undo step).")) {
+    if (ui::button(tb::ArrowBackUp, "Revert", "Every number back to how the panel first saw this hair (one undo step).")) {
         retuneHair(key, first);
         m_undo.push({ picked->label + ": revert", [key, now] { retuneHair(key, now); }, [key, first] { retuneHair(key, first); } });
         c.dirty = true;
@@ -402,12 +400,12 @@ void EditorModule::hairPanel() {
     gui::endDisabled();
     gui::sameLine();
     ui::pushIconTint(ui::colour(c.dirty ? ui::Colour::Warn : ui::Colour::Orange));
-    if (ui::button(nf::CodSave, "Save", "Writes every changed, named hair's tune to editor_hair.json next to the game's scripts (or the folder the game "
+    if (ui::button(tb::DeviceFloppy, "Save", "Writes every changed, named hair's tune to editor_hair.json next to the game's scripts (or the folder the game "
                                         "runs in): the game lays it over that hair from then on, editor open or not. Ctrl+S saves it too."))
         saveHairEdits();
     ui::popIconTint();
     gui::sameLine();
-    if (ui::button(nf::CodCopy, "Copy as C++", "The changes as C++ for where the game makes this hair (only what differs from HairStyle's defaults), to "
+    if (ui::button(tb::Copy, "Copy as C++", "The changes as C++ for where the game makes this hair (only what differs from HairStyle's defaults), to "
                                                "build them in instead of keeping them in editor_hair.json.")) {
         const std::string cpp = hairTuneCpp(now);
         gui::setClipboardText(cpp.c_str());
@@ -422,10 +420,10 @@ void EditorModule::hairPanel() {
 
     // The scene view's strands, and the wind test.
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
-    ui::toggle(nf::CodGraphLine, "Strands##marks", &c.showStrands, "Strands", "Draws the picked hair's guide strands in the scene view (teal).");
+    ui::toggle(tb::ChartLine, "Strands##marks", &c.showStrands, "Strands", "Draws the picked hair's guide strands in the scene view (teal).");
     ui::popIconTint();
     bool wind = c.windOn;
-    if (ui::toggle(nf::CodPulse, "Wind test##wind", &wind, "Wind test", "Blows a steady wind along +X on this hair's world while it is on, to see how the strands "
+    if (ui::toggle(tb::ActivityHeartbeat, "Wind test##wind", &wind, "Wind test", "Blows a steady wind along +X on this hair's world while it is on, to see how the strands "
                                                                        "move and settle. The world's own wind is put back when it goes off (or the panel closes).")) {
         if (wind) windOn(c, world);
         else windOff(c);

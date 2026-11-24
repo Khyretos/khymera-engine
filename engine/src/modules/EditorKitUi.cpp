@@ -6,7 +6,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Kit.h"
 
@@ -20,7 +20,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -49,7 +49,7 @@ std::string joinTags(const kit::Piece& p) {
 }
 
 void pieceDetails(const kit::Kit& k, const kit::Piece& p) {
-    ui::heading(nf::CodTag, p.name.c_str());
+    ui::heading(tb::Tag, p.name.c_str());
     ui::field("Role", kit::roleName(p.role), "What a generator asks for to get it (floor, wall, door, stair, prop ...).");
     ui::field("Why", p.rule.empty() ? "-" : p.rule.c_str(), "The guess's rule: which word of the name decided its role.");
     ui::field("By", p.by.c_str(), "guess: the auto-guess; hand: a person fixed it in the kit file (a new guess keeps it).");
@@ -102,7 +102,7 @@ bool EditorModule::showKit() {
 
 void EditorModule::kitPanel() {
     if (!m_showKit) return;
-    const std::string title = std::string(ui::utf8(nf::CodTag).s) + "  Kit" + editor_windows::kKit;
+    const std::string title = std::string(ui::utf8(tb::Tag).s) + "  Kit" + editor_windows::kKit;
     if (!gui::begin(title.c_str(), &m_showKit)) {
         gui::end();
         return;
@@ -110,7 +110,7 @@ void EditorModule::kitPanel() {
     KitView& v = view();
     const std::vector<const kit::Kit*> kits = kit::all();
     if (kits.empty()) {
-        ui::emptyState(nf::CodTag, "No kit files found",
+        ui::emptyState(tb::Tag, "No kit files found",
                        "Kits are assets/kits/*.kit.json next to the program, or in KKE_KITS_DIR. `./kke kit guess --pack NAME "
                        "--folder assets/synty/NAME --measure` makes one (docs/KITS.md).");
         if (!kit::lastProblem().empty()) ui::message(ui::Colour::Bad, ("A file failed: " + kit::lastProblem()).c_str());

@@ -16,7 +16,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/AutoTile.h"
@@ -38,7 +38,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -500,7 +500,7 @@ void EditorModule::twodTick() {
 
 void EditorModule::twodPanel() {
     if (!m_showTwoD) return;
-    const std::string title = std::string(ui::utf8(nf::CodSymbolMisc).s) + "  2D" + editor_windows::kTwoD;
+    const std::string title = std::string(ui::utf8(tb::Category).s) + "  2D" + editor_windows::kTwoD;
     if (!gui::begin(title.c_str(), &m_showTwoD)) {
         gui::end();
         return;
@@ -508,7 +508,7 @@ void EditorModule::twodPanel() {
     ScriptTwoD* t = scriptTwoD();
     const std::vector<ScriptTwoD::MapInfo> maps = t ? t->mapInfos() : std::vector<ScriptTwoD::MapInfo>{};
     if (maps.empty()) {
-        ui::emptyState(nf::CodSymbolMisc, "No tilemap yet", "A script makes one with twod.tilemap or twod.tiled; it shows here.");
+        ui::emptyState(tb::Category, "No tilemap yet", "A script makes one with twod.tilemap or twod.tiled; it shows here.");
         gui::end();
         return;
     }
@@ -563,13 +563,13 @@ void EditorModule::twodPanel() {
         ui::itemTip("Show the lights (with their reach), sprites and occluders the scripts made.");
         // The same buttons as every other panel: icon and name, Save last (docs/editor-ui-guidelines.md rule 4).
         ui::sameLineIfFits(fsz * 5.5f);
-        if (ui::button(nf::CodDiscard, "Undo", "Takes the last change back.")) undo();
+        if (ui::button(tb::ArrowBackUp, "Undo", "Takes the last change back.")) undo();
         ui::sameLineIfFits(fsz * 5.5f);
-        if (ui::button(nf::CodRedo, "Redo", "Puts back what Undo took.")) redo();
+        if (ui::button(tb::ArrowForwardUp, "Redo", "Puts back what Undo took.")) redo();
         ui::sameLineIfFits(fsz * 5.0f);
-        if (ui::button(nf::CodScreenFull, "Fit", "Fits the whole map in the view.")) m_twodFitted = false;
+        if (ui::button(tb::Maximize, "Fit", "Fits the whole map in the view.")) m_twodFitted = false;
         ui::sameLineIfFits(fsz * 5.5f);
-        if (ui::button(nf::CodSave, "Save", "Writes every layer's tiles to tilemap_edits.json in the game's scripts folder; the scripts' layers get them back on the next run."))
+        if (ui::button(tb::DeviceFloppy, "Save", "Writes every layer's tiles to tilemap_edits.json in the game's scripts folder; the scripts' layers get them back on the next run."))
             twodSave(&m_twodMsg);
         // The palette: the atlas cells.
         const int cells = std::max(1, info->columns * info->rows);
@@ -592,7 +592,7 @@ void EditorModule::twodPanel() {
         m_twodRulesOpen = false; // the section is open by default: the rulesopen step needs nothing more
         char rulesSummary[32];
         std::snprintf(rulesSummary, sizeof rulesSummary, "%zu", m_twodRules.size());
-        if (ui::section(nf::CodSymbolRuler, "Auto-tile rules", true, "Rules that choose each cell's tile from the 3x3 around it.", rulesSummary)) {
+        if (ui::section(tb::RulerMeasure, "Auto-tile rules", true, "Rules that choose each cell's tile from the 3x3 around it.", rulesSummary)) {
             ui::hintf("Each rule looks at the 3x3 around a cell; the first that fits gives the tile. Click a square: any, empty, not empty, the picked tile.");
             int remove = -1;
             for (size_t i = 0; i < m_twodRules.size(); ++i) {
@@ -622,13 +622,13 @@ void EditorModule::twodPanel() {
                 gui::popId();
             }
             if (remove >= 0) m_twodRules.erase(m_twodRules.begin() + remove);
-            if (ui::button(nf::CodAdd, "Add rule", "A new rule: any around, shows tile 0 until you set it.")) m_twodRules.push_back({});
+            if (ui::button(tb::Plus, "Add rule", "A new rule: any around, shows tile 0 until you set it.")) m_twodRules.push_back({});
             ui::sameLineIfFits(fsz * 9.0f);
-            if (ui::button(nf::CodPlay, "Apply to layer", "Runs the rules over the picked layer and writes the result into its tiles. One undo step.")) twodRulesApply();
+            if (ui::button(tb::PlayerPlay, "Apply to layer", "Runs the rules over the picked layer and writes the result into its tiles. One undo step.")) twodRulesApply();
             ui::sameLineIfFits(fsz * 7.0f);
-            if (ui::button(nf::CodSave, "Save rules", "Writes the rules to autotile_rules.json in the game's scripts folder; Load rules reads them back.")) twodRulesSave(&m_twodMsg);
+            if (ui::button(tb::DeviceFloppy, "Save rules", "Writes the rules to autotile_rules.json in the game's scripts folder; Load rules reads them back.")) twodRulesSave(&m_twodMsg);
             ui::sameLineIfFits(fsz * 7.0f);
-            if (ui::button(nf::CodFolderOpened, "Load rules", "Reads the saved rules back, in place of these.")) twodRulesLoad(&m_twodMsg);
+            if (ui::button(tb::FolderOpen, "Load rules", "Reads the saved rules back, in place of these.")) twodRulesLoad(&m_twodMsg);
             ui::endSection();
         }
         if (m_twodTool == ToolShape) {

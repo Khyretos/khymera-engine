@@ -7,6 +7,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/DevTools.h"
 #include "kke/EditorUi.h"
@@ -21,6 +22,7 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
 
 namespace {
@@ -52,52 +54,52 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
     static const ViewWindow kWindows[] = {
         // Bottom, in the scene views.
         { kLook, bit(V::Scene), false, nf::WeatherDaySunny, "Lighting", "Moods, sky, sun, fog and the colour look.", &E::lookPanel, &E::m_showLook },
-        { kEffects, bit(V::Scene), false, nf::CodSparkle, "Effects", "A particle effect edited as data: layers, rates, colours, curves, forces; played live, saved to editor_effects.json.", &E::effectsPanel, &E::m_showEffects },
-        { kLod, bit(V::Scene), false, nf::CodLayers, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
-        { kPathTrace, bit(V::Scene), false, nf::CodSparkle, "Path traced", "The path-traced reference view: on and off, how far the picture is, the trace's settings.", &E::pathTracePanel, &E::m_showPathTrace },
-        { kRagdoll, bit(V::Scene), false, nf::CodPerson, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
-        { kCloth, bit(V::Scene), false, nf::CodLayers, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
-        { kThings, bit(V::Scene), false, nf::CodSymbolMisc, "Things", "Every thing and its parts (model, light, trigger area, body, state), edited from their descriptions; find things by their parts.", &E::thingsPanel, &E::m_showThings },
-        { kLevel, bit(V::Scene), false, nf::CodLayout, "Level", "A blockout level in four views: shapes on a grid, a problems list that finds leaks, TrenchBroom .map import.", &E::levelPanel, &E::m_showLevel },
-        { kWires, bit(V::Scene), false, nf::CodTypeHierarchy, "Wires", "Scene wires: when one thing fires an output, another is sent an input (a button opens a door), drawn as lines in the scene.", &E::wiresPanel, &E::m_showWires },
-        { kZones, bit(V::Scene), false, nf::CodSymbolRuler, "Zones", "Every trigger area live: where it is, what is inside, size and place edited while it runs.", &E::zonesPanel, &E::m_showZones },
-        { kDocs, kSceneViews | bit(V::Code) | bit(V::Graph) | bit(V::Procedural), false, nf::CodBook, "Docs", "The engine's Lua API and the cookbook recipes: F1 on a name opens it here.", &E::docsPanel, &E::m_showDocs },
-        { kCrowd, bit(V::Scene), false, nf::CodOrganization, "Crowd", "Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs.", &E::crowdPanel, &E::m_showCrowd },
-        { kHair, bit(V::Scene), false, nf::CodSymbolMisc, "Hair", "Every hair live: stiffness, damping, wind and volume tuned while it moves; strands in the scene.", &E::hairPanel, &E::m_showHair },
-        { kWorldCells, bit(V::Scene), false, nf::CodMap, "World", "The streamed world: cell map, load regions, data layers, pin and force cells.", &E::worldPanel, &E::m_showWorld },
-        { kTwoD, bit(V::Scene), false, nf::CodSymbolMisc, "2D", "Tile maps: paint, erase, fill, rectangle, solid tiles; lights, sprites and occluders shown on top.", &E::twodPanel, &E::m_showTwoD },
-        { kTerrain, bit(V::Scene), false, nf::CodGlobe, "Terrain", "A brush for terrain.create land: raise, lower, smooth, flatten, paint, holes; one stroke, one undo.", &E::terrainPanel, &E::m_showTerrain },
-        { kDemo, kSceneViews, false, nf::CodSettingsGear, "Demo settings", "The demo's own settings.", &E::demoSettingsPanel, &E::m_showDemo },
+        { kEffects, bit(V::Scene), false, tb::Sparkles, "Effects", "A particle effect edited as data: layers, rates, colours, curves, forces; played live, saved to editor_effects.json.", &E::effectsPanel, &E::m_showEffects },
+        { kLod, bit(V::Scene), false, tb::Stack2, "Levels of Detail", "The level of detail switches and what they save.", &E::lodPanel, &E::m_showLod },
+        { kPathTrace, bit(V::Scene), false, tb::Sparkles, "Path traced", "The path-traced reference view: on and off, how far the picture is, the trace's settings.", &E::pathTracePanel, &E::m_showPathTrace },
+        { kRagdoll, bit(V::Scene), false, tb::User, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
+        { kCloth, bit(V::Scene), false, tb::Stack2, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
+        { kThings, bit(V::Scene), false, tb::Category, "Things", "Every thing and its parts (model, light, trigger area, body, state), edited from their descriptions; find things by their parts.", &E::thingsPanel, &E::m_showThings },
+        { kLevel, bit(V::Scene), false, tb::LayoutDashboard, "Level", "A blockout level in four views: shapes on a grid, a problems list that finds leaks, TrenchBroom .map import.", &E::levelPanel, &E::m_showLevel },
+        { kWires, bit(V::Scene), false, tb::Hierarchy2, "Wires", "Scene wires: when one thing fires an output, another is sent an input (a button opens a door), drawn as lines in the scene.", &E::wiresPanel, &E::m_showWires },
+        { kZones, bit(V::Scene), false, tb::RulerMeasure, "Zones", "Every trigger area live: where it is, what is inside, size and place edited while it runs.", &E::zonesPanel, &E::m_showZones },
+        { kDocs, kSceneViews | bit(V::Code) | bit(V::Graph) | bit(V::Procedural), false, tb::Book, "Docs", "The engine's Lua API and the cookbook recipes: F1 on a name opens it here.", &E::docsPanel, &E::m_showDocs },
+        { kCrowd, bit(V::Scene), false, tb::Sitemap, "Crowd", "Every AI world and navmesh crowd live: agents, paths, places, and the picked agent's needs and moods as graphs.", &E::crowdPanel, &E::m_showCrowd },
+        { kHair, bit(V::Scene), false, tb::Category, "Hair", "Every hair live: stiffness, damping, wind and volume tuned while it moves; strands in the scene.", &E::hairPanel, &E::m_showHair },
+        { kWorldCells, bit(V::Scene), false, tb::Map, "World", "The streamed world: cell map, load regions, data layers, pin and force cells.", &E::worldPanel, &E::m_showWorld },
+        { kTwoD, bit(V::Scene), false, tb::Category, "2D", "Tile maps: paint, erase, fill, rectangle, solid tiles; lights, sprites and occluders shown on top.", &E::twodPanel, &E::m_showTwoD },
+        { kTerrain, bit(V::Scene), false, tb::World, "Terrain", "A brush for terrain.create land: raise, lower, smooth, flatten, paint, holes; one stroke, one undo.", &E::terrainPanel, &E::m_showTerrain },
+        { kDemo, kSceneViews, false, tb::Settings, "Demo settings", "The demo's own settings.", &E::demoSettingsPanel, &E::m_showDemo },
         // Bottom, in the Assets view.
-        { kAsset, bit(V::Assets), false, nf::CodPackage, "Asset", "The picked model: its file, definition, forward, up and grips.", &E::assetPanel, &E::m_showAsset },
+        { kAsset, bit(V::Assets), false, tb::Package, "Asset", "The picked model: its file, definition, forward, up and grips.", &E::assetPanel, &E::m_showAsset },
         // Bottom, in the Animation view.
-        { kAnimation, bit(V::Animation), false, nf::CodPerson, "Animation", "A character's layers, clips, blends and events, live.", &E::animationPanel, &E::m_showAnimation },
-        { kMachine, bit(V::Animation), false, nf::CodTypeHierarchySub, "State Machine", "A machine's states and transitions, the live one lit.", &E::machinePanel, &E::m_showMachine },
-        { kClips, bit(V::Animation), false, nf::CodFileMedia, "Clip Viewer", "A character's clips frame by frame: notes, trims, limits.", &E::clipPanel, &E::m_showClips },
+        { kAnimation, bit(V::Animation), false, tb::User, "Animation", "A character's layers, clips, blends and events, live.", &E::animationPanel, &E::m_showAnimation },
+        { kMachine, bit(V::Animation), false, tb::Hierarchy, "State Machine", "A machine's states and transitions, the live one lit.", &E::machinePanel, &E::m_showMachine },
+        { kClips, bit(V::Animation), false, tb::Photo, "Clip Viewer", "A character's clips frame by frame: notes, trims, limits.", &E::clipPanel, &E::m_showClips },
         // Bottom, in the Animation view (task 64).
-        { kTimeline, bit(V::Animation), false, nf::CodSymbolEvent, "Timeline",
+        { kTimeline, bit(V::Animation), false, tb::Bolt, "Timeline",
           "The timelines the scripts made: tracks, keys, events, markers, spans and clips; scrub, edit, record the camera, render to video.", &E::timelinePanel, &E::m_showTimeline },
         // The Graph view's tools (its own page is the Node Graph).
-        { kEvents, bit(V::Graph), true, nf::CodSymbolEvent, "Events",
+        { kEvents, bit(V::Graph), true, tb::Bolt, "Events",
           "What runs each hook event, which scripts listen and how often. Double-click a listener to open its script.", &E::eventsPanel, &E::m_showEvents },
-        { kDependencies, bit(V::Graph), true, nf::CodTypeHierarchy, "Dependencies",
+        { kDependencies, bit(V::Graph), true, tb::Hierarchy2, "Dependencies",
           "A game's puzzle dependency chart: what must be done, got and reached before the end, checked live.", &E::dependenciesPanel, &E::m_showDependencies },
-        { kProcess, bit(V::Graph), true, nf::CodSymbolEvent, "Game process",
+        { kProcess, bit(V::Graph), true, tb::Bolt, "Game process",
           "A game as a diagram of what happens: events, steps and gateways in our own shapes, checked live, the path shown while it plays.", &E::processPanel, &E::m_showProcess },
-        { kWorldBlueprint, bit(V::Graph), true, nf::CodMap, "World Blueprint",
+        { kWorldBlueprint, bit(V::Graph), true, tb::Map, "World Blueprint",
           "One generated world three ways: its room graph, its grid plan and its 3D world.", &E::worldBlueprintPanel, &E::m_showWorldBlueprint },
-        { kCityPlans, bit(V::Graph), true, nf::CodSymbolStructure, "City plans",
+        { kCityPlans, bit(V::Graph), true, tb::BoxModel2, "City plans",
           "The inside walls of the town's buildings from above, each plan turned where it stands: click a wall to take it out, Shift+click for a doorway, Rebuild.", &E::cityPlansPanel, &E::m_showCityPlans },
-        { kBehaviour, bit(V::Graph), true, nf::CodTypeHierarchy, "Behaviour",
+        { kBehaviour, bit(V::Graph), true, tb::Hierarchy2, "Behaviour",
           "The behaviour trees the scripts made (bt.create) as nodes with their last answers; pause, step, rename, blackboard.", &E::behaviourPanel, &E::m_showBehaviour },
         // The Procedural view's tools.
-        { kCity, bit(V::Procedural), true, nf::CodSymbolField, "City",
+        { kCity, bit(V::Procedural), true, tb::Forms, "City",
           "A city as data: paint population and street directions, grow roads, drag them, style blocks, see the walking score.", &E::cityPanel, &E::m_showCity },
-        { kWfc, bit(V::Procedural), true, nf::CodSymbolArray, "Wave Function Collapse",
+        { kWfc, bit(V::Procedural), true, tb::Brackets, "Wave Function Collapse",
           "The grids the game's scripts filled (wfc.solve), run again choice by choice.", &E::wfcPanel, &E::m_showWfc },
-        { kVoxels, bit(V::Procedural), true, nf::CodPackage, "Voxels", "The voxel worlds the scripts made and every setting.", &E::voxelsPanel, &E::m_showVoxels },
-        { kSound, bit(V::Procedural), true, nf::CodUnmute, "Sound Graph", "A sound built from nodes (tone, envelope, filter, echo): change it, press Play, save it as sounds/<name>.sound.json.", &E::soundGraphPanel, &E::m_showSound },
-        { kKit, bit(V::Procedural), true, nf::CodTag, "Kit", "A pack's pieces as the generators see them: roles, tags, cells, sockets, grips.", &E::kitPanel, &E::m_showKit },
+        { kVoxels, bit(V::Procedural), true, tb::Package, "Voxels", "The voxel worlds the scripts made and every setting.", &E::voxelsPanel, &E::m_showVoxels },
+        { kSound, bit(V::Procedural), true, tb::Volume, "Sound Graph", "A sound built from nodes (tone, envelope, filter, echo): change it, press Play, save it as sounds/<name>.sound.json.", &E::soundGraphPanel, &E::m_showSound },
+        { kKit, bit(V::Procedural), true, tb::Tag, "Kit", "A pack's pieces as the generators see them: roles, tags, cells, sockets, grips.", &E::kitPanel, &E::m_showKit },
     };
     return kWindows;
 }
@@ -198,7 +200,7 @@ void EditorModule::viewTools() {
     char summary[32];
     std::snprintf(summary, sizeof summary, "%d", count);
     const bool graph = m_view == Workspace::Graph;
-    if (ui::section(graph ? nf::CodTypeHierarchy : nf::CodSymbolField, graph ? "Diagrams" : "Generators", true,
+    if (ui::section(graph ? tb::Hierarchy2 : tb::Forms, graph ? "Diagrams" : "Generators", true,
                     graph ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
                           : "The generators: what they made and how. Pick one to fill the middle.",
                     summary)) {
@@ -207,16 +209,16 @@ void EditorModule::viewTools() {
             if (ui::tile(icon, name, shortWhat(tip).c_str(), middle == id, tip)) openView(m_view, id);
             gui::popId();
         };
-        if (graph) row(nf::CodRepoForked, "Node Graph", "Scripts as blocks and wires, checked as you edit; Show Lua has what the game runs.", "");
+        if (graph) row(tb::GitFork, "Node Graph", "Scripts as blocks and wires, checked as you edit; Show Lua has what the game runs.", "");
         for (const ViewWindow& w : viewWindows())
             if (w.middle && (w.views & bit(m_view))) row(w.icon, w.name, w.tip, w.id);
         ui::endSection();
     }
-    if (graph && ui::section(nf::CodNewFile, "Start", true, "A new graph, or an example to look at and learn from.")) {
-        if (ui::tile(nf::CodNewFile, "New graph", "An empty node graph", false, "An empty node graph.")) runCommand("graph.new");
-        if (ui::tile(nf::CodBook, "Example: bat", "A play-to-make block as a graph", false, "A play-to-make block as a graph, to look at and learn from."))
+    if (graph && ui::section(tb::FilePlus, "Start", true, "A new graph, or an example to look at and learn from.")) {
+        if (ui::tile(tb::FilePlus, "New graph", "An empty node graph", false, "An empty node graph.")) runCommand("graph.new");
+        if (ui::tile(tb::Book, "Example: bat", "A play-to-make block as a graph", false, "A play-to-make block as a graph, to look at and learn from."))
             runCommand("graph.example.bat");
-        if (ui::tile(nf::CodTypeHierarchy, "Broken puzzle sample", "The dependency check goes red", false,
+        if (ui::tile(tb::Hierarchy2, "Broken puzzle sample", "The dependency check goes red", false,
                      "A crypt whose keys don't add up: the dependency check goes red."))
             runCommand("dependencies.openBroken");
         ui::endSection();
@@ -237,7 +239,7 @@ bool EditorModule::viewStrip() {
             if (gui::isItemClicked()) openView(m_view, id);
             ui::explain(name, tip);
         };
-        if (m_view == Workspace::Graph) tab(nf::CodRepoForked, "Node Graph", "Scripts as blocks and wires, checked as you edit.", "");
+        if (m_view == Workspace::Graph) tab(tb::GitFork, "Node Graph", "Scripts as blocks and wires, checked as you edit.", "");
         for (const ViewWindow& w : viewWindows())
             if (w.middle && (w.views & bit(m_view))) tab(w.icon, w.name, w.tip, w.id);
         gui::endTabBar();

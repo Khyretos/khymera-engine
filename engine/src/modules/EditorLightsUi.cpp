@@ -21,6 +21,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/ColorLut.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorLook.h"
 #include "kke/EditorUi.h"
@@ -49,6 +50,8 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 namespace nf = ui::icons::nf;
 using namespace look_rows;
 
@@ -189,13 +192,13 @@ void EditorModule::lightsPanel() {
         gui::dummy(glm::vec2(w, gui::textLineHeight()));
         gui::sameLine(0.0f, fs * 1.2f);
     };
-    meter(nf::CodLightbulb, "Key lights", keyUsed, Lighting::kMaxLights, "Key lights",
+    meter(tb::Bulb, "Key lights", keyUsed, Lighting::kMaxLights, "Key lights",
           "Every lit pixel looks at each of the 16 (skipping ones off or out of range): the sun, the fill and the lamps that matter. A script's lamp "
           "goes to the many lights once they are full.");
-    meter(nf::CodSparkle, "Many", manyOn, int(Lighting::kMaxManyLights), "Many lights",
+    meter(tb::Sparkles, "Many", manyOn, int(Lighting::kMaxManyLights), "Many lights",
           "Point lights past the 16, sorted into clusters on the GPU so each pixel only looks at the few near it: street lamps, candles, a town at night. "
           "No shadows.");
-    meter(nf::CodEye, "Point shadows", shadowsUsed, int(ShadowMap::kMaxPointShadows), "Point shadows",
+    meter(tb::Eye, "Point shadows", shadowsUsed, int(ShadowMap::kMaxPointShadows), "Point shadows",
           "Lamps that cast shadows: six extra shadow passes each, so the first four that ask get them.");
     gui::newLine();
 
@@ -208,12 +211,12 @@ void EditorModule::lightsPanel() {
         gui::combo("##lightsort", &c.sort, sorts, 2);
         ui::explain("Sort", "Brightest here first: by how much each lights the spot the camera is at, to find which lights matter there.");
         gui::sameLine();
-        ui::toggle(nf::CodCircleLarge, "Reach", &c.showRanges, "The picked lamp's reach",
+        ui::toggle(tb::Circle, "Reach", &c.showRanges, "The picked lamp's reach",
                    "Draws how far the picked lamp reaches (where it fades to nothing) in the scene view.");
         if (c.solo >= 0) {
             gui::sameLine();
             ui::pushIconTint(ui::colour(ui::Colour::Warn));
-            if (ui::button(nf::CodEyeClosed, "All lights back", "Puts back the lights that were on before one was shown alone.")) {
+            if (ui::button(tb::EyeOff, "All lights back", "Puts back the lights that were on before one was shown alone.")) {
                 for (int s = 0; s < Lighting::kMaxLights && size_t(s) < c.soloWas.size(); ++s) l.lights[size_t(s)].enabled = c.soloWas[size_t(s)] != 0;
                 for (size_t i = 0; i < l.manyLights.size() && Lighting::kMaxLights + i < c.soloWas.size(); ++i)
                     l.manyLights[i].enabled = c.soloWas[Lighting::kMaxLights + i] != 0;
@@ -285,7 +288,7 @@ void EditorModule::lightsPanel() {
         ui::itemTip("%s", on ? "On: click to switch it off" : "Off: click to switch it on");
         // Light: the pick
         gui::tableSetColumnIndex(1);
-        const ui::Icon icon = r.sun ? nf::OctSun : r.fill ? nf::CodColorMode : li->isDirectional ? nf::CodArrowDown : nf::CodLightbulb;
+        const ui::Icon icon = r.sun ? tb::Sun : r.fill ? tb::Contrast : li->isDirectional ? tb::ArrowDown : tb::Bulb;
         ui::icon(icon, ui::colour(li->enabled ? (r.sun ? ui::Colour::Orange : ui::Colour::Warn) : ui::Colour::Muted));
         gui::sameLine();
         if (gui::selectable(r.name.c_str(), picked, gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap |
@@ -353,7 +356,7 @@ void EditorModule::lightsPanel() {
         {
             const bool alone = c.solo == r.slot;
             ui::pushIconTint(ui::colour(alone ? ui::Colour::Warn : ui::Colour::Muted));
-            if (ui::iconButton(alone ? nf::CodEye : nf::CodEyeClosed, "##alone", alone ? "Back to all lights" : "This light alone")) {
+            if (ui::iconButton(alone ? tb::Eye : tb::EyeOff, "##alone", alone ? "Back to all lights" : "This light alone")) {
                 if (c.solo < 0) {
                     c.soloWas.assign(size_t(Lighting::kMaxLights) + l.manyLights.size(), 0);
                     for (int s = 0; s < Lighting::kMaxLights; ++s) c.soloWas[size_t(s)] = l.lights[size_t(s)].enabled ? 1 : 0;
@@ -401,13 +404,13 @@ void EditorModule::giPanel() {
 
     // ---- screen-space GI
     gui::beginChild("##giscreen", glm::vec2(colW, h), gui::ChildFlags::None);
-    heading(nf::CodVm, ui::Colour::Cyan, "On screen", "Screen-space GI",
+    heading(tb::Server, ui::Colour::Cyan, "On screen", "Screen-space GI",
             "Light bounced off what is on screen (a red wall tints the floor beside it) and shadow in corners and under things, one frame late. "
             "A compute pass; the player's Graphics settings switch it (Global illumination).");
     {
         bool on = app->screenGi();
         ui::pushIconTint(ui::colour(on ? ui::Colour::Good : ui::Colour::Muted));
-        if (ui::toggle(on ? nf::CodPassFilled : nf::CodCircleLarge, on ? "On" : "Off", &on, "Screen-space GI",
+        if (ui::toggle(on ? tbf::CircleCheck : tb::Circle, on ? "On" : "Off", &on, "Screen-space GI",
                        "On or off for now (the player's setting decides when the game starts).")) {
             app->setScreenGi(on);
             m_undo.push({ "Bounce light: screen GI", [app, on] { app->setScreenGi(!on); }, [app, on] { app->setScreenGi(on); } });
@@ -452,7 +455,7 @@ void EditorModule::giPanel() {
 
     // ---- light probes
     gui::beginChild("##giprobes", glm::vec2(colW, h), gui::ChildFlags::None);
-    heading(nf::CodCircuitBoard, ui::Colour::Teal, "Probes", "Light probes",
+    heading(tb::Cpu2, ui::Colour::Teal, "Probes", "Light probes",
             "Points through the level that hold the light from all round them, baked by tracing rays: in rooms the sky's blue goes, beside a sunlit "
             "wall its colour comes. Used in place of the sky's light inside their box.");
     {
@@ -530,7 +533,7 @@ void EditorModule::giPanel() {
         }
         const glm::ivec3 would = glm::max(glm::ivec3(glm::floor((c.bake.max - c.bake.min) / std::max(c.bake.spacing, 0.25f))) + 1, glm::ivec3(1));
         gui::textDisabled("About %d x %d x %d = %d probes", would.x, would.y, would.z, would.x * would.y * would.z);
-        if (ui::button(nf::CodScreenFull, "Fit the level", "The box round the level's static bodies, a metre past the walls and from the floor up (as probes.bake does).")) {
+        if (ui::button(tb::Maximize, "Fit the level", "The box round the level's static bodies, a metre past the walls and from the floor up (as probes.bake does).")) {
             glm::vec3 lo, hi;
             if (app->staticSceneBounds(lo, hi)) {
                 c.bake.min = lo - glm::vec3(1.0f, 0.0f, 1.0f);
@@ -541,20 +544,20 @@ void EditorModule::giPanel() {
         }
         gui::sameLine();
         ui::pushIconTint(ui::colour(ui::Colour::Teal));
-        if (ui::button(nf::CodPlay, "Bake", "Bakes the probes in this box, a few milliseconds a frame (the old ones stay until it is done).")) {
+        if (ui::button(tb::PlayerPlay, "Bake", "Bakes the probes in this box, a few milliseconds a frame (the old ones stay until it is done).")) {
             if (!app->bakeLightProbes(c.bake)) say("Light probes need the physics world or models to bake through.");
         }
         ui::popIconTint();
         bool autoBake = app->lightProbeAutoBake();
         gui::sameLine();
-        if (ui::toggle(nf::CodSync, "Again by itself", &autoBake, "Bake again by itself",
+        if (ui::toggle(tb::RefreshDot, "Again by itself", &autoBake, "Bake again by itself",
                        "Bakes again with these settings once what the probes see (models, the sun, lamps, static bodies) has changed and held still a second.")) {
             app->setLightProbeAutoBake(autoBake, c.bake);
         }
         gui::separatorText("Live");
         gui::beginDisabled(app->lightProbes().empty());
         bool live = app->lightProbesLive();
-        if (ui::toggle(nf::CodPulse, "Live", &live, "Live probes",
+        if (ui::toggle(tb::ActivityHeartbeat, "Live", &live, "Live probes",
                        "The grid keeps relighting itself, a slice of probes a frame: a sun going down, a lamp switched on or a door opened, and the light "
                        "off screen follows in a second or two.")) {
             app->setLightProbesLive(live, c.bake, c.keep, c.budget, c.instant);
@@ -582,7 +585,7 @@ void EditorModule::giPanel() {
         ui::explain("Name", "The file's name: probes/<name>.kkprobes; the game loads it with probes.load(\"name\").");
         gui::sameLine();
         gui::beginDisabled(app->lightProbes().empty() || c.saveName[0] == 0);
-        if (ui::button(nf::CodSave, "Save", "Writes the probes as they are now, so the game can load them instead of baking.")) {
+        if (ui::button(tb::DeviceFloppy, "Save", "Writes the probes as they are now, so the game can load them instead of baking.")) {
             std::error_code ec;
             std::filesystem::create_directories("probes", ec);
             const std::string path = std::string("probes/") + c.saveName + ".kkprobes";
@@ -590,7 +593,7 @@ void EditorModule::giPanel() {
         }
         gui::endDisabled();
         gui::sameLine();
-        if (ui::button(nf::CodCopy, "Copy as Lua", "Copies probes.bake{...} with these settings, for the game's script.")) {
+        if (ui::button(tb::Copy, "Copy as Lua", "Copies probes.bake{...} with these settings, for the game's script.")) {
             char t[512];
             std::snprintf(t, sizeof t, "probes.bake{ min = {%.1f, %.1f, %.1f}, max = {%.1f, %.1f, %.1f}, spacing = %.2f, rays = %d, bounces = %d, albedo = %.2f%s%s }",
                           double(c.bake.min.x), double(c.bake.min.y), double(c.bake.min.z), double(c.bake.max.x), double(c.bake.max.y), double(c.bake.max.z),
@@ -605,7 +608,7 @@ void EditorModule::giPanel() {
 
     // ---- light portals
     gui::beginChild("##giportals", glm::vec2(0, h), gui::ChildFlags::None);
-    heading(nf::CodWindow, ui::Colour::Lilac, "Portals", "Light portals",
+    heading(tb::AppWindow, ui::Colour::Lilac, "Portals", "Light portals",
             "Windows and doorways that let the sky into a room: inside a portal's room the sky's light is what comes in through its windows (and a "
             "little more), so a room is dim except where its windows face, live with the time of day. Placed by the game (portal.add).");
     {
@@ -635,7 +638,7 @@ void EditorModule::giPanel() {
             const bool picked = m_hasSelection && m_selected.kind == Item::Kind::Portal && m_selected.id == uint32_t(i);
             char label[96];
             std::snprintf(label, sizeof label, "Portal %zu   %.1f x %.1f m", i, double(glm::length(p.halfU) * 2.0f), double(glm::length(p.halfV) * 2.0f));
-            ui::icon(nf::CodWindow, ui::colour(int(i) < LightPortals::kMax ? ui::Colour::Lilac : ui::Colour::Muted));
+            ui::icon(tb::AppWindow, ui::colour(int(i) < LightPortals::kMax ? ui::Colour::Lilac : ui::Colour::Muted));
             gui::sameLine();
             if (gui::selectable(label, picked, gui::SelectableFlags::AllowDoubleClick)) {
                 pickInScene(int(Item::Kind::Portal), uint32_t(i));

@@ -287,6 +287,13 @@ public:
     // exist: a pack's copy, the game's folder, the scripts folder (KKE_SCRIPTS_DIR), "scripts/..." under the
     // scripts folder, the runtime folder. Empty for a name that is not a safe relative path.
     std::vector<std::filesystem::path> assetFiles(const std::string& name) const;
+    // The editor's lock (Scene tree padlock): a locked model or light can't be
+    // picked in the view or moved by the handles; kept by Save.
+    bool placedLocked(const std::string& key) const { return !key.empty() && m_placed.locked.count(key) != 0; }
+    void setPlacedLocked(const std::string& key, bool on) {
+        if (on) m_placed.locked.insert(key);
+        else m_placed.locked.erase(key);
+    }
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now
@@ -505,6 +512,7 @@ private:
     std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};
     void noteDataFiles();
     void reloadChangedData();
+    std::map<std::string, std::filesystem::file_time_type> m_levelsRead; // blockout levels the scripts read, and when they were written
     uint64_t m_partWiresSeen = ~0ull;                // ScriptParts::changes() when the wire list of model things was made
     std::set<std::string> m_partWireNames;           // model things that are wire things now
     void syncPartWires();
@@ -520,8 +528,20 @@ private:
         ModelModule::InstanceId instance = 0;
         std::vector<LivePart> parts;
         glm::mat4 placedAt{ 0.0f }; // where the parts were last put (they move only when it moves)
+        int depth = 0;               // 0: placed by a script or the editor; 1+: inside another prefab (a Prefab part)
     };
     std::vector<LivePrefab> m_livePrefabs;
+    // Prefab parts (a prefab in a prefab) are made after the loop that asked for them, so m_livePrefabs never grows
+    // under a loop's feet: the copy that owns the part, which part, and how deep it is.
+    struct NestedPrefab {
+        ModelModule::InstanceId owner = 0;
+        size_t part = 0;
+        std::string name, source;
+        glm::mat4 at{ 1.0f };
+        int depth = 1;
+    };
+    std::vector<NestedPrefab> m_nestedPrefabs;
+    void spawnNestedPrefabs();
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     void makePrefabParts(LivePrefab& live);

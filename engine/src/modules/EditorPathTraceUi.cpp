@@ -3,7 +3,7 @@
 // render backend (PathTracePass).
 #include "kke/modules/EditorModule.h"
 #include "EditorWindows.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/PathTrace.h"
@@ -13,7 +13,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 bool EditorModule::showPathTrace() {
     openView(Workspace::Scene);
@@ -30,7 +30,7 @@ bool EditorModule::togglePathTrace() {
 
 void EditorModule::pathTracePanel() {
     if (!m_showPathTrace) return;
-    const std::string title = std::string(ui::utf8(nf::CodSparkle).s) + "  Path traced" + editor_windows::kPathTrace;
+    const std::string title = std::string(ui::utf8(tb::Sparkles).s) + "  Path traced" + editor_windows::kPathTrace;
     if (!gui::begin(title.c_str(), &m_showPathTrace)) {
         gui::end();
         return;
@@ -40,7 +40,7 @@ void EditorModule::pathTracePanel() {
     bool on = pathtrace::on();
     // The primary action, never folded away (rule 3): on and off, and how far the picture has come.
     ui::fillNext();
-    if (ui::toggle(nf::CodSparkle, "Path-traced reference view", &on, "Reference view",
+    if (ui::toggle(tb::Sparkles, "Path-traced reference view", &on, "Reference view",
                    "Replaces the scene view's picture with a path-traced one of the same scene, built up while the camera holds still: "
                    "ground truth to check the real-time light against. Slow on purpose; never in a game. Same tone map and post as the "
                    "real-time picture, so turning it on and off compares the two."))
@@ -55,7 +55,7 @@ void EditorModule::pathTracePanel() {
     } else {
         ui::hint("Off: the scene view shows the real-time picture.");
     }
-    if (ui::button(nf::CodRefresh, "Restart",
+    if (ui::button(tb::Refresh, "Restart",
                    "Throws the samples away and starts the picture again: after a light, the sky or something in the scene changed "
                    "(only a camera move restarts it by itself)."))
         pathtrace::restart();
@@ -63,7 +63,7 @@ void EditorModule::pathTracePanel() {
 
     char summary[48];
     std::snprintf(summary, sizeof summary, "%d bounces, %d samples", s.bounces, s.maxSamples);
-    if (ui::section(nf::CodSettingsGear, "Trace", true, "How the paths are traced.", summary)) {
+    if (ui::section(tb::Settings, "Trace", true, "How the paths are traced.", summary)) {
         bool changed = false;
         if (ui::beginProps("##pathTraceProps")) {
             ui::prop("Bounces", "Diffuse bounces after the first hit. 0 is direct light only (sun and sky); 3 to 4 is close to what more would give.");
@@ -76,14 +76,14 @@ void EditorModule::pathTracePanel() {
             changed |= gui::sliderFloat("##sky", &s.skyScale, 0.0f, 4.0f, "%.2f");
             ui::endProps();
         }
-        if (ui::button(nf::CodDiscard, "Defaults", "Bounces 4, 1024 samples, sun and sky as the game has them.")) {
+        if (ui::button(tb::ArrowBackUp, "Defaults", "Bounces 4, 1024 samples, sun and sky as the game has them.")) {
             s = pathtrace::Settings{};
             changed = true;
         }
         if (changed) pathtrace::setSettings(s);
         ui::endSection();
     }
-    if (ui::section(nf::CodInfo, "What it traces", false, "What the reference includes and leaves out (docs/PATH_TRACE.md).")) {
+    if (ui::section(tb::InfoCircle, "What it traces", false, "What the reference includes and leaves out (docs/PATH_TRACE.md).")) {
         ui::hint("Every model as its full mesh (its normals and vertex colours, each part in the colour it mostly shows), the sun with its "
                  "shadow, and the sky's average light. Not traced: textures, shiny surfaces, lamps, glass and water, particles, fog.");
         ui::endSection();

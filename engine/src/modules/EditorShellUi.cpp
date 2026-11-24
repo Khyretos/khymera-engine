@@ -23,6 +23,7 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/Log.h"
 #include "kke/LogoMesh.h"
 #include "kke/Window.h"
@@ -51,6 +52,8 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 namespace nf = ui::icons::nf;
 using namespace editor_windows;
 using Kind = EditorModule::Item::Kind;
@@ -67,23 +70,23 @@ glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::c
 // The Godot look: each kind of node has its icon in its own colour.
 ui::Icon kindIcon(Kind k) {
     switch (k) {
-    case Kind::Camera: return nf::CodDeviceCamera;
+    case Kind::Camera: return tb::Camera;
     case Kind::Look: return nf::WeatherDaySunny;
-    case Kind::Light: return nf::CodLightbulb;
-    case Kind::Model: return nf::OctPackage;
-    case Kind::Body: return nf::CodCircleLarge;
-    case Kind::Probes: return nf::CodSymbolNamespace;
-    case Kind::Portal: return nf::CodWindow;
-    case Kind::Effect: return nf::CodSparkle;
-    case Kind::Particles: return nf::CodFlame;
-    case Kind::Sound: return nf::CodUnmute;
-    case Kind::Script: return nf::CodFileCode;
-    case Kind::Event: return nf::CodSymbolEvent;
-    case Kind::Mesh: return nf::CodSymbolStructure;
-    case Kind::Soft: return nf::CodLayers;
-    case Kind::Module: return nf::CodExtensions;
+    case Kind::Light: return tb::Bulb;
+    case Kind::Model: return tb::Package;
+    case Kind::Body: return tb::Circle;
+    case Kind::Probes: return tb::Braces;
+    case Kind::Portal: return tb::AppWindow;
+    case Kind::Effect: return tb::Sparkles;
+    case Kind::Particles: return tb::Flame;
+    case Kind::Sound: return tb::Volume;
+    case Kind::Script: return tb::FileCode;
+    case Kind::Event: return tb::Bolt;
+    case Kind::Mesh: return tb::BoxModel2;
+    case Kind::Soft: return tb::Stack2;
+    case Kind::Module: return tb::Puzzle;
     }
-    return nf::CodCircle;
+    return tb::CircleDot;
 }
 
 // One hue per kind (docs/EDITOR.md "Colours"), none of them a status colour.
@@ -212,9 +215,9 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
         dl.addRectFilled(at, glm::vec2(at.x + side, at.y + side), ui::colour(ui::Colour::Panel));
         dl.addRectFilled(at, glm::vec2(at.x + std::round(side * 0.06f), at.y + side), ui::colour(hue));
     }
-    // Codicons from the bar's own font, drawn at the size they were baked
+    // Tabler icons from the bar's own font, drawn at the size they were baked
     // at: scaling a baked glyph up blurs it.
-    const bool own = icon.set == ui::IconSet::Nerd && ui::font(ui::Font::Bar) != gui::font();
+    const bool own = icon.set == ui::IconSet::Tabler && ui::font(ui::Font::Bar) != gui::font();
     gui::Font* f = own ? ui::font(ui::Font::Bar) : ui::fontFor(icon.set);
     const float fs = own ? ui::barIconSize() : gui::fontSize();
     const ui::Utf8 g = ui::utf8(icon);
@@ -268,22 +271,22 @@ const std::vector<FileRow>& listFolder(const std::string& dir) {
 }
 
 ui::Icon fileIcon(const FileRow& f, bool open) {
-    if (f.folder) return open ? nf::CodFolderOpened : nf::CodFolder;
+    if (f.folder) return open ? tb::FolderOpen : tb::Folder;
     const std::string ext = lowerCase(std::filesystem::path(f.name).extension().string());
     if (ext == ".lua") return nf::SetiLua;
-    if (ext == ".json" || ext == ".kkb") return nf::CodJson;
+    if (ext == ".json" || ext == ".kkb") return tb::Json;
     if (ext == ".yaml" || ext == ".yml") return nf::SetiYml;
     if (ext == ".md") return nf::SetiMarkdown;
     if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".cc") return nf::SetiCpp;
     if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".ktx2" || ext == ".hdr" || ext == ".exr" || ext == ".tga") return nf::SetiImage;
     if (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac") return nf::SetiAudio;
-    if (ext == ".glb" || ext == ".gltf" || ext == ".fbx" || ext == ".obj" || ext == ".vrm") return nf::OctPackage;
+    if (ext == ".glb" || ext == ".gltf" || ext == ".fbx" || ext == ".obj" || ext == ".vrm") return tb::Package;
     if (ext == ".rml" || ext == ".html") return nf::SetiHtml;
     if (ext == ".rcss" || ext == ".css") return nf::SetiCss;
     if (ext == ".ttf" || ext == ".otf") return nf::SetiFont;
     if (ext == ".txt" || ext == ".log") return nf::SetiText;
     if (ext == ".ini" || ext == ".cfg" || ext == ".toml") return nf::SetiConfig;
-    return nf::CodFile;
+    return tb::File;
 }
 
 ui::Colour fileHue(const FileRow& f) {
@@ -407,6 +410,21 @@ bool EditorModule::runCommand(const std::string& id) {
     }
     // "hint=collider": a guided hint's button on the picked model (EditorHintsUi.cpp).
     if (id.rfind("hint=", 0) == 0) return runHint(id.substr(5));
+    // "ui.point=Play|Press this to try your game": the assistant's pointer on a control (ui::point; pictures and tests).
+    if (id.rfind("ui.point=", 0) == 0) {
+        const std::string arg = id.substr(9);
+        const size_t bar = arg.find('|');
+        ui::point(arg.substr(0, bar).c_str(), bar == std::string::npos ? "" : arg.substr(bar + 1).c_str());
+        return true;
+    }
+    // "select=crate": picks the first scene thing with those words in its name (as the live link's select).
+    if (id.rfind("select=", 0) == 0) return select(id.substr(7));
+    // "scene.lock" / "scene.unlock": the Scene tree's padlock on the picked thing.
+    if (id == "scene.lock" || id == "scene.unlock") {
+        if (!m_hasSelection || lockKey(m_selected).empty()) return false;
+        setItemLocked(m_selected, id == "scene.lock");
+        return true;
+    }
     // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
     if (id.rfind("scene.click=", 0) == 0) {
         const std::string arg = id.substr(12);
@@ -532,9 +550,9 @@ void EditorModule::registerCommands() {
         };
     };
     auto tab = [this](Tab t) { return [this, t] { m_tab = t; }; };
-    add("palette.open", "View", "Command Palette", "Ctrl+Shift+P", nf::CodSymbolKeyword, "Find and run any editor command by typing part of its name.",
+    add("palette.open", "View", "Command Palette", "Ctrl+Shift+P", tb::Key, "Find and run any editor command by typing part of its name.",
         [this] { m_paletteOpen = m_paletteJustOpened = true; m_quickOpen = false; m_paletteText[0] = '>'; m_paletteText[1] = 0; m_paletteRow = 0; });
-    add("palette.goto", "Go", "Search Everything", "Ctrl+P", nf::CodSearch,
+    add("palette.goto", "Go", "Search Everything", "Ctrl+P", tb::Search,
         "One search for everything: commands, settings and every panel's controls, the scene, the game's files, the Lua API, the cookbook "
         "and the manual. Picking one goes there. Shift twice opens it too.",
         [this] {
@@ -544,27 +562,27 @@ void EditorModule::registerCommands() {
             m_paletteRow = 0;
             m_searchFiles.clear(); // listed again, with the files made since
         });
-    add("view.scene", "View", "Show Scene Tree", "Ctrl+Shift+E", nf::CodListTree, "The side bar shows the scene tree: what the game is made of right now.", view(Activity::Scene));
-    add("view.files", "View", "Show Files", "", nf::CodFiles, "The side bar shows the game's folder: scripts, scenes, models, moods.", view(Activity::Files));
-    add("view.search", "View", "Show Search", "Ctrl+Shift+F", nf::CodSearch, "The side bar searches scene nodes, files and commands at once.", view(Activity::Search));
-    add("view.systems", "View", "Show Systems", "", nf::CodExtensions, "The side bar lists the engine's systems (modules), their panels and their problems.", view(Activity::Systems));
-    add("view.sideBar", "View", "Toggle Side Bar", "Ctrl+B", nf::CodLayoutSidebarLeft, "Show or hide the side bar on the left.",
+    add("view.scene", "View", "Show Scene Tree", "Ctrl+Shift+E", tb::ListTree, "The side bar shows the scene tree: what the game is made of right now.", view(Activity::Scene));
+    add("view.files", "View", "Show Files", "", tb::Files, "The side bar shows the game's folder: scripts, scenes, models, moods.", view(Activity::Files));
+    add("view.search", "View", "Show Search", "Ctrl+Shift+F", tb::Search, "The side bar searches scene nodes, files and commands at once.", view(Activity::Search));
+    add("view.systems", "View", "Show Systems", "", tb::Puzzle, "The side bar lists the engine's systems (modules), their panels and their problems.", view(Activity::Systems));
+    add("view.sideBar", "View", "Toggle Side Bar", "Ctrl+B", tb::LayoutSidebar, "Show or hide the side bar on the left.",
         [this] { m_prefs.showSideBar = !m_prefs.showSideBar; keepPrefs(); });
-    add("view.inspector", "View", "Toggle Inspector", "Ctrl+Alt+B", nf::CodLayoutSidebarRight, "Show or hide the inspector on the right.",
+    add("view.inspector", "View", "Toggle Inspector", "Ctrl+Alt+B", tb::LayoutSidebarRight, "Show or hide the inspector on the right.",
         [this] { m_showInspector = !m_showInspector; keepPrefs(); });
-    add("view.panel", "View", "Toggle Bottom Panel", "Ctrl+J", nf::CodLayoutPanel, "Show or hide Problems, Output and the modules' panels at the bottom.",
+    add("view.panel", "View", "Toggle Bottom Panel", "Ctrl+J", tb::LayoutBottombar, "Show or hide Problems, Output and the modules' panels at the bottom.",
         [this] { togglePanelArea(); });
-    add("view.problems", "View", "Show Problems", "Ctrl+Shift+M", nf::CodWarning, "Every warning and error the engine and the game logged, counted.",
+    add("view.problems", "View", "Show Problems", "Ctrl+Shift+M", tb::AlertTriangle, "Every warning and error the engine and the game logged, counted.",
         [this] { m_showProblems = true; m_prefs.showPanel = true; focusWindow(kProblems); });
-    add("view.output", "View", "Show Output", "Ctrl+Shift+U", nf::CodOutput, "Every message the engine and the game logged, by module.",
+    add("view.output", "View", "Show Output", "Ctrl+Shift+U", tb::FileText, "Every message the engine and the game logged, by module.",
         [this] { m_showOutput = true; m_prefs.showPanel = true; focusWindow(kOutput); });
-    add("view.console", "View", "Show Lua Console", "Ctrl+`", nf::CodTerminal, "The Lua console of the Scripts panel: run a line in the running game.", [this] {
+    add("view.console", "View", "Show Lua Console", "Ctrl+`", tb::Terminal2, "The Lua console of the Scripts panel: run a line in the running game.", [this] {
         if (auto* s = m_app->getModule<ScriptModule>()) {
             s->setUiVisible(true);
             focusWindow("###Scripts (Lua)");
         }
     });
-    add("view.modulePanels", "View", "Toggle Module Panels", "", nf::CodTools, "Show or hide every module's own developer panel (stats and switches).", [this] {
+    add("view.modulePanels", "View", "Toggle Module Panels", "", tb::Tool, "Show or hide every module's own developer panel (stats and switches).", [this] {
         bool any = false;
         for (Module* m : m_app->modules()) any = any || (m != this && m->uiVisible());
         for (Module* m : m_app->modules())
@@ -578,14 +596,14 @@ void EditorModule::registerCommands() {
         ui::setTextZoom(next);
         keepPrefs();
     };
-    add("view.zoomIn", "View", "Zoom In", "Ctrl+=", nf::CodZoomIn, "Bigger text, buttons and gaps everywhere (up to 200%).", [zoomBy] { zoomBy(0.1f); });
-    add("view.zoomOut", "View", "Zoom Out", "Ctrl+-", nf::CodZoomOut, "Smaller text, buttons and gaps everywhere (down to 80%).", [zoomBy] { zoomBy(-0.1f); });
-    add("view.zoomReset", "View", "Reset Zoom", "Ctrl+0", nf::CodScreenNormal, "Text and spacing back to 100%.", [zoomBy] { zoomBy(0.0f); });
-    add("view.welcome", "Help", "Welcome", "", nf::CodHome, "The welcome page: the layout explained, shortcuts and what comes next.", tab(Tab::Welcome));
-    add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", nf::CodSettingsGear, "The editor's own settings: font, strict mode, pause on error, frame budget.",
+    add("view.zoomIn", "View", "Zoom In", "Ctrl+=", tb::ZoomIn, "Bigger text, buttons and gaps everywhere (up to 200%).", [zoomBy] { zoomBy(0.1f); });
+    add("view.zoomOut", "View", "Zoom Out", "Ctrl+-", tb::ZoomOut, "Smaller text, buttons and gaps everywhere (down to 80%).", [zoomBy] { zoomBy(-0.1f); });
+    add("view.zoomReset", "View", "Reset Zoom", "Ctrl+0", tb::Minimize, "Text and spacing back to 100%.", [zoomBy] { zoomBy(0.0f); });
+    add("view.welcome", "Help", "Welcome", "", tb::Home, "The welcome page: the layout explained, shortcuts and what comes next.", tab(Tab::Welcome));
+    add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", tb::Settings, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
-    add("view.code", "View", "Code Editor", "", nf::CodCode, "The text editor: Lua, C++, JSON, RML and Markdown files of the game, open in tabs. Markdown shows a preview beside the text.", tab(Tab::Code));
-    add("view.projects", "File", "Projects", "Ctrl+Shift+O", nf::CodProject, "Every demo and game as a project: pick one to see its files and notes, double-click to open it in the editor.", tab(Tab::Projects));
+    add("view.code", "View", "Code Editor", "", tb::Code, "The text editor: Lua, C++, JSON, RML and Markdown files of the game, open in tabs. Markdown shows a preview beside the text.", tab(Tab::Code));
+    add("view.projects", "File", "Projects", "Ctrl+Shift+O", tb::LayoutKanban, "Every demo and game as a project: pick one to see its files and notes, double-click to open it in the editor.", tab(Tab::Projects));
     {
         using W = Workspace;
         struct Ws {
@@ -596,219 +614,219 @@ void EditorModule::registerCommands() {
             const char* tip;
         };
         static constexpr Ws kWorkspaces[] = {
-            { "workspace.scene", W::Scene, nf::CodGame, "Go to the Scene View", "The running game in 3D, the scene tree and the inspector." },
-            { "workspace.code", W::Code, nf::CodCode, "Go to the Code View", "The game's text files in tabs." },
-            { "workspace.graph", W::Graph, nf::CodRepoForked, "Go to the Graph View", "The node graph, events, dependencies and World Blueprint." },
-            { "workspace.procedural", W::Procedural, nf::CodSymbolArray, "Go to the Procedural View", "Wave Function Collapse, voxels and kits." },
-            { "workspace.animation", W::Animation, nf::CodPerson, "Go to the Animation View", "Animation, State Machine and Clip Viewer with the scene." },
-            { "workspace.assets", W::Assets, nf::CodPackage, "Go to the Assets View", "The game's models and the installed packs." },
-            { "workspace.ui", W::Ui, nf::CodBrowser, "Go to the UI View", "The game's menus and HUD on a real screen shape." },
+            { "workspace.scene", W::Scene, tb::DeviceGamepad2, "Go to the Scene View", "The running game in 3D, the scene tree and the inspector." },
+            { "workspace.code", W::Code, tb::Code, "Go to the Code View", "The game's text files in tabs." },
+            { "workspace.graph", W::Graph, tb::GitFork, "Go to the Graph View", "The node graph, events, dependencies and World Blueprint." },
+            { "workspace.procedural", W::Procedural, tb::Brackets, "Go to the Procedural View", "Wave Function Collapse, voxels and kits." },
+            { "workspace.animation", W::Animation, tb::User, "Go to the Animation View", "Animation, State Machine and Clip Viewer with the scene." },
+            { "workspace.assets", W::Assets, tb::Package, "Go to the Assets View", "The game's models and the installed packs." },
+            { "workspace.ui", W::Ui, tb::Browser, "Go to the UI View", "The game's menus and HUD on a real screen shape." },
         };
         for (const Ws& w : kWorkspaces) add(w.id, "View", w.title, "", w.icon, w.tip, [this, v = w.w] { openView(v); });
     }
-    add("view.sceneTab", "View", "Scene View", "", nf::CodGame, "Back to the running game in the middle.", tab(Tab::Scene));
-    add("view.graph", "View", "Node Graph", "", nf::CodRepoForked, "The node graph view: scripts as blocks and wires, checked as you edit.", tab(Tab::Graph));
-    add("view.ui", "View", "UI", "Ctrl+Shift+U", nf::CodBrowser,
+    add("view.sceneTab", "View", "Scene View", "", tb::DeviceGamepad2, "Back to the running game in the middle.", tab(Tab::Scene));
+    add("view.graph", "View", "Node Graph", "", tb::GitFork, "The node graph view: scripts as blocks and wires, checked as you edit.", tab(Tab::Graph));
+    add("view.ui", "View", "UI", "Ctrl+Shift+U", tb::Browser,
         "The UI tab: the game's RmlUi pages on a real screen shape (phone, monitor), their elements, styles and files; move, size, add and Save.", tab(Tab::Ui));
-    add("ui.toggle", "View", "Show or Hide Game UI", "", nf::CodEye, "Draw the game's RmlUi pages over the game, or hide them to see the game alone.",
+    add("ui.toggle", "View", "Show or Hide Game UI", "", tb::Eye, "Draw the game's RmlUi pages over the game, or hide them to see the game alone.",
         [this] { setGameUiShown(!gameUiShown()); });
-    add("view.animation", "View", "Animation", "", nf::CodPerson,
+    add("view.animation", "View", "Animation", "", tb::User,
         "The Animation panel: a character's layers, clips, blends, mixers and events, live, with freeze, scrub and slow motion.", [this] { showAnimation(); });
-    add("view.machine", "View", "State Machine", "", nf::CodTypeHierarchySub,
+    add("view.machine", "View", "State Machine", "", tb::Hierarchy,
         "The State Machine panel: a machine's states as boxes, its transitions as arrows, the live state lit; send events, go to states.",
         [this] { showStateMachine(); });
-    add("view.clips", "View", "Clip Viewer", "", nf::CodFileMedia,
+    add("view.clips", "View", "Clip Viewer", "", tb::Photo,
         "The clip viewer: a character's clips (the game's first) played on it frame by frame; notes, trims, bone fixes, joint limits and a checker.",
         [this] { showClips(); });
     add("view.lighting", "View", "Lighting", "", nf::WeatherDaySunny,
         "The Lighting panel: the moods, the sky dome with the sun, the clock's day, the sky, fog and colour look, as the screen shows them.",
         [this] { showLook(); });
-    add("view.wfc", "View", "Wave Function Collapse", "", nf::CodSymbolArray,
+    add("view.wfc", "View", "Wave Function Collapse", "", tb::Brackets,
         "The Wave Function Collapse view: the grids the game's scripts filled (wfc.solve), run again choice by choice; pieces and seeds to try.",
         [this] { showWfc(); });
-    add("view.worldBlueprint", "View", "World Blueprint", "", nf::CodMap,
+    add("view.worldBlueprint", "View", "World Blueprint", "", tb::Map,
         "One generated world three ways side by side: its room graph, its grid plan and its 3D world with colliders and navmesh. A pick or a wall "
         "taken out in one shows in the others; a stage slider builds it step by step; Rebuild, Playtest, Copy as command or Lua.",
         [this] { showWorldBlueprint(); });
-    add("view.cityPlans", "View", "City Plans", "", nf::CodSymbolStructure,
+    add("view.cityPlans", "View", "City Plans", "", tb::BoxModel2,
         "The inside walls of the town's buildings from above in the town's frame: click a wall to take it out (again to bring it back), Shift+click for a doorway; Rebuild makes the town again with the edits laid over its plans.",
         [this] { showCityPlans(); });
-    add("worldBlueprint.playStages", "View", "World Blueprint: Play the Stages", "", nf::CodPlay,
+    add("worldBlueprint.playStages", "View", "World Blueprint: Play the Stages", "", tb::PlayerPlay,
         "Opens the World Blueprint and runs its stage slider from the first stage to the last, one step at a time: the world is built before your eyes.",
         [this] { worldBlueprintPlayStages(); });
-    add("worldBlueprint.pickWall", "View", "World Blueprint: Pick the Wall", "", nf::CodTarget,
+    add("worldBlueprint.pickWall", "View", "World Blueprint: Pick the Wall", "", tb::Target,
         "Picks the scene's picked generated wall in the World Blueprint (else a wall of the middle room): all three panes ring it.",
         [this] { worldBlueprintPickWall(); });
-    add("worldBlueprint.removePicked", "View", "World Blueprint: Take Out the Picked Wall", "", nf::CodTrash,
+    add("worldBlueprint.removePicked", "View", "World Blueprint: Take Out the Picked Wall", "", tb::Trash,
         "Takes the World Blueprint's picked wall out of the blueprint: it goes from the grid, the 3D pane and the scene; its room in the graph shows the hand edit.",
         [this] { worldBlueprintRemovePicked(); });
-    add("worldBlueprint.playtest", "View", "World Blueprint: Playtest", "", nf::CodDebugStart,
+    add("worldBlueprint.playtest", "View", "World Blueprint: Playtest", "", tb::PlayerPlay,
         "Puts the World Blueprint's world in the scene (unless it is there already), the player at its spawn, and plays the game. F2 brings the editor back.",
         [this] { worldBlueprintPlaytest(); });
-    add("view.events", "View", "Events Graph", "", nf::CodSymbolEvent,
+    add("view.events", "View", "Events Graph", "", tb::Bolt,
         "The events graph: what runs each hook event (the engine or a script), which scripts listen, how often; click to pick, double-click a listener to open it.",
         [this] { showEvents(); });
-    add("view.lod", "View", "Levels of Detail", "", nf::CodLayers,
+    add("view.lod", "View", "Levels of Detail", "", tb::Stack2,
         "The levels of detail panel: the switches (on, bias, cross-fade, impostors) live, what they saved last frame, how many models sit at each level, each one's level in the scene.",
         [this] { showLod(); });
-    add("view.pathTrace", "View", "Path Traced", "", nf::CodSparkle,
+    add("view.pathTrace", "View", "Path Traced", "", tb::Sparkles,
         "The Path traced panel: the path-traced reference view (ground truth for look checks) on and off, how many samples the picture has, bounces and samples.",
         [this] { showPathTrace(); });
-    add("pathTrace.toggle", "View", "Path Traced: Reference View On/Off", "", nf::CodSparkle,
+    add("pathTrace.toggle", "View", "Path Traced: Reference View On/Off", "", tb::Sparkles,
         "Turns the path-traced reference view on or off: the scene view shows the same scene path-traced, built up while the camera holds still. Off again compares it with the real-time picture.",
         [this] { togglePathTrace(); });
-    add("lod.dropSooner", "View", "Levels of Detail: Drop Detail Sooner", "", nf::CodLayers,
+    add("lod.dropSooner", "View", "Levels of Detail: Drop Detail Sooner", "", tb::Stack2,
         "Sets the bias to 0.25 (simpler levels four times closer) and writes each model's level in the scene, to see what the levels look like. Defaults in the panel puts it back.",
         [this] { lodDropSooner(); });
-    add("lod.flyAway", "View", "Levels of Detail: Fly Away", "", nf::CodRocket,
+    add("lod.flyAway", "View", "Levels of Detail: Fly Away", "", tb::Rocket,
         "Opens the levels of detail panel and flies the scene camera back for five seconds, faster and faster: the bars and the history line show copies dropping to simpler levels.",
         [this] { lodFlyAway(); });
-    add("lod.build", "View", "Levels of Detail: Build the Picked Model's Levels", "", nf::CodLayers,
+    add("lod.build", "View", "Levels of Detail: Build the Picked Model's Levels", "", tb::Stack2,
         "Makes the picked model's levels now (they are made the first time a copy is small enough), so the panel shows their triangles and distances.",
         [this] { lodBuildPicked(); });
-    add("lod.bakeCard", "View", "Levels of Detail: Bake the Picked Model's Card", "", nf::CodFileMedia,
+    add("lod.bakeCard", "View", "Levels of Detail: Bake the Picked Model's Card", "", tb::Photo,
         "Bakes an impostor card for the picked model (no bones) into the game's impostors/ folder, as kke_impostor does, and uses it at once.",
         [this] { lodBakePickedCard(); });
-    add("view.kit", "View", "Kit", "", nf::CodTag,
+    add("view.kit", "View", "Kit", "", tb::Tag,
         "The Kit panel: a pack's pieces as the generators see them (role, tags, grid cells, sockets, weapon grips), the guess's hit rate "
         "and what a dungeon or a city still lacks. Read-only: fix pieces in assets/kits.",
         [this] { showKit(); });
-    add("view.process", "View", "Game process", "", nf::CodSymbolEvent,
+    add("view.process", "View", "Game process", "", tb::Bolt,
         "The Game process window: a game as a diagram of what happens (events as circles, steps as boxes, gateways as diamonds, an act as a frame), "
         "checked live (green: it can be finished), edited by adding and joining nodes, and showing the path while a game plays. Has a kids mode.",
         [this] { showProcess(); });
-    add("process.sampleGood", "View", "Game process: Open the Good Sample", "", nf::CodSymbolEvent, "A game that can be finished: coins, an exit and a timer.", [this] { processAction("sampleGood"); });
-    add("process.sampleBroken", "View", "Game process: Open the Broken Sample", "", nf::CodSymbolEvent, "A join that waits for a way that is never taken, so the check is red.", [this] { processAction("sampleBroken"); });
-    add("process.new", "View", "Game process: New", "", nf::CodNewFile, "Starts over with a small game: start, then win.", [this] { processAction("new"); });
-    add("process.open", "View", "Game process: Open", "", nf::CodFolderOpened, "Opens the file in the Game process window's path box.", [this] { processAction("open"); });
-    add("process.save", "View", "Game process: Save", "", nf::CodSave, "Saves the diagram to the file in the path box.", [this] { processAction("save"); });
-    add("process.undo", "View", "Game process: Undo", "", nf::CodDiscard, "Takes the last change in the Game process window back.", [this] { processAction("undo"); });
-    add("process.tidy", "View", "Game process: Tidy", "", nf::CodLayout, "Puts the nodes where the automatic layout wants them and keeps them there.", [this] { processAction("tidy"); });
-    add("process.kids", "View", "Game process: Kids Mode", "", nf::CodSmiley, "Big shapes, few words; a way that makes no sense is refused with the reason.", [this] { processAction("kids"); });
-    add("view.dependencies", "View", "Dependencies", "", nf::CodTypeHierarchy,
+    add("process.sampleGood", "View", "Game process: Open the Good Sample", "", tb::Bolt, "A game that can be finished: coins, an exit and a timer.", [this] { processAction("sampleGood"); });
+    add("process.sampleBroken", "View", "Game process: Open the Broken Sample", "", tb::Bolt, "A join that waits for a way that is never taken, so the check is red.", [this] { processAction("sampleBroken"); });
+    add("process.new", "View", "Game process: New", "", tb::FilePlus, "Starts over with a small game: start, then win.", [this] { processAction("new"); });
+    add("process.open", "View", "Game process: Open", "", tb::FolderOpen, "Opens the file in the Game process window's path box.", [this] { processAction("open"); });
+    add("process.save", "View", "Game process: Save", "", tb::DeviceFloppy, "Saves the diagram to the file in the path box.", [this] { processAction("save"); });
+    add("process.undo", "View", "Game process: Undo", "", tb::ArrowBackUp, "Takes the last change in the Game process window back.", [this] { processAction("undo"); });
+    add("process.tidy", "View", "Game process: Tidy", "", tb::LayoutDashboard, "Puts the nodes where the automatic layout wants them and keeps them there.", [this] { processAction("tidy"); });
+    add("process.kids", "View", "Game process: Kids Mode", "", tb::MoodSmile, "Big shapes, few words; a way that makes no sense is refused with the reason.", [this] { processAction("kids"); });
+    add("view.dependencies", "View", "Dependencies", "", tb::Hierarchy2,
         "The Dependencies window: a game's dependency graph (what must be done, got and reached before the end) laid out by itself, with "
         "swimlanes, a matrix and a time view, checked live (green: it can be finished) with one-click fixes, and a kids mode.",
         [this] { showDependencies(); });
-    add("dependencies.openBroken", "View", "Dependencies: Open the Broken Sample", "", nf::CodTypeHierarchy,
+    add("dependencies.openBroken", "View", "Dependencies: Open the Broken Sample", "", tb::Hierarchy2,
         "Opens samples/dungeon-broken.json: a crypt with one small key and two doors that use it up, so the check is red.",
         [this] { dependenciesAction("openBroken"); });
-    add("dependencies.openGood", "View", "Dependencies: Open the Good Sample", "", nf::CodTypeHierarchy,
+    add("dependencies.openGood", "View", "Dependencies: Open the Good Sample", "", tb::Hierarchy2,
         "Opens samples/dungeon-good.json: the same crypt done right, so the check is green.",
         [this] { dependenciesAction("openGood"); });
-    add("dependencies.openDungeon", "View", "Dependencies: Open a Generated Dungeon", "", nf::CodSymbolArray,
+    add("dependencies.openDungeon", "View", "Dependencies: Open a Generated Dungeon", "", tb::Brackets,
         "Makes a dungeon (rule book zelda, the seed in the window) and opens its rooms, locked doors and keys as a dependency graph.",
         [this] { dependenciesAction("openDungeon"); });
-    add("dependencies.fromScene", "View", "Dependencies: Read the Open Scene", "", nf::CodGraph,
+    add("dependencies.fromScene", "View", "Dependencies: Read the Open Scene", "", tb::ChartBar,
         "Reads the dependency graph out of the open scene's wires, zones and tagged things (key, lock, goal, needs:name), checks it, and while the game plays "
         "colours the steps: green done, amber can be done now.",
         [this] { dependenciesAction("fromScene"); });
-    add("dependencies.fixFirst", "View", "Dependencies: Apply the First Fix", "", nf::CodLightbulbAutofix,
+    add("dependencies.fixFirst", "View", "Dependencies: Apply the First Fix", "", tb::Bulb,
         "Applies the first fix the check suggests (for the broken sample: a spare small key), and checks again.",
         [this] { dependenciesAction("fixFirst"); });
-    add("dependencies.graph", "View", "Dependencies: Graph View", "", nf::CodTypeHierarchy, "Shows the laid-out graph.",
+    add("dependencies.graph", "View", "Dependencies: Graph View", "", tb::Hierarchy2, "Shows the laid-out graph.",
         [this] { dependenciesAction("graph"); });
-    add("dependencies.matrix", "View", "Dependencies: Matrix View", "", nf::CodTable, "Shows the dependency matrix (who needs whom, in play order).",
+    add("dependencies.matrix", "View", "Dependencies: Matrix View", "", tb::Table, "Shows the dependency matrix (who needs whom, in play order).",
         [this] { dependenciesAction("matrix"); });
-    add("dependencies.time", "View", "Dependencies: Time View", "", nf::CodGraphLeft, "Shows the time view: earliest starts and the critical path.",
+    add("dependencies.time", "View", "Dependencies: Time View", "", tb::ChartBar, "Shows the time view: earliest starts and the critical path.",
         [this] { dependenciesAction("time"); });
-    add("dependencies.lanes", "View", "Dependencies: Next Swimlanes", "", nf::CodTypeHierarchy, "Swimlanes by room, then by player, then by act, then none.",
+    add("dependencies.lanes", "View", "Dependencies: Next Swimlanes", "", tb::Hierarchy2, "Swimlanes by room, then by player, then by act, then none.",
         [this] { dependenciesAction("lanes"); });
-    add("dependencies.kids", "View", "Dependencies: Kids Mode", "", nf::CodSmiley,
+    add("dependencies.kids", "View", "Dependencies: Kids Mode", "", tb::MoodSmile,
         "Kids mode on or off: big nodes, few words, and a need that would make a loop is refused with the reason.",
         [this] { dependenciesAction("kids"); });
-    add("dependencies.tryLoop", "View", "Dependencies: Try a Loop", "", nf::CodSmiley,
+    add("dependencies.tryLoop", "View", "Dependencies: Try a Loop", "", tb::MoodSmile,
         "Tries to make the start need the goal: kids mode refuses it and says why (outside kids mode the check turns red instead).",
         [this] { dependenciesAction("tryLoop"); });
-    add("dependencies.undo", "View", "Dependencies: Undo", "", nf::CodDiscard, "Takes the last change in the Dependencies window back.",
+    add("dependencies.undo", "View", "Dependencies: Undo", "", tb::ArrowBackUp, "Takes the last change in the Dependencies window back.",
         [this] { dependenciesAction("undo"); });
-    add("view.voxels", "View", "Voxels", "", nf::CodPackage,
+    add("view.voxels", "View", "Voxels", "", tb::Package,
         "The Voxels view: the voxel worlds the game's scripts made (voxel.create), what they cost, and every setting: mesher, cell size, caves, ledges, layers.",
         [this] { showVoxels(); });
-    add("view.effects", "View", "Effects", "", nf::CodSparkle,
+    add("view.effects", "View", "Effects", "", tb::Sparkles,
         "The Effects panel: edit a particle effect's layers as data, play it, add layers, copy it, save it next to the game's scripts.",
         [this] { showEffects(); });
     add("view.sound", "View", "Sound Graph", "", nf::SetiAudio,
         "The Sound Graph tool: build a sound from nodes (tones, envelopes, filters, echoes), press Play, save it in the game's sounds folder.",
         [this] { showSoundGraph(); });
-    add("view.terrain", "View", "Terrain", "", nf::CodGlobe,
+    add("view.terrain", "View", "Terrain", "", tb::World,
         "The Terrain panel: a brush for the land the scripts made with terrain.create. Raise, lower, smooth, flatten, paint a ground layer, cut and fill holes; every stroke undoes; Save keeps the work.",
         [this] { showTerrain(); });
-    add("view.twod", "View", "2D", "", nf::CodSymbolMisc,
+    add("view.twod", "View", "2D", "", tb::Category,
         "The 2D panel: the tilemaps the scripts made (twod.tilemap, twod.tiled). Paint, erase, flood fill, rectangle, pick a tile, mark it solid; lights, sprites and occluders show on the map; every edit undoes; Save keeps the tiles in tilemap_edits.json.",
         [this] { showTwoD(); });
-    add("view.world", "View", "World", "", nf::CodMap,
+    add("view.world", "View", "World", "", tb::Map,
         "The World panel: the streamed world (world.stream) as a cell map coloured by state, with the load and unload rings of every focus. Pick cells, load a region, pin or force cells, put cells in data layers and switch layers off; every change undoes; Save keeps the layers and regions.",
         [this] { showWorld(); });
-    add("view.timeline", "View", "Timeline", "", nf::CodSymbolEvent,
+    add("view.timeline", "View", "Timeline", "", tb::Bolt,
         "The Timeline panel: the timelines the scripts made (timeline.create / load) on a track view. Scrub, move keys, events, markers, spans and clips, record the camera, save the JSON, render to video.",
         [this] { showTimeline(); });
-    add("view.behaviour", "View", "Behaviour", "", nf::CodTypeHierarchy,
+    add("view.behaviour", "View", "Behaviour", "", tb::Hierarchy2,
         "The Behaviour panel: the behaviour trees the scripts made (bt.create) as nodes coloured by their last answer; pause and step the tree, rename nodes, read and change the blackboard.",
         [this] { showBehaviour(); });
-    add("view.city", "View", "City", "", nf::CodSymbolField,
+    add("view.city", "View", "City", "", tb::Forms,
         "The City panel: paint a city's population and street directions, drop centres, Grow roads, drag a road node and watch blocks and lots follow, style each block, see the walking score as colour; save and load city/<name>.json.",
         [this] { showCity(); });
-    add("view.ragdolls", "View", "Ragdolls", "", nf::CodPerson,
+    add("view.ragdolls", "View", "Ragdolls", "", tb::User,
         "The Ragdolls view: the powered ragdolls the game's scripts made (ragdoll.add), their hit rules, muscle tone and every joint's rest, tone, stiffness and limits; saved as the game's tuning.",
         [this] { showRagdolls(); });
-    add("view.cloth", "View", "Cloth", "", nf::CodLayers,
+    add("view.cloth", "View", "Cloth", "", tb::Stack2,
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",
         [this] { showCloth(); });
-    add("view.things", "View", "Things", "", nf::CodSymbolMisc,
+    add("view.things", "View", "Things", "", tb::Category,
         "The Things panel: every thing and its parts, edited from the parts' own descriptions; add and remove parts while the game runs; saved in things.json.",
         [this] { showThings(); });
-    add("view.level", "View", "Level", "", nf::CodLayout,
+    add("view.level", "View", "Level", "", tb::LayoutDashboard,
         "The Level panel: build a blockout level in a top, front, side and 3D view with grid snapping, check it for leaks, import a TrenchBroom .map.",
         [this] { showLevel(); });
-    add("view.wires", "View", "Wires", "", nf::CodTypeHierarchy,
+    add("view.wires", "View", "Wires", "", tb::Hierarchy2,
         "The Wires panel: join one thing's output to another's input (a button to a door), drawn as lines in the scene view; saved in wires.json.",
         [this] { showWires(); });
-    add("view.zones", "View", "Zones", "", nf::CodSymbolRuler,
+    add("view.zones", "View", "Zones", "", tb::RulerMeasure,
         "The Zones panel: every trigger area live, drawn in the scene view, with its place and size edited while the game runs; saved in zones.json.",
         [this] { showZones(); });
-    add("docs.help", "Help", "Docs on This", "F1", nf::CodBook,
+    add("docs.help", "Help", "Docs on This", "F1", tb::Book,
         "Opens the Docs panel on the name at the Code view's cursor, or on the function of the picked node in the Node Graph view.",
         [this] { docsHelp(); });
-    add("view.assistant", "View", "AI Assistant", "Ctrl+Alt+I", nf::CodCopilot,
+    add("view.assistant", "View", "AI Assistant", "Ctrl+Alt+I", tb::Robot,
         "A chat with your own AI model (Ollama, or any OpenAI-compatible server) that makes the game with you: it reads the manual, "
         "changes the game's scripts and data, runs the game and opens the editor's panels. Set up in one config file (docs/ASSISTANT.md).",
         [this] { showAssistant(); });
-    add("help.manual", "Help", "Manual", "Shift+F1", nf::CodBook,
+    add("help.manual", "Help", "Manual", "Shift+F1", tb::Book,
         "The whole manual in the web browser, from the program's own folder (runtime/manual/): no internet needed. A book with "
         "chapters, how-tos with pictures, the Lua and C++ reference, and a search box.",
         [this] { openManual(); });
-    add("view.docs", "View", "Docs", "", nf::CodBook, "The Docs panel: the engine's Lua API with its sources, and the cookbook recipes.",
+    add("view.docs", "View", "Docs", "", tb::Book, "The Docs panel: the engine's Lua API with its sources, and the cookbook recipes.",
         [this] { showDocs(); });
-    add("view.crowd", "View", "Crowd", "", nf::CodOrganization,
+    add("view.crowd", "View", "Crowd", "", tb::Sitemap,
         "The Crowd panel: every AI world and navmesh crowd a game shows the editor, with its agents, paths and places in the scene view and the "
         "picked agent's needs and moods as graphs.",
         [this] { showCrowd(); });
-    add("view.hair", "View", "Hair", "", nf::CodSymbolMisc,
+    add("view.hair", "View", "Hair", "", tb::Category,
         "The Hair panel: every hair live, its stiffness, damping, wind and volume tuned while it moves, with a wind test; saved per hair to "
         "editor_hair.json.",
         [this] { showHair(); });
-    add("view.tallPanel", "View", "Toggle Taller Bottom Panel", "", nf::CodScreenFull,
+    add("view.tallPanel", "View", "Toggle Taller Bottom Panel", "", tb::Maximize,
         "Makes the bottom panel about half the window (for the Animation, State Machine, Clip Viewer and Lighting panels), or puts it back.", [this] { setTallPanel(!m_tallPanel); });
-    add("graph.new", "Graph", "New Graph", "", nf::CodNewFile, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });
-    add("graph.newMaterial", "Graph", "New Material Graph", "", nf::CodSymbolColor,
+    add("graph.new", "Graph", "New Graph", "", tb::FilePlus, "An empty node graph in the Node Graph tab.", [this] { openGraph("new"); });
+    add("graph.newMaterial", "Graph", "New Material Graph", "", tb::Palette,
         "A surface's look from nodes in the Node Graph tab; Save bakes its texture maps (docs/MATERIAL_GRAPH.md).", [this] { openGraph("new-material"); });
     for (const char* ex : { "bat", "door" }) {
         const std::string id = std::string("graph.example.") + ex;
         const std::string title = std::string("Open Example: ") + char(std::toupper(static_cast<unsigned char>(ex[0]))) + (ex + 1);
-        add(id.c_str(), "Graph", title.c_str(), "", nf::CodBook, "One of the play-to-make palette's blocks as a graph, to look at and learn from.",
+        add(id.c_str(), "Graph", title.c_str(), "", tb::Book, "One of the play-to-make palette's blocks as a graph, to look at and learn from.",
             [this, ex] { openGraph(ex); });
     }
-    add("graph.save", "Graph", "Save Graph", "Ctrl+S", nf::CodSave, "Write the shown graph to its file, or a copy to the game's graphs/ folder.",
+    add("graph.save", "Graph", "Save Graph", "Ctrl+S", tb::DeviceFloppy, "Write the shown graph to its file, or a copy to the game's graphs/ folder.",
         [this] { saveGraph(); }, [this] { return graphNodeCount() > 0 || !graphName().empty(); });
-    add("layout.reset", "View", "Reset Layout", "", nf::CodEditorLayout, "Put every panel back where it starts: side bar left, inspector right, panel at the bottom.", [this] {
+    add("layout.reset", "View", "Reset Layout", "", tb::LayoutColumns, "Put every panel back where it starts: side bar left, inspector right, panel at the bottom.", [this] {
         m_prefs.showSideBar = m_prefs.showPanel = true;
         m_showInspector = m_showProblems = m_showOutput = true;
         m_resetLayout = true;
         keepPrefs();
     });
-    add("edit.undo", "Edit", "Undo", "Ctrl+Z", nf::CodDiscard, "Undo the last edit.", [this] { undo(); }, [this] { return m_undo.canUndo(); });
-    add("edit.redo", "Edit", "Redo", "Ctrl+Y", nf::CodRedo, "Redo the edit just undone.", [this] { redo(); }, [this] { return m_undo.canRedo(); });
+    add("edit.undo", "Edit", "Undo", "Ctrl+Z", tb::ArrowBackUp, "Undo the last edit.", [this] { undo(); }, [this] { return m_undo.canUndo(); });
+    add("edit.redo", "Edit", "Redo", "Ctrl+Y", tb::ArrowForwardUp, "Redo the edit just undone.", [this] { redo(); }, [this] { return m_undo.canRedo(); });
     // The level builder (task 158-4, EditorBuilderUi.cpp).
     auto modelPicked = [this] { return m_hasSelection && m_selected.kind == Kind::Model; };
     // What the builder said (why nothing happened, or what Delete did) goes to the status bar.
@@ -817,29 +835,29 @@ void EditorModule::registerCommands() {
         m_status = m_builderNote;
         m_statusUntil = float(gui::time()) + 6.0f;
     };
-    add("edit.duplicate", "Edit", "Duplicate", "Ctrl+D", nf::CodCopy,
+    add("edit.duplicate", "Edit", "Duplicate", "Ctrl+D", tb::Copy,
         "A copy of the picked model beside it, kept by Save (editor_placed.json). Models made in code can't be copied (no file to load).",
         [this, said] { duplicateSelection(); said(); }, modelPicked);
-    add("edit.delete", "Edit", "Delete", "Del", nf::CodTrash,
+    add("edit.delete", "Edit", "Delete", "Del", tb::Trash,
         "Removes a model placed in the editor; one a script or the game's code makes is hidden instead (the script would make it again).",
         [this, said] { deleteSelection(); said(); }, modelPicked);
-    add("edit.dropToSurface", "Edit", "Drop to Surface", "End", nf::CodArrowDown, "Moves the picked thing straight down until it rests on what is under it.",
+    add("edit.dropToSurface", "Edit", "Drop to Surface", "End", tb::ArrowDown, "Moves the picked thing straight down until it rests on what is under it.",
         [this, said] { dropSelectionToSurface(); said(); }, [this] { return m_hasSelection; });
-    add("view.assets", "View", "Show Assets", "Ctrl+Shift+A", nf::CodPackage,
+    add("view.assets", "View", "Show Assets", "Ctrl+Shift+A", tb::Package,
         "The side bar lists every model of the game and the installed packs: drag one into the scene view to place it.", view(Activity::Assets));
-    add("scene.blueprint", "Scene", "Toggle Blueprint Layout", "Ctrl+Shift+4", nf::CodLayout,
+    add("scene.blueprint", "Scene", "Toggle Blueprint Layout", "Ctrl+Shift+4", tb::LayoutDashboard,
         "The scene view split in four: the game's view and top, front and side plans of every model's outline.",
         [this] { m_prefs.blueprint = !m_prefs.blueprint; editor::savePrefs(m_prefs); });
-    add("file.save", "File", "Save", "Ctrl+S", nf::CodSave, "Write the edits to the game's files (placed models, script lights, the mood; in the Node Graph tab, the graph).",
+    add("file.save", "File", "Save", "Ctrl+S", tb::DeviceFloppy, "Write the edits to the game's files (placed models, script lights, the mood; in the Node Graph tab, the graph).",
         [this] { m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save(); });
-    add("run.toggle", "Run", "Play or Pause", "", nf::CodDebugPause, "Pause the game (it stays drawn) or let it run again.", [this] { m_app->setPaused(!m_app->isPaused()); });
-    add("run.step", "Run", "Step One Frame", "", nf::CodDebugStepOver, "Advance the paused game by one frame.", [this] { m_app->stepOneFrame(); },
+    add("run.toggle", "Run", "Play or Pause", "", tb::PlayerPause, "Pause the game (it stays drawn) or let it run again.", [this] { m_app->setPaused(!m_app->isPaused()); });
+    add("run.step", "Run", "Step One Frame", "", tb::ArrowForward, "Advance the paused game by one frame.", [this] { m_app->stepOneFrame(); },
         [this] { return m_app->isPaused(); });
-    add("problems.clear", "Problems", "Clear Problems", "", nf::CodClearAll, "Forget the problems listed so far; new ones still come in.", [this] {
+    add("problems.clear", "Problems", "Clear Problems", "", tb::ClearAll, "Forget the problems listed so far; new ones still come in.", [this] {
         log::clearProblems();
         m_seenProblemSeq = 0;
     });
-    add("problems.checkScripts", "Problems", "Check All Scripts", "", nf::CodChecklist, "Check every Lua script of the game with the Lua checker and list the problems.", [this] {
+    add("problems.checkScripts", "Problems", "Check All Scripts", "", tb::ListCheck, "Check every Lua script of the game with the Lua checker and list the problems.", [this] {
         auto* scripts = m_app->getModule<ScriptModule>();
         const std::string root = scripts ? scripts->gameFolder() : std::string();
         const int files = root.empty() ? 0 : codeCheckFolder(code(), root);
@@ -849,46 +867,46 @@ void EditorModule::registerCommands() {
         m_statusUntil = float(gui::time()) + 6.0f;
         m_showProblems = true;
     });
-    add("problems.strict", "Problems", "Toggle Strict Mode", "", nf::CodShield, "Strict: warnings count as errors, and the status bar turns red on any problem.",
+    add("problems.strict", "Problems", "Toggle Strict Mode", "", tb::Shield, "Strict: warnings count as errors, and the status bar turns red on any problem.",
         [this] { m_prefs.strict = !m_prefs.strict; keepPrefs(); });
-    add("problems.pauseOnError", "Problems", "Toggle Pause on Error", "", nf::CodDebugBreakpointLog,
+    add("problems.pauseOnError", "Problems", "Toggle Pause on Error", "", tb::MessageDots,
         "Pause the game when a new error comes in (in strict mode, a new warning too).", [this] { m_prefs.pauseOnError = !m_prefs.pauseOnError; keepPrefs(); });
-    add("output.clear", "Output", "Clear Output", "", nf::CodClearAll, "Empty the Output panel (the messages stay in the log).", [this] {
+    add("output.clear", "Output", "Clear Output", "", tb::ClearAll, "Empty the Output panel (the messages stay in the log).", [this] {
         m_output.clear();
         m_outputClearedAt = log::lastSeq();
     });
     // The scene view (EditorViewport.cpp). Q W E R T F work with the mouse over it.
     auto tool = [this](Tool t) { return [this, t] { setTool(t); m_tab = Tab::Scene; }; };
-    add("scene.select", "Scene", "Select Tool", "Q", nf::CodListSelection, "Click in the scene view to pick what is there; no handles.", tool(Tool::Select));
-    add("scene.move", "Scene", "Move Tool", "W", nf::CodMove, "Drag the selection's arrows to move it along an axis, or a square to move it on a plane.",
+    add("scene.select", "Scene", "Select Tool", "Q", tb::ListDetails, "Click in the scene view to pick what is there; no handles.", tool(Tool::Select));
+    add("scene.move", "Scene", "Move Tool", "W", tb::ArrowsMove, "Drag the selection's arrows to move it along an axis, or a square to move it on a plane.",
         tool(Tool::Move));
-    add("scene.rotate", "Scene", "Rotate Tool", "E", nf::CodSync, "Drag the selection's rings to turn it. The sun turns the way its light goes.", tool(Tool::Rotate));
-    add("scene.scale", "Scene", "Scale Tool", "R", nf::CodScreenFull, "Drag the selection's handles to make it bigger or smaller along an axis.", tool(Tool::Scale));
-    add("scene.local", "Scene", "Toggle Local Axes", "T", nf::CodLocation, "Handles along the selection's own axes, or the world's.", [this] { m_local = !m_local; });
-    add("scene.snap", "Scene", "Toggle Snapping", "", nf::CodMagnet, "Handles move in steps (Settings: the steps). Holding Ctrl while dragging does the opposite.",
+    add("scene.rotate", "Scene", "Rotate Tool", "E", tb::RefreshDot, "Drag the selection's rings to turn it. The sun turns the way its light goes.", tool(Tool::Rotate));
+    add("scene.scale", "Scene", "Scale Tool", "R", tb::Maximize, "Drag the selection's handles to make it bigger or smaller along an axis.", tool(Tool::Scale));
+    add("scene.local", "Scene", "Toggle Local Axes", "T", tb::MapPin, "Handles along the selection's own axes, or the world's.", [this] { m_local = !m_local; });
+    add("scene.snap", "Scene", "Toggle Snapping", "", tb::Magnet, "Handles move in steps (Settings: the steps). Holding Ctrl while dragging does the opposite.",
         [this] { m_prefs.snap = !m_prefs.snap; editor::savePrefs(m_prefs); });
-    add("scene.grid", "Scene", "Toggle Grid", "", nf::CodEditorLayout, "A grid on the ground (y = 0), drawn over the picture.",
+    add("scene.grid", "Scene", "Toggle Grid", "", tb::LayoutColumns, "A grid on the ground (y = 0), drawn over the picture.",
         [this] { m_prefs.grid = !m_prefs.grid; editor::savePrefs(m_prefs); });
-    add("scene.markers", "Scene", "Toggle Effect and Sound Markers", "", nf::CodSparkle,
+    add("scene.markers", "Scene", "Toggle Effect and Sound Markers", "", tb::Sparkles,
         "Markers where effects and sounds play: green emitting, amber playing once, grey fading out; sounds with a ring as loud as they are.",
         [this] { m_prefs.showMarkers = !m_prefs.showMarkers; editor::savePrefs(m_prefs); });
-    add("scene.hitboxes", "Scene", "Toggle Hitboxes", "", nf::CodShield,
+    add("scene.hitboxes", "Scene", "Toggle Hitboxes", "", tb::Shield,
         "Draws every fighter's hurt boxes by body zone and the strike volumes (orange while an attack is active), over the scene.",
         [this] { m_showHitboxes = !m_showHitboxes; });
-    add("scene.workLight", "Scene", "Toggle Work Light", "", nf::CodLightbulb,
+    add("scene.workLight", "Scene", "Toggle Work Light", "", tb::Bulb,
         "A lamp at the camera that goes where it goes: see the pieces of a dark level while editing (the game's lights stay as they are).",
         [this] { m_workLight = !m_workLight; });
-    add("scene.freeCamera", "Scene", "Toggle Free Camera", "", nf::CodDeviceCamera,
+    add("scene.freeCamera", "Scene", "Toggle Free Camera", "", tb::Camera,
         "Draw the scene from the editor's own camera (the game's camera stays where the game put it).", [this] { setFreeCamera(!m_freeCam); });
-    add("scene.frame", "Scene", "Frame Selection", "F", nf::CodTarget, "Fly the free camera to the selection so it fills the view.", [this] { frameSelection(); },
+    add("scene.frame", "Scene", "Frame Selection", "F", tb::Target, "Fly the free camera to the selection so it fills the view.", [this] { frameSelection(); },
         [this] { return m_hasSelection; });
-    add("scene.top", "Scene", "Top View", "Numpad 7", nf::CodTarget,
+    add("scene.top", "Scene", "Top View", "Numpad 7", tb::Target,
         "The free camera straight above everything shown, looking down, north at the top: the level's plan, to see how its pieces are turned.",
         [this] { topView(); });
-    add("scene.generatedRoom", "Scene", "Show Its Room", "", nf::CodWand,
+    add("scene.generatedRoom", "Scene", "Show Its Room", "", tb::Wand,
         "Look down on the room (or cells) a generated piece belongs to, its cell and room outlined.", [this] { frameGenerated(); },
         [this] { return m_hasSelection; });
-    add("scene.generatedWorld", "Scene", "Show Its Whole World", "", nf::CodWand,
+    add("scene.generatedWorld", "Scene", "Show Its Whole World", "", tb::Wand,
         "Look down on the whole level a generated piece belongs to, its cell outlined.", [this] { frameGenerated(true); },
         [this] { return m_hasSelection; });
     // One building model (task 158-9, EditorBlueprintUi.cpp).
@@ -897,16 +915,16 @@ void EditorModule::registerCommands() {
         const ScriptModule::GenOrigin* o = scripts && m_hasSelection && m_selected.kind == Item::Kind::Model ? scripts->generatedBy(m_selected.id) : nullptr;
         return o && !o->blueprint.empty();
     };
-    add("blueprint.remove", "Scene", "Take Out of the Blueprint", "", nf::CodTrash,
+    add("blueprint.remove", "Scene", "Take Out of the Blueprint", "", tb::Trash,
         "Take the picked generated wall or item out of its world's blueprint: it goes from the 3D view and the top plan, and stays out after Regenerate.",
         [this] { blueprintSelected(blueprint::Change::Remove); }, generatedPicked);
-    add("blueprint.door", "Scene", "Make It a Door", "", nf::CodSignIn, "The picked generated wall becomes a door in its world's blueprint (kept after Regenerate).",
+    add("blueprint.door", "Scene", "Make It a Door", "", tb::Login2, "The picked generated wall becomes a door in its world's blueprint (kept after Regenerate).",
         [this] { blueprintSelected(blueprint::Change::Door); }, generatedPicked);
-    add("blueprint.wall", "Scene", "Make It a Wall", "", nf::CodSymbolStructure, "The picked door or opening becomes a wall again in its world's blueprint.",
+    add("blueprint.wall", "Scene", "Make It a Wall", "", tb::BoxModel2, "The picked door or opening becomes a wall again in its world's blueprint.",
         [this] { blueprintSelected(blueprint::Change::Wall); }, generatedPicked);
-    add("blueprint.restore", "Scene", "Put Back as Made", "", nf::CodDiscard, "Drop the hand edit of the picked piece's place: back to what the generator made.",
+    add("blueprint.restore", "Scene", "Put Back as Made", "", tb::ArrowBackUp, "Drop the hand edit of the picked piece's place: back to what the generator made.",
         [this] { blueprintSelected(blueprint::Change::Restore); }, generatedPicked);
-    add("blueprint.restoreAll", "Scene", "Put the Whole World Back as Made", "", nf::CodDiscard,
+    add("blueprint.restoreAll", "Scene", "Put the Whole World Back as Made", "", tb::ArrowBackUp,
         "Drop every hand edit of a generated world's blueprint (the picked piece's world, else the last one placed): it stands as the generator made it.",
         [this] {
             auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -922,18 +940,18 @@ void EditorModule::registerCommands() {
             for (const auto& [k, i] : w->edits.items) keys.push_back(k);
             for (const std::string& k : keys) blueprintChange(fp, k, blueprint::Change::Restore);
         });
-    add("scene.regenerate", "Scene", "Regenerate the World", "", nf::CodRefresh,
+    add("scene.regenerate", "Scene", "Regenerate the World", "", tb::Refresh,
         "Make the picked piece's generated world again (else the last one placed): its script runs the generator anew and the blueprint's hand edits are laid over it.",
         [this] { regenerateWorld(); });
-    add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", nf::CodRecordKeys,
+    add("scene.gameInput", "Scene", "Toggle Game Input", "Ctrl+G", tb::Keyboard,
         "Hand the mouse and keys over the scene view to the game (to play), or take them back for the editor's tools.", [this] { setGameInput(!m_gameInput); });
-    add("file.export", "File", "Export Game...", "", nf::CodPackage,
+    add("file.export", "File", "Export Game...", "", tb::Package,
         "Make a folder and an archive of one game that a player downloads and runs: its program, its files, the libraries, a start script "
         "(tools/packaging/export_game.py). Paid art never goes out.",
         [this] { m_exportOpen = true; });
-    add("run.play", "Run", "Play the Game", "F5", nf::CodPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",
+    add("run.play", "Run", "Play the Game", "F5", tb::PlayerPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",
         [this] { playGame(); });
-    add("editor.close", "View", "Close Editor", "F2", nf::CodClose, "Hide the editor; the game keeps running. F2 brings it back.", [this] { setOpen(false); });
+    add("editor.close", "View", "Close Editor", "F2", tb::X, "Hide the editor; the game keeps running. F2 brings it back.", [this] { setOpen(false); });
     // Each icon in the colour of its meaning (docs/EDITOR.md "Colours").
     using C = ui::Colour;
     static const std::pair<const char*, C> tints[] = {
@@ -1037,7 +1055,7 @@ void EditorModule::problemsPanel() {
     const std::vector<Diagnostic> codeRows = codeProblems(code());
     const DiagnosticCounts codeCounts = countDiagnostics(codeRows);
     char title[96];
-    std::snprintf(title, sizeof title, "%s  Problems (%u)###Problems", ui::utf8(nf::CodWarning).s,
+    std::snprintf(title, sizeof title, "%s  Problems (%u)###Problems", ui::utf8(tb::AlertTriangle).s,
                   counts.errors + counts.warnings + unsigned(codeCounts.errors + codeCounts.warnings));
     if (!gui::begin(title, &m_showProblems)) {
         gui::end();
@@ -1049,12 +1067,12 @@ void EditorModule::problemsPanel() {
     char label[48];
     std::snprintf(label, sizeof label, "%u##errors", counts.errors + unsigned(codeCounts.errors));
     ui::pushIconTint(ui::colour(ui::Colour::Bad));
-    ui::toggle(nf::CodError, label, &m_showErrors, "Show errors: something failed (a script stopped, a file is missing, a GPU call was wrong).");
+    ui::toggle(tb::CircleX, label, &m_showErrors, "Show errors: something failed (a script stopped, a file is missing, a GPU call was wrong).");
     ui::popIconTint();
     gui::sameLine();
     std::snprintf(label, sizeof label, "%u##warnings", counts.warnings + unsigned(codeCounts.warnings + codeCounts.infos));
     ui::pushIconTint(ui::colour(m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn));
-    ui::toggle(nf::CodWarning, label, &m_showWarnings, "Show warnings: something worked around a problem that should be fixed (zero warnings is the rule).");
+    ui::toggle(tb::AlertTriangle, label, &m_showWarnings, "Show warnings: something worked around a problem that should be fixed (zero warnings is the rule).");
     ui::popIconTint();
     ui::sameLineIfFits(fs * 9.0f);
     gui::setNextItemWidth(fs * 9.0f);
@@ -1067,24 +1085,24 @@ void EditorModule::problemsPanel() {
     ui::explain("Module", "Show the problems of one module only (the name in the log line's [brackets]).");
     ui::sameLineIfFits(fs * 5.0f);
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
-    if (ui::toggle(nf::CodShield, "Strict", &m_prefs.strict, "Strict mode: warnings count as errors and the status bar turns red on any problem."))
+    if (ui::toggle(tb::Shield, "Strict", &m_prefs.strict, "Strict mode: warnings count as errors and the status bar turns red on any problem."))
         keepPrefs();
     ui::popIconTint();
     ui::sameLineIfFits(fs * 6.0f);
-    if (ui::iconButton(nf::CodClearAll, "clear", "Clear the list. New problems still come in.")) runCommand("problems.clear");
+    if (ui::iconButton(tb::ClearAll, "clear", "Clear the list. New problems still come in.")) runCommand("problems.clear");
     gui::sameLine();
-    if (ui::iconButton(nf::CodChecklist, "checkScripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
+    if (ui::iconButton(tb::ListCheck, "checkScripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
         runCommand("problems.checkScripts");
     gui::sameLine();
     const std::vector<log::Problem> all = log::problems();
-    if (ui::iconButton(nf::CodCopy, "copy", "Copy the problems shown as text, one per line, to paste into a bug report or a chat.")) {
+    if (ui::iconButton(tb::Copy, "copy", "Copy the problems shown as text, one per line, to paste into a bug report or a chat.")) {
         std::string text;
         for (const log::Problem& p : all)
             text += std::string(levelName(p.level)) + " [" + p.module + "] " + p.text + (p.count > 1 ? " (x" + std::to_string(p.count) + ")" : "") + "\n";
         gui::setClipboardText(text.c_str());
     }
     ui::sameLineIfFits(fs * 12.0f);
-    ui::icon(nf::CodFilter, ui::colour(ui::Colour::Muted));
+    ui::icon(tb::Filter, ui::colour(ui::Colour::Muted));
     gui::sameLine();
     ui::fillNext();
     gui::inputTextWithHint("##filter", "Filter (text, module, file)", m_problemFilter, sizeof m_problemFilter);
@@ -1093,8 +1111,8 @@ void EditorModule::problemsPanel() {
     bool anyCode = false;
     for (const Diagnostic& d : codeRows) anyCode = anyCode || d.severity != Severity::Hint;
     if (all.empty() && !anyCode) {
-        ui::emptyState(nf::CodPass, "No problems", "No warnings or errors were logged, and the open files and scripts check clean.");
-        if (ui::button(nf::CodChecklist, "Check scripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
+        ui::emptyState(tb::CircleCheck, "No problems", "No warnings or errors were logged, and the open files and scripts check clean.");
+        if (ui::button(tb::ListCheck, "Check scripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
             runCommand("problems.checkScripts");
         gui::end();
         return;
@@ -1125,7 +1143,7 @@ void EditorModule::problemsPanel() {
             gui::pushId(int(i) + 1000000);
             gui::tableNextColumn();
             const bool red = !warn || m_prefs.strict;
-            ui::icon(warn ? nf::CodWarning : nf::CodError, ui::colour(red ? ui::Colour::Bad : warn && d.severity == Severity::Info ? ui::Colour::Info : ui::Colour::Warn));
+            ui::icon(warn ? tb::AlertTriangle : tb::CircleX, ui::colour(red ? ui::Colour::Bad : warn && d.severity == Severity::Info ? ui::Colour::Info : ui::Colour::Warn));
             gui::tableNextColumn();
             ui::pushFont(ui::font(ui::Font::Code));
             const std::string text = d.code.empty() ? d.message : d.message + "  [" + d.code + "]";
@@ -1159,7 +1177,7 @@ void EditorModule::problemsPanel() {
             gui::pushId(int(p.lastSeq));
             gui::tableNextColumn();
             const bool red = !warn || m_prefs.strict;
-            ui::icon(warn ? nf::CodWarning : nf::CodError, ui::colour(red ? ui::Colour::Bad : ui::Colour::Warn));
+            ui::icon(warn ? tb::AlertTriangle : tb::CircleX, ui::colour(red ? ui::Colour::Bad : ui::Colour::Warn));
             gui::tableNextColumn();
             ui::pushFont(ui::font(ui::Font::Code));
             ui::wrappedRow(p.text.c_str());
@@ -1169,10 +1187,10 @@ void EditorModule::problemsPanel() {
                           p.first, p.last, p.count, p.count == 1 ? "" : "s", m_prefs.strict && warn ? " Strict mode counts it as an error." : "");
             ui::explain(p.text.c_str(), when);
             if (gui::beginPopupContextItem("row")) {
-                if (ui::menuItem(nf::CodCopy, "Copy message", nullptr, false, "Copy this problem's message.")) gui::setClipboardText(p.text.c_str());
-                if (!p.file.empty() && ui::menuItem(nf::CodGoToFile, "Copy location", nullptr, false, "Copy file:line, to open it in your code editor."))
+                if (ui::menuItem(tb::Copy, "Copy message", nullptr, false, "Copy this problem's message.")) gui::setClipboardText(p.text.c_str());
+                if (!p.file.empty() && ui::menuItem(tb::FileArrowRight, "Copy location", nullptr, false, "Copy file:line, to open it in your code editor."))
                     gui::setClipboardText((p.file + ":" + std::to_string(p.line)).c_str());
-                if (ui::menuItem(nf::CodFilter, "Only this module", nullptr, false, "Show only this module's problems.")) m_problemModule = p.module;
+                if (ui::menuItem(tb::Filter, "Only this module", nullptr, false, "Show only this module's problems.")) m_problemModule = p.module;
                 gui::endPopup();
             }
             gui::tableNextColumn();
@@ -1215,7 +1233,7 @@ void EditorModule::outputPanel() {
         m_output.insert(m_output.end(), std::make_move_iterator(fresh.begin()), std::make_move_iterator(fresh.end()));
         if (m_output.size() > log::kKeptEntries) m_output.erase(m_output.begin(), m_output.begin() + std::ptrdiff_t(m_output.size() - log::kKeptEntries));
     }
-    const std::string title = std::string(ui::utf8(nf::CodOutput).s) + "  Output" + kOutput;
+    const std::string title = std::string(ui::utf8(tb::FileText).s) + "  Output" + kOutput;
     if (!gui::begin(title.c_str(), &m_showOutput)) {
         gui::end();
         return;
@@ -1234,17 +1252,17 @@ void EditorModule::outputPanel() {
     gui::combo("##level", &m_outputLevel, kLevels, 5);
     ui::explain("Lowest level", "Show messages of this level and above. The engine logs info and above unless started with more.");
     gui::sameLine();
-    ui::icon(nf::CodFilter, ui::colour(ui::Colour::Muted));
+    ui::icon(tb::Filter, ui::colour(ui::Colour::Muted));
     gui::sameLine();
     gui::setNextItemWidth(gui::fontSize() * 12.0f);
     gui::inputTextWithHint("##filter", "Filter", m_outputFilter, sizeof m_outputFilter);
     ui::explain("Filter", "Show only the lines with this text in them (any case).");
     gui::sameLine();
-    ui::toggle(nf::CodWordWrap, "##wrap", &m_outputWrap, "Wrap long lines instead of scrolling sideways.");
+    ui::toggle(tb::TextWrap, "##wrap", &m_outputWrap, "Wrap long lines instead of scrolling sideways.");
     gui::sameLine();
-    ui::toggle(nf::CodArrowDown, "##follow", &m_outputFollow, "Follow: keep the newest line in view while messages come in.");
+    ui::toggle(tb::ArrowDown, "##follow", &m_outputFollow, "Follow: keep the newest line in view while messages come in.");
     gui::sameLine();
-    if (ui::iconButton(nf::CodClearAll, "clear", "Empty this panel. The messages stay in the log file and the terminal.")) runCommand("output.clear");
+    if (ui::iconButton(tb::ClearAll, "clear", "Empty this panel. The messages stay in the log file and the terminal.")) runCommand("output.clear");
     // A console look: a near-black well with a frame, a monospace face, a
     // level tag per line in its own colour, and a red or amber bar beside
     // warnings and errors, so the panel reads as a terminal at a glance
@@ -1405,38 +1423,38 @@ void EditorModule::playControls() {
     {
         // The big one: the game on its own, as a player sees it.
         const Tint t(ui::Colour::Good);
-        if (ui::button(nf::CodPlay, "Play", "Play the game on its own (F5): the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back."))
+        if (ui::button(tb::PlayerPlay, "Play", "Play the game on its own (F5): the editor steps aside and the game gets the whole window, the mouse and the keys. F2 brings the editor back."))
             playGame();
     }
     gui::sameLine();
     if (app.isPaused()) {
         const Tint t(ui::Colour::Good);
-        if (ui::iconButton(nf::CodDebugStart, "play", "Play: the game runs again.")) app.setPaused(false);
+        if (ui::iconButton(tb::PlayerPlay, "play", "Play: the game runs again.")) app.setPaused(false);
     } else {
         const Tint t(ui::Colour::Warn);
-        if (ui::iconButton(nf::CodDebugPause, "pause", "Pause: the game stops but stays drawn, so it can be looked at.")) app.setPaused(true);
+        if (ui::iconButton(tb::PlayerPause, "pause", "Pause: the game stops but stays drawn, so it can be looked at.")) app.setPaused(true);
     }
     gui::sameLine();
     gui::beginDisabled(!app.isPaused());
     {
         const Tint t(ui::Colour::Info);
-        if (ui::iconButton(nf::CodDebugStepOver, "step", "Step: advance the paused game by one frame (pause first).")) app.stepOneFrame();
+        if (ui::iconButton(tb::ArrowForward, "step", "Step: advance the paused game by one frame (pause first).")) app.stepOneFrame();
     }
     gui::endDisabled();
 }
 
 void EditorModule::chrome() {
-    if (!m_open || !m_app) return;
+    if (!m_open || !m_app || installerActive() || startScreenActive()) return;
     menuBar();
     statusBar();
     activityBar();
 }
 
-namespace {
+namespace editor {
 
 // The Kreative Kompas logo, flat, from its own outlines (assets/branding/kreative-kompas-logo.svg through
 // kke/LogoMesh.h): in the text colour with the Monochrome icon theme, in the brand's orange and purple with Colourful.
-void kompasLogo(float size) {
+void kompasLogo(float size, int colours) {
     // Each outline cut into triangles once (logo::triangulate: ear clipping, in the logo's own +Y-up units).
     struct Shape {
         std::vector<glm::vec2> points;
@@ -1451,10 +1469,20 @@ void kompasLogo(float size) {
     }();
     const glm::vec2 at = gui::cursorScreenPos();
     gui::dummy(glm::vec2(size, size));
+    // Small (the menu bar): the app icon as a picture, shrunk with a proper filter beforehand (assets/branding/
+    // logo-small-*.png), in its colours: drawn as shapes at this size its lines ran together (Kees, 2026-11-24).
+    if (size <= 64.0f) {
+        const char* base = runtimeBasePath();
+        const std::string file = std::string(base ? base : "") + (size <= 32.0f ? "assets/branding/logo-small-32.png" : "assets/branding/logo-small-64.png");
+        if (const gui::TextureId id = gui::imageFile(file)) {
+            gui::windowDrawList().addImage(id, at, at + glm::vec2(size));
+            return;
+        }
+    }
     // The logo spans x -1..1, y -1..1.49 (+Y up): fit its height, centre it.
     const float scale = size / 2.55f;
     const glm::vec2 centre = at + glm::vec2(size * 0.5f, size * 1.52f / 2.55f);
-    const bool colour = ui::iconTheme() == ui::IconTheme::Colourful;
+    const bool colour = colours > 0 || (colours < 0 && ui::iconTheme() == ui::IconTheme::Colourful);
     const uint32_t mono = gui::colorU32(gui::StyleColor::Text);
     const gui::DrawList draw = gui::windowDrawList();
     auto screen = [&](const glm::vec2& q) { return centre + glm::vec2(q.x, -q.y) * scale; };
@@ -1465,12 +1493,12 @@ void kompasLogo(float size) {
     }
 }
 
-} // namespace
+} // namespace editor
 
 void EditorModule::menuBar() {
     Application& app = *m_app;
     if (!gui::beginMainMenuBar()) return;
-    kompasLogo(gui::frameHeight() * 0.9f);
+    editor::kompasLogo(gui::frameHeight() * 0.9f, -1);
     ui::explain("Kreative Kompas editor", "The editor runs on top of the game: F2 shows and hides it, and the game keeps running underneath.");
     auto item = [this](const char* id) {
         const editor::Command* c = m_commands.find(id);
@@ -1489,10 +1517,10 @@ void EditorModule::menuBar() {
     }
     if (ui::beginMenu({}, "Edit", "Undo and redo the inspector's edits.")) {
         gui::beginDisabled(!m_undo.canUndo());
-        if (ui::menuItem(nf::CodDiscard, ("Undo " + m_undo.undoLabel()).c_str(), "Ctrl+Z", false, "Undo the last edit.")) undo();
+        if (ui::menuItem(tb::ArrowBackUp, ("Undo " + m_undo.undoLabel()).c_str(), "Ctrl+Z", false, "Undo the last edit.")) undo();
         gui::endDisabled();
         gui::beginDisabled(!m_undo.canRedo());
-        if (ui::menuItem(nf::CodRedo, ("Redo " + m_undo.redoLabel()).c_str(), "Ctrl+Y", false, "Redo the edit just undone.")) redo();
+        if (ui::menuItem(tb::ArrowForwardUp, ("Redo " + m_undo.redoLabel()).c_str(), "Ctrl+Y", false, "Redo the edit just undone.")) redo();
         gui::endDisabled();
         gui::separator();
         item("palette.open");
@@ -1507,23 +1535,36 @@ void EditorModule::menuBar() {
         item("view.search");
         item("view.systems");
         gui::separator();
-        if (ui::menuItem(nf::CodLayoutSidebarLeft, "Side Bar", "Ctrl+B", m_prefs.showSideBar, "Show or hide the side bar on the left.")) runCommand("view.sideBar");
-        if (ui::menuItem(nf::CodLayoutSidebarRight, "Inspector", "Ctrl+Alt+B", m_showInspector, "Show or hide the inspector on the right.")) runCommand("view.inspector");
-        if (ui::menuItem(nf::CodLayoutPanel, "Bottom Panel", "Ctrl+J", m_prefs.showPanel, "Show or hide the bottom panel.")) runCommand("view.panel");
+        if (ui::menuItem(tb::LayoutSidebar, "Side Bar", "Ctrl+B", m_prefs.showSideBar, "Show or hide the side bar on the left.")) runCommand("view.sideBar");
+        if (ui::menuItem(tb::LayoutSidebarRight, "Inspector", "Ctrl+Alt+B", m_showInspector, "Show or hide the inspector on the right.")) runCommand("view.inspector");
+        if (ui::menuItem(tb::LayoutBottombar, "Bottom Panel", "Ctrl+J", m_prefs.showPanel, "Show or hide the bottom panel.")) runCommand("view.panel");
         gui::separator();
         item("view.problems");
         item("view.output");
         item("view.console");
         item("view.modulePanels");
+        // Every other panel (Level, Timeline, Lighting...): each View command has a row, so all are reachable by mouse
+        // (Chaos Buddies gap 2: the Level panel was only in the palette).
+        if (ui::beginMenu(tb::LayoutGrid, "Panels", "Every panel and tool window of the editor, A to Z.")) {
+            static constexpr const char* kInMenu[] = { "view.scene", "view.files", "view.search", "view.systems", "view.sideBar", "view.inspector",
+                                                       "view.panel", "view.problems", "view.output", "view.console", "view.modulePanels" };
+            std::vector<const editor::Command*> rows;
+            for (const editor::Command& c : m_commands.all())
+                if (c.category == "View" && std::find_if(std::begin(kInMenu), std::end(kInMenu), [&](const char* id) { return c.id == id; }) == std::end(kInMenu))
+                    rows.push_back(&c);
+            std::sort(rows.begin(), rows.end(), [](const editor::Command* a, const editor::Command* b) { return a->title < b->title; });
+            for (const editor::Command* c : rows) item(c->id.c_str());
+            gui::endMenu();
+        }
         gui::separator();
-        if (ui::beginMenu(nf::CodEditorLayout, "Layout", "Save the panel layout on screen or bring back a saved one.")) {
+        if (ui::beginMenu(tb::LayoutColumns, "Layout", "Save the panel layout on screen or bring back a saved one.")) {
             item("layout.reset");
             gui::separator();
             const std::vector<std::string> saved = layouts();
             if (saved.empty()) gui::textDisabled("No saved layouts yet");
             for (const std::string& n : saved) {
                 gui::pushId(n.c_str());
-                if (ui::menuItem(nf::CodFolderOpened, n.c_str(), nullptr, false, "Bring back this saved layout.")) loadLayout(n);
+                if (ui::menuItem(tb::FolderOpen, n.c_str(), nullptr, false, "Bring back this saved layout.")) loadLayout(n);
                 gui::popId();
             }
             gui::separator();
@@ -1536,7 +1577,7 @@ void EditorModule::menuBar() {
                 return std::isalnum(static_cast<unsigned char>(c)) || c == ' ' || c == '-' || c == '_';
             });
             gui::beginDisabled(!valid);
-            if (ui::button(nf::CodSave, "Save", "Keep the layout on screen under this name.") && saveLayout(m_layoutName)) {
+            if (ui::button(tb::DeviceFloppy, "Save", "Keep the layout on screen under this name.") && saveLayout(m_layoutName)) {
                 m_layoutName[0] = 0;
                 gui::closeCurrentPopup();
             }
@@ -1548,12 +1589,12 @@ void EditorModule::menuBar() {
     if (ui::beginMenu({}, "Run", "Play, pause and step the game.")) {
         item("run.play");
         gui::separator();
-        if (ui::menuItem(app.isPaused() ? nf::CodDebugStart : nf::CodDebugPause, app.isPaused() ? "Play" : "Pause", nullptr, false,
+        if (ui::menuItem(app.isPaused() ? tb::PlayerPlay : tb::PlayerPause, app.isPaused() ? "Play" : "Pause", nullptr, false,
                          "Pause the game (it stays drawn so it can be looked at) or let it run again."))
             runCommand("run.toggle");
         item("run.step");
         gui::separator();
-        if (ui::menuItem(nf::CodDebugBreakpointLog, "Pause on Error", nullptr, m_prefs.pauseOnError, "Pause the game when a new error comes in."))
+        if (ui::menuItem(tb::MessageDots, "Pause on Error", nullptr, m_prefs.pauseOnError, "Pause the game when a new error comes in."))
             runCommand("problems.pauseOnError");
         gui::endMenu();
     }
@@ -1570,15 +1611,15 @@ void EditorModule::menuBar() {
     // box that opens the palette, with play, pause and step beside it.
     gui::separator();
     gui::beginDisabled(!m_undo.canUndo());
-    if (ui::iconButton(nf::CodDiscard, "undo", ("Undo " + m_undo.undoLabel() + " (Ctrl+Z)").c_str())) undo();
+    if (ui::iconButton(tb::ArrowBackUp, "undo", ("Undo " + m_undo.undoLabel() + " (Ctrl+Z)").c_str())) undo();
     gui::endDisabled();
     gui::beginDisabled(!m_undo.canRedo());
-    if (ui::iconButton(nf::CodRedo, "redo", ("Redo " + m_undo.redoLabel() + " (Ctrl+Y)").c_str())) redo();
+    if (ui::iconButton(tb::ArrowForwardUp, "redo", ("Redo " + m_undo.redoLabel() + " (Ctrl+Y)").c_str())) redo();
     gui::endDisabled();
-    if (ui::iconButton(nf::CodSave, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Everything is saved.")) save();
+    if (ui::iconButton(tb::DeviceFloppy, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Everything is saved.")) save();
     if (m_undo.dirty()) {
         gui::sameLine(0.0f, 0.0f);
-        ui::icon(nf::CodCircleFilled, ui::colour(ui::Colour::Warn));
+        ui::icon(tbf::Circle, ui::colour(ui::Colour::Warn));
         ui::tip("Unsaved edits.");
     }
     const float fs = gui::fontSize();
@@ -1589,7 +1630,7 @@ void EditorModule::menuBar() {
     playControls();
     gui::dummy(glm::vec2(fs * 0.5f, 0.0f));
     // The command centre.
-    const std::string centre = std::string(ui::utf8(nf::CodSearch).s) + "  Search " + gameName(app) + " and the editor   (Ctrl+P)";
+    const std::string centre = std::string(ui::utf8(tb::Search).s) + "  Search " + gameName(app) + " and the editor   (Ctrl+P)";
     gui::pushStyleColor(gui::StyleColor::Button, ui::colour(ui::Colour::Panel));
     gui::pushStyleColor(gui::StyleColor::ButtonHovered, ui::colour(ui::Colour::Violet, 0.6f));
     gui::pushStyleVar(gui::StyleVar::FrameRounding, fs * 0.4f);
@@ -1604,13 +1645,13 @@ void EditorModule::menuBar() {
     const float w = side * 3.0f + gui::style().itemSpacing.x * 3.0f;
     gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w));
     const Tint layoutTint(ui::Colour::Slate);
-    ui::toggle(m_prefs.showSideBar ? nf::CodLayoutSidebarLeft : nf::CodLayoutSidebarLeftOff, "##sidebar", &m_prefs.showSideBar, "Side bar (Ctrl+B)");
-    ui::toggle(m_prefs.showPanel ? nf::CodLayoutPanel : nf::CodLayoutPanelOff, "##panel", &m_prefs.showPanel, "Bottom panel (Ctrl+J)");
+    ui::toggle(m_prefs.showSideBar ? tb::LayoutSidebar : tb::LayoutSidebarInactive, "##sidebar", &m_prefs.showSideBar, "Side bar (Ctrl+B)");
+    ui::toggle(m_prefs.showPanel ? tb::LayoutBottombar : tb::LayoutBottombarInactive, "##panel", &m_prefs.showPanel, "Bottom panel (Ctrl+J)");
     if (m_prefs.showPanel != (m_showProblems || m_showOutput)) {
         m_prefs.showPanel = !m_prefs.showPanel; // let the command do the module panels too
         togglePanelArea();
     }
-    ui::toggle(m_showInspector ? nf::CodLayoutSidebarRight : nf::CodLayoutSidebarRightOff, "##inspector", &m_showInspector, "Inspector (Ctrl+Alt+B)");
+    ui::toggle(m_showInspector ? tb::LayoutSidebarRight : tb::LayoutSidebarRightInactive, "##inspector", &m_showInspector, "Inspector (Ctrl+Alt+B)");
     gui::endMainMenuBar();
 }
 
@@ -1636,20 +1677,20 @@ void EditorModule::activityBar() {
             const char* why;
         };
         static constexpr Entry entries[] = {
-            { Workspace::Scene, nf::CodGame, ui::Colour::Cyan, "Scene",
+            { Workspace::Scene, tb::DeviceGamepad2, ui::Colour::Cyan, "Scene",
               "The running game in 3D: the scene tree, files, search, systems and assets on the left, the inspector on the right, Lighting, LOD and "
               "Ragdolls at the bottom." },
-            { Workspace::Code, nf::CodCode, ui::Colour::Info, "Code",
+            { Workspace::Code, tb::Code, ui::Colour::Info, "Code",
               "The game's text files (Lua, C++, JSON, YAML, RML, Markdown) in tabs: colours, problems as you type, completion and hover docs." },
-            { Workspace::Graph, nf::CodRepoForked, ui::Colour::Periwinkle, "Graph",
+            { Workspace::Graph, tb::GitFork, ui::Colour::Periwinkle, "Graph",
               "Diagrams: the node graph (scripts as blocks), the events graph, the puzzle dependency chart and the World Blueprint." },
-            { Workspace::Procedural, nf::CodSymbolArray, ui::Colour::Orange, "Procedural",
+            { Workspace::Procedural, tb::Brackets, ui::Colour::Orange, "Procedural",
               "The generators: Wave Function Collapse, voxel worlds and the kit of pieces they build with." },
-            { Workspace::Animation, nf::CodPerson, ui::Colour::Magenta, "Animation",
+            { Workspace::Animation, tb::User, ui::Colour::Magenta, "Animation",
               "Characters moving: the Animation panel, the state machine and the clip viewer, with the scene in view." },
-            { Workspace::Assets, nf::CodPackage, ui::Colour::Lime, "Assets",
+            { Workspace::Assets, tb::Package, ui::Colour::Lime, "Assets",
               "The game's models and the installed packs: drag one into the scene to place it." },
-            { Workspace::Ui, nf::CodBrowser, ui::Colour::Teal, "UI",
+            { Workspace::Ui, tb::Browser, ui::Colour::Teal, "UI",
               "The game's menus and HUD on a real screen shape: pick, move and size elements, then Save into the .rml files." },
         };
         for (const Entry& e : entries) {
@@ -1667,12 +1708,12 @@ void EditorModule::activityBar() {
         // The welcome page and the settings at the bottom.
         const float bottom = gui::windowHeight() - side * 2.0f;
         if (gui::cursorPosY() < bottom) gui::setCursorPosY(bottom);
-        if (activityButton(nf::CodHome, "welcome", m_tab == Tab::Welcome, ui::Colour::Lilac, "Welcome",
+        if (activityButton(tb::Home, "welcome", m_tab == Tab::Welcome, ui::Colour::Lilac, "Welcome",
                            "The layout explained, the shortcuts, and what the next phases add.", nullptr, side)) {
             if (m_tab == Tab::Welcome) openView(m_view);
             else m_tab = Tab::Welcome;
         }
-        if (activityButton(nf::CodSettingsGear, "settings", m_tab == Tab::Settings, ui::Colour::Lilac, "Editor settings",
+        if (activityButton(tb::Settings, "settings", m_tab == Tab::Settings, ui::Colour::Lilac, "Editor settings",
                            "Font, strict mode, pause on error, the frame budget.", "Ctrl+,", side)) {
             if (m_tab == Tab::Settings) openView(m_view);
             else m_tab = Tab::Settings;
@@ -1704,29 +1745,29 @@ void EditorModule::statusBar() {
         char text[96];
         // Left: problems, strict, play state, the selection.
         std::snprintf(text, sizeof text, "%u", c.errors);
-        const bool openProblems1 = flatButton(nf::CodError, text, "Errors",
+        const bool openProblems1 = flatButton(tb::CircleX, text, "Errors",
                                               "Distinct errors logged so far: something failed. Click to show Problems (Ctrl+Shift+M).",
                                               ui::colour(c.errors ? ui::Colour::Bad : ui::Colour::Muted));
         gui::sameLine();
         std::snprintf(text, sizeof text, "%u", c.warnings);
-        const bool openProblems2 = flatButton(nf::CodWarning, text, "Warnings",
+        const bool openProblems2 = flatButton(tb::AlertTriangle, text, "Warnings",
                                               "Distinct warnings logged so far: zero is the rule. Click to show Problems.",
                                               ui::colour(c.warnings ? (m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn) : ui::Colour::Muted));
         if (openProblems1 || openProblems2) runCommand("view.problems");
         gui::sameLine();
         if (m_prefs.strict) {
-            if (flatButton(nf::CodShield, "Strict", "Strict mode is on",
+            if (flatButton(tb::Shield, "Strict", "Strict mode is on",
                            "Warnings count as errors, and this bar turns red while any problem is listed. Click to turn it off.", ui::colour(ui::Colour::Lilac)))
                 runCommand("problems.strict");
             gui::sameLine();
         }
         if (m_prefs.pauseOnError) {
-            if (flatButton(nf::CodDebugBreakpointLog, "Pause on error", "Pause on error is on", "A new error pauses the game. Click to turn it off.",
+            if (flatButton(tb::MessageDots, "Pause on error", "Pause on error is on", "A new error pauses the game. Click to turn it off.",
                            ui::colour(ui::Colour::Bad)))
                 runCommand("problems.pauseOnError");
             gui::sameLine();
         }
-        if (flatButton(app.isPaused() ? nf::CodDebugPause : nf::CodDebugStart, app.isPaused() ? "Paused" : "Running",
+        if (flatButton(app.isPaused() ? tb::PlayerPause : tb::PlayerPlay, app.isPaused() ? "Paused" : "Running",
                        app.isPaused() ? "The game is paused" : "The game is running", "Click to pause or play.",
                        ui::colour(app.isPaused() ? ui::Colour::Warn : ui::Colour::Good)))
             runCommand("run.toggle");
@@ -1738,7 +1779,7 @@ void EditorModule::statusBar() {
         }
         if (!m_status.empty() && float(gui::time()) < m_statusUntil) {
             gui::sameLine();
-            flatButton(nf::CodInfo, m_status.c_str(), "Last action", "What the editor did last (saving, pausing on an error).", ui::colour(ui::Colour::Info));
+            flatButton(tb::InfoCircle, m_status.c_str(), "Last action", "What the editor did last (saving, pausing on an error).", ui::colour(ui::Colour::Info));
         }
         // Right: frame time against the budget, frame rate, renderer, game.
         const float ms = gui::framerate() > 0.0f ? 1000.0f / gui::framerate() : 0.0f;
@@ -1758,17 +1799,17 @@ void EditorModule::statusBar() {
             gui::popFont();
             return w;
         };
-        const float right = width(nf::CodPulse, frame) + width(nf::CodDashboard, rate) + width(nf::CodChip, renderer) + width(nf::CodGame, game.c_str());
+        const float right = width(tb::ActivityHeartbeat, frame) + width(tb::Gauge, rate) + width(tb::Cpu, renderer) + width(tb::DeviceGamepad2, game.c_str());
         gui::sameLine(std::max(gui::cursorPosX(), gui::windowWidth() - right - st.windowPadding.x));
         const ui::Colour load = ms <= m_prefs.budgetMs * 0.8f ? ui::Colour::Good : ms <= m_prefs.budgetMs ? ui::Colour::Warn : ui::Colour::Bad;
-        if (flatButton(nf::CodPulse, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
+        if (flatButton(tb::ActivityHeartbeat, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
         gui::sameLine();
-        flatButton(nf::CodDashboard, rate, "Frame rate", "Frames drawn per second, averaged over the last second.", ui::colour(ui::Colour::Slate));
+        flatButton(tb::Gauge, rate, "Frame rate", "Frames drawn per second, averaged over the last second.", ui::colour(ui::Colour::Slate));
         gui::sameLine();
-        flatButton(nf::CodChip, renderer, "Renderer", "The graphics backend this run uses: Vulkan, or OpenGL on the GL tier (older GPUs, the web).",
+        flatButton(tb::Cpu, renderer, "Renderer", "The graphics backend this run uses: Vulkan, or OpenGL on the GL tier (older GPUs, the web).",
                    ui::colour(ui::Colour::Cyan));
         gui::sameLine();
-        flatButton(nf::CodGame, game.c_str(), "Game", "The game this editor runs: its folder holds the scripts, scenes and models.", ui::colour(ui::Colour::Orange));
+        flatButton(tb::DeviceGamepad2, game.c_str(), "Game", "The game this editor runs: its folder holds the scripts, scenes and models.", ui::colour(ui::Colour::Orange));
     }
     gui::end();
     gui::popStyleVar(3);
@@ -1786,7 +1827,7 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
     // What the side bar can list in each view; the small icons along its top pick one when there are several.
     using A = Activity;
     static constexpr const char* kTitles[] = { "Scene", "Files", "Search", "Systems", "Assets", "Tools" };
-    static constexpr ui::Icon kIcons[] = { nf::CodListTree, nf::CodFiles, nf::CodSearch, nf::CodExtensions, nf::CodPackage, nf::CodTools };
+    static constexpr ui::Icon kIcons[] = { tb::ListTree, tb::Files, tb::Search, tb::Puzzle, tb::Package, tb::Tool };
     static constexpr const char* kWhy[] = {
         "The scene tree: what the game is made of right now (camera, environment, lights, models, bodies, probes).",
         "The game's folder: scripts, scenes, models, moods and sounds. Double-click a text file to edit it in the Code view.",
@@ -1853,15 +1894,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
     ui::explain("Filter nodes", "Show only the nodes whose name has this text in it (any case). Groups with a match stay open.");
     gui::sameLine();
-    if (ui::iconButton(nf::CodCollapseAll, "collapse", "Collapse every group.")) {
+    if (ui::iconButton(tb::ArrowsMinimize, "collapse", "Collapse every group.")) {
         for (int k = 0; k < int(Kind::Module); ++k) m_collapsed.insert("/" + gameName(app) + "/" + kindGroup(Kind(k)));
         m_openFolders.clear();
     }
     gui::sameLine();
-    if (ui::iconButton(nf::CodExpandAll, "expand", "Expand every group.")) m_collapsed.clear();
+    if (ui::iconButton(tb::ArrowsMaximize, "expand", "Expand every group.")) m_collapsed.clear();
     gui::separator();
 
-    // Rows: everything but the modules (those are in Systems).
+    // Rows: the things in the scene. Not the modules (those are in Systems) and not the
+    // scripts and events: they are code, not scene parts (Kees), so they live in the Files
+    // and Code views; a model run by a script shows a script mark that opens it.
     std::vector<const Item*> rowsItems;
     std::vector<editor::TreeRow> rows;
     // A town has tens of thousands of models: each group and folder lists its first
@@ -1886,7 +1929,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (it.kind == Kind::Model && (!models || models->group(it.id).empty())) ++perStem[stemOf(it.label)];
     int selectedRow = -1;
     for (const Item& it : items) {
-        if (it.kind == Kind::Module) continue;
+        if (it.kind == Kind::Module || it.kind == Kind::Script || it.kind == Kind::Event) continue;
         if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos)
             continue;
         const bool picked = selectable(it);
@@ -1944,7 +1987,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
 
     gui::beginChild("tree");
     gui::DrawList dl = gui::windowDrawList();
-    const float indent = fs * 1.25f;
+    const float indent = fs * 1.0f; // per level (Kees: the tree started too far right)
     const float rowH = std::round(fs * 1.5f);
     const uint32_t lineCol = ui::colour(ui::Colour::Violet, 0.8f);
     // The slots of a row, from its left edge x: [arrow 0..1.0fs] [icon 1.1..2.4fs] [name 2.6fs..].
@@ -1972,7 +2015,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // Kind groups start open and folders closed; a filter opens both.
         const bool open = hasKids && (i == 0 || !filter.empty() || (n.folder ? m_openFolders.count(path) > 0 : !m_collapsed.count(path)));
         const glm::vec2 start = gui::cursorScreenPos();
-        const float x = start.x + float(n.depth) * indent;
+        // The root is a title over the tree, and its children start at the left edge under it (Kees 2026-11-24:
+        // "it just starts too far to the right"); each level below steps in by one indent.
+        const float x = start.x + float(std::max(0, n.depth - 1)) * indent;
         const float midY = std::round(start.y + rowH * 0.5f);
         gui::pushId(path.c_str());
         const bool selected = item && selectable(*item);
@@ -1988,20 +2033,21 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             const float a = float(m_treeFlashUntil - gui::time()) / 1.2f;
             dl.addRect(rowLo, rowHi, ui::colour(ui::Colour::Neon, a), fs * 0.2f, 2.0f);
         }
+        if (i == 0) dl.addRectFilled(rowLo, rowHi, ui::colour(ui::Colour::Violet, 0.22f), fs * 0.25f); // the title's band
         // The arrow, the coloured icon, the name.
         if (hasKids && i != 0) {
             const float arrowSize = fs * 0.8f;
             const glm::vec2 arrowAt(x + (fs * kArrowW - arrowSize) * 0.5f, midY - arrowSize * 0.5f);
             dl.addArrow(arrowAt, ui::colour(ui::Colour::Muted), open ? gui::Dir::Down : gui::Dir::Right, 0.8f);
         }
-        ui::Icon icon = nf::CodGame;
+        ui::Icon icon = tb::DeviceGamepad2;
         uint32_t tint = ui::colour(ui::Colour::Lilac);
         Kind groupKind = Kind::Module;
         if (item) {
             icon = kindIcon(item->kind);
             tint = kindColour(item->kind);
         } else if (n.folder) {
-            icon = open ? nf::CodFolderOpened : nf::CodFolder;
+            icon = open ? tb::FolderOpen : tb::Folder;
             tint = ui::colour(ui::Colour::Orange);
         } else if (i != 0) {
             for (int k = 0; k < int(Kind::Module); ++k)
@@ -2013,13 +2059,18 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const auto glyphText = ui::utf8(icon); // keep the bytes alive: .s points into it
         const char* glyph = glyphText.s;
         const float glyphW = gui::fontTextSize(iconFont, fs, glyph).x;
-        const float iconX = x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f);
+        const float iconX = i == 0 ? x + fs * 0.3f : x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f);
         dl.addText(iconFont, fs, glm::vec2(std::round(iconX), midY - fs * 0.5f), ui::iconColour(tint), glyph); // white in Monochrome
         iconLeft[size_t(i)] = std::round(iconX);
-        const float textX = x + fs * kTextL;
-        // The name stops before the eye button (models) or the edge: long names are cut, not drawn under it.
+        const float textX = i == 0 ? std::round(iconX + glyphW + fs * 0.35f) : x + fs * kTextL;
+        // The name stops before the padlock and eye buttons or the edge: long names are cut, not drawn under them.
         const bool eye = item && item->kind == Kind::Model && models;
-        const float clipRight = rowHi.x - (eye ? gui::frameHeight() + gui::style().itemSpacing.x : 0.0f);
+        const bool lockable = item && !lockKey(*item).empty();
+        Item script;
+        std::string scriptTip;
+        const bool scripted = item && item->kind == Kind::Model && modelScript(item->id, script, scriptTip);
+        const float buttonW = gui::frameHeight() + gui::style().itemSpacing.x;
+        const float clipRight = rowHi.x - (eye ? buttonW : 0.0f) - (lockable ? buttonW : 0.0f) - (scripted ? buttonW : 0.0f);
         char count[24] = {};
         if (!item && hasKids && i != 0) {
             size_t shownCount = n.children.size();
@@ -2033,7 +2084,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             std::snprintf(count, sizeof count, "%zu", shownCount);
         }
         dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, clipRight), rowHi.y), true);
-        dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
+        if (i == 0) dl.addText(ui::font(ui::Font::Heading), fs, glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str()); // bold
+        else dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
         if (count[0]) dl.addText(glm::vec2(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
         dl.popClipRect();
         // Tooltips: what it is, and how to use it.
@@ -2045,6 +2097,32 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                                              "under its name. Click to open or close it.");
             else ui::explain(n.label.c_str(), kindExplain(groupKind));
         }
+        // Godot's script mark: code runs this model; a click shows that script.
+        if (scripted) {
+            const float side = gui::frameHeight();
+            gui::sameLine(ui::contentRight() - side - (eye ? buttonW : 0.0f) - (lockable ? buttonW : 0.0f));
+            gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
+            const Tint scriptTint(ui::Colour::Orange);
+            if (ui::iconButton(tb::FileCode, "script", scriptTip.c_str())) {
+                m_selected = script;
+                m_hasSelection = true;
+                m_showInspector = true;
+            }
+            gui::popStyleColor();
+        }
+        // Godot's padlock: a locked thing can't be picked in the view or moved (models and lights the game or editor placed).
+        if (lockable) {
+            const bool locked = itemLocked(*item);
+            const float side = gui::frameHeight();
+            gui::sameLine(ui::contentRight() - side - (eye ? buttonW : 0.0f));
+            gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
+            const Tint lockTint(locked ? ui::Colour::Orange : ui::Colour::Muted);
+            if (ui::iconButton(locked ? tb::Lock : tb::LockOpen, "lock",
+                               locked ? "Locked: it can't be clicked in the view or moved. Click to unlock it (one undo step, kept by Save)."
+                                      : "Lock it, so a click in the view goes through it and it can't be moved by accident (one undo step, kept by Save)."))
+                setItemLocked(*item, !locked);
+            gui::popStyleColor();
+        }
         // Godot's eye on the right for things that can be shown and hidden.
         if (eye) {
             const bool shown = models->instanceVisible(item->id);
@@ -2054,7 +2132,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             const bool scriptPlaced = m_app->getModule<ScriptModule>() && !m_app->getModule<ScriptModule>()->placedKey(item->id).empty();
             gui::beginDisabled(!scriptPlaced);
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
-            if (ui::iconButton(shown ? nf::CodEye : nf::CodEyeClosed, "eye",
+            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye",
                                scriptPlaced ? "Show or hide this model (one undo step, kept by Save)." : "Shown or hidden by the game's code; only models a script placed can be hidden here.")) {
                 PlacedOverride p = decomposePlacement(models->transform(item->id));
                 p.tint = models->instanceTint(item->id);
@@ -2079,15 +2157,30 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
         }
         if (gui::beginPopupContextItem("node")) {
-            if (item && ui::menuItem(nf::CodInspect, "Show in Inspector", nullptr, false, "Pick it, so the inspector shows its values.")) {
+            if (item && ui::menuItem(tb::PointerSearch, "Show in Inspector", nullptr, false, "Pick it, so the inspector shows its values.")) {
                 m_selected = *item;
                 m_hasSelection = true;
                 m_showInspector = true;
             }
-            if (ui::menuItem(nf::CodCopy, "Copy Name", nullptr, false, "Copy the node's name.")) gui::setClipboardText(n.label.c_str());
+            if (ui::menuItem(tb::Copy, "Copy Name", nullptr, false, "Copy the node's name.")) gui::setClipboardText(n.label.c_str());
+            // A group of models: save it as one prefab (a scene of its own, to place again or put in other prefabs).
+            if (!item && n.folder && models)
+                if (const std::string prefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/"; path.rfind(prefix, 0) == 0) {
+                    const std::string group = path.substr(prefix.size());
+                    bool isGroup = false;
+                    for (const Item* other : rowsItems)
+                        if (other->kind == Kind::Model && (models->group(other->id) == group || models->group(other->id).rfind(group + "/", 0) == 0)) isGroup = true;
+                    if (isGroup && ui::menuItem(tb::Packages, "Save Group as Prefab", nullptr, false,
+                                                "Makes one prefab of everything in this group (its first model is the base, the rest its parts, a prefab copy "
+                                                "inside it stays a prefab: scenes in scenes). Place copies from Assets > Prefabs.")) {
+                        std::string msg;
+                        makePrefabFromGroup(group, &msg);
+                        m_status = msg;
+                    }
+                }
             if (item && item->kind == Kind::Model)
                 if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->placedKey(item->id).empty())
-                    if (ui::menuItem(nf::CodSymbolKey, "Copy Script Key", nullptr, false, "Copy its key (script#n), the name editor_placed.json saves it under."))
+                    if (ui::menuItem(tb::Key, "Copy Script Key", nullptr, false, "Copy its key (script#n), the name editor_placed.json saves it under."))
                         gui::setClipboardText(scripts->placedKey(item->id).c_str());
             if (item && item->kind == Kind::Model && models) {
                 gui::separator();
@@ -2100,7 +2193,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                             if (const std::string& g = models->group(other->id); !g.empty() && std::find(known.begin(), known.end(), g) == known.end()) known.push_back(g);
                     std::sort(known.begin(), known.end());
                     for (const std::string& g : known)
-                        if (ui::menuItem(nf::CodFolder, g.c_str(), nullptr, g == now, "File it under this group.")) setModelGroup(item->id, g);
+                        if (ui::menuItem(tb::Folder, g.c_str(), nullptr, g == now, "File it under this group.")) setModelGroup(item->id, g);
                     if (!known.empty()) gui::separator();
                     gui::setNextItemWidth(fs * 12.0f);
                     if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
@@ -2114,13 +2207,13 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     }
                     gui::endMenu();
                 }
-                if (!now.empty() && ui::menuItem(nf::CodClose, "Take out of group", nullptr, false, "Back to the kind's list (or its file's fold)."))
+                if (!now.empty() && ui::menuItem(tb::X, "Take out of group", nullptr, false, "Back to the kind's list (or its file's fold)."))
                     setModelGroup(item->id, "");
             }
             if (item) {
                 glm::vec3 lo, hi;
                 gui::beginDisabled(!selectionBounds(*item, lo, hi));
-                if (ui::menuItem(nf::CodTarget, "Frame in View", "F", false, "Pick it and fly the free camera to it so it fills the scene view.")) {
+                if (ui::menuItem(tb::Target, "Frame in View", "F", false, "Pick it and fly the free camera to it so it fills the scene view.")) {
                     m_selected = *item;
                     m_hasSelection = true;
                     m_tab = Tab::Scene;
@@ -2130,17 +2223,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             if (item && item->kind == Kind::Model) {
                 gui::separator();
-                if (ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, "A copy beside it, kept by Save.")) {
+                if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "A copy beside it, kept by Save.")) {
                     m_selected = *item;
                     m_hasSelection = true;
                     duplicateSelection();
                 }
-                if (ui::menuItem(nf::CodArrowDown, "Drop to Surface", "End", false, "Straight down onto what is under it.")) {
+                if (ui::menuItem(tb::ArrowDown, "Drop to Surface", "End", false, "Straight down onto what is under it.")) {
                     m_selected = *item;
                     m_hasSelection = true;
                     dropSelectionToSurface();
                 }
-                if (ui::menuItem(nf::CodTrash, "Delete", "Del", false, "Removes a model placed in the editor; hides one a script or the game's code makes.")) {
+                if (ui::menuItem(tb::Trash, "Delete", "Del", false, "Removes a model placed in the editor; hides one a script or the game's code makes.")) {
                     m_selected = *item;
                     m_hasSelection = true;
                     deleteSelection();
@@ -2165,7 +2258,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 const float childMid = draw(c, path);
                 if (i == 0) continue;
                 const editor::TreeNode& cn = nodes[size_t(c)];
-                const float childX = start.x + float(cn.depth) * indent;
+                const float childX = start.x + float(std::max(0, cn.depth - 1)) * indent;
                 const float arrowLeft = childX + (fs * kArrowW - fs * 0.8f) * 0.5f;
                 const float endX = std::round((cn.children.empty() ? iconLeft[size_t(c)] : arrowLeft) - gap);
                 if (endX > lineX + 1.0f) ui::line(dl, glm::vec2(lineX, childMid), glm::vec2(endX, childMid), lineCol);
@@ -2212,14 +2305,26 @@ void EditorModule::filesView() {
     // Opened from the Projects page or ./kke open: the project's own folder, scripts or not (task 227).
     if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) root = project;
     if (root.empty()) {
-        ui::emptyState(nf::CodFolder, "No game folder", "This game runs no scripts module, so it has no folder of its own to list. "
+        ui::emptyState(tb::Folder, "No game folder", "This game runs no scripts module, so it has no folder of its own to list. "
                                                          "Open a game with scripts (File > Projects) to see its files here.");
         return;
+    }
+    // A relative folder ("games/x") is the engine's, not the folder the program was started in
+    // (an install started from its menu entry listed nothing: Kees, 2026-11-24).
+    {
+        std::error_code ec;
+        std::filesystem::path p(root);
+        if (p.is_relative() && !std::filesystem::is_directory(p, ec)) p = std::filesystem::path(runtimeBasePath()) / p;
+        root = std::filesystem::weakly_canonical(std::filesystem::absolute(p, ec), ec).string();
+        if (ec || !std::filesystem::is_directory(root, ec)) {
+            ui::emptyState(tb::FolderX, "The game's folder is missing", (root + " is not there (moved or deleted?). Open the project again from File > Projects.").c_str());
+            return;
+        }
     }
     gui::textDisabled("%s", std::filesystem::path(root).filename().string().c_str());
     ui::explain("The game's folder", root.c_str());
     gui::sameLine(ui::contentRight() - gui::frameHeight());
-    if (ui::iconButton(nf::CodRefresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) fileCache().clear();
+    if (ui::iconButton(tb::Refresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) fileCache().clear();
     gui::separator();
     gui::beginChild("files");
     std::function<void(const std::string&, int)> folder = [&](const std::string& dir, int depth) {
@@ -2279,10 +2384,10 @@ void EditorModule::filesView() {
                 }
                 gui::unindent(gui::fontSize() * 1.1f);
                 if (gui::beginPopupContextItem("file")) {
-                    if (ui::menuItem(nf::CodCopy, "Copy Path", nullptr, false, "Copy the file's path.")) gui::setClipboardText(f.path.c_str());
-                    if (graphs && ui::menuItem(nf::CodRepoForked, "Open in Node Graph", nullptr, false, "Show the file's graphs (a scene's level graph and recipes, a block's recipe) in the Node Graph tab."))
+                    if (ui::menuItem(tb::Copy, "Copy Path", nullptr, false, "Copy the file's path.")) gui::setClipboardText(f.path.c_str());
+                    if (graphs && ui::menuItem(tb::GitFork, "Open in Node Graph", nullptr, false, "Show the file's graphs (a scene's level graph and recipes, a block's recipe) in the Node Graph tab."))
                         openGraph(f.path);
-                    if (ui::menuItem(nf::CodGoToFile, "Open in Code Editor", nullptr, false, "Open the file's text in the Code tab: edit it and save.")) openCode(f.path);
+                    if (ui::menuItem(tb::FileArrowRight, "Open in Code Editor", nullptr, false, "Open the file's text in the Code tab: edit it and save.")) openCode(f.path);
                     gui::endPopup();
                 }
             }
@@ -2300,6 +2405,7 @@ void EditorModule::filesView() {
         if (++m_fileScrollTries > 4000) m_fileScrollDir = 0; // never loop on a row that is not in the list
     } else m_fileScrollTries = 0;
     folder(root, 0);
+    if (listFolder(root).empty()) gui::textDisabled("This folder is empty.");
     gui::endChild();
 }
 
@@ -2359,7 +2465,7 @@ void EditorModule::systemsView() {
         const Item item{ Kind::Module, uint32_t(i), m->name() };
         const bool picked = selectable(item);
         const Tint t(ui::Colour::Magenta);
-        if (ui::selectable(nf::CodExtensions, m->name(), picked, "Pick it, so the inspector shows it.")) {
+        if (ui::selectable(tb::Puzzle, m->name(), picked, "Pick it, so the inspector shows it.")) {
             m_selected = item;
             m_hasSelection = true;
         }
@@ -2371,7 +2477,7 @@ void EditorModule::systemsView() {
             bool shown = m->uiVisible();
             gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
-            if (ui::iconButton(shown ? nf::CodEye : nf::CodEyeClosed, "eye", shown ? "Hide this system's developer panel." : "Show this system's developer panel."))
+            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", shown ? "Hide this system's developer panel." : "Show this system's developer panel."))
                 m->setUiVisible(!shown);
             gui::popStyleColor();
         }
@@ -2381,7 +2487,7 @@ void EditorModule::systemsView() {
             right -= gui::calcTextSize(badge).x + gui::fontSize() * 2.5f;
             gui::sameLine(right);
             const bool errs = found->second.first > 0;
-            ui::icon(errs ? nf::CodError : nf::CodWarning, ui::colour(errs ? ui::Colour::Bad : ui::Colour::Warn));
+            ui::icon(errs ? tb::CircleX : tb::AlertTriangle, ui::colour(errs ? ui::Colour::Bad : ui::Colour::Warn));
             gui::sameLine();
             gui::text("%d", errs ? found->second.first : found->second.second);
             ui::explain("Problems from this system", "Errors (or warnings when there are no errors) it logged. Show Problems and pick it as the module to read them.");
@@ -2416,7 +2522,7 @@ void EditorModule::centre() {
                 const bool welcome = m_tab == Tab::Welcome, projects = m_tab == Tab::Projects;
                 bool keep = true;
                 const char* name = welcome ? "Welcome" : projects ? "Projects" : "Settings";
-                const std::string label = std::string(ui::utf8(welcome ? nf::CodHome : projects ? nf::CodProject : nf::CodSettingsGear).s) + "  " + name;
+                const std::string label = std::string(ui::utf8(welcome ? tb::Home : projects ? tb::LayoutKanban : tb::Settings).s) + "  " + name;
                 if (gui::beginTabItem(label.c_str(), &keep)) gui::endTabItem();
                 ui::explain(name, "Close it (or click its icon at the bottom left again) to go back to the view.");
                 if (!keep) openView(m_view);
@@ -2435,7 +2541,7 @@ void EditorModule::centre() {
             gui::textDisabled("|");
             gui::sameLine();
             bool shown = gameUiShown();
-            if (ui::toggle(nf::CodEye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI view edits them."))
+            if (ui::toggle(tb::Eye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI view edits them."))
                 setGameUiShown(shown);
         } else if (m_tab == Tab::Ui) {
             uiToolbar();
@@ -2514,7 +2620,7 @@ void EditorModule::welcomePage() {
     ui::gap();
     if (gui::beginTable("welcome", 2, gui::TableFlags::SizingStretchSame)) {
         gui::tableNextColumn();
-        ui::heading(nf::CodRocket, "Start");
+        ui::heading(tb::Rocket, "Start");
         // Each command on its own row, its shortcut in a column of its own on the right (VS Code's welcome page).
         if (gui::beginTable("start", 2, gui::TableFlags::SizingStretchProp)) {
             gui::tableSetupColumn("command", gui::TableColumnFlags::WidthStretch);
@@ -2532,7 +2638,7 @@ void EditorModule::welcomePage() {
             gui::endTable();
         }
         ui::gap();
-        ui::heading(nf::CodLayout, "The layout");
+        ui::heading(tb::LayoutDashboard, "The layout");
         struct Part {
             ui::Icon icon;
             ui::Colour hue;
@@ -2540,12 +2646,12 @@ void EditorModule::welcomePage() {
             const char* text;
         };
         static constexpr Part parts[] = {
-            { nf::CodLayoutActivitybarLeft, ui::Colour::Magenta, "Activity bar (far left)", "Picks what the side bar shows: Scene, Files, Search, Systems. Click the lit one to hide the side bar." },
-            { nf::CodLayoutSidebarLeft, ui::Colour::Cyan, "Side bar", "The scene tree in the Godot look: coloured icons per kind, guide lines, an eye to hide models. Right-click a node for more." },
-            { nf::CodGame, ui::Colour::Orange, "Scene view (middle)", "The game itself, running. Tabs above it switch to the Welcome, Settings and Code pages." },
-            { nf::CodLayoutSidebarRight, ui::Colour::Periwinkle, "Inspector (right)", "The picked node's live values. Drag a number or double-click to type; Ctrl+Z undoes, Ctrl+S saves." },
-            { nf::CodLayoutPanel, ui::Colour::Warn, "Bottom panel", "Problems (every warning and error, counted), Output (every message, by module) and the modules' own panels, the Lua console among them." },
-            { nf::CodLayoutStatusbar, ui::Colour::Lilac, "Status bar", "Errors and warnings, strict mode, play state, the selection, and the frame time against its budget." },
+            { tb::LayoutSidebarLeftExpand, ui::Colour::Magenta, "Activity bar (far left)", "Picks what the side bar shows: Scene, Files, Search, Systems. Click the lit one to hide the side bar." },
+            { tb::LayoutSidebar, ui::Colour::Cyan, "Side bar", "The scene tree in the Godot look: coloured icons per kind, guide lines, an eye to hide models. Right-click a node for more." },
+            { tb::DeviceGamepad2, ui::Colour::Orange, "Scene view (middle)", "The game itself, running. Tabs above it switch to the Welcome, Settings and Code pages." },
+            { tb::LayoutSidebarRight, ui::Colour::Periwinkle, "Inspector (right)", "The picked node's live values. Drag a number or double-click to type; Ctrl+Z undoes, Ctrl+S saves." },
+            { tb::LayoutBottombar, ui::Colour::Warn, "Bottom panel", "Problems (every warning and error, counted), Output (every message, by module) and the modules' own panels, the Lua console among them." },
+            { tb::LayoutNavbarInactive, ui::Colour::Lilac, "Status bar", "Errors and warnings, strict mode, play state, the selection, and the frame time against its budget." },
         };
         for (const Part& p : parts) {
             ui::icon(p.icon, ui::colour(p.hue));
@@ -2558,7 +2664,7 @@ void EditorModule::welcomePage() {
             gui::unindent(fs * 1.8f);
         }
         gui::tableNextColumn();
-        ui::heading(nf::CodKey, "Shortcuts");
+        ui::heading(tb::Key, "Shortcuts");
         if (gui::beginTable("keys", 2, gui::TableFlags::SizingFixedFit | gui::TableFlags::RowBg)) {
             static constexpr const char* keys[][2] = {
                 { "F2", "Show or hide the editor" }, { "Ctrl+Shift+P", "Command palette" }, { "Ctrl+P", "Go to a scene node" },
@@ -2587,7 +2693,7 @@ void EditorModule::welcomePage() {
 
 void EditorModule::settingsPage() {
     const float fs = gui::fontSize();
-    ui::heading(nf::CodSettingsGear, "Editor settings");
+    ui::heading(tb::Settings, "Editor settings");
     gui::textDisabled("Kept in %s, shared by every game.", editor::prefsPath().string().c_str());
     gui::dummy(glm::vec2(0, fs * 0.5f));
     bool changed = false;
@@ -2618,7 +2724,7 @@ void EditorModule::settingsPage() {
         const int loaded = int(ui::textFace());
         if (face != loaded) {
             gui::sameLine();
-            ui::icon(nf::CodInfo, ui::colour(ui::Colour::Info));
+            ui::icon(tb::InfoCircle, ui::colour(ui::Colour::Info));
             gui::sameLine();
             gui::textColored(colourVec(ui::Colour::Info), "restart the game to see it");
         }
@@ -2651,7 +2757,7 @@ void EditorModule::settingsPage() {
                 if (k) gui::sameLine();
                 bool on = t == now;
                 const bool mono = t == ui::IconTheme::Monochrome;
-                if (ui::toggle(mono ? nf::CodCircleLarge : nf::CodSymbolColor, ui::iconThemeName(t), &on,
+                if (ui::toggle(mono ? tb::Circle : tb::Palette, ui::iconThemeName(t), &on,
                                mono ? "Every icon white (the default)." : "Icons in colour, by kind and status.") &&
                     t != now) {
                     m_prefs.iconTheme = ui::iconThemeId(t);
@@ -2668,7 +2774,7 @@ void EditorModule::settingsPage() {
                 const ui::Density d = ui::Density(k);
                 if (k) gui::sameLine();
                 bool on = d == now;
-                if (ui::toggle(k == 0 ? nf::CodScreenNormal : nf::CodScreenFull, ui::densityName(d), &on,
+                if (ui::toggle(k == 0 ? tb::Minimize : tb::Maximize, ui::densityName(d), &on,
                                k == 0 ? "Room to breathe." : "More on screen.") &&
                     d != now) {
                     m_prefs.density = ui::densityId(d);
@@ -2691,7 +2797,7 @@ void EditorModule::settingsPage() {
                 changed = true;
             }
             gui::sameLine();
-            if (ui::iconButton(nf::CodDiscard, "##textZoomReset", "Back to 100%.") && ui::textZoom() != 1.0f) {
+            if (ui::iconButton(tb::ArrowBackUp, "##textZoomReset", "Back to 100%.") && ui::textZoom() != 1.0f) {
                 m_prefs.textZoom = 1.0f;
                 ui::setTextZoom(1.0f);
                 percent = 100;
@@ -2701,18 +2807,18 @@ void EditorModule::settingsPage() {
         row("Strict mode", "Warnings count as errors: they show red, and the status bar turns red while any problem is listed. Zero warnings is the engine's rule.");
         {
             const Tint t(ui::Colour::Lilac);
-            changed |= ui::toggle(nf::CodShield, m_prefs.strict ? "On##strict" : "Off##strict", &m_prefs.strict, "Turn strict mode on or off.");
+            changed |= ui::toggle(tb::Shield, m_prefs.strict ? "On##strict" : "Off##strict", &m_prefs.strict, "Turn strict mode on or off.");
         }
         row("Pause on error", "A new error pauses the game (in strict mode a new warning too), so what went wrong is still on screen.");
         {
             const Tint t(ui::Colour::Bad);
-            changed |= ui::toggle(nf::CodDebugBreakpointLog, m_prefs.pauseOnError ? "On##pause" : "Off##pause", &m_prefs.pauseOnError, "Turn pause on error on or off.");
+            changed |= ui::toggle(tb::MessageDots, m_prefs.pauseOnError ? "On##pause" : "Off##pause", &m_prefs.pauseOnError, "Turn pause on error on or off.");
         }
         row("Game in its own view", "On: the game draws only in the middle, between the panels, at that size, and its menus keep inside it. "
                                     "Off: it draws over the whole window, under the panels, as before (and its own clicks land where they always did).");
         {
             const Tint t(ui::Colour::Cyan);
-            changed |= ui::toggle(nf::CodScreenNormal, m_prefs.sceneView ? "On##view" : "Off##view", &m_prefs.sceneView,
+            changed |= ui::toggle(tb::Minimize, m_prefs.sceneView ? "On##view" : "Off##view", &m_prefs.sceneView,
                                   "Turn the game's own view on or off. Applies at once.");
         }
         row("Frame budget", "The frame time the status bar compares against. 16.7 ms is 60 frames a second; the engine's default target.");
@@ -2736,7 +2842,7 @@ void EditorModule::settingsPage() {
             ui::tip("Set the budget for this frame rate.");
         }
         row("Layout", "Where the panels are. The layout on screen is kept next to the game (imgui.ini); named layouts are in the View menu.");
-        if (ui::button(nf::CodEditorLayout, "Reset layout", "Put every panel back where it starts.")) runCommand("layout.reset");
+        if (ui::button(tb::LayoutColumns, "Reset layout", "Put every panel back where it starts.")) runCommand("layout.reset");
         gui::endTable();
     }
     if (changed) keepPrefs();

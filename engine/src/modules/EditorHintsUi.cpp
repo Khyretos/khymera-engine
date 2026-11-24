@@ -5,7 +5,7 @@
 #include "kke/EditorHints.h"
 #include "kke/modules/EditorModule.h"
 
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Interactions.h"
 #include "kke/RigidWorld.h"
@@ -23,7 +23,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
@@ -78,12 +78,12 @@ void EditorModule::hintsBar(const Item& item) {
     const glm::vec4 warn = gui::toVec4(ui::colour(ui::Colour::Warn));
     for (const editor::Hint& h : hints) {
         gui::pushId(h.id.c_str());
-        ui::icon(nf::CodLightbulb, ui::colour(ui::Colour::Warn));
+        ui::icon(tb::Bulb, ui::colour(ui::Colour::Warn));
         gui::sameLine();
         gui::pushTextWrapPos(0.0f);
         gui::textColored(warn, "%s", h.text.c_str());
         gui::popTextWrapPos();
-        if (ui::button(nf::CodAdd, h.action.c_str(), "Adds it to this asset's entry in interactions.json, for every copy (Ctrl+Z takes it back). Save keeps it."))
+        if (ui::button(tb::Plus, h.action.c_str(), "Adds it to this asset's entry in interactions.json, for every copy (Ctrl+Z takes it back). Save keeps it."))
             runHint(h.id);
         gui::popId();
     }

@@ -17,6 +17,32 @@ second name; a program started as `kke_editor` opens the editor at start
 (games/showcase/src/main.cpp). On Windows, double-click
 `editor\kke_editor.exe`.
 
+### The start screen
+
+The editor on its own (the menu entry, the desktop icon, `bin/editor/kke_editor`,
+`./kke editor` with no name) opens on the **start screen**, as VS Code and
+Godot do:
+
+- **Recent**: the projects you opened last, newest first.
+- **Games** and **Feature demos**: every game and demo, with a search box.
+- **Open folder...**: any game's folder on this computer (the folder with
+  its `game.json`), inside the engine or anywhere else.
+- **New game**: a new game from the starter template.
+
+Pick a project to see what it is; **Open** (or a double-click) starts it with
+the editor around it, in its own window, and its Files view shows its
+folder. A game whose program is not built yet is greyed: **Open** builds
+it first (a few minutes the first time, with a progress bar) and then opens
+it, so no terminal is needed. **Build** compiles a C++ game again after you
+changed its C++ code; Lua changes never need it. A game made only in Lua
+runs in the starter game with its own scripts and needs no build. In an
+install without the engine's source only Lua games run.
+
+A folder opens straight away, without the start screen, when it is named:
+`./kke editor <folder or name>`, or right-click a folder in the file manager
+> **Open with Kreative Kompas** (the installer adds it, [INSTALL.md](INSTALL.md)).
+Each project runs in its own window, so two editors can be open at once.
+
 ### The Projects page
 
 `./kke editor` opens on the **Projects** page (task 227): every demo and
@@ -34,8 +60,7 @@ way also has the live link on, so an AI agent can work in it beside you
 template: type a name (lower-case letters, digits and _, like `my_racer`)
 and press **Make**. It copies `games/template` to `games/<name>`, names the
 window after it and adds it to the build, the same as `./kke new my_racer`.
-The new game is picked in the list; build it (`./kke build my_racer`) and
-double-click it. Step `project.new=<name>` does the same for pictures.
+The new game is picked in the list; press **Open** (it is built first). Step `project.new=<name>` does the same for pictures.
 
 Long lists (the Output log, a folder of thousands of files in the Files
 view, the asset browser) draw only the rows in view (task 113), so the
@@ -104,13 +129,26 @@ says what it is and its shortcut.
   the view has several:
   - **Scene tree** (Scene, Animation). The root is named after the game,
     with one node per kind: the camera, the look, lights, models,
-    physics bodies, probes and portals, effects, particle pools, sounds,
-    scripts and events (see [Effects, sounds, scripts and
-    events](#effects-sounds-scripts-and-events-task-158)), and modules. Rows have
+    physics bodies, probes and portals, effects, particle pools and sounds
+    (see [Effects, sounds, scripts and
+    events](#effects-sounds-scripts-and-events-task-158)). Scripts and
+    events are code, not parts of the scene, so they are not in the tree:
+    find them in **Files** and the Code tab. Rows have
     coloured icons and guide lines (under each group's arrow, every dash
     ending the same gap before the child's arrow or icon; the top level
-    has none). Script-placed models have an eye toggle. Right-click a row
-    for its menu: Duplicate, Drop to Surface, Delete, Put in group.
+    has none). On the right of a row:
+    - the **eye** shows or hides a model;
+    - the **padlock** locks a model or a light: a click in the view goes
+      through it to what is behind, it has no handles and the move keys
+      leave it alone. The eye and its colour still work. Click the padlock
+      again to unlock it. Locks are one undo step each and Save keeps them
+      (`locked` in `editor_placed.json`);
+    - the orange **script mark** shows that a script runs this model (it
+      placed it and listens to events, or drives it with a state machine).
+      Hover it to see which script and events; click it to see that script
+      in the inspector, with its Open button.
+
+    Right-click a row for its menu: Duplicate, Drop to Surface, Delete, Put in group.
   - **Files** shows the game's folder; double-click a text file to edit it.
   - **Search** searches scene nodes, files and commands at once.
   - **Systems** lists the game's modules. The eye toggle shows or
@@ -549,6 +587,7 @@ its crackle sound, a candle that stands on a table. One file per prefab,
 | Model | another model that moves with this one | asset, scale |
 | Socket | a named place and turn to hold or attach things | - |
 | Origin | a named point where something starts (fire, a muzzle flash, a spell) | - |
+| Prefab | another prefab, with all its own parts: a scene in a scene | prefab (its name), scale |
 
 Every part has a name, a place and a turn in the model's own space.
 
@@ -560,6 +599,8 @@ Every part has a name, a place and a turn in the model's own space.
 | Add or remove | The **Light**, **Origin**, **Socket**, **Effect**, **Sound** and **Model** buttons add a part at the middle of the model (lights and origins at the top); the bin removes one. |
 | Save | **Save prefab** (or Ctrl+S, which saves every changed prefab): writes the file. Every copy in the level follows the change at once, before and after saving. |
 | Make one | Pick a plain placed model and press **Make prefab**: a new prefab named after the model's file, with the lights inside its box (plus half a metre) as light parts. The model becomes its first copy. |
+| Make one of a group | Right-click a group in the Scene tree > **Save Group as Prefab**: its first model is the base, the other models its Model parts, a prefab copy in it a Prefab part, the lights among them its lights. The group stays; place copies from Assets > Prefabs. |
+| Put one inside another | The **Prefab** button adds another prefab as a part (pick which in its field). Change the inner prefab and every copy, everywhere, follows: a guard prefab carries the torch prefab, a market stall carries crate stacks. |
 
 Scripts: `prefab.spawn("wall_torch", {pos = p, yaw = 90})` places a copy
 (a model like `models.spawn`'s: move it with `models.move`, the parts
@@ -570,8 +611,12 @@ pos)`, `editor.part("glow")` (pick a part of the selected copy) and
 `editor.makePrefab(inst)`; `editor.select(inst)` picks any model as a click does. A dev build reads a changed file again within
 half a second, so a prefab edited by hand updates in the running game.
 
+Prefabs inside prefabs are Godot's scenes in scenes and Unity's nested
+prefabs. A prefab may not hold itself: past eight levels deep the engine
+stops and says so in the log.
+
 A copy costs what its parts cost: a file is plain data, at spawn each
-part becomes the one light, emitter, sound or model it names. Not in yet:
+part becomes the one light, emitter, sound, model or prefab it names. Not in yet:
 changes to one copy only (overrides) and a prefab's own tab to edit it
 apart from the level; the inspector edits the file for every copy.
 
@@ -2233,19 +2278,28 @@ under "Colours" above:
 - orange for icons only, never for text.
 
 Text is Inter by default (Settings > Text face), with Noto Sans filling
-in the scripts Inter lacks. Code and values are Fira Code. There are four icon
-sets, and every icon is named in `kke/EditorIcons.h` and
-`kke/EditorIconsNerd.h`:
+in the scripts Inter lacks. Code and values are Fira Code. The editor's icons
+are [Tabler Icons](https://tabler.io/icons) (MIT, no credit asked), about
+5,200 of them in outline and 1,050 filled; every icon is named in
+`kke/EditorIcons.h` and `kke/EditorIconsNerd.h`:
 
 | Namespace | Set | Look up names at |
 |---|---|---|
-| `ui::icons::fa` | Font Awesome Free solid | fontawesome.com, Free, Solid |
-| `ui::icons::far` | Font Awesome Free regular (outlines) | fontawesome.com, Free, Regular |
+| `ui::icons::tb` | Tabler Icons, outline: the editor's icons, in every UI font (titles, tabs, headings) | tabler.io/icons |
+| `ui::icons::tbf` | Tabler Icons, filled: the same shape solid, for a state that is on | tabler.io/icons, Filled |
 | `ui::icons::md` | Material Icons | fonts.google.com/icons |
-| `ui::icons::nf` | Nerd Fonts symbols: file types, devicons, codicons, octicons, OS logos, powerline, weather | nerdfonts.com/cheat-sheet |
+| `ui::icons::nf` | Nerd Fonts symbols: file types (Seti), devicons, octicons, OS logos, powerline, weather | nerdfonts.com/cheat-sheet |
 
-A name like `arrow-up` or `wb_sunny` becomes `ArrowUp` or `WbSunny`. For
-example, `ui::icons::fa::Camera` or `ui::icons::nf::CodAdd`.
+A name like `player-play` or `wb_sunny` becomes `PlayerPlay` or `WbSunny`. For
+example, `ui::icons::tb::Camera` or `ui::icons::tbf::PlayerRecord`.
+
+Pick the icon that says the state, not only the thing: Tabler has a shape for
+each step (`PlayerPlay`, `PlayerPause`, `PlayerStop`, `PlayerRecord`;
+`Loader2` while it runs, `CircleCheck` done, `CircleX` failed,
+`AlertTriangle` a warning, `InfoCircle` a note; `Lock` and `LockOpen`;
+`Eye` and `EyeOff`; `Wifi` and `WifiOff`). Outline is the normal look; the
+filled twin (`tbf::`) shows "this one is on" (pinned, recording, the active
+choice), so the change reads without its colour too.
 
 Every editor control takes an icon and a tooltip. In debug builds, a
 control with no tooltip asserts.
@@ -2259,9 +2313,9 @@ namespace gui = kke::gui;
 namespace ui = kke::ui;
 using namespace kke::ui::icons;
 
-if (ui::button(fa::FloppyDisk, "Save", "Write the scene to its file.")) save();
-ui::toggle(fa::Eye, "##shown", &shown, "Show or hide it.");
-if (ui::treeNode(fa::Lightbulb, "Lights", true, "Every light in the scene.")) { /* rows */ gui::treePop(); }
+if (ui::button(tb::DeviceFloppy, "Save", "Write the scene to its file.")) save();
+ui::toggle(tb::Eye, "##shown", &shown, "Show or hide it.");
+if (ui::treeNode(tb::Bulb, "Lights", true, "Every light in the scene.")) { /* rows */ gui::treePop(); }
 gui::checkbox("Paused", &paused);
 ui::tip("Stop the simulation; the game keeps drawing."); // after any plain gui control
 ```
@@ -2305,11 +2359,11 @@ flag number against ImGui's.
 The fonts are copied next to every game at build time. After updating a
 font, run `tools/editor/gen_icons.py assets/fonts engine/include/kke` and
 compare the old and new `EditorIcons.h`: a name that is gone is a compile
-error where it is used, but check that sizes still match too (Font Awesome
-7 changed its line height, see `kFaSolid` in `src/backends/imgui/EditorUi.cpp`). The
-licences are in `docs/DEPENDENCIES.md`: SIL OFL 1.1 for the fonts and
-Apache 2.0 for Material Icons. Font Awesome's brand icons are left out
-because they are trademarks.
+error where it is used, but check that sizes still match too (`kTabler` in
+`src/backends/imgui/EditorUi.cpp` sets the icons' size next to text). Tabler's
+codes run past U+FFFF, so ImGui is built with `IMGUI_USE_WCHAR32`. The
+licences are in `docs/DEPENDENCIES.md`: MIT for Tabler Icons, SIL OFL 1.1 for
+the text fonts, Apache 2.0 for Material Icons.
 
 
 ## Sounds, tables and live data files (task 222 coverage)

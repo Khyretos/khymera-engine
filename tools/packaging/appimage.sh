@@ -14,7 +14,8 @@
 # exactly the .tar.gz's folder (so the same demos, licences and, for a
 # private bake, the same cooked art: the art check already ran in package.sh)
 # plus AppRun, which starts:
-#   ./kk-engine-...AppImage              the main demo (kke_demo)
+#   ./kk-engine-...AppImage              the installer the first time (docs/INSTALL.md), then the installed editor
+#   ./kk-engine-...AppImage --install    the installer again (update, or another folder)
 #   ./kk-engine-...AppImage racing       any demo by name
 #   ./kk-engine-...AppImage benchmark    the benchmark (results in ~/.local/share/Kreative Kompas/KKE Benchmark/results)
 #   ./kk-engine-...AppImage --list       the names
@@ -95,6 +96,18 @@ benchmark | kke_benchmark)
     echo "Read me: $here/README.txt"
     exit 0 ;;
 esac
+# The installer (docs/INSTALL.md): --install, or the first start with nothing asked for. Once installed, a start with
+# nothing asked for opens the installed editor.
+installed="${XDG_DATA_HOME:-$HOME/.local/share}/kreative-kompas"
+if [ -z "$game" ] && [ -d "$here/install" ]; then
+    if [ "${1:-}" = --install ] || { [ $# -eq 0 ] && [ ! -f "$installed/.kke-install" ]; }; then
+        [ "${1:-}" = --install ] && shift
+        export KKE_INSTALLER=1
+        game=kke_demo
+    elif [ $# -eq 0 ] && [ -x "$installed/kke" ]; then
+        exec "$installed/kke" editor
+    fi
+fi
 if [ -z "$game" ]; then
     game=kke_demo
     if is_game "${1:-}"; then game="$1"; shift; fi

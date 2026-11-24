@@ -17,6 +17,7 @@
 
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
@@ -44,6 +45,7 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
 
 struct UiTabState {
@@ -173,17 +175,17 @@ struct NewElement {
     const char* why;
 };
 const NewElement kPalette[] = {
-    { "Panel", nf::CodLayout, "div", "position: absolute; left: 24dp; top: 24dp; width: 240dp; height: 140dp; background-color: #1e1830cc; border-top-left-radius: 8dp;", "",
+    { "Panel", tb::LayoutDashboard, "div", "position: absolute; left: 24dp; top: 24dp; width: 240dp; height: 140dp; background-color: #1e1830cc; border-top-left-radius: 8dp;", "",
       "A box to hold other elements: a HUD corner, a dialog, a card." },
-    { "Label", nf::CodSymbolString, "div", "position: absolute; left: 24dp; top: 24dp; color: #ffffff; font-size: 20dp;", "Label",
+    { "Label", tb::Quote, "div", "position: absolute; left: 24dp; top: 24dp; color: #ffffff; font-size: 20dp;", "Label",
       "A line of text. Scripts change it with ui.text(doc, id, text)." },
-    { "Button", nf::CodDebugStart, "button", "position: absolute; left: 24dp; top: 24dp; width: 160dp; height: 44dp; color: #ffffff; background-color: #6b4fd8; text-align: center;",
+    { "Button", tb::PlayerPlay, "button", "position: absolute; left: 24dp; top: 24dp; width: 160dp; height: 44dp; color: #ffffff; background-color: #6b4fd8; text-align: center;",
       "Button", "Something to press. Scripts hear it with hook.Add(\"UiClick\", ...) and its id." },
-    { "Bar", nf::CodGraphLine, "progress", "position: absolute; left: 24dp; top: 24dp; width: 220dp; height: 16dp; background-color: #00000088;", "",
+    { "Bar", tb::ChartLine, "progress", "position: absolute; left: 24dp; top: 24dp; width: 220dp; height: 16dp; background-color: #00000088;", "",
       "A health, stamina or loading bar; its value (0..1) is set with ui.set(doc, id, \"value\", 0.5)." },
-    { "Image", nf::CodFileMedia, "img", "position: absolute; left: 24dp; top: 24dp; width: 64dp; height: 64dp;", "",
+    { "Image", tb::Photo, "img", "position: absolute; left: 24dp; top: 24dp; width: 64dp; height: 64dp;", "",
       "A picture (src= a file next to the page). Set its src in the source view or the file." },
-    { "List", nf::CodListUnordered, "div", "position: absolute; left: 24dp; top: 24dp; width: 220dp; color: #ffffff; font-size: 18dp;",
+    { "List", tb::List, "div", "position: absolute; left: 24dp; top: 24dp; width: 220dp; color: #ffffff; font-size: 18dp;",
       "<div>First</div><div>Second</div><div>Third</div>", "A column of rows: an inventory, a score table, a menu." },
 };
 
@@ -356,25 +358,25 @@ void EditorModule::uiToolbar() {
     ui::explain("Kind of screen", "Lay the pages out as on a phone, a desktop or a TV: every page's body gets the class kke-phone, kke-desktop or "
                                   "kke-console (RCSS styles each), and the safe margin of that kind of screen. Lua reads it with ui.profile().");
     gui::sameLine();
-    ui::toggle(nf::CodSymbolStructure, "##uiboxmodel", &s.boxModel,
+    ui::toggle(tb::BoxModel2, "##uiboxmodel", &s.boxModel,
                "Box model: show the picked element's margin (orange), border (yellow), padding (green) and content (blue), as a browser's dev tools do.");
     gui::sameLine();
-    ui::toggle(nf::CodSymbolRuler, "##uiboxes", &s.boxes, "Outline every visible element: see how the page is built from boxes.");
+    ui::toggle(tb::RulerMeasure, "##uiboxes", &s.boxes, "Outline every visible element: see how the page is built from boxes.");
     gui::sameLine();
     bool shown = gameUiShown();
-    if (ui::toggle(nf::CodEye, "##uishown", &shown, "Show game UI: draw the game's pages over the game (here and in the Scene tab). Off: the game alone, to see what the UI covers."))
+    if (ui::toggle(tb::Eye, "##uishown", &shown, "Show game UI: draw the game's pages over the game (here and in the Scene tab). Off: the game alone, to see what the UI covers."))
         setGameUiShown(shown);
     gui::sameLine();
-    if (ui::iconButton(nf::CodRefresh, "uireload", "Reload styles: read every page's .rcss and <style> again (F5 in the game). Changes to the structure need Reload scripts or a restart."))
+    if (ui::iconButton(tb::Refresh, "uireload", "Reload styles: read every page's .rcss and <style> again (F5 in the game). Changes to the structure need Reload scripts or a restart."))
         if (auto* ui = m_app->getModule<UiModule>()) ui->reloadStyleSheets();
     gui::sameLine();
-    if (ui::iconButton(nf::CodDebugRestart, "uiscripts", "Reload scripts: run the game's scripts again, which opens their pages again (ui.load, ui.open) from the files."))
+    if (ui::iconButton(tb::RotateClockwise, "uiscripts", "Reload scripts: run the game's scripts again, which opens their pages again (ui.load, ui.open) from the files."))
         if (auto* scripts = m_app->getModule<ScriptModule>()) scripts->reloadAll();
     gui::sameLine();
     const bool dirty = !s.pending.empty();
     gui::beginDisabled(!dirty);
     ui::pushIconTint(ui::colour(dirty ? ui::Colour::Warn : ui::Colour::Muted));
-    if (ui::iconButton(nf::CodSave, "uisave", "Save (Ctrl+S): write the changes into the pages' .rml files, as small edits; the rest of each file stays as it was.")) {
+    if (ui::iconButton(tb::DeviceFloppy, "uisave", "Save (Ctrl+S): write the changes into the pages' .rml files, as small edits; the rest of each file stays as it was.")) {
         std::string message;
         saveUi(&message);
         m_status = message;
@@ -580,12 +582,12 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                         ui::tip(tip);
                         return hit;
                     };
-                    if (small("eye", doc.visible() ? nf::CodEye : nf::CodEyeClosed, doc.visible(), "Show or hide this page (as ui.show / ui.hide do).")) {
+                    if (small("eye", doc.visible() ? tb::Eye : tb::EyeOff, doc.visible(), "Show or hide this page (as ui.show / ui.hide do).")) {
                         if (doc.visible()) doc.hide();
                         else doc.show(true);
                     }
-                    if (small("front", nf::CodArrowUp, true, "Bring this page to the front.")) toFront = doc;
-                    if (small("back", nf::CodArrowDown, true, "Send this page to the back.")) toBack = doc;
+                    if (small("front", tb::ArrowUp, true, "Bring this page to the front.")) toFront = doc;
+                    if (small("back", tb::ArrowDown, true, "Send this page to the back.")) toBack = doc;
                     gui::popId();
                 }
                 if (toFront) toFront.toFront();
@@ -593,7 +595,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 gui::separator();
             }
         }
-        ui::heading(nf::CodTypeHierarchy, "Pages");
+        ui::heading(tb::Hierarchy2, "Pages");
         ui::explain("Pages", "Every RmlUi page the game has open (a menu, the HUD, a script's card) and the elements it is built from. Click one to pick it.");
         if (!hasUi) {
             gui::pushTextWrapPos(0.0f);
@@ -822,7 +824,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
     if (gui::begin("##UiProps", nullptr, colFlags)) {
         ui::Element e = s.picked;
         if (!e) {
-            ui::heading(nf::CodInfo, "UI");
+            ui::heading(tb::InfoCircle, "UI");
             gui::pushTextWrapPos(0.0f);
             gui::textDisabled("Click an element in the frame or in Pages. A page is RML (like HTML: the elements), styled by RCSS (like CSS: sizes, "
                                 "colours, places) and filled by the game's Lua (ui.text, ui.set, hook UiClick) or C++.");
@@ -845,7 +847,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             // The box model as numbers (dp), nested as the dev tools draw it: margin, border, padding round the content.
             if (e != doc) {
                 gui::spacing();
-                ui::heading(nf::CodSymbolStructure, "Box");
+                ui::heading(tb::BoxModel2, "Box");
                 ui::explain("Box", "Where its space comes from, in dp: the margin (orange) keeps others away, the border (yellow) is drawn, the padding "
                                    "(green) keeps its content in, the content (blue) is its text or children. The frame shows the same colours.");
                 auto edge = [&](float width) {
@@ -901,7 +903,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             // Text.
             if (textOnly(e) && e != doc) {
                 gui::spacing();
-                ui::heading(nf::CodSymbolString, "Text");
+                ui::heading(tb::Quote, "Text");
                 char buf[1024];
                 std::snprintf(buf, sizeof buf, "%s", s.text.c_str());
                 gui::setNextItemWidth(-1.0f);
@@ -932,7 +934,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 for (ui::PageValue& v : ui::pageValues())
                     if (!model.empty() && v.model == model) values.push_back(std::move(v));
                 gui::spacing();
-                ui::heading(nf::CodSymbolVariable, "Show a value");
+                ui::heading(tb::Variable, "Show a value");
                 ui::explain("Show a value", "The values this page's code gives it (ui::Page::declare). Click one to show it here: {{name}} goes into the text, and "
                                             "the page keeps it up to date while the game runs. Save writes it into the .rml.");
                 if (model.empty()) gui::textDisabled("This page has no data-model: its values come from scripts (ui.text).");
@@ -969,7 +971,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             }
             // Styles.
             gui::spacing();
-            ui::heading(nf::CodSymbolColor, "Style");
+            ui::heading(tb::Palette, "Style");
             ui::explain("Style", "How it looks and where it sits (RCSS). Bold names are set on this element itself; the others come from the page's "
                                  "style sheet. Type a value and press Enter; empty takes this element's own value out.");
             if (gui::beginTable("##uistyle", 2, gui::TableFlags::SizingStretchProp)) {
@@ -1006,7 +1008,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             }
             // Palette.
             gui::spacing();
-            ui::heading(nf::CodAdd, "Add");
+            ui::heading(tb::Plus, "Add");
             ui::explain("Add", "Put a new element inside the picked one (or beside it, when it can't hold others). It gets an id, so Save can write it and "
                                "scripts can reach it.");
             ui::Element parent = containerTag(e.tag()) ? e : e.parent();
@@ -1055,7 +1057,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
             gui::endChild();
             // Source: the file (or the script that opened the page) with the element's line lit.
             gui::separator();
-            ui::heading(nf::CodFileCode, "Source");
+            ui::heading(tb::FileCode, "Source");
             std::string src = file;
             if (src.empty() && doc) src = scriptOf(doc);
             if (s.sourceFor != e) {

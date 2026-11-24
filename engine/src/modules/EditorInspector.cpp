@@ -10,6 +10,7 @@
 
 #include "kke/Application.h"
 #include "kke/EditorEdits.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorProps.h"
 #include "kke/EditorUi.h"
@@ -38,6 +39,8 @@
 
 namespace kke {
 
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 namespace nf = ui::icons::nf;
 using editor::Prop;
 using editor::PropKind;
@@ -114,31 +117,31 @@ glm::mat4 trs(const glm::vec3& position, const glm::vec3& eulerDegrees, const gl
 }
 
 ui::Icon sectionIcon(const std::string& s) {
-    if (s == "Transform" || s == "Placement") return nf::CodMove;
+    if (s == "Transform" || s == "Placement") return tb::ArrowsMove;
     if (s == "Sun") return nf::WeatherDaySunny;
-    if (s == "Fill light" || s == "Light") return nf::CodLightbulb;
-    if (s == "Shadows") return nf::CodCircleLargeFilled;
+    if (s == "Fill light" || s == "Light") return tb::Bulb;
+    if (s == "Shadows") return tbf::Circle;
     if (s == "Fog") return nf::WeatherFog;
-    if (s == "Colour grade" || s == "Look") return nf::CodSymbolColor;
-    if (s == "Exposure and tone") return nf::CodSymbolConstant;
-    if (s == "Camera") return nf::CodDeviceCamera;
-    if (s == "Physics body") return nf::CodCircleLarge;
-    if (s == "Model") return nf::OctPackage;
-    if (s == "Probes") return nf::CodSymbolNamespace;
-    if (s == "Portal") return nf::CodWindow;
-    if (s == "Module") return nf::CodExtensions;
-    if (s == "Mood") return nf::CodPaintcan;
-    if (s == "Live values" || s == "Info") return nf::CodInfo;
-    if (s == "Effect" || s.rfind("Layer ", 0) == 0) return nf::CodSparkle;
-    if (s == "Particles" || s == "By kind") return nf::CodFlame;
-    if (s == "Sound" || s == "Hearing") return nf::CodUnmute;
-    if (s == "Timing" || s == "Timers") return nf::CodWatch;
-    if (s == "Script" || s == "What it made") return nf::CodFileCode;
-    if (s == "Event" || s == "Listens to (hooks)" || s == "Who listens") return nf::CodSymbolEvent;
-    if (s == "Mesh" || s == "Balls" || s == "Liquid") return nf::CodSymbolStructure;
-    if (s == "Made of" || s == "Soft body") return nf::CodLayers;
-    if (s == "Look of the liquid") return nf::CodSymbolColor;
-    return nf::CodSymbolProperty;
+    if (s == "Colour grade" || s == "Look") return tb::Palette;
+    if (s == "Exposure and tone") return tb::SquareLetterC;
+    if (s == "Camera") return tb::Camera;
+    if (s == "Physics body") return tb::Circle;
+    if (s == "Model") return tb::Package;
+    if (s == "Probes") return tb::Braces;
+    if (s == "Portal") return tb::AppWindow;
+    if (s == "Module") return tb::Puzzle;
+    if (s == "Mood") return tb::Bucket;
+    if (s == "Live values" || s == "Info") return tb::InfoCircle;
+    if (s == "Effect" || s.rfind("Layer ", 0) == 0) return tb::Sparkles;
+    if (s == "Particles" || s == "By kind") return tb::Flame;
+    if (s == "Sound" || s == "Hearing") return tb::Volume;
+    if (s == "Timing" || s == "Timers") return tb::Stopwatch;
+    if (s == "Script" || s == "What it made") return tb::FileCode;
+    if (s == "Event" || s == "Listens to (hooks)" || s == "Who listens") return tb::Bolt;
+    if (s == "Mesh" || s == "Balls" || s == "Liquid") return tb::BoxModel2;
+    if (s == "Made of" || s == "Soft body") return tb::Stack2;
+    if (s == "Look of the liquid") return tb::Palette;
+    return tb::AdjustmentsHorizontal;
 }
 
 ui::Colour sectionHue(const std::string& s) {
@@ -258,24 +261,24 @@ void kindIcon(const Prop& p, const PropValue& now) {
     ui::Icon icon;
     uint32_t tint;
     switch (p.kind) {
-    case PropKind::Bool: icon = nf::CodSymbolBoolean; tint = ui::colour(ui::Colour::Teal); break;
-    case PropKind::Int: icon = nf::CodSymbolNumeric; tint = ui::colour(ui::Colour::Lime); break;
-    case PropKind::Float: icon = p.unit.empty() ? nf::CodSymbolNumeric : nf::CodSymbolRuler; tint = ui::colour(ui::Colour::Lime); break;
-    case PropKind::Angle: icon = nf::CodCompass; tint = ui::colour(ui::Colour::Cyan); break;
-    case PropKind::Vec3: icon = nf::CodMove; tint = ui::colour(ui::Colour::Periwinkle); break;
-    case PropKind::Direction: icon = nf::CodCompass; tint = ui::colour(ui::Colour::Warn); break;
+    case PropKind::Bool: icon = tb::ToggleLeft; tint = ui::colour(ui::Colour::Teal); break;
+    case PropKind::Int: icon = tb::Number; tint = ui::colour(ui::Colour::Lime); break;
+    case PropKind::Float: icon = p.unit.empty() ? tb::Number : tb::RulerMeasure; tint = ui::colour(ui::Colour::Lime); break;
+    case PropKind::Angle: icon = tb::Compass; tint = ui::colour(ui::Colour::Cyan); break;
+    case PropKind::Vec3: icon = tb::ArrowsMove; tint = ui::colour(ui::Colour::Periwinkle); break;
+    case PropKind::Direction: icon = tb::Compass; tint = ui::colour(ui::Colour::Warn); break;
     case PropKind::Colour:
     case PropKind::ColourHdr: {
-        icon = nf::CodSymbolColor;
+        icon = tb::Palette;
         glm::vec3 c = std::holds_alternative<glm::vec3>(now) ? std::get<glm::vec3>(now) : glm::vec3(1.0f);
         const float peak = std::max({ c.x, c.y, c.z, 1.0f });
         c /= peak; // a light brighter than white still shows its hue
         tint = gui::toU32(glm::vec4(std::sqrt(c.x), std::sqrt(c.y), std::sqrt(c.z), 1.0f)); // about sRGB, to look like the swatch
         break;
     }
-    case PropKind::Choice: icon = nf::CodSymbolEnum; tint = ui::colour(ui::Colour::Magenta); break;
-    case PropKind::Text: icon = nf::CodSymbolString; tint = ui::colour(ui::Colour::Orange); break;
-    default: icon = nf::CodSymbolNumeric; tint = ui::colour(ui::Colour::Slate); break;
+    case PropKind::Choice: icon = tb::ListNumbers; tint = ui::colour(ui::Colour::Magenta); break;
+    case PropKind::Text: icon = tb::Quote; tint = ui::colour(ui::Colour::Orange); break;
+    default: icon = tb::Number; tint = ui::colour(ui::Colour::Slate); break;
     }
     if (!p.editable()) tint = (tint & 0x00FFFFFFu) | 0x8C000000u; // read only: dimmer
     ui::icon(icon, tint);
@@ -938,7 +941,7 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     gui::sameLine(0.0f, gui::style().itemInnerSpacing.x);
                     gui::setCursorPosX(gui::cursorPosX() + std::max(0.0f, gui::contentRegionAvail().x - gui::frameHeight()));
                     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
-                    if (ui::iconButton(nf::CodDiscard, "reset", ("Back to " + editor::formatValue(p, *p.reset) + " (one undo step).").c_str())) {
+                    if (ui::iconButton(tb::ArrowBackUp, "reset", ("Back to " + editor::formatValue(p, *p.reset) + " (one undo step).").c_str())) {
                         PropValue before = now;
                         const PropValue after = *p.reset;
                         editor::apply(p, after);

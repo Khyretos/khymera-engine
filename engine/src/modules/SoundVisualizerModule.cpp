@@ -26,7 +26,7 @@
 
 namespace kke {
 
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 
 SoundVisualizerModule::SoundVisualizerModule(std::string settingsPath) : m_path(std::move(settingsPath)) {}
 
@@ -365,7 +365,7 @@ void SoundVisualizerModule::drawOverlay(float frameDt) {
 void SoundVisualizerModule::drawPanel() {
     const float s = gui::fontSize() / 13.0f;
     gui::setNextWindowSize(glm::vec2(300 * s, 0), gui::Cond::FirstUseEver);
-    if (!gui::begin(ui::title(fa::WaveSquare, "Sound visualizer").c_str(), &showPanel)) { gui::end(); return; }
+    if (!gui::begin(ui::title(tb::WaveSquare, "Sound visualizer").c_str(), &showPanel)) { gui::end(); return; }
     gui::checkbox("Show sounds on screen", &settings.enabled);
     ui::tip("Draw where sounds come from on screen, for players who cannot hear them.");
     gui::checkbox("Captions", &settings.captions);
@@ -389,9 +389,9 @@ void SoundVisualizerModule::drawPanel() {
         ui::tip("The colour of this kind of sound's marks.");
         gui::popId();
     }
-    if (ui::button(fa::FloppyDisk, "Save", "Keep these settings for next time.")) save();
+    if (ui::button(tb::DeviceFloppy, "Save", "Keep these settings for next time.")) save();
     gui::sameLine();
-    if (ui::button(fa::ArrowsRotate, "Reload", "Go back to the saved settings.")) load();
+    if (ui::button(tb::Refresh, "Reload", "Go back to the saved settings.")) load();
     gui::end();
 }
 

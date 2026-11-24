@@ -11,7 +11,6 @@
 #include "kke/Diagnostic.h"
 #include "kke/EditorGraph.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/LuaCheck.h"
@@ -41,7 +40,8 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
+namespace tbf = ui::icons::tbf;
 using editor::GraphHit;
 using editor::NodeLayout;
 using editor::PinLayout;
@@ -149,16 +149,16 @@ ui::Colour kindHue(const NodeDef* def, const GraphNode& node) {
 }
 
 ui::Icon kindIcon(const NodeDef* def, const GraphNode& node) {
-    if (!def) return nf::CodWarning;
-    if (node.type.rfind("my:", 0) == 0) return nf::CodSymbolStructure;
-    if (node.type.rfind("var:", 0) == 0) return nf::CodSymbolField;
+    if (!def) return tb::AlertTriangle;
+    if (node.type.rfind("my:", 0) == 0) return tb::BoxModel2;
+    if (node.type.rfind("var:", 0) == 0) return tb::Forms;
     switch (def->kind) {
-    case NodeDef::Kind::Event: return nf::CodSymbolEvent;
-    case NodeDef::Kind::Action: return nf::CodPlay;
-    case NodeDef::Kind::Flow: return nf::CodTypeHierarchySub;
-    case NodeDef::Kind::Value: return nf::CodSymbolVariable;
+    case NodeDef::Kind::Event: return tb::Bolt;
+    case NodeDef::Kind::Action: return tb::PlayerPlay;
+    case NodeDef::Kind::Flow: return tb::Hierarchy;
+    case NodeDef::Kind::Value: return tb::Variable;
     }
-    return nf::CodSymbolVariable;
+    return tb::Variable;
 }
 
 const char* kindName(const NodeDef* def, const GraphNode& node) {
@@ -212,12 +212,12 @@ ui::Colour severityHue(Severity s, bool strict) {
 
 ui::Icon severityIcon(Severity s) {
     switch (s) {
-    case Severity::Error: return nf::CodError;
-    case Severity::Warning: return nf::CodWarning;
-    case Severity::Info: return nf::CodInfo;
-    case Severity::Hint: return nf::CodLightbulb;
+    case Severity::Error: return tb::CircleX;
+    case Severity::Warning: return tb::AlertTriangle;
+    case Severity::Info: return tb::InfoCircle;
+    case Severity::Hint: return tb::Bulb;
     }
-    return nf::CodInfo;
+    return tb::InfoCircle;
 }
 
 ui::Colour tokenHue(LuaTokenKind k) {
@@ -503,7 +503,7 @@ void drawMap(gui::DrawList dl, const std::vector<uint8_t>& map, int size, glm::v
 // and what it is made of.
 void materialLookPanel(GraphViewState& g, float width) {
     const float fs = gui::fontSize();
-    ui::heading(nf::CodSymbolColor, "Look");
+    ui::heading(tb::Palette, "Look");
     gui::sameLine();
     gui::textDisabled("what Save bakes");
     ui::explain("The material's look",
@@ -724,7 +724,7 @@ void EditorModule::graphPage() {
         gui::indent(fs * 1.0f);
         const float textEnd = std::min(gui::contentRegionAvail().x, fs * 52.0f); // a readable line, not the whole width
         gui::pushTextWrapPos(gui::cursorPosX() + textEnd);
-        ui::heading(nf::CodRepoForked, "Node graphs");
+        ui::heading(tb::GitFork, "Node graphs");
         gui::textUnformatted("A node graph is a script drawn as blocks and wires: an event starts a chain, steps run along the white wires, and "
                                "values flow along the coloured ones into the pins that need them. The game runs the Lua it becomes.");
         gui::popTextWrapPos();
@@ -733,34 +733,34 @@ void EditorModule::graphPage() {
             ui::message(ui::Colour::Bad, g.openError.c_str());
             ui::gap();
         }
-        if (ui::button(nf::CodNewFile, "New graph", "Start an empty graph. Space (or a right click on the canvas) adds a node.")) openGraph("new");
+        if (ui::button(tb::FilePlus, "New graph", "Start an empty graph. Space (or a right click on the canvas) adds a node.")) openGraph("new");
         gui::sameLine();
-        if (ui::button(nf::CodSymbolColor, "New material graph",
+        if (ui::button(tb::Palette, "New material graph",
                        "A surface's look from nodes: patterns, colours and maths into one Material output. Save bakes it to texture maps "
                        "(materials/<name>/) any model can use."))
             openGraph("new-material");
         ui::gap();
-        if (ui::section(nf::CodBook, "Examples", true, "Graphs of the play-to-make palette's blocks: open one to see how it is made.",
+        if (ui::section(tb::Book, "Examples", true, "Graphs of the play-to-make palette's blocks: open one to see how it is made.",
                         std::to_string(editor::exampleGraphs().size()).c_str())) {
             if (ui::beginTileGrid("##examples", 13.0f)) {
                 for (const editor::GraphSource& s : editor::exampleGraphs()) {
                     ui::tileGridNext();
                     const std::string tip = "The play-to-make palette's " + s.graph.name + " block: what it does, as a graph. Open it to see how it is made.";
-                    if (ui::tile(nf::CodSymbolEvent, s.label.c_str(), "Palette block", false, tip.c_str())) openGraph(s.block);
+                    if (ui::tile(tb::Bolt, s.label.c_str(), "Palette block", false, tip.c_str())) openGraph(s.block);
                 }
                 ui::endTileGrid();
             }
             ui::endSection();
         }
-        if (ui::section(nf::CodFiles, "In this game", true, "Graph files, scenes with graphs and palette blocks in the game's folder.",
+        if (ui::section(tb::Files, "In this game", true, "Graph files, scenes with graphs and palette blocks in the game's folder.",
                         std::to_string(g.files.size()).c_str())) {
             if (g.files.empty()) {
-                ui::emptyState(nf::CodFiles, "No graphs in this game yet", "New graph above makes one; Save writes it to the game's graphs/ folder.");
+                ui::emptyState(tb::Files, "No graphs in this game yet", "New graph above makes one; Save writes it to the game's graphs/ folder.");
             } else if (ui::beginTileGrid("##files", 13.0f)) {
                 for (const std::string& f : g.files) {
                     ui::tileGridNext();
                     const std::filesystem::path path(f);
-                    if (ui::tile(nf::CodFileCode, path.filename().string().c_str(), path.parent_path().filename().string().c_str(), false, f.c_str()))
+                    if (ui::tile(tb::FileCode, path.filename().string().c_str(), path.parent_path().filename().string().c_str(), false, f.c_str()))
                         openGraph(f);
                 }
                 ui::endTileGrid();
@@ -824,18 +824,18 @@ void EditorModule::graphToolbar() {
     }
 
     // Which graph: the picker.
-    const std::string current = g.has ? std::string(ui::utf8(nf::CodRepoForked).s) + "  " + g.shown.label + (g.dirty ? std::string("  ") + ui::utf8(nf::CodCircleFilled).s : std::string())
-                                      : std::string(ui::utf8(nf::CodRepoForked).s) + "  Open a graph";
+    const std::string current = g.has ? std::string(ui::utf8(tb::GitFork).s) + "  " + g.shown.label + (g.dirty ? std::string("  ") + ui::utf8(tbf::Circle).s : std::string())
+                                      : std::string(ui::utf8(tb::GitFork).s) + "  Open a graph";
     gui::setNextItemWidth(fs * 16.0f);
     if (gui::beginCombo("##graphPick", current.c_str(), gui::ComboFlags::HeightLarge)) {
-        if (ui::selectable(nf::CodNewFile, "New graph", false, "An empty graph to build from nothing.")) openGraph("new");
-        if (ui::selectable(nf::CodSymbolColor, "New material graph", false, "A surface's look from nodes, baked to texture maps when saved.")) openGraph("new-material");
+        if (ui::selectable(tb::FilePlus, "New graph", false, "An empty graph to build from nothing.")) openGraph("new");
+        if (ui::selectable(tb::Palette, "New material graph", false, "A surface's look from nodes, baked to texture maps when saved.")) openGraph("new-material");
         if (g.sources.size() > 1 && !g.sources.front().file.empty()) {
             gui::separatorText(std::filesystem::path(g.sources.front().file).filename().string().c_str());
             for (size_t i = 0; i < g.sources.size(); ++i) {
                 gui::pushId(int(i));
                 const editor::GraphSource& s = g.sources[i];
-                if (ui::selectable(nf::CodRepoForked, s.label.c_str(), g.has && s.label == g.shown.label, "Another graph in the same file.")) showSource(g, s);
+                if (ui::selectable(tb::GitFork, s.label.c_str(), g.has && s.label == g.shown.label, "Another graph in the same file.")) showSource(g, s);
                 gui::popId();
             }
         }
@@ -843,14 +843,14 @@ void EditorModule::graphToolbar() {
         for (const editor::GraphSource& s : editor::exampleGraphs()) {
             gui::pushId(s.block.c_str());
             const std::string tip = "The play-to-make palette's " + s.graph.name + " block, as a graph. Save makes your own copy.";
-            if (ui::selectable(nf::CodBook, s.label.c_str(), g.has && g.shown.label == s.label, tip.c_str())) openGraph(s.block);
+            if (ui::selectable(tb::Book, s.label.c_str(), g.has && g.shown.label == s.label, tip.c_str())) openGraph(s.block);
             gui::popId();
         }
         gui::separatorText("In this game");
         if (g.files.empty()) gui::textDisabled("No files with graphs yet.");
         for (const std::string& f : g.files) {
             gui::pushId(f.c_str());
-            if (ui::selectable(nf::CodFileCode, std::filesystem::path(f).filename().string().c_str(), g.has && g.shown.file == f, f.c_str())) openGraph(f);
+            if (ui::selectable(tb::FileCode, std::filesystem::path(f).filename().string().c_str(), g.has && g.shown.file == f, f.c_str())) openGraph(f);
             gui::popId();
         }
         gui::endCombo();
@@ -864,7 +864,7 @@ void EditorModule::graphToolbar() {
     }
     if (!g.has) return;
     gui::sameLine();
-    if (ui::iconButton(nf::CodSave, "graphSave", "Save",
+    if (ui::iconButton(tb::DeviceFloppy, "graphSave", "Save",
                        g.material ? (g.shown.ownFile ? "Write the material back to its file and bake its maps next to it."
                                                      : "Write the material to the game's materials/ folder and bake its maps next to it.")
                                   : (g.shown.ownFile ? "Write the graph back to its file." : "Write a copy of the graph to the game's graphs/ folder."),
@@ -875,28 +875,28 @@ void EditorModule::graphToolbar() {
         gui::sameLine();
         const GraphBlock* b = g.shown.graph.block(g.level);
         const std::string label = std::string("Back to ") + g.shown.graph.name;
-        if (ui::button(nf::CodArrowLeft, label.c_str(), "Leave the block and go back to the graph that uses it (Backspace).")) {
+        if (ui::button(tb::ArrowLeft, label.c_str(), "Leave the block and go back to the graph that uses it (Backspace).")) {
             g.level = 0;
             g.selected.clear();
             g.fitPending = true;
         }
         gui::sameLine();
-        ui::icon(nf::CodChevronRight, ui::colour(ui::Colour::Muted));
+        ui::icon(tb::ChevronRight, ui::colour(ui::Colour::Muted));
         gui::sameLine();
-        ui::icon(nf::CodSymbolStructure, ui::colour(ui::Colour::Periwinkle));
+        ui::icon(tb::BoxModel2, ui::colour(ui::Colour::Periwinkle));
         gui::sameLine();
         gui::textUnformatted(b ? b->title.c_str() : "block");
     }
     gui::sameLine();
     gui::textDisabled("|");
     gui::sameLine();
-    if (ui::iconButton(nf::CodAdd, "graphAdd", "Add a node", "Search the node library and put one where the canvas's middle is.", "Space")) {
+    if (ui::iconButton(tb::Plus, "graphAdd", "Add a node", "Search the node library and put one where the canvas's middle is.", "Space")) {
         g.addWanted = true;
         g.addLinks = false;
         g.addAt = glm::vec2(1e30f);
     }
     gui::sameLine();
-    if (ui::iconButton(nf::CodScreenFull, "graphFrame", "Frame", "Fit the picked nodes (or all of them) in the view.", "F")) g.fitPending = true;
+    if (ui::iconButton(tb::Maximize, "graphFrame", "Frame", "Fit the picked nodes (or all of them) in the view.", "F")) g.fitPending = true;
     gui::sameLine();
     char zoom[32];
     std::snprintf(zoom, sizeof zoom, "%d%%", int(std::lround(g.canvas.zoom * 100.0f)));
@@ -905,8 +905,8 @@ void EditorModule::graphToolbar() {
     ui::explain("Zoom", "How big the canvas is drawn. The wheel zooms around the mouse; Frame (F) fits the graph in the view.");
     gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
-    if (g.material ? ui::toggle(nf::CodSymbolColor, "Show look", &g.showLua, "Show look", "The material's look beside the graph: one tile of its colour and a lit ball.")
-                   : ui::toggle(nf::CodCode, "Show Lua", &g.showLua, "Show Lua", "The Lua the graph becomes, beside it. Hover a line to see which node made it; click to pick that node."))
+    if (g.material ? ui::toggle(tb::Palette, "Show look", &g.showLua, "Show look", "The material's look beside the graph: one tile of its colour and a lit ball.")
+                   : ui::toggle(tb::Code, "Show Lua", &g.showLua, "Show Lua", "The Lua the graph becomes, beside it. Hover a line to see which node made it; click to pick that node."))
         g.fitPending = true; // the canvas got narrower or wider
     ui::popIconTint();
 
@@ -916,13 +916,13 @@ void EditorModule::graphToolbar() {
     for (const Diagnostic& d : g.diags)
         if (d.severity == Severity::Hint || d.severity == Severity::Info) ++hints;
     char verdict[96];
-    ui::Icon icon = nf::CodPassFilled;
+    ui::Icon icon = tbf::CircleCheck;
     ui::Colour hue = ui::Colour::Good;
     if (errors + warnings == 0) {
         std::snprintf(verdict, sizeof verdict, hints ? "Runs (%d hint%s)" : "No problems", hints, hints == 1 ? "" : "s");
     } else {
         std::snprintf(verdict, sizeof verdict, "%d error%s, %d warning%s", errors, errors == 1 ? "" : "s", warnings, warnings == 1 ? "" : "s");
-        icon = errors > 0 || m_prefs.strict ? nf::CodError : nf::CodWarning;
+        icon = errors > 0 || m_prefs.strict ? tb::CircleX : tb::AlertTriangle;
         hue = errors > 0 || m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn;
     }
     const float w = gui::calcTextSize(verdict).x + fs * 2.0f;
@@ -1439,7 +1439,7 @@ void EditorModule::graphCanvas() {
             const std::string pin = hoverKey.substr(c3 + 1);
             const PinDef* pd = def ? (input ? def->input(pin) : def->output(pin)) : nullptr;
             const std::string type = pd ? pd->type : "any";
-            ui::icon(type == "flow" ? nf::CodTriangleRight : nf::CodCircleFilled, ui::colour(pinHue(type)));
+            ui::icon(type == "flow" ? tb::CaretRight : tbf::Circle, ui::colour(pinHue(type)));
             gui::sameLine();
             gui::text("%s (%s %s)", pd && !pd->label.empty() ? pd->label.c_str() : pin.c_str(), input ? "in," : "out,", type.c_str());
             gui::textUnformatted(typeExplained(type));
@@ -1466,21 +1466,21 @@ void EditorModule::graphCanvas() {
         const NodeDef* def = n ? graph.nodeDef(g.library, *n) : nullptr;
         gui::textDisabled("%s", def ? def->title.c_str() : "Node");
         gui::separator();
-        if (ui::menuItem(nf::CodTrash, "Delete", "Del", false, "Take the picked nodes away, with their wires.")) {
+        if (ui::menuItem(tb::Trash, "Delete", "Del", false, "Take the picked nodes away, with their wires.")) {
             const std::string before = graph.toJson();
             for (int id : g.selected) graph.remove(id);
             g.selected.clear();
             g.changed();
             pushGraphStep(m_undo, m_graphView, "Delete nodes", before);
         }
-        if (ui::menuItem(nf::CodCopy, "Duplicate", "Ctrl+D", false, "A copy of the picked nodes next to them, with the wires between them (events are left out: one per chain).")) {
+        if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "A copy of the picked nodes next to them, with the wires between them (events are left out: one per chain).")) {
             // Same as Ctrl+D, next frame (the canvas has focus again then).
             gui::injectMods(gui::Mod::Ctrl, true);
             gui::injectKey(kke::Key::D, true);
             gui::injectKey(kke::Key::D, false);
             gui::injectMods(gui::Mod::Ctrl, false);
         }
-        if (ui::menuItem(nf::CodDebugDisconnect, "Remove Its Wires", nullptr, false, "Unplug every wire into and out of this node.")) {
+        if (ui::menuItem(tb::PlugConnectedX, "Remove Its Wires", nullptr, false, "Unplug every wire into and out of this node.")) {
             const std::string before = graph.toJson();
             const std::vector<GraphLink> links = graph.links;
             for (const GraphLink& k : links)
@@ -1488,7 +1488,7 @@ void EditorModule::graphCanvas() {
             g.changed();
             pushGraphStep(m_undo, m_graphView, "Remove wires", before);
         }
-        if (g.selected.size() > 1 && ui::menuItem(nf::CodSymbolStructure, "Make a Block", nullptr, false,
+        if (g.selected.size() > 1 && ui::menuItem(tb::BoxModel2, "Make a Block", nullptr, false,
                                                   "Put the picked nodes inside a block of your own: one node stands in for them, and every use of it changes when you change it.")) {
             const std::string before = graph.toJson();
             const NodeGraph::MadeBlock made = graph.makeBlock(g.library, std::vector<int>(g.selected.begin(), g.selected.end()), "My block");
@@ -1504,7 +1504,7 @@ void EditorModule::graphCanvas() {
         gui::endPopup();
     }
     if (gui::beginPopup("##wireMenu")) {
-        if (g.menuLink >= 0 && size_t(g.menuLink) < graph.links.size() && ui::menuItem(nf::CodDebugDisconnect, "Remove Wire", "Alt+Click", false, "Unplug this wire.")) {
+        if (g.menuLink >= 0 && size_t(g.menuLink) < graph.links.size() && ui::menuItem(tb::PlugConnectedX, "Remove Wire", "Alt+Click", false, "Unplug this wire.")) {
             const std::string before = graph.toJson();
             graph.disconnect(graph.links[size_t(g.menuLink)]);
             g.changed();
@@ -1654,7 +1654,7 @@ void EditorModule::graphLuaPanel(float width) {
         return;
     }
     const float fs = gui::fontSize();
-    ui::heading(nf::CodCode, "Lua");
+    ui::heading(tb::Code, "Lua");
     gui::sameLine();
     gui::textDisabled("what the game runs");
     ui::explain("The graph as Lua",
@@ -1798,7 +1798,7 @@ bool EditorModule::graphInspector() {
     };
     if (g.selected.size() != 1) {
         // The graph as a whole.
-        ui::heading(nf::CodRepoForked, graph.name.c_str());
+        ui::heading(tb::GitFork, graph.name.c_str());
         gui::separator();
         if (table("##graph")) {
             row("From", "Where the graph is kept.");
@@ -1820,7 +1820,7 @@ bool EditorModule::graphInspector() {
         if (g.selected.size() > 1) {
             gui::dummy(glm::vec2(0, fs * 0.4f));
             gui::text("%zu nodes picked", g.selected.size());
-            if (ui::button(nf::CodTrash, "Delete them", "Take the picked nodes away, with their wires (Del).")) {
+            if (ui::button(tb::Trash, "Delete them", "Take the picked nodes away, with their wires (Del).")) {
                 const std::string before = graph.toJson();
                 for (int id : g.selected) graph.remove(id);
                 g.selected.clear();
@@ -1861,7 +1861,7 @@ bool EditorModule::graphInspector() {
     }
     if (!def) return true;
     auto pinIcon = [&](const PinDef& p) {
-        ui::icon(p.flow() ? nf::CodTriangleRight : nf::CodCircleFilled, ui::colour(pinHue(p.type)));
+        ui::icon(p.flow() ? tb::CaretRight : tbf::Circle, ui::colour(pinHue(p.type)));
         gui::sameLine(0.0f, fs * 0.3f);
     };
     auto nodeTitle = [&](int other) {
@@ -1871,7 +1871,7 @@ bool EditorModule::graphInspector() {
     };
     if (!def->inputs.empty()) {
         gui::dummy(glm::vec2(0, fs * 0.3f));
-        ui::heading(nf::CodArrowLeft, "In");
+        ui::heading(tb::ArrowLeft, "In");
         if (table("##in")) {
             for (const PinDef& p : def->inputs) {
                 gui::pushId(p.name.c_str());
@@ -1923,7 +1923,7 @@ bool EditorModule::graphInspector() {
     }
     if (!def->outputs.empty()) {
         gui::dummy(glm::vec2(0, fs * 0.3f));
-        ui::heading(nf::CodArrowRight, "Out");
+        ui::heading(tb::ArrowRight, "Out");
         if (table("##out")) {
             for (const PinDef& p : def->outputs) {
                 gui::pushId(p.name.c_str());
@@ -1958,7 +1958,7 @@ bool EditorModule::graphInspector() {
         if (!d.nodeId || *d.nodeId != id) continue;
         if (!any) {
             gui::dummy(glm::vec2(0, fs * 0.3f));
-            ui::heading(nf::CodChecklist, "Checker");
+            ui::heading(tb::ListCheck, "Checker");
             any = true;
         }
         ui::icon(severityIcon(d.severity), ui::colour(severityHue(d.severity, m_prefs.strict)));

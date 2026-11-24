@@ -26,7 +26,6 @@
 #include "kke/Application.h"
 #include "kke/AudioMixer.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorProps.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
@@ -69,8 +68,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
-namespace fa = ui::icons::fa;
+namespace tb = ui::icons::tb;
 using editor::Prop;
 using editor::PropKind;
 using editor::PropValue;
@@ -1075,10 +1073,10 @@ void EditorModule::watchOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
         const float a = selected ? 1.0f : editor::markerFade(glm::length((lo + hi) * 0.5f - m_app->camera().position));
         if (a <= 0.01f) continue;
         ui::Colour hue = ui::Colour::Cyan;
-        ui::Icon glyph = fa::VolumeHigh;
+        ui::Icon glyph = tb::Volume;
         float ring = 0.0f;
         if (it.kind == Kind::Effect) {
-            glyph = fa::WandMagicSparkles;
+            glyph = tb::Wand;
             // Green: emitting; amber: playing once; grey: stopped, its particles still in the air.
             if (finishedOf(it.id)) hue = ui::Colour::Muted;
             else {
@@ -1169,7 +1167,7 @@ void EditorModule::characterExtras(const Item& item) {
         ui::explain(what, tip);
     };
     // Animation.
-    if (ui::section(nf::CodPerson, "Animation", true, "What it plays now: its layers, states and values.")) {
+    if (ui::section(tb::User, "Animation", true, "What it plays now: its layers, states and values.")) {
         const AnimSource* source = nullptr;
         for (const AnimSource& s : animSources(m_app))
             if (s.instance == id && s.player) source = &s;
@@ -1198,7 +1196,7 @@ void EditorModule::characterExtras(const Item& item) {
                 row("Values", params, "The player's named values (anim.set): mixers and transitions read them.");
             }
             if (source->rig) row("Clips", std::to_string(source->rig->animations.size()) + " in its file", "The clips its model file (and retargets) brought.");
-            if (ui::button(nf::CodPulse, "Open in Animation", "The Animation panel: its layers, states, fades and events live, with play, freeze and step.")) {
+            if (ui::button(tb::ActivityHeartbeat, "Open in Animation", "The Animation panel: its layers, states, fades and events live, with play, freeze and step.")) {
                 showAnimation(source->label);
             }
         } else if (const kke::watch::AnimatorEntry* a = animatorFor(id)) {
@@ -1233,7 +1231,7 @@ void EditorModule::characterExtras(const Item& item) {
         for (const ScriptStateMachine::MachineInfo& m : scripts->stateMachines().machines())
             if (m.model == id || (m.thing == int64_t(id) && m.thing != 0)) mine.push_back(m);
         if (!mine.empty()) {
-            ui::Section sec(nf::CodTypeHierarchy, "State machine", true, "The state machines scripts made for it, and their state now.");
+            ui::Section sec(tb::Hierarchy2, "State machine", true, "The state machines scripts made for it, and their state now.");
             if (sec) {
                 for (const ScriptStateMachine::MachineInfo& m : mine) {
                     gui::pushId(m.id);
@@ -1241,7 +1239,7 @@ void EditorModule::characterExtras(const Item& item) {
                     label += " #" + std::to_string(m.id);
                     row(label.c_str(), m.machine ? m.machine->activePath() : std::string("?"),
                         "A state machine a script made for it (fsm.create with model = or thing = this copy), and the state it is in now.");
-                    if (ui::button(nf::CodTypeHierarchy, "Open in State Machine", "The State Machine panel: its states and arrows, the active ones lit; send it events from there."))
+                    if (ui::button(tb::Hierarchy2, "Open in State Machine", "The State Machine panel: its states and arrows, the active ones lit; send it events from there."))
                         showStateMachine(label);
                     gui::popId();
                 }
@@ -1249,7 +1247,7 @@ void EditorModule::characterExtras(const Item& item) {
         }
     }
     // Scripts.
-    ui::Section scriptsSec(nf::CodFileCode, "Scripts", true, "The script that placed it and the events it runs on.");
+    ui::Section scriptsSec(tb::FileCode, "Scripts", true, "The script that placed it and the events it runs on.");
     if (!scriptsSec) return;
     const std::string key = scripts ? scripts->placedKey(id) : std::string();
     if (key.empty()) {
@@ -1268,7 +1266,7 @@ void EditorModule::characterExtras(const Item& item) {
     if (!hooks.empty()) row("Runs on", hooks, "The events that script hooks (hook.Add): its code that may move or animate this copy.");
     for (size_t i = 0; i < w.scripts.size(); ++i)
         if (fileName(w.scripts[i].path) == file) {
-            if (ui::button(nf::CodFileCode, "Show the script", "Pick the script in the scene tree: its hooks, timers and what it made, with Open and Reload.")) {
+            if (ui::button(tb::FileCode, "Show the script", "Pick the script in the scene tree: its hooks, timers and what it made, with Open and Reload.")) {
                 m_selected = Item{ Kind::Script, uint32_t(i), file };
                 m_hasSelection = true;
             }
@@ -1276,11 +1274,36 @@ void EditorModule::characterExtras(const Item& item) {
         }
 }
 
+bool EditorModule::modelScript(uint32_t id, Item& script, std::string& tip) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !m_watchView) return false;
+    const std::string key = scripts->placedKey(id);
+    const size_t hash = key.rfind('#');
+    if (key.empty() || hash == std::string::npos || key.rfind("editor#", 0) == 0) return false; // the editor placed it: no code runs it
+    const std::string file = key.substr(0, hash);
+    const WatchViewState& w = *m_watchView;
+    std::string hooks;
+    for (const ScriptVM::HookInfo& h : w.listing.hooks)
+        if (fileName(h.source) == file && hooks.find(h.event) == std::string::npos) hooks += (hooks.empty() ? "" : ", ") + h.event;
+    bool machine = false;
+    for (const ScriptStateMachine::MachineInfo& m : scripts->stateMachines().machines())
+        if (m.model == id || (m.thing == int64_t(id) && m.thing != 0)) machine = true;
+    if (hooks.empty() && !machine) return false; // only placed once by it: nothing runs it now
+    for (size_t i = 0; i < w.scripts.size(); ++i)
+        if (fileName(w.scripts[i].path) == file) {
+            script = Item{ Kind::Script, uint32_t(i), file };
+            tip = "The script " + file + " runs it" + (hooks.empty() ? std::string() : " (on " + hooks + ")") + (machine ? ", with a state machine" : "") +
+                  ". Click to see the script: its events, timers and an Open button.";
+            return true;
+        }
+    return false;
+}
+
 void EditorModule::watchInspectorExtras(const Item& item) {
     if (!m_app || !m_watchView) return;
     gui::spacing();
     if (item.kind == Kind::Model) {
-        if (ui::button(nf::CodLayers, "Show its level of detail", "Opens the levels of detail panel: the level this model is drawn at now, and every model's level in the scene view."))
+        if (ui::button(tb::Stack2, "Show its level of detail", "Opens the levels of detail panel: the level this model is drawn at now, and every model's level in the scene view."))
             showLod();
         characterExtras(item);
         return;
@@ -1290,10 +1313,10 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         auto* physics = m_app->getModule<PhysicsModule>();
         if (!physics) return;
         const uint32_t handle = item.id;
-        if (ui::button(nf::CodArrowUp, "Kick up", "Throws it up at 4 m/s (it wakes up), to see how it bends, bounces or breaks."))
+        if (ui::button(tb::ArrowUp, "Kick up", "Throws it up at 4 m/s (it wakes up), to see how it bends, bounces or breaks."))
             physics->changeVertexVelocities(handle, [](const glm::vec3&, const glm::vec3& v) { return v + glm::vec3(0.0f, 4.0f, 0.0f); });
         gui::sameLine();
-        if (ui::button(nf::CodDebugPause, "Put to sleep", "Stops it moving now; the next touch wakes it.")) physics->sleepObject(handle);
+        if (ui::button(tb::PlayerPause, "Put to sleep", "Stops it moving now; the next touch wakes it.")) physics->sleepObject(handle);
         return;
     }
 #endif
@@ -1306,22 +1329,22 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         if (!e && !f) return;
         const std::string name = e ? e->name : f->name;
         const ParticleLibrary::Spot spot = e ? e->spot : f->spot;
-        if (ui::button(nf::CodPlay, "Play again", "Plays the effect once more at the same place, on top of what plays now (to see its burst again).")) lib->play(name, spot);
+        if (ui::button(tb::PlayerPlay, "Play again", "Plays the effect once more at the same place, on top of what plays now (to see its burst again).")) lib->play(name, spot);
         if (e) {
             gui::sameLine();
-            if (ui::button(nf::CodDebugStop, "Stop",
+            if (ui::button(tb::PlayerStop, "Stop",
                            "Stops it sending out particles; those in the air live out their lives. The game may start it again (a torch relit)."))
                 lib->stop(e->id);
         }
         gui::sameLine();
-        if (ui::button(nf::CodCopy, "Copy as YAML", "Puts the effect, with the changes you made here, on the clipboard: paste it into the game's effects file to keep them."))
+        if (ui::button(tb::Copy, "Copy as YAML", "Puts the effect, with the changes you made here, on the clipboard: paste it into the game's effects file to keep them."))
             if (const ParticleLibrary::Effect* fx = lib->effect(name)) gui::setClipboardText(effectYaml(name, *fx).c_str());
         // Save: the changed values of every effect changed here, next to the game's scripts.
         auto* scripts = m_app->getModule<ScriptModule>();
         const bool dirty = !editedEffects().empty();
         gui::beginDisabled(!scripts || !dirty);
         ui::pushIconTint(ui::colour(dirty ? ui::Colour::Warn : ui::Colour::Muted));
-        const bool save = ui::button(nf::CodSave, "Save for this game",
+        const bool save = ui::button(tb::DeviceFloppy, "Save for this game",
                                      scripts ? "Keeps the effects you changed (their layers' numbers) in editor_effects.json next to the game's scripts: the game "
                                                "plays them so from the next run on, editor open or not."
                                              : "This game runs no scripts, so it has no folder to save to: use Copy as YAML.");
@@ -1340,11 +1363,11 @@ void EditorModule::watchInspectorExtras(const Item& item) {
     }
     if (item.kind == Kind::Sound) {
         auto* audio = m_app->getModule<AudioModule>();
-        if (audio && ui::button(nf::CodDebugStop, "Stop", "Stops the sound now. The game may play it again (a loop it keeps going).")) audio->mixer().stop(item.id);
+        if (audio && ui::button(tb::PlayerStop, "Stop", "Stops the sound now. The game may play it again (a loop it keeps going).")) audio->mixer().stop(item.id);
         return;
     }
     if (item.kind == Kind::Event) {
-        if (ui::button(nf::CodSymbolEvent, "Show in the events graph", "Opens the events graph: what runs each event and who listens, as wires (View > Events Graph)."))
+        if (ui::button(tb::Bolt, "Show in the events graph", "Opens the events graph: what runs each event and who listens, as wires (View > Events Graph)."))
             showEvents();
         return;
     }
@@ -1352,7 +1375,7 @@ void EditorModule::watchInspectorExtras(const Item& item) {
         const WatchViewState& w = *m_watchView;
         if (item.id >= w.scripts.size()) return;
         const std::string path = w.scripts[item.id].path;
-        if (ui::button(nf::CodGoToFile, "Open the file", "Opens the script in your text editor (the program your desktop opens .lua files with). Save it and the game reloads it.")) {
+        if (ui::button(tb::FileArrowRight, "Open the file", "Opens the script in your text editor (the program your desktop opens .lua files with). Save it and the game reloads it.")) {
             std::error_code ec;
             const std::filesystem::path abs = std::filesystem::absolute(path, ec);
             const std::string url = "file://" + (ec ? path : abs.generic_string());
@@ -1360,7 +1383,7 @@ void EditorModule::watchInspectorExtras(const Item& item) {
             if (!platform::openUrl(url, &why)) log::get(name())->warn("Could not open {}: {}", url, why);
         }
         gui::sameLine();
-        if (ui::button(nf::CodRefresh, "Reload", "Runs the script again from its file: its hooks, timers and what it made start over.")) {
+        if (ui::button(tb::Refresh, "Reload", "Runs the script again from its file: its hooks, timers and what it made start over.")) {
             if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && scripts->hasVm()) scripts->vm().reloadFile(path);
         }
     }
@@ -1404,7 +1427,7 @@ void EditorModule::demoSettingsPanel() {
     if (!m_showDemo) return;
     const std::vector<DemoPanelModule::ViewSection> sections = panel->view();
     if (sections.empty()) return;
-    const std::string title = std::string(ui::utf8(nf::CodSettingsGear).s) + "  " + panel->title() + editor_windows::kDemo;
+    const std::string title = std::string(ui::utf8(tb::Settings).s) + "  " + panel->title() + editor_windows::kDemo;
     if (!m_demoDocked && m_openFrames >= 3) {
         m_demoDocked = true;
         // With the inspector, as a tab: the rows are long, the bottom panel short.

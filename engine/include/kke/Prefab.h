@@ -31,6 +31,7 @@ enum class PartKind : uint8_t {
     Model,  // another model (pack asset or game path), moving with this one
     Socket, // a named place and turn to hold or attach things (a hand on a grip)
     Origin, // a named point where something starts (fire, muzzle flash, a spell)
+    Prefab, // another prefab placed inside this one (a scene in a scene): a guard with his sword, a crate stack
     Count,
 };
 
@@ -48,9 +49,9 @@ struct Part {
     float intensity = 2.0f;
     float range = 6.0f;
     bool shadows = false;
-    // Effect, Sound, Model: what it is (an effect name, a sound event, a model asset)
+    // Effect, Sound, Model, Prefab: what it is (an effect name, a sound event, a model asset, a prefab's name)
     std::string asset;
-    float scale = 1.0f;  // Effect: size; Model: uniform scale
+    float scale = 1.0f;  // Effect: size; Model, Prefab: uniform scale
     float volume = 1.0f; // Sound
 
     glm::mat4 local() const; // its place and turn in the model's space

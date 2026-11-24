@@ -10,7 +10,7 @@
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/ScriptRagdoll.h"
@@ -25,7 +25,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 bool EditorModule::showRagdolls() {
     openView(Workspace::Scene);
@@ -36,7 +36,7 @@ bool EditorModule::showRagdolls() {
 
 void EditorModule::ragdollPanel() {
     if (!m_showRagdolls) return;
-    const std::string title = std::string(ui::utf8(nf::CodPerson).s) + "  Ragdolls" + editor_windows::kRagdoll;
+    const std::string title = std::string(ui::utf8(tb::User).s) + "  Ragdolls" + editor_windows::kRagdoll;
     if (!gui::begin(title.c_str(), &m_showRagdolls)) {
         gui::end();
         return;
@@ -44,7 +44,7 @@ void EditorModule::ragdollPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     ScriptRagdoll* rag = scripts ? &scripts->ragdolls() : nullptr;
     if (!rag || rag->count() == 0) {
-        ui::emptyState(nf::CodPerson, "No ragdolls here", "The game's scripts haven't called ragdoll.add (docs/COMBAT.md \"Hit reactions\"). The dungeon demo's sparring partner has one: KKE_OPTION_SPAR=auto ./kke demo dungeon.");
+        ui::emptyState(tb::User, "No ragdolls here", "The game's scripts haven't called ragdoll.add (docs/COMBAT.md \"Hit reactions\"). The dungeon demo's sparring partner has one: KKE_OPTION_SPAR=auto ./kke demo dungeon.");
         gui::end();
         return;
     }

@@ -13,7 +13,7 @@
 #include "EditorWindows.h"
 #include "kke/Application.h"
 #include "kke/EditorAnim.h"
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/LiveWatch.h"
 #include "kke/Log.h"
@@ -37,7 +37,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 struct AnimViewState {
@@ -74,13 +74,13 @@ std::string lower(std::string s) {
 
 ui::Icon kindIcon(AnimState::Kind k) {
     switch (k) {
-    case AnimState::Kind::Clip: return nf::CodPlayCircle;
-    case AnimState::Kind::LinearMixer: return nf::CodSymbolRuler;
-    case AnimState::Kind::Mixer2D: return nf::CodGraphScatter;
-    case AnimState::Kind::ManualMixer: return nf::CodSymbolArray;
-    case AnimState::Kind::Custom: return nf::CodSymbolMethod;
+    case AnimState::Kind::Clip: return tb::PlayerPlay;
+    case AnimState::Kind::LinearMixer: return tb::RulerMeasure;
+    case AnimState::Kind::Mixer2D: return tb::ChartDots;
+    case AnimState::Kind::ManualMixer: return tb::Brackets;
+    case AnimState::Kind::Custom: return tb::MathFunction;
     }
-    return nf::CodCircle;
+    return tb::CircleDot;
 }
 
 ui::Colour kindColour(AnimState::Kind k) {
@@ -313,14 +313,14 @@ void EditorModule::animationPanel() {
     }
 
     if (!m_showAnimation) return;
-    const std::string title = std::string(ui::utf8(nf::CodPerson).s) + "  Animation" + kAnimation;
+    const std::string title = std::string(ui::utf8(tb::User).s) + "  Animation" + kAnimation;
     if (!gui::begin(title.c_str(), &m_showAnimation)) {
         gui::end();
         return;
     }
     const float fs = gui::fontSize();
     // The toolbar: which player, freeze, speed, taller.
-    ui::icon(nf::CodPerson, ui::colour(ui::Colour::Orange));
+    ui::icon(tb::User, ui::colour(ui::Colour::Orange));
     gui::sameLine();
     gui::setNextItemWidth(fs * 13.0f);
     if (gui::beginCombo("##player", a.player ? a.label.c_str() : "No animation player")) {
@@ -342,7 +342,7 @@ void EditorModule::animationPanel() {
         gui::sameLine();
         bool frozen = a.frozen;
         ui::pushIconTint(ui::colour(frozen ? ui::Colour::Warn : ui::Colour::Info));
-        if (ui::toggle(nf::CodDebugPause, "Freeze", &frozen, "Freeze",
+        if (ui::toggle(tb::PlayerPause, "Freeze", &frozen, "Freeze",
                        "Holds the pose: the player's speed goes to 0 while the game runs on. Drag a state's time bar to scrub it then. Off gives its "
                        "speed back.")) {
             if (frozen) {
@@ -364,7 +364,7 @@ void EditorModule::animationPanel() {
         ui::explain("Speed", "The whole player's speed: 0.25 to watch a blend or a fade slowly, 1 as the game plays it. Live only: not saved. "
                              "Ctrl+click to type a value.");
         gui::sameLine();
-        if (ui::iconButton(nf::CodDebugRestart, "##speed1", "Speed 1", "Back to normal speed.")) p.speed = 1.0f;
+        if (ui::iconButton(tb::RotateClockwise, "##speed1", "Speed 1", "Back to normal speed.")) p.speed = 1.0f;
         gui::endDisabled();
         // The body's motion check (kke/MotionVerifier.h), when the game gives one (the starter player does).
         if (const watch::MotionCheck* check = watch::motionCheck(p)) {
@@ -389,7 +389,7 @@ void EditorModule::animationPanel() {
     }
     gui::sameLine(ui::contentRight() - gui::frameHeight());
     bool tall = m_tallPanel;
-    if (ui::toggle(tall ? nf::CodScreenNormal : nf::CodScreenFull, "##tall", &tall, "Taller panel",
+    if (ui::toggle(tall ? tb::Minimize : tb::Maximize, "##tall", &tall, "Taller panel",
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
 
     if (a.player)
@@ -462,7 +462,7 @@ void EditorModule::animList(float height) {
             gui::tableSetBgColor(gui::TableBgTarget::RowBg0, ui::colour(ui::Colour::Slate, 0.35f));
             gui::tableSetColumnIndex(0);
             gui::alignTextToFramePadding();
-            ui::icon(nf::CodHistory, ui::colour(ui::Colour::Muted));
+            ui::icon(tb::History, ui::colour(ui::Colour::Muted));
             gui::sameLine();
             gui::textUnformatted("Ready, not played yet");
             ui::explain("Ready", "States the game made that no layer has played yet: what it can switch to (a jump, a fall, a vault). Double-click "
@@ -474,7 +474,7 @@ void EditorModule::animList(float height) {
         gui::tableSetBgColor(gui::TableBgTarget::RowBg0, ui::colour(ui::Colour::Violet, 0.35f));
         gui::tableSetColumnIndex(0);
         gui::alignTextToFramePadding();
-        ui::icon(nf::CodLayers, ui::colour(ui::Colour::Lilac));
+        ui::icon(tb::Stack2, ui::colour(ui::Colour::Lilac));
         gui::sameLine();
         gui::text("Layer %d", l.index);
         gui::sameLine();
@@ -530,20 +530,20 @@ void EditorModule::animList(float height) {
             }
             if (gui::beginPopupContextItem("##rowmenu")) {
                 AnimState* s = p.get(r.state);
-                if (s && r.depth == 0 && ui::menuItem(nf::CodPlay, "Play (fade 0.25 s)", nullptr, false, "Fades this state in on its layer.")) {
+                if (s && r.depth == 0 && ui::menuItem(tb::PlayerPlay, "Play (fade 0.25 s)", nullptr, false, "Fades this state in on its layer.")) {
                     AnimPlay how;
                     how.fade = 0.25f;
                     how.layer = std::max(r.layer, 0);
                     p.play(*s, how);
                 }
-                if (s && r.depth == 0 && ui::menuItem(nf::CodDebugStepInto, "Play now", nullptr, false, "Switches to it at once, no fade.")) {
+                if (s && r.depth == 0 && ui::menuItem(tb::ArrowDownToArc, "Play now", nullptr, false, "Switches to it at once, no fade.")) {
                     AnimPlay how;
                     how.fade = 0.0f;
                     how.layer = std::max(r.layer, 0);
                     p.play(*s, how);
                 }
-                if (s && ui::menuItem(nf::CodDebugRestart, "Restart", nullptr, false, "Puts its time back to the start.")) s->setNormalizedTime(0.0f);
-                if (s && ui::menuItem(s->isPlaying() ? nf::CodDebugPause : nf::CodDebugContinue, s->isPlaying() ? "Pause it" : "Resume it", nullptr, false,
+                if (s && ui::menuItem(tb::RotateClockwise, "Restart", nullptr, false, "Puts its time back to the start.")) s->setNormalizedTime(0.0f);
+                if (s && ui::menuItem(s->isPlaying() ? tb::PlayerPause : tb::PlayerSkipForward, s->isPlaying() ? "Pause it" : "Resume it", nullptr, false,
                                       "Stops (or starts again) this state's own time; the others run on."))
                     s->isPlaying() ? s->pause() : s->resume();
                 gui::endPopup();
@@ -562,7 +562,7 @@ void EditorModule::animList(float height) {
             gui::textColored(colourVec(r.shows > 0.001f ? ui::Colour::Mist : ui::Colour::Muted), "%s", r.label.c_str());
             if (r.current) {
                 gui::sameLine();
-                ui::icon(nf::CodDebugStackframeActive, ui::colour(ui::Colour::Good));
+                ui::icon(tb::PlayerTrackNext, ui::colour(ui::Colour::Good));
             }
             if (r.copy) {
                 gui::sameLine();
@@ -649,7 +649,7 @@ void EditorModule::animSide() {
         ui::tip(tip);
         return open;
     };
-    const std::string mixLabel = std::string(ui::utf8(nf::CodSymbolRuler).s) + " Mixer###mixer";
+    const std::string mixLabel = std::string(ui::utf8(tb::RulerMeasure).s) + " Mixer###mixer";
     if (tab(0, mixLabel.c_str(), "The picked blend state: how much of each clip plays for its parameter's value.")) {
         gui::DrawList dl = gui::windowDrawList();
         AnimState* m = mixRow ? p.get(mixRow->state) : nullptr;
@@ -754,7 +754,7 @@ void EditorModule::animSide() {
         }
         gui::endTabItem();
     }
-    const std::string parLabel = std::string(ui::utf8(nf::CodSymbolParameter).s) + " Parameters###params";
+    const std::string parLabel = std::string(ui::utf8(tb::Parentheses).s) + " Parameters###params";
     if (tab(1, parLabel.c_str(), "The machine's parameters (speed, grounded, aim...): see them change live, or set them by hand.")) {
         const auto& params = p.parameters();
         if (params.empty()) {
@@ -773,7 +773,7 @@ void EditorModule::animSide() {
                 gui::tableNextRow();
                 gui::tableSetColumnIndex(0);
                 gui::alignTextToFramePadding();
-                ui::icon(nf::CodSymbolNumeric, ui::colour(ui::Colour::Lime));
+                ui::icon(tb::Number, ui::colour(ui::Colour::Lime));
                 gui::sameLine();
                 gui::textUnformatted(n.c_str());
                 gui::tableSetColumnIndex(1);
@@ -789,9 +789,9 @@ void EditorModule::animSide() {
         gui::endTabItem();
     }
     char evLabel[64];
-    std::snprintf(evLabel, sizeof evLabel, "%s Events (%zu)###events", ui::utf8(nf::CodSymbolEvent).s, a.log.entries().size());
+    std::snprintf(evLabel, sizeof evLabel, "%s Events (%zu)###events", ui::utf8(tb::Bolt).s, a.log.entries().size());
     if (tab(2, evLabel, "The clip events fired so far (footsteps, hits, sounds), newest first.")) {
-        if (ui::button(nf::CodClearAll, "Clear##events", "Forget the events listed so far.")) a.log.clear();
+        if (ui::button(tb::ClearAll, "Clear##events", "Forget the events listed so far.")) a.log.clear();
         gui::sameLine();
         gui::textColored(colourVec(ui::Colour::Muted), "newest first, seconds ago");
         if (gui::beginTable("##events", 3, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg | gui::TableFlags::ScrollY,
@@ -814,7 +814,7 @@ void EditorModule::animSide() {
         if (a.log.entries().empty()) ui::hintf("No events yet: they come from states' events (anim.event) and their ends.");
         gui::endTabItem();
     }
-    const std::string clipLabel = std::string(ui::utf8(nf::CodPlayCircle).s) + " Clips###clips";
+    const std::string clipLabel = std::string(ui::utf8(tb::PlayerPlay).s) + " Clips###clips";
     if (tab(3, clipLabel.c_str(), "Every clip the model has: length, loop, and which states play it.")) {
         gui::setNextItemWidth(-FLT_MIN);
         gui::inputTextWithHint("##clipfilter", "Filter clips (words, any case)", a.clipFilter, sizeof a.clipFilter);
@@ -834,7 +834,7 @@ void EditorModule::animSide() {
                     gui::pushId(c);
                     gui::tableSetColumnIndex(0);
                     ui::pushIconTint(ui::colour(ui::Colour::Good));
-                    if (ui::iconButton(nf::CodPlay, "##play", "Play it",
+                    if (ui::iconButton(tb::PlayerPlay, "##play", "Play it",
                                        "Fades this clip in on the base layer (0.25 s). A game that picks its clip every frame (the starter game's body) "
                                        "plays its own back at once; models a script animates keep it until the script plays another.")) {
                         AnimPlay how;
@@ -918,7 +918,7 @@ bool EditorModule::animInspector() {
         row("Loop", "Starts again at the end; off, it stops on its last frame.");
         gui::checkbox("##loop", &s->loop);
         row("Playing", "Its own time runs (Pause stops it alone).");
-        if (ui::button(s->isPlaying() ? nf::CodDebugPause : nf::CodDebugContinue, s->isPlaying() ? "Pause" : "Resume",
+        if (ui::button(s->isPlaying() ? tb::PlayerPause : tb::PlayerSkipForward, s->isPlaying() ? "Pause" : "Resume",
                        "Stops or starts this state's own time; the others run on."))
             s->isPlaying() ? s->pause() : s->resume();
         if (r->children > 0) {
@@ -931,7 +931,7 @@ bool EditorModule::animInspector() {
     }
     if (!r->events.empty()) {
         gui::dummy(glm::vec2(0, fs * 0.3f));
-        ui::heading(nf::CodSymbolEvent, "Events");
+        ui::heading(tb::Bolt, "Events");
         for (size_t e = 0; e < r->events.size(); ++e) {
             gui::textColored(colourVec(ui::Colour::Magenta), "%s", r->eventNames[e].c_str());
             gui::sameLine();
@@ -940,7 +940,7 @@ bool EditorModule::animInspector() {
     }
     gui::dummy(glm::vec2(0, fs * 0.3f));
     if (r->depth == 0) {
-        if (ui::button(nf::CodPlay, "Play it (fade 0.25 s)", "Fades it in on its layer.")) {
+        if (ui::button(tb::PlayerPlay, "Play it (fade 0.25 s)", "Fades it in on its layer.")) {
             AnimPlay how;
             how.fade = 0.25f;
             how.layer = std::max(r->layer, 0);
@@ -948,7 +948,7 @@ bool EditorModule::animInspector() {
         }
         gui::sameLine();
     }
-    if (ui::button(nf::CodDebugRestart, "Restart", "Puts its time back to the start.")) s->setNormalizedTime(0.0f);
+    if (ui::button(tb::RotateClockwise, "Restart", "Puts its time back to the start.")) s->setNormalizedTime(0.0f);
     return true;
 }
 

@@ -104,7 +104,8 @@ run (the message says why and what to do).
 | `./kke docs` | Search the manual (docs/, every project's README and design notes) for words; returns the best places with file:line. Read one with ./kke read. | `words`: what to look for, e.g. 'voxel minecraft' or 'how to add a sound'<br>`--limit`: at most this many places<br>`--lessons`: search the lessons too (./kke lessons is better for them) |
 | `./kke lessons` | Lessons learned (docs/lessons): the fixes already made and the settings that worked. Look before tuning how something looks, moves or sounds. | `words`: what to look for, e.g. 'ledge grab hands'<br>`--limit`: at most this many |
 | `./kke open` | Open a project in the editor in a window on this computer (it keeps running; this returns at once). | `name`: the project to open in the editor<br>`--page`: start on this editor page (projects: the project list) |
-| `./kke live` | Talk to a running game or editor (started with ./kke open or KKE_LIVE=1): run Lua, run an editor command or go to a view, list and pick things in the scene, take a picture, read the problems. | `what`: what to ask the running program<br>[`arg`]: lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); shot: the PNG path; open: a project name; log: how many lines<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
+| `./kke live` | Talk to a running game or editor (started with ./kke open or KKE_LIVE=1): run Lua, run an editor command or go to a view, list and pick things in the scene, take a picture, read the problems. | `what`: what to ask the running program<br>[`arg`]: lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); point: a control's name|what to do there; shot: the PNG path; open: a project name; log: how many lines<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
+| `./kke point` | Show the person a control in the open editor: a glowing frame, an arrow and a note on it, until they click it. | `control`: the button, field or menu's name as the editor shows it, e.g. Play, Save, Filter nodes<br>`--note`: a short line on what to do there, shown next to it<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
 <!-- AGENT-TOOLS-END -->
 
 ### What the results look like
@@ -196,8 +197,20 @@ what is picked (`"view"`, `"selected"`), so the agent always knows where it is:
 ./kke live command asset.up=+z             # its up axis
 ./kke live command asset.addGrip           # a grip where a hand holds it
 ./kke live command scene.click=0.5:0.5     # a click in the scene view (share of width:height) picks what is there
+./kke live command scene.lock              # the Scene tree's padlock on the picked thing (scene.unlock opens it)
+./kke live controls                        # the names of the buttons, fields and menu rows on screen now
+./kke live point "Play|Press this to try your game"   # show the person a control: glowing frame, arrow, note
 ./kke live shot look.png                   # see the result
 ```
+
+`point` (also the agent tool `./kke point Play --note "..."`) is how an
+assistant shows a beginner where to click. It finds the control by its
+visible name (any case; part of the name is enough), or else by its
+tooltip, and stays until the person clicks it, clicks the note or presses
+Escape. Only what is on screen can be pointed at: a control in a closed panel
+or menu answers `"ok": false` with `"on_screen"`, the names there now; open
+the panel first (`./kke live command view.<panel>`). Steps for pictures:
+`KKE_EDITOR_RUN="view.scene,select=crate,scene.lock,ui.point=Play|Try it"`.
 
 `./kke live command list` gives every palette command and, under `"steps"`,
 the ones that take a value (above, plus `code.type=TEXT`, `code.complete`,

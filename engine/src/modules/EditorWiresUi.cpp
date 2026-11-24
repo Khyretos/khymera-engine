@@ -7,7 +7,6 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
-#include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
 #include "kke/Log.h"
@@ -25,7 +24,7 @@
 
 namespace kke {
 
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 using namespace editor_windows;
 
 struct WiresViewState {
@@ -164,7 +163,7 @@ void EditorModule::wiresPanel() {
         v.visible = false;
         return;
     }
-    const std::string title = std::string(ui::utf8(nf::CodTypeHierarchy).s) + "  Wires" + kWires;
+    const std::string title = std::string(ui::utf8(tb::Hierarchy2).s) + "  Wires" + kWires;
     v.visible = gui::begin(title.c_str(), &m_showWires);
     if (!v.visible) {
         gui::end();
@@ -183,9 +182,9 @@ void EditorModule::wiresPanel() {
 
     ui::beginSplit("##wiresSplit", 22.0f, 0.5f);
     gui::beginChild("##wireslist", glm::vec2(0.0f, 0.0f));
-    ui::toggle(nf::CodTypeHierarchy, "Draw##wires", &v.draw, "Draw", "Draws a line in the scene view from each wire's thing to the thing it drives: dim when idle, bright when it just sent.");
+    ui::toggle(tb::Hierarchy2, "Draw##wires", &v.draw, "Draw", "Draws a line in the scene view from each wire's thing to the thing it drives: dim when idle, bright when it just sent.");
     ui::sameLineIfFits(fs * 6.0f);
-    if (ui::button(nf::CodAdd, "Wire##add", "Adds a wire: pick the thing and output, then the thing and input it drives.")) {
+    if (ui::button(tb::Plus, "Wire##add", "Adds a wire: pick the thing and output, then the thing and input it drives.")) {
         Wire w;
         if (!things.empty()) {
             w.from = things.front();
@@ -197,10 +196,10 @@ void EditorModule::wiresPanel() {
     }
     ui::sameLineIfFits(fs * 6.0f);
     gui::beginDisabled(!v.dirty);
-    if (ui::button(nf::CodSave, "Save##wires", "Writes the wires into the scene file (editor_placed.json) with the placed models.")) saveWires();
+    if (ui::button(tb::DeviceFloppy, "Save##wires", "Writes the wires into the scene file (editor_placed.json) with the placed models.")) saveWires();
     gui::endDisabled();
     ui::sameLineIfFits(fs * 5.0f);
-    ui::toggle(nf::CodCode, "Lua##wires", &v.showLua, "Show Lua", "Shows the Lua these wires mean, to read or paste into a script.");
+    ui::toggle(tb::Code, "Lua##wires", &v.showLua, "Show Lua", "Shows the Lua these wires mean, to read or paste into a script.");
     if (!set.wires.empty() && gui::beginTable("##wires", 5, gui::TableFlags::RowBg | gui::TableFlags::ScrollY | gui::TableFlags::SizingStretchProp, glm::vec2(0.0f, v.showLua ? gui::contentRegionAvail().y * 0.55f : gui::contentRegionAvail().y))) {
         gui::tableSetupScrollFreeze(0, 1);
         gui::tableSetupColumn("From", gui::TableColumnFlags::WidthStretch, 2.0f);
@@ -216,7 +215,7 @@ void EditorModule::wiresPanel() {
             gui::tableSetColumnIndex(0);
             const bool missing = !bus.thing(w.from) || !bus.thing(w.to);
             const std::string row = (w.from.empty() ? "?" : w.from) + "." + (w.output.empty() ? "?" : w.output);
-            if (ui::selectable(nf::CodTypeHierarchy, (row + "##row").c_str(), i == v.picked, missing ? "One of its things does not exist (yet): the wire waits." : "Pick it to edit it."))
+            if (ui::selectable(tb::Hierarchy2, (row + "##row").c_str(), i == v.picked, missing ? "One of its things does not exist (yet): the wire waits." : "Pick it to edit it."))
                 v.picked = i;
             gui::tableSetColumnIndex(1);
             if (missing) gui::pushStyleColor(gui::StyleColor::Text, ui::colour(ui::Colour::Warn));
@@ -243,11 +242,11 @@ void EditorModule::wiresPanel() {
     gui::beginChild("##wirespage", glm::vec2(0.0f, 0.0f));
     if (v.picked < 0 || v.picked >= int(set.wires.size())) {
         if (set.wires.empty())
-            ui::emptyState(nf::CodTypeHierarchy, "No wire yet", "A wire joins what one thing fires to what another does. Wire adds one.");
+            ui::emptyState(tb::Hierarchy2, "No wire yet", "A wire joins what one thing fires to what another does. Wire adds one.");
         else
             ui::hint("Pick a wire in the list to edit it.");
         const std::string thingCount = std::to_string(things.size()) + (things.size() == 1 ? " thing" : " things");
-        if (ui::section(nf::CodSymbolRuler, "Things", true, "What can fire or be driven. A named zone is a thing already (onEnter, onLeave; enable, disable); a script makes more with wire.thing{...}.", thingCount.c_str())) {
+        if (ui::section(tb::RulerMeasure, "Things", true, "What can fire or be driven. A named zone is a thing already (onEnter, onLeave; enable, disable); a script makes more with wire.thing{...}.", thingCount.c_str())) {
             if (things.empty()) gui::textDisabled("None yet.");
             for (const std::string& n : things) gui::bulletText("%s", n.c_str());
             ui::endSection();
@@ -255,7 +254,7 @@ void EditorModule::wiresPanel() {
     } else {
         Wire w = set.wires[size_t(v.picked)];
         bool changed = false;
-        if (ui::section(nf::CodTypeHierarchy, "When", true, "What fires.")) {
+        if (ui::section(tb::Hierarchy2, "When", true, "What fires.")) {
             if (ui::beginProps("##wFrom")) {
                 ui::prop("Thing", "The thing that fires.");
                 changed |= nameCombo("##wfromThing", w.from, things, "The thing that fires.");
@@ -267,7 +266,7 @@ void EditorModule::wiresPanel() {
             }
             ui::endSection();
         }
-        if (ui::section(nf::CodArrowRight, "Send", true, "What is driven.")) {
+        if (ui::section(tb::ArrowRight, "Send", true, "What is driven.")) {
             if (ui::beginProps("##wTo")) {
                 ui::prop("Thing", "The thing that is driven.");
                 changed |= nameCombo("##wtoThing", w.to, things, "The thing that is driven.");
@@ -295,9 +294,9 @@ void EditorModule::wiresPanel() {
             v.dirty = true;
         }
         gui::spacing();
-        if (ui::button(nf::CodDebugStart, "Test fire##w", "Fires this wire's output now, as if the thing had: what is wired to it runs.")) bus.fire(w.from, w.output, w.arg);
+        if (ui::button(tb::PlayerPlay, "Test fire##w", "Fires this wire's output now, as if the thing had: what is wired to it runs.")) bus.fire(w.from, w.output, w.arg);
         gui::sameLine();
-        if (ui::button(nf::CodTrash, "Delete##w", "Takes this wire away (saved gone with Save).")) {
+        if (ui::button(tb::Trash, "Delete##w", "Takes this wire away (saved gone with Save).")) {
             set.wires.erase(set.wires.begin() + v.picked);
             v.picked = std::min(v.picked, int(set.wires.size()) - 1);
             v.dirty = true;

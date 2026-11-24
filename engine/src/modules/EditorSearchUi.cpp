@@ -5,6 +5,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "kke/ApiDocs.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
@@ -30,6 +31,7 @@ std::string docsRepoFile(const std::string& rel); // EditorDocsUi.cpp: a reposit
 
 namespace {
 
+namespace tb = ui::icons::tb;
 namespace nf = ui::icons::nf;
 namespace fs = std::filesystem;
 
@@ -92,13 +94,13 @@ ui::Icon iconForFile(const std::string& name) {
     std::string ext = fs::path(name).extension().string();
     for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
     if (ext == ".lua") return nf::SetiLua;
-    if (ext == ".json" || ext == ".kkb") return nf::CodJson;
+    if (ext == ".json" || ext == ".kkb") return tb::Json;
     if (ext == ".md") return nf::SetiMarkdown;
     if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".ktx2" || ext == ".hdr" || ext == ".tga") return nf::SetiImage;
     if (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac") return nf::SetiAudio;
-    if (ext == ".glb" || ext == ".gltf" || ext == ".fbx" || ext == ".obj" || ext == ".vrm") return nf::OctPackage;
+    if (ext == ".glb" || ext == ".gltf" || ext == ".fbx" || ext == ".obj" || ext == ".vrm") return tb::Package;
     if (ext == ".rml" || ext == ".rcss" || ext == ".html" || ext == ".css") return nf::SetiHtml;
-    return nf::CodFile;
+    return tb::File;
 }
 
 std::string lower(std::string_view t) {
@@ -150,7 +152,7 @@ std::vector<EditorModule::SearchHit> EditorModule::searchEverything(const std::s
         const int s = scoreOf(q, c.name, c.tip);
         if (s < 0) continue;
         const std::string name = c.name, command = c.command;
-        group.push_back({ {}, command == "view.settings" ? nf::CodSettingsGear : nf::CodSymbolProperty, name, c.panel,
+        group.push_back({ {}, command == "view.settings" ? tb::Settings : tb::AdjustmentsHorizontal, name, c.panel,
                           *c.tip ? c.tip : (std::string("In the ") + c.panel + " panel."), ui::Colour::Lilac, s, true, [this, name, command] {
                               if (!command.empty()) runCommand(command);
                               ui::reveal(name.c_str());
@@ -196,7 +198,7 @@ std::vector<EditorModule::SearchHit> EditorModule::searchEverything(const std::s
     // The Lua API, as the Docs panel shows it.
     for (const apidocs::Entry* e : apidocs::search(q, perGroup * 2)) {
         const std::string name = e->qualified;
-        group.push_back({ {}, nf::CodSymbolMethod, e->signature.empty() ? name : e->signature, "Lua", e->tip, ui::Colour::Info,
+        group.push_back({ {}, tb::MathFunction, e->signature.empty() ? name : e->signature, "Lua", e->tip, ui::Colour::Info,
                           std::max(editor::fuzzyScore(q, name), 1), true, [this, name] { showDocs(name); } });
     }
     flush("Lua API");
@@ -205,7 +207,7 @@ std::vector<EditorModule::SearchHit> EditorModule::searchEverything(const std::s
         const int s = scoreOf(q, r.title, r.summary);
         if (s < 0) continue;
         const std::string file = r.file;
-        group.push_back({ {}, nf::CodBook, r.title, r.chapter, r.summary, ui::Colour::Lime, s, true, [this, file] {
+        group.push_back({ {}, tb::Book, r.title, r.chapter, r.summary, ui::Colour::Lime, s, true, [this, file] {
                               if (const std::string f = docsRepoFile(file); !f.empty()) openCode(f);
                           } });
     }
@@ -215,12 +217,12 @@ std::vector<EditorModule::SearchHit> EditorModule::searchEverything(const std::s
     for (const ManualPage& p : m.pages) {
         const fs::path page = m.dir / p.url;
         if (const int s = scoreOf(q, p.title); s >= 0)
-            group.push_back({ {}, nf::CodBook, p.title, "Manual", p.url, ui::Colour::Teal, s + 2, true, [page] { platform::openUrl(fileUrl(page, "")); } });
+            group.push_back({ {}, tb::Book, p.title, "Manual", p.url, ui::Colour::Teal, s + 2, true, [page] { platform::openUrl(fileUrl(page, "")); } });
         for (const auto& [anchor, head] : p.heads) {
             const int s = scoreOf(q, head);
             if (s < 0) continue;
             const std::string a = anchor;
-            group.push_back({ {}, nf::CodBookmark, head, p.title, p.url + "#" + anchor, ui::Colour::Teal, s, true,
+            group.push_back({ {}, tb::Bookmark, head, p.title, p.url + "#" + anchor, ui::Colour::Teal, s, true,
                               [page, a] { platform::openUrl(fileUrl(page, a)); } });
         }
     }
