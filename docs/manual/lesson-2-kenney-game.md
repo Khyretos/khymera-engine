@@ -21,7 +21,7 @@ Where it is: `assets/sprites/kenney_scribble/` (dungeons, platformer, platformer
 `License.txt` (CC0). Your game copies the pieces it uses into its own `assets/` folder together with the licence
 file, so a friend you send the game to gets it too.
 
-## Steps 1 to 3: tile picture [proven], steps 4 to 6: tilemap and dungeon [theory]
+## Steps 1 to 3: tile picture [proven]; steps 4 to 6: tilemap and dungeon (see each)
 
 **[proven]** (steps 1 to 3) means a mouse-driven run followed these steps and took these pictures (driver-clicked, real graphics card,
 2026-11-24, `tools/editor/lessons_shots.py 2d`). The run opened Starter Game, so your game must be built (see
@@ -47,22 +47,41 @@ file, so a friend you send the game to gets it too.
 ![The sheet picked and cut into tiles](lessons-media/lesson2d-07-picture-picked.jpg)
 ![The tile picture added](lessons-media/lesson2d-08-picture-added.jpg)
 
-5. Scroll down to **New tilemap** and click **Make tilemap**. A map of 32 by 24 tiles appears with the tiles to paint
-   with. Click **Save** to keep it in the project (it is written to `twod_project.json`). **Undo** takes the map away.
+5. Scroll down to **New tilemap** and click **Make tilemap**. A map of 32 by 24 tiles is made. It is empty, so the game view
+   keeps showing the 3D starter scene; the panel's own map (the dark grid at the bottom) and the palette of 154 tiles
+   (shown as average colours until a tile is drawn) are where you paint. **Undo** takes the map away, **Save** keeps it
+   in the project (`twod_project.json`).
 
-![A new tilemap, ready to paint](lessons-media/lesson2d-10-tilemap-made.jpg)
-![After Save](lessons-media/lesson2d-11-saved.jpg)
+![An empty 32 by 24 tilemap: the palette and the dark grid, the game view still the 3D scene](lessons-media/lesson2d-10-tilemap-made.jpg)
 
-## Step 6: make a dungeon [theory]
+## Step 6: make a dungeon [proven for top-down; isometric and side-scroller drawn but hard to read]
 
-The run clicked this, but its picture does not yet show a dungeon you can see: the game view still shows the 3D scene, so it stays [theory] until it is fixed (R8 check).
+Same run (driver-clicked, real graphics card, 2026-11-24), each picture looked at:
 
-6. Open the section **Tile pictures, tilemaps and dungeons** at the bottom of the 2D tab and scroll to **Dungeon**. Leave
-   the numbers (seed, 10 rooms, 2 enemies per room, 5 coins) and click **Make dungeon**. The editor says *Made dungeon:
-   10 rooms, 18 enemies, 5 coins. You start at 26, 3 and the exit is at 7, 30.* The dungeon is drawn over the game, walls
-   solid. The same seed always gives the same dungeon; **New seed** gives another. **Undo** takes it away, **Save** keeps it.
+6. Open **Tile pictures, tilemaps and dungeons** at the bottom of the 2D tab and scroll to **Dungeon**. Set **View** and click
+   **Make dungeon**. The editor says *Made dungeon: 10 rooms, 18 enemies, 5 coins. You start at 26, 3 and the exit is at 7, 30.*
 
-![The Dungeon section and its answer](lessons-media/lesson2d-12-dungeon-made.jpg)
+![The Dungeon section with its settings and its answer](lessons-media/lesson2d-11-dungeon-section.jpg)
+
+   - **Top-down** (picture): the whole 48 by 36 dungeon fits the game view on a paper-coloured background. Walls are the dark
+     plank tile (7), floor the plain tile (1); rooms show as pale blocks joined by narrow corridors. Readable as a dungeon.
+
+![Top-down dungeon: rooms and corridors on paper](lessons-media/lesson2d-12-dungeon-top-down.jpg)
+
+   - **Isometric** (picture): the same dungeon drawn as a diamond. The square sketch tiles overlap at diamond offsets, so
+     it reads as an isometric shape but the rooms are hard to see. Walls stop things on a hidden top-down grid; the
+     diamond only draws (`twod.isoScreen` gives where a grid point is drawn).
+
+![Isometric dungeon: a diamond of tiles](lessons-media/lesson2d-13-dungeon-isometric.jpg)
+
+   - **Side-scroller** (picture): a row of 10 chambers, 139 tiles wide and 28 high, rock above and below, a tunnel between
+     chambers, gravity on. At this zoom the view shows its middle part: chamber walls and tunnels are visible but dense.
+
+![Side-scroller dungeon: a row of chambers](lessons-media/lesson2d-14-dungeon-side-scroller.jpg)
+
+   The same seed always gives the same dungeon; **New seed** gives another. **Undo** takes it away; **Save** keeps it.
+   Not yet clicked: painting tiles by hand on the dungeon (the driver run for it is waiting for the mouse), and a closer
+   camera so the tiles read better (a game's own camera follows the player).
 
 ## Steps 7 and on: the game [theory]
 
