@@ -629,6 +629,7 @@ void ScriptTwoD::clear() {
     m_maps.clear();
     m_projectMaps.clear();
     m_projectDungeons.clear();
+    m_cameraSet = m_backgroundSet = false;
     m_projectAtlases.clear();
     m_projectLoaded = false;
     m_sprites.clear();
@@ -710,6 +711,7 @@ glm::vec4 ScriptTwoD::Atlas::cellUv(int cell) const {
 void ScriptTwoD::update(float dt) {
     m_time += dt;
     if (!m_projectLoaded && !searchDirs.empty()) loadProject(nullptr); // the project's own tilemaps (twod_project.json), once
+    syncIsoViews();                                                    // an isometric dungeon's picture follows its collision grid
     for (Sprite& s : m_sprites) {
         if (s.animating) {
             s.animTime += dt;
@@ -724,10 +726,25 @@ void ScriptTwoD::update(float dt) {
     }
 }
 
+// The editor shows the game in the middle of the window (its scene view); the 2D layer is drawn for the whole window, so the camera is moved and the
+// view scaled until the view's part of the window shows what the camera looks at (setViewRect). Whole window: the plain camera.
+glm::vec2 ScriptTwoD::effectiveCamera(float aspect) const {
+    const float fh = std::max(m_viewRect.w > 0.0f ? m_viewRect.h : 1.0f, 0.05f);
+    const float hw = m_viewHeight / fh * 0.5f; // half the window's height in world units
+    const float ox = (m_viewRect.x + m_viewRect.w * 0.5f) * 2.0f - 1.0f, oy = 1.0f - (m_viewRect.y + m_viewRect.h * 0.5f) * 2.0f; // the view's centre, NDC, y up
+    return m_camera - glm::vec2(ox * hw * std::max(aspect, 0.01f), oy * hw);
+}
+
+float ScriptTwoD::effectiveHeight() const {
+    const float fh = std::max(m_viewRect.w > 0.0f ? m_viewRect.h : 1.0f, 0.05f);
+    return m_viewHeight / fh;
+}
+
 glm::mat4 ScriptTwoD::viewProj(float aspect) const {
-    const float h = m_viewHeight * 0.5f, w = h * std::max(aspect, 0.01f);
+    const glm::vec2 cam = effectiveCamera(aspect);
+    const float h = effectiveHeight() * 0.5f, w = h * std::max(aspect, 0.01f);
     // y up in the world, Vulkan's clip y down: flip.
-    return glm::ortho(m_camera.x - w, m_camera.x + w, m_camera.y + h, m_camera.y - h, -1.0f, 1.0f);
+    return glm::ortho(cam.x - w, cam.x + w, cam.y + h, cam.y - h, -1.0f, 1.0f);
 }
 
 glm::vec3 ScriptTwoD::lightAt(const glm::vec2& p, bool lit) const {
@@ -784,9 +801,10 @@ std::vector<const Light2D*> ScriptTwoD::lightsInView(float aspect, size_t most) 
     for (const Light& l : m_lights) out.push_back(&l.light);
     if (out.size() <= most) return out;
     // How far each light's reach is from the view's rectangle; ties keep their order.
-    const float halfH = m_viewHeight * 0.5f, halfW = halfH * std::max(aspect, 0.01f);
+    const glm::vec2 cam = effectiveCamera(aspect);
+    const float halfH = effectiveHeight() * 0.5f, halfW = halfH * std::max(aspect, 0.01f);
     auto gap = [&](const Light2D* l) {
-        const glm::vec2 d = glm::max(glm::abs(l->position - m_camera) - glm::vec2(halfW, halfH), glm::vec2(0.0f));
+        const glm::vec2 d = glm::max(glm::abs(l->position - cam) - glm::vec2(halfW, halfH), glm::vec2(0.0f));
         return glm::length(d) - l->radius;
     };
     std::stable_sort(out.begin(), out.end(), [&](const Light2D* a, const Light2D* b) { return gap(a) < gap(b); });
@@ -812,13 +830,14 @@ glm::vec4 ScriptTwoD::textureAxes(const glm::vec2 (&corners)[4], const glm::vec2
 
 void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
     out.clear();
-    const float halfH = m_viewHeight * 0.5f, halfW = halfH * std::max(aspect, 0.01f);
+    const glm::vec2 cam = effectiveCamera(aspect);
+    const float halfH = effectiveHeight() * 0.5f, halfW = halfH * std::max(aspect, 0.01f);
     if (m_clear.a > 0.0f) {
         Quad q;
-        q.corners[0] = m_camera + glm::vec2(-halfW, -halfH);
-        q.corners[1] = m_camera + glm::vec2(halfW, -halfH);
-        q.corners[2] = m_camera + glm::vec2(halfW, halfH);
-        q.corners[3] = m_camera + glm::vec2(-halfW, halfH);
+        q.corners[0] = cam + glm::vec2(-halfW, -halfH);
+        q.corners[1] = cam + glm::vec2(halfW, -halfH);
+        q.corners[2] = cam + glm::vec2(halfW, halfH);
+        q.corners[3] = cam + glm::vec2(-halfW, halfH);
         q.uv = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
         q.color = m_clear;
         q.lit = false;
@@ -839,9 +858,9 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
             if (!m.visible) continue;
             const Atlas* atlas = m.atlas >= 0 && m.atlas < int(m_atlases.size()) ? &m_atlases[size_t(m.atlas)] : nullptr;
             // Parallax: the layer shifts with the camera by (1 - factor).
-            const glm::vec2 shift = m_camera * (1.0f - m.parallax);
+            const glm::vec2 shift = cam * (1.0f - m.parallax);
             const float ts = m.map.tileSize();
-            const glm::vec2 lo = m_camera - glm::vec2(halfW, halfH) - shift, hi = m_camera + glm::vec2(halfW, halfH) - shift;
+            const glm::vec2 lo = cam - glm::vec2(halfW, halfH) - shift, hi = cam + glm::vec2(halfW, halfH) - shift;
             if (m.isoPx > 0.0f) {
                 // Isometric (Tiled): a cell's box is isoCell wide and tall, at ((i - j + h - 1) w / 2, (i + j) h / 2) in the map
                 // picture; its tile's picture sits on the box's bottom edge and may be taller. Rows from the top, so the near ones cover.
@@ -1915,6 +1934,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     vm.registerFunction("twod", "camera", [this](lua_State* L) {
         if (lua_gettop(L) >= 2) {
             m_camera = glm::vec2(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)));
+            m_cameraSet = true; // a script's camera wins over the project dungeon's own fit
             if (lua_gettop(L) >= 3) m_viewHeight = std::clamp(float(luaL_checknumber(L, 3)), 0.5f, 10000.0f);
         }
         lua_pushnumber(L, static_cast<lua_Number>(m_camera.x));
@@ -1925,6 +1945,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
     // twod.background(r, g, b [, a]): fill the screen first (a 2D game over no 3D scene); a = 0 draws over the 3D view
     vm.registerFunction("twod", "background", [this](lua_State* L) {
         m_clear = glm::vec4(float(luaL_checknumber(L, 1)), float(luaL_checknumber(L, 2)), float(luaL_checknumber(L, 3)), float(luaL_optnumber(L, 4, 1.0)));
+        m_backgroundSet = true;
         m_active = true;
         return 0;
     });
@@ -2068,6 +2089,10 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         lua_createtable(L, 0, 10);
         lua_pushinteger(L, mapId);
         lua_setfield(L, -2, "map");
+        lua_pushstring(L, found->view.c_str());
+        lua_setfield(L, -2, "view");
+        lua_pushboolean(L, found->gravity);
+        lua_setfield(L, -2, "gravity");
         lua_pushinteger(L, found->seed);
         lua_setfield(L, -2, "seed");
         lua_pushinteger(L, found->width);
@@ -2101,6 +2126,30 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         };
         list(found->enemies, "enemies");
         list(found->coinCells, "coins");
+        return 1;
+    });
+    // twod.isoScreen(name, Vec) -> Vec: where a point of an isometric dungeon's collision grid is drawn; nil when the dungeon is not isometric.
+    vm.registerFunction("twod", "isoScreen", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        const glm::vec3 p = ScriptVM::toVec3(L, 2);
+        glm::vec2 out;
+        if (!isoScreen(name, glm::vec2(p.x, p.y), out)) {
+            lua_pushnil(L);
+            return 1;
+        }
+        ScriptVM::pushVec3(L, glm::vec3(out, 0.0f));
+        return 1;
+    });
+    // twod.isoPlan(name, Vec) -> Vec: the other way, from a drawn point (the mouse) to the collision grid.
+    vm.registerFunction("twod", "isoPlan", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        const glm::vec3 p = ScriptVM::toVec3(L, 2);
+        glm::vec2 out;
+        if (!isoPlan(name, glm::vec2(p.x, p.y), out)) {
+            lua_pushnil(L);
+            return 1;
+        }
+        ScriptVM::pushVec3(L, glm::vec3(out, 0.0f));
         return 1;
     });
     // twod.sprite{atlas, frame = 0, pos = Vec(x, y), size = Vec(w, h), anchor = Vec(0.5, 0.5), z, color, flip, body, unlit} -> id

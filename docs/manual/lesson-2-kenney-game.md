@@ -21,9 +21,9 @@ Where it is: `assets/sprites/kenney_scribble/` (dungeons, platformer, platformer
 `License.txt` (CC0). Your game copies the pieces it uses into its own `assets/` folder together with the licence
 file, so a friend you send the game to gets it too.
 
-## Steps 1 to 5: tile picture and tilemap [proven]
+## Steps 1 to 3: tile picture [proven], steps 4 to 6: tilemap and dungeon [theory]
 
-**[proven]** means a mouse-driven run followed these steps and took these pictures (driver-clicked, real graphics card,
+**[proven]** (steps 1 to 3) means a mouse-driven run followed these steps and took these pictures (driver-clicked, real graphics card,
 2026-11-24, `tools/editor/lessons_shots.py 2d`). The run opened Starter Game, so your game must be built (see
 [Lesson 1](lesson-1-first-game.md) and gap G9).
 
@@ -53,9 +53,9 @@ file, so a friend you send the game to gets it too.
 ![A new tilemap, ready to paint](lessons-media/lesson2d-10-tilemap-made.jpg)
 ![After Save](lessons-media/lesson2d-11-saved.jpg)
 
-## Step 6: make a dungeon [proven]
+## Step 6: make a dungeon [theory]
 
-Same run, same pictures (driver-clicked, 2026-11-24).
+The run clicked this, but its picture does not yet show a dungeon you can see: the game view still shows the 3D scene, so it stays [theory] until it is fixed (R8 check).
 
 6. Open the section **Tile pictures, tilemaps and dungeons** at the bottom of the 2D tab and scroll to **Dungeon**. Leave
    the numbers (seed, 10 rooms, 2 enemies per room, 5 coins) and click **Make dungeon**. The editor says *Made dungeon:

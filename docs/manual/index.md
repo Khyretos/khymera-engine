@@ -17,6 +17,7 @@ docs site.
 | I want to... | Read |
 |---|---|
 | install it and see something on screen | [Install and build](../BUILDING.md), then [Where is what](../WHERE_IS_WHAT.md) |
+| learn to **make a game** by clicking and a little Lua, from a blank project | [The lessons plan](lessons-plan.md) (a plan so far), [Lesson 0](lesson-0-open-the-editor.md) |
 | understand what a **project** (a game folder) contains | [Projects](projects.md) |
 | understand how a **demo** is put together, file by file | [Anatomy of a demo](demo-anatomy.md) |
 | make **this kind of game** (mini Minecraft, racing, party, strategy, farm, dungeon...) | [Make this kind of game](make/index.md) |
