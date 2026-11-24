@@ -7,13 +7,13 @@ You will: make a new game from the starter template. Time: 5 minutes.
 > it, so dragging a character in and playing is not in this lesson yet. That is number G9 in
 > [the gaps list](../lessons/EDITOR-GAPS.md). Nothing below is described that was not clicked and photographed.
 
-Tags (docs/lessons/feel/proof-tags.md): **[proven]** = followed by a mouse-driven run, the pictures are the proof (2026-11-24). **[theory]** = not followed.
+Tags (docs/lessons/feel/proof-tags.md): everything is **[theory]** until the independent mouse-test replay passes it. The pictures come from a mouse-driven run (2026-11-24).
 
 Every picture is from the real editor, clicked by a program like a person would ("driver-clicked").
 
-## Make the game [proven]
+## Make the game [theory]
 
-1. Open the **Projects** page (it is the first page when the editor starts, or press ++ctrl+shift+o++).
+1. Open the **Projects** page. It is the first page when the editor starts. Later, press ++ctrl+shift+o++, or press ++ctrl+p++ and type `Projects`. (There is no **Projects** entry in the **File** menu yet: gap G13.)
 2. Click **New game**, next to the search box. A small box opens: *A new game from the starter template*.
 
 ![The New game box with its name field](lessons-media/lesson1-02-new-game-box.jpg)
