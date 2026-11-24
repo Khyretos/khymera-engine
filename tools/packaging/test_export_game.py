@@ -1,6 +1,7 @@
 """tools/packaging/export_game.py: one game's folder (program, libraries and runtime/ side by side), a start script, and refused paid art."""
 import io
 import os
+import shutil
 import sys
 import tarfile
 import tempfile
@@ -117,6 +118,18 @@ class ExportGame(unittest.TestCase):
         self.assertEqual(lines[0], "kke-input-tape 1")
         self.assertIn("keydown 59 1073741883 0 0", lines[1])
         self.assertEqual(int(lines[1].split()[3]), 0x4000003B)
+
+    def test_debug_tools_stay_only_when_the_game_opts_in(self):
+        self.assertFalse(export_game.opted_in_debug_tools("no_such_game_anywhere"))
+        proj = export_game.ROOT / "games" / "kke_isolation_test_game"
+        proj.mkdir(parents=True, exist_ok=True)
+        try:
+            (proj / "game.json").write_text('{"id": "t", "debugTools": true}')
+            self.assertTrue(export_game.opted_in_debug_tools("kke_isolation_test_game"))
+            (proj / "game.json").write_text('{"id": "t"}')
+            self.assertFalse(export_game.opted_in_debug_tools("kke_isolation_test_game"))
+        finally:
+            shutil.rmtree(proj, ignore_errors=True)
 
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"

@@ -337,6 +337,31 @@ def synty_index(assets_dir):
     return _INDEX[key]
 
 
+def project_folder(game):
+    """games/<name> or demos/<name> of this program, or the folder whose CMakeLists.txt makes it (kke_demo is games/showcase)."""
+    for kind in ("games", "demos"):
+        if (ROOT / kind / game).is_dir():
+            return ROOT / kind / game
+    for kind in ("games", "demos"):
+        for cm in sorted((ROOT / kind).glob("*/CMakeLists.txt")):
+            if re.search(rf"set\(GAME_NAME\s+{re.escape(game)}\s*\)|kke_add_game\(\s*{re.escape(game)}[\s)]", cm.read_text(errors="replace")):
+                return cm.parent
+    return None
+
+
+def opted_in_debug_tools(game):
+    """True when the project's game.json says "debugTools": true: its exports keep the developer panels (Ctrl+` : the Lua
+    console, the node viewer) for whoever has the game. Default off. The editor is never in an export."""
+    folder = project_folder(game)
+    manifest = folder / "game.json" if folder else None
+    if not manifest or not manifest.is_file():
+        return False
+    try:
+        return bool(json.loads(manifest.read_text()).get("debugTools", False))
+    except ValueError:
+        return False
+
+
 def game_sources(game):
     src = ROOT / "games" / game
     if not src.is_dir():
@@ -684,7 +709,7 @@ def isolation_check(folder, game, say, frames=240):
     say(f"  isolation check: {game} ran {frames} frames, opened {len(trace.read_text().splitlines()) if trace.exists() else 0} art files, all inside its own folder, no warnings")
 
 
-F2_TAPE = "kke-input-tape 1\n30 keydown 59 1073741883 0 0\n32 keyup 59 1073741883 0 0\n60 keydown 59 1073741883 0 0\n62 keyup 59 1073741883 0 0\n"
+F2_TAPE = "kke-input-tape 1\n30 keydown 59 1073741883 0 0\n32 keyup 59 1073741883 0 0\n60 keydown 59 1073741883 0 0\n62 keyup 59 1073741883 0 0\n70 keydown 53 96 2 0\n72 keyup 53 96 2 0\n"
 
 
 def editor_probe(folder, game, say, frames=150):
@@ -700,13 +725,15 @@ def editor_probe(folder, game, say, frames=150):
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
     said = "the editor is not available in an exported game" in log
+    panels_off = (folder / "runtime" / "debug-tools").is_file() or "the developer panels are not available in this exported game" in log
     seen = [l for l in log.splitlines() if re.search(r"\]\[Editor[A-Za-z]*\]|live link|LiveLink|drone camera", l, re.I) and "not available" not in l]
-    if r.returncode != 0 or not said or seen:
-        raise ExportError(f"{game}: the editor is reachable in this exported game (exit {r.returncode}; says it is off: {said}; editor lines: {seen[:3]})")
+    if r.returncode != 0 or not said or seen or not panels_off:
+        raise ExportError(f"{game}: the editor or the developer panels are reachable in this exported game (exit {r.returncode}; editor off: {said}; "
+                          f"panels off or opted in: {panels_off}; editor lines: {seen[:3]})")
     say(f"  editor probe: {game} with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False):
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False):
     if rebuild and plat in CROSS and plat != host_platform():
         build = cross_build(plat, game, say)
     elif rebuild:
@@ -761,6 +788,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
     (folder / "runtime" / "isolated").write_text("This game reads only the files in this folder: nothing from the PC it was made on.\n")
+    if debug_tools or opted_in_debug_tools(game):  # game.json "debugTools": true (or --debug-tools): the panels stay, Ctrl+`
+        (folder / "runtime" / "debug-tools").write_text("This game kept its developer panels (Ctrl+`: the Lua console and the node viewer). Delete this file to remove them.\n")
     if console and plat == "windows":  # "Show debug console": the program opens a console every time (kke::platform::captureConsoleOutput)
         (folder / "runtime" / "console").write_text("A file called console in this folder makes the game open a console window with its log. Delete it to turn that off.\n")
     strip_programs(folder, plat, say)
@@ -792,6 +821,7 @@ def main(argv=None):
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
     ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
     ap.add_argument("--console", action="store_true", help="Windows: the game opens a debug console with its log every time it starts (default: one window, no console; the log goes to logs/)")
+    ap.add_argument("--debug-tools", action="store_true", help="keep the developer panels (Ctrl+`: the Lua console and the node viewer) in the export; a game can ask for this itself with game.json \"debugTools\": true. Default off; the editor is never in an export")
     ap.add_argument("--verify", action="store_true", help="Linux: start the folder's program on its own and fail if it opens a file outside the folder or logs a warning")
     ap.add_argument("--json", action="store_true", help="one JSON line at the end")
     a = ap.parse_args(argv)
@@ -824,7 +854,7 @@ def main(argv=None):
             for name in names:
                 say(f"== {name} for {plat}")
                 try:
-                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console))
+                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools))
                 except ExportError as e:
                     if a.game != "all":
                         raise
