@@ -669,6 +669,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     say("packing")
     arc = archive(folder, plat)
     size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
+    if assets:  # the cooked copies in _work are inside the folder now
+        shutil.rmtree(out / "_work" / game, ignore_errors=True)
     say(f"done: {folder} ({size // (1024 * 1024)} MB), {arc} ({arc.stat().st_size // (1024 * 1024)} MB packed)")
     return {"ok": True, "folder": str(folder), "archive": str(arc), "files": len(files), "bytes": size}
 
