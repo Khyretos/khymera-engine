@@ -56,6 +56,8 @@ imgui.ini
 # Mixamo clips (free to use, not FOSS): each developer downloads their own
 # copy into assets/animations/mixamo/ (docs/LOCOMOTION_ALS.md); never committed.
 assets/animations/mixamo/
+# Synty animation packs (licensed, PC only): extracted into assets/animations/synty/; never committed.
+assets/animations/synty/
 assets/animations/**/*.fbx
 
 # Sound packs (task 145): Kees's licensed sound library, unpacked by
