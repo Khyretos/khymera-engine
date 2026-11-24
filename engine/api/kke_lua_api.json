@@ -29475,6 +29475,10 @@
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
        "line": 56
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 25
       }
      ]
     },
