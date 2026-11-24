@@ -29,6 +29,7 @@ class ExportGame(unittest.TestCase):
         touch(b / "runtime" / "shaders" / "model.frag.spv")
         touch(b / "runtime" / "save" / "slot1.json")  # a developer's save: stays out
         touch(b / "runtime" / "imgui.ini")
+        touch(b / "runtime" / "manual" / "index.html")  # the offline manual goes in (Help > Manual)
         touch(b / "runtime" / "games" / "climb_race" / "level.json")  # another game's folder: stays out
         touch(b / "runtime" / "games" / "kke_demo" / "level.json")
         touch(b / "lib" / "librmlui.so")
@@ -46,7 +47,7 @@ class ExportGame(unittest.TestCase):
 
     def test_one_game_is_one_flat_folder(self):
         rels = sorted(rel for _, rel in export_game.pick_files(self.build / "bin", "kke_demo"))
-        self.assertEqual(rels, ["kke_demo", "runtime/games/kke_demo/level.json", "runtime/shaders/model.frag.spv"])
+        self.assertEqual(rels, ["kke_demo", "runtime/games/kke_demo/level.json", "runtime/manual/index.html", "runtime/shaders/model.frag.spv"])
         self.assertNotIn("runtime/save/slot1.json", rels)
         self.assertNotIn("runtime/games/climb_race/level.json", rels)
         code, out, printed = self.run_export()

@@ -53,7 +53,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSET_ROOT = Path(os.environ.get("KKE_ASSET_ROOT") or ROOT)
 SKIP_NAMES = {"imgui.ini"}
 SKIP_SUFFIXES = {".log", ".a", ".lib", ".exp", ".ilk", ".pdb"}
-SKIP_RUNTIME = {"save", "manual", "benchmark"}  # a developer's saves; the engine's manual; the benchmark's results
+SKIP_RUNTIME = {"save", "benchmark"}  # a developer's saves; the benchmark's results. runtime/manual (the offline manual, Help > Manual) goes in.
 ART_EXT = {".fbx", ".obj", ".gltf", ".glb", ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".sk", ".ktx2"}
 # Windows' own libraries: a program may import these without shipping them.
 SYSTEM_DLL = re.compile(

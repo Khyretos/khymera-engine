@@ -45,7 +45,8 @@ chaos_buddies/
   *.dll                 every library the game needs (the same ones are
                         in every game's folder: that is fine)
   runtime/              the game's files: shaders, fonts, scripts, and
-                        with the art box ticked, the art and sounds
+                        with the art box ticked, the art and sounds;
+                        runtime/manual is the offline manual (Help > Manual)
   README.txt            how to start it
 ```
 
