@@ -6,7 +6,7 @@
 // Credit: original.
 #include "kke/modules/EditorModule.h"
 
-#include "kke/EditorIconsNerd.h"
+#include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/RuntimeFolder.h"
@@ -25,7 +25,7 @@
 namespace kke {
 
 namespace fs = std::filesystem;
-namespace nf = ui::icons::nf;
+namespace tb = ui::icons::tb;
 
 namespace {
 
@@ -75,7 +75,7 @@ void EditorModule::twodTools() {
     if (s.scannedFor != project) scan(s, project);
 
     // ---- Tile picture: a picture cut into equal tiles.
-    if (ui::section(nf::CodFileMedia, "Tile picture", true, "A picture made of equal squares (a Kenney tile sheet). Say how many pixels one tile is and the editor cuts it up.",
+    if (ui::section(tb::Photo, "Tile picture", true, "A picture made of equal squares (a Kenney tile sheet). Say how many pixels one tile is and the editor cuts it up.",
                     (std::to_string(t->projectAtlases().size()) + (t->projectAtlases().size() == 1 ? " picture" : " pictures")).c_str())) {
         if (ui::beginProps("##tileAtlas")) {
             ui::prop("Name", "What this tile picture is called, for example dungeon.");
@@ -94,7 +94,7 @@ void EditorModule::twodTools() {
             ui::endProps();
         }
         gui::beginDisabled(s.imagePick < 0 || size_t(s.imagePick) >= s.images.size());
-        if (ui::button(nf::CodAdd, "Add tile picture", "Cut the picture into tiles and add it to this game. One undo step.")) {
+        if (ui::button(tb::Plus, "Add tile picture", "Cut the picture into tiles and add it to this game. One undo step.")) {
             std::string err;
             const std::string name = s.atlasName, image = s.images[size_t(s.imagePick)];
             const int px = s.tilePx;
@@ -147,7 +147,7 @@ void EditorModule::twodTools() {
     }
 
     // ---- New tilemap.
-    if (ui::section(nf::CodNewFile, "New tilemap", true, "An empty map of squares to paint with a tile picture. Needs a tile picture first.")) {
+    if (ui::section(tb::FilePlus, "New tilemap", true, "An empty map of squares to paint with a tile picture. Needs a tile picture first.")) {
         const std::vector<ScriptTwoD::ProjectAtlas>& atlases = t->projectAtlases();
         if (atlases.empty()) {
             ui::hint("Add a tile picture above first: a tilemap is painted with its tiles.");
@@ -170,7 +170,7 @@ void EditorModule::twodTools() {
                 gui::dragFloat("##mapCell", &s.cell, 0.05f, 0.05f, 100.0f, "%.2f");
                 ui::endProps();
             }
-            if (ui::button(nf::CodNewFolder, "Make tilemap", "Make the empty tilemap and pick it. One undo step. Save keeps it in the project.")) {
+            if (ui::button(tb::FolderPlus, "Make tilemap", "Make the empty tilemap and pick it. One undo step. Save keeps it in the project.")) {
                 std::string err;
                 const std::string name = s.mapName, atlas = atlases[size_t(s.atlasPick)].name;
                 const int w = s.width, h = s.height;

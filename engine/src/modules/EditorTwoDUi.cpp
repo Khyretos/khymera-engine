@@ -650,7 +650,7 @@ void EditorModule::twodPanel() {
         if (!m_twodMsg.empty()) gui::textDisabled("%s", m_twodMsg.c_str());
     }
     // The map.
-    if (ui::section(nf::CodNewFile, "Tile pictures and new tilemaps", false, "Add a tile picture (a Kenney sheet) and make a new empty tilemap to paint.")) {
+    if (ui::section(tb::FilePlus, "Tile pictures and new tilemaps", false, "Add a tile picture (a Kenney sheet) and make a new empty tilemap to paint.")) {
         twodTools();
         ui::endSection();
     }
