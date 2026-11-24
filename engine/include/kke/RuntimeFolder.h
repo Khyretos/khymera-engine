@@ -60,6 +60,13 @@ std::string anchorSettingPath(std::string_view value, SettingPath kind, const st
 // KKE_SHOTS carries its paths inside a list: give it absolute ones.
 void anchorRelativePathSettings(const std::filesystem::path& startDir);
 
+// True when this program is an exported game that must read ONLY its own folder (project isolation,
+// docs/ISOLATION.md): the export puts a file called "isolated" in runtime/, and KKE_ISOLATE=1 turns it
+// on for any program (tests). An isolated program ignores KKE_ASSETS_DIR, KKE_ANIMATIONS_DIR and the other
+// asset-folder settings, KKE_ASSET_ROOT, and the walk up the folders above it: assets are found in its
+// own runtime/ folder or not at all, so a friend's copy and yours load the same files.
+bool isolatedProject();
+
 // Sets an environment variable so that every reader sees it: std::getenv
 // (the C runtime's copy, which SDL_setenv_unsafe does not change on
 // Windows), SDL_getenv and child processes. Text is UTF-8.

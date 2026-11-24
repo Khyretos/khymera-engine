@@ -1,5 +1,6 @@
 #include "kke/AssetCatalog.h"
 #include "kke/Platform.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/KnownPacks.h"
 #include "kke/Log.h"
 #include "kke/MaterialList.h"
@@ -518,6 +519,15 @@ void eachAssetFolder(const std::string& relative, const std::vector<std::string>
         seen.push_back(c);
         return visit(c);
     };
+    // Project isolation (docs/ISOLATION.md): an exported game finds assets in its own runtime/ folder only, never
+    // through a setting, KKE_ASSET_ROOT or the folders above it.
+    if (isolatedProject()) {
+        if (const char* runtime = runtimeBasePath()) {
+            const fs::path inside = fs::path(runtime) / relative;
+            if (consider(inside)) found(inside);
+        }
+        return;
+    }
     std::error_code cwdError;
     fs::path cwd = fs::current_path(cwdError);
     if (cwdError) walker.fail(".", "reading the working directory", cwdError);

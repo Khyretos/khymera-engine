@@ -421,6 +421,7 @@ constexpr ApiEntry kEntries[] = {
     { "Analysis", "struct kke::rulebook::Analysis", "Every state a player can be in, for one loadout (what they bring in), and what follows.", "kke/RuleBook.h" },
     { "analyzePackFolder", "PackContents analyzePackFolder(const std::string& folder)", "Looks inside a folder to find out which pack it is.", "kke/KnownPacks.h" },
     { "anchored", "bool anchored(ObjectId object, uint32_t chunk) const", "--- Weight and supports (Options::structural) Held by the world (an anchor piece, or still joined to one): fixed.", "kke/RigidBreakables.h" },
+    { "isolatedProject", "bool isolatedProject()", "True for an exported game that reads only its own runtime/ folder (the export writes runtime/isolated; KKE_ISOLATE=1 turns it on): the asset-folder settings, KKE_ASSET_ROOT and the walk up the folders are ignored.", "kke/RuntimeFolder.h" },
     { "anchorRelativePathSettings", "void anchorRelativePathSettings(const std::filesystem::path& startDir)", "Settings that name a file or folder, with relative examples in the docs (KKE_ASSETS_DIR=../packs, KKE_INPUT_RECORD=run.tape).", "kke/RuntimeFolder.h" },
     { "anchorSettingPath", "std::string anchorSettingPath(std::string_view value, SettingPath kind, const std::filesystem::path& startDir)", "The value with its path made absolute from startDir, when the path is relative; anything else comes back as it was.", "kke/RuntimeFolder.h" },
     { "And", "kke::dep::NodeKind::And", "", "kke/DepGraph.h" },

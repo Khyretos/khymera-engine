@@ -617,7 +617,27 @@ def make_prune(watch, runtime_dir):
     return keep
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None):
+def isolation_check(folder, game, say, frames=240):
+    """Starts the exported Linux program on its own (hidden display, no KKE_* settings, KKE_ASSET_TRACE on) and fails
+    when it opens one file outside its folder, or logs a warning or error that is not the PC's (software GPU)."""
+    exe = folder / game
+    trace = folder.parent / f"{game}.isolation.trace"
+    if trace.exists():
+        trace.unlink()
+    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_ASSET_TRACE": str(trace),
+           "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames),
+           "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy"}
+    r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], cwd="/", env=env, capture_output=True, text=True, timeout=420)
+    log = r.stdout + r.stderr
+    bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l]
+    inside = str(folder.resolve())
+    outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else []) if not Path(t).resolve().is_relative_to(inside)]
+    if r.returncode != 0 or outside or bad:
+        raise ExportError(f"{game} is not isolated or not clean (exit {r.returncode}): outside its folder: {outside[:5]}; warnings: {bad[:5]}")
+    say(f"  isolation check: {game} ran {frames} frames, opened {len(trace.read_text().splitlines()) if trace.exists() else 0} art files, all inside its own folder, no warnings")
+
+
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False):
     if rebuild and plat in CROSS and plat != host_platform():
         build = cross_build(plat, game, say)
     elif rebuild:
@@ -670,10 +690,14 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     stage(files, folder)
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
+    # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
+    (folder / "runtime" / "isolated").write_text("This game reads only the files in this folder: nothing from the PC it was made on.\n")
     strip_programs(folder, plat, say)
     readme(folder, game, plat, version, cooked is not None)
     say("checking for paid art")
     art_check(folder)
+    if verify and plat == "linux":
+        isolation_check(folder, game, say)
     say("packing")
     arc = archive(folder, plat)
     size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
@@ -696,6 +720,7 @@ def main(argv=None):
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
     ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
+    ap.add_argument("--verify", action="store_true", help="Linux: start the folder's program on its own and fail if it opens a file outside the folder or logs a warning")
     ap.add_argument("--json", action="store_true", help="one JSON line at the end")
     a = ap.parse_args(argv)
     say = (lambda m: print(m, flush=True))
@@ -727,7 +752,7 @@ def main(argv=None):
             for name in names:
                 say(f"== {name} for {plat}")
                 try:
-                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build))
+                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify))
                 except ExportError as e:
                     if a.game != "all":
                         raise
