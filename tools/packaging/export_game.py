@@ -304,6 +304,9 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir):
     watch.finish()
     tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
     say("  run: " + " | ".join(tail)[:300])
+    # A run that did not end in OK (a script error, a missing file, a crash) did not show everything the game opens: its
+    # access list cannot be trusted to cut folders, so nothing is cut for this game.
+    watch.reliable = bool(tail) and tail[-1].startswith("OK")
     return watch
 
 
@@ -783,16 +786,20 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         if cache.is_file():
             saved = json.loads(cache.read_text())
             trace_file.write_text("\n".join(saved["trace"]) + "\n")
-            watch = type("Watch", (), {"opened": {Path(x) for x in saved["opened"]}, "dirs_opened": {Path(x) for x in saved["dirs"]}})()
+            watch = type("Watch", (), {"opened": {Path(x) for x in saved["opened"]}, "dirs_opened": {Path(x) for x in saved["dirs"]},
+                                       "reliable": saved.get("reliable", False)})()
             say(f"using the art recording of {game} made earlier ({len(saved['trace'])} files)")
         else:
             watch = trace_run(game, tb, assets_dir, seconds, say, trace_file, runtime_watch)
             cache.parent.mkdir(parents=True, exist_ok=True)
-            cache.write_text(json.dumps({"trace": read_trace(trace_file), "opened": sorted(map(str, watch.opened)), "dirs": sorted(map(str, watch.dirs_opened))}))
+            cache.write_text(json.dumps({"trace": read_trace(trace_file), "opened": sorted(map(str, watch.opened)), "dirs": sorted(map(str, watch.dirs_opened)),
+                                         "reliable": getattr(watch, "reliable", True)}))
         trace_file.touch()
         if not read_trace(trace_file):
             say(f"  {game} opened no pack art in its run (its own shapes, or the packs are not in {assets_dir}): only its sounds and runtime go in")
-        keep = make_prune(watch, runtime_watch)
+        keep = make_prune(watch, runtime_watch) if getattr(watch, "reliable", False) else None
+        if keep is None:
+            say(f"  the recording run of {game} did not end clean: no folder of runtime/assets is cut for it")
         # Cook with the kke_cook of the build the exe comes from (same key); a Windows exe is cooked by its bake's Linux twin.
         cook_from = build if (build / "bin" / "tools" / "kke_cook").is_file() else (ROOT / "build-docker" / "linux" if (ROOT / "build-docker" / "linux" / "bin" / "tools" / "kke_cook").is_file() else tb)
         cooked = cook_assets(kke_cook_for(cook_from / "bin"), game, trace_file, assets_dir, work, say)
