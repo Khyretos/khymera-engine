@@ -17,6 +17,7 @@ import kkui
 import steps
 
 HERE = pathlib.Path(__file__).resolve().parent
+EXPORT_CLOSE = (1228.0, 357.0)
 FAILS = []   # (lesson, step, tag, line)
 ROWS = []    # (lesson, step, status, text)
 
@@ -155,8 +156,17 @@ def lesson3(s, args):
     L.settle()
     L.step("lesson 3, 1", "Save: Ctrl+S", lambda: (ed.key("s", "ctrl"), L.settle()))
     L.step("lesson 3, 2", "File > Export Game", lambda: L.menu("File", "Export Game"))
-    for fld in ("Game", "Version", "For"):
-        L.step(f"lesson 3, 3 {fld}", f"{fld}: the Export window has it", lambda f=fld: L.find(f) or (_ for _ in ()).throw(Missing(f"no '{f}' in the Export window")))
+
+    def export_window_ready():
+        """The window must offer Game, Version and For. A window that only says 'build one with a terminal command' is a failed
+        step (a beginner never needs a terminal); the replay then closes it by its X and goes on instead of waiting."""
+        have = [f for f in ("Game", "Version", "For") if any(i.kind != "tab" and "export" in i.window.lower() for i in L.find(f))]
+        if len(have) < 3:
+            ed.click_at(*EXPORT_CLOSE)  # the window's X (1920x1080 layout); Escape is blocked, it pauses the game
+            L.settle()
+            raise Missing("the Export Game window has no Game, Version or For: it says no project is built and tells a beginner to run './kke build <name>' in a terminal")
+
+    L.step("lesson 3, 3", "Game, Version and For are in the Export window", export_window_ready, tag="editor bug")
     L.step("lesson 3, 4", "Tick Include assets", lambda: L.click("Include assets"), tag="manual text wrong")
     L.step("lesson 3, 5", "Click Export. Wait for Ready:", lambda: (L.click("Export"), ed.wait_for(lambda fr: any("Ready" in i.text for i in fr.dedup()), 600)[0] or (_ for _ in ()).throw(Missing("no 'Ready:' after 10 minutes"))))
     L.step("lesson 3, 6", "Click Show it", lambda: L.click("Show it"))
