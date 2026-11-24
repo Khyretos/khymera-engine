@@ -459,6 +459,9 @@ def main():
     if licences.returncode != 0:
         die("third_party_licenses.sh failed:\n" + licences.stderr)
     texts = [("THIRD_PARTY_LICENSES.txt", licences.stdout), ("LICENSE.txt", (REPO / "LICENSE").read_text(encoding="utf-8"))]
+    if args.cooked:
+        # A private export reads only its own files and has no editor (docs/ISOLATION.md): the same marker as a desktop export's runtime/isolated.
+        texts.append(("isolated", "This game reads only the files it carries: nothing from the PC it was made on.\n"))
     if args.benchmark:
         # Unpacked with the rest, for kke_benchmark --collect --suite.
         texts.append(("benchmark/benchmark_suite.yaml", SUITE.read_text(encoding="utf-8")))
