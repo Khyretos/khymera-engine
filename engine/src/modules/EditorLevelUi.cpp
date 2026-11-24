@@ -523,7 +523,7 @@ void EditorModule::levelPanel() {
         const uint32_t cutColour = ui::colour(ui::Colour::Cyan);
         for (size_t i = 0; i < level.brushes.size(); ++i) {
             const LevelBrush& b = level.brushes[i];
-            const uint32_t col = bad[i] ? busy : int(i) == v.sel ? picked : b.subtract ? cutColour : solid;
+            const uint32_t col = i < bad.size() && bad[i] ? busy : int(i) == v.sel ? picked : b.subtract ? cutColour : solid;
             const float w = int(i) == v.sel ? 2.5f : vi == 3 && v.solid ? 1.0f : 1.5f;
             if (vi == 0 && b.shape == LevelShape::Cylinder) {
                 const glm::vec2 ctr = c.toScreen(b.position);
