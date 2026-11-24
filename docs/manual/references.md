@@ -15,6 +15,7 @@ doc that uses it. Free and open source first.
 | [PATH_TRACE.md](../PATH_TRACE.md) | The reference view: Kajiya, *The Rendering Equation* (1986); Pharr, Jakob and Humphreys, *Physically Based Rendering* 4th ed.; Jarzynski and Olano, GPU hash functions (JCGT 2020) |
 | [MATERIAL_GRAPH.md](../MATERIAL_GRAPH.md) | Material graphs: Perlin, *Improving Noise* (SIGGRAPH 2002); Worley, *A Cellular Texture Basis Function* (SIGGRAPH 1996); Quilez, tileable noise (iquilezles.org); Jarzynski and Olano, GPU hash functions (JCGT 2020); Sobel and Feldman (1968); Wavefront MTL PBR extension (Clara.io 2015); Substance Designer, Blender and Unreal material editors as the way of working |
 | [LOD.md](../LOD.md) | Simplification by meshoptimizer (Arseny Kapoulkine, MIT) |
+| [Videos and papers we learned from](sources.md) | Every talk, video and paper we studied, cited, with what we took (the files themselves cannot ship) |
 | [DEPENDENCIES.md](../DEPENDENCIES.md) | Every library, its version and licence |
 | [lessons](../lessons/index.md) | What each fix taught, with the source it came from |
 | [Videos and proof](../proof/index.md) "Papers" (the showcase's copy of the manual, `showcase/manual/`) | The PDFs of papers kept with the project (marching cubes, cubical marching squares, Nanite, procedural building and city layout, primal-dual dynamics) and the talks we studied, linked from one list |

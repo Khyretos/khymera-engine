@@ -240,6 +240,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [The API index](../API_INDEX.md)
 - [Baked data (.kkb)](../BAKING_DATA.md)
 - [References: papers and people we learned from](references.md)
+- [Videos and papers we learned from](sources.md)
 - [Credits and sources](../CREDITS.md)
 
 ## Lessons {icon=school}
