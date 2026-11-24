@@ -494,21 +494,24 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say):
 
 # ------------------------------------------------------------------ the folder
 
+NOT_THE_GAMES_FILES = {"assets", "docs", "src", "animation", "tools", "build", "tests", "node_modules", "__pycache__"}
+
+
 def overlay_project_files(folder, game, say):
-    """The build copies a project's files one by one (and not the folders inside scripts/, such as scripts/hlod/); the folder
-    the game loads from is runtime/games/<name>/: every folder it has there is filled again from the project's own
-    folder, whole, so the export holds exactly what the project holds."""
+    """What a game loads from its own folder (scripts/, levels/, data/, ui/, moods/, prefabs/ ...) goes into
+    runtime/games/<name>/ whole, straight from the project: the build copies a project's files one by one (and not the
+    folders inside scripts/, such as scripts/hlod/, nor levels/), so the export would miss them. Not copied: assets/
+    (the cooked art comes separately, raw art never goes), docs/, src/, animation/ (C++ sources) and tools/."""
     proj = project_folder(game)
-    target = folder / "runtime" / "games" / game
-    if not proj or not target.is_dir():
+    if not proj:
         return
+    target = folder / "runtime" / "games" / game
     added = 0
-    for d in sorted(p for p in target.iterdir() if p.is_dir()):
-        src = proj / d.name
-        if src.is_dir():
-            before = sum(1 for _ in d.rglob("*"))
-            shutil.copytree(src, d, dirs_exist_ok=True)
-            added += sum(1 for _ in d.rglob("*")) - before
+    for d in sorted(p for p in proj.iterdir() if p.is_dir() and p.name not in NOT_THE_GAMES_FILES and not p.name.startswith(".")):
+        dest = target / d.name
+        before = sum(1 for _ in dest.rglob("*")) if dest.is_dir() else 0
+        shutil.copytree(d, dest, dirs_exist_ok=True)
+        added += sum(1 for _ in dest.rglob("*")) - before
     if added:
         say(f"  {added} file(s) of the project's own folders added that the build had not copied")
 
