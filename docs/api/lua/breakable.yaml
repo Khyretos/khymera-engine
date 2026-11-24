@@ -32,11 +32,26 @@ functions:
   - {name: radius, type: number, doc: "Metres, above 0 and at most 100"}
   - {name: impulse, type: number, optional: true, default: "400", doc: "Strength, newton-seconds"}
   - {name: push, type: number, optional: true, default: "0", doc: "How fast loose pieces are thrown, m/s at the centre (0..100)"}
+  - {name: dir, type: Vec, optional: true, doc: "The way the freed pieces go (a hammer's swing), spread a little round it. Without: out of the object (a charge on a wall's face throws them out the far face; one inside, out of both faces)"}
   returns: [{name: broken, type: integer, doc: "How many bonds broke"}]
   errors: ["radius not above 0 or above 100"]
   example: |
     breakable.blast(pos, 3)
     for _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end
+- name: flying
+  tip: The broken pieces flying faster than minSpeed now, for things a flying piece should hit.
+  doc: |
+    Every loose piece of a rigid breakable moving faster than minSpeed m/s: where, how fast and how heavy.
+    Physics characters get the DebrisHit hook from the engine; use this for what isn't one (an AI walking a
+    nav mesh, a target). Chaos Buddies knocks people out with it (scripts/slap.lua shared.cb.debrisHit).
+  params:
+  - {name: minSpeed, type: number, optional: true, default: "4", doc: "m/s"}
+  returns: [{name: pieces, type: table, doc: "A list of {pos, velocity, speed, mass, radius, breakable}: kg, m (a ball of the piece's volume)"}]
+  example: |
+    for _, p in ipairs(breakable.flying(4)) do
+      if (p.pos - target):length() < 0.5 + p.radius then print("hit at", p.speed, "m/s") end
+    end
+  stability: experimental
 - name: box
   tip: A box that breaks (stone, glass, wood, ice, iron); returns its id, or nil and why.
   doc: |

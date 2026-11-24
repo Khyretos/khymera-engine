@@ -295,6 +295,47 @@ Tests: "TheJackhammerBreaksEveryStoneItSitsOn", and
 whole street five ways; in the cloud 66 to 84 bodies are awake on average
 while it hammers (before: about 175), none 6 s after the last blow.
 
+### Blasts throw pieces out, and flying pieces hit people
+
+A charge stuck on a wall (within `blastContact` 0.6 m of its pieces) throws
+what it frees *out through* the wall, in a cone as if from `blastCone` 2.5 m
+behind the charge. Straight out round the charge, a wall's pieces went
+sideways into each other, its frame and the ground and stopped in a tenth
+of a second (Kees 2026-11-24: "the pieces break and they just stay static").
+A blast starts the heap's settling over, and calming never slows a piece
+still flying faster than 3 x `settleFlying`.
+
+Flying pieces are on the debris layer, which characters walk through, so
+the engine looks for hits itself: `RigidBreakables::flying(minSpeed)` lists
+the fast pieces, and each step a piece meeting a character's capsule at
+`hitSpeed` (4 m/s) or more with `hitEnergy` (15 J) or more becomes a
+`DebrisHit` (`takeDebrisHits()`; the same piece and person again after
+`hitAgain` 0.5 s). Lua: hook `DebrisHit` (h.character, h.pos, h.velocity,
+h.speed, h.mass, h.energy, h.breakable) and `breakable.flying([minSpeed])`
+for what isn't a physics character. Chaos Buddies knocks people and the
+rival out with them like a full slap (scripts/slap.lua). Test:
+`ScriptBreakables.AChargeOnAWallBlowsItsPiecesOut`.
+
+A charge *inside* a wall (a panel the blast sits in the middle of) throws
+each side out of its own face: the wall's normal is the least-spread axis
+of the pieces round the charge, and pieces in the charge's plane go half
+one way, half the other.
+
+A swing bursts along itself: `breakable.blast(pos, radius, impulse, push,
+dir)` (`Blast::dir`) throws what it frees along `dir`, in a cone of about
+30 degrees, the core (`burstCore` 0.6 of the radius) all at the same speed
+(faster ones behind ran into slower ones ahead and both stopped). Chaos
+Buddies' sledgehammer cracks a wall on hits 1 to 4 (push 0) and bursts it
+on the 5th (items.json `hits_to_break`, `crack_m`, `burst_m`, `burst_push`).
+
+Cracked, a wall's pieces are solid: a single piece coming loose slower than
+`solidSpeed` (1 m/s) and at least `solidMinSize` across is solid at once,
+so nobody walks into a cracked wall (Chaos Buddies batch 30: the player
+walked 0.75 m into a cracked panel). A piece thrown faster flies as rubble
+and is solid again `solidAfter` s after it lands; gravel stays
+walk-through. Tests: `ScriptBreakables.ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut`,
+`ScriptBreakables.HammerHitsCrackThenBurstAlongTheSwing`.
+
 ## Crumbling: pieces into smaller pieces
 
 `ScriptBreakables::crumble(id, chunk, pieceSize, spread, push)` breaks

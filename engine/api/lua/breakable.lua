@@ -20,8 +20,9 @@ function breakable.ball(opts) end
 ---@param radius number Metres, above 0 and at most 100
 ---@param impulse? number Strength, newton-seconds (default 400)
 ---@param push? number How fast loose pieces are thrown, m/s at the centre (0..100) (default 0)
+---@param dir? Vec The way the freed pieces go (a hammer's swing), spread a little round it. Without: out of the object (a charge on a wall's face throws them out the far face; one inside, out of both faces)
 ---@return integer broken How many bonds broke
-function breakable.blast(pos, radius, impulse, push) end
+function breakable.blast(pos, radius, impulse, push, dir) end
 
 --- A breakable box. The material picks its weight, strength, look and default fracture pattern.
 --- It can't break for the first arm seconds, so it can settle where it was placed.
@@ -38,6 +39,13 @@ function breakable.broken(id) end
 --- The number of breakables made by scripts and not removed.
 ---@return integer n Breakables
 function breakable.count() end
+
+--- Every loose piece of a rigid breakable moving faster than minSpeed m/s: where, how fast and how heavy.
+--- Physics characters get the DebrisHit hook from the engine; use this for what isn't one (an AI walking a
+--- nav mesh, a target). Chaos Buddies knocks people out with it (scripts/slap.lua shared.cb.debrisHit).
+---@param minSpeed? number m/s (default 4)
+---@return table pieces A list of {pos, velocity, speed, mass, radius, breakable}: kg, m (a ball of the piece's volume)
+function breakable.flying(minSpeed) end
 
 --- The number of pieces the breakable is in.
 ---@param id Handle From breakable.box or ball

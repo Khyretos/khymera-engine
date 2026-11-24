@@ -558,3 +558,229 @@ TEST(RigidBreakables, RubbleAtRestIsSolidToCharactersAndRays) {
         }
     }
 }
+
+// Kees 2026-11-24 (Chaos Buddies): a C4 on a wall broke it, but "the pieces break and they just stay
+// static in place". A wall as the game builds it (breakable.structure, steel footings and columns, a
+// brick panel between them, a steel beam on top, only the footings held), the game's C4 on its face
+// (items.json: radius 2.4 m, impulse 3e6, push 9 m/s): what breaks off must fly out, away from the charge.
+namespace {
+// A wall as Chaos Buddies builds it (scripts/arena.lua): steel footings (held) and columns 4 m apart, a
+// brick panel between them in 0.45 m pieces, a steel beam on top.
+const char* kCbWall = R"(
+        local parts = {}
+        for _, x in ipairs({ -2, 2 }) do
+          parts[#parts + 1] = { pos = Vec(x, 0.15, 0), size = Vec(0.3, 0.3, 0.3), material = "steel", chunk = 0, anchor = true }
+          parts[#parts + 1] = { pos = Vec(x, 0.3 + 1.35, 0), size = Vec(0.3, 2.7, 0.3), material = "steel", chunk = 0.9 }
+        end
+        parts[#parts + 1] = { pos = Vec(0, 1.5, 0), size = Vec(3.7, 3.0, 0.3), material = "brick", chunk = 0.45 }
+        parts[#parts + 1] = { pos = Vec(0, 3.125, 0), size = Vec(4.3, 0.25, 0.3), material = "steel", chunk = 2.0 }
+        wall = breakable.structure { pos = Vec(0, 0, 0), parts = parts, ground = false }
+)";
+} // namespace
+
+TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    kke::ScriptVM vm;
+    sb.bind(vm);
+    auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+    ASSERT_TRUE(vm.runString(kCbWall, "level.lua")) << err();
+    auto step = [&](int n) {
+        for (int i = 0; i < n; ++i) {
+            w.step(1.0f / 60.0f);
+            sb.update(1.0f / 60.0f, w.takeContacts());
+        }
+    };
+    step(90); // armed (1 s) and settled
+    const uint32_t id = 1;
+    const kke::RigidFracture* f = sb.rigid().fracture(id);
+    ASSERT_NE(f, nullptr);
+    std::vector<glm::vec3> before;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c)
+        before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
+    const glm::vec3 charge(0.0f, 1.3f, -0.2f); // stuck on the face, the side at -z
+    // Someone standing 1.6 m behind it (inside the base): a flying piece knocks them (RigidBreakables::DebrisHit).
+    kke::RigidWorld::CharacterDesc cd;
+    cd.position = glm::vec3(0.3f, 0.0f, 1.6f);
+    const auto person = w.addCharacter(cd);
+    (void)sb.rigid().takeDebrisHits();
+    std::vector<kke::RigidBreakables::DebrisHit> hits;
+    ASSERT_TRUE(vm.runString("assert(breakable.blast(Vec(0, 1.3, -0.2), 2.4, 3000000, 9) > 0)", "level.lua")) << err();
+    auto stepHits = [&](int n) {
+        for (int i = 0; i < n; ++i) {
+            step(1);
+            for (const auto& h : sb.rigid().takeDebrisHits()) hits.push_back(h);
+        }
+    };
+    stepHits(6);
+    // 0.1 s on: how fast the panel's pieces near the charge go, and which way.
+    int near = 0, flying = 0, outward = 0;
+    float fastest = 0.0f;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        if (glm::length(before[c] - charge) > 1.2f) continue;
+        ++near;
+        const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+        if (b == kke::RigidWorld::kNoBody) continue;
+        const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+        const glm::vec3 v = w.pointVelocity(b, at);
+        fastest = std::max(fastest, glm::length(v));
+        if (glm::length(v) > 2.0f) ++flying;
+        if (glm::dot(v, before[c] - charge) > 0.0f && glm::length(v) > 1.0f) ++outward;
+    }
+    stepHits(54);
+    // 1 s on: how far they went.
+    int moved = 0;
+    float furthest = 0.0f;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        if (glm::length(before[c] - charge) > 1.2f) continue;
+        if (sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) { ++moved; continue; } // gone (dust or the budget)
+        const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+        const float d = glm::length(at - before[c]);
+        furthest = std::max(furthest, d);
+        if (d > 0.5f) ++moved;
+    }
+    std::printf("[ c4 wall ] %d pieces within 1.2 m of the charge: %d faster than 2 m/s at 0.1 s (fastest %.1f), %d outward; "
+                "%d moved over 0.5 m by 1 s (furthest %.1f m)\n", near, flying, fastest, outward, moved, furthest);
+    float hardest = 0.0f;
+    for (const auto& h : hits) hardest = std::max(hardest, h.energy);
+    std::printf("[ c4 wall ] %zu pieces hit the person 1.6 m behind the wall (hardest %.0f J)\n", hits.size(), double(hardest));
+    ASSERT_GT(near, 4);
+    EXPECT_FALSE(hits.empty()) << "pieces flying at someone hit them";
+    for (const auto& h : hits) EXPECT_EQ(h.character, person);
+    EXPECT_GT(flying, near / 2) << "the pieces by the charge fly";
+    EXPECT_GT(outward, near / 2) << "away from the charge";
+    EXPECT_GT(moved, near / 2) << "and are not left where they were";
+}
+
+// PC batch 30 (2026-11-24, CB): a blast inside a wall panel (zz_rubble.lua: at the panel's middle,
+// radius 1.6 m, 4e6, push 8) left the cracked pieces standing, and the player walked half into them:
+// pieces that came loose in place were on the debris layer, and pressed together in the frame they
+// jittered and never came to rest to become solid. Now: thrown out of both faces, and whatever stays
+// is solid.
+TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
+    for (const float push : { 8.0f, 0.0f }) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::ScriptBreakables sb(w);
+        kke::ScriptVM vm;
+        sb.bind(vm);
+        auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+        ASSERT_TRUE(vm.runString(kCbWall, "level.lua")) << err();
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+            }
+        };
+        step(90);
+        const uint32_t id = 1;
+        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        ASSERT_NE(f, nullptr);
+        const glm::vec3 charge(0.0f, 1.5f, 0.0f);
+        std::vector<glm::vec3> before;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c)
+            before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
+        char lua[160];
+        std::snprintf(lua, sizeof(lua), "assert(breakable.blast(Vec(0, 1.5, 0), 1.6, 4000000, %g) > 0)", double(push));
+        ASSERT_TRUE(vm.runString(lua, "level.lua")) << err();
+        step(180); // landed (the far ones after about 1.6 s), and lain long enough to be solid (solidAfter)
+        int near = 0, out = 0, walkThrough = 0, bothSides[2] = { 0, 0 };
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == kke::RigidWorld::kNoBody) continue;
+            const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            if (std::abs(before[c].x) > 1.0f || std::abs(before[c].y - charge.y) > 1.0f) continue;
+            ++near;
+            if (std::abs(at.z) > 0.5f) {
+                ++out;
+                ++bothSides[at.z > 0.0f ? 1 : 0];
+            }
+            glm::vec3 lo(1e9f), hi(-1e9f);
+            for (const glm::vec3& v : f->chunks[c].hull) {
+                lo = glm::min(lo, v);
+                hi = glm::max(hi, v);
+            }
+            const bool gravel = std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }) < 0.06f; // stays walk-through (solidMinSize)
+            if (!gravel && w.isDebris(b) && glm::length(w.velocity(b)) < 1.0f) ++walkThrough;
+        }
+        // A character walks into the wall where it was blasted.
+        kke::RigidWorld::CharacterDesc cd;
+        cd.position = glm::vec3(0.0f, 0.0f, -1.5f);
+        const auto ch = w.addCharacter(cd);
+        for (int i = 0; i < 240; ++i) {
+            kke::RigidWorld::CharacterInput in;
+            in.move = glm::vec3(0.0f, 0.0f, 1.4f);
+            w.setCharacterInput(ch, in);
+            step(1);
+        }
+        const float reached = w.characterPosition(ch).z;
+        std::printf("[ cracked wall ] push %.0f: %d pieces within 1 m of the blast, %d thrown out over 0.5 m (%d one face, %d the other), "
+                    "%d slow ones walk-through, a walker stopped at z %.2f\n", double(push), near, out, bothSides[0], bothSides[1], walkThrough, double(reached));
+        EXPECT_EQ(walkThrough, 0) << "a piece lying or standing still is solid";
+        if (push > 0.0f) {
+            EXPECT_GT(out, near / 2) << "thrown out of the wall";
+            EXPECT_GT(bothSides[0], 0);
+            EXPECT_GT(bothSides[1], 0) << "a blast inside throws out of both faces";
+        } else {
+            EXPECT_LT(reached, -0.15f - 0.3f + 0.05f) << "cracked in place, the wall stops the walker (its face at z -0.15, the body 0.3 m round)";
+        }
+    }
+}
+
+// Kees 2026-11-24: "a couple of hits with a sledgehammer, then the last hit you'll see the pieces
+// blow out". Chaos Buddies' sledgehammer (scripts/items.lua hammerHit, items.json): hits 1 to 4 on the
+// same spot only crack the wall (1.5e5, radius 0.3 m growing 8 cm a hit, no push), the 5th bursts it
+// (5e5, radius 0.7, push 7 m/s along the swing, +z; its core, RigidBreakables::burstCore, goes out whole).
+TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    kke::ScriptVM vm;
+    sb.bind(vm);
+    auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+    ASSERT_TRUE(vm.runString(kCbWall, "level.lua")) << err();
+    auto step = [&](int n) {
+        for (int i = 0; i < n; ++i) {
+            w.step(1.0f / 60.0f);
+            sb.update(1.0f / 60.0f, w.takeContacts());
+        }
+    };
+    step(90);
+    const uint32_t id = 1;
+    const kke::RigidFracture* f = sb.rigid().fracture(id);
+    ASSERT_NE(f, nullptr);
+    int flyingEarly = 0, freed = 0, alongSwing = 0;
+    size_t cracked = 0;
+    for (int hit = 1; hit <= 5; ++hit) {
+        char lua[200];
+        if (hit < 5)
+            std::snprintf(lua, sizeof(lua), "breakable.blast(Vec(0.2, 1.3, -0.16), %g, 150000, 0)", 0.3 + 0.08 * hit);
+        else
+            std::snprintf(lua, sizeof(lua), "breakable.blast(Vec(0.2, 1.3, -0.16), 1.2, 500000, 7, Vec(0, 0, 1))");
+        ASSERT_TRUE(vm.runString(lua, "level.lua")) << err();
+        step(12);
+        int flying = 0, along = 0;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+            const glm::vec3 v = w.velocity(b);
+            if (glm::length(v) < 1.0f) continue;
+            ++flying;
+            if (v.z > 0.5f * glm::length(v)) ++along;
+        }
+        std::printf("[ hammer ] hit %d: %zu bonds broken in all, %d pieces flying, %d along the swing\n", hit, f->brokenCount(), flying, along);
+        if (hit < 5) {
+            flyingEarly += flying;
+            if (hit == 4) cracked = f->brokenCount();
+        } else {
+            freed = flying;
+            alongSwing = along;
+        }
+        step(48);
+    }
+    EXPECT_GT(cracked, 0u) << "the first hits crack it";
+    EXPECT_LE(flyingEarly, 1) << "and throw nothing";
+    EXPECT_GE(freed, 3) << "the last hit bursts it";
+    EXPECT_GT(alongSwing, freed / 2) << "along the swing";
+}

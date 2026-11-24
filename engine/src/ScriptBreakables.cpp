@@ -441,7 +441,36 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         const float radius = float(luaL_checknumber(L, 2));
         if (!(radius > 0.0f) || radius > 100.0f) return luaL_error(L, "breakable.blast: radius must be above 0 (metres)");
         const float push = std::clamp(float(luaL_optnumber(L, 4, 0.0)), 0.0f, 100.0f);
-        lua_pushinteger(L, lua_Integer(m_rigid.blast(at, float(luaL_optnumber(L, 3, 400.0)), radius, push)));
+        // dir (optional): the way what it frees goes (a hammer's swing); without, out of the object.
+        RigidBreakables::Blast blast{ at, float(luaL_optnumber(L, 3, 400.0)), radius, push };
+        if (!lua_isnoneornil(L, 5)) blast.dir = ScriptVM::toVec3(L, 5);
+        if (!(glm::dot(blast.dir, blast.dir) < 1e12f)) blast.dir = glm::vec3(0.0f); // NaN or huge: none
+        lua_pushinteger(L, lua_Integer(m_rigid.blast(std::vector<RigidBreakables::Blast>{ blast })));
+        return 1;
+    });
+    // breakable.flying([minSpeed]) -> the broken pieces flying faster than minSpeed m/s (default 4), each
+    // {pos, velocity, speed, mass, radius, breakable}: for what isn't a physics character (an AI walking a
+    // nav mesh) to be hit by them. Physics characters get hook "DebrisHit" from the engine.
+    vm.registerFunction("breakable", "flying", [this](lua_State* L) {
+        const float minSpeed = std::max(0.0f, float(luaL_optnumber(L, 1, 4.0)));
+        const std::vector<RigidBreakables::Flying> f = m_rigid.flying(minSpeed);
+        lua_createtable(L, int(std::min<size_t>(f.size(), 1024)), 0);
+        for (size_t i = 0; i < f.size() && i < 1024; ++i) {
+            lua_createtable(L, 0, 6);
+            ScriptVM::pushVec3(L, f[i].point);
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, f[i].velocity);
+            lua_setfield(L, -2, "velocity");
+            lua_pushnumber(L, static_cast<lua_Number>(glm::length(f[i].velocity)));
+            lua_setfield(L, -2, "speed");
+            lua_pushnumber(L, static_cast<lua_Number>(f[i].mass));
+            lua_setfield(L, -2, "mass");
+            lua_pushnumber(L, static_cast<lua_Number>(f[i].radius));
+            lua_setfield(L, -2, "radius");
+            lua_pushinteger(L, lua_Integer(f[i].object));
+            lua_setfield(L, -2, "breakable");
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
         return 1;
     });
 }
