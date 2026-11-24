@@ -167,3 +167,13 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
   the lesson steers an invisible ball and puts the mannequin on it (docs/manual/lessons-plan.md "Lesson 1: the movement script"). A ball
   rolls and cannot be told "stay upright", so stairs and slopes feel wrong. 2D does have one: `twod.body`.
 - **Owner:** the engine owner (a `character.*` Lua binding over `Locomotion`). Not built here.
+
+## G19. twod.remove and body numbers: a body's id can be the same number as a sprite's [proven by a picture, workaround in the kit]
+
+- **Step:** in the 2D base kit, beat the red bean: `twod.remove(enemy)` then `twod.remove(enemyBody)`.
+- **Expected:** the enemy and its body go.
+- **Actual:** the docs say `twod.remove` removes "a sprite, map, light, body, joint or occluder", but the code removes sprites, maps, lights,
+  occluders, rigid bodies and joints, never a `twod.body`. A body's number comes from the 2D world's own counter and a sprite's from
+  another, so body 2 and sprite 2 are both "2": `twod.remove(body)` removed the green hero's sprite instead (the picture after an arrow hit
+  showed the hero and the enemy gone, the bow left hanging). **Workaround in the kit:** remove the enemy sprite and park its body far away.
+  **Needed:** one id space for bodies and sprites, or `twod.remove` told which kind (engine owner).

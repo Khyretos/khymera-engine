@@ -37,7 +37,7 @@ local hand = twod.sprite { atlas = "character_handGreen", pos = Vec(3, 2), size 
 -- reach: how far it hits in front of the bean. size: the picture's width and height in tiles.
 local weapons = {
   { name = "Sword", atlas = "item_sword", size = Vec(0, 0.7), reach = 1.2 },
-  { name = "Bow",   atlas = "item_bow",   size = Vec(0, 0.8), reach = 0 },
+  { name = "Bow",   atlas = "item_bow",   size = Vec(0, 1.2), reach = 0 },
   { name = "Spear", atlas = "item_spear", size = Vec(0, 1.8), reach = 2.0 },
 }
 local current = 1
@@ -80,6 +80,15 @@ local swing = 0        -- seconds left of an attack, 0 when not attacking
 local arrows = {}      -- arrows in flight: { sprite, x, y, dir, life }
 local score, enemyAlive = 0, true
 
+-- Beating the red bean: its picture goes and its body is parked far away (twod.remove takes sprites by id; a body's number is a different
+-- kind of number, so never hand a body to it: it could take a sprite that has the same number).
+local function defeat()
+  enemyAlive = false
+  twod.remove(enemy)
+  twod.position(enemyBody, -50, -50)
+  twod.velocity(enemyBody, 0, 0)
+end
+
 local function pick(i)
   twod.set(weapons[current].sprite, { visible = false })
   current = i
@@ -118,14 +127,14 @@ hook.Add("Tick", "twod_base.hero", function(dt)
   -- Hits: a sword or spear hits what is within its reach in front of the bean; an arrow hits what it flies into.
   local ex, ey = twod.position(enemyBody)
   if enemyAlive and swing > 0 and w.reach > 0 and (ex - hx) * facing > 0 and math.abs(ex - hx) < w.reach + 0.5 and math.abs(ey - hy) < 1 then
-    enemyAlive = false; twod.remove(enemy); twod.remove(enemyBody)
+    defeat()
   end
   for i = #arrows, 1, -1 do
     local a = arrows[i]
     a.x = a.x + a.dir * 14 * dt
     a.life = a.life - dt
     twod.set(a.sprite, { pos = Vec(a.x, a.y), flip = a.dir < 0 })
-    if enemyAlive and math.abs(ex - a.x) < 0.6 and math.abs(ey - a.y) < 0.8 then enemyAlive = false; twod.remove(enemy); twod.remove(enemyBody); a.life = 0 end
+    if enemyAlive and math.abs(ex - a.x) < 0.6 and math.abs(ey - a.y) < 0.8 then defeat(); a.life = 0 end
     if a.life <= 0 then twod.remove(a.sprite); table.remove(arrows, i) end
   end
   -- Coins: walk into one.
