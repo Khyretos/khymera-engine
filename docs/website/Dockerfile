@@ -1,5 +1,5 @@
-# engine.kreative-kompas.com: the showcase (Hugo, docs/website/) and the docs
-# (MkDocs, docs/ at /docs/) in one small nginx image. Build from the
+# engine.kreative-kompas.com: the showcase (Hugo, docs/website/) and the manual
+# (docs/ as a book, tools/docs_site/book.py, at /docs/) in one small nginx image. Build from the
 # repository root (docs/website/docker-compose.yml does):
 #   docker build -f docs/website/Dockerfile -t kke-website .
 
@@ -16,23 +16,24 @@ COPY docs/website/ ./
 ARG SITE_URL=https://engine.kreative-kompas.com/
 RUN hugo --minify --gc --baseURL "${SITE_URL}" -d /out
 
-# --- The docs (the same MkDocs site as GitHub Pages, served at /docs/) ---
+# --- The manual (the same book as the editor's Help > Manual, served at /docs/) ---
+# tools/docs_site/book.py, standard library only: no packages to install.
 FROM python:3.14-slim AS docs
-ENV NO_MKDOCS_2_WARNING=true PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_ROOT_USER_ACTION=ignore
 WORKDIR /src
-COPY tools/docs_site/requirements.txt tools/docs_site/requirements.txt
-RUN pip install --no-cache-dir -q -r tools/docs_site/requirements.txt
 COPY tools/docs_site/ tools/docs_site/
 COPY docs/ docs/
-# The Lua API reference is generated from the engine's bindings.
-COPY engine/src/ engine/src/
-# The demo pages come from games/<demo>/README.md, and llms-full.txt quotes
+# The Lua API reference comes from engine/api, the C++ reference from the public headers.
+COPY engine/api/ engine/api/
+COPY engine/include/ engine/include/
+# The demo pages come from games/<demo>/README.md and demos/<demo>/README.md, and llms-full.txt quotes
 # AGENTS.md, the skills and files under games/.
 COPY games/ games/
 COPY demos/ demos/
 COPY AGENTS.md ./
+COPY assets/branding/logo-128.png assets/branding/logo-128.png
+COPY assets/fonts/Inter-Regular.ttf assets/fonts/Inter-SemiBold.ttf assets/fonts/NotoSans-Regular.ttf assets/fonts/NotoSans-Bold.ttf assets/fonts/NotoSans-Italic.ttf assets/fonts/FiraCode-Regular.ttf assets/fonts/
 ARG SITE_URL=https://engine.kreative-kompas.com/
-RUN KKE_DOCS_SITE_URL="${SITE_URL}docs/" mkdocs build --strict -f tools/docs_site/mkdocs.yml -d /out/docs
+RUN python3 tools/docs_site/book.py /out/docs --strict --site-url "${SITE_URL}docs"
 
 # --- Serve (unprivileged nginx on port 8080) ---
 FROM nginxinc/nginx-unprivileged:1.30-alpine

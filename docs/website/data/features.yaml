@@ -10,7 +10,7 @@
 #             video: media/x.webm to play a clip there instead
 #   sounds:   optional audio clips with labels (play buttons)
 #   demo:     the executable that shows it
-#   docs:     a page under /docs/ (the MkDocs site)
+#   docs:     a page under /docs/ (the manual, tools/docs_site/book.py)
 
 - id: modules
   title: Built from lego pieces

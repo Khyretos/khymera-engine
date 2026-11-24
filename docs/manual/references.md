@@ -17,6 +17,6 @@ doc that uses it. Free and open source first.
 | [LOD.md](../LOD.md) | Simplification by meshoptimizer (Arseny Kapoulkine, MIT) |
 | [DEPENDENCIES.md](../DEPENDENCIES.md) | Every library, its version and licence |
 | [lessons](../lessons/index.md) | What each fix taught, with the source it came from |
-| the manual page (`showcase/manual.html`) | The PDFs of papers kept with the project (marching cubes, cubical marching squares, Nanite, procedural building and city layout, primal-dual dynamics) and the talks we studied, linked from one list |
+| [Videos and proof](../proof/index.md) "Papers" (the showcase's copy of the manual, `showcase/manual/`) | The PDFs of papers kept with the project (marching cubes, cubical marching squares, Nanite, procedural building and city layout, primal-dual dynamics) and the talks we studied, linked from one list |
 
 Rule: a doc that uses an idea names where it came from. If you add one without a source, the next reader cannot trust it.

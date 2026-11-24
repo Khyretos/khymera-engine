@@ -1,7 +1,7 @@
 # engine.kreative-kompas.com
 
-The engine's showcase website (Hugo), served together with the docs
-(MkDocs, `docs/`, at `/docs/`) from one nginx container. The GitHub Pages
+The engine's showcase website (Hugo), served together with the manual
+(`docs/` as a book, made by `tools/docs_site/book.py`, at `/docs/`) from one nginx container. The GitHub Pages
 site (khyretos.github.io/kk-engine) stays as a docs-only mirror.
 
 ## Run it
@@ -41,8 +41,8 @@ healthcheck, and it means the proxy's requests never arrive. Check, in order:
 cd docs/website && hugo server          # http://localhost:1313, live reload (Hugo extended 0.158+)
 ```
 
-The docs aren't in `hugo server`; `mkdocs serve -f tools/docs_site/mkdocs.yml` at the repository root
-serves them (docs/DOCS_SITE.md).
+The docs aren't in `hugo server`: `python3 tools/docs_site/book.py /tmp/manual` at the repository root
+builds the manual, which opens straight from that folder (docs/DOCS_SITE.md).
 
 ## Update it
 

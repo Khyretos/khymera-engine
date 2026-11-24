@@ -11,7 +11,7 @@ scripts run from the repository.
 | `benchmarks/` | `kke_benchmark` (every demo, a hardware report), `kke_bench` (CPU micro-benchmarks), the suites ([docs/BENCHMARKS.md](../docs/BENCHMARKS.md)). |
 | `ci/` | The checks CI runs: no warnings, demo coverage, dependencies, determinism, includes. |
 | `packaging/` | Makes the downloads: `package.sh` (Linux and Windows), AppImage, macOS app, web export. |
-| `docs_site/` | Builds the documentation website (MkDocs; `mkdocs.yml` is here). |
+| `docs_site/` | Builds the manual: `book.py` makes the offline manual (Help > Manual) and the website from `docs/` ([docs/DOCS_SITE.md](../docs/DOCS_SITE.md)). |
 | `api_index/` | Writes the Lua API reference and examples catalogue from `docs/api/lua/*.yaml`. |
 | `vm/` | Runs the Windows and Android tests in a virtual machine ([docs/VM_TESTS.md](../docs/VM_TESTS.md)). |
 | `cook/`, `texcook/`, `bake/`, `bakedata/`, `impostor/`, `packs/`, `assets/` | Art pipeline: cook models and textures, bake data, make impostors, list and check asset packs ([docs/COOKED_ART.md](../docs/COOKED_ART.md)). |

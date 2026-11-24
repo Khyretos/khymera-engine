@@ -319,5 +319,5 @@ Pitfalls:
 | [scripts/cameras.lua](scripts/cameras.lua) | Keys 1 to 8, the camera path (P), shake (K) |
 | [scripts/level.lua](scripts/level.lua) | The starter level, pillars, the mannequin's step |
 | [scripts/guide.lua](scripts/guide.lua) | The card that says what you're looking at |
-| [../template/PlayerBody.cpp](../template/PlayerBody.cpp) | The player's animated mannequin, shared with the starter game |
+| [../template/animation/PlayerBody.cpp](../template/animation/PlayerBody.cpp) | The player's animated mannequin, shared with the starter game |
 | [CMakeLists.txt](CMakeLists.txt) | The executable and files copied next to it |

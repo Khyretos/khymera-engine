@@ -8,7 +8,7 @@ The short answers. Each one points to the page that has the whole answer.
 listed in `main.cpp`. [Anatomy of a demo](demo-anatomy.md).
 
 **Which function do I call?** Search the [Lua API](../reference/lua-api.md) or the [C++ headers](reference/cpp-api.md);
-the manual page `showcase/manual.html` has one search box over all of them.
+the search box at the top of the side bar (press `/`) searches all of them, and the [function index](../reference/functions.md) lists every one.
 
 **Is there an example of this function?** Every Lua function lists the cookbook recipes and game scripts that call it
 (`engine/api/kke_examples.json`, [EXAMPLES.md](../EXAMPLES.md)).

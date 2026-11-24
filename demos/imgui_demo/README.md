@@ -147,7 +147,7 @@ CMake into the build folder's `_deps`).
 
 ### How ImGui is wired into the engine
 
-- [kke/DebugUi.h](../../engine/include/kke/DebugUi.h) wraps ImGui's SDL3
+- [engine/src/DebugUi.h](../../engine/src/DebugUi.h) wraps ImGui's SDL3
   and Vulkan backends. Its comment states the rule: "Nothing outside this
   file touches an ImGui header", so ImGui stays swappable. Modules that
   draw panels include `<imgui.h>` only in their `.cpp` and only inside
@@ -235,7 +235,7 @@ same switch: `if constexpr (kke::dev::kEnabled) { ... }`.
 
 | Feature | Header / module | Doc |
 |---|---|---|
-| ImGui backend (SDL3 + Vulkan), overlay visibility | [kke/DebugUi.h](../../engine/include/kke/DebugUi.h) | [DEPENDENCIES.md](../../docs/DEPENDENCIES.md) (Dear ImGui v1.93.0, MIT) |
+| ImGui backend (SDL3 + Vulkan), overlay visibility | [engine/src/DebugUi.h](../../engine/src/DebugUi.h) | [DEPENDENCIES.md](../../docs/DEPENDENCIES.md) (Dear ImGui v1.93.0, MIT) |
 | `renderUi()` panels, `setUiVisible()` | [kke/Module.h](../../engine/include/kke/Module.h) | [docs/skills/cpp-module](../../docs/skills/cpp-module/SKILL.md) |
 | Developer tools compiled out of shipping builds | [kke/DevTools.h](../../engine/include/kke/DevTools.h) | [ANTI_CHEAT.md](../../docs/ANTI_CHEAT.md) |
 | Reference grid | `GridModule` ([kke/modules/GridModule.h](../../engine/include/kke/modules/GridModule.h)) | |

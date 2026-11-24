@@ -775,8 +775,8 @@ void EditorModule::registerCommands() {
         "changes the game's scripts and data, runs the game and opens the editor's panels. Set up in one config file (docs/ASSISTANT.md).",
         [this] { showAssistant(); });
     add("help.manual", "Help", "Manual", "Shift+F1", nf::CodBook,
-        "The whole manual in the web browser, from the program's own folder (runtime/manual/): no internet needed. Every page of docs/, "
-        "with a search box.",
+        "The whole manual in the web browser, from the program's own folder (runtime/manual/): no internet needed. A book with "
+        "chapters, how-tos with pictures, the Lua and C++ reference, and a search box.",
         [this] { openManual(); });
     add("view.docs", "View", "Docs", "", nf::CodBook, "The Docs panel: the engine's Lua API with its sources, and the cookbook recipes.",
         [this] { showDocs(); });

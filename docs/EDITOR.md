@@ -755,10 +755,12 @@ tests: `KKE_EDITOR_SEARCH=<words>` types into the box when it opens,
 
 **Help > Manual** (Shift+F1, or "Manual" in the command palette) opens the
 whole manual in your web browser from the program's own folder:
-`runtime/manual/index.html`, every page of `docs/` as plain HTML with a
-side list and a search box. It needs no internet and no server: the build
-makes it (`kke_manual`, `tools/docs_site/offline_manual.py`, standard
-library Python) and the play folder carries it. A program without it (a
+`runtime/manual/index.html`, every page of `docs/` as a book in parts and
+chapters (Getting started, Your first game, How-to guides, ... Reference),
+with a side bar, a search box, how-tos with marked screenshots and the Lua
+and C++ reference. It needs no internet and no server: the build makes it
+(`kke_manual`, `tools/docs_site/book.py`, standard library Python) and the
+play folder carries it. A program without it (a
 build without Python) opens `docs/manual/index.md` in the Code view's
 Markdown preview instead, and failing that the docs site. **Help > Docs on
 This** (F1) opens the Docs panel on the function under the cursor; the

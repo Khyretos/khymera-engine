@@ -26,8 +26,8 @@ builds all three on one set of building blocks:
 
 | Tier | Who it is for | How you make things here | Where it lives |
 |---|---|---|---|
-| **Simple** | A child, a first-timer | Drag pictures out of the palette, click with the bat | `updatePalette()` / `palettePressed()` in [SandboxModule.cpp](SandboxModule.cpp), drawn by [PlayPalette.cpp](PlayPalette.cpp) (RmlUi) |
-| **Intermediate** | Creative people who don't code | The node graph behind a block, a thing or the level (the Look tool) | [GraphEditor.cpp](GraphEditor.cpp), [PlayScripting.cpp](PlayScripting.cpp) |
+| **Simple** | A child, a first-timer | Drag pictures out of the palette, click with the bat | `updatePalette()` / `palettePressed()` in [SandboxModule.cpp](SandboxModule.cpp), drawn by [PlayPalette.cpp](../../engine/src/ui/PlayPalette.cpp) (RmlUi) |
+| **Intermediate** | Creative people who don't code | The node graph behind a block, a thing or the level (the Look tool) | [GraphEditor.cpp](../../engine/src/ui/GraphEditor.cpp), [PlayScripting.cpp](PlayScripting.cpp) |
 | **Advanced** | Programmers | Plain Lua calling the same `play.*` functions | [kke/PlayScript.h](../../engine/include/kke/PlayScript.h), [docs/SCRIPTING.md](../../docs/SCRIPTING.md) |
 
 It is the starting point for level editors, "build then play" games,
@@ -949,13 +949,13 @@ Pitfalls the code shows:
 | [main.cpp](main.cpp) | Creates the app, sets the mood, adds the modules in order, hands the engine panels to the sandbox. |
 | [SandboxModule.h](SandboxModule.h) | The `SandboxModule` class: modes, tools, the `Object` record, undo snapshots, every member and what it is for. |
 | [SandboxModule.cpp](SandboxModule.cpp) | Asset folder, placing, picking, selection, gizmo, undo/redo, the frame, input for both modes, ragdolls, stagger, look-at, breakables, balls, save/load, what the Build panels hold (`assetBrowserUi()`, `inspectorUi()`, `lookUi()`, `lightsUi()`, `modeSwitchUi()`), what the Play palette holds and does, the bat, gamepad (`padButton()`, `buildPadButton()`, the ImGui pointer ring), touch and replays. |
-| [PlayPalette.h](PlayPalette.h), [PlayPalette.cpp](PlayPalette.cpp) | The Play palette in RmlUi: the row of pictures (thumbnail PNGs from the cache, or a big word), the hint line, what graphs say and the score, presses, `contains()` and `cellCentres()`. Its RML and RCSS are the `kDocument` string in the .cpp. |
-| [FormPanel.h](FormPanel.h), [FormPanel.cpp](FormPanel.cpp) | Build mode's panels in RmlUi, written like ImGui windows: sections, text, buttons, toggles, choices, sliders, numbers, colours, text fields and picture tiles, all usable with the pad's pointer. Its RML and RCSS are the `kDocument` string in the .cpp. |
+| [PlayPalette.h](../../engine/include/kke/ui/PlayPalette.h), [PlayPalette.cpp](../../engine/src/ui/PlayPalette.cpp) | The Play palette in RmlUi: the row of pictures (thumbnail PNGs from the cache, or a big word), the hint line, what graphs say and the score, presses, `contains()` and `cellCentres()`. Its RML and RCSS are the `kDocument` string in the .cpp. |
+| [FormPanel.h](../../engine/include/kke/ui/FormPanel.h), [FormPanel.cpp](../../engine/src/ui/FormPanel.cpp) | Build mode's panels in RmlUi, written like ImGui windows: sections, text, buttons, toggles, choices, sliders, numbers, colours, text fields and picture tiles, all usable with the pad's pointer. Its RML and RCSS are the `kDocument` string in the .cpp. |
 | [Toys.cpp](Toys.cpp) | Play's toys and Walk mode: aiming at any point (`aimAt()`), `strike()`, rolling props, animal ragdolls, the gun, fire, melt, held tools and pickups, the menus and settings (`initToys()`), and the walker's frame (`updateWalker()`). |
 | [Walker.h](Walker.h), [Walker.cpp](Walker.cpp) | The third-person character for Walk mode: Locomotion, CameraRig, the UAL1 mannequin and hand IK. |
 | [PlayScripting.cpp](PlayScripting.cpp) | The node graphs: `IPlayWorld` over the sandbox, the Lua VM, recipes, level and thing graphs, live reload, events, errors, animals, the score and speech bubbles. |
-| [GraphEditor.h](GraphEditor.h) | The `GraphEditor` interface and how it is meant to be used with mouse, finger and gamepad. |
-| [GraphEditor.cpp](GraphEditor.cpp) | The RmlUi editor: the RCSS and RML, the `<graphwires>` element, the event listener, dragging, wiring, the "what fits" menu, fit and zoom, "Show Lua". |
+| [GraphEditor.h](../../engine/include/kke/ui/GraphEditor.h) | The `GraphEditor` interface and how it is meant to be used with mouse, finger and gamepad. |
+| [GraphEditor.cpp](../../engine/src/ui/GraphEditor.cpp) | The RmlUi editor: the RCSS and RML, the `<graphwires>` element, the event listener, dragging, wiring, the "what fits" menu, fit and zoom, "Show Lua". |
 | [CMakeLists.txt](CMakeLists.txt) | The `sandbox` executable (with `PlayPalette.cpp` and `FormPanel.cpp`), `game.json` copy, shaders. |
 | [game.json](game.json) | The marketplace manifest (id `engine.kke.sandbox`). |
 | `../../tests/sandbox_replays/` | `gamepad_bat.replay`, `gamepad_build.replay`, `touch_gestures.replay`. |

@@ -136,7 +136,7 @@ To run on older hardware, rebuild the engine with the low-end preset:
     cmake --build --preset low-end-pc
 
 How, and what it costs: docs/PLATFORMS.md, "CPUs without AVX2"
-https://khyretos.github.io/kk-engine/PLATFORMS/#cpus-without-avx2
+https://khyretos.github.io/kk-engine/PLATFORMS.html#cpus-without-avx2
 ```
 
 `KKE_PRETEND_OLD_CPU=1` shows that message on a new PC. The check compares

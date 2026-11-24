@@ -6,8 +6,9 @@ everything needed to make games with KKE in one plain-text file (AGENTS.md,
 the skills, the tutorials, the cookbook with its recipes inlined, the Lua
 API), for assistants that take a whole file better than a website.
 
-The docs build adds both at the site's root (hooks.py). To write them
-locally: tools/docs_site/llms.py OUT_DIR
+The manual's build (book.py) writes llms-full.txt at the site's root; its llms.txt
+is the book's own (every page, with its Markdown address). To write both of
+this file's locally: tools/docs_site/llms.py OUT_DIR
 """
 
 import pathlib
@@ -91,7 +92,7 @@ def llms_txt(site=SITE):
     lines += ["", "## Docs", ""]
     lines += [f"- [{_title(rel)}]({_url(rel, site)}): {note}" for rel, note in PAGES]
     lines += ["", "## Optional", "",
-              f"- [Lua API reference]({site}reference/lua-api/): every binding, generated from the engine",
+              f"- [Lua API reference]({site}reference/lua-api.html): every binding, generated from the engine",
               f"- [docs/AI_GUIDE.md]({REPO}docs/AI_GUIDE.md): the engine's architecture, for changing the engine itself",
               f"- [All docs]({REPO}docs/README.md): one row per topic"]
     return "\n".join(lines) + "\n"

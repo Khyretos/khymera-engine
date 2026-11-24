@@ -149,7 +149,7 @@ Grid. Its rows:
 - A note: "Lava and melting: run melt_demo."
 
 What each scene does (`PhysicsModule::spawnScene`,
-[PhysicsModule.cpp](../../engine/src/modules/PhysicsModule.cpp)):
+[PhysicsModule.cpp](../../engine/src/backends/femfx/PhysicsModule.cpp)):
 
 | Scene | What spawns | What it shows | How it breaks |
 |---|---|---|---|

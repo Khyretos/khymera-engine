@@ -9,8 +9,9 @@ Plain words, small steps, and a link to the exact file for every claim.
 
 **Where it is.** Every program folder carries this manual as web pages: `runtime/manual/index.html` (open it in any
 browser, no internet needed; the search box searches every page). In the editor, **Help > Manual** (Shift+F1) opens
-it. It is built from `docs/` with each build (`tools/docs_site/offline_manual.py`); the same pages are online at the
-docs site.
+it. It is built from `docs/` with each build (`tools/docs_site/book.py`, chapters in [SUMMARY.md](SUMMARY.md)); the
+same book is online at the docs site. [How to use the manual](howto/use-the-manual.md) shows the search, the side bar
+and the shortcuts.
 
 ## I want to...
 
@@ -37,7 +38,7 @@ docs site.
 | check the real-time light against a **path-traced** reference | [PATH_TRACE.md](../PATH_TRACE.md), the editor's Path traced panel |
 | make a surface's **look from nodes** (bricks, rust, stone) and bake its texture maps | [MATERIAL_GRAPH.md](../MATERIAL_GRAPH.md), the Node Graph tab's New material graph, `matgraph.bake` |
 | see what **reloads** while the game runs | [The editor](editor.md) "Live reload" row |
-| see every **video, screenshot, paper and function** on one page | the manual page, `showcase/manual.html` (made by `showcase-page/build_manual.py`) |
+| see every **video, screenshot, paper and function** on one page | the book's "Videos and proof" part, and the showcase's copy `showcase/manual/` (made by `tools/docs_site/manual_page.py`) |
 | find a lesson ("how should this feel and look?") | [Lessons](../lessons/index.md) |
 | find out why something is the way it is | [Questions that are answered here](faq.md) |
 | read what we learned from, and who | [References](references.md) |

@@ -151,7 +151,7 @@ m_hud->setWheel(std::move(wheel));
 m_cmd.overUi = [this](const glm::vec2& p) { return m_hud->overButtons(p); };
 ```
 
-(from [PetModule.cpp](../pet_companion/PetModule.cpp), shortened). Then:
+(from [PetModule.cpp](../pet_companion/src/PetModule.cpp), shortened). Then:
 
 1. `onEvent` passes every SDL event to `m_cmd.onEvent(e)`.
 2. `update` calls `m_cmd.update(in, app, captured, dt)` and reacts to the

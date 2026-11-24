@@ -263,8 +263,8 @@ def cpp_page(index):
     lines = [GENERATED_NOTE, "# C++ API: every public header\n",
              "Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a "
              "comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). "
-             "The full list of declarations, with signatures and comments, is on the manual page "
-             "(`showcase/manual.html`) and in `manual.py cpp --json`.\n",
+             "The full list of declarations, with signatures and comments, is in the manual's C++ reference "
+             "(one page per header) and in `manual.py cpp --json`.\n",
              f"**{len(index)} headers, {total} public declarations, {doc} documented ({100 * doc // max(total, 1)} %).** "
              "The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than "
              "`tools/docs_site/manual_baseline.json` allows.\n"]
@@ -397,16 +397,43 @@ def check_links(errors):
             if not f.endswith(".md"):
                 continue
             path = os.path.join(dirpath, f)
-            for target in LINK_RE.findall(read(path)):
+            for target in LINK_RE.findall(re.sub(r"<!--[\s\S]*?-->", "", read(path))):
                 if "://" in target or target.startswith(("mailto:", "#")):
                     continue
                 full = os.path.normpath(os.path.join(dirpath, target))
                 if not os.path.exists(full):
-                    # pages the docs site builds from READMEs (demos/*.md) and the Lua reference are not files
+                    # pages the manual builds itself (book.py): demos/*.md from the READMEs, the reference, videos and proof
                     rel = os.path.relpath(full, DOCS).replace(os.sep, "/")
-                    if rel.startswith("demos/") or rel.startswith("reference/"):
+                    if rel.startswith(("demos/", "reference/", "proof/")):
                         continue
                     errors.append(f"{os.path.relpath(path, ROOT)}: link to {target} points nowhere")
+
+
+def check_book(errors):
+    """The manual as a book (book.py): every page has a chapter in SUMMARY.md, no link points nowhere, every picture
+    FIGURES.md names exists, and every mark on a how-to picture sits on the picture."""
+    import tempfile
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import book  # noqa: E402  (imports this file for the C++ headers: fine, it is already loaded)
+    with tempfile.TemporaryDirectory() as tmp:
+        b = book.Book(os.path.join(tmp, "manual")).build()
+    errors.extend("docs/manual/SUMMARY.md: " + p for p in b.problems)
+    errors.extend(f"docs/{k} has no chapter: add it to docs/manual/SUMMARY.md" for k in b.unplaced)
+    for page in b.pages.values():
+        for d in page.dead:
+            errors.append(f"{page.src.relative_to(ROOT) if page.src else page.key}: link or picture {d} points nowhere")
+    for target, items in b.figures_map().items():
+        if not os.path.isfile(target):
+            errors.append(f"docs/manual/FIGURES.md: no page {os.path.relpath(target, DOCS)}")
+        for src, _cap in items:
+            if ":" not in src and not os.path.isfile(os.path.join(DOCS, "manual", src)):
+                errors.append(f"docs/manual/FIGURES.md: no file docs/manual/{src}")
+    for dirpath, _dirs, files in os.walk(os.path.join(DOCS, "manual")):
+        for f in files:
+            if f.endswith(".md"):
+                for m in re.finditer(r"^\s*(\d+)\s*@\s*([\d.]+)\s*,\s*([\d.]+)\s*:", read(os.path.join(dirpath, f)), re.M):
+                    if not (0 <= float(m.group(2)) <= 100 and 0 <= float(m.group(3)) <= 100):
+                        errors.append(f"{os.path.relpath(os.path.join(dirpath, f), ROOT)}: mark {m.group(1)} is off the picture")
 
 
 def check(args):
@@ -467,6 +494,7 @@ def check(args):
     for h, n in now.items():
         if n < base.get(h, 0):
             print(f"note: kke/{h} is better documented than the baseline says; run manual.py baseline to keep it", file=sys.stderr)
+    check_book(errors)
     # the Lua API has its own check
     if errors:
         print("manual check FAILED:")

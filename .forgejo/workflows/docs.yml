@@ -20,12 +20,6 @@ concurrency:
   group: docs-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  # Material's notice about MkDocs 2.0; the build is pinned below 2.0 in
-  # tools/docs_site/requirements.txt, which is what the notice asks for.
-  NO_MKDOCS_2_WARNING: "true"
-  PIP_DISABLE_PIP_VERSION_CHECK: "1"
-
 jobs:
   site:
     runs-on: ubuntu-latest
@@ -35,11 +29,11 @@ jobs:
       - name: Check out (plain git; this image has no Node for actions/checkout)
         run: |
           git init -q . && git -c http.extraHeader="Authorization: token ${{ github.token }}" fetch -q --depth 1 "${{ github.server_url }}/${{ github.repository }}" "${{ github.sha }}" && git checkout -q FETCH_HEAD
-      - name: Install MkDocs
-        run: pip install -q -r tools/docs_site/requirements.txt
-      # --strict: any warning (a broken link, a missing page) fails the build.
+      # The manual as a book (tools/docs_site/book.py, standard library only):
+      # the same pages as the editor's Help > Manual. --strict: a link to
+      # nowhere or a page SUMMARY.md can't place fails the build.
       - name: Build the site
-        run: mkdocs build --strict -f tools/docs_site/mkdocs.yml
+        run: python3 tools/docs_site/book.py site --strict --site-url "https://khyretos.github.io/kk-engine"
       # The showcase site (docs/website/, engine.kreative-kompas.com) is built
       # here too, so a broken template fails CI instead of the deploy.
       - name: Build the showcase site

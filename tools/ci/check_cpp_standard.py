@@ -4,7 +4,7 @@
     python3 tools/ci/check_cpp_standard.py
 
 The one place is CMAKE_CXX_STANDARD in the top CMakeLists.txt. README.md, docs/index.md,
-docs/BUILDING.md, tools/docs_site/mkdocs.yml and docs/website (hugo.toml, layouts) say
+docs/BUILDING.md and docs/website (hugo.toml, layouts) say
 "C++NN" for the engine's own standard: this fails when one of them names another. A few
 libraries and tools are built with another standard on purpose (CMake lists them): those
 are not named in these files.
@@ -15,7 +15,7 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-FILES = ["README.md", "docs/index.md", "docs/BUILDING.md", "tools/docs_site/mkdocs.yml",
+FILES = ["README.md", "docs/index.md", "docs/BUILDING.md",
          "docs/website/hugo.toml", "docs/website/layouts/index.html"]
 
 

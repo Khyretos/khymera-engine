@@ -650,14 +650,21 @@ endif()
 # headers with a Windows-only compiler: tools/fsr2/gen_permutations.py
 # does the same with glslang at build time (needs Python 3).
 find_package(Python3 COMPONENTS Interpreter QUIET)
-# The offline manual: every page of docs/ as HTML in runtime/manual/, so the program folder carries its own manual and
-# the editor's Help > Manual opens it with no internet (tools/docs_site/offline_manual.py; standard library only).
+# The offline manual: the whole manual as a book of HTML pages in runtime/manual/ (parts and chapters, search, the Lua
+# and C++ reference, pictures), so the program folder carries its own manual and the editor's Help > Manual opens it
+# with no internet (tools/docs_site/offline_manual.py -> book.py; standard library only). The website is the same book.
 # Not on phones, consoles or the web: those ship games, not the editor.
 if(Python3_Interpreter_FOUND AND NOT (EMSCRIPTEN OR ANDROID OR IOS))
-    file(GLOB_RECURSE KKE_MANUAL_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/docs/*.md)
+    file(GLOB_RECURSE KKE_MANUAL_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/docs/*.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/docs/manual/media/* ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/book/*
+        ${CMAKE_CURRENT_SOURCE_DIR}/games/*/README.md ${CMAKE_CURRENT_SOURCE_DIR}/demos/*/README.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/include/kke/*.h)
     add_custom_command(OUTPUT ${KKE_RUNTIME_DIR}/manual/index.html
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/offline_manual.py ${KKE_RUNTIME_DIR}/manual
         DEPENDS ${KKE_MANUAL_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/offline_manual.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/book.py ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/book_markdown.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/tools/docs_site/manual.py ${CMAKE_CURRENT_SOURCE_DIR}/engine/api/kke_lua_api.json
+            ${CMAKE_CURRENT_SOURCE_DIR}/engine/api/kke_examples.json
         COMMENT "The offline manual (runtime/manual/, docs/EDITOR.md \"Help\")" VERBATIM)
     add_custom_target(kke_manual ALL DEPENDS ${KKE_RUNTIME_DIR}/manual/index.html)
 endif()

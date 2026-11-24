@@ -637,7 +637,7 @@ cast a shadow (it is skipped in `renderShadow()`).
 | Feature | Header / module | Doc |
 |---|---|---|
 | RmlUi context, dp scaling, F5 reload, controller focus, `<prompt>` | `UiModule` ([kke/modules/UiModule.h](../../engine/include/kke/modules/UiModule.h)) | [HISTORY.md](../../docs/HISTORY.md) "The demo suite" |
-| RmlUi Vulkan renderer (gradients, transforms, clip masks, images) | `RmlVulkanRenderInterface` ([engine/src/ui/RmlVulkanRenderInterface.h](../../engine/src/ui/RmlVulkanRenderInterface.h)) | [RENDERING_PRINCIPLES.md](../../docs/RENDERING_PRINCIPLES.md) |
+| RmlUi Vulkan renderer (gradients, transforms, clip masks, images) | `RmlVulkanRenderInterface` ([engine/src/backends/rmlui/vulkan/RmlVulkanRenderInterface.h](../../engine/src/backends/rmlui/vulkan/RmlVulkanRenderInterface.h)) | [RENDERING_PRINCIPLES.md](../../docs/RENDERING_PRINCIPLES.md) |
 | Player settings, save / revert / defaults, `ISettingsListener` | `SettingsModule`, `EngineSettings` ([kke/modules/SettingsModule.h](../../engine/include/kke/modules/SettingsModule.h), [kke/EngineSettings.h](../../engine/include/kke/EngineSettings.h)) | [PLATFORMS.md](../../docs/PLATFORMS.md) (per-device defaults) |
 | Actions, bindings, triggers, devices, capture, twins, left-handed | `InputModule`, `InputMap`, `InputDevices` ([kke/modules/InputModule.h](../../engine/include/kke/modules/InputModule.h), [kke/InputMap.h](../../engine/include/kke/InputMap.h), [kke/InputDevices.h](../../engine/include/kke/InputDevices.h)) | [INPUT.md](../../docs/INPUT.md) |
 | Safe player text in RML | [kke/RmlTextSafety.h](../../engine/include/kke/RmlTextSafety.h) | |

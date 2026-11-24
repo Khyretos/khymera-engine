@@ -288,7 +288,8 @@ you build with them.
 | What | Key | Licence | Notes |
 |---|---|---|---|
 | Hugo (extended) 0.169.0 | `gohugoio/hugo` | Apache-2.0 | Builds the showcase site |
-| MkDocs, Material for MkDocs, PyMdown Extensions | `mkdocs`, `mkdocs-material`, `pymdown-extensions` | BSD-2-Clause, MIT, MIT | Build the docs site |
+| Tabler Icons 3.34.1 (outline, 83 icons as SVG paths) | `tools/docs_site/book/icons.json` | MIT (`tools/docs_site/book/TABLER-LICENSE.txt`) | The manual's icons (the editor uses Tabler too); <https://tabler.io/icons> |
+| The manual's fonts: Noto Sans, Inter, Fira Code | `assets/fonts/` | SIL Open Font License 1.1 | Copied into the manual's `_static/fonts/` |
 | Inter and JetBrains Mono (Fontsource 5.3.0 variable, latin) | `docs/website/static/fonts/` | SIL Open Font License 1.1 | Served from the site itself; licence texts next to the font files |
 | Font Awesome Free 7.3.1 | `font-awesome` | Icons CC BY 4.0, fonts OFL-1.1, code MIT | Loaded from cdnjs; the attribution CC BY asks for is in the CSS file's header |
 
