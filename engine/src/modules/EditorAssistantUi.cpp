@@ -139,6 +139,7 @@ void setUp(AssistantState& s, Application* app) {
     s.project = currentProjectFolder();
     if (s.project.empty() && app)
         if (auto* scripts = app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) s.project = fs::path(scripts->gameFolder()).parent_path();
+    if (s.repo.empty() && !s.project.empty()) s.repo = projects::findRepo(s.project); // the build folder elsewhere: from the game's folder
     if (s.repo.empty()) {
         s.setupError = "The engine's tools were not found next to this program (KKE_REPO names the engine folder): the assistant runs "
                        "tools/agent/kke_assistant.py.";

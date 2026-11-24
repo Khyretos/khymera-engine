@@ -50,10 +50,14 @@ std::string lower(std::string s) {
 fs::path findRepo(const fs::path& from) {
     if (const char* r = std::getenv("KKE_REPO"); r && *r && isRepo(r)) return fs::path(r);
     std::error_code ec;
-    for (fs::path d = fs::absolute(from, ec).lexically_normal(); !d.empty(); d = d.parent_path()) {
-        if (isRepo(d)) return d;
-        if (d == d.root_path()) break;
-    }
+    // As given, then with links resolved: a build folder that is a link (build -> /elsewhere/kk-build) is found
+    // through its real place too.
+    const fs::path given = fs::absolute(from, ec).lexically_normal();
+    for (const fs::path& start : { given, fs::weakly_canonical(given, ec) })
+        for (fs::path d = start; !d.empty(); d = d.parent_path()) {
+            if (isRepo(d)) return d;
+            if (d == d.root_path()) break;
+        }
     return {};
 }
 

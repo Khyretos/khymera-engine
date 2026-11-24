@@ -680,6 +680,8 @@ def op_symbols(a):
 def op_read(a):
     """Read a text file of the repository (a line range with --start/--count)."""
     p = inside_repo(a.path)
+    if not p.is_file() and (ROOT / "docs" / a.path).is_file():
+        p = inside_repo(str(pathlib.Path("docs") / a.path))  # "cookbook/recipes/x.lua": the manual's folders are under docs/
     if not p.is_file():
         raise Fail(f"{a.path}: no such file")
     if p.stat().st_size > TEXT_LIMIT and not a.count:

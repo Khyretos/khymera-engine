@@ -316,10 +316,19 @@ class Guard:
         return self.project / ".kke" / "assistant" / "undo" / self.stamp
 
     def target(self, name, args):
-        rel = args.get("path") or args.get("file") or ""
+        key = "path" if args.get("path") else "file"
+        rel = args.get(key) or ""
         if not self.project:
             raise Fail(f"{name}: no project is open, so nothing can be changed")
         p = (ROOT / rel).resolve() if rel else None
+        if p and not p.exists() and not (p == self.project or self.project in p.parents):
+            # A path inside the project ("scripts/game.lua", as the model sees the project) is the project's file: the
+            # engine's tools take paths from the engine folder, so it is handed on in that form. Only when the engine has no such
+            # file: "engine/src/Application.cpp" stays the engine's (and is refused).
+            own = (self.project / rel).resolve()
+            if own == self.project or self.project in own.parents:
+                p = own
+                args[key] = os.path.relpath(own, ROOT)
         if not p or not (p == self.project or self.project in p.parents):
             raise Fail(f"{name}: only files in the open project's folder can be changed (asked: {rel or 'nothing'})")
         inner = p.relative_to(self.project).parts
@@ -623,8 +632,23 @@ def ask_openai(model, key, messages, specs):
         body["tools"] = specs
     if model.get("maxTokens"):
         body["max_tokens"] = int(model["maxTokens"])
+    if not thinks(model):
+        # Qwen3 and other thinking models on vLLM, OVMS or llama.cpp: no thinking first (it can take minutes and eat
+        # every token before the answer). OpenAI's own API doesn't take the field, so it isn't sent there.
+        body["chat_template_kwargs"] = {"enable_thinking": False}
     r = post(endpoint(model, "/chat/completions"), body, key, float(model.get("timeout", 300)))
-    return (r.get("choices") or [{}])[0].get("message") or {}
+    msg = (r.get("choices") or [{}])[0].get("message") or {}
+    if isinstance(msg.get("content"), str) and "</think>" in msg["content"]:
+        msg["content"] = msg["content"].split("</think>")[-1].strip()  # a server that leaves the thinking in the text
+    return msg
+
+
+def thinks(model):
+    """True when the model may think before it answers: `thinking: true` in the config, or OpenAI's own API (which
+    decides by itself). A local server gets `enable_thinking: false` otherwise (docs/ASSISTANT.md)."""
+    if "thinking" in model:
+        return bool(model["thinking"])
+    return "api.openai.com" in endpoint(model, "")
 
 
 def turn(cfg, model, said, project, live_port, steps=12, answer=None):
@@ -654,6 +678,7 @@ def turn(cfg, model, said, project, live_port, steps=12, answer=None):
             f"- {n}: {s['description']}" for n, s in sorted(skills.items()))
     specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else [])
     try:
+        nudged = False
         for _ in range(steps):
             messages = fit([{"role": "system", "content": system}] + history, budget - len(json.dumps(specs)))
             msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(model, key, messages, specs)
@@ -661,7 +686,14 @@ def turn(cfg, model, said, project, live_port, steps=12, answer=None):
             history.append({k: v for k, v in {"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls or None,
                                               "_anthropic": msg.get("_anthropic")}.items() if v is not None})
             if not calls:
-                emit("reply", text=(msg.get("content") or "").strip())
+                said_back = (msg.get("content") or "").strip()
+                if not said_back and not nudged:
+                    # An empty answer (a thinking model that spent its tokens, or one that stopped after its tools):
+                    # ask once more for the words, so the person never gets silence.
+                    nudged = True
+                    history.append({"role": "user", "content": "Now tell me in a few plain sentences what you did and what you found."})
+                    continue
+                emit("reply", text=said_back or "The model gave no answer. Try again, or pick another model in the panel.")
                 break
             for c in calls:
                 fn = c.get("function") or {}
@@ -710,6 +742,8 @@ def main(argv=None):
     ap.add_argument("--forget", action="store_true", help="start a new conversation (the old one is kept as chat-<time>.json)")
     a = ap.parse_args(argv)
     try:
+        if a.project and not pathlib.Path(a.project).is_dir():
+            raise Fail(f"--project {a.project}: no such folder (give a game's folder, games/<name>)")
         path = config_path(a.project)
         cfg = load_config(path)
         if a.models:
@@ -732,7 +766,7 @@ def main(argv=None):
         model = pick_model(cfg, a.model)
         if a.check:
             ask = ask_anthropic if model.get("provider") == "anthropic" else ask_openai
-            emit("reply", text=ask({**model, "maxTokens": model.get("maxTokens", 64)}, secret(model), [{"role": "user", "content": "Say OK."}], []).get("content", ""))
+            emit("reply", text=ask({**model, "maxTokens": max(int(model.get("maxTokens", 0) or 0), 512)}, secret(model), [{"role": "user", "content": "Say OK."}], []).get("content", ""))
             emit("done")
             return 0
         said = a.say or ""
