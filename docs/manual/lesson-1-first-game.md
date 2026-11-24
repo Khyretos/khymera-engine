@@ -1,33 +1,33 @@
 # Lesson 1: make your first game
 
-You will: make a new game, drag a character into it, move it and play. Time: 10 minutes.
+You will: make a new game from the starter template. Time: 5 minutes.
+
+> [!WARNING]
+> **This lesson stops after step 4.** Today a new game must be built with a command before the editor can open
+> it, so dragging a character in and playing is not in this lesson yet. That is number G9 in
+> [the gaps list](../lessons/EDITOR-GAPS.md). Nothing below is described that was not clicked and photographed.
+
+Every picture is from the real editor, clicked by a program like a person would ("driver-clicked").
 
 ## Make the game
 
-1. Open the **Projects** page: File > **Projects** (++ctrl+shift+o++). **[picture 1]**
-2. Click **New game** next to the search box.
-3. Type a name with small letters, numbers and `_` only: `my_first`. Click **Make**. **[picture 2]**
-4. The new game is picked in the list.
+1. Open the **Projects** page (it is the first page when the editor starts, or press ++ctrl+shift+o++).
+2. Click **New game**, next to the search box. A small box opens: *A new game from the starter template*.
 
-> [!WARNING]
-> Today a new game must be built once before it opens (`./kke build my_first`). If double-clicking it does nothing,
-> ask whoever installed the engine. This is on the [list of gaps](../lessons/EDITOR-GAPS.md).
+![The New game box with its name field](lessons-media/lesson1-02-new-game-box.jpg)
 
-## Put a character in
+3. Click the name field and type `my_first`. Small letters, digits and `_` only, starting with a letter.
 
-1. Double-click **my_first**. The editor opens on it.
-2. Click the **Assets** icon on the left. Pictures of models appear. **[picture 3]**
-3. Drag a character picture into the middle. It drops on the ground. **[picture 4]**
+![The name typed, Make lit](lessons-media/lesson1-03-name-typed.jpg)
 
-## Move it
+4. Click **Make**. The yellow line next to the button says *Made games/my_first. Build it next: ./kke build
+   my_first (then double-click it here).* **My First** is now in the list and picked, and it says *Not built yet*.
 
-1. Click the character. Arrows appear on it (a **gizmo**). **[picture 5]**
-2. Drag the red arrow: it slides left and right. Drag the blue one: forward and back.
-3. Made a mistake? Press ++ctrl+z++.
+![My First made and picked in the list](lessons-media/lesson1-04-game-made.jpg)
 
-## Play
+## What comes next (not available by click yet)
 
-1. Click the green **Play** button. **[picture 6]**
-2. Press ++f2++ to come back. Press ++ctrl+s++ to save.
+Build the game, double-click it, drag a character in from the Assets view, move it, press **Play**. We write this
+part when the editor can do the build itself.
 
 Next: [Lesson 2: a 2D game with Kenney art](lesson-2-kenney-game.md).

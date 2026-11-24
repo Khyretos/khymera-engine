@@ -21,9 +21,9 @@ file, so a friend you send the game to gets it too.
 ## The plan, one click per step
 
 1. Make a game called `scribble_dungeon` (Lesson 1).
-2. **Assets > Import**: pick the dungeon tile sheet and the character PNGs. **[picture]** (gap G2)
-3. **Procedural** view > **Wave Function Collapse**: make a dungeon. Click **Make**. **[picture]**
-4. **2D** tab: fix tiles with the paint tool. **[picture]** (gap G1)
-5. Put the player, 2 enemies per room, 5 coins and the exit on the map. **[picture]** (gap G5)
-6. Switch the game's view: top-down, isometric, side. **[picture]** (gap G4)
-7. Click **Play**. ++e++ at the exit wins. **[picture]**
+2. **Assets > Import**: pick the dungeon tile sheet and the character PNGs. (gap G2)
+3. **Procedural** view > **Wave Function Collapse**: make a dungeon. Click **Make**.
+4. **2D** tab: fix tiles with the paint tool. (gap G1)
+5. Put the player, 2 enemies per room, 5 coins and the exit on the map. (gap G5)
+6. Switch the game's view: top-down, isometric, side. (gap G4)
+7. Click **Play**. ++e++ at the exit wins.

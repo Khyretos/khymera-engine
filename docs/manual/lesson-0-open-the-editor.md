@@ -1,43 +1,55 @@
 # Lesson 0: open the editor and look around
 
-You will: start the editor, open a project folder, and learn what the parts of the window are. No typing.
+You will: start the editor, look at the projects list, and learn what the parts of the window are. No typing.
 Time: 5 minutes.
 
-> [!NOTE]
-> Screenshots are marked **[picture N]**. They come from a real run of the editor and are saved in
-> `docs/manual/lessons-media/lesson0-N.png`. Until they are there you see the placeholder name only.
+Every picture on this page was taken from the real editor on a real graphics card (Vulkan), by a program that
+moved the mouse and clicked like a person ("driver-clicked").
 
 ## Start it
 
 1. Double-click **Kreative Kompas Engine** in your application menu (the icon with the compass).
-   **[picture 1]** The editor opens on the **Projects** page: a list of every game and demo.
-2. If you built it yourself, open the folder `editor` and double-click `kke_editor` instead.
+2. The editor opens on the **Projects** page: a list of every game and demo. On the left is the **Scene** list, on
+   the right the **Inspector**, at the bottom the game's own panel with **Problems** and **Output**.
 
-## Open a project
+![The Projects page right after start](lessons-media/lesson0-01-projects-page.jpg)
 
-1. In the list, click **climb_race**. On the right you see what it is made of.
-   **[picture 2]**
-2. Double-click **climb_race**. The game starts with the editor around it. **[picture 3]**
+## Pick a project
+
+1. In the list, click **Starter Game**. On the right you see what it is made of: how many scripts, how much code,
+   and its notes (**IDEA.md**, **README.md**, **TASKS.md**).
+
+![Starter Game picked: what it is, what it is made of, its notes](lessons-media/lesson0-02-project-picked.jpg)
+
+2. Look at the yellow line **Not built yet**. A project must be built once before the editor can open it, and the
+   button **Open in editor** stays grey until then. Hover it and it says what it does. Ask whoever installed the
+   engine to build it (it is the command `./kke build starter_game`).
+
+![Open in editor is grey for a project that is not built yet](lessons-media/lesson0-03-open-in-editor.jpg)
+
+> [!NOTE]
+> Needing a command here is a known problem. It is number G9 in [the gaps list](../lessons/EDITOR-GAPS.md).
+> Once a project is built, double-click it (or press **Open in editor**) and it starts with the editor around it.
 
 ## The parts of the window
 
-Look at the picture and find each part. You never need all of them.
-
 | Where | What it is | Try it |
 |---|---|---|
-| Left edge, icons | **Views**: Scene, Code, Graph, Procedural, Animation, Assets, UI. One job each. | Click the cube icon (Scene). |
-| Left, next to the icons | The side bar: the things in your game, your files, and search | Click **Files** to see your game's folder. |
-| Middle | Your game, running | Click a thing in it. It gets a coloured frame. |
-| Right | The **Inspector**: every number of the thing you clicked | Click a thing, then look right. |
-| Bottom | Problems and Output: messages from the game | Leave it alone. If it shows red, tell a grown-up or read [Problems and Output](../EDITOR.md). |
-| Top | Menus: File, Edit, Run, View, Help | Open **Help > Manual**. This book opens. |
+| Left edge, icons | **Views**: one job each (Scene, Code, Graph, Procedural, Animation, Assets, UI) | Click the cube icon: the Assets view. Click the first icon to come back to Scene. |
+| Left, next to the icons | The side bar: the things in your game, your files, search | Click the little page icon (**Files**) to see your game's folder. |
+| Middle | Your game, running | Open **Scene** and look: the character stands in a field. |
+| Right | The **Inspector**: every number of what you clicked | Click something in the Scene list, then look right. |
+| Bottom | **Problems** and **Output**: messages from the game | Leave it alone unless it shows a red number. |
+| Top | Menus: **File**, **Edit**, **View**, **Run**, **Help**, and the **Play** button | Open **Help**. |
 
-## Play and stop
+![The left bar after clicking Files](lessons-media/lesson0-04-left-files.jpg)
 
-1. Click the green **Play** button above the middle (or press ++f5++). The game gets the whole window.
-2. Press ++f2++ to come back to the editor.
+![The Assets view of the showcase: the left bar says No game folder, the Asset tab at the bottom says No model picked](lessons-media/lesson0-05-left-assets.jpg)
+
+![The Scene view: the running game in the middle](lessons-media/lesson0-06-left-scene.jpg)
 
 > [!TIP]
-> Lost? Press ++ctrl+shift+p++, type what you want ("play", "export", "manual"), click the answer.
+> Lost? Press ++ctrl+p++ and type what you want ("manual", "play", "export"). The box at the top of the window
+> does the same.
 
 Next: [Lesson 1: your first game](lesson-1-first-game.md).
