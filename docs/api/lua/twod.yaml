@@ -108,12 +108,45 @@ functions:
   returns:
   - name: dungeon
     type: table
-    doc: '{map = layer id, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why'
+    doc: '{map = layer id, view = "top-down"|"isometric"|"side-scroller", gravity = true for the side-scroller, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why'
   errors:
   - There is no dungeon of that name in this project
   example: |
     local d = assert(twod.dungeon("dungeon"))
     for _, p in ipairs(d.enemies) do print("enemy at", p.x, p.y) end
+- name: isoScreen
+  tip: Where a point of an isometric dungeon's collision grid is drawn.
+  doc: |
+    An isometric dungeon keeps a hidden top-down grid that collides (walls stop bodies there) and draws a diamond picture of it. A game moves
+    things on the grid and puts their sprites at isoScreen(name, gridPosition). nil when the dungeon is not isometric.
+  params:
+  - name: name
+    type: string
+    doc: The dungeon's name
+  - name: pos
+    type: Vec
+    doc: A point on the collision grid, in world units
+  returns:
+  - name: screen
+    type: Vec|nil
+    doc: Where it is drawn
+  example: |
+    twod.sprite{atlas = "tiles", frame = 3, pos = twod.isoScreen("dungeon", Vec(26.5, 3.5)), size = Vec(1, 1)}
+- name: isoPlan
+  tip: The other way, from a drawn point of an isometric dungeon back to its collision grid.
+  doc: Use it to find the grid cell under the mouse. nil when the dungeon is not isometric.
+  params:
+  - name: name
+    type: string
+    doc: The dungeon's name
+  - name: pos
+    type: Vec
+    doc: A drawn point, in world units
+  returns:
+  - name: plan
+    type: Vec|nil
+    doc: The point on the collision grid
+  example: local cell = twod.isoPlan("dungeon", mouseWorld)
 - name: tilemap
   tip: A tile level from rows of text and a legend; solid tiles collide. Returns its id.
   doc: The top row first; each legend character is the next atlas cell; . and space are empty. / and \ are ramps;

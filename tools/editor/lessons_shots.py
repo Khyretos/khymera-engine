@@ -230,6 +230,9 @@ def lesson2d(r):
     else:
         r.click("2D", step="View > 2D")
     ed.settle(30)
+    # a person drags the top edge of the bottom panel up to give the 2D panel room
+    ed.drag(940, 744, 940, 470)
+    ed.settle(20)
     r.shot("2d-empty")
     # the panel starts with its tools showing (nothing to paint yet): Tile picture, then New tilemap
     fr = ed.frame()
@@ -268,19 +271,43 @@ def lesson2d(r):
     for _ in range(8):
         if ed.frame().find(text="Tile pictures, tilemaps and dungeons"):
             break
-        ed.wheel(940, 900, used or -8)
+        ed.wheel(940, 700, used or -8)
         ed.settle(8)
     if r.click("Tile pictures, tilemaps and dungeons", step="open the section Tile pictures, tilemaps and dungeons"):
         ed.settle(15)
         for _ in range(8):
             if ed.frame().find(text="Make dungeon"):
                 break
-            ed.wheel(940, 900, used or -8)
+            ed.wheel(940, 700, used or -8)
             ed.settle(8)
         r.shot("dungeon-section")
-        if r.click("Make dungeon", step="press Make dungeon"):
-            ed.settle(40)
-            r.shot("dungeon-made")
+        print("dungeon controls:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text}), flush=True)
+        for view in ("Top-down", "Isometric", "Side-scroller"):
+            if view != "Top-down":
+                r.click(view, step=f"choose the view {view}")
+                ed.settle(10)
+            if r.click("Make dungeon", step=f"press Make dungeon ({view})"):
+                ed.settle(60)
+                r.shot("dungeon-" + view.lower())
+    # Paint by hand: choose a tile in the palette, drag across the map in the panel.
+    if r.click("Top-down", step="choose the view Top-down again"):
+        ed.settle(5)
+        r.click("Make dungeon", step="press Make dungeon (Top-down) again")
+        ed.settle(40)
+    # Paint by hand: pick a tile in the palette (top of the panel), then drag across the map (bottom of the panel).
+    for _ in range(12):
+        if ed.frame().find(text="Save"):
+            break
+        ed.wheel(940, 700, -used or 8)
+        ed.settle(8)
+    r.shot("palette")
+    ed.click_at(524, 573)  # the third tile of the palette
+    ed.settle(10)
+    r.shot("tile-picked")
+    for _ in range(14):
+        ed.wheel(940, 700, used or -8)
+        ed.settle(4)
+    r.shot("canvas")
     # back to the top of the panel (opposite wheel turns), where Save and Undo are
     for _ in range(6):
         if ed.frame().find(text="Save"):

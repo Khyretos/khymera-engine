@@ -72,7 +72,7 @@ function twod.contacts() end
 --- start, the exit, every room, 2 enemies in each room but the first and the coins, all the same for the same seed. This gives them as
 --- world positions (cell centres). The tilemap is a project tilemap of the same name and is drawn and collides with no script.
 ---@param name string The dungeon's name in the 2D panel
----@return table dungeon {map = layer id, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why
+---@return table dungeon {map = layer id, view = "top-down"|"isometric"|"side-scroller", gravity = true for the side-scroller, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why
 function twod.dungeon(name) end
 
 --- At a point it also turns it.
@@ -95,6 +95,19 @@ function twod.gravity(x, y) end
 ---@return Vec normal Surface direction
 ---@return integer id The rigid body, 0 a tile
 function twod.hit(from, to) end
+
+--- Use it to find the grid cell under the mouse. nil when the dungeon is not isometric.
+---@param name string The dungeon's name
+---@param pos Vec A drawn point, in world units
+---@return Vec|nil plan The point on the collision grid
+function twod.isoPlan(name, pos) end
+
+--- An isometric dungeon keeps a hidden top-down grid that collides (walls stop bodies there) and draws a diamond picture of it. A game moves
+--- things on the grid and puts their sprites at isoScreen(name, gridPosition). nil when the dungeon is not isometric.
+---@param name string The dungeon's name
+---@param pos Vec A point on the collision grid, in world units
+---@return Vec|nil screen Where it is drawn
+function twod.isoScreen(name, pos) end
 
 --- a or b left out or 0 is the world. limit in radians (hinge) or units (slider). motor = {speed, max} drives a hinge, slider, wheel or spring.
 ---@param opts {type: string, a?: integer, b?: integer, anchor?: Vec, anchorB?: Vec, axis?: Vec, collide?: boolean, limit?: number[], motor?: table, hertz?: number, damping?: number, length?: number} The joint

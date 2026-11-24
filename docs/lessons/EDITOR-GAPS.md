@@ -140,3 +140,20 @@ The 2D panel starts from nothing now: **Tile picture** (cuts a picture under ass
 docs/manual/lessons-media/, 7 unit tests in tests/test_two_d_project.cpp). Still missing for a beginner: a way to bring a
 new sheet into the project's assets without a file manager (Assets > Import takes models, textures and sounds, which
 should include a tile sheet: it copies PNGs to assets/textures/, not assets/sprites/).
+
+## G16. The editor cannot start a project blank: New game copies the 3D starter [proven]
+
+- **Step:** Projects > New game > make, then open it (and every lesson run opened Starter Game).
+- **Expected:** a blank project; 3D and 2D kits are opt-in.
+- **Actual (what loads, from the pictures):** the scene tree lists the mannequin `UAL1_Standard.fbx #1` (the Universal animation
+  library character), 25 physics bodies (floor, stairs, fence, crates), a sun and a second light, the mood "playful" and a
+  "Starter game" help card over the game view; the program is the 3D starter host with its Player module. A 2D game on it
+  is drawn over that 3D world; the dungeon's opaque paper background hides the 3D world in the game view only, the scene list still shows it.
+  **Proof:** [../manual/lessons-media/lesson2d-12-dungeon-top-down.jpg](../manual/lessons-media/lesson2d-12-dungeon-top-down.jpg).
+- **Owner:** the editor thread (New project > Blank / 3D base / 2D base, File > Import Starter Kit).
+
+## G17. The 2D layer was drawn behind the editor's panels [proven, fixed]
+
+- **Step:** make a dungeon with the 2D tab open. **Actual (before):** the 2D layer is drawn for the whole window, centred on the window's
+  middle, so with the panels open only a strip of it showed, off-centre. **Fixed:** the editor tells the 2D layer where its scene view is
+  (`ScriptTwoD::setViewRect`) and the layer centres and scales itself there; unit test `TheEditorsSceneViewIsWhereTheCameraLooks`.

@@ -477,6 +477,12 @@ void EditorModule::twodStep(const std::string& step) {
 }
 
 void EditorModule::twodTick() {
+    // The 2D layer (a project's dungeon, a script's tilemaps) shows in the scene view's part of the window, not behind the panels.
+    if (ScriptTwoD* tw = scriptTwoD(); tw && m_app) {
+        const glm::uvec2 frame = m_app->frameSize();
+        if (frame.x > 0 && frame.y > 0 && m_sceneRect.w > 0.0f && m_sceneRect.h > 0.0f)
+            tw->setViewRect({ m_sceneRect.x / float(frame.x), m_sceneRect.y / float(frame.y), m_sceneRect.w / float(frame.x), m_sceneRect.h / float(frame.y) });
+    }
     if (!m_twodHookRead) {
         m_twodHookRead = true;
         if (const char* h = dev::env("KKE_EDITOR_2D_STEPS"); h && *h) {

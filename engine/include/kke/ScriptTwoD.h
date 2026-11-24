@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <set>
 #include <memory>
@@ -177,9 +178,11 @@ public:
     // Settings in, results out. `rooms` are in cells (y up from the lower left, as Tilemap); every list is the same for the same seed.
     struct ProjectDungeon {
         std::string name = "dungeon"; // also the name of the project tilemap it fills
+        std::string view = "top-down"; // "top-down", "isometric" or "side-scroller" (G4): how the dungeon is laid out and how a game shows it
+        bool gravity = false;          // result: true for the side-scroller (things fall); the game sets its bodies' gravity from it
         int seed = 1, rooms = 10, width = 48, height = 36;
         int enemiesPerRoom = 2, coins = 5;
-        int floorTile = 1, wallTile = 2; // atlas cells + 1 (the palette's tile numbers)
+        int floorTile = 1, wallTile = 7; // atlas cells + 1 (the palette's tile numbers): Kenney's dungeon sheet has a plain floor at 1 and a plank wall at 7
         // One room the generator made, in tile cells.
         struct Room { int x = 0, y = 0, w = 1, h = 1; };
         std::vector<Room> roomList;           // every room the generator made
@@ -201,10 +204,24 @@ public:
         std::vector<uint16_t> tiles;
         std::string solid;
     };
+    // The isometric view's two-way conversion (G12): a point on the dungeon's top-down collision grid (world units) to where it is drawn in the isometric
+    // picture, and back. A game moves things on the grid (where walls collide) and puts their sprites at isoScreen. False when the dungeon is not isometric.
+    bool isoScreen(const std::string& dungeon, const glm::vec2& plan, glm::vec2& screen) const;
+    // The other way: a point in the isometric picture back to the collision grid.
+    bool isoPlan(const std::string& dungeon, const glm::vec2& screen, glm::vec2& plan) const;
     // The dungeon and tilemap of that name as they are now (for Make dungeon's undo step).
     DungeonSnapshot snapshotProjectDungeon(const std::string& name) const;
     // Puts a snapshot back; a dungeon that did not exist then is removed.
     void restoreProjectDungeon(const std::string& name, const DungeonSnapshot& before);
+
+    // The part of the window the 2D layer's view is (fractions, top-left origin): the editor sets it to its scene view so the layer is centred and sized there instead of
+    // behind the panels. A game never calls it; the whole window by default.
+    struct ViewRect { float x = 0.0f, y = 0.0f, w = 1.0f, h = 1.0f; };
+    void setViewRect(const ViewRect& r) { m_viewRect = r; }
+
+    // The 2D camera now (what twod.camera returns): where it looks and how many world units tall the view is.
+    glm::vec2 cameraCentre() const { return m_camera; }
+    float cameraHeight() const { return m_viewHeight; }
 
     // The 2D world.
     World2D& world() { return m_world; }
@@ -240,6 +257,9 @@ private:
         glm::vec2 isoCell{0.0f};
         float isoPx = 0.0f;
         glm::vec2 isoBase{0.0f};
+        // The isometric picture of a project dungeon (G12): this layer only draws; the top-down layer `isoOf` (hidden, still colliding) is the collision grid it copies.
+        int isoOf = 0;
+        uint32_t isoSeen = 0xFFFFFFFFu;
     };
     struct Sprite {
         int id = 0;
@@ -276,6 +296,16 @@ private:
     struct ProjectMap { int id = 0; std::string name, atlas; };
     std::vector<ProjectMap> m_projectMaps;
     std::vector<ProjectDungeon> m_projectDungeons;
+    ViewRect m_viewRect;
+    glm::vec2 effectiveCamera(float aspect) const;
+    float effectiveHeight() const;
+    bool m_cameraSet = false, m_backgroundSet = false; // a script chose the camera or the background: the project dungeon leaves them alone
+    void fitProjectView(const ProjectDungeon& d);       // camera on the whole dungeon and a paper background, unless a script chose its own
+    void makeIsoView(int planId);
+    void dropIsoView(int planId);
+    void syncIsoViews();
+    bool applyDungeon(ProjectDungeon& d, int w, int h, const std::function<bool(int, int)>& open, std::string* error);
+    bool buildSideDungeon(ProjectDungeon& d, const std::vector<int>& roomWidths, std::string* error);
     bool m_projectLoaded = false;
     struct Gpu;
     void addMap(MapLayer&& m); // keeps it; a saved edit of the same layer is put back

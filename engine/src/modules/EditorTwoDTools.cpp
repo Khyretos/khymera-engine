@@ -39,6 +39,7 @@ struct ToolsState {
     char mapName[48] = "level";
     int atlasPick = 0;
     ScriptTwoD::ProjectDungeon dungeon;
+    int viewPick = 0; // 0 top-down, 1 isometric, 2 side-scroller
     char dungeonName[48] = "dungeon";
     std::string dungeonMsg;
     bool dungeonBad = false;
@@ -224,6 +225,12 @@ bool EditorModule::twodTools() {
                 gui::inputText("##dungeonName", s.dungeonName, sizeof s.dungeonName);
                 ui::prop("Seed", "A number that decides the dungeon. The same number always gives the same dungeon.");
                 gui::inputInt("##dungeonSeed", &d.seed, 1, 10);
+                ui::prop("View", "How the game looks at the dungeon: from above, isometric (a diamond picture over a flat grid that walls stop bodies on), or from the side (a row of rooms with gravity).");
+                gui::radioButton("Top-down", &s.viewPick, 0);
+                gui::sameLine();
+                gui::radioButton("Isometric", &s.viewPick, 1);
+                gui::sameLine();
+                gui::radioButton("Side-scroller", &s.viewPick, 2);
                 ui::prop("Rooms", "How many rooms you want (2 to 80). Fewer when they do not fit.");
                 gui::inputInt("##dungeonRooms", &d.rooms, 1, 5);
                 ui::prop("Width", "How many tiles across the dungeon is (16 to 256).");
@@ -248,6 +255,7 @@ bool EditorModule::twodTools() {
             if (ui::button(tb::FolderPlus, "Make dungeon", "Make the dungeon in a tilemap of this name (a new one, or the old one replaced). One undo step. Save keeps it in the project.")) {
                 std::string err;
                 d.name = s.dungeonName;
+                d.view = s.viewPick == 1 ? "isometric" : s.viewPick == 2 ? "side-scroller" : "top-down";
                 const std::string name = d.name;
                 const ScriptTwoD::DungeonSnapshot before = t->snapshotProjectDungeon(name);
                 ScriptTwoD::ProjectDungeon made = d;

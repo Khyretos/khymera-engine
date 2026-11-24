@@ -306,3 +306,228 @@ TEST(TwoDDungeon, MakingAgainKeepsOneMapAndReplacesTheDungeon) {
     ASSERT_EQ(t.projectDungeons().size(), 1u);
     EXPECT_EQ(t.projectDungeons()[0].seed, 2);
 }
+
+// ---- The views (G4)
+
+TEST(TwoDDungeon, AViewThatIsNotOneIsRefused) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    d.view = "sideways";
+    EXPECT_FALSE(t.makeProjectDungeon(d, &err));
+    EXPECT_NE(err.find("side-scroller"), std::string::npos);
+}
+
+TEST(TwoDDungeon, SideScrollerIsAWalkableRowOfChambers) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    d.view = "side-scroller";
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    EXPECT_TRUE(d.gravity);
+    ASSERT_EQ(t.mapInfos().size(), 1u);
+    const kke::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
+    ASSERT_NE(map, nullptr);
+    EXPECT_GT(map->width(), map->height()); // a row of chambers
+    auto solid = [&](int x, int y) { return x < 0 || y < 0 || x >= map->width() || y >= map->height() || map->solid(map->at(x, y)); };
+    // Things stand: free cell, solid cell right below.
+    auto stands = [&](const glm::ivec2& c) { return !solid(c.x, c.y) && solid(c.x, c.y - 1); };
+    EXPECT_TRUE(stands(d.start));
+    EXPECT_TRUE(stands(d.exit));
+    EXPECT_GE(d.roomList.size(), 2u);
+    EXPECT_EQ(d.enemies.size(), (d.roomList.size() - 1) * 2); // 2 in every chamber but the first
+    for (const glm::ivec2& e : d.enemies) EXPECT_TRUE(stands(e)) << e.x << "," << e.y;
+    EXPECT_EQ(d.coinCells.size(), 5u);
+    for (const glm::ivec2& c : d.coinCells) EXPECT_TRUE(stands(c)) << c.x << "," << c.y;
+    // The way along the floor is open from the start to the exit (flood fill over free cells).
+    std::vector<char> seen(size_t(map->width()) * size_t(map->height()), 0);
+    std::vector<glm::ivec2> todo{ d.start };
+    seen[size_t(d.start.y) * size_t(map->width()) + size_t(d.start.x)] = 1;
+    while (!todo.empty()) {
+        const glm::ivec2 c = todo.back();
+        todo.pop_back();
+        for (const glm::ivec2 step : { glm::ivec2(1, 0), glm::ivec2(-1, 0), glm::ivec2(0, 1), glm::ivec2(0, -1) }) {
+            const glm::ivec2 n = c + step;
+            if (solid(n.x, n.y) || seen[size_t(n.y) * size_t(map->width()) + size_t(n.x)]) continue;
+            seen[size_t(n.y) * size_t(map->width()) + size_t(n.x)] = 1;
+            todo.push_back(n);
+        }
+    }
+    EXPECT_TRUE(seen[size_t(d.exit.y) * size_t(map->width()) + size_t(d.exit.x)]);
+}
+
+TEST(TwoDDungeon, TheViewIsKeptWithTheDungeon) {
+    Project p;
+    std::string err;
+    {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+        auto d = settings();
+        d.view = "side-scroller";
+        ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+    }
+    kke::ScriptTwoD again(nullptr);
+    p.attach(again);
+    ASSERT_TRUE(again.loadProject(&err)) << err;
+    ASSERT_EQ(again.projectDungeons().size(), 1u);
+    EXPECT_EQ(again.projectDungeons()[0].view, "side-scroller");
+    EXPECT_TRUE(again.projectDungeons()[0].gravity);
+}
+
+// ---- The isometric view and its collision grid (G12)
+
+TEST(TwoDDungeon, IsometricKeepsAHiddenCollisionGridAndDrawsADiamondPicture) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    d.view = "isometric";
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    EXPECT_FALSE(d.gravity);
+    const auto infos = t.mapInfos();
+    ASSERT_EQ(infos.size(), 2u); // the collision grid and the picture
+    const kke::ScriptTwoD::MapInfo* grid = nullptr;
+    const kke::ScriptTwoD::MapInfo* view = nullptr;
+    for (const auto& m : infos) (t.projectMapName(m.id).empty() ? view : grid) = &m;
+    ASSERT_NE(grid, nullptr);
+    ASSERT_NE(view, nullptr);
+    EXPECT_TRUE(grid->collides);   // walls stop bodies on the grid
+    EXPECT_FALSE(grid->visible);   // ...which is not drawn
+    EXPECT_FALSE(view->collides);  // the picture only draws
+    EXPECT_TRUE(view->visible);
+    EXPECT_EQ(view->width, grid->width);
+    // The picture has the same tiles as the grid.
+    const kke::Tilemap* g = t.editableMap(grid->id);
+    const kke::Tilemap* v = t.editableMap(view->id);
+    ASSERT_NE(g, nullptr);
+    ASSERT_NE(v, nullptr);
+    for (int y = 0; y < g->height(); ++y)
+        for (int x = 0; x < g->width(); ++x) ASSERT_EQ(v->at(x, y), g->at(x, y));
+    // Painting on the grid reaches the picture on the next update.
+    kke::Tilemap* gm = t.editableMap(grid->id);
+    gm->set(0, 0, 5);
+    t.update(0.0f);
+    EXPECT_EQ(t.editableMap(view->id)->at(0, 0), 5);
+}
+
+TEST(TwoDDungeon, IsometricPointsGoThereAndBack) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    d.view = "isometric";
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    for (const glm::vec2 plan : { glm::vec2(26.5f, 3.5f), glm::vec2(0.5f, 0.5f), glm::vec2(10.25f, 20.75f) }) {
+        glm::vec2 screen, back;
+        ASSERT_TRUE(t.isoScreen("dungeon", plan, screen));
+        ASSERT_TRUE(t.isoPlan("dungeon", screen, back));
+        EXPECT_NEAR(back.x, plan.x, 1e-3f);
+        EXPECT_NEAR(back.y, plan.y, 1e-3f);
+    }
+    // Moving along +x on the grid goes right and down on screen; along +y right and up.
+    glm::vec2 a, b, c;
+    ASSERT_TRUE(t.isoScreen("dungeon", glm::vec2(5.5f, 5.5f), a));
+    ASSERT_TRUE(t.isoScreen("dungeon", glm::vec2(6.5f, 5.5f), b));
+    ASSERT_TRUE(t.isoScreen("dungeon", glm::vec2(5.5f, 6.5f), c));
+    EXPECT_GT(b.x, a.x);
+    EXPECT_LT(b.y, a.y);
+    EXPECT_GT(c.x, a.x);
+    EXPECT_GT(c.y, a.y);
+    // A top-down dungeon has no isometric picture.
+    kke::ScriptTwoD u(nullptr);
+    p.attach(u);
+    ASSERT_TRUE(u.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto e = settings();
+    ASSERT_TRUE(u.makeProjectDungeon(e, &err)) << err;
+    glm::vec2 none;
+    EXPECT_FALSE(u.isoScreen("dungeon", glm::vec2(1.0f), none));
+}
+
+TEST(TwoDDungeon, IsometricComesBackAfterSaveAndLoadAndGoesWithUndo) {
+    Project p;
+    std::string err;
+    {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+        const auto before = t.snapshotProjectDungeon("dungeon");
+        auto d = settings();
+        d.view = "isometric";
+        ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+        t.restoreProjectDungeon("dungeon", before);
+        EXPECT_TRUE(t.mapInfos().empty()); // the picture went with the grid
+    }
+    kke::ScriptTwoD again(nullptr);
+    p.attach(again);
+    ASSERT_TRUE(again.loadProject(&err)) << err;
+    EXPECT_EQ(again.mapInfos().size(), 2u);
+    glm::vec2 s;
+    EXPECT_TRUE(again.isoScreen("dungeon", glm::vec2(3.5f, 3.5f), s));
+}
+
+TEST(TwoDDungeon, MakingItTopDownAgainDropsThePicture) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    d.view = "isometric";
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    ASSERT_EQ(t.mapInfos().size(), 2u);
+    d.view = "top-down";
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    ASSERT_EQ(t.mapInfos().size(), 1u);
+    EXPECT_TRUE(t.mapInfos()[0].visible);
+}
+
+TEST(TwoDDungeon, TheCameraFitsTheWholeDungeonUnlessAScriptChoseOne) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    EXPECT_NEAR(t.cameraCentre().x, float(d.width) * 0.5f, 1e-3f);
+    EXPECT_NEAR(t.cameraCentre().y, float(d.height) * 0.5f, 1e-3f);
+    EXPECT_GE(t.cameraHeight(), float(d.height));
+    EXPECT_LE(t.cameraHeight(), float(d.height) * 1.2f);
+}
+
+TEST(TwoDDungeon, TheEditorsSceneViewIsWhereTheCameraLooks) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    const glm::vec2 look = t.cameraCentre();
+    const float aspect = 16.0f / 9.0f;
+    // Whole window: the camera looks at the middle of the picture.
+    glm::vec4 clip = t.viewProj(aspect) * glm::vec4(look, 0.0f, 1.0f);
+    EXPECT_NEAR(clip.x, 0.0f, 1e-4f);
+    EXPECT_NEAR(clip.y, 0.0f, 1e-4f);
+    // The scene view is a part of the window (the editor's panels take the rest): what the camera looks at is in the middle of that part.
+    t.setViewRect({ 0.25f, 0.10f, 0.50f, 0.40f }); // x 25..75 %, y 10..50 % from the top
+    clip = t.viewProj(aspect) * glm::vec4(look, 0.0f, 1.0f);
+    EXPECT_NEAR(clip.x, 0.0f, 1e-4f);                // the part's middle is x = 50 %
+    EXPECT_NEAR(clip.y, -(1.0f - 0.3f * 2.0f), 1e-4f); // y = 30 % from the top; clip y is flipped (down is +)
+    // The part's height shows the camera's view height: a point half a view height above the look point is at the part's top edge.
+    clip = t.viewProj(aspect) * glm::vec4(look + glm::vec2(0.0f, t.cameraHeight() * 0.5f), 0.0f, 1.0f);
+    EXPECT_NEAR(clip.y, -(1.0f - 0.1f * 2.0f), 1e-3f);
+}
