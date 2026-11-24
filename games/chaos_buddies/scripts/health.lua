@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- health.lua: each person's health (design/05: 100, a goofy party game).
 --
 --   shared.cb.health(who)            -> health left (who: "p1", "p2")

@@ -1,3 +1,4 @@
+-- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- wire.lua: the barbed wire on the outer walls' tops (Kees 2026-11-24).
 --
 -- Walls are just too tall to run up (4.5 m; the engine's wall climb reaches
