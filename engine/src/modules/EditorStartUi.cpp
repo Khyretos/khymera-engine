@@ -24,6 +24,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -50,6 +51,10 @@ struct StartState {
     std::string pickedFolder;
     bool hasPick = false;
     int frames = 0;
+    // A game's program being built (Build, or Open on a game that is not built yet), and whether to open it after.
+    std::unique_ptr<projects::BuildJob> build;
+    fs::path buildDir;
+    bool openWhenBuilt = false;
 };
 
 StartState& state() {
@@ -94,6 +99,38 @@ bool openProject(StartState& s, const projects::Project& p) {
     return true;
 }
 
+// Starts building a game's program (Build, or Open on one that is not built); `thenOpen` opens it once it is built.
+void startBuild(StartState& s, const projects::Project& p, bool thenOpen) {
+    std::string why;
+    s.build = projects::BuildJob::start(p, s.programs, &why);
+    if (!s.build) {
+        s.status = why;
+        s.statusBad = true;
+        return;
+    }
+    s.buildDir = p.dir;
+    s.openWhenBuilt = thenOpen;
+    s.status = "Building " + p.title + "...";
+    s.statusBad = false;
+    log::get("Editor")->info("building {} ({})", p.name, p.target);
+}
+
+// Follows a build: the list again once it is done (its program is there now), and the game opened when asked.
+// True when it opened the game (this window then closes).
+bool followBuild(StartState& s) {
+    if (!s.build || !s.build->poll()) return false;
+    const bool ok = s.build->ok();
+    s.status = ok ? "Built " + s.build->target() + "." : "Not built: " + s.build->status();
+    s.statusBad = !ok;
+    if (!ok) log::get("Editor")->warn("build of {} failed:\n{}", s.build->target(), s.build->output().substr(s.build->output().size() > 4000 ? s.build->output().size() - 4000 : 0));
+    s.build.reset();
+    load(s);
+    if (!ok || !s.openWhenBuilt) return false;
+    for (const projects::Project& p : s.all)
+        if (p.dir == s.buildDir && !p.program.empty()) return openProject(s, p);
+    return false;
+}
+
 bool openFolder(StartState& s, const fs::path& folder) {
     std::string why;
     const std::optional<projects::Project> p = projects::projectAt(folder, s.programs, &why);
@@ -131,6 +168,10 @@ bool EditorModule::startScreenActive() {
 }
 
 bool EditorModule::startScreen() {
+    if (followBuild(state()) && m_app) { // a game built for Open: it opens, this window closes
+        m_app->window().postQuit();
+        return true;
+    }
     if (!startScreenActive()) return false;
     StartState& s = state();
     {
@@ -271,20 +312,34 @@ bool EditorModule::startScreen() {
         if (!p.description.empty()) gui::textWrapped("%s", p.description.c_str());
         gui::dummy(glm::vec2(0.0f, 0.6f * fs));
         const bool runs = !p.program.empty();
-        gui::beginDisabled(!runs);
+        const bool buildable = !p.library && !p.target.empty();
+        const bool building = s.build != nullptr;
+        // Open works on a game that is not built yet too: it builds it first, then opens it (no terminal needed).
+        gui::beginDisabled(building || (!runs && !buildable));
         ui::pushIconTint(ui::colour(ui::Colour::Orange));
-        const bool go = ui::button(tb::PlayerPlay, "Open", "Open this game in the editor, in its own window.");
+        const bool go = ui::button(tb::PlayerPlay, "Open", runs ? "Open this game in the editor, in its own window."
+                                                                : "Build this game's program (a few minutes the first time), then open it in the editor.");
         ui::popIconTint();
         gui::endDisabled();
-        if (go && openProject(s, p) && m_app) m_app->window().postQuit();
+        if (go && runs && openProject(s, p) && m_app) m_app->window().postQuit();
+        if (go && !runs) startBuild(s, p, true);
+        gui::sameLine();
+        gui::beginDisabled(building || !buildable || !p.scripts.empty());
+        if (ui::button(tb::Hammer, "Build", "Compile this game's C++ program again (after changing its C++ code). Lua changes need no build."))
+            startBuild(s, p, false);
+        gui::endDisabled();
         gui::sameLine();
         if (ui::button(tb::FolderOpen, "Show the folder", "Open the game's folder in your file manager."))
             platform::openUrl("file://" + fs::absolute(p.dir).generic_string());
-        if (!runs)
+        if (building) {
+            gui::progressBar(std::max(0.0f, s.build->progress()), glm::vec2(-1.0f, 0.0f), s.build->progress() < 0.0f ? "Starting..." : nullptr);
+            ui::textEllipsis(s.build->status().c_str(), gui::contentRegionAvail().x);
+        } else if (!runs) {
             ui::message(ui::Colour::Warn, p.library ? "A library: other games build it in, there is nothing to open."
-                                                    : ("Its program is not built yet: ./kke build " + (p.target.empty() ? p.name : p.target)).c_str());
-        else if (!p.scripts.empty())
+                                                    : "Not built yet: press Open and it is built first (or Build).");
+        } else if (!p.scripts.empty()) {
             ui::hintf("Made in Lua: it runs in %s with its own scripts/ folder.", p.target.c_str());
+        }
     }
     gui::endChild();
     gui::textDisabled("Tip: right-click a game's folder in your file manager > Open with Kreative Kompas.");

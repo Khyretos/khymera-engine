@@ -17,6 +17,32 @@ second name; a program started as `kke_editor` opens the editor at start
 (games/showcase/src/main.cpp). On Windows, double-click
 `editor\kke_editor.exe`.
 
+### The start screen
+
+The editor on its own (the menu entry, the desktop icon, `bin/editor/kke_editor`,
+`./kke editor` with no name) opens on the **start screen**, as VS Code and
+Godot do:
+
+- **Recent**: the projects you opened last, newest first.
+- **Games** and **Feature demos**: every game and demo, with a search box.
+- **Open folder...**: any game's folder on this computer (the folder with
+  its `game.json`), inside the engine or anywhere else.
+- **New game**: a new game from the starter template.
+
+Pick a project to see what it is; **Open** (or a double-click) starts it with
+the editor around it, in its own window, and its Files view shows its
+folder. A game whose program is not built yet is greyed: **Open** builds
+it first (a few minutes the first time, with a progress bar) and then opens
+it, so no terminal is needed. **Build** compiles a C++ game again after you
+changed its C++ code; Lua changes never need it. A game made only in Lua
+runs in the starter game with its own scripts and needs no build. In an
+install without the engine's source only Lua games run.
+
+A folder opens straight away, without the start screen, when it is named:
+`./kke editor <folder or name>`, or right-click a folder in the file manager
+> **Open with Kreative Kompas** (the installer adds it, [INSTALL.md](INSTALL.md)).
+Each project runs in its own window, so two editors can be open at once.
+
 ### The Projects page
 
 `./kke editor` opens on the **Projects** page (task 227): every demo and
@@ -34,8 +60,7 @@ way also has the live link on, so an AI agent can work in it beside you
 template: type a name (lower-case letters, digits and _, like `my_racer`)
 and press **Make**. It copies `games/template` to `games/<name>`, names the
 window after it and adds it to the build, the same as `./kke new my_racer`.
-The new game is picked in the list; build it (`./kke build my_racer`) and
-double-click it. Step `project.new=<name>` does the same for pictures.
+The new game is picked in the list; press **Open** (it is built first). Step `project.new=<name>` does the same for pictures.
 
 Long lists (the Output log, a folder of thousands of files in the Files
 view, the asset browser) draw only the rows in view (task 113), so the

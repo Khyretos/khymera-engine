@@ -11,10 +11,15 @@
 // command_kit): other projects build it in, there is nothing to open.
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace kke::platform {
+class Process;
+}
 
 namespace kke::projects {
 
@@ -77,5 +82,38 @@ std::string nameProblem(const std::filesystem::path& repo, const std::string& na
 // Makes games/<name> from games/template with tools/new_game.cmake (cmake -P, as ./kke new and tools/new_game do).
 // False and why when the name is wrong or cmake fails. Build it next: ./kke build <name>.
 bool make(const std::filesystem::path& repo, const std::string& name, std::string* error);
+
+// The build folder a project's program is built in: KKE_BUILD, else the one `programs` (its bin/ folder) is in, when it
+// has a CMakeCache.txt. Empty in an install without the engine's source: there only Lua games run (in the starter game).
+std::filesystem::path buildFolder(const std::filesystem::path& programs);
+
+// Builds one project's program in the background, as ./kke build NAME does (cmake --build <build> --target <target>):
+// the start screen's Build button, Open on a project that is not built, and Export. Poll it each frame.
+class BuildJob {
+public:
+    // nullptr and why when there is nothing to build with (an install, no target) or cmake can't start.
+    static std::unique_ptr<BuildJob> start(const Project& project, const std::filesystem::path& programs, std::string* error);
+    ~BuildJob();
+    BuildJob(const BuildJob&) = delete;
+    BuildJob& operator=(const BuildJob&) = delete;
+    // Reads what the compiler printed so far; true once it has ended (ok() then says how).
+    bool poll();
+    bool done() const { return m_done; }
+    bool ok() const { return m_done && m_code == 0; }
+    const std::string& target() const { return m_target; }
+    const std::string& output() const { return m_output; } // everything it printed
+    // For a progress bar: ninja's "[42/310]" as 42/310 (0..1), -1 before the first step.
+    float progress() const { return m_progress; }
+    // The last line it printed, or the first error ("file:line: error: ...") once it failed.
+    std::string status() const;
+
+private:
+    BuildJob() = default;
+    std::unique_ptr<platform::Process> m_process;
+    std::string m_target, m_output, m_line;
+    float m_progress = -1.0f;
+    bool m_done = false;
+    int m_code = -1;
+};
 
 } // namespace kke::projects
