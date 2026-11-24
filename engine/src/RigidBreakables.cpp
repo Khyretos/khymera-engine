@@ -162,6 +162,7 @@ RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm
         }
         if (group.size() == 1 && !fixed) ++m_debris;
         o.bodies.push_back({ b, std::move(group), m_time, fixed });
+        o.bodies.back().rubble = m_world.isDebris(b);
         m_owner[b] = id;
     }
     reindex(o);
@@ -283,6 +284,7 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
         }
         if (groups[g].size() == 1 && !fixed) ++m_debris;
         o.bodies.push_back({ b, std::move(groups[g]), m_time, fixed });
+        o.bodies.back().rubble = m_world.isDebris(b);
         m_owner[b] = id;
     }
     reindex(o);
@@ -387,6 +389,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         if (o.options.landingCrush > 0.0f && !o.follower && o.age >= o.options.armAfterSeconds) crushOnLanding(id, o);
     settle(dt);
     restPieces(dt);
+    solidifyRubble(dt);
     removeFallen();
     // Weight: what still stands carries what is on it.
     m_stressBreaks = 0;
@@ -548,6 +551,30 @@ size_t RigidBreakables::stillPieces() const {
     for (const auto& [id, o] : m_objects)
         for (const Piece& p : o.bodies) n += p.still ? 1 : 0;
     return n;
+}
+
+void RigidBreakables::solidifyRubble(float dt) {
+    for (auto& [id, o] : m_objects) {
+        if (o.options.solidAfter < 0.0f) continue;
+        for (Piece& p : o.bodies) {
+            if (!p.rubble) continue;
+            const bool slow = p.still || (glm::length(m_world.velocity(p.body)) < restSpeed && glm::length(m_world.angularVelocity(p.body)) < 1.0f);
+            p.lain = slow ? p.lain + dt : 0.0f;
+            if (p.lain < o.options.solidAfter) continue;
+            p.rubble = false;
+            // Its longest side: gravel stays walk-through.
+            glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+            for (uint32_t c : p.chunks)
+                for (const glm::vec3& v : o.fracture.chunks[c].hull) {
+                    lo = glm::min(lo, v);
+                    hi = glm::max(hi, v);
+                }
+            const glm::vec3 size = hi - lo;
+            if (std::max({ size.x, size.y, size.z }) < o.options.solidMinSize) continue;
+            m_world.setDebris(p.body, false);
+            ++m_solidified;
+        }
+    }
 }
 
 void RigidBreakables::removeFallen() {
@@ -882,6 +909,7 @@ size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
             if (b == RigidWorld::kNoBody) continue;
             ++m_debris;
             o.bodies.push_back({ b, one, m_time, false });
+            o.bodies.back().rubble = m_world.isDebris(b);
             m_owner[b] = id;
         }
     }

@@ -133,6 +133,10 @@ public:
     virtual void moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) = 0;
     // RigidWorld::setMotion: what it does is written there (kke/RigidWorld.h).
     virtual void setMotion(BodyId body, Motion motion) = 0;
+    // RigidWorld::setDebris: what it does is written there (kke/RigidWorld.h).
+    virtual void setDebris(BodyId body, bool debris) = 0;
+    // RigidWorld::isDebris: what it does is written there (kke/RigidWorld.h).
+    virtual bool isDebris(BodyId body) const = 0;
     // RigidWorld::setTransform: what it does is written there (kke/RigidWorld.h).
     virtual void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) = 0;
     // RigidWorld::raycast: what it does is written there (kke/RigidWorld.h).
@@ -396,6 +400,8 @@ inline auto RigidWorld::addImpulse(BodyId body, const glm::vec3& impulse, const 
 inline auto RigidWorld::addVelocity(BodyId body, const glm::vec3& deltaVelocity) -> void { return m->addVelocity(body, deltaVelocity); }
 inline auto RigidWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) -> void { return m->moveKinematic(body, position, rotation, dt); }
 inline auto RigidWorld::setMotion(BodyId body, Motion motion) -> void { return m->setMotion(body, motion); }
+inline auto RigidWorld::setDebris(BodyId body, bool debris) -> void { return m->setDebris(body, debris); }
+inline auto RigidWorld::isDebris(BodyId body) const -> bool { return m->isDebris(body); }
 inline auto RigidWorld::setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) -> void { return m->setTransform(body, position, rotation); }
 inline auto RigidWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const -> RayHit { return m->raycast(origin, direction, maxDistance); }
 inline auto RigidWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept) const -> RayHit { return m->raycast(origin, direction, maxDistance, accept); }

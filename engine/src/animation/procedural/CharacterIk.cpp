@@ -1068,9 +1068,11 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
         footModel[i] = glm::slerp(clipFoot, stair, wf[i]);
         // Rolled onto the ball (the heel up), the foot turns about the ball, not the ankle: the
         // ankle goes back by as much as the ball would have gone forward (it moved 3-5 cm along
-        // the tread a step, read as a sliding standing foot).
+        // the tread a step, read as a sliding standing foot). In the air the shift unrolls with the
+        // foot (bug 218-34, found by the motion verifier: dropped at lift-off, the ankle jumped 4 cm in
+        // one frame, the calf 300-700 m/s^2 past the limit, every step up the stairs).
         const int ball = m_ball[i];
-        if (f.planted && pitch > 1e-4f && ball >= 0 && rig.bones[static_cast<size_t>(ball)].parent == m_leg[i].end) {
+        if (pitch > 1e-4f && ball >= 0 && rig.bones[static_cast<size_t>(ball)].parent == m_leg[i].end) {
             const glm::vec3 offset = pose[static_cast<size_t>(ball)].t;
             const glm::vec3 shift = flat * offset - rolled * offset;
             target[i] += glm::vec3(shift.x, 0.0f, shift.z) * wf[i];
@@ -1083,6 +1085,17 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
         const glm::vec3 side = glm::normalize(glm::cross(m_forward, glm::vec3(0.0f, 1.0f, 0.0f))) * (i == Left ? -1.0f : 1.0f);
         // The knee forward over the foot, a little out (a person's knees on stairs).
         const glm::vec3 pole = (hip + target[i]) * 0.5f + (m_forward + side * 0.15f) * 0.6f;
+        // Soft reach (Nicholas, "Soft IK", 2014): past 97% of the leg the foot comes in on an
+        // exponential instead of the knee snapping straight. Found by the motion verifier (bug 218-34):
+        // a swinging leg reaching for the tread above went straight, then bent again in one frame, the
+        // knee 16 cm forward, calf 600 m/s^2 past the limit. (Standing legs stay inside 97%: the hips.)
+        {
+            const float L = m_legLength[i] * std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+            const float soft = 0.03f * L, start = L - soft;
+            const glm::vec3 d = target[i] - hip;
+            const float len = glm::length(d);
+            if (len > start && len > 1e-4f) target[i] = hip + d * ((start + soft * (1.0f - std::exp(-(len - start) / soft))) / len);
+        }
         solveTwoBone(rig, pose, leg, target[i], pole, 1.0f, world);
         const size_t end = static_cast<size_t>(leg.end);
         const int fp = rig.bones[end].parent;

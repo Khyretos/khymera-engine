@@ -166,6 +166,7 @@ TEST(MotionVerifier, TheKerbTheRunStartAndTheCarryAreClean) {
     struct Case {
         const char* name;
         kke::LocomotionScenario s;
+        bool strict = true; // false: reported only, an open bug (engine/src/animation/procedural/README.md "Open")
     };
     std::vector<Case> cases;
     auto add = [&](const char* name, float h, float speed, float still, float kgL, float kgR, int stairs = 0) {
@@ -177,7 +178,7 @@ TEST(MotionVerifier, TheKerbTheRunStartAndTheCarryAreClean) {
         s.heldKg[0] = kgL;
         s.heldKg[1] = kgR;
         s.stairs = stairs;
-        cases.push_back({ name, s });
+        cases.push_back({ name, s, true });
     };
     add("flat walk", 0.0f, 1.6f, 0.0f, -1, -1);
     add("kerb +5 cm walk", 0.05f, 1.6f, 0.0f, -1, -1);
@@ -189,10 +190,18 @@ TEST(MotionVerifier, TheKerbTheRunStartAndTheCarryAreClean) {
     add("carry 10 kg right, walk", 0.0f, 1.6f, 0.0f, -1, 10);
     add("carry 20 kg both, walk", 0.0f, 1.6f, 0.0f, 10, 10);
     add("stairs up, walk", 0.17f, 1.2f, 0.0f, -1, -1, 8);
+    add("stairs down, walk", -0.17f, 1.2f, 0.0f, -1, -1, 8);
+    add("stairs up, jog", 0.17f, 3.0f, 0.0f, -1, -1, 8);
+    add("stairs down, jog", -0.17f, 3.0f, 0.0f, -1, -1, 8);
+    // Open (2026-11-24): jogging down 8 stairs at 3 m/s the feet fall behind (a tread a step can't
+    // keep up), knees bend backwards; up, the swing foot flies 7 m/s past the clip. Reported until fixed.
+    cases[cases.size() - 2].strict = false;
+    cases[cases.size() - 1].strict = false;
     for (const Case& c : cases) {
         kke::MotionVerifier::Report r;
         ASSERT_TRUE(kke::runLocomotionScenario(ual(), c.s, r));
-        std::printf("[ verify ] %-28s %s\n", c.name, r.text().c_str());
+        std::printf("[ verify ] %-28s %s%s\n", c.name, c.strict ? "" : "(open, not failed) ", r.text().c_str());
+        if (!c.strict) continue;
         EXPECT_EQ(r.count(K::Balance), 0u) << c.name;
         EXPECT_EQ(r.count(K::Airborne), 0u) << c.name;
         EXPECT_EQ(r.count(K::Overlap), 0u) << c.name;

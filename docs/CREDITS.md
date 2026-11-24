@@ -2737,6 +2737,13 @@ Learned from, written anew (nothing copied):
 include "kke/CharacterIk.h"
 ```
 
+```text
+Soft reach (Nicholas, "Soft IK", 2014): past 97% of the leg the foot comes in on an
+exponential instead of the knee snapping straight. Found by the motion verifier (bug 218-34):
+a swinging leg reaching for the tread above went straight, then bent again in one frame, the
+knee 16 cm forward, calf 600 m/s^2 past the limit. (Standing legs stay inside 97%: the hips.)
+```
+
 ## `engine/src/animation/procedural/FootPlacer.cpp`
 
 ```text

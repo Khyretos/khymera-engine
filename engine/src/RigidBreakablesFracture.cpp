@@ -472,6 +472,8 @@ size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const
     p.chunks = std::move(chunks);
     p.fixed = fixed;
     p.body = b;
+    p.rubble = b != RigidWorld::kNoBody && m_world.isDebris(b);
+    p.lain = 0.0f;
     if (b != RigidWorld::kNoBody) {
         m_owner[b] = id;
     } else {

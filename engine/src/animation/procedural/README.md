@@ -131,6 +131,25 @@ Five ways to use it:
   the `CharacterIk::Settings` you want to try. tests/test_motion_verifier.cpp runs the kerb, the run
   start, the carry and the stairs; all must have no Joint, Overlap, Balance or Airborne frame.
 
+`KKE_VERIFY_DUMP=1` with the scenario tests prints every frame that broke a rule (where the body
+was, which feet stood, what broke); `KKE_VERIFY_DUMP=2` prints every frame with both ankles (drawn and
+in the clip) and both knees, to find the frame a pop starts and which layer moved it. That is how
+the stair pops below were found:
+
+    cd build/bin/tests && KKE_VERIFY_DUMP=2 ./kke_tests --gtest_filter='MotionVerifier.TheKerb*' | grep "stairs up"
+
+### Scenario results (2026-11-24)
+
+| Scenario | Joint, overlap, balance, airborne | Twitch frames of 240 (worst) |
+|---|---|---|
+| flat walk, kerb ±5 cm walk/jog, run start at a kerb, carry 10/20 kg | 0 | 7 to 41 (the clips' own pops count too) |
+| 8 stairs up, walk 1.2 m/s | 0 | 97 (calf 313 m/s² past 60); was 131 (758) before the stair fixes |
+| 8 stairs down, walk | 0 | 116 (calf 621) |
+| **Open:** 8 stairs up, jog 3 m/s | 0 | 115: the swinging foot 7 m/s faster than the clip |
+| **Open:** 8 stairs down, jog 3 m/s | knees bent backwards, ankles past range | 131: a tread a step can't keep up, the feet fall behind |
+
+The open ones are reported by the test, not failed, until they are fixed.
+
 A swing or a held tool (a sledgehammer): give each frame the grips (`Frame::grips`, the handle points
 each hand should be on), the held item's capsules (`Frame::held`, `heldBy`) and `airOk` while
 jumping; the report then says which hand left the handle, whether the handle went through the body,

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <set>
 #include <vector>
 #include "TestOptional.h"
@@ -495,4 +496,65 @@ TEST(ScriptBreakables, ASetListsItselfForTheEditorWhileItLives) {
         }
     }
     EXPECT_FALSE(listed(gone));
+}
+
+// Kees 2026-11-24: broken pieces of a wall "you can't step over them or on them", and a tool or a
+// pick-up didn't see them. Rubble passes characters only while it falls; once it lies still, a piece
+// bigger than gravel is solid: a character stands on it and a ray finds it.
+TEST(RigidBreakables, RubbleAtRestIsSolidToCharactersAndRays) {
+    for (const bool solid : { true, false }) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::RigidBreakables br(w);
+        kke::RigidBreakables::Options o;
+        o.density = 2000.0f;
+        o.strength = 60.0f;
+        o.radius = 0.6f;
+        if (!solid) o.solidAfter = -1.0f; // as before: singles stay rubble
+        kke::RigidFracture f = slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5);
+        const size_t pieces = f.chunks.size();
+        const auto wall = br.add(std::move(f), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
+        run(w, br, 60);
+        ball(w, glm::vec3(0.1f, 0.9f, 2.0f), glm::vec3(0.0f, 0.0f, -24.0f), 10.0f);
+        run(w, br, 10);
+        EXPECT_GT(br.debrisCount(), 0u) << "falling pieces are rubble";
+        run(w, br, 300);
+        // The highest single piece lying on the ground, away from the wall's foot.
+        kke::RigidWorld::BodyId best = kke::RigidWorld::kNoBody;
+        glm::vec3 top(0.0f);
+        for (uint32_t c = 0; c < pieces; ++c) {
+            const auto b = br.bodyOf(wall, c);
+            if (b == kke::RigidWorld::kNoBody || w.velocity(b).y < -0.05f) continue;
+            const glm::vec3 at = glm::vec3(br.chunkTransform(wall, c) * glm::vec4(br.fracture(wall)->chunks[c].centre, 1.0f));
+            if (std::abs(at.z) < 0.25f) continue; // still at the wall
+            const kke::RigidWorld::RayHit h = w.raycastWithDebris(glm::vec3(at.x, 3.0f, at.z), glm::vec3(0, -1, 0), 4.0f);
+            if (h.hit && h.body == b && h.point.y > top.y && h.point.y < 0.4f) {
+                best = b;
+                top = h.point;
+            }
+        }
+        ASSERT_NE(best, kke::RigidWorld::kNoBody) << "no piece lying out in the open";
+        ASSERT_GT(top.y, 0.04f) << "the piece is too flat to test standing on";
+        const kke::RigidWorld::RayHit seen = w.raycast(top + glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), 2.0f);
+        // A character lowered onto it: it stands on the piece, or sinks through to the ground.
+        kke::RigidWorld::CharacterDesc cd;
+        cd.radius = 0.05f; // narrow, so it lands on this piece and not its neighbours
+        cd.height = 1.0f;
+        cd.stepUp = 0.0f;
+        cd.position = top + glm::vec3(0, 0.3f, 0);
+        const auto ch = w.addCharacter(cd);
+        run(w, br, 90);
+        const float feet = w.characterPosition(ch).y;
+        std::printf("[ rubble ] solid %d: %zu made solid, piece top %.3f m, ray sees it %d, feet at %.3f m\n", int(solid), br.solidifiedPieces(), top.y,
+                    int(seen.hit && seen.body == best), feet);
+        if (solid) {
+            EXPECT_GT(br.solidifiedPieces(), 0u);
+            EXPECT_FALSE(w.isDebris(best));
+            EXPECT_TRUE(seen.hit && seen.body == best) << "a ray (a pick-up, a tool) sees the piece";
+            EXPECT_GT(feet, top.y - 0.03f) << "the character stands on the piece";
+        } else {
+            EXPECT_TRUE(w.isDebris(best));
+            EXPECT_LT(feet, top.y - 0.03f) << "before: the character went through the piece";
+        }
+    }
 }

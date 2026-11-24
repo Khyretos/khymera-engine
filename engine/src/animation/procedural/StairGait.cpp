@@ -277,6 +277,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
             continue;
         }
         f.planted = false;
+        f.probeLift = 0.0f;
         f.liftHeel = f.heel;
         f.heel = 0.0f;
         f.t = 0.0f;
@@ -404,6 +405,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // under the body, the knee folded flat and the leg turned over in one frame.)
         const float p = smooth((f.t - 0.08f) / 0.84f);
         glm::vec3 at = f.from + (f.to - f.from) * p;
+        float envNeed = -1e9f; // the over-the-steps cone's height, eased in below with the toe probe's
         if (!f.overSteps) {
             // A step to the next tread: up first, then along, then down onto it (the foot lifted
             // clear of the riser in front of it before it travels toward it).
@@ -424,30 +426,43 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
                 const float rel = (sq - toe) * fwd;         // m ahead of the toe tip
                 const float back = (sq - heel) * fwd;       // m ahead of the heel
                 if (back < 0.0f || rel > kConeLength) continue;
-                if ((sq - sTo) * fwd > m_s.toeFront + 0.02f) continue; // past where it lands
+                if ((sq - sTo) * fwd > m_s.toeFront) continue; // past where it lands (the toe's own bound, as the landing height has)
                 const float h = m_h[static_cast<size_t>(q)] + m_s.ankleHeight + c - kRiseAhead * std::max(0.0f, rel);
                 env = std::max(env, h);
             }
             // (and a little arc of its own: a foot is lifted, not slid over the tread)
-            at.y = std::max(at.y + 0.5f * m_s.clearance * std::sin(3.14159265f * f.t), env);
+            at.y += 0.5f * m_s.clearance * std::sin(3.14159265f * f.t);
+            envNeed = env;
         }
         // The toe probe: the sole never into the ground under it (heel, middle and toe tip,
         // looked at a little ahead of where the foot goes), lifted over it instead.
+        // (Bug 218-34, found by the motion verifier: the look ahead was a fixed 4 cm. Standing by a riser
+        // at lift-off and coming down onto a tread with the next riser just past the toe, it saw the
+        // tread above: the ankle went up 15 cm in one frame, then down 17 cm as it landed. Now it looks
+        // as far ahead as the foot goes in the next few frames, never past where it lands, and the lift
+        // is eased in and out at most kLiftSpeed.)
         glm::vec3 moving = f.to - f.from;
         moving.y = 0.0f;
-        const glm::vec3 ahead = glm::length(moving) > 1e-3f ? glm::normalize(moving) * 0.04f : glm::vec3(0.0f);
+        glm::vec3 step = at - f.at;
+        step.y = 0.0f;
+        const float soon = std::min(0.04f, glm::length(step) / dt * 0.08f); // m it goes in 80 ms
+        const float left = std::max(0.0f, glm::dot(f.to - at, glm::length(moving) > 1e-3f ? glm::normalize(moving) : glm::vec3(0.0f)));
+        const glm::vec3 ahead = glm::length(moving) > 1e-3f ? glm::normalize(moving) * std::min(soon, left) : glm::vec3(0.0f);
         bool ok = false, okHere = false;
         // where it is (the heel still over the higher tread, going down) and a little ahead (the toe)
         const float under = std::max(floorUnder(at + ahead, m_dir, ground, &ok), floorUnder(at, m_dir, ground, &okHere));
         ok = ok || okHere;
         const float least = under + m_s.ankleHeight + (f.t < 0.85f ? 0.5f * m_s.clearance : 0.0f);
-        if (ok && at.y < least && f.t < 0.999f) {
-            const float lift = least - at.y;
+        const float want = f.t < 0.999f ? std::max({ 0.0f, ok ? least - at.y : 0.0f, envNeed - at.y }) : 0.0f;
+        // (m/s: about a swing's own lift speed; quicker running, the toe comes to the riser sooner)
+        const float liftSpeed = std::max(2.0f, 2.0f * m_speed);
+        f.probeLift += std::clamp(want - f.probeLift, -liftSpeed * dt, liftSpeed * dt);
+        if (want > 0.0f) {
             ++m_stats.toeLifts;
-            m_stats.worstToeLift = std::max(m_stats.worstToeLift, lift);
-            at.y = least;
+            m_stats.worstToeLift = std::max(m_stats.worstToeLift, want);
             f.peak = std::max(f.peak, least); // and the rest of the flight stays over it
         }
+        at.y += f.probeLift;
         f.at = at;
         if (f.t >= 1.0f) {
             f.at = f.to;
