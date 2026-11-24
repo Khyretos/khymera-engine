@@ -16,6 +16,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <iterator>
@@ -67,6 +68,22 @@ constexpr PlatformChoice kPlatforms[] = {
 ExportState& exportState() {
     static ExportState s;
     return s;
+}
+
+// `text` cut in the middle with "..." until it is no wider than `width`: the start and the end of a path stay.
+std::string elideMiddle(const std::string& text, float width) {
+    if (gui::calcTextSize(text.c_str()).x <= width) return text;
+    const std::string dots = "...";
+    size_t keep = text.size(); // bytes kept, shared between the two ends (starts and ends on whole characters)
+    auto make = [&](size_t n) {
+        size_t head = (n + 1) / 2, tail = n / 2;
+        while (head > 0 && head < text.size() && (static_cast<unsigned char>(text[head]) & 0xC0) == 0x80) --head;
+        size_t from = text.size() - tail;
+        while (from < text.size() && (static_cast<unsigned char>(text[from]) & 0xC0) == 0x80) ++from;
+        return text.substr(0, head) + dots + text.substr(from);
+    };
+    while (keep > 2 && gui::calcTextSize(make(keep).c_str()).x > width) keep -= std::max<size_t>(1, keep / 16);
+    return make(keep);
 }
 
 void listProjects(ExportState& s) {
@@ -223,8 +240,21 @@ void EditorModule::exportWindow() {
     gui::inputText("##Version", s.version, sizeof s.version);
     ui::explain("Version", "Put in the folder's and the archive's names (letters, digits, '.', '_', '-'): v0.1, 2026-11-22.");
     ui::fieldLabel("Into");
-    gui::setNextItemWidth(-fs * 4.0f);
-    gui::inputText("##Into", s.out, sizeof s.out);
+    {
+        // The folder, cut in the middle with "..." when it does not fit (the start and the end stay), the whole path in the
+        // tooltip; Browse picks another folder.
+        const float browse = gui::calcTextSize("Browse...").x + fs * 2.0f;
+        const float room = std::max(fs * 6.0f, gui::contentRegionAvail().x - browse - fs * 0.6f);
+        const std::string shown = elideMiddle(s.out, room);
+        gui::alignTextToFramePadding();
+        gui::text("%s", shown.c_str());
+        if (gui::isItemHovered()) gui::setTooltip("%s", s.out);
+        gui::sameLine();
+        if (ui::button(nf::CodFolderOpened, "Browse...", "Choose the folder the export goes into.") && m_app)
+            m_app->window().openFolderDialog([](const std::string& folder) {
+                if (!folder.empty()) std::snprintf(exportState().out, sizeof exportState().out, "%s", folder.c_str());
+            });
+    }
     ui::explain("Into", "Where the export goes: <Into>/<platform>/<game>/ (zip that folder and send it) and its archive next to it.");
     ui::fieldLabel("For");
     gui::setNextItemWidth(fs * 12.0f);

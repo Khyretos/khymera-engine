@@ -530,6 +530,16 @@ void Window::openFileDialog(const std::vector<FileFilter>& filters, bool multipl
         request, m_window, request->sdl.data(), static_cast<int>(request->sdl.size()), nullptr, multiple);
 }
 
+void Window::openFolderDialog(std::function<void(const std::string&)> done) {
+    auto* request = new std::function<void(const std::string&)>(std::move(done)); // freed when the dialog answers
+    SDL_ShowOpenFolderDialog(
+        [](void* user, const char* const* folders, int) {
+            std::unique_ptr<std::function<void(const std::string&)>> r(static_cast<std::function<void(const std::string&)>*>(user));
+            if (*r) (*r)(folders && *folders ? std::string(*folders) : std::string());
+        },
+        request, m_window, nullptr, false);
+}
+
 } // namespace kke
 
 namespace kke {

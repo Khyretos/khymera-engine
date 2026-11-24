@@ -7380,6 +7380,7 @@ constexpr ApiEntry kEntries[] = {
     { "openByKind", "bool openByKind(const std::string& path, std::string* error = nullptr)", "Opens a file by what it is: node graphs in the Graph tab, models, images and sounds in the Assets view (the browser is filtered to its name), everything else...", "kke/modules/EditorModule.h" },
     { "openCode", "bool openCode(const std::string& path, std::string* error = nullptr)", "The Code tab (158-19): open a text file of the game in a tab (false: unreadable or not text), save the shown one, and whether any has unsaved edits.", "kke/modules/EditorModule.h" },
     { "openFileDialog", "void openFileDialog(const std::vector<FileFilter>& filters, bool multiple, std::function<void(const std::vector<std::string>&)> done)", "The system's open-file dialog; `done` gets the chosen paths (empty when cancelled), on the main thread.", "kke/Window.h" },
+    { "openFolderDialog", "void openFolderDialog(std::function<void(const std::string&)> done)", "The system's choose-a-folder dialog; `done` gets the folder (empty when cancelled), on the main thread.", "kke/Window.h" },
     { "openFitsMenu", "void openFitsMenu(const PinRef& from, const glm::vec2& world)", "", "kke/ui/GraphEditor.h" },
     { "openGraph", "bool openGraph(const std::string& fileOrExample, std::string* error = nullptr)", "The node graph view (phase 3, docs/EDITOR.md \"The node graph view\").", "kke/modules/EditorModule.h" },
     { "openJoystick", "void openJoystick(uint32_t id)", "", "kke/InputDevices.h" },
