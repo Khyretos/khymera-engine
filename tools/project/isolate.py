@@ -38,11 +38,18 @@ ASSET_ROOT = eg.ASSET_ROOT
 
 
 def project_dir(name):
+    """The project folder of a program: games/<name> or demos/<name>, or the folder whose CMakeLists.txt makes that
+    program (kke_demo is games/showcase, starter_game is games/template)."""
     for kind in ("games", "demos"):
         p = ROOT / kind / name
         if p.is_dir():
             return p
-    raise SystemExit(f"isolate: no games/{name} or demos/{name}")
+    for kind in ("games", "demos"):
+        for cm in sorted((ROOT / kind).glob("*/CMakeLists.txt")):
+            text = cm.read_text(errors="replace")
+            if re.search(rf"set\(GAME_NAME\s+{re.escape(name)}\s*\)|kke_add_game\(\s*{re.escape(name)}[\s)]", text):
+                return cm.parent
+    raise SystemExit(f"isolate: no project makes the program {name}")
 
 
 def link_or_copy(src, dst):
@@ -194,10 +201,14 @@ def main():
         ap.error("name a project, or --all")
     ok = True
     for n in names:
-        if a.check:
-            ok = check(n, say) and ok
-        else:
-            isolate(n, assets_dir, say, a.seconds)
+        try:
+            if a.check:
+                ok = check(n, say) and ok
+            else:
+                isolate(n, assets_dir, say, a.seconds)
+        except SystemExit as e:
+            say(str(e))
+            ok = False
     return 0 if ok else 1
 
 
