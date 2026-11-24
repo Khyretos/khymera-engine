@@ -684,6 +684,11 @@ def kke_cook_for(build_bin):
     raise ExportError(f"no kke_cook program in {build_bin}/tools: build it (it cooks the art with this bake's key)")
 
 
+# The big shared folders of runtime/assets that an export may cut down to what the recording run touched. Everything else
+# stays whole: a font or a pack that is found beside the program (not in runtime/) never shows in the access list.
+PRUNABLE = {"skies", "anime", "animations"}
+
+
 def make_prune(watch, runtime_dir):
     """Which assets/ entries to keep: small folders whole; a big one (3 MB or more) only where the run opened a file
     in it, or listed it, one level below assets/<folder>/."""
@@ -692,6 +697,8 @@ def make_prune(watch, runtime_dir):
 
     def keep(rel):  # rel: assets/<folder>/<entry>/...
         parts = rel.parts
+        if parts[1] not in PRUNABLE:
+            return True  # fonts, prompts, humans ...: some are read from beside the program or by a later screen: never cut
         top = runtime_dir / parts[0] / parts[1]
         if parts[1] not in cache:
             cache[parts[1]] = sum(f.stat().st_size for f in top.rglob("*") if f.is_file()) < 3_000_000
