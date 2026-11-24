@@ -135,8 +135,11 @@ if model then
   for _, full in ipairs(models.clips(model)) do clips[full:match("[^|]+$")] = full end
 end
 local pos = nav.nearest(home.spawn) or home.spawn
+-- `yaw` is its heading (0 = +Z). UAL's mannequin faces -Z in its file, so it
+-- is drawn turned by models.front (Kees 2026-11-24: it ran backwards).
+local FRONT = model and models.front(model) or 0
 local yaw = home.gate.out.x > 0 and 90 or -90
-local inst = model and models.spawn(model, { pos = pos, yaw = yaw, tint = Vec(0.35, 0.5, 1.0) }) or nil
+local inst = model and models.spawn(model, { pos = pos, yaw = yaw + FRONT, tint = Vec(0.35, 0.5, 1.0) }) or nil
 local playing
 local function play(name, speed)
   if not inst or playing == name then return end
@@ -513,11 +516,11 @@ hook.Add("Think", "cb.rival.walk", function(dt)
     end
   end
   walk(dt)
-  if inst then models.move(inst, pos, yaw) end
+  if inst then models.move(inst, pos, yaw + FRONT) end
   if hint then sign.move(hint, pos + Vec(0, 2.3, 0)) end
 end)
 
-shared.cb.rival = function() return { pos = pos, state = state, carrying = carrying } end
+shared.cb.rival = function() return { pos = pos, facing = facing(), state = state, carrying = carrying } end
 
 print(string.format("rival: navmesh %d polygons in %.0f ms, body %s, saving for %s",
   navInfo.polygons or 0, navInfo.ms or 0, inst and "mannequin" or "none (no model)", RIVAL.buy))

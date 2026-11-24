@@ -29,7 +29,7 @@ functions:
   errors: ["must be a relative path inside the scripts folder", "this script already has 16 documents (maxDocumentsPerScript)"]
   example: local menu = assert(ui.load("menu.rml"))
 - name: crosshair
-  tip: Shows or hides the engine's aim mark in the screen's middle; returns whether it showed.
+  tip: Shows or hides the engine's aim mark in the screen's middle; returns if it showed.
   doc: |
     The look is the player's, in Settings > Controls > CROSSHAIR: a cross or a dot (or off), how
     many pixels wide, and how thick a cross's lines are (EngineSettings::crosshair). Every game

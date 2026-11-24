@@ -231,7 +231,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 480
+       "line": 483
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
@@ -367,7 +367,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 43
+       "line": 46
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -380,6 +380,10 @@
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
        "line": 20
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 13
       }
      ]
     },
@@ -586,7 +590,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 492
+       "line": 495
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -2979,7 +2983,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 434
+       "line": 443
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -4410,7 +4414,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 244
+       "line": 256
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -5064,7 +5068,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 377
+       "line": 386
       }
      ]
     },
@@ -14341,7 +14345,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 309
+       "line": 322
       }
      ]
     },
@@ -14536,6 +14540,10 @@
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 105
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rival.lua",
+       "line": 140
       }
      ]
     },
@@ -15049,7 +15057,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 144
+       "line": 147
       }
      ]
     },
@@ -16461,7 +16469,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 171
+       "line": 174
       }
      ]
     },
@@ -16635,7 +16643,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 154
+       "line": 157
       }
      ]
     },
@@ -18455,11 +18463,11 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 393
+       "line": 406
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 178
+       "line": 187
       }
      ]
     },
@@ -23474,15 +23482,15 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 362
+       "line": 375
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 483
+       "line": 492
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 267
+       "line": 270
       }
      ]
     },
@@ -23540,7 +23548,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 517
+       "line": 520
       }
      ]
     },
@@ -23571,7 +23579,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 494
+       "line": 497
       }
      ]
     },
@@ -23613,11 +23621,11 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 493
+       "line": 502
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
-       "line": 269
+       "line": 272
       }
      ]
     }
@@ -29440,7 +29448,7 @@
      "name": "crosshair",
      "qualified": "ui.crosshair",
      "signature": "ui.crosshair(on?) -> was",
-     "tip": "Shows or hides the engine's aim mark in the screen's middle; returns whether it showed.",
+     "tip": "Shows or hides the engine's aim mark in the screen's middle; returns if it showed.",
      "doc": "The look is the player's, in Settings > Controls > CROSSHAIR: a cross or a dot (or off), how\nmany pixels wide, and how thick a cross's lines are (EngineSettings::crosshair). Every game\nthat aims uses this one, so the setting works the same everywhere. ui.crosshair() with no\nargument only tells whether it shows.\n",
      "params": [
       {
