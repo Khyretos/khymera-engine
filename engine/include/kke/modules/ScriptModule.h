@@ -512,6 +512,7 @@ private:
     std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};
     void noteDataFiles();
     void reloadChangedData();
+    std::map<std::string, std::filesystem::file_time_type> m_levelsRead; // blockout levels the scripts read, and when they were written
     uint64_t m_partWiresSeen = ~0ull;                // ScriptParts::changes() when the wire list of model things was made
     std::set<std::string> m_partWireNames;           // model things that are wire things now
     void syncPartWires();

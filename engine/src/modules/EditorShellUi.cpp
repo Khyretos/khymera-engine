@@ -1543,6 +1543,19 @@ void EditorModule::menuBar() {
         item("view.output");
         item("view.console");
         item("view.modulePanels");
+        // Every other panel (Level, Timeline, Lighting...): each View command has a row, so all are reachable by mouse
+        // (Chaos Buddies gap 2: the Level panel was only in the palette).
+        if (ui::beginMenu(tb::LayoutGrid, "Panels", "Every panel and tool window of the editor, A to Z.")) {
+            static constexpr const char* kInMenu[] = { "view.scene", "view.files", "view.search", "view.systems", "view.sideBar", "view.inspector",
+                                                       "view.panel", "view.problems", "view.output", "view.console", "view.modulePanels" };
+            std::vector<const editor::Command*> rows;
+            for (const editor::Command& c : m_commands.all())
+                if (c.category == "View" && std::find_if(std::begin(kInMenu), std::end(kInMenu), [&](const char* id) { return c.id == id; }) == std::end(kInMenu))
+                    rows.push_back(&c);
+            std::sort(rows.begin(), rows.end(), [](const editor::Command* a, const editor::Command* b) { return a->title < b->title; });
+            for (const editor::Command* c : rows) item(c->id.c_str());
+            gui::endMenu();
+        }
         gui::separator();
         if (ui::beginMenu(tb::LayoutColumns, "Layout", "Save the panel layout on screen or bring back a saved one.")) {
             item("layout.reset");

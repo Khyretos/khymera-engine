@@ -456,7 +456,10 @@ void ScriptModule::init(Application& app) {
         if (std::string why; !m_things.load(m_dir + "/things.json", &why)) log::get(name())->warn("things not loaded: {}", why);
         else if (m_things.store().size() > 0) log::get(name())->info("things from {}/things.json: {}", m_dir, m_things.store().size());
     }
-    bindLevelLua(*m_vm, [this] { return gameFolder(); }); // blockout.* (kke/ScriptLevel.h, docs/LEVEL.md)
+    bindLevelLua(*m_vm, [this] { return gameFolder(); }, [this](const std::string& file) { // blockout.* (kke/ScriptLevel.h, docs/LEVEL.md)
+        std::error_code ec;
+        if (!m_levelsRead.count(file)) m_levelsRead[file] = std::filesystem::last_write_time(file, ec);
+    });
     m_world.bind(*m_vm);
     m_world.setHlodHooks(
         [this](const std::string& file) -> uint32_t { // a far stand-in goes up where it was baked (its vertices are in world coordinates)
@@ -564,6 +567,15 @@ void ScriptModule::reloadChangedData() {
         // The scripts put the placed models down again with the new edits.
         for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
         log::get(name())->info("scene file reloaded: {} placed model(s), {} wire(s)", m_placed.models.size(), m_placed.wires.size());
+    }
+    // A level a script built from was saved (the editor's Level panel): the scripts build it again (Chaos Buddies gap 11).
+    for (auto& [file, when] : m_levelsRead) {
+        const auto now = std::filesystem::last_write_time(file, ec);
+        if (ec || now == when) continue;
+        when = now;
+        for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
+        log::get(name())->info("level {} changed: the scripts built it again", std::filesystem::path(file).filename().string());
+        break;
     }
 }
 
