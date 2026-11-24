@@ -126,6 +126,7 @@ struct MotionCheck {
     std::function<void(bool)> set;         // on: start (a fresh report); off: stop and log the report
     std::function<std::string()> report;   // MotionVerifier::Report::text(), PASS/FAIL first
 };
+// Gives the player a motion check the editor's Animation panel can switch on and read (Check motion).
 void setMotionCheck(const AnimPlayer& player, MotionCheck check);
 // The player's check, or null.
 const MotionCheck* motionCheck(const AnimPlayer& player);

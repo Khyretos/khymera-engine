@@ -36,11 +36,15 @@
 
 namespace kke {
 
+// Checks a body's pose every frame against a person's limits and reports per body part (task 218-34).
 class MotionVerifier {
 public:
+    // What a violation is about: a joint past its range, an overlap, a grip, a reach, the balance, both feet up, a twitch.
     enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Twitch, Count };
+    // The kind's name as the report prints it.
     static const char* kindName(Kind k);
 
+    // How far a pose may go before it counts (every number has a default).
     struct Limits {
         float jointSlack = 0.0f;     // degrees past a joint's limit still allowed
         float kneeMin = 30.0f;       // degrees: a knee folded tighter than this (thigh to shin) is past its stop
@@ -99,10 +103,12 @@ public:
         std::string tune;          // the settings that drive it (CharacterIk::Settings, ArmLimits, the game's numbers)
     };
 
+    // What a run of frames found: the frames checked, the bad ones and the violations, worst first.
     struct Report {
         uint64_t frames = 0;
         uint64_t framesBad = 0;     // frames with any violation
         std::vector<Violation> violations; // worst first
+        // True when nothing went past its limit.
         bool pass() const { return violations.empty(); }
         uint64_t count(Kind k) const; // frames of that kind, all parts
         std::string text() const;     // for a log or a test's output: one line a violation, PASS/FAIL first
@@ -113,8 +119,11 @@ public:
     // `skinned`: the same skeleton with its mesh, for the body's capsules (nullptr: from the bones).
     // `edits`: the project's joint limits (nullptr: defaultJointLimit).
     explicit MotionVerifier(const ModelData& rig, const ModelData* skinned = nullptr, const AnimEdits* edits = nullptr);
+    // True once made from a rig.
     bool valid() const { return m_rig != nullptr; }
+    // The limits it checks against (change them before checking).
     Limits& limits() { return m_limits; }
+    // The limits it checks against.
     const Limits& limits() const { return m_limits; }
 
     // Checks one frame; returns how many kinds of violation it had (0: clean).

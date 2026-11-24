@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**166 files cited, 0 still to trace** (the list is in
+**168 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2765,6 +2765,30 @@ Credit: original (two-pass exponential smoothing, the lever rule for the weight 
 
 Settings and their defaults: CharacterIk::Settings::Steady (kke/CharacterIk.h), and README.md here.
 include "kke/CharacterIk.h"
+```
+
+## `engine/src/animation/procedural/MotionScenario.cpp`
+
+```text
+Headless locomotion scenarios for the verifier (kke/MotionVerifier.h runLocomotionScenario):
+the starter player's layers (CharacterIk, stand tall, the stair gait) over the UAL clips, the
+ground a kerb or a flight of stairs, every frame checked. Credit: original.
+include "kke/AnimPlayer.h"
+include "kke/MotionVerifier.h"
+```
+
+## `engine/src/animation/procedural/MotionVerifier.cpp`
+
+```text
+Procedural animation verifier (Kees 2026-11-23, "hardening by testing"). See kke/MotionVerifier.h
+and README.md in this folder.
+
+Learned from: A. L. Hof, M. G. J. Gazendam, W. E. Sinke, "The condition for dynamic stability",
+J. Biomechanics 38 (2005), doi 10.1016/j.jbiomech.2004.03.025 (standing: the centre of mass over
+the base of support; walking is a controlled fall, so moving bodies get the both-feet rules);
+D. A. Winter, "Biomechanics and Motor Control of Human Movement" (segment masses for the centre
+of mass, here by capsule volume).
+include "kke/MotionVerifier.h"
 ```
 
 ## `engine/src/backends/imgui/EditorUi.cpp`
