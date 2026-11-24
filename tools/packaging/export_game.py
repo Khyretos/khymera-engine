@@ -491,6 +491,25 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say):
 
 # ------------------------------------------------------------------ the folder
 
+def overlay_project_files(folder, game, say):
+    """The build copies a project's files one by one (and not the folders inside scripts/, such as scripts/hlod/); the folder
+    the game loads from is runtime/games/<name>/: every folder it has there is filled again from the project's own
+    folder, whole, so the export holds exactly what the project holds."""
+    proj = project_folder(game)
+    target = folder / "runtime" / "games" / game
+    if not proj or not target.is_dir():
+        return
+    added = 0
+    for d in sorted(p for p in target.iterdir() if p.is_dir()):
+        src = proj / d.name
+        if src.is_dir():
+            before = sum(1 for _ in d.rglob("*"))
+            shutil.copytree(src, d, dirs_exist_ok=True)
+            added += sum(1 for _ in d.rglob("*")) - before
+    if added:
+        say(f"  {added} file(s) of the project's own folders added that the build had not copied")
+
+
 def stage(files, folder):
     if folder.exists():
         shutil.rmtree(folder)
@@ -784,6 +803,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         files = [(s, r) for s, r in files if not r.startswith("runtime/assets/") or len(Path(r).parts) < 4 or keep(Path(r).relative_to("runtime"))]
     say(f"copying {len(files)} files into {folder}")
     stage(files, folder)
+    overlay_project_files(folder, game, say)
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
