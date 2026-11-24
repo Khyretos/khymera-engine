@@ -99,3 +99,10 @@ Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/ed
   control called "Name" or a text kind it knew, so the click had to be at the field's place on screen.
 - **Expected:** the field is a named control a person (and a test) can find: "Name".
 - **Actual:** it has no label. G11 matters for the AI pointer (G7), which finds controls by name.
+
+## G12. Isometric 2D maps draw but do not collide (read in docs/TWO_D.md, not clicked)
+
+- **Step:** build the isometric view of Scribble Dungeon with a player that walks and stops at walls.
+- **Expected:** walls stop the player in the isometric view like in the top-down one.
+- **Actual:** docs/TWO_D.md "Isometric layers are only drawn: they do not collide (the grid is not turned)". A game
+  would have to keep a second, top-down grid for collision and draw the isometric one. Not editable in the editor.
