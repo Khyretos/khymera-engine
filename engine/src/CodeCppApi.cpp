@@ -890,7 +890,7 @@ constexpr ApiEntry kEntries[] = {
     { "BareHost", "class kke::softlab::BareHost", "A Host on a bare FEMFX scene the caller made (no drawing): what PhysicsModule::spawnTetMeshInternal does, for the headless bench (kke_physics_lab bodies) and...", "kke/SoftBodyLabScene.h" },
     { "BareHost", "explicit BareHost(SoftScene* scene) : m_scene(scene) {}", "", "kke/SoftBodyLabScene.h" },
     { "barFraction", "float barFraction(size_t row, int sub, float pixelX) const", "", "kke/ui/FormPanel.h" },
-    { "barIconSize", "float barIconSize()", "The activity bar's icon size in pixels (16 at scale 1). Draw Font::Bar at exactly this size: any other size scales the baked glyphs and blurs them.", "kke/EditorUi.h" },
+    { "barIconSize", "float barIconSize()", "The activity bar's icon size in pixels (22 at scale 1). Draw Font::Bar at exactly this size: any other size scales the baked glyphs and blurs them.", "kke/EditorUi.h" },
     { "Barred", "kke::door::Lock::Barred", "", "kke/Door.h" },
     { "barredText", "const char* barredText()", "", "kke/Door.h" },
     { "barrelDirection", "glm::vec3 barrelDirection(const glm::mat4& gun, const glm::vec3& forwardLocal)", "The barrel's direction in the world (the gun's frame may carry a scale).", "kke/GunAim.h" },
