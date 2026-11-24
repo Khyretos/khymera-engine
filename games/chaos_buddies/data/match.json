@@ -12,5 +12,5 @@
   "// health": "Each person's health (design/05). At 0 you are knocked out and start again at your base.",
   "health": 100,
   "// barbed_wire": "Coils along the top of every outer wall (Kees 2026-11-24): climbing onto it hurts and you lose your grip, so you breach with C4 instead. damage = per touch, at most one touch a second; a shape named with 'no wire' gets none.",
-  "barbed_wire": { "damage": 2, "height_m": 0.35, "width_m": 0.3, "piece_m": 2.0 }
+  "barbed_wire": { "damage": 2, "height_m": 0.35, "piece_m": 2.0, "material": "aluminium" }
 }

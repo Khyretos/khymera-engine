@@ -33,7 +33,7 @@ local p1 = {
   strike = function(c, o) if player.strike then player.strike(c, o) end end,
   eye = function() return camera.position(), camera.forward() end,
   teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
-  grip = function() return player.grip and player.grip() end,
+  grip = function() if player.grip then return player.grip() end end,
   loseGrip = function() return player.loseGrip and player.loseGrip() end,
 }
 
@@ -52,7 +52,7 @@ local q = {
   strike = function(c, o) p2.strike(c, o) end,
   eye = function() return p2.camera() end,
   teleport = function(at, face) p2.teleport(at, face) end,
-  grip = function() return p2.grip and p2.grip() end,
+  grip = function() if p2.grip then return p2.grip() end end,
   loseGrip = function() return p2.loseGrip and p2.loseGrip() end,
 }
 

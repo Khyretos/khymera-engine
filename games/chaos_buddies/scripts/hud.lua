@@ -100,7 +100,7 @@ hook.Add("Think", "cb.hud.me", function()
   cbs.each(function(person)
     local n, keys = person.n, KEYS[person.id] or KEYS.p1
     local held = cbs.held and cbs.held(person.id)
-    if cbs.carriedBy(person.id) then
+    if cbs.carriedBy and cbs.carriedBy(person.id) then -- (none when crates.lua stopped: no arena)
       set("hand" .. n, "Carrying a crate (" .. keys.put .. ")" .. (held and ", " .. ((items[held.key] or {}).label or held.key) .. " put away" or ""))
     elseif held and held.stowed then
       set("hand" .. n, string.format("%s put away (%s takes it out)", (items[held.key] or {}).label or held.key, keys.stow))

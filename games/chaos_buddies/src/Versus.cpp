@@ -200,9 +200,14 @@ void VersusModule::registerLua() {
         return 0;
     });
     vm.registerFunction("p2", "grip", [this](lua_State* L) {
-        if (const char* g = m_p2->gripState()) lua_pushstring(L, g);
-        else lua_pushnil(L);
-        return 1;
+        const char* g = m_p2->gripState();
+        if (!g) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_pushstring(L, g);
+        lua_pushnumber(L, lua_Number(m_p2->gripEdge()));
+        return 2;
     });
     vm.registerFunction("p2", "loseGrip", [this](lua_State* L) {
         lua_pushboolean(L, m_p2->loseGrip());

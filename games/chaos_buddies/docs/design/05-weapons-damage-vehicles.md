@@ -50,6 +50,13 @@ Design rules for the table:
 - Slaps work on crates too (pushing loose crates away) and on AI buddies.
 - Weak slaps (quick tap) are shoves; they help move a crowd out of the gate lane.
 
+## Flying wall stones (Kees 2026-11-24 22:03 and 22:05)
+- When C4 or a grenade breaks a wall, the pieces are thrown out from the blast, away from where the charge sat, and they hit each other and the ground. They must not hang in place. A piece that comes to rest is solid: you can't walk through rubble, you climb over it or kick it. Today in Chaos Buddies the stones crack and then stay put, and you can walk through them, which is not acceptable for this game. The engine is fixing it: "rubble at rest is solid" is in bundle bug218-34, and the outward throw plus piece-on-piece hits are coming from the engine thread.
+- A stone that hits a person fast knocks them out like a full charged slap. They become a ragdoll, drop what they carry, and get up after the usual get-up time. It takes **no health**. This uses the engine's fast-debris-hit hook once it is in a base; a slow or resting stone only pushes.
+- Proof is a filmed run checked frame by frame: a C4 on the outer wall, the stones flying inward, a person in the path knocked down, and then walking into the rubble and being stopped by it.
+- **How a wall breaks** (Kees 2026-11-24 22:47, cartoony violence). A sledgehammer takes about 5 hits on one wall part: each hit cracks it more (cracks, chips and dust you can see), and the last hit bursts it, with the pieces flying out away from the hammer the way a brick breaks. C4 is bigger: an explosion effect (flash, smoke, dust) and pieces thrown all over the place. A wall never just crumbles and drops one piece.
+- Proof videos show the real thing: a player swinging the sledgehammer 5 times, or throwing and setting off the C4. A scripted blast or a crumble test is not proof.
+
 ## Vehicles by map size
 
 | Class | Vehicles | Cost | Notes |

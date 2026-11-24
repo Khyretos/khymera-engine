@@ -51,7 +51,13 @@ local ME, FOE = "blue", "red"
 local home, enemy = bases[ME], bases[FOE]
 
 -- ---------------------------------------------------------------- navmesh
-local navOk, navInfo = nav.build { radius = 0.4, height = 1.8, dynamic = true }
+-- radius 0.55 (was 0.4): paths keep a clear half metre round wall ends and
+-- house corners, so it rounds them instead of scraping along (Kees
+-- 2026-11-24: it hung at its own house corner for the first seconds). The
+-- person door (1.56 m) still leaves a lane.
+local NAV_RADIUS = 0.55
+local NAV_MARGIN = 0.45 -- metres kept clear of each wall part (the body is about 0.3 wide each side)
+local navOk, navInfo = nav.build { radius = NAV_RADIUS, height = 1.8, dynamic = true }
 if not navOk then
   print("rival.lua: no navmesh (" .. tostring(navInfo) .. "), the rival stays home")
   return
@@ -65,6 +71,10 @@ end
 -- waiting"), so they queue and go in a few at a time until each is taken
 -- (PC batch 26: most were refused and the rival walked through walls).
 local blockers, waiting = {}, {}
+-- It waits until every wall is in the navmesh (they go in a few a frame):
+-- a path made before that runs through walls that appear under its feet,
+-- and it scraped along its house for the first seconds (Kees 2026-11-24).
+local wallsInAt = nil
 local function block(base, parts)
   for _, part in ipairs(parts) do
     local tall = part.kind == "panel" or part.kind == "column" or (part.kind == "gate" and part.size.y > 1.5)
@@ -74,7 +84,12 @@ local function block(base, parts)
       -- box that doesn't reach the floor doesn't cut the mesh (a gap per column)
       local sz, at = part.size, base.centre + part.pos
       local top = at.y + sz.y / 2
-      local nav_size = Vec(math.max(sz.x, 0.6), top, math.max(sz.z, 0.6))
+      -- plus a margin all round: the engine's nav obstacles cut only the box
+      -- itself (not widened by the agent radius like baked walls), so paths
+      -- ran 5 cm off the house wall and it scraped round the door jamb for
+      -- 5 s at the start (Kees 2026-11-24: "up the margin so they can have a
+      -- clean turn around the edge of the wall")
+      local nav_size = Vec(math.max(sz.x, 0.6) + 2 * NAV_MARGIN, top, math.max(sz.z, 0.6) + 2 * NAV_MARGIN)
       waiting[#waiting + 1] = { pos = Vec(at.x, top / 2, at.z), size = nav_size, part = sz, at = at }
     end
   end
@@ -92,7 +107,10 @@ hook.Add("Think", "cb.rival.blockers", function()
     if not id then return end -- full this frame: the rest next frame
     b.id = id
     blockers[#blockers + 1] = table.remove(waiting, 1)
-    if #waiting == 0 then print(string.format("rival: %d walls in the navmesh", #blockers)) end
+    if #waiting == 0 then
+      print(string.format("rival: %d walls in the navmesh", #blockers))
+      wallsInAt = kke.time()
+    end
   end
 end)
 shared.cb.navWalls = function() return #blockers, wanted end
@@ -179,10 +197,20 @@ local function walk(dt)
   local c = path and path[corner]
   if not c then return play("Idle_Loop") end
   local to = Vec(c.x - pos.x, 0, c.z - pos.z)
-  if to:length() < 0.25 then corner = corner + 1; return end
+  -- a corner counts as passed only when it is reached: passing it early cut
+  -- the corner, the next leg then ran straight into the wall's end and it
+  -- stuck at its house door (cloud check 2026-11-24). The body still sweeps
+  -- round, as its yaw eases after the walk (below).
+  local last = corner >= #path
+  -- (the last step is cut to the corner, so it lands on it; a few cm off it,
+  -- the next leg ran into the gate jamb: 1 s stuck at its gate door)
+  if to:length() < (last and 0.25 or 0.02) then corner = corner + 1; return end
   local dir = to:normalized()
   local speed = RIVAL.speed * (carrying and RIVAL.carry or 1)
+  local was = pos
   pos = nav.move(pos, pos + dir * math.min(speed * dt, to:length())) or pos
+  -- a corner right on the mesh edge it can't quite reach: take it as passed
+  if not last and to:length() < 0.3 and (pos - was):length() < 0.002 then corner = corner + 1 end
   local want = math.deg(math.atan(dir.x, dir.z))
   local turn = ((want - yaw + 540) % 360) - 180
   yaw = yaw + turn * math.min(1, 10 * dt)
@@ -501,8 +529,30 @@ end)
 
 -- ---------------------------------------------------------------- every frame
 local openedOwn = false
+local DEBUG = kke.option and kke.option("rival_debug") == "1"
+local started, nextDebug = false, 0
 hook.Add("Think", "cb.rival.walk", function(dt)
   if retired then return end
+  if not started then
+    -- the walls settle a moment after the last one goes in; then a fresh path
+    if not wallsInAt or kke.time() - wallsInAt < 0.3 then return play("Idle_Loop") end
+    started = true
+    if goal then goTo(goal) end
+    if DEBUG then
+      for _, b in ipairs(blockers) do
+        local o = b.pos - pos
+        if Vec(o.x, 0, o.z):length() < 6 then
+          print(string.format("rival debug: wall box at %.2f %.2f size %.2f %.2f", b.pos.x, b.pos.z, b.size.x, b.size.z))
+        end
+      end
+    end
+  end
+  if DEBUG and kke.time() >= nextDebug then
+    nextDebug = kke.time() + 0.25
+    local c = path and path[corner]
+    print(string.format("rival debug: %.2f at %.2f %.2f %s, corner %d/%d -> %s", kke.time(), pos.x, pos.z, state,
+      corner, path and #path or 0, c and string.format("%.2f %.2f", c.x, c.z) or "-"))
+  end
   local door = shared.cb.door
   if door then
     local d = (door.pos(ME) - pos)

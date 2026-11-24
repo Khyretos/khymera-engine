@@ -104,6 +104,8 @@ public:
     // letting go of it (kke::Locomotion::loseGrip).
     const char* gripState() const;
     bool loseGrip() { return m_loco && m_loco->loseGrip(); }
+    // How high (world y) the edge the hands hold is; 0 when gripState() is nullptr.
+    float gripEdge() const;
     glm::vec3 position() const;
     glm::vec3 facing() const;
     // Carries `model` up in the right hand (a torch, a lantern; task 133c):

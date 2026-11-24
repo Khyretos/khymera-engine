@@ -416,11 +416,16 @@ void PlayerModule::registerLua() {
         lua_pushnumber(L, lua_Number(m_speedScale));
         return 1;
     });
-    // player.grip() -> "hang" | "climb" | "vault" | "leap" | "wallrun" | nil: what the hands hold.
+    // player.grip() -> "hang" | "climb" | "vault" | "leap" | "wallrun", edge height | nil: what the hands hold, and how high.
     vm.registerFunction("player", "grip", [this](lua_State* L) {
-        if (const char* g = gripState()) lua_pushstring(L, g);
-        else lua_pushnil(L);
-        return 1;
+        const char* g = gripState();
+        if (!g) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_pushstring(L, g);
+        lua_pushnumber(L, lua_Number(gripEdge()));
+        return 2;
     });
     // player.loseGrip() -> true when the hands let go (and the body falls).
     vm.registerFunction("player", "loseGrip", [this](lua_State* L) {
@@ -459,6 +464,18 @@ const char* PlayerModule::gripState() const {
     case kke::Locomotion::State::Leap: return "leap";
     case kke::Locomotion::State::WallRun: return "wallrun";
     default: return nullptr;
+    }
+}
+
+float PlayerModule::gripEdge() const {
+    if (!m_loco) return 0.0f;
+    switch (m_loco->state()) {
+    case kke::Locomotion::State::Hang: return m_loco->hangEdge().y;
+    case kke::Locomotion::State::Climb:
+    case kke::Locomotion::State::Vault: return m_loco->lastObstacle().target.y; // the top it goes onto or over
+    case kke::Locomotion::State::Leap: return m_loco->leapTo().y + m_loco->settings().hangReach;
+    case kke::Locomotion::State::WallRun: return position().y + m_loco->settings().hangReach;
+    default: return 0.0f;
     }
 }
 

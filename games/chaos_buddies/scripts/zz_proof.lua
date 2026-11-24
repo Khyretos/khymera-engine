@@ -94,9 +94,14 @@ hook.Add("Tick", "cb.proof", function(dt)
   -- pulled in front of a wall between it and the rival, so a wall never hides it
   local head = r.pos + Vec(0, 1.6, 0)
   local eye = r.pos - heading * BACK + Vec(0, UP, 0)
+  -- (also the boxes of wall parts that cracked: their pieces may not stop a
+  -- ray yet, and a camera behind a cracked wall sees only shards)
   local to = eye - head
-  local hit = physics.raycast(head, to:normalized(), to:length())
-  if hit then eye = head + to:normalized() * math.max(0.6, hit.distance - 0.3) end
+  local dir, len = to:normalized(), to:length()
+  local hit = physics.raycast(head, dir, len)
+  local part = shared.cb.rayParts and shared.cb.rayParts(head, dir, len, true)
+  local d = math.min(hit and hit.distance or len, part and part.distance or len)
+  if d < len then eye = head + dir * math.max(0.6, d - 0.3) end
   local look = r.pos + heading * AHEAD + Vec(0, 1.0, 0)
   camera.hold(eye, look, { blend = 0 })
   if kke.time() >= nextLog then

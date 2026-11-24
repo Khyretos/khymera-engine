@@ -203,14 +203,24 @@ local function wallParts(b, parts, cols, wire)
   end
   -- the beam along the whole top (over the gaps too: a lintel)
   add("beam", at((a0 + a1) / 2, top - BEAM / 2), size(len, BEAM), frameMat)
-  -- barbed wire coils on the beam, in pieces that fall with the wall under them
+  -- barbed wire on the beam, in pieces that fall with the wall under them: a
+  -- post at the start of each piece and two bright strands between the posts,
+  -- so it reads as wire, not as more wall
   if wire then
-    local h, w = WIRE.height_m or 0.35, math.min(WIRE.width_m or 0.3, thick + 0.1)
+    local h = WIRE.height_m or 0.35
     local n = math.max(1, math.floor(len / (WIRE.piece_m or 2) + 0.5))
     local piece = len / n
+    local POST, STRAND = 0.06, 0.035
+    local metal = WIRE.material or "aluminium"
+    local function wsize(l, hh, t) return alongX and Vec(l, hh, t) or Vec(t, hh, l) end
     for k = 1, n do
-      add("wire", at(a0 + piece * (k - 0.5), top + h / 2), size(piece - 0.04, h), "steel")
+      local s0 = a0 + piece * (k - 1)
+      add("wire", at(s0 + POST / 2, top + h / 2), wsize(POST, h, POST), metal)
+      for _, y in ipairs({ h * 0.4, h - STRAND / 2 }) do
+        add("wire", at(s0 + POST + (piece - POST) / 2, top + y), wsize(piece - POST - 0.02, STRAND, STRAND), metal)
+      end
     end
+    add("wire", at(a1 - POST / 2, top + h / 2), wsize(POST, h, POST), metal)
   end
 end
 
@@ -391,7 +401,8 @@ for _, id in ipairs(order) do
 end
 
 -- ---------------------------------------------------------------- a ray at the walls
--- shared.cb.rayParts(from, dir, maxDist) -> {pos, normal, part, team} or nil:
+-- shared.cb.rayParts(from, dir, maxDist [, evenGone]) -> {pos, normal, part, team} or nil
+-- (evenGone: also the boxes of parts that cracked or fell, for a camera):
 -- the first standing house or wall part a ray meets, from the parts' boxes.
 -- The C4 aim and flight use it with physics.raycast (PC batch 27: a thrown
 -- C4 aimed at the house went through to the far outer wall). A part counts as
@@ -428,10 +439,10 @@ shared.cb.partGone = function(part)
   for _, s in ipairs(standing) do if s.part == part then return s.gone == true end end
   return false
 end
-shared.cb.rayParts = function(from, dir, maxDist)
+shared.cb.rayParts = function(from, dir, maxDist, evenGone)
   local best, bestT, bestN, bestS = nil, maxDist or 1e9, nil, nil
   for _, s in ipairs(standing) do
-    if not s.gone then
+    if evenGone or not s.gone then
       -- slab test against the box
       local tmin, tmax, n = 0, bestT, nil
       local ok = true

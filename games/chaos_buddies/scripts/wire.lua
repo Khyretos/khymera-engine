@@ -13,6 +13,7 @@ local DAMAGE = WIRE.damage or 2
 local REACH = 0.9     -- m from the coil, sideways, that the hands can be
 local BELOW = 2.7     -- m the feet can be under the coil's bottom (hanging: about 2.05 + the beam)
 local COOLDOWN = 1.0  -- s between two touches
+local EDGE = 0.4      -- m: an edge held this far under the wire's bottom is the wall's top
 
 shared.cb = shared.cb or {}
 local wires = shared.cb.wires
@@ -22,9 +23,12 @@ if not (wires and shared.cb.each) then
 end
 local last = {}
 
-local function touching(pos)
+-- The hands hold an edge at `edge` (world y): at the wall's top (just under
+-- the wire) or higher, and the body is next to a piece still standing. A
+-- crate step against the wall is lower: climbing it is fine.
+local function touching(pos, edge)
   for _, w in ipairs(wires) do
-    if not w.gone and pos.y > w.lo.y - BELOW and pos.y < w.hi.y + 0.5 then
+    if not w.gone and edge > w.lo.y - EDGE and pos.y > w.lo.y - BELOW and pos.y < w.hi.y + 0.5 then
       local dx = math.max(w.lo.x - pos.x, 0, pos.x - w.hi.x)
       local dz = math.max(w.lo.z - pos.z, 0, pos.z - w.hi.z)
       if dx * dx + dz * dz < REACH * REACH then return w end
@@ -34,9 +38,10 @@ end
 
 hook.Add("Tick", "cb.wire", function()
   shared.cb.each(function(person)
-    local g = person.grip and person.grip()
+    local g, edge = nil, 0
+    if person.grip then g, edge = person.grip() end
     if not g then return end
-    local w = touching(person.pos())
+    local w = touching(person.pos(), edge or 0)
     if not w then return end
     person.loseGrip()
     local now = kke.time()
