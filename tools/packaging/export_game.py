@@ -646,7 +646,16 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         work.mkdir(parents=True, exist_ok=True)
         trace_file = work / "art.trace"
         runtime_watch = tb / "bin" / "runtime"
-        watch = trace_run(game, tb, assets_dir, seconds, say, trace_file, runtime_watch)
+        cache = out / "_traces" / f"{game}.json"  # one recording serves every platform of this export
+        if cache.is_file():
+            saved = json.loads(cache.read_text())
+            trace_file.write_text("\n".join(saved["trace"]) + "\n")
+            watch = type("Watch", (), {"opened": {Path(x) for x in saved["opened"]}, "dirs_opened": {Path(x) for x in saved["dirs"]}})()
+            say(f"using the art recording of {game} made earlier ({len(saved['trace'])} files)")
+        else:
+            watch = trace_run(game, tb, assets_dir, seconds, say, trace_file, runtime_watch)
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps({"trace": read_trace(trace_file), "opened": sorted(map(str, watch.opened)), "dirs": sorted(map(str, watch.dirs_opened))}))
         trace_file.touch()
         if not read_trace(trace_file):
             say(f"  {game} opened no pack art in its run (its own shapes, or the packs are not in {assets_dir}): only its sounds and runtime go in")
