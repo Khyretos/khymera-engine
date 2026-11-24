@@ -1,0 +1,52 @@
+# Project isolation: a game reads only its own folder
+
+**The rule (Kees, 2026-11-24).** A game or demo reads only from its own
+project folder. It never reaches into a shared `assets/` folder, a path in
+`KKE_ASSET_ROOT`, or a folder above it. A new project gets *copies* of the
+shared basics (the universal animation library, the menu and settings UI, the
+controls); anything else is a primitive (triangle, square, rectangle). The
+repository's global `assets/` is a place to copy **from**, never a fallback.
+
+## Was this one-time or systemic?
+
+**Systemic, by design.** One lookup function (`eachAssetFolder` in
+`engine/src/AssetCatalog.cpp`) is behind every `findAssetFolder`,
+`findAssetFile`, `findPackFile` and `findAnimationFile` call, and it searched,
+in this order:
+
+1. the asset-folder settings (`KKE_ASSETS_DIR`, `KKE_ANIMATIONS_DIR`, ...);
+2. `KKE_ASSET_ROOT`;
+3. the working folder and the program's folder, **and five folders above
+   each**, for `assets/...`.
+
+That was meant to make development easy (run from anywhere and the packs are
+found). It is exactly what made a baked game quietly load Kees's own files:
+on his PC the walk found `assets/synty` above the program, or the setting was
+set, so the game worked there and showed stand-ins on a friend's PC. It also
+let the editor catalog every pack in the repository when it opened a project.
+
+## The audit (2026-11-24)
+
+| Where | What it does |
+|---|---|
+| `engine/src/AssetCatalog.cpp` `eachAssetFolder` | the three-step search above: the one choke point |
+| about 60 call sites | call it for packs, animations, sounds, sprites, people, kits: `engine/src/{KnownPacks,PeopleLibrary,SpriteCatalog,SoundLibrary,Application,modules/CharacterCreatorModule,modules/ScriptBindings,modules/ScriptSurfaces,modules/EditorDependenciesUi}.cpp` and the games and demos `chaos_buddies, climb_race, command_kit, cookbook, duel, goblin_horde, kreative_destruction, party, racing, sandbox, showcase, tennis, template, anim_demo, crowd_demo, destruction_demo, farm_demo, flying_demo, jiggle_demo, sea_demo, unity_import_demo`; and `tools/assets`, `tools/kke_server` |
+| settings read straight from the environment | `KKE_ASSETS_DIR` (20 places), `KKE_ANIMATIONS_DIR` (20), `KKE_SYNTY_DIR` (18), `KKE_MIXAMO_DIR`, `KKE_UNITY_STORE_DIR`, `KKE_UNITY_DIR`, `KKE_SPRITES_DIR`, `KKE_SOUNDS_DIR`, `KKE_HUMANS_DIR`, `KKE_BODIES_DIR`, `KKE_KITS_DIR`, `KKE_LOCALES_DIR` |
+| the build | `engine_copy_runtime_file(... ${CMAKE_SOURCE_DIR}/assets/...)` copies the shared basics (fonts, UAL1, skies, humans, prompts) into every build's `runtime/` |
+| the editor | catalogs every pack it can find when a project opens (about 19,500 assets) |
+
+## Where it stands
+
+| Step | State |
+|---|---|
+| 1. Audit (this page) | done |
+| 2. Every game owns its copies (only what it uses) | **next**: the export already records exactly what each game opens (`tools/export --assets`); the same list drives the copy into `games/<name>/assets/` |
+| 3. Remove the fallback | **done for exported games**: the export writes `runtime/isolated`; an isolated program ignores the asset settings, `KKE_ASSET_ROOT` and the walk up the folders (`isolatedProject()` in `kke/RuntimeFolder.h`). `KKE_ISOLATE=1` turns it on for any program. The development tree still falls back until step 2 has moved every game |
+| 4. A test that fails when a project opens a file outside its folder | **done for exports**: `tools/export NAME --assets --verify` (Linux) starts the finished folder on its own with `KKE_ASSET_TRACE` and fails on any file outside it or any warning; the Windows check does the same on the Windows PC. For projects in the development tree it comes with step 2 |
+| 5. The editor catalogs only the open project's folder | with the editor thread |
+
+## For you
+
+You do not need to do anything. Export a game (`tools/export NAME --assets`)
+and the folder you get reads only itself. If it works on your PC, it works on
+a friend's.

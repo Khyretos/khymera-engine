@@ -1305,6 +1305,9 @@ endfunction()
 # game back), so the game's own main() is renamed kke_game_main and a
 # generated entry file hands it to SDL; the game's files go into the bundle
 # after the build, and MoltenVK with them (KKE_IOS_MOLTENVK).
+# Windows games and demos open one window and no console (see kke_add_game); OFF gives console programs.
+option(KKE_WINDOWS_GUI "Windows games and demos are GUI programs: no console window, the log goes to logs/" ON)
+
 function(kke_add_game TARGET)
     if(ANDROID)
         add_library(${TARGET} SHARED ${ARGN})
@@ -1329,6 +1332,12 @@ function(kke_add_game TARGET)
             endif()
         endforeach()
         add_executable(${TARGET} ${ARGN} ${_kke_rc})
+        # One window, no console: a game started by double-click must not open a black console window next to
+        # itself (it frightens people). The log goes to logs/ next to the program, or to a console on request
+        # (--console, KKE_CONSOLE=1, runtime/console: kke::platform::captureConsoleOutput, docs/EXPORT.md).
+        if(KKE_WINDOWS_GUI)
+            set_target_properties(${TARGET} PROPERTIES WIN32_EXECUTABLE TRUE)
+        endif()
     else()
         add_executable(${TARGET} ${ARGN})
     endif()

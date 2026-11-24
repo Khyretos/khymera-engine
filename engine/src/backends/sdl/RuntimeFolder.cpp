@@ -5,6 +5,7 @@
 
 #include <cstdlib>
 #include <exception>
+#include <string_view>
 #include <system_error>
 
 namespace kke {
@@ -148,7 +149,47 @@ std::string anchorSettingPath(std::string_view value, SettingPath kind, const fs
     return std::string(value);
 }
 
+bool isExportedGame() {
+    static const bool exported = [] {
+        const char* base = runtimeBasePath();
+        if (!base) return false;
+        std::error_code ec;
+        return fs::exists(fromUtf8(base) / "isolated", ec);
+    }();
+    return exported;
+}
+
+bool isolatedProject() {
+    // Worked out once: the program does not move while it runs.
+    static const bool isolated = [] {
+        if (const char* e = SDL_getenv("KKE_ISOLATE"); e && *e) return std::string_view(e) != "0" || isExportedGame();
+        return isExportedGame();
+    }();
+    return isolated;
+}
+
+namespace {
+// The settings that point at somewhere outside the program's own folder for art, sounds and animations.
+constexpr const char* kOutsideSettings[] = {
+    "KKE_ASSETS_DIR", "KKE_ANIMATIONS_DIR", "KKE_SYNTY_DIR",  "KKE_SPRITES_DIR", "KKE_SOUNDS_DIR",     "KKE_MIXAMO_DIR", "KKE_HUMANS_DIR",
+    "KKE_BODIES_DIR", "KKE_KITS_DIR",       "KKE_LOCALES_DIR", "KKE_UNITY_DIR",   "KKE_UNITY_STORE_DIR", "KKE_ASSET_ROOT", "KKE_REPO",
+};
+
+void unsetEnvironment(const char* name) {
+#ifdef _WIN32
+    const std::wstring entry = fromUtf8(name).wstring() + L"=";
+    _wputenv(entry.c_str()); // "NAME=" removes it from the C runtime's copy
+    SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), name);
+#else
+    SDL_unsetenv_unsafe(name);
+#endif
+}
+} // namespace
+
 void anchorRelativePathSettings(const fs::path& startDir) {
+    // An isolated program (an exported game) reads only its own folder: the settings that point elsewhere are dropped.
+    if (isolatedProject())
+        for (const char* name : kOutsideSettings) unsetEnvironment(name);
     for (const PathSetting& s : kPathSettings) {
         // SDL's copy is UTF-8 on every system; std::getenv on Windows is
         // in the ANSI code page, which a path made from UTF-8 can't read.

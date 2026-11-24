@@ -22,6 +22,10 @@ Each file has a `.sha256` next to it (the APKs are signed instead). With
 what to tell them. The public release on GitHub is made by CI instead
 ([RELEASES.md](RELEASES.md)); `tools/bake` is for your own PC.
 
+**One game or demo, in its own folder?** `tools/export NAME --assets` makes
+`dist/export/<platform>/<NAME>/` (program, every DLL, runtime and only the
+art that game uses): see [EXPORT.md](EXPORT.md).
+
 ## Once: Docker
 
 Every platform is built in a Docker container, so you need no Windows, no

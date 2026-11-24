@@ -34,12 +34,13 @@ namespace {
 struct ExportState {
     bool listed = false;
     fs::path repo, programs;
-    std::vector<projects::Project> list; // the built ones
+    std::vector<projects::Project> list; // every game and demo with a program; one not built yet is built by Export first
     int pick = 0;
     char version[32] = "v0.1";
     char out[512] = {};
     bool rebuild = true;
     bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
+    bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
     int platform = 0;                 // 0 this PC, 1 Windows, 2 Android (kPlatforms)
     std::unique_ptr<platform::Process> process;
     std::string pending;              // a line not yet ended
@@ -75,10 +76,11 @@ void listProjects(ExportState& s) {
     s.list.clear();
     if (s.repo.empty()) return;
     for (projects::Project& p : projects::list(s.repo, s.programs))
-        if (!p.library && !p.program.empty() && p.scripts.empty()) s.list.push_back(std::move(p)); // a Lua-only project ships in its host
+        if (!p.library && !p.target.empty() && p.scripts.empty()) s.list.push_back(std::move(p)); // a Lua-only project ships in its host; one not built yet is built first
     std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist" / "export").string().c_str());
-    // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include the art and sounds" box ticked.
+    // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
+    if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
     // KKE_EDITOR_EXPORT_FOR=windows|android (tests, pictures, agents): the For choice preset.
     if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to)
         for (int i = 0; i < int(std::size(kPlatforms)); ++i)
@@ -134,7 +136,9 @@ bool startExport(ExportState& s, std::string* why) {
     const PlatformChoice& to = kPlatforms[s.platform];
     std::vector<std::string> args = { python, script, "--game", p.target, "--platform", to.arg, "--out", s.out, "--version", s.version, "--json" };
     if (s.platform == 0) args.insert(args.begin() + 2, { "--build", build }); // the others build in build-docker/<platform>/
-    if (s.rebuild) args.push_back("--rebuild");
+    const bool notBuilt = p.program.empty(); // Export builds it first: no terminal, the log below shows the build
+    if (s.rebuild || notBuilt) args.push_back("--rebuild");
+    if (s.console && s.platform == 1) args.push_back("--console");
     if (s.assets) { // the art this game opens is recorded in a run of this editor's own build, then cooked inside the folder
         args.push_back("--assets");
         args.push_back("--trace-build");
@@ -155,7 +159,7 @@ bool startExport(ExportState& s, std::string* why) {
     s.archive.clear();
     s.folder.clear();
     s.exitCode = -1;
-    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + to.name + (s.rebuild ? ", building it first" : "") +
+    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + to.name + (s.rebuild || notBuilt ? ", building it first" : "") +
                       (s.assets ? ", with the art and sounds it uses" : ""));
     return true;
 }
@@ -197,7 +201,7 @@ void EditorModule::exportWindow() {
         gui::pushTextWrapPos(0.0f);
         gui::textDisabled(s.repo.empty() ? "The engine's source folder was not found next to this program (KKE_REPO names it): export runs its "
                                              "tools/packaging/export_game.py."
-                                           : "No project is built yet: build one (./kke build <name>), then export it.");
+                                           : "No game or demo was found next to this program.");
         gui::popTextWrapPos();
         gui::end();
         return;
@@ -208,10 +212,12 @@ void EditorModule::exportWindow() {
     gui::setNextItemWidth(fs * 16.0f);
     if (gui::beginCombo("##Game", s.list[size_t(s.pick)].title.c_str())) {
         for (size_t i = 0; i < s.list.size(); ++i)
-            if (gui::selectable((s.list[i].title + "  (" + s.list[i].kind + ")").c_str(), int(i) == s.pick)) s.pick = int(i);
+            if (gui::selectable((s.list[i].title + "  (" + s.list[i].kind + (s.list[i].program.empty() ? ", not built yet" : "") + ")").c_str(), int(i) == s.pick))
+                s.pick = int(i);
         gui::endCombo();
     }
-    ui::explain("Game", "Which project to export: every game and demo that is built. Its program, its files and the libraries go in.");
+    ui::explain("Game", "Which project to export: every game and demo. One that is not built yet is built first, here, and you watch it below. "
+                        "Its program, its files and the libraries go in.");
     ui::fieldLabel("Version");
     gui::setNextItemWidth(fs * 8.0f);
     gui::inputText("##Version", s.version, sizeof s.version);
@@ -236,10 +242,16 @@ void EditorModule::exportWindow() {
                        "(docs/BAKING.md): the first time makes the container (10-30 minutes), later exports only build this game.");
     gui::checkbox("Build it first", &s.rebuild);
     ui::explain("Build it first", "Build the game's program before packing it, so the export has your last change.");
-    gui::checkbox("Include the art and sounds", &s.assets);
-    ui::explain("Include the art and sounds", "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this "
+    gui::checkbox("Include assets", &s.assets);
+    ui::explain("Include assets", "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this "
                                                 "game reads them, and nothing it does not use (a few hundred MB, not the whole packs). Needs your packs "
                                                 "(assets/synty, or KKE_ASSETS_DIR). Private: send the folder to friends, never publish it.");
+    if (s.platform == 1) { // Windows
+        gui::checkbox("Show debug console", &s.console);
+        ui::explain("Show debug console", "Off (the default): the game opens one window and nothing else; what it does is written to the logs folder "
+                                          "next to it. On: a black console window with the log opens next to the game every time it starts, "
+                                          "for finding problems on a friend's PC.");
+    }
     ui::hintf("%s", kPlatforms[s.platform].what);
     gui::endDisabled();
     if (running) {

@@ -100,8 +100,11 @@ def looks_like_paid_art(rel):
     low = rel.lower()
     if low == "assets/animations/ual1_standard.fbx":
         return False  # Quaternius' CC0 mannequin, in the repository: characters without art are that, not blocks
-    if any(s in low for s in ("synty", "polygon", "/sourcefiles/")):
-        return True
+    if low.startswith("assets/kits/") and low.endswith(".kit.json") and low.count("/") == 2:
+        return False  # a kit tag file (names, roles, tags, sizes: never a mesh), as tools/packaging/art_guard.sh lets through
+    in_manual = low.startswith("manual/") or "/manual/" in low
+    if not in_manual and any(s in low for s in ("synty", "polygon", "/sourcefiles/")):
+        return True  # (a manual page named after a pack is text; a model in the manual is still refused below, by its type)
     return low.endswith((".fbx", ".unitypackage", ".prefab", ".controller", ".mat"))
 
 
@@ -440,9 +443,12 @@ def main():
         for path in sorted(cooked.rglob("*")):
             if not path.is_file():
                 continue
-            with open(path, "rb") as f:
-                if f.read(8) != b"KKECOOK2":
-                    die(f"--cooked holds a file that isn't cooked art: {path}")
+            if path.suffix.lower() in (".txt", ".json", ".yaml", ".yml"):
+                pass  # the sound mapping and SOUND_CREDITS.txt: names and licence lines, never art
+            else:
+                with open(path, "rb") as f:
+                    if f.read(8) != b"KKECOOK2":
+                        die(f"--cooked holds a file that isn't cooked art: {path}")
             rel = "assets/" + path.relative_to(cooked).as_posix()
             dest = assets / rel
             dest.parent.mkdir(parents=True, exist_ok=True)

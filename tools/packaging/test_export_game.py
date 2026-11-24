@@ -29,6 +29,7 @@ class ExportGame(unittest.TestCase):
         touch(b / "runtime" / "shaders" / "model.frag.spv")
         touch(b / "runtime" / "save" / "slot1.json")  # a developer's save: stays out
         touch(b / "runtime" / "imgui.ini")
+        touch(b / "runtime" / "manual" / "index.html")  # the offline manual goes in (Help > Manual)
         touch(b / "runtime" / "games" / "climb_race" / "level.json")  # another game's folder: stays out
         touch(b / "runtime" / "games" / "kke_demo" / "level.json")
         touch(b / "lib" / "librmlui.so")
@@ -46,7 +47,7 @@ class ExportGame(unittest.TestCase):
 
     def test_one_game_is_one_flat_folder(self):
         rels = sorted(rel for _, rel in export_game.pick_files(self.build / "bin", "kke_demo"))
-        self.assertEqual(rels, ["kke_demo", "runtime/games/kke_demo/level.json", "runtime/shaders/model.frag.spv"])
+        self.assertEqual(rels, ["kke_demo", "runtime/games/kke_demo/level.json", "runtime/manual/index.html", "runtime/shaders/model.frag.spv"])
         self.assertNotIn("runtime/save/slot1.json", rels)
         self.assertNotIn("runtime/games/climb_race/level.json", rels)
         code, out, printed = self.run_export()
@@ -89,6 +90,33 @@ class ExportGame(unittest.TestCase):
         self.assertTrue((folder / "libwinpthread-1.dll").is_file())
         self.assertTrue((folder / "runtime" / "shaders" / "model.frag.spv").is_file())
         self.assertTrue((out / "windows" / "kke_demo-windows.zip").is_file())
+
+    def test_windows_console_option_and_notes(self):
+        win = Path(self.tmp.name) / "build-windows"
+        touch(win / "bin" / "games" / "kke_demo.exe")
+        touch(win / "bin" / "runtime" / "shaders" / "model.frag.spv")
+        imports = {"kke_demo.exe": ["KERNEL32.dll"]}
+        real, export_game.pe_imports = export_game.pe_imports, lambda exe: imports[Path(exe).name]
+        out = Path(self.tmp.name) / "dist"
+        try:
+            for console in (False, True):
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    code = export_game.main(["--build", str(win), "--game", "kke_demo", "--platform", "windows", "--out", str(out), "--version", "t1"] + (["--console"] if console else []))
+                self.assertEqual(code, 0)
+                folder = out / "windows" / "kke_demo"
+                self.assertEqual((folder / "runtime" / "console").is_file(), console)
+                note = (folder / "README.txt").read_text()
+                self.assertIn("--console", note)
+                self.assertIn("logs folder", note)
+        finally:
+            export_game.pe_imports = real
+
+    def test_the_f2_tape_presses_f2(self):
+        # F2: SDL scancode 59, key code 0x4000003B; the tape is the engine's own format (docs/TEST_HARNESS.md).
+        lines = export_game.F2_TAPE.splitlines()
+        self.assertEqual(lines[0], "kke-input-tape 1")
+        self.assertIn("keydown 59 1073741883 0 0", lines[1])
+        self.assertEqual(int(lines[1].split()[3]), 0x4000003B)
 
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"

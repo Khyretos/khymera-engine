@@ -1,5 +1,6 @@
 // Credit: see kke/EditorShell.h.
 #include "kke/modules/EditorModule.h"
+#include "kke/RuntimeFolder.h"
 
 #include "EditorCode.h"
 #include "kke/Parse.h"
@@ -70,6 +71,12 @@ std::vector<ModuleDependency> EditorModule::dependencies() const {
 
 void EditorModule::init(Application& app) {
     m_app = &app;
+    // An exported game never opens the editor, whatever keys are pressed or settings are set (docs/EXPORT.md): the
+    // module stays idle, takes no events and opens at no key (F2) and no KKE_EDITOR=1.
+    if (isExportedGame()) {
+        log::get("Application")->info("the editor is not available in an exported game (F2 and KKE_EDITOR do nothing)");
+        return;
+    }
     if (const char* e = dev::env("KKE_EDITOR"); e && *e == '1') m_openAtStart = true;
     // The scene view's mouse (and the tool keys) are the editor's while it is open (EditorViewport.cpp).
     if constexpr (dev::kEnabled) m_eventClaim = app.addEventClaim([this](const InputEvent& e) { return claimEvent(e); });
@@ -541,6 +548,7 @@ void EditorModule::setItemLocked(const Item& item, bool on) {
 }
 
 void EditorModule::setOpen(bool open) {
+    if (open && isExportedGame()) return; // never in an exported game (init does not even listen for keys)
     // The editor shows the developer panels (the bar with Rigid body, Performance, Network, Scripts, Lua);
     // leaving it puts them as they were (task 218-8: they stayed on screen for good).
     if (open && !m_open && m_app) m_debugWasVisible = m_app->debugUi().visible();
@@ -562,6 +570,7 @@ void EditorModule::setOpen(bool open) {
 }
 
 void EditorModule::onInput(const InputEvent& e) {
+    if (isExportedGame()) return;
     if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2) setOpen(!m_open);
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
     if (m_open && e.type == EventType::FileDropped) queueImport(e.text);

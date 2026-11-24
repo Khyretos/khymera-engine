@@ -1,0 +1,131 @@
+# Send a game to a friend (export)
+
+You made a game, or you want a friend to try one of the demos. You want
+**one folder you can zip and send**. That is what export does. You do not
+need to know any commands except one.
+
+## The one command
+
+Open a terminal in the engine's folder and type, for example:
+
+```bash
+tools/export chaos_buddies --assets --platform linux,windows
+```
+
+Change `chaos_buddies` to the name of your game or demo (`tools/export
+--list` shows every name). To do every game and demo at once, write `all`
+instead of the name.
+
+When it is done it tells you where the folder is. For Windows:
+
+```
+dist/export/windows/chaos_buddies/            <- zip THIS folder
+dist/export/windows/chaos_buddies-windows.zip <- or send this ready-made zip
+```
+
+Your friend unzips it and double-clicks `chaos_buddies.exe`. Nothing else
+to install except a normal graphics driver.
+
+## Or: from the editor
+
+1. Open the editor (the game you want is picked for you).
+2. **File > Export Game**.
+3. Tick **Include assets** if your friend should see the
+   models, textures and hear the sounds. Leave it off to send a plain
+   version with stand-in shapes.
+4. Pick **For**: *This PC* (Linux), *Windows (.exe)*, or *Android (.apk)*.
+5. Press **Export**. The window shows each step. At the end it says
+   **Ready** and **Show it** opens the folder.
+
+## What is inside the folder
+
+```
+chaos_buddies/
+  chaos_buddies.exe     the game
+  *.dll                 every library the game needs (the same ones are
+                        in every game's folder: that is fine)
+  runtime/              the game's files: shaders, fonts, scripts, and
+                        with the art box ticked, the art and sounds;
+                        runtime/manual is the offline manual (Help > Manual)
+  README.txt            how to start it
+```
+
+Everything the game needs is in this one folder. It never looks at your
+computer's folders (not `assets/synty`, not `KKE_ASSETS_DIR`), so it works
+on a friend's PC exactly as it works on yours.
+
+## Why the folder is small enough to send
+
+The export does **not** copy your whole Synty packs. It plays the game
+for about 40 seconds on your PC (in a window you do not see), writes down
+every model, texture, animation and sound the game opens, and cooks **only
+those** into the folder. A game is typically a few hundred MB, not
+gigabytes. Models named in the game's scripts that the short run did not
+open come along too.
+
+If your friend sees a stand-in block or hears no sound somewhere in the
+game, that thing was not opened during the short run and was not named in
+the scripts. Run the export again with a longer recording,
+`--seconds 120`, or play the game by hand while it records
+(`docs/COOKED_ART.md` explains the trace).
+
+## One window, no black console (Windows)
+
+A Windows game from this export opens **one window and nothing else**. There
+is no black console window next to it, so a friend who double-clicks it is
+not scared. What the game does is written to the **logs** folder next to the
+program (the newest ten logs stay): when something goes wrong, ask your friend
+for the newest `.log` file in there.
+
+To watch the log live, either:
+
+- open a command prompt in the game's folder and type `chaos_buddies.exe
+  --console` (use your game's name): the log shows in that window; or
+- put an empty file called `console` inside the `runtime` folder: a console
+  window opens every time the game starts (delete the file to turn it off).
+
+In the editor's Export window, tick **Show debug console** (when *For* is
+Windows) to make the export do the second one for you; on the command line,
+add `--console` to `tools/export`. It is off unless you ask for it.
+
+Every export folder's `README.txt` says this too.
+
+## Private! Do not publish
+
+With the art box ticked the art is scrambled ("cooked") so only that one
+game can read it, which is what the Synty licence asks. Send the folder to
+friends directly. **Never** put it on a public download page.
+
+## All the choices
+
+| Choice | What it does |
+|---|---|
+| `--assets` | put the art and sounds the game uses inside |
+| `--assets-dir DIR` | where your Synty packs are (default `assets/synty`) |
+| `--platform linux,windows,android` | which kinds of PC (comma list, default your own) |
+| `--out DIR` | where the folders go (default `dist/export`) |
+| `--seconds N` | how long the art recording runs (default 40) |
+| `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |
+| `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself or logs a warning |
+| `--rebuild` | build the game first |
+
+Windows and Android are built inside Docker on your PC
+([BAKING.md](BAKING.md) "Once: Docker").
+
+## For the whole set at once (every game and demo)
+
+`tools/bake` builds everything and `tools/export all --assets
+--platform linux,windows` turns it into one folder per game and demo:
+`dist/export/<platform>/<name>/`. Always send files made in the same run
+together: the art is cooked for one build.
+
+## If something fails
+
+The command prints a line saying what went wrong. The usual ones:
+
+- *"needs libXYZ.dll, which the build did not make"*: a library is missing
+  from the build, tell whoever builds the engine.
+- *"the recording run opened no art"*: the packs folder is wrong. Pass
+  `--assets-dir /path/to/your/synty/packs`.
+- *"no kke_cook program"*: build once with `tools/bake --only linux` so the
+  tools exist, then export again.

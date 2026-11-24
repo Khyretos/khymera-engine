@@ -8,17 +8,21 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <mutex>
 #include <string>
 #include <system_error>
 #include <thread>
+#include <vector>
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <bcrypt.h>
+#include <io.h> // _dup2, _fileno
 #include <malloc.h>
 #include <psapi.h>
 #ifndef RRF_SUBKEY_WOW6464KEY // winreg.h only defines it for _WIN32_WINNT >= 0x0A00 (MSYS2 defaults lower)
@@ -363,7 +367,60 @@ std::vector<std::string> bundlePaths(const std::string& manifest) {
 #endif
 
 void captureConsoleOutput() {
-#if defined(__ANDROID__)
+#if defined(_WIN32)
+    // Windows games and demos are built as GUI programs (one window, no console), so there is nowhere for the log to go:
+    // by default it goes to logs/<program>-<date>.log next to the program. With --console on the command line,
+    // KKE_CONSOLE=1, or a file called console in runtime/ (the export's "Show debug console"), a console window is
+    // used instead: the one the program was started from, else a new one. When the program already has somewhere to
+    // write (started from a terminal with a redirect, a pipe, a console build) nothing changes.
+    static std::once_flag once;
+    std::call_once(once, [] {
+        namespace fs = std::filesystem;
+        const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+        if (out && out != INVALID_HANDLE_VALUE) return;
+        std::wstring command = GetCommandLineW();
+        command.push_back(L' ');
+        bool wantConsole = command.find(L" --console ") != std::wstring::npos;
+        if (const char* e = SDL_getenv("KKE_CONSOLE"); e && *e && std::string(e) != "0") wantConsole = true;
+        wchar_t exe[4096] = {};
+        const DWORD n = GetModuleFileNameW(nullptr, exe, DWORD(sizeof exe / sizeof *exe));
+        const fs::path dir = n ? fs::path(std::wstring(exe, n)).parent_path() : fs::path();
+        std::error_code ec;
+        if (!wantConsole && !dir.empty()) wantConsole = fs::exists(dir / "runtime" / "console", ec);
+        FILE* f = nullptr;
+        if (wantConsole) {
+            if (!AttachConsole(ATTACH_PARENT_PROCESS)) AllocConsole();
+            freopen_s(&f, "CONOUT$", "w", stdout);
+            freopen_s(&f, "CONOUT$", "w", stderr);
+            freopen_s(&f, "CONIN$", "r", stdin);
+            return;
+        }
+        if (dir.empty()) return;
+        const fs::path logs = dir / "logs";
+        fs::create_directories(logs, ec);
+        if (ec) return;
+        // The newest ten logs stay; the name sorts by time.
+        std::vector<fs::path> old;
+        for (const fs::directory_entry& e : fs::directory_iterator(logs, ec))
+            if (e.path().extension() == ".log") old.push_back(e.path());
+        std::sort(old.begin(), old.end());
+        for (size_t i = 0; old.size() > 9 && i + 9 < old.size(); ++i) fs::remove(old[i], ec);
+        const std::time_t t = std::time(nullptr);
+        std::tm tm{};
+        localtime_s(&tm, &t);
+        char stamp[32];
+        std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &tm);
+        const fs::path file = logs / (fs::path(std::wstring(exe, n)).stem().string() + "-" + stamp + ".log");
+        if (freopen_s(&f, file.string().c_str(), "ab", stdout) != 0 || !f) return;
+        _dup2(_fileno(stdout), _fileno(stderr));
+        setvbuf(stdout, nullptr, _IOLBF, 4096);
+        setvbuf(stderr, nullptr, _IONBF, 0);
+        // A GUI program starts with no standard handles at all: the log library writes to the Win32 handle, not to the
+        // C stream, so the file becomes that handle too.
+        SetStdHandle(STD_OUTPUT_HANDLE, reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stdout))));
+        SetStdHandle(STD_ERROR_HANDLE, reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(stderr))));
+    });
+#elif defined(__ANDROID__)
     static std::once_flag once;
     std::call_once(once, [] {
         int fds[2];

@@ -754,16 +754,23 @@ scratch project and takes both pictures.
 **File > Export Game** makes a folder and an archive of one game that a
 player downloads and runs. Pick the **Game** (every built game and demo;
 the one the editor was opened on comes first), the **Version** (in the
-names), **Into** (the repository's `dist/` by default), **For** and
+names), **Into** (the repository's `dist/export/` by default), **For** and
 **Build it first**, then **Export**.
 
 **For** is where the game will run:
 
 | For | You get | How it is built |
 |---|---|---|
-| This PC | `<game>-<version>-linux/` and its `.tar.gz` (`.zip` on Windows) | the build the editor runs from |
-| Windows (.exe) | `<game>-<version>-windows/` with `<game>.bat` to double-click, and its `.zip` | on this PC, in the Windows build container (MinGW-w64) |
+| This PC | `<Into>/linux/<game>/` (the folder to zip) and `<game>-linux.tar.gz` | the build the editor runs from |
+| Windows (.exe) | `<Into>/windows/<game>/` with `<game>.exe` and every DLL beside it, and `<game>-windows.zip` | on this PC, in the Windows build container (MinGW-w64) |
 | Android (.apk) | `<game>-<version>-android-arm64.apk` that starts the game | on this PC, in the Android build container (NDK) |
+
+A game or demo that is not built yet is listed too ("not built yet"): Export builds it first, with every build line shown in the window, so no terminal is needed.
+
+The folder holds everything the game needs (program, libraries,
+`runtime/`), so zipping it and sending it works anywhere. Tick **Include
+assets** to bake in the Synty art, animations and sounds the
+game really opens (and nothing else); see [EXPORT.md](EXPORT.md).
 
 Windows and Android need Docker, once (docs/BAKING.md "Once: Docker");
 the first export for each makes its container (10-30 minutes, a few GB
