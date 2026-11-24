@@ -153,6 +153,7 @@ class Crawl:
         self.t0 = time.time()
         self.err_before = 0
         self.name_used = False
+        self.row_presses = {}
 
     # -- bookkeeping
     def record(self, it, status, why=""):
@@ -346,6 +347,12 @@ class Crawl:
             if why:
                 self.record(it, "skipped", why)
                 continue
+            if it.label.startswith("##") and not it.shown:  # list rows: a handful of each kind is enough
+                n = self.row_presses.get((it.window, it.label), 0)
+                if n >= 12:
+                    self.record(it, "skipped", "one of many identical list rows: 12 of this kind were pressed")
+                    continue
+                self.row_presses[(it.window, it.label)] = n + 1
             self.press(it)
             if self.ed.frame().popups:  # a combo, a context menu: list what it offers, then close it
                 for p in self.ed.frame().dedup():
@@ -470,10 +477,11 @@ def main():
     if crash:
         text = f"CRASHED: {crash}. Editor logs in {args.out}/editor-*.log, driver log {log}"
     else:
-        text = "DONE: " + "; ".join(SUMMARY or [f"{args.what} finished"]) + f". {fails} failures are results, not errors."
+        what = "; ".join(SUMMARY or [f"{args.what} finished"])
+        text = f"DONE with {fails} failures: {what}" if fails else f"DONE, clean: {what}"
     print(text, flush=True)
     (pathlib.Path(args.out) / "SUMMARY.txt").write_text(text + "\n")
-    sys.exit(2 if crash else 0)
+    sys.exit(2 if crash else (1 if fails else 0))
 
 
 if __name__ == "__main__":

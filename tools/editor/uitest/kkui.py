@@ -56,6 +56,9 @@ class Item:
 
     @property
     def key(self):
+        # a generic label (##row, ##message) is shared by every row of a list: the ImGui id tells the rows apart
+        if self.label.startswith("##") and not self.shown:
+            return (self.window, self.label, self.kind, self.shown, self.id)
         return (self.window, self.label, self.kind, self.shown)
 
     def __str__(self):
