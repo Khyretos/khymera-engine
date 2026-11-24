@@ -716,6 +716,7 @@ private:
     double m_treeFlashUntil = 0.0;
     int m_treeRevealLeft = 0; // frames the tree still scrolls the new pick to its middle
     char m_newGroup[64] = {};
+    char m_levelNewProp[48] = {}; // the Level panel's new entity value name
     // Files a model under a group in the scene tree (ModelModule::setGroup), one
     // undo step; for a model a script placed it is kept by Save.
     void setModelGroup(uint32_t instance, const std::string& group);

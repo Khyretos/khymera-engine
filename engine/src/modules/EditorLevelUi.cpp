@@ -787,12 +787,56 @@ void EditorModule::levelPanel() {
             changed |= gui::dragFloat3("##epos", &e.position.x, 0.05f);
             ui::prop("Turn", "Turned about the up axis.");
             changed |= gui::dragFloat("##eturn", &e.yaw, 0.5f, -360.0f, 360.0f, "%.1f deg");
+            // What it is to the game (Chaos Buddies gap 10): any word a script looks for, with its own values.
+            ui::prop("Kind", "What the game takes it for: info_player_start, light, or your own word (team_spawn, drop_zone). Scripts read it as "
+                             "class in blockout.read. Enter applies.");
+            char cls[64];
+            std::snprintf(cls, sizeof cls, "%s", e.classname.c_str());
+            gui::setNextItemWidth(-1.0f);
+            if (gui::inputText("##eclass", cls, sizeof cls, gui::InputTextFlags::EnterReturnsTrue) && *cls) {
+                e.classname = cls;
+                changed = true;
+            }
+            for (auto it = e.props.begin(); it != e.props.end();) {
+                gui::pushId(it->first.c_str());
+                ui::prop(it->first.c_str(), "A value of this entity for the game's scripts (props in blockout.read). Enter applies; the bin removes it.");
+                char val[128];
+                std::snprintf(val, sizeof val, "%s", it->second.c_str());
+                gui::setNextItemWidth(-gui::frameHeight() - gui::style().itemSpacing.x);
+                if (gui::inputText("##val", val, sizeof val, gui::InputTextFlags::EnterReturnsTrue)) {
+                    it->second = val;
+                    changed = true;
+                }
+                gui::sameLine();
+                const bool drop = ui::iconButton(tb::Trash, "drop", "Remove this value.");
+                gui::popId();
+                if (drop) {
+                    it = e.props.erase(it);
+                    changed = true;
+                } else {
+                    ++it;
+                }
+            }
+            ui::prop("Add value", "A new value: type its name (team, radius...) and press Enter, then fill it in.");
+            gui::setNextItemWidth(-1.0f);
+            if (gui::inputTextWithHint("##newprop", "name, then Enter", m_levelNewProp, sizeof m_levelNewProp, gui::InputTextFlags::EnterReturnsTrue) &&
+                *m_levelNewProp) {
+                e.props[m_levelNewProp] = "";
+                m_levelNewProp[0] = 0;
+                changed = true;
+            }
             ui::endProps();
         }
         if (changed) {
             const size_t ix = size_t(v.selEntity);
             edit("Edit entity", [&] { level.entities[ix] = e; });
         }
+        if (ui::button(tb::Copy, "Duplicate##e", "A copy one grid step to the side, picked.")) {
+            LevelEntity d = level.entities[size_t(v.selEntity)];
+            d.position.x += level.grid;
+            edit("Duplicate entity", [&] { level.entities.push_back(d); v.selEntity = int(level.entities.size()) - 1; });
+        }
+        gui::sameLine();
         if (ui::button(tb::Trash, "Delete##e", "Takes this entity away.")) edit("Delete entity", [&] { level.entities.erase(level.entities.begin() + v.selEntity); v.selEntity = -1; });
     } else {
         ui::hint("Click in a view to place the shape chosen above; click a shape to pick it (the smallest under the mouse), drag to move it, pull a square on its side to resize it, right-click to delete. Ctrl+click places even on a shape (in Top, on top of it). The mouse wheel zooms on the mouse, middle drag pans.");
