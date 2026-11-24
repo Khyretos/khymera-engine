@@ -24,7 +24,9 @@ happen, what happens. Found by reading `docs/EDITOR.md`, `docs/manual/editor.md`
 - **Step:** File > **Export Game**.
 - **Expected:** a checkbox **Include assets** (default on for free/CC0 art, refused for paid art) and the licence
   files copied beside it.
-- **Actual:** the window has Game, Version, Into, For, Build it first. The art that goes in is decided by
+- **Actual:** on this branch the window has Game, Version, Into, For, Build it first. (The build thread's commit 9e5d0a08e,
+  "Export window 'include art and sounds'", adds this box on another branch: re-check G3 once that is merged.)
+  Before it: The art that goes in is decided by
   `tools/packaging/export_game.py` (docs/EDITOR.md "Export"). No checkbox. Lesson 3 describes what happens today.
 
 ## G4. No view switch for one game in top-down, isometric and side view (read, not clicked yet)
