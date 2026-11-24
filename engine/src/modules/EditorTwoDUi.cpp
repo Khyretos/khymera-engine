@@ -667,7 +667,7 @@ void EditorModule::twodPanel() {
         if (!m_twodMsg.empty()) gui::textDisabled("%s", m_twodMsg.c_str());
     }
     // The map.
-    if (ui::section(nf::CodNewFile, "Tile pictures, tilemaps and dungeons", false, "Add a tile picture (a Kenney sheet), make a new empty tilemap to paint, or make a whole dungeon.")) {
+    if (ui::section(tb::FilePlus, "Tile pictures, tilemaps and dungeons", false, "Add a tile picture (a Kenney sheet), make a new empty tilemap to paint, or make a whole dungeon.")) {
         const bool changed = twodTools();
         ui::endSection();
         if (changed) { // a map came or went: the pointers taken above may be stale, so draw the rest next frame
