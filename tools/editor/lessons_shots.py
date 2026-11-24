@@ -212,7 +212,7 @@ def lesson2d(r):
     two_d_steps(r)
 
 
-def two_d_steps(r):
+def two_d_steps(r, undo=True):
     """The 2D panel in an open editor: palette 2D, Tile picture, New tilemap, Dungeon, Save, Undo."""
     ed = r.ed
     r.shot("opened")
@@ -339,7 +339,7 @@ def two_d_steps(r):
             r.gap("Save keeps the dungeon in the project", "a dungeons entry in twod_project.json", "none after Make dungeon and Save")
     if not saved.exists():
         r.gap("Save keeps the tilemap in the project", "twod_project.json appears in the project folder", "no such file after Save")
-    if r.click("Undo", step="press Undo"):
+    if undo and r.click("Undo", step="press Undo"):
         ed.settle(20)
         r.shot("undone")
 
@@ -464,7 +464,7 @@ def lessonT(r):
     r.ed = child
     child.settle(150)
     r.shot("opened")
-    two_d_steps(r)
+    two_d_steps(r, undo=False)   # the last dungeon made (top-down again) stays: the game plays in it
     r.click("Play", step="press the green Play button")
     r.ed.settle(90)
     r.shot("playing")
