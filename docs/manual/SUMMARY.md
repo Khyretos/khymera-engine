@@ -27,6 +27,10 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Anatomy of a demo](demo-anatomy.md)
 - [Make games with an AI assistant](../AI_ASSISTANTS.md)
 - [Questions answered here](faq.md)
+- [Lesson 0: open the editor](lesson-0-open-the-editor.md)
+- [Lesson 1: your first game](lesson-1-first-game.md)
+- [Lesson 2: a game with Kenney art](lesson-2-kenney-game.md)
+- [Lesson 3: send it to a friend](lesson-3-send-to-a-friend.md)
 
 ## Your first game {icon=device-gamepad-2}
 > From a fresh folder to a game you made yourself, one small step at a time. Every step shows what you should see.

@@ -5,7 +5,8 @@
   },
   "not_demos": {
     "command_kit": "a library of shared code for platoon and pet_companion, not a program",
-    "cookbook": "the program that runs the docs/cookbook recipes one at a time; each recipe shows one function"
+    "cookbook": "the program that runs the docs/cookbook recipes one at a time; each recipe shows one function",
+    "scribble_dungeon": "the Lesson 2 game in design (spec, assets list, decisions): no game.json or code yet"
   },
   "stand_in": {
     "audio_demo": { "anim": "the footsteps walker is a plain box (0.4 x 1.8 x 0.3 m) that slides back and forth" },
