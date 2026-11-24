@@ -90,6 +90,24 @@ add `--console` to `tools/export`. It is off unless you ask for it.
 
 Every export folder's `README.txt` says this too.
 
+## No editor, no developer tools in a game you send
+
+A game from this export **never** opens the editor: F2, `KKE_EDITOR=1` and the
+other ways in do nothing, and the live link and the free drone camera are
+off too. The `--verify` check proves it on every Linux export (it presses F2
+and sets `KKE_EDITOR=1` and fails if the editor can be reached).
+
+The **developer panels** (Ctrl+` : Rigid body, Performance, Network, Scripts
+with the Lua console, and the node viewer) are off as well. A game can keep
+them for whoever plays it by saying so in its `game.json`:
+
+```json
+{ "id": "my.game", "title": "My Game", "debugTools": true }
+```
+
+Default: off. (`tools/export NAME --debug-tools` does the same for one export.)
+Even then, the editor stays out.
+
 ## Private! Do not publish
 
 With the art box ticked the art is scrambled ("cooked") so only that one
@@ -106,6 +124,7 @@ friends directly. **Never** put it on a public download page.
 | `--out DIR` | where the folders go (default `dist/export`) |
 | `--seconds N` | how long the art recording runs (default 40) |
 | `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |
+| `--debug-tools` | keep the developer panels (Ctrl+`: Lua console, node viewer); a game can ask itself with `"debugTools": true` in `game.json`; the editor is never in an export |
 | `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself or logs a warning |
 | `--rebuild` | build the game first |
 
