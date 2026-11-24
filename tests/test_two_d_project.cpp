@@ -406,18 +406,33 @@ TEST(TwoDDungeon, IsometricKeepsAHiddenCollisionGridAndDrawsADiamondPicture) {
     EXPECT_FALSE(view->collides);  // the picture only draws
     EXPECT_TRUE(view->visible);
     EXPECT_EQ(view->width, grid->width);
-    // The picture has the same tiles as the grid.
+    // The picture shows every floor cell and the walls right next to a floor; rock deep inside stays empty.
     const kke::Tilemap* g = t.editableMap(grid->id);
     const kke::Tilemap* v = t.editableMap(view->id);
     ASSERT_NE(g, nullptr);
     ASSERT_NE(v, nullptr);
+    int floors = 0, rim = 0, empty = 0;
     for (int y = 0; y < g->height(); ++y)
-        for (int x = 0; x < g->width(); ++x) ASSERT_EQ(v->at(x, y), g->at(x, y));
-    // Painting on the grid reaches the picture on the next update.
+        for (int x = 0; x < g->width(); ++x) {
+            const int gt = g->at(x, y), vt = v->at(x, y);
+            if (!g->solid(uint16_t(gt))) {
+                ASSERT_EQ(vt, gt); // floor: drawn
+                ++floors;
+            } else if (vt == gt) {
+                ++rim; // a wall with a floor beside it
+            } else {
+                ASSERT_EQ(vt, 0);
+                ++empty;
+            }
+        }
+    EXPECT_GT(floors, 0);
+    EXPECT_GT(rim, 0);
+    EXPECT_GT(empty, 0); // not every rock cell is drawn
+    // Painting a floor tile on the grid reaches the picture on the next update.
     kke::Tilemap* gm = t.editableMap(grid->id);
-    gm->set(0, 0, 5);
+    gm->set(1, 1, 3);
     t.update(0.0f);
-    EXPECT_EQ(t.editableMap(view->id)->at(0, 0), 5);
+    EXPECT_EQ(t.editableMap(view->id)->at(1, 1), 3);
 }
 
 TEST(TwoDDungeon, IsometricPointsGoThereAndBack) {
@@ -530,4 +545,78 @@ TEST(TwoDDungeon, TheEditorsSceneViewIsWhereTheCameraLooks) {
     // The part's height shows the camera's view height: a point half a view height above the look point is at the part's top edge.
     clip = t.viewProj(aspect) * glm::vec4(look + glm::vec2(0.0f, t.cameraHeight() * 0.5f), 0.0f, 1.0f);
     EXPECT_NEAR(clip.y, -(1.0f - 0.1f * 2.0f), 1e-3f);
+}
+
+TEST(TwoDDungeon, TheSideViewLooksAtTheFirstChamberAndTheAirIsEmpty) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    d.view = "side-scroller";
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    const auto& first = d.roomList.front();
+    EXPECT_NEAR(t.cameraCentre().x, float(first.x) + float(first.w) * 0.5f, 1e-3f);
+    EXPECT_NEAR(t.cameraHeight(), float(first.h + 4), 1e-3f); // about one chamber's height: tiles big enough to read
+    const kke::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
+    EXPECT_EQ(map->at(d.start.x, d.start.y), 0); // the air is empty, not a floor tile
+    EXPECT_EQ(map->at(d.start.x, d.start.y - 1), 9); // the rock under it is the wall tile
+}
+
+TEST(TwoDDungeon, WallsAndFloorDifferInColourAndInBrightness) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto lum = [](const glm::vec4& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
+    for (const char* view : { "top-down", "isometric", "side-scroller" }) {
+        kke::ScriptTwoD u(nullptr);
+        p.attach(u);
+        ASSERT_TRUE(u.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+        auto d = settings();
+        d.view = view;
+        ASSERT_TRUE(u.makeProjectDungeon(d, &err)) << err;
+        std::vector<kke::ScriptTwoD::Quad> quads;
+        u.buildQuads(16.0f / 9.0f, quads);
+        std::vector<glm::vec4> colours; // the colours of the drawn tiles (not the paper)
+        for (const auto& q : quads)
+            if (q.atlas >= 0 && std::find(colours.begin(), colours.end(), q.color) == colours.end()) colours.push_back(q.color);
+        if (std::string(view) == "side-scroller") {
+            // The air is empty: only walls are drawn, dark on the paper (0.94, 0.93, 0.9).
+            ASSERT_EQ(colours.size(), 1u);
+            EXPECT_GT(lum(glm::vec4(0.94f, 0.93f, 0.9f, 1.0f)) - lum(colours[0]), 0.4f);
+            continue;
+        }
+        ASSERT_EQ(colours.size(), 2u) << view; // floor and wall
+        EXPECT_GT(std::abs(lum(colours[0]) - lum(colours[1])), 0.4f) << view; // brightness differs a lot: walls and floor read in greyscale too
+        EXPECT_GT(glm::length(glm::vec3(colours[0]) - glm::vec3(colours[1])), 0.5f) << view; // and colour
+    }
+}
+
+TEST(TwoDDungeon, TheColoursAreKeptWithTheDungeon) {
+    Project p;
+    std::string err;
+    {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+        auto d = settings();
+        d.floorColour = { 0.9f, 0.8f, 0.5f };
+        d.wallColour = { 0.1f, 0.2f, 0.3f };
+        ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+    }
+    kke::ScriptTwoD again(nullptr);
+    p.attach(again);
+    ASSERT_TRUE(again.loadProject(&err)) << err;
+    ASSERT_EQ(again.projectDungeons().size(), 1u);
+    EXPECT_NEAR(again.projectDungeons()[0].wallColour.z, 0.3f, 1e-4f);
+    std::vector<kke::ScriptTwoD::Quad> quads;
+    again.buildQuads(16.0f / 9.0f, quads);
+    bool sawWall = false;
+    for (const auto& q : quads)
+        if (q.atlas >= 0 && std::abs(q.color.b - 0.3f) < 1e-4f && std::abs(q.color.r - 0.1f) < 1e-4f) sawWall = true;
+    EXPECT_TRUE(sawWall);
 }

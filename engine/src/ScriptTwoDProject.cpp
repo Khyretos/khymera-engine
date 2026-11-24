@@ -163,7 +163,7 @@ bool ScriptTwoD::saveProject(std::string* where, std::string* error) const {
         nlohmann::json rooms = nlohmann::json::array();
         for (const ProjectDungeon::Room& r : d.roomList) rooms.push_back({ r.x, r.y, r.w, r.h });
         dungeons.push_back({ { "name", d.name }, { "view", d.view }, { "seed", d.seed }, { "rooms", d.rooms }, { "width", d.width }, { "height", d.height },
-                             { "enemiesPerRoom", d.enemiesPerRoom }, { "coins", d.coins }, { "floorTile", d.floorTile }, { "wallTile", d.wallTile },
+                             { "enemiesPerRoom", d.enemiesPerRoom }, { "coins", d.coins }, { "floorTile", d.floorTile }, { "wallTile", d.wallTile }, { "floorColour", { d.floorColour.r, d.floorColour.g, d.floorColour.b } }, { "wallColour", { d.wallColour.r, d.wallColour.g, d.wallColour.b } },
                              { "roomList", rooms }, { "start", { d.start.x, d.start.y } }, { "exit", { d.exit.x, d.exit.y } },
                              { "enemyCells", cells(d.enemies) }, { "coinCells", cells(d.coinCells) } });
     }
@@ -227,7 +227,10 @@ bool ScriptTwoD::loadProject(std::string* error) {
             pd.enemiesPerRoom = d.value("enemiesPerRoom", 2);
             pd.coins = d.value("coins", 5);
             pd.floorTile = d.value("floorTile", 1);
-            pd.wallTile = d.value("wallTile", 2);
+            pd.wallTile = d.value("wallTile", 7);
+            auto rgb = [](const nlohmann::json& a, glm::vec3 fallback) { return a.is_array() && a.size() == 3 ? glm::vec3(a[0].get<float>(), a[1].get<float>(), a[2].get<float>()) : fallback; };
+            pd.floorColour = rgb(d.value("floorColour", nlohmann::json()), pd.floorColour);
+            pd.wallColour = rgb(d.value("wallColour", nlohmann::json()), pd.wallColour);
             for (const auto& r : d.value("roomList", nlohmann::json::array()))
                 if (r.is_array() && r.size() == 4) pd.roomList.push_back({ r[0].get<int>(), r[1].get<int>(), r[2].get<int>(), r[3].get<int>() });
             auto cell = [](const nlohmann::json& a, glm::ivec2 fallback) { return a.is_array() && a.size() == 2 ? glm::ivec2(a[0].get<int>(), a[1].get<int>()) : fallback; };
@@ -237,6 +240,7 @@ bool ScriptTwoD::loadProject(std::string* error) {
             for (const auto& c : d.value("coinCells", nlohmann::json::array())) pd.coinCells.push_back(cell(c, glm::ivec2(0)));
             m_projectDungeons.push_back(std::move(pd));
         }
+        for (const ProjectDungeon& pd : m_projectDungeons) applyDungeonColours(pd);
         for (const ProjectDungeon& pd : m_projectDungeons)
             if (pd.view == "isometric")
                 for (const ProjectMap& pm : m_projectMaps)
@@ -388,12 +392,17 @@ bool ScriptTwoD::applyDungeon(ProjectDungeon& d, int w, int h, const std::functi
     }
     Tilemap* map = editableMap(mapId);
     for (int row = 0; row < h; ++row)
-        for (int x = 0; x < w; ++x) map->set(x, h - 1 - row, uint16_t(open(x, h - 1 - row) ? d.floorTile : d.wallTile));
+        for (int x = 0; x < w; ++x) map->set(x, h - 1 - row, uint16_t(open(x, h - 1 - row) ? (d.view == "side-scroller" ? 0 : d.floorTile) : d.wallTile));
     map->setSolid(uint16_t(d.wallTile), true);
     map->setSolid(uint16_t(d.floorTile), false);
     d.width = w;
     d.height = h;
     d.gravity = d.view == "side-scroller";
+    if (MapLayer* pl = layer(mapId)) { // colours first: the isometric picture copies them
+        pl->tileTints.assign(size_t(std::max(d.floorTile, d.wallTile)) + 1, glm::vec4(1.0f));
+        pl->tileTints[size_t(d.floorTile)] = glm::vec4(d.floorColour, 1.0f);
+        pl->tileTints[size_t(d.wallTile)] = glm::vec4(d.wallColour, 1.0f);
+    }
     dropIsoView(mapId);
     if (d.view == "isometric") makeIsoView(mapId);
     else if (MapLayer* l = layer(mapId)) l->visible = true;
@@ -499,6 +508,8 @@ void ScriptTwoD::makeIsoView(int planId) {
     v.isoPx = 2.0f * plan->map.tileSize() / tw; // one step along a grid axis moves the picture by one tile in x and half a tile in y
     v.isoBase = glm::vec2(0.0f);
     v.isoOf = planId;
+    v.isoWarp = true;
+    v.tileTints = plan->tileTints;
     plan->visible = false; // hidden layers still collide
     m_maps.push_back(std::move(v));
     syncIsoViews();
@@ -512,8 +523,15 @@ void ScriptTwoD::syncIsoViews() {
             if (l.id == v.isoOf) plan = &l;
         if (!plan || plan->map.width() != v.map.width() || plan->map.height() != v.map.height()) continue;
         if (plan->map.version() == v.isoSeen) continue;
+        // The picture shows the floor and the rim of walls next to it, so rooms read as floors with walls round them; rock deep inside stays empty.
+        const Tilemap& g = plan->map;
+        auto openAt = [&](int x, int y) { return x >= 0 && y >= 0 && x < g.width() && y < g.height() && g.at(x, y) != 0 && !g.solid(g.at(x, y)); };
         for (int y = 0; y < v.map.height(); ++y)
-            for (int x = 0; x < v.map.width(); ++x) v.map.set(x, y, plan->map.at(x, y));
+            for (int x = 0; x < v.map.width(); ++x) {
+                const uint16_t t = g.at(x, y);
+                const bool rim = t != 0 && g.solid(t) && (openAt(x + 1, y) || openAt(x - 1, y) || openAt(x, y + 1) || openAt(x, y - 1) || openAt(x + 1, y + 1) || openAt(x - 1, y - 1) || openAt(x + 1, y - 1) || openAt(x - 1, y + 1));
+                v.map.set(x, y, uint16_t(t != 0 && (!g.solid(t) || rim) ? t : 0));
+            }
         v.isoSeen = plan->map.version();
     }
 }
@@ -556,6 +574,12 @@ void ScriptTwoD::fitProjectView(const ProjectDungeon& d) {
     const glm::vec2 centre = plan->map.origin() + glm::vec2(float(plan->map.width()), float(plan->map.height())) * ts * 0.5f;
     glm::vec2 look = centre;
     float height = float(plan->map.height()) * ts * 1.05f;
+    if (d.view == "side-scroller" && !d.roomList.empty()) {
+        // A side-scroller is long: look at the first chamber, big enough to read (a game's camera follows the player).
+        const ProjectDungeon::Room& r = d.roomList.front();
+        look = plan->map.origin() + glm::vec2(float(r.x) + float(r.w) * 0.5f, float(r.y) + float(r.h) * 0.5f) * ts;
+        height = float(r.h + 4) * ts;
+    }
     if (d.view == "isometric") {
         glm::vec2 screen;
         if (isoScreen(d.name, centre, screen)) look = screen;
@@ -566,6 +590,19 @@ void ScriptTwoD::fitProjectView(const ProjectDungeon& d) {
         m_viewHeight = std::clamp(height, 0.5f, 10000.0f);
     }
     if (!m_backgroundSet) m_clear = glm::vec4(0.94f, 0.93f, 0.9f, 1.0f); // paper: the Kenney scribbles are drawn on white
+}
+
+void ScriptTwoD::applyDungeonColours(const ProjectDungeon& d) {
+    int mapId = 0;
+    for (const ProjectMap& pm : m_projectMaps)
+        if (pm.name == d.name) mapId = pm.id;
+    MapLayer* pl = mapId ? layer(mapId) : nullptr;
+    if (!pl) return;
+    pl->tileTints.assign(size_t(std::max(d.floorTile, d.wallTile)) + 1, glm::vec4(1.0f));
+    pl->tileTints[size_t(d.floorTile)] = glm::vec4(d.floorColour, 1.0f);
+    pl->tileTints[size_t(d.wallTile)] = glm::vec4(d.wallColour, 1.0f);
+    for (MapLayer& v : m_maps)
+        if (v.isoOf == mapId) v.tileTints = pl->tileTints;
 }
 
 ScriptTwoD::DungeonSnapshot ScriptTwoD::snapshotProjectDungeon(const std::string& name) const {
@@ -608,7 +645,10 @@ void ScriptTwoD::restoreProjectDungeon(const std::string& name, const DungeonSna
             for (size_t i = 0; i < before.solid.size(); ++i) t->setSolid(uint16_t(i + 1), before.solid[i] == '1');
         }
     }
-    if (before.hadDungeon) m_projectDungeons.push_back(before.dungeon);
+    if (before.hadDungeon) {
+        m_projectDungeons.push_back(before.dungeon);
+        applyDungeonColours(before.dungeon);
+    }
     if (before.hadMap && before.hadDungeon && before.dungeon.view == "isometric")
         for (const ProjectMap& pm : m_projectMaps)
             if (pm.name == name) makeIsoView(pm.id);

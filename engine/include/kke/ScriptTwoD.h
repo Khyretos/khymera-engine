@@ -182,6 +182,7 @@ public:
         bool gravity = false;          // result: true for the side-scroller (things fall); the game sets its bodies' gravity from it
         int seed = 1, rooms = 10, width = 48, height = 36;
         int enemiesPerRoom = 2, coins = 5;
+        glm::vec3 floorColour{ 1.0f, 0.92f, 0.75f }, wallColour{ 0.36f, 0.27f, 0.22f }; // a light warm floor and deep brown walls: they differ in colour and brightness
         int floorTile = 1, wallTile = 7; // atlas cells + 1 (the palette's tile numbers): Kenney's dungeon sheet has a plain floor at 1 and a plank wall at 7
         struct Room { int x = 0, y = 0, w = 1, h = 1; };
         std::vector<Room> roomList;           // every room the generator made
@@ -255,6 +256,8 @@ private:
         glm::vec2 isoBase{0.0f};
         // The isometric picture of a project dungeon (G12): this layer only draws; the top-down layer `isoOf` (hidden, still colliding) is the collision grid it copies.
         int isoOf = 0;
+        std::vector<glm::vec4> tileTints; // by tile number: a colour that tile is drawn in (white = as painted); empty for most layers
+        bool isoWarp = false; // draw each cell's picture warped onto its diamond (a top-down picture seen isometrically), not as a tall sprite on it
         uint32_t isoSeen = 0xFFFFFFFFu;
     };
     struct Sprite {
@@ -292,6 +295,8 @@ private:
     struct ProjectMap { int id = 0; std::string name, atlas; };
     std::vector<ProjectMap> m_projectMaps;
     std::vector<ProjectDungeon> m_projectDungeons;
+    static glm::vec4 tileTint(const MapLayer& m, uint16_t tile);
+    void applyDungeonColours(const ProjectDungeon& d);
     ViewRect m_viewRect;
     glm::vec2 effectiveCamera(float aspect) const;
     float effectiveHeight() const;

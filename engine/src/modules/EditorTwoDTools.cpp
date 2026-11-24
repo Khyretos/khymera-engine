@@ -244,6 +244,10 @@ bool EditorModule::twodTools() {
                 gui::inputInt("##dungeonFloor", &d.floorTile, 1, 10);
                 ui::prop("Wall tile", "The tile number drawn for rock and walls (solid). Click a tile in the palette above, then press Wall = picked tile.");
                 gui::inputInt("##dungeonWall", &d.wallTile, 1, 10);
+                ui::prop("Floor colour", "The colour the floor tile is drawn in. A light colour, so you can tell walls from floor at a glance. Press Make dungeon to apply.");
+                gui::colorEdit3("##dungeonFloorColour", &d.floorColour.x);
+                ui::prop("Wall colour", "The colour the wall tile is drawn in. A dark colour: walls and floor differ in colour and in brightness, so they can be told apart even without colour. Press Make dungeon to apply.");
+                gui::colorEdit3("##dungeonWallColour", &d.wallColour.x);
                 ui::endProps();
             }
             if (ui::button(nf::CodRefresh, "New seed", "Pick another seed at random.")) d.seed = int((uint32_t(d.seed) * 1664525u + 1013904223u) % 100000u) + 1;
@@ -260,7 +264,6 @@ bool EditorModule::twodTools() {
                 ScriptTwoD::ProjectDungeon made = d;
                 if (t->makeProjectDungeon(made, &err)) {
                     changed = true;
-                    d = made;
                     s.dungeonBad = false;
                     char text[200];
                     std::snprintf(text, sizeof text, "Made %s: %zu rooms, %zu enemies, %zu coins. You start at %d, %d and the exit is at %d, %d. Paint on it, then Save.", name.c_str(), made.roomList.size(),

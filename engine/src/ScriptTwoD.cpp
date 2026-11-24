@@ -726,6 +726,11 @@ void ScriptTwoD::update(float dt) {
     }
 }
 
+// A tile's own colour on top of its layer's tint (a project dungeon's floor and wall colours): white where none was set.
+glm::vec4 ScriptTwoD::tileTint(const MapLayer& m, uint16_t tile) {
+    return tile < m.tileTints.size() ? m.tileTints[tile] : glm::vec4(1.0f);
+}
+
 // The editor shows the game in the middle of the window (its scene view); the 2D layer is drawn for the whole window, so the camera is moved and the
 // view scaled until the view's part of the window shows what the camera looks at (setViewRect). Whole window: the plain camera.
 glm::vec2 ScriptTwoD::effectiveCamera(float aspect) const {
@@ -872,6 +877,26 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                         const uint16_t t = m.map.shown(m.map.at(i, rows - 1 - j), m_time);
                         if (!t) continue;
                         const float left = float(i - j + rows - 1) * tw * 0.5f, bottom = float(i + j + 2) * th * 0.5f;
+                        if (m.isoWarp) {
+                            // A top-down picture laid on the diamond: its lower-left corner at the left vertex, lower-right at the bottom vertex,
+                            // upper-right at the right vertex and upper-left at the top vertex, so the grid's +x runs right and down, +y right and up.
+                            auto at = [&](float px, float py) { return m.isoBase + shift + glm::vec2(left + px, -(bottom - py)) * m.isoPx; };
+                            const glm::vec2 lv = at(0.0f, th * 0.5f), bv = at(tw * 0.5f, 0.0f), rv = at(tw, th * 0.5f), tv = at(tw * 0.5f, th);
+                            const float minX = std::min({ lv.x, bv.x, rv.x, tv.x }), maxX = std::max({ lv.x, bv.x, rv.x, tv.x });
+                            const float minY = std::min({ lv.y, bv.y, rv.y, tv.y }), maxY = std::max({ lv.y, bv.y, rv.y, tv.y });
+                            if (maxX < lo.x + shift.x || minX > hi.x + shift.x || maxY < lo.y + shift.y || minY > hi.y + shift.y) continue;
+                            Quad q;
+                            q.corners[0] = lv;
+                            q.corners[1] = bv;
+                            q.corners[2] = rv;
+                            q.corners[3] = tv;
+                            q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                            q.flip = m.map.flip(i, rows - 1 - j);
+                            q.color = m.tint * tileTint(m, t);
+                            q.atlas = atlas ? m.atlas : -1;
+                            out.push_back(q);
+                            continue;
+                        }
                         const glm::vec2 a = m.isoBase + shift + glm::vec2(left, -bottom) * m.isoPx; // lower-left
                         const glm::vec2 b = a + glm::vec2(imgW, imgH) * m.isoPx;                       // upper-right
                         if (b.x < lo.x + shift.x || a.x > hi.x + shift.x || b.y < lo.y + shift.y || a.y > hi.y + shift.y) continue;
@@ -882,7 +907,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                         q.corners[3] = { a.x, b.y };
                         q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
                         q.flip = m.map.flip(i, rows - 1 - j);
-                        q.color = m.tint;
+                        q.color = m.tint * tileTint(m, t);
                         q.atlas = atlas ? m.atlas : -1;
                         out.push_back(q);
                     }
@@ -901,7 +926,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                     q.corners[3] = p + glm::vec2(0.0f, ts);
                     q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
                     q.flip = m.map.flip(x, y);
-                    q.color = m.tint;
+                    q.color = m.tint * tileTint(m, t);
                     q.atlas = atlas ? m.atlas : -1;
                     out.push_back(q);
                 }
