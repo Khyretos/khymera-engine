@@ -1,6 +1,20 @@
 {
   "title": "2D base",
-  "description": "A 2D side view: a tile level with ramps and a platform, a hero who walks and jumps (A and D, Space) and a camera that follows him. Nothing 3D runs.",
+  "description": "A 2D side view with Kenney's Scribble art: a stone-and-brick level, a green bean who walks and jumps (A and D, Space), a sword, a bow and a spear to pick (1, 2, 3) and use (J), a red bean to beat, coins to collect and a camera that follows. Nothing 3D runs.",
   "order": 2,
-  "include": ["scripts/twod_base.lua", "scripts/tiles.png"]
+  "include": [
+    "scripts/twod_base.lua",
+    "scripts/kenney/kenney_tiles.png",
+    "scripts/kenney/character_roundGreen.png",
+    "scripts/kenney/character_handGreen.png",
+    "scripts/kenney/character_roundRed.png",
+    "scripts/kenney/item_sword.png",
+    "scripts/kenney/item_bow.png",
+    "scripts/kenney/item_spear.png",
+    "scripts/kenney/item_arrow.png",
+    "scripts/kenney/tile_coin.png",
+    "scripts/kenney/tile_door.png",
+    "scripts/kenney/License.txt",
+    "CREDITS.md"
+  ]
 }

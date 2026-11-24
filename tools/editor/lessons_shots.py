@@ -308,6 +308,13 @@ def lesson2d(r):
         ed.wheel(940, 700, used or -8)
         ed.settle(4)
     r.shot("canvas")
+    # the map in the panel is small: zoom it with the mouse wheel over it, then drag across it (the tile is laid along the stroke)
+    ed.wheel(934, 1000, 6)
+    ed.settle(10)
+    r.shot("canvas-zoomed")
+    ed.drag(800, 1000, 1070, 1000)
+    ed.settle(15)
+    r.shot("painted")
     # back to the top of the panel (opposite wheel turns), where Save and Undo are
     for _ in range(6):
         if ed.frame().find(text="Save"):
@@ -332,7 +339,23 @@ def lesson2d(r):
         r.shot("undone")
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "2d": lesson2d, "3": lesson3}
+def lessonB(r):
+    """Exploring New project (the launcher's own page): what a beginner is offered."""
+    ed = r.ed
+    r.shot("launcher")
+    if not r.click("New project", step="press New project"):
+        return
+    ed.settle(20)
+    r.shot("new-project")
+    print("new project items:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text}), flush=True)
+    for name in ("2D base",):
+        if r.click(name, exact=False, step=f"pick the kit {name}"):
+            ed.settle(15)
+            r.shot("kit-2d-base")
+            print("after kit pick:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text}), flush=True)
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "2d": lesson2d, "3": lesson3}
 
 
 def main():
@@ -353,7 +376,12 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     a.bin = a.bin or os.path.join(a.root, "build-release", "bin")
     a.__dict__["out"] = str(out)
-    driver.take_lock()
+    shared = getattr(driver.kkui, "acquire", None)  # the shared mouse protocol (queue, owner file, 30 s pause): kkui.acquire / release
+    if shared:
+        if not shared("lessons_shots", timeout=1800, log=lambda m: print(m, flush=True)):
+            sys.exit("the mouse stayed busy")
+    else:
+        driver.take_lock()
     signal.signal(signal.SIGALRM, lambda *_: sys.exit('lessons_shots: timed out, stopping and freeing the lock'))
     signal.alarm(int(os.environ.get('LESSONS_TIMEOUT', '420')))
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
@@ -370,7 +398,10 @@ def main():
             except OSError:
                 pass
         sess.stop()
-        driver.drop_lock()
+        if shared:
+            driver.kkui.release("lessons_shots")
+        else:
+            driver.drop_lock()
 
 
 if __name__ == "__main__":

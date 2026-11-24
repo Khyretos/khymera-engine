@@ -1,6 +1,7 @@
 // Project tilemaps (ScriptTwoDProject.cpp): the 2D panel's Tile picture and New tilemap, kept in twod_project.json.
 
 #include "kke/ScriptTwoD.h"
+#include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
@@ -406,18 +407,33 @@ TEST(TwoDDungeon, IsometricKeepsAHiddenCollisionGridAndDrawsADiamondPicture) {
     EXPECT_FALSE(view->collides);  // the picture only draws
     EXPECT_TRUE(view->visible);
     EXPECT_EQ(view->width, grid->width);
-    // The picture has the same tiles as the grid.
+    // The picture shows every floor cell and the walls right next to a floor; rock deep inside stays empty.
     const kke::Tilemap* g = t.editableMap(grid->id);
     const kke::Tilemap* v = t.editableMap(view->id);
     ASSERT_NE(g, nullptr);
     ASSERT_NE(v, nullptr);
+    int floors = 0, rim = 0, empty = 0;
     for (int y = 0; y < g->height(); ++y)
-        for (int x = 0; x < g->width(); ++x) ASSERT_EQ(v->at(x, y), g->at(x, y));
-    // Painting on the grid reaches the picture on the next update.
+        for (int x = 0; x < g->width(); ++x) {
+            const int gt = g->at(x, y), vt = v->at(x, y);
+            if (!g->solid(uint16_t(gt))) {
+                ASSERT_EQ(vt, gt); // floor: drawn
+                ++floors;
+            } else if (vt == gt) {
+                ++rim; // a wall with a floor beside it
+            } else {
+                ASSERT_EQ(vt, 0);
+                ++empty;
+            }
+        }
+    EXPECT_GT(floors, 0);
+    EXPECT_GT(rim, 0);
+    EXPECT_GT(empty, 0); // not every rock cell is drawn
+    // Painting a floor tile on the grid reaches the picture on the next update.
     kke::Tilemap* gm = t.editableMap(grid->id);
-    gm->set(0, 0, 5);
+    gm->set(1, 1, 3);
     t.update(0.0f);
-    EXPECT_EQ(t.editableMap(view->id)->at(0, 0), 5);
+    EXPECT_EQ(t.editableMap(view->id)->at(1, 1), 3);
 }
 
 TEST(TwoDDungeon, IsometricPointsGoThereAndBack) {
@@ -530,4 +546,181 @@ TEST(TwoDDungeon, TheEditorsSceneViewIsWhereTheCameraLooks) {
     // The part's height shows the camera's view height: a point half a view height above the look point is at the part's top edge.
     clip = t.viewProj(aspect) * glm::vec4(look + glm::vec2(0.0f, t.cameraHeight() * 0.5f), 0.0f, 1.0f);
     EXPECT_NEAR(clip.y, -(1.0f - 0.1f * 2.0f), 1e-3f);
+}
+
+TEST(TwoDDungeon, TheSideViewLooksAtTheFirstChamberAndTheAirIsEmpty) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto d = settings();
+    d.view = "side-scroller";
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    const auto& first = d.roomList.front();
+    EXPECT_NEAR(t.cameraCentre().x, float(first.x) + float(first.w) * 0.5f, 1e-3f);
+    EXPECT_NEAR(t.cameraHeight(), float(first.h + 4), 1e-3f); // about one chamber's height: tiles big enough to read
+    const kke::Tilemap* map = t.editableMap(t.mapInfos()[0].id);
+    EXPECT_EQ(map->at(d.start.x, d.start.y), 0); // the air is empty, not a floor tile
+    EXPECT_EQ(map->at(d.start.x, d.start.y - 1), 9); // the rock under it is the wall tile
+}
+
+TEST(TwoDDungeon, WallsAndFloorDifferInColourAndInBrightness) {
+    Project p;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+    auto lum = [](const glm::vec4& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
+    for (const char* view : { "top-down", "isometric", "side-scroller" }) {
+        kke::ScriptTwoD u(nullptr);
+        p.attach(u);
+        ASSERT_TRUE(u.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+        auto d = settings();
+        d.view = view;
+        ASSERT_TRUE(u.makeProjectDungeon(d, &err)) << err;
+        std::vector<kke::ScriptTwoD::Quad> quads;
+        u.buildQuads(16.0f / 9.0f, quads);
+        std::vector<glm::vec4> colours; // the colours of the drawn tiles (not the paper)
+        for (const auto& q : quads)
+            if (q.atlas >= 0 && std::find(colours.begin(), colours.end(), q.color) == colours.end()) colours.push_back(q.color);
+        if (std::string(view) == "side-scroller") {
+            // The air is empty: only walls are drawn, dark on the paper (0.94, 0.93, 0.9).
+            ASSERT_EQ(colours.size(), 1u);
+            EXPECT_GT(lum(glm::vec4(0.94f, 0.93f, 0.9f, 1.0f)) - lum(colours[0]), 0.4f);
+            continue;
+        }
+        ASSERT_EQ(colours.size(), 2u) << view; // floor and wall
+        EXPECT_GT(std::abs(lum(colours[0]) - lum(colours[1])), 0.4f) << view; // brightness differs a lot: walls and floor read in greyscale too
+        EXPECT_GT(glm::length(glm::vec3(colours[0]) - glm::vec3(colours[1])), 0.5f) << view; // and colour
+    }
+}
+
+TEST(TwoDDungeon, TheColoursAreKeptWithTheDungeon) {
+    Project p;
+    std::string err;
+    {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("a", "assets/tiles.bmp", 32, &err));
+        auto d = settings();
+        d.floorColour = { 0.9f, 0.8f, 0.5f };
+        d.wallColour = { 0.1f, 0.2f, 0.3f };
+        ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+    }
+    kke::ScriptTwoD again(nullptr);
+    p.attach(again);
+    ASSERT_TRUE(again.loadProject(&err)) << err;
+    ASSERT_EQ(again.projectDungeons().size(), 1u);
+    EXPECT_NEAR(again.projectDungeons()[0].wallColour.z, 0.3f, 1e-4f);
+    std::vector<kke::ScriptTwoD::Quad> quads;
+    again.buildQuads(16.0f / 9.0f, quads);
+    bool sawWall = false;
+    for (const auto& q : quads)
+        if (q.atlas >= 0 && std::abs(q.color.b - 0.3f) < 1e-4f && std::abs(q.color.r - 0.1f) < 1e-4f) sawWall = true;
+    EXPECT_TRUE(sawWall);
+}
+
+// ---- Clean drawing of hand-drawn art: proportions, filtering, whole-pixel zoom, no bleeding between cells
+
+TEST(TwoDDrawing, ASpriteWithOneSizeZeroKeepsThePicturesProportions) {
+    Project p;
+    Project::writeBmp(p.root / "scripts" / "tall.bmp", 64, 128); // a spear: twice as tall as wide
+    kke::ScriptVM vm;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    t.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(twod.atlas("tall", "tall.bmp", 1, 1))
+        twod.sprite{atlas = "tall", pos = Vec(0, 0), size = Vec(0, 1.8)}
+        twod.sprite{atlas = "tall", pos = Vec(5, 0), size = Vec(0.5, 0)}
+        twod.sprite{atlas = "tall", pos = Vec(9, 0), size = Vec(0, 0)}   -- both 0: one tile high
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    std::vector<kke::ScriptTwoD::Quad> quads;
+    t.buildQuads(16.0f / 9.0f, quads);
+    std::vector<glm::vec2> sizes; // each sprite's width and height as drawn
+    for (const auto& q : quads)
+        if (q.atlas >= 0) sizes.push_back({ q.corners[1].x - q.corners[0].x, q.corners[3].y - q.corners[0].y });
+    ASSERT_EQ(sizes.size(), 3u);
+    for (const glm::vec2& z : sizes) EXPECT_NEAR(z.y / z.x, 2.0f, 1e-3f) << z.x << " x " << z.y; // always twice as tall as wide
+    EXPECT_NEAR(sizes[0].y, 1.8f, 1e-3f);
+    EXPECT_NEAR(sizes[1].x, 0.5f, 1e-3f);
+}
+
+TEST(TwoDDrawing, SmoothCellsStayHalfATexelInsideAndPixelCellsDoNot) {
+    Project p;
+    kke::ScriptTwoD smooth(nullptr), pixel(nullptr);
+    p.attach(smooth);
+    p.attach(pixel);
+    std::string err;
+    ASSERT_TRUE(smooth.addProjectAtlas("a", "assets/tiles.bmp", 32, &err, true)) << err;
+    ASSERT_TRUE(pixel.addProjectAtlas("a", "assets/tiles.bmp", 32, &err, false)) << err;
+    for (kke::ScriptTwoD* t : { &smooth, &pixel }) {
+        const int id = t->addProjectMap("m", "a", 1, 1, 1.0f, &err);
+        ASSERT_GE(id, 0) << err;
+        t->editableMap(id)->set(0, 0, 2); // the second cell of the 128 x 64 sheet: x from 32 to 64 px, y from 0 to 32
+    }
+    auto uvOf = [](kke::ScriptTwoD& t) {
+        std::vector<kke::ScriptTwoD::Quad> quads;
+        t.buildQuads(1.0f, quads);
+        for (const auto& q : quads)
+            if (q.atlas >= 0) return q.uv;
+        return glm::vec4(-1.0f);
+    };
+    const glm::vec4 px = uvOf(pixel), sm = uvOf(smooth);
+    EXPECT_NEAR(px.x, 32.0f / 128.0f, 1e-6f);
+    EXPECT_NEAR(px.z, 64.0f / 128.0f, 1e-6f);
+    EXPECT_NEAR(px.y, 0.0f, 1e-6f);
+    EXPECT_NEAR(px.w, 32.0f / 64.0f, 1e-6f);
+    EXPECT_NEAR(sm.x, 32.0f / 128.0f + 0.5f / 128.0f, 1e-6f); // half a texel in on every side
+    EXPECT_NEAR(sm.z, 64.0f / 128.0f - 0.5f / 128.0f, 1e-6f);
+    EXPECT_NEAR(sm.y, 0.5f / 64.0f, 1e-6f);
+    EXPECT_NEAR(sm.w, 32.0f / 64.0f - 0.5f / 64.0f, 1e-6f);
+}
+
+TEST(TwoDDrawing, PixelsPerUnitMakesTheZoomWholeAndTheCameraLandOnWholePixels) {
+    Project p;
+    kke::ScriptVM vm;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    t.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        twod.camera(10.003, 4.0, 10)         -- not on a whole pixel
+        assert(twod.pixelsPerUnit() == 0)
+        assert(twod.pixelsPerUnit(64) == 64)
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    EXPECT_FLOAT_EQ(t.pixelsPerUnit(), 64.0f);
+    t.setFramePixels(720.0f); // a 720 pixel high frame at 64 pixels a unit shows 11.25 units
+    const float aspect = 16.0f / 9.0f;
+    // The camera is on whole pixels: 10.003 * 64 = 640.19 -> 640 -> x = 10.0 exactly.
+    glm::vec4 clip = t.viewProj(aspect) * glm::vec4(10.0f, 4.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(clip.x, 0.0f, 1e-6f);
+    // One unit up is 64 of the 720 pixels: 64 / 360 of the half height (clip y points down).
+    clip = t.viewProj(aspect) * glm::vec4(10.0f, 5.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(clip.y, -64.0f / 360.0f, 1e-5f);
+    // A bigger or smaller frame keeps 64 pixels a unit.
+    t.setFramePixels(1080.0f);
+    clip = t.viewProj(aspect) * glm::vec4(10.0f, 5.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(clip.y, -64.0f / 540.0f, 1e-5f);
+}
+
+TEST(TwoDDrawing, TheFilterAndThePixelsPerUnitAreKeptInTheProject) {
+    Project p;
+    std::string err;
+    {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("soft", "assets/tiles.bmp", 32, &err, true)) << err;
+        ASSERT_TRUE(t.addProjectAtlas("crisp", "assets/tiles.bmp", 32, &err, false)) << err;
+        t.setPixelsPerUnit(48.0f);
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+    }
+    kke::ScriptTwoD again(nullptr);
+    p.attach(again);
+    ASSERT_TRUE(again.loadProject(&err)) << err;
+    ASSERT_EQ(again.projectAtlases().size(), 2u);
+    EXPECT_TRUE(again.projectAtlases()[0].smooth);
+    EXPECT_FALSE(again.projectAtlases()[1].smooth);
+    EXPECT_FLOAT_EQ(again.pixelsPerUnit(), 48.0f);
 }

@@ -152,13 +152,14 @@ public:
     struct ProjectAtlas {
         std::string name, image; // image: a path inside the project folder ("assets/sprites/tiles.png")
         int tile = 0;            // the cell's size in pixels (cells touch: no margin, no spacing)
+        bool smooth = true;      // blended (and mipmapped) sampling, for hand-drawn art like Kenney's; false: nearest texel, for crisp pixel art
     };
     // The project's folder: KKE_PROJECT_DIR when the editor opened it, else the scripts' folder's parent (or the scripts' folder itself when it is not called scripts).
     std::filesystem::path projectFolder() const;
     // Where the project's tilemaps are written: twod_project.json in the project's folder, beside game.json.
     std::filesystem::path projectFile() const;
     // Adds (or replaces, by name) an atlas: `image` is inside projectFolder(), `tile` the cell size in pixels. The picture's width and height must hold at least one cell.
-    bool addProjectAtlas(const std::string& name, const std::string& image, int tile, std::string* error = nullptr);
+    bool addProjectAtlas(const std::string& name, const std::string& image, int tile, std::string* error = nullptr, bool smooth = true);
     // Takes an atlas away again (undo), when no project tilemap uses it; false then.
     bool removeProjectAtlas(const std::string& name);
     // Adds an empty tilemap of width x height cells, each `tileSize` world units; its layer id, or -1 with `error` set (bad name, size 1..512, unknown atlas).
@@ -182,6 +183,7 @@ public:
         bool gravity = false;          // result: true for the side-scroller (things fall); the game sets its bodies' gravity from it
         int seed = 1, rooms = 10, width = 48, height = 36;
         int enemiesPerRoom = 2, coins = 5;
+        glm::vec3 floorColour{ 1.0f, 0.92f, 0.75f }, wallColour{ 0.36f, 0.27f, 0.22f }; // a light warm floor and deep brown walls: they differ in colour and brightness
         int floorTile = 1, wallTile = 7; // atlas cells + 1 (the palette's tile numbers): Kenney's dungeon sheet has a plain floor at 1 and a plank wall at 7
         // One room the generator made, in tile cells.
         struct Room { int x = 0, y = 0, w = 1, h = 1; };
@@ -218,6 +220,11 @@ public:
     // behind the panels. A game never calls it; the whole window by default.
     struct ViewRect { float x = 0.0f, y = 0.0f, w = 1.0f, h = 1.0f; };
     void setViewRect(const ViewRect& r) { m_viewRect = r; }
+    // Pixels a world unit is drawn as (0 = the camera's height decides): whole-number zoom, the camera on whole pixels. Kept in twod_project.json.
+    void setPixelsPerUnit(float ppu) { m_pixelsPerUnit = std::max(0.0f, ppu); }
+    float pixelsPerUnit() const { return m_pixelsPerUnit; }
+    // The frame's height in pixels (the draw sets it; a test may).
+    void setFramePixels(float h) { m_framePx = h; }
 
     // The 2D camera now (what twod.camera returns): where it looks and how many world units tall the view is.
     glm::vec2 cameraCentre() const { return m_camera; }
@@ -259,6 +266,8 @@ private:
         glm::vec2 isoBase{0.0f};
         // The isometric picture of a project dungeon (G12): this layer only draws; the top-down layer `isoOf` (hidden, still colliding) is the collision grid it copies.
         int isoOf = 0;
+        std::vector<glm::vec4> tileTints; // by tile number: a colour that tile is drawn in (white = as painted); empty for most layers
+        bool isoWarp = false; // draw each cell's picture warped onto its diamond (a top-down picture seen isometrically), not as a tall sprite on it
         uint32_t isoSeen = 0xFFFFFFFFu;
     };
     struct Sprite {
@@ -296,7 +305,12 @@ private:
     struct ProjectMap { int id = 0; std::string name, atlas; };
     std::vector<ProjectMap> m_projectMaps;
     std::vector<ProjectDungeon> m_projectDungeons;
+    static glm::vec4 tileTint(const MapLayer& m, uint16_t tile);
+    void applyDungeonColours(const ProjectDungeon& d);
     ViewRect m_viewRect;
+    float m_pixelsPerUnit = 0.0f; // 0: the camera's height decides the zoom
+    float m_framePx = 0.0f;       // the frame's height in pixels, from the last draw
+    float cellAspect(int atlas) const;
     glm::vec2 effectiveCamera(float aspect) const;
     float effectiveHeight() const;
     bool m_cameraSet = false, m_backgroundSet = false; // a script chose the camera or the background: the project dungeon leaves them alone

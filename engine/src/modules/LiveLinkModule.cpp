@@ -8,8 +8,8 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
-#include "kke/EditorUi.h"
 #include "kke/InputDevices.h"
+#include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/UiProbe.h"
 #include "kke/Window.h"
@@ -307,23 +307,6 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         editorState(r);
         return r.dump();
     }
-    if (what == "point") { // the assistant's "Show me": a glowing frame, arrow and note on one control
-        if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
-        if (arg.empty()) return fail("give the control's name in \"arg\", and after a | what to do there: \"Play|Press this to try your game\"");
-        const size_t bar = arg.find('|');
-        const std::string name = arg.substr(0, bar), note = bar == std::string::npos ? std::string() : arg.substr(bar + 1);
-        ui::point(name.c_str(), note.c_str());
-        m_pending.push_back({ client, 2, 0.0, 0, what });
-        return {};
-    }
-    if (what == "controls") { // what can be pointed at: the names of the controls on screen now
-        if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
-        ui::watchControls();
-        json names = json::array();
-        for (const std::string& n : ui::controlsOnScreen())
-            if (std::find(names.begin(), names.end(), n) == names.end()) names.push_back(n);
-        return json{ { "ok", true }, { "controls", names }, { "hint", names.empty() ? "ask again: the list starts with the next frame" : "point NAME|note shows one" } }.dump();
-    }
     if (what == "ui_items") { // every control the editor drew last frame, with its rectangle (kke/UiProbe.h)
         if (!uiprobe::active()) uiprobe::start();
         const auto items = uiprobe::items();
@@ -361,6 +344,23 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         std::string error;
         if (!startUiInput(client, arg, &error)) return fail(error);
         return {};
+    }
+    if (what == "point") { // the assistant's "Show me": a glowing frame, arrow and note on one control
+        if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
+        if (arg.empty()) return fail("give the control's name in \"arg\", and after a | what to do there: \"Play|Press this to try your game\"");
+        const size_t bar = arg.find('|');
+        const std::string name = arg.substr(0, bar), note = bar == std::string::npos ? std::string() : arg.substr(bar + 1);
+        ui::point(name.c_str(), note.c_str());
+        m_pending.push_back({ client, 2, 0.0, 0, what });
+        return {};
+    }
+    if (what == "controls") { // what can be pointed at: the names of the controls on screen now
+        if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
+        ui::watchControls();
+        json names = json::array();
+        for (const std::string& n : ui::controlsOnScreen())
+            if (std::find(names.begin(), names.end(), n) == names.end()) names.push_back(n);
+        return json{ { "ok", true }, { "controls", names }, { "hint", names.empty() ? "ask again: the list starts with the next frame" : "point NAME|note shows one" } }.dump();
     }
     if (what == "shot") {
         std::error_code ec;

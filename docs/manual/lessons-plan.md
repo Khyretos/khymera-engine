@@ -39,6 +39,52 @@ series: "look around" and "make a new project".
    line. Click it, fix the spelling, save: the game updates while it runs.
 8. **Save as base kit:** File > Export as starter kit (or the kit button), so the next lesson can start from it.
 
+
+### Lesson 1: the movement script [theory]
+
+Every call below is in the Lua API pages (`docs/api/lua/*.yaml`); nothing is invented. What is **missing** is a real character
+controller in Lua: `kke::Locomotion` and the Player module (walk, vault, climb, step up stairs, a grounded flag) are C++ only
+(`docs/tutorials/01-walk-around.md`), so the script steers an invisible ball instead (gap G18). Each line gets the sentence after `--`
+in the lesson (here the first one or two are shown; the lesson explains all).
+
+```lua
+-- walk.lua: a ball you steer, the mannequin riding on it
+input.define("jump", "Jump", "Space", "a")       -- name an action "jump": the Space key or the A button
+
+local model = models.load("assets/animations/UAL1_Standard.fbx")   -- load the mannequin and its animations
+local clips = {}                                                    -- short clip name -> full name
+for _, full in ipairs(models.clips(model)) do clips[full:match("[^|]+$")] = full end
+local man = models.spawn(model, { pos = Vec(0, 0, 0) })             -- put one mannequin in the world
+
+local radius = 0.4
+local ball = physics.sphere{ pos = Vec(0, 1, 0), radius = radius, friction = 0.9, visible = false }  -- an invisible ball: this is what collides
+local playing, yaw = nil, 0
+
+hook.Add("Tick", "walk", function(dt)                       -- run this every simulation step
+  local x, y = input.axis("move")                           -- stick or WASD: x right, y forward
+  local v = physics.velocity(ball)
+  physics.setVelocity(ball, Vec(x * 4, v.y, -y * 4))        -- go that way at 4 m/s, keep the falling speed
+  local p = physics.position(ball)
+  local onGround = physics.raycast(p, Vec(0, -1, 0), radius + 0.1) ~= nil
+  if onGround and input.pressed("jump") then
+    physics.setVelocity(ball, Vec(x * 4, 5, -y * 4))        -- jump: up at 5 m/s
+  end
+  local moving = x * x + y * y > 0.01
+  if moving then yaw = -math.deg(math.atan(x, y)) end       -- turn to face where we go (yaw 0 faces -Z)
+  models.move(man, p - Vec(0, radius, 0), yaw)              -- the mannequin stands on the ball's bottom
+  local clip = moving and "Walk_Loop" or "Idle_Loop"        -- walk while moving, stand still otherwise
+  if clip ~= playing and clips[clip] then models.play(man, clips[clip]); playing = clip end
+  camera.hold(p + Vec(0, 3, 5), p + Vec(0, 1, 0))           -- the camera stays behind and above
+end)
+```
+
+Calls checked in the API pages: `input.define`, `input.axis`, `input.pressed`, `models.load`, `models.clips`, `models.spawn`,
+`models.move`, `models.play`, `physics.sphere`, `physics.velocity`, `physics.setVelocity`, `physics.position`, `physics.raycast`,
+`camera.hold`, `hook.Add("Tick", ...)`. To check on the first run: that `Idle_Loop` is a clip of the mannequin (the cookbook uses
+`Walk_Loop`), that a ball climbs boxes 0.2 m high, and that `camera.hold` works while the editor is open.
+**The deliberate error:** change `physics.setVelocity` to `physics.setVelocty`. Play: the Problems tab names the missing call and the
+line; click it, fix the letter, save, and the game reloads while it runs.
+
 ### Lessons 2 to 4 in steps (2D)
 
 Each follows this order; the first three steps are built and clicked in the 2D panel today ([lesson 2](lesson-2-kenney-game.md)):
@@ -47,6 +93,37 @@ Each follows this order; the first three steps are built and clicked in the 2D p
 4. **New tilemap** (or **Make dungeon** with the view set to top-down, isometric or side-scroller). 5. **Paint** tiles; mark which
 are **Solid**. 6. **Add the character** (a Kenney character picture as a sprite). 7. **Movement script**, line by line explained.
 8. **Side-scroller only:** gravity and a jump (what each number does). 9. **Deliberate error**, read it, fix it. 10. **Save as base kit.**
+
+
+### Lessons 2 to 4: the movement scripts [theory]
+
+2D has what 3D lacks: `twod.body` is a character controller (a box that slides along tiles, never through walls, with `gravity`,
+`twod.state(body).ground`, `twod.velocity`), and `twod.sprite{body = ...}` makes a picture follow it. All calls are in
+`docs/api/lua/twod.yaml`. A character picture (one 64 by 64 file) is added with **Tile picture** and **Tile size 64**: a picture the
+size of one tile is a tile picture of one tile. To check on the first run: that `twod.velocity(body)` returns both speeds.
+
+```lua
+-- Top-down: no gravity, steer both ways
+local d = assert(twod.dungeon("dungeon"))                       -- the dungeon made in the 2D panel: start, exit, rooms...
+local hero = twod.body{ pos = d.start, size = Vec(0.8, 0.8), gravity = 0 }   -- a box that cannot walk through walls; seen from above, nothing falls
+twod.sprite{ atlas = "hero", frame = 0, pos = d.start, size = Vec(1, 1), body = hero }   -- its picture rides on the box
+hook.Add("Tick", "move", function()
+  local x, y = input.axis("move")                               -- WASD or stick
+  twod.velocity(hero, x * 5, y * 5)                             -- 5 tiles a second that way
+end)
+
+-- Side-scroller: gravity pulls, jump pushes up
+hook.Add("Tick", "move", function()
+  local x = input.axis("move")
+  local _, vy = twod.velocity(hero)                             -- keep the falling speed
+  if input.pressed("jump") and twod.state(hero).ground then vy = 11 end   -- only from the ground: up at 11 tiles a second
+  twod.velocity(hero, x * 5, vy)
+end)
+```
+
+Isometric: bodies move on the hidden top-down grid exactly as top-down, and the picture goes where `twod.isoScreen("dungeon", pos)`
+says each frame. The deliberate errors are in the table above (a wall tile not marked Solid, a sprite put at the grid position, gravity
+left out).
 
 ## Series 2: the same games with the node editor [plan only]
 
@@ -71,6 +148,7 @@ page, and `python3 tools/ci/check_credits.py` and `check_licences.py` green. The
 | Add a box and make it a floor and steps from the menus, without Lua | to check | editor thread / me |
 | Assign a script to an object from the editor | to check | editor thread |
 | A Lua template and Code tab editing that reloads while playing | exists (Code tab, live reload) | |
-| Which Lua calls move a character (3D and 2D) | to check against docs/SCRIPTING.md | me |
+| Which Lua calls move a character: 3D answered above (an invisible ball plus input, physics and models calls); 2D below | done for 3D | me |
+| A real Lua character controller (capsule that cannot tip, step up stairs, grounded flag, jump): G18 | missing: `kke::Locomotion` is C++ only | engine owner |
 | 2D panel: Tile picture, New tilemap, Dungeon with three views, isometric collision grid | built, being re-photographed | me (this branch) |
 | An AI pointer that shows where to click (G7) | being built | editor thread |

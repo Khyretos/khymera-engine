@@ -147,6 +147,23 @@ functions:
     type: Vec|nil
     doc: The point on the collision grid
   example: local cell = twod.isoPlan("dungeon", mouseWorld)
+- name: pixelsPerUnit
+  tip: How many screen pixels one world unit is drawn as (0 means the camera's height decides).
+  doc: |
+    With a number here the zoom is whole: the window shows its height in pixels over that many pixels a unit, so a 64 pixel picture
+    drawn 1 unit big is drawn 1 to 1 (32 or 128 are exact halves and doubles) and its lines stay clean; the camera also lands on
+    whole pixels, so the picture does not shimmer as it follows someone. twod.camera's height is ignored while this is set.
+    The 2D panel keeps it in twod_project.json for a project's own tilemaps.
+  params:
+  - name: n
+    type: number
+    doc: Pixels a unit (0 off, up to 1024); left out, it only reads
+    optional: true
+  returns:
+  - name: ppu
+    type: number
+    doc: The setting now
+  example: twod.pixelsPerUnit(64)
 - name: tilemap
   tip: A tile level from rows of text and a legend; solid tiles collide. Returns its id.
   doc: The top row first; each legend character is the next atlas cell; . and space are empty. / and \ are ramps;

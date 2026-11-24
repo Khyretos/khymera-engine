@@ -157,3 +157,13 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **Step:** make a dungeon with the 2D tab open. **Actual (before):** the 2D layer is drawn for the whole window, centred on the window's
   middle, so with the panels open only a strip of it showed, off-centre. **Fixed:** the editor tells the 2D layer where its scene view is
   (`ScriptTwoD::setViewRect`) and the layer centres and scales itself there; unit test `TheEditorsSceneViewIsWhereTheCameraLooks`.
+
+## G18. No Lua character controller in 3D [theory]
+
+- **Step:** a Lua script that walks the mannequin up stairs, jumps, and turns: the Lesson 1 movement script.
+- **Expected:** a character controller call (a capsule that cannot tip over, steps up stairs, a grounded flag, jump).
+- **Actual:** `kke::Locomotion` and the Player module (walk, vault, climb) are C++ only (docs/tutorials/01-walk-around.md). In Lua there
+  are named actions (`input.*`), physics bodies (`physics.sphere`, `setVelocity`, `raycast`) and models (`models.move`, `models.play`), so
+  the lesson steers an invisible ball and puts the mannequin on it (docs/manual/lessons-plan.md "Lesson 1: the movement script"). A ball
+  rolls and cannot be told "stay upright", so stairs and slopes feel wrong. 2D does have one: `twod.body`.
+- **Owner:** the engine owner (a `character.*` Lua binding over `Locomotion`). Not built here.

@@ -701,11 +701,29 @@ uint64_t ScriptTwoD::stateHash() const {
 }
 
 glm::vec4 ScriptTwoD::Atlas::cellUv(int cell) const {
-    if (tileW <= 0 || tileH <= 0 || width <= 0 || height <= 0) return Tilemap::tileUv(uint16_t(std::clamp(cell + 1, 0, 65535)), columns, rows);
-    if (cell < 0) return glm::vec4(0.0f);
-    const int cx = cell % columns, cy = (cell / columns) % rows;
-    const float x0 = float(margin + cx * (tileW + spacing)), y0 = float(margin + cy * (tileH + spacing));
-    return glm::vec4(x0 / float(width), y0 / float(height), (x0 + float(tileW)) / float(width), (y0 + float(tileH)) / float(height));
+    glm::vec4 uv;
+    if (tileW <= 0 || tileH <= 0 || width <= 0 || height <= 0) {
+        uv = Tilemap::tileUv(uint16_t(std::clamp(cell + 1, 0, 65535)), columns, rows);
+    } else {
+        if (cell < 0) return glm::vec4(0.0f);
+        const int cx = cell % columns, cy = (cell / columns) % rows;
+        const float x0 = float(margin + cx * (tileW + spacing)), y0 = float(margin + cy * (tileH + spacing));
+        uv = glm::vec4(x0 / float(width), y0 / float(height), (x0 + float(tileW)) / float(width), (y0 + float(tileH)) / float(height));
+    }
+    // Smooth (blended) sampling reads half a texel past a cell's edge, so a neighbour's picture bleeds in a hair-line: keep half a texel inside.
+    if (!pixel && width > 0 && height > 0) {
+        const float hu = 0.5f / float(width), hv = 0.5f / float(height);
+        uv += glm::vec4(hu, hv, -hu, -hv);
+    }
+    return uv;
+}
+
+float ScriptTwoD::cellAspect(int atlas) const {
+    if (atlas < 0 || size_t(atlas) >= m_atlases.size()) return 1.0f;
+    const Atlas& a = m_atlases[size_t(atlas)];
+    if (a.tileW > 0 && a.tileH > 0) return float(a.tileW) / float(a.tileH);
+    if (a.width > 0 && a.height > 0 && a.columns > 0 && a.rows > 0) return (float(a.width) / float(a.columns)) / (float(a.height) / float(a.rows));
+    return 1.0f;
 }
 
 void ScriptTwoD::update(float dt) {
@@ -726,16 +744,25 @@ void ScriptTwoD::update(float dt) {
     }
 }
 
+// A tile's own colour on top of its layer's tint (a project dungeon's floor and wall colours): white where none was set.
+glm::vec4 ScriptTwoD::tileTint(const MapLayer& m, uint16_t tile) {
+    return tile < m.tileTints.size() ? m.tileTints[tile] : glm::vec4(1.0f);
+}
+
 // The editor shows the game in the middle of the window (its scene view); the 2D layer is drawn for the whole window, so the camera is moved and the
 // view scaled until the view's part of the window shows what the camera looks at (setViewRect). Whole window: the plain camera.
 glm::vec2 ScriptTwoD::effectiveCamera(float aspect) const {
-    const float fh = std::max(m_viewRect.w > 0.0f ? m_viewRect.h : 1.0f, 0.05f);
-    const float hw = m_viewHeight / fh * 0.5f; // half the window's height in world units
+    const float hw = effectiveHeight() * 0.5f; // half the window's height in world units
     const float ox = (m_viewRect.x + m_viewRect.w * 0.5f) * 2.0f - 1.0f, oy = 1.0f - (m_viewRect.y + m_viewRect.h * 0.5f) * 2.0f; // the view's centre, NDC, y up
-    return m_camera - glm::vec2(ox * hw * std::max(aspect, 0.01f), oy * hw);
+    glm::vec2 cam = m_camera - glm::vec2(ox * hw * std::max(aspect, 0.01f), oy * hw);
+    if (m_pixelsPerUnit > 0.0f) cam = glm::round(cam * m_pixelsPerUnit) / m_pixelsPerUnit; // whole pixels: the picture does not shimmer as the camera moves
+    return cam;
 }
 
 float ScriptTwoD::effectiveHeight() const {
+    // Pixels per unit set: the window shows exactly its height in pixels over that many pixels a unit, so a 64 pixel picture drawn 1 unit big is
+    // 64 pixels (or an exact half or double), never a fraction.
+    if (m_pixelsPerUnit > 0.0f && m_framePx > 0.0f) return m_framePx / m_pixelsPerUnit;
     const float fh = std::max(m_viewRect.w > 0.0f ? m_viewRect.h : 1.0f, 0.05f);
     return m_viewHeight / fh;
 }
@@ -872,6 +899,26 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                         const uint16_t t = m.map.shown(m.map.at(i, rows - 1 - j), m_time);
                         if (!t) continue;
                         const float left = float(i - j + rows - 1) * tw * 0.5f, bottom = float(i + j + 2) * th * 0.5f;
+                        if (m.isoWarp) {
+                            // A top-down picture laid on the diamond: its lower-left corner at the left vertex, lower-right at the bottom vertex,
+                            // upper-right at the right vertex and upper-left at the top vertex, so the grid's +x runs right and down, +y right and up.
+                            auto at = [&](float px, float py) { return m.isoBase + shift + glm::vec2(left + px, -(bottom - py)) * m.isoPx; };
+                            const glm::vec2 lv = at(0.0f, th * 0.5f), bv = at(tw * 0.5f, 0.0f), rv = at(tw, th * 0.5f), tv = at(tw * 0.5f, th);
+                            const float minX = std::min({ lv.x, bv.x, rv.x, tv.x }), maxX = std::max({ lv.x, bv.x, rv.x, tv.x });
+                            const float minY = std::min({ lv.y, bv.y, rv.y, tv.y }), maxY = std::max({ lv.y, bv.y, rv.y, tv.y });
+                            if (maxX < lo.x + shift.x || minX > hi.x + shift.x || maxY < lo.y + shift.y || minY > hi.y + shift.y) continue;
+                            Quad q;
+                            q.corners[0] = lv;
+                            q.corners[1] = bv;
+                            q.corners[2] = rv;
+                            q.corners[3] = tv;
+                            q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+                            q.flip = m.map.flip(i, rows - 1 - j);
+                            q.color = m.tint * tileTint(m, t);
+                            q.atlas = atlas ? m.atlas : -1;
+                            out.push_back(q);
+                            continue;
+                        }
                         const glm::vec2 a = m.isoBase + shift + glm::vec2(left, -bottom) * m.isoPx; // lower-left
                         const glm::vec2 b = a + glm::vec2(imgW, imgH) * m.isoPx;                       // upper-right
                         if (b.x < lo.x + shift.x || a.x > hi.x + shift.x || b.y < lo.y + shift.y || a.y > hi.y + shift.y) continue;
@@ -882,7 +929,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                         q.corners[3] = { a.x, b.y };
                         q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
                         q.flip = m.map.flip(i, rows - 1 - j);
-                        q.color = m.tint;
+                        q.color = m.tint * tileTint(m, t);
                         q.atlas = atlas ? m.atlas : -1;
                         out.push_back(q);
                     }
@@ -901,7 +948,7 @@ void ScriptTwoD::buildQuads(float aspect, std::vector<Quad>& out) const {
                     q.corners[3] = p + glm::vec2(0.0f, ts);
                     q.uv = atlas ? atlas->cellUv(int(t) - 1) : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
                     q.flip = m.map.flip(x, y);
-                    q.color = m.tint;
+                    q.color = m.tint * tileTint(m, t);
                     q.atlas = atlas ? m.atlas : -1;
                     out.push_back(q);
                 }
@@ -950,6 +997,7 @@ void ScriptTwoD::render(const RenderContext& ctx) {
     // GL: the window's shape (the tone-mapped picture's, which has the viewport set already).
     const glm::uvec2 extent = g.gl ? m_app->frameSize() : m_app->renderer().size();
     const float aspect = extent.y ? float(extent.x) / float(extent.y) : 1.0f;
+    m_framePx = float(extent.y);
     std::vector<Quad> quads;
     buildQuads(aspect, quads);
     if (quads.empty()) return;
@@ -1972,6 +2020,10 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         a.source = src();
         a.columns = columns;
         a.rows = rows;
+        if (int pw = 0, ph = 0, pn = 0; stbi_info(found.string().c_str(), &pw, &ph, &pn)) { // so cells keep their proportions and a smooth atlas can keep inside its cells
+            a.width = pw;
+            a.height = ph;
+        }
         a.pixel = !(lua_istable(L, 5) && ScriptVM::fieldBool(L, 5, "smooth", false));
         if (lua_istable(L, 5)) {
             lua_getfield(L, 5, "normal");
@@ -2065,6 +2117,12 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         addMap(std::move(m));
         m_active = true;
         lua_pushinteger(L, m_maps.back().id);
+        return 1;
+    });
+    // twod.pixelsPerUnit([n]) -> n: how many screen pixels one world unit is (0: the camera's height decides). A 64 pixel tile at 64 is drawn 1 to 1.
+    vm.registerFunction("twod", "pixelsPerUnit", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_pixelsPerUnit = std::clamp(float(luaL_checknumber(L, 1)), 0.0f, 1024.0f);
+        lua_pushnumber(L, static_cast<lua_Number>(m_pixelsPerUnit));
         return 1;
     });
     // twod.dungeon(name) -> {map, seed, width, height, tile, start, exit, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why:
@@ -2162,6 +2220,12 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         s.frame = std::max(0, int(ScriptVM::fieldNumber(L, 1, "frame", 0.0f)));
         s.position = vec2Field(L, 1, "pos", s.position);
         s.size = vec2Field(L, 1, "size", s.size);
+        {   // a size of 0 in one direction keeps the picture's proportions: size = Vec(0, 1.8) is 1.8 tall and as wide as the picture says
+            const float aspect = cellAspect(s.atlas);
+            if (s.size.x <= 0.0f && s.size.y > 0.0f) s.size.x = s.size.y * aspect;
+            else if (s.size.y <= 0.0f && s.size.x > 0.0f) s.size.y = s.size.x / aspect;
+            else if (s.size.x <= 0.0f && s.size.y <= 0.0f) s.size = glm::vec2(aspect, 1.0f);
+        }
         s.anchor = vec2Field(L, 1, "anchor", s.anchor);
         s.z = ScriptVM::fieldNumber(L, 1, "z", 1.0f);
         s.rotation = ScriptVM::fieldNumber(L, 1, "rotation", 0.0f);
