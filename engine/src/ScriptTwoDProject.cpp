@@ -49,7 +49,7 @@ std::filesystem::path ScriptTwoD::projectFile() const {
     return projectFolder() / "twod_project.json"; // beside game.json: it is the project's own data
 }
 
-bool ScriptTwoD::addProjectAtlas(const std::string& name, const std::string& image, int tile, std::string* error) {
+bool ScriptTwoD::addProjectAtlas(const std::string& name, const std::string& image, int tile, std::string* error, bool smooth) {
     auto fail = [error](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -72,11 +72,11 @@ bool ScriptTwoD::addProjectAtlas(const std::string& name, const std::string& ima
     a.width = w;
     a.height = h;
     a.tileW = a.tileH = tile;
-    a.pixel = true;
+    a.pixel = !smooth;
     addAtlas(std::move(a));
     const auto it = std::find_if(m_projectAtlases.begin(), m_projectAtlases.end(), [&](const ProjectAtlas& p) { return p.name == name; });
-    if (it != m_projectAtlases.end()) *it = { name, image, tile };
-    else m_projectAtlases.push_back({ name, image, tile });
+    if (it != m_projectAtlases.end()) *it = { name, image, tile, smooth };
+    else m_projectAtlases.push_back({ name, image, tile, smooth });
     return true;
 }
 
@@ -133,7 +133,7 @@ std::string ScriptTwoD::projectMapName(int id) const {
 
 bool ScriptTwoD::saveProject(std::string* where, std::string* error) const {
     nlohmann::json atlases = nlohmann::json::array();
-    for (const ProjectAtlas& a : m_projectAtlases) atlases.push_back({ { "name", a.name }, { "image", a.image }, { "tile", a.tile } });
+    for (const ProjectAtlas& a : m_projectAtlases) atlases.push_back({ { "name", a.name }, { "image", a.image }, { "tile", a.tile }, { "smooth", a.smooth } });
     nlohmann::json maps = nlohmann::json::array();
     for (const ProjectMap& pm : m_projectMaps) {
         const MapLayer* layer = nullptr;
@@ -173,7 +173,7 @@ bool ScriptTwoD::saveProject(std::string* where, std::string* error) const {
         if (error) *error = "cannot write " + file.string();
         return false;
     }
-    out << nlohmann::json{ { "format", "kke-twod-project-1" }, { "atlases", atlases }, { "maps", maps }, { "dungeons", dungeons } }.dump(1);
+    out << nlohmann::json{ { "format", "kke-twod-project-1" }, { "atlases", atlases }, { "maps", maps }, { "dungeons", dungeons }, { "pixelsPerUnit", m_pixelsPerUnit } }.dump(1);
     if (where) *where = file.string();
     return true;
 }
@@ -190,9 +190,10 @@ bool ScriptTwoD::loadProject(std::string* error) {
             if (error) *error = file.string() + ": not a twod_project.json this engine knows (format kke-twod-project-1)";
             return false;
         }
+        if (const float ppu = j.value("pixelsPerUnit", 0.0f); ppu > 0.0f) m_pixelsPerUnit = ppu;
         for (const auto& a : j.value("atlases", nlohmann::json::array())) {
             std::string why;
-            if (!addProjectAtlas(a.value("name", ""), a.value("image", ""), a.value("tile", 0), &why)) {
+            if (!addProjectAtlas(a.value("name", ""), a.value("image", ""), a.value("tile", 0), &why, a.value("smooth", true))) {
                 log::get("ScriptTwoD")->warn("{}: atlas '{}': {}", file.string(), a.value("name", ""), why);
                 if (error) *error = why;
             }

@@ -1,6 +1,7 @@
 // Project tilemaps (ScriptTwoDProject.cpp): the 2D panel's Tile picture and New tilemap, kept in twod_project.json.
 
 #include "kke/ScriptTwoD.h"
+#include "kke/ScriptVM.h"
 
 #include <gtest/gtest.h>
 
@@ -619,4 +620,107 @@ TEST(TwoDDungeon, TheColoursAreKeptWithTheDungeon) {
     for (const auto& q : quads)
         if (q.atlas >= 0 && std::abs(q.color.b - 0.3f) < 1e-4f && std::abs(q.color.r - 0.1f) < 1e-4f) sawWall = true;
     EXPECT_TRUE(sawWall);
+}
+
+// ---- Clean drawing of hand-drawn art: proportions, filtering, whole-pixel zoom, no bleeding between cells
+
+TEST(TwoDDrawing, ASpriteWithOneSizeZeroKeepsThePicturesProportions) {
+    Project p;
+    Project::writeBmp(p.root / "scripts" / "tall.bmp", 64, 128); // a spear: twice as tall as wide
+    kke::ScriptVM vm;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    t.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(twod.atlas("tall", "tall.bmp", 1, 1))
+        twod.sprite{atlas = "tall", pos = Vec(0, 0), size = Vec(0, 1.8)}
+        twod.sprite{atlas = "tall", pos = Vec(5, 0), size = Vec(0.5, 0)}
+        twod.sprite{atlas = "tall", pos = Vec(9, 0), size = Vec(0, 0)}   -- both 0: one tile high
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    std::vector<kke::ScriptTwoD::Quad> quads;
+    t.buildQuads(16.0f / 9.0f, quads);
+    std::vector<glm::vec2> sizes; // each sprite's width and height as drawn
+    for (const auto& q : quads)
+        if (q.atlas >= 0) sizes.push_back({ q.corners[1].x - q.corners[0].x, q.corners[3].y - q.corners[0].y });
+    ASSERT_EQ(sizes.size(), 3u);
+    for (const glm::vec2& z : sizes) EXPECT_NEAR(z.y / z.x, 2.0f, 1e-3f) << z.x << " x " << z.y; // always twice as tall as wide
+    EXPECT_NEAR(sizes[0].y, 1.8f, 1e-3f);
+    EXPECT_NEAR(sizes[1].x, 0.5f, 1e-3f);
+}
+
+TEST(TwoDDrawing, SmoothCellsStayHalfATexelInsideAndPixelCellsDoNot) {
+    Project p;
+    kke::ScriptTwoD smooth(nullptr), pixel(nullptr);
+    p.attach(smooth);
+    p.attach(pixel);
+    std::string err;
+    ASSERT_TRUE(smooth.addProjectAtlas("a", "assets/tiles.bmp", 32, &err, true)) << err;
+    ASSERT_TRUE(pixel.addProjectAtlas("a", "assets/tiles.bmp", 32, &err, false)) << err;
+    for (kke::ScriptTwoD* t : { &smooth, &pixel }) {
+        const int id = t->addProjectMap("m", "a", 1, 1, 1.0f, &err);
+        ASSERT_GE(id, 0) << err;
+        t->editableMap(id)->set(0, 0, 2); // the second cell of the 128 x 64 sheet: x from 32 to 64 px, y from 0 to 32
+    }
+    auto uvOf = [](kke::ScriptTwoD& t) {
+        std::vector<kke::ScriptTwoD::Quad> quads;
+        t.buildQuads(1.0f, quads);
+        for (const auto& q : quads)
+            if (q.atlas >= 0) return q.uv;
+        return glm::vec4(-1.0f);
+    };
+    const glm::vec4 px = uvOf(pixel), sm = uvOf(smooth);
+    EXPECT_NEAR(px.x, 32.0f / 128.0f, 1e-6f);
+    EXPECT_NEAR(px.z, 64.0f / 128.0f, 1e-6f);
+    EXPECT_NEAR(px.y, 0.0f, 1e-6f);
+    EXPECT_NEAR(px.w, 32.0f / 64.0f, 1e-6f);
+    EXPECT_NEAR(sm.x, 32.0f / 128.0f + 0.5f / 128.0f, 1e-6f); // half a texel in on every side
+    EXPECT_NEAR(sm.z, 64.0f / 128.0f - 0.5f / 128.0f, 1e-6f);
+    EXPECT_NEAR(sm.y, 0.5f / 64.0f, 1e-6f);
+    EXPECT_NEAR(sm.w, 32.0f / 64.0f - 0.5f / 64.0f, 1e-6f);
+}
+
+TEST(TwoDDrawing, PixelsPerUnitMakesTheZoomWholeAndTheCameraLandOnWholePixels) {
+    Project p;
+    kke::ScriptVM vm;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    t.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        twod.camera(10.003, 4.0, 10)         -- not on a whole pixel
+        assert(twod.pixelsPerUnit() == 0)
+        assert(twod.pixelsPerUnit(64) == 64)
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    EXPECT_FLOAT_EQ(t.pixelsPerUnit(), 64.0f);
+    t.setFramePixels(720.0f); // a 720 pixel high frame at 64 pixels a unit shows 11.25 units
+    const float aspect = 16.0f / 9.0f;
+    // The camera is on whole pixels: 10.003 * 64 = 640.19 -> 640 -> x = 10.0 exactly.
+    glm::vec4 clip = t.viewProj(aspect) * glm::vec4(10.0f, 4.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(clip.x, 0.0f, 1e-6f);
+    // One unit up is 64 of the 720 pixels: 64 / 360 of the half height (clip y points down).
+    clip = t.viewProj(aspect) * glm::vec4(10.0f, 5.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(clip.y, -64.0f / 360.0f, 1e-5f);
+    // A bigger or smaller frame keeps 64 pixels a unit.
+    t.setFramePixels(1080.0f);
+    clip = t.viewProj(aspect) * glm::vec4(10.0f, 5.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(clip.y, -64.0f / 540.0f, 1e-5f);
+}
+
+TEST(TwoDDrawing, TheFilterAndThePixelsPerUnitAreKeptInTheProject) {
+    Project p;
+    std::string err;
+    {
+        kke::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("soft", "assets/tiles.bmp", 32, &err, true)) << err;
+        ASSERT_TRUE(t.addProjectAtlas("crisp", "assets/tiles.bmp", 32, &err, false)) << err;
+        t.setPixelsPerUnit(48.0f);
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+    }
+    kke::ScriptTwoD again(nullptr);
+    p.attach(again);
+    ASSERT_TRUE(again.loadProject(&err)) << err;
+    ASSERT_EQ(again.projectAtlases().size(), 2u);
+    EXPECT_TRUE(again.projectAtlases()[0].smooth);
+    EXPECT_FALSE(again.projectAtlases()[1].smooth);
+    EXPECT_FLOAT_EQ(again.pixelsPerUnit(), 48.0f);
 }

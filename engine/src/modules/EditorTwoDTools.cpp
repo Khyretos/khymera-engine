@@ -33,6 +33,7 @@ struct ToolsState {
     char atlasName[48] = "tiles";
     int imagePick = -1;
     int tilePx = 64;
+    int filterPick = 0; // 0 smooth, 1 pixel
     std::string atlasMsg;
     bool atlasBad = false;
     char mapName[48] = "level";
@@ -97,6 +98,10 @@ bool EditorModule::twodTools() {
             ui::prop("Tile size", "How many pixels wide and tall one tile is in the picture. Kenney's sheets say it in their name (64px).");
             gui::inputInt("##tilePx", &s.tilePx, 1, 16);
             s.tilePx = std::clamp(s.tilePx, 1, 1024);
+            ui::prop("Filter", "Smooth blends neighbouring pixels (and uses smaller copies when the picture is drawn small): right for hand-drawn art like Kenney's. Pixel keeps every pixel sharp: right for pixel art.");
+            gui::radioButton("Smooth", &s.filterPick, 0);
+            gui::sameLine();
+            gui::radioButton("Pixel", &s.filterPick, 1);
             ui::endProps();
         }
         gui::beginDisabled(s.imagePick < 0 || size_t(s.imagePick) >= s.images.size());
@@ -104,10 +109,11 @@ bool EditorModule::twodTools() {
             std::string err;
             const std::string name = s.atlasName, image = s.images[size_t(s.imagePick)];
             const int px = s.tilePx;
+            const bool smooth = s.filterPick == 0;
             const std::vector<ScriptTwoD::ProjectAtlas> before = t->projectAtlases();
             const auto old = std::find_if(before.begin(), before.end(), [&](const ScriptTwoD::ProjectAtlas& a) { return a.name == name; });
             const ScriptTwoD::ProjectAtlas previous = old == before.end() ? ScriptTwoD::ProjectAtlas{} : *old;
-            if (t->addProjectAtlas(name, image, px, &err)) {
+            if (t->addProjectAtlas(name, image, px, &err, smooth)) {
                 changed = true;
                 s.atlasBad = false;
                 s.atlasMsg = "Added the tile picture " + name + ".";
@@ -115,11 +121,11 @@ bool EditorModule::twodTools() {
                               [this, name, previous] {
                                   if (ScriptTwoD* tw = scriptTwoD()) {
                                       if (previous.name.empty()) tw->removeProjectAtlas(name);
-                                      else tw->addProjectAtlas(previous.name, previous.image, previous.tile);
+                                      else tw->addProjectAtlas(previous.name, previous.image, previous.tile, nullptr, previous.smooth);
                                   }
                               },
-                              [this, name, image, px] {
-                                  if (ScriptTwoD* tw = scriptTwoD()) tw->addProjectAtlas(name, image, px);
+                              [this, name, image, px, smooth] {
+                                  if (ScriptTwoD* tw = scriptTwoD()) tw->addProjectAtlas(name, image, px, nullptr, smooth);
                               } });
             } else {
                 s.atlasBad = true;
@@ -244,6 +250,9 @@ bool EditorModule::twodTools() {
                 gui::inputInt("##dungeonFloor", &d.floorTile, 1, 10);
                 ui::prop("Wall tile", "The tile number drawn for rock and walls (solid). Click a tile in the palette above, then press Wall = picked tile.");
                 gui::inputInt("##dungeonWall", &d.wallTile, 1, 10);
+                ui::prop("Pixels per tile", "How many screen pixels one tile is drawn as. 0 fits the whole dungeon in the view. A tile picture of 64 pixels at 64 here is drawn exactly 1 to 1 (32 or 128 are exact halves and doubles): lines stay clean.");
+                int ppu = int(t->pixelsPerUnit());
+                if (gui::inputInt("##dungeonPpu", &ppu, 8, 32)) t->setPixelsPerUnit(float(std::clamp(ppu, 0, 512)));
                 ui::prop("Floor colour", "The colour the floor tile is drawn in. A light colour, so you can tell walls from floor at a glance. Press Make dungeon to apply.");
                 gui::colorEdit3("##dungeonFloorColour", &d.floorColour.x);
                 ui::prop("Wall colour", "The colour the wall tile is drawn in. A dark colour: walls and floor differ in colour and in brightness, so they can be told apart even without colour. Press Make dungeon to apply.");

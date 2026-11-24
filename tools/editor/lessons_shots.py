@@ -339,7 +339,23 @@ def lesson2d(r):
         r.shot("undone")
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "2d": lesson2d, "3": lesson3}
+def lessonB(r):
+    """Exploring New project (the launcher's own page): what a beginner is offered."""
+    ed = r.ed
+    r.shot("launcher")
+    if not r.click("New project", step="press New project"):
+        return
+    ed.settle(20)
+    r.shot("new-project")
+    print("new project items:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text}), flush=True)
+    for name in ("2D base",):
+        if r.click(name, exact=False, step=f"pick the kit {name}"):
+            ed.settle(15)
+            r.shot("kit-2d-base")
+            print("after kit pick:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text}), flush=True)
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "2d": lesson2d, "3": lesson3}
 
 
 def main():

@@ -394,3 +394,16 @@ Both are kept in `twod_project.json` in the project's folder, beside `game.json`
 The **Dungeon** section of the 2D panel (G5) draws the engine's dungeon maker (`gen.run("dungeon")`, [WORLD_GENERATORS.md](WORLD_GENERATORS.md)) into a project tilemap: **Seed**, **Rooms**, **Width**, **Height**, **Enemies per room** (default 2), **Coins** (default 5), the **Floor tile** and **Wall tile** numbers (click a tile in the palette, then **Floor = picked tile** or **Wall = picked tile**) and **Make dungeon**. Walls are solid, floor is not. The player starts in the entrance room, the exit is in the room furthest away, every room but the first gets the enemies and the coins land in different rooms. The same seed always makes the same dungeon. One undo step; **Save** keeps it in `twod_project.json` (`dungeons`).
 
 A game reads it with `twod.dungeon(name)`: `{map, seed, width, height, tile, start, exit, rooms = {{pos, size}}, enemies = {Vec}, coins = {Vec}}`, all as world positions (cell centres). The tilemap is already drawn and collides, with no script.
+
+## Clean drawing of hand-drawn art
+
+Pictures keep their proportions and their edges clean (Kees 2026-11-24: Kenney's bean looked squished and jagged):
+
+- **Proportions.** A sprite `size` with a 0 in one direction keeps the picture's proportions: `size = Vec(0, 1.8)` is 1.8 tall and as wide as the
+  picture says (a 64 by 128 spear: 0.9); both 0 is one tile high. Never give a picture a size of another shape.
+- **Filter.** `twod.atlas(name, image, columns, rows, { smooth = true })` blends neighbouring pixels (with smaller copies of the picture when it
+  is drawn small): right for hand-drawn art. The default stays nearest, for crisp pixel art. The 2D panel's **Tile picture** has the same choice, **Filter: Smooth / Pixel**.
+- **No bleeding.** A smooth atlas keeps half a texel inside each cell, so a neighbour's picture never leaks a line in.
+- **Whole zoom.** `twod.pixelsPerUnit(64)` draws one unit as exactly 64 screen pixels (so a 64 pixel tile is drawn 1 to 1), and the camera lands on
+  whole pixels. The 2D panel's Dungeon section has **Pixels per tile**; it is kept in `twod_project.json`.
+- Still to do: the mip chain of a smooth atlas is the engine's general one (checked by eye, not by a test), and alpha is not premultiplied.

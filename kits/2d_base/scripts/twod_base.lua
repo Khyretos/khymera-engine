@@ -5,11 +5,13 @@
 -- Help > Manual, "2D" (docs/TWO_D.md).
 
 twod.background(0.94, 0.93, 0.9)                            -- the paper the scribbles are drawn on
-twod.atlas("tiles", "kenney/kenney_tiles.png", 2, 1)        -- cell 0 brick, cell 1 stone
--- Every other picture is one 64 pixel picture: an atlas of one cell.
+-- Hand-drawn art: smooth = true blends its pixels (pixel art would leave it off); one tile is 64 screen pixels, so every 64 pixel picture is drawn 1 to 1.
+twod.pixelsPerUnit(64)
+twod.atlas("tiles", "kenney/kenney_tiles.png", 2, 1, { smooth = true })        -- cell 0 brick, cell 1 stone
+-- Every other picture is one 64 pixel picture: an atlas of one cell. A sprite size with a 0 keeps the picture's proportions.
 for _, name in ipairs { "character_roundGreen", "character_handGreen", "character_roundRed", "item_sword", "item_bow", "item_spear",
                         "item_arrow", "tile_coin", "tile_door" } do
-  twod.atlas(name, "kenney/" .. name .. ".png", 1, 1)
+  twod.atlas(name, "kenney/" .. name .. ".png", 1, 1, { smooth = true })
 end
 
 -- The level, top row first: # brick, = a stone ledge you jump up through, . empty.
@@ -28,15 +30,15 @@ twod.tilemap { atlas = "tiles", legend = "#=", oneway = "=",
 
 -- The hero: a body that walks on the tiles and the bean picture that follows it. Bodies are boxes, so the bean is a box too.
 local hero = twod.body { pos = Vec(3, 2), size = Vec(0.7, 1.0) }
-twod.sprite { atlas = "character_roundGreen", body = hero, size = Vec(0.8, 1.1), anchor = Vec(0.5, 0.5), z = 2 }
-local hand = twod.sprite { atlas = "character_handGreen", pos = Vec(3, 2), size = Vec(0.3, 0.3), z = 4 }
+twod.sprite { atlas = "character_roundGreen", body = hero, size = Vec(0, 1.1), anchor = Vec(0.5, 0.5), z = 2 }
+local hand = twod.sprite { atlas = "character_handGreen", pos = Vec(3, 2), size = Vec(0, 0.3), z = 4 }
 
 -- Three weapons, each a different shape you can tell apart: the sword (a blade), the bow (an arc) and the spear (a long shaft).
 -- reach: how far it hits in front of the bean. size: the picture's width and height in tiles.
 local weapons = {
-  { name = "Sword", atlas = "item_sword", size = Vec(0.7, 0.7), reach = 1.2 },
-  { name = "Bow",   atlas = "item_bow",   size = Vec(0.8, 0.8), reach = 0 },
-  { name = "Spear", atlas = "item_spear", size = Vec(0.5, 1.8), reach = 2.0 },
+  { name = "Sword", atlas = "item_sword", size = Vec(0, 0.7), reach = 1.2 },
+  { name = "Bow",   atlas = "item_bow",   size = Vec(0, 0.8), reach = 0 },
+  { name = "Spear", atlas = "item_spear", size = Vec(0, 1.8), reach = 2.0 },
 }
 local current = 1
 for i, w in ipairs(weapons) do
@@ -46,10 +48,10 @@ end
 
 -- Something to fight and something to collect.
 local enemyBody = twod.body { pos = Vec(14, 2), size = Vec(0.7, 1.0), static = false }
-local enemy = twod.sprite { atlas = "character_roundRed", body = enemyBody, size = Vec(0.8, 1.1), z = 2 }
+local enemy = twod.sprite { atlas = "character_roundRed", body = enemyBody, size = Vec(0, 1.1), z = 2 }
 local coins = {}
-for i, x in ipairs { 9, 13, 18, 26 } do coins[i] = { x = x, y = (i % 2 == 0) and 4 or 2.2, sprite = twod.sprite { atlas = "tile_coin", pos = Vec(x, (i % 2 == 0) and 4 or 2.2), size = Vec(0.6, 0.6), z = 1 } } end
-twod.sprite { atlas = "tile_door", pos = Vec(29, 1.6), size = Vec(1.4, 1.6), z = 0 }
+for i, x in ipairs { 9, 13, 18, 26 } do coins[i] = { x = x, y = (i % 2 == 0) and 4 or 2.2, sprite = twod.sprite { atlas = "tile_coin", pos = Vec(x, (i % 2 == 0) and 4 or 2.2), size = Vec(0, 0.6), z = 1 } } end
+twod.sprite { atlas = "tile_door", pos = Vec(29, 1.5), size = Vec(0, 1.5), z = 0 }
 
 -- The controls: rebindable in the game's settings.
 input.define("move.left", "Walk left", "A", "dpad_left")
@@ -99,7 +101,7 @@ hook.Add("Tick", "twod_base.hero", function(dt)
   -- Attack: the sword swings, the spear thrusts, the bow lets an arrow fly.
   if input.pressed("weapon.attack") and swing <= 0 then
     swing = 0.3
-    if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "item_arrow", pos = Vec(hx, hy), size = Vec(0.8, 0.8), z = 3 }, x = hx + facing * 0.6, y = hy, dir = facing, life = 1.2 } end
+    if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "item_arrow", pos = Vec(hx, hy), size = Vec(0, 0.8), z = 3 }, x = hx + facing * 0.6, y = hy, dir = facing, life = 1.2 } end
   end
   local t = swing > 0 and (0.3 - swing) / 0.3 or 0                      -- 0 to 1 through the attack
   if swing > 0 then swing = swing - dt end
@@ -132,6 +134,6 @@ hook.Add("Tick", "twod_base.hero", function(dt)
     if math.abs(c.x - hx) < 0.6 and math.abs(c.y - hy) < 0.9 then twod.remove(c.sprite); table.remove(coins, i); score = score + 1 end
   end
   ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, 3 spear, J attack)   coins " .. score)
-  -- The camera follows the hero, 10 tiles high.
+  -- The camera follows the hero (the zoom is whole pixels: twod.pixelsPerUnit above).
   twod.camera(math.max(8, math.min(24, hx)), 5, 10)
 end)
