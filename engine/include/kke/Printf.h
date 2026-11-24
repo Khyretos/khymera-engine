@@ -9,7 +9,11 @@
 //
 //   kke::formatf("%.1f ms of the %.1f ms frame", ms, 16.7)
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__MINGW32__)
+// MinGW: plain "printf" means Microsoft's msvcrt rules (no %zu, %lld); the build uses the C99 printf
+// (__USE_MINGW_ANSI_STDIO=1 in CMakeLists.txt), so check against GNU rules.
+#define KKE_PRINTF(formatIndex, firstArgument) __attribute__((format(gnu_printf, formatIndex, firstArgument)))
+#elif defined(__GNUC__) || defined(__clang__)
 #define KKE_PRINTF(formatIndex, firstArgument) __attribute__((format(printf, formatIndex, firstArgument)))
 #else
 #define KKE_PRINTF(formatIndex, firstArgument)

@@ -32,7 +32,9 @@
 #include <functional>
 #include <string>
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__MINGW32__) // C99 printf rules (%zu, %lld): __USE_MINGW_ANSI_STDIO=1, see kke/Printf.h
+#define KKE_GUI_FMT(n) __attribute__((format(gnu_printf, n, n + 1)))
+#elif defined(__GNUC__) || defined(__clang__)
 #define KKE_GUI_FMT(n) __attribute__((format(printf, n, n + 1)))
 #else
 #define KKE_GUI_FMT(n)

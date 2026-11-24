@@ -59,10 +59,12 @@ std::vector<fs::path> filesOf(const fs::path& from, const std::vector<fs::path>&
     return out;
 }
 
+#ifndef _WIN32 // Windows uses %LOCALAPPDATA% and the Start menu instead
 std::string home() {
     const char* h = std::getenv("HOME");
     return h ? h : "";
 }
+#endif
 
 } // namespace
 
