@@ -41,6 +41,9 @@ local function set(team, open)
 end
 
 for team, base in pairs(bases) do
+  if not base.door then
+    print("door.lua: " .. team .. " has no door in the level (a shape named \"" .. team .. " door\")")
+  else
   local d = { team = team, base = base, open = false }
   doors[team] = d
   -- placed a moment after loading: the rival's navmesh is built from the
@@ -50,6 +53,7 @@ for team, base in pairs(bases) do
   -- player 1 (red) gets the engine button on the red door only: an enemy can't open it
   if button and team == shared.cb.people.p1.team then
     d.button = button.add { pos = base.door.pos, label = label(d), reach = REACH, press = function() set(team, not d.open) end }
+  end
   end
 end
 
@@ -69,7 +73,7 @@ end)
 shared.cb.door = {
   isOpen = function(team) return doors[team] ~= nil and doors[team].open end,
   set = set,
-  pos = function(team) return bases[team].door.pos end,
+  pos = function(team) return bases[team].door and bases[team].door.pos or bases[team].gate.pos end,
 }
 
 print("door: a shut person door in each gate (E opens and closes your own)")

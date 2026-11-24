@@ -1,163 +1,232 @@
 -- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
--- arena.lua: the MVP field (docs/SPEC.md section 3, rows 1, 2, 7, 8).
--- An 80 x 40 m field with a base at each end. Each base is a 26 x 20 m ring
--- of 3 m walls (steel columns, a steel top beam, brick panels) round the
--- house, the build pad and the computer, with a steel gate in the front wall
--- that faces the centre (D35). Walls and house are engine breakable
--- structures, so they carry their weight and fall when their supports go
--- (docs/DECISIONS.md D5). The materials come from data/match.json
--- (base_material), so a match of wood or adamantium bases is a settings
--- change, not a code change.
+-- arena.lua: the field and the bases, read from the level you make in the
+-- editor (Kees 2026-11-24: the whole game is made and changed in the editor).
+--
+-- The level is levels/arena.level.json. Open it in the editor's Level panel
+-- (Scene view, bottom tab "Level"; type arena in the name box, press Open).
+-- Each shape's name says what it is:
+--   "red wall ..."      a stretch of red's outer wall (5% of the meter)
+--   "red house ..."     a wall of red's house (95% of the meter)
+--   "red house roof"    the house roof (any name with roof in it)
+--   a Cut               a gap in the walls it touches (the gate, the house door)
+--   "red gate"          the steel gate that fills the gate gap
+--   "red door"          the person door in the gate (door.lua opens it)
+--   "red pad"           the build pad (crates.lua stacks crates on it)
+--   "red computer"      the desk the computer stands on; its Turn turns it
+--   a Player start      where the team nearest to it starts
+--   anything else       a plain solid block (the field, a ramp)
+-- Change a shape in the panel, Save, and press Play again: the game follows.
+--
+-- How a wall becomes breakable (D44): each wall box is cut into steel
+-- columns (at its ends, beside every gap and every 4 m), a footing under each
+-- column (held by the ground), panels of the box's Material between the
+-- columns and a steel beam along the top. Walls and house are engine
+-- breakable structures, so they carry their weight and fall when their
+-- supports go (D5). The frame material is data/match.json base_material.frame.
 --
 -- What it leaves for the other scripts, in shared.cb.bases[team]:
 --   structure  the breakable id of the house (what the meter counts, 95%)
---   parts      every house part {pos, size, material, kind}: footing, column, panel, beam
---              (rules.lua probes them; footings are the foundation and don't count)
---   wall       {structure, parts} of the outer wall (5%; its gate parts are kind "gate")
---   centre     the middle of the base (on the ground); part.pos is from here
+--   parts      every house part {pos, size, material, kind}: footing, column, panel, beam, roof
+--              (pos is from `centre`; rules.lua probes them; footings don't count)
+--   wall       {structure, parts} of the outer wall (its gate parts are kind "gate")
+--   centre     the middle of the base (on the ground)
 --   house      the middle of the house
 --   pad        {min, max, centre, stand}: the snap zone (crates.lua), and where a carrier stands
 --   computer   where the computer stands (items.lua puts its button there)
 --   spawn      where that team's bodies start
 --   gate       the middle of the gate gap, and `out`: which way is out
+--   door       {pos, size, slide, width}: the person door
 
 local match = assert(cb.data("match"))
 local frameMat = match.base_material.frame
-local wallMat = match.base_material.wall
+
+local LEVEL = kke.option("level") or "arena"
+local ok, lv = pcall(blockout.read, LEVEL)
+if not ok then
+  print("arena.lua: no level '" .. LEVEL .. "' (" .. tostring(lv) .. "); make it in the editor's Level panel")
+  return
+end
 
 local M = audio and audio.materials() or {}
-local function block(pos, size, color, material)
-  return physics.box { pos = pos, size = size, color = color, material = material or M.Stone or 0, static = true }
+local COLOUR = {
+  grass = Vec(0.34, 0.5, 0.3), dirt = Vec(0.42, 0.38, 0.3), concrete = Vec(0.62, 0.62, 0.6),
+  steel = Vec(0.36, 0.4, 0.45), brick = Vec(0.62, 0.32, 0.25), wood = Vec(0.55, 0.4, 0.25),
+  stone = Vec(0.5, 0.5, 0.48),
+}
+local function soundOf(material)
+  local name = (material or ""):gsub("^%l", string.upper)
+  return M[name] or M.Stone or 0
+end
+local function block(pos, size, yaw, material, color)
+  return physics.box { pos = pos, size = size, yaw = yaw or 0, color = color or COLOUR[material] or Vec(0.5, 0.5, 0.5),
+    material = soundOf(material), static = true }
 end
 
--- The field: grass, and a darker strip down the middle where crates fall.
-local FIELD_X, FIELD_Z = 80, 40
-block(Vec(0, -0.25, 0), Vec(FIELD_X + 40, 0.5, FIELD_Z + 40), Vec(0.34, 0.5, 0.3))
-block(Vec(0, 0.005, 0), Vec(14, 0.01, 14), Vec(0.42, 0.38, 0.3))
-
--- Sizes of a base (metres). Change them here; everything below follows.
--- Kees's drawing (2026-11-23, D35): the outer wall encloses everything; inside
--- are the house (right, toward the back), the build pad (back left) and the
--- computer (back, middle). The gate is in the front wall, left of the middle:
--- a wide steel gate (vehicles, later sliding) with a small person door in it,
--- so you leave your base without showing the inside.
-local WIDTH = 26       -- along the front (gate) wall, outside of the columns
-local DEPTH = 20       -- from the front wall to the back wall
-local HEIGHT = 3.0     -- wall height under the top beam
-local THICK = 0.3      -- wall and column thickness
-local BEAM = 0.25      -- top beam height
-local GATE = 6.0       -- gate gap width (column centre to column centre): a vehicle fits later
-local GATE_AT = -7     -- the gate's middle along the front wall (minus = left, seen from inside)
-local DOOR_W = 1.6     -- the person door in the middle of the gate (1.2 was too tight for the rival, PC batch 26)
-local DOOR_H = 2.2
-local LEAF = 0.12      -- gate leaf thickness
-local SPACING = 4      -- columns every 4 m on the plain sides
+-- Sizes of the frame a wall box is cut into (metres).
+local THICK_MIN = 0.1  -- thinner than this, a wall box is skipped (a mistake)
+local BEAM = 0.25      -- the steel beam along the top
+local SPACING = 4      -- a column at least every 4 m
 local FOOT = 0.3       -- the footing under each column: held by the ground, not part of the 90%
+local ROOF_STRIP = 2   -- roof strips about 2 m wide
 
--- Where things stand inside a base, in its own frame: x across (minus = left
--- seen from inside), z toward the front wall (plus = the gate side).
-local HOUSE_AT = Vec(6, 0, -4)
-local PAD_AT = Vec(-8, 0, -5.5)
-local COMPUTER_AT = Vec(-1.5, 0, -7.5)
+local TEAM_COLOUR = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2) }
 
--- Column positions along a side `len` m long.
-local function plainColumns(len, spacing)
-  local t = {}
-  local n = math.max(1, math.floor(len / spacing + 0.5))
-  for i = 0, n do t[#t + 1] = -len / 2 + len * i / n end
-  return t
+-- A box's size in the world: a quarter turn swaps width and depth. Other
+-- turns are rounded to the nearest quarter (the breakable parts are upright
+-- boxes along x and z).
+local function worldSize(b)
+  local q = math.floor((b.yaw or 0) / 90 + 0.5) % 2
+  if q == 1 then return Vec(b.size.z, b.size.y, b.size.x) end
+  return b.size
 end
--- The same with the gap's two columns at gapAt +- gap/2 (and none inside it).
-local function gateColumns(len, spacing, gap, gapAt)
-  local lo, hi = gapAt - gap / 2, gapAt + gap / 2
-  local t = { lo, hi }
-  for _, c in ipairs(plainColumns(len, spacing)) do
-    if c < lo - 1.0 or c > hi + 1.0 then t[#t + 1] = c end
+local function bounds(b)
+  local h = worldSize(b) * 0.5
+  return b.pos - h, b.pos + h
+end
+local function overlaps(alo, ahi, blo, bhi)
+  return alo.x < bhi.x and blo.x < ahi.x and alo.y < bhi.y and blo.y < ahi.y and alo.z < bhi.z and blo.z < ahi.z
+end
+
+-- Sort the level's shapes by what their names say.
+local teams, order, cuts, starts, plain = {}, {}, {}, {}, {}
+for _, b in ipairs(lv.brushes) do
+  local words = {}
+  for w in (b.name or ""):lower():gmatch("%S+") do words[#words + 1] = w end
+  if b.cut then
+    cuts[#cuts + 1] = b
+  elseif TEAM_COLOUR[words[1]] and words[2] then
+    local id = words[1]
+    if not teams[id] then
+      teams[id] = { id = id, walls = {}, house = {}, roof = {} }
+      order[#order + 1] = id
+    end
+    local t = teams[id]
+    local role = words[2]
+    if role == "wall" then t.walls[#t.walls + 1] = b
+    elseif role == "house" then
+      if (b.name or ""):lower():find("roof") then t.roof[#t.roof + 1] = b else t.house[#t.house + 1] = b end
+    elseif role == "gate" or role == "door" or role == "pad" or role == "computer" then t[role] = b
+    else plain[#plain + 1] = b end
+  else
+    plain[#plain + 1] = b
   end
-  table.sort(t)
-  return t
+end
+for _, e in ipairs(lv.entities) do
+  if e.class == "info_player_start" then starts[#starts + 1] = e end
 end
 
--- The house inside the walls: what a team has to bring down (D30).
-local HOUSE = 8          -- square, outside of the columns
-local HOUSE_HEIGHT = 3.6 -- a little over the outer wall, so it shows from outside
-local DOOR = 2.4         -- door gap, facing the gate
-local ROOF = 0.2         -- roof slab thickness (roof = true; off: 8 m brick slabs fell under their own weight)
+for _, b in ipairs(plain) do block(b.pos, b.size, b.yaw, b.material) end
 
--- A base's own frame to the world: +z (the front) points along gateDir.
-local function turn(p, gateDir)
-  if gateDir > 0 then return Vec(p.z, p.y, -p.x) end
-  return Vec(-p.z, p.y, p.x)
-end
-
-local function turnSize(sz) return Vec(sz.z, sz.y, sz.x) end
-
--- A rectangle of steel columns, brick panels and a top beam, gap in the +z
--- side, in its own frame (x across, z toward the gap), then turned so +z
--- points along gateDir. o: width, depth, height, gap, gapAt, spacing,
--- leaves (true: steel gate leaves with a person door in the gap), offset
--- (where its middle sits in the base's frame), roof (true: a slab of 2 m
--- strips on the side beams).
-local function rectParts(gateDir, o)
-  local parts = {}
-  local W, D, HEIGHT = o.width, o.depth, o.height
-  local off = o.offset or Vec(0, 0, 0)
-  local function add(kind, pos, size, material)
-    parts[#parts + 1] = { kind = kind, pos = pos + off, size = size, material = material }
+-- One wall box as frame parts. cols: the team's columns so far (corners are
+-- shared: a column within a thickness of one already there is not doubled).
+local function wallParts(b, parts, cols, gateBox)
+  local sz = worldSize(b)
+  local alongX = sz.x >= sz.z
+  local len, thick = alongX and sz.x or sz.z, alongX and sz.z or sz.x
+  if thick < THICK_MIN then return end
+  local lo3, hi3 = bounds(b)
+  local y0, top = lo3.y, hi3.y
+  local H = top - y0 - BEAM -- columns and panels under the beam
+  local a0 = alongX and lo3.x or lo3.z
+  local a1 = a0 + len
+  local fixed = alongX and b.pos.z or b.pos.x
+  local function at(a, y) return alongX and Vec(a, y, fixed) or Vec(fixed, y, a) end
+  local function size(l, h) return alongX and Vec(l, h, thick) or Vec(thick, h, l) end
+  local function add(kind, pos, s, material) parts[#parts + 1] = { kind = kind, pos = pos, size = s, material = material } end
+  -- the gaps: cuts that touch this box, as stretches along it
+  local gaps = {}
+  for _, c in ipairs(cuts) do
+    local clo, chi = bounds(c)
+    if overlaps(clo, chi, lo3, hi3) then
+      gaps[#gaps + 1] = { alongX and clo.x or clo.z, alongX and chi.x or chi.z }
+    end
   end
-  -- alongX: the side runs along x at z = fixed; else along z at x = fixed
-  local function side(columns, alongX, fixed, len, gateAt)
-    for i, c in ipairs(columns) do
-      -- corners are shared by two sides: the x sides add them, the z sides skip them
-      local corner = (i == 1 or i == #columns)
-      if alongX or not corner then
-        -- a short footing held by the ground (the only anchored parts), the column on it
-        local f = alongX and Vec(c, FOOT / 2, fixed) or Vec(fixed, FOOT / 2, c)
-        add("footing", f, Vec(THICK, FOOT, THICK), frameMat)
-        local p = alongX and Vec(c, FOOT + (HEIGHT - FOOT) / 2, fixed) or Vec(fixed, FOOT + (HEIGHT - FOOT) / 2, c)
-        add("column", p, Vec(THICK, HEIGHT - FOOT, THICK), frameMat)
+  local function inGap(a)
+    for _, g in ipairs(gaps) do if a > g[1] - 0.01 and a < g[2] + 0.01 then return true end end
+    return false
+  end
+  -- columns: the two ends, both sides of each gap, then every SPACING m
+  local list = { a0 + thick / 2, a1 - thick / 2 }
+  for _, g in ipairs(gaps) do
+    if g[1] - thick / 2 > a0 then list[#list + 1] = g[1] - thick / 2 end
+    if g[2] + thick / 2 < a1 then list[#list + 1] = g[2] + thick / 2 end
+  end
+  table.sort(list)
+  local filled = {}
+  for i = 1, #list - 1 do
+    filled[#filled + 1] = list[i]
+    local a, c = list[i], list[i + 1]
+    if not inGap((a + c) / 2) then
+      local n = math.floor((c - a) / SPACING + 0.5)
+      for k = 1, n - 1 do filled[#filled + 1] = a + (c - a) * k / n end
+    end
+  end
+  filled[#filled + 1] = list[#list]
+  local columns = {}
+  for _, a in ipairs(filled) do
+    if not inGap(a) then
+      local p = at(a, 0)
+      local shared = false
+      for _, q in ipairs(cols) do
+        if math.abs(q.x - p.x) < thick and math.abs(q.z - p.z) < thick then shared = true end
       end
-    end
-    for i = 1, #columns - 1 do
-      local a, b = columns[i], columns[i + 1]
-      local mid, len2 = (a + b) / 2, (b - a) - THICK
-      local isGate = gateAt and math.abs(mid - gateAt) < 0.01
-      if not isGate then
-        local p = alongX and Vec(mid, HEIGHT / 2, fixed) or Vec(fixed, HEIGHT / 2, mid)
-        local s = alongX and Vec(len2, HEIGHT, THICK) or Vec(THICK, HEIGHT, len2)
-        add("panel", p, s, wallMat)
-      elseif o.leaves then
-        -- two steel leaves from the columns in, a door between them, a strip over the door
-        local leaf = (len2 - DOOR_W) / 2
-        add("gate", Vec(a + THICK / 2 + leaf / 2, HEIGHT / 2, fixed), Vec(leaf, HEIGHT, LEAF), frameMat)
-        add("gate", Vec(b - THICK / 2 - leaf / 2, HEIGHT / 2, fixed), Vec(leaf, HEIGHT, LEAF), frameMat)
-        add("gate", Vec(mid, (DOOR_H + HEIGHT) / 2, fixed), Vec(DOOR_W, HEIGHT - DOOR_H, LEAF), frameMat)
+      if not shared then
+        cols[#cols + 1] = p
+        add("footing", at(a, y0 + FOOT / 2), size(thick, FOOT), frameMat)
+        add("column", at(a, y0 + FOOT + (H - FOOT) / 2), size(thick, H - FOOT), frameMat)
       end
-    end
-    -- the top beam along the whole side (over the gap too: a lintel)
-    local p = alongX and Vec(0, HEIGHT + BEAM / 2, fixed) or Vec(fixed, HEIGHT + BEAM / 2, 0)
-    local s = alongX and Vec(len + THICK, BEAM, THICK) or Vec(THICK, BEAM, len - THICK)
-    add("beam", p, s, frameMat)
-  end
-  local gapAt = o.gapAt or 0
-  side(plainColumns(W, o.spacing), true, -D / 2, W, nil)                       -- back
-  side(gateColumns(W, o.spacing, o.gap, gapAt), true, D / 2, W, gapAt)          -- the gap side
-  side(plainColumns(D, o.spacing), false, -W / 2, D, nil)                       -- left
-  side(plainColumns(D, o.spacing), false, W / 2, D, nil)                        -- right
-  if o.roof then
-    -- strips across, resting on the left and right top beams
-    local n = math.max(1, math.floor(D / 2 + 0.5))
-    for i = 1, n do
-      local z = -D / 2 + (i - 0.5) * D / n
-      add("roof", Vec(0, HEIGHT + BEAM + ROOF / 2, z), Vec(W + THICK, ROOF, D / n - 0.02), wallMat)
+      columns[#columns + 1] = a
     end
   end
-  for _, part in ipairs(parts) do
-    local sz = part.size
-    part.pos = turn(part.pos, gateDir)
-    part.size = Vec(sz.z, sz.y, sz.x)
+  -- panels between columns, unless the stretch is a gap
+  for i = 1, #columns - 1 do
+    local a, c = columns[i], columns[i + 1]
+    local mid = (a + c) / 2
+    if not inGap(mid) and c - a > thick * 1.5 then
+      add("panel", at(mid, y0 + H / 2), size(c - a - thick, H), b.material ~= "" and b.material or "brick")
+    end
   end
-  return parts
+  -- the beam along the whole top (over the gaps too: a lintel)
+  add("beam", at((a0 + a1) / 2, top - BEAM / 2), size(len, BEAM), frameMat)
+end
+
+-- The steel gate in the gap: two leaves beside the person door and a strip
+-- over it (the door itself is door.lua's).
+local function gateParts(g, door, parts)
+  local sz = worldSize(g)
+  local alongX = sz.x >= sz.z
+  local glo, ghi = bounds(g)
+  local fixed = alongX and g.pos.z or g.pos.x
+  local thick = alongX and sz.z or sz.x
+  local function at(a, y) return alongX and Vec(a, y, fixed) or Vec(fixed, y, a) end
+  local function size(l, h) return alongX and Vec(l, h, thick) or Vec(thick, h, l) end
+  local a0, a1 = alongX and glo.x or glo.z, alongX and ghi.x or ghi.z
+  local function add(pos, s) parts[#parts + 1] = { kind = "gate", pos = pos, size = s, material = frameMat } end
+  if not door then
+    add(g.pos, sz)
+    return
+  end
+  local dlo, dhi = bounds(door)
+  local d0, d1 = alongX and dlo.x or dlo.z, alongX and dhi.x or dhi.z
+  local h = ghi.y - glo.y
+  if d0 - a0 > 0.05 then add(at((a0 + d0) / 2, glo.y + h / 2), size(d0 - a0, h)) end
+  if a1 - d1 > 0.05 then add(at((d1 + a1) / 2, glo.y + h / 2), size(a1 - d1, h)) end
+  if ghi.y - dhi.y > 0.05 then add(at((d0 + d1) / 2, (dhi.y + ghi.y) / 2), size(d1 - d0, ghi.y - dhi.y)) end
+end
+
+-- Roof strips about 2 m wide across the house, resting on its beams.
+local function roofParts(r, parts)
+  local sz = worldSize(r)
+  local alongX = sz.x >= sz.z
+  local len = alongX and sz.x or sz.z
+  local n = math.max(1, math.floor(len / ROOF_STRIP + 0.5))
+  local lo = bounds(r)
+  for i = 1, n do
+    local a = (alongX and lo.x or lo.z) + (i - 0.5) * len / n
+    local p = alongX and Vec(a, r.pos.y, r.pos.z) or Vec(r.pos.x, r.pos.y, a)
+    local s = alongX and Vec(len / n - 0.02, sz.y, sz.z) or Vec(sz.x, sz.y, len / n - 0.02)
+    parts[#parts + 1] = { kind = "roof", pos = p, size = s, material = r.material ~= "" and r.material or "brick" }
+  end
 end
 
 -- Panels break into ~0.45 m pieces, columns into 3 lengths, beams into 2 m
@@ -166,6 +235,7 @@ local CHUNK = { panel = 0.45, column = 0.9, beam = 2.0, roof = 1.0, gate = 1.0, 
 local function build(centre, parts)
   local list = {}
   for _, p in ipairs(parts) do
+    p.pos = p.pos - centre -- parts are kept from the base's middle
     list[#list + 1] = { pos = p.pos, size = p.size, material = p.material, chunk = CHUNK[p.kind], anchor = p.kind == "footing" }
   end
   -- ground = false: only the footings are held by the world. The panels hang
@@ -174,90 +244,124 @@ local function build(centre, parts)
   return assert(breakable.structure { pos = centre, parts = list, ground = false })
 end
 
-local TEAMS = {
-  { id = "red", x = -30, gateDir = 1, color = Vec(0.85, 0.22, 0.2) },
-  { id = "blue", x = 30, gateDir = -1, color = Vec(0.2, 0.4, 0.9) },
-}
+local function middleOf(list)
+  local lo, hi
+  for _, b in ipairs(list) do
+    local a, c = bounds(b)
+    lo = lo and Vec(math.min(lo.x, a.x), math.min(lo.y, a.y), math.min(lo.z, a.z)) or a
+    hi = hi and Vec(math.max(hi.x, c.x), math.max(hi.y, c.y), math.max(hi.z, c.z)) or c
+  end
+  if not lo then return nil end
+  return Vec((lo.x + hi.x) / 2, 0, (lo.z + hi.z) / 2)
+end
 
 local cratesData = cb.data("crates") or {}
-
 local function tryModel(name)
   if not models then return nil end
-  local m = models.load(name)
-  return m
+  return models.load(name)
 end
 
 shared.cb = shared.cb or {}
 shared.cb.bases = {}
 local signs = {}
 
-for _, team in ipairs(TEAMS) do
-  local centre = Vec(team.x, 0, 0)
-  local function at(p) return centre + turn(p, team.gateDir) end
-  -- The outer wall: a protective ring round everything, 5% of the meter (D30),
-  -- with the steel gate and its person door in the front (D35).
-  local wallParts = rectParts(team.gateDir, { width = WIDTH, depth = DEPTH, height = HEIGHT, gap = GATE, gapAt = GATE_AT,
-    spacing = SPACING, leaves = true })
-  local wallId = build(centre, wallParts)
-  -- The house inside, right and toward the back: you spawn in it, and it is
-  -- what has to come down. Its door faces the front wall.
-  local houseParts = rectParts(team.gateDir, { width = HOUSE, depth = HOUSE, height = HOUSE_HEIGHT, gap = DOOR,
-    spacing = 4, offset = HOUSE_AT })
-  local houseId = build(centre, houseParts)
-
-  -- The build pad, back left inside the wall (D35): 3 x 3 m with a team
-  -- coloured edge.
-  local padCentre = at(PAD_AT)
-  block(padCentre + Vec(0, 0.05, 0), Vec(3.2, 0.1, 3.2), team.color * 0.6)
-  block(padCentre + Vec(0, 0.06, 0), Vec(3.0, 0.1, 3.0), Vec(0.62, 0.62, 0.6))
-  local padModel = tryModel("POLYGON_BattleRoyale/SM_Env_Concrete_Base_01")
-  -- The pad zone: where a crate snaps into the stack. As big as the slab you
-  -- see (the concrete model when it is there, else the 3 m block) plus
-  -- pad_snap_m, so a crate let go on the slab's edge still counts (PC match
-  -- 2026-11-23: one came to rest 3 m from the stack and stayed there).
-  local padHalf = 1.5
-  if padModel then
-    models.spawn(padModel, { pos = padCentre })
-    local lo, hi = models.bounds(padModel)
-    padHalf = math.max(padHalf, math.min(3.0, math.max(hi.x - lo.x, hi.z - lo.z) * 0.5))
-  end
-  local zoneHalf = padHalf + (cratesData.pad_snap_m or 1.0)
-
-  -- The computer at the back, between the pad and the house (POLYGON_Office
-  -- SM_Prop_Computer_Setup_01 on a desk-high block; the block stands in when
-  -- the pack isn't installed). It faces the front.
-  local out = turn(Vec(0, 0, 1), team.gateDir)
-  local compPos = at(COMPUTER_AT)
-  local compYaw = math.deg(math.atan(out.x, out.z))
-  block(compPos + Vec(0, 0.45, 0), Vec(1.0, 0.9, 0.6), Vec(0.3, 0.3, 0.32))
-  local comp = tryModel("POLYGON_Office/SM_Prop_Computer_Setup_01")
-  if comp then
-    models.spawn(comp, { pos = compPos + Vec(0, 0.9, 0), yaw = compYaw })
+for _, id in ipairs(order) do
+  local t = teams[id]
+  local color = TEAM_COLOUR[id]
+  local centre = middleOf(t.walls) or middleOf(t.house)
+  if not centre then
+    print("arena.lua: " .. id .. " has no wall or house shapes in the level; skipped")
   else
-    block(compPos + Vec(0, 1.15, 0), Vec(0.6, 0.45, 0.08), Vec(0.1, 0.12, 0.14))
-  end
+    local houseMid = middleOf(t.house) or centre
+    -- out: from the middle through the gate (or the door), along the gate's thin side
+    local g = t.gate or t.door
+    local out = Vec(0, 0, 1)
+    if g then
+      local d = g.pos - centre
+      local gs = worldSize(g)
+      if gs.x >= gs.z then out = Vec(0, 0, d.z >= 0 and 1 or -1) else out = Vec(d.x >= 0 and 1 or -1, 0, 0) end
+    end
 
-  shared.cb.bases[team.id] = {
-    team = team.id,
-    color = team.color,
-    structure = houseId,  -- the house: the meter and the rival's C4 aim at it
-    parts = houseParts,
-    wall = { structure = wallId, parts = wallParts },
-    centre = centre,
-    house = at(HOUSE_AT),  -- the house's middle
-    pad = { min = padCentre + Vec(-zoneHalf, 0, -zoneHalf), max = padCentre + Vec(zoneHalf, 3.5, zoneHalf), centre = padCentre,
-            stand = at(PAD_AT + Vec(0, 0, 2.6)) }, -- where a carrier stands to put a crate on it (the open side)
-    computer = compPos,
-    spawn = at(HOUSE_AT + Vec(-1.5, 0.1, -1.5)), -- inside the house
-    gate = { pos = at(Vec(GATE_AT, 0, DEPTH / 2)), out = out },
-    -- the person door in the gate (door.lua opens and closes it): its middle
-    -- when shut, its size in the world, and which way it slides open
-    door = { pos = at(Vec(GATE_AT, DOOR_H / 2, DEPTH / 2)), size = turnSize(Vec(DOOR_W - 0.04, DOOR_H, LEAF)),
-             slide = turn(Vec(1, 0, 0), team.gateDir), width = DOOR_W },
-  }
-  if sign then
-    signs[#signs + 1] = sign.add { pos = at(HOUSE_AT) + Vec(0, HOUSE_HEIGHT + 1.6, 0), title = team.id == "red" and "Red base" or "Blue base",
-      text = string.format("%s frame, %s walls", frameMat, wallMat), reach = 60 }
+    local cols = {}
+    local wall = {}
+    for _, b in ipairs(t.walls) do wallParts(b, wall, cols) end
+    if t.gate then gateParts(t.gate, t.door, wall) end
+    local house = {}
+    for _, b in ipairs(t.house) do wallParts(b, house, cols) end
+    for _, r in ipairs(t.roof) do roofParts(r, house) end
+    local wallId = #wall > 0 and build(centre, wall) or nil
+    local houseId = #house > 0 and build(centre, house) or nil
+
+    -- the build pad: the slab you placed, a team coloured edge under it, the
+    -- concrete model on it; the snap zone is the slab (or the model) plus pad_snap_m
+    local padCentre, padHalf = centre, 1.5
+    if t.pad then
+      local p = t.pad
+      block(p.pos, p.size, p.yaw, p.material ~= "" and p.material or "concrete")
+      block(p.pos - Vec(0, 0.01, 0), worldSize(p) + Vec(0.2, 0, 0.2), 0, nil, color * 0.6)
+      padCentre = Vec(p.pos.x, 0, p.pos.z)
+      local s = worldSize(p)
+      padHalf = math.max(s.x, s.z) * 0.5
+    end
+    local padModel = tryModel("POLYGON_BattleRoyale/SM_Env_Concrete_Base_01")
+    if padModel and t.pad then
+      models.spawn(padModel, { pos = padCentre })
+      local lo, hi = models.bounds(padModel)
+      padHalf = math.max(padHalf, math.min(3.0, math.max(hi.x - lo.x, hi.z - lo.z) * 0.5))
+    end
+    local zoneHalf = padHalf + (cratesData.pad_snap_m or 1.0)
+
+    -- the computer: POLYGON_Office SM_Prop_Computer_Setup_01 on the desk you
+    -- placed, facing the way the desk's Turn says (a screen stands in when the pack isn't installed)
+    local compPos = centre
+    if t.computer then
+      local c = t.computer
+      block(c.pos, c.size, c.yaw, c.material ~= "" and c.material or "steel", Vec(0.3, 0.3, 0.32))
+      local _, hi = bounds(c)
+      compPos = Vec(c.pos.x, 0, c.pos.z)
+      local comp = tryModel("POLYGON_Office/SM_Prop_Computer_Setup_01")
+      if comp then
+        models.spawn(comp, { pos = Vec(c.pos.x, hi.y, c.pos.z), yaw = c.yaw or 0 })
+      else
+        block(Vec(c.pos.x, hi.y + 0.25, c.pos.z), Vec(0.6, 0.45, 0.08), c.yaw, nil, Vec(0.1, 0.12, 0.14))
+      end
+    end
+
+    -- the player start nearest to this base
+    local spawn, best = houseMid + Vec(0, 0.1, 0), 1e9
+    for _, e in ipairs(starts) do
+      local d = (e.pos - centre):length()
+      if d < best then spawn, best = e.pos + Vec(0, 0.1, 0), d end
+    end
+
+    local gatePos = g and Vec(g.pos.x, 0, g.pos.z) or centre + out * 8
+    local door = nil
+    if t.door then
+      local s = worldSize(t.door)
+      local wide = math.max(s.x, s.z)
+      door = { pos = t.door.pos, size = s, slide = s.x >= s.z and Vec(1, 0, 0) or Vec(0, 0, 1), width = wide + 0.04 }
+    end
+
+    shared.cb.bases[id] = {
+      team = id,
+      color = color,
+      structure = houseId,  -- the house: the meter and the rival's C4 aim at it
+      parts = house,
+      wall = { structure = wallId, parts = wall },
+      centre = centre,
+      house = houseMid,
+      pad = { min = padCentre + Vec(-zoneHalf, 0, -zoneHalf), max = padCentre + Vec(zoneHalf, 3.5, zoneHalf), centre = padCentre,
+              stand = padCentre + out * 2.6 }, -- where a carrier stands to put a crate on it (toward the gate)
+      computer = compPos,
+      spawn = spawn,
+      gate = { pos = gatePos, out = out },
+      door = door,
+    }
+    if sign then
+      local _, hhi = bounds(t.house[1] or t.walls[1])
+      signs[#signs + 1] = sign.add { pos = houseMid + Vec(0, hhi.y + 1.6, 0), title = id:gsub("^%l", string.upper) .. " base",
+        text = string.format("%d wall and %d house parts", #wall, #house), reach = 60 }
+    end
   end
 end
 
@@ -325,6 +429,6 @@ shared.cb.rayParts = function(from, dir, maxDist)
 end
 
 -- The player is on the red team for the MVP (the rival AI is blue, D15).
-if player and player.teleport then player.teleport(shared.cb.bases.red.spawn, shared.cb.bases.red.gate.out) end -- facing the gate
+if player and player.teleport and shared.cb.bases.red then player.teleport(shared.cb.bases.red.spawn, shared.cb.bases.red.gate.out) end -- facing the gate
 
-print(string.format("arena: two bases (%s frame, %s walls), %d wall parts each", frameMat, wallMat, #shared.cb.bases.red.parts))
+print(string.format("arena: level %s, %d bases (%s frame), red house %d parts, red wall %d parts", LEVEL, #order, frameMat, #shared.cb.bases.red.parts, #shared.cb.bases.red.wall.parts))
