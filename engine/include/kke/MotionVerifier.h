@@ -1,0 +1,170 @@
+#pragma once
+// Procedural animation verifier (Kees 2026-11-23: "a verification tool of testing the situation it is
+// being programmed for ... whether all the movement is flawless ... what body parts moved beyond their
+// limits that caused this, and how can we tweak that against the numbers"). Hardening by testing.
+//
+// Feed it the body frame by frame (a test, a headless scenario, or the game itself with
+// KKE_VERIFY_MOTION=1); it lists every violation with the frame, the body part and the amount, and
+// names the settings that drive it, so they can be tuned between the limits:
+//   Joint    a joint past a person's range (kke/AnimEdits.h defaultJointLimit, or the project's
+//            editor_animation.json limits), a knee bent backwards, a knee or elbow folded past its stop
+//   Overlap  an arm (or what a hand holds) inside the body: the body's capsules (kke/BodyShape.h)
+//   Grip     a hand off the grip it should hold (the target given each frame)
+//   Reach    a hand or foot that didn't get to its IK target: the target is out of reach
+//   Balance  the centre of mass off the feet: standing, outside the feet's area; moving, both feet
+//            ahead of it (falling back; a hard stop may) or both behind at a walk (falling forward;
+//            a start or a run may)
+//   Airborne both feet off the ground without a jump or a fall
+//   Twitch   a joint moving faster or sharper than the clip moves it (kke/MotionLimits.h TwitchMeter)
+// The engine's own scenarios (the kerb, the run start, carrying) run in tests/test_motion_verifier.cpp
+// and through runLocomotionScenario below; engine/src/animation/procedural/README.md explains it.
+
+#include "kke/AnimEdits.h"
+#include "kke/AnimRig.h"
+#include "kke/Animator.h"
+#include "kke/BodyShape.h"
+#include "kke/CharacterIk.h"
+#include "kke/MotionLimits.h"
+#include "kke/ModelAsset.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+class MotionVerifier {
+public:
+    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Twitch, Count };
+    static const char* kindName(Kind k);
+
+    struct Limits {
+        float jointSlack = 0.0f;     // degrees past a joint's limit still allowed
+        float kneeMin = 30.0f;       // degrees: a knee folded tighter than this (thigh to shin) is past its stop
+        float elbowMin = 25.0f;      // degrees: the same for an elbow
+        float hyperextend = 5.0f;    // degrees a knee may bend the wrong way (past straight)
+        float overlap = 0.02f;       // m an arm may sink into the trunk's capsules (they are fitted generously)
+        float heldOverlap = 0.01f;   // m what a hand holds may sink into the body
+        float grip = 0.04f;          // m a hand may be off its grip
+        float reach = 0.04f;         // m a hand or foot may be off its IK target
+        float standMargin = 0.05f;   // m the centre of mass may be outside the feet's area, standing
+        float standSpeed = 0.3f;     // m/s: slower than this counts as standing
+        float feetAhead = 0.12f;     // m: both feet further than this ahead of the centre of mass (falling back)
+        float feetBehind = 0.20f;    // m: both feet further than this behind it, at a walk's pace and not speeding up (falling forward)
+        float steadyAccel = 2.0f;    // m/s^2: speeding up or slowing down harder than this is a start or a stop (see feed)
+        float runSpeed = 2.5f;       // m/s: from here on a run's flight (both feet up) is fine
+        float soleDown = 0.03f;      // m: a sole this close to the ground is down (with a ground query)
+        TwitchMeter::Limits twitch;
+    };
+
+    // One thing the body should do this frame, checked against where it went.
+    struct Target {
+        int side = 1;              // 0 left, 1 right (CharacterIk::Side)
+        glm::vec3 point{0.0f};     // world: where the hand bone (the wrist) or the foot bone (the ankle) should be
+        float tolerance = -1.0f;   // m; < 0: Limits::grip or Limits::reach
+        std::string what;          // "sledge handle", "ledge": in the report
+    };
+    using GroundQuery = std::function<bool(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal)>;
+
+    // This frame's body and what it should do.
+    struct Frame {
+        const Pose* pose = nullptr;     // the drawn pose (required)
+        const Pose* clip = nullptr;     // the clip's pose before the procedural layers (for twitches; optional)
+        glm::mat4 toWorld{1.0f};
+        float dt = 1.0f / 60.0f;
+        glm::vec3 velocity{0.0f};       // the body's, world
+        int feetDown = -1;              // which feet stand: bit 0 left, bit 1 right (CharacterIk::footDown); -1: from `ground`
+        GroundQuery ground;             // the ground under the feet (needed when feetDown is -1)
+        bool airOk = false;             // jumping, falling, a ragdoll, a vault: both feet up is fine, no balance check
+        std::vector<Target> grips;      // hands that should be on a grip
+        std::vector<Target> handTargets, footTargets; // IK targets
+        std::vector<Capsule> held;      // what the hands hold, world capsules
+        int heldBy = -1;                // the hand holding `held` (-1 both): its own hand and forearm may touch it
+        std::string context;            // "run start", "swing 3": in the report
+    };
+
+    // One violation of one kind on one body part: how often, the worst, and what to tune.
+    struct Violation {
+        Kind kind = Kind::Count;
+        std::string part;          // bone or body part ("calf_r", "forearm_l in chest", "both feet")
+        uint64_t frames = 0;       // frames it happened
+        uint64_t firstFrame = 0, worstFrame = 0;
+        float worst = 0.0f;        // how far past the limit at worst (degrees or m)
+        float limit = 0.0f;        // the limit it went past
+        std::string unit;          // "deg", "m"
+        std::string context;       // Frame::context at the worst frame
+        std::string tune;          // the settings that drive it (CharacterIk::Settings, ArmLimits, the game's numbers)
+    };
+
+    struct Report {
+        uint64_t frames = 0;
+        uint64_t framesBad = 0;     // frames with any violation
+        std::vector<Violation> violations; // worst first
+        bool pass() const { return violations.empty(); }
+        uint64_t count(Kind k) const; // frames of that kind, all parts
+        std::string text() const;     // for a log or a test's output: one line a violation, PASS/FAIL first
+        std::string json() const;     // for the CLI and MCP
+    };
+
+    MotionVerifier() = default;
+    // `skinned`: the same skeleton with its mesh, for the body's capsules (nullptr: from the bones).
+    // `edits`: the project's joint limits (nullptr: defaultJointLimit).
+    explicit MotionVerifier(const ModelData& rig, const ModelData* skinned = nullptr, const AnimEdits* edits = nullptr);
+    bool valid() const { return m_rig != nullptr; }
+    Limits& limits() { return m_limits; }
+    const Limits& limits() const { return m_limits; }
+
+    // Checks one frame; returns how many kinds of violation it had (0: clean).
+    int feed(const Frame& frame);
+    // This frame's violations as one line ("calf_r 12 deg past, both feet up"): empty when clean.
+    const std::string& lastLine() const { return m_lastLine; }
+    Report report() const;
+    void clear();
+
+private:
+    void add(Kind kind, const std::string& part, float over, float limit, const char* unit, const std::string& context);
+
+    const ModelData* m_rig = nullptr;
+    Limits m_limits;
+    BodyShape m_body;
+    TwitchMeter m_twitch;
+    std::vector<glm::quat> m_restRot;
+    std::vector<glm::vec3> m_axis;
+    std::vector<JointLimit> m_jointLimit;
+    std::vector<std::string> m_name; // canonical
+    int m_pelvis = -1, m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }, m_foot[2] = { -1, -1 }, m_ball[2] = { -1, -1 };
+    int m_upperArm[2] = { -1, -1 }, m_lowerArm[2] = { -1, -1 }, m_hand[2] = { -1, -1 };
+    float m_ankleRest[2] = { 0.08f, 0.08f }, m_ballRest[2] = { 0.03f, 0.03f };
+    glm::vec3 m_forward{0.0f, 0.0f, 1.0f};
+    uint64_t m_frames = 0, m_framesBad = 0;
+    std::vector<Violation> m_v;
+    std::string m_lastLine;
+    uint64_t m_twitchOverBefore = 0;
+    glm::vec3 m_lastVel{0.0f};
+    bool m_haveVel = false;
+};
+
+// A headless scenario on the engine's own layers (kke::CharacterIk as the starter player runs it):
+// a clip mix played at a speed profile over a ground profile, with things held, every frame
+// verified. The kerb, the run start and the carry tests are scenarios; the CLI runs them by name.
+struct LocomotionScenario {
+    std::string name = "walk";
+    // The ground along the walk (+z from 0): flat, then a step of `stepHeight` at z = `stepAt`
+    // (a kerb; negative: down), or `stairs` risers of `stepHeight` every `tread` m from `stepAt`.
+    float stepAt = 2.0f, stepHeight = 0.0f, tread = 0.3f;
+    int stairs = 0;
+    float standStill = 0.0f;  // s standing still first (at stepAt - 0.3), then off at once
+    float speed = 1.6f;       // m/s wanted (1.6 walk, 3.6 jog)
+    float accel = 16.0f;      // m/s^2 to get there
+    float seconds = 4.0f;     // s of motion after standing
+    float heldKg[2] = { -1.0f, -1.0f }; // CharacterIk::holdSteady per hand (-1: nothing)
+};
+// Runs it with the UAL clips in `rig` (Idle_Loop, Walk_Loop, Jog_Fwd_Loop); `settings` the
+// CharacterIk settings to try (nullptr: the starter player's). False when the rig lacks the clips.
+bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& scenario, MotionVerifier::Report& out,
+                           const CharacterIk::Settings* settings = nullptr, const MotionVerifier::Limits* limits = nullptr);
+
+} // namespace kke

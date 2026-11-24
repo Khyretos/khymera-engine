@@ -297,6 +297,20 @@ void PlayerModule::registerLua() {
         if (m_mannequin) m_mannequin->setHeldAdjust(m);
         return 0;
     });
+    // player.verifyMotion(on): the motion verifier on or off (kke/MotionVerifier.h; KKE_VERIFY_MOTION=1
+    // turns it on at the start). Every frame of the body is checked: joints past a person's range,
+    // an arm or the held thing in the body, balance, both feet up without a jump, twitches.
+    // player.motionReport([json]) -> what it found so far: text ("PASS: ..." / "FAIL: ..." and a line
+    // a problem, with the setting to tune), or JSON with json = true. Bug 218-34, Kees's verifier.
+    vm.registerFunction("player", "verifyMotion", [this](lua_State* L) {
+        if (m_mannequin) m_mannequin->verifyMotion(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    vm.registerFunction("player", "motionReport", [this](lua_State* L) {
+        const std::string r = m_mannequin ? m_mannequin->motionReport(lua_toboolean(L, 1) != 0) : std::string("no animated body");
+        lua_pushlstring(L, r.data(), r.size());
+        return 1;
+    });
     vm.registerFunction("player", "heldItem", [this](lua_State* L) {
         if (m_mannequin && m_mannequin->heldInstance()) lua_pushinteger(L, static_cast<lua_Integer>(m_mannequin->heldInstance()));
         else lua_pushnil(L);

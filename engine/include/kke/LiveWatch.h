@@ -14,6 +14,7 @@
 // held joint limits from editor_animation.json), in game as in the editor,
 // and the editor's clip viewer can show its clips on the character.
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -117,6 +118,17 @@ void add(const std::string& name, RigidWorld& world);
 void remove(const RigidWorld& world);
 const std::vector<World>& worlds();
 void add(const std::string& name, AnimPlayer& player, uint64_t instance = 0, AnimationSet* clips = nullptr, const ModelData* rig = nullptr);
+// A body's motion check (kke/MotionVerifier.h) on a watched player: the editor's Animation panel
+// shows a "Check motion" switch for it and the report as it grows (body part, frames, how far past
+// the limit, what to tune). The starter game's PlayerBody gives one. Taken off with the player.
+struct MotionCheck {
+    std::function<bool()> on;              // checking now
+    std::function<void(bool)> set;         // on: start (a fresh report); off: stop and log the report
+    std::function<std::string()> report;   // MotionVerifier::Report::text(), PASS/FAIL first
+};
+void setMotionCheck(const AnimPlayer& player, MotionCheck check);
+// The player's check, or null.
+const MotionCheck* motionCheck(const AnimPlayer& player);
 void add(const std::string& name, fsm::StateMachine& machine, uint64_t instance = 0);
 void add(const std::string& name, const Animator& animator, uint64_t instance = 0);
 void remove(const AnimPlayer& player);

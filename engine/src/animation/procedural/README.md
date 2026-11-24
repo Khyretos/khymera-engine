@@ -15,6 +15,7 @@ frame (`games/template/animation/PlayerBody.cpp`, copied into every game's `anim
 | `FootFloor.cpp` | The floor under a foot: heel and ball probes, the edge of a step. |
 | `Balance.cpp` | **The balance rules** (bug 218-34): never both feet ahead of the hips, and a foot letting go never kicks out further (or higher) than where it was held and where the clip has it. |
 | `HeldArm.cpp` | **Held items** (bug 218-34): a hand holding something stops swinging with the walk (held steady like a gimbal, a heavier item steadier), and the hips shift against the weight. |
+| `MotionVerifier.cpp`, `MotionScenario.cpp` | **The motion verifier**: checks every frame of a body against its limits and says which body part broke which rule, how often, by how much, and which setting to tune (below). |
 | `MotionLimits.cpp` | The meters the tests use: twitches (a joint turning too fast), the gait (knee angles, hip height), foot slide. |
 
 The order each frame (`CharacterIk::apply`): stride warp, stair gait update, lean, turn order, landing
@@ -91,3 +92,46 @@ All of them are fields of `CharacterIk::Settings` (`engine/include/kke/Character
 - `tests/test_gait.cpp`, `tests/test_stair_gait.cpp`: flat, slope and stairs.
 
 Run them: `cd build/bin/tests && ./kke_tests --gtest_filter='KerbGait.*:HeldArm.*:Gait.*:StairGait.*'`.
+
+## The motion verifier (Kees, 2026-11-23: "hardening and testing")
+
+`kke::MotionVerifier` (`engine/include/kke/MotionVerifier.h`) is fed the body frame by frame and lists
+every rule it broke: the kind, the body part, how many frames, the first and the worst frame, how far
+past the limit at worst, what was going on (`context`) and **the settings that drive it** (`tune`), so
+the numbers above can be tuned against what went wrong.
+
+| Kind | What it checks | Limit (`MotionVerifier::Limits`) |
+|---|---|---|
+| Joint | A joint past a person's range (`defaultJointLimit`, or the project's limits in `editor_animation.json`); a knee bent backwards; a knee or an elbow folded past its stop | `jointSlack` 0, `hyperextend` 5 deg, `kneeMin` 30 deg, `elbowMin` 25 deg |
+| Overlap | An arm in the trunk, or a held item in the body (not the holding hand and forearm), from the body's capsules | `overlap` 0.02 m, `heldOverlap` 0.01 m |
+| Grip | A hand off the grip it should hold (`Frame::grips`) | `grip` 0.04 m |
+| Reach | A hand or foot that didn't get to its IK target: out of reach | `reach` 0.04 m |
+| Balance | Standing: the centre of mass outside the feet's area. Moving: both feet ahead of it (not when braking), or both behind at a walk (not when speeding up or running) | `standMargin` 0.05 m, `feetAhead` 0.12 m, `feetBehind` 0.20 m, `steadyAccel` 2 m/s², `standSpeed` 0.3 m/s |
+| Airborne | Both feet up without a jump or a fall (`Frame::airOk`), slower than a run | `runSpeed` 2.5 m/s, `soleDown` 0.03 m |
+| Twitch | A joint moving faster or sharper than the clip moves it (`TwitchMeter`) | `twitch` (kke/MotionLimits.h) |
+
+The centre of mass is from the body's capsule volumes; the balance rule follows Hof's extrapolated
+centre of mass (Hof, Gazendam & Sinke 2005, doi 10.1016/j.jbiomech.2004.03.025) and Winter's
+standing-balance base of support.
+
+Five ways to use it:
+
+- **The editor**: the Animation panel's **Check motion** switch (the beaker) for the starter body,
+  with the report live under the toolbar (docs/EDITOR.md, *Animation*).
+- **Lua** (the starter player and games copied from it): `player.verifyMotion(true)`, play, then
+  `print(player.motionReport())` (text) or `player.motionReport(true)` (JSON).
+- **The command line / MCP**: `./kke verify <project>` plays it headless with every frame checked and
+  prints the report; `./kke verify scenarios` runs the engine's own scenarios. `KKE_VERIFY_MOTION=1`
+  does the same for any run; the log gets a line at most four times a second and the report at the end.
+- **A test**: make a `MotionVerifier(rig, &skinnedModel)`, fill a `MotionVerifier::Frame` each frame
+  (`pose`, `toWorld`, `velocity`, `feetDown`, plus `grips` / `handTargets` / `held` for what the body
+  should do), `feed(frame)`, then `report()`: `pass()`, `count(kind)`, `text()`, `json()`.
+- **A scenario**: `runLocomotionScenario(rig, scenario, report, &settings)` walks the starter body's
+  layers over a kerb, a flight of stairs or flat ground, standing first or not, carrying or not, with
+  the `CharacterIk::Settings` you want to try. tests/test_motion_verifier.cpp runs the kerb, the run
+  start, the carry and the stairs; all must have no Joint, Overlap, Balance or Airborne frame.
+
+A swing or a held tool (a sledgehammer): give each frame the grips (`Frame::grips`, the handle points
+each hand should be on), the held item's capsules (`Frame::held`, `heldBy`) and `airOk` while
+jumping; the report then says which hand left the handle, whether the handle went through the body,
+and which elbow or shoulder went past its range.

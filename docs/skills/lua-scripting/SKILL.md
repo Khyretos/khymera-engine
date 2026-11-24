@@ -112,6 +112,7 @@ camera.position()   camera.target()   camera.forward()
 player.position()   player.teleport(Vec(0,1,0) [, Vec(0,0,-1)])   player.facing()   -- inside hooks only; the 2nd Vec turns the body that way, camera behind
 player.hold(models.load("SM_Prop_TorchStick_01"))   player.held()   player.hold(nil)   -- a torch in the right hand ({hand = "left"}: the left); held() = top, head, raise (last frame); no grip given: its grab point from the editor (interactions.json)
 player.holdAdjust(combat.heldAdjust(me))   -- after combat.step: the held weapon turns as combat aims its edge and keeps it out of bodies (nil: none)
+player.verifyMotion(true)   print(player.motionReport())   -- check the body every frame (joints, arms in the body, grips, balance, twitches); the report names the body part and the setting to tune; motionReport(true) is JSON. The editor: Animation panel > Check motion
 player.strike(s.clips, {rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active / 2})   player.endStrike()   -- a combat swing on the arms; hitAt times it so the blade is in the target while the hit counts
 player.body()   player.heldItem()   -- the body's and the carried item's model instances (for combat.body / combat.wield)
 interact.points(inst, "grab")   interact.has(inst, "pickup")   interact.near(pos, 2, "sittable")   interact.inside(chair, "seat", pos)   -- what the editor's Interactions section says about a thing

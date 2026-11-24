@@ -163,6 +163,8 @@ set(ENGINE_SOURCES
     src/animation/procedural/MotionLimits.cpp
     src/animation/procedural/Balance.cpp
     src/animation/procedural/HeldArm.cpp
+    src/animation/procedural/MotionVerifier.cpp
+    src/animation/procedural/MotionScenario.cpp
     src/Mantle.cpp
     src/MotionWarp.cpp
     src/Animator.cpp

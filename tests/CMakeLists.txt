@@ -79,6 +79,7 @@ add_executable(kke_tests
     test_gait.cpp
     test_kerb_gait.cpp
     test_held_arm.cpp
+    test_motion_verifier.cpp
     test_inventory.cpp
     test_body_shape.cpp
     test_edge_fingers.cpp

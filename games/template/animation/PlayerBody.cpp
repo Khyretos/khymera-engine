@@ -150,6 +150,54 @@ kke::ModelModule::InstanceId PlayerBody::heldInstance() const { return m_held->m
 float PlayerBody::heldRaise() const { return m_held->raise; }
 PlayerBody::~PlayerBody() {
     if (m_statsOn && m_player) logStats("at the end");
+    if (m_verify) kke::log::get("Player")->info("motion verifier at the end: {}", m_verify->report().text());
+}
+
+void PlayerBody::verifyMotion(bool on) {
+    if (on && !m_verify && !m_rig.bones.empty()) {
+        m_verify = std::make_unique<kke::MotionVerifier>(m_rig, &m_rig);
+        m_verifyHavePos = false;
+    } else if (!on && m_verify) {
+        kke::log::get("Player")->info("motion verifier: {}", m_verify->report().text());
+        m_verify.reset();
+    }
+}
+
+std::string PlayerBody::motionReport(bool json) const {
+    if (!m_verify) return json ? "{\"pass\": true, \"frames\": 0, \"framesBad\": 0, \"violations\": [], \"off\": true}" : "the motion verifier is off (player.verifyMotion(true))";
+    const kke::MotionVerifier::Report r = m_verify->report();
+    return json ? r.json() : r.text();
+}
+
+// Bug 218-34 / Kees's verifier: this frame's drawn body checked (joints, the arms and the held thing
+// out of the body, the hands on their grips, balance, a foot down, twitches).
+void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt) {
+    if (!m_verify || !m_models || !m_instance) return;
+    const glm::mat4 toWorld = m_models->transform(m_instance);
+    const glm::vec3 at(toWorld[3]);
+    kke::MotionVerifier::Frame f;
+    f.pose = &pose;
+    const kke::Pose clip = m_player->pose();
+    f.clip = clip.size() == pose.size() ? &clip : nullptr;
+    f.toWorld = toWorld;
+    f.dt = dt;
+    f.velocity = m_verifyHavePos && dt > 0.0f ? (at - m_verifyLastPos) / dt : glm::vec3(0.0f);
+    m_verifyLastPos = at;
+    m_verifyHavePos = true;
+    f.feetDown = (m_ik.footDown(kke::CharacterIk::Left) ? 1 : 0) | (m_ik.footDown(kke::CharacterIk::Right) ? 2 : 0);
+    f.airOk = loco.state() != kke::Locomotion::State::Ground; // a jump, a fall, a hang, a vault, a ragdoll
+    if (m_heldCapsule && m_held->model && m_handBone[m_holdSide == 0 ? 0 : 1] >= 0) {
+        const glm::mat4 hand = toWorld * kke::poseToModel(m_rig, pose)[static_cast<size_t>(m_handBone[m_holdSide == 0 ? 0 : 1])];
+        f.held.push_back({ glm::vec3(hand * glm::vec4(m_heldCapsule->a, 1.0f)), glm::vec3(hand * glm::vec4(m_heldCapsule->b, 1.0f)), m_heldCapsule->radius });
+        f.heldBy = m_holdSide;
+    }
+    const kke::AnimState* cur = m_player->layer(0).current();
+    f.context = std::string(cur ? cur->key() : std::string("-")) + " / state " + std::to_string(static_cast<int>(loco.state()));
+    m_verifyClock += double(dt);
+    if (m_verify->feed(f) && m_verifyClock - m_verifyLogClock > 0.25) { // at most four lines a second
+        m_verifyLogClock = m_verifyClock;
+        kke::log::get("Player")->info("motion verifier at {:.2f} s ({}): {}", m_verifyClock, f.context, m_verify->lastLine());
+    }
 }
 
 namespace {
@@ -604,6 +652,11 @@ bool PlayerBody::load(kke::ModelModule& models) {
         setWeight(w);
         envSwitch("KKE_ANIM_STATS", m_statsOn);
         envSwitch("KKE_POSE_POPS", m_popLog);
+        {
+            bool verify = false;
+            envSwitch("KKE_VERIFY_MOTION", verify);
+            if (verify) verifyMotion(true);
+        }
         m_ik.settings().measure = m_statsOn;
         // The arm points the ledge check looks at: along each forearm, the
         // wrist, the palm and the fingers, with the skin's rough radius there.
@@ -637,6 +690,9 @@ bool PlayerBody::load(kke::ModelModule& models) {
     // The editor's Animation panel lists it as "Player"; with the set and rig
     // the project's clip edits apply to it and the clip viewer can show its clips.
     m_watch.watch("Player", *m_player, m_instance, m_set.get(), &m_rig);
+    // Its "Check motion" switch there (the motion verifier, verifyMotion).
+    kke::watch::setMotionCheck(*m_player, { [this] { return m_verify != nullptr; }, [this](bool on) { verifyMotion(on); },
+                                            [this] { return motionReport(false); } });
     return true;
 }
 
@@ -2126,6 +2182,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         m_hangWallResidual *= std::exp(-8.0f * dt);
     }
     if (m_statsOn || m_popLog) m_drawn = pose;
+    verifyFrame(loco, pose, dt);
     kke::poseToLocals(pose, *locals);
     placeHeld(pose);
 }

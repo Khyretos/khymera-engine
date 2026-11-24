@@ -1,0 +1,201 @@
+// The procedural animation verifier (kke/MotionVerifier.h, Kees 2026-11-23: "hardening by testing").
+// First each check on a pose made wrong on purpose, then the engine's own scenarios: the kerb, the
+// run start, carrying, stairs.
+#include "kke/AnimRig.h"
+#include "kke/MotionVerifier.h"
+#include "kke/Parse.h"
+
+#include <gtest/gtest.h>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <cstdio>
+#include <filesystem>
+
+namespace {
+
+const kke::ModelData& ual() {
+    static const kke::ModelData m = [] {
+        namespace fs = std::filesystem;
+        const fs::path p = fs::path(KKE_SOURCE_DIR) / "assets/animations/UAL1_Standard.fbx";
+        return fs::exists(p) ? kke::loadModel(p.string()) : kke::ModelData{};
+    }();
+    return m;
+}
+
+int bone(const char* name) {
+    for (size_t b = 0; b < ual().bones.size(); ++b)
+        if (kke::canonicalBoneName(ual().bones[b].name) == name) return static_cast<int>(b);
+    return -1;
+}
+
+kke::Pose restPose() {
+    kke::Pose p(ual().bones.size());
+    for (size_t b = 0; b < p.size(); ++b) {
+        const glm::mat4& m = ual().bones[b].localRest;
+        p[b].t = glm::vec3(m[3]);
+        glm::mat3 r(m);
+        for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
+        p[b].r = glm::normalize(glm::quat_cast(r));
+    }
+    return p;
+}
+
+// The rest pose stood on flat ground at the origin, the feet down.
+kke::MotionVerifier::Frame standing(const kke::Pose& p) {
+    kke::MotionVerifier::Frame f;
+    f.pose = &p;
+    f.feetDown = 3;
+    f.context = "test";
+    return f;
+}
+
+bool has(const kke::MotionVerifier::Report& r, kke::MotionVerifier::Kind k, const char* part = nullptr) {
+    for (const auto& v : r.violations)
+        if (v.kind == k && (!part || v.part.find(part) != std::string::npos)) return true;
+    return false;
+}
+
+} // namespace
+
+TEST(MotionVerifier, EachCheckFindsWhatItIsFor) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    using K = kke::MotionVerifier::Kind;
+    const kke::Pose rest = restPose();
+    {
+        kke::MotionVerifier v(ual(), &ual());
+        v.feed(standing(rest));
+        const auto r = v.report();
+        std::printf("[ verify ] rest pose: %s\n", r.text().c_str());
+        // (The rest pose is a T or A pose: its arms may be out, but nothing is past a limit.)
+        EXPECT_FALSE(has(r, K::Joint)) << r.text();
+        EXPECT_FALSE(has(r, K::Airborne));
+    }
+    {
+        // A knee bent the wrong way: the shin turned 40 degrees forward of straight.
+        kke::Pose p = rest;
+        const int calf = bone("calf_r");
+        ASSERT_GE(calf, 0);
+        const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), kke::modelForward(ual())));
+        // In the calf's parent space: turn about the body's side axis so the ankle goes forward.
+        const std::vector<glm::mat4> m = kke::poseToModel(ual(), p);
+        const glm::mat3 parent(m[size_t(ual().bones[size_t(calf)].parent)]);
+        const glm::vec3 axisLocal = glm::normalize(glm::inverse(parent) * side);
+        for (float sign : { 1.0f, -1.0f }) {
+            kke::Pose q = p;
+            q[size_t(calf)].r = glm::normalize(glm::angleAxis(glm::radians(40.0f * sign), axisLocal) * q[size_t(calf)].r);
+            const glm::vec3 ankle(kke::poseToModel(ual(), q)[size_t(bone("foot_r"))][3]);
+            if (glm::dot(ankle, kke::modelForward(ual())) <= 0.0f) continue; // the ankle went back: a real bend
+            kke::MotionVerifier v(ual(), &ual());
+            v.feed(standing(q));
+            const auto r = v.report();
+            std::printf("[ verify ] knee bent backwards: %s\n", r.text().c_str());
+            EXPECT_TRUE(has(r, K::Joint, "knee_r bent backwards")) << r.text();
+        }
+    }
+    {
+        // Both feet up at a walk, no jump: no balance.
+        kke::MotionVerifier v(ual(), &ual());
+        kke::MotionVerifier::Frame f = standing(rest);
+        f.feetDown = 0;
+        f.velocity = glm::vec3(0, 0, 1.4f);
+        v.feed(f);
+        EXPECT_TRUE(has(v.report(), K::Airborne));
+        // The same in a jump: fine.
+        kke::MotionVerifier w(ual(), &ual());
+        f.airOk = true;
+        w.feed(f);
+        EXPECT_FALSE(has(w.report(), K::Airborne));
+    }
+    {
+        // A hand 20 cm off its grip, a foot 30 cm off its target.
+        kke::MotionVerifier v(ual(), &ual());
+        kke::MotionVerifier::Frame f = standing(rest);
+        const glm::vec3 hand(kke::poseToModel(ual(), rest)[size_t(bone("hand_r"))][3]);
+        const glm::vec3 foot(kke::poseToModel(ual(), rest)[size_t(bone("foot_l"))][3]);
+        f.grips.push_back({ 1, hand + glm::vec3(0.2f, 0, 0), -1.0f, "sledge handle" });
+        f.footTargets.push_back({ 0, foot + glm::vec3(0, 0.3f, 0), -1.0f, "ledge" });
+        v.feed(f);
+        const auto r = v.report();
+        std::printf("[ verify ] off grip and target: %s\n", r.text().c_str());
+        EXPECT_TRUE(has(r, K::Grip, "hand_r off sledge handle"));
+        EXPECT_TRUE(has(r, K::Reach, "foot_l to ledge"));
+        EXPECT_NEAR(r.violations[0].worst + r.violations[0].limit, r.violations[0].kind == K::Grip ? 0.2f : 0.3f, 0.01f);
+    }
+    {
+        // A held item (a handle) through the chest, held in the right hand.
+        kke::MotionVerifier v(ual(), &ual());
+        kke::MotionVerifier::Frame f = standing(rest);
+        const glm::vec3 chest(kke::poseToModel(ual(), rest)[size_t(bone("spine_03"))][3]);
+        f.held.push_back({ chest - kke::modelForward(ual()) * 0.3f, chest + kke::modelForward(ual()) * 0.3f, 0.03f });
+        f.heldBy = 1;
+        v.feed(f);
+        const auto r = v.report();
+        EXPECT_TRUE(has(r, K::Overlap, "held item in")) << r.text();
+        EXPECT_FALSE(r.pass());
+        EXPECT_NE(r.json().find("\"kind\": \"overlap\""), std::string::npos);
+        EXPECT_NE(r.violations[0].tune.find("player.hold"), std::string::npos) << "names what to tune";
+    }
+    {
+        // Standing, the trunk bent far forward over the feet: the centre of mass off them (or the
+        // spine past its range, whichever the pose gets to first).
+        kke::Pose lean = rest;
+        const int spine = bone("spine_01");
+        const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), kke::modelForward(ual())));
+        const glm::mat3 parent(kke::poseToModel(ual(), rest)[size_t(ual().bones[size_t(spine)].parent)]);
+        for (float sign : { 1.0f, -1.0f }) {
+            kke::Pose q = lean;
+            q[size_t(spine)].r = glm::normalize(glm::angleAxis(glm::radians(80.0f * sign), glm::normalize(glm::inverse(parent) * side)) * q[size_t(spine)].r);
+            const glm::vec3 head(kke::poseToModel(ual(), q)[size_t(bone("head"))][3]);
+            if (glm::dot(head, kke::modelForward(ual())) <= 0.0f) continue; // leaning back: try the other way
+            kke::MotionVerifier w(ual(), &ual());
+            w.feed(standing(q));
+            const auto r = w.report();
+            std::printf("[ verify ] bent far forward: %s\n", r.text().c_str());
+            EXPECT_TRUE(has(r, K::Balance) || has(r, K::Joint, "spine")) << r.text();
+        }
+    }
+}
+
+// The engine's own scenarios (the starter player's layers): every frame within the body's limits,
+// the balance rules kept, a foot always down at a walk. Twitches are reported (the clips' own
+// pops count too), not failed here: test_kerb_gait holds them to the flat walk's.
+TEST(MotionVerifier, TheKerbTheRunStartAndTheCarryAreClean) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    using K = kke::MotionVerifier::Kind;
+    struct Case {
+        const char* name;
+        kke::LocomotionScenario s;
+    };
+    std::vector<Case> cases;
+    auto add = [&](const char* name, float h, float speed, float still, float kgL, float kgR, int stairs = 0) {
+        kke::LocomotionScenario s;
+        s.name = name;
+        s.stepHeight = h;
+        s.speed = speed;
+        s.standStill = still;
+        s.heldKg[0] = kgL;
+        s.heldKg[1] = kgR;
+        s.stairs = stairs;
+        cases.push_back({ name, s });
+    };
+    add("flat walk", 0.0f, 1.6f, 0.0f, -1, -1);
+    add("kerb +5 cm walk", 0.05f, 1.6f, 0.0f, -1, -1);
+    add("kerb -5 cm walk", -0.05f, 1.6f, 0.0f, -1, -1);
+    add("kerb +5 cm jog", 0.05f, 3.6f, 0.0f, -1, -1);
+    add("kerb -5 cm jog", -0.05f, 3.6f, 0.0f, -1, -1);
+    add("run start at a +5 cm kerb", 0.05f, 3.6f, 1.0f, -1, -1);
+    add("run start at a -5 cm kerb", -0.05f, 3.6f, 1.0f, -1, -1);
+    add("carry 10 kg right, walk", 0.0f, 1.6f, 0.0f, -1, 10);
+    add("carry 20 kg both, walk", 0.0f, 1.6f, 0.0f, 10, 10);
+    add("stairs up, walk", 0.17f, 1.2f, 0.0f, -1, -1, 8);
+    for (const Case& c : cases) {
+        kke::MotionVerifier::Report r;
+        ASSERT_TRUE(kke::runLocomotionScenario(ual(), c.s, r));
+        std::printf("[ verify ] %-28s %s\n", c.name, r.text().c_str());
+        EXPECT_EQ(r.count(K::Balance), 0u) << c.name;
+        EXPECT_EQ(r.count(K::Airborne), 0u) << c.name;
+        EXPECT_EQ(r.count(K::Overlap), 0u) << c.name;
+        EXPECT_EQ(r.count(K::Joint), 0u) << c.name;
+    }
+}
