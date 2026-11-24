@@ -58,11 +58,27 @@ private:
         std::string what;
     };
     void answer(uint64_t client, const std::string& line);
+    // UI tests (tools/editor/uitest): real input, one action a frame, answered when the list is done.
+    struct UiAction {
+        std::string kind;  // move down up wheel key keydown keyup text wait
+        float a = 0, b = 0;
+        int button = 1;
+        std::string text;
+    };
+    struct UiRun {
+        uint64_t client = 0;
+        std::vector<UiAction> actions;
+        size_t next = 0;
+        int waitFrames = 0;
+    };
+    bool startUiInput(uint64_t client, const std::string& arg, std::string* error);
+    void stepUiInput();
     void finishPending(double dt);
 
     Application* m_app = nullptr;
     std::unique_ptr<live::LiveServer> m_server;
     std::vector<Pending> m_pending;
+    std::vector<UiRun> m_uiRuns;
     std::vector<std::pair<uint64_t, std::string>> m_answers; // for handle() callers without a socket
     uint64_t m_frame = 0;
 };

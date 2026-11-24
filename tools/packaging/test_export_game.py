@@ -1,4 +1,4 @@
-"""tools/packaging/export_game.py: one game's files, laid out as bin/, with a start script, and refused paid art."""
+"""tools/packaging/export_game.py: one game's folder (program, libraries and runtime/ side by side), a start script, and refused paid art."""
 import io
 import os
 import sys
@@ -44,18 +44,20 @@ class ExportGame(unittest.TestCase):
             code = export_game.main(["--build", str(self.build), "--game", "kke_demo", "--out", str(out), "--version", "t1", "--json", *extra])
         return code, out, buf.getvalue()
 
-    def test_one_game_laid_out_as_bin(self):
+    def test_one_game_is_one_flat_folder(self):
         rels = sorted(rel for _, rel in export_game.pick_files(self.build / "bin", "kke_demo"))
-        self.assertEqual(rels, ["games/kke_demo", "lib/librmlui.so", "runtime/games/kke_demo/level.json", "runtime/shaders/model.frag.spv"])
+        self.assertEqual(rels, ["kke_demo", "runtime/games/kke_demo/level.json", "runtime/shaders/model.frag.spv"])
+        self.assertNotIn("runtime/save/slot1.json", rels)
+        self.assertNotIn("runtime/games/climb_race/level.json", rels)
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)
         plat = export_game.host_platform()
-        folder = out / f"kke_demo-t1-{plat}"
+        folder = out / plat / "kke_demo"
         if plat != "windows":
             self.assertTrue(os.access(folder / "play.sh", os.X_OK))
-            self.assertIn("games", (folder / "play.sh").read_text())
-            with tarfile.open(out / f"kke_demo-t1-{plat}.tar.gz") as t:
-                self.assertIn(f"kke_demo-t1-{plat}/games/kke_demo", t.getnames())
+            self.assertIn("./kke_demo", (folder / "play.sh").read_text())
+            with tarfile.open(out / plat / f"kke_demo-{plat}.tar.gz") as t:
+                self.assertIn("kke_demo/kke_demo", t.getnames())
         self.assertIn('"ok": true', printed)
 
     def test_paid_art_and_unknown_games_are_refused(self):
@@ -67,20 +69,38 @@ class ExportGame(unittest.TestCase):
             self.assertEqual(export_game.main(["--build", str(self.build), "--game", "nope", "--out", self.tmp.name]), 1)
 
     def test_windows_from_a_cross_build(self):
-        # A MinGW build on Linux: the .exe has no execute bit; the DLLs sit next to it.
+        # A MinGW build on Linux: the .exe has no execute bit; every DLL it imports is copied beside it.
         win = Path(self.tmp.name) / "build-windows"
         touch(win / "bin" / "games" / "kke_demo.exe")
         touch(win / "bin" / "games" / "libwinpthread-1.dll")
         touch(win / "bin" / "runtime" / "shaders" / "model.frag.spv")
         out = Path(self.tmp.name) / "dist"
+        imports = {"kke_demo.exe": ["libwinpthread-1.dll", "KERNEL32.dll"], "libwinpthread-1.dll": []}
+        real, export_game.pe_imports = export_game.pe_imports, lambda exe: imports[Path(exe).name]
         buf = io.StringIO()
-        with redirect_stdout(buf), redirect_stderr(io.StringIO()):
-            code = export_game.main(["--build", str(win), "--game", "kke_demo", "--platform", "windows", "--out", str(out), "--version", "t1", "--json"])
+        try:
+            with redirect_stdout(buf), redirect_stderr(io.StringIO()):
+                code = export_game.main(["--build", str(win), "--game", "kke_demo", "--platform", "windows", "--out", str(out), "--version", "t1", "--json"])
+        finally:
+            export_game.pe_imports = real
         self.assertEqual(code, 0, buf.getvalue())
-        folder = out / "kke_demo-t1-windows"
-        self.assertIn("kke_demo.exe", (folder / "kke_demo.bat").read_text())
-        self.assertTrue((folder / "games" / "libwinpthread-1.dll").is_file())
-        self.assertTrue((out / "kke_demo-t1-windows.zip").is_file())
+        folder = out / "windows" / "kke_demo"
+        self.assertTrue((folder / "kke_demo.exe").is_file())
+        self.assertTrue((folder / "libwinpthread-1.dll").is_file())
+        self.assertTrue((folder / "runtime" / "shaders" / "model.frag.spv").is_file())
+        self.assertTrue((out / "windows" / "kke_demo-windows.zip").is_file())
+
+    def test_a_library_the_system_may_lack_is_an_error(self):
+        win = Path(self.tmp.name) / "build-windows"
+        touch(win / "bin" / "games" / "kke_demo.exe")
+        touch(win / "bin" / "runtime" / "shaders" / "model.frag.spv")
+        real, export_game.pe_imports = export_game.pe_imports, lambda exe: ["libmystery.dll"]
+        try:
+            with self.assertRaises(export_game.ExportError) as e:
+                export_game.pick_files(win / "bin", "kke_demo", "windows")
+        finally:
+            export_game.pe_imports = real
+        self.assertIn("libmystery.dll", str(e.exception))
 
     def test_android_packs_one_game_apk(self):
         droid = Path(self.tmp.name) / "build-android"

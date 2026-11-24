@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# One command to turn a game or demo into a folder you can zip and send:
+#
+#   tools/export chaos_buddies --assets        # Linux + Windows folders, with the art it uses
+#   tools/export all --assets                  # every game and demo
+#   tools/export --help                        # every choice (docs/EXPORT.md says it in plain words)
+#
+# The folders land in dist/export/<platform>/<name>/ with a .zip (.tar.gz on Linux) next to them.
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+if [ $# -eq 0 ] || [ "$1" = "-h" ] || [ "$1" = "--help" ]; then
+	cat <<'H'
+tools/export NAME [options]       NAME = a game or demo (tools/export --list shows them), or: all
+
+  --assets          put the art and sounds the game uses inside the folder (private: for friends)
+  --assets-dir DIR  your Synty packs (default: assets/synty)
+  --platform P      linux (default on Linux), windows, android, or all
+  --out DIR         where it goes (default dist/export)
+  --version V       a name for README.txt (default: today's date)
+  --rebuild         build the game first
+  --list            the games and demos that can be exported
+
+Result: <out>/<platform>/<NAME>/ : the program, every library it needs and runtime/.
+Zip that folder and send it. Nothing in it points at your PC.
+H
+	exit 0
+fi
+if [ "$1" = "--list" ]; then
+	ls "$repo/build-release/bin/games" "$repo/build-release/bin/demos" 2>/dev/null | grep -v '^$' | grep -v ':$' | grep -v '^[0-9]' | sort -u
+	exit 0
+fi
+game="$1"
+shift
+case " $* " in *" --platform "*) ;; *) set -- "$@" --platform linux ;; esac
+case " $* " in *" --out "*) ;; *) set -- "$@" --out "$repo/dist/export" ;; esac
+case " $* " in *" --version "*) ;; *) set -- "$@" --version "$(date +%Y-%m-%d)" ;; esac
+exec python3 -I "$repo/tools/packaging/export_game.py" --game "$game" "$@"
