@@ -224,6 +224,7 @@ class Editor:
     def key(self, name, *mods):
         if str(name).lower() in self.RUN_KEYS and not self.allow_run_keys:
             raise UiError(f"refusing to send key {name}: it pauses or runs the game (set allow_run_keys for the deliberate Play test)")
+        mods = tuple({"ctrl": "Left Ctrl", "shift": "Left Shift", "alt": "Left Alt"}.get(m.lower(), m) for m in mods)
         acts = [{"keydown": m} for m in mods] + [{"wait": 1}, {"key": name}, {"wait": 2}] + [{"keyup": m} for m in reversed(mods)] + [{"wait": 2}]
         self.input(acts)
 

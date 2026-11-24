@@ -40,8 +40,20 @@ class Lesson:
             got = [i for i in fr.dedup() if i.visible and i.enabled and i.text.lower().startswith(text.lower()) and (popup is None or i.popup == popup)]
         return got
 
-    def click(self, text, double=False, **kw):
+    def scroll_to(self, text, **kw):
+        """A person scrolls a long list to find a name: wheel over the middle of the page, a few turns each way."""
         got = self.find(text, **kw)
+        for direction in (-3, 3):
+            for _ in range(14):
+                if got:
+                    return got
+                self.ed.wheel(640, 450, direction)
+                self.settle()
+                got = self.find(text, **kw)
+        return got
+
+    def click(self, text, double=False, **kw):
+        got = self.find(text, **kw) or (self.scroll_to(text, **kw) if not kw.get("popup") else [])
         if not got:
             raise Missing(f"no control called '{text}' on screen")
         ok, why = self.ed.click(got[0], double=double)
