@@ -141,6 +141,7 @@ struct PlayerBody::Held {
     float handoffSeconds = 0.35f;
     int support = -1;             // D-43: the lower hand's grip (item.grips), -1 = one hand
     float length = 0.7f;          // D-46: the upper grip -> the middle of the head (m)
+    float faceOffset = 0.0f;      // D-51: the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // D-43: model space, the way the head's face looks
     bool stowed = false;          // D-44: on the back, the hands free
     std::optional<glm::mat4> posed; // D-43: where poseTwoHands put the tool this frame (world): drawn there
@@ -1547,7 +1548,7 @@ void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, fl
     m_held->equip.equip(holdSlot(), m_held->item, 0);
 }
 
-void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length) {
+void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length, float faceOffset) {
     if (!m_held->model || m_held->item.grips.empty()) return;
     // The lower hand's palm faces the other way round the handle (as a bat or a two-handed
     // backhand is held: games/tennis' support grip).
@@ -1563,6 +1564,8 @@ void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm:
     m_held->support = 1;
     m_held->face = glm::length(face) > 1e-5f ? glm::normalize(face) : glm::vec3(0, 0, 1);
     m_held->length = std::max(0.2f, length);
+    m_held->faceOffset = std::clamp(faceOffset, 0.0f, 0.3f);
+    m_twoHand.setSide(m_holdSide == 0 ? -1.0f : 1.0f); // D-51: the swing comes from the top hand's side
     // On the back (D-44): the handle across it, the head up over the right shoulder, the
     // middle of the handle on the spine a few cm out (socket frame: y up, z out of the back).
     const glm::mat4& main = m_held->item.grips[0].frame;
@@ -1589,7 +1592,8 @@ float PlayerBody::twoHandLength() const { return twoHands() ? m_held->length : 0
 bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
     if (!twoHands() || m_held->stowed || m_held->lowering) return false;
     // D-46: aimed at the target (the crosshair's hit), else at a point ahead at chest height.
-    m_twoHand.aim(target ? *target : glm::vec3(-0.35f, 1.25f, 0.9f), face, m_held->length);
+    m_twoHand.aim(target ? *target : glm::vec3(0.35f * m_twoHand.side, 1.25f, 0.9f), face, m_held->length, m_held->faceOffset);
+    m_twoHand.solid = target.has_value(); // aimed at a surface: the head stops on it (D-51)
     m_twoHand.start(seconds, hitAt);
     // A swing is faster than the walk's arm limits allow (kke::PoseRateLimiter eases them): off
     // for the swing, as player.superpower does, so the arms keep up with the head.
@@ -1697,8 +1701,28 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
         const glm::vec3 elbow = hand + right * (side == 0 ? -0.25f : 0.25f) - up * 0.35f - fwd * 0.15f;
         m_ik.hand(side == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, hand, elbow, glm::normalize(glm::quat_cast(r)));
     };
-    handTo(1, 0);
-    if (t > 0.6f) handTo(0, m_held->support);
+    // D-51: what was asked, for the pose check (model space).
+    m_wanted = PoseCheck::Wanted{};
+    const glm::mat3 toModel(inv);
+    m_wanted.forward = toModel * fwd;
+    m_wanted.up = toModel * up;
+    m_wanted.reached = m_twoHand.reached || !m_twoHand.active();
+    m_wanted.at = m_twoHand.active() ? m_twoHand.t : -1.0f;
+    {
+        const glm::mat4& top = m_held->item.grips[0].frame;
+        const glm::mat4& low = m_held->item.grips[static_cast<size_t>(m_held->support)].frame;
+        const glm::vec3 along = glm::normalize(glm::vec3(top[1]));
+        // The tool from the lower hand's grip to the middle of its head, its handle's thickness: the part
+        // that can go through the body (the hands hold the rest).
+        m_wanted.tool = kke::Capsule{ glm::vec3(itemModel * glm::vec4(glm::vec3(low[3]) + along * 0.05f, 1.0f)),
+                                      glm::vec3(itemModel * glm::vec4(glm::vec3(top[3]) + along * m_held->length, 1.0f)), 0.025f };
+    }
+    if (t >= 1.0f) { // the hands only count once it is up in them
+        m_wanted.hand[m_holdSide] = glm::vec3((m_held->equip.handFor(m_holdSide, m_held->item, 0, itemModel))[3]);
+        m_wanted.hand[1 - m_holdSide] = glm::vec3((m_held->equip.handFor(1 - m_holdSide, m_held->item, m_held->support, itemModel))[3]);
+    }
+    handTo(m_holdSide, 0); // the top hand (D-51)
+    if (t > 0.6f) handTo(1 - m_holdSide, m_held->support);
 }
 
 std::optional<glm::mat4> PlayerBody::heldTransform() const {
@@ -1842,6 +1866,23 @@ float PlayerBody::heldInBody(const kke::Pose& pose) const {
     return worst;
 }
 
+// D-51: the drawn pose (after the IK) against what poseTwoHands asked for: hands on the grips, the arms in
+// their human ranges, nothing through the trunk (animation/PoseCheck.h).
+void PlayerBody::checkTwoHandPose(const kke::Pose& pose) {
+    if (!m_poseCheck.on || pose.size() != m_rig.bones.size()) return;
+    if (!m_poseCheckFitted) {
+        // The clips' rest pose, in the same space as the drawn pose (the rig's own bind can differ in scale).
+        if (!m_set || m_set->restPose().size() != m_rig.bones.size()) return;
+        const std::vector<glm::mat4> rest = kke::poseToModel(m_rig, m_set->restPose());
+        PoseCheck::Arm arm[2];
+        for (int i = 0; i < 2; ++i)
+            arm[i] = { boneNamed(m_rig, i == 0 ? "upperarm_l" : "upperarm_r"), boneNamed(m_rig, i == 0 ? "lowerarm_l" : "lowerarm_r"), m_handBone[i] };
+        m_poseCheck.fit(arm[0], arm[1], boneNamed(m_rig, "spine_03"), rest);
+        m_poseCheckFitted = true;
+    }
+    m_poseCheck.feed(kke::poseToModel(m_rig, pose), m_ik.bodyShape(), m_wanted);
+}
+
 // After the arm IK: the fingers close round the handle and the item goes
 // where the hand holds it.
 void PlayerBody::placeHeld(const kke::Pose& pose) {
@@ -1858,6 +1899,7 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
     }
     m_held->world = m_models->transform(m_instance) * m_held->equip.itemTransform(holdSlot(), world);
     if (m_held->support >= 0 && m_held->posed) { // D-43: in both hands, as posed
+        checkTwoHandPose(pose);
         m_held->world = *m_held->posed;
         m_held->posed.reset();
         m_heldCapsule.reset();

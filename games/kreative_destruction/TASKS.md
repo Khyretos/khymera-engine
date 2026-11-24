@@ -28,14 +28,16 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [x] M3e Stow (cloud 2026-11-23): `player.stow(true)` puts the held tool across the back (head over the right shoulder), the hands free; a swing or picking a tool takes it back. M4's pick-up calls it. D-44.
 - [x] M3g Aimed sledge swing (Kees 15:58, D-46): the face meets the crosshair's point facing into the surface, the hips lead, the arms stay on the handle, the blow from a 180 cm / 90 kg person. Cloud frames done (cloud-repro/sledge-aimed-swing-*); PC slow-motion video and Kees's look check.
 - [x] M3h Tool bar (Kees 16:42, D-47): nine slots on the number keys at the bottom of the screen, 1 claw hammer, 2 sledgehammer, bought tools fill the next free slot, the held one lit. `scripts/tools_bar.lua`.
+- [x] M3j Sledge swing from the top hand's side, grips as editor data (interactions.json), pose check (D-51, Kees 18:46/18:49).
+- [ ] M3k Low blows (knee to waist height): the body bends at the hips and knees so the hands reach. The pose check reports these as out of reach today.
 - [ ] M3i Selection wheel for the pad (Kees 16:42): hold a button, pick a tool on a wheel; the engine has the wheel's maths (`kke::RadialMenu`, kke/Orders.h), the drawn wheel is new. After the MVP unless Kees asks sooner.
 - [ ] M3f The claw hammer's swing: still the mannequin's `Sword_Attack` (one hand, D-40); a hammer clip (Mesh2Motion or Mixamo) or a posed one like the sledge's.
 - [x] M4a (cloud 2026-11-23) C++ `src/CarryModule.cpp`: `carry.aim()` returns the loose piece under the crosshair `{mass, material, size}` or nil. Unit test in the game's test file.
 - [x] M4b (cloud 2026-11-23: a 2.5 kg plank picked up, held 0.84 m ahead at chest height, dropped, taken) `carry.pickUp()` / `carry.drop()` / `carry.throw(speed)`: the piece follows the hands (a held body pulled to a point in front of the chest), heavier than the carry limit says "Too heavy (needs strength N)".
 - [ ] M4c Carrying slows you by load / limit; a long piece goes on the shoulder.
 - [x] M5 (cloud 2026-11-23: a 15 kg plank carried over and thrown in paid $7.33, "+$7.33 wood 15 kg" floated up; coin sound is `ui.activate` until the library has a coin) Skip: `carry.inside(min, max)` finds pieces in the skip; `scripts/skip.lua` pays them (D-08), `carry.take(piece)` removes them, "+$5 wood 12 kg x1.4" floats up, a coin sound.
-- [ ] M6a HUD (`ui/hud.rml`): money, level, XP bar, carry weight, stamina.
-- [ ] M6b Level up: XP from `00_balance.lua`; a panel to put 3 points into strength, speed, stamina; the stats change swing power, carry limit, walk speed.
+- [x] M6a (cloud 2026-11-23, D-50) HUD (`scripts/hud.lua`): money, level, XP bar, carry weight, stamina.
+- [x] M6b (cloud 2026-11-23: 210 XP = level 3, 6 points; L opens the panel, 1/2/3 spend; D-50) Level up: XP from `00_balance.lua`; a panel to put 3 points into strength, speed, stamina; the stats change swing power, carry limit, walk speed.
 - [ ] M7 Shop at the base's computer (`ui/shop.rml`): buy the sledgehammer ($150); later tools greyed with "coming later".
 - [ ] M8 Foreman (`scripts/foreman.lua`): the five tutorial steps (SPEC M8) as lines over his head, each waiting for its event.
 - [ ] M9 Job done: 90% of the hut's mass delivered or dust -> summary page.
@@ -45,7 +47,7 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 
 ## Kees's play notes
 
-Kees 16:46: his feedback while the game is built is notes, filed here or in docs/DECISIONS.md and fitted in where it is logical; only what is really important moves up. Notes so far: 14:59 site looks (D-45), 15:11/15:12 two hands and stow (D-43, D-44), 15:58 aimed swing (D-46), 16:42 tool bar and wheel (D-47, M3i).
+Kees 16:46: his feedback while the game is built is notes, filed here or in docs/DECISIONS.md and fitted in where it is logical; only what is really important moves up. Notes so far: 14:59 site looks (D-45), 15:11/15:12 two hands and stow (D-43, D-44), 15:58 aimed swing (D-46), 16:42 tool bar and wheel (D-47, M3i). 18:46/18:49 sledge swing from the top hand's side, grips as data, pose check (D-51, M3j). Open question with the coordinator: Kees's "right-handed swings left to right" (18:49) vs "right hand above swings right to left" (18:46); built: the wind-up on the top hand's side.
 
 ## 2. After the MVP (phases from docs/ASSETS.md; each is planned with Kees first)
 

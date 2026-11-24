@@ -51,6 +51,37 @@ bool gripFromInteractions(kke::Application* app, kke::ModelModule::ModelId model
     return true;
 }
 
+// D-51: a two-handed tool's grips in the game's interactions.json, by name (each may be missing).
+struct ToolGrips {
+    const kke::interact::Shape* top = nullptr;
+    const kke::interact::Shape* bottom = nullptr;
+    const kke::interact::Shape* face = nullptr;
+};
+ToolGrips toolGrips(kke::Application* app, kke::ModelModule::ModelId model) {
+    auto* scripts = app ? app->getModule<kke::ScriptModule>() : nullptr;
+    const kke::interact::Entry* e = scripts ? scripts->interactionsOfModel(model) : nullptr;
+    ToolGrips out;
+    if (!e) return out;
+    auto named = [&](const char* n, kke::interact::ShapeKind kind) -> const kke::interact::Shape* {
+        const int i = e->find(n);
+        return i >= 0 && e->shapes[static_cast<size_t>(i)].kind == kind ? &e->shapes[static_cast<size_t>(i)] : nullptr;
+    };
+    out.top = named("top", kke::interact::ShapeKind::Grab);
+    out.bottom = named("bottom", kke::interact::ShapeKind::Grab);
+    out.face = named("face", kke::interact::ShapeKind::Use);
+    if (!out.top || !out.bottom) { // not named: the first two grips the editor gave it (Add grip), the top hand first
+        const kke::interact::Shape* grabs[2] = { nullptr, nullptr };
+        int n = 0;
+        for (const kke::interact::Shape& sh : e->shapes)
+            if (sh.kind == kke::interact::ShapeKind::Grab && n < 2) grabs[n++] = &sh;
+        if (n == 2) {
+            out.top = grabs[0];
+            out.bottom = grabs[1];
+        }
+    }
+    return out;
+}
+
 // One box as 24 vertices (flat-shaded faces), for the player's body.
 void appendBox(const glm::vec3& center, const glm::vec3& half, const glm::vec3& color, std::vector<kke::Vertex>& v, std::vector<uint32_t>& idx) {
     const glm::vec3 normals[6] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
@@ -333,15 +364,40 @@ void PlayerModule::registerLua() {
             m_mannequin->holdHand(1);
         }
         if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
+        // D-51 (Kees 18:46: "I would like to know if I can manually adjust that"): a two-handed tool's
+        // grips come from the game's interactions.json when its entry has them: grab shapes "top" (the
+        // upper hand, its `hands` says which: right or left) and "bottom", and a use shape "face" (the
+        // striking face, looking along the shape's +z). Moved in the editor's Assets view, or by hand.
+        const bool twoHands = lua_istable(L, 2) && kke::ScriptVM::fieldBool(L, 2, "twoHands", false);
+        const ToolGrips tg = twoHands ? toolGrips(m_app, model) : ToolGrips{};
+        if (tg.top) {
+            grabFrame = tg.top->local();
+            if (tg.top->halfSize.x > 0.0f) radius = tg.top->halfSize.x;
+            if (m_mannequin) m_mannequin->holdHand(tg.top->hands == kke::interact::Hands::Left ? 0 : 1);
+        }
         m_grabFrame = grabFrame;
         const bool ok = hold(model, grip, radius, std::nullopt, low);
         // twoHands = true (Kreative Destruction D-43): both hands on the handle, the held hand at
         // grip (the upper one), the other at `support` of the length (the end of the handle).
-        if (ok && lua_istable(L, 2) && kke::ScriptVM::fieldBool(L, 2, "twoHands", false) && m_mannequin) {
+        if (ok && twoHands && m_mannequin) {
             const float support = kke::ScriptVM::fieldNumber(L, 2, "support", 0.06f);
             if (!std::isfinite(support)) return luaL_error(L, "player.hold: support must be a number");
             auto* mm = m_app->getModule<kke::ModelModule>();
-            if (const kke::ModelData* d = mm ? mm->model(carriedModel(model)) : nullptr) {
+            const kke::ModelData* dm = mm ? mm->model(carriedModel(model)) : nullptr;
+            m_gripSource = tg.top && tg.bottom ? (tg.face ? "interactions.json" : "interactions.json (head from the model)") : "the model's shape";
+            if (tg.top && tg.bottom && (tg.face || dm)) {
+                const glm::mat4 top = tg.top->local();
+                const glm::vec3 along = glm::normalize(glm::vec3(top[1])); // the handle, toward the head
+                if (tg.face) {
+                    const glm::mat4 face = tg.face->local();
+                    const glm::vec3 looks = glm::normalize(glm::vec3(face[2])); // the face looks this way
+                    const glm::vec3 off = glm::vec3(face[3]) - glm::vec3(top[3]);
+                    m_mannequin->holdTwoHands(tg.bottom->local(), radius, looks, glm::dot(off, along), glm::dot(off, looks));
+                } else { // no face shape: the head found from the model's shape (D-43)
+                    const HeadInfo head = headOf(*dm, top);
+                    m_mannequin->holdTwoHands(tg.bottom->local(), radius, head.face, head.length);
+                }
+            } else if (const kke::ModelData* d = mm ? mm->model(carriedModel(model)) : nullptr) {
                 const glm::mat4 sg = kke::bladeFacedGrip(*d, gripOf(*d, std::clamp(support, 0.0f, 1.0f)));
                 // The length is measured from the upper grip (the held hand's), where the swing turns the tool.
                 const HeadInfo head = headOf(*d, gripOf(*d, grip));
@@ -357,7 +413,7 @@ void PlayerModule::registerLua() {
     // hands hold (Kreative Destruction D-43, D-46); false when nothing is held in two hands. With
     // `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into
     // the surface; default: from the player to the target): the body turns to its stance and, in the
-    // wind-up, steps there (up to 0.8 m) so the head reaches.
+    // wind-up, steps there (up to 1 m) so the head reaches.
     vm.registerFunction("player", "swing", [this](lua_State* L) {
         float seconds = 1.2f, hitAt = 0.6f;
         glm::vec3 target(NAN), face(NAN);
@@ -382,22 +438,22 @@ void PlayerModule::registerLua() {
             if (glm::dot(flat, flat) < 0.04f) flat = m_loco->facing();
             flat.y = 0.0f;
             flat = glm::normalize(flat);
-            // The stance (D-46): the body a little side-on, turned 20 degrees right of the way the face
-            // looks; the hands (the contact pose's grip) 0.45 m in front of the chest. The feet step
-            // there in the wind-up.
+            // The stance (D-46, D-51): square to the way the face looks (the head comes round from the top
+            // hand's side, so the hands are already on the other side of the target); the hands (the
+            // contact pose's grip) stanceReach in front of the spine. The feet step there in the wind-up.
             const glm::vec3 up(0.0f, 1.0f, 0.0f);
             const glm::vec3 r = glm::cross(flat, up);
-            const float turn = glm::radians(20.0f);
+            const float turn = 0.0f;
             const glm::vec3 fb = glm::normalize(flat * std::cos(turn) + r * std::sin(turn));
             const glm::vec3 rb = glm::cross(fb, up);
             const TwoHandSwing& swing = m_mannequin->twoHandSwing();
             const glm::vec3 g = -swing.handleFor(glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb))) * m_mannequin->twoHandLength(); // grip relative to the target, body axes
             const glm::vec3 gripWorld = target + rb * g.x + up * g.y + fb * g.z;
-            glm::vec3 stand = gripWorld - fb * (swing.chest.z + 0.45f) - rb * swing.chest.x;
+            glm::vec3 stand = gripWorld - fb * swing.stanceReach; // D-51: the hands this far in front of the spine at the hit
             stand.y = feet.y;
             glm::vec3 step = stand - feet;
             step.y = 0.0f;
-            if (const float d = glm::length(step); d > 0.8f) step *= 0.8f / d;
+            if (const float d = glm::length(step); d > 1.0f) step *= 1.0f / d; // one long step at most
             stand = feet + step;
             const glm::vec3 rel = target - stand;
             const glm::vec3 tb(glm::dot(rel, rb), rel.y, glm::dot(rel, fb));
@@ -408,6 +464,50 @@ void PlayerModule::registerLua() {
         }
         lua_pushboolean(L, ok ? 1 : 0);
         return 1;
+    });
+    // player.poseCheck(true) starts the pose check on the two-handed hold and swing (D-51,
+    // animation/PoseCheck.h); player.poseCheck() -> { frames = n, bad = frames with a fault, report =
+    // "rule part amount at t s" lines, worst first }. A test fails the swing when bad > 0.
+    vm.registerFunction("player", "poseCheck", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        PoseCheck& pc = m_mannequin->poseCheck();
+        if (lua_isboolean(L, 1)) {
+            if (lua_toboolean(L, 1)) pc.start();
+            else pc.on = false;
+            return 0;
+        }
+        lua_createtable(L, 0, 3);
+        lua_pushinteger(L, pc.frames);
+        lua_setfield(L, -2, "frames");
+        lua_pushinteger(L, pc.badFrames);
+        lua_setfield(L, -2, "bad");
+        const std::string r = pc.report();
+        lua_pushlstring(L, r.data(), r.size());
+        lua_setfield(L, -2, "report");
+        const std::string now = pc.report(true);
+        lua_pushlstring(L, now.data(), now.size());
+        lua_setfield(L, -2, "now");
+        return 1;
+    });
+    // player.grips() -> where the two-handed tool's grips came from: "interactions.json" (the editor's grips,
+    // D-51) or "the model's shape" (the old shares of its length). For tests.
+    vm.registerFunction("player", "grips", [this](lua_State* L) {
+        lua_pushstring(L, m_gripSource.c_str());
+        return 1;
+    });
+    // player.speedScale(x): walking, running and sprinting x times their usual speed (Kreative Destruction's
+    // speed stat, D-50); 1 = as made.
+    vm.registerFunction("player", "speedScale", [this](lua_State* L) {
+        const float k = static_cast<float>(luaL_checknumber(L, 1));
+        if (!std::isfinite(k) || k <= 0.0f) return luaL_error(L, "player.speedScale: needs a number above 0");
+        if (!m_loco) return 0;
+        kke::Locomotion::Settings& st = m_loco->settings();
+        if (!m_baseSpeeds) m_baseSpeeds = glm::vec4(st.walkSpeed, st.runSpeed, st.sprintSpeed, st.crouchSpeed);
+        st.walkSpeed = m_baseSpeeds->x * k;
+        st.runSpeed = m_baseSpeeds->y * k;
+        st.sprintSpeed = m_baseSpeeds->z * k;
+        st.crouchSpeed = m_baseSpeeds->w * k;
+        return 0;
     });
     // player.stow(true): the held tool goes on the back, the hands free (to carry); player.stow(false)
     // takes it back into the hands. player.stowed() -> true while it is on the back. D-44.

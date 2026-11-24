@@ -151,6 +151,8 @@ private:
         float stepLeft = 0.0f;  // s left to get there
     };
     std::optional<SwingStance> m_stance;
+    std::optional<glm::vec4> m_baseSpeeds;
+    std::string m_gripSource = "none"; // D-51: player.grips() // walk, run, sprint, crouch before player.speedScale (D-50)
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()
     struct Steps;

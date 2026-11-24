@@ -9,5 +9,6 @@ if not shared.state then
   s.tools = { claw = true } -- what you own; the shop (M7) adds to it
   s.tool = "claw"           -- what is in your hands
   s.energy = B.staminaMax(s.stamina) -- the stamina bar now
+  s.points = 0              -- level-up points not spent yet (hud.lua)
   shared.state = s
 end

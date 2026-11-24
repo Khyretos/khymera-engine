@@ -50,6 +50,13 @@ B.sizeBonus = function(longest) return 1 + 2 * math.max(0, math.min(1, (longest 
 B.dustSize = 0.05
 -- XP: 1 per kg delivered (SPEC), plus 1 per 10 bonds broken (tools.lua's ToolHit).
 B.xpPerKg = 1
+B.xpPerBonds = 0.1 -- 1 XP per 10 bonds broken
+-- Levels (SPEC): level n -> n + 1 takes 50 x n^1.5 XP; each level gives 3 points for strength, speed or stamina.
+B.xpForLevel = function(n) return math.floor(50 * n ^ 1.5) end
+B.pointsPerLevel = 3
+B.maxLevel = 100
+-- Speed makes you walk and run faster: x (1 + speed / 100), against the start's speed of 10.
+B.walkBonus = function(speed) return (1 + speed / 100) / (1 + B.start.speed / 100) end
 
 -- The blow from the head's momentum (D-46); `impulse` above is only the fallback for a tool without a head.
 for _, t in ipairs(B.tools) do

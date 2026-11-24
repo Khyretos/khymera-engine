@@ -14,6 +14,7 @@
 
 #include "PlayerCrawl.h"
 #include "PlayerGestures.h"
+#include "PoseCheck.h"
 #include "TwoHandSwing.h"
 
 #include <cstdint>
@@ -91,7 +92,7 @@ public:
     // `support` is the lower hand's grip frame in the model (the end of the handle), the
     // held hand's grip is the upper one; `face` (model space, across the handle) the way
     // the head's striking face looks. Carried across the body, swung with swingTwoHands().
-    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length = 0.7f);
+    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length = 0.7f, float faceOffset = 0.0f);
     bool twoHands() const;
     // A two-handed swing (TwoHandSwing): `seconds` the whole of it, the head meets the target
     // `hitAt` seconds in. With `target` (body space: x right, y up, z forward from where the feet
@@ -104,6 +105,8 @@ public:
     // The contact pose's handle direction for a face (body space): where the hands go relative
     // to the target (TwoHandSwing::aim), so the player can step to the right spot.
     const TwoHandSwing& twoHandSwing() const { return m_twoHand; }
+    // D-51: the pose check on the two-handed hold and swing (animation/PoseCheck.h); start() it, read it after.
+    PoseCheck& poseCheck() { return m_poseCheck; }
     bool swinging() const { return m_twoHand.active(); }
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.
@@ -437,6 +440,10 @@ private:
     int m_handBone[2] = { -1, -1 };
     std::optional<kke::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
     TwoHandSwing m_twoHand;                     // D-43: the two-handed carry and swing
+    PoseCheck m_poseCheck;                      // D-51
+    PoseCheck::Wanted m_wanted;                 // D-51: what poseTwoHands asked for this frame
+    bool m_poseCheckFitted = false;
+    void checkTwoHandPose(const kke::Pose& pose);
     void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
     void twistSpine(kke::Pose& pose);
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust

@@ -58,10 +58,10 @@ local function pay(p)
   local dollars = mass * (B.price[mat] or B.price.stone) * B.sizeBonus(longest)
   dollars = math.floor(dollars * 100 + 0.5) / 100
   S.money = S.money + dollars
-  S.xp = S.xp + mass * B.xpPerKg
+  S.xp = S.xp + mass * B.xpPerKg -- hud.lua turns it into levels
   S.delivered = S.delivered + mass
   float(('+$%.2f <span class="what">%s %.0f kg</span>'):format(dollars, mat, mass), p.pos)
-  audio.event("ui.activate", { pos = p.pos }) -- a coin sound when the library has one (asked as KD)
+  audio.event("money.coin", { pos = p.pos }) -- The Mint coin drops (Shapeforms, tools/sounds/sound_rules.json); ui.activate when the library has none
   hook.Run("Paid", p, dollars, mat, mass)
 end
 
