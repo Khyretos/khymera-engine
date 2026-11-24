@@ -56,14 +56,16 @@ def link_or_copy(src, dst):
     return True
 
 
-def global_roots(assets_dir):
+def global_roots(assets_dir, name=""):
     """The folders a game may have read art from, outside itself: {folder: relative base} where the copy's path
     is the file's path relative to the base (assets/ of the repository, or the packs folder under synty/)."""
     base = ASSET_ROOT / "assets"
-    return [(base, ""), (Path(assets_dir), "synty")]
+    # The same project's folder in the main checkout (this one may be a worktree without the ignored copies).
+    own = [(ASSET_ROOT / kind / name / "assets", "") for kind in ("games", "demos")] if name else []
+    return [(base, ""), (Path(assets_dir), "synty")] + own
 
 
-def copy_traced(proj, traced, assets_dir, say):
+def copy_traced(proj, traced, assets_dir, say, name=""):
     n = 0
     dest = proj / "assets"
     for line in traced:
@@ -76,7 +78,7 @@ def copy_traced(proj, traced, assets_dir, say):
         except ValueError:
             pass
         placed = False
-        for root, prefix in global_roots(assets_dir):
+        for root, prefix in global_roots(assets_dir, name):
             try:
                 rel = p.resolve().relative_to(root.resolve())
             except ValueError:
@@ -84,7 +86,7 @@ def copy_traced(proj, traced, assets_dir, say):
             n += link_or_copy(p, dest / prefix / rel if prefix and not str(rel).startswith(prefix + "/") else dest / rel)
             placed = True
             break
-        if not placed and "runtime" not in p.parts:
+        if not placed and "runtime" not in p.parts and ".cache" not in p.parts:
             say(f"  not copied (outside the asset folders): {p}")
     return n
 
@@ -146,7 +148,7 @@ def isolate(name, assets_dir, say, seconds=40):
     traced = eg.read_trace(trace_file)
     extra = eg.referenced_art(name, assets_dir, {eg.pack_of(t, assets_dir) for t in traced} - {None})
     extra += eg.main_textures(extra)
-    n = copy_traced(proj, traced + [str(p) for p in extra], assets_dir, say)
+    n = copy_traced(proj, traced + [str(p) for p in extra], assets_dir, say, name)
     s = copy_sounds(proj, name, traced, say)
     say(f"  {name}: {n} art file(s) and {s} sound file(s) copied into {proj / 'assets'}")
     return proj
