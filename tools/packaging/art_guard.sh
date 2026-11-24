@@ -9,6 +9,9 @@
 # Let through on purpose:
 #   - cooked files (they start with KKECOOK2);
 #   - runtime/assets/animations/UAL1_Standard.fbx (CC0, docs/ASSETS.md);
+#   - the offline manual's pages (runtime/manual/): a page named after a pack
+#     ("synty-material-names-...html") is text, not art; a model file or
+#     texture in there is still refused by its type;
 #   - kit tag files, runtime/assets/kits/<pack>.kit.json (task 171,
 #     docs/KITS.md): names, roles, tags and sizes only, never a mesh. Allowed
 #     only directly in that folder and only when the file says it is a kit
@@ -28,7 +31,7 @@ is_kit_tags() { # $1 = path relative to the stage, starting with ./
 
 # Sounds from the sound library (runtime/assets/sounds) count as art here:
 # their packs allow them inside a game only, so only cooked ones pass.
-leak="$(cd "$stage" && find . -type f \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \
+leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \) ! -path './runtime/manual/*' \) \
 	-o \( -ipath './runtime/assets/sounds/*' \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.mp3' \) \) \
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
 	! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |

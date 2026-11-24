@@ -68,6 +68,20 @@ TEST(ArtGuard, KitTagFilesPass) {
     fs::remove_all(s.dir.parent_path(), ec);
 }
 
+TEST(ArtGuard, ManualPagesNamedAfterAPackPass) {
+    if (!fs::exists(fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
+    Stage s("manual");
+    write(s.dir / "runtime/manual/lessons/assets/synty-material-names-pick-their-texture.html", "<html>a lesson</html>");
+    write(s.dir / "runtime/manual/lessons/assets/polygon-city-notes.md", "# notes");
+    std::string out;
+    EXPECT_EQ(guard(s.dir, &out), 0) << out;
+    // A mesh hidden in the manual is still refused, by its type.
+    write(s.dir / "runtime/manual/synty-wall.fbx", "Kaydara FBX Binary");
+    EXPECT_EQ(guard(s.dir, &out), 1) << out;
+    std::error_code ec;
+    fs::remove_all(s.dir.parent_path(), ec);
+}
+
 TEST(ArtGuard, RealArtNextToTheKitsIsStillRefused) {
     if (!fs::exists(fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
     // Each of these alone must stop the package.
