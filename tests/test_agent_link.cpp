@@ -129,6 +129,53 @@ TEST(Projects, FindsTheRepoFromAFolderInsideIt) {
     EXPECT_EQ(projects::findRepo(repo.root / "bin" / "games"), repo.root);
 }
 
+TEST(Projects, AnyGameFolderOpensEvenOutsideTheEngine) {
+    TempRepo repo;
+    // In the engine's games/: the same project the list has.
+    auto p = projects::projectAt(repo.root / "games" / "lua_game", repo.root / "bin");
+    ASSERT_TRUE(p.has_value());
+    EXPECT_EQ(p->target, "my_game");
+    // A file inside a game opens the game it is in.
+    p = projects::projectAt(repo.root / "games" / "lua_game" / "scripts" / "main.lua", repo.root / "bin");
+    ASSERT_TRUE(p.has_value());
+    EXPECT_EQ(p->name, "lua_game");
+    // A game.json anywhere, naming no program: it runs in the starter game, with its own scripts/.
+    write(repo.root / "elsewhere" / "my_own" / "game.json", R"({"id":"o","title":"My own"})");
+    p = projects::projectAt(repo.root / "elsewhere" / "my_own", repo.root / "bin");
+    ASSERT_TRUE(p.has_value());
+    EXPECT_EQ(p->title, "My own");
+    EXPECT_EQ(p->target, "starter_game");
+    EXPECT_EQ(p->scripts, fs::weakly_canonical(repo.root / "elsewhere" / "my_own") / "scripts");
+    // Not a game: why.
+    std::string why;
+    EXPECT_FALSE(projects::projectAt(repo.root / "games" / "not_a_project", repo.root / "bin", &why).has_value());
+    EXPECT_NE(why.find("game.json"), std::string::npos);
+}
+
+TEST(Projects, AnInstallIsTheEnginesFolderToo) {
+    TempRepo repo;
+    const fs::path install = repo.root / "installed";
+    write(install / "games" / "template" / "game.json", "{}");
+    write(install / ".kke-install", "{}");
+    fs::create_directories(install / "bin" / "editor");
+    EXPECT_EQ(projects::findRepo(install / "bin" / "editor"), install);
+}
+
+TEST(Projects, RecentProjectsNewestFirst) {
+    TempRepo repo;
+    const fs::path file = repo.root / "prefs" / "recent.json";
+    EXPECT_TRUE(projects::readRecent(file).empty());
+    projects::addRecent(file, repo.root / "games" / "my_game");
+    projects::addRecent(file, repo.root / "games" / "lua_game");
+    projects::addRecent(file, repo.root / "games" / "my_game"); // again: to the front, once
+    const auto recent = projects::readRecent(file);
+    ASSERT_EQ(recent.size(), 2u);
+    EXPECT_EQ(recent[0].filename(), "my_game");
+    EXPECT_EQ(recent[1].filename(), "lua_game");
+    fs::remove_all(repo.root / "games" / "lua_game"); // gone: left out
+    EXPECT_EQ(projects::readRecent(file).size(), 1u);
+}
+
 TEST(Projects, TargetAndKinds) {
     EXPECT_EQ(projects::targetOf("# x\n  kke_add_game(flying_demo a.cpp)\n"), "flying_demo");
     EXPECT_EQ(projects::targetOf("set(GAME_NAME starter_game)\nkke_add_game(${GAME_NAME} main.cpp)\n"), "starter_game");
