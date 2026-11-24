@@ -565,11 +565,14 @@ def cross_build(plat, game, say):
     return ROOT / "build-docker" / plat
 
 
-def export_apk(build, game, out, version, say):
+def export_apk(build, game, out, version, say, cooked=None):
     apk = out / f"{game}-{version}-android-arm64.apk"
     say(f"packing {apk.name} (build-setup/android/build_apk.py)")
-    run_lines([sys.executable, str(ROOT / "build-setup" / "android" / "build_apk.py"), "--build", str(build), "--game", game,
-               "--version-name", version, "--out", str(apk)], say, "packing the APK")
+    cmd = [sys.executable, str(ROOT / "build-setup" / "android" / "build_apk.py"), "--build", str(build), "--game", game,
+           "--version-name", version, "--out", str(apk)]
+    if cooked is not None:  # the art this game opens, cooked: the APK carries it under assets/
+        cmd += ["--cooked", str(cooked)]
+    run_lines(cmd, say, "packing the APK")
     if not apk.is_file():
         raise ExportError(f"build_apk.py finished but wrote no {apk}")
     size = apk.stat().st_size
@@ -622,17 +625,13 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         r = subprocess.run(["cmake", "--build", str(build), "--target", game], capture_output=True, text=True)
         if r.returncode != 0:
             raise ExportError("the build failed:\n" + (r.stdout + r.stderr)[-3000:])
-    if plat == "android":
-        if not (build / "bin").is_dir():
-            raise ExportError(f"{build} holds no Android build: export with --rebuild (Build it first)")
-        return export_apk(build, game, out, version, say)
     bin_dir = build / "bin"
     if not bin_dir.is_dir():
-        raise ExportError(f"{build} has no bin/ folder: build the game first")
+        raise ExportError(f"{build} has no bin/ folder: build the game first" + (" (export with --rebuild)" if plat == "android" else ""))
     plat_out = out / plat
     plat_out.mkdir(parents=True, exist_ok=True)
     folder = plat_out / game
-    if game not in programs(bin_dir):
+    if plat != "android" and game not in programs(bin_dir):
         raise ExportError(f"{game} is not built in {bin_dir} (built: {', '.join(sorted(programs(bin_dir))) or 'none'})")
     keep = None
     cooked = None
@@ -654,6 +653,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         # Cook with the kke_cook of the build the exe comes from (same key); a Windows exe is cooked by its bake's Linux twin.
         cook_from = build if (build / "bin" / "tools" / "kke_cook").is_file() else (ROOT / "build-docker" / "linux" if (ROOT / "build-docker" / "linux" / "bin" / "tools" / "kke_cook").is_file() else tb)
         cooked = cook_assets(kke_cook_for(cook_from / "bin"), game, trace_file, assets_dir, work, say)
+    if plat == "android":
+        return export_apk(build, game, out, version, say, cooked)
     files = pick_files(bin_dir, game, plat)
     if keep is not None:  # the big assets/ folders cut to what the run touched
         files = [(s, r) for s, r in files if not r.startswith("runtime/assets/") or len(Path(r).parts) < 4 or keep(Path(r).relative_to("runtime"))]
@@ -699,12 +700,15 @@ def main(argv=None):
             if p not in ("linux", "windows", "android", "macos"):
                 raise ExportError(f"--platform {p}: use linux, windows, android, a comma list of them, or all")
         for plat in plats:
+            docker_tree = ROOT / "build-docker" / plat
             if a.build and len(plats) == 1:
                 build = Path(a.build)
+            elif (docker_tree / "bin").is_dir() and (plat != host_platform() or (docker_tree / "bin" / "tools" / "kke_cook").is_file()):
+                build = docker_tree  # tools/bake's container builds: one build id for every platform, so the art cooks once
             elif plat == host_platform():
-                build = Path(a.build) if a.build else default_trace_build()
+                build = default_trace_build()
             else:
-                build = ROOT / "build-docker" / plat
+                build = docker_tree
             names = [a.game]
             if a.game == "all":
                 if plat == "android":
