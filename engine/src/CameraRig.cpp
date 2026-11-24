@@ -51,11 +51,19 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         m_lagged += (focus - m_lagged) * (1.0f - std::exp(-settings.positionLag * dt));
     }
     const glm::vec3 dir = viewDirection();
+    if (m_normalNear >= 0.0f && (mode != Mode::FirstPerson || !eyePoint)) {
+        out.nearPlane = m_normalNear;
+        m_normalNear = -1.0f;
+    }
     switch (mode) {
     case Mode::FirstPerson: {
         // No lag in first person: the view is the body.
-        glm::vec3 eye = focus + glm::vec3(0.0f, settings.eyeHeight, 0.0f);
+        glm::vec3 eye = eyePoint ? *eyePoint : focus + glm::vec3(0.0f, settings.eyeHeight, 0.0f);
         out.position = eye;
+        if (eyePoint) {
+            if (m_normalNear < 0.0f) m_normalNear = out.nearPlane; // given back when the view leaves the eyes
+            out.nearPlane = firstPersonNear;
+        }
         out.target = eye + dir;
         break;
     }

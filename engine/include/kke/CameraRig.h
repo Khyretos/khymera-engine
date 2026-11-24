@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <vector>
 
 namespace kke {
@@ -52,6 +53,12 @@ public:
 
     Mode mode = Mode::ThirdPerson;
     Settings settings;
+    // First person: where the eyes are this frame, when a drawn body gives
+    // them (kke::FirstPersonBody::eye). Unset: the feet plus eyeHeight.
+    std::optional<glm::vec3> eyePoint;
+    // First person: how near the camera draws, in metres. Small, so a body
+    // seen from its own eyes (looking down at the chest) isn't cut open.
+    float firstPersonNear = 0.03f;
     float yaw = 0.0f, pitch = -10.0f; // degrees; yaw 0 looks along -Z
 
     // Turns the camera by these degrees.
@@ -69,6 +76,7 @@ public:
 
 private:
     float m_arm = -1.0f;
+    float m_normalNear = -1.0f; // the camera's own near plane while firstPersonNear stands in
     glm::vec3 m_lagged{0.0f};
     bool m_hasLagged = false;
     std::vector<Keyframe> m_keys;

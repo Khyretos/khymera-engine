@@ -219,6 +219,7 @@ set(ENGINE_SOURCES
     src/PhysicsWorld.cpp
     src/Buoyancy.cpp
     src/CameraRig.cpp
+    src/FirstPersonBody.cpp
     src/CameraDirector.cpp
     src/DroneCamera.cpp
     src/LoadProgress.cpp

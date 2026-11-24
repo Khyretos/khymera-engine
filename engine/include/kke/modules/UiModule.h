@@ -84,6 +84,12 @@ public:
     void shutdown() override;
     void onSettingsChanged(const EngineSettings& settings) override;
 
+    // The aim mark in the middle of the screen (Kees 2026-11-24): off until a game asks for it
+    // (Lua ui.crosshair(true)); its look is the player's, from Settings > Controls > CROSSHAIR
+    // (EngineSettings::crosshair: a cross or a dot, its width and line thickness in pixels).
+    void setCrosshair(bool shown);
+    bool crosshairShown() const { return m_crosshairOn; }
+
     // The UI library's own context, for the UI backend only (engine/src/backends/rmlui/RmlBackend.h rml::context): every page
     // of every module lives in it. Other code uses load(), loadText() and documents().
     void* native() const;
@@ -188,6 +194,10 @@ private:
     // Words and captions (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md).
     void loadLanguageFonts();
     void syncSubtitles();
+    void syncCrosshair();
+    bool m_crosshairOn = false, m_crosshairDirty = true;
+    std::string m_crosshairStyle = "cross";
+    float m_crosshairSize = 14.0f, m_crosshairThickness = 2.0f;
     std::set<std::string> m_languageFonts; // font files already loaded as fallback faces
     std::set<std::string> m_worldFonts;    // CJK/Thai/Indic faces already loaded ("path#face")
     bool m_emojiLoaded = false;

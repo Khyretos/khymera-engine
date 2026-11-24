@@ -364,6 +364,15 @@ std::vector<SettingInfo> build() {
     b.toggle("controls.invertY", "Invert up and down", "Pushing up looks down, like a plane's stick.", KKE_FIELD(controls.invertY));
     b.toggle("controls.invertX", "Invert left and right", "Pushing right turns the view left.", KKE_FIELD(controls.invertX));
 
+    b.group("CROSSHAIR");
+    b.choice("crosshair.style", "Crosshair", "The aim mark in the middle of the screen, in games that show one.", KKE_FIELD(crosshair.style),
+             { "cross", "dot", "off" }, { "Cross", "Dot", "Off" });
+    b.slider("crosshair.size", "Crosshair size", "How wide the crosshair is, in pixels.", KKE_FIELD(crosshair.size), 2.0f, 64.0f, 1.0f, "%.0f px");
+    b.out.back().visible = [](const EngineSettings& s) { return s.crosshair.style != "off"; };
+    b.slider("crosshair.thickness", "Crosshair thickness", "How thick the cross's lines are, in pixels.", KKE_FIELD(crosshair.thickness), 1.0f, 8.0f,
+             1.0f, "%.0f px");
+    b.out.back().visible = [](const EngineSettings& s) { return s.crosshair.style == "cross"; };
+
     // ------------------------------------------------------------ Accessibility
     b.tab(T::Accessibility);
     b.group("LANGUAGE");

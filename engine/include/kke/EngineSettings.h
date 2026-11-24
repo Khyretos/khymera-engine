@@ -201,6 +201,15 @@ struct EngineSettings {
         float subtitleBackground = 0.6f; // 0..1: how dark the box behind the words is
     } text;
 
+    // The aim mark in the middle of the screen, for games that show one
+    // (UiModule::setCrosshair, Lua ui.crosshair). Kees 2026-11-24: its
+    // width in pixels and whether it is a cross or a dot are the player's.
+    struct Crosshair {
+        std::string style = "cross"; // "cross" | "dot" | "off"
+        float size = 14.0f;          // pixels across (a cross's arms end to end, a dot's width), 2..64
+        float thickness = 2.0f;      // pixels: how thick a cross's lines are, 1..8
+    } crosshair;
+
     // What lets more people play (docs/ACCESSIBILITY.md). Each is a switch the
     // game and the engine read; none changes the rules of a game.
     struct Accessibility {
