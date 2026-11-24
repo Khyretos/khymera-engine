@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 42
+   "count": 43
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 15
+   "count": 16
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 359,
+ "count": 361,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -768,6 +768,7 @@
   "218": [
    "animation/a-kerb-is-not-a-flight-of-stairs",
    "animation/balance-rules-feet-hips-held-arms",
+   "animation/stair-feet-never-jump-a-frame",
    "animation/verify-procedural-motion-frame-by-frame",
    "controls/panel-keys",
    "controls/touch-stick-and-button",
@@ -775,6 +776,7 @@
    "destruction/c4-blast-reaches-round-it",
    "destruction/dust-rollback-popped-too-many",
    "destruction/piece-cap-per-breakable",
+   "destruction/rubble-at-rest-is-solid",
    "destruction/whole-ground-breaks",
    "network/hot-potato-no-dead-holder",
    "platforms/smaller-debug-info",
@@ -2513,6 +2515,62 @@
    ],
    "path": "animation/run-stride-matches-the-ground.md",
    "words": 190
+  },
+  {
+   "id": "animation/stair-feet-never-jump-a-frame",
+   "title": "Stair feet never jump in one frame: probes look only where the foot goes",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-24",
+   "tasks": [
+    "218"
+   ],
+   "tags": [
+    "stairs",
+    "feet",
+    "swing",
+    "probe",
+    "lift",
+    "knee",
+    "soft ik",
+    "heel",
+    "twitch",
+    "verifier"
+   ],
+   "what": "Walking up stairs the legs jerked: a foot shot up 15 cm in one frame just before it landed and dropped 17 cm as it landed; at every lift-off the ankle jumped 4 cm; a leg reaching for the tread above snapped straight and bent again, the knee 16 cm in one frame.",
+   "why": "Kees: 'when you walk on the stairs and then suddenly the legs go off balance ... what triggers this? And then adjust accordingly.' A jerk on every step reads as broken.",
+   "how": "Found frame by frame with the motion verifier (KKE_VERIFY_DUMP=2 on the stairs scenario: ankles drawn and in the clip, knees). StairGait: the toe probe looked a fixed 4 cm ahead, so at lift-off by a riser and on landing with the next riser just past the toe it saw the tread above; now it looks as far as the foot goes in 80 ms, never past where it lands, and its lift (and the over-the-steps cone's) is eased in and out at max(2, 2 x speed) m/s. The cone's far bound is the toe's own (as the landing height). CharacterIk::stairLegs: the heel roll's ankle shift now unrolls with the foot in the air instead of vanishing at lift-off, and the legs reach softly past 97% of their length (soft IK) instead of snapping straight.",
+   "purpose": "Every body on stairs (the starter player and the games copied from it, walk_demo).",
+   "kees": "when you walk on the stairs and then suddenly the legs go off balance, just like, okay, this shouldn't happen. What triggers this?",
+   "source": "Kees 2026-11-24 voice note. Soft IK: Andy Nicholas, 'Soft IK' (2014).",
+   "settings": [
+    {
+     "name": "StairGait toe probe look-ahead",
+     "default": "min(4 cm, 80 ms of the foot's way), never past the landing",
+     "range": "code (StairGait.cpp)",
+     "does": "how early a foot lifts for the riser in front of it"
+    },
+    {
+     "name": "StairGait probe lift speed",
+     "default": "max(2, 2 x body speed) m/s",
+     "range": "code",
+     "does": "how fast the probe and the cone may lift a foot over its planned flight"
+    },
+    {
+     "name": "stairLegs soft reach",
+     "default": "3% of the leg",
+     "range": "code (CharacterIk.cpp)",
+     "does": "the leg eases in past 97% of its length instead of going straight"
+    }
+   ],
+   "related": [
+    "animation/verify-procedural-motion-frame-by-frame",
+    "animation/plan-each-step-onto-one-tread",
+    "animation/a-riser-is-climbed-eased-never-in-one-frame"
+   ],
+   "path": "animation/stair-feet-never-jump-a-frame.md",
+   "words": 136
   },
   {
    "id": "animation/stairs-body-rises-after-the-foot",
@@ -4799,6 +4857,54 @@
    ],
    "path": "destruction/real-fracture-where-hit.md",
    "words": 139
+  },
+  {
+   "id": "destruction/rubble-at-rest-is-solid",
+   "title": "Broken pieces are walk-through only while they fall; at rest they are solid",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-24",
+   "tasks": [
+    "218"
+   ],
+   "tags": [
+    "destruction",
+    "breakables",
+    "debris",
+    "rubble",
+    "collision",
+    "character",
+    "raycast",
+    "pickup",
+    "layer"
+   ],
+   "what": "After a wall broke (destruction demo, Chaos Buddies), the player walked through the pieces: couldn't stand on them, step over them or pick them up, and rays didn't see them.",
+   "why": "Rubble you can't touch reads as fake at once; a destruction game is about what is left lying around.",
+   "how": "RigidBreakables put every single piece on the debris layer for ever (characters and rays ignore it, so falling rubble never throws the player). Now that layer is only for falling: once a piece has been slower than restSpeed for Options::solidAfter (0.4 s) and its longest side is at least solidMinSize (6 cm), RigidWorld::setDebris(body, false) moves it to the moving layer (Jolt SetObjectLayer). Gravel stays rubble. solidAfter < 0 keeps the old behaviour.",
+   "purpose": "Every breakable made with RigidBreakables: breakable.* in Lua, structures, the destruction demo, Chaos Buddies, Kreative Destruction.",
+   "kees": "the pieces that are broken are not like you can't step over them or on them or anything",
+   "source": "Kees 2026-11-24 voice note via the coordinator.",
+   "settings": [
+    {
+     "name": "RigidBreakables::Options solidAfter",
+     "default": "0.4",
+     "range": "s; < 0 off",
+     "does": "how long a piece lies still before it turns solid"
+    },
+    {
+     "name": "RigidBreakables::Options solidMinSize",
+     "default": "0.06",
+     "range": "m",
+     "does": "smaller pieces (gravel) stay walk-through"
+    }
+   ],
+   "related": [
+    "destruction/rubble-goes-quiet",
+    "destruction/real-fracture-where-hit"
+   ],
+   "path": "destruction/rubble-at-rest-is-solid.md",
+   "words": 96
   },
   {
    "id": "destruction/rubble-goes-quiet",

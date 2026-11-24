@@ -98,6 +98,7 @@ public:
         float heel = 0.0f;      // m the heel is up (planted, rolled onto the ball: Settings::heelLift)
         float liftHeel = 0.0f;  // the heel's height as the swing began (the foot unrolls from it)
         bool overSteps = false; // a long swing (over 2+ treads, running): it follows the steps up, not up first
+        float probeLift = 0.0f; // m the toe probe has the foot lifted over its planned flight now (eased, never a jump)
     };
     // Counts of steps and skipped treads.
     struct Stats {

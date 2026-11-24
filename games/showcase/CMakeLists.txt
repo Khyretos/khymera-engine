@@ -26,7 +26,8 @@ foreach(shader rml_ui.vert rml_ui.frag rml_gradient.frag)
     engine_add_shader(kke_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 foreach(shader model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag shadow.vert shadow.frag cube.vert cube.frag glow.frag terrain.vert terrain.frag ocean.vert ocean.frag sky.vert sky.frag impostor.vert impostor.frag fluid_depth.frag fluid_particle.vert fluid_particle_wide.vert fluid_blur.comp fluid_composite.frag fluid_thickness.frag fluid_water.frag
-               effect.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag) # effect_*: particles (guns, blasts)
+               effect.vert effect_smoke.frag effect_spark.frag effect_glow.frag effect_flake.frag effect_ring.frag # effect_*: particles (guns, blasts)
+               translucent_absorb.frag translucent_light.frag) # sphere impostors (kke/SphereImpostors.h): the editor opens any project, so it has them too
     engine_add_shader(kke_demo ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
 endforeach()
 # Character animations (Quaternius' Universal Animation Library, CC0) are

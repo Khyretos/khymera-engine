@@ -643,6 +643,19 @@ void JoltWorld::setMotion(BodyId body, Motion motion) {
     if (m->bodies().GetMotionType(id) == JPH::EMotionType::Static) return; // static bodies stay static (Jolt needs them created movable)
     m->bodies().SetMotionType(id, motion == Motion::Kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic, JPH::EActivation::Activate);
 }
+void JoltWorld::setDebris(BodyId body, bool debris) {
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    const JPH::ObjectLayer layer = m->bodies().GetObjectLayer(id);
+    if (layer != Layers::kMoving && layer != Layers::kDebris) return; // static, cloth and its colliders keep theirs
+    if ((layer == Layers::kDebris) == debris) return;
+    m->bodies().SetObjectLayer(id, debris ? Layers::kDebris : Layers::kMoving);
+}
+bool JoltWorld::isDebris(BodyId body) const {
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return false;
+    return m->bodies().GetObjectLayer(id) == Layers::kDebris;
+}
 void JoltWorld::setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;

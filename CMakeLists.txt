@@ -5,6 +5,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# MinGW (the Windows cross build and MSYS2): printf and friends from MinGW's own C99 stdio, not the old
+# msvcrt one, so %zu, %lld and %llu work and -Wformat checks them as GNU formats (the cross build had
+# 166 format warnings without it: %zu unknown to msvcrt).
+if(MINGW)
+    add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
+endif()
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()

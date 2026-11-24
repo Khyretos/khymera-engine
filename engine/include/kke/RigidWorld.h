@@ -255,6 +255,10 @@ public:
     // as kinematic: they push the local player but follow the server).
     // Static bodies can't change.
     void setMotion(BodyId body, Motion motion);
+    // Falling rubble <-> solid (BodyDesc::debris): a broken piece that came to rest becomes solid, so
+    // characters stand on it and step over it and rays (a pick-up, a tool) see it. Static bodies can't change.
+    void setDebris(BodyId body, bool debris);
+    bool isDebris(BodyId body) const;
     // Straight there, no sweep (teleport; kinematic bodies after a jump).
     void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation);
 

@@ -341,6 +341,7 @@ private:
     glm::vec3 m_verifyLastPos{0.0f};
     bool m_verifyHavePos = false;
     double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
+    uint64_t m_verifyFrames = 0, m_verifyLines = 0; // frames checked, lines logged
     void verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt);
     float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)

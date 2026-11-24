@@ -139,8 +139,14 @@ the area they share), and each bond's health. `kke::RigidBreakables`
    at its own speed); landing on the ground doesn't throw them up.
 4. Those bodies are ordinary Jolt bodies: they knock crates over, pile
    up, and a group can break again when something hits it (or it lands
-   hard). Single pieces go on the debris layer; past `maxDebris` (600)
-   the oldest resting one is removed.
+   hard). Single pieces go on the debris layer while they fall
+   (characters pass through, so a crumbling floor drops the player
+   instead of throwing them); once a piece has lain still for
+   `Options::solidAfter` (0.4 s) and is at least `solidMinSize` (6 cm)
+   across, it is solid: characters stand on it and step over it, rays
+   and pick-ups see it (Kees 2026-11-24; tests/test_rigid_breakables.cpp
+   "RubbleAtRestIsSolidToCharactersAndRays"). Gravel stays walk-through.
+   Past `maxDebris` (600) the oldest resting one is removed.
 
 Strengths per material, N s per m² of bond: glass 120, ceramic 250, wood
 400, stone 1500; metal doesn't break. Same cut, same hits: the same
@@ -467,8 +473,8 @@ them as one small mesh (128 at most, the oldest goes). Guns point where
 you aim and shots wait for the barrel: kke/GunAim.h (`pointGunAt`,
 `ShotGate`). kke_demo and the destruction demo use all of it.
 
-Loose single pieces sit on the physics debris layer, which plain rays
-(and the character) don't see. Bullets and tools that should break them
+Loose single pieces sit on the physics debris layer while they fall
+and gravel always does; plain rays (and the character) don't see it. Bullets and tools that should break them
 too ask for it: `shots.hitsDebris = true`, or
 `RigidWorld::raycastWithDebris` for your own rays (the jackhammer's
 chisel in demos/destruction_demo; without it, lumps it had broken loose

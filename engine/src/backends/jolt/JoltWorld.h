@@ -48,6 +48,8 @@ public:
     void addVelocity(BodyId body, const glm::vec3& deltaVelocity) override;
     void moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) override;
     void setMotion(BodyId body, Motion motion) override;
+    void setDebris(BodyId body, bool debris) override;
+    bool isDebris(BodyId body) const override;
     void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) override;
     RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const override;
     RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept) const override;

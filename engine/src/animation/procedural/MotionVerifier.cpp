@@ -65,6 +65,10 @@ std::string tuneFor(MotionVerifier::Kind kind, const std::string& part) {
         return "balance.aheadMax, steady.shiftMax/bodyKg (held weight), tall.*, footLock (where the feet are held), the clip's start";
     case MotionVerifier::Kind::Airborne:
         return "footLock.transferWait, footLock.weightTransfer, the first-frame stance, balance (a foot must stay down below a run's pace)";
+    case MotionVerifier::Kind::Footing:
+        return "on stairs StairGait settings (margin, heelBack/toeFront, clearance), else feet.soleSnap, the foot probes (FootFloor ball and ankle), footLock";
+    case MotionVerifier::Kind::Fluidity:
+        return "on stairs StairGait (cadence, the steps planned ahead, treads a step), footLock.releaseTime, tall.riseHalfLife, the clip's speed (stride warp)";
     case MotionVerifier::Kind::Twitch:
         return "footLock.releaseTime/releaseSpeed, tall.riseHalfLife/dropHalfLife, feet.smoothing, steady.halfLife, the pose rate limiter";
     default:
@@ -125,6 +129,8 @@ const char* MotionVerifier::kindName(Kind k) {
     case Kind::Reach: return "reach";
     case Kind::Balance: return "balance";
     case Kind::Airborne: return "airborne";
+    case Kind::Footing: return "footing";
+    case Kind::Fluidity: return "fluidity";
     case Kind::Twitch: return "twitch";
     default: return "?";
     }
@@ -169,6 +175,17 @@ void MotionVerifier::clear() {
     if (m_rig) m_twitch = TwitchMeter(*m_rig);
     m_twitchOverBefore = 0;
     m_haveVel = false;
+    m_havePelvis = m_pelvisVelOk = false;
+    m_bothDownFor = 0.0f;
+    m_keptSum = 0.0;
+    m_keptFrames = 0;
+    m_keptMin = 1.0f;
+    m_clock = 0.0;
+    m_lastLanding = -1.0;
+    m_gapMean = 0.0f;
+    m_gapSum = m_gapSq = 0.0;
+    m_gaps = 0;
+    m_wasDown[0] = m_wasDown[1] = true;
 }
 
 void MotionVerifier::add(Kind kind, const std::string& part, float over, float limit, const char* unit, const std::string& context) {
@@ -320,6 +337,26 @@ int MotionVerifier::feed(const Frame& fr) {
         const float soleB = gb ? b.y - hit.y - m_ballRest[i] * scaleY : 1e9f;
         down[i] = std::min(soleA, soleB) < L.soleDown;
     }
+    // Footing: no sole into the ground; no standing foot half off an edge (its heel and ball over
+    // ground at two heights: the heel hanging off a tread, the toes over the step below).
+    if (fr.ground) {
+        const float scaleY = std::max(1e-4f, glm::length(glm::vec3(fr.toWorld[1])));
+        for (int i = 0; i < 2; ++i) {
+            if (m_foot[i] < 0) continue;
+            const glm::vec3 a = world(m_foot[i]);
+            const glm::vec3 b = m_ball[i] >= 0 ? world(m_ball[i]) : a;
+            glm::vec3 ha, hb, n;
+            const bool ga = fr.ground(a + glm::vec3(0, 0.3f, 0), ha, n);
+            const bool gb = fr.ground(b + glm::vec3(0, 0.3f, 0), hb, n);
+            const std::string foot = i == 0 ? "foot_l" : "foot_r";
+            const float sinkA = ga ? ha.y - (a.y - m_ankleRest[i] * scaleY) : 0.0f;
+            const float sinkB = gb ? hb.y - (b.y - m_ballRest[i] * scaleY) : 0.0f;
+            if (std::max(sinkA, sinkB) > L.sink)
+                flag(Kind::Footing, foot + (sinkA >= sinkB ? " heel into the ground" : " toes into the ground"), std::max(sinkA, sinkB) - L.sink, L.sink, "m");
+            if (down[i] && ga && gb && std::abs(ha.y - hb.y) > L.edgeDrop)
+                flag(Kind::Footing, foot + " half off an edge", std::abs(ha.y - hb.y) - L.edgeDrop, L.edgeDrop, "m");
+        }
+    }
     const float speed = glm::length(glm::vec2(fr.velocity.x, fr.velocity.z));
     // Speeding up or slowing down along the way (m/s^2): a start leans into a fall forward (the
     // feet land behind the centre of mass), a stop plants them ahead. Both are balance, not its loss.
@@ -376,6 +413,53 @@ int MotionVerifier::feed(const Frame& fr) {
         }
     }
 
+    // Fluidity (Kees 2026-11-24: "the continuous motion without stopping"): the hips keep the body's
+    // pace (smoothed over about 0.1 s: a stride's own surge is fine, a hold-back is not), and the feet
+    // never stand still together at a walk's pace or faster (stop and decide).
+    if (m_pelvis >= 0 && fr.dt > 0.0f) {
+        const glm::vec3 hips = world(m_pelvis);
+        if (m_havePelvis) {
+            const glm::vec3 v = (hips - m_lastPelvis) / fr.dt;
+            const float a = 1.0f - std::exp(-fr.dt * 0.69314718f / 0.1f);
+            m_pelvisVel = m_pelvisVelOk ? m_pelvisVel + (v - m_pelvisVel) * a : v;
+            m_bodyVel = m_pelvisVelOk ? m_bodyVel + (fr.velocity - m_bodyVel) * a : fr.velocity; // the same smoothing: a start is no lag
+            m_pelvisVelOk = true;
+        }
+        m_lastPelvis = hips;
+        m_havePelvis = true;
+        if (m_pelvisVelOk && speed > L.fluidSpeed && !fr.airOk) {
+            const glm::vec3 dir = glm::normalize(glm::vec3(fr.velocity.x, 0.0f, fr.velocity.z));
+            const float pace = std::max(0.1f, glm::dot(m_bodyVel, dir));
+            const float kept = glm::dot(m_pelvisVel, dir) / pace;
+            m_keptSum += double(kept);
+            ++m_keptFrames;
+            m_keptMin = std::min(m_keptMin, kept);
+            if (kept < 1.0f - L.speedDip) flag(Kind::Fluidity, "hips held back", (1.0f - L.speedDip) - kept, 1.0f - L.speedDip, "of the pace");
+        }
+        // The step rhythm: the time between one foot landing and the next. A step that comes much
+        // later than the ones before it is a hold-back ("it needs to make a decision", Kees).
+        m_clock += double(fr.dt);
+        for (int i = 0; i < 2; ++i) {
+            if (down[i] && !m_wasDown[i] && speed > L.fluidSpeed && !fr.airOk) {
+                if (m_lastLanding >= 0.0) {
+                    const float gap = static_cast<float>(m_clock - m_lastLanding);
+                    if (m_gapMean > 0.0f && gap > L.stepLate * m_gapMean)
+                        flag(Kind::Fluidity, "a step held back", gap / m_gapMean - L.stepLate, L.stepLate, "x the usual step");
+                    m_gapMean = m_gapMean > 0.0f ? m_gapMean + (gap - m_gapMean) * 0.3f : gap;
+                    m_gapSum += double(gap);
+                    m_gapSq += double(gap) * double(gap);
+                    ++m_gaps;
+                }
+                m_lastLanding = m_clock;
+            }
+            m_wasDown[i] = down[i];
+        }
+        if (speed <= L.fluidSpeed || fr.airOk) m_lastLanding = -1.0;
+        const bool still = down[0] && down[1] && speed > L.fluidSpeed && !fr.airOk;
+        m_bothDownFor = still ? m_bothDownFor + fr.dt : 0.0f;
+        if (m_bothDownFor > L.pauseTime) flag(Kind::Fluidity, "both feet stopped at pace", m_bothDownFor - L.pauseTime, L.pauseTime, "s");
+    }
+
     // Twitches: past the clip's own motion.
     if (fr.clip && fr.clip->size() == pose.size()) {
         m_twitch.limits() = L.twitch;
@@ -419,6 +503,14 @@ MotionVerifier::Report MotionVerifier::report() const {
     r.frames = m_frames;
     r.framesBad = m_framesBad;
     r.violations = m_v;
+    r.speedKept = m_keptFrames ? m_keptSum / double(m_keptFrames) : 1.0;
+    r.speedKeptMin = m_keptMin;
+    if (m_gaps > 1) {
+        const double mean = m_gapSum / double(m_gaps);
+        const double var = std::max(0.0, m_gapSq / double(m_gaps) - mean * mean);
+        r.stepEvenness = static_cast<float>(std::max(0.0, 1.0 - std::sqrt(var) / std::max(1e-6, mean)));
+        r.steps = m_gaps;
+    }
     std::sort(r.violations.begin(), r.violations.end(), [](const Violation& a, const Violation& b) {
         if (a.frames != b.frames) return a.frames > b.frames;
         return a.worst > b.worst;
@@ -428,7 +520,17 @@ MotionVerifier::Report MotionVerifier::report() const {
 
 std::string MotionVerifier::Report::text() const {
     std::ostringstream o;
-    o << (pass() ? "PASS" : "FAIL") << ": " << frames << " frames, " << framesBad << " with a violation";
+    // Hard breaks (a joint, an overlap, a grip, the reach, the balance, both feet up) and twitches
+    // apart, both counting: a body passes only with neither (Kees: "no twitching").
+    uint64_t hard = 0;
+    for (const Violation& v : violations)
+        if (v.kind != Kind::Twitch) hard += v.frames;
+    o << (pass() ? "PASS" : "FAIL") << ": " << frames << " frames, " << framesBad << " with a violation (" << hard << " hard-break frames, "
+      << count(Kind::Twitch) << " twitch frames, summed over body parts)";
+    char kept[192];
+    std::snprintf(kept, sizeof(kept), "; fluidity: the hips kept %.0f%% of the pace (least %.0f%%), steps %.0f%% even over %llu", 100.0 * speedKept,
+                  100.0 * double(speedKeptMin), 100.0 * double(stepEvenness), static_cast<unsigned long long>(steps));
+    o << kept;
     for (const Violation& v : violations) {
         char buf[160];
         std::snprintf(buf, sizeof(buf), "\n  %-8s %-34s %5llu frames (first %llu), worst %.3g %s past %.3g at frame %llu", kindName(v.kind), v.part.c_str(),
@@ -455,7 +557,11 @@ std::string MotionVerifier::Report::json() const {
         return out;
     };
     std::ostringstream o;
-    o << "{\"pass\": " << (pass() ? "true" : "false") << ", \"frames\": " << frames << ", \"framesBad\": " << framesBad << ", \"violations\": [";
+    uint64_t hard = 0;
+    for (const Violation& v : violations)
+        if (v.kind != Kind::Twitch) hard += v.frames;
+    o << "{\"pass\": " << (pass() ? "true" : "false") << ", \"frames\": " << frames << ", \"framesBad\": " << framesBad << ", \"hardFrames\": " << hard
+      << ", \"twitchFrames\": " << count(Kind::Twitch) << ", \"speedKept\": " << speedKept << ", \"speedKeptMin\": " << speedKeptMin << ", \"stepEvenness\": " << stepEvenness << ", \"steps\": " << steps << ", \"violations\": [";
     for (size_t i = 0; i < violations.size(); ++i) {
         const Violation& v = violations[i];
         o << (i ? ", " : "") << "{\"kind\": \"" << kindName(v.kind) << "\", \"part\": \"" << esc(v.part) << "\", \"frames\": " << v.frames

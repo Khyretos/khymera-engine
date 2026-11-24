@@ -108,7 +108,18 @@ the numbers above can be tuned against what went wrong.
 | Reach | A hand or foot that didn't get to its IK target: out of reach | `reach` 0.04 m |
 | Balance | Standing: the centre of mass outside the feet's area. Moving: both feet ahead of it (not when braking), or both behind at a walk (not when speeding up or running) | `standMargin` 0.05 m, `feetAhead` 0.12 m, `feetBehind` 0.20 m, `steadyAccel` 2 m/s², `standSpeed` 0.3 m/s |
 | Airborne | Both feet up without a jump or a fall (`Frame::airOk`), slower than a run | `runSpeed` 2.5 m/s, `soleDown` 0.03 m |
+| Footing | With a ground query (`Frame::ground`): a sole (heel or ball) sunk into the ground, or a standing foot half off an edge (ground at two heights under its heel and ball) | `sink` 0.03 m, `edgeDrop` 0.05 m |
+| Fluidity | Kees 2026-11-24 ("continuous motion without stopping"): the hips falling behind the body's pace (smoothed 0.1 s), both feet standing still at pace (stop and decide), a step landing much later than the ones before | `fluidSpeed` 1 m/s, `speedDip` 0.25, `pauseTime` 0.35 s, `stepLate` 1.6 x |
 | Twitch | A joint moving faster or sharper than the clip moves it (`TwitchMeter`) | `twitch` (kke/MotionLimits.h) |
+
+The verdict is PASS only with no violation of any kind, twitches included (Kees: "no twitching").
+The first line splits the frames into hard breaks (every kind but Twitch) and twitches, e.g.
+`FAIL: 240 frames, 9 with a violation (0 hard-break frames, 10 twitch frames, summed over body parts)`;
+the JSON has `hardFrames` and `twitchFrames`. Then the fluidity scores: the share of the pace the hips
+kept (mean and least) and how even the steps are (1 minus the spread of the times between landings
+over their mean): `speedKept`, `speedKeptMin`, `stepEvenness`, `steps`. Today flat walking is 96%
+even, 8 stairs up at a walk 90%, down 76%, jogging up 50% and down 55%: that unevenness is the
+"struggle" Kees sees on stairs, and the number the stair rework has to raise.
 
 The centre of mass is from the body's capsule volumes; the balance rule follows Hof's extrapolated
 centre of mass (Hof, Gazendam & Sinke 2005, doi 10.1016/j.jbiomech.2004.03.025) and Winter's
@@ -130,6 +141,30 @@ Five ways to use it:
   layers over a kerb, a flight of stairs or flat ground, standing first or not, carrying or not, with
   the `CharacterIk::Settings` you want to try. tests/test_motion_verifier.cpp runs the kerb, the run
   start, the carry and the stairs; all must have no Joint, Overlap, Balance or Airborne frame.
+
+`KKE_VERIFY_DUMP=1` with the scenario tests prints every frame that broke a rule (where the body
+was, which feet stood, what broke); `KKE_VERIFY_DUMP=2` prints every frame with both ankles (drawn and
+in the clip) and both knees, to find the frame a pop starts and which layer moved it. That is how
+the stair pops below were found:
+
+    cd build/bin/tests && KKE_VERIFY_DUMP=2 ./kke_tests --gtest_filter='MotionVerifier.TheKerb*' | grep "stairs up"
+
+### Scenario results (2026-11-24)
+
+| Scenario | Joint, overlap, balance, airborne | Twitch frames of 240 (worst) |
+|---|---|---|
+| flat walk, kerb ±5 cm walk/jog, run start at a kerb, carry 10/20 kg | 0 | 7 to 41 (the clips' own pops count too) |
+| 8 stairs up, walk 1.2 m/s | 0 | 97 (calf 313 m/s² past 60); was 131 (758) before the stair fixes |
+| 8 stairs down, walk | 0 | 116 (calf 621) |
+| **Open:** 8 stairs up, jog 3 m/s | footing: toes into a riser, a foot half off an edge | 119: the swinging foot 7 m/s faster than the clip |
+| **Open:** 8 stairs down, jog 3 m/s | knees bent backwards, ankles past range, feet half off edges | 134: a tread a step can't keep up, the feet fall behind |
+| run start at a -5 cm kerb | footing: the right heel 1 cm too deep, 4 frames | 36 |
+
+A first comparison (8 stairs, the stair gait off, plain foot placement): 34 to 41 twitch frames
+instead of 97 to 134, no joint problem at a jog. The footing check is there to show what plain
+placement gets wrong on stairs (feet half off treads) before deciding which to use when.
+
+The open ones are reported by the test, not failed, until they are fixed.
 
 A swing or a held tool (a sledgehammer): give each frame the grips (`Frame::grips`, the handle points
 each hand should be on), the held item's capsules (`Frame::held`, `heldBy`) and `airOk` while

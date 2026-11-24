@@ -64,6 +64,14 @@ public:
         // 0 = it bounces as off something unbreakable (the default).
         float breakThrough = 0.0f;
         bool singlesAreDebris = true;
+        // A single piece is falling rubble only while it falls (characters pass through it, so a
+        // crumbling floor drops the player instead of throwing them). Once it has lain still for
+        // solidAfter seconds (slower than restSpeed), a piece at least solidMinSize across (m, its
+        // longest side) becomes solid: characters stand on it and step over it, rays and pick-ups
+        // see it, like a whole object (Kees 2026-11-24: "you can't step over them or on them").
+        // Smaller bits (gravel) stay walk-through. solidAfter < 0: singles stay rubble for ever.
+        float solidAfter = 0.4f;
+        float solidMinSize = 0.06f;
 
         // Weight and supports (docs/BREAKABLES.md "Weight and supports").
         // On: the object carries its own weight through its bonds down to
@@ -320,6 +328,7 @@ public:
     size_t removedBelow() const { return m_removedBelow; } // how many so far
     size_t restsLastStep() const { return m_restsLastStep; } // pieces made still by restAfter last step
     size_t debrisCount() const { return m_debris; }
+    size_t solidifiedPieces() const { return m_solidified; } // rubble made solid at rest (Options::solidAfter), so far
     size_t splitsLastStep() const { return m_splitsLastStep; }
 
     // --- Weight and supports (Options::structural)
@@ -349,6 +358,8 @@ private:
         bool fixed = false; // static: joined to an anchor
         float slow = 0.0f;  // s it has been slower than restSpeed (restAfter)
         bool still = false; // made still (kinematic) by restAfter
+        bool rubble = false; // on the debris layer now (Options::singlesAreDebris), until solidAfter
+        float lain = 0.0f;   // s it has lain still as rubble (Options::solidAfter)
     };
     struct Object {
         RigidFracture fracture;
@@ -380,6 +391,7 @@ private:
     void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed
     void restPieces(float dt); // restAfter: slow loose pieces made still one by one
     void removeFallen();       // removeBelow
+    void solidifyRubble(float dt); // Options::solidAfter: rubble at rest becomes solid
     size_t fractureBody(ObjectId id, Object& o, size_t body, const glm::vec3& local, const glm::vec3& localDir, float impulse, float speed, float reach,
                         float contactRadius, float hitterYoung, float* crater = nullptr);
     std::vector<uint32_t> cutChunk(Object& o, uint32_t chunk, const ImpactPattern& pattern, std::vector<glm::vec3>& dust);
@@ -399,6 +411,7 @@ private:
     std::unordered_map<BodyId, ObjectId> m_owner;
     ObjectId m_next = 1;
     double m_time = 0.0;
+    size_t m_solidified = 0;
     size_t m_debris = 0, m_splitsLastStep = 0, m_stressBreaks = 0, m_settles = 0;
     float m_settled = 0.0f, m_settleSpeedNow = 0.0f; // s the rubble has been slow; its speed now (settle)
     float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)

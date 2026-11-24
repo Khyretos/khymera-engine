@@ -303,26 +303,8 @@ def op_project(a):
                 refs_known=refs.exists(), hint=f"./kke refs {p['name']} lists the models, animations, textures and sounds it loads")
 
 
-def new_lua_only(name):
-    """An install has no compiler (docs/INSTALL.md): the new game is the template's Lua, art and docs, run by the
-    starter game's program (game.json "host"), as the editor's Projects page makes it too."""
-    if not re.fullmatch(r"[a-z][a-z0-9_]*", name):
-        raise Fail(f"'{name}': use lower-case letters, digits and _ (starting with a letter), e.g. my_game")
-    dest = ROOT / "games" / name
-    if dest.exists() or (ROOT / "demos" / name).exists():
-        raise Fail(f"a project named {name} is already there")
-    shutil.copytree(ROOT / "games" / "template", dest, ignore=shutil.ignore_patterns("src", "CMakeLists.txt"))
-    manifest = dest / "game.json"
-    j = json.loads(manifest.read_text(encoding="utf-8"))
-    j.update({"id": "local." + name, "title": " ".join(w.capitalize() for w in name.split("_")), "host": "starter_game"})
-    manifest.write_text(json.dumps(j, indent=2) + "\n", encoding="utf-8")
-    return {"created": f"games/{name}", "next": [f"./kke open {name}", f"./kke run {name}"], "output": "Lua-only game (no compiler here)"}
-
-
 def op_new(a):
     """Make a new game from games/template (lower-case name, e.g. my_game). Build it next: ./kke build NAME."""
-    if not (ROOT / "engine" / "CMakeLists.txt").exists():
-        return new_lua_only(a.name)
     code, out = sh(["cmake", "-DNAME=" + a.name, "-P", str(ROOT / "tools" / "new_game.cmake")])
     if code:
         raise Fail(tail(out, 5) or "new_game.cmake failed")
@@ -430,8 +412,20 @@ def op_verify(a):
                 found.append(ln.split("motion verifier at ", 1)[1].strip())
     except OSError:
         pass
-    return {"ok": bool(end) and end.startswith("PASS"), "report": end or "no report: the project has no animated player body (or it did not run)",
-            "frames_with_problems": found[:200], "log": r["log"]}
+    if not end:
+        # Say why: a program built before the verifier, no player body, or it did not run.
+        exe = pathlib.Path(find_project(a.name)["exe"])
+        try:
+            has = b"motion verifier at the end" in exe.read_bytes()
+        except OSError:
+            has = True
+        if not has:
+            end = (f"no report: {exe} was built before the motion verifier (task 218-34): build it again, or update the play folder "
+                   f"(KKE_BIN={bin_dir()})")
+        else:
+            end = f"no report: {a.name} has no animated player body with the verifier (games copied from games/template before 218-34 need its PlayerBody), or it did not run: see the log"
+        return {"ok": False, "report": end, "frames_with_problems": found[:200], "log": r["log"], "program": str(exe)}
+    return {"ok": end.startswith("PASS"), "report": end, "frames_with_problems": found[:200], "log": r["log"]}
 
 
 def parse_env(items):
@@ -711,8 +705,6 @@ def op_symbols(a):
 def op_read(a):
     """Read a text file of the repository (a line range with --start/--count)."""
     p = inside_repo(a.path)
-    if not p.is_file() and (ROOT / "docs" / a.path).is_file():
-        p = inside_repo(str(pathlib.Path("docs") / a.path))  # "cookbook/recipes/x.lua": the manual's folders are under docs/
     if not p.is_file():
         raise Fail(f"{a.path}: no such file")
     if p.stat().st_size > TEXT_LIMIT and not a.count:
@@ -994,16 +986,6 @@ def op_live(a):
         raise Fail(str(e))
 
 
-def op_point(a):
-    """Show the person a control in the open editor: a glowing frame, an arrow and a note on it, until they click it."""
-    sys.path.insert(0, str(pathlib.Path(__file__).parent))
-    import kke_live  # noqa: E402
-    try:
-        return kke_live.request("point", a.control + ("|" + a.note if a.note else ""), port=a.port)
-    except kke_live.Fail as e:
-        raise Fail(str(e))
-
-
 # ---------------------------------------------------------------- the list every way in uses
 
 def arg(*names, **kw):
@@ -1096,12 +1078,9 @@ OPS = {
                              arg("--limit", type=int, default=5, help="at most this many")]),
     "open": (op_open, [arg("name", help="the project to open in the editor"),
                        arg("--page", choices=["projects"], help="start on this editor page (projects: the project list)")]),
-    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "point", "controls", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
-                       arg("arg", nargs="?", help="lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); point: a control's name|what to do there; shot: the PNG path; open: a project name; log: how many lines"),
+    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
+                       arg("arg", nargs="?", help="lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); shot: the PNG path; open: a project name; log: how many lines"),
                        arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
-    "point": (op_point, [arg("control", help="the button, field or menu's name as the editor shows it, e.g. Play, Save, Filter nodes"),
-                         arg("--note", help="a short line on what to do there, shown next to it"),
-                         arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
 }
 
 

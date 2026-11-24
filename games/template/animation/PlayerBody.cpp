@@ -194,9 +194,15 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose,
     const kke::AnimState* cur = m_player->layer(0).current();
     f.context = std::string(cur ? cur->key() : std::string("-")) + " / state " + std::to_string(static_cast<int>(loco.state()));
     m_verifyClock += double(dt);
-    if (m_verify->feed(f) && m_verifyClock - m_verifyLogClock > 0.25) { // at most four lines a second
+    ++m_verifyFrames;
+    // Every frame with a problem for the first 300, then at most four lines a second; each with what
+    // the body did (the frame time, its speed, which feet stand, its height) so a log from another
+    // machine shows the cause.
+    if (m_verify->feed(f) && (++m_verifyLines <= 300 || m_verifyClock - m_verifyLogClock > 0.25)) {
         m_verifyLogClock = m_verifyClock;
-        kke::log::get("Player")->info("motion verifier at {:.2f} s ({}): {}", m_verifyClock, f.context, m_verify->lastLine());
+        kke::log::get("Player")->info("motion verifier at {:.2f} s ({}): {} [frame {}, dt {:.4f} s, speed {:.2f} m/s, up {:.2f} m/s, feet {}{}, y {:.3f}]",
+                                      m_verifyClock, f.context, m_verify->lastLine(), m_verifyFrames, dt,
+                                      glm::length(glm::vec2(f.velocity.x, f.velocity.z)), f.velocity.y, f.feetDown & 1, (f.feetDown >> 1) & 1, at.y);
     }
 }
 

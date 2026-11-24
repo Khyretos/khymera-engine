@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 namespace kke {
 
@@ -52,6 +54,18 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     glm::vec3 pos(0.0f, 0.0f, sc.standStill > 0.0f ? sc.stepAt - 0.3f : sc.stepAt - 1.0f - 1.5f * sc.speed);
     float speed = 0.0f, drawnY = 0.0f;
     const int still = static_cast<int>(sc.standStill * 60.0f);
+    // KKE_VERIFY_DUMP=1: every frame with a violation, where the body was and what broke.
+    // KKE_VERIFY_DUMP=2: every frame, the ankles drawn and in the clip.
+    const char* dumpEnv = std::getenv("KKE_VERIFY_DUMP");
+    const int dump = dumpEnv ? std::atoi(dumpEnv) : 0;
+    int footL = -1, footR = -1, calfL = -1, calfR = -1;
+    for (size_t b = 0; b < rig.bones.size(); ++b) {
+        const std::string n = canonicalBoneName(rig.bones[b].name);
+        if (n == "foot_l") footL = static_cast<int>(b);
+        if (n == "foot_r") footR = static_cast<int>(b);
+        if (n == "calf_l") calfL = static_cast<int>(b);
+        if (n == "calf_r") calfR = static_cast<int>(b);
+    }
     const int frames = still + static_cast<int>(sc.seconds * 60.0f);
     for (int f = 0; f < frames; ++f) {
         speed = f < still ? 0.0f : std::min(sc.speed, speed + sc.accel * dt);
@@ -79,8 +93,22 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         fr.dt = dt;
         fr.velocity = glm::vec3(0, 0, speed);
         fr.feetDown = (ik.footDown(CharacterIk::Left) ? 1 : 0) | (ik.footDown(CharacterIk::Right) ? 2 : 0);
+        fr.ground = query; // and the footing checked against the steps
         fr.context = f < still ? "standing" : speed < sc.speed ? "speeding up" : "at pace";
-        verify.feed(fr);
+        const bool bad = verify.feed(fr) > 0;
+        if (dump == 1 && bad)
+            std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d: %s\n", sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY,
+                        ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, verify.lastLine().c_str());
+        if (dump == 2) {
+            // Every frame: the ankles (world) and the clip's, to see a pop.
+            const std::vector<glm::mat4> m = poseToModel(rig, p), mc = poseToModel(rig, clip);
+            auto at = [&](const std::vector<glm::mat4>& mm, int b) { return b >= 0 ? glm::vec3(toWorld * mm[static_cast<size_t>(b)][3]) : glm::vec3(0.0f); };
+            const glm::vec3 l = at(m, footL), r = at(m, footR), cl = at(mc, footL), cr = at(mc, footR);
+            const glm::vec3 kl = at(m, calfL), kr = at(m, calfR);
+            std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d L %.3f %.3f (clip %.3f %.3f) R %.3f %.3f (clip %.3f %.3f) knees %.3f %.3f %.3f / %.3f %.3f %.3f %s\n",
+                        sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY, ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, l.z, l.y, cl.z,
+                        cl.y, r.z, r.y, cr.z, cr.y, kl.x, kl.y, kl.z, kr.x, kr.y, kr.z, bad ? verify.lastLine().c_str() : "");
+        }
     }
     out = verify.report();
     return true;
