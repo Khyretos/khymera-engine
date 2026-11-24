@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**502 headers, 10930 public declarations, 10921 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**502 headers, 10934 public declarations, 10925 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -194,7 +194,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
 | `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 74 |
 | `Localization.h` | Translated text (docs/LOCALIZATION.md): string tables per language, plural forms by the Unicode CLDR rules, placeholders, locale numbers, a… | 32 | 32 |
-| `Locomotion.h` | The movement layer on top of RigidWorld's character controller: what a player's inputs *mean* this frame, given where the character is. | 40 | 40 |
+| `Locomotion.h` | The movement layer on top of RigidWorld's character controller: what a player's inputs *mean* this frame, given where the character is. | 41 | 41 |
 | `LodChain.h` | Automatic levels of detail (ENG-F62, docs/LOD.md). | 15 | 15 |
 | `Log.h` | Call once, at Application startup (Application's constructor already does this using the title you pass it — see Application.cpp), before a… | 15 | 15 |
 | `LogoMesh.h` | The Kreative Kompas logo as geometry: a pocket-watch compass (a ring cut into four arcs, a crown on top, a two-tone needle and two mirrored… | 6 | 6 |
@@ -313,7 +313,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ScriptTables.h` | Synced tables for Lua (docs/SCRIPTING.md "Synced tables"): the server's scripts keep tables of rows, every player's scripts watch them and… | 13 | 13 |
 | `ScriptTerrain.h` | ScriptTerrain: the terrain Lua scripts make with terrain.* (docs/TERRAIN.md). | 26 | 26 |
 | `ScriptTimeline.h` | ScriptTimeline: the timeline.* Lua API over kke::Timeline (docs/TIMELINE.md). | 15 | 15 |
-| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 62 | 62 |
+| `ScriptTwoD.h` | The 2D toolkit for scripts (ENG-F19, docs/TWO_D.md): `twod.*` in Lua. | 65 | 65 |
 | `ScriptVM.h` | One sandboxed Lua 5.5 state for gameplay scripts, Garry's Mod style (docs/SCRIPTING.md): scripts register callbacks with hook.Add, schedule… | 64 | 64 |
 | `ScriptVoxels.h` | Credit: see kke/Isosurface.h. | 21 | 21 |
 | `ScriptWater.h` | ScriptWater: lakes, ponds and pools scripts make with water.* (ENG-F30, docs/SCRIPTING.md): a patch of Gerstner waves (kke::OceanWaves, the… | 22 | 22 |
