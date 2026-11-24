@@ -1,0 +1,16 @@
+# Starter kits
+
+What a new project starts with (Kees 2026-11-24: "the editor itself should be able to start blank"). The launcher's
+**New project** offers them, and **File > Import Starter Kit...** adds one to a project later. A project starts
+**Blank** unless you pick another kit.
+
+| Kit | What it adds |
+|---|---|
+| `blank` | Nothing: an empty scene, a `scripts/main.lua` to start writing in. No character, no level, no asset packs. |
+| `3d_base` | The starter game: the animated character (WASD, mouse, jump, sprint, vault, climb) and the small world with stairs, walls to hang from and crates. |
+| `2d_base` | A 2D side view: a tile level, a hero who walks and jumps (A/D, Space), a 2D camera. Nothing 3D runs. |
+
+Each kit is a folder: `kit.json` says what it is and which files it copies (`include`, from the kit's folder, and
+`from` + `files`, from elsewhere in the engine), and its `game.json` is merged into the project's: `modules` and
+`packs` are joined, so importing the 3D base into a 2D game adds the player and keeps the 2D. Files the project already
+has are never overwritten.

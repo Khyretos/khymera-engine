@@ -2,6 +2,8 @@
 #include "kke/DataFile.h"
 
 #include <nlohmann/json.hpp>
+#include <algorithm>
+#include <cstdlib>
 #include <stdexcept>
 
 namespace kke {
@@ -41,7 +43,13 @@ GameManifest loadGameManifest(const std::string& gameFolderPath) {
             if (tag.is_string()) manifest.tags.push_back(tag.get<std::string>());
         }
     }
+    if (json.contains("packs") && json["packs"].is_array()) {
+        manifest.packsListed = true;
+        for (const auto& pack : json["packs"])
+            if (pack.is_string()) manifest.packs.push_back(pack.get<std::string>());
+    }
     if (json.contains("modules") && json["modules"].is_array()) {
+        manifest.modulesListed = true;
         for (const auto& mod : json["modules"]) {
             if (mod.is_string()) manifest.modules.push_back(mod.get<std::string>());
         }
@@ -75,6 +83,20 @@ GameManifest loadGameManifest(const std::string& gameFolderPath) {
 
     manifest.sourcePath = gameFolderPath;
     return manifest;
+}
+
+bool GameManifest::wants(const std::string& name) const {
+    return !modulesListed || std::find(modules.begin(), modules.end(), name) != modules.end();
+}
+
+GameManifest currentProjectManifest(const std::string& fallbackFolder) {
+    std::string folder = fallbackFolder;
+    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) folder = project;
+    try {
+        return folder.empty() ? GameManifest{} : loadGameManifest(folder);
+    } catch (const std::exception&) {
+        return GameManifest{};
+    }
 }
 
 } // namespace kke

@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./kke demo two_d`. The page that describes the demo: [t
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): none, it is Lua only.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `UI`, `Audio`, `Scripts`, `GameShell`.
 - Lua scripts: `scripts/cave.lua`.
 - 14 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `twod`.

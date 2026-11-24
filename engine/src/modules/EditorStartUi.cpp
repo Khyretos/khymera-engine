@@ -66,6 +66,8 @@ struct StartState {
     // New project
     char newName[64] = {};
     int newWhere = 0;   // prefs.folders[]
+    std::vector<projects::Kit> kits;
+    std::string newKit = "blank";
     std::string newProblem;
     // Properties of the picked one
     fs::path editing;
@@ -110,6 +112,7 @@ void load(StartState& s) {
     s.repo = projects::findRepo(s.programs);
     s.prefs = projects::readLauncher(launcherFile(), s.repo);
     s.opened = projects::readOpened(recentFile());
+    s.kits = s.repo.empty() ? std::vector<projects::Kit>{} : projects::kits(s.repo);
     std::set<fs::path> hidden, seen;
     for (const fs::path& h : s.prefs.hidden) hidden.insert(canon(h));
     s.all.clear();
@@ -232,6 +235,8 @@ struct Kind {
 Kind kindOf(const projects::Project& p) {
     if (p.library) return { tb::Books, "Library", ui::Colour::Slate, "A library: other games build it in. There is nothing to open." };
     if (p.kind == "demo") return { tb::Flask, "Demo", ui::Colour::Info, "A feature demo of the engine: open it to see how a feature works, and copy from it." };
+    const bool twoD = std::find(p.tags.begin(), p.tags.end(), "2d") != p.tags.end();
+    if (twoD && p.kind != "demo") return { tb::LayoutGrid, "2D game", ui::Colour::Good, "A 2D game made in Lua: no compiler needed, nothing 3D runs." };
     if (!p.scripts.empty()) return { tb::FileCode, "Lua game", ui::Colour::Good, "A game made in Lua: no compiler needed, it runs in the starter game's program." };
     return { tb::DeviceGamepad2, "Game", ui::Colour::Good, "A game with its own program (C++ and Lua)." };
 }
@@ -278,9 +283,21 @@ bool card(StartState& s, const projects::Project& p, float width, float headingS
     projectIcon(p, iconSize);
     // The name, in the heading font, cut with "..." when long.
     const float x = at.x + pad * 2.0f + iconSize, right = at.x + width - pad;
-    dl.pushClipRect(glm::vec2(x, at.y), glm::vec2(right, at.y + height), true);
-    dl.addText(ui::font(ui::Font::Heading), headingSize, glm::vec2(x, at.y + pad * 0.8f), ui::colour(ui::Colour::Mist), p.title.c_str());
-    dl.popClipRect();
+    {
+        // Cut a long name at a whole letter and end it in "...", so it never stops mid-letter at the card's edge.
+        ui::pushFont(ui::Font::Heading);
+        std::string name = p.title;
+        if (gui::calcTextSize(name.c_str()).x > right - x) {
+            while (!name.empty() && gui::calcTextSize((name + "...").c_str()).x > right - x) {
+                name.pop_back();
+                while (!name.empty() && (static_cast<unsigned char>(name.back()) & 0xC0) == 0x80) name.pop_back(); // whole UTF-8 letters
+            }
+            while (!name.empty() && name.back() == ' ') name.pop_back();
+            name += "...";
+        }
+        gui::popFont();
+        dl.addText(ui::font(ui::Font::Heading), headingSize, glm::vec2(x, at.y + pad * 0.8f), ui::colour(ui::Colour::Mist), name.c_str());
+    }
     // Kind and state as pills.
     gui::setCursorScreenPos(glm::vec2(x, at.y + pad * 0.8f + headingSize + fs * 0.3f));
     ui::badge(k.icon, k.word, k.colour);
@@ -599,7 +616,7 @@ bool EditorModule::startScreen() {
     gui::setNextWindowPos(vp->pos + vp->size * 0.5f, gui::Cond::Appearing, glm::vec2(0.5f));
     if (gui::beginPopupModal("New project", nullptr, gui::WindowFlags::AlwaysAutoResize)) {
         ui::heading(tb::Plus, "A new game");
-        ui::hintf("It starts as the starter game: a character, a small level and crates. Change everything from there.");
+        ui::hintf("A name, where it goes, and what it starts with. It opens in the editor, ready to change.");
         gui::dummy(glm::vec2(0.0f, 0.3f * fs));
         if (ui::beginProps("##newProps")) {
             ui::prop("Name", "What the game is called. Letters, digits and spaces: My Space Game.");
@@ -616,6 +633,17 @@ bool EditorModule::startScreen() {
                 gui::endCombo();
             }
             ui::endProps();
+        }
+        // What it starts with: Blank unless you pick a starter kit (Kees 2026-11-24: "start completely empty").
+        if (!s.kits.empty()) {
+            gui::dummy(glm::vec2(0.0f, 0.3f * fs));
+            gui::dummy(glm::vec2(fs * 30.0f, 0.0f)); // the box is as wide as the tiles need
+            ui::titleBand(tb::Box, "Start with");
+            for (const projects::Kit& k : s.kits) {
+                const ui::Icon icon = k.name == "blank" ? tb::File : k.name == "2d_base" ? tb::LayoutGrid : tb::Cube;
+                if (ui::tile(icon, k.title.c_str(), k.description.c_str(), s.newKit == k.name, k.description.c_str())) s.newKit = k.name;
+            }
+            ui::hintf("File > Import Starter Kit... adds another kit later.");
         }
         const fs::path where = s.prefs.folders.empty() ? projects::myProjectsFolder() : s.prefs.folders[size_t(s.newWhere)];
         const std::string slug = projects::folderNameOf(s.newName);
@@ -642,7 +670,7 @@ bool EditorModule::startScreen() {
             std::string error;
             std::error_code ec;
             fs::create_directories(where, ec);
-            if (projects::makeIn(s.repo, where, slug, s.newName, &error)) {
+            if (projects::makeIn(s.repo, where, slug, s.newName, s.newKit, &error)) {
                 gui::closeCurrentPopup();
                 if (std::find(s.prefs.folders.begin(), s.prefs.folders.end(), where) == s.prefs.folders.end()) {
                     s.prefs.folders.insert(s.prefs.folders.begin(), where);

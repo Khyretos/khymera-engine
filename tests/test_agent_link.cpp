@@ -4,6 +4,7 @@
 // engine/src/modules/LiveLinkModule.h).
 
 #include "../engine/src/ProjectList.h"
+#include "kke/GameManifest.h"
 #include "../engine/src/live/LiveServer.h"
 #include "../engine/src/modules/LiveLinkModule.h"
 
@@ -13,6 +14,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <system_error>
 #include <thread>
@@ -35,6 +37,11 @@ namespace {
 void write(const fs::path& p, const std::string& text) {
     fs::create_directories(p.parent_path());
     std::ofstream(p, std::ios::binary) << text;
+}
+
+std::string readAll(const fs::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
 struct TempRepo {
@@ -162,6 +169,16 @@ TEST(Projects, AnInstallIsTheEnginesFolderToo) {
     EXPECT_EQ(projects::findRepo(install / "bin" / "editor"), install);
 }
 
+TEST(Projects, ABuildFolderElsewhereFindsItsSourceThroughTheCMakeCache) {
+    TempRepo repo;
+    const fs::path build = fs::temp_directory_path() / ("kke_build_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    write(build / "CMakeCache.txt", "# cache\nCMAKE_HOME_DIRECTORY:INTERNAL=" + repo.root.string() + "\n");
+    fs::create_directories(build / "bin" / "editor");
+    EXPECT_EQ(projects::findRepo(build / "bin" / "editor"), repo.root);
+    std::error_code ec;
+    fs::remove_all(build, ec);
+}
+
 TEST(Projects, RecentProjectsNewestFirst) {
     TempRepo repo;
     const fs::path file = repo.root / "prefs" / "recent.json";
@@ -206,10 +223,29 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     const fs::path mine = repo.root / "mine";
     fs::create_directories(mine);
     std::string why;
-    ASSERT_TRUE(projects::makeIn(repo.root, mine, "my_space_game", "My Space Game!", &why)) << why;
-    EXPECT_TRUE(fs::exists(mine / "my_space_game" / "scripts" / "main.lua"));
+    write(repo.root / "kits" / "blank" / "kit.json", R"({"title":"Blank","order":0})");
+    write(repo.root / "kits" / "blank" / "game.json", R"({"modules":["Scripts","UI"],"packs":[]})");
+    write(repo.root / "kits" / "blank" / "scripts" / "main.lua", "-- empty\n");
+    write(repo.root / "kits" / "3d_base" / "kit.json", R"({"title":"3D base","order":1,"from":"games/template","files":["scripts/main.lua"]})");
+    write(repo.root / "kits" / "3d_base" / "game.json", R"({"modules":["Scripts","Player"],"packs":[]})");
+    ASSERT_EQ(projects::kits(repo.root).size(), 2u);
+    EXPECT_EQ(projects::kits(repo.root)[0].name, "blank");
+    ASSERT_TRUE(projects::makeIn(repo.root, mine, "my_space_game", "My Space Game!", "", &why)) << why;
+    // Blank: its one script, no player, no packs, no template.
+    EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "src"));
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "CMakeLists.txt"));
+    {
+        const kke::GameManifest m = kke::loadGameManifest((mine / "my_space_game").string());
+        EXPECT_FALSE(m.wants("Player"));
+        EXPECT_TRUE(m.packsListed);
+        EXPECT_TRUE(m.packs.empty());
+    }
+    // The 3D base imported later: the player joins, the blank script stays as it was.
+    ASSERT_TRUE(projects::applyKit(repo.root, "3d_base", mine / "my_space_game", &why)) << why;
+    EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
+    EXPECT_TRUE(kke::loadGameManifest((mine / "my_space_game").string()).wants("Player"));
+    EXPECT_FALSE(projects::applyKit(repo.root, "no_such_kit", mine / "my_space_game", &why));
     EXPECT_FALSE(projects::nameProblemIn(mine, "my_space_game").empty()); // taken now
     const auto found = projects::scan(mine, repo.root / "bin");
     ASSERT_EQ(found.size(), 1u);

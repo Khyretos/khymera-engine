@@ -51,6 +51,7 @@
 
 #include "kke/Gui.h"
 
+#include <thread>
 #include <cfloat>
 #include <lua.h>
 #include <nlohmann/json.hpp>
@@ -183,7 +184,10 @@ void ScriptModule::log(const std::string& source, const std::string& text) {
 
 void ScriptModule::init(Application& app) {
     m_app = &app;
+    m_mainThread = std::this_thread::get_id();
     if (const char* d = dev::env("KKE_SCRIPTS_DIR"); d && *d) m_dir = d;
+    // The asset packs are read on a worker thread while the rest starts up (a big pack cache takes seconds).
+    startCatalogScan();
     // Fixed frame times (replays, bot duels, tests): background scene loads land on the same frame every run.
     if (const char* f = dev::env("KKE_FIXED_DT"); f && *f) deterministicLoads = true;
     // The game's own moods (<game>/moods) come before the engine's: the editor saves an edited mood there.

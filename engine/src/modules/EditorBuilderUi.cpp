@@ -341,7 +341,14 @@ void EditorModule::assetsView() {
         gui::popTextWrapPos();
         return;
     }
-    const AssetCatalog& cat = scripts->catalog();
+    const AssetCatalog* ready = scripts->catalogIfReady();
+    if (!ready) {
+        // The packs are still being read on their own thread: say so, and let the rest of the editor work meanwhile.
+        ui::emptyState(ui::icons::tb::Loader, "Reading your asset packs...",
+                       "The list of models fills in by itself in a moment. Everything else in the editor works meanwhile.");
+        return;
+    }
+    const AssetCatalog& cat = *ready;
     gui::setNextItemWidth(-1.0f);
     gui::inputTextWithHint("##assetFilter", "Filter models (name, pack, kind)", m_assetFilter, sizeof m_assetFilter);
     ui::explain("Filter models", "Show only the models whose name, pack or kind has this text in it (any case).");

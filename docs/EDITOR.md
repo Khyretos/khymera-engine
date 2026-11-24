@@ -20,7 +20,7 @@ second name; a program started as `kke_editor` opens the editor at start
 ### The start screen: the launcher
 
 The editor on its own (the menu entry, the desktop icon, `bin/editor/kke_editor`,
-`./kke editor` with no name) opens on the **launcher**, as Godot's Project
+`./kke editor` with no name) is a small program that runs no game: it opens on the **launcher**, as Godot's Project
 Manager and VS Code's Welcome page do. No account, no graphics choices: the
 platform and the renderer are found by themselves.
 
@@ -44,9 +44,19 @@ platform and the renderer are found by themselves.
   and named in `game.json` as `"icon"`). A new game has the Kreative Kompas
   logo until you pick one.
 - **New project** (top right): type a name (*My Space Game*), pick the project
-  folder, **Make and open**. It starts as the starter game, made in Lua, so it
-  needs no compiler; in the engine's own `games/` it is a C++ game like
-  `./kke new` makes.
+  folder and what it **starts with**, then **Make and open**. It is a Lua game,
+  so it needs no compiler. The starter kits (`kits/README.md`):
+  - **Blank** (the default): an empty scene and one `scripts/main.lua`. No
+    character, no level, no asset packs.
+  - **3D base**: the animated character and the small world with stairs,
+    walls to hang from and crates.
+  - **2D base**: a tile level, a hero who walks and jumps, a 2D camera.
+    Nothing 3D runs.
+
+  **File > Import Starter Kit** adds the 3D or 2D base to a game later; your
+  own files are never overwritten. A kit writes the game's `game.json`
+  `"modules"` (no `"Player"`: no 3D character) and `"packs"` (an empty list:
+  the game reads no shared asset packs, only its own folder).
 - **Open folder...** (top right): any game's folder on this computer (the
   folder with its `game.json`).
 

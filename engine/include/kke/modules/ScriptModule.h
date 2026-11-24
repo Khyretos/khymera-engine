@@ -43,6 +43,8 @@
 
 #include <filesystem>
 #include <functional>
+#include <future>
+#include <thread>
 #include <map>
 #include <set>
 #include <memory>
@@ -120,8 +122,12 @@ class ParticleLibrary;
 // own environment or in any script's.
 class ScriptModule : public Module {
 public:
-    const AssetCatalog& catalog(); // the game's models/ folder, then the installed packs; scanned on first use
-    void rescanCatalog();          // look again on next use (a file was imported into the game's assets/)
+    // The game's models/ folder, then the installed packs. Read on a worker thread from the moment the module starts
+    // (a cache of 70 packs takes seconds); the first use waits for it, keeping the window answering.
+    const AssetCatalog& catalog();
+    // The same without waiting: nullptr while it is still being read (the editor's Assets list shows "Reading...").
+    const AssetCatalog* catalogIfReady();
+    void rescanCatalog();          // look again (a file was imported into the game's assets/)
     explicit ScriptModule(std::string scriptsDir = "scripts");
     ~ScriptModule() override;
 
@@ -714,6 +720,15 @@ private:
     int m_nextId = 1;
     AssetCatalog m_catalog;
     bool m_catalogScanned = false;
+    // The scan on its worker thread, with the lines to log once it is taken.
+    struct CatalogScan {
+        AssetCatalog catalog;
+        std::vector<std::string> notes;
+    };
+    std::future<CatalogScan> m_catalogJob;
+    std::thread::id m_mainThread;
+    void startCatalogScan();
+    void takeCatalogScan();
     struct NetMessage { std::string name, data; int from; };
     std::vector<NetMessage> m_netInbox;
     bool m_authority = true;
