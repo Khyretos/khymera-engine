@@ -647,8 +647,9 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         trace_file = work / "art.trace"
         runtime_watch = tb / "bin" / "runtime"
         watch = trace_run(game, tb, assets_dir, seconds, say, trace_file, runtime_watch)
+        trace_file.touch()
         if not read_trace(trace_file):
-            raise ExportError(f"the recording run of {game} opened no art: are the packs in {assets_dir}? (see {work})")
+            say(f"  {game} opened no pack art in its run (its own shapes, or the packs are not in {assets_dir}): only its sounds and runtime go in")
         keep = make_prune(watch, runtime_watch)
         # Cook with the kke_cook of the build the exe comes from (same key); a Windows exe is cooked by its bake's Linux twin.
         cook_from = build if (build / "bin" / "tools" / "kke_cook").is_file() else (ROOT / "build-docker" / "linux" if (ROOT / "build-docker" / "linux" / "bin" / "tools" / "kke_cook").is_file() else tb)
