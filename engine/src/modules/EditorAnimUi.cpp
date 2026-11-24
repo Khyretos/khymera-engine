@@ -371,7 +371,7 @@ void EditorModule::animationPanel() {
             gui::sameLine();
             bool on = check->on();
             ui::pushIconTint(ui::colour(on ? ui::Colour::Warn : ui::Colour::Info));
-            if (ui::toggle(nf::CodBeaker, "Check motion", &on, "Check motion",
+            if (ui::toggle(tb::Flask, "Check motion", &on, "Check motion",
                            "Checks the body every frame while you play: a joint past a person's range, an arm or what a hand holds inside "
                            "the body, a hand off its grip, the balance (the body over its feet), both feet up without a jump, twitches. "
                            "The report below names the body part, how often, how far past the limit and the setting to tune. Off logs "
@@ -399,7 +399,7 @@ void EditorModule::animationPanel() {
             const int lines = 1 + int(std::count(report.begin(), report.end(), '\n'));
             const float boxH = std::min(4.6f, 0.4f + 1.35f * float(lines)) * fs + gui::style().windowPadding.y * 2.0f;
             gui::beginChild("##motioncheck", glm::vec2(0, boxH), gui::ChildFlags::Borders);
-            ui::icon(pass ? nf::CodPass : nf::CodWarning, ui::colour(pass ? ui::Colour::Good : ui::Colour::Warn));
+            ui::icon(pass ? tb::CircleCheck : tb::AlertTriangle, ui::colour(pass ? ui::Colour::Good : ui::Colour::Warn));
             gui::sameLine();
             gui::pushTextWrapPos(0.0f);
             gui::textUnformatted(report.c_str());
