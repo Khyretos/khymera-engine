@@ -132,30 +132,44 @@ public:
     // The same without waiting: nullptr while it is still being read (the editor's Assets list shows "Reading...").
     const AssetCatalog* catalogIfReady();
     void rescanCatalog();          // look again (a file was imported into the game's assets/)
+    // Runs the Lua scripts in `scriptsDir` (relative to the game's folder).
     explicit ScriptModule(std::string scriptsDir = "scripts");
     ~ScriptModule() override;
 
+    // The module's name in logs and the module list.
     const char* name() const override { return "Scripts"; }
     bool drawsOnGlTier() const override { return true; } // Lua runs anywhere; its 2D layer draws in renderOverDisplay there
+    // The modules the scripts need started before them.
     std::vector<ModuleDependency> dependencies() const override;
+    // Starts reading the asset packs in the background and sets the scripts up; the scripts run in afterInit.
     void init(Application& app) override;
     void afterInit(Application& app) override; // runs the scripts, once every module has started up
+    // Moves the 2D toolkit's bodies, then calls the scripts' Tick hook.
     void fixedUpdate(const FixedUpdateContext& ctx) override;
     uint64_t stateHash() const override; // the 2D toolkit's bodies and rigid bodies (0 without them)
+    // Calls Init on the first frame, adds the editor's placed models, then the scripts' per-frame work.
     void update(const UpdateContext& ctx) override;
+    // Draws the scripts' batched shapes, terrain, voxels and water.
     void render(const RenderContext& ctx) override;
+    // Draws the scripts' glass and effects (fx.*).
     void renderTranslucent(const RenderContext& ctx) override;
+    // Draws the shadows of the scripts' batched shapes, terrain and voxels.
     void renderShadow(const ShadowRenderContext& ctx) override;
+    // Draws the scripts' 2D layer over the 3D view (the GL tier draws it in renderOverDisplay).
     void renderOverlay(const RenderContext& ctx) override;
+    // The GL tier's place for the 2D layer: the same picture, before the UI.
     void renderOverDisplay(const RenderContext& ctx) override;
     void renderUiOverlay() override; // the world-button prompt over a covering panel (task 166c)
+    // The Scripts (Lua) window: the folder, memory, counts and each file's state.
     void renderUi() override;
+    // Calls the scripts' Shutdown hook and lets go of everything they made.
     void shutdown() override;
 
     // The script engine.
     ScriptVM& vm() { return *m_vm; }
     // The state machines scripts made with fsm.* (the editor's State Machine panel lists and drives them).
     ScriptStateMachine& stateMachines() { return m_fsm; }
+    // The same, read only.
     const ScriptStateMachine& stateMachines() const { return m_fsm; }
     // The game's own menu opened or closed (GameShellModule): hook "Menu"
     // (open). Runs while the game is paused, when Think doesn't.
@@ -169,6 +183,7 @@ public:
     // Runs one line in the Lua console, as typed there and Enter (the editor step console=<lua>; tests and pictures).
     void consoleRun(const std::string& line);
     bool hasVm() const { return m_vm != nullptr; } // false until init() has run
+    // The scripts folder this module runs.
     const std::string& scriptsDir() const { return m_dir; }
     // The live editor's edits to models scripts placed (ED3, kke/EditorEdits.h):
     // the stable key of an instance ("" when no script placed it), the edits
@@ -176,8 +191,11 @@ public:
     // editor_placed.json in the scripts folder.
     std::string placedKey(ModelModule::InstanceId instance) const;
     ModelModule::InstanceId placedInstance(const std::string& key) const; // 0: none now (its script not loaded)
+    // Sets the editor's edit for the model placed under `key`.
     void setPlacedOverride(const std::string& key, const PlacedOverride& o) { m_placed.models[key] = o; }
+    // Drops the editor's edit for `key` (the script's own place counts again).
     void forgetPlacedOverride(const std::string& key) { m_placed.models.erase(key); }
+    // Every editor edit kept so far (models, lights, groups, names, added models).
     const EditorOverrides& placedOverrides() const { return m_placed; }
     // The scene's wires go into the scene file with the placed models (EditorOverrides::wires).
     void setSceneWires(const std::vector<Wire>& wires) { m_placed.hasWires = true; m_placed.wires = wires; }
@@ -218,6 +236,7 @@ public:
     void markGenerated(ModelModule::InstanceId instance, GenOrigin origin);
     const GenOrigin* generatedBy(ModelModule::InstanceId instance) const; // null: no generator placed it
     size_t generatedCount(const std::string& fingerprint) const;          // pieces of that world still standing
+    // Writes the editor's edits to editor_placed.json in the scripts folder (keeping the old file in the history); `where` gets the file.
     bool savePlacedOverrides(std::string* where, std::string* error);
     // Writes the things (things.json) and remembers it, so the live reload does not take the editor's own save for an outside edit.
     bool saveThings(std::string* error);
@@ -236,6 +255,7 @@ public:
         blueprint::Document now() const { return blueprint::apply(doc, edits); }
     };
     const BlueprintWorld* blueprintWorld(const std::string& fingerprint) const; // null: no such world placed
+    // The world a piece belongs to; null when no generator placed it.
     const BlueprintWorld* blueprintWorldOf(ModelModule::InstanceId instance) const;
     std::vector<std::string> blueprintWorlds() const; // fingerprints, in the order they were placed
     // One change (Remove, Restore, Wall, Door ...) to a world's blueprint: saved, and the 3D view follows at once
@@ -244,6 +264,7 @@ public:
     // The hand edits kept for a generator and seed (<game folder>/blueprints/...), whether or not the world is placed
     // (the World Blueprint view, task 174, edits worlds it only shows); empty when there are none.
     blueprint::Edits blueprintEditsOnDisk(const std::string& generator, uint64_t seed) const;
+    // Writes those hand edits for a generator and seed; false when it can't.
     bool saveBlueprintEditsOnDisk(const std::string& generator, uint64_t seed, const blueprint::Edits& edits);
     // Runs the script that placed the world again: the generator makes it anew and the hand edits are laid over it.
     bool regenerate(const std::string& fingerprint, std::string* why = nullptr);
@@ -260,6 +281,7 @@ public:
                                            ModelModule::ModelId loaded = 0, ModelModule::InstanceId wanted = 0);
     void removeEditorModel(const std::string& key); // the instance and everything saved for it (its UUID is kept for an undo)
     std::string newEditorKey() const;                // "editor#N", never used in this run (a removed one may come back by undo)
+    // True for a key the editor made ("editor#N"), not a script.
     bool isEditorKey(const std::string& key) const { return key.rfind("editor#", 0) == 0; }
     // Prefabs (task 158-5, kke/Prefab.h): <game folder>/prefabs/*.prefab.json,
     // a model with named parts (lights, effects, sounds, models, sockets,
@@ -288,6 +310,7 @@ public:
     interact::Table& interactions();
     // The entry for an instance; `key` (if given) gets the asset it is filed under, found or not.
     const interact::Entry* interactionsOf(ModelModule::InstanceId instance, std::string* key = nullptr);
+    // The same for a model (by its asset); null when it has none.
     const interact::Entry* interactionsOfModel(ModelModule::ModelId model);
     // Tags per copy (task 158-10): one copy can carry its own tags instead of its asset's, filed in
     // interactions.json as "copy:<copyKey>" (the first tag "=" marks the list as this copy's own).
@@ -296,6 +319,7 @@ public:
     std::string copyKey(ModelModule::InstanceId instance) const;
     // The tags that count for a copy: its own when it has them (`own` true), else its asset's.
     std::vector<std::string> tagsOf(ModelModule::InstanceId instance, bool* own = nullptr);
+    // Loads a model as models.load does (a pack's asset, then a path in the game's folder); 0 and `why` when it can't.
     ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr);
     // The same lookup as loadAsset (a pack's asset, then a path in the game's folder or the runtime folder), but the model's data stays in memory instead of going to the GPU (HLOD baking). False with `why` when not found.
     bool loadAssetData(const std::string& asset, ModelData& out, std::string* why = nullptr);
@@ -306,6 +330,7 @@ public:
     // The editor's lock (Scene tree padlock): a locked model or light can't be
     // picked in the view or moved by the handles; kept by Save.
     bool placedLocked(const std::string& key) const { return !key.empty() && m_placed.locked.count(key) != 0; }
+    // Locks or unlocks the model or light placed under `key`.
     void setPlacedLocked(const std::string& key, bool on) {
         if (on) m_placed.locked.insert(key);
         else m_placed.locked.erase(key);
@@ -315,6 +340,7 @@ public:
     // (a model C++ made, a spawn with no key) gets a random one for this run, which findEntity also answers.
     // "" for an instance or slot that does not exist.
     std::string entityId(ModelModule::InstanceId instance);
+    // The same for a light by its slot.
     std::string lightEntityId(int slot);
     // What an id stands for now.
     struct EntityRef {
@@ -335,6 +361,7 @@ public:
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now
+    // Sets the editor's edit for the light placed under `key`.
     void setLightOverride(const std::string& key, const LightOverride& o) { m_placed.lights[key] = o; }
     // The editor's group for a model a script placed ("" takes it out), applied when the script places it.
     void setPlacedGroup(const std::string& key, const std::string& group) {
@@ -370,6 +397,7 @@ public:
     Mods& mods() { return m_mods; }
     // tune.*: the game settings scripts declare (kke/TuneScript.h), which the Inspector edits; null before init.
     ScriptTune* tuning() { return m_tune.get(); }
+    // Saves mods().list and loads and unloads scripts to match; false and `error` when it can't.
     bool applyMods(std::string* error = nullptr);
     // The game's own folder: the one holding scriptsDir() (games/<game>
     // while you develop, games/<game> next to the executable when shipped).
@@ -387,6 +415,7 @@ public:
     // folder that a pack replaces, or one in a pack's folder that the pack
     // doesn't have (its rcss or images left to the game) -> the file to read.
     std::string uiFile(const std::string& path) const;
+    // Loads every script file again (the live reload).
     void reloadAll();
     // The scripts that show this RML file (ui.load), run again so their pages are made anew from it: the Code view
     // saves a page and the game shows the change (task 222). How many scripts ran again.
@@ -403,6 +432,7 @@ public:
     std::vector<ScriptSummary> scriptSummaries() const;
     // The script that started a sound (audio.play) or an effect (fx.start); "" for none.
     std::string soundOwner(uint32_t voice) const;
+    // The script that started an effect (fx.start); "" for none.
     std::string emitterOwner(uint32_t emitter) const { return m_fx.ownerOf(emitter); }
     // The scripts' own effect library (fx.*), null until a script used one.
     const ParticleLibrary* effectLibrary() const { return m_fxLibrary.get(); }
@@ -436,6 +466,7 @@ public:
     std::string storeGame;
     // Or: a store someone else owns (a server's), used instead of storeUrl.
     void useStore(storage::Store* shared) { m_sharedStore = shared; }
+    // The scripts' saved-data store (store.*); null until it is made.
     ScriptStore* scriptStore() { return m_store.get(); }
     // terrain.*: the terrain a script made (kke/ScriptTerrain.h, docs/TERRAIN.md).
     ScriptTerrain* terrain() { return m_terrain.get(); }
@@ -445,9 +476,11 @@ public:
     ScriptTwoD* twod() { return m_twod.get(); }
     // The timelines the scripts made (timeline.create / load), for the editor's Timeline panel.
     ScriptTimeline* timelines() { return &m_timeline; }
+    // The process diagrams the scripts run (process.*, kke/ScriptProcess.h).
     ScriptProcess& processes() { return m_process; }
     // The trigger areas (zone.* and the editor's Zones panel).
     ScriptZones& zones() { return m_zones; }
+    // The wires between things (wire.*, docs/WIRES.md; the editor's Wires panel).
     ScriptWires& wires() { return m_wires; }
     ScriptParts& things() { return m_things; } // thing.* (kke/ScriptParts.h, docs/PARTS.md)
     // Where things are for the trigger areas this frame (kinds "player", "body", "agent"); also what the Zones panel shows.
@@ -489,6 +522,7 @@ public:
     // The button in reach now (0: none). A game that also reads interact
     // for its own use (a push) leaves the press to the button then.
     int buttonInReach() const { return m_buttonFocus; }
+    // The buttons in the world the player presses with interact (kke/WorldButtons.h).
     const WorldButtons& worldButtons() const { return m_worldButtons; }
     // sign.*: signs in the world (kke/WorldSigns.h), drawn over the picture.
     const WorldSigns& worldSigns() const { return m_signs; }

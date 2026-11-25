@@ -147,11 +147,17 @@ public:
     // Adds a state under `parent` (kRoot for the top level). A compound's
     // first child is its initial one unless setInitial says otherwise.
     StateId add(const std::string& name, StateId parent = kRoot, Kind kind = Kind::Leaf);
+    // The same with the parent given by name or path.
     StateId add(const std::string& name, const std::string& parent, Kind kind = Kind::Leaf);
+    // Changes a state's kind (leaf, compound, parallel).
     void setKind(StateId s, Kind k);
+    // The child a compound state enters first.
     void setInitial(StateId parent, StateId child);
+    // Whether re-entering the state returns to where it was (shallow or deep history).
     void setHistory(StateId s, History h);
+    // The animation the state plays while active: crossfade seconds, looping and speed.
     void setAnim(StateId s, const std::string& anim, float fade = 0.2f, bool loop = true, float speed = 1.0f);
+    // A state to edit while building.
     State& state(StateId s) { return m_states[size_t(s)]; }
 
     // from --event--> to. Returns the transition's index (for Hooks::onTransition).
@@ -161,11 +167,13 @@ public:
     int when(StateId from, Guard guard, StateId to);
     int push(StateId from, const std::string& event, StateId to, Guard guard = {});
     int pop(StateId from, const std::string& event, Guard guard = {});
+    // Adds a transition as given; returns its index.
     int add(Transition t);
 
     // Checks the shape and works out paths and depths. False with `error`
     // set ("state 'Combat': initial 'Run' is not its child").
     bool finalize(std::string& error);
+    // True once finalize() has succeeded.
     bool finalized() const { return m_final; }
 
     // ---- From data ---------------------------------------------------------
@@ -189,22 +197,33 @@ public:
     // of a timed one. "from": "*" in the top-level list means the root, so it
     // works from anywhere. Unknown keys are errors, so a typo is caught.
     static std::shared_ptr<Definition> fromJson(const nlohmann::json& spec, std::string& error);
+    // The definition as the JSON fromJson reads.
     nlohmann::json toJson() const;
 
     // ---- Queries -----------------------------------------------------------
     const std::string& name() const { return m_name; }
+    // Names the machine (panels and logs show it).
     void setName(std::string n) { m_name = std::move(n); }
+    // How many states there are (the root included).
     size_t stateCount() const { return m_states.size(); }
+    // A state by id.
     const State& state(StateId s) const { return m_states[size_t(s)]; }
+    // Every state, by id.
     const std::vector<State>& states() const { return m_states; }
+    // Every transition, by index.
     const std::vector<Transition>& transitions() const { return m_transitions; }
+    // A state by name or dotted path ("Combat.Attack"); kNoState when none.
     StateId find(const std::string& nameOrPath) const;
     // Interns an event name (finalize() does this for every transition).
     int eventId(const std::string& event);
+    // An event's id; -1 when no transition uses it.
     int findEvent(const std::string& event) const;
+    // An event's name by id.
     const std::string& eventName(int id) const { return m_events[size_t(id)]; }
+    // How many events the machine knows.
     size_t eventCount() const { return m_events.size(); }
     bool isAncestor(StateId ancestor, StateId s) const; // true when equal too
+    // The deepest state that holds both a and b.
     StateId commonAncestor(StateId a, StateId b) const;
     // States deepest first (ties in definition order): the order events are offered in.
     const std::vector<StateId>& deepestFirst() const { return m_deepFirst; }
@@ -256,6 +275,7 @@ struct Snapshot {
 // A running machine: which states are active, and it reacts to events.
 class StateMachine {
 public:
+    // A machine of that shape; call start() to enter its initial states.
     explicit StateMachine(std::shared_ptr<const Definition> def, const Hooks* hooks = nullptr);
 
     // The machine's definition.
@@ -269,11 +289,13 @@ public:
     void start();
     // Exits everything (hooks run); start() begins again from the initial states.
     void stop();
+    // True between start() and stop().
     bool started() const { return m_started; }
 
     // Handles `event` now, or right after the hook that sent it. False when
     // the machine has no such event or the queue is full (kMaxQueue).
     bool send(int event);
+    // The same by name.
     bool send(const std::string& event);
     // Advances time, runs onUpdate, then the automatic (guard / timed)
     // transitions. Queued events are handled first.
@@ -282,8 +304,11 @@ public:
     // Straight to a state, from wherever the machine is (editor, debugging,
     // a script's fsm.go). Push keeps where it was for pop().
     bool go(StateId target);
+    // Goes to `target`, keeping where it was for popState().
     bool pushState(StateId target);
+    // Goes back to where the last push was; false when nothing was pushed.
     bool popState();
+    // How many pushes are waiting for a pop.
     size_t stackDepth() const { return m_stackSize; }
 
     // True when that state is active.
@@ -292,6 +317,7 @@ public:
     bool isIn(const std::string& nameOrPath) const;
     // Seconds `s` has been active (0 when it isn't).
     float timeIn(StateId s) const;
+    // Seconds since the machine started.
     double totalTime() const { return m_total; }
     // The active leaves, in definition order (one per parallel region).
     std::vector<StateId> activeLeaves() const;
@@ -313,11 +339,14 @@ public:
     Snapshot capture() const;
     // False (and nothing changed) when the snapshot is for another shape.
     bool restore(const Snapshot& s);
+    // Where the machine is, as JSON (load puts it back).
     nlohmann::json save() const;
+    // Puts back what save() wrote; false with `error` for JSON that isn't one.
     bool load(const nlohmann::json& j, std::string& error);
 
     // Counters for tests and the profiler.
     uint64_t transitionsTaken() const { return m_taken; }
+    // Times automatic transitions hit kMaxChain in one step (two states sending each other back).
     uint64_t chainLimitHits() const { return m_chainHits; }
     // The state whose hook is running, or kNoState.
     StateId inHook() const { return m_hookState; }
@@ -404,11 +433,15 @@ public:
 
     // Makes and starts a machine for `owner`.
     Handle add(uint64_t owner);
+    // Stops and removes a machine; false for a handle that is gone.
     bool remove(Handle h);
+    // The machine for a handle; null when it is gone.
     StateMachine* get(Handle h);
+    // The same, read only.
     const StateMachine* get(Handle h) const;
     // The handle of `owner`'s machine (owners are unique within a set).
     Handle find(uint64_t owner) const;
+    // How many machines the set has.
     size_t size() const { return m_owners.size(); }
 
     // Updates every machine by dt seconds.

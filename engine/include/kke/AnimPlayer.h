@@ -58,6 +58,7 @@ enum class FadeMode : uint8_t {
 };
 // The shape of a fade over its time t (0..1 -> 0..1).
 enum class FadeCurve : uint8_t { Linear, Smooth /* smoothstep: eases in and out */, EaseIn, EaseOut };
+// The curve's value at t (0..1 in, 0..1 out).
 float fadeCurve(FadeCurve curve, float t);
 
 // A weight moving from one value to another over time (states and layers).
@@ -99,6 +100,7 @@ public:
     // True when the state mixes other states.
     bool isMixer() const { return m_kind == Kind::LinearMixer || m_kind == Kind::Mixer2D || m_kind == Kind::ManualMixer; }
     int clip() const { return m_clip; } // Clip states; -1 otherwise
+    // The layer it plays on (a mixer child: its mixer's).
     AnimLayer* layer() const { return m_layer; }
     AnimState* parent() const { return m_parent; } // the mixer it belongs to, or null
     bool isCopy() const { return m_copyOf >= 0; }  // a FromStart copy (fading out, then destroyed)
@@ -108,11 +110,14 @@ public:
     // a looping state keeps counting up (normalizedTime 2.5 = halfway
     // through the third time round).
     float time() const;
+    // time() as times through: 0 the start, 1 the end, 2.5 halfway through the third time.
     float normalizedTime() const;
     // Jump there. Events between are *not* fired (Animancer's Time);
     // moveTime fires the ones it passes going forward (MoveTime).
     void setTime(float seconds);
+    // Jumps to a normalized time (events between are not fired).
     void setNormalizedTime(float t);
+    // Moves to `seconds`, firing the events it passes going forward.
     void moveTime(float seconds);
     // Seconds one time through takes at speed 1 (a mixer: its weighted
     // children's lengths, the way blend spaces sync).
@@ -130,7 +135,9 @@ public:
 
     // ---- weight on its layer (a mixer child: within the mixer)
     float weight() const { return m_fade.weight; }
+    // The weight a fade is heading for (the weight itself when not fading).
     float targetWeight() const { return m_fade.to; }
+    // True while a fade is under way.
     bool isFading() const { return m_fade.active(); }
     void setWeight(float w) { m_fade.set(w); }
     void fadeTo(float w, float seconds, FadeCurve curve = FadeCurve::Linear) { m_fade.start(w, seconds, curve); }
@@ -140,7 +147,9 @@ public:
     // fading *in* (and ones at full weight); a state fading out stays quiet
     // unless AnimPlayer::eventsWhileFadingOut. Several per state, any order.
     void addEvent(float at, const std::string& name);
+    // Removes every event addEvent put on this state.
     void clearEvents();
+    // The events on this state (addEvent), as given.
     const std::vector<AnimEvent>& eventList() const { return m_events; }
     // The end event: fires once when the normalized time passes endTime
     // (default 1, the end; every loop for a looping state). Name "end".
@@ -152,13 +161,17 @@ public:
 
     // ---- mixers
     int childCount() const { return static_cast<int>(m_children.size()); }
+    // A mixer's child i (null when out of range).
     AnimState* child(int i) const;
     float childWeight(int i) const; // this update's mixing weight
     // Linear: the value; 2D: the point. Changes the weights at once;
     // AnimPlayer::smoothParameter eases a bound parameter instead.
     void setParameter(float v) { m_param = v; }
+    // The same for a 2D mixer's point.
     void setParameter2(glm::vec2 v) { m_param2 = v; }
+    // A linear mixer's value now.
     float parameter() const { return m_param; }
+    // A 2D mixer's point now.
     glm::vec2 parameter2() const { return m_param2; }
     // Follow a player parameter by name every update ("speed", "move").
     // A Mixer2D binds two: x and y.
@@ -168,9 +181,13 @@ public:
     // mixer's axis (LinearMixer, sorted like the children), on its plane
     // (Mixer2D), and the player parameter(s) bindParameter follows ("" = none).
     const std::vector<float>& thresholds() const { return m_thresholds; }
+    // Each child's point on a 2D mixer's plane.
     const std::vector<glm::vec2>& points() const { return m_points; }
+    // The player parameter the mixer follows ("" = none).
     const std::string& boundParameter() const { return m_bind; }
+    // A 2D mixer's second (y) parameter ("" = none).
     const std::string& boundParameterY() const { return m_bindY; }
+    // Sets a manual mixer's child weight.
     void setChildWeight(int i, float w);
     // Synchronised children (the default) run at the mixer's normalized
     // time, so a walk and a jog put their feet down together. Turn it off
@@ -220,6 +237,7 @@ private:
 // A layer: states blended together, put over the layers below.
 class AnimLayer {
 public:
+    // The layer's number (0 is the base layer).
     int index() const { return m_index; }
     // The layer's own weight (fades like a state's). Playing on a layer
     // whose weight is 0 sets it to 1 (Animancer does the same).
@@ -237,6 +255,7 @@ public:
     float speed = 1.0f;
     // The state the last play() on this layer chose (null until then).
     AnimState* current() const { return m_current; }
+    // Every state on this layer.
     const std::vector<AnimState*>& states() const { return m_states; }
     // Fade every state on this layer out.
     void stop(float fade = 0.0f);
@@ -287,6 +306,7 @@ struct AnimFadeRule {
 // Plays animation from code: clips, fades and mixes on a set of clips.
 class AnimPlayer {
 public:
+    // A player for the clips in `set` (usually ModelModule::animPlayer makes it).
     explicit AnimPlayer(const AnimationSet& set);
     ~AnimPlayer();
     AnimPlayer(const AnimPlayer&) = delete;
@@ -315,19 +335,24 @@ public:
 
     // Stop everything at once (rest pose), or fade a layer out.
     void stop();
+    // Fades one layer's states out over `fade` seconds.
     void stop(int layer, float fade);
 
     // ---- states
     // The state for a clip, made if needed but not played. `key` names it
     // (default: the clip's name). Two states of one clip need two keys.
     AnimState* clipState(int clip, const std::string& key = std::string());
+    // A state by its key; null when there is none.
     AnimState* find(const std::string& key) const;
+    // A state by its id; null when there is none.
     AnimState* get(int id) const;
     // A mixer of clips along one parameter: {{"Idle", 0}, {"Walk", 1.4}, {"Run", 4}}.
     struct LinearChild { std::string clip; float threshold; };
+    // Makes the linear mixer `key` (replacing one of that key); null when a clip name isn't found.
     AnimState* linearMixer(const std::string& key, const std::vector<LinearChild>& children);
     // A mixer over two parameters (x sideways, y forward is the usual).
     struct Child2D { std::string clip; glm::vec2 at; };
+    // Makes the 2D mixer `key` (replacing one of that key); null when a clip name isn't found. polar: see AnimState::polar.
     AnimState* mixer2D(const std::string& key, const std::vector<Child2D>& children, bool polar = true);
     // A mixer whose weights the game sets (setChildWeight).
     AnimState* manualMixer(const std::string& key, const std::vector<std::string>& clips);
@@ -345,6 +370,7 @@ public:
                            AnimState::TravelSource travel = {});
     // Removes a state (and a mixer's children). Pointers to it die.
     void destroy(AnimState& state);
+    // How many states the player has.
     size_t stateCount() const;
     // Clip states take their clip's length when made; after the set's clips
     // change length (a trim, kke/AnimEdits.h) this gives them the new one.
@@ -352,10 +378,12 @@ public:
 
     // ---- layers (made on first use)
     AnimLayer& layer(int index);
+    // How many layers exist so far.
     int layerCount() const { return static_cast<int>(m_layers.size()); }
 
     // ---- parameters: named numbers mixers bind to
     void setParameter(const std::string& name, float value);
+    // A parameter's value now (0 when it was never set).
     float parameter(const std::string& name) const;
     // Ease toward `value`: moves `rate` of the way per second, exponential
     // (12 = about a fifth of a second to get there). Updates in update().
@@ -365,10 +393,15 @@ public:
     // Tools (the editor's Animation panel): every named parameter and its
     // value now, the transitions and the fade rules, as loaded.
     const std::unordered_map<std::string, float>& parameters() const { return m_params; }
+    // The transitions, as loaded or added.
     const std::vector<AnimTransition>& transitions() const { return m_transitions; }
+    // The fade rules (from one state to another: this fade).
     const std::vector<AnimFadeRule>& fadeRules() const { return m_rules; }
+    // Adds a transition, replacing one of the same name (its clip's name when unnamed).
     void addTransition(const AnimTransition& t);
+    // A transition by name; null when there is none.
     const AnimTransition* transition(const std::string& name) const;
+    // Adds a fade rule: going from one state to another uses this fade.
     void addFadeRule(const AnimFadeRule& rule);
     // JSON: {"transitions": [{"name": "jump", "clip": "Jump_Start", "fade": 0.1,
     //         "mode": "fromStart", "speed": 1.2, "layer": 0, "loop": false,
@@ -395,6 +428,7 @@ public:
     // after the pose is made, so a callback that plays something takes
     // effect next update.
     void update(float dt);
+    // The pose the last update() made.
     const Pose& pose() const { return m_pose; }
     // Model-space root travel during the last update(), blended from the
     // base layer's states: clips once AnimationSet::extractRootMotion has
@@ -402,6 +436,7 @@ public:
     glm::vec3 rootMotion() const { return m_rootDelta; }
     // What the last update() fired, in order (Lua gets these).
     struct Fired { int state; std::string key; std::string name; bool end; };
+    // The events fired in the last update().
     const std::vector<Fired>& events() const { return m_fired; }
     // How many times update() ran: a tool reading events() once a frame takes them only when this moved.
     uint64_t updates() const { return m_updates; }
