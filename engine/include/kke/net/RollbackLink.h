@@ -98,6 +98,7 @@ public:
     // A tick without a new frame: corrections are still made and packets still sent, so the others
     // keep hearing this machine (the end of a match, a pause every player agreed on).
     void hold();
+    // Says goodbye to every peer (host) or to the host (guest), sends it, and goes back to Idle. Does nothing when idle.
     void leave();
     // leave() closes the transport after the goodbyes (false: its owner closes it, and may reuse it).
     bool closesTransport = true;
@@ -107,17 +108,25 @@ public:
     // True when this machine hosts.
     bool isHost() const { return m_isHost; }
     int seat() const { return m_seat; }                  // -1: spectator or not in a match
+    // How many seats the match has (config.rollback.players).
     int players() const { return m_config.rollback.players; }
+    // The match's random seed: the host's config.seed, handed to everyone with Start.
     uint64_t seed() const { return m_seed; }
     const std::vector<std::string>& names() const { return m_names; } // by seat, once known
     int spectators() const;                              // host: watching now
     int frame() const;                                   // the frame about to be simulated (spectator: watched)
+    // Spectator: how many frames the last tick() ran.
     int framesWatched() const { return m_watchedThisTick; }
+    // Spectator: how many complete frames have arrived and wait to be run.
     int spectatorBacklog() const { return static_cast<int>(m_spectatorQueue.size()); }
     float rttMs() const;                                 // to the host (guest), the slowest guest (host)
+    // The rollback session of a player in a match; nullptr otherwise.
     const RollbackSession* session() const { return m_session.get(); }
+    // The session's rollback stats; nullptr without a session.
     const RollbackStats* stats() const { return m_session ? &m_session->stats() : nullptr; }
+    // How many ticks were given up for frame pacing (Tick::Skipped).
     uint64_t skippedTicks() const { return m_skipped; }
+    // The joined/started/left/desync/... events since the last call, oldest first; the list is emptied.
     std::vector<RollbackLinkEvent> takeEvents();
 
     // Every frame's inputs once every player's is known (players and spectators alike), from frame 0:
@@ -130,23 +139,35 @@ public:
     static constexpr uint8_t kProtocol = 1;
 
 private:
+    // One connection the host knows about: its seat, name and how far a spectator has been sent.
     struct Peer {
         int seat = -1;          // -1 spectator, -2 not yet said hello
         std::string name;
         bool spectator = false;
         int sentInputs = 0;     // spectators: frames of inputLog() sent
     };
+    // Passes a transport event to handleHost() or handleGuest().
     void handle(const NetEvent& e);
+    // Host: a peer connected (waits for hello), said hello (seat or spectator place, or refused), left, or sent packets.
     void handleHost(const NetEvent& e);
+    // Guest or spectator: sends hello once connected, then takes lobby, start, inputs and packets from the host.
     void handleGuest(const NetEvent& e);
+    // Starts the match on this machine in `seat` (negative: as a spectator) with an empty input log.
     void begin(int seat);
+    // Host: sends Start to every peer that said hello, then begins in seat 0.
     void startMatch();
+    // Host: sends the seat count and the names so far to every peer that said hello.
     void sendLobby();
+    // Sends this machine's rollback packet: host to every player (then the spectators' inputs), guest to the host.
     void sendPackets();
+    // Host: sends each spectator the complete frames of the input log it does not have yet, in batches.
     void sendToSpectators();
+    // Records `player`'s input for `frame` in the log; a seat that has left gets zeros.
     void logInput(int player, int frame, const Bytes& input);
+    // Marks `seat` as gone from `frame` (negative: right after its last known frame); its input is zeros from then on.
     void dropPlayer(int seat, int frame);
     void pushEvent(RollbackLinkEvent::Kind kind, int seat, int frame = 0, const std::string& name = {});
+    // The Start message: the seed, the seat count and the names.
     Bytes startMessage() const;
 
     ITransport& m_transport;

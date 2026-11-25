@@ -93,20 +93,29 @@ public:
     WebSocketTransport();
     ~WebSocketTransport() override;
 
+    // Listens for WebSocket players on TCP `port` (desktop only; in a browser it fails with why).
     bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override;
     // address: a host name or IP (then ws://address:port/), or a ws:// or
     // wss:// URL used as it is.
     PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override;
+    // One binary message, its first byte the channel; an unreliable one is dropped when the peer's backlog is over kMaxBacklog.
     void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
+    // Closes the connection (a normal close frame when it was open).
     void disconnect(PeerId peer) override;
+    // Accepts new players, finishes handshakes, reads messages, pings, and reports peers that time out or close.
     void poll(std::vector<NetEvent>& out) override;
+    // The peer's stats.
     PeerStats stats(PeerId peer) const override;
+    // The peer's address ("" for an unknown peer).
     std::string address(PeerId peer) const override;
     // The path a connecting peer asked for ("/" or "/join/K7MQ2P/kke"):
     // a relay reads a browser's join code from it. Host side only.
     std::string requestPath(PeerId peer) const;
+    // The port it hosts on (0 when not hosting).
     uint16_t port() const override { return m_port; }
+    // Closes every connection and the listener.
     void close() override;
+    // "WebSocket".
     const char* backendName() const override { return "WebSocket"; }
     // True when this build runs in a page served over https (then only wss:// opens).
     static bool pageIsSecure();
@@ -140,6 +149,7 @@ private:
 // in warnings().
 class MultiTransport : public ITransport {
 public:
+    // One transport and which addresses its connect() takes.
     struct Member {
         std::unique_ptr<ITransport> transport;
         std::function<bool(const std::string& address)> claims; // empty: claims nothing
@@ -148,15 +158,25 @@ public:
     explicit MultiTransport(std::vector<Member> members);
     ~MultiTransport() override { close(); }
 
+    // Hosts on every member: the primary picks the port, the others take the same one (one that can't is left out with a warning).
     bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override;
+    // Connects through the first member that claims `address` (else the primary).
     PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override;
+    // Sends through the member the peer came through.
     void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
+    // Disconnects the peer on its member and forgets it.
     void disconnect(PeerId peer) override;
+    // Polls every open member; their peers come out as this transport's own.
     void poll(std::vector<NetEvent>& out) override;
+    // The peer's stats from its member.
     PeerStats stats(PeerId peer) const override;
+    // The peer's address from its member.
     std::string address(PeerId peer) const override;
+    // The primary's port.
     uint16_t port() const override;
+    // Closes every open member.
     void close() override;
+    // The members' names joined by "+" ("ENet+WebSocket").
     const char* backendName() const override { return m_name.c_str(); }
     using ITransport::send;
 
@@ -170,7 +190,9 @@ public:
     size_t memberCount() const { return m_members.size(); }
 
 private:
+    // Which member a peer is on, and its id there.
     struct Route { size_t member; PeerId inner; };
+    // This transport's id for a member's peer (made the first time).
     PeerId outer(size_t member, PeerId inner);
     std::vector<Member> m_members;
     std::vector<bool> m_active;

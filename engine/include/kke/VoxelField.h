@@ -117,12 +117,16 @@ struct Recipe {
 
 // One change to the field, in world units (replays at any cell size).
 struct Edit {
+    // What the edit does: Dig removes ground, Build adds `material`, Paint recolours solid ground, Smooth evens the surface.
     enum Op : uint8_t { Dig, Build, Paint, Smooth };
+    // The edit's form: a ball of `radius` or a cube of side 2 * radius.
     enum Shape : uint8_t { Sphere, Cube };
+    // What this edit does (see Op).
     Op op = Dig;
     glm::vec3 center{ 0.0f };
     float radius = 1.0f;     // metres (half the side for a cube)
     uint8_t material = 0;    // Build / Paint: the material; Dig: unused
+    // The edit's form (see Shape).
     Shape shape = Sphere;
     float strength = 1.0f;   // Smooth only: 0..1 a pass
 };
@@ -144,9 +148,13 @@ public:
     glm::vec3 origin() const { return m_recipe.origin; }
     glm::ivec3 chunks() const { return m_dims; }          // chunks per axis
     glm::ivec3 points() const { return m_dims * kChunk; } // points per axis
+    // How many chunks the grid has.
     size_t chunkCount() const { return m_chunks.size(); }
+    // The index of chunk coordinate `c` (x fastest).
     int chunkIndex(const glm::ivec3& c) const { return (c.z * m_dims.y + c.y) * m_dims.x + c.x; }
+    // The chunk coordinate of an index (the inverse of chunkIndex()).
     glm::ivec3 chunkCoord(int index) const;
+    // Where grid point `p` is in the world (origin + p * cell).
     glm::vec3 pointPosition(const glm::ivec3& p) const { return m_recipe.origin + glm::vec3(p) * m_recipe.cell; }
 
     // Fills every chunk from the recipe, in parallel over `pool` (null: here).
@@ -158,6 +166,7 @@ public:
     // The sample at a point; outside the grid the nearest edge sample (so the
     // surface stops open at the sides instead of closing in a wall).
     Sample at(const glm::ivec3& p) const;
+    // Writes the sample at a point (ignored outside the grid); a uniform chunk gets its own samples.
     void set(const glm::ivec3& p, Sample s);
     // Copies the points from `lo` (inclusive) `n` per side into `out`
     // (x fastest), with at() rules outside the grid. What a mesher reads.
@@ -166,11 +175,13 @@ public:
     // Distance to the surface in metres at any point (trilinear), and its
     // gradient (points from solid to air; not normalised).
     float distance(const glm::vec3& world) const;
+    // Central differences of distance() half a cell either side.
     glm::vec3 gradient(const glm::vec3& world) const;
     uint8_t materialAt(const glm::vec3& world) const; // the nearest point's (0 = air)
 
     // First solid along a ray (direction normalised) within maxDistance.
     struct Hit { glm::vec3 position{ 0.0f }, normal{ 0.0f, 1.0f, 0.0f }; uint8_t material = 0; float distance = 0.0f; };
+    // Fills `hit` and returns true when a solid is hit.
     bool raycast(const glm::vec3& from, const glm::vec3& dir, float maxDistance, Hit& hit) const;
 
     // Applies an edit where the recipe allows it. Appends the chunks whose
@@ -179,11 +190,14 @@ public:
     // deformable zone, or it changed no sample.
     bool edit(const Edit& e, std::vector<int>* dirty = nullptr);
     bool allowed(const glm::vec3& world) const; // inside a deformable zone
+    // Every edit applied so far, oldest first (to save or replay them).
     const std::vector<Edit>& edits() const { return m_edits; }
+    // Forgets the edit log; the field keeps the changes.
     void clearEditLog() { m_edits.clear(); }
 
     // Bytes the samples take (uniform chunks: none), and how many chunks hold samples.
     size_t memoryBytes() const;
+    // How many chunks hold their own samples (not uniform).
     size_t mixedChunks() const;
     // True when the chunk holds the surface (the meshers can skip the rest).
     bool chunkHasSurface(int index) const;
@@ -197,6 +211,7 @@ public:
     static float recipeDistance(const Recipe& r, const glm::vec3& world, uint8_t& material);
 
 private:
+    // One kChunk-cubed block of samples, or one sample when the whole block is the same.
     struct Chunk {
         // No samples: the whole chunk is `uniform`.
         std::unique_ptr<Sample[]> data;
@@ -205,6 +220,7 @@ private:
     };
     Sample* writable(Chunk& c);   // gives a uniform chunk its own samples
     void compact(Chunk& c);       // drops the samples of a chunk that became uniform
+    // Appends to `dirty` (once each) every chunk whose mesh reads a point between lo and hi.
     void markDirty(const glm::ivec3& lo, const glm::ivec3& hi, std::vector<int>* dirty) const;
     Recipe m_recipe;
     glm::ivec3 m_dims{ 1 };
@@ -216,6 +232,7 @@ private:
 // Value noise in 3D and 2D for the recipe (exposed for tests): -1..1, smooth,
 // the same on every machine for the same seed.
 float noise3(const glm::vec3& p, uint64_t seed);
+// The 2D version of noise3().
 float noise2(const glm::vec2& p, uint64_t seed);
 
 } // namespace voxel

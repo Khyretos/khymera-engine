@@ -140,8 +140,11 @@ public:
     bool heldBack(const std::string& name) const;
     // Seconds its last load took (begin() to loaded); 0 when it has not loaded yet.
     double loadSeconds(const std::string& name) const;
+    // Whether a cell with this name has been added.
     bool hasCell(const std::string& name) const { return m_index.count(name) != 0; }
+    // The cell with this name; nullptr when there is none.
     const StreamCell* cell(const std::string& name) const;
+    // How many cells have been added.
     size_t cellCount() const { return m_cells.size(); }
     // Unloads everything and forgets the cells.
     void clear();
@@ -150,7 +153,9 @@ public:
     // Up to 16 foci by id (a player, the camera). Moving one is just setting it again.
     // `forward` (optional, only its ground direction counts): where the focus looks; see StreamConfig::lookAhead.
     bool setFocus(const std::string& id, const glm::vec3& position, const glm::vec3& forward = glm::vec3(0.0f));
+    // Forgets a focus; false when no focus has that id.
     bool removeFocus(const std::string& id);
+    // How many foci there are.
     size_t focusCount() const { return m_focus.size(); }
     // The foci by id with where each is.
     std::vector<std::pair<std::string, glm::vec3>> foci() const { return { m_focus.begin(), m_focus.end() }; }
@@ -158,12 +163,16 @@ public:
     // ---- control
     // A pinned cell is kept loaded once it is (never unloaded for distance); a forced cell is loaded whatever the distance.
     bool pin(const std::string& name, bool on);
+    // false for pin() and force() when no cell has that name.
     bool force(const std::string& name, bool on);
+    // Advances the clock by dt seconds, settles loads that finished or failed, then starts and unloads cells by distance. Does nothing without a backend.
     void update(float dt);
 
     // ---- what is going on
     CellState state(const std::string& name) const;
+    // The names of the cells that are loaded now.
     std::vector<std::string> loaded() const;
+    // The names of the cells whose load is under way.
     std::vector<std::string> loading() const;
     // 0..1: of the cells that must be loaded (inside requiredRadius of a focus, persistent, forced), how many are.
     float progress() const;
@@ -171,10 +180,13 @@ public:
     bool ready() const;
     // The distance from the nearest focus to the cell's edge (huge with no focus).
     float distance(const std::string& name) const;
+    // The loaded/unloaded/failed events since the last call, oldest first; the list is emptied. At most 100000 are kept.
     std::vector<StreamEvent> takeEvents();
+    // Counts of loads, unloads, cancels and failures so far.
     const StreamStats& stats() const { return m_stats; }
 
 private:
+    // One added cell with its state, timers and pin/force/budget flags.
     struct Entry {
         StreamCell cell;
         CellState state = CellState::Unloaded;
@@ -184,14 +196,20 @@ private:
         double loadedIn = 0.0;
         std::string failure;
     };
+    // Ground (x/z) distance from the nearest focus to the cell's rectangle; 0 inside it, huge with no focus.
     float distanceTo(const Entry& e) const;
     float loadOrder(const Entry& e) const; // distance less the look-ahead bonus: what decides which cell loads first
+    // The cell's own load radius, or the config's when the cell's is negative.
     float loadRadiusOf(const Entry& e) const;
+    // The cell's own unload radius (or the config's), never less than its load radius.
     float unloadRadiusOf(const Entry& e) const;
     bool wanted(const Entry& e) const;     // should be loaded now
     bool keep(const Entry& e) const;       // may stay loaded
+    // Must be loaded before ready(): on an enabled layer, not held back, and persistent, forced or within requiredRadius.
     bool required(const Entry& e) const;
+    // Tells the backend to unload the cell and marks it unloaded; a cancelled load counts as a cancel, not an unload event.
     void unloadEntry(Entry& e, bool cancelled);
+    // Marks the cell failed, counts it and schedules a retry after retryDelay seconds.
     void fail(Entry& e, const std::string& reason);
     void push(StreamEvent::Kind kind, const std::string& name, const std::string& reason = {});
 
@@ -213,13 +231,17 @@ private:
 // frames); the shifts are whole multiples of `step`, so nothing is rounded.
 class OriginShifter {
 public:
+    // Non-positive threshold or step falls back to the defaults (2000 and 1000).
     explicit OriginShifter(double threshold = 2000.0, double step = 1000.0) : m_threshold(threshold > 0.0 ? threshold : 2000.0), m_step(step > 0.0 ? step : 1000.0) {}
     // The shift to apply to every object's local position (subtract it); zero when the focus is still near.
     glm::dvec3 update(const glm::dvec3& focusWorld);
     // Where the local origin is in the world.
     const glm::dvec3& origin() const { return m_origin; }
+    // A local position as a world position (origin + local).
     glm::dvec3 toWorld(const glm::vec3& local) const { return m_origin + glm::dvec3(local); }
+    // A world position as a local position (world - origin).
     glm::vec3 toLocal(const glm::dvec3& world) const { return glm::vec3(world - m_origin); }
+    // How many times the origin has moved.
     int shifts() const { return m_shifts; }
 
 private:
