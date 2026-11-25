@@ -861,16 +861,23 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     showThree(std::get<glm::vec3>(now), p.kind == PropKind::Colour || p.kind == PropKind::ColourHdr);
                     ui::explain(p.name.c_str(), why.c_str());
                 } else if (!p.editable()) {
-                    const bool isId = p.name == "ID" && p.section == "Identity";
+                    // R6: a value that cannot be changed still reads as a value: in a faint box like the read-only
+                    // x y z (showThree), with no fill, so it does not look like a field to type in.
+                    const bool copyable = p.name == "ID" && p.section == "Identity";
+                    const glm::vec2 at = gui::cursorScreenPos();
+                    const float pad = gui::style().framePadding.x;
+                    const float boxW = gui::contentRegionAvail().x - (copyable ? gui::frameHeight() + gui::style().itemSpacing.x : 0.0f);
+                    gui::setCursorScreenPos(glm::vec2(at.x + pad, at.y));
                     ui::pushFont(ui::font(ui::Font::Code));
-                    // The ID row keeps room on its right for the Copy button (else the button is pushed off the panel).
-                    gui::pushTextWrapPos(isId ? gui::cursorPosX() + std::max(40.0f, gui::contentRegionAvail().x - gui::frameHeight() - gui::style().itemSpacing.x) : 0.0f);
+                    gui::pushTextWrapPos(gui::cursorPosX() + boxW - pad * 2.0f);
                     gui::alignTextToFramePadding();
                     gui::textColored(colourVec(ui::Colour::Muted), "%s", editor::formatValue(p, now).c_str());
                     gui::popTextWrapPos();
                     gui::popFont();
+                    const float bottom = std::max(gui::itemRectMax().y + gui::style().framePadding.y, at.y + gui::frameHeight());
+                    gui::windowDrawList().addRect(at, glm::vec2(at.x + boxW, bottom), ui::colour(ui::Colour::Slate, 0.6f), gui::style().frameRounding);
                     ui::explain(p.name.c_str(), why.c_str());
-                    if (p.name == "ID" && p.section == "Identity") { // the UUID can be copied for a script or a note
+                    if (copyable) { // the UUID can be copied for a script or a note
                         gui::sameLine();
                         if (ui::iconButton(tb::Copy, "copy-id", "Copy the UUID to the clipboard.")) gui::setClipboardText(editor::formatValue(p, now).c_str());
                     }
