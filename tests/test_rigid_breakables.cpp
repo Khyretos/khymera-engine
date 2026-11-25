@@ -620,6 +620,17 @@ const char* kCbWall = R"(
         parts[#parts + 1] = { pos = Vec(0, 3.125, 0), size = Vec(4.3, 0.25, 0.3), material = "steel", chunk = 2.0 }
         wall = breakable.structure { pos = Vec(0, 0, 0), parts = parts, ground = false }
 )";
+// A long CB wall: a brick panel 8.6 m long between two steel posts, a beam on top.
+const char* kWideWall = R"(
+        local parts = {}
+        for _, x in ipairs({ -4.5, 4.5 }) do
+          parts[#parts + 1] = { pos = Vec(x, 0.15, 0), size = Vec(0.3, 0.3, 0.3), material = "steel", chunk = 0, anchor = true }
+          parts[#parts + 1] = { pos = Vec(x, 0.3 + 1.35, 0), size = Vec(0.3, 2.7, 0.3), material = "steel", chunk = 0.9 }
+        end
+        parts[#parts + 1] = { pos = Vec(0, 1.5, 0), size = Vec(8.7, 3.0, 0.3), material = "brick", chunk = 0.45 }
+        parts[#parts + 1] = { pos = Vec(0, 3.125, 0), size = Vec(9.3, 0.25, 0.3), material = "steel", chunk = 2.0 }
+        wall = breakable.structure { pos = Vec(0, 0, 0), parts = parts, ground = false }
+)";
 } // namespace
 
 TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
@@ -764,6 +775,56 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
     EXPECT_GE(far.first, 3) << "pieces everywhere: back out of the charge's own face too";
     EXPECT_GE(far.second, 5) << "and through the wall";
     EXPECT_GE(furthest, 5.0f) << "far out";
+}
+
+// Coordinator 2026-11-25 (CB b36 film): a C4 stuck on a wall left a hole centred well above the charge, up to the top of the wall.
+// Cause: every bond within the charge's whole radius (2.4 m) broke, so a 3 m wall was freed from the ground to the
+// beam; freed pieces below lay where they were, those above fell. Now a charge against the wall breaks bonds within
+// chargeRim x its core. The hole is round the charge: what left the wall is centred within 0.35 m of its height.
+// (Before: 1.54 m for a charge at 0.9 m, top 2.77 m; after: 1.02 m, top 1.94 m.)
+TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
+    for (const float height : { 0.9f, 1.3f }) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::ScriptBreakables sb(w);
+        kke::ScriptVM vm;
+        sb.bind(vm);
+        ASSERT_TRUE(vm.runString(kWideWall, "level.lua"));
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+            }
+        };
+        step(90);
+        const uint32_t id = 1;
+        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        const size_t n0 = f->chunks.size();
+        const glm::vec3 charge(0.0f, height, -0.2f);
+        sb.rigid().blast({ { charge, 3e6f, 2.4f, 9.0f } });
+        step(180);
+        // Every piece of the brick panel (the posts and the beam are steel, chunk 0.9 / 2.0) that left its place.
+        double vol = 0.0, y = 0.0, top = -1.0;
+        double band[10] = {}, all[10] = {};
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            const kke::RigidFracture::Chunk& ch = f->chunks[c];
+            if (std::abs(ch.centre.x) > 4.3f || ch.centre.y > 3.0f || sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) continue;
+            const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(ch.centre, 1.0f));
+            all[std::clamp(int(ch.centre.y / 0.3f), 0, 9)] += ch.volume;
+            if (glm::length(at - ch.centre) < 0.25f) continue;
+            band[std::clamp(int(ch.centre.y / 0.3f), 0, 9)] += ch.volume;
+            vol += ch.volume;
+            y += double(ch.centre.y) * ch.volume;
+            top = std::max(top, double(ch.centre.y));
+        }
+        ASSERT_GT(vol, 0.0);
+        y /= vol;
+        for (int k = 0; k < 10; ++k) std::printf("  %.1f-%.1f m: %3.0f%% gone\n", k * 0.3, k * 0.3 + 0.3, all[k] > 0 ? 100.0 * band[k] / all[k] : 0.0);
+        std::printf("[ c4 hole ] charge at %.1f m: the hole is centred at %.2f m, its top %.2f m, %.2f m^3 gone (%zu pieces at the start)\n",
+                    double(height), y, top, vol, n0);
+        EXPECT_NEAR(y, height, 0.35) << "the hole is round the charge, not above it";
+        EXPECT_LT(top, height + 1.3) << "the wall above the hole stays (charge at " << height << " m)";
+    }
 }
 
 // Coordinator 2026-11-25 (b34): a C4 thrown at a wall can land on the ground by it, and then it only cracked the wall.

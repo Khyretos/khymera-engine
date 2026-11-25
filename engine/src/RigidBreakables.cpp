@@ -941,7 +941,12 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
             for (size_t bi = 0; bi < blasts.size(); ++bi) {
                 const Blast& b = blasts[bi];
                 const glm::vec3 local = glm::vec3(inv * glm::vec4(b.point, 1.0f));
-                size_t n = o.fracture.damage(local, b.impulse, b.radius, p.chunks);
+                // A charge against the object breaks it out round itself: its core and a rim (chargeRim x the
+                // core), not every bond within its whole radius. With the whole radius a CB C4 (2.4 m) freed a
+                // 3 m wall from the ground to the beam; the freed pieces below lay where they were, those above
+                // fell, and the hole looked centred well above the charge (coordinator 2026-11-25, b36 film).
+                const float reachOf = contact[bi] && chargeRim > 0.0f ? std::min(b.radius, coreR[bi] * chargeRim) : b.radius;
+                size_t n = o.fracture.damage(contact[bi] ? glm::vec3(inv * glm::vec4(coreAt[bi], 1.0f)) : local, b.impulse, reachOf, p.chunks);
                 // A directed burst (a hammer's last hit) knocks out the whole middle of the hit: every bond
                 // within burstCore x its radius goes, so what breaks off leaves as a hole, not a piece
                 // pushed into the rim of its own socket (it stopped in one step there, 2026-11-24).
