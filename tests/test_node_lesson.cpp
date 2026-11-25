@@ -1182,6 +1182,8 @@ void bind(ScriptVM& vm, Stage& st) {
         return 0;
     });
     vm.registerFunction("ui", "show", [](lua_State*) { return 0; });
+    vm.registerFunction("ui", "property", [](lua_State*) { return 0; });
+    vm.registerFunction("ui", "onClick", [](lua_State*) { return 0; });
     vm.registerFunction("models", "load", [](lua_State* L) { lua_pushinteger(L, 1); return 1; });
     vm.registerFunction("models", "clips", [](lua_State* L) { lua_newtable(L); return 1; });
     vm.registerFunction("models", "front", [](lua_State* L) { lua_pushnumber(L, 0); return 1; });
