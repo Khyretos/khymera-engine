@@ -750,7 +750,8 @@ bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radiu
     // shape, the palm on a blade's flat side so the edge leads.
     const glm::mat4 gripFrame = m_grabFrame ? *m_grabFrame : kke::bladeFacedGrip(*d, shape.grip);
     m_grabFrame.reset();
-    m_mannequin->hold(model, gripFrame, radius, 0.45f, from, low, fromFrame);
+    auto* scripts = m_app->getModule<kke::ScriptModule>();
+    m_mannequin->hold(model, gripFrame, radius, 0.45f, from, low, fromFrame, scripts ? scripts->interactionsOfModel(model) : nullptr);
     return true;
 }
 

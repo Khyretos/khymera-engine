@@ -5,6 +5,7 @@
 #include "kke/AnimPlayer.h"
 #include "kke/CharacterIk.h"
 #include "kke/Equipment.h"
+#include "kke/Interactions.h"
 #include "kke/LiveWatch.h"
 #include "kke/Locomotion.h"
 #include "kke/Mantle.h"
@@ -85,7 +86,8 @@ public:
     // task 122): the arm starts there instead of at the side. `low`: carried
     // low at the side with the arm hanging (a lantern), not held up.
     void hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds = 0.45f,
-              const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt);
+              const std::optional<glm::vec3>& from = std::nullopt, bool low = false, const std::optional<glm::mat4>& fromFrame = std::nullopt,
+              const kke::interact::Entry* interaction = nullptr);
     // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
     // carries its sword left; changed while holding, the item moves over. Lua: player.hold{hand}.
     void holdHand(int side);

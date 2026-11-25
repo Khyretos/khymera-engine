@@ -1595,7 +1595,8 @@ void PlayerBody::holdHand(int side) {
 }
 
 void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, float radius, float raiseSeconds,
-                      const std::optional<glm::vec3>& from, bool low, const std::optional<glm::mat4>& fromFrame) {
+                      const std::optional<glm::vec3>& from, bool low, const std::optional<glm::mat4>& fromFrame,
+                      const kke::interact::Entry* interaction) {
     if (!m_models || !m_instance) return;
     m_held->raiseRate = 1.0f / std::max(0.05f, raiseSeconds);
     if (!model) { // lowered first, hidden when it's down (poseHeld)
@@ -1625,6 +1626,9 @@ void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, fl
     g.frame = grip;
     g.radius = std::max(0.005f, radius);
     g.halfLength = 0.05f;
+    // The grip the editor chose (Power, Pinch or Trigger fingers, and the grip blocks the fingers stop on), if the model's
+    // entry in interactions.json has any (Assets view, "Where a hand holds it").
+    if (interaction) kke::applyInteractionGrip(*interaction, g);
     m_held->item = kke::Equippable{};
     m_held->item.name = "held";
     m_held->item.slots = kke::slotBit(holdSlot());
