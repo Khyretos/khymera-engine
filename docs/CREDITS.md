@@ -3171,6 +3171,5 @@ What changes on the way:
 - `engine/src/modules/EditorWfcUi.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/EditorWorldBlueprintUi.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/ScriptAnim.cpp`: see `kke/MotionMatching.h`
-- `engine/src/modules/ScriptIds.cpp`: see `kke/Uuid.h`
 - `engine/src/modules/ScriptModule.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/SettingsModule.cpp`: see `kke/Smaa.h`

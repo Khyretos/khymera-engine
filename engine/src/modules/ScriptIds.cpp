@@ -1,4 +1,3 @@
-// Credit: see kke/Uuid.h.
 // Ids for everything (task 234, docs/UUIDS.md): the UUID of a placed thing and of an asset, and the Lua
 // calls that find one by its id:
 //
