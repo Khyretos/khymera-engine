@@ -36,6 +36,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -954,6 +955,17 @@ void EditorModule::codePage() {
     {
         auto* scripts = m_app->getModule<ScriptModule>();
         codeTick(c, scripts ? scripts->gameFolder() : std::string());
+    }
+    // The first time the Code view opens on a game, its main.lua is open in it (lesson 1 click-through: a beginner found
+    // an empty page and a folded scripts folder). Once: after the person closes it, the page stays as they left it.
+    if (c.files.empty() && !m_codeFirstOpenDone) {
+        m_codeFirstOpenDone = true;
+        auto* scripts = m_app->getModule<ScriptModule>();
+        std::string folder = scripts ? scripts->gameFolder() : std::string();
+        if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) folder = project;
+        std::error_code ec;
+        if (const std::filesystem::path main = std::filesystem::path(folder) / "scripts" / "main.lua"; !folder.empty() && std::filesystem::is_regular_file(main, ec))
+            openCode(main.string());
     }
     if (c.files.empty()) {
         // An empty page says why and offers what fills it (docs/editor-ui-guidelines.md rule 12).

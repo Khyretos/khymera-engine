@@ -2081,6 +2081,9 @@ void EditorModule::statusBar() {
                    "What the game's scripts printed and the errors they hit. Type a line of Lua at the bottom to run it in the running game.");
         ui::tabTip("###Performance", "Performance: where the frame time goes",
                    "How long each part of a frame took, in milliseconds. Use it when the game feels slow to see which part to make cheaper.");
+        ui::tabTip(kLevel, "Level: block out a level",
+                   "Draw a level from simple shapes in four views (top, front, side and 3D) on a grid. It finds leaks and missing things, "
+                   "and saves to the game's levels folder.");
         ui::tabTip("###Rigid bodies (Jolt)", "Rigid bodies: the physics",
                    "Every body the physics moves: how many there are, which are awake, and their shapes. Use it when something falls through or never stops.");
         return true;
@@ -2374,6 +2377,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // The row's own right-click (b35 mouse test: on a model row the menu never opened, because a context menu takes the
         // last control drawn, which on such a row is its padlock or eye button, not the row).
         const bool rowMenu = gui::isItemHovered() && gui::isMouseReleased(kke::MouseButton::Right);
+        if (selected) ui::selectedMark();
         const bool rowHovered = gui::isItemHovered();
         ui::hasTip(); // what the row is, below once its parts are drawn
         // The row draws its words itself: its name and tooltip go to the mouse tests here, on the row's own item
@@ -2818,7 +2822,10 @@ void EditorModule::filesView() {
             char tip[512];
             if (f.folder) {
                 std::snprintf(tip, sizeof tip, "Folder %s: click the arrow to show or hide the files inside it; double-click a file to open it in the Code tab.", f.path.c_str());
-                const bool open = gui::treeNodeEx("##dir", gui::TreeNodeFlags::SpanAvailWidth | gui::TreeNodeFlags::OpenOnArrow | gui::TreeNodeFlags::OpenOnDoubleClick);
+                // The game's scripts folder starts open: a beginner's first look shows main.lua (lesson 1 click-through).
+                const bool scriptsDir = f.name == "scripts" && std::filesystem::path(f.path).parent_path() == std::filesystem::path(root);
+                const bool open = gui::treeNodeEx("##dir", gui::TreeNodeFlags::SpanAvailWidth | gui::TreeNodeFlags::OpenOnArrow | gui::TreeNodeFlags::OpenOnDoubleClick |
+                                                               (scriptsDir ? gui::TreeNodeFlags::DefaultOpen : 0));
                 const glm::vec2 mn = gui::itemRectMin();
                 const float fs = gui::fontSize();
                 const ui::Icon ic = fileIcon(f, open);

@@ -11,6 +11,7 @@
 // again at the start of every run (ScriptModule::addEditorModel), so a game
 // needs no code for it. Games without a scripts module have nowhere to keep
 // it: the browser says so.
+#include "kke/UiProbe.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Index.h"
 #include "kke/Steps.h"
@@ -635,8 +636,9 @@ void EditorModule::assetsView() {
             gui::textDisabled("Let go over the scene view");
             gui::endDragDropSource();
         }
-        ui::hasTip(); // what it is and how to place it (built when hovered)
-        if (gui::isItemHovered(gui::HoveredFlags::DelayNormal)) {
+        ui::hasTip(); // what it is and how to place it (built when hovered, or always for the mouse tests' control list)
+        if (uiprobe::active()) uiprobe::noteName(a.name.c_str()); // the tile is "##tile" to ImGui: the tests read its model's name
+        if (gui::isItemHovered(gui::HoveredFlags::DelayNormal) || uiprobe::active()) {
             char tip[640];
             std::snprintf(tip, sizeof tip, "%s%s%s, %s. Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",
                           a.pack.empty() ? "" : a.pack.c_str(), a.pack.empty() ? "" : ": ", a.category.empty() ? "model" : a.category.c_str(), a.path.c_str(), q.c_str());

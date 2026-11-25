@@ -213,6 +213,10 @@ bool toggle(Icon icon, const char* label, bool* value, const char* tooltip); // 
 bool toggle(Icon icon, const char* label, bool* value, const char* what, const char* why, const char* shortcut = nullptr);
 bool iconButton(Icon icon, const char* id, const char* what, const char* why, const char* shortcut = nullptr);
 bool selectable(Icon icon, const char* label, bool selected, const char* tooltip);
+// The picked row's mark: a bright bar down the left edge of the last item (ui::selectable draws it itself).
+void selectedMark();
+// An edge round every docked panel (call after the panels of the frame): brighter round the one with the focus.
+void panelEdges();
 bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* tooltip); // TreePop() when true
 bool menuItem(Icon icon, const char* label, const char* shortcut, bool selected, const char* tooltip);
 bool beginMenu(Icon icon, const char* label, const char* tooltip); // EndMenu() when true

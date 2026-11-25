@@ -785,6 +785,7 @@ private:
     void trackNotes();
     uint64_t m_statusToastSerial = 0; // toast(): one more each time m_status is shown anew
     float m_toastSeenUntil = 0.0f;
+    bool m_codeFirstOpenDone = false; // codePage: main.lua opened the first time the Code view shows
     Item m_selected;
     bool m_hasSelection = false;
     char m_filter[64] = {};

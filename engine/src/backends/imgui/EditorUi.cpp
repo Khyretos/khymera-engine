@@ -98,6 +98,12 @@ ImVec4 rgba(uint32_t hex, float a = 1.0f) {
     return ImVec4(float((hex >> 16) & 0xff) / 255.0f, float((hex >> 8) & 0xff) / 255.0f, float(hex & 0xff) / 255.0f, a);
 }
 
+// a mixed toward b by t (0..1), opaque.
+ImVec4 mixed(uint32_t a, uint32_t b, float t) {
+    const ImVec4 x = rgba(a), y = rgba(b);
+    return ImVec4(x.x + (y.x - x.x) * t, x.y + (y.y - x.y) * t, x.z + (y.z - x.z) * t, 1.0f);
+}
+
 constexpr const char* kDir = "assets/fonts/";
 
 // Noto Sans: Latin with its extensions, Greek, Cyrillic, general
@@ -247,7 +253,8 @@ void applyTheme() {
     s.ScrollbarRounding = 6;
     s.GrabRounding = 4;
     s.TabRounding = 4;
-    s.TabBarOverlineSize = 2;
+    s.TabBarOverlineSize = 3;
+    s.TabBarBorderSize = 2; // the line under a panel's tabs: where the panel's own part starts
     // A tab shows its close cross when the mouse is on it, selected or not
     // (ImGui 1.91.9 made a selected tab's cross always show; a docked group
     // already has one cross at its right end for the tab in front).
@@ -271,7 +278,8 @@ void applyTheme() {
     c[ImGuiCol_WindowBg] = rgba(plum, 0.97f);
     c[ImGuiCol_ChildBg] = rgba(plum, 0.0f);
     c[ImGuiCol_PopupBg] = rgba(l.popup, 0.98f);
-    c[ImGuiCol_Border] = l.bevel ? rgba(0x808080) : rgba(violet, 0.55f);
+    // R6 (Kees 2026-11-25: "screens look bland"): panel edges and lines that read as edges, not as a faint tint.
+    c[ImGuiCol_Border] = l.bevel ? rgba(0x808080) : rgba(violet, 0.9f);
     c[ImGuiCol_BorderShadow] = l.bevel ? rgba(0xffffff) : rgba(night, 0.0f); // drawn one pixel down and right of the border
     c[ImGuiCol_FrameBg] = rgba(l.frame);
     c[ImGuiCol_FrameBgHovered] = rgba(l.frameHovered);
@@ -293,7 +301,7 @@ void applyTheme() {
     c[ImGuiCol_Header] = rgba(violet, 0.75f);
     c[ImGuiCol_HeaderHovered] = rgba(violet, 0.45f);
     c[ImGuiCol_HeaderActive] = rgba(violet);
-    c[ImGuiCol_Separator] = rgba(violet, 0.5f);
+    c[ImGuiCol_Separator] = rgba(violet, 0.85f);
     c[ImGuiCol_SeparatorHovered] = rgba(lilac, 0.7f);
     c[ImGuiCol_SeparatorActive] = rgba(lilac);
     c[ImGuiCol_ResizeGrip] = rgba(violet, 0.35f);
@@ -301,18 +309,20 @@ void applyTheme() {
     c[ImGuiCol_ResizeGripActive] = rgba(lilac);
     c[ImGuiCol_Tab] = rgba(night);
     c[ImGuiCol_TabHovered] = rgba(violet);
-    c[ImGuiCol_TabSelected] = rgba(panel);
-    c[ImGuiCol_TabSelectedOverline] = rgba(lilac);
+    // The tab in front is lit (a violet wash on the panel colour, a bright line on top); the others stay dark, also in a
+    // panel that does not have the focus, so which tab is open reads in every panel.
+    c[ImGuiCol_TabSelected] = mixed(panel, violet, 0.45f);
+    c[ImGuiCol_TabSelectedOverline] = rgba(orange);
     c[ImGuiCol_TabDimmed] = rgba(night);
-    c[ImGuiCol_TabDimmedSelected] = rgba(plum);
-    c[ImGuiCol_TabDimmedSelectedOverline] = rgba(violet);
+    c[ImGuiCol_TabDimmedSelected] = mixed(panel, violet, 0.3f);
+    c[ImGuiCol_TabDimmedSelectedOverline] = rgba(lilac);
     c[ImGuiCol_DockingPreview] = rgba(lilac, 0.45f);
     c[ImGuiCol_DockingEmptyBg] = rgba(night, 0.0f);
     c[ImGuiCol_PlotLines] = rgba(lilac);
     c[ImGuiCol_PlotLinesHovered] = rgba(orange);
     c[ImGuiCol_PlotHistogram] = rgba(lilac, 0.85f);
     c[ImGuiCol_PlotHistogramHovered] = rgba(orange);
-    c[ImGuiCol_TableHeaderBg] = rgba(panel);
+    c[ImGuiCol_TableHeaderBg] = mixed(panel, violet, 0.35f); // a table's column names sit on a band of their own
     c[ImGuiCol_TableBorderStrong] = rgba(violet, 0.6f);
     c[ImGuiCol_TableBorderLight] = rgba(violet, 0.3f);
     c[ImGuiCol_TableRowBg] = rgba(night, 0.0f);
@@ -923,6 +933,28 @@ void tabTips() {
     }
 }
 
+void panelEdges() {
+    // R6 (Kees 2026-11-25: "screens look bland, give them borders and lines"): each docked panel, its tabs included, is
+    // outlined, a brighter edge round the panel that has the focus, so where one part ends and the next starts is plain.
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!g) return;
+    const float t = std::max(1.0f, std::round(ImGui::GetFontSize() * 0.08f));
+    for (ImGuiWindow* w : g->Windows) {
+        ImGuiDockNode* node = w->DockNode;
+        // One outline a panel, drawn by the tab in front (a docked window that was drawn this frame).
+        if (!node || !w->DockIsActive || !w->DockTabIsVisible || w->Hidden) continue; // (a docked window is a child of its host)
+        if (w->LastFrameActive != g->FrameCount) continue;
+        const ImVec2 lo = node->Pos, hi = ImVec2(node->Pos.x + node->Size.x, node->Pos.y + node->Size.y);
+        const bool focused = g->NavWindow && g->NavWindow->RootWindowDockTree == w->RootWindowDockTree &&
+                             (g->NavWindow == w || g->NavWindow->RootWindow == w);
+        ImDrawList* dl = w->DrawList;
+        dl->PushClipRect(lo, hi, false);
+        dl->AddRect(ImVec2(lo.x + t * 0.5f, lo.y + t * 0.5f), ImVec2(hi.x - t * 0.5f, hi.y - t * 0.5f),
+                    colour(focused ? Colour::Lilac : Colour::Violet, focused ? 1.0f : 0.8f), g->Style.WindowRounding, t);
+        dl->PopClipRect();
+    }
+}
+
 bool button(Icon ic, const char* label, const char* tooltip) {
     pushFont(fontFor(ic.set));
     const ImGuiStyle& st = ImGui::GetStyle();
@@ -987,11 +1019,21 @@ bool iconButton(Icon ic, const char* id, const char* what, const char* why, cons
     return pressed;
 }
 
+void selectedMark() {
+    // R6 (Kees 2026-11-25: "a clear selected state"): the picked row has a bright bar down its left edge besides its fill,
+    // so it is found at a glance, also in greyscale and by people who don't see the fill's colour.
+    const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+    const float x = std::max(lo.x, ImGui::GetWindowDrawList()->GetClipRectMin().x);
+    const float w = std::max(3.0f, std::round(ImGui::GetFontSize() * 0.22f));
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x, lo.y + 1.0f), ImVec2(x + w, hi.y - 1.0f), colour(Colour::Neon), w * 0.5f);
+}
+
 bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) {
     pushFont(fontFor(ic.set));
     ImGui::PushID(label);
     const bool pressed = ImGui::Selectable("##row", selected, 0, ImVec2(0.0f, ImGui::GetFontSize()));
     ImGui::PopID();
+    if (selected) selectedMark();
     // A little in from the row's edge: a list without window padding cut the icon's left side off (Kees, the Systems list).
     // A selectable's row reaches half an item spacing past where it was placed, so in a list with no padding its left
     // part is outside what is drawn (Kees 2026-11-25, Docs > Functions): the icon starts in from what shows, not the row.

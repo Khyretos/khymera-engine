@@ -1494,6 +1494,7 @@ void EditorModule::renderUi() {
         KKE_PROFILE_SCOPE("Editor.blueprint");
         blueprintPanes();
     }
+    ui::panelEdges(); // every panel outlined (R6), after all of them are drawn
     palette(items);
     if (!m_focusWindow.empty()) {
         gui::setWindowFocus(m_focusWindow.c_str());

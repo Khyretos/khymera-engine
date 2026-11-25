@@ -215,6 +215,10 @@ void ScriptModule::startCatalogScan() {
     // Where to look is worked out here, on the main thread; the worker only reads folders.
     // R7 project isolation: the catalog is the open project's own assets/synty (copies it owns, tools/project/isolate.py
     // makes them), never the repository's shared folder. A project with no copies has no packs and says how to get them.
+    // Only the packs the game lists in its game.json "packs" (Kees 2026-11-24: a project reads only what it uses; an empty
+    // list, as the starter kits have, reads none: the game has only its own folder).
+    CatalogScanOptions options;
+    const GameManifest manifest = currentProjectManifest(gameFolder());
     std::string root;
     {
         std::string project = gameFolder();
@@ -222,14 +226,10 @@ void ScriptModule::startCatalogScan() {
         std::error_code rootError;
         const std::filesystem::path own = std::filesystem::path(project) / "assets" / "synty";
         if (!project.empty() && std::filesystem::is_directory(own, rootError)) root = own.string();
-        else if (!project.empty())
+        else if (!project.empty() && !(manifest.packsListed && manifest.packs.empty())) // "packs": [] asks for none: nothing is missing
             log::get(name())->info("this project has no assets/synty of its own, so it has no packs: python3 tools/project/isolate.py NAME copies "
                                    "the ones it uses (docs/ISOLATION.md)");
     }
-    // Only the packs the game lists in its game.json "packs" (Kees 2026-11-24: a project reads only what it uses; an empty
-    // list, as the starter kits have, reads none: the game has only its own folder).
-    CatalogScanOptions options;
-    const GameManifest manifest = currentProjectManifest(gameFolder());
     if (manifest.packsListed) {
         options.onlyPacks = manifest.packs;
         if (manifest.packs.empty()) root.clear();
