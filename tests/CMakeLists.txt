@@ -306,6 +306,7 @@ add_executable(kke_tests
     test_save_slots.cpp
     test_input_map.cpp
     test_demo_controls.cpp
+    test_tool_wheel.cpp
     test_world_buttons.cpp
     test_interactables.cpp
     test_handheld_fit.cpp

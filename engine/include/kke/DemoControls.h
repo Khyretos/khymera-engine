@@ -25,8 +25,11 @@ namespace kke {
 //   jump               A                          Space
 //   crouch             B                          C
 //   item before/after  d-pad left / right         Z / X or Q, 1-9 (pick one)
+//   tool wheel         hold LB                    hold G (point with the
+//                      (point with the right      mouse, let go to take it)
+//                      stick, let go to take it)
 //   camera closer      d-pad up / down            mouse wheel
-//   scene before/after LB / RB                    ` (left of 1) / Tab
+//   scene before/after tap LB / RB                Page Up / Tab
 //   start the scene    hold Y                     R
 //   again
 //   first/third person click the right stick      V
@@ -47,10 +50,16 @@ inline constexpr const char* kUse = "use";             // second action: set it 
 inline constexpr const char* kItemNext = "item.next";  // d-pad right, X or Q
 inline constexpr const char* kItemPrev = "item.prev";  // d-pad left, Z
 inline constexpr const char* kSceneNext = "scene.next"; // RB, Tab
-inline constexpr const char* kScenePrev = "scene.prev"; // LB, ` (left of 1)
+inline constexpr const char* kScenePrev = "scene.prev"; // a tap of LB, Page Up
 inline constexpr const char* kReset = "reset";         // R, hold Y
 inline constexpr const char* kCloser = "camera.closer"; // d-pad up (+1) / down (-1), held
 inline constexpr const char* kBar = "controls.bar";    // H: the controls bar big or small
+// The tool wheel (task 220, kke/ToolWheel.h): held, every item on a ring; the pointing actions are on only while it is
+// open (their context, kWheelContext, is switched on and "game" off, so the camera stands still).
+inline constexpr const char* kWheel = "item.wheel";         // hold LB, hold G
+inline constexpr const char* kWheelMouse = "wheel.mouse";   // the mouse's move while it is open
+inline constexpr const char* kWheelStick = "wheel.stick";   // the right stick while it is open
+inline constexpr const char* kWheelContext = "wheel";
 // "item.1" .. "item.9": the number keys.
 std::string itemAction(int index); // 0-based: itemAction(0) == "item.1"
 

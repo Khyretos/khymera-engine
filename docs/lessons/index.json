@@ -4,7 +4,7 @@
  "areas": {
   "feel": {
    "about": "cross-cutting rules for how every game looks, feels and runs",
-   "count": 10
+   "count": 11
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 383,
+ "count": 384,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -829,6 +829,7 @@
    "network/hot-potato-no-dead-holder"
   ],
   "220": [
+   "feel/hold-for-a-tool-wheel",
    "physics/metal-folds-and-tears"
   ],
   "221": [
@@ -7861,6 +7862,33 @@
    ],
    "path": "feel/game-vision.md",
    "words": 87
+  },
+  {
+   "id": "feel/hold-for-a-tool-wheel",
+   "title": "Hold a button for a tool wheel; a tap of the same button keeps its old job",
+   "area": "feel",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "220"
+   ],
+   "tags": [
+    "input",
+    "controls",
+    "tool",
+    "wheel",
+    "radial",
+    "demo",
+    "controller",
+    "mouse"
+   ],
+   "what": "Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one.",
+   "why": "Kees: a tool wheel, held on a pad shoulder or a key, is how games let you pick from many tools without leaving the action.",
+   "how": "kke::ToolWheel (on kke::RadialMenu) points with the mouse's move or the right stick. LB held 0.3 s opens it and LB's scene-before became a tap (Trigger::Tap vs Trigger::Hold on one button do not clash). While open the 'game' context is off, so the camera stands still, and a 'wheel' context with the pointing actions is on.",
+   "purpose": "Every demo with a tool list gets the wheel for free: hold LB or V, point, let go.",
+   "path": "feel/hold-for-a-tool-wheel.md",
+   "words": 51
   },
   {
    "id": "feel/improve-every-demo",

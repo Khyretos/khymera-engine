@@ -137,6 +137,7 @@ set(ENGINE_SOURCES
     src/RulesScript.cpp
     src/TuneScript.cpp
     src/Orders.cpp
+    src/ToolWheel.cpp
     src/OrderScript.cpp
     src/OrderBridge.cpp
     src/NodeGraph.cpp

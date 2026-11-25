@@ -2,6 +2,7 @@
 
 #include "kke/DemoControls.h"
 #include "kke/Module.h"
+#include "kke/ToolWheel.h"
 #include "kke/ui/Element.h"
 
 #include <functional>
@@ -36,7 +37,9 @@ class InputModule;
 // "reset"...) and never picks keys of its own for them; pressed() and
 // held() also leave out a click that landed on a menu or the settings
 // panel. Items (tools, effects, characters) follow the d-pad and the
-// number keys, scenes LB/RB and Tab, through items() and scenes().
+// number keys, scenes LB/RB and Tab, through items() and scenes(). Holding
+// LB or T opens the tool wheel over the items: point with the right stick or
+// the mouse, let go to take one (kke/ToolWheel.h).
 //
 // With a kke::OrbitCameraModule (the viewer demos) it turns on the
 // camera's walk controls: WASD and the left stick move the view, the
@@ -198,6 +201,11 @@ private:
     bool clickOnUi(const std::string& action) const;
     // The bar as RML: basics, pickers, prompts and notes (small: only the bar key).
     std::string barRml() const;
+    // The tool wheel (task 220): opens while item.wheel is held (LB, T) over the item list, points with the mouse or
+    // the right stick, takes the pointed item on release; "game" is off while it is open.
+    void updateWheel();
+    // The wheel as RML ("" when closed).
+    std::string wheelRml() const;
 
     Application* m_app = nullptr;
     InputModule* m_input = nullptr;
@@ -219,6 +227,9 @@ private:
     ui::Document m_doc = nullptr;
     ui::Element m_barEl = nullptr;
     std::string m_shown;
+    ToolWheel m_wheel;
+    ui::Element m_wheelEl = nullptr;
+    std::string m_wheelShown;
     std::vector<float> m_lit; // per prompt: seconds it stays lit after a press
     // The touch buttons for what the demo shows now (its prompts' actions).
     void updateTouchButtons();

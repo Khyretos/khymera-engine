@@ -85,6 +85,10 @@ void define(InputMap& m) {
     defineIfMissing(m, { kReset, "Start the scene again", "Scenes" });
     defineIfMissing(m, { kCloser, "Camera closer / further (hold)", "Camera", "game", ActionType::Axis1D, true });
     defineIfMissing(m, { kBar, "Controls bar: big / small", "Menus" });
+    // In "panel": still heard while the wheel has switched "game" off.
+    defineIfMissing(m, { kWheel, "Tool wheel (hold)", "Items", "panel" });
+    defineIfMissing(m, { kWheelMouse, "Tool wheel: point (mouse)", "Items", kWheelContext, ActionType::Axis2D, false });
+    defineIfMissing(m, { kWheelStick, "Tool wheel: point (stick)", "Items", kWheelContext, ActionType::Axis2D, true });
 
     auto bindOnce = [&](const char* action, auto&& add) {
         if (m.bindingsFor(action).empty()) add();
@@ -115,7 +119,28 @@ void define(InputMap& m) {
     bindOnce(kScenePrev, [&] {
         // Page Up: the key left of 1 (`) is the panel's hide key now (task 218-9), and Shift+Tab: see Z above.
         m.addBinding(IM::bind(kScenePrev, IM::key(kke::Key::PageUp)));
-        m.addBinding(IM::bind(kScenePrev, IM::pad(kke::PadButton::LeftShoulder)));
+        // A tap: LB held is the tool wheel.
+        Binding lb = IM::bind(kScenePrev, IM::pad(kke::PadButton::LeftShoulder), Trigger::Tap);
+        lb.tapTime = 0.3f;
+        m.addBinding(lb);
+    });
+    bindOnce(kWheel, [&] {
+        Binding lb = IM::bind(kWheel, IM::pad(kke::PadButton::LeftShoulder), Trigger::Hold);
+        lb.holdTime = 0.3f;
+        m.addBinding(lb);
+        m.addBinding(IM::bind(kWheel, IM::key(kke::Key::G), Trigger::Continuous));
+    });
+    bindOnce(kWheelMouse, [&] {
+        Binding mx = IM::bind(kWheelMouse, { SourceKind::MouseMotion, 0, 0, 0 }, Trigger::Continuous);
+        Binding my = IM::bind(kWheelMouse, { SourceKind::MouseMotion, 0, 1, 0 }, Trigger::Continuous);
+        my.component = 1; // down is +y, as on the screen
+        m.addBinding(mx);
+        m.addBinding(my);
+    });
+    bindOnce(kWheelStick, [&] {
+        Binding rs = IM::bind(kWheelStick, IM::padAxis(kke::PadAxis::RightX), Trigger::Continuous);
+        rs.sourceY = IM::padAxis(kke::PadAxis::RightY); // SDL's y is down, as on the screen
+        m.addBinding(rs);
     });
     bindOnce(kReset, [&] {
         m.addBinding(IM::bind(kReset, IM::key(kke::Key::R)));

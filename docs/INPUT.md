@@ -143,8 +143,9 @@ who knows one demo (or any third-person game) knows them all
 | Interact: get in, show, call | Y (a quick press) | E |
 | Jump | A | Space |
 | Next / previous item (tool, effect, character) | d-pad right / left | X or Q / Z, or 1-9 for one |
+| Tool wheel: every item on a ring | hold LB, point with the right stick, let go | hold G, point with the mouse, let go |
 | Camera closer / further | d-pad up / down | mouse wheel |
-| Next / previous scene | RB / LB | Tab / ` (left of 1) |
+| Next / previous scene | RB / a tap of LB | Tab / Page Up |
 | Start the scene again | hold Y for a second | R |
 | First / third person | click the right stick | V |
 | Demo settings | View | F3 |
@@ -162,6 +163,15 @@ player sees that the game heard it. It shows the item and scene pickers
 ("Tool: Grenade 6/7"), the demo's prompts and notes, then the basics
 (walk, camera, settings, menu). H makes it small; `KKE_CONTROLS_BAR=small`
 or `off` starts it so (captures).
+
+**The tool wheel** (task 220, `kke/ToolWheel.h`). Holding LB (0.3 s; a tap of
+LB is still the scene before) or G opens a ring with every item of the demo's
+`items()` list round the middle of the screen. The right stick or the mouse
+points at one, it lights up and its name shows in the middle; letting go takes
+it. The mouse brought back to the middle is "never mind" (the item it opened on
+stays); a flicked stick let go to the middle keeps its pick. While it is open
+the "game" context is off, so the camera and the tool stand still, and the
+pointing actions (`wheel.mouse`, `wheel.stick`, context `wheel`) are on.
 
 **A demo** adds the module after `InputModule` and hangs its own jobs on
 the shared actions; it never picks keys of its own for them:

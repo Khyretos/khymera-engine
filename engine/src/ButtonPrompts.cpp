@@ -298,7 +298,7 @@ int ButtonPrompts::padAxisFromName(const std::string& name) {
         { "rt", kke::asInt(kke::PadAxis::RightTrigger) }, { "r2", kke::asInt(kke::PadAxis::RightTrigger) }, { "right_trigger", kke::asInt(kke::PadAxis::RightTrigger) },
     };
     auto it = names.find(lower(name));
-    return it == names.end() ? -1 : it->second;
+    return it == names.end() ? kke::padAxisFromName(lower(name)) : it->second; // the library's own names too: rightx, righty
 }
 
 std::vector<ButtonPrompts::Glyph> ButtonPrompts::namedGlyphs(PromptStyle style, const std::string& name) const {

@@ -7784,7 +7784,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:130"
+      "engine/src/modules/DemoControlsModule.cpp:144"
      ],
      "stability": "stable",
      "examples": [
@@ -7829,7 +7829,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:135"
+      "engine/src/modules/DemoControlsModule.cpp:149"
      ],
      "stability": "stable",
      "examples": [
@@ -7876,7 +7876,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:108"
+      "engine/src/modules/DemoControlsModule.cpp:122"
      ],
      "stability": "stable",
      "example": "controls.prompts({ { \"use\", \"take the torch\" } })",

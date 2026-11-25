@@ -262,3 +262,13 @@ TEST(ButtonPrompts, TouchKeepsSentencesAndMouseClicksAsText) {
     EXPECT_NE(punct.find(">group 1</span>"), std::string::npos) << punct;
     EXPECT_NE(punct.find("(Ctrl: store)"), std::string::npos) << punct;
 }
+
+// The virtual pad script (KKE_VIRTUAL_PAD_SCRIPT "4:rightx=1") names axes the
+// library's way; those resolved for buttons but not for axes (task 220).
+TEST(ButtonPrompts, AxisNamesTakeTheLibrarysNamesToo) {
+    EXPECT_GE(ButtonPrompts::padAxisFromName("rightx"), 0);
+    EXPECT_GE(ButtonPrompts::padAxisFromName("RightY"), 0);
+    EXPECT_NE(ButtonPrompts::padAxisFromName("rightx"), ButtonPrompts::padAxisFromName("righty"));
+    EXPECT_EQ(ButtonPrompts::padAxisFromName("rt"), ButtonPrompts::padAxisFromName("righttrigger"));
+    EXPECT_EQ(ButtonPrompts::padAxisFromName("nope"), -1);
+}

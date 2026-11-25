@@ -120,7 +120,7 @@ TEST(DemoControls, ControllerIsTheStandardThirdPersonLayout) {
     EXPECT_TRUE(r.pressesPad(SDL_GAMEPAD_BUTTON_WEST, dc::kUse));
     EXPECT_TRUE(r.tapsPad(SDL_GAMEPAD_BUTTON_NORTH, "interact"));
     EXPECT_TRUE(r.pressesPad(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, dc::kSceneNext));
-    EXPECT_TRUE(r.pressesPad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, dc::kScenePrev));
+    EXPECT_TRUE(r.tapsPad(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, dc::kScenePrev)); // a tap: held, LB is the tool wheel
 }
 
 TEST(DemoControls, KeyboardIsTheStandardLayout) {

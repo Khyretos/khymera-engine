@@ -15,6 +15,7 @@
 #include "kke/Gui.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <typeindex>
@@ -54,9 +55,20 @@ const char* kBarRml = R"(
         .pick { color: #ffffff; font-weight: bold; padding: 0 4dp; }
         .count { color: #8b93aa; font-size: 12dp; padding-right: 4dp; }
         .title { color: #9fb4e0; }
+        /* The tool wheel (task 220): every item on a ring round the middle while LB or G is held. */
+        #wheel { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+        .disc { position: absolute; left: -200dp; top: -200dp; width: 400dp; height: 400dp; border-radius: 200dp; background-color: #0e1322a0; border: 2dp #2f3a5c; }
+        .slot { position: absolute; width: 130dp; margin-left: -65dp; margin-top: -15dp; padding: 4dp 0; text-align: center; font-size: 14dp;
+                border-radius: 8dp; background-color: #1a2236e0; border: 1dp #3a4870; color: #cfd6e6; }
+        .slot.cur { border-color: #9fb4e0; }
+        .slot.on { background-color: #4f7cff; border: 2dp #ffffff; color: #ffffff; font-weight: bold; }
+        .mid { position: absolute; left: -90dp; top: -26dp; width: 180dp; text-align: center; }
+        .mid .title { font-size: 13dp; }
+        .mid .pick { font-size: 18dp; }
+        .mid .count { font-size: 11dp; }
     </style>
 </head>
-<body><div id="bar"></div></body>
+<body><div id="bar"></div><div id="wheel"></div></body>
 </rml>
 )";
 
@@ -86,6 +98,8 @@ void DemoControlsModule::init(Application& app) {
         }
     }
     applyLabels();
+    // The wheel's pointing actions are off until it opens.
+    for (int p = 0; p < m_input->players(); ++p) m_input->map(p).setContextEnabled(demo_controls::kWheelContext, false);
     if (const char* bar = std::getenv("KKE_CONTROLS_BAR")) {
         const std::string b = bar;
         m_bar = b == "small" ? Bar::Small : b == "off" || b == "0" ? Bar::Hidden : Bar::Full;
@@ -159,6 +173,7 @@ void DemoControlsModule::build() {
         return;
     }
     m_barEl = m_doc.find("bar");
+    m_wheelEl = m_doc.find("wheel");
     m_doc.show();
 }
 
@@ -166,6 +181,7 @@ void DemoControlsModule::shutdown() {
     m_doc.close();
     m_doc = nullptr;
     m_barEl = nullptr;
+    m_wheelEl = nullptr;
 }
 
 DemoControlsModule& DemoControlsModule::items(std::string title, std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set,
@@ -351,7 +367,8 @@ void DemoControlsModule::frameStart(const UpdateContext& ctx) {
         draw();
         return;
     }
-    if (m_items.used()) {
+    updateWheel();
+    if (m_items.used() && !m_wheel.isOpen()) {
         const int cur = m_items.get();
         const int next = demo_controls::Cycle::fromInput(m, cur, static_cast<int>(m_items.names.size()), false);
         if (next != cur) m_items.set(next);
@@ -385,6 +402,51 @@ void DemoControlsModule::frameStart(const UpdateContext& ctx) {
         writeReport();
     }
     draw();
+}
+
+void DemoControlsModule::updateWheel() {
+    if (m_layout != Layout::Shared) return;
+    InputMap& m = m_input->map(0);
+    const bool want = m.held(demo_controls::kWheel) && m_items.used() && m_items.names.size() > 1;
+    if (want && !m_wheel.isOpen()) {
+        m_wheel.open(static_cast<int>(m_items.names.size()), m_items.get());
+        // The camera and the tool stand still while the player points: "game" off, the wheel's pointing on.
+        m.setContextEnabled("game", false);
+        m.setContextEnabled(demo_controls::kWheelContext, true);
+    }
+    if (!m_wheel.isOpen()) return;
+    if (want) {
+        m_wheel.point(m.axis2(demo_controls::kWheelMouse), m.axis2(demo_controls::kWheelStick));
+        return;
+    }
+    const int take = m_wheel.close();
+    m.setContextEnabled(demo_controls::kWheelContext, false);
+    m.setContextEnabled("game", true);
+    if (m_items.used() && take != m_items.get()) m_items.set(take);
+}
+
+std::string DemoControlsModule::wheelRml() const {
+    if (!m_wheel.isOpen() || !m_items.used()) return {};
+    const int n = static_cast<int>(m_items.names.size());
+    const int on = m_wheel.pointed() >= 0 ? m_wheel.pointed() : m_wheel.current();
+    // The ring grows with the number of tools so no two labels overlap
+    // (9 tools put "Grenade" on ".50 rifle" at a fixed 150).
+    const float ring = ToolWheel::ringRadius(n, 130.0f, 150.0f);
+    const float disc = ring + 75.0f;
+    char at[128];
+    std::snprintf(at, sizeof(at), "left: %.0fdp; top: %.0fdp; width: %.0fdp; height: %.0fdp; border-radius: %.0fdp;", double(-disc), double(-disc),
+                  double(2.0f * disc), double(2.0f * disc), double(disc));
+    std::string out = std::string("<div class=\"disc\" style=\"") + at + "\"></div>";
+    for (int i = 0; i < n; ++i) {
+        const glm::vec2 o = m_wheel.itemOffset(i, ring);
+        std::snprintf(at, sizeof(at), "left: %.0fdp; top: %.0fdp;", double(o.x), double(o.y));
+        out += std::string("<div class=\"slot") + (i == on ? " on" : "") + (i == m_wheel.current() ? " cur" : "") + "\" style=\"" + at + "\">" +
+               escapeRmlText(m_items.names[static_cast<size_t>(i)]) + "</div>";
+    }
+    out += "<div class=\"mid\"><div class=\"title\">" + escapeRmlText(m_items.title) + "</div><div class=\"pick\">" +
+           escapeRmlText(m_items.names[static_cast<size_t>(std::clamp(on, 0, n - 1))]) + "</div><div class=\"count\">" +
+           (m_input ? m_input->promptText("let go of {item.wheel} to take it") : std::string()) + "</div></div>";
+    return out;
 }
 
 DemoControlsModule::Bar DemoControlsModule::shownBar() const {
@@ -482,6 +544,13 @@ std::string DemoControlsModule::barText() const {
 }
 
 void DemoControlsModule::draw() {
+    if (m_wheelEl) {
+        const std::string rml = wheelRml();
+        if (rml != m_wheelShown) {
+            m_wheelShown = rml;
+            m_wheelEl.setMarkup(rml);
+        }
+    }
     if (!m_barEl) return;
     const std::string rml = barRml();
     if (rml != m_shown) {
