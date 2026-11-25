@@ -28,8 +28,9 @@ IMPORT_CHANGES = [
 
 
 def imported(lines):
-    """The kit's script as a reader of an IMPORT page types it: without its sound lines (the page adds one sound at the end, step by step)."""
-    text = "\n".join(l for l in lines if not l.rstrip().endswith("-- sound"))
+    """The kit's script as a reader of an IMPORT page types it: without its sound lines (the page adds one sound at the end, step by step)
+    and without its kit only lines (the note for a kit opened before its dungeon is made; a page's reader makes the dungeon first)."""
+    text = "\n".join(l for l in lines if not l.rstrip().endswith(("-- sound", "-- kit only")))
     text = text.replace("Art and sounds: Kenney", "Art: Kenney")
     for old, new in IMPORT_CHANGES:
         text = text.replace(old, new)

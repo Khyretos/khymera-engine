@@ -203,3 +203,5 @@ hook.Add("Tick", "dungeon_wait", function()
     waiting = waitingNote()                     -- no dungeon yet: say what to do
   end
 end)
+-- In this kit the note also comes while the game waits (in the editor, behind a title menu): Think runs every frame, so it is there whenever the dungeon is not.   -- kit only
+hook.Add("Think", "dungeon_note", function() if started then return end local d = twod.dungeon("dungeon") if d and waiting then ui.close(waiting); waiting = nil elseif not d and not waiting then waiting = waitingNote() end end)   -- kit only
