@@ -1,0 +1,38 @@
+#pragma once
+
+// What File > Export Game says about its run (EditorExportUi.cpp): never nothing. While the export tool runs, which step it is
+// on and how long since it last printed; when it ends without a result, why, in plain words.
+
+#include <string>
+#include <vector>
+
+namespace kke::exportstatus {
+
+// The line under the Export button while it runs. `step` is the tool's last line, `elapsed` and `quiet` are seconds since it
+// started and since it last printed. A long silence is normal in a recording or a build, so it says it is still working.
+inline std::string running(const std::string& step, double elapsed, double quiet) {
+    std::string text = "Exporting... " + std::to_string(static_cast<int>(elapsed)) + " s";
+    if (!step.empty()) text += ": " + (step.size() > 120 ? step.substr(0, 117) + "..." : step);
+    if (quiet >= 20.0) text += "  (still working: nothing new for " + std::to_string(static_cast<int>(quiet)) + " s)";
+    return text;
+}
+
+// Why an export that made nothing stopped, from its exit code and what it printed.
+inline std::string failure(int exitCode, const std::vector<std::string>& lines) {
+    if (exitCode == 127 || exitCode == 9009) // the shells' "command not found": no Python on this PC
+        return "Nothing was exported: Python 3 was not found. Install Python 3, then press Export again.";
+    std::string last, said;
+    for (const std::string& l : lines) {
+        if (l.find_first_not_of(" \t\r") == std::string::npos) continue;
+        last = l;
+        if (l.rfind("export: ", 0) == 0) said = l.substr(8); // the tool's own reason
+    }
+    // The first line is the window's own "export <name> for ..." (nothing from the tool after it).
+    const bool silent = lines.size() <= 1;
+    if (!said.empty()) return "Nothing was exported: " + said;
+    if (silent)
+        return "Nothing was exported: the export tool ended without saying why (code " + std::to_string(exitCode) + "). Is Python 3 installed?";
+    return "Nothing was exported (code " + std::to_string(exitCode) + "): " + last;
+}
+
+} // namespace kke::exportstatus

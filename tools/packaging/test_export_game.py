@@ -14,6 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import export_game  # noqa: E402
 
 
+def mock_fault(*args, **kwargs):
+    raise PermissionError("nope")
+
+
 def touch(path, text="x", exe=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
@@ -364,6 +368,33 @@ class ExportGame(unittest.TestCase):
             touch(proj / "game.json", '{"host": "starter_game", "sounds": ["ui.activate"]}')  # a sound list
             self.assertTrue(export_game.uses_sounds("quiet"))
             self.assertTrue(export_game.uses_sounds("no_such_game"))
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+
+    def test_a_fault_of_the_tool_itself_is_said_on_its_own_line_with_a_json_result(self):
+        real, export_game.export = export_game.export, mock_fault
+        try:
+            with redirect_stdout(io.StringIO()) as said:
+                code = export_game.main(["--game", "kke_demo", "--platform", "host", "--host-build", str(self.build), "--out",
+                                         str(Path(self.tmp.name) / "o"), "--json"])
+        finally:
+            export_game.export = real
+        self.assertNotEqual(code, 0)
+        self.assertIn("export: kke_demo for this-pc failed: PermissionError: nope", said.getvalue())
+        self.assertIn('"ok": false', said.getvalue().splitlines()[-1])
+
+    def test_only_a_game_that_lists_art_packs_needs_the_cooking_tool(self):
+        proj = Path(self.tmp.name) / "plain"
+        touch(proj / "game.json", '{"host": "starter_game", "packs": []}')
+        export_game.use_project_folder("plain", proj)
+        try:
+            self.assertFalse(export_game.needs_cooker("plain"))
+            touch(proj / "game.json", '{"host": "starter_game", "packs": ["POLYGON_Town"]}')
+            self.assertTrue(export_game.needs_cooker("plain"))
+            touch(proj / "game.json", '{"host": "starter_game"}')
+            touch(proj / "assets" / "synty" / "x.png")
+            self.assertTrue(export_game.needs_cooker("plain"))
+            self.assertTrue(export_game.needs_cooker("no_such_game"))
         finally:
             export_game.PROJECT_FOLDERS.clear()
 

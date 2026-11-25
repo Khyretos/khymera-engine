@@ -948,6 +948,21 @@ def find_cooker(bin_dir):
     return None
 
 
+def needs_cooker(game):
+    """False for a game of scripts whose game.json lists no art packs ("packs": [] or none) and holds no pack folder of its own:
+    what the engine would add from this PC's folders (clips, sounds) is extra, so it exports without them. A C++ program, an
+    unknown project and a game with packs need the cooker."""
+    folder = project_folder(game)
+    if not folder or (folder / "CMakeLists.txt").is_file():
+        return True
+    try:
+        if json.loads((folder / "game.json").read_text()).get("packs"):
+            return True
+    except (OSError, ValueError, AttributeError):
+        return True
+    return (folder / "assets" / "synty").is_dir()
+
+
 def has_art_to_cook(trace_file, assets_dir):
     """True when the recording run opened a file of the licensed packs (art, animations) or the PC has a sound library."""
     roots = [r.resolve() for r in asset_roots(assets_dir).values()]
@@ -1218,11 +1233,11 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         cooker = next((c for c in (find_cooker(bin_dir), find_cooker(ROOT / "build-docker" / "linux" / "bin"), find_cooker(bin_of(tb))) if c), None)
         if cooker:
             cooked = cook_assets(cooker, game, trace_file, assets_dir, work, say)
-        elif has_art_to_cook(trace_file, assets_dir):
+        elif needs_cooker(game) and has_art_to_cook(trace_file, assets_dir):
             raise ExportError("this copy of the engine has no art cooking tool (tools/kke_cook), so the packs' art can't go inside: untick "
                               "'Include assets', or export from an engine built from source (docs/COOKED_ART.md)")
         else:
-            say(f"  {game} uses no art from the packs: there is nothing to cook")
+            say(f"  no art cooking tool in this copy of the engine, and {game} lists no art packs: it is packed with its own files only")
     if plat == "android":
         if lua_only:
             raise ExportError(f"an Android app of {game} is not made yet: it is a project of scripts and data (it runs in {program}), and the APK packer takes programs only")
@@ -1387,6 +1402,11 @@ def main(argv=None):
                 except ExportError as e:  # one target failing does not stop the others
                     say(f"export: {name} for {label} failed: {e}")
                     results.append({"ok": False, "error": f"{name}: {e}", "label": label})
+                except Exception as e:  # noqa: BLE001  a fault of the tool itself: said plainly, with the trace under it
+                    import traceback
+                    say(traceback.format_exc().rstrip())
+                    say(f"export: {name} for {label} failed: {type(e).__name__}: {e}")
+                    results.append({"ok": False, "error": f"{name}: {type(e).__name__}: {e}", "label": label})
                 finally:
                     cleanup_temp()
         ok = all(r["ok"] for r in results)

@@ -3,6 +3,7 @@
 // link's socket and requests (engine/src/live/LiveServer.h,
 // engine/src/modules/LiveLinkModule.h).
 
+#include "../engine/src/ExportStatus.h"
 #include "../engine/src/ProjectList.h"
 #include "kke/GameManifest.h"
 #include "kke/RuntimeFolder.h"
@@ -153,6 +154,28 @@ TEST(Projects, ExportStartsOnTheOpenProjectThenTheLastOneNeverAnother) {
     EXPECT_EQ(all[0].name, "uitest_export");
     EXPECT_EQ(all[0].target, "my_game");
     EXPECT_FALSE(all[0].scripts.empty());
+}
+
+TEST(ExportStatus, ARunAlwaysSaysWhatItIsDoingAndAFailureSaysWhy) {
+    namespace st = kke::exportstatus;
+    EXPECT_EQ(st::running("copying 12 files", 4.2, 0.5), "Exporting... 4 s: copying 12 files");
+    const std::string quiet = st::running("recording which art starter_game opens", 140.0, 135.0);
+    EXPECT_NE(quiet.find("still working: nothing new for 135 s"), std::string::npos);
+    EXPECT_EQ(st::running("", 1.0, 1.0), "Exporting... 1 s");
+    const std::vector<std::string> head = { "export uitest (starter_game) for host" };
+    EXPECT_NE(st::failure(127, head).find("Python 3 was not found"), std::string::npos);
+    EXPECT_NE(st::failure(9009, head).find("Python 3 was not found"), std::string::npos);
+    EXPECT_NE(st::failure(2, head).find("without saying why (code 2)"), std::string::npos);
+    auto with = head;
+    with.push_back("== uitest for this-pc");
+    with.push_back("export: uitest for this-pc failed: there are no programs in /x to export");
+    with.push_back("{\"ok\": false}");
+    EXPECT_EQ(st::failure(1, with), "Nothing was exported: uitest for this-pc failed: there are no programs in /x to export");
+    auto crashed = head;
+    crashed.push_back("Traceback (most recent call last):");
+    crashed.push_back("PermissionError: [Errno 13] Permission denied");
+    crashed.push_back("");
+    EXPECT_EQ(st::failure(1, crashed), "Nothing was exported (code 1): PermissionError: [Errno 13] Permission denied");
 }
 
 TEST(Projects, ANewGameNeedsAFreeLowerCaseName) {

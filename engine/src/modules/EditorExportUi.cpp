@@ -4,6 +4,7 @@
 #include "kke/modules/EditorModule.h"
 #include "kke/Platform.h"
 
+#include "../ExportStatus.h"
 #include "../ProjectList.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
@@ -64,6 +65,8 @@ struct ExportState {
     std::vector<Target> targets;
     std::unique_ptr<platform::Process> process;
     std::string pending;              // a line not yet ended
+    std::string problem;              // why the last press of Export started nothing, or why it made nothing: shown under the button
+    uint64_t startedMs = 0, saidMs = 0; // when it started, and when the tool last printed
     std::vector<std::string> lines;   // what it printed
     int exitCode = -1;
     bool showResults = false;          // an export just ended: scroll to what came out
@@ -273,6 +276,7 @@ void readOutput(ExportState& s) {
             }
             noteProgress(s, line);
             s.lines.push_back(std::move(line));
+            s.saidMs = platform::ticksMs();
         }
     }
     int code = 0;
@@ -281,6 +285,10 @@ void readOutput(ExportState& s) {
         s.pending.clear();
         s.process.reset();
         s.exitCode = code;
+        bool made = false;
+        for (const Target& t : s.targets) made = made || t.state == 2 || (t.state == 1 && code == 0);
+        if (!made) s.problem = exportstatus::failure(code, s.lines);
+        log::get("Editor")->info("export: {}", made ? std::string("ready") : s.problem);
         for (Target& t : s.targets)
             if (t.state == 1) t.state = code == 0 ? 2 : 3; // never leave a row spinning
         s.showResults = true;
@@ -339,13 +347,15 @@ bool startExport(ExportState& s, std::string* why) {
     std::string error;
     s.process = platform::Process::start(spec, &error);
     if (!s.process) {
-        if (why) *why = std::string("can't start ") + python + ": " + error;
+        if (why) *why = std::string("Export needs Python 3, which could not be started (") + python + ": " + error + "). Install Python 3, then press Export again.";
         return false;
     }
     rememberExport(p.dir);
     s.lines.clear();
     s.pending.clear();
+    s.problem.clear();
     s.exitCode = -1;
+    s.startedMs = s.saidMs = platform::ticksMs();
     s.lines.push_back("export " + p.name + " (" + p.target + ") for " + platforms + (buildFirst ? ", building first" : "") +
                       (s.assets ? ", with the art and sounds it uses" : ""));
     return true;
@@ -379,7 +389,11 @@ void EditorModule::exportWindow() {
     if (m_exportGo) { // the export.go step (tests and pictures): Export, as if clicked
         m_exportGo = false;
         std::string why;
-        if (!s.list.empty() && !s.process && !startExport(s, &why)) s.lines = { why };
+        if (!s.process) {
+            if (s.list.empty()) s.problem = "No game was found to export.";
+            else if (!startExport(s, &why)) s.problem = why, s.lines = { why };
+            if (!s.problem.empty()) log::get("Editor")->warn("export: {}", s.problem);
+        }
     }
     const float fs = gui::fontSize();
     // Tall enough for every "Build for" row (Web and the greyed console rows too) without scrolling, but never taller than the screen;
@@ -407,7 +421,7 @@ void EditorModule::exportWindow() {
 
     // The choices and what came out scroll; the Export button and its message stay at the bottom of the window, so a
     // 1920x1080 screen always shows them.
-    gui::beginChild("exportBody", glm::vec2(0.0f, -gui::frameHeightWithSpacing() * 2.8f));
+    gui::beginChild("exportBody", glm::vec2(0.0f, -gui::frameHeightWithSpacing() * 3.8f));
 
     // --- Game: which one, its version, where it goes ---------------------------------------------------------------
     gui::beginDisabled(running);
@@ -520,7 +534,7 @@ void EditorModule::exportWindow() {
     }
 
     // --- Details: what the script printed ---------------------------------------------------------------------------
-    if (ui::Section details(tb::Terminal, "Details", running || s.exitCode > 0, "Every line the export printed.", running ? "running" : ""); details) {
+    if (ui::Section details(tb::Terminal, "Details", running || !s.lines.empty(), "Every line the export printed.", running ? "running" : ""); details) {
         gui::beginChild("exportLog", glm::vec2(0, gui::fontSize() * 12.0f), gui::ChildFlags::Borders);
         for (const std::string& l : s.lines) gui::textWrapped("%s", l.c_str());
         // Follow the end while it runs, and once more when it ends (unless scrolled up to read).
@@ -535,23 +549,32 @@ void EditorModule::exportWindow() {
     if (!running && noGame) ui::message(ui::Colour::Warn, "Choose which game to export under Game: no game is open here.");
     else if (!running && picked == 0) ui::message(ui::Colour::Warn, "Tick at least one target under Build for.");
     gui::beginDisabled((picked == 0 || noGame) && !running);
-    if (running) {
-        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "Exporting...");
-    } else if (ui::button(tb::Package, "Export", "Build every ticked target, each into its own folder. Paid art never goes out: the art check refuses it.")) {
+    if (!running && ui::button(tb::Package, "Export", "Build every ticked target, each into its own folder. Paid art never goes out: the art check refuses it.")) {
         std::string why;
-        if (!startExport(s, &why)) s.lines = { why };
+        if (!startExport(s, &why)) {
+            s.problem = why;
+            s.lines = { why };
+            log::get("Editor")->warn("export: {}", why);
+        }
     }
     gui::endDisabled();
-    if (!running && s.exitCode >= 0) {
+    // Never silence: what it is doing, that it is still working, or why it made nothing.
+    if (s.process) {
+        const uint64_t now = platform::ticksMs();
+        const std::string step = s.lines.size() > 1 ? s.lines.back() : std::string();
+        ui::message(ui::Colour::Info, exportstatus::running(step, double(now - s.startedMs) / 1000.0, double(now - s.saidMs) / 1000.0).c_str());
+    } else if (!s.problem.empty() && s.exitCode < 0) {
+        ui::message(ui::Colour::Bad, s.problem.c_str());
+    } else if (s.exitCode >= 0) {
         int done = 0, failed = 0;
         for (const Target& t : s.targets) {
             done += t.state == 2 ? 1 : 0;
             failed += t.state == 3 ? 1 : 0;
         }
         if (failed == 0 && s.exitCode == 0) ui::message(ui::Colour::Good, (std::string("Ready: ") + std::to_string(done) + (done == 1 ? " target" : " targets") + " exported.").c_str());
-        else if (done == 0) ui::message(ui::Colour::Bad, "Nothing was exported: the Details below say why.");
+        else if (done == 0) ui::message(ui::Colour::Bad, s.problem.empty() ? "Nothing was exported: the Details above say why." : s.problem.c_str());
         else ui::message(ui::Colour::Bad, (std::to_string(failed) + (failed == 1 ? " target failed, " : " targets failed, ") + std::to_string(done) +
-                                           " exported: the Details below say why.").c_str());
+                                           " exported: the Details above say why.").c_str());
     }
     gui::end();
 }

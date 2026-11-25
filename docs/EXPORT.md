@@ -189,6 +189,13 @@ export. C++ games count as playing sounds.
 
 ## If something fails
 
+The window always says what is happening under the **Export** button: the step it is on and how long it has run (and,
+after a silence, that it is still working), then **Ready**, or why nothing was made (Python 3 missing, a target's own
+reason). **Details** holds every line.
+
+A downloaded engine has no art cooking tool. A game of scripts that lists no art packs is then exported with its own files
+(whatever this PC's folders could have added stays out); a game that lists packs says it needs an engine built from source.
+
 The command prints a line saying what went wrong. The usual ones:
 
 - *"needs libXYZ.dll, which the build did not make"*: a library is missing
