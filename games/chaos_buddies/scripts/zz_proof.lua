@@ -18,6 +18,28 @@
 --                            Run it with KKE_OPTION_RIVAL=0.
 
 local mode = kke.option and kke.option("proof")
+
+-- KKE_OPTION_CAMLOG=1 (any mode, also a plain match): every 5 s, where your
+-- camera is against your body, for the PC MVP41 frames at 360 and 600 s where
+-- the red player could not be seen behind the rubble. "blocked" = the first
+-- solid on the line from the camera to your head, short of the head; "roof" =
+-- something solid over your head (buried by pieces).
+if kke.option and kke.option("camlog") == "1" then
+  timer.Create("cb.proof.camlog", 5, 0, function()
+    local me = shared.cb and shared.cb.people and shared.cb.people.p1
+    local feet = (me and me.pos and me.pos()) or player.position()
+    local cam = camera.position()
+    if not (feet and cam) then return end
+    local head = feet + Vec(0, 1.6, 0)
+    local to = head - cam
+    local d = to:length()
+    local hit = d > 0.05 and physics.raycast(cam, to:normalized(), d) or nil
+    local roof = physics.raycast(head + Vec(0, 2.5, 0), Vec(0, -1, 0), 2.4)
+    print(string.format("camlog %.0f s: feet %.1f %.1f %.1f, camera %.1f m away, %s, %s", kke.time(), feet.x, feet.y, feet.z, d,
+      hit and string.format("blocked %.1f m from the camera", (hit.pos - cam):length()) or "clear to the head",
+      roof and string.format("roof %.1f m over the head", (roof.pos - head).y) or "open sky"))
+  end)
+end
 --   KKE_OPTION_PROOF=knockout  a sweet-spot slap from in front knocks you (player 1)
 --                            out at 11 s (after spawn protection): the body falls as a ragdoll and gets
 --                            up by itself; the log says how long it lay.
