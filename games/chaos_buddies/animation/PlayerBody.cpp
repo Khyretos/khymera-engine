@@ -2334,7 +2334,11 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // then the hands out of what they touch once more (the eased arm may lag into it).
     // Task 122e: before the crawl, and on while it fades (the arms' IK as the body stood
     // up from the crawl jumped 80-90 degrees a frame unlimited); the crawl comes after.
-    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact);
+    // As KD D-51 (TASKS 1.42: the right hand 6.7 cm into the chest at a run's start with the sledge): with a
+    // tool in both hands the arms follow the tool's own eased path; the limits only made them lag into the body.
+    // Still on while it is taken out (raise < 1): that path comes up past the chest, and unlimited it twitched in.
+    const bool bothHands = m_held->model && m_held->support >= 0 && !m_held->stowed && m_held->raise >= 1.0f;
+    m_limiter.setActive(st == State::Ground && !(clipFeet && contactOn) && !m_gestures.state().handOnContact && !bothHands);
     const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     if (carryGuard) m_preLimit = pose;
     m_limiter.apply(m_player->pose(), pose, dt);
