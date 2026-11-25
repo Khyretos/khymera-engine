@@ -748,7 +748,7 @@ void EditorModule::collisionLayersSettings() {
     const std::string folder = scripts ? scripts->gameFolder() : std::string();
     if (folder.empty()) return;
     const std::vector<std::string> names = scripts->collisionLayerNames();
-    char summary[16];
+    char summary[24];
     std::snprintf(summary, sizeof summary, "%zu", names.size());
     if (!ui::section(tb::Stack2, "Collision layers", false,
                      "The names of the game's collision layers (up to 32), kept in its game.json as \"collisionLayers\". A collider says which "
