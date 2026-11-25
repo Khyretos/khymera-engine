@@ -5,6 +5,7 @@
 // (assets/animations/UAL1_Standard.fbx, in the repository), against a
 // made-up cave seen through the ray function.
 
+#include "TimingBudget.h"
 #include "PlayerCrawl.h"
 
 #include "kke/AnimRig.h"
@@ -332,5 +333,5 @@ TEST(PlayerCrawl, CostsLittle) {
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / frames;
     std::printf("crawl: %.3f ms a frame (the pose, the fit's rays and capsules)\n", ms);
-    EXPECT_LT(ms, 2.0) << "a debug or a slow machine may be slower; Release is far under this";
+    EXPECT_LT(ms, kke_test::timingLimitMs(2.0)) << "a debug or a slow machine may be slower; Release is far under this";
 }

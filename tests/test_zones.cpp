@@ -1,5 +1,6 @@
 // Trigger areas (kke/Zones.h): the shapes, enter / stay / leave, a thing too fast to be seen inside, a thing that
 // goes away, a zone that moves or goes, the kind filter, and the cost of a thousand zones.
+#include "TimingBudget.h"
 #include "kke/Zones.h"
 
 #include <cstdio>
@@ -173,7 +174,7 @@ TEST(Zones, ThousandZonesCostLittle) {
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / kFrames;
     std::printf("[ zones ] 1000 zones, 200 things: %.3f ms per update\n", ms);
-    EXPECT_LT(ms, 4.0) << "1.3 ms on a quiet machine; the margin is for a loaded one";
+    EXPECT_LT(ms, kke_test::timingLimitMs(4.0)) << "1.3 ms on a quiet machine; the margin is for a loaded one";
 }
 
 TEST(ZoneEdits, SavedAndLoadedAndAppliedByName) {

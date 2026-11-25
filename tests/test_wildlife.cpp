@@ -1,6 +1,7 @@
 // The crowd demo's wild edge (demos/crowd_demo/src/Wildlife.h, docs/WILDLIFE.md):
 // the species file, the ring round the town, and a day of the animals on
 // kke::ai with no renderer (pure CPU, deterministic).
+#include "TimingBudget.h"
 #include "Wildlife.h"
 #include "kke/Text.h"
 #include "kke/Steps.h"
@@ -239,7 +240,7 @@ TEST(Wildlife, ADayOnTheEdge) {
     (void)howled; // the evening's howl may have scrolled off by noon; the AI test checks howling itself
     // The burrowers went underground for the night (rabbits, foxes by day).
     EXPECT_GT(d.hiddenMost, 10);
-    EXPECT_LT(d.msPerFrame, 1.0); // cloud Xeon; the real number comes from soucouyant
+    EXPECT_LT(d.msPerFrame, kke_test::timingLimitMs(1.0)); // optimised build; Debug (the cloud) gets twelve times as much
 }
 
 // Ten minutes of a hungry afternoon in real time: the grazers crop the

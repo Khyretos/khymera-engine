@@ -1,6 +1,7 @@
 // Parts (kke/Parts.h, kke/PartSync.h): every kind describes its fields once; saving, the inspector's checks, queries and
 // the network sync all read that description. The round trips run over EVERY registered kind, so a new kind is covered
 // without writing a test for it.
+#include "TimingBudget.h"
 #include "kke/PartSync.h"
 #include "kke/Parts.h"
 
@@ -161,7 +162,7 @@ TEST(Parts, TenThousandThingsAreQueriedFast) {
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / kRuns;
     std::printf("[ parts ] query over 10,000 things: %.4f ms (frame budget 16.7 ms)\n", ms);
     EXPECT_EQ(found, size_t(kRuns) * 1000);
-    EXPECT_LT(ms, 1.0);
+    EXPECT_LT(ms, kke_test::timingLimitMs(1.0));
 }
 
 TEST(PartSync, EveryKindReplicatesFromHostToGuestWithinItsQuantisation) {
