@@ -958,13 +958,13 @@ void EditorModule::codePage() {
         // An empty page says why and offers what fills it (docs/editor-ui-guidelines.md rule 12).
         ui::emptyState(tb::Code, "No file open",
                        "Double-click a script, scene, UI file or note in Files; it opens here in a tab, in colour, ready to type in.");
-        if (ui::button(tb::Files, "Show Files", "The game's folder, in the side bar.")) runCommand("view.files");
+        if (ui::button(tb::Files, "Show Files", "Opens the side bar on the game's folder (scripts, scenes, models, moods), so you can pick a file to edit when none is open.")) runCommand("view.files");
         gui::sameLine();
         if (ui::button(tb::ListCheck, "Check scripts", "Check every Lua script of the game and list what it finds in Problems."))
             runCommand("problems.checkScripts");
         if (!c.status.empty()) ui::message(ui::Colour::Bad, c.status.c_str());
         ui::gap();
-        if (ui::section(tb::InfoCircle, "What the Code tab does", false, "Checking, completion and docs while you type.")) {
+        if (ui::section(tb::InfoCircle, "What the Code tab does", false, "What the Code tab checks and offers while you type: problems underlined, completion under the cursor and docs on hover. Open it to read how each works.")) {
             ui::hint("Lua, C++, JSON, YAML, RML and Markdown open in colour; Markdown also shows a preview beside the text. Problems are underlined "
                      "as you type (hover one to read it) and listed in Problems: Lua, JSON, YAML, RML, RCSS, C++ and SQL are checked with nothing to install. Ctrl+I asks the AI to change the selected lines (it shows a diff to Accept or Reject); Ctrl+J asks "
                      "about them in the chat. Completion pops up under the cursor (Ctrl+Space takes the first); "

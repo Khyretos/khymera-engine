@@ -554,7 +554,7 @@ void EditorModule::assetsView() {
     auto placeAtCentre = [this](const std::string& asset) { placeAtViewCentre(asset); };
     {
         gui::beginDisabled(m_assetPicked.empty());
-        if (ui::button(tb::Plus, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view."))
+        if (ui::button(tb::Plus, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view, so you choose the spot yourself."))
             placeAtCentre(m_assetPicked);
         gui::endDisabled();
         gui::sameLine();

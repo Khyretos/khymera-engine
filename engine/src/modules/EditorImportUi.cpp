@@ -79,7 +79,7 @@ void EditorModule::importButton() {
     gui::beginDisabled(importFolder().empty());
     if (ui::button(tb::Download, "Import",
                    "Copy a model, texture or sound from anywhere on this computer into the game's assets/ folder, with the files it needs "
-                   "(an .obj's materials, a .gltf's buffers, the images). Or drop files on the window."))
+                   "(an .obj's materials, a .gltf's buffers, the images), so the game keeps working if the original file moves. Or drop files on the window."))
         m_app->window().openFileDialog(kFilters, true, [this](const std::vector<std::string>& files) { // answers on another thread: the inbox is locked
             for (const std::string& f : files) queueImport(f);
         });

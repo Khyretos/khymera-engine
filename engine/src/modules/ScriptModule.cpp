@@ -1980,7 +1980,7 @@ void ScriptModule::renderUi() {
     }
     if (ui::button(tb::Refresh, "Reload all", "Load every script again from its file.")) reloadAll();
     gui::sameLine();
-    if (ui::button(tb::Brush, "Clear console", "Empty the console and forget the script errors shown.")) { m_console.clear(); m_vm->clearErrors(); }
+    if (ui::button(tb::Brush, "Clear console", "Empties the console text and forgets the script errors listed above it, so you start from a clean list when you try your fix. Does not stop any script.")) { m_console.clear(); m_vm->clearErrors(); }
     gui::sameLine();
     gui::checkbox("Show invisible bodies", &m_showHidden);
     ui::tip("Draw the physics bodies scripts made invisible.");

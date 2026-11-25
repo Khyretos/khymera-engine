@@ -1557,7 +1557,7 @@ void EditorModule::playControls() {
     gui::beginDisabled(!app.isPaused());
     {
         const Tint t(ui::Colour::Info);
-        if (ui::iconButton(tb::ArrowForward, "step", "Step: advance the paused game by one frame (pause first).")) app.stepOneFrame();
+        if (ui::iconButton(tb::ArrowForward, "step", "Runs the paused game for exactly one frame and stops again, so you can watch a fast thing (a throw, a hit) move step by step. Does nothing while the game runs: press Pause first.")) app.stepOneFrame();
     }
     gui::endDisabled();
 }
@@ -1702,7 +1702,7 @@ void EditorModule::menuBar() {
         item("palette.open");
         gui::endMenu();
     }
-    if (ui::beginMenu({}, "View", "Which panels show, and where.")) {
+    if (ui::beginMenu({}, "View", "Shows or hides the editor's panels (scene tree, inspector, problems, output, code and every tool window) and moves the layout back to its default when you pick Reset Layout.")) {
         item("palette.open");
         item("palette.goto");
         gui::separator();
@@ -1774,7 +1774,7 @@ void EditorModule::menuBar() {
             runCommand("problems.pauseOnError");
         gui::endMenu();
     }
-    if (ui::beginMenu({}, "Help", "The welcome page, the commands and the docs.")) {
+    if (ui::beginMenu({}, "Help", "Opens the welcome page, the list of every command with its shortcut, and the manual, so you can look something up without leaving the editor.")) {
         item("help.manual");
         item("docs.help");
         item("view.docs");
@@ -1787,12 +1787,12 @@ void EditorModule::menuBar() {
     // box that opens the palette, with play, pause and step beside it.
     gui::separator();
     gui::beginDisabled(!m_undo.canUndo());
-    if (ui::iconButton(tb::ArrowBackUp, "undo", ("Undo " + m_undo.undoLabel() + " (Ctrl+Z)").c_str())) undo();
+    if (ui::iconButton(tb::ArrowBackUp, "undo", ("Undo the last edit" + (m_undo.canUndo() ? ": " + m_undo.undoLabel() : std::string(" (nothing to undo yet)")) + ". Shortcut Ctrl+Z; the edit goes back to how it was before.").c_str())) undo();
     gui::endDisabled();
     gui::beginDisabled(!m_undo.canRedo());
     if (ui::iconButton(tb::ArrowForwardUp, "redo", ("Redo " + m_undo.redoLabel() + " (Ctrl+Y)").c_str())) redo();
     gui::endDisabled();
-    if (ui::iconButton(tb::DeviceFloppy, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Everything is saved.")) save();
+    if (ui::iconButton(tb::DeviceFloppy, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Nothing to save: every edit is already written. When you change something this lights up, and Ctrl+S writes it.")) save();
     if (m_undo.dirty()) {
         gui::sameLine(0.0f, 0.0f);
         ui::icon(tbf::Circle, ui::colour(ui::Colour::Warn));
@@ -1814,20 +1814,20 @@ void EditorModule::menuBar() {
     gui::popStyleVar();
     gui::popStyleColor(2);
     ui::explain("Search everything", "Click (or Ctrl+P, or Shift twice) and type part of anything: a command, a setting or any panel's control, "
-                "a scene node, a file, a Lua function, a recipe or a manual page. Picking one goes there and outlines it. Ctrl+Shift+P: "
+                "a scene node, a file, a Lua function, a recipe or a manual page. When you pick one, the editor goes there and outlines it. Ctrl+Shift+P: "
                 "commands only.",
                 "Ctrl+P");
     // Layout toggles on the right, as in VS Code's title bar.
     const float w = side * 3.0f + gui::style().itemSpacing.x * 3.0f;
     gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w));
     const Tint layoutTint(ui::Colour::Slate);
-    ui::toggle(m_prefs.showSideBar ? tb::LayoutSidebar : tb::LayoutSidebarInactive, "##sidebar", &m_prefs.showSideBar, "Side bar (Ctrl+B)");
-    ui::toggle(m_prefs.showPanel ? tb::LayoutBottombar : tb::LayoutBottombarInactive, "##panel", &m_prefs.showPanel, "Bottom panel (Ctrl+J)");
+    ui::toggle(m_prefs.showSideBar ? tb::LayoutSidebar : tb::LayoutSidebarInactive, "##sidebar", &m_prefs.showSideBar, "Shows or hides the side bar on the left (scene tree, files, search, systems), so the game view gets more room when it is hidden. Shortcut Ctrl+B.");
+    ui::toggle(m_prefs.showPanel ? tb::LayoutBottombar : tb::LayoutBottombarInactive, "##panel", &m_prefs.showPanel, "Shows or hides the bottom panel (Problems, Output and the module panels), so the game view gets more room when it is hidden. Shortcut Ctrl+J.");
     if (m_prefs.showPanel != (m_showProblems || m_showOutput)) {
         m_prefs.showPanel = !m_prefs.showPanel; // let the command do the module panels too
         togglePanelArea();
     }
-    ui::toggle(m_showInspector ? tb::LayoutSidebarRight : tb::LayoutSidebarRightInactive, "##inspector", &m_showInspector, "Inspector (Ctrl+Alt+B)");
+    ui::toggle(m_showInspector ? tb::LayoutSidebarRight : tb::LayoutSidebarRightInactive, "##inspector", &m_showInspector, "Shows or hides the inspector on the right, which lists the picked thing's values, so the game view gets more room when it is hidden. Shortcut Ctrl+Alt+B.");
     gui::endMainMenuBar();
 }
 
@@ -1854,18 +1854,18 @@ void EditorModule::activityBar() {
         };
         static constexpr Entry entries[] = {
             { Workspace::Scene, tb::DeviceGamepad2, ui::Colour::Cyan, "Scene",
-              "The running game in 3D: the scene tree, files, search, systems and assets on the left, the inspector on the right, Lighting, LOD and "
-              "Ragdolls at the bottom." },
+              "Switches to the Scene workspace: the running game in 3D, with the scene tree, files, search, systems and assets on the left, the inspector on the right, "
+              "and Lighting, LOD and Ragdolls at the bottom. This lets you place and edit things while the game runs, so you see each change at once." },
             { Workspace::Code, tb::Code, ui::Colour::Info, "Code",
-              "The game's text files (Lua, C++, JSON, YAML, RML, Markdown) in tabs: colours, problems as you type, completion and hover docs." },
+              "Switches to the Code workspace, which opens the game's text files (Lua, C++, JSON, YAML, RML, Markdown) in tabs with colours, problems as you type, completion and hover docs. Use it to edit scripts." },
             { Workspace::Graph, tb::GitFork, ui::Colour::Periwinkle, "Graph",
-              "Diagrams: the node graph (scripts as blocks), the events graph, the puzzle dependency chart and the World Blueprint." },
+              "Switches to the Graph workspace, which draws diagrams: the node graph (scripts as blocks), the events graph, the puzzle dependency chart and the World Blueprint. Use it to see how things connect." },
             { Workspace::Procedural, tb::Brackets, ui::Colour::Orange, "Procedural",
-              "The generators: Wave Function Collapse, voxel worlds and the kit of pieces they build with." },
+              "Switches to the Procedural workspace, which makes things by rule: Wave Function Collapse, voxel worlds and the kit of pieces they build with. Use it to generate a level instead of placing every piece by hand." },
             { Workspace::Animation, tb::User, ui::Colour::Magenta, "Animation",
-              "Characters moving: the Animation panel, the state machine and the clip viewer, with the scene in view." },
+              "Switches to the Animation workspace, which shows characters moving: the Animation panel, the state machine and the clip viewer, with the scene in view. Use it to tune how a character walks or fights." },
             { Workspace::Assets, tb::Package, ui::Colour::Lime, "Assets",
-              "The game's models and the installed packs: drag one into the scene to place it." },
+              "Switches to the Assets workspace, which lists the game's models and the installed packs, so you can drag one into the scene to place it, or press Place." },
             { Workspace::Ui, tb::Browser, ui::Colour::Teal, "UI",
               "The game's menus and HUD on a real screen shape: pick, move and size elements, then Save into the .rml files." },
         };
@@ -1896,7 +1896,7 @@ void EditorModule::activityBar() {
             else m_tab = Tab::Welcome;
         }
         if (activityButton(tb::Settings, "settings", m_tab == Tab::Settings, ui::Colour::Lilac, "Editor settings",
-                           "Font, strict mode, pause on error, the frame budget.", "Ctrl+,", side)) {
+                           "Opens the Settings window: the font and text size, icon colours, spacing, strict mode, pause on error and the frame budget. Every change applies at once and is kept for next time.", "Ctrl+,", side)) {
             if (m_tab == Tab::Settings) openView(m_view);
             else m_tab = Tab::Settings;
         }
@@ -1945,7 +1945,7 @@ void EditorModule::statusBar() {
             gui::sameLine();
         }
         if (flatButton(app.isPaused() ? tb::PlayerPause : tb::PlayerPlay, app.isPaused() ? "Paused" : "Running",
-                       app.isPaused() ? "The game is paused" : "The game is running", "Click to pause or play.",
+                       app.isPaused() ? "The game is paused" : "The game is running", "Click to pause the running game or to play it again; while paused, Step runs one frame at a time. Shortcut F5.",
                        ui::colour(app.isPaused() ? ui::Colour::Warn : ui::Colour::Good)))
             runCommand("run.toggle");
         if (m_tab == Tab::Code) codeStatus(); // the open file: its problems, the cursor, the language servers
@@ -1981,7 +1981,7 @@ void EditorModule::statusBar() {
         const ui::Colour load = ms <= m_prefs.budgetMs * 0.8f ? ui::Colour::Good : ms <= m_prefs.budgetMs ? ui::Colour::Warn : ui::Colour::Bad;
         if (flatButton(tb::ActivityHeartbeat, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
         gui::sameLine();
-        flatButton(tb::Gauge, rate, "Frame rate", "Frames drawn per second, averaged over the last second.", ui::colour(ui::Colour::Slate));
+        flatButton(tb::Gauge, rate, "Frame rate", "How many frames the game drew per second, averaged over the last second: higher is smoother. Green means it keeps the frame budget you set in Settings, red means it is over.", ui::colour(ui::Colour::Slate));
         gui::sameLine();
         flatButton(tb::Cpu, renderer, "Renderer", "The graphics backend this run uses: Vulkan, or OpenGL on the GL tier (older GPUs, the web).",
                    ui::colour(ui::Colour::Cyan));
@@ -2044,10 +2044,10 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
     static constexpr const char* kTitles[] = { "Scene", "Files", "Search", "Systems", "Assets", "Tools" };
     static constexpr ui::Icon kIcons[] = { tb::ListTree, tb::Files, tb::Search, tb::Puzzle, tb::Package, tb::Tool };
     static constexpr const char* kWhy[] = {
-        "The scene tree: what the game is made of right now (camera, environment, lights, models, bodies, probes).",
-        "The game's folder: scripts, scenes, models, moods and sounds. Double-click a text file to edit it in the Code view.",
+        "Shows the scene tree: what the game is made of right now (camera, environment, lights, models, bodies, probes). Click a row to pick it, and the inspector shows its values.",
+        "Shows the game's folder: scripts, scenes, models, moods and sounds. Double-click a text file to edit it in the Code view, so you can change the game without leaving the editor.",
         "Find scene nodes, files and commands by name, all at once.",
-        "The engine's systems (modules): their panels and their problems.",
+        "Shows the engine's systems (modules), each with its own panel and its own problems, so you can find which system a warning came from.",
         "Every model of the game and the installed packs: drag one into the scene view (or pick it and press Place).",
         "The tools of this view: pick one to fill the middle.",
     };
@@ -2125,12 +2125,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
     ui::explain("Filter nodes", "Show only the nodes whose name has this text in it (any case). Groups with a match stay open.");
     gui::sameLine();
-    if (ui::iconButton(tb::ArrowsMinimize, "collapse", "Collapse every group.")) {
+    if (ui::iconButton(tb::ArrowsMinimize, "collapse", "Closes every group in the scene tree so only the top rows show, which makes a long tree short enough to scan; Expand opens them all again.")) {
         for (int k = 0; k < int(Kind::Module); ++k) m_collapsed.insert("/" + gameName(app) + "/" + kindGroup(Kind(k)));
         m_openFolders.clear();
     }
     gui::sameLine();
-    if (ui::iconButton(tb::ArrowsMaximize, "expand", "Expand every group.")) m_collapsed.clear();
+    if (ui::iconButton(tb::ArrowsMaximize, "expand", "Opens every group in the scene tree so every row shows, which helps when you search for one thing by eye; Collapse closes them all again.")) m_collapsed.clear();
     gui::separator();
 
     // Rows: the things in the scene. Not the modules (those are in Systems) and not the
@@ -2696,7 +2696,7 @@ void EditorModule::filesView() {
             gui::pushId(f.path.c_str());
             char tip[512];
             if (f.folder) {
-                std::snprintf(tip, sizeof tip, "Folder %s", f.path.c_str());
+                std::snprintf(tip, sizeof tip, "Folder %s: click the arrow to show or hide the files inside it; double-click a file to open it in the Code tab.", f.path.c_str());
                 const bool open = gui::treeNodeEx("##dir", gui::TreeNodeFlags::SpanAvailWidth | gui::TreeNodeFlags::OpenOnArrow | gui::TreeNodeFlags::OpenOnDoubleClick);
                 const glm::vec2 mn = gui::itemRectMin();
                 const float fs = gui::fontSize();
@@ -3130,7 +3130,7 @@ void EditorModule::settingsPage() {
                 bool on = t == now;
                 const bool mono = t == ui::IconTheme::Monochrome;
                 if (ui::toggle(mono ? tb::Circle : tb::Palette, ui::iconThemeName(t), &on,
-                               mono ? "Every icon white. Warnings and errors keep their yellow and red." : "Icons tinted by what they are: lights orange, cameras magenta, errors red.") &&
+                               mono ? "Draws every icon white, so nothing competes for your eye while you work (the default). Warnings and errors keep their yellow and red so they still stand out." : "Tints every icon by what it is (lights orange, cameras magenta, errors red), so you tell the kinds apart at a glance. Pick Monochrome if colours distract you.") &&
                     t != now) {
                     m_prefs.iconTheme = ui::iconThemeId(t);
                     ui::setIconTheme(t);
@@ -3149,7 +3149,7 @@ void EditorModule::settingsPage() {
                 if (k) gui::sameLine();
                 bool on = d == now;
                 if (ui::toggle(k == 0 ? tb::Minimize : tb::Maximize, ui::densityName(d), &on,
-                               k == 0 ? "Normal: the usual gaps around buttons and rows. Bigger targets to click." : "Compact: smaller gaps and padding, so more rows fit. Text keeps its size.") &&
+                               k == 0 ? "Normal: the usual gaps around buttons and rows, so each button is a bigger target to click. Pick it on a large screen or when you misclick." : "Compact: smaller gaps and padding, so more rows fit in a panel; text keeps its size. Pick it on a small screen or for long lists.") &&
                     d != now) {
                     m_prefs.density = ui::densityId(d);
                     ui::setDensity(d);

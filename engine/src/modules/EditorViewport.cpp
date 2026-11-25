@@ -552,7 +552,7 @@ void EditorModule::sceneToolbar() {
     toolButton(tb::ListDetails, "##select", Tool::Select, "Select", "Click in the scene view to pick what is there. No handles: nothing moves by accident.", "Q");
     toolButton(tb::ArrowsMove, "##move", Tool::Move, "Move", "Drag an arrow to move the selection along that axis, a square to move it on that plane.", "W");
     toolButton(tb::RefreshDot, "##rotate", Tool::Rotate, "Rotate",
-               "Drag a ring to turn the selection about that axis. Models scripts placed turn about the up axis only; the sun turns the way its light goes.", "E");
+               "Drag a ring to turn the selection about that axis. A model a script placed turns about the up axis only; when the sun is picked, it turns the way its light goes.", "E");
     toolButton(tb::Maximize, "##scale", Tool::Scale, "Scale", "Drag a handle to make the selection bigger or smaller along that axis, the middle for all three.", "R");
     ui::popIconTint();
     gui::textDisabled("|");
@@ -569,7 +569,7 @@ void EditorModule::sceneToolbar() {
         if (ui::toggle(tb::Magnet, "##snap", &m_prefs.snap, "Snapping", why)) editor::savePrefs(m_prefs);
     }
     gui::sameLine(0.0f, 0.0f);
-    if (ui::iconButton(tb::ChevronDown, "##snapSteps", "Snapping steps", "How far one step of each handle goes.")) gui::openPopup("##snapStepsPopup");
+    if (ui::iconButton(tb::ChevronDown, "##snapSteps", "Snapping steps", "Sets how far one snap step moves (in metres), turns (in degrees) or scales (in percent) when you drag a handle, so a move lands on round numbers. Pick the step size in the list.")) gui::openPopup("##snapStepsPopup");
     if (gui::beginPopup("##snapStepsPopup")) {
         bool changed = false;
         ui::fieldLabel("Move step (m)");
@@ -628,7 +628,7 @@ void EditorModule::sceneToolbar() {
         setFreeCamera(free);
     gui::sameLine();
     gui::beginDisabled(!m_hasSelection);
-    if (ui::iconButton(tb::Target, "##frame", "Frame selection", "Fly the free camera to the selection so it fills the view.", "F")) frameSelection();
+    if (ui::iconButton(tb::Target, "##frame", "Frame selection", "Flies the free camera to the selection so that it fills the view.", "F")) frameSelection();
     gui::endDisabled();
     ui::popIconTint();
     gui::sameLine();
