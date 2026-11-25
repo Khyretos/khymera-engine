@@ -198,7 +198,7 @@ TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held
     // drawn last frame) than the arm reaches, the whole tool comes in toward that shoulder, so both hands
     // stay on the handle. The swing's shape stays; only where it is moves, by what is out of reach.
     if (f.armReach[0] > 0.0f && f.armReach[1] > 0.0f) {
-        for (int pass = 0; pass < 3; ++pass) {
+        for (int pass = 0; pass < 4; ++pass) {
             glm::vec3 shift(0.0f);
             for (int s = 0; s < 2; ++s) {
                 const glm::vec3 hand(f.toWorld * handOn(s, inv * itemWorld)[3]);
@@ -206,6 +206,12 @@ TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held
                 const float over = glm::length(d) - f.armReach[s];
                 if (over > 0.0f) shift -= glm::normalize(d) * over;
             }
+            // B19 (2026-11-25): never back toward the body. Overhead at a waist-high wall the hands lead the
+            // bow down, the shoulders were still high, and pulling the tool straight at them put the handle's
+            // end in the belly (the pose check: the lower hand 10 cm off its grip, swing 0.87-0.95 s). Up only:
+            // the next pass takes it as far up as the arms need.
+            const float back = glm::dot(shift, fwd);
+            if (back < 0.0f) shift -= fwd * back;
             if (glm::dot(shift, shift) < 1e-8f) break;
             itemWorld[3] += glm::vec4(shift, 0.0f);
         }

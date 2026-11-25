@@ -1991,6 +1991,9 @@ void PlayerBody::checkTwoHandPose(const kke::Pose& pose) {
         m_poseCheckFitted = true;
     }
     m_poseCheck.feed(kke::poseToModel(m_rig, pose), m_ik.bodyShape(), m_wanted);
+    // B19 (2026-11-25): KKE_FAULT_LOG=1 logs every pose-check fault of every frame (the report keeps only the worst).
+    static const bool faultLog = std::getenv("KKE_FAULT_LOG") != nullptr;
+    if (faultLog) for (const auto& f : m_poseCheck.last) kke::log::get("Player")->info("pose fault {} {} {:.3f} at {:.3f} s", f.rule, f.part, f.amount, f.at);
 }
 
 // D-51: one hand's fingers and thumb back to the rest pose (open), before closeHand wraps them round a grip.
