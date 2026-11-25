@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**182 files cited, 0 still to trace** (the list is in
+**183 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2473,6 +2473,15 @@ include "kke/BodyShape.h"
 include "kke/Steps.h"
 ```
 
+## `engine/src/CameraRig.cpp`
+
+```text
+Learned from (textbook formula): Rodrigues 1840, "Des lois geometriques qui regissent les deplacements d'un systeme solide
+dans l'espace" (J. Math. Pures Appl. 5): turning a vector about a unit axis. Idea only, no code taken;
+https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula
+include "kke/CameraRig.h"
+```
+
 ## `engine/src/ColorLut.cpp`
 
 ```text
@@ -2786,6 +2795,7 @@ include "kke/SaveSlots.h"
 Project tilemaps: the atlases and tilemaps a person makes in the editor's 2D panel (no script needed), kept in twod_project.json
 beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
 Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
+include "kke/Isolation.h"
 include "kke/ScriptTwoD.h"
 ```
 
@@ -3224,6 +3234,7 @@ Learned from, written anew (nothing copied): the layout of the start pages of Vi
 page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
 contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, a scan
 folder of projects, open a folder, make a new one with a name, an icon per project.
+include "kke/Isolation.h"
 include "kke/modules/EditorModule.h"
 ```
 

@@ -1,3 +1,6 @@
+// Learned from (textbook formula): Rodrigues 1840, "Des lois geometriques qui regissent les deplacements d'un systeme solide
+// dans l'espace" (J. Math. Pures Appl. 5): turning a vector about a unit axis. Idea only, no code taken;
+// https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula
 #include "kke/CameraRig.h"
 
 #include <algorithm>

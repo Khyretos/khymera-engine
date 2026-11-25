@@ -16,6 +16,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <system_error>
 
 namespace kke::isolation {
 

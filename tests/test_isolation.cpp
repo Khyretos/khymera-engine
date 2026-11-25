@@ -9,6 +9,7 @@
 #include <regex>
 #include <string>
 #include <vector>
+#include <system_error>
 
 namespace fs = std::filesystem;
 using namespace kke;
