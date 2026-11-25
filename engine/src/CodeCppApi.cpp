@@ -3961,6 +3961,7 @@ constexpr ApiEntry kEntries[] = {
     { "findWay", "std::vector<std::pair<int, int>> findWay(const Climber& c, int at, int last, float reach) const", "", "kke/Climber.h" },
     { "finger", "Finger* finger(uint64_t id)", "", "kke/TouchControls.h" },
     { "Finger", "struct kke::Finger", "One finger on a touch device: down or not, where, and how hard.", "kke/InputDevices.h" },
+    { "fingerCount", "size_t fingerCount() const { return m_fingers.size(); }", "How many fingers the controls hold right now (sticks, buttons and look drags).", "kke/TouchControls.h" },
     { "fingerDirection", "glm::vec3 fingerDirection(const glm::vec3& n) const", "", "kke/Climber.h" },
     { "fingerDown", "bool fingerDown(uint64_t id, const glm::vec2& px)", "---- fingers, in pixels. Down returns true when the touch is the controls' (then its moves and lift are too).", "kke/TouchControls.h" },
     { "fingerDown", "void fingerDown(uint64_t id, const glm::vec2& pos)", "", "kke/TouchGestures.h" },

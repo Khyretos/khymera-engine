@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <algorithm>
+#include <string_view>
 #include <cstdio>
 
 namespace kke {
@@ -563,6 +564,11 @@ bool InputModule::claimTouch(const kke::InputEvent& e) {
     }
     const bool claimed = claimTouchControls(e);
     if (!claimed || lookFinger) feedGesture(e);
+    // KKE_TOUCH_TRACE=1: every finger, mouse copy and who took it, for a phone that loses a second finger (218-6).
+    static const bool trace = [] { const char* v = dev::env("KKE_TOUCH_TRACE"); return v && *v && std::string_view(v) != "0"; }();
+    if (trace && (e.type == kke::EventType::TouchDown || e.type == kke::EventType::TouchUp || e.type == kke::EventType::MouseDown || e.type == kke::EventType::MouseUp))
+        log::get(name())->info("touch trace: {} finger {} at {:.2f},{:.2f}{} {} (controls hold {} fingers)", e.type == kke::EventType::TouchDown ? "down" : e.type == kke::EventType::TouchUp ? "up" : e.type == kke::EventType::MouseDown ? "mouse down" : "mouse up",
+                               e.finger, e.x, e.y, e.fromTouch ? " (SDL's copy of a finger)" : "", claimed ? "taken by the touch controls" : "left to the game", m_touch.fingerCount());
     return claimed;
 }
 

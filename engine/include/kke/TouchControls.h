@@ -114,6 +114,8 @@ public:
     bool fingerMove(uint64_t id, const glm::vec2& px);
     bool fingerUp(uint64_t id);
     bool owns(uint64_t id) const;
+    // How many fingers the controls hold right now (sticks, buttons and look drags).
+    size_t fingerCount() const { return m_fingers.size(); }
     int fingers() const { return static_cast<int>(m_fingers.size()); }
     void releaseAll();
 
