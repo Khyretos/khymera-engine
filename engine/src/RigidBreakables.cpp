@@ -340,7 +340,10 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             // A piece of its own leaving in a burst (burstHold: a hammer's break-out, a charge's core) rubs the rim
             // of the hole it leaves, kept going: that is not a blow. Counted as one, it broke the rim's bonds and
             // half a wall panel fell out round a 0.6 m hole (2026-11-25, crackHit).
-            if (other != RigidWorld::kNoBody && m_owner.count(other) && m_owner.at(other) == ownId &&
+            // The same for the crumbs such a piece broke into in the air (ScriptBreakables::crumble: a new object made
+            // from it, passOnBurst): their blows on the rim freed half a concrete panel (PC b39, destruction demo).
+            if (other != RigidWorld::kNoBody && m_owner.count(other) &&
+                (m_owner.at(other) == ownId || (m_objects.count(m_owner.at(other)) && m_objects.at(m_owner.at(other)).from == ownId)) &&
                 std::any_of(m_bursting.begin(), m_bursting.end(), [other](const Bursting& u) { return u.body == other; }))
                 continue;
             const float m1 = m_world.mass(mine);
@@ -401,9 +404,14 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     for (size_t k = 0; k < m_bursting.size();) {
         Bursting& u = m_bursting[k];
         u.left -= dt;
-        if (u.left <= 0.0f || m_owner.find(u.body) == m_owner.end()) {
+        u.quiet -= dt;
+        if ((u.left <= 0.0f && u.quiet <= 0.0f) || m_owner.find(u.body) == m_owner.end()) {
             m_bursting[k] = m_bursting.back();
             m_bursting.pop_back();
+            continue;
+        }
+        if (u.left <= 0.0f) { // pushed long enough: only kept from hitting its own object
+            ++k;
             continue;
         }
         const glm::vec3 v = m_world.velocity(u.body);
@@ -1068,7 +1076,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 // A burst keeps its pieces going for burstHold s: the neighbours they leave (still in the wall,
                 // touching on every face) held them by friction where they stood (cloud frames 2026-11-25: of 7
                 // pieces round a hammer's last hit, 2 fell back on the hammer's side and 1 never moved).
-                if ((swing || inCore) && burstHold > 0.0f) m_bursting.push_back({ p.body, dir, speed, burstHold });
+                if ((swing || inCore) && burstHold > 0.0f) m_bursting.push_back({ p.body, dir, speed, burstHold, std::max(burstHold, burstQuiet) });
                 // Thrown fast, a single piece flies as rubble (through the loose pieces round it, which
                 // would hold it by friction where it stood: hammer bursts stopped in 0.1 s) and becomes
                 // solid again where it lands (solidAfter).
@@ -1160,6 +1168,17 @@ size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
 }
 
 bool RigidBreakables::takeChunk(ObjectId id, uint32_t chunk) { return takeChunks(id, { chunk }) == 1; }
+
+void RigidBreakables::passOnBurst(RigidWorld::BodyId from, ObjectId parent, ObjectId made) {
+    auto it = m_objects.find(made);
+    if (it == m_objects.end()) return;
+    const auto p = m_objects.find(parent);
+    it->second.from = p != m_objects.end() && p->second.from ? p->second.from : parent; // the wall itself, for crumbs of crumbs
+    const auto u = std::find_if(m_bursting.begin(), m_bursting.end(), [from](const Bursting& b) { return b.body == from; });
+    if (u == m_bursting.end()) return;
+    const Bursting was = *u;
+    for (const Piece& b : it->second.bodies) m_bursting.push_back({ b.body, was.dir, was.speed, 0.0f, std::max(was.quiet, was.left) });
+}
 
 size_t RigidBreakables::takeChunks(ObjectId id, const std::vector<uint32_t>& chunks) {
     auto it = m_objects.find(id);

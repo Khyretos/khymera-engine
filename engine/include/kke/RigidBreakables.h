@@ -348,6 +348,9 @@ public:
     // (held or not). What it held up is then on its own. ScriptBreakables::crumble
     // puts smaller pieces in its place. False when it isn't there.
     bool takeChunk(ObjectId object, uint32_t chunk);
+    // `made` was made from body `from` of `parent` (a thrown piece broken into crumbs): if that piece was
+    // thrown by a burst, the crumbs go on as it did and can't hit `parent` as a blow (burstQuiet).
+    void passOnBurst(RigidWorld::BodyId from, ObjectId parent, ObjectId made);
     // Many at once: each body they were in is split once, not once per
     // piece (a breach takes dozens). Returns how many were taken.
     size_t takeChunks(ObjectId object, const std::vector<uint32_t>& chunks);
@@ -421,6 +424,9 @@ public:
     // ... and keeps what it throws going its way for this long (s), so the neighbours it leaves can't
     // hold it by friction where it stood. 0 = only the push.
     float burstHold = 0.2f;
+    // ... and for this long (s) what it throws can't hit the rest of its own object as a blow: a piece that
+    // stays rubbing the rim of its hole after the push ends broke 80 bonds and freed half a panel (PC b39).
+    float burstQuiet = 1.5f;
     size_t maxDebris = 600;           // single pieces across all objects
     // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
     // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
@@ -489,6 +495,7 @@ private:
         std::vector<int> bodyOfChunk; // index into bodies, -1 = gone
         float age = 0.0f;
         float radius = 0.1f;
+        ObjectId from = 0; // made from a piece of this object (passOnBurst), 0: none
         uint64_t version = 1;
         bool follower = false;
         // Options::structural
@@ -550,10 +557,11 @@ private:
     float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)
     size_t m_forcedSettles = 0, m_restsLastStep = 0, m_removedBelow = 0;
     size_t m_fractures = 0, m_fracturePieces = 0;
-    struct Bursting { // a piece of a directed burst, kept going (burstHold)
+    struct Bursting { // a piece of a directed burst, kept going (burstHold), no blow to its own object (burstQuiet)
         BodyId body;
         glm::vec3 dir;
         float speed, left;
+        float quiet = 0.0f;
     };
     std::vector<Bursting> m_bursting;
     std::vector<DebrisHit> m_debrisHits;

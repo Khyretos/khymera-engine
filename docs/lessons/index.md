@@ -212,7 +212,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (21)
+### destruction (22)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -230,6 +230,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Walls break where they are hit (real-time fracture)](destruction/real-fracture-where-hit.md) | fix | 144, 144b, 144c | Breaking used pre-cut pieces. Kees sent two papers and asked for objects that split where hit, with crack shapes and pieces that depend on the impact and the material. |
 | [Broken pieces are walk-through only while they fall; at rest they are solid](destruction/rubble-at-rest-is-solid.md) | fix | 218 | After a wall broke (destruction demo, Chaos Buddies), the player walked through the pieces: couldn't stand on them, step over them or pick them up, and rays didn't see them. |
 | [Rubble settles and goes quiet within seconds](destruction/rubble-goes-quiet.md) | fix | 132, 132b, 132d | After the implosion about 370 rubble bodies stayed awake and made 20 to 60 loud contacts a second for 83 s (2840 impact sounds in two idle minutes). |
+| [A wall's own thrown pieces and their crumbs are no blow on that wall](destruction/sledge-hole-stays-crack-size.md) | fix | 218, 224 | PC b39: after the 5th sledge hit the hole ran up to the concrete panel's top edge, with an open seam to its right edge. |
 | [Jackhammer street holds 60 fps with many loose pieces](destruction/street-holds-60-fps.md) | fix | 132c | The jackhammer street fell to 47-56 fps (18-21 ms) once many pieces were loose, and the breaker was a grey box. |
 | [Destruction tools are obvious and physical: real guns, bullets, prompts](destruction/tools-are-obvious-and-physical.md) | fix | 132 | Kees did not know how to set off the grenade or the C4, the guns were not the Synty models, there were no physical bullets, some decals were missing and some stones never broke. |
 | [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |

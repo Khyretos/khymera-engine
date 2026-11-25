@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 21
+   "count": 22
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 377,
+ "count": 379,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -785,6 +785,7 @@
    "destruction/hammer-cracks-then-bursts",
    "destruction/piece-cap-per-breakable",
    "destruction/rubble-at-rest-is-solid",
+   "destruction/sledge-hole-stays-crack-size",
    "destruction/whole-ground-breaks",
    "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash",
@@ -838,7 +839,8 @@
    "animation/low-blows-bend-the-body",
    "assets/missing-synty-texture-gets-its-atlas",
    "camera/first-person-eyes-sit-over-the-chest-front",
-   "destruction/hammer-cracks-for-real"
+   "destruction/hammer-cracks-for-real",
+   "destruction/sledge-hole-stays-crack-size"
   ],
   "225": [
    "camera/chase-camera-fans-its-ray",
@@ -5567,6 +5569,33 @@
    ],
    "path": "destruction/rubble-goes-quiet.md",
    "words": 129
+  },
+  {
+   "id": "destruction/sledge-hole-stays-crack-size",
+   "title": "A wall's own thrown pieces and their crumbs are no blow on that wall",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "218",
+    "224"
+   ],
+   "tags": [
+    "sledgehammer",
+    "crack",
+    "burst",
+    "crumble",
+    "hole",
+    "wall",
+    "bonds"
+   ],
+   "what": "PC b39: after the 5th sledge hit the hole ran up to the concrete panel's top edge, with an open seam to its right edge.",
+   "why": "Thrown pieces broke up in the air (crumbleSpeed 7) into new objects. Those were not the wall's own, so their hits on the rim counted as blows: 80 bonds broke and half the panel stood loose.",
+   "how": "passOnBurst: crumbs of a thrown piece keep its burst and point at the wall they came from; a burst piece (or its crumbs) can't hit that wall as a blow for burstQuiet (1.5 s). Test ASledgeBreakOutStaysTheCracksSize.",
+   "purpose": "A sledgehammer leaves a hole the size of the crack it made, so a breach is where the player hit.",
+   "path": "destruction/sledge-hole-stays-crack-size.md",
+   "words": 49
   },
   {
    "id": "destruction/street-holds-60-fps",

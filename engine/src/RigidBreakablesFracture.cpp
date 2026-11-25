@@ -651,7 +651,7 @@ RigidBreakables::CrackHit RigidBreakables::crackHit(const glm::vec3& worldPoint,
             const glm::vec3 to = glm::normalize(swing * blastCone + (d - swing * glm::dot(d, swing)) + glm::vec3(0.0f, 0.15f, 0.0f));
             const float speed = K.burst * (0.8f + 0.4f * crackNoise(p.chunks.front(), 7u));
             m_world.addImpulse(p.body, to * (m_world.mass(p.body) * speed), at);
-            if (burstHold > 0.0f) m_bursting.push_back({ p.body, to, speed, burstHold });
+            if (burstHold > 0.0f) m_bursting.push_back({ p.body, to, speed, burstHold, std::max(burstHold, burstQuiet) });
             if (o.options.singlesAreDebris && p.chunks.size() == 1 && !p.rubble) {
                 m_world.setDebris(p.body, true);
                 p.rubble = true;

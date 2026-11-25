@@ -845,6 +845,7 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
     o.armAfterSeconds = 0.0f;
     const uint32_t made = m_rigid.add(std::move(pieces), glm::vec3(m[3]), glm::quat_cast(glm::mat3(m)), o, vel);
     if (!made) return 0;
+    m_rigid.passOnBurst(body, id, made);
     m_rigid.takeChunk(id, chunk);
     for (uint32_t k = 0; k < count; ++k) {
         const RigidWorld::BodyId b = m_rigid.bodyOf(made, k);
