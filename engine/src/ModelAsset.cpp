@@ -178,11 +178,11 @@ std::vector<fs::path> textureSearchDirs(const std::string& modelPath, const Mode
     std::vector<fs::path> dirs = { modelDir };
     // The pack's own Textures folder, however deep the model sits in it: a Synty pack keeps its models in
     // Models/<kind>/ and its images in Textures/ (and Textures/<kind>/) at its root, while the FBX names the
-    // artist's path (U:\Dropbox\SyntyStudios\...). Up to 6 folders up (Generic/Models/Base sits deep), never past the project
+    // artist's path (U:\Dropbox\SyntyStudios\...). Up to 4 folders up, never past the project
     // (a game.json) or its assets folder: a game reads only its own files.
     std::error_code ec;
     fs::path at = modelDir;
-    for (int up = 0; up < 7 && !at.empty(); ++up) {
+    for (int up = 0; up < 5 && !at.empty(); ++up) {
         for (const char* name : { "Textures", "textures", "Texture", "texture" }) {
             const fs::path t = at / name;
             if (!fs::is_directory(t, ec)) continue;
