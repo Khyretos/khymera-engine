@@ -572,4 +572,6 @@ TEST(JoltRagdoll, AFallenBodyPushesOffWithItsHandsAndStandsInASecond) { riseFrom
 
 TEST(JoltRagdoll, AFaceDownBodyGetsUpOnHandsAndKneesThenStands) { riseFrom(true); }
 
+TEST(JoltRagdoll, AFaceDownBodyGetsUpInASecondToo) { riseFrom(true, 0.0f, true); }
+
 TEST(JoltRagdoll, AFaceDownGetUpOntoARaisedFloorPutsTheHandsOnIt) { riseFrom(true, 0.12f); }
