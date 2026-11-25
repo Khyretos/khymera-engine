@@ -115,7 +115,7 @@ void listProjects(ExportState& s) {
     s.list.clear();
     if (s.repo.empty()) return;
     for (projects::Project& p : projects::list(s.repo, s.programs))
-        if (!p.library && !p.target.empty() && p.scripts.empty()) s.list.push_back(std::move(p)); // a Lua-only project ships in its host; one not built yet is built first
+        if (!p.library && !p.target.empty()) s.list.push_back(std::move(p)); // every project with a program or a host; a Lua-only one (a New project) is exported under its own name, in its host; one not built yet is built first
     std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist" / "export").string().c_str());
     // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
@@ -227,7 +227,7 @@ bool startExport(ExportState& s, std::string* why) {
         if (why) *why = "Tick at least one target under Build for.";
         return false;
     }
-    std::vector<std::string> args = { python, script, "--game", p.target, "--platform", platforms, "--host-build", build, "--out", s.out, "--version", s.version, "--json" };
+    std::vector<std::string> args = { python, script, "--game", p.scripts.empty() ? p.target : p.name, "--platform", platforms, "--host-build", build, "--out", s.out, "--version", s.version, "--json" };
     const bool notBuilt = p.program.empty(); // Export builds it first: no terminal, the log below shows the build
     if (s.rebuild || notBuilt) args.push_back("--rebuild");
     if (s.console && windows) args.push_back("--console");

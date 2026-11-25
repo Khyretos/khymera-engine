@@ -40,6 +40,13 @@ class ExportGame(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def run_export_for(self, game, *extra):
+        out = Path(self.tmp.name) / "dist"
+        buf = io.StringIO()
+        with redirect_stdout(buf), redirect_stderr(io.StringIO()):
+            code = export_game.main(["--build", str(self.build), "--game", game, "--out", str(out), "--version", "t1", "--json", *extra])
+        return code, out, buf.getvalue()
+
     def run_export(self, *extra):
         out = Path(self.tmp.name) / "dist"
         buf = io.StringIO()
@@ -141,6 +148,36 @@ class ExportGame(unittest.TestCase):
         self.assertIn("did not end in 1 s", str(e.exception))
         out = subprocess.run(["pgrep", "-fx", "sleep 61.7"], capture_output=True, text=True).stdout.split()
         self.assertEqual(out, [], "the sleeping children must be gone too")
+
+    def test_a_lua_only_project_is_exported_under_its_name_in_its_host_with_its_assets_and_files(self):
+        # G27, G28: a New project (Blank, 3D base, 2D kit) is a folder with scripts/ and a "host" in game.json.
+        proj = export_game.ROOT / "games" / "kke_lua_only_test"
+        shutil.rmtree(proj, ignore_errors=True)
+        try:
+            touch(proj / "game.json", '{"id": "t", "title": "T", "host": "kke_demo"}')
+            touch(proj / "scripts" / "main.lua", "print('mine')")
+            touch(proj / "scripts" / "sub" / "deep.lua", "-- inside scripts/sub")
+            touch(proj / "levels" / "one.level.json", "{}")
+            touch(proj / "assets" / "kenney" / "tilesheet.png", "png")
+            touch(proj / "assets" / "synty" / "POLYGON_X" / "SM_Wall.fbx", "licensed")
+            touch(proj / "twod_project.json", '{"tilemaps": []}')
+            touch(proj / "docs" / "notes.md", "# notes")
+            touch(self.build / "bin" / "runtime" / "games" / "kke_demo" / "scripts" / "host_own.lua", "-- the host's own script")
+            code, out, printed = self.run_export_for("kke_lua_only_test")
+            self.assertEqual(code, 0, printed)
+            folder = out / "this-pc" / "kke_lua_only_test"
+            self.assertTrue((folder / "kke_lua_only_test").is_file(), "the program carries the project's name")
+            game = folder / "runtime" / "games" / "kke_demo"
+            self.assertTrue((game / "scripts" / "main.lua").is_file())
+            self.assertTrue((game / "scripts" / "sub" / "deep.lua").is_file(), "folders inside scripts/ come along")
+            self.assertFalse((game / "scripts" / "host_own.lua").exists(), "the host's own scripts are replaced")
+            self.assertTrue((game / "levels" / "one.level.json").is_file())
+            self.assertTrue((game / "assets" / "kenney" / "tilesheet.png").is_file(), "the project's own assets go in")
+            self.assertFalse((game / "assets" / "synty").exists(), "licensed pack folders never go in raw")
+            self.assertTrue((game / "twod_project.json").is_file(), "a root data file goes in")
+            self.assertFalse((game / "docs").exists())
+        finally:
+            shutil.rmtree(proj, ignore_errors=True)
 
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"

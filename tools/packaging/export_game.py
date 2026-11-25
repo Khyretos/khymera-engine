@@ -277,7 +277,7 @@ class AccessWatch:
         os.close(self.fd)
 
 
-def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir):
+def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scripts=None):
     """Runs `game` from `build` (a Linux tree of this PC) for `seconds` in a hidden display. Fills trace_file with every
     art file it opened and returns the AccessWatch of watch_dir (the files and folders of runtime/ it touched)."""
     bin_dir = build / "bin"
@@ -300,7 +300,7 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir):
     say(f"recording which art {game} opens ({seconds} s in a hidden display, its autopilot where it has one)")
     watch = AccessWatch(watch_dir)
     try:
-        r = run_group([sys.executable, "-I", str(check), game, "--bin", str(bin_dir), "--headless", "--seconds", str(seconds)], env, seconds + 300,
+        r = run_group([sys.executable, "-I", str(check), game, "--bin", str(bin_dir), "--headless", "--seconds", str(seconds)] + (["--scripts", str(scripts)] if scripts else []), env, seconds + 300,
                       f"the art recording of {game}", cwd=str(ROOT))
     finally:
         watch.finish()
@@ -497,25 +497,60 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say):
 # ------------------------------------------------------------------ the folder
 
 NOT_THE_GAMES_FILES = {"assets", "docs", "src", "animation", "tools", "build", "tests", "node_modules", "__pycache__"}
+# Pack folders of a project's assets/ that are licensed art, sounds and animations: the cooked copy comes separately, the raw files never go.
+LICENSED_ASSET_FOLDERS = {"synty", "animations", "sounds", "unity-store", "mixamo", "zips", "incoming"}
+ROOT_DATA_EXT = {".json", ".yaml", ".yml", ".toml", ".ini", ".cfg"}
 
 
-def overlay_project_files(folder, game, say):
-    """What a game loads from its own folder (scripts/, levels/, data/, ui/, moods/, prefabs/ ...) goes into
-    runtime/games/<name>/ whole, straight from the project: the build copies a project's files one by one (and not the
-    folders inside scripts/, such as scripts/hlod/, nor levels/), so the export would miss them. Not copied: assets/
-    (the cooked art comes separately, raw art never goes), docs/, src/, animation/ (C++ sources) and tools/."""
+def project_host(game):
+    """The program a Lua-only project runs in (game.json "host": two_d_demo runs in starter_game), else None."""
+    folder = project_folder(game)
+    if not folder:
+        return None
+    try:
+        return json.loads((folder / "game.json").read_text()).get("host") or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def overlay_project_files(folder, game, say, runtime_game=None, replace=False):
+    """What a game loads from its own folder goes into runtime/games/<runtime_game>/ whole, straight from the project: the
+    folders (scripts/, levels/, data/, ui/, moods/, prefabs/ ...), the files at the top of the project that hold its data
+    (twod_project.json ...), and its assets/ without the licensed pack folders (those come cooked, never raw). The build copies
+    a project's files one by one (and not folders inside scripts/ nor levels/), so an export would miss them. replace: a
+    Lua-only project, which runs in a host program: the host's own scripts and data are taken out first. Not copied: docs/,
+    src/, animation/ (C++ sources), tools/."""
     proj = project_folder(game)
     if not proj:
         return
-    target = folder / "runtime" / "games" / game
+    target = folder / "runtime" / "games" / (runtime_game or game)
+    if replace and target.is_dir():
+        shutil.rmtree(target)
+    target.mkdir(parents=True, exist_ok=True)
     added = 0
+
+    def count(d):
+        return sum(1 for _ in d.rglob("*")) if d.is_dir() else 0
+
+    before = count(target)
     for d in sorted(p for p in proj.iterdir() if p.is_dir() and p.name not in NOT_THE_GAMES_FILES and not p.name.startswith(".")):
-        dest = target / d.name
-        before = sum(1 for _ in dest.rglob("*")) if dest.is_dir() else 0
-        shutil.copytree(d, dest, dirs_exist_ok=True)
-        added += sum(1 for _ in dest.rglob("*")) - before
+        shutil.copytree(d, target / d.name, dirs_exist_ok=True)
+    assets = proj / "assets"
+    if assets.is_dir():  # a New project's own art (a 2D kit's tilesheet ...); the licensed packs are cooked instead
+        for d in sorted(assets.iterdir()):
+            if d.name in LICENSED_ASSET_FOLDERS or d.name.startswith("."):
+                continue
+            if d.is_dir():
+                shutil.copytree(d, target / "assets" / d.name, dirs_exist_ok=True)
+            elif d.suffix.lower() not in (".md", ".txt"):
+                (target / "assets").mkdir(parents=True, exist_ok=True)
+                shutil.copy2(d, target / "assets" / d.name)
+    for f in sorted(proj.iterdir()):
+        if f.is_file() and f.suffix.lower() in ROOT_DATA_EXT:  # twod_project.json, game.json ...
+            shutil.copy2(f, target / f.name)
+    added = count(target) - before
     if added:
-        say(f"  {added} file(s) of the project's own folders added that the build had not copied")
+        say(f"  {added} file(s) of the project's own folders and files added that the build had not copied")
 
 
 def stage(files, folder):
@@ -872,19 +907,24 @@ def editor_probe(folder, game, say, frames=150):
 
 def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None):
     label = label or plat
+    # A Lua-only project (a New project: Blank, 3D base, 2D kit) is not a program: it runs in its host (game.json "host"), so the host is
+    # what is built and copied, and the project's scripts and files replace the host's own. Its folder and its program carry its name.
+    host = project_host(game)
+    program = host if host and game not in programs(build / "bin") else game
+    lua_only = program != game
     if rebuild and plat in CROSS and plat != host_platform():
-        build = cross_build(plat, game, say)
+        build = cross_build(plat, program, say)
     elif rebuild:
-        say(f"building {game} (cmake --build {build} --target {game})")
-        run_lines(["cmake", "--build", str(build), "--target", game], say, "the build")  # every line shows: a first build takes minutes
+        say(f"building {program} (cmake --build {build} --target {program})")
+        run_lines(["cmake", "--build", str(build), "--target", program], say, "the build")  # every line shows: a first build takes minutes
     bin_dir = build / "bin"
     if not bin_dir.is_dir():
         raise ExportError(f"{build} has no bin/ folder: build the game first" + (" (export with --rebuild)" if plat == "android" else ""))
     plat_out = out / label  # "this-pc" for the build the editor runs from, else the platform
     plat_out.mkdir(parents=True, exist_ok=True)
     folder = plat_out / game
-    if plat != "android" and game not in programs(bin_dir):
-        raise ExportError(f"{game} is not built in {bin_dir} (built: {', '.join(sorted(programs(bin_dir))) or 'none'})")
+    if plat != "android" and program not in programs(bin_dir):
+        raise ExportError(f"{program} is not built in {bin_dir} (built: {', '.join(sorted(programs(bin_dir))) or 'none'})")
     keep = None
     cooked = None
     if assets:
@@ -906,7 +946,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
                                        "reliable": saved.get("reliable", False)})()
             say(f"using the art recording of {game} made earlier ({len(saved['trace'])} files)")
         else:
-            watch = trace_run(game, tb, assets_dir, seconds, say, trace_file, runtime_watch)
+            watch = trace_run(program, tb, assets_dir, seconds, say, trace_file, runtime_watch, scripts=(project_folder(game) / "scripts") if lua_only else None)
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_text(json.dumps({"trace": read_trace(trace_file), "opened": sorted(map(str, watch.opened)), "dirs": sorted(map(str, watch.dirs_opened)),
                                          "reliable": getattr(watch, "reliable", True)}))
@@ -921,12 +961,14 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         cooked = cook_assets(kke_cook_for(cook_from / "bin"), game, trace_file, assets_dir, work, say)
     if plat == "android":
         return export_apk(build, game, out, version, say, cooked)
-    files = pick_files(bin_dir, game, plat)
+    files = pick_files(bin_dir, program, plat)
+    if lua_only:  # the program is named after the project
+        files = [((src, f"{game}{Path(rel).suffix}") if i == 0 else (src, rel)) for i, (src, rel) in enumerate(files)]
     if keep is not None:  # the big assets/ folders cut to what the run touched
         files = [(s, r) for s, r in files if not r.startswith("runtime/assets/") or len(Path(r).parts) < 4 or keep(Path(r).relative_to("runtime"))]
     say(f"copying {len(files)} files into {folder}")
     stage(files, folder)
-    overlay_project_files(folder, game, say)
+    overlay_project_files(folder, game, say, runtime_game=program, replace=lua_only)
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
