@@ -68,12 +68,16 @@ void EditorModule::pathTracePanel() {
         if (ui::beginProps("##pathTraceProps")) {
             ui::prop("Bounces", "Diffuse bounces after the first hit. 0 is direct light only (sun and sky); 3 to 4 is close to what more would give.");
             changed |= gui::sliderInt("##bounces", &s.bounces, 0, 8);
+            ui::tip("Diffuse bounces after the first hit. 0 is direct light only (sun and sky); 3 to 4 is close to what more would give.");
             ui::prop("Samples", "Samples a pixel before it stops adding: the noise halves every time this is four times larger.");
             changed |= gui::sliderInt("##samples", &s.maxSamples, 16, 4096, "%d", gui::SliderFlags::Logarithmic);
+            ui::tip("Samples a pixel before it stops adding: the noise halves every time this is four times larger.");
             ui::prop("Sun", "The sun's light, times this (1 = as the game lights it). 0 shows what the sky and bounces alone give.");
             changed |= gui::sliderFloat("##sun", &s.sunScale, 0.0f, 4.0f, "%.2f");
+            ui::tip("The sun's light, times this (1 = as the game lights it). 0 shows what the sky and bounces alone give.");
             ui::prop("Sky", "The sky's light for rays that leave the scene, times this (1 = the sky's average, as the game has it).");
             changed |= gui::sliderFloat("##sky", &s.skyScale, 0.0f, 4.0f, "%.2f");
+            ui::tip("The sky's light for rays that leave the scene, times this (1 = the sky's average, as the game has it).");
             ui::endProps();
         }
         if (ui::button(tb::ArrowBackUp, "Defaults", "Bounces 4, 1024 samples, sun and sky as the game has them.")) {

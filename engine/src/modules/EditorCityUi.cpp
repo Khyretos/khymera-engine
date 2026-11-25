@@ -45,6 +45,11 @@ enum Tool { ToolPopulation, ToolDirection, ToolCentre, ToolRoad, ToolStyle };
 enum Overlay { OverlayNone, OverlayPopulation, OverlayDirection, OverlayScore };
 
 const char* kToolNames[] = { "Population", "Direction", "Centre", "Road", "Style" };
+const char* kToolTips[] = { "Population: paint where people live on the map (hold Shift to erase).",
+                            "Direction: drag on the map to say which way the streets run there.",
+                            "Centre: click the map to drop a place roads grow from (Shift-click or right-click removes one).",
+                            "Road: drag a node to move it, drag on empty ground to add a road, right-click a road to remove it.",
+                            "Style: click a block and pick what it is for (homes, shops, a park, ...)." };
 const char* kOverlayNames[] = { "none", "population", "direction", "score" };
 
 uint32_t styleColour(Style s) {
@@ -247,9 +252,8 @@ void EditorModule::cityPanel() {
     for (int i = 0; i < 5; ++i) {
         if (i) gui::sameLine();
         if (gui::radioButton(kToolNames[i], m_cityTool == i)) m_cityTool = i;
+        ui::tip(kToolTips[i]); // R6: each tool says what it does (the tip audit found them bare)
     }
-    ui::tip("Population: paint where people live (Shift erases). Direction: drag to say which way streets run. Centre: click to drop a place roads grow from (Shift or right-click removes). "
-            "Road: drag a node to move it, drag on empty ground to add a road, right-click a road to remove it. Style: click a block and pick what it is for.");
     ui::sameLineIfFits(gui::fontSize() * 12.0f);
     ui::inlineLabel("Overlay");
     gui::setNextItemWidth(gui::fontSize() * 7.5f);
@@ -297,7 +301,9 @@ void EditorModule::cityPanel() {
         bool lotsChanged = false;
         auto slider = [](const char* name, const char* tip, float* v, float lo, float hi, const char* fmt) {
             ui::prop(name, tip);
-            return gui::sliderFloat((std::string("##") + name).c_str(), v, lo, hi, fmt);
+            const bool moved = gui::sliderFloat((std::string("##") + name).c_str(), v, lo, hi, fmt);
+            ui::tip(tip); // the slider says it too, not only its label
+            return moved;
         };
         if (ui::section(tb::GitMerge, "Roads", true, "How roads grow from the centres.")) {
             if (ui::beginProps("##cityRoads")) {
@@ -305,7 +311,8 @@ void EditorModule::cityPanel() {
                 slider("Min population", "Roads stop growing where the population is below this.", &p.minPopulation, 0.02f, 0.9f, "%.2f");
                 ui::prop("Seed", "The same seed and maps grow the same roads.");
                 int seed = int(p.seed);
-                if (gui::inputInt("##seed", &seed)) p.seed = uint32_t(std::max(0, seed));
+                if (gui::inputInt("##seed", &seed, 0)) p.seed = uint32_t(std::max(0, seed)); // no +/- buttons: a seed is a name, not an amount
+                ui::tip("The same seed and maps grow the same roads. Type another number for other roads.");
                 ui::endProps();
             }
             ui::endSection();
@@ -375,6 +382,8 @@ void EditorModule::cityPanel() {
         auto toScreen = [&](const glm::vec2& w) { return glm::vec2(mid.x + (w.x - m_cityView.x) * m_cityZoom, mid.y + (w.y - m_cityView.y) * m_cityZoom); };
         auto toWorld = [&](const glm::vec2& s) { return glm::vec2((s.x - mid.x) / m_cityZoom + m_cityView.x, (s.y - mid.y) / m_cityZoom + m_cityView.y); };
         gui::invisibleButton("##citycanvas", size, gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonMiddle | gui::ButtonFlags::MouseButtonRight);
+        ui::hasTip(); // the map: what the left button does is the picked tool's tip; the wheel zooms, the middle button moves it
+
         const bool hovered = gui::isItemHovered(), active = gui::isItemActive();
         const glm::vec2 world = toWorld(gui::mousePos());
         if (hovered && gui::mouseWheel() != 0.0f) {

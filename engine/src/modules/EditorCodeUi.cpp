@@ -1017,6 +1017,7 @@ void EditorModule::codeTabs() {
             c.current = i;
             gui::endTabItem();
         }
+        ui::hasTip(); // the file's path, just below
         if (gui::isItemHovered()) gui::setTooltip("%s%s", f.path.c_str(), f.dirty() ? "\nNot saved: Ctrl+S saves it." : "");
         if (!open) {
             if (f.dirty()) c.askClose = i;
