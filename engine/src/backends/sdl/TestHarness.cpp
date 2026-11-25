@@ -475,6 +475,9 @@ void ShotWriter::write(Shot shot) {
 }
 
 void ShotWriter::run() {
+    // 15k round 2: packing a picture is background work; at low priority the game's own threads win the cores, so the
+    // writers cost the fps readout less (a failure to lower it changes nothing but the speed).
+    SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);
     for (;;) {
         Shot shot;
         {
