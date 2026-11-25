@@ -295,27 +295,27 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** floor and cube are drawn in exactly the same flat grey with no shading in the game (a Blank project's mood is "none"), so a cube on the plane is invisible: the Play pictures show one even grey floor and no cube, while the physics reports it at y 0. In the editor only the cyan selection wireframe shows it.
 - **Needed (editor thread):** a new shape gets its own colour or a lit default material, or a Blank project gets a light so faces differ. For now lesson 0b gives each shape a **Tint**.
 
-## G49: replacing all the text in the Code view hides the code page and the side panels [found 2026-11-25, build 40, test driver, two runs; STILL THERE on build 41 (Ctrl+A, Delete)]
+## G49: replacing all the text in the Code view hides the code page and the side panels [found 2026-11-25, build 40, test driver, two runs; STILL THERE on build 41 (Ctrl+A, Delete); still on build 42]
 
 - **Repro:** Blank project > Code view > click in main.lua's text > Ctrl+A > Delete (also Backspace, also typing over the selection).
 - **Expected:** the file is empty (or holds the new text) and the editor stays as it was.
 - **Actual:** the Files panel, the main.lua page and the Assistant disappear; the game view fills the middle; the status bar still says main.lua, "not saved"; the file on disk keeps its old text (506 bytes). Typing one letter without a selection leaves the view in place. Not tried by a person at a keyboard.
 - **Why it matters:** Lesson 1 step 6 says exactly "Ctrl+A, then Delete".
 
-## G50: + Add > Sphere gets a Box collider [found 2026-11-25, build 40; STILL THERE on build 41. Choosing Sphere in Collider > Shape works and writes "shape": "sphere", radius 0.5]
+## G50: + Add > Sphere gets a Box collider [found 2026-11-25, build 40; STILL THERE on build 41. Choosing Sphere in Collider > Shape works and writes "shape": "sphere", radius 0.5; still on build 42]
 
 - **Repro:** + Add > Sphere; Inspector > Collider > Shape says **Box**.
 - **Expected:** a sphere's collider is a **Sphere** (a ball rolls and bounces as a ball); the same likely for Capsule.
 - **Actual:** Box. (`EditorAddUi.cpp` sets `p.collider.on` and leaves the shape at its default.)
 - **Needed:** set the collider shape from the shape's kind.
 
-## G51: Vulkan validation errors in the editor on a new Blank project [found 2026-11-25, build 40; STILL THERE on build 41, and the count grows while playing and editing: 10 by the end of lesson 1]
+## G51: Vulkan validation errors in the editor on a new Blank project [found 2026-11-25, build 40; STILL THERE on build 41, and the count grows while playing and editing: 10 by the end of lesson 1; still on build 42]
 
 - **Repro:** open a new Blank project, use the Code view; the toast says "2 new errors. Click to see them in Problems".
 - **Actual (from the editor's Problems, module VulkanDevice, twice):** `vkDestroyImageView(): can't be called on VkImageView ... that is currently in use by VkDescriptorSet ... which is in use by VkCommandBuffer ...` (VUID-vkDestroyImageView-imageView-01026). A zero-errors rule is broken, and a beginner sees a red count at once.
 - **Needed:** destroy the image view only after the frames that use it have finished.
 
-## G52: a packaged build has no engine/api/lua files, so the Code view cannot know the engine's functions [found 2026-11-25, build 41]
+## G52: a packaged build has no engine/api/lua files, so the Code view cannot know the engine's functions [found 2026-11-25, build 41; build 42's folder has no physics.lua either]
 
 - **Repro:** run the Code view of an editor whose repository folder has no `engine/api/lua` (build 41's folder has no `physics.lua`; the test's stand-in repository had none in the first run).
 - **Actual:** the Problems tab fills with about 34 yellow "Undefined global `physics`/`Vec`/`models`/`hook`" warnings on lesson 1's correct code, which bury the one real error. With `engine/api/lua` present (second run) they are gone, and the typo is named: "physics.setVelocty is not an engine function; did you mean physics.setVelocity?".
@@ -328,9 +328,10 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** two yellow warnings on the mannequin lines (the clip handles); the game runs without a problem.
 - **Needed:** the API files' types allow what the engine accepts, or the lesson's code is changed with the engine thread.
 
-## G54: after Play and F2 the Scripts (Lua) panel lies over the Problems table [seen 2026-11-25, build 41, 1920x1080 test window]
+## G54: after Play and F2 the Scripts (Lua) panel lies over the Problems table [seen 2026-11-25, builds 41 and 42, 1920x1080 test window]
 
-- **Actual:** the Scripts (Lua) panel covers the right part of the Problems tab, so the Source, Module and Where columns are hidden and a click in the middle of a row hits the Scripts panel instead.
+- **Where:** the Code view, after Play (F5) and back with F2. Before the first Play the bottom area is one dock with tabs Scripts (Lua) | Problems | Output; afterwards Scripts (Lua) is a window of its own.
+- **Actual:** with Problems shown it lies over the right part of the table (about x 432 to 1463, y 748 to 1056): the rest of the Message column and Source, Module, Where and Times are hidden, and a click in the middle of a row hits the Scripts panel. The table shows faintly through it. Docked or floating is judged from pictures (own title bar, resize grip), not from the docking code. Picture: proof-lessons/g54-scripts-over-problems.png in the inbox.
 - **Needed:** the two panels share the bottom area without overlapping.
 
 ## G55: no way to make an added thing the player without code [found 2026-11-25, writing lesson 0d, build 41]
@@ -348,6 +349,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Repro:** a prefab with a Rigid body and a script `prefab.behaviour("cube", { update = function(copy) physics.setVelocity(prefab.body(copy), Vec(1, 0, 0)) end })`; run the game.
 - **Expected:** the documented use: `prefab.body` says "The body physics.velocity, physics.impulse and the rest take", and **Add component > Script** makes exactly this kind of script.
 - **Actual:** every frame `physics: 8388609 is not a body spawned by a script`.
+- **Build 42:** the source of the check is unchanged.
 - **Cause:** `ScriptModule.cpp`'s `owned` check (used by `physics.setVelocity` and `physics.impulse`) looks only in `m_bodies`, the bodies made by `physics.box` and friends; prefab bodies are kept apart (`ScriptPrefabBodies.cpp`).
 - **Needed:** let `owned` accept the body of a prefab copy. Until then lesson 0d makes its player cube with `physics.box`.
 

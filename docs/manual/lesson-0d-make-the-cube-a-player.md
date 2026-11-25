@@ -1,6 +1,6 @@
 # Lesson 0d: make the cube a player
 
-**Needs build b41 or newer.** Every click on this page is **[theory]**: nobody has done them with the mouse yet. The script itself is checked: `tools/lessons/check_cube_player.py` runs the script from this page, in a game without the editor,, with recorded key presses, and reads where the cube is (the numbers are under "Check it").
+**Needs build b41 or newer.** **[proven]** on a step means: on 2026-11-25 a test with the real mouse and keyboard did it in the build 42 editor on a new Blank project, and its pictures were looked at; the typed script was read back from `main.lua` and matched exactly. **[theory]** means not done that way. The script is also checked without the editor: `tools/lessons/check_cube_player.py` runs the script from this page, in a game without the editor,, with recorded key presses, and reads where the cube is (the numbers are under "Check it").
 
 You start where [Lesson 0b](lesson-0b-shapes-and-physics.md) ended: a floor and a cube with a **Rigid body** (**Type** **Dynamic**) at height 3. You make a cube **yours**: the arrow keys push it around, **Space** makes it jump, and the camera follows it. Time: about 20 minutes. You type one short script.
 
@@ -28,13 +28,16 @@ The editor offers **Add component** > **Script** on the cube from Lesson 0b. In 
 
 ## Take the old cube away
 
-1. **[theory]** Open your project from Lesson 0b. Click **Cube** in the Scene list.
-2. **[theory]** Press the **Delete** key. The cube goes (the status bar says so; **Ctrl+Z** would bring it back). Press **Ctrl+S**. <!-- source: EditorBuilderUi.cpp "Deleted ... Ctrl+Z brings it back." -->
+1. **[proven]** Open your project from Lesson 0b (the test made a new one with the same floor and cube). Click **Cube** in the Scene list.
+2. **[proven]** Press the **Delete** key. The cube goes (the status bar at the bottom says `Deleted Cube. Ctrl+Z brings it back.`). Press **Ctrl+S**. <!-- source: EditorBuilderUi.cpp -->
+![The cube is gone, the floor stays](lessons-media/lesson0d-cube-deleted.jpg)
+*The cube is gone, the floor stays*
+
 
 ## Type the player
 
-3. **[theory]** Click the `</>` icon (the Code view). **main.lua** opens.
-4. **[theory]** Click below the last line, press **Enter** twice and type this. (Do not select all and replace: in builds 40 and 41 that hides the code page, gap G49.)
+3. **[proven]** Click the `</>` icon (the Code view). **main.lua** opens.
+4. **[proven]** Click below the last line, press **Enter** twice and type this. (Do not select all and replace: in builds 40 and 41 that hides the code page, gap G49.)
 
 ```lua
 input.define("go.left", "Go left", "Left")
@@ -60,7 +63,16 @@ hook.Add("Tick", "player", function(dt)
 end)
 ```
 
-5. **[theory]** Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. The **arrow keys** push it around; **Space** makes it jump. **F2** brings the editor back.
+5. **[proven]** Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. The **arrow keys** push it around; **Space** makes it jump. **F2** brings the editor back. (The test pressed **Right**, **Up** and **Space**: across 2.99, away 2.01, jump from 0.49 to 1.69 and back. **Left** and **Down** were not pressed.)
+![Playing: the cube on the floor](lessons-media/lesson0d-play.jpg)
+*Playing: the cube on the floor*
+
+![After holding Right: the camera followed the cube, the floor moved left](lessons-media/lesson0d-play-right.jpg)
+*After holding Right: the camera followed the cube, the floor moved left*
+
+![Space: the cube in the air, apart from its shadow](lessons-media/lesson0d-play-jump.jpg)
+*Space: the cube in the air, apart from its shadow*
+
 
 ## Line by line
 
@@ -83,17 +95,17 @@ end)
 
 The most common mistake is to throw away the up-and-down speed.
 
-1. **[theory]** Change the line `local up = speed.y` into:
+1. **[proven]** Change the line `local up = speed.y` into:
 
 ```lua
         local up = 0
 ```
 
-2. **[theory]** Save and press **Play**. The cube **floats**: it only sinks very slowly (in the check run from 3.00 to 2.76 in a second and a half), because every turn you tell it "your up-and-down speed is zero", which throws away what gravity added. **Space** does nothing either: the cube is not standing on anything.
-![With the mistake: the cube floats above the floor](lessons-media/lesson0d-mistake-after-right.jpg)
-*With the mistake: the cube floats above the floor*
+2. **[proven]** Save and press **Play**. The cube **floats**: it only sinks very slowly (in the check run from 3.00 to 2.76 in a second and a half), because every turn you tell it "your up-and-down speed is zero", which throws away what gravity added. **Space** does nothing either: the cube is not standing on anything.
+![With the mistake, in the editor's Play: the cube floats above its shadow](lessons-media/lesson0d-play-mistake.jpg)
+*With the mistake, in the editor's Play: the cube floats above its shadow*
 
-3. **[theory]** Put `local up = speed.y` back, save, press **Play**: it falls and jumps again.
+3. **[proven]** Put `local up = speed.y` back, save, press **Play**: it falls and jumps again.
 
 The lesson: when you set a body's speed, **keep the part you do not mean to change**.
 

@@ -3,6 +3,8 @@
 
     python3 tools/lessons/check_cube_player.py [--bin BUILD_BIN] [--out DIR]
 
+BUILD_BIN is your own build folder, or a throwaway copy of a shared build: never the shared one itself.
+
 The script is cut from the page (first ```lua block), so the page and the check can not drift apart. The scene is what Lesson 0b leaves
 behind (a 10 x 10 floor, a dynamic cube 3 metres up), as prefab files in tools/lessons/cube_player/, spawned by a small main.lua that
 also prints the cube's place every frame. Runs, each on a frame-locked input tape (docs/TEST_HARNESS.md):
@@ -26,6 +28,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--bin", default=str(ROOT / "build-lessons" / "bin"))
 ap.add_argument("--out", default=None)
 a = ap.parse_args()
+if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/":
+    sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
 page = (ROOT / "docs" / "manual" / "lesson-0d-make-the-cube-a-player.md").read_text()
 blocks = re.findall(r"```lua\n(.*?)\n```", page, re.S)
 script, mistake_line = blocks[0], blocks[1].strip()

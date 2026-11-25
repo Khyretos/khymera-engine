@@ -1,6 +1,6 @@
 # Lesson 0c: what is a cube made of?
 
-**[proven]** on a step means: on 2026-11-25 a test with the real mouse did it in the build 41 editor on a new Blank project, and its pictures were looked at. **[theory]** means nobody has done it that way yet. 
+**[proven]** on a step means: on 2026-11-25 a test with the real mouse did it in the build 41 editor (and again in build 42) on a new Blank project, and its pictures were looked at. **[theory]** means nobody has done it that way yet. 
 This lesson was written from what the engine's code and files say (the places are named so you can check them, and buttons and rows have their file and line in hidden comments), and it says plainly where the editor can not yet do what you need. Those places are gaps in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
 It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a plane, a cube and a sphere with **+ Add** and **Add component**. Time: about 20 minutes. Only some parts need a line of code.
 

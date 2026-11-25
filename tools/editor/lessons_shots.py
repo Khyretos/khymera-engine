@@ -1221,7 +1221,10 @@ def lesson1_full(r):
                 lab.dump("problems-errors-only")
                 lab.say("step 13 rows, warnings hidden: " + str([i.tip[:110] for i in lab.vis() if "Click to" in i.tip and i.centre[1] > 800][:14]))
             row = [i for i in lab.vis() if "setVelocty" in i.text or "setVelocty" in i.tip or "setVelocty" in i.label]
-            if lab.press(row, "step 14: click the red entry", "a Problems row naming setVelocty"):
+            if row:   # the Scripts panel may lie over the middle of the row (gap G54): click near its left end, as the lesson says
+                r.banner("step 14: click the entry")
+                r.ed.click_at(row[0].rect[0] + 60, row[0].centre[1])
+                lab.say("step 14 clicked row: " + row[0].tip[:160])
                 r.ed.settle(40)
                 r.shot("problems-jumped")
                 lab.say("step 14, after the click on the entry: main.lua on screen " + str(len(r.ed.frame().find(text="main.lua"))))
@@ -1252,7 +1255,121 @@ def lesson1_full(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full}
+def lesson0d(r):
+    """Lesson 0d: the floor and cube of 0b, delete the cube, type the player script, Play with held arrows and Space, the mistake and the fix.
+    The cube's place is read from the camera, which the script keeps at the cube + (0, 6, 9)."""
+    import re
+    lab = Lab(r)
+    if not new_blank(r, "lesson_0d_player"):
+        return
+    if not lab.add("Plane", "setup: the floor of lesson 0b"):
+        return
+    cube = lab.add("Cube", "setup: the cube of lesson 0b")
+    if cube:
+        lab.rigid_body("setup: Rigid body")
+    pick_row(lab, "Cube", "step 1: click Cube")
+    r.ed.settle(20)
+    r.shot("cube-picked")
+    r.ed.key("Delete")
+    r.ed.settle(30)
+    r.shot("cube-deleted")
+    lab.say("after Delete, Cube rows: " + str(len(lab.row(text="Cube"))))
+    r.ed.key("s", "ctrl")
+    r.ed.settle(20)
+    if not r.click("Code", step="step 3: the Code view"):
+        return
+    r.ed.settle(30)
+    r.shot("code-view")
+    script = re.findall(r"```lua\n(.*?)\n```", (pathlib.Path(__file__).resolve().parents[2] / "docs" / "manual" / "lesson-0d-make-the-cube-a-player.md").read_text(), re.S)[0]
+
+    def saved():
+        return lab.project_file("scripts", "main.lua").read_text()
+
+    def end_of_text():
+        r.ed.click_at(900, 600)
+        r.ed.settle(8)
+        r.ed.key("End", "ctrl")
+        r.ed.settle(5)
+
+    def place():
+        out = lab.lua("local p = camera.position(); print('UT', p.x, p.y, p.z)")
+        m = re.search(r"UT[\s,]+(-?[\d.e+-]+)[\s,]+(-?[\d.e+-]+)[\s,]+(-?[\d.e+-]+)", out)
+        return (round(float(m.group(1)), 2), round(float(m.group(2)) - 6, 2), round(float(m.group(3)) - 9, 2)) if m else out[:100]
+
+    end_of_text()
+    r.ed.key("Return")
+    r.ed.key("Return")
+    for line in script.split("\n"):
+        if line:
+            r.ed.type(line)
+        r.ed.key("Return")
+    r.ed.settle(20)
+    r.shot("typed")
+    r.ed.key("s", "ctrl")
+    r.ed.settle(90)
+    want = [l.strip() for l in script.split("\n") if l.strip()]
+    have = [l.strip() for l in saved().split("\n") if l.strip()]
+    lab.say(f"script on disk exactly as typed: {any(have[i:i + len(want)] == want for i in range(len(have)))}; problems {r.ed.problems()[:2]}")
+    r.shot("saved")
+
+    def hold(key, frames):
+        r.ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 3}], timeout=120.0)
+
+    def play_run(tag, step):
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if not lab.press(got, step, "the green Play button"):
+            return
+        r.ed.settle(90)
+        r.shot(f"{tag}-landed")
+        a = place()
+        hold("Right", 45)
+        r.shot(f"{tag}-right")
+        b = place()
+        hold("Up", 30)
+        c = place()
+        r.ed.input([{"keydown": "Space"}, {"wait": 3}, {"keyup": "Space"}, {"wait": 16}])
+        r.shot(f"{tag}-jump")
+        d = place()
+        r.ed.settle(90)
+        e = place()
+        lab.say(f"{tag}: cube (x, y, z) at start {a}, after Right {b}, after Up {c}, in the jump {d}, later {e}")
+        r.ed.key("F2")
+        r.ed.settle(40)
+        r.shot(f"{tag}-back")
+
+    play_run("play", "step 5: Play")
+
+    def change(old, new, tag):
+        r.click("Code", step="the Code view")
+        r.ed.settle(30)
+        lines = saved().split("\n")
+        at = next((i for i, l in enumerate(lines) if l.strip() == old), None)
+        if at is None:
+            r.gap(tag, f"the line {old}", "not in main.lua")
+            return False
+        end_of_text()
+        for _ in range(len(lines) - 1 - at):
+            r.ed.key("Up")
+        r.ed.key("End")
+        keep = "local up = "
+        for _ in range(len(old) - len(keep)):
+            r.ed.key("Backspace")
+        r.ed.type(new[len(keep):])
+        r.ed.settle(15)
+        r.shot(tag)
+        r.ed.key("s", "ctrl")
+        r.ed.settle(90)
+        lab.say(f"{tag}: the line on disk is now '{new}': {any(l.strip() == new for l in saved().split(chr(10)))}")
+        return True
+
+    if change("local up = speed.y", "local up = 0", "mistake-typed"):
+        play_run("mistake", "mistake step 2: Play")
+        if change("local up = 0", "local up = speed.y", "fix-typed"):
+            play_run("fixed", "mistake step 3: Play")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d}
 
 
 def pick_port(low=7600, high=7899):
@@ -1290,6 +1407,8 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     a.bin = a.bin or os.path.join(a.root, "build-release", "bin")
+    if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/":
+        sys.exit("refusing to run from the shared builds folder: the programs write into it. Copy the build to a throwaway folder first.")
     a.__dict__["out"] = str(out)
     shared = getattr(driver.kkui, "acquire", None)  # the shared mouse protocol (queue, owner file, 30 s pause): kkui.acquire / release
     if shared:

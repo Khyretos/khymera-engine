@@ -1,6 +1,6 @@
 # Lesson 1: build the 3D base game from nothing (coding)
 
-**[proven]** on a step means: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did it in the build 41 editor, and its pictures were looked at. It typed every code block line by line; each block was read back from `main.lua` and matched exactly. **[theory]** means not done that way.
+**[proven]** on a step means: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did it in the build 41 editor (and again in build 42), and its pictures were looked at. It typed every code block line by line; each block was read back from `main.lua` and matched exactly. **[theory]** means not done that way.
 
 You will start with an empty project and end with a small 3D world you walk around in: a floor, five steps up, and a mannequin
 you steer with the keyboard. You type a little code. Every line is explained in plain words, and one line is broken on purpose
@@ -164,7 +164,10 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
    ![The Problems tab with the misspelt name](lessons-media/lesson1-b41-problems.jpg)
    *The Problems tab and the Scripts panel after the mistake.*
 
-14. **[theory]** for the click: click the row and the editor jumps to that line (in the test run the Scripts panel lay over the middle of the row, gap G54: click near the row's left end). **[proven]**: put the *i* back, save and press **Play**: the game runs with no new script error.
+14. **[proven]** Click that yellow row **near its left end** (the **Scripts (Lua)** panel may lie over the middle of it, gap G54): the cursor jumps to line 43, the line with the mistake. Put the *i* back, save and press **Play**: the game runs with no new script error.
+
+   ![The cursor on the mistaken line after clicking the row](lessons-media/lesson1-b42-jumped.jpg)
+   *The click put the cursor on line 43.*
 
 > [!NOTE]
 > Reading the message is the skill: it names the file, the line and the thing that does not exist. Most mistakes (a missing letter, a wrong name) show up exactly like this.
