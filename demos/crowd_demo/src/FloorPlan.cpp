@@ -320,16 +320,21 @@ std::vector<RoomWant> roomProgram(Program program, int cells) {
         put(RoomKind::Bath, cells >= 4 ? 1 : 0);
         break;
     case Program::HouseGround: // under the bedrooms: the hall, living room and kitchen
-        if (cells >= 5) put(RoomKind::Hall, 1);
-        put(RoomKind::Living, std::min(2, cells));
-        put(RoomKind::Kitchen, cells - (cells >= 5 ? 3 : 2));
+        // Task 204: a hall of two cells when there is room, so the stair never faces a wall or a door one tile away.
+        {
+            const int hall = cells >= 5 ? 2 : 0;
+            put(RoomKind::Hall, hall);
+            put(RoomKind::Living, std::min(2, cells));
+            put(RoomKind::Kitchen, cells - hall - std::min(2, cells));
+        }
         break;
     case Program::HouseUpper: // over them: the landing, bedrooms and the bathroom
         // Task 156i: a landing at the stair's top whenever there is room for it and one more room, so
         // the bedrooms and the bathroom open onto it (not one through the other).
         if (cells >= 3) {
-            put(RoomKind::Landing, 1);
-            const int rest = cells - 2; // less the landing and the bathroom
+            const int landing = cells >= 5 ? 2 : 1; // task 204: two cells, so the stair has a free tile to step off to
+            put(RoomKind::Landing, landing);
+            const int rest = cells - landing - 1; // less the landing and the bathroom
             put(RoomKind::Bedroom, std::min(2, rest));
             if (rest >= 3) put(RoomKind::Bedroom, rest - 2);
             put(RoomKind::Bath, 1);

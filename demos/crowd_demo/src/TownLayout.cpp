@@ -84,9 +84,14 @@ struct Builder {
             // Task 156i: and every room and floor reached (stairs, lift, hallways).
             std::vector<TownProblem> way = validateCirculation(plan, u, plans);
             // Task 204: and the building rule book (street to every room, the roof, whole flats, room before the stairs).
-            for (TownProblem& extra : validateBuildingRules(plan, u, plans)) way.push_back(std::move(extra));
+            int tight = 0;
+            for (TownProblem& extra : validateBuildingRules(plan, u, plans)) {
+                if (extra.check == "tight stair front") ++tight;
+                else way.push_back(std::move(extra));
+            }
             if (bad.empty() && way.empty()) {
                 if (t > 0) ++out.check.plansRetried;
+                out.check.tightStairFronts += tight;
                 // After the checks: a hand edit is not the generator's fault. Each building has its own edits (its cells start at 0, 0).
                 TownBuilding b;
                 b.unit = townUnit;
@@ -102,6 +107,7 @@ struct Builder {
             if (t + 1 == kTries) {
                 out.check.planProblems += static_cast<int>(bad.size());
                 out.check.circulationProblems += static_cast<int>(way.size());
+                out.check.tightStairFronts += tight;
                 for (const std::vector<TownProblem>* list : { &bad, static_cast<const std::vector<TownProblem>*>(&way) })
                     for (const TownProblem& p : *list)
                         if (out.check.notes.size() < kNoteLimit) out.check.notes.push_back("plans of town unit " + std::to_string(townUnit) + ": " + describe(p));

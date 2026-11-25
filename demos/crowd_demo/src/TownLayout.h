@@ -84,6 +84,7 @@ struct TownCheck {
     // Task 156i (validateCirculation): problems getting round a building (zero: a test keeps it so), and
     // what the buildings have: those of two storeys or more, stairs, lifts, halls and landings, corridors.
     int circulationProblems = 0;
+    int tightStairFronts = 0; // task 204: stairs of shop/office blocks that open onto a one-cell core (counted, not a failure)
     int multiStorey = 0, stairs = 0, lifts = 0, halls = 0, corridors = 0;
     // The shops blocks of each district (FacadeKit: the centre, the shopping streets, the offices).
     std::array<int, 3> districtBlocks{ { 0, 0, 0 } };

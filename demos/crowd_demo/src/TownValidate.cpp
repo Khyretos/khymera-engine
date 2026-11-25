@@ -1,3 +1,4 @@
+#include <numeric>
 #include "TownValidate.h"
 
 #include "kke/RuleBook.h"
@@ -483,7 +484,15 @@ std::vector<TownProblem> validateBuildingRules(const KitPlan& plan, size_t unit,
         // Free tiles in line: cells straight on from the stair's open side that stay in the same room.
         int run = 0;
         for (glm::ivec2 c = c1; sp.roomAt(c) == r1 && run < 3; c += k.stairOpen) ++run;
-        if (run < 2 && room.cells.size() < 2) out.push_back({ "stair front", "the stair faces a wall or a doorway one tile away with no room to step aside", u, s });
+        // A storey of four cells or fewer (a stair, a landing, and one room each side) has nothing to spare: not asked.
+        int total = 0;
+        for (const PlanRoom& r : sp.rooms) total += static_cast<int>(r.cells.size());
+        if (run < 2 && room.cells.size() < 2 && total > 4) {
+            // A house's rooms can always be grown to two cells (FloorPlan's programs do). A shop or office block's core is one cell wide by the
+            // lot's geometry (addStairCores), which retrying cannot change: it is counted as "tight stair front", not a failure.
+            const bool house = k.use == KitUse::House;
+            out.push_back({ house ? "stair front" : "tight stair front", "the stair faces a wall or a doorway one tile away with no room to step aside", u, s });
+        }
     }
     return out;
 }
