@@ -1,3 +1,4 @@
+-- luacheck: read globals carry (the game's own table, src/CarryModule.cpp)
 -- hud.lua: the HUD and levelling up (docs/SPEC.md M6, D-50).
 --
 -- Top left: money, level and the XP bar, the stamina bar and, while you carry, the piece's weight
