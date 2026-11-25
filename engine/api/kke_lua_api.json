@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 811,
-  "documented": 804,
+  "functions": 813,
+  "documented": 806,
   "draft": 0,
   "missing": 7
  },
@@ -4009,7 +4009,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:439"
+      "engine/src/ScriptBreakables.cpp:440"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -4139,7 +4139,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:273",
+      "engine/src/ScriptBreakables.cpp:274",
       "engine/src/modules/ScriptBindings.cpp:1013"
      ],
      "stability": "stable",
@@ -4198,7 +4198,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:323",
+      "engine/src/ScriptBreakables.cpp:324",
       "engine/src/modules/ScriptBindings.cpp:1094"
      ],
      "stability": "stable",
@@ -4233,7 +4233,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:331",
+      "engine/src/ScriptBreakables.cpp:332",
       "engine/src/modules/ScriptBindings.cpp:1102"
      ],
      "stability": "stable",
@@ -4242,6 +4242,39 @@
        "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
        "line": 94
       }
+     ]
+    },
+    {
+     "id": "lua:breakable.crack",
+     "name": "crack",
+     "qualified": "breakable.crack",
+     "signature": "breakable.crack(settings?) -> settings",
+     "tip": "How breakable.hit cracks things, for every script; each setting with its label, what it does and its range.",
+     "doc": "With a table, changes the settings it names (spot, width, widen, hits, open, tilt, burst, cut, maxThrough;\na value outside its range is an error). Always returns every setting as {value, label, hint, min, max}, to\nshow in a settings panel with its tooltip.\n",
+     "params": [
+      {
+       "name": "settings",
+       "type": "table",
+       "optional": true,
+       "doc": "e.g. {hits = 5, burst = 9}"
+      }
+     ],
+     "returns": [
+      {
+       "name": "settings",
+       "type": "table",
+       "doc": "key -> {value, label, hint, min, max}"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:499"
+     ],
+     "stability": "stable",
+     "example": "breakable.crack { hits = 5, width = 0.2 }\nfor key, s in pairs(breakable.crack()) do settings.add { key = \"crack.\" .. key, kind = \"slider\", min = s.min, max = s.max, default = s.value, label = s.label, hint = s.hint } end\n",
+     "errors": [
+      "unknown setting",
+      "value outside its range"
      ]
     },
     {
@@ -4269,10 +4302,60 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:468"
+      "engine/src/ScriptBreakables.cpp:541"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
+    },
+    {
+     "id": "lua:breakable.hit",
+     "name": "hit",
+     "qualified": "breakable.hit",
+     "signature": "breakable.hit(pos, dir, impulse?, reach?) -> result",
+     "tip": "A blow that really cracks what it lands on, deeper on the same spot, and breaks it out once the crack is through.",
+     "doc": "A sledgehammer, a pickaxe, a ram. Each hit cuts the material round it into real pieces (its own fracture\npattern) and opens the crack: the pieces in it are pushed in and tipped, so their broken faces show as dark\nsplits. Hitting the same spot again (within the crack settings' spot) makes the crack wider and deeper; after\n`hits` hits it goes all the way through, and the next hit there breaks its pieces out and throws them along\ndir. Nothing comes out before the crack is through. Works with or without fracture on the object. Tune it for\nevery script with breakable.crack.\n",
+     "params": [
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where it lands, on the surface"
+      },
+      {
+       "name": "dir",
+       "type": "Vec",
+       "doc": "The way of the blow, into what is hit (need not be unit length)"
+      },
+      {
+       "name": "impulse",
+       "type": "number",
+       "optional": true,
+       "default": "500000",
+       "doc": "How hard, newton-seconds: harder cuts more round the hit (0..1e9)"
+      },
+      {
+       "name": "reach",
+       "type": "number",
+       "optional": true,
+       "default": "0.5",
+       "doc": "Metres: how near pos a held piece must be (0..10)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "result",
+       "type": "table|nil",
+       "doc": "{hits, depth (0..1 through), through, cut, cracked, flew, breakable}, nil when nothing breakable is in reach"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:469"
+     ],
+     "stability": "stable",
+     "example": "local r = breakable.hit(wall.pos, wall.normal * -1, 500000)\nif r and r.flew > 0 then camera.shake(0.4, 0.3) end\n",
+     "errors": [
+      "dir not a direction"
+     ]
     },
     {
      "id": "lua:breakable.pieces",
@@ -4297,7 +4380,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:327",
+      "engine/src/ScriptBreakables.cpp:328",
       "engine/src/modules/ScriptBindings.cpp:1098"
      ],
      "stability": "stable",
@@ -4336,7 +4419,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:319",
+      "engine/src/ScriptBreakables.cpp:320",
       "engine/src/modules/ScriptBindings.cpp:1086"
      ],
      "stability": "stable",
@@ -4382,7 +4465,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:424"
+      "engine/src/ScriptBreakables.cpp:425"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -4419,7 +4502,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:417"
+      "engine/src/ScriptBreakables.cpp:418"
      ],
      "stability": "experimental",
      "errors": [
@@ -4523,7 +4606,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:336"
+      "engine/src/ScriptBreakables.cpp:337"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -4574,7 +4657,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:409"
+      "engine/src/ScriptBreakables.cpp:410"
      ],
      "stability": "experimental",
      "errors": [
@@ -13827,7 +13910,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:261"
+      "engine/src/ScriptBreakables.cpp:262"
      ],
      "stability": "stable"
     },
@@ -13854,7 +13937,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:240"
+      "engine/src/ScriptBreakables.cpp:241"
      ],
      "stability": "stable"
     },
@@ -13875,7 +13958,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:250"
+      "engine/src/ScriptBreakables.cpp:251"
      ],
      "stability": "stable"
     }

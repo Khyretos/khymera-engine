@@ -5,6 +5,9 @@
 #include "kke/RigidBreakables.h"
 #include "kke/Profiler.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -352,7 +355,7 @@ size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const
                                      float reach, float contactRadius, float hitterYoung, float* crater) {
     const Options::Fracture& F = o.options.fracture;
     RigidFracture& f = o.fracture;
-    if (!F.enabled || o.follower || index >= o.bodies.size() || f.chunks.size() >= F.maxChunks) return 0;
+    if ((!F.enabled && !m_forceCut) || o.follower || index >= o.bodies.size() || f.chunks.size() >= F.maxChunks) return 0;
     if (o.bodies[index].chunks.size() + F.maxCells * F.chunksPerHit > 4000) return 0; // a body holds 4096
     // The piece it landed on says what it is made of.
     uint32_t hit = UINT32_MAX;
@@ -514,6 +517,231 @@ size_t RigidBreakables::fractureAt(ObjectId id, const glm::vec3& worldPoint, con
                                   o.options.fracture.hitterYoung, crater);
     m_fractureMs += sw.ms();
     return n;
+}
+
+
+// --- Cracks that grow hit by hit (Kees 2026-11-25). One spot: where it was first hit and which way, how many
+// hits, how deep. Each hit cuts the pieces round it (fractureBody, with the crack's own smallest piece), then
+// every piece of the held body inside the crack's cylinder (its radius growing per hit, its depth a share of
+// the object's thickness per hit) is moved in and tipped: their broken faces show as splits. When the crack
+// is through, the next hit breaks every bond of the cracked pieces and throws them along the swing.
+const std::vector<RigidBreakables::CrackField>& RigidBreakables::crackFields() {
+    static const std::vector<CrackField> fields = {
+        { "spot", "Same spot", "Metres: a hit this near an earlier crack makes that crack deeper and wider; further off, it starts a new crack.", 0.05f, 2.0f, &CrackSettings::spot },
+        { "width", "Crack width", "Metres: the radius of the crack the first hit makes. Bigger: a wider crack and more pieces in it.", 0.02f, 1.5f, &CrackSettings::width },
+        { "widen", "Widen per hit", "Each further hit on the same spot makes the crack this share of its first width wider (0.3: 30% per hit).", 0.0f, 3.0f, &CrackSettings::widen },
+        { "hits", "Hits to go through", "How many hits it takes for a crack to reach the other side. The hit after that breaks the pieces out.", 1.0f, 20.0f, &CrackSettings::hits },
+        { "open", "Crack opening", "Metres the cracked pieces are pushed in at the middle of the crack. Bigger: wider, darker splits.", 0.0f, 0.1f, &CrackSettings::open },
+        { "tilt", "Piece tilt", "Degrees the cracked pieces are tipped, so the splits between them catch the light. 0: pushed straight in.", 0.0f, 30.0f, &CrackSettings::tilt },
+        { "burst", "Break-out speed", "Metres a second the pieces fly at when a crack that is through is hit again.", 0.0f, 40.0f, &CrackSettings::burst },
+        { "cut", "Crack: smallest piece", "Metres: the size of the pieces a hit cuts at its middle (bigger further out). 0: no cutting, the crack uses the pieces the object has.", 0.0f, 0.5f, &CrackSettings::cut },
+        { "maxThrough", "Thickest to go through", "Metres: a crack never goes through anything thicker than this (a bunker, a dam); it only cracks.", 0.05f, 5.0f, &CrackSettings::maxThrough },
+    };
+    return fields;
+}
+
+namespace {
+// A number 0..1 from a piece's index: the same piece moves the same way every time.
+float crackNoise(uint32_t c, uint32_t salt) {
+    uint32_t h = c * 2654435761u ^ salt * 2246822519u;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    return float(h & 0xffffu) / 65535.0f;
+}
+} // namespace
+
+RigidBreakables::CrackHit RigidBreakables::crackHit(const glm::vec3& worldPoint, const glm::vec3& dirIn, float impulse, float reach) {
+    CrackHit out;
+    if (!(glm::dot(dirIn, dirIn) > 1e-12f)) return out;
+    const CrackSettings& K = crack;
+    // The object, and its held body, with a piece nearest the point.
+    ObjectId id = 0;
+    size_t index = 0;
+    float best = std::max(reach, 0.0f);
+    for (auto& [oid, o] : m_objects) {
+        if (o.follower) continue;
+        for (size_t b = 0; b < o.bodies.size(); ++b) {
+            if (!o.bodies[b].fixed) continue;
+            const glm::mat4 inv = glm::inverse(m_world.transform(o.bodies[b].body));
+            const glm::vec3 local = glm::vec3(inv * glm::vec4(worldPoint, 1.0f));
+            for (uint32_t c : o.bodies[b].chunks) {
+                glm::vec3 lo, hi;
+                boundsOf(o.fracture.chunks[c].hull, lo, hi);
+                const float d = boxDistance(local, lo, hi);
+                if (d < best) {
+                    best = d;
+                    id = oid;
+                    index = b;
+                }
+            }
+        }
+    }
+    if (!id) return out;
+    Object& o = m_objects[id];
+    out.object = id;
+    glm::mat4 inv = glm::inverse(m_world.transform(o.bodies[index].body));
+    const glm::vec3 local = glm::vec3(inv * glm::vec4(worldPoint, 1.0f));
+    const glm::vec3 dir = glm::normalize(glm::mat3(inv) * dirIn);
+    // The spot: an earlier crack this near (and hit from about the same side), or a new one.
+    Object::CrackSpot* spot = nullptr;
+    float nearest = K.spot;
+    for (Object::CrackSpot& s : o.cracks) {
+        const float d = glm::length(s.point - local);
+        if (d <= nearest && glm::dot(s.dir, dir) > 0.3f) {
+            nearest = d;
+            spot = &s;
+        }
+    }
+    if (!spot) {
+        o.cracks.push_back({ local, dir, 0, 0.0f, 0.0f });
+        spot = &o.cracks.back();
+    }
+    ++spot->hits;
+    out.hits = spot->hits;
+    const glm::vec3 axis = spot->dir;
+    const float radius = K.width * (1.0f + K.widen * float(spot->hits - 1));
+    // Along the axis: where the object starts and ends round the crack's line.
+    auto across = [&](const glm::vec3& p) { return glm::length((p - spot->point) - axis * glm::dot(p - spot->point, axis)); };
+    auto thickness = [&](const std::vector<uint32_t>& chunks) {
+        float lo = 1e30f, hi = -1e30f;
+        for (uint32_t c : chunks) {
+            const RigidFracture::Chunk& ch = o.fracture.chunks[c];
+            if (across(ch.centre) > radius + 0.5f * std::cbrt(std::max(ch.volume, 1e-9f))) continue;
+            for (const glm::vec3& h : ch.hull) {
+                const float t = glm::dot(h - spot->point, axis);
+                lo = std::min(lo, t);
+                hi = std::max(hi, t);
+            }
+        }
+        return std::pair<float, float>(std::max(lo, -0.05f), hi);
+    };
+    // The crack through already: this hit breaks it out.
+    if (spot->thick <= 0.0f) {
+        const auto [entry, back] = thickness(o.bodies[index].chunks);
+        spot->thick = std::max(back - std::max(entry, 0.0f), 1e-3f);
+    }
+    const float thick = spot->thick;
+    const bool canGoThrough = thick <= K.maxThrough;
+    if (canGoThrough && spot->depth >= thick - 1e-4f) {
+        std::vector<uint32_t> loose;
+        for (uint32_t c : o.bodies[index].chunks)
+            if (c < o.cracked.size() && o.cracked[c] && across(o.fracture.chunks[c].centre) <= radius + 0.05f) loose.push_back(c);
+        if (loose.empty()) return out;
+        std::vector<uint8_t> isLoose(o.fracture.chunks.size(), 0);
+        for (uint32_t c : loose) isLoose[c] = 1;
+        for (RigidFracture::Bond& b : o.fracture.bonds)
+            if (!b.broken() && (isLoose[b.a] || isLoose[b.b])) b.health = 0.0f;
+        for (uint32_t c : loose) {
+            o.cracked[c] = 0;
+            o.crackMove[c] = glm::mat4(1.0f);
+        }
+        o.cracks.erase(o.cracks.begin() + (spot - o.cracks.data()));
+        const glm::vec3 swing = glm::normalize(dirIn);
+        split(id, o, index, worldPoint, glm::vec3(0.0f), 0.0f);
+        for (Piece& p : o.bodies) {
+            if (p.fixed || p.chunks.empty() || !isLoose[p.chunks.front()]) continue;
+            const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
+            const glm::vec3 d = at - worldPoint;
+            // Along the swing, spread by where the piece is round the hit (as a blast with a dir).
+            const glm::vec3 to = glm::normalize(swing * blastCone + (d - swing * glm::dot(d, swing)) + glm::vec3(0.0f, 0.15f, 0.0f));
+            const float speed = K.burst * (0.8f + 0.4f * crackNoise(p.chunks.front(), 7u));
+            m_world.addImpulse(p.body, to * (m_world.mass(p.body) * speed), at);
+            if (burstHold > 0.0f) m_bursting.push_back({ p.body, to, speed, burstHold });
+            if (o.options.singlesAreDebris && p.chunks.size() == 1 && !p.rubble) {
+                m_world.setDebris(p.body, true);
+                p.rubble = true;
+                p.lain = 0.0f;
+            }
+            ++out.flew;
+        }
+        out.depth = 1.0f;
+        ++o.version;
+        m_settled = m_calming = m_down = m_sinceBreak = 0.0f;
+        trimDebris();
+        return out;
+    }
+    // Deeper by a share of the thickness.
+    spot->depth = std::min(thick, spot->depth + thick / std::max(K.hits, 1.0f));
+    if (!canGoThrough) spot->depth = std::min(spot->depth, 0.8f * thick);
+    // Cut the pieces round the hit, at the front of the crack.
+    if (K.cut > 0.0f && !o.follower) {
+        Options::Fracture& F = o.options.fracture;
+        const Options::Fracture keep = F;
+        F.smallest = K.cut;
+        F.smallestPiece = std::min(F.smallestPiece, 0.5f * K.cut);
+        F.maxReach = std::max(F.maxReach, radius);
+        F.chunksPerHit = std::max<size_t>(F.chunksPerHit, 6);
+        F.extent = 1.2f;       // cut round the crack, not far past it
+        F.piecesPerHit = 24;   // a hit's cost stays small, and the rubble a crack throws countable
+        m_forceCut = true;
+        const glm::vec3 at = spot->point + axis * std::max(0.0f, spot->depth - thick / std::max(K.hits, 1.0f));
+        out.cut = fractureBody(id, o, index, at, axis, std::max(impulse, 1.0f), 8.0f, radius, 0.0f, F.hitterYoung);
+        m_forceCut = false;
+        F = keep;
+    }
+    // The held body round the spot again (cutting remade it).
+    index = o.bodies.size();
+    best = 1e30f;
+    for (size_t b = 0; b < o.bodies.size(); ++b) {
+        if (!o.bodies[b].fixed) continue;
+        for (uint32_t c : o.bodies[b].chunks) {
+            const float d = glm::length(o.fracture.chunks[c].centre - spot->point);
+            if (d < best) {
+                best = d;
+                index = b;
+            }
+        }
+    }
+    o.crackMove.resize(o.fracture.chunks.size(), glm::mat4(1.0f));
+    o.cracked.resize(o.fracture.chunks.size(), 0);
+    if (index < o.bodies.size()) {
+        const float depthShare = spot->depth / thick;
+        for (uint32_t c : o.bodies[index].chunks) {
+            const RigidFracture::Chunk& ch = o.fracture.chunks[c];
+            const float r = across(ch.centre);
+            const float along = glm::dot(ch.centre - spot->point, axis);
+            // In the crack: within its radius and its depth (a piece reaches in if any of it is in front of the depth).
+            float front = 1e30f;
+            for (const glm::vec3& h : ch.hull) front = std::min(front, glm::dot(h - spot->point, axis));
+            if (r > radius || front > spot->depth) continue;
+            o.cracked[c] = 1;
+            ++out.cracked;
+            // Pushed in most at the middle and the front, tipped about the line across the crack.
+            const float fall = (1.0f - r / std::max(radius, 1e-3f)) * (1.0f - 0.5f * std::clamp(along / thick, 0.0f, 1.0f));
+            const float amount = K.open * fall * (0.5f + 0.5f * depthShare) * (0.6f + 0.8f * crackNoise(c, 1u));
+            glm::vec3 side = (ch.centre - spot->point) - axis * glm::dot(ch.centre - spot->point, axis);
+            if (glm::length(side) < 1e-4f) side = glm::vec3(crackNoise(c, 2u) - 0.5f, crackNoise(c, 3u) - 0.5f, crackNoise(c, 4u) - 0.5f);
+            glm::vec3 turn = glm::cross(axis, side);
+            if (glm::length(turn) < 1e-6f) turn = glm::abs(axis.y) < 0.9f ? glm::cross(axis, glm::vec3(0, 1, 0)) : glm::cross(axis, glm::vec3(1, 0, 0));
+            turn = glm::normalize(turn);
+            const float angle = glm::radians(K.tilt) * fall * (crackNoise(c, 5u) * 2.0f - 0.3f);
+            const glm::mat4 rot = glm::mat4_cast(glm::angleAxis(angle, turn));
+            glm::mat4 m(1.0f);
+            m = glm::translate(m, ch.centre + axis * amount);
+            m = m * rot;
+            m = glm::translate(m, -ch.centre);
+            o.crackMove[c] = m;
+        }
+        out.depth = depthShare;
+        out.through = canGoThrough && spot->depth >= thick - 1e-4f;
+    }
+    ++o.version;
+    return out;
+}
+
+bool RigidBreakables::chunkCracked(ObjectId id, uint32_t chunk) const {
+    auto it = m_objects.find(id);
+    return it != m_objects.end() && chunk < it->second.cracked.size() && it->second.cracked[chunk] && chunkHeld(id, chunk);
+}
+
+void RigidBreakables::clearCracks(ObjectId id) {
+    auto it = m_objects.find(id);
+    if (it == m_objects.end()) return;
+    it->second.cracks.clear();
+    it->second.cracked.clear();
+    it->second.crackMove.clear();
+    ++it->second.version;
 }
 
 } // namespace kke

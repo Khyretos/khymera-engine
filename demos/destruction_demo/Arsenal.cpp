@@ -34,6 +34,8 @@ const std::vector<Want>& wanted() {
         { Arsenal::Breaker, "POLYGON_Construction", { "SM_Tool_Concrete_Breaker_Jackhammer_01" }, 0.95f, { 0.18f, 0.7f, 0.18f }, { 0.75f, 0.12f, 0.08f } },
         { Arsenal::BreakerBit, "POLYGON_Construction", { "SM_Tool_Concrete_Breaker_Jackhammer_01_Bit" }, 0.3f, { 0.03f, 0.26f, 0.03f }, { 0.35f, 0.35f, 0.37f } },
         { Arsenal::Bullet, "POLYGON_BattleRoyale", { "SM_Wep_Pistol_Bullet_01", "SM_Wep_Ammo_BulletLarge_01" }, 0.03f, { 0.009f, 0.009f, 0.03f }, { 0.8f, 0.6f, 0.25f } },
+        // Kees 2026-11-25: the sledgehammer in the destruction demo too (Chaos Buddies' and Kreative Destruction's).
+        { Arsenal::Sledge, "POLYGON_Construction", { "SM_Tool_Hammer_Sledge", "SM_Tool_Sledgehammer_01" }, 0.9f, { 0.09f, 0.9f, 0.2f }, { 0.45f, 0.3f, 0.18f } },
     };
     return w;
 }
@@ -96,6 +98,10 @@ kke::ModelData blocks(const Want& w) {
         // The housing, and the T-bar 1 m above the tip, 3.4 cm thick (POLYGON_Construction's proportions: task 132e).
         appendBlock(m, { -0.07f, 0.27f, -0.07f }, { 0.07f, 0.96f, 0.07f });
         appendBlock(m, { -0.3f, 0.983f, -0.017f }, { 0.3f, 1.017f, 0.017f });
+    } else if (w.item == Arsenal::Sledge) {
+        // A wooden handle along +y and a steel head across its top end.
+        appendBlock(m, { -0.017f, 0.0f, -0.017f }, { 0.017f, s.y, 0.017f });
+        appendBlock(m, { -0.045f, s.y - 0.09f, -s.z * 0.5f }, { 0.045f, s.y, s.z * 0.5f });
     } else if (w.item == Arsenal::BreakerBit) {
         appendBlock(m, { -0.015f, 0.0f, -0.015f }, { 0.015f, 0.27f, 0.015f });
     } else {

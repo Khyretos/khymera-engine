@@ -956,3 +956,93 @@ TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
     EXPECT_EQ(nearSide, 0) << "nothing falls back on the hammer's side";
     EXPECT_GT(alongSwing, freed / 2) << "along the swing";
 }
+
+// Kees 2026-11-25: "Is it not possible to actually fracture? Instead of a cracking sticker? So hitting a spot
+// causes a crack and repeatedly hitting the same spot causes it to crack more ... if the crack reaches the other
+// side then if you hit it again the lose parts will fly out". breakable.hit: each hit cuts the brick round it
+// into real pieces and opens the crack (pieces pushed in and tipped: their broken faces show); the crack grows
+// wider and deeper on the same spot, nothing leaves the wall until it is through, then the next hit throws
+// the pieces along the swing.
+TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    kke::ScriptVM vm;
+    sb.bind(vm);
+    auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+    ASSERT_TRUE(vm.runString(kCbWall, "level.lua")) << err();
+    auto step = [&](int n) {
+        for (int i = 0; i < n; ++i) {
+            w.step(1.0f / 60.0f);
+            sb.update(1.0f / 60.0f, w.takeContacts());
+        }
+    };
+    step(90);
+    const uint32_t id = 1;
+    const kke::RigidFracture* f = sb.rigid().fracture(id);
+    ASSERT_NE(f, nullptr);
+    const size_t piecesBefore = f->chunks.size();
+    int lastCracked = 0;
+    float lastDepth = 0.0f, lastOpen = 0.0f;
+    int loose = 0, flew = 0, alongSwing = 0;
+    bool throughAt4 = false;
+    for (int hit = 1; hit <= 5; ++hit) {
+        // Kees's sledgehammer: the swing's way into the wall's face (+z), slightly off the same spot each time
+        // (the same as breakable.hit(pos, dir, 500000) from Lua).
+        const kke::RigidBreakables::CrackHit h =
+            sb.rigid().crackHit(glm::vec3(0.2f + 0.03f * float(hit % 2), 1.3f, -0.15f), glm::vec3(0.0f, -0.1f, 1.0f), 500000.0f);
+        ASSERT_EQ(h.object, id) << "hit " << hit << " found the wall";
+        const bool through = h.through;
+        const int hits = h.hits, cracked = int(h.cracked), cut = int(h.cut);
+        const float depth = h.depth;
+        flew = int(h.flew);
+        step(20);
+        // How far the cracked pieces are moved in (the split's width), and what came loose.
+        float open = 0.0f;
+        int looseNow = 0, along = 0;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == kke::RigidWorld::kNoBody) continue;
+            if (sb.rigid().chunkCracked(id, c)) {
+                const glm::vec3 drawn = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+                const glm::vec3 body = glm::vec3(w.transform(b) * glm::vec4(f->chunks[c].centre, 1.0f));
+                open = std::max(open, glm::length(drawn - body));
+            }
+            if (!sb.rigid().chunkHeld(id, c)) {
+                ++looseNow;
+                const glm::vec3 v = w.velocity(b);
+                if (glm::length(v) > 1.0f && v.z > 0.5f * glm::length(v)) ++along;
+            }
+        }
+        std::printf("[ crack ] hit %d: spot hits %d, cut %d, %d pieces in the crack, %.0f%% through%s, opened %.1f mm, %d loose, %d thrown\n", hit, hits,
+                    cut, cracked, double(depth) * 100.0, through ? " (through)" : "", double(open) * 1000.0, looseNow, flew);
+        EXPECT_EQ(hits, hit) << "the same spot";
+        if (hit < 5) {
+            EXPECT_GE(cracked, lastCracked) << "the crack grows";
+            EXPECT_GT(depth, lastDepth) << "deeper every hit";
+            EXPECT_GE(open, lastOpen * 0.9f);
+            EXPECT_GT(open, 0.002f) << "the pieces in it are moved: their broken faces show";
+            EXPECT_EQ(looseNow, 0) << "nothing comes out before the crack is through";
+            lastCracked = cracked;
+            lastDepth = depth;
+            lastOpen = open;
+            if (hit == 4) throughAt4 = through;
+        } else {
+            loose = looseNow;
+            alongSwing = along;
+        }
+        step(40);
+    }
+    EXPECT_GT(f->chunks.size(), piecesBefore) << "the hits cut the brick into real pieces";
+    EXPECT_TRUE(throughAt4) << "4 hits (CrackSettings::hits) take it through";
+    EXPECT_GE(flew, 4) << "the 5th breaks the crack's pieces out";
+    EXPECT_GE(loose, flew);
+    EXPECT_GE(alongSwing, flew / 2) << "along the swing";
+    // Another spot starts its own crack; settings are checked.
+    ASSERT_TRUE(vm.runString("local other = breakable.hit(Vec(-1.2, 2.2, -0.15), Vec(0, 0, 1)) assert(other and other.hits == 1 and other.depth > 0)", "level.lua")) << err();
+    ASSERT_TRUE(vm.runString("assert(breakable.hit(Vec(0, 40, 0), Vec(0, 0, 1)) == nil)", "level.lua")) << err();
+    EXPECT_FALSE(vm.runString("breakable.crack { hits = 0 }", "level.lua"));
+    EXPECT_FALSE(vm.runString("breakable.crack { nope = 1 }", "level.lua"));
+    ASSERT_TRUE(vm.runString("local c = breakable.crack { hits = 6 } assert(c.hits.value == 6 and c.hits.hint ~= '')", "level.lua")) << err();
+    EXPECT_FLOAT_EQ(sb.rigid().crack.hits, 6.0f);
+}

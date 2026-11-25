@@ -207,7 +207,7 @@ void DestructionDemoModule::defineInput() {
     c.relabel("fire", "Use the tool (throw, shoot, hammer, place)");
     c.relabel(kke::demo_controls::kUse, "Set the charges off / reload");
     c.relabel("interact", "Get in / out of the crane");
-    c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade" }, [this] { return m_tool; },
+    c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade", "Sledgehammer" }, [this] { return m_tool; },
             [this](int t) { m_tool = t; });
     // One name for every scene, in the enum's order: a scene without a name showed the last one's ("Breach a house" on the slab).
     const char* const sceneNames[] = { "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house", "Concrete slab", "Material range", "Fracture modes" };
@@ -218,6 +218,7 @@ void DestructionDemoModule::defineInput() {
     c.prompt("fire", "shoot (one shot a press)", [this] { return gunTool() && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "hold: hammer the ground in front of you", tool(kJackhammer));
     c.prompt("fire", "throw the grenade", tool(kGrenade));
+    c.prompt("fire", "swing the sledgehammer: the same spot cracks deeper each hit, then breaks out", tool(kSledge));
     c.prompt("fire", "throw the impact grenade (it goes off where it hits)", tool(kImpact));
     c.prompt("fire", "stick a charge on (close) or throw it: it sticks where it lands", [this] { return m_tool == kC4 && m_c4.size() + m_flyingC4.size() < 4 && m_scene != kCar && !m_inCrane; });
     c.prompt(kke::demo_controls::kUse, "set the charges off (detonator)", [this] { return !m_c4.empty() || (m_scene == kImplode && !m_inCrane); });
@@ -320,6 +321,7 @@ void DestructionDemoModule::clearScene() {
     m_flyingC4.clear();
     m_detonateIn = -1.0f;
     m_throwIn = -1.0f;
+    m_sledgeIn = -1.0f;
     m_wears.clear();
     for (const Case& c : m_cases) w.remove(c.body);
     m_cases.clear();
@@ -1002,7 +1004,16 @@ void DestructionDemoModule::buildPanel() {
     s.slider("Floors with charges", &m_chargedFloors, 1, 3, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kImplode; });
     // How hard what comes down breaks up where it lands: 0 lands whole (a block a storey lower), more pancakes it.
     s.slider("Crush on landing", &m_landingCrush, 0.0f, 0.02f, "%.3f", [this] { loadScene(m_scene); }, 0.001f).showIf([this] { return m_scene == kImplode || m_scene == kCrane; });
-    s.choice("Tool", &m_tool, { "Steel ball", "Pistol (9 mm)", "Rifle (7.62 mm)", "Jackhammer / breaker", ".50 rifle", "Grenade", "C4 breaching charge", "Impact grenade" });
+    s.choice("Tool", &m_tool, { "Steel ball", "Pistol (9 mm)", "Rifle (7.62 mm)", "Jackhammer / breaker", ".50 rifle", "Grenade", "C4 breaching charge", "Impact grenade", "Sledgehammer" });
+    // The sledgehammer's real cracks (kke::RigidBreakables::crackHit): the engine's own settings, each with what it does.
+    s.text("Sledgehammer: walk up to a wall and {fire}. Each hit cuts the stone where it lands and opens the crack; hit the same spot again and it goes deeper and wider; once it is through, the next hit breaks the pieces out.").showIf([this] { return m_tool == kSledge; });
+    s.slider("Sledgehammer power", &m_sledgePower, 0.2f, 4.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kSledge; })
+        .tip("How hard each blow is: harder blows cut more of the material round the hit.");
+    if (m_breakables)
+        for (const kke::RigidBreakables::CrackField& f : kke::RigidBreakables::crackFields())
+            s.slider(f.label, &(m_breakables->rigid().crack.*f.value), f.min, f.max, f.max <= 0.1f ? "%.3f" : "%.2f", {}, (f.max - f.min) / 100.0f)
+                .showIf([this] { return m_tool == kSledge; })
+                .tip(f.hint);
     s.toggle("Hitscan (bullets hit at once, no flight)", &m_hitscan).showIf([this] { return gunTool(); });
     s.slider("Grenade fuse", &m_fuse, 0.5f, 5.0f, "%.1f s", {}, 0.1f).showIf([this] { return m_tool == kGrenade; });
     s.slider("Grenade power", &m_grenadePower, 0.3f, 3.0f, "x%.1f", {}, 0.1f).showIf([this] { return grenadeTool(); });

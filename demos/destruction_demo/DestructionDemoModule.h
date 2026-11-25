@@ -68,7 +68,7 @@ public:
     void frameEnd() override; // the material range's signs follow the camera
 
     enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSlab = 7, kMaterials = 8, kModes = 9, kSceneCount };
-    enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kImpact = 7, kToolCount };
+    enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kImpact = 7, kSledge = 8, kToolCount };
 
     void loadScene(int scene);
     void buildMaterialRange();
@@ -96,6 +96,7 @@ private:
     void buildPanel();
     void clearScene();
     void fire();
+    void sledgeHit(); // the sledgehammer's head lands: kke::RigidBreakables::crackHit
     void onHit(const kke::Projectiles::Hit& h);
     // Tools.cpp: the tools in the hands, the shots, the throws, the C4 and
     // the jackhammer, and what they look and sound like.
@@ -210,6 +211,9 @@ private:
     bool m_gateOpen = false;       // fire() from the gate: the barrel is on the line
     kke::StuckRounds m_rounds;     // bullets left where they stopped
     float m_throwIn = -1.0f;       // s until the ball or grenade leaves the hand (< 0: none)
+    float m_sledgeIn = -1.0f;      // s until the sledgehammer's head lands (< 0: no swing)
+    float m_sledgePower = 1.0f;    // x the sledgehammer's blow
+    int m_sledgeHits = 0;          // blows that landed on something breakable (headless checks)
     int m_throwTool = kBall;
     float m_detonateIn = -1.0f;    // s until the armed charges go off
     float m_breakerLift = 0.0f;    // m the breaker is off the ground now (a blow's rebound)

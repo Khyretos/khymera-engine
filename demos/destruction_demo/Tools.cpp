@@ -175,6 +175,30 @@ void DestructionDemoModule::loadTools() {
         else // the left hand cups the right, from the left
             e.grips.push_back({ "support", frame(f.grip - f.right * 0.022f - f.up * 0.012f, f.up + f.forward * 0.3f, f.right), 0.018f, 0.04f });
     }
+    {
+        // The sledgehammer: the right hand near the end of the handle, away from the head, the head up and out.
+        const Arsenal::Piece& p = m_arsenal.piece(Arsenal::Sledge);
+        const glm::vec3 size = p.hi - p.lo;
+        const int longest = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+        // The head is the end with the widest cross-section (its points spread most across the handle).
+        float spreadLo = 0.0f, spreadHi = 0.0f;
+        for (const glm::vec3& v : p.points) {
+            const float t = (v[longest] - p.lo[longest]) / std::max(size[longest], 1e-4f);
+            glm::vec3 a = v - (p.lo + p.hi) * 0.5f;
+            a[longest] = 0.0f;
+            if (t < 0.2f) spreadLo = std::max(spreadLo, glm::length(a));
+            else if (t > 0.8f) spreadHi = std::max(spreadHi, glm::length(a));
+        }
+        const bool headHigh = p.points.empty() || spreadHi >= spreadLo;
+        glm::vec3 y(0.0f);
+        y[longest] = headHigh ? 1.0f : -1.0f;
+        glm::vec3 grip = (p.lo + p.hi) * 0.5f;
+        grip[longest] = headHigh ? p.lo[longest] + 0.14f * size[longest] : p.hi[longest] - 0.14f * size[longest];
+        kke::Equippable& e = m_items[Arsenal::Sledge];
+        e.name = "sledgehammer";
+        const glm::vec3 z = longest == 1 ? glm::vec3(1, 0, 0) : glm::vec3(0, 1, 0);
+        e.grips.push_back({ "main", frame(grip, y, z), 0.018f, 0.05f });
+    }
     for (int i : { int(Arsenal::Grenade), int(Arsenal::C4), int(Arsenal::Detonator), int(Arsenal::Bullet) }) {
         const Arsenal::Piece& p = m_arsenal.piece(Arsenal::Item(i));
         const glm::vec3 size = p.hi - p.lo;
@@ -211,6 +235,7 @@ int DestructionDemoModule::heldItem() const {
     case kGrenade:
     case kImpact: return Arsenal::Grenade;
     case kC4: return m_c4.size() + m_flyingC4.size() < 4 ? Arsenal::C4 : -1;
+    case kSledge: return Arsenal::Sledge;
     default: return -1;
     }
 }
@@ -611,6 +636,15 @@ bool DestructionDemoModule::c4Spot(glm::vec3& at, glm::vec3& normal) const {
 
 void DestructionDemoModule::fire() {
     PlayerBody* body = m_player ? m_player->body() : nullptr;
+    if (m_tool == kSledge) {
+        // The swing, then the head lands a beat later (sledgeHit).
+        if (m_sledgeIn >= 0.0f) return;
+        m_sledgeIn = body && !m_player->firstPerson() ? 0.3f : 0.12f;
+        if (body) body->playOnce(PlayerBody::Once::Throw); // overhand: the head comes over and down
+        m_aimHold = std::max(m_aimHold, 0.6f);             // the body turns to the crosshair
+        m_cooldown = 0.85f;
+        return;
+    }
     if (m_tool == kC4) {
         // Within reach of a wall: stuck on by hand where the green one
         // shows. Further: thrown, and it sticks where it first lands.
@@ -962,6 +996,35 @@ void DestructionDemoModule::jackhammer(float dt) {
     if (m_player) m_player->shake(0.003f);
 }
 
+// Kees 2026-11-25: a sledgehammer that really fractures. Where the crosshair is, within reach of the hands:
+// kke::RigidBreakables::crackHit cuts the stone round the hit and opens the crack, deeper and wider on the
+// same spot each blow; once it is through, the next blow throws the pieces out along the swing.
+void DestructionDemoModule::sledgeHit() {
+    if (!m_breakables || !m_rigid) return;
+    const kke::Camera& cam = m_app->camera();
+    const glm::vec3 dir = glm::normalize(cam.target - cam.position);
+    const kke::RigidWorld::RayHit h = m_rigid->world().raycastWithDebris(cam.position, dir, autofireRun() ? 14.0f : 8.0f, solidOnly());
+    if (!h.hit) return;
+    const PlayerBody* body = m_player ? m_player->body() : nullptr;
+    const glm::vec3 chest = body && !m_player->firstPerson() ? m_player->feet() + kUp * 1.2f : cam.position;
+    if (!autofireRun() && glm::length(h.point - chest) > 2.4f) return; // out of reach: a swing at the air
+    // Into the wall from the hands, not along the camera (the camera is behind and above).
+    glm::vec3 into = h.point - chest;
+    if (glm::dot(into, -h.normal) <= 0.1f * glm::length(into)) into = -h.normal;
+    const kke::RigidBreakables::CrackHit hit = m_breakables->rigid().crackHit(h.point, into, 5.0e5f * m_sledgePower, 0.3f);
+    static const std::string kStone = "stone";
+    const Stuff& st = stuff(kStone);
+    playEvent("impact.stone", m_sndHammer[size_t(m_hammerSound++ % 3)], h.point, 0.9f, 40.0f, m_rng.range(0.9f, 1.05f));
+    m_fx->smoke(h.point + h.normal * 0.05f, h.normal * 0.8f, st.chip, 0.2f + 0.04f * float(hit.hits), 1.6f, 0.5f);
+    if (m_chipsOn) spawnChips(h.point, h.normal, dir, st.chip, 3 + hit.hits, 0.03f);
+    if (m_player) m_player->shake(hit.flew ? 0.02f : 0.008f);
+    if (!hit.object) return;
+    ++m_sledgeHits;
+    if (std::getenv("KKE_DESTRUCT_DEBUG"))
+        std::printf("[destruct] sledge hit %d on the spot: %zu cut, %zu in the crack, %.0f%% through%s, %zu thrown\n", hit.hits, hit.cut, hit.cracked,
+                    double(hit.depth) * 100.0, hit.through ? " (through: the next hit breaks it out)" : "", hit.flew);
+}
+
 // Headless street runs (KKE_DESTRUCT_AUTOFIRE with the jackhammer): the
 // breaker is held the whole run, so walk it over the street the way you
 // would by hand: a second on a spot, half a metre on, row by row (task
@@ -1077,6 +1140,11 @@ void DestructionDemoModule::updateTools(float dt) {
         }
         const float k = m_hammering ? 1.0f : std::min(1.0f, dt * 10.0f);
         m_breakerLift += (lift - m_breakerLift) * k;
+    }
+    // The sledgehammer's head on its way down.
+    if (m_sledgeIn >= 0.0f) {
+        m_sledgeIn -= dt;
+        if (m_sledgeIn < 0.0f) sledgeHit();
     }
     // A throw on its way out of the hand.
     if (m_throwIn >= 0.0f) {

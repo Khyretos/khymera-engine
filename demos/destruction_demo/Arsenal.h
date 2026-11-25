@@ -22,7 +22,7 @@ namespace kke_destruct {
 
 class Arsenal {
 public:
-    enum Item : uint8_t { Pistol, Rifle, Fifty, Grenade, C4, Detonator, Breaker, BreakerBit, Bullet, kCount };
+    enum Item : uint8_t { Pistol, Rifle, Fifty, Grenade, C4, Detonator, Breaker, BreakerBit, Bullet, Sledge, kCount };
     struct Piece {
         kke::ModelModule::ModelId model = 0;
         std::string asset;      // the pack file it came from ("" = blocks)

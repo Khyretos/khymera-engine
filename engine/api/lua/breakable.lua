@@ -44,12 +44,32 @@ function breakable.broken(id) end
 ---@return integer n Breakables
 function breakable.count() end
 
+--- With a table, changes the settings it names (spot, width, widen, hits, open, tilt, burst, cut, maxThrough;
+--- a value outside its range is an error). Always returns every setting as {value, label, hint, min, max}, to
+--- show in a settings panel with its tooltip.
+---@param settings? table e.g. {hits = 5, burst = 9}
+---@return table settings key -> {value, label, hint, min, max}
+function breakable.crack(settings) end
+
 --- Every loose piece of a rigid breakable moving faster than minSpeed m/s: where, how fast and how heavy.
 --- Physics characters get the DebrisHit hook from the engine; use this for what isn't one (an AI walking a
 --- nav mesh, a target). Chaos Buddies knocks people out with it (scripts/slap.lua shared.cb.debrisHit).
 ---@param minSpeed? number m/s (default 4)
 ---@return table pieces A list of {pos, velocity, speed, mass, radius, breakable}: kg, m (a ball of the piece's volume)
 function breakable.flying(minSpeed) end
+
+--- A sledgehammer, a pickaxe, a ram. Each hit cuts the material round it into real pieces (its own fracture
+--- pattern) and opens the crack: the pieces in it are pushed in and tipped, so their broken faces show as dark
+--- splits. Hitting the same spot again (within the crack settings' spot) makes the crack wider and deeper; after
+--- `hits` hits it goes all the way through, and the next hit there breaks its pieces out and throws them along
+--- dir. Nothing comes out before the crack is through. Works with or without fracture on the object. Tune it for
+--- every script with breakable.crack.
+---@param pos Vec Where it lands, on the surface
+---@param dir Vec The way of the blow, into what is hit (need not be unit length)
+---@param impulse? number How hard, newton-seconds: harder cuts more round the hit (0..1e9) (default 500000)
+---@param reach? number Metres: how near pos a held piece must be (0..10) (default 0.5)
+---@return table|nil result {hits, depth (0..1 through), through, cut, cracked, flew, breakable}, nil when nothing breakable is in reach
+function breakable.hit(pos, dir, impulse, reach) end
 
 --- The number of pieces the breakable is in.
 ---@param id Handle From breakable.box or ball

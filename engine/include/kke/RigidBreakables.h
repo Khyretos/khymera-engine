@@ -228,6 +228,54 @@ public:
     };
     // Breaks things with blasts; returns how many broke.
     size_t blast(const std::vector<Blast>& blasts);
+
+    // --- Real cracks that grow, hit by hit (Kees 2026-11-25: "hitting a spot causes a crack and repeatedly
+    // hitting the same spot causes it to crack more ... if the crack reaches the other side then if you hit
+    // it again the loose parts will fly out"). A sledgehammer, a pickaxe, a ram: each hit cuts the material
+    // round it into real pieces (the fracture pattern of what it is made of, as Options::fracture's hits),
+    // and opens the crack: the pieces inside it are pushed in and tilted a little, so their broken faces
+    // show as dark splits, the crack wider and deeper with every hit on the same spot. Once a crack goes
+    // all the way through, the next hit there breaks its pieces out and throws them along the swing.
+    // Works on any object, with Options::fracture on or off. All of these are a game's to tune.
+    struct CrackSettings {
+        float spot = 0.35f;   // m: a hit this near an earlier one deepens that crack, further off it starts another
+        float width = 0.16f;  // m: the crack's radius round the first hit
+        float widen = 0.3f;   // each further hit on the spot makes it this share of `width` wider
+        float hits = 4.0f;    // hits it takes for a crack to go all the way through (the next one breaks it out)
+        float open = 0.012f;  // m: how far the cracked pieces are pushed in at the middle of the crack
+        float tilt = 4.0f;    // degrees: how far they are tipped, so the splits between them catch the light
+        float burst = 7.0f;   // m/s: how fast the pieces fly once the crack is through and it is hit again
+        float cut = 0.1f;     // m: the smallest pieces a hit cuts at its middle (0: no cutting, the pieces it has)
+        float maxThrough = 0.6f; // m: thicker than this, a crack never goes through (a dam, a bunker)
+    };
+    CrackSettings crack;
+    // One setting of CrackSettings, for a tool or panel: its key, a label, what it does and its range.
+    struct CrackField {
+        const char* key;
+        const char* label;
+        const char* hint;
+        float min, max;
+        float CrackSettings::*value;
+    };
+    static const std::vector<CrackField>& crackFields();
+    // What a hit did.
+    struct CrackHit {
+        ObjectId object = 0;   // what it hit (0: nothing in reach)
+        int hits = 0;          // hits on this spot so far, this one too
+        float depth = 0.0f;    // 0..1: how far through the crack goes now
+        bool through = false;  // it goes all the way through: the next hit breaks it out
+        size_t cut = 0;        // new pieces cut by this hit
+        size_t cracked = 0;    // pieces in the crack now
+        size_t flew = 0;       // pieces broken out and thrown (the hit after it went through)
+    };
+    // A hit at a world point on the surface, going `dir` (into the object, need not be unit), with `impulse`
+    // (N s, for the cut). The object is the one with a piece nearest the point, within `reach` m.
+    CrackHit crackHit(const glm::vec3& worldPoint, const glm::vec3& dir, float impulse, float reach = 0.5f);
+    // A piece pushed into a crack (crackHit): drawn moved in and tipped (chunkTransform has it), and its
+    // broken faces shown even though it is still in the wall.
+    bool chunkCracked(ObjectId object, uint32_t chunk) const;
+    // Every crack an object has is forgotten (pieces back in place); its pieces stay cut.
+    void clearCracks(ObjectId object);
     // A blow to one object (a shot, a bat): `push` (N s) at a world point
     // on it damages the bonds of the body nearest the point, and the piece
     // it lands on gets the push (the whole body if nothing broke).
@@ -455,6 +503,16 @@ private:
         std::vector<uint32_t> rootOf;                    // per piece: the piece it was first cut from
         std::unordered_map<uint64_t, uint32_t> rootBond; // (root a, root b) -> solver bond
         uint32_t fractureSeed = 1;   // patterns: the same hits, the same cuts
+        // crackHit: the spots hit (object space), and per piece how it is moved in the crack (identity: not).
+        struct CrackSpot {
+            glm::vec3 point{0.0f}, dir{0.0f};
+            int hits = 0;
+            float depth = 0.0f; // m into the object
+            float thick = 0.0f; // m: the object's thickness along dir there, from the first hit
+        };
+        std::vector<CrackSpot> cracks;
+        std::vector<glm::mat4> crackMove;
+        std::vector<uint8_t> cracked;
     };
     void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed
     void restPieces(float dt); // restAfter: slow loose pieces made still one by one
@@ -470,6 +528,7 @@ private:
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
     void reindex(Object& o);
+    bool m_forceCut = false; // crackHit cuts even with Options::fracture off
     void burst(Object& o, const std::vector<uint32_t>& chunks); // burst materials let go all at once
     void hangLaminated(Object& o, size_t firstNew); // laminated pieces stay joined where they broke
     bool split(ObjectId id, Object& o, size_t body, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed);

@@ -1278,7 +1278,13 @@ const RigidFracture* RigidBreakables::fracture(ObjectId id) const {
 
 glm::mat4 RigidBreakables::chunkTransform(ObjectId id, uint32_t chunk) const {
     const BodyId b = bodyOf(id, chunk);
-    return b == RigidWorld::kNoBody ? glm::mat4(1.0f) : m_world.transform(b);
+    if (b == RigidWorld::kNoBody) return glm::mat4(1.0f);
+    // A piece in a crack (crackHit) is drawn moved in and tipped while it is still in the wall.
+    auto it = m_objects.find(id);
+    if (it != m_objects.end() && chunk < it->second.cracked.size() && it->second.cracked[chunk] && chunk < it->second.crackMove.size() &&
+        it->second.bodies[size_t(it->second.bodyOfChunk[chunk])].fixed)
+        return m_world.transform(b) * it->second.crackMove[chunk];
+    return m_world.transform(b);
 }
 
 bool RigidBreakables::chunkPresent(ObjectId id, uint32_t chunk) const { return bodyOf(id, chunk) != RigidWorld::kNoBody; }

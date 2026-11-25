@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <iterator>
 #include <numeric>
+#include <string_view>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -477,6 +478,78 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_rigid.blast(std::vector<RigidBreakables::Blast>{ blast })));
         return 1;
     });
+    // breakable.hit(pos, dir [, impulse = 5e5 [, reach = 0.5]]) -> {hits, depth, through, cut, cracked, flew, breakable} or nil:
+    // a blow that cracks what it lands on for real, more with every hit on the same spot, and once the crack is
+    // through, breaks its pieces out along dir (a sledgehammer, a pickaxe). Tune it with breakable.crack{...}.
+    vm.registerFunction("breakable", "hit", [this](lua_State* L) {
+        const glm::vec3 at = ScriptVM::toVec3(L, 1);
+        const glm::vec3 dir = ScriptVM::toVec3(L, 2);
+        if (!(glm::dot(dir, dir) > 1e-8f) || !(glm::dot(dir, dir) < 1e12f)) return luaL_error(L, "breakable.hit: dir must be a direction (into what is hit)");
+        const float impulse = std::clamp(float(luaL_optnumber(L, 3, 5e5)), 0.0f, 1e9f);
+        const float reach = std::clamp(float(luaL_optnumber(L, 4, 0.5)), 0.0f, 10.0f);
+        const RigidBreakables::CrackHit h = m_rigid.crackHit(at, dir, impulse, reach);
+        if (!h.object) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_createtable(L, 0, 7);
+        lua_pushinteger(L, h.hits);
+        lua_setfield(L, -2, "hits");
+        lua_pushnumber(L, double(h.depth));
+        lua_setfield(L, -2, "depth");
+        lua_pushboolean(L, h.through);
+        lua_setfield(L, -2, "through");
+        lua_pushinteger(L, lua_Integer(h.cut));
+        lua_setfield(L, -2, "cut");
+        lua_pushinteger(L, lua_Integer(h.cracked));
+        lua_setfield(L, -2, "cracked");
+        lua_pushinteger(L, lua_Integer(h.flew));
+        lua_setfield(L, -2, "flew");
+        lua_pushinteger(L, lua_Integer(h.object));
+        lua_setfield(L, -2, "breakable");
+        return 1;
+    });
+    // breakable.crack([{spot, width, widen, hits, open, tilt, burst, cut, maxThrough}]) -> the settings now, each
+    // {value, label, hint, min, max}: how breakable.hit cracks things, for every script (values outside the range are an error).
+    vm.registerFunction("breakable", "crack", [this](lua_State* L) {
+        const auto& fields = RigidBreakables::crackFields();
+        if (lua_istable(L, 1)) {
+            lua_pushnil(L);
+            while (lua_next(L, 1)) {
+                lua_pop(L, 1);
+                const char* key = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "?";
+                if (std::none_of(fields.begin(), fields.end(), [key](const RigidBreakables::CrackField& f) { return std::string_view(f.key) == key; }))
+                    return luaL_error(L, "breakable.crack: no setting '%s' (spot, width, widen, hits, open, tilt, burst, cut, maxThrough)", key);
+            }
+            for (const RigidBreakables::CrackField& f : fields) {
+                lua_getfield(L, 1, f.key);
+                if (!lua_isnil(L, -1)) {
+                    const float v = float(luaL_checknumber(L, -1));
+                    if (!(v >= f.min && v <= f.max)) return luaL_error(L, "breakable.crack: %s must be %g to %g", f.key, double(f.min), double(f.max));
+                    m_rigid.crack.*f.value = v;
+                }
+                lua_pop(L, 1);
+            }
+        } else if (!lua_isnoneornil(L, 1)) {
+            return luaL_error(L, "breakable.crack: give a table of settings, or nothing to read them");
+        }
+        lua_createtable(L, 0, int(fields.size()));
+        for (const RigidBreakables::CrackField& f : fields) {
+            lua_createtable(L, 0, 5);
+            lua_pushnumber(L, double(m_rigid.crack.*f.value));
+            lua_setfield(L, -2, "value");
+            lua_pushstring(L, f.label);
+            lua_setfield(L, -2, "label");
+            lua_pushstring(L, f.hint);
+            lua_setfield(L, -2, "hint");
+            lua_pushnumber(L, double(f.min));
+            lua_setfield(L, -2, "min");
+            lua_pushnumber(L, double(f.max));
+            lua_setfield(L, -2, "max");
+            lua_setfield(L, -2, f.key);
+        }
+        return 1;
+    });
     // breakable.flying([minSpeed]) -> the broken pieces flying faster than minSpeed m/s (default 4), each
     // {pos, velocity, speed, mass, radius, breakable}: for what isn't a physics character (an AI walking a
     // nav mesh) to be hit by them. Physics characters get hooks "DebrisHit" and "BreakableHit" from the engine.
@@ -921,7 +994,7 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 im.list[c] = list;
             }
             if (list == kNoList) continue;
-            const glm::mat4 m = m_rigid.world().transform(bodyNow);
+            const glm::mat4 m = m_rigid.chunkTransform(item.id, c); // its body's, and moved into a crack (crackHit)
             const bool movedNow = moved(m, im.at[c]);
             uint64_t openHash = im.open[c];
             if (split || movedNow) {
@@ -929,8 +1002,11 @@ unsigned ScriptBreakables::refreshMeshes() const {
                 const RigidWorld::BodyId body = bodyNow;
                 openNow.assign(f->chunks[c].crackFaceNeighbour.size(), 0);
                 openHash = 1469598103934665603ull;
+                // ... or in a crack (crackHit): the pieces in it are moved, so their broken faces show as splits.
+                const bool inCrack = m_rigid.chunkCracked(item.id, c);
                 for (size_t t = 0; t < openNow.size(); ++t) {
-                    openNow[t] = m_rigid.bodyOf(item.id, f->chunks[c].crackFaceNeighbour[t]) != body;
+                    const uint32_t other = f->chunks[c].crackFaceNeighbour[t];
+                    openNow[t] = m_rigid.bodyOf(item.id, other) != body || inCrack || m_rigid.chunkCracked(item.id, other);
                     openHash = (openHash ^ openNow[t]) * 1099511628211ull;
                 }
             }

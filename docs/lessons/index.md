@@ -211,7 +211,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (19)
+### destruction (20)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -232,6 +232,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Destruction tools are obvious and physical: real guns, bullets, prompts](destruction/tools-are-obvious-and-physical.md) | fix | 132 | Kees did not know how to set off the grenade or the C4, the guns were not the Synty models, there were no physical bullets, some decals were missing and some stones never broke. |
 | [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |
 | [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |
+| [A hammer cracks the real pieces, deeper on the same spot, and breaks out once through](destruction/hammer-cracks-for-real.md) | technique | 218, 224, 225 | The sledgehammer's cracks were a decal (a crack picture) on a wall that did not change until the 5th hit burst it. |
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
@@ -332,7 +333,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (13)
+### assets (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -341,6 +342,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A model finds its pack's Textures folder however deep it sits](assets/find-a-packs-textures-from-deep-in-it.md) | fix | 221 | Demos with Synty models logged 'texture not found': the FBX names the artist's drive (U:\Dropbox\SyntyStudios\...), and the loader only looked beside the model and one folder up, while a Synty pack keeps models in Models/<kind>/ and images in Textures/ (and Textures/<kind>/) at its root. |
 | [Find a pack's model by its name, numbers and variant letters included](assets/find-pack-models-by-name-with-their-variant-letters.md) | fix | 202 | After 175b the sparring hall still showed the Synty sword: Polytope's meshes are named PT_Sword_01_a (_b, _c), and unity:<pack>/PT_Sword only accepted digits after the name. |
 | [Draw imported assets by the source engine's rules](assets/follow-the-source-engines-rules.md) | fix | 137, 137b, 137d, 137e | Unity animals missed faces close up, the tiger had the wrong texture, and animal clips tore meshes: our renderer and importer did not follow Unity's rules. |
+| [A missing Synty texture gets its pack atlas, not any image named texture](assets/missing-synty-texture-gets-its-atlas.md) | fix | 156, 224 | POLYGON_Shops' Generic SM_Bld_Base_* walls name PolygonShops_Walls_Texture_01.psd (never shipped); the name lookups matched on 'texture' and '01' and picked Generic_Water_Texture.png: walls drawn with water. |
 | [Modular wall pieces map their tiling texture so the pattern runs on over the joints](assets/modular-walls-continue-their-pattern.md) | fix | 156f | The procedural town's walls showed a seam at every placed piece: each kit wall (2.5 m wide, 3 m high) maps its tiling brick or plaster on its own, so the pattern restarts at every joint and storey. |
 | [Lua and C++ find a model through one list of places](assets/one-lookup-for-asset-paths.md) | fix | rule | models.load in Lua missed a model in a scripts folder kept somewhere else and refused scripts/... paths, while the engine's loadAsset found both. |
 | [One variable names the asset root for a build on another disk](assets/one-variable-names-the-asset-root.md) | fix | rule | KKE_ASSET_ROOT names the folder that holds assets/, so a program built on another disk finds every asset kind without a symlink. |

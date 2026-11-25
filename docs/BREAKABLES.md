@@ -461,6 +461,30 @@ Same hit, same pieces (seeded). Stats: `fracturesLastStep()`,
 tests/test_impact_fracture.cpp (a ball into a wall five ways: volume
 kept, no clipping across bonds, the wall stands, worst step).
 
+## Cracks that grow, hit by hit (a sledgehammer)
+
+Kees (2026-11-25): "hitting a spot causes a crack and repeatedly hitting the same spot causes it to crack
+more ... if the crack reaches the other side then if you hit it again the loose parts will fly out."
+`RigidBreakables::crackHit` (Lua `breakable.hit(pos, dir, impulse)`) does that with the real pieces, not a
+crack picture:
+
+1. Each hit cuts the pieces round it with the material's own pattern (as "Real fracture" below, with the
+   crack's own smallest piece, `cut`), whether the object has fracture on or not.
+2. The crack is a cylinder along the blow: `width` round the first hit, `widen` x that wider per hit, and
+   1/`hits` of the object's thickness deeper per hit. Every piece of the held part inside it is moved in by
+   up to `open` and tipped by up to `tilt` (most at the middle and the front): the pieces stay in the wall,
+   but their broken faces now show as dark splits, wider and deeper with each hit.
+3. Once the crack is through, the next hit on the spot breaks every bond of its pieces and throws them along
+   the blow at `burst` m/s (as a blast with a dir: a cone round it, kept going for `burstHold`). Nothing leaves
+   the wall before that. Thicker than `maxThrough`, it never goes through.
+
+A hit within `spot` of an earlier crack (from about the same side) deepens that crack; further off it starts
+another. The settings are engine-wide (`RigidBreakables::crack`; Lua `breakable.crack{...}`), and
+`RigidBreakables::crackFields()` gives each a label, a tooltip text and its range for a panel (the destruction
+demo's Sledgehammer settings show them). Test `ScriptBreakables.HammerHitsFractureTheSpotDeeperUntilItBreaksOut`:
+a Chaos Buddies wall panel, 4 hits crack 25, 50, 75 and 100% through with 9, 24, 55 and 82 pieces in the crack
+and none loose; the 5th throws 82 out along the swing.
+
 ## Fracture modes: where a thing gives (task 220c, kke/FractureModes.h)
 A thing does not always break where it is hit. A pillar with a thin waist, hit high on its column, snaps at the waist;
 a bone breaks mid-shaft. `kke::computeFractureModes(fracture)` works out, once, the ways an object most readily comes
