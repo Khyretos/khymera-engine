@@ -1425,7 +1425,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     if (const char* v = std::getenv("KKE_CROWD_VIEW"); v && *v) {
         // "fly" is the flight over the town (it was the free camera, which stays where it starts: task 133d).
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : s == "plans" ? View::Plans : s == "inside" ? View::Inside : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : s == "plans" ? View::Plans : s == "inside" ? View::Inside : s == "block" ? View::Block : View::FlyOver;
     } else if (const char* sc = std::getenv("KKE_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
@@ -1504,7 +1504,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     // switch town and plane, the d-pad or the number keys pick the camera.
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
-        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
+        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)", "A suburb block from above (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick), or press {camera.drone}, and the drone camera takes over.", [this] { return m_drone && !m_drone->flying(); }); // no drone camera in an exported game: no hint
         // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
@@ -1959,6 +1959,13 @@ bool CrowdDemoModule::directCamera(kke::Camera& camera, float dt) {
             const float a = t * 0.06f;
             camera.position = m_layout.plaza + glm::vec3(std::sin(a) * 17.0f, 7.0f, std::cos(a) * 17.0f);
             camera.target = m_layout.plaza + glm::vec3(0.0f, 0.5f, 0.0f);
+        } else if (m_view == View::Block && m_layout.suburbBlockSide > 0.0f) {
+            // One suburb block framed whole from the south, high enough to see the rows, the yards and the bike paths on its sides
+            // (KKE_CROWD_VIEW=block; the same picture with KKE_TOWN_REGION=dutch and without it, to compare the two).
+            const glm::vec3 c = m_layout.suburbBlock;
+            const float side = m_layout.suburbBlockSide;
+            camera.position = c + glm::vec3(0.0f, side * 0.95f, -side * 0.85f);
+            camera.target = c + glm::vec3(0.0f, 0.0f, side * 0.05f);
         } else if (m_view == View::Plans && planSpotsReady()) {
             // From above, five seconds a building: a house, then the flats over a shop, in turn.
             if (!m_wallsOff && m_viewTime < 0.5f) { // KKE_CROWD_VIEW=plans starts here, not through setView
@@ -2646,7 +2653,7 @@ void CrowdDemoModule::buildPanel() {
     m_viewChoice = static_cast<int>(m_view);
     top.choice("Scene", &m_sceneChoice, { "Town", "Plane (stress)" }, [this] { setScene(static_cast<Scene>(m_sceneChoice)); });
     top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)",
-                                                 "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
+                                                 "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)", "A suburb block from above (town)" },
                [this] { setView(static_cast<View>(m_viewChoice)); });
     top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->setFpsCounter(m_fpsMode); });
     top.text([this] { return frameLine(); });

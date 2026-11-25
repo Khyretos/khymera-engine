@@ -165,6 +165,10 @@ struct TownLayout {
     // The same through the suburb (task 156b, KKE_CROWD_VIEW=suburb): the road between it and the town,
     // then back along the town's south edge. Empty without a suburb.
     std::vector<glm::vec3> suburbPath;
+    // The middle suburb block (KKE_CROWD_VIEW=block): its centre on the ground and its side in metres, for a camera that frames
+    // one block whole (rows of houses, yards, bike paths). `suburbBlockSide` is 0 without a suburb.
+    glm::vec3 suburbBlock{ 0.0f };
+    float suburbBlockSide = 0.0f;
     glm::vec3 plaza{ 0.0f }; // the plaza's middle
     TownCheck check;
 };

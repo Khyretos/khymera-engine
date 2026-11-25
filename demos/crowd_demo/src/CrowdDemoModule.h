@@ -62,7 +62,7 @@ public:
     void renderTranslucent(const kke::RenderContext& ctx) override; // the town's glass (task 156j)
 
     enum class Scene : uint8_t { Town, Plane };
-    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans, Inside };
+    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans, Inside, Block };
 
 private:
     void findAssets();

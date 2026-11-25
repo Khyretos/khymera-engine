@@ -55,3 +55,14 @@ The numbers are a reading of the sources, not measured on a real street: [theory
   junctions. None of that has been looked at: it is for the PC to render a block before and after and say what is wrong.
 - **Beyond the suburb.** The shops, offices and park blocks are unchanged; only the bike paths reach every block. A Dutch town
   would also have narrower, brick-paved streets and canals; those are later rules in the same pack.
+
+## Looking at it
+
+`KKE_CROWD_VIEW=suburb` walks along the road between the suburb and the town, looking ahead, so the shops and flats of the town fill the
+picture and the Dutch rows hardly show (PC check 2026-11-25). The view that frames a block is `KKE_CROWD_VIEW=block`: one suburb block whole,
+from the south and above. Compare the two packs with the same seed and frame:
+
+```bash
+KKE_CROWD_VIEW=block KKE_CROWD_PANEL=0 ./kke demo crowd                          # the default pack
+KKE_CROWD_VIEW=block KKE_CROWD_PANEL=0 KKE_TOWN_REGION=dutch ./kke demo crowd    # rows, yards, bike strips
+```

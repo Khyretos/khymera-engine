@@ -118,3 +118,20 @@ TEST(RegionalPacks, TheDutchTownPassesEveryCheck) {
     std::printf("[ regional ] 6 towns: %d row houses, %d bike path sides\n", rowHouses, bikePaths);
     EXPECT_GT(rowHouses, 0);
 }
+
+// KKE_CROWD_VIEW=block frames the middle suburb block: the layout says where it is, inside the town and beside a bike path with the pack.
+TEST(RegionalPack, TheLayoutNamesTheSuburbBlockForTheBlockCamera) {
+    for (const char* region : { "none", "dutch" }) {
+        TownOptions o;
+        o.region = region;
+        const TownLayout town = buildTown(o);
+        EXPECT_GT(town.suburbBlockSide, 0.0f) << region;
+        EXPECT_LT(std::abs(town.suburbBlock.x), town.extent * 0.5f) << region;
+        EXPECT_LT(std::abs(town.suburbBlock.z), town.extent * 0.5f) << region;
+        // The block is on the town's south edge, the suburb: south of the plaza.
+        EXPECT_GT(std::abs(town.suburbBlock.z - town.plaza.z), 20.0f) << region;
+    }
+    TownOptions none;
+    none.suburb = false;
+    EXPECT_EQ(buildTown(none).suburbBlockSide, 0.0f) << "no suburb, no block to frame";
+}

@@ -1072,6 +1072,11 @@ TownLayout buildTown(const TownOptions& o) {
         b.out.suburbPath = { glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zN), glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zN),
                              glm::vec3(b.half - 14.0f, kPavementTop + 1.7f, zS), glm::vec3(-b.half + 14.0f, kPavementTop + 1.7f, zS) };
     }
+    if (o.suburb && blocks >= 3) {
+        const glm::vec3 c = corner(blocks / 2, 0);
+        b.out.suburbBlock = glm::vec3(c.x + side * 0.5f, kPavementTop, c.z + side * 0.5f);
+        b.out.suburbBlockSide = side;
+    }
     if (blocks < 3) b.out.plaza = glm::vec3(0.0f, kPavementTop, 0.0f);
     return std::move(b.out);
 }
