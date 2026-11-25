@@ -118,6 +118,10 @@ public:
     // places it: combat's strike-surface aim (the edge leads the swing) and its keep-out (the blade
     // stays out of the body it hits). Identity = as the hand holds it. Lua: player.holdAdjust.
     void setHeldAdjust(const glm::mat4& itemSpace) { m_heldAdjust = itemSpace; }
+    // The editor's grip for the held thing (its interactions entry: the grab point's hand as the grip kind,
+    // and the grip blocks the fingers stay out of; kke::applyInteractionGrip). Call after hold(); a
+    // two-handed tool's lower hand takes the same kind. Nothing changes when the entry says nothing.
+    void applyEditorGrip(const kke::interact::Entry& entry);
     // Where the right hand bone goes (world) to hold an item standing at
     // `itemWorld` by the grip hold() would give it (`grip`, `radius`):
     // task 122b, the pick-up takes the handle instead of the middle.

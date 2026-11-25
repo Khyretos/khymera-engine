@@ -693,6 +693,10 @@ bool PlayerModule::hold(kke::ModelModule::ModelId model, float grip, float radiu
     const glm::mat4 gripFrame = m_grabFrame ? *m_grabFrame : kke::bladeFacedGrip(*d, shape.grip);
     m_grabFrame.reset();
     m_mannequin->hold(model, gripFrame, radius, 0.45f, from, low, fromFrame);
+    // The editor's grip choices (the Inspector's hand: power, pinch or trigger, and its grip blocks) for
+    // this thing's interactions entry: the fingers close as set there (engine b41, kke::applyInteractionGrip).
+    if (auto* scripts = m_app ? m_app->getModule<kke::ScriptModule>() : nullptr)
+        if (const kke::interact::Entry* e = scripts->interactionsOfModel(model)) m_mannequin->applyEditorGrip(*e);
     return true;
 }
 

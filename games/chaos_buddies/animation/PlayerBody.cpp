@@ -1559,6 +1559,7 @@ void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm:
     kke::ItemGrip g;
     g.name = "support";
     g.frame = support * flip;
+    g.kind = m_held->item.grips[0].kind; // the editor's hand (applyEditorGrip) for both
     g.radius = std::max(0.005f, radius);
     g.halfLength = 0.05f;
     if (m_held->item.grips.size() > 1) m_held->item.grips.resize(1);
@@ -1576,6 +1577,16 @@ void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm:
 }
 
 bool PlayerBody::twoHands() const { return m_held->model && m_held->support >= 0; }
+
+void PlayerBody::applyEditorGrip(const kke::interact::Entry& entry) {
+    if (!m_held->model || m_held->item.grips.empty()) return;
+    if (!kke::applyInteractionGrip(entry, m_held->item.grips[0])) return;
+    for (size_t i = 1; i < m_held->item.grips.size(); ++i) m_held->item.grips[i].kind = m_held->item.grips[0].kind;
+    kke::log::get("Player")->info("held item: the editor's grip ({}, {} grip block(s))", kke::gripKindName(m_held->item.grips[0].kind),
+                                  m_held->item.grips[0].boxes.size());
+    m_held->equip.unequip(holdSlot());
+    m_held->equip.equip(holdSlot(), m_held->item, 0);
+}
 
 bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
     if (!twoHands() || m_held->lowering) return false;
