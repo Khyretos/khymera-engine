@@ -230,3 +230,9 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **Expected:** it steps up them (like Lesson 1's typed script, which steers an invisible ball).
 - **Actual:** **Move a model** puts the model at a place; nothing stops or lifts it, and no node gives it gravity, a body or a jump (**Make a ball** makes a physics ball but there are no nodes to push it or read where it is). **Needed:** body nodes (set speed, where is the body, is it on the ground) so a graph can steer a ball and put a model on it (node thread).
 
+
+## G26: no node removes, moves or recolours a ball or box after it is made [found 2026-11-25, series 2 lesson 2]
+
+- **Repro:** series 2 lesson 2's graph: touch a coin.
+- **Expected:** the coin disappears (Lesson 2's typed script removes its sprite).
+- **Actual:** **Make a ball** gives back a body (`physics.sphere`), but no node takes a body: no *remove*, *move*, *where is it* or *change colour*. The lesson counts a touched coin once (a remembered `c1`...), but the yellow ball stays. **Needed:** body nodes (remove, put at, where is it, colour), together with the speed/ground nodes of G25 (node thread).

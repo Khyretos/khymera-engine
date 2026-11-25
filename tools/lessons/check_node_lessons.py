@@ -3,10 +3,10 @@
 
   python3 tools/lessons/check_node_lessons.py [--build build-lessons] [--out DIR] [--keep]
 
-1. kke_tests writes the lesson graph (NodeLesson test, KKE_WRITE_LESSON_DIR);
-2. a Blank project is made in a temp folder (kits/blank) with the graph in its graphs/ folder;
-3. tools/check_game runs it headless with W held, takes two pictures;
-4. it fails when the run reports an error, when a picture is missing or when the two pictures are the same (the model did not move).
+1. kke_tests writes the lesson graphs (NodeLesson tests, KKE_WRITE_LESSON_DIR): walk (lesson n1) and dungeon (lesson n2);
+2. for each, a Blank project is made in a temp folder (kits/blank) with the graph in its graphs/ folder;
+3. tools/check_game runs it headless with keys held (W for walk; W then E for dungeon) and takes pictures;
+4. it fails when a run reports an error, when a picture is missing or when the two walk pictures are the same (the model did not move).
 The pictures are left in --out (default: a temp folder, printed) for a person to look at: this checks that the game runs, not that it looks right.
 """
 import argparse
@@ -33,26 +33,33 @@ try:
     written.mkdir()
     env = dict(os.environ, KKE_WRITE_LESSON_DIR=str(written))
     r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=NodeLesson.*"], env=env, capture_output=True, text=True)
-    if r.returncode != 0 or not (written / "walk.graph.json").exists():
+    if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists():
         sys.exit("the NodeLesson test failed:\n" + r.stdout[-2000:])
-    project = tmp / "project"
-    shutil.copytree(ROOT / "kits" / "blank", project)
-    (project / "graphs").mkdir()
-    shutil.copy(written / "walk.graph.json", project / "graphs" / "walk.graph.json")
-    cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", str(build / "bin"), "--scripts", str(project / "scripts"),
-           "--frames", "400", "--keys", "w", "--shots", f"100:{out / 'early.png'},330:{out / 'late.png'}", "--headless", "--seconds", "250"]
-    r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=600)
-    text = r.stdout + r.stderr
-    if "with no errors" not in text:
-        sys.exit("the game did not run clean:\n" + text[-3000:])
-    shots = [out / "early.png", out / "late.png"]
-    if not all(s.exists() for s in shots):
-        sys.exit("a picture is missing")
-    hashes = [hashlib.sha256(s.read_bytes()).hexdigest() for s in shots]
-    if hashes[0] == hashes[1]:
-        sys.exit("the two pictures are the same: the model did not move")
-    print(f"node lessons: the Walk graph ran clean in a Blank project; pictures in {out}")
+    runs = [
+        ("walk", ["w"], [("early", 100), ("late", 330)], 400, True),
+        ("dungeon", ["w"] * 10 + ["e"] * 2, [("early", 600), ("settled", 1400)], 1500, False),
+    ]
+    for name, keys, shots, frames, must_move in runs:
+        project = tmp / f"project-{name}"
+        shutil.copytree(ROOT / "kits" / "blank", project)
+        (project / "graphs").mkdir()
+        shutil.copy(written / f"{name}.graph.json", project / "graphs" / f"{name}.graph.json")
+        pics = {label: out / f"{name}-{label}.png" for label, _ in shots}
+        cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", str(build / "bin"), "--scripts", str(project / "scripts"),
+               "--frames", str(frames), "--keys", " ".join(keys), "--shots", ",".join(f"{f}:{pics[label]}" for label, f in shots),
+               "--headless", "--seconds", "1200"]
+        r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1500)
+        text = r.stdout + r.stderr
+        if "with no errors" not in text:
+            sys.exit(f"{name}: the game did not run clean:\n" + text[-3000:])
+        if not all(p.exists() for p in pics.values()):
+            sys.exit(f"{name}: a picture is missing")
+        if must_move:
+            hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in pics.values()]
+            if len(set(hashes)) < len(hashes):
+                sys.exit(f"{name}: two pictures are the same: the model did not move")
+        print(f"node lessons: the {name} graph ran clean in a Blank project; pictures in {out}")
 finally:
     if not a.keep:
-        shutil.rmtree(tmp / "project", ignore_errors=True)
-        shutil.rmtree(tmp / "written", ignore_errors=True)
+        for d in list(tmp.glob("project-*")) + [tmp / "written"]:
+            shutil.rmtree(d, ignore_errors=True)

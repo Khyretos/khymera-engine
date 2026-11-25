@@ -81,4 +81,4 @@ unwired. The checker draws the node's border red and the list under the canvas n
 3. **Editor: variables and own-block pins in the Node Graph tab** so a counter and a timer can be made there.
 4. Then the lesson pages, written from a real click-through, never before.
 
-The first lesson of series 2 is already written from what exists: [lesson-n1-3d-base-nodes.md](lesson-n1-3d-base-nodes.md). This page changes only when one of these lands; until then series 2 stays a plan.
+Since 2026-11-25 the node editor has key, every-frame, list, box, model and camera nodes (docs/NODES.md), and series 2 lesson 1 is written on them: [lesson-n1-3d-base-nodes.md](lesson-n1-3d-base-nodes.md), with lesson 2 as far as they go ([lesson-n2-top-down-nodes.md](lesson-n2-top-down-nodes.md)). The table above is the state *before* that bundle: the `twod`, `ui` and 2D-input rows are still true; the "every frame", "keys" and "for each" rows are now solved (gap G20). This page changes only when one of these lands; until then series 2 stays a plan.

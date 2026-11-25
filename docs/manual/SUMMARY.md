@@ -36,6 +36,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Lesson 4 (coding): a dungeon from the side](lesson-4-side-scroller.md)
 - [Series 2: the same games with nodes (draft)](lessons-series2-nodes.md)
 - [Series 2, lesson 1: the 3D base with nodes](lesson-n1-3d-base-nodes.md)
+- [Series 2, lesson 2: a dungeon room from above, with nodes](lesson-n2-top-down-nodes.md)
 - [Lesson 2: a game with Kenney art](lesson-2-kenney-game.md)
 - [Lesson 3: send it to a friend](lesson-3-send-to-a-friend.md)
 - [The lessons plan](lessons-plan.md)

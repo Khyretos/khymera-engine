@@ -15,7 +15,7 @@ You start from an empty **Blank** project. Time: about 60 minutes (it is a lot o
 |---|---|
 | **Node** | One box on the canvas that does one small thing. Its name says what. |
 | **Pin** | A dot on the edge of a node. Dots on the left take things in; dots on the right give things out. |
-| **Wire** | A line from one pin to another. A white wire says *then do this*; a coloured wire carries a number, a place or a thing. |
+| **Wire** | A line from one pin to another. A white wire says *then do this*; a coloured wire carries a number, a place, a yes/no or a thing. |
 | **Event** | A green node that starts a chain: *When the game starts*, *Every frame*. |
 | **Step** | A blue node that does something: *Make a box*, *Play animation*. |
 | **Value** | A grey node that only works something out: *Times*, *Place*, *Length of a place*. |
@@ -131,7 +131,7 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 
 ## A real run, on a Blank project
 
-`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless with **W** held (`tools/check_game`, software graphics) and takes two pictures. It fails if the run reports an error or the pictures are the same. Looked at on 2026-11-25:
+`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless with **W** held (`tools/check_game`, software graphics) and takes pictures. It fails if the run reports an error or the pictures are the same. Looked at on 2026-11-25:
 
 ![frame 100: a green floor, five orange steps at the top right, and the orange-and-purple mannequin large at the left in a mid-stride pose: the camera is still settling behind it](lessons-media/lesson-n1-walk-1.jpg)
 *frame 100: a green floor, five orange steps at the top right, and the orange-and-purple mannequin large at the left in a mid-stride pose: the camera is still settling behind it*
@@ -144,7 +144,7 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 
 ## What each node does, in plain words
 
-The words in the second column are the node's own tooltip in the editor.
+The words in the third column are the node's own tooltip in the editor.
 
 | Node | Section | What it does | Pins (what you see on it) |
 |---|---|---|---|
@@ -252,4 +252,4 @@ A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a
 
 - **The mannequin does not climb the steps or stop at them** (the last picture above shows it standing in them). **Move a model** puts it where you say; nothing gives it a body that the boxes can stop, and there is no node for jumping or gravity. Lesson 1 (typed) steers an invisible ball for that reason. Gap G25 in [the gaps list](../lessons/EDITOR-GAPS.md).
 - **Remember instead of a variable.** A graph variable would be neater, but the Node Graph tab can not create variables yet (gap G20), so this lesson uses **Remember** / **Remembered**.
-- **2D is not covered:** no `twod` or `ui` nodes yet, so lesson 2 (top-down) can only be part nodes (see [lessons-series2-nodes.md](lessons-series2-nodes.md)).
+- **2D is not covered:** no `twod` or `ui` nodes yet. [Lesson 2](lesson-n2-top-down-nodes.md) shows how far the nodes get towards a dungeon game, in 3D seen from above.
