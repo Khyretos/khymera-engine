@@ -120,6 +120,7 @@ public:
         float speedKeptMin = 1.0f;  // the least, over about 0.1 s
         float stepEvenness = 1.0f;  // 1 - the spread of the times between landings over their mean (1: a steady rhythm)
         uint64_t steps = 0;         // landings timed at pace
+        float clipStepRate = 0.0f;  // runLocomotionScenario: the clip's own steps a second as CharacterIk saw them
         // True when nothing was found, twitches included.
         bool pass() const { return violations.empty(); }
         uint64_t count(Kind k) const; // frames of that kind, all parts

@@ -228,3 +228,17 @@ TEST(MotionVerifier, WalkStartKeepsAFootDown) {
                 EXPECT_EQ(r.count(K::Airborne), 0u) << still << " " << speed << " " << accel;
             }
 }
+
+// The stair cadence test switch (KKE_STAIR_CADENCE=2.6|2.0|1.7|clip): "clip" is the clip's own step rate,
+// read from its foot landings; a walk's is about two steps a second.
+TEST(MotionVerifier, TheClipsStepRateIsReadFromItsLandings) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    kke::LocomotionScenario s;
+    s.name = "flat walk";
+    s.speed = 1.6f;
+    kke::MotionVerifier::Report r;
+    ASSERT_TRUE(kke::runLocomotionScenario(ual(), s, r));
+    std::printf("[ verify ] clip step rate at 1.6 m/s: %.2f steps/s\n", double(r.clipStepRate));
+    EXPECT_GT(r.clipStepRate, 1.2f);
+    EXPECT_LT(r.clipStepRate, 3.2f);
+}

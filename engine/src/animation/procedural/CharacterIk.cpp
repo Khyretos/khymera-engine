@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 
 namespace kke {
@@ -362,6 +363,13 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         st.toeFront *= scaleY;
         st.heelBack *= scaleY;
         st.ballLength *= scaleY;
+        // Test switch (2026-11-25, to film the stair cadence): KKE_STAIR_CADENCE=<steps a second> or "clip" (the clip's own).
+        static const char* const cadenceEnv = std::getenv("KKE_STAIR_CADENCE");
+        if (cadenceEnv) {
+            if (std::string(cadenceEnv) == "clip") st.cadenceFromClip = true;
+            else if (const float c = static_cast<float>(std::atof(cadenceEnv)); c > 0.0f) st.cadence = c;
+        }
+        if (st.cadenceFromClip && m_clipStepRate > 0.0f) st.cadence = std::clamp(m_clipStepRate, 1.2f, 3.5f);
         m_stair.settings() = st;
         glm::vec3 ankles[2] = { glm::vec3(toWorld * glm::vec4(clipAnkle[0], 1.0f)), glm::vec3(toWorld * glm::vec4(clipAnkle[1], 1.0f)) };
         const glm::vec3 facing = glm::mat3(toWorld) * m_forward;
@@ -617,7 +625,15 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         L.lastClip = point;
         L.haveLast = true;
         L.planted = planted && m_groundW > 0.5f && m_footW[i] <= 0.0f;
+        // The clip's step rate: the time between one foot landing and the other's.
+        if (L.planted && !m_clipWasPlanted[i]) {
+            const float gap = m_clipClock - m_clipLastLand;
+            if (m_clipLastLand >= 0.0f && gap > 0.25f && gap < 1.2f) m_clipStepRate = m_clipStepRate > 0.0f ? 0.5f * m_clipStepRate + 0.5f / gap : 1.0f / gap;
+            m_clipLastLand = m_clipClock;
+        }
+        m_clipWasPlanted[i] = L.planted;
     }
+    m_clipClock += dt;
     // 2. Held, stepping or free, each foot.
     // The leg to put the ankle on `goal` (world), the sole keeping its turn.
     auto solveLeg = [&](int i, const glm::vec3& goal) {

@@ -134,6 +134,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     }
     if (skel) std::fclose(skel);
     out = verify.report();
+    out.clipStepRate = ik.clipStepRate();
     return true;
 }
 

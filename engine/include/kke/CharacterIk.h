@@ -306,6 +306,8 @@ public:
     // slide, the gait's knees and soles) count with this: counting the clip's flags measured the
     // stair feet mid-swing as "standing" (the 122i PC run: 14-44 cm of "slide").
     float stairFootWeight(Side side) const { return m_stair.weight() > 0.0f ? m_stairFootW[side] : 0.0f; }
+    // The clip's own steps a second, from its foot landings (0 until two have been seen); the stair gait takes it with StairGait::Settings::cadenceFromClip.
+    float clipStepRate() const { return m_clipStepRate; }
     bool footDown(Side side) const { return m_stair.weight() > 0.0f && m_stairFootW[side] > 0.5f ? m_stair.foot(side).planted : m_lock[side].planted; }
     bool footStepping(Side side) const { return !(m_stair.weight() > 0.0f && m_stairFootW[side] > 0.5f) && m_lock[side].state == LockState::Stepping; }
     float footLockWeight(Side side) const { return m_lock[side].weight; }
@@ -456,6 +458,9 @@ private:
     float m_stairDrop = 0.0f, m_stairDropVel = 0.0f; // m the hips are lowered so both legs reach
     float m_stairPelvisY = 0.0f, m_stairPelvisVel = 0.0f;
     bool m_stairPelvisOk = false;
+    // The clip's own step rate (landings of its feet, smoothed), for StairGait::Settings::cadenceFromClip.
+    float m_clipClock = 0.0f, m_clipLastLand = -1.0f, m_clipStepRate = 0.0f;
+    bool m_clipWasPlanted[2] = { false, false };
     float m_stairFootW[2] = {0.0f, 0.0f}; // per foot: the stair gait's share (changes only while that foot is in the air)
     float m_stairPelvisDown = 0.0f; // 0..1: the smoothing eased in going down
     glm::quat m_footRest[2] = { glm::quat(1, 0, 0, 0), glm::quat(1, 0, 0, 0) }; // the feet's rest turn (model space): flat
