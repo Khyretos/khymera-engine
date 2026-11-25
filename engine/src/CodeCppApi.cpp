@@ -1769,6 +1769,8 @@ constexpr ApiEntry kEntries[] = {
     { "centre", "void centre()", "the tabs and toolbar over the scene view, and the pages", "kke/modules/EditorModule.h" },
     { "centreOf", "glm::vec3 centreOf(const std::vector<uint32_t>& chunks) const", "Mass-weighted centre and total volume of some pieces.", "kke/RigidFracture.h" },
     { "Ceramic", "kke::BreakKind::Ceramic", "One of kke::BreakKind: Any prop from a model pack, bendable and breakable: a Synty crate splinters when a ragdoll lands on it, a lamp post bends, a window shatt", "kke/Breakables.h" },
+    { "cgroupCpuLimit", "unsigned cgroupCpuLimit(const std::string& cpuMaxText)", "The cgroup v2 files, as text.", "kke/Platform.h" },
+    { "cgroupMemoryLimitMb", "int cgroupMemoryLimitMb(const std::string& memoryMaxText)", "memory.max: bytes or \"max\" -> megabytes (0 = no limit).", "kke/Platform.h" },
     { "chain", "std::vector<const Table*> chain() const", "", "kke/Localization.h" },
     { "Chain", "struct kke::Chain", "One jiggling branch: its root bone, where a last bone ends, and how it moves.", "kke/JigglePhysics.h" },
     { "chainLimitHits", "uint64_t chainLimitHits() const { return m_chainHits; }", "Times automatic transitions hit kMaxChain in one step (two states sending each other back).", "kke/StateMachine.h" },
