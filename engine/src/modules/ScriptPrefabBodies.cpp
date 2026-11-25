@@ -118,6 +118,13 @@ uint32_t ScriptModule::prefabBody(ModelModule::InstanceId instance) const {
     return RigidWorld::kNoBody;
 }
 
+bool ScriptModule::isPrefabBody(uint32_t body) const {
+    if (body == RigidWorld::kNoBody) return false;
+    for (const LivePrefab& live : m_livePrefabs)
+        if (live.body == body) return true;
+    return false;
+}
+
 void ScriptModule::dropPrefabBody(LivePrefab& live) {
     if (live.body == RigidWorld::kNoBody) return;
     if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr; rbm && rbm->world().exists(live.body)) rbm->world().remove(live.body);

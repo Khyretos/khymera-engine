@@ -709,7 +709,9 @@ model makes it a prefab first.
   `physics.box{ layers = "Player", collidesWith = {"Default", "Player"} }`, `physics.layer(name)`, `physics.layers()`.
 - **Trigger area**: a box that notices who walks or falls in (yellow wireframe). `prefab.inside(copy)` lists them.
 - **Script**: `scripts/<prefab>.lua`, made and opened for you: `prefab.behaviour(name, { start = fn(copy),
-  update = fn(copy, dt), entered = fn(copy, who) })`.
+  update = fn(copy, dt), entered = fn(copy, who) })`. `prefab.body(copy)` is the copy's own body: `physics.impulse` and
+  `physics.setVelocity` work on it whatever made it (a cube from + Add too); `physics.remove` does not, remove the copy.
+  `python3 tools/editor/prefab_body_check.py <bin folder>` checks this headless.
 - **Breakable**: **Hits**; `prefab.hit(copy)` counts one, and at 0 the copy goes.
 - **Sound**: a looping Sound part (its settings are under Prefab > Parts).
 

@@ -311,6 +311,8 @@ public:
     bool editing() const { return m_editing; }
     // The physics body of a copy (RigidWorld::kNoBody: none), for the editor's collider outline and tests.
     uint32_t prefabBody(ModelModule::InstanceId instance) const;
+    /// True when `body` is the physics body of a prefab copy (one the editor's + Add or prefab.spawn made): scripts may push it with physics.impulse, velocity and the rest.
+    bool isPrefabBody(uint32_t body) const;
     // A body a script made with physics.box / physics.sphere / physics.ground: which file and line made it, its shape
     // and density (the editor's Inspector "Made by" and View source). false: no script made it.
     struct ScriptBodyInfo {

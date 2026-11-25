@@ -5717,6 +5717,7 @@ constexpr ApiEntry kEntries[] = {
     { "isPlaying", "bool isPlaying() const { return m_playing; }", "True while it plays.", "kke/AnimPlayer.h" },
     { "isPlaying", "bool isPlaying(uint32_t id) const", "Whether the voice still plays (or waits to start, or for its sound to load).", "kke/AudioMixer.h" },
     { "isPopupOpen", "bool isPopupOpen(const char* id, int popupFlags = 0)", "True while the popup `id` is open.", "kke/Gui.h" },
+    { "isPrefabBody", "bool isPrefabBody(uint32_t body) const", "True when `body` is the physics body of a prefab copy (one the editor's + Add or prefab.spawn made): scripts may push it with physics.impulse, velocity and t...", "kke/modules/ScriptModule.h" },
     { "isProperty", "bool isProperty(const std::string& name, const std::string& value)", "True when `name: value` is a style property the UI understands (\"width\", \"40%\").", "kke/ui/Element.h" },
     { "isRelative", "bool isRelative() const { return kind == SourceKind::MouseMotion || kind == SourceKind::MouseWheel; }", "True for mouse movement and the like (changes, not positions).", "kke/InputMap.h" },
     { "isRelayDatagram", "bool isRelayDatagram(const uint8_t* data, size_t size)", "True when a datagram is one of the relay's.", "kke/net/Relay.h" },

@@ -1475,10 +1475,22 @@ void ScriptModule::bindAll() {
             lua_pushinteger(L, lua_Integer(id));
             return 1;
         };
+        // A body a script may write to: one a script spawned, or the body of a prefab copy (a cube from + Add, what
+        // prefab.body(copy) gives): a Script component drives its own copy's body whatever made it (lessons gap G57).
         auto owned = [this](lua_State* L, int idx) -> uint32_t {
             const auto id = uint32_t(luaL_checkinteger(L, idx));
             for (const Body& b : m_bodies)
                 if (b.id == id) return id;
+            if (isPrefabBody(id)) return id;
+            kke::luaError(L, "physics: %d is not a body spawned by a script or the body of a prefab copy", int(id));
+            return 0;
+        };
+        // Only a script's own: physics.remove would take a prefab copy's body away from the copy that owns it.
+        auto spawned = [this](lua_State* L, int idx) -> uint32_t {
+            const auto id = uint32_t(luaL_checkinteger(L, idx));
+            for (const Body& b : m_bodies)
+                if (b.id == id) return id;
+            if (isPrefabBody(id)) kke::luaError(L, "physics.remove: %d is a prefab copy's body: remove the copy (models.remove) and its body goes with it", int(id));
             kke::luaError(L, "physics: %d is not a body spawned by a script", int(id));
             return 0;
         };
@@ -1526,7 +1538,7 @@ void ScriptModule::bindAll() {
             lua_pushboolean(L, m_showHidden);
             return 1;
         });
-        vm.registerFunction("physics", "remove", [this, rbm, owned](lua_State* L) {
+        vm.registerFunction("physics", "remove", [this, rbm, spawned](lua_State* L) {
             if (lua_istable(L, 1)) {
                 // A list of bodies: one pass however many (taking a level down), not a search per body.
                 std::unordered_set<uint32_t> mine;
@@ -1549,7 +1561,7 @@ void ScriptModule::bindAll() {
                 m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const Body& b) { return gone.count(b.id) != 0; }), m_bodies.end());
                 return 0;
             }
-            const uint32_t id = owned(L, 1);
+            const uint32_t id = spawned(L, 1);
             for (const Body& b : m_bodies)
                 if (b.id == id) unreplicate(b.netId);
             rbm->world().remove(id);
