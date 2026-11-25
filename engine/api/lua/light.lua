@@ -12,6 +12,12 @@ light = {}
 ---@return integer n This script's lights
 function light.count() end
 
+--- Bright at once, then dimming quickly (the square of the time left) until it goes after `seconds`.
+---@param opts {pos?: Vec, color?: Color, intensity?: number, range?: number, seconds?: number} The flash
+---@return Handle|nil light Its slot while it lasts
+---@return string|nil reason When the slots are full
+function light.flash(opts) end
+
 --- Puts the light at a new position.
 ---@param light Handle From light.point
 ---@param pos Vec Where it goes

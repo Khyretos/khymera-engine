@@ -130,6 +130,29 @@ stone_chips:
         life: [2, 3], drag: 0.3, rise: -9.81, spin: [-8, 8], flip: [-10, 10], shape: shard }
     - { kind: smoke, count: 10, speed: [0.6, 1.8], spread: 70, colors: [[0.68, 0.67, 0.65]], radius: [0.15, 0.28], growth: 0.6,
         opacity: 0.4, life: [1.5, 2.2], drag: 2.5 }
+wall_crack:
+  description: "A hammer cracking a wall: chunky chips spraying out along the normal and a puff of dust"
+  layers:
+    - { kind: flake, collide: true, count: 18, speed: [3, 7], spread: 45, colors: [[0.5, 0.42, 0.38], [0.38, 0.33, 0.3], [0.62, 0.55, 0.5]],
+        radius: [0.025, 0.06], life: [1.8, 2.6], drag: 0.3, rise: -9.81, spin: [-12, 12], flip: [-14, 14], shape: shard }
+    - { kind: smoke, count: 12, speed: [1, 2.6], spread: 55, jitter: 0.3, colors: [[0.66, 0.62, 0.57]], brightness: 0.1,
+        radius: [0.18, 0.32], growth: 0.9, opacity: 0.5, life: [1.2, 1.9], drag: 3, rise: 0.15 }
+demolition:
+  description: "A demolition charge: a white flash, a fireball, shards and chunks flying, then a thick cloud of dust and smoke"
+  layers:
+    - { kind: glow, count: 6, speed: [0, 0.5], spread: 180, colors: [[30, 26, 20]], radius: [1.4, 2.0], growth: 1.5, life: [0.08, 0.14] }
+    - { kind: glow, count: 50, speed: [2, 7], spread: 180, jitter: 0.3, colors: [[14, 7, 2.5]], colorEnd: [3, 0.6, 0.1],
+        radius: [0.6, 1.1], growth: 1.4, life: [0.35, 0.75], drag: 4, rise: 2 }
+    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[7, 4, 2]], radius: [0.3, 0.3], growth: 20,
+        life: [0.5, 0.5], thickness: 0.22 }
+    - { kind: spark, collide: true, count: 70, speed: [8, 20], spread: 80, colors: [[9, 4.2, 1.2]], radius: [0.015, 0.03],
+        life: [0.5, 1.3], drag: 0.5, rise: -9.81, stretch: 0.05 }
+    - { kind: flake, collide: true, count: 45, speed: [5, 14], spread: 70, colors: [[0.45, 0.38, 0.34], [0.3, 0.27, 0.25], [0.2, 0.18, 0.16]],
+        radius: [0.04, 0.11], life: [2.5, 3.5], drag: 0.25, rise: -9.81, spin: [-10, 10], flip: [-12, 12], shape: shard }
+    - { kind: smoke, count: 30, delay: 0.05, speed: [2, 5], spread: 85, jitter: 0.5, colors: [[0.62, 0.58, 0.52]], brightness: 0.12,
+        radius: [0.6, 1.0], growth: 1.6, opacity: 0.6, life: [2.5, 3.5], drag: 2.2, rise: 0.2 }
+    - { kind: smoke, count: 24, delay: 0.15, speed: [0.8, 2.5], spread: 60, up: true, jitter: 0.5, colors: [[0.1, 0.09, 0.08]],
+        colorEnd: [0.4, 0.4, 0.4], brightness: 0.15, radius: [0.6, 1.0], growth: 1.5, opacity: 0.7, life: [3.5, 5], drag: 1.4, rise: 1.1 }
 glass_shatter:
   description: "Glinting slivers of glass"
   layers:

@@ -134,6 +134,8 @@ effect has a steady stream (start it) or only bursts (play it).
 | `muzzle_flash` | a gun's flash, sparks and a wisp of smoke, along the normal |
 | `wood_chips` | splinters and dust from wood breaking |
 | `stone_chips` | grit and grey dust from stone breaking |
+| `wall_crack` | a hammer cracking a wall: chunky chips spraying out along the normal and a dust puff |
+| `demolition` | a demolition charge: a white flash, a fireball, shards and chunks, then thick dust and smoke (pair it with `light.flash`) |
 | `glass_shatter` | glinting slivers of glass |
 | `splash` | droplets and a ripple on the surface |
 | `rain` | rain over a 20 m square: `move()` it with the camera |

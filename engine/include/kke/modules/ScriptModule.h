@@ -584,6 +584,10 @@ private:
     std::map<std::string, int> m_lightCount;        // and light.point calls
     struct PlacedLight { int slot; std::string source, key; };
     std::vector<PlacedLight> m_placedLights;
+    // light.flash: lights that fade out and go by themselves (an explosion, a muzzle).
+    struct Flash { int slot; std::string source; float intensity, seconds, age = 0.0f; };
+    std::vector<Flash> m_flashes;
+    void updateFlashes(float dt);
     // Prefab copies and the lights, emitters, sounds and models their parts made (ScriptPrefabs.cpp).
     struct LivePart { int light = -1; uint64_t fx = 0; uint32_t voice = 0; ModelModule::InstanceId model = 0; };
     struct LivePrefab {

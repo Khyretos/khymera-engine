@@ -231,7 +231,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
-### effects (14)
+### effects (15)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -245,6 +245,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Contact shadows run before see-through surfaces draw](effects/see-through-surfaces-and-screen-passes.md) | fix | 147, 147b | Dark speckled marks ran along the back wall of the water scene; later dark dots along the tank lip and a grainy surface close up (147b). |
 | [Water spray: soft stretched streaks, no little balls](effects/water-spray-not-balls.md) | fix | 140 | In the water demo's Clear mode the spray showed as small round spheres over the surface. |
 | [Trails, ribbons and sorting see-through particles on the GPU](effects/gpu-sorted-particles-and-trails.md) | technique | earlier | Particle trails and ribbons, with see-through particles sorted on the GPU. |
+| [A hammer hit sprays chips and dust; a charge flashes, burns and leaves a cloud](effects/hits-crack-charges-flash.md) | technique | 218, 225 | Cracking hits only played a shockwave ring and a C4 the general explosion: no chips off the wall, no flash lighting the scene, no lingering dust where the wall was. |
 | [A living sky without a volumetric renderer](effects/living-sky-twinkle-and-cloud-light.md) | technique | earlier | Stars that twinkle and clouds lit by the sun in the flat sky. |
 | [Rivers from lake water](effects/rivers-from-lake-water.md) | technique | F87 | Rivers reuse the ocean shader's wave formulas on different geometry. |
 | [Volumetric clouds as a second mode; probes dim under cloud shadows](effects/volumetric-clouds-as-a-second-mode.md) | technique | earlier | Volumetric clouds added next to the flat ones, with light probes dimming under cloud shadows. |

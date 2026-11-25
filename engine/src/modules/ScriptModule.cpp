@@ -821,6 +821,27 @@ void ScriptModule::bindAll() {
         m_placedLights.erase(std::remove_if(m_placedLights.begin(), m_placedLights.end(), [slot](const PlacedLight& p) { return p.slot == slot; }), m_placedLights.end());
         return 0;
     });
+    // light.flash{pos, color, intensity = 8, range = 12, seconds = 0.3} -> slot, or nil + why: a light that
+    // flashes up and fades out by itself (an explosion, a muzzle, lightning); nothing to remove.
+    vm.registerFunction("light", "flash", [this, app](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        ScriptLights::Desc d;
+        d.position = ScriptVM::fieldVec3(L, 1, "pos", d.position);
+        d.color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(1.0f, 0.85f, 0.6f));
+        d.intensity = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "intensity", 8.0f));
+        d.range = std::max(0.1f, ScriptVM::fieldNumber(L, 1, "range", 12.0f));
+        const float seconds = std::max(0.02f, ScriptVM::fieldNumber(L, 1, "seconds", 0.3f));
+        const std::string src = m_vm->currentSource();
+        const int slot = m_lights.add(app->lighting(), src, d);
+        if (slot < 0) {
+            lua_pushnil(L);
+            lua_pushstring(L, "every light slot is in use");
+            return 2;
+        }
+        m_flashes.push_back({ slot, src, d.intensity, seconds });
+        lua_pushinteger(L, slot);
+        return 1;
+    });
     vm.registerFunction("light", "count", [this](lua_State* L) {
         lua_pushinteger(L, static_cast<lua_Integer>(m_lights.count(m_vm->currentSource())));
         return 1;
@@ -1579,7 +1600,27 @@ void ScriptModule::fixedUpdate(const FixedUpdateContext& ctx) {
 
 uint64_t ScriptModule::stateHash() const { return m_twod ? m_twod->stateHash() : 0; }
 
+void ScriptModule::updateFlashes(float dt) {
+    Lighting& lighting = m_app->lighting();
+    for (size_t k = 0; k < m_flashes.size();) {
+        Flash& f = m_flashes[k];
+        f.age += dt;
+        // Gone with its script (a reload), or burnt out.
+        const bool mine = m_lights.owns(f.slot, f.source);
+        if (!mine || f.age >= f.seconds) {
+            if (mine) m_lights.remove(lighting, f.slot);
+            m_flashes[k] = m_flashes.back();
+            m_flashes.pop_back();
+            continue;
+        }
+        const float left = 1.0f - f.age / f.seconds;
+        lighting.at(f.slot).intensity = f.intensity * left * left; // bright at once, then quickly dim
+        ++k;
+    }
+}
+
 void ScriptModule::update(const UpdateContext& ctx) {
+    updateFlashes(ctx.dt);
     m_dt = ctx.dt;
     m_time = static_cast<double>(ctx.totalTime);
     if (!m_inited) {

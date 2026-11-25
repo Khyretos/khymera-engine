@@ -39,6 +39,23 @@ functions:
   - {name: light, type: Handle|nil, doc: "For move, set and remove"}
   - {name: reason, type: string|nil, doc: "When the slots are full"}
   example: local lamp = light.point{pos = Vec(0, 3, 0), color = Vec(1, 0.8, 0.6), intensity = 4, range = 8}
+- name: flash
+  tip: A light that flashes up and fades out by itself (an explosion, a muzzle flash).
+  doc: Bright at once, then dimming quickly (the square of the time left) until it goes after `seconds`.
+  params:
+  - name: opts
+    type: table
+    doc: "The flash"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where it is"}
+    - {name: color, type: Color, optional: true, default: "Vec(1, 0.85, 0.6)", doc: "Its colour (warm white)"}
+    - {name: intensity, type: number, optional: true, default: "8", doc: "How bright at first"}
+    - {name: range, type: number, optional: true, default: "12", doc: "Metres to where it has faded out"}
+    - {name: seconds, type: number, optional: true, default: "0.3", doc: "How long until it is gone"}
+  returns:
+  - {name: light, type: Handle|nil, doc: "Its slot while it lasts"}
+  - {name: reason, type: string|nil, doc: "When the slots are full"}
+  example: light.flash{pos = hit, color = Vec(1, 0.8, 0.5), intensity = 12, range = 15, seconds = 0.35}
 - name: remove
   tip: Removes one of this script's lights.
   doc: Takes the light away and frees its slot.
