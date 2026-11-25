@@ -88,7 +88,7 @@ Do not select all the text and replace it: in builds 40 to 42 that hid the code 
 | the four `if input.held(...)` lines | While an arrow is held down, ask for 4 metres a second that way. Left and right change `x`; up and down change `z`. |
 | `local under = physics.raycast(...)` | Shoot a very short line straight down from just below the cube. If it hits something, the cube stands on it. |
 | `local up = speed.y` | Keep the up-and-down speed the cube already has: that is what gravity is doing. |
-| `if under and input.pressed("jump") then up = 5 end` | Only when the cube stands on something and **Space** was pressed this moment: go up at 5 metres a second. |
+| `if under and input.pressed("jump") then up = 5 end` | Only when the cube stands on something and **Space** was pressed this moment: go up at 5 metres a second. *jump* needs no `input.define` line here: a new 3D project already has it, on **Space** (and the A button on a pad). |
 | `physics.setVelocity(body, Vec(x, up, z))` | Push: give the body the new speed. Walls still stop it, because the physics does the moving. |
 | `camera.hold(here + Vec(0, 6, 9), here, { blend = 0 })` | Keep the camera 6 metres up and 9 metres back from the cube, looking at it. `blend = 0` means: be there at once, not gliding over. |
 

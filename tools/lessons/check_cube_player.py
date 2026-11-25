@@ -53,8 +53,8 @@ out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 RIGHT, SPACE = (79, 1073741903), (44, 32)
 # (frame, key, frames held): Right from 90 for 60 frames, Space on the ground at 180, Space again in the air at 200
-TAPE = [(90, RIGHT, 60), (180, SPACE, 3), (200, SPACE, 3)]
-FRAMES = 280
+TAPE = [(90, RIGHT, 60), (180, SPACE, 3), (200, SPACE, 3), (320, SPACE, 2), (440, SPACE, 1)]
+FRAMES = 520
 
 
 def run(name, text, wall=False):
@@ -74,7 +74,8 @@ hook.Add("Tick", "check_0d", function()
   if not body then return end
   local p = physics.position(body)
   if frame == 2 or frame == 30 or frame == 60 or frame == 80 or frame == 89 or frame == 120 or frame == 150 or frame == 155
-     or frame == 179 or (frame >= 182 and frame <= 262 and frame % 4 == 2) or frame == 270 then
+     or frame == 179 or (frame >= 182 and frame <= 262 and frame % 4 == 2) or frame == 270 or frame == 318 or frame == 345
+     or frame == 438 or frame == 465 then
     print(string.format("AT %d %.3f %.3f %.3f", frame, p.x, p.y, p.z))
   end
 end)
@@ -119,6 +120,8 @@ top = max(move[f][1] for f in range(180, 271) if f in move)
 need(top > ground + 0.8, f"Space lifts it from {ground:.2f} to {top:.2f}")
 need(top < ground + 1.6, f"the second Space in the air gives no second jump (top {top:.2f})")
 need(abs(move[270][1] - ground) < 0.05, f"it lands again (y {move[270][1]:.2f} at frame 270)")
+for press, at in ((320, 345), (440, 465)):  # Space again from where it came to rest after a landing, also as a one-frame tap
+    need(move[at][1] > move[at - 27][1] + 0.5, f"Space at frame {press}, resting at {move[at - 27][1]:.3f}: up to {move[at][1]:.2f} at frame {at}")
 wall = run("wall", script, wall=True)
 show("wall", wall)
 need(wall[150][0] < 2.1, f"with a cube in the way (its side at x 2.5) it stops at x {wall[150][0]:.2f}")

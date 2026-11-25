@@ -379,3 +379,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** `--assets: the packs folder <engine>/assets/synty does not exist`, also for a game that uses no pack art.
 - **Needed:** with no packs, export the game's own files and say that nothing was cooked.
 
+
+## G63: a key pressed and let go within one frame is not seen [found 2026-11-25, build 43; headless run and source]
+
+- **Step:** lesson 0d, Play, tap **Space** so briefly that the press and the release arrive in the same frame (a test tool's single "key" action does this; a very quick tap during a slow frame could).
+- **Actual:** nothing happens: `input.pressed("jump")` never turns true (headless: the cube at rest stays at 0.48; the same key held for one frame jumps to 1.65). `InputDevices.cpp` keeps only whether a key is down when the frame reads it; the live link's `ui_input {"key": ...}` (`LiveLinkModule.cpp`) sends down and up in one frame.
+- **Needed:** remember "went down this frame" until the actions have been read, for keys, mouse and pad buttons. Until then a test presses, waits and lets go (`keydown`, `wait`, `keyup`).

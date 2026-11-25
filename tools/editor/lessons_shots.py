@@ -1289,6 +1289,13 @@ def lesson0d(r):
     def saved():
         return lab.project_file("scripts", "cube.lua").read_text()
 
+    try:
+        env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+        lab.say("the opened project runs in: " + os.path.basename(os.readlink(f"/proc/{OPENED[-1]}/exe")) + "; its game.json: "
+                + (pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]) / "game.json").read_text().replace("\n", " "))
+    except (OSError, IndexError) as why:
+        lab.say(f"could not read which program runs the project: {why}")
+    lab.say("jump action's key text: " + lab.lua("print('UT', tostring(input.promptText('jump')))"))
     lab.say("cube.lua as the editor made it: " + saved().replace("\n", " / ")[:700])
 
     def end_of_line(index):
@@ -1352,6 +1359,15 @@ def lesson0d(r):
         r.ed.settle(90)
         e = place()
         lab.say(f"{tag}: cube (x, y, z) at start {a}, after Right {b}, after Up {c}, in the jump {d}, later {e}")
+        # Space again, now from where it came to rest after a landing (about 0.49): three tries, the height shortly after each
+        for n in range(3):
+            rest = place()
+            r.ed.input([{"keydown": "Space"}, {"wait": 2}, {"keyup": "Space"}, {"wait": 14}])
+            up = place()
+            if n == 0:
+                r.shot(f"{tag}-jump-again")
+            r.ed.settle(90)
+            lab.say(f"{tag}: Space again #{n + 1}: resting {rest}, shortly after {up}, later {place()}")
         r.ed.key("F2")
         r.ed.settle(40)
         r.shot(f"{tag}-back")
