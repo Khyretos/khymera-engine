@@ -610,7 +610,9 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             // The first frame (spawned, reset): a low foot of a body standing still stands (else
             // for one frame no foot was down, Settings::Balance's "never both feet up").
             const bool low = clipAnkle[i].y < m_ankleRest[i] + f.plantHeight || (byBall && clipBall[i].y < m_ballRest[i] + f.ballPlantHeight);
-            planted = low && glm::length(bodyModel) < f.plantSpeed;
+            // (A body spawned or reset already moving too: the clip has no earlier frame to give the
+            // foot's speed, and a foot low over the ground is down at a walk's start, not in the air.)
+            planted = low;
         }
         L.lastClip = point;
         L.haveLast = true;

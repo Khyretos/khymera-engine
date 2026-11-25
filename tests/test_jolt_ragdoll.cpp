@@ -481,3 +481,50 @@ TEST(JoltRagdoll, ABigBlowFallsAndSaysWhy) {
     EXPECT_EQ(h.reaction, kke::HitReaction::Fall);
     EXPECT_GE(h.falls, 1);
 }
+
+// The get-up (2026-11-25, CB: "the ragdoll get-up floats for a moment"): down by a big blow, lying, up again.
+// KKE_RISE_REPORT=1 prints every 5th frame of the rise: the pelvis, the lowest foot and hand, the chest.
+TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) {
+    kke::RigidWorld w(single());
+    ground(w);
+    const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
+    auto id = w.addRagdoll(d, glm::vec3(0.0f));
+    ASSERT_TRUE(id);
+    kke::PoweredRagdoll r(d);
+    r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
+    r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
+    std::vector<glm::mat4> clip;
+    for (const auto& b : d.bodies) clip.push_back(b.transform);
+    r.hit(d.findBody("torso"), glm::vec3(0, 0, -6.0f), 0.0f, false, glm::vec3(0, 0, 1.5f));
+    const auto bodies = w.ragdollBodies(id);
+    for (size_t i = 0; i < r.pushes().size(); ++i)
+        if (glm::length(r.pushes()[i]) > 1e-4f) w.addVelocity(bodies[i], r.pushes()[i]);
+    if (std::getenv("KKE_RISE_REPORT")) {
+        std::printf("bodies:");
+        for (const auto& b : d.bodies) std::printf(" %s", b.name.c_str());
+        std::printf("\n");
+    }
+    std::vector<glm::mat4> now;
+    int risingFrames = 0;
+    for (int f = 0; f < 900; ++f) {
+        if (!w.ragdollTransforms(id, now)) break;
+        if (r.physical()) {
+            std::vector<glm::mat4> targets = clip;
+            for (auto& m : targets) m[3] += glm::vec4(r.root(), 0.0f);
+            r.update(1.0f / 60.0f, now, targets);
+            if (r.physical()) w.driveRagdoll(id, r.drive());
+        }
+        if (r.state() == kke::PoweredRagdoll::State::Rising) {
+            ++risingFrames;
+            if (std::getenv("KKE_RISE_REPORT") && risingFrames % 5 == 1) {
+                std::printf("rise f%d t %.2f rise %.2f:", risingFrames, double(r.rise()), double(r.rise()));
+                for (size_t b = 0; b < now.size(); ++b)
+                    if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
+                        std::printf(" %s y %.2f z %.2f |", d.bodies[b].name.c_str(), double(now[b][3].y), double(now[b][3].z));
+                std::printf("\n");
+            }
+        }
+        w.step(1.0f / 60.0f);
+    }
+    EXPECT_GT(risingFrames, 0);
+}

@@ -36,7 +36,18 @@ bool FirstPersonBody::attach(const ModelData& model) {
             break;
         }
     }
+    m_neck = -1;
+    m_neckUnder.clear();
     if (m_head < 0) return false;
+    {
+        // The neck: the head's parent, when its name says neck ("neck_01", "mixamorig:Neck", "DEF-neck").
+        const int p = model.bones[size_t(m_head)].parent;
+        if (p >= 0) {
+            std::string n;
+            for (char c : model.bones[size_t(p)].name) n.push_back(char(std::tolower(static_cast<unsigned char>(c))));
+            if (n.find("neck") != std::string::npos) m_neck = p;
+        }
+    }
     // Parents come before children (ModelData), so one pass finds every bone under the head.
     std::vector<char> in(model.bones.size(), 0);
     in[size_t(m_head)] = 1;
@@ -46,6 +57,18 @@ bool FirstPersonBody::attach(const ModelData& model) {
         if (p >= 0 && in[size_t(p)]) {
             in[i] = 1;
             m_under.push_back(int(i));
+        }
+    }
+    if (m_neck >= 0) {
+        std::vector<char> inNeck(model.bones.size(), 0);
+        inNeck[size_t(m_neck)] = 1;
+        m_neckUnder.push_back(m_neck);
+        for (size_t i = size_t(m_neck) + 1; i < model.bones.size(); ++i) {
+            const int p = model.bones[i].parent;
+            if (p >= 0 && inNeck[size_t(p)]) {
+                inNeck[i] = 1;
+                m_neckUnder.push_back(int(i));
+            }
         }
     }
     return true;
@@ -62,6 +85,17 @@ void FirstPersonBody::modify(std::vector<glm::mat4>& bones, bool fold) {
     glm::mat4 squeeze(1.0f);
     squeeze[0][0] = squeeze[1][1] = squeeze[2][2] = s;
     squeeze[3] = glm::vec4(joint * (1.0f - s), 1.0f);
+    if (settings.foldNeck && m_neck >= 0 && size_t(m_neck) < bones.size()) {
+        // The neck too, about its own base (its joint): neck, head and what hangs on them go into the
+        // top of the chest. The eye still comes from the head joint seen above.
+        const glm::vec3 base = glm::vec3(bones[size_t(m_neck)][3]);
+        glm::mat4 sq(1.0f);
+        sq[0][0] = sq[1][1] = sq[2][2] = s;
+        sq[3] = glm::vec4(base * (1.0f - s), 1.0f);
+        for (int b : m_neckUnder)
+            if (size_t(b) < bones.size()) bones[size_t(b)] = sq * bones[size_t(b)];
+        return;
+    }
     for (int b : m_under)
         if (size_t(b) < bones.size()) bones[size_t(b)] = squeeze * bones[size_t(b)];
 }
