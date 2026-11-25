@@ -112,7 +112,27 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
                 if (hit < reach) pivot = head + toPivot * std::max(0.0f, hit - settings.probeRadius);
             }
         }
-        const glm::vec3 back = -dir;
+        // Boxed in from behind: the arm swings up over what is at your back (Settings::liftBelow),
+        // the first 10 degree step that gives it liftBelow of its length; back down once it is clear.
+        const glm::vec3 straight = -dir;
+        const glm::vec3 upAxis = right(); // turning `straight` about the right axis (back x right = up) lifts it
+        auto lifted = [&](float degrees) {
+            const float a = glm::radians(degrees);
+            // Rodrigues about the unit right axis (straight is at right angles to it)
+            return glm::normalize(straight * std::cos(a) + glm::cross(straight, upAxis) * std::sin(a));
+        };
+        float liftTo = 0.0f;
+        if (ray && settings.liftMaxDegrees > 0.0f) {
+            const float enough = settings.armLength * settings.liftBelow;
+            if (clearArm(pivot, straight, settings.armLength, settings.probeRadius, settings.probeRays, ray) < enough) {
+                for (float d = 10.0f; d <= settings.liftMaxDegrees + 1e-3f; d += 10.0f) {
+                    if (clearArm(pivot, lifted(d), settings.armLength, settings.probeRadius, settings.probeRays, ray) >= enough) { liftTo = d; break; }
+                }
+            }
+        }
+        const float step = settings.liftSpeed * dt;
+        m_lift = liftTo > m_lift ? std::min(liftTo, m_lift + step) : std::max(liftTo, m_lift - step);
+        const glm::vec3 back = m_lift > 0.0f ? lifted(m_lift) : straight;
         float wanted = settings.armLength;
         if (ray) wanted = clearArm(pivot, back, settings.armLength, settings.probeRadius, settings.probeRays, ray);
         // In instantly, out gently (UE SpringArm's behaviour).

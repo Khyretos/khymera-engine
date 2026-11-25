@@ -489,10 +489,7 @@ if mode == "shot" then
   local t0, shots, nextShot = kke.time(), 0, 0
   -- SAME=1: player 2 on your own team (friendly fire, D49): hurt with
   -- data/match.json friendly_fire on, untouched with KKE_OPTION_FRIENDLY_FIRE=0
-  if kke.option("same") == "1" then
-    P.p2.team = P.p1.team
-    print("proof shot: player 2 is on your team (" .. tostring(P.p1.team) .. ")")
-  end
+  local same = kke.option("same") == "1"
   hook.Add("CbHurt", "cb.proof.shot", function(who, amount, why, left)
     print(string.format("proof shot: %s took %d (%s), health %d", who, amount, tostring(why), left))
   end)
@@ -502,6 +499,8 @@ if mode == "shot" then
     if shots == 0 and nextShot == 0 then
       P.p1.teleport(at, face)
       P.p2.teleport(at + face * 6, face * -1)
+      -- after player 2 has joined (its join logs "blue team"; nothing resets the field)
+      if same then P.p2.team = P.p1.team end
       shared.cb.equip(P.p1, "pistol")
       if shared.cb.attack then shared.cb.attack("p2") end -- joined late: its spawn protection would block the hits
       nextShot = kke.time() + 1
@@ -509,6 +508,7 @@ if mode == "shot" then
       shots = shots + 1
       P.p2.teleport(at + face * 6, face * -1)
       player.view("first", 0) -- level, as a player aims at a chest (the chase camera aimed at the feet)
+      print(string.format("proof shot: shot %d, you %s, player 2 %s", shots, tostring(P.p1.team), tostring(P.p2.team)))
       shared.cb.useHeld("p1")
       nextShot = kke.time() + 1
     end

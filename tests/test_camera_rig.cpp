@@ -108,6 +108,31 @@ TEST(CameraRig, ThePivotStaysOnTheHeadsSideOfAWall) {
     EXPECT_LT(cam.target.x, 0.2f);
 }
 
+// CB PC MVP42: pushed against a 2 m heap of pieces at your back, the arm stayed 0.8 m long
+// for 5 minutes and the view was a close-up shoulder. A wall 0.8 m behind, 2 m tall: the arm
+// swings up over it and the camera ends above the wall, looking down at you, and is still
+// on your side of it.
+TEST(CameraRig, TheArmSwingsUpOverAWallAtYourBack) {
+    kke::CameraRig rig;
+    rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z
+    rig.settings.positionLag = 0.0f;
+    auto wallBehind = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
+        if (from.z < 0.8f && dir.z > 1e-4f) {
+            const float t = (0.8f - from.z) / dir.z;
+            if (t < maxD && from.y + dir.y * t < 2.0f) return t;
+        }
+        return maxD;
+    };
+    kke::Camera cam;
+    for (int i = 0; i < 120; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, cam);
+    EXPECT_GT(cam.position.y, 2.0f) << "above the wall";
+    EXPECT_GE(glm::length(cam.position - glm::vec3(0.45f, 1.5f, 0.0f)), rig.settings.armLength * rig.settings.liftBelow - 1e-3f);
+    EXPECT_LT(cam.target.y, cam.position.y) << "looking down at you";
+    // Clear again: the arm comes back down behind you.
+    for (int i = 0; i < 120; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), nothing, cam);
+    EXPECT_NEAR(cam.position.z, rig.settings.armLength * std::cos(glm::radians(10.0f)), 0.05f);
+}
+
 TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {
     kke::CameraRig rig;
     rig.addLook(90.0f, 500.0f);

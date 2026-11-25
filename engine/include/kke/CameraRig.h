@@ -39,6 +39,12 @@ public:
         float probeRadius = 0.2f;       // how far to stay off walls
         int probeRays = 6;              // rays round the arm besides its middle one (thin poles, cracks); 0 = one ray
         float armReturnSpeed = 4.0f;    // m/s the arm grows back after a hit
+        // Boxed in from behind (a wall or a heap of pieces right at your back): when the arm gets
+        // shorter than liftBelow of armLength, it swings up over the obstacle, up to liftMaxDegrees,
+        // so you still see yourself from above instead of a close-up shoulder (CB PC MVP42). 0 = off.
+        float liftBelow = 0.5f;
+        float liftMaxDegrees = 55.0f;
+        float liftSpeed = 120.0f;       // degrees per second the arm swings up or back down
         float positionLag = 14.0f;      // 1/s; 0 = rigid
         float orbitDistance = 6.0f;
         float pitchMin = -80.0f, pitchMax = 80.0f;
@@ -86,6 +92,7 @@ public:
 
 private:
     float m_arm = -1.0f;
+    float m_lift = 0.0f; // degrees the third person arm is swung up (Settings::liftBelow)
     float m_normalNear = -1.0f; // the camera's own near plane while firstPersonNear stands in
     glm::vec3 m_lagged{0.0f};
     bool m_hasLagged = false;
