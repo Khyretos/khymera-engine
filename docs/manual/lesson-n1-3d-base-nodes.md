@@ -1,6 +1,6 @@
 # Series 2, lesson 1: the 3D base with the node editor
 
-**[proven]** on build 47 (2026-11-25, real mouse and keyboard): the same graph, built from the launcher to **Ctrl+S** and **Play**, saved with all 23 nodes and 32 wires as the page says. **[theory]** until the build 49 rerun: the **Name** step, saving as `graphs/walk.graph.json`, and the following camera in Play. **[theory]**: the three mistakes on purpose further down.
+**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 49 editor. The graph was named **walk** and saved as `graphs/walk.graph.json`, matching this page (23 of 23 nodes, 32 of 32 wires, no wrong values); the graph panel said **No problems** and **Problems** showed 0 errors and 0 warnings before and after Play; the camera stayed behind the mannequin; the pictures were looked at. **[theory]**: the three mistakes on purpose further down.
 What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
 and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
@@ -124,17 +124,23 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 
 ## What it looked like (the click-through)
 
-![The finished graph after Ctrl+S: 0 errors, and 12 yellow warnings about 'node' that you can ignore (gap G76); the status line at the bottom names the saved file](lessons-media/lesson-n1-b47-graph.jpg)
-*The finished graph after Ctrl+S: 0 errors, and 12 yellow warnings about 'node' that you can ignore (gap G76); the status line at the bottom names the saved file*
+![The Name box in the Inspector after Enter: the graph is called walk](lessons-media/lesson-n1-b49-named.jpg)
+*The Name box in the Inspector after Enter: the graph is called walk*
 
-![Play: the mannequin on the green floor, before any key; the steps are not in view yet](lessons-media/lesson-n1-b47-play-start.jpg)
+![The finished graph after Ctrl+S: No problems; the status line at the bottom names the saved file](lessons-media/lesson-n1-b49-graph.jpg)
+*The finished graph after Ctrl+S: No problems; the status line at the bottom names the saved file*
+
+![Play: the mannequin on the green floor, before any key; the steps are not in view yet](lessons-media/lesson-n1-b49-play-start.jpg)
 *Play: the mannequin on the green floor, before any key; the steps are not in view yet*
 
-![After W: the mannequin's legs are on the orange steps, its upper body already above the picture because the camera lags (G77)](lessons-media/lesson-n1-b47-play-steps.jpg)
-*After W: the mannequin's legs are on the orange steps, its upper body already above the picture because the camera lags (G77)*
+![After W for a second: the steps come into view ahead, the camera behind the mannequin](lessons-media/lesson-n1-b49-play-walk.jpg)
+*After W for a second: the steps come into view ahead, the camera behind the mannequin*
 
-![After D: the mannequin stands beside the five steps, seen from the side](lessons-media/lesson-n1-b47-play-side.jpg)
-*After D: the mannequin stands beside the five steps, seen from the side*
+![After more W: the mannequin on the orange steps](lessons-media/lesson-n1-b49-play-steps.jpg)
+*After more W: the mannequin on the orange steps*
+
+![After D: the mannequin beside the steps, the camera behind it](lessons-media/lesson-n1-b49-play-side.jpg)
+*After D: the mannequin beside the steps, the camera behind it*
 
 ## A real run, on a Blank project
 
@@ -251,7 +257,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 
 ## What you have
 
-A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a mannequin that walks, climbs the steps, animates and is followed (slowly, gap G77) by the camera, with no typed code. Built by mouse on build 47.
+A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a mannequin that walks, climbs the steps, animates and is followed by the camera, with no typed code. Built by mouse on build 49.
 
 ## What is not there yet (so you are not surprised)
 

@@ -117,6 +117,9 @@ def page(cfg):
     step += 1
     w(f"{step}. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `{cfg['file']}` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)")
     step += 1
+    if len(nodes) > 40:
+        w(f"{step}. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets the whole window. The same buttons bring them back.")
+        step += 1
     w("")
     w("Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.")
     w("")
@@ -268,12 +271,14 @@ N1 = dict(
         "Animation and camera": "The same every-frame chain goes on: if you are pointing anywhere (the length of the direction is more than 0.1) play the walk animation, otherwise the idle one, then the camera follows the mannequin.",
     },
     play="The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. The camera follows behind it. **F2** brings the editor back.",
-    clicked="**[proven]** on build 47 (2026-11-25, real mouse and keyboard): the same graph, built from the launcher to **Ctrl+S** and **Play**, saved with all 23 nodes and 32 wires as the page says. **[theory]** until the build 49 rerun: the **Name** step, saving as `graphs/walk.graph.json`, and the following camera in Play. **[theory]**: the three mistakes on purpose further down.",
+    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 49 editor. The graph was named **walk** and saved as `graphs/walk.graph.json`, matching this page (23 of 23 nodes, 32 of 32 wires, no wrong values); the graph panel said **No problems** and **Problems** showed 0 errors and 0 warnings before and after Play; the camera stayed behind the mannequin; the pictures were looked at. **[theory]**: the three mistakes on purpose further down.",
     clicked_pictures=[
-        ("lesson-n1-b47-graph", "The finished graph after Ctrl+S: 0 errors, and 12 yellow warnings about 'node' that you can ignore (gap G76); the status line at the bottom names the saved file"),
-        ("lesson-n1-b47-play-start", "Play: the mannequin on the green floor, before any key; the steps are not in view yet"),
-        ("lesson-n1-b47-play-steps", "After W: the mannequin's legs are on the orange steps, its upper body already above the picture because the camera lags (G77)"),
-        ("lesson-n1-b47-play-side", "After D: the mannequin stands beside the five steps, seen from the side"),
+        ("lesson-n1-b49-named", "The Name box in the Inspector after Enter: the graph is called walk"),
+        ("lesson-n1-b49-graph", "The finished graph after Ctrl+S: No problems; the status line at the bottom names the saved file"),
+        ("lesson-n1-b49-play-start", "Play: the mannequin on the green floor, before any key; the steps are not in view yet"),
+        ("lesson-n1-b49-play-walk", "After W for a second: the steps come into view ahead, the camera behind the mannequin"),
+        ("lesson-n1-b49-play-steps", "After more W: the mannequin on the orange steps"),
+        ("lesson-n1-b49-play-side", "After D: the mannequin beside the steps, the camera behind it"),
     ],
     run="`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless (`tools/check_game`, software graphics) with an input tape that holds **W** for a number of *game frames* (the game runs 1/60 s a frame, so a busy computer can not change what happens) and takes pictures. It fails if the run reports an error or the first and last pictures are the same. Looked at on 2026-11-25 (build 49):",
     pictures=[
@@ -298,7 +303,7 @@ N1 = dict(
     m2_fix="Type `3` again. The red goes away.",
     m3_do="Drag from the **More?** pin of **Is more than** (a yes/no) to the **Direction** pin of **Walk a model on the ground** (a place).",
     m3_why="The editor does not let a yes/no into a place slot.",
-    have="A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a mannequin that walks, climbs the steps, animates and is followed (slowly, gap G77) by the camera, with no typed code. Built by mouse on build 47.",
+    have="A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a mannequin that walks, climbs the steps, animates and is followed by the camera, with no typed code. Built by mouse on build 49.",
     missing=[
         "- **No jumping, no gravity you can steer.** The mannequin climbs steps up to half a metre and stops at walls, but there is no jump node for a 3D model.",
         "- **Remember instead of a variable.** The Node Graph tab's inspector can now make variables (nodes bundle 2), but this lesson keeps **Remember** / **Remembered**: one name, no setting up.",

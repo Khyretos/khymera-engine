@@ -2,7 +2,7 @@
 
 **Needs build b43 or newer** (the build where a script may push the cube you added). **[proven]** on a step means: on 2026-11-25 a test with the real mouse and keyboard did it in the build 43 editor on a new Blank project with the same floor and cube, and its pictures were looked at; the typed lines were read back from `cube.lua` and matched. The script itself is checked without the editor: `tools/lessons/check_cube_player.py` builds the file the way this page tells you to, runs it with recorded key presses, and reads where the cube is (the numbers are under "Check it").
 
-You start where [Lesson 0b](lesson-0b-shapes-and-physics.md) ended: a floor and a cube with a **Rigid body** (**Type** **Dynamic**) at height 3. You make that cube a player: first without code (build 45), then the same with a script: the arrow keys push it around, **Space** makes it jump, and the camera follows it. Time: about 20 minutes. You type one short script.
+You start where [Lesson 0b](lesson-0b-shapes-and-physics.md) ended: a floor and a cube with a **Rigid body** (**Type** **Dynamic**) at height 3. You make that cube a player: first without code (build 48), then the same with a script: the arrow keys push it around, **Space** makes it jump, and the camera follows it. Time: about 20 minutes. You type one short script.
 
 ## What the words mean
 
@@ -14,17 +14,17 @@ You start where [Lesson 0b](lesson-0b-shapes-and-physics.md) ended: a floor and 
 | **Speed** | Called *velocity* in code: how fast and which way a body moves, in metres a second. |
 | **x, y, z** | The three ways: **x** across, **y** up, **z** towards you (minus is away). |
 
-## Without code (build 45 and newer)
+## Without code (build 48 and newer)
 
 Two components do it: **Player control** walks the cube and makes it jump, **Follow camera** follows it. **[proven]** on the three steps below: on 2026-11-25 a mouse-driven run did them in build 45 on a new Blank project and its play pictures were looked at (the numbers in the boxes were read from the saved file: Speed 4.0, Jump 5.0, Distance 5.0, Height 3.0).
 
 1. Click **Cube** in the Scene list. In the Inspector click **Add component** and choose **Player control**. It has two numbers: **Speed** (how fast it walks, 4.0 metres a second to start) and **Jump** (how hard it jumps, 5.0: about one metre high). <!-- source: EditorAddUi.cpp "Player control" -->
 2. Click **Add component** again and choose **Follow camera**. **Distance** (5.0 metres behind) and **Height** (3.0 metres above). <!-- source: EditorAddUi.cpp "Follow camera" -->
-3. Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. **W A S D** walk it (**W** away, **S** towards you; from build 48 the arrow keys too), **Space** jumps, and the camera follows. **F2** brings the editor back and the cube returns to its place.
+3. Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. the **arrow keys or W A S D** walk it (**Up** or **W** away, **Down** or **S** towards you), **Space** jumps, and the camera follows. **F2** brings the editor back and the cube returns to its place.
 
-In the mouse run **D** held for three quarters of a second moved the cube 3.05, **W** 2.08 away, **Space** took it about 1 metre up. In builds 45 to 47 the **arrow keys do not walk it** (**Right** and **Up** moved it 0.00 in build 45), although the component's help says they do (gap G67). Build 48 fixed that: the arrows walk it like **W A S D** (checked without the editor, below; **[theory]** with the keyboard in the editor). On an older build, use the script below for arrows.
+In the mouse run **D** held for three quarters of a second moved the cube 3.05, **W** 2.08 away, **Space** took it about 1 metre up. The arrow keys were checked without the editor on build 48 (below); **[theory]** with the keyboard in the editor.
 
-What the check run found (`tools/lessons/check_nocode_player.py`, build 45, a new Blank project, no editor, keys played back from a recording): the cube fell and rested at height 0.50; **D** for one second moved it 3.90 across; **S** for three quarters of a second 2.92 towards you; **Space** took it up to 1.71 and it landed again; the camera stayed 5.00 behind and 2.5 above the cube's middle; the **Right** arrow moved it 0.00. The same run on build 48: the same numbers, and the **Right** arrow held three quarters of a second moved it 2.96 across (and off the edge of the floor, which is why it ends below it).
+What the check run found (`tools/lessons/check_nocode_player.py`, build 48, a new Blank project, no editor, keys played back from a recording): the cube fell and rested at height 0.50; **D** for one second moved it 3.90 across; **S** for three quarters of a second 2.92 towards you; **Space** took it up to 1.71 and it landed again; the camera stayed 5.00 behind and 2.5 above the cube's middle; the **Right** arrow held three quarters of a second moved it 2.96 across (and off the edge of the floor, which is why it ends below it).
 
 ![Without code: the cube in the air after Space](lessons-media/lesson0d-nocode-jump.jpg)
 *Without code, in the editor's Play: the cube in the air after **Space**, apart from its shadow*
@@ -129,7 +129,7 @@ The lesson: when you set a body's speed, **keep the part you do not mean to chan
 
 The last line of the script follows the cube. Change `Vec(0, 6, 9)` to look from somewhere else: `Vec(0, 12, 0.1)` looks almost straight down.
 
-Without code, the **Follow camera** component does this (build 45, above).
+Without code, the **Follow camera** component does this (above).
 
 ## Check it
 

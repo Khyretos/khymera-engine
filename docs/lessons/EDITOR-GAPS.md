@@ -436,28 +436,28 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the Problems count shows 1 error right after New project > 2D top-down dungeon opens: `vkDestroyPipeline(): can't be called on VkPipeline ... that is currently in use by VkCommandBuffer`. Build 45 shows none in the same steps.
 - **Needed:** destroy the pipeline after its command buffers finish (build 46's scene-target resize change is the suspect, not checked).
 
-## G73: a node graph can not be given a name [found 2026-11-25, source]
+## G73: a node graph can not be given a name [found 2026-11-25, source] [solved in build 49; proven 2026-11-25: n1 mouse run, Name box, saved as graphs/walk.graph.json, pictures looked at]
 
 - **Step:** the node lessons: "Press Ctrl+S, name the graph walk".
 - **Actual:** no name is asked and there is no rename: a new graph is called "New graph" and saves as `graphs/new_graph.graph.json` (a second one `new_graph-2`).
 - **Needed:** a name field for the graph. The lessons now say what the file is called.
 
-## G74: searching "Remember" in the Node Graph offers Remembered first [found 2026-11-25, build 47, mouse run]
+## G74: searching "Remember" in the Node Graph offers Remembered first [found 2026-11-25, build 47, mouse run] [solved in build 49; proven 2026-11-25: mouse run, Remember listed first, picture looked at]
 
 - **Actual:** Space, type `Remember`: the list is **Remembered** (highlighted), then **Remember**; Enter adds the wrong node.
 - **Needed:** an exact title match first.
 
-## G75: Load a model's file box covers its own Model pin [found 2026-11-25, build 47, mouse run]
+## G75: Load a model's file box covers its own Model pin [found 2026-11-25, build 47, mouse run] [solved in build 49; proven 2026-11-25: mouse run, the File box ends before the Model pin and the wire was drawn from it, picture looked at]
 
 - **Actual:** the default file name in the **File** box is wider than the node and lies over the **Model** output pin; a press on the pin opens the **File (text)** box instead of pulling a wire. (`layoutNode` sizes a node by typed values only; a default is drawn wider.)
 - **Needed:** size the node (or clip the box) by what is shown. The lessons drag the wire from the other end.
 
-## G76: node graphs show Lua warnings "accessing undefined variable 'node'" [found 2026-11-25, build 47, mouse run picture]
+## G76: node graphs show Lua warnings "accessing undefined variable 'node'" [found 2026-11-25, build 47, mouse run picture] [solved in build 49; proven 2026-11-25: mouse run, graph panel says No problems on the finished graph]
 
 - **Actual:** the graph panel lists L113 warnings on node steps (12 warnings on the finished walk graph) although the engine's own `node.*` helpers are what the graph calls.
 - **Needed:** the checker knows `node`; zero warnings on a correct graph.
 
-## G77: a camera that a script holds every frame barely moves [proven 2026-11-25: source read, headless run, mouse-run pictures] [fixed in build 49, commit b91d87087; headless on build 49: lesson 1 as typed (no blend = 0) keeps the camera 0 across, 3 up, 5.07 back while walking; n1 walk pictures looked at; mouse Play pending]
+## G77: a camera that a script holds every frame barely moves [proven 2026-11-25: source read, headless run, mouse-run pictures] [solved in build 49, commit b91d87087; headless on build 49: lesson 1 as typed (no blend = 0) keeps the camera 0 across, 3 up, 5.07 back while walking; n1 walk pictures looked at; proven 2026-11-25: n1 mouse run on build 49, camera behind the mannequin in every Play picture]
 
 - **Step:** node lesson n1 (**Camera follows**) and n2 (**Camera looks from**) in Play; lesson 1 as typed until now (`camera.hold` in a Tick hook).
 - **Expected:** the camera stays behind and above the player.
@@ -480,4 +480,11 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** node lesson n4's `Coins: 3` (`node.hudText`, `GameNodes.cpp`: `color: white`, 26 px, nothing behind it) is nearly invisible over the
   cream dungeon floor.
 - **Needed:** a dark outline, shadow or box behind the line (or a colour pin), so it reads on any background.
+
+## G83 (provisional): the graph picker still says "New graph" after the graph is named and saved [proven 2026-11-25, build 49, mouse-run picture]
+
+- **Step:** node lesson n1: Name `walk`, Enter, build, **Ctrl+S**.
+- **Actual:** the Inspector's heading says **walk** and the status line says it saved `graphs/walk.graph.json`, but the picker at the top left of the
+  Node Graph tab still shows **New graph**.
+- **Needed:** the picker shows the graph's name (or its file).
 

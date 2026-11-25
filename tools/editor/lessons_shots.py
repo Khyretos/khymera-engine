@@ -1492,10 +1492,10 @@ def lesson0d_nocode(r):
     seen.append(("shortly after Space", place()))
     r.ed.settle(120)
     seen.append(("later", place()))
-    for key in ("Right", "Up"):
+    for key in ("Left", "Down"):   # back towards the middle of the floor, so it can not fall off
         r.ed.input([{"keydown": key}, {"wait": 30}, {"keyup": key}, {"wait": 60}], timeout=120.0)
+        r.shot(f"nocode-arrow-{key}")
         seen.append((f"after the {key} arrow", place()))
-    r.shot("nocode-arrows")
     lab.say("no-code play, cube origin read from the follow camera: " + " | ".join(f"{a} {b}" for a, b in seen) + f"; problems {r.ed.problems()[:2]}")
     r.ed.key("F2")
     r.ed.settle(40)
@@ -2097,26 +2097,29 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None):
     lab.say(f"canvas on screen: {[round(v) for v in (ax0, ay0, ax1, ay1)]}")
     m = re.search(r"\*\*Name the graph\.\*\*.*?type `(.+?)`", text)
     if m:
-        label = [i for i in lab.vis() if i.text.strip() == "Name" and i.centre[0] > ax1]
-        lab.say(f"naming: a Name label in the inspector: {[(i.window, [round(v) for v in i.rect]) for i in label]}")
-        if label:
-            ed.click_at(int(label[0].rect[2] + 60), int(label[0].centre[1]))
+        # the probe does not list plain text or input boxes (G11): the Name box is the row above the Variables section's heading
+        head = [i for i in lab.vis() if "Variables" in (i.text or i.label or "") and i.centre[0] > ax1]
+        lab.say(f"naming: the Variables heading in the inspector: {[(i.window, [round(v) for v in i.rect]) for i in head]}")
+        if head:
+            ed.click_at(int(head[0].rect[0] + 130), int(head[0].centre[1] - 32))
             ed.settle(8)
             ed.key("a", "ctrl")
             ed.type(m[1])
-            press = [{"keydown": "Return"}, {"wait": 2}, {"keyup": "Return"}, {"wait": 6}]
-            ed.input(press)
+            r.shot("name-typed")
+            ed.input([{"keydown": "Return"}, {"wait": 2}, {"keyup": "Return"}, {"wait": 6}])
             ed.settle(10)
             r.shot("named")
         else:
-            r.gap("Name the graph", "a Name box in the inspector", "no 'Name' label right of the canvas")
-    notches = 3
-    ed.wheel(int((ax0 + ax1) / 2), int((ay0 + ay1) / 2), -notches)
-    ed.settle(15)
-    z = 1.15 ** -notches
-    cols = 6
-    rows = math.ceil(len(adds) / cols)
-    colw, rowh_s = (ax1 - ax0 - 20) / cols, (min(ay1, 615) - ay0 - 10) / rows   # the checker's hint list under the canvas takes its bottom
+            r.gap("Name the graph", "a Name box in the inspector", "no Variables heading right of the canvas")
+    if "**Make room.**" in text:   # the page: hide the side bar, the bottom panel and the inspector with the buttons at the top right
+        for tip in ("Side bar.", "Bottom panel.", "Inspector."):
+            lab.press([i for i in lab.vis() if i.tip.startswith(tip) and i.centre[1] < 30], f"Make room: {tip}", f"the {tip} button at the top right")
+            ed.settle(15)
+        r.shot("made-room")
+        area = [i for i in lab.vis() if "##area" in i.label]
+        if area:
+            ax0, ay0, ax1, ay1 = area[0].rect
+        lab.say(f"canvas after making room: {[round(v) for v in (ax0, ay0, ax1, ay1)]}")
     spot = {}
     fs = 15   # the editor's text size at scale 1, as measured from a run's pictures (a row of pins is 22 canvas units)
 
@@ -2167,13 +2170,44 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None):
     def press_key(key):
         ed.input([{"keydown": key}, {"wait": 2}, {"keyup": key}, {"wait": 6}])
 
+    # Where each node goes: rows of nodes packed by their real sizes, at the largest zoom (wheel notches) at which all of them fit.
+    def full_size(t):
+        nm, values = t[2], dict(t[3])
+        for q in by_name[nm]["inputs"]:
+            if (q["label"] or q["name"]) in values:
+                typed[(nm, q["name"])] = values[q["label"] or q["name"]]
+        pad, header, row = geom()
+        rows = max(len(by_name[nm]["inputs"]), len(by_name[nm]["outputs"]), 1)
+        return node_width(nm), header + row * rows + round(pad * 0.5)
+
+    sizes = [full_size(t) for t in adds]
+    typed.clear()
+    bottom = ay1 - 135 if "**Make room.**" in text else min(ay1, 615)   # the checker's hint list under the canvas takes its bottom
+    plan = None
+    for notches in range(2, 10):
+        z = 1.15 ** -notches
+        room_w, room_h = (ax1 - ax0 - 30) / z, (bottom - ay0 - 10) / z
+        places, x, y, tall = [], 0.0, 0.0, 0.0
+        for w, h in sizes:
+            if x + w > room_w:
+                x, y, tall = 0.0, y + tall + 26, 0.0
+            places.append((x, y))
+            x, tall = x + w + 36, max(tall, h)
+        if y + tall <= room_h:
+            plan = places
+            break
+    if plan is None:
+        r.gap("the canvas", f"room for {len(adds)} nodes", f"they do not fit at {z:.2f}")
+        plan = places
+    lab.say(f"layout: {len(adds)} nodes at {notches} wheel notches out (zoom {z:.2f}) on a canvas {[round(v) for v in (ax0, ay0, ax1, bottom)]}")
+    ed.wheel(int((ax0 + ax1) / 2), int((ay0 + ay1) / 2), -notches)
+    ed.settle(15)
     n_add = 0
     for t in steps:
         num = t[0]
         if t[1] == "add":
             nm, values = t[2], t[3]
-            c, rw = divmod(n_add, rows)
-            x, y = int(ax0 + 14 + c * colw), int(ay0 + 10 + rw * rowh_s)
+            x, y = int(ax0 + 14 + plan[n_add][0] * z), int(ay0 + 10 + plan[n_add][1] * z)
             n_add += 1
             spot[nm] = (x, y)
             ed.move(x, y)
