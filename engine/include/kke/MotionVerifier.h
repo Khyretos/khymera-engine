@@ -212,6 +212,9 @@ struct LocomotionScenario {
     float standStill = 0.0f;  // s standing still first (at stepAt - 0.3), then off at once
     float speed = 1.6f;       // m/s wanted (1.6 walk, 3.6 jog)
     float accel = 16.0f;      // m/s^2 to get there
+    float decel = 12.0f;      // m/s^2 slowing down to a lower wanted speed (speedPlan)
+    // From `speed`: the wanted speed changes to .second at .first seconds after the start (a run, a stop, a walk). Empty: `speed` all along.
+    std::vector<std::pair<float, float>> speedPlan;
     float seconds = 4.0f;     // s of motion after standing
     float heldKg[2] = { -1.0f, -1.0f }; // CharacterIk::holdSteady per hand (-1: nothing)
 };

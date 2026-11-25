@@ -98,7 +98,10 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     double askedSum = 0.0, gotSum = 0.0;
     const int frames = still + static_cast<int>(sc.seconds * 60.0f);
     for (int f = 0; f < frames; ++f) {
-        speed = f < still ? 0.0f : std::min(sc.speed, speed + sc.accel * dt);
+        float wanted = sc.speed;
+        for (const auto& ph : sc.speedPlan)
+            if (float(f - still) / 60.0f >= ph.first) wanted = ph.second;
+        speed = f < still ? 0.0f : speed + std::clamp(wanted - speed, -sc.decel * dt, sc.accel * dt);
         const float asked = speed;
         if (const float limit = ik.stairSpeedLimit(); limit > 0.0f) speed = std::min(speed, std::max(limit, 0.3f)); // (the safety net of a game's controller: the legs are not asked for more than two treads a step)
         if (f >= still) {

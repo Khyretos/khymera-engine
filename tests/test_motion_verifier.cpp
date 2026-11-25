@@ -324,6 +324,26 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
     }
 }
 
+// Chaos Buddies' log (2026-11-25): a run (3.5 m/s) that stops (0.33) and goes straight into a slow walk (0.5-1.0 m/s) dropped both
+// foot locks and had both feet up for 5 frames, the hips jumping 17 x the pace. Plain runs pass; only stop-then-start tripped it.
+TEST(MotionSuite, ARunThatStopsAndSetsOffAgainNeverHasBothFeetUp) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    struct Case { const char* name; float stopFor, stopSpeed, walk; };
+    for (const Case& c : {Case{"run-stop-walk-0.5", 0.4f, 0.33f, 0.5f}, Case{"run-stop-walk-1.0", 0.4f, 0.33f, 1.0f}, Case{"run-stop-walk-0.7-long", 1.0f, 0.2f, 0.7f},
+                          Case{"run-stop-walk-0.8-short", 0.15f, 0.33f, 0.8f}}) {
+        kke::LocomotionScenario sc;
+        sc.name = c.name;
+        sc.speed = 3.5f;
+        sc.seconds = 6.0f;
+        sc.speedPlan = {{0.0f, 3.5f}, {2.0f, c.stopSpeed}, {2.0f + c.stopFor, c.walk}};
+        kke::MotionVerifier::Report r;
+        ASSERT_TRUE(kke::runLocomotionScenario(ual(), sc, r));
+        const uint64_t air = r.count(kke::MotionVerifier::Kind::Airborne);
+        if (std::getenv("KKE_WD_REPORT")) std::printf("[ runstop ] %s airborne %llu hard-text: %s\n", c.name, (unsigned long long)air, r.text().c_str());
+        EXPECT_EQ(air, 0u) << c.name << ": " << r.text();
+    }
+}
+
 // The walk demo's stairs (riser 20 cm, tread 40 cm) and four other flights, going down at 0.7 to 3 m/s, none of it held back.
 // The walk16 PC film (2026-11-25) showed the trailing foot flicking to hip height behind the body at 1.36 m/s: the gait's quick
 // one-tread steps left the feet 0.5 m behind (221 to 306 hard-break frames on this flight). Above what a tread a step follows

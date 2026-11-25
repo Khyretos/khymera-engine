@@ -248,7 +248,9 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     for (int i = 0; i < 2; ++i) {
         feet[i] = positionOf(world[static_cast<size_t>(legs[i]->end)]);
         glm::vec3 ball = m_ball[i] >= 0 ? positionOf(world[static_cast<size_t>(m_ball[i])]) : feet[i];
-        soleAbove[i] = std::max(0.0f, std::min(feet[i].y - m_ankleRest[i], ball.y - m_ballRest[i]));
+        // (below the model's floor plane is kept, down to -maxSunk: a blend of the run and the walk clips has the ball 7 cm under it,
+        // and a sole that is not seen under the ground is not lifted out of it)
+        soleAbove[i] = std::max(-m_s.maxSunk, std::min(feet[i].y - m_ankleRest[i], ball.y - m_ballRest[i]));
         clipFeet[i] = feet[i];
         if (weight <= 0.0f || !ground) continue;
         // Task 122g: the footstep planned as the foot lifted; the foot is probed, and put down, there.
@@ -444,7 +446,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         // Never into the ground: a sole lower than the floor under it comes
         // up at once (a planted foot); one still in the air may ease in.
         if (found[i] && weight > 0.0f) {
-            const float least = std::min(want[i], floorOf[i] - soleAbove[i]) * weight;
+            const float least = (soleAbove[i] < 0.0f ? floorOf[i] - soleAbove[i] : std::min(want[i], floorOf[i] - soleAbove[i])) * weight;
             m_footOffset[i] = std::max(m_footOffset[i], limited ? std::min(least, before + maxUp) : least);
         }
         m_lastFoot[i] = clipFeet[i];

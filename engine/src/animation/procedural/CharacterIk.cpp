@@ -637,6 +637,19 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         }
         m_clipWasPlanted[i] = L.planted;
     }
+    // A walking body never has both clip feet up: a stop from a run into a slow walk (the clip blending jog -> walk -> idle, the
+    // planted test flickering on both feet for a frame) dropped both holds at once, both feet up and the hips jumping 17 x the pace
+    // (Chaos Buddies' log, 2026-11-25). The foot that was down last frame, still low, stays down.
+    if (walking && !m_lock[0].planted && !m_lock[1].planted) {
+        for (int i = 0; i < 2; ++i) {
+            if (m_lock[i].state == LockState::Free || m_groundW <= 0.5f || m_footW[i] > 0.0f) continue; // (held last frame)
+            const bool lowish = clipAnkle[i].y < m_ankleRest[i] + 2.0f * f.plantHeight || (m_ball[i] >= 0 && clipBall[i].y < m_ballRest[i] + 2.0f * f.ballPlantHeight);
+            if (lowish) {
+                m_lock[i].planted = true;
+                break;
+            }
+        }
+    }
     m_clipClock += dt;
     // 2. Held, stepping or free, each foot.
     // The leg to put the ankle on `goal` (world), the sole keeping its turn.
