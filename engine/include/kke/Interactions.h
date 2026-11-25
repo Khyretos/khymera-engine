@@ -113,6 +113,11 @@ struct GripBlock {
     glm::vec3 half{ 0.02f }; // half sizes (m), above 0
 };
 
+// The ghost hand's finger `finger` (0 index .. 3 pinky) for a grab shape, as points in the shape's own space: wrapped round the handle as far as
+// the hand's curl allows, and stopping where it would go into a grip block (blocks are in the item's space, the shape's turn takes a
+// point there). Empty when the hand shape has no such finger. -1: the thumb.
+std::vector<glm::vec3> ghostFinger(const Shape& shape, int finger, const std::vector<GripBlock>& blocks);
+
 // What a thing is for: its tags and its shapes.
 struct Entry {
     std::vector<std::string> tags;

@@ -157,7 +157,8 @@ void drawBox(const Pen& pen, const glm::mat4& frame, const glm::vec3& half, uint
 // The ghost hand: a palm and fingers closing round the grab point's axis
 // (y) from the +z side, as far as the hand shape curls them. Sizes are an
 // adult's hand: palm 9 cm long and 8 cm wide, fingers 8.5 cm.
-void drawHand(const Pen& pen, const glm::mat4& frame, const interact::Shape& s, uint32_t col, float width) {
+void drawHand(const Pen& pen, const glm::mat4& frame, const interact::Shape& s, uint32_t col, float width,
+              const std::vector<interact::GripBlock>& blocks = {}) {
     const interact::HandLook look = interact::handLook(s.hand);
     auto P = [&](const glm::vec3& v) { return glm::vec3(frame * glm::vec4(v, 1.0f)); };
     const float skin = 0.012f; // the middle of a finger lies this far off the surface
@@ -179,7 +180,6 @@ void drawHand(const Pen& pen, const glm::mat4& frame, const interact::Shape& s, 
     }
     const float mirror = s.hands == interact::Hands::Left ? -1.0f : 1.0f; // a left hand wraps the other way
     const float R = std::max(s.halfSize.x, 0.006f) + skin;
-    auto around = [&](float theta, float y, float r) { return P({ mirror * r * std::sin(theta), y, r * std::cos(theta) }); };
     if (look.fingers <= 1) {
         // Pinch: thumb and index meet on the +z side.
         const glm::vec3 tip = P({ 0.0f, 0.0f, R });
@@ -196,25 +196,16 @@ void drawHand(const Pen& pen, const glm::mat4& frame, const interact::Shape& s, 
     std::vector<glm::vec3> palm = { P({ mirror * -0.09f, -span, R }), P({ 0.0f, -span, R }), P({ 0.0f, span, R }), P({ mirror * -0.09f, span, R }),
                                     P({ mirror * -0.09f, -span, R }) };
     pen.strip(palm, col, width);
-    // Four fingers from the knuckles, wrapping round the axis as far as the curl (and their length) allows.
-    const float fingerLen = 0.085f;
-    const float wrap = std::min(look.curl * 1.5f * kPi, fingerLen / R);
+    // Four fingers from the knuckles, wrapping round the axis as far as the curl (and their length) allows, stopping on a grip block.
     for (int f = 0; f < look.fingers; ++f) {
-        const float y = span * (0.75f - 0.5f * float(f));
-        std::vector<glm::vec3> pts;
-        if (look.indexOut && f == 0) { // the trigger finger: straight out along the frame
-            pts = { P({ 0.0f, y, R }), P({ fingerLen * mirror, y, R + 0.004f }) };
-            pen.strip(pts, col, width);
-            continue;
-        }
-        for (int k = 0; k <= 8; ++k) pts.push_back(around(wrap * float(k) / 8.0f, y, R));
+        std::vector<glm::vec3> pts = interact::ghostFinger(s, f, blocks);
+        for (glm::vec3& p : pts) p = P(p);
         pen.strip(pts, col, width);
     }
     // The thumb: from the palm's top edge near the wrist, round the other way when it wraps.
     if (look.thumbWraps) {
-        const float thumbWrap = std::min(0.6f * kPi, 0.06f / R);
-        std::vector<glm::vec3> pts = { P({ mirror * -0.06f, span + 0.005f, R }) };
-        for (int k = 0; k <= 6; ++k) pts.push_back(around(-thumbWrap * float(k) / 6.0f + 0.0f, span + 0.012f, R));
+        std::vector<glm::vec3> pts = interact::ghostFinger(s, -1, blocks);
+        for (glm::vec3& p : pts) p = P(p);
         pen.strip(pts, col, width);
     } else {
         pen.line(P({ mirror * -0.06f, span, R }), P({ mirror * -0.02f, span + 0.035f, R + 0.02f }), col, width); // free, beside the hand
@@ -324,7 +315,7 @@ void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, 
         const uint32_t col = ui::colour(kindColour(s.kind), picked ? 1.0f : 0.7f);
         const float w = picked ? 2.5f : 1.5f;
         if (s.kind == interact::ShapeKind::Grab) {
-            drawHand(pen, frame, s, ui::srgb(0.95f, 0.85f, 0.75f, picked ? 0.95f : 0.65f), w);
+            drawHand(pen, frame, s, ui::srgb(0.95f, 0.85f, 0.75f, picked ? 0.95f : 0.65f), w, e->gripBlocks);
             // The handle the hand holds: its axis, as long as the shape.
             pen.line(glm::vec3(frame * glm::vec4(0, -s.halfSize.y, 0, 1)), glm::vec3(frame * glm::vec4(0, s.halfSize.y, 0, 1)), col, w);
         } else {

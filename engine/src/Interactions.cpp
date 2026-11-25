@@ -70,6 +70,43 @@ HandLook handLook(Hand hand) {
     }
 }
 
+std::vector<glm::vec3> ghostFinger(const Shape& s, int finger, const std::vector<GripBlock>& blocks) {
+    const HandLook look = handLook(s.hand);
+    constexpr float kPiF = 3.14159265358979f;
+    const float skin = 0.012f, span = 0.04f, fingerLen = 0.085f;
+    const float mirror = s.hands == Hands::Left ? -1.0f : 1.0f;
+    const float R = std::max(s.halfSize.x, 0.006f) + skin;
+    const glm::mat4 toItem = s.local();
+    auto inBlock = [&](const glm::vec3& v) {
+        const glm::vec3 m = glm::vec3(toItem * glm::vec4(v, 1.0f));
+        for (const GripBlock& b : blocks)
+            if (glm::all(glm::lessThanEqual(glm::abs(m - b.centre), b.half + glm::vec3(0.006f)))) return true;
+        return false;
+    };
+    auto around = [&](float theta, float y) { return glm::vec3(mirror * R * std::sin(theta), y, R * std::cos(theta)); };
+    std::vector<glm::vec3> pts;
+    if (look.fingers <= 1 || look.mirrored) return pts;
+    if (finger < 0) { // the thumb
+        if (!look.thumbWraps) return pts;
+        const float wrap = std::min(0.6f * kPiF, 0.06f / R);
+        pts.push_back({ mirror * -0.06f, span + 0.005f, R });
+        for (int k = 0; k <= 6; ++k) {
+            pts.push_back(around(-wrap * float(k) / 6.0f, span + 0.012f));
+            if (k > 0 && inBlock(pts.back())) break;
+        }
+        return pts;
+    }
+    if (finger >= look.fingers) return pts;
+    const float y = span * (0.75f - 0.5f * float(finger));
+    if (look.indexOut && finger == 0) return { { 0.0f, y, R }, { fingerLen * mirror, y, R + 0.004f } };
+    const float wrap = std::min(look.curl * 1.5f * kPiF, fingerLen / R);
+    for (int k = 0; k <= 8; ++k) {
+        pts.push_back(around(wrap * float(k) / 8.0f, y));
+        if (k > 0 && inBlock(pts.back())) break;
+    }
+    return pts;
+}
+
 const char* gripKindName(Hand hand) {
     switch (hand) {
     case Hand::Pinch: return "pinch";

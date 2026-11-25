@@ -239,3 +239,28 @@ TEST(Interactions, TriggerGripAndGripBlocksAreKept) {
     EXPECT_FALSE(interact::fromJson(R"({"a": {"grip_blocks": [{"pos": [0,0,0], "half": [0.1, 0, 0.1]}]}})", back, &why));
     EXPECT_NE(why.find("above 0"), std::string::npos);
 }
+
+// The editor's ghost hand: the fingers wrap round the handle, and stop where they would go into a grip block.
+TEST(Interactions, GhostFingersStopOnAGripBlock) {
+    interact::Shape grip;
+    grip.kind = interact::ShapeKind::Grab;
+    grip.position = { 0.0f, 0.2f, 0.0f };
+    grip.halfSize = { 0.02f, 0.07f, 0.0f };
+    const std::vector<interact::GripBlock> none;
+    const std::vector<glm::vec3> free = interact::ghostFinger(grip, 1, none);
+    ASSERT_GT(free.size(), 4u);
+    // A block beside the handle, on the side the fingers wrap towards (both sides, whichever way a hand turns).
+    std::vector<interact::GripBlock> blocks = { { { 0.045f, 0.2f, 0.0f }, { 0.012f, 0.05f, 0.05f } }, { { -0.045f, 0.2f, 0.0f }, { 0.012f, 0.05f, 0.05f } } };
+    const std::vector<glm::vec3> stopped = interact::ghostFinger(grip, 1, blocks);
+    ASSERT_GE(stopped.size(), 2u);
+    EXPECT_LT(stopped.size(), free.size()) << "the finger is shorter against a block";
+    // Same start; the stopped one's last point is where a block begins (it is no further round than the free finger's).
+    EXPECT_NEAR(glm::length(stopped.front() - free.front()), 0.0f, 1e-6f);
+    // A block far away changes nothing.
+    const std::vector<interact::GripBlock> far = { { { 0.5f, 0.2f, 0.5f }, { 0.01f, 0.01f, 0.01f } } };
+    EXPECT_EQ(interact::ghostFinger(grip, 1, far).size(), free.size());
+    // The trigger grip's index finger is straight (two points) and the thumb has a path.
+    grip.hand = interact::Hand::Trigger;
+    EXPECT_EQ(interact::ghostFinger(grip, 0, none).size(), 2u);
+    EXPECT_GT(interact::ghostFinger(grip, -1, none).size(), 2u);
+}
