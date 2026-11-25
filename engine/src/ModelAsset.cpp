@@ -174,8 +174,26 @@ namespace detail {
 
 std::vector<fs::path> textureSearchDirs(const std::string& modelPath, const ModelLoadOptions& options) {
     const fs::path modelDir = fs::path(modelPath).parent_path();
-    std::vector<fs::path> dirs = { modelDir, modelDir / "Textures", modelDir / "textures",
-                                   modelDir.parent_path() / "Textures", modelDir.parent_path() / "textures" };
+    std::vector<fs::path> dirs = { modelDir };
+    // The pack's own Textures folder, however deep the model sits in it: a Synty pack keeps its models in
+    // Models/<kind>/ and its images in Textures/ (and Textures/<kind>/) at its root, while the FBX names the
+    // artist's path (U:\Dropbox\SyntyStudios\...). Up to 4 folders up, never past the project
+    // (a game.json) or its assets folder: a game reads only its own files.
+    std::error_code ec;
+    fs::path at = modelDir;
+    for (int up = 0; up < 5 && !at.empty(); ++up) {
+        for (const char* name : { "Textures", "textures", "Texture", "texture" }) {
+            const fs::path t = at / name;
+            if (!fs::is_directory(t, ec)) continue;
+            dirs.push_back(t);
+            for (fs::directory_iterator it(t, ec), end; !ec && it != end; it.increment(ec))
+                if (it->is_directory(ec)) dirs.push_back(it->path());
+        }
+        if (fs::exists(at / "game.json", ec) || at.filename() == "assets") break;
+        const fs::path parent = at.parent_path();
+        if (parent == at) break;
+        at = parent;
+    }
     for (const std::string& extra : options.textureSearchPaths) dirs.emplace_back(extra);
     return dirs;
 }

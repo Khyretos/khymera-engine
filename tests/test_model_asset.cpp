@@ -121,6 +121,27 @@ TEST(ModelAsset, TextureFoundInExtraSearchPath) {
     fs::remove_all(elsewhere);
 }
 
+// A Synty pack: models two folders down (Models/Characters/), images in Textures/ at the pack's root,
+// and the FBX naming the artist's drive (bake thread 2026-11-25: "texture not found" in crowd_demo).
+TEST(ModelAsset, APacksTexturesFolderIsFoundFromDeepInIt) {
+    fs::path pack = tempDir("kke_model_pack") / "assets" / "POLYGON_Test";
+    fs::path dir = pack / "Models" / "Characters";
+    fs::path obj = writeCubeObj(dir, true);
+    fs::create_directories(pack / "Textures" / "Alts");
+    fs::rename(dir / "Textures" / "Atlas_01.png", pack / "Textures" / "Alts" / "Atlas_01.png");
+    kke::ModelData m = kke::loadModel(obj.string());
+    bool found = false;
+    for (const auto& mat : m.materials) found |= fs::path(mat.albedoTexture).parent_path() == pack / "Textures" / "Alts";
+    EXPECT_TRUE(found) << "the pack's Textures folder (and its sub-folders), 2 folders up";
+    // Never past the project: an image beside the assets folder is not the game's.
+    fs::path outside = pack.parent_path().parent_path();
+    fs::create_directories(outside / "Textures");
+    fs::rename(pack / "Textures" / "Alts" / "Atlas_01.png", outside / "Textures" / "Atlas_01.png");
+    m = kke::loadModel(obj.string());
+    for (const auto& mat : m.materials) EXPECT_TRUE(mat.albedoTexture.empty()) << mat.albedoTexture;
+    fs::remove_all(outside);
+}
+
 // Task 202b: Polytope's swords name "PT_Medieval_Weapons_Texture_01_mask.png" in the author's old
 // folder; the pack ships "PT_Weapons_Texture_01_mask.png" in another. The renamed image is found by
 // its words (all in the wanted name, the same last word); a different last word or too few shared

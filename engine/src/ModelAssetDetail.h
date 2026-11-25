@@ -11,9 +11,10 @@
 
 namespace kke::detail {
 
-// The folders searched for a model's textures: its own folder, then
-// "Textures"/"textures" next to it and one level up, then
-// options.textureSearchPaths.
+// The folders searched for a model's textures: its own folder, then a
+// "Textures" folder (any case, and its sub-folders) next to it or up to 4
+// folders up, stopping at the project (game.json) or its assets folder,
+// then options.textureSearchPaths.
 std::vector<std::filesystem::path> textureSearchDirs(const std::string& modelPath, const ModelLoadOptions& options);
 
 // `fileName` (any slash style; only its last part counts) in one of
