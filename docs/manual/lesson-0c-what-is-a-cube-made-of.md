@@ -1,7 +1,7 @@
 # Lesson 0c: what is a cube made of?
 
 **[theory]** Every step is **[theory]**: nobody has followed these steps in the editor yet. This lesson was written on 2026-11-25 from what the engine's code and files say *today* (the places are named so you can check them, and each button or row
-has its file and line in a hidden comment), and it says plainly where the editor can not yet show you what you need. Those places are gaps G40 to G45 in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
+has its file and line in a hidden comment), and it says plainly where the editor can not yet do what you need. Those places are gaps G40 to G45 in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
 Where a step will change once a gap is fixed, a box says "Coming soon" and what to do for now.
 It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a plane, a cube and a sphere with the editor's **+ Add** and **Add component** (build b40 or newer).
 The labels of the **+ Add** parts (sections 2, 4 and 5) are from the editor thread's description of commit `7b034a48d`, not from its source (the bundle `editor-add-on-3313` was not here when this was written): each is **[theory]** and its comment says what to check. Time: about 20 minutes. Only the first part needs a line of code.
@@ -95,11 +95,20 @@ Field by field, in plain words:
 What you changed in the Inspector is what you read in the file: change **Bounce**, press **Ctrl+S**, open the source again and the number moved (each change is saved to the file at once and is one undo step). <!-- source: docs/EDITOR.md "Components (+ Add component)" -->
 Click **Shape code (C++)**: it opens `engine/src/ShapeMesh.cpp`, the engine's own code that makes the cube's mesh from its size. It is read only. <!-- source: EditorAddUi.cpp:285 -->
 
-What the Inspector of a body made by a *script* (`physics.box`) shows is less: its list entry is `Body 12 (dynamic)` and its **Physics body** rows (**Moves**, **Centre**, **Half size**, **Velocity**, **Spin**, **Mass**) are only shown. <!-- source: EditorModule.cpp:911; EditorInspector.cpp:714-729 --> A model has a **Made by** row. <!-- source: EditorInspector.cpp:668 -->
+What the Inspector of a body made by a *script* (`physics.box`) shows is different, see "A cube a script made" below: its list entry is `Body 12 (dynamic)`, its **Physics body** rows **Moves**, **Centre**, **Half size**, **Velocity**, **Spin** and **Mass** are only shown, and **Friction**, **Bounce**, **Material** and **Layer** can be changed live. <!-- source: EditorModule.cpp:911; EditorInspector.cpp:714-729 --> A model has a **Made by** row too. <!-- source: EditorInspector.cpp:668 -->
 
-> Coming soon (G40): a **Made by** row and a **View source** button for script-made bodies too. For now: **Open source** works on things made with **+ Add**; for a body a script made, open the **Code** view and look for `physics.box` yourself.
+### A cube a script made, and how to keep it
 
-> G41 is answered for things made with **+ Add**: the shape's **Size** and the **Collider** and **Rigid body** rows are editable, and saved to the prefab. Still read-only: the **Physics body** rows of a body a script made.
+Put the line from section 1 into `scripts/main.lua` and press **Play** (**F5**), then **F2** to come back to the editor: the game keeps running inside it, and the Scene tree lists its bodies. <!-- source (editor-add2-on-3313, b8abd2220): docs/EDITOR.md "Bodies a script made" -->
+
+1. The cube is in the Scene tree under **Physics bodies**, named like `Body 12 (dynamic)`. Click it. <!-- source: EditorModule.cpp:911 (the name), EditorShellUi.cpp:155 "Physics bodies" -->
+2. At the bottom of the Inspector it says **Made by main.lua line 1** (the script and the line that made it). <!-- source: EditorAddUi.cpp bodyInspectorExtras, the "Made by %s" line -->
+3. Click **View source**: the Code view opens `main.lua` at that line, so you can change the shape, size or density *for good*. <!-- source: EditorAddUi.cpp bodyInspectorExtras "View source" -> showCodeAt -->
+4. In the **Physics body** group the rows **Friction**, **Bounce**, **Material** and **Layer** can be changed while the game runs (a **Layer** is picked by name; **Collides with** is only shown). **They are live only**: when the script reloads it makes the body again from its own line, so a change you want to keep goes in the line (or into a prefab, next step). **Shape** and **Density** come from that line. <!-- source: EditorInspector.cpp (Physics body: Friction, Bounce, Material, Layer, Collides with) -->
+5. Click **Save as prefab** (or right-click the row and choose **Save as Prefab**): the cube is saved as `prefabs/cube.prefab.json` (`cube2` if `cube` exists), with its shape and size, a collider, its rigid body (**Type**, mass), friction, bounce and layers. <!-- source: EditorAddUi.cpp prefabFromBody; EditorShellUi.cpp:2641 "Save as Prefab" -->
+6. Place copies with **+** > **Model...** or by dragging the file from the Project panel. Each copy is a thing made with **+ Add**: edit it in the Inspector, with no code (section 2 above). <!-- source: the "Save as prefab" tip in EditorAddUi.cpp -->
+
+So the two gaps are answered: a script-made body now says which line made it and opens it (G40), its grip and bounce can be tried live (G41), and it can be kept as a file (G44, first part).
 
 ## 3. Where the cube is made in the engine
 
@@ -136,7 +145,7 @@ A cube made by `physics.box` lives in code. The engine's files that describe obj
 
 Before **+ Add** there was no file you could open and edit that said "this is a dynamic box, 1 kilogram, bouncy, on this layer". A cube made with **+ Add** is that file (below).
 
-> A cube made with **+ Add** *is* a file now: `prefabs/cube.prefab.json`, which **Open source** opens (section 2). The prefab's shape fields are the Collider (**Shape**, size) and the **Rigid body** (**Type**, **Mass**, **Friction**, **Bounce**). <!-- source: Prefab.cpp:184-219, EditorAddUi.cpp --> Coming soon (G44): editor buttons for the new shapes (wedge, hull, capsule) and a shape file for them. For now: the code route in section 7.
+> A cube made with **+ Add** *is* a file: `prefabs/cube.prefab.json`, which **Open source** opens (section 2). A body a script made becomes one with **Save as prefab** (section 2). The prefab's shape fields are the Collider (**Shape**, size) and the **Rigid body** (**Type**, **Mass**, **Friction**, **Bounce**). <!-- source: Prefab.cpp:184-219, EditorAddUi.cpp prefabFromBody --> Still open (G44, second part): editor buttons and a shape file for the wedge, hull and capsule, which today a script makes. For now: the code route in section 7.
 
 ## 6. Make it a different shape
 
@@ -206,7 +215,7 @@ local wedge = physics.wedge { pos = Vec(3, 0.5, 0), size = Vec(2, 1, 2), rot = V
 
 Every body can be turned this way now (`yaw`, `rot` or a quaternion), and `physics.rotation(id)` and `physics.setRotation(id, ...)` read and change a body's turn while the game runs. A capsule (a pill: a cylinder with round ends) is `physics.capsule { pos = Vec(0, 2, 0), radius = 0.3, height = 1.6 }`.
 
-> Coming soon (G44): the editor's own buttons for these shapes, and a shape file you can save. For now: the code route above is the way; the editor's Inspector still only shows a body's rows.
+> Coming soon (G44, second part): the editor's own buttons for the wedge, hull and capsule, and a way to save them as a prefab (**Save as prefab** today saves a box or a ball). For now: the code route above.
 
 ## What you learned
 
@@ -217,9 +226,9 @@ the engine has collision layers but does not let you choose them; and (before bu
 
 | # | What | Where it shows |
 |---|---|---|
-| G40 | **View source** for a selected object: a body should say which script and line made it (models do) and offer to open it in the Code view. | section 2 |
-| G41 | The body's rows editable in the Inspector. The thread's build has **Collider** and **Rigid body** rows you can change on things made with **+ Add** (to check in the bundle); a script-made body's **Physics body** rows are still read-only. | section 2 |
+| G40 | Done in the editor-add2-on-3313 build: a script-made body's Inspector says **Made by** `main.lua line N` with a **View source** button. | section 2 |
+| G41 | Done: **Friction**, **Bounce**, **Material** and **Layer** of a script-made body change live (not kept after a reload); the shape and density come from its line (**View source**); things made with **+ Add** have all their rows editable and saved. | section 2 |
 | G42 | Lua could only make boxes and spheres, and a box could only be yawed. Done in another thread (build b40 and newer): `physics.hull`, `physics.wedge`, `physics.capsule` and a turn for every body; section 7 uses them. The editor's own buttons come with G44. | section 7 |
 | G43 | Done in the editor-add-on-3313 build: **Collision layers** on the game's page, **Is on** / **Collides with** in the Inspector, `layers` / `collidesWith` in Lua and in the prefab file; the engine's own test shows a box falling through a layer it does not collide with. Not done by anyone with a click-through. | section 4 |
-| G44 | A cube made with **+ Add** is `prefabs/<name>.prefab.json`; still open: editor buttons and a shape file for the wedge, hull and capsule. | sections 5, 7 |
+| G44 | First part done: **Save as prefab** (Inspector button, and **Save as Prefab** on the Scene row) writes `prefabs/<shape>.prefab.json` for a box or ball; still open: wedge, hull and capsule as prefabs and editor buttons for them. | sections 2, 5, 7 |
 | G45 | Wedges, cylinders and stairs in the Level panel collide as their box: a ramp built there can not be rolled down. | section 6 |
