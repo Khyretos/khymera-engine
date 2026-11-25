@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**529 headers, 11497 public declarations, 11492 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**529 headers, 11500 public declarations, 11495 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -283,7 +283,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ProcessRun.h` | Runs a GPMN diagram (docs/plans/gpmn.md section 5): the player's progress is tokens that move along the edges. | 20 | 20 |
 | `Profiler.h` | A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md). | 53 | 52 |
 | `ProjectHealth.h` | ProjectHealth: the Project Analyzer (task 233, docs/PROJECT_REGISTRY.md). | 9 | 9 |
-| `ProjectHistory.h` | ProjectHistory: what happened in a project, and best-effort time travel (task 233, docs/PROJECT_REGISTRY.md). | 17 | 17 |
+| `ProjectHistory.h` | ProjectHistory: what happened in a project, and best-effort time travel (task 233, docs/PROJECT_REGISTRY.md). | 18 | 18 |
 | `ProjectRegistry.h` | ProjectRegistry: the hidden `.kke/` folder every project keeps (tasks 234 and 233, docs/PROJECT_REGISTRY.md). | 7 | 7 |
 | `Projectiles.h` | Projectiles: bullets that fly, drop, hit, push, go through or bounce off. | 25 | 25 |
 | `Ragdoll.h` | A ragdoll as plain data: boxes and the joints between them, in world space. | 16 | 16 |
@@ -471,7 +471,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/LobbyModule.h` | The start menu and "press A to join" for local multiplayer games: a kke::Lobby fed from every connected controller and the keyboard, shown… | 16 | 16 |
 | `modules/MarketplaceUiModule.h` | Renders MarketplaceIndex's scanned game list as an actual RmlUi document — the first real proof that scanning game.json manifests and displ… | 1 | 1 |
 | `modules/MaterialGridModule.h` | This entire module only exists when KKE_ENABLE_FEMFX is on — same guard, same reasoning, as kke::PhysicsModule itself (see PhysicsModule.h). | 4 | 4 |
-| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 124 | 124 |
+| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 126 | 126 |
 | `modules/NetModule.h` | Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN lis… | 66 | 66 |
 | `modules/OrbitCameraModule.h` | A generic mouse-driven orbit camera: left-drag to orbit, right-drag to pan, scroll to zoom, plus an "auto-orbit" toggle. | 24 | 24 |
 | `modules/ParticleModule.h` | A GPU compute-driven particle system: particle state (position, velocity, life) lives entirely in a storage buffer on the GPU. | 1 | 1 |
