@@ -35,6 +35,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         ik.settings().feet.soleSnap = 0.03f;
         if (pelvis >= 0) ik.settings().tall.height = computeRestPose(rig)[static_cast<size_t>(pelvis)][3].y;
     }
+    if (const char* e = std::getenv("KKE_STAIR_GAIT")) { if (std::atoi(e) == 0) ik.settings().stairs.on = false; } // (as the games' switch: the walk clip's feet on the stairs)
     MotionVerifier verify(rig, &rig);
     if (limits) verify.limits() = *limits;
     const glm::vec3 fwd = modelForward(rig);

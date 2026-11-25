@@ -66,7 +66,7 @@ public:
         float stepCrouch = 0.12f; // m the hips may go down for a step (more is a lunge: a nearer tread instead)
         bool cadenceFromClip = false; // CharacterIk: the steps a second are the clip's own (its foot landings), not `cadence`
         float maxCadence = 3.2f;  // the most steps a second a person takes on stairs (speedLimit)
-        float maxCadenceDown = 2.5f; // the most steps a second the legs follow down stairs, a tread a step (PC film 2026-11-25: at 3.4 on 40 cm treads (1.36 m/s, past runBody) the feet fell 0.5 m behind the body and the trailing foot flicked up; measured 280 hard-break frames, 0 at 2.5)
+        float maxCadenceDown = 2.5f; // the most steps a second the gait follows down stairs, a tread a step; faster is a jog (the clip's legs). At 3.4 the feet fell 0.5 m behind the body (walk16 film: the trailing foot flicked to hip height)
         float cadence = 2.6f;     // steps a second up or down stairs: a step covers as many treads as that pace needs (1 or 2)
         float stepToSpeed = 0.35f; // m/s: under it both feet stand on each tread
         float swingShare = 0.8f;  // the swing lasts this share of the body's time over the step
@@ -136,6 +136,8 @@ public:
     // The quickest body speed (m/s) the legs can follow on these stairs (steps a second x the treads a step x the tread's depth); 0 when
     // not known. A game's controller keeps the body under it: faster than the feet can step, the legs stretch past their range.
     float speedLimit() const { return m_speedLimit; }
+    // True while a jog down has the stair gait stand aside (the clip's legs and the foot probes carry it).
+    bool jogging() const { return m_jog; }
     bool active() const { return m_active; }
     // Handing the feet back to the clip (off the stairs, a jump, switched off).
     bool fadingOut() const { return m_fadingOut; }
@@ -180,6 +182,8 @@ private:
     Settings m_s;
     Foot m_foot[2];
     float m_speedLimit = 0.0f;
+    float m_flightDepth = 0.3f;        // m: the tread depth of the flight ahead
+    bool m_jog = false; // a jog down: the clip's legs carry the flight
     float m_weight = 0.0f;
     bool m_active = false;
     bool m_down = false;

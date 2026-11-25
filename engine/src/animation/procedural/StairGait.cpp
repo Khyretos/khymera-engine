@@ -360,8 +360,20 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     for (size_t t = 1; t < m_treads.size(); ++t)
         if (m_treads[t].s0 > -0.2f && std::abs(m_treads[t].y - m_treads[t - 1].y) >= m_s.riserMin) {
             m_down = m_treads[t].y < m_treads[t - 1].y;
+            m_flightDepth = std::clamp(m_treads[std::min(t + 1, m_treads.size() - 1)].s1 - m_treads[std::min(t + 1, m_treads.size() - 1)].s0, 0.2f, 0.6f);
             break;
         }
+    // A jog down (faster than the legs can follow a tread a step, speedLimit): not this gait. Two-tread steps down measured past
+    // the hip's range (121 hard frames at 1.9 m/s) and quick one-tread steps left the feet 0.5 m behind the body (walk16 PC
+    // film: the trailing foot flicked to hip height); the clip's legs with the foot floor probe did better at full speed.
+    // Decided as the flight comes (not mid-flight: a hand-over through the speed ramp measured worse than either) and kept until
+    // the flight is behind.
+    {
+        const float limit = m_flightDepth * m_s.maxCadenceDown;
+        if (!stairs) m_jog = false;
+        else if (!m_active && !m_jog) m_jog = m_down && limit > 0.0f && m_speed > limit * 1.05f;
+        if (m_jog) stairs = false;
+    }
     const bool feetApart = m_active && std::abs(m_foot[0].floor - m_foot[1].floor) > 0.5f * m_s.riserMin;
     // Kept while the feet are on two floors, or the foot in the air goes from one floor to another.
     const int air = swinging();
