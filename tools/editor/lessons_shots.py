@@ -686,8 +686,15 @@ class Lab:
         self.ed.settle(30)
         return True
 
-    def field(self, tip):
-        return [i for i in self.vis() if "inspector" in i.window.lower() and not i.popup and i.tip.startswith(tip) and i.kind not in ("button", "tree row", "tab", "menu")]
+    def field(self, name):
+        """The Inspector's box for the row called `name` (its tip begins "name. ...")."""
+        return [i for i in self.vis() if "inspector" in i.window.lower() and not i.popup and i.tip.startswith(name + ".")]
+
+    def row(self, text=None, begins=None, ends=None):
+        """Rows of the Scene tree by their name."""
+        got = [i for i in self.vis() if i.window.lower().find("scene") >= 0 and not i.popup and i.centre[0] < 360 and i.centre[1] > 150
+               and (text is None or i.text == text) and (begins is None or i.text.startswith(begins)) and (ends is None or i.text.endswith(ends))]
+        return sorted(got, key=lambda i: -(i.rect[2] - i.rect[0]))
 
     def named(self, text, popup=None, window=None, exact=True):
         return [i for i in self.vis() if (i.text.strip() == text if exact else text in i.text) and (popup is None or i.popup == popup)
@@ -705,6 +712,52 @@ class Lab:
             self.ed.wheel(x, 500, -3)
             self.ed.settle(10)
         return bool(self.named(text, popup=False))
+
+    def scroll_field(self, name):
+        """The Inspector's box for the row `name`: from the top of the Inspector, scrolling down a little at a time until it shows."""
+        insp = [i for i in self.vis() if "inspector" in i.window.lower()]
+        if insp:
+            self.ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 500, 40)
+            self.ed.settle(10)
+        for _ in range(12):
+            got = self.field(name)
+            if got:
+                return got
+            insp = [i for i in self.vis() if "inspector" in i.window.lower()]
+            if not insp:
+                break
+            self.ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 500, -2)
+            self.ed.settle(10)
+        return self.field(name)
+
+    def tint(self, rgb, step):
+        """The Inspector's Tint row (three numbers beside the "0-1" button): types a colour."""
+        marks = [i for i in self.vis() if "inspector" in i.window.lower() and i.text == "0-1"]
+        if not marks:
+            self.scroll_field("Mass")
+            marks = [i for i in self.vis() if "inspector" in i.window.lower() and i.text == "0-1"]
+        if not marks:
+            self.dump("no-tint")
+            self.r.gap(step, "a Tint row in the Inspector", "not on screen")
+            return False
+        for n, value in enumerate(rgb):
+            y = marks[0].centre[1]
+            row = sorted((i for i in self.vis() if "inspector" in i.window.lower() and not i.popup and i.kind != "button" and abs(i.centre[1] - y) < 8
+                          and i.centre[0] < marks[0].centre[0]), key=lambda i: i.centre[0])
+            if len(row) < 3 or not self.number(row[n], value, step):
+                return False
+        return True
+
+    def type_box(self, step):
+        """Opens the Rigid body's Type list: the box one row above Mass (the list box does not tell its name to the test link)."""
+        mass = self.scroll_field("Friction")   # a Static body has no Mass row; Friction is always there
+        if not mass:
+            self.dump("no-mass")
+            self.r.gap(step, "the Rigid body rows", "no Friction box on screen")
+            return False
+        self.r.banner(step)
+        self.ed.click_at(mass[0].centre[0], mass[0].centre[1] - (58 if self.field("Mass") else 29))
+        return True
 
     def rigid_body(self, step):
         self.scroll_to("Add component", step)
@@ -735,6 +788,18 @@ class Lab:
         self.ed.settle(40)
         self.r.shot(f"{tag}-back")
         self.say(f"{tag}: heights after F2: " + ", ".join(f"{a} y={(self.where(i) or (0, 0, float('nan'), 0))[2]:.2f}" for a, i in watch))
+
+
+def pick_row(lab, name, step):
+    """Clicks a Scene tree row by its icon end: the middle of a picked row is a rename box."""
+    row = lab.row(text=name)
+    if not row:
+        lab.dump("no-row-" + name)
+        lab.r.gap(step, f"a '{name}' row in the Scene tree", "no such row on screen")
+        return False
+    lab.r.banner(step)
+    lab.ed.click_at(row[0].rect[0] + 28, row[0].centre[1])
+    return True
 
 
 def new_blank(r, name):
@@ -779,10 +844,14 @@ def lessonB40(r):
         return
     r.shot("plane-added")
     lab.dump("plane-inspector")
+    if lab.tint(("0.2", "0.3", "0.25"), "step 3: colour the floor (Tint)"):
+        r.shot("plane-coloured")
     cube = lab.add("Cube", "step 4: + Add > Cube")
     if not cube:
         return
     r.shot("cube-added")
+    if lab.tint(("1", "0.55", "0.1"), "step 4b: colour the cube (Tint)"):
+        r.shot("cube-coloured")
     three = lab.triple(None)
     lab.dump("cube-inspector")
     if three and lab.number(three[1], "3", "step 5: type 3 into Position Y"):
@@ -802,11 +871,12 @@ def lessonB40(r):
             if three:
                 lab.number(three[axis], value, f"step 8: sphere Position {'XYZ'[axis]} = {value}")
         lab.say(f"sphere placed at {lab.where(sphere[0])}")
+        if lab.tint(("0.6", "0.3", "0.9"), "step 8b: colour the sphere (Tint)"):
+            r.shot("sphere-coloured")
         r.shot("sphere-placed")
         if lab.rigid_body("step 9: sphere Rigid body"):
             lab.dump("sphere-rigid-body")
-            lab.scroll_to("Bounce", "step 9: Bounce")
-            bounce = lab.field("How much it bounces back")
+            bounce = lab.scroll_field("Bounce")
             if bounce and lab.number(bounce[0], "0.8", "step 9: Bounce 0.8"):
                 r.shot("sphere-bounce")
             elif not bounce:
@@ -814,23 +884,18 @@ def lessonB40(r):
                 r.gap("step 9: Bounce", "a Bounce number in the Rigid body rows", "not found")
         lab.play("step10", [("cube", cube[0]), ("sphere", sphere[0])], "step 10: Play")
     # the mistake: the cube's Type on Static
-    row = [i for i in lab.vis() if i.kind == "tree row" and i.text.strip().lower().startswith("cube")]
-    if lab.press(row, "mistake 1: click the cube in the Scene tree", "a Cube row in the Scene tree"):
+    if pick_row(lab, "Cube", "mistake 1: click the cube in the Scene tree"):
         r.ed.settle(20)
-        lab.scroll_to("Type", "mistake 1")
-        kind = lab.field("Static: never moves")
-        if lab.press(kind, "mistake 1: the Type box", "the Type box in Rigid body"):
+        if lab.type_box("mistake 1: the Type box"):
             r.ed.settle(10)
             r.shot("type-menu")
             if lab.press(lab.named("Static", popup=True), "mistake 1: choose Static", "'Static' in the Type list"):
                 r.ed.settle(30)
                 r.shot("type-static")
                 lab.play("mistake", [("cube", cube[0])], "mistake 2: Play")
-                row = [i for i in lab.vis() if i.kind == "tree row" and i.text.strip().lower().startswith("cube")]
-                lab.press(row, "mistake 3: click the cube again", "a Cube row")
+                pick_row(lab, "Cube", "mistake 3: click the cube again")
                 r.ed.settle(20)
-                lab.scroll_to("Type", "mistake 3")
-                if lab.press(lab.field("Static: never moves"), "mistake 3: the Type box", "the Type box"):
+                if lab.type_box("mistake 3: the Type box"):
                     r.ed.settle(10)
                     if lab.press(lab.named("Dynamic", popup=True), "mistake 3: choose Dynamic", "'Dynamic' in the Type list"):
                         r.ed.settle(30)
@@ -844,35 +909,23 @@ def lessonC40(r):
     lab = Lab(r)
     if not new_blank(r, "lesson_0c_cube"):
         return
-    # section 1: the line in main.lua
-    if r.click("Code", step="section 1: the Code view (</>)"):
-        r.ed.settle(30)
-        r.shot("code-view")
-        if not r.ed.frame().find(text="main.lua"):
-            lab.press(lab.named("scripts", exact=False), "section 1: open the scripts folder", "the scripts folder")
-            r.ed.settle(10)
-        if r.ed.frame().find(text="main.lua"):
-            r.click("main.lua", step="section 1: double-click main.lua", double=True)
-            r.ed.settle(30)
-        r.shot("main-lua")
-        r.ed.click_at(900, 380)
-        r.ed.settle(5)
-        r.ed.key("a", "ctrl")
-        r.ed.key("Delete")
-        r.ed.type("local crate = physics.box { pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2) }\n")
-        r.ed.settle(10)
-        r.ed.key("s", "ctrl")
-        r.ed.settle(60)
-        r.shot("typed-line")
-    r.click("Scene", step="back to the Scene view")
+    # section 1 (typing the line in the Code view) is not clicked: editing in the Code view hides it on this build (gap G49).
+    # The line is written into the project's main.lua from outside (test setup, not a lesson step); the running game reloads it.
+    try:
+        env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+        main_lua = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]) / "scripts" / "main.lua"
+        main_lua.write_text("local crate = physics.box { pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2) }\n")
+        r.ed.settle(90)
+    except (OSError, IndexError) as why:
+        r.gap("section 1 setup", "the project's main.lua", str(why))
     r.ed.settle(40)
     r.shot("scene-with-script-cube")
     lab.say("scene rows: " + str([o.get("name") for o in r.ed.objects("").get("objects", [])][:20]))
-    body = [i for i in lab.vis() if i.kind == "tree row" and i.text.startswith("Body ")]
+    body = lab.row(begins="Body ", ends="(dynamic)")
     if not body:
         lab.press(lab.named("Physics bodies", exact=False), "section 2: open Physics bodies", "a Physics bodies row")
         r.ed.settle(15)
-        body = [i for i in lab.vis() if i.kind == "tree row" and i.text.startswith("Body ")]
+        body = lab.row(begins="Body ", ends="(dynamic)")
     if lab.press(body, "section 2: click the script's body", "a 'Body N (...)' row in the Scene tree"):
         r.ed.settle(30)
         r.shot("script-body-inspector")
@@ -905,8 +958,7 @@ def lessonC40(r):
                 lab.say(f"could not read prefabs/cube.prefab.json: {why}")
             r.click("Scene", step="back to the Scene view")
             r.ed.settle(30)
-        row = [i for i in lab.vis() if i.kind == "tree row" and i.text.strip().lower().startswith("cube")]
-        if lab.press(row, "section 2: click the cube again", "a Cube row"):
+        if pick_row(lab, "Cube", "section 2: click the cube again"):
             r.ed.settle(20)
         if lab.scroll_to("Shape code (C++)", "section 2") and lab.press(lab.named("Shape code (C++)", popup=False), "section 2: Shape code (C++)", "'Shape code (C++)' in the Inspector"):
             r.ed.settle(60)
@@ -914,7 +966,33 @@ def lessonC40(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40}
+def lessonG49(r):
+    """The Code view: type ONE letter at the end of main.lua; what is left on screen, and what the editor's own Problems and log say."""
+    lab = Lab(r)
+    if not new_blank(r, "code_view_edit"):
+        return
+    if not r.click("Code", step="the Code view"):
+        return
+    r.ed.settle(30)
+    r.ed.click_at(900, 380)
+    r.ed.settle(10)
+    r.shot("cursor-at-end")
+    r.ed.type("x")
+    r.ed.settle(30)
+    r.shot("one-letter-typed")
+    lab.say(f"after typing one letter: controls named main.lua on screen: {len(r.ed.frame().find(text='main.lua'))}; hover {r.ed.frame().hover}")
+    lab.say("problems: " + json.dumps(r.ed.problems(), default=str)[:3000])
+    lab.say("log: " + " || ".join(str(l) for l in r.ed.log_lines(200) if any(w in str(l).lower() for w in ("error", "assert", "imgui", "warn")))[:3000])
+    if r.click("Scene", step="back to the Scene view"):
+        r.ed.settle(30)
+        r.shot("scene-after")
+    if r.click("Code", step="the Code view again"):
+        r.ed.settle(30)
+        r.shot("code-again")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49}
 
 
 def pick_port(low=7600, high=7899):

@@ -29,12 +29,15 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 1. **Start the editor** and look at the launcher (the page called Kreative Kompas). Click **New project**.
 2. In the box that opens, click the **Name** field and type `my_first_3d`.
 3. Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
-4. Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows only what every game has: **Camera**, **Mood**, and under **Lights** the **Sun** and **Light 1**. (Seen in a real run on 2026-11-25: [theory] for the exact words of the rest of the steps.)
+4. Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows your project's name and, under it, a **Camera**. (Seen on build 40 on 2026-11-25 in the lesson 0b test run; older builds also list a **Mood** and the **Lights**.)
 5. **Open the script.** Click the `</>` icon at the left edge (the Code view). The **Files** list shows `assets`, `scripts`, `game.json` and `README.md`. Click the little **arrow** beside `scripts` to open that folder, then double-click **main.lua**. It holds a few comment lines and a `hook.Add("Init"...)` that prints a hello. (Until you open a file the middle of the Code view says **No file open**: nothing you type goes anywhere.)
 
 ## Build the world
 
-6. **Make the floor.** Delete everything in the file (click in the text, press **Ctrl+A**, press **Delete**) and type:
+> [!WARNING]
+> In build 40, selecting all the text in the Code view (**Ctrl+A**) and deleting or replacing it **hides the code page and the side panels** (gap G49, seen in a test run on 2026-11-25). Until it is fixed, do not clear the file: type your lines **under** what is already there.
+
+6. **Make the floor.** Click below the last line of the file (the few lines already there can stay: they only print a hello message), press **Enter** twice and type:
 
    ```lua
    -- The floor: a wide, flat, solid box.
@@ -140,11 +143,11 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 
 ## Extra, no code: make a cube that falls
 
-**[theory]** (needs build b40 or newer; the labels are from the editor thread's description, not yet clicked.) You do not need any code to add one more thing to this world:
+**[theory]** (needs build b40 or newer; the same clicks are **[proven]** in a Blank project in [Lesson 0b](lesson-0b-shapes-and-physics.md), not in this world.) You do not need any code to add one more thing to this world:
 
 15. Press **F2** if the game is running. In the Scene tree click the **+** button (left of **Filter nodes**) and choose **Cube**.
 16. In the Inspector type `3` into the **Y** number of its **Position**, click **Add component** and choose **Rigid body**. Leave **Type** on **Dynamic**.
-17. Click **Play** (**F5**): the cube falls onto your floor. **F2** brings you back; the cube is where you put it.
+17. Give it a colour so you can see it: type `1`, `0.55`, `0.1` in its **Tint** boxes. Then click **Play** (**F5**): the cube falls onto your floor. **F2** brings you back; the cube is where you put it.
 
 [Lesson 0b](lesson-0b-shapes-and-physics.md) does this slowly, step by step, and shows the mistake to look for if the cube hangs in the air.
 

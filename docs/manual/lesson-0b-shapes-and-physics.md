@@ -1,7 +1,8 @@
 # Lesson 0b: make a floor, a cube and a ball, and watch physics (no code)
 
-**[theory]. Needs build b40 or newer** (the build with **+ Add**, **Add component** and the Collider in the editor). Every step below is **[theory]**: nobody has followed them with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at.
-Each button and row name below was checked against the source of the editor build that has **+ Add** (the bundle `editor-add-on-3313`, commit `7b034a48d`: `engine/src/modules/EditorAddUi.cpp`, `EditorShellUi.cpp`, `EditorInspector.cpp` and `docs/EDITOR.md`, "Adding things (+ Add)" and "Components (+ Add component)"); the file and line are in a hidden comment after the step. The editor thread also ran this flow once itself (Plane, Cube at height 3, Rigid body, F5, the cube falls from 3 to 0, F2, it is back at 3). No mouse-driven click-through of these pages has been done, so all of it stays **[theory]**.
+**Needs build b40 or newer** (the build with **+ Add**, **Add component** and the Collider in the editor).
+**[proven]** on a step means: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did that step in the build 40 editor, on a new Blank project, and the pictures it took were looked at. **[theory]** means nobody has done it with the mouse yet.
+The words for buttons and rows were also checked against the editor's source (the file and line are in a hidden comment after the step).
 
 You will make a floor, a cube that falls and lands on it, and a ball that bounces. **No code, no terminal.** Time: about 15 minutes.
 
@@ -18,40 +19,83 @@ You will make a floor, a cube that falls and lands on it, and a ball that bounce
 
 ## Start
 
-1. **Start the editor** and click **New project**. Type a name in **Name**, for example `my_shapes`, click **Blank** under **Start with**, then **Make and open**. <!-- source: EditorStartUi.cpp:674,718,746 --> The Scene list shows a **Camera**, a **Mood** and the **Lights** (a **Sun** and **Light 1**).
+1. **[proven]** **Start the editor** and click **New project**. Type a name in **Name**, for example `my_shapes`, click **Blank** under **Start with**, then **Make and open**. <!-- source: EditorStartUi.cpp:674,718,746 --> The editor opens. The Scene list on the left shows your project's name and, under it, a **Camera**.
 
 ## Make the floor
 
-2. **Add a plane.** In the Scene tree click the **+** button (to the left of **Filter nodes**), or right-click and choose **Add**. In the menu choose **Plane**. <!-- source (editor-add-on-3313): EditorShellUi.cpp:2218 addButton(), EditorShellUi.cpp:2582 menu "Add"; items Cube, Sphere, Capsule, Plane, Cylinder, Light, Camera, Empty, Group, Model... (EditorAddUi.cpp kAddEntries) --> A flat square appears and is named **Plane**.
-3. **That is the whole floor.** A new Plane already has a **Static** collider, so it will not move and things can land on it. Click it in the Scene list and look at the Inspector: **Placement** (**Position**, **Turn**, **Scale**, **Tint**, **Shown**), then **Components** (the plane's own **Shape** and **Size** (10 x 10 metres), and its **Collider**). <!-- source: EditorInspector.cpp:590-607; EditorAddUi.cpp:273-285,378,429; a plane is made with a collider: EditorAddUi.cpp:114 -->
+2. **[proven]** **Add a plane.** In the Scene list click the **+** button (to the left of **Filter nodes**). In the menu choose **Plane**. <!-- source: EditorShellUi.cpp addButton(); EditorAddUi.cpp kAddEntries --> A flat square appears. The Scene list shows **Models** > **Plane**, and under **Physics bodies** one body.
 
-> A game whose `game.json` has no `RigidBodies` module shows a **Turn on physics** button in **Components**: click it once, then close the game and open it again (physics starts with the game). <!-- source: EditorAddUi.cpp:570 -->
+![The + menu: Cube, Sphere, Capsule, Plane, Cylinder, Light, Camera, Empty, Group, Model, Viewport](lessons-media/lesson0b-add-menu.jpg)
+*The + menu: Cube, Sphere, Capsule, Plane, Cylinder, Light, Camera, Empty, Group, Model, Viewport*
+
+3. **[proven]** **That is the whole floor.** A new Plane already has a **Collider**, so things can land on it, and it never moves. Look at the **Inspector** on the right: **Placement** (**Position**, **Turn**, **Scale**, **Tint**, **Shown**), then **Components** (**Kind**, the shape's **Size** of 10 x 10 metres, and its **Collider**). <!-- source: EditorInspector.cpp; EditorAddUi.cpp -->
+4. **[proven]** **Give the floor a colour.** Everything you add starts in the same flat grey, so a cube on a grey floor **cannot be seen** (this is a gap, G48). In **Placement** find **Tint**: three number boxes (red, green, blue, each from 0 to 1). Double-click the first one, type `0.2`, press **Enter**; then `0.3` in the second and `0.25` in the third. The floor turns dark green.
+
+![Tint 0.2, 0.3, 0.25: a dark green floor](lessons-media/lesson0b-floor-coloured.jpg)
+*Tint 0.2, 0.3, 0.25: a dark green floor*
+
+> A game whose `game.json` has no `RigidBodies` module shows a **Turn on physics** button in **Components**: click it once, then close the game and open it again. **[theory]** <!-- source: EditorAddUi.cpp:570 -->
 
 ## Make a cube that falls
 
-4. **Add a cube.** **+** > **Cube**. The Scene list calls it **Cube** (a second one is `cube2`: the file is `prefabs/cube2.prefab.json`). It stands where the middle of the scene view looks, 1 metre wide, high and deep. <!-- source: EditorAddUi.cpp:55,107 -->
-5. **Lift it.** With the cube picked, click the **Position** box in **Placement** and type `3` in the **Y** (up) number. The cube jumps to 3 metres up.
-6. **Give it a rigid body.** In the Inspector click **Add component** and choose **Rigid body**. Its rows appear: **Type**, **Mass**, **Friction**, **Bounce**. Leave **Type** on **Dynamic**: gravity pulls it. <!-- source: EditorAddUi.cpp:273 "Add component", 600-640 the list Rigid body / Collider / Trigger area / Script / Breakable / Sound; Type 393, Mass 406 (default 1 kg), Friction 411 (0.6), Bounce 415 (0.1); Rigid body makes it Dynamic and gives it a collider -->
-While the editor is open, the cube **holds still** in the air where you put it, even with a rigid body: that is on purpose, so you can place things high up. <!-- source: docs/EDITOR.md "Play and the editor" -->
-7. **Press Play** (the green **Play** button, or **F5**), which lets go. <!-- source: EditorShellUi.cpp:1591 --> The cube falls from 3 metres, hits the floor and stops. Press **F2** to come back to the editor: the cube is back at 3. The game only *plays*, it does not change what you made.
+5. **[proven]** **Add a cube.** **+** > **Cube**. The Scene list shows **Cube**. It stands on the floor where the middle of the view looks, 1 metre wide, high and deep.
+6. **[proven]** **Make it orange.** In its **Tint** boxes type `1`, `0.55` and `0.1`.
+
+![The orange cube on the green floor](lessons-media/lesson0b-cube-coloured.jpg)
+*The orange cube on the green floor*
+
+7. **[proven]** **Lift it.** In **Placement**, double-click the middle box of **Position** (that is **Y**, up), type `3` and press **Enter**. The cube goes 3 metres up. It may leave the picture: it is above what the camera shows. (To look up at it: hold the right mouse button in the view, or press **F** to focus on it. **[theory]**)
+8. **[proven]** **Give it a rigid body.** In the Inspector click **Add component** and choose **Rigid body**. New rows appear: **Type**, **Mass** (1.00 kg), **Friction** (0.60) and, a little further down, **Bounce** (0.10). Leave **Type** on **Dynamic**: gravity pulls it. <!-- source: EditorAddUi.cpp:273,393-418 -->
+
+![Add component: Rigid body, Collider (already there), Trigger area, Script, Breakable, Sound](lessons-media/lesson0b-component-menu.jpg)
+*Add component: Rigid body, Collider (already there), Trigger area, Script, Breakable, Sound*
+
+![The Rigid body rows: Type Dynamic, Mass, Friction](lessons-media/lesson0b-rigid-body.jpg)
+*The Rigid body rows: Type Dynamic, Mass, Friction*
+
+**[proven]** While you are editing, the cube **holds still** in the air, even with a rigid body: that is on purpose, so you can place things high up. <!-- source: docs/EDITOR.md "Play and the editor" -->
+
+9. **[proven]** **Press Play** (the green **Play** button, or the key **F5**). The game takes the whole window. The cube comes down from above, lands on the floor and stops. Press **F2** to come back to the editor: the cube is at 3 again. The game only *plays*, it does not change what you made. <!-- source: EditorShellUi.cpp:1591 -->
+
+![Playing: the cube has fallen onto the floor](lessons-media/lesson0b-cube-landed.jpg)
+*Playing: the cube has fallen onto the floor*
+
+In the test run the cube's height went 2.94, 1.98, then 0.00 on the floor, and after **F2** it was 3.00 again.
 
 ## A ball that bounces
 
-8. **Add a sphere.** **+** > **Sphere**. Set its **Position** to `X 2`, `Y 4`, `Z 0`.
-9. **Add component** > **Rigid body**. Set **Bounce** to `0.8`. (**Bounce** 0 is a dead thud, 1 a superball.)
-10. **Press Play.** The ball falls beside the cube, hits the floor and bounces several times, higher than the cube would. **F2** to come back.
+10. **[proven]** **Add a sphere.** **+** > **Sphere**. Type `0.6`, `0.3`, `0.9` in its **Tint** (purple), and `2`, `4`, `0` in its three **Position** boxes.
+11. **[theory]** **Make its outline round.** Further down, under **Collider**, **Shape** says **Box**: a new sphere starts with a box-shaped outline (gap G50). Click the box beside **Shape** and choose **Sphere**.
+12. **[proven]** **Add component** > **Rigid body**. Scroll the Inspector down to **Bounce**, double-click it, type `0.8` and press **Enter**. (**Bounce** 0 is a dead thud, 1 a superball.)
+
+![Bounce set to 0.80](lessons-media/lesson0b-bounce.jpg)
+*Bounce set to 0.80*
+
+13. **[proven]** **Press Play.** The cube lands; the ball falls beside it, hits the floor and **bounces** several times. Press **F2** to come back. (In the test run, done with the outline still on **Box**, the ball's height went 1.79, 1.90, 0.70, 0.89, 0.17: down, up again, down, a smaller hop, down.)
+
+![Playing: the cube resting, the ball bouncing beside it](lessons-media/lesson0b-ball.jpg)
+*Playing: the cube resting, the ball bouncing beside it*
 
 ## Make a mistake on purpose, and fix it
 
 The most common mistake is a **Type** left on **Static**.
 
-1. Click the cube. In **Rigid body** change **Type** to **Static**.
-2. Press **Play**. The cube **hangs in the air** at 3 metres: it never falls. Nothing tells you why, because nothing is wrong with the file: a static body is *meant* never to move.
-3. Press **F2**. Change **Type** back to **Dynamic**. Press **Play**: it falls and lands.
+1. **[proven]** Click **Cube** in the Scene list. In **Rigid body** click the box beside **Type** and choose **Static**. The **Mass** row disappears: a thing that never moves needs no weight.
 
-The opposite happens to the floor: if the Plane's **Type** is **Dynamic**, it falls away with everything on it. When something does not fall, or everything falls, look at **Type** first.
+![Type: Static, Dynamic or Kinematic](lessons-media/lesson0b-type-menu.jpg)
+*Type: Static, Dynamic or Kinematic*
 
-If something falls through the floor instead, look at the **Collider**: with no collider, there is nothing for the other thing to touch.
+2. **[proven]** Press **Play**. The ball falls and bounces, but **no cube comes down**: it hangs in the air at 3 metres, above the picture, for as long as the game runs. Nothing tells you why, because nothing is wrong with the file: a static body is *meant* never to move.
+
+![Playing with Type Static: only the ball; the cube never comes down](lessons-media/lesson0b-static-mistake.jpg)
+*Playing with Type Static: only the ball; the cube never comes down*
+
+3. **[proven]** Press **F2**. Click **Cube**, change **Type** back to **Dynamic** and press **Play**: the cube falls and lands.
+
+![Fixed: the cube is back on the floor](lessons-media/lesson0b-fixed.jpg)
+*Fixed: the cube is back on the floor*
+
+**[theory]** The opposite happens to the floor: if the Plane gets a rigid body with **Type** **Dynamic**, it falls away with everything on it. When something does not fall, or everything falls, look at **Type** first. If something falls through the floor, look at the **Collider**: with no collider there is nothing for the other thing to touch.
 
 ## What you have
 
@@ -70,6 +114,6 @@ If your editor is older than build b40, or you like wires, the same world is thr
 
 ## Still [theory], and what would change
 
-- Every click above. The words are read from the source and the editor thread ran Plane > Cube > Rigid body > F5 > F2 once; nobody has done the sphere with **Bounce**, the **Static** mistake or the **Turn on physics** button with a mouse, and the exact place of the **+** button is not seen.
-- Whether a new **Cube** also gets a collider by itself (source: yes, a shape made with **+ Add** is solid from the start, and **Rigid body** makes it **Dynamic**: EditorAddUi.cpp:114, 640).
-- That **Bounce** `0.8` on the sphere makes it visibly bounce more than the cube.
+- The Node Graph way above (no click of it has been done).
+- Step 11 (choosing **Sphere** for the collider's **Shape**), the camera keys in step 7, the floor-falls and no-collider cases, and the **Turn on physics** button.
+- Gaps this lesson found, in [the gaps list](../lessons/EDITOR-GAPS.md): G48 (every new shape is the same flat grey), G50 (a new sphere gets a box collider).

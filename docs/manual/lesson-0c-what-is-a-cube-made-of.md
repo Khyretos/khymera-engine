@@ -1,10 +1,8 @@
 # Lesson 0c: what is a cube made of?
 
-**[theory]** Every step is **[theory]**: nobody has followed these steps in the editor yet. This lesson was written on 2026-11-25 from what the engine's code and files say *today* (the places are named so you can check them, and each button or row
-has its file and line in a hidden comment), and it says plainly where the editor can not yet do what you need. Those places are gaps G40 to G45 in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
-Where a step will change once a gap is fixed, a box says "Coming soon" and what to do for now.
-It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a plane, a cube and a sphere with the editor's **+ Add** and **Add component** (build b40 or newer).
-The labels of the **+ Add** parts (sections 2, 4 and 5) are from the editor thread's description of commit `7b034a48d`, not from its source (the bundle `editor-add-on-3313` was not here when this was written): each is **[theory]** and its comment says what to check. Time: about 20 minutes. Only the first part needs a line of code.
+**[proven]** on a step means: on 2026-11-25 a test with the real mouse did it in the build 40 editor on a new Blank project, and its pictures were looked at. **[theory]** means nobody has done it that way yet. **Waiting for build** means the step needs a newer editor than build 40.
+This lesson was written from what the engine's code and files say (the places are named so you can check them, and buttons and rows have their file and line in hidden comments), and it says plainly where the editor can not yet do what you need. Those places are gaps in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
+It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a plane, a cube and a sphere with **+ Add** and **Add component**. Time: about 20 minutes. Only some parts need a line of code.
 
 ## What the words mean
 
@@ -19,6 +17,8 @@ The labels of the **+ Add** parts (sections 2, 4 and 5) are from the editor thre
 | **Collision layer** | A group a body belongs to, so that some groups can pass through each other. See "Layers" below: the engine has them, but you can not set them yet. |
 
 ## 1. A cube in one line
+
+**[theory]** for the typing. In build 40, selecting all the text of a script and replacing it **hides the Code view** (gap G49): add the lines **under** what is already in the file instead of pressing Ctrl+A. And a Blank project has **no floor**, so this cube alone falls out of sight and keeps falling (in the test run its height was -42 after a few seconds). Add a floor line first: `physics.box { pos = Vec(0, -0.25, 0), size = Vec(10, 0.5, 10), static = true }`.
 
 In a game's `scripts/main.lua` (Lesson 1 says how to open it), this line makes a cube:
 
@@ -47,7 +47,7 @@ In the engine a body and its shape are one thing: the body *has* a shape (here a
 
 ## 2. Open the cube up in the editor
 
-Make a cube as in Lesson 0b (**+** > **Cube**, **Add component** > **Rigid body**) and click it in the Scene list. The **Inspector** shows, from the top:
+**[proven]** Make a cube as in Lesson 0b (**+** > **Cube**, **Add component** > **Rigid body**) and click it in the Scene list. The **Inspector** shows, from the top (scroll down for the lower rows):
 
 - **Placement**: **Position**, **Turn**, **Scale**, **Tint**, **Shown**: where it is, how far it is turned, how big it is drawn, its colour tint and whether it is drawn. <!-- source (editor-add-on-3313): EditorInspector.cpp:590-607 -->
 - **Components**: what the cube does in the game, with the buttons **Add component**, **Open source** and **Shape code (C++)**. <!-- source: EditorAddUi.cpp:273,280,285 -->
@@ -56,19 +56,52 @@ Make a cube as in Lesson 0b (**+** > **Cube**, **Add component** > **Rigid body*
 - **Collider**: its **Shape** (**Box**, **Sphere**, **Capsule** or **Mesh**), **Fit to the model**, and, with that off, **Middle**, **Half size** (or **Radius**, **Half height**). <!-- source: EditorAddUi.cpp:429-465 -->
 - **Rigid body** (after **Add component**): **Type** (**Static**, **Dynamic**, **Kinematic**), **Mass** in kilograms (only for **Dynamic**), **Friction**, **Bounce**. <!-- source: EditorAddUi.cpp:393-418 -->
 - **Collision layers**: **Is on** and **Collides with** (section 4). <!-- source: EditorAddUi.cpp:474-509 -->
+- Below those: **Model** (the file, its size, **Made by** `Editor`), **Model file** (meshes, triangles) and **Prefab** (how many copies, parts you can add).
+![The cube's Inspector scrolled down: Rigid body, Collider, Collision layers, Model](lessons-media/lesson0c-cube-inspector.jpg)
+*The cube's Inspector scrolled down: Rigid body, Collider, Collision layers, Model*
 
-Click **Open source**. The Code view opens the file the cube lives in, `prefabs/cube.prefab.json`. Every thing made with **+ Add** is a prefab of its own, so a second cube is `prefabs/cube2.prefab.json`. <!-- source: docs/EDITOR.md "Adding things (+ Add)"; EditorAddUi.cpp:107 -->
-Here is such a cube **as the engine writes it** (the keys and their order are from `engine/src/Prefab.cpp` lines 184-219, the numbers are the defaults of a new cube plus a **Rigid body**; nobody has dumped a real file from a running editor yet, so check yours against this):
+
+**[proven]** Click **Open source**. The Code view opens the file the cube lives in, `prefabs/cube.prefab.json`. Every thing made with **+ Add** is a prefab of its own, so a second cube is `prefabs/cube2.prefab.json`. <!-- source: docs/EDITOR.md "Adding things (+ Add)"; EditorAddUi.cpp:107 -->
+![Open source: the cube's own file](lessons-media/lesson0c-open-source.jpg)
+*Open source: the cube's own file*
+
+This is a real one, as the editor wrote it for a new cube with a **Rigid body** (your `id` will differ; long numbers like `0.6000000238418579` simply mean 0.6):
 
 ```json
 {
-  "id": "<a UUID that never changes>",
-  "about": "A cube made with + Add. Its mesh (assets/shapes/cube.obj) is made by the engine from \"shape\"; ...",
+  "id": "45d471f3-03d8-4de3-97cd-63d436b4d911",
+  "about": "A cube made with + Add. Its mesh (assets/shapes/cube.obj) is made by the engine from \"shape\"; the collider follows it. + Add component in the Inspector gives it a rigid body, a trigger area, a script...",
   "role": "prop",
   "model": "assets/shapes/cube.obj",
-  "shape": { "kind": "cube", "size": [1, 1, 1], "madeBy": "engine/src/ShapeMesh.cpp" },
-  "body": { "motion": "dynamic", "mass": 1, "friction": 0.6, "bounce": 0.1 },
-  "collider": { "shape": "box", "autoFit": true, "center": [0, 0.5, 0], "halfSize": [0.5, 0.5, 0.5] },
+  "shape": {
+    "kind": "cube",
+    "size": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "madeBy": "engine/src/ShapeMesh.cpp"
+  },
+  "body": {
+    "motion": "dynamic",
+    "mass": 1.0,
+    "friction": 0.6000000238418579,
+    "bounce": 0.10000000149011612
+  },
+  "collider": {
+    "shape": "box",
+    "autoFit": true,
+    "center": [
+      0.0,
+      0.5,
+      0.0
+    ],
+    "halfSize": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
   "parts": []
 }
 ```
@@ -90,10 +123,13 @@ Field by field, in plain words:
 | `collider.autoFit` | `true`: the collider follows the model's own box. | **Fit to the model** |
 | `collider.center`, `halfSize` (`radius`, `halfHeight`) | Where the middle is (from the model's origin, which is at the bottom of a built-in shape) and half its width, height and depth. | **Middle**, **Half size** |
 | `layers`, `collidesWith` | Written only when you change them: the layers it is on and the layers it bumps into (empty `layers` means the first layer, empty `collidesWith` means all of them). | **Is on**, **Collides with** |
-| `parts` | Lights, sounds and so on that belong to it: none for a cube. | the **Prefab** section |
+| `parts` | Lights, sounds and so on that belong to it: none for a new cube. | the **Prefab** section |
 
-What you changed in the Inspector is what you read in the file: change **Bounce**, press **Ctrl+S**, open the source again and the number moved (each change is saved to the file at once and is one undo step). <!-- source: docs/EDITOR.md "Components (+ Add component)" -->
-Click **Shape code (C++)**: it opens `engine/src/ShapeMesh.cpp`, the engine's own code that makes the cube's mesh from its size. It is read only. <!-- source: EditorAddUi.cpp:285 -->
+**[theory]** What you changed in the Inspector is what you read in the file: change **Bounce**, press **Ctrl+S**, open the source again and the number moved (each change is saved to the file at once and is one undo step). <!-- source: docs/EDITOR.md "Components (+ Add component)" -->
+**[proven]** Click **Shape code (C++)**: it opens `engine/src/ShapeMesh.cpp`, the engine's own code that makes the cube's mesh from its size. It is read only **[theory]**. <!-- source: EditorAddUi.cpp:285 -->
+![Shape code (C++): the engine's file that builds the shape](lessons-media/lesson0c-shape-code.jpg)
+*Shape code (C++): the engine's file that builds the shape*
+
 
 What the Inspector of a body made by a *script* (`physics.box`) shows is different, see "A cube a script made" below: its list entry is `Body 12 (dynamic)`, its **Physics body** rows **Moves**, **Centre**, **Half size**, **Velocity**, **Spin** and **Mass** are only shown, and **Friction**, **Bounce**, **Material** and **Layer** can be changed live. <!-- source: EditorModule.cpp:911; EditorInspector.cpp:714-729 --> A model has a **Made by** row too. <!-- source: EditorInspector.cpp:668 -->
 
@@ -101,14 +137,18 @@ What the Inspector of a body made by a *script* (`physics.box`) shows is differe
 
 Put the line from section 1 into `scripts/main.lua` and press **Play** (**F5**), then **F2** to come back to the editor: the game keeps running inside it, and the Scene tree lists its bodies. <!-- source (editor-add2-on-3313, b8abd2220): docs/EDITOR.md "Bodies a script made" -->
 
-1. The cube is in the Scene tree under **Physics bodies**, named like `Body 12 (dynamic)`. Click it. <!-- source: EditorModule.cpp:911 (the name), EditorShellUi.cpp:155 "Physics bodies" -->
-2. At the bottom of the Inspector it says **Made by main.lua line 1** (the script and the line that made it). <!-- source: EditorAddUi.cpp bodyInspectorExtras, the "Made by %s" line -->
+1. **[proven]** The cube is in the Scene tree under **Physics bodies**, named like `Body 8388608 (dynamic)` (the number is the engine's; yours may differ). Click it. The Inspector's **Physics body** group shows **Moves** (dynamic), **Centre**, **Half size** (0.5, 0.5, 0.5), **Velocity**, **Spin** and **Mass** (500.0 kg: 1 cubic metre at a density of 500), all greyed: in build 40 you can only look. <!-- source: EditorModule.cpp:911 (the name), EditorShellUi.cpp:155 "Physics bodies" -->
+
+![A script's cube in build 40: the Physics body rows, read only](lessons-media/lesson0c-script-body.jpg)
+*A script's cube in build 40: the Physics body rows, read only*
+
+2. **Waiting for build** (steps 2 to 6 need the editor build after 40). At the bottom of the Inspector it says **Made by main.lua line 1** (the script and the line that made it). <!-- source: EditorAddUi.cpp bodyInspectorExtras, the "Made by %s" line -->
 3. Click **View source**: the Code view opens `main.lua` at that line, so you can change the shape, size or density *for good*. <!-- source: EditorAddUi.cpp bodyInspectorExtras "View source" -> showCodeAt -->
 4. In the **Physics body** group the rows **Friction**, **Bounce**, **Material** and **Layer** can be changed while the game runs (a **Layer** is picked by name; **Collides with** is only shown). **They are live only**: when the script reloads it makes the body again from its own line, so a change you want to keep goes in the line (or into a prefab, next step). **Shape** and **Density** come from that line. <!-- source: EditorInspector.cpp (Physics body: Friction, Bounce, Material, Layer, Collides with) -->
 5. Click **Save as prefab** (or right-click the row and choose **Save as Prefab**): the cube is saved as `prefabs/cube.prefab.json` (`cube2` if `cube` exists), with its shape and size, a collider, its rigid body (**Type**, mass), friction, bounce and layers. <!-- source: EditorAddUi.cpp prefabFromBody; EditorShellUi.cpp:2641 "Save as Prefab" -->
 6. Place copies with **+** > **Model...** or by dragging the file from the Project panel. Each copy is a thing made with **+ Add**: edit it in the Inspector, with no code (section 2 above). <!-- source: the "Save as prefab" tip in EditorAddUi.cpp -->
 
-So the two gaps are answered: a script-made body now says which line made it and opens it (G40), its grip and bounce can be tried live (G41), and it can be kept as a file (G44, first part).
+When that build is here, the two gaps are answered: a script-made body now says which line made it and opens it (G40), its grip and bounce can be tried live (G41), and it can be kept as a file (G44, first part).
 
 ## 3. Where the cube is made in the engine
 
@@ -126,10 +166,10 @@ Some things should pass through each other: a bullet through a friend, a ghost t
 
 **The rule** (from `docs/EDITOR.md` and the engine's test `RigidWorld.CollisionLayersLetABoxFallThroughWhatItDoesNotCollideWith`): two things touch only when **each one is on a layer the other collides with**. If either side says no, they pass through each other.
 
-**Where in the editor** (all **[theory]**, read from the source):
+**Where in the editor** (read from the source; **[theory]** unless a step says otherwise):
 
 1. Name the layers. Click nothing in the Scene tree (or click the game's name at the top of it): the game's own page has a section **Collision layers**, with the button **Add layer** and a **Layer name** box for each. There are up to 32; a new game has one, called `Default`. The names are saved in `game.json` as `"collisionLayers"`. <!-- source (editor-add-on-3313): EditorAddUi.cpp:753,773,786; docs/EDITOR.md "Collision layers" -->
-2. Pick a thing, such as the cube. In the Inspector, **Collision layers** is a table with one column per layer and two rows: **Is on** (the layers this thing is on, at least one) and **Collides with** (the layers it bumps into; untick one and it passes through). <!-- source: EditorAddUi.cpp:474-509 -->
+2. **[proven]** that the table is there, with one column called **Default** and both boxes ticked: pick a thing, such as the cube. In the Inspector, **Collision layers** is a table with one column per layer and two rows: **Is on** (the layers this thing is on, at least one) and **Collides with** (the layers it bumps into; untick one and it passes through). <!-- source: EditorAddUi.cpp:474-509 -->
 3. **Try it.** Add a layer called `Ghost` (**Add layer**, then type `Ghost` in its **Layer name**). Pick the cube. In **Is on** tick `Ghost` and untick `Default`. In **Collides with** tick only `Ghost`. Press **Play**: the cube **falls through the plane**, because the plane is on `Default` and the cube no longer collides with `Default`. (The engine's own test does this with two boxes and a ground: the one that does not collide with the ground's layer falls through and the other lands.) **F2** and put the ticks back.
 
 From a script: `physics.box { layers = "Ghost", collidesWith = { "Ghost" } }`, with `physics.layer(name)` to read a layer's number and `physics.layers()` for the list. <!-- source: docs/EDITOR.md "Collision layers", docs/SCRIPTING.md (editor-add-on-3313) -->

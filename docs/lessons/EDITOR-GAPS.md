@@ -287,3 +287,31 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Repro:** a Blank project with an isometric dungeon made, and a graph using **Map of a dungeon**, **Wall tile of a dungeon** or **Floor tile of a dungeon** (series 2 lesson 4's arrow did): `tools/check_game` prints `kke_nodes:178: attempt to call a nil value (global 'dungeon')` every frame.
 - **Cause:** `node.dungeonMap`, `node.dungeonWallTile` and `node.dungeonFloorTile` in `engine/src/GameNodes.cpp` are defined (about line 204) before `local function dungeon(name)` (about line 250), so `dungeon` is a nil global inside them.
 - **Fix:** move them below the helper, or forward-declare `local dungeon`. Until then lesson 4 types map 1 and wall tile 7 (`Tile of a map` with `1`, `Is the same` with `7`).
+
+## G48: a shape added with + Add is the same flat grey as everything else [found 2026-11-25, mouse run of lesson 0b, build 40]
+
+- **Repro:** Blank project > + Add > Plane > + Add > Cube > Play (F5).
+- **Expected:** the cube can be seen on the floor.
+- **Actual:** floor and cube are drawn in exactly the same flat grey with no shading in the game (a Blank project's mood is "none"), so a cube on the plane is invisible: the Play pictures show one even grey floor and no cube, while the physics reports it at y 0. In the editor only the cyan selection wireframe shows it.
+- **Needed (editor thread):** a new shape gets its own colour or a lit default material, or a Blank project gets a light so faces differ. For now lesson 0b gives each shape a **Tint**.
+
+## G49: replacing all the text in the Code view hides the code page and the side panels [found 2026-11-25, build 40, test driver, two runs]
+
+- **Repro:** Blank project > Code view > click in main.lua's text > Ctrl+A > Delete (also Backspace, also typing over the selection).
+- **Expected:** the file is empty (or holds the new text) and the editor stays as it was.
+- **Actual:** the Files panel, the main.lua page and the Assistant disappear; the game view fills the middle; the status bar still says main.lua, "not saved"; the file on disk keeps its old text (506 bytes). Typing one letter without a selection leaves the view in place. Not tried by a person at a keyboard.
+- **Why it matters:** Lesson 1 step 6 says exactly "Ctrl+A, then Delete".
+
+## G50: + Add > Sphere gets a Box collider [found 2026-11-25, build 40]
+
+- **Repro:** + Add > Sphere; Inspector > Collider > Shape says **Box**.
+- **Expected:** a sphere's collider is a **Sphere** (a ball rolls and bounces as a ball); the same likely for Capsule.
+- **Actual:** Box. (`EditorAddUi.cpp` sets `p.collider.on` and leaves the shape at its default.)
+- **Needed:** set the collider shape from the shape's kind.
+
+## G51: Vulkan validation errors in the editor on a new Blank project [found 2026-11-25, build 40]
+
+- **Repro:** open a new Blank project, use the Code view; the toast says "2 new errors. Click to see them in Problems".
+- **Actual (from the editor's Problems, module VulkanDevice, twice):** `vkDestroyImageView(): can't be called on VkImageView ... that is currently in use by VkDescriptorSet ... which is in use by VkCommandBuffer ...` (VUID-vkDestroyImageView-imageView-01026). A zero-errors rule is broken, and a beginner sees a red count at once.
+- **Needed:** destroy the image view only after the frames that use it have finished.
+
