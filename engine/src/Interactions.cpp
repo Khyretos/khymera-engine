@@ -48,7 +48,30 @@ glm::vec3 vec3Of(const nlohmann::json& j, const char* key, glm::vec3 fallback) {
         if (!v.is_number()) return fallback;
     return { (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
 }
-float tidy(float v) { return std::round(v * 10000.0f) / 10000.0f; }
+// Rounded to 4 decimals as a double: a float written as is came out as float noise (0.018 -> 0.017999999225139618).
+double tidy(float v) { return std::round(double(v) * 10000.0) / 10000.0; }
+// {"a": 1, "b": [1, 2]}: an object or list on one line with a space after each comma and colon.
+std::string oneLine(const nlohmann::ordered_json& j) {
+    if (j.is_object()) {
+        std::string s = "{ ";
+        bool first = true;
+        for (auto it = j.begin(); it != j.end(); ++it) {
+            s += (first ? "" : ", ") + nlohmann::ordered_json(it.key()).dump() + ": " + oneLine(it.value());
+            first = false;
+        }
+        return s + " }";
+    }
+    if (j.is_array()) {
+        std::string s = "[";
+        for (size_t i = 0; i < j.size(); ++i) s += (i ? ", " : "") + oneLine(j[i]);
+        return s + "]";
+    }
+    if (j.is_number_float()) { // whole numbers as people write them: 0 and -90, not 0.0 and -90.0
+        const double v = j.get<double>();
+        if (v == std::trunc(v) && std::abs(v) < 1e9) return std::to_string(static_cast<long long>(v));
+    }
+    return j.dump(-1, ' ', false, nlohmann::ordered_json::error_handler_t::replace);
+}
 nlohmann::ordered_json arrayOf(const glm::vec3& v) { return nlohmann::ordered_json::array({ tidy(v.x), tidy(v.y), tidy(v.z) }); }
 } // namespace
 
@@ -257,7 +280,10 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
 }
 
 std::string toJson(const std::map<std::string, Entry>& entries) {
-    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    // Written the way people write it (one line per shape, short lists on one line), so a change in the editor is a
+    // one-line diff and not the whole file reflowed (b41 mouse test).
+    std::string out = "{";
+    bool firstAsset = true;
     for (const auto& [asset, e] : entries) {
         if (e.empty()) continue;
         nlohmann::ordered_json ej;
@@ -289,9 +315,27 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
             }
             ej["shapes"] = std::move(shapes);
         }
-        j[asset] = std::move(ej);
+        out += firstAsset ? "\n" : ",\n";
+        firstAsset = false;
+        out += "  " + nlohmann::ordered_json(asset).dump() + ": {";
+        bool firstField = true;
+        for (auto it = ej.begin(); it != ej.end(); ++it) {
+            out += firstField ? "\n" : ",\n";
+            firstField = false;
+            out += "    " + nlohmann::ordered_json(it.key()).dump() + ": ";
+            const bool list = it.key() == "shapes" || it.key() == "grip_blocks";
+            if (!list) {
+                out += oneLine(it.value());
+                continue;
+            }
+            out += "[";
+            for (size_t i = 0; i < it.value().size(); ++i) out += std::string(i ? ",\n" : "\n") + "      " + oneLine(it.value()[i]);
+            out += "\n    ]";
+        }
+        out += "\n  }";
     }
-    return j.dump(2) + "\n";
+    out += firstAsset ? "}\n" : "\n}\n";
+    return out;
 }
 
 void Table::setFile(const std::filesystem::path& file) {

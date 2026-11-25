@@ -264,3 +264,34 @@ TEST(Interactions, GhostFingersStopOnAGripBlock) {
     EXPECT_EQ(interact::ghostFinger(grip, 0, none).size(), 2u);
     EXPECT_GT(interact::ghostFinger(grip, -1, none).size(), 2u);
 }
+
+TEST(Interactions, SavingWritesTidyNumbersOneShapePerLine) {
+    // b41 mouse test: Save wrote 0.018 as 0.017999999225139618 and put every number on its own line, so one changed grip
+    // was a diff of the whole file. Now: 4 decimals, one line per shape, the order kept.
+    const std::string file = R"({
+  "Tools/SM_Hammer": {
+    "tags": ["tool", "twoHands"],
+    "shapes": [
+      { "name": "top", "kind": "grab", "pos": [0, 0, -0.18], "rot": [0, -90, -90], "half": [0.018, 0.05, 0], "hand": "power", "hands": "right" },
+      { "name": "face", "kind": "use", "pos": [0, 0.12, 0.4], "rot": [-90, 0, 0], "half": [0.04, 0.05, 0] }
+    ]
+  }
+}
+)";
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(file, all, &why)) << why;
+    const std::string text = interact::toJson(all);
+    EXPECT_EQ(text, file);
+    EXPECT_EQ(text.find("0.0179999"), std::string::npos);
+    all["Tools/SM_Hammer"].shapes[0].position.z = -0.2f;
+    const std::string moved = interact::toJson(all);
+    int changedLines = 0;
+    for (size_t a = 0, b = 0; a < text.size() && b < moved.size();) {
+        const size_t ea = text.find('\n', a), eb = moved.find('\n', b);
+        if (text.substr(a, ea - a) != moved.substr(b, eb - b)) ++changedLines;
+        a = ea + 1;
+        b = eb + 1;
+    }
+    EXPECT_EQ(changedLines, 1) << moved;
+}
