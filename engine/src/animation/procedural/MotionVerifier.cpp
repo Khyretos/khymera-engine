@@ -480,12 +480,19 @@ int MotionVerifier::feed(const Frame& fr) {
         m_havePelvis = true;
         if (m_pelvisVelOk && speed > L.fluidSpeed && !fr.airOk) {
             const glm::vec3 dir = glm::normalize(glm::vec3(fr.velocity.x, 0.0f, fr.velocity.z));
-            const float pace = std::max(0.1f, glm::dot(m_bodyVel, dir));
+            // The pace along the way it goes now, smoothed: after the body turns round (a stop that steps back to its stance point,
+            // Chaos Buddies 2026-11-25: root 0.3 m/s forward, then -1 m/s) the smoothed pace still points the old way and is
+            // negative along the new one; the hips (which follow the root, 2 cm a frame like it) were then "held back 17x".
+            // Not a hold-back: skipped until the smoothing has caught up with the new direction.
+            const float paceAlong = glm::dot(m_bodyVel, dir);
+            const float pace = std::max(0.1f, paceAlong);
             const float kept = glm::dot(m_pelvisVel, dir) / pace;
-            m_keptSum += double(kept);
-            ++m_keptFrames;
-            m_keptMin = std::min(m_keptMin, kept);
-            if (kept < 1.0f - L.speedDip) flag(Kind::Fluidity, "hips held back", (1.0f - L.speedDip) - kept, 1.0f - L.speedDip, "of the pace");
+            if (paceAlong >= 0.5f * L.fluidSpeed) {
+                m_keptSum += double(kept);
+                ++m_keptFrames;
+                m_keptMin = std::min(m_keptMin, kept);
+                if (kept < 1.0f - L.speedDip) flag(Kind::Fluidity, "hips held back", (1.0f - L.speedDip) - kept, 1.0f - L.speedDip, "of the pace");
+            }
         }
         // The step rhythm: the time between one foot landing and the next. A step that comes much
         // later than the ones before it is a hold-back ("it needs to make a decision", Kees).

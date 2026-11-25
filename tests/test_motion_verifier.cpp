@@ -260,6 +260,27 @@ TEST(MotionVerifier, WalkStartKeepsAFootDown) {
             }
 }
 
+// A stop that steps back (Chaos Buddies, 2026-11-25): the body runs at 3.5 m/s, slows to 0.3, then goes BACK at 1 m/s. The hips follow the
+// root exactly (nothing is held back); the verifier's smoothed pace still points forward right after the turn and said "hips held back 17x".
+TEST(MotionVerifier, ABodyThatTurnsRoundIsNotHeldBack) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    const kke::Pose rest = restPose();
+    kke::MotionVerifier v(ual(), &ual());
+    float x = 0.0f;
+    for (int f = 0; f < 240; ++f) {
+        const float t = float(f) / 60.0f;
+        const float vel = t < 1.0f ? 3.5f : t < 1.3f ? 3.5f - (3.5f - 0.3f) * ((t - 1.0f) / 0.3f) : t < 1.5f ? 0.3f - 1.6f * ((t - 1.3f) / 0.2f) : -1.3f;
+        x += vel / 60.0f;
+        kke::MotionVerifier::Frame fr = standing(rest);
+        fr.dt = 1.0f / 60.0f;
+        fr.toWorld = glm::translate(glm::mat4(1.0f), glm::vec3(x, 0.0f, 0.0f));
+        fr.velocity = glm::vec3(vel, 0.0f, 0.0f);
+        v.feed(fr);
+    }
+    const auto r = v.report();
+    EXPECT_FALSE(has(r, kke::MotionVerifier::Kind::Fluidity, "hips held back")) << r.text();
+}
+
 // The stair cadence test switch (KKE_STAIR_CADENCE=2.6|2.0|1.7|clip): "clip" is the clip's own step rate,
 // read from its foot landings; a walk's is about two steps a second.
 TEST(MotionVerifier, TheClipsStepRateIsReadFromItsLandings) {
