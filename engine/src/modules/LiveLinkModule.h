@@ -47,6 +47,10 @@ public:
 
     // The port it listens on (0: not listening).
     uint16_t port() const;
+    // The launcher opening a project (U-FAIL 5, 2026-11-25): it lets go of its port before the project's program starts, so
+    // the project takes it at once (KKE_LIVE=<port> is handed on); takePortBack() listens again when the start failed.
+    void releasePort();
+    void takePortBack();
     // One request line in, the reply line out, or "" when the reply comes on a later frame
     // (lua, shot): what the socket does, for tests that have no socket.
     std::string handle(uint64_t client, const std::string& line);
@@ -83,6 +87,11 @@ private:
 
     Application* m_app = nullptr;
     std::unique_ptr<live::LiveServer> m_server;
+    // A port asked for by name (KKE_LIVE=<port>) that was still taken after the first 5 s: tried again twice a second for a
+    // minute, so a launcher slow to close still hands it on (0: nothing to retry).
+    uint16_t m_retryPort = 0;
+    uint16_t m_releasedPort = 0; // the port releasePort() let go of
+    double m_retryLeft = 0.0, m_retryWait = 0.0;
     std::vector<Pending> m_pending;
     std::vector<UiRun> m_uiRuns;
     std::vector<std::pair<uint64_t, std::string>> m_answers; // for handle() callers without a socket

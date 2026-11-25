@@ -79,9 +79,12 @@ void LiveLinkModule::init(Application& app) {
             ok = server->listen(first, 1, &error);
         }
         if (!ok) {
-            log::get(name())->error("live link: port {} was asked for (KKE_LIVE) but is taken: {}. Close the other editor or game "
-                                    "that has it, or ask for another port.",
-                                    first, error);
+            // Not given up yet: the program that has it may be closing slowly (a launcher saving and stopping its workers).
+            log::get(name())->warn("live link: port {} was asked for (KKE_LIVE) but is still taken after 5 s: {}. Trying again for a "
+                                   "minute; close the other editor or game that has it, or ask for another port.",
+                                   first, error);
+            m_retryPort = first;
+            m_retryLeft = 60.0;
             return;
         }
     } else if (!server->listen(first, live::kPortsTried, &error)) {
@@ -94,6 +97,26 @@ void LiveLinkModule::init(Application& app) {
 
 void LiveLinkModule::shutdown() { m_server.reset(); }
 
+void LiveLinkModule::releasePort() {
+    if (!m_server) return;
+    m_releasedPort = m_server->port();
+    m_server.reset();
+    log::get(name())->info("live link: let go of port {} for the project being opened", m_releasedPort);
+}
+
+void LiveLinkModule::takePortBack() {
+    if (m_server || !m_releasedPort) return;
+    auto server = std::make_unique<live::LiveServer>();
+    std::string error;
+    if (server->listen(m_releasedPort, 1, &error)) {
+        m_server = std::move(server);
+        log::get(name())->info("live link on 127.0.0.1:{} again (the project did not start)", m_releasedPort);
+    } else {
+        log::get(name())->warn("live link: port {} could not be taken back: {}", m_releasedPort, error);
+    }
+    m_releasedPort = 0;
+}
+
 void LiveLinkModule::answer(uint64_t client, const std::string& line) {
     if (m_server && m_server->reply(client, line)) return;
     m_answers.emplace_back(client, line);
@@ -101,6 +124,25 @@ void LiveLinkModule::answer(uint64_t client, const std::string& line) {
 
 void LiveLinkModule::frameStart(const UpdateContext& ctx) {
     ++m_frame;
+    if (!m_server && m_retryPort) { // the asked-for port, once the program that had it lets go
+        m_retryLeft -= ctx.dt;
+        m_retryWait -= ctx.dt;
+        if (m_retryWait <= 0.0) {
+            m_retryWait = 0.5;
+            auto server = std::make_unique<live::LiveServer>();
+            std::string error;
+            if (server->listen(m_retryPort, 1, &error)) {
+                m_server = std::move(server);
+                log::get(name())->info("live link on 127.0.0.1:{} (./kke live ping)", m_retryPort);
+                m_retryPort = 0;
+            } else if (m_retryLeft <= 0.0) {
+                log::get(name())->error("live link: port {} was asked for (KKE_LIVE) but stayed taken for a minute: {}. Close the "
+                                        "other editor or game that has it, or ask for another port.",
+                                        m_retryPort, error);
+                m_retryPort = 0;
+            }
+        }
+    }
     if (m_server)
         for (live::Request& r : m_server->poll()) {
             const std::string reply = handle(r.client, r.line);

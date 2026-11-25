@@ -16,6 +16,7 @@
 
 #include "../ProjectList.h"
 #include "EditorWindows.h"
+#include "LiveLinkModule.h"
 #include "kke/Application.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorShell.h"
@@ -33,6 +34,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -82,6 +84,8 @@ struct StartState {
     std::unique_ptr<projects::BuildJob> build;
     fs::path buildDir;
     bool openWhenBuilt = false;
+    // The live link's port: let go of before a project's program starts (it takes the same port), taken back if it fails.
+    std::function<void()> releaseLive, takeLiveBack;
 };
 
 StartState& state() {
@@ -153,7 +157,9 @@ bool matches(const projects::Project& p, const std::string& filter) {
 // Opens a project in its own editor window; true when it started (this window then closes).
 bool openProject(StartState& s, const projects::Project& p) {
     std::string error;
+    if (s.releaseLive) s.releaseLive();
     if (!projects::open(p, &error)) {
+        if (s.takeLiveBack) s.takeLiveBack();
         s.status = error;
         s.statusBad = true;
         log::get("Editor")->warn("can't open {}: {}", p.dir.string(), error);
@@ -515,6 +521,12 @@ bool EditorModule::startScreenActive() {
     StartState& s = state();
     if (!s.checked) {
         s.checked = true;
+        s.releaseLive = [this] {
+            if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr) live->releasePort();
+        };
+        s.takeLiveBack = [this] {
+            if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr) live->takePortBack();
+        };
         const char* project = std::getenv("KKE_PROJECT_DIR");
         const bool ownProject = project && *project;
         // Every editor that opens a project remembers it for the Recent list, however it was opened.
