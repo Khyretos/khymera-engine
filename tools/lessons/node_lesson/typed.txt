@@ -1,1 +1,1 @@
-error G004: "lots" is not a number (Points)
+error G004: "fast" is not a number (B)

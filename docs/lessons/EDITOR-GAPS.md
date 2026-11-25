@@ -193,12 +193,11 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 
 ## G20: the node editor can not make the 2D games (found 2026-11-25, series 2 draft)
 
-- **Wanted:** wire the series 1 games (movement, coins, enemies, the 5-coin door) in the Node Graph tab.
-- **Actual:** only `play.*` functions and six `play` events are nodes. `twod.*`, `input.*`, `ui.*`, `camera.*` have no node label; there
-  is no per-frame event (`Think`/`Tick`) and no list pin or **For each**, so "for every red bean" can not be wired. Full table in
-  [lessons-series2-nodes.md](../manual/lessons-series2-nodes.md). **Needed:** a per-frame event node, lists with a **For each** node,
-  labels for about 25 `twod`/`input`/`ui`/`camera` functions, variables and own-block pins editable in the Node Graph tab (engine and
-  editor owners).
+## G20: the node editor can make the 3D walk, but not the 2D games [partly solved 2026-11-25]
+
+- **Solved (nodes bundle f574743c8, docs/NODES.md):** the event **Every frame**; **Key is held down**, **Key was just pressed**, **Walk direction (W A S D)**; **A new empty list**, **Add to a list**, **Item of a list**, **How many in a list** and **For each**; **Make a box**, **Make a ball**; the model, animation and camera nodes. [lesson-n1-3d-base-nodes.md](../manual/lesson-n1-3d-base-nodes.md) builds the 3D base from them, and `tools/lessons/check_node_lessons.py` runs that graph in a real Blank project.
+- **Still missing for the 2D games** (series 1 lessons 2 to 4, [plan](../manual/lessons-series2-nodes.md)): nodes for `twod.*` (load a picture, make a body, make a picture, set a body's speed, where is a body, the dungeon with its lists of enemies and coins, camera), for `ui.*` (a page with text that changes, moving an element) and `input.pressed`/`held` of *named* actions with several keys; the nodes' **Key** pin takes one key name. **Variables** and **own-block pins** still can not be made in the Node Graph tab (this is why the lesson uses **Remember** / **Remembered**).
+- **Needed:** those nodes (node thread), and a way to make a variable in the tab (editor owner).
 
 ## G21: no way to run a game at another window size in `tools/check_game` (found 2026-11-25)
 
@@ -208,17 +207,26 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
   `twod.pixelsPerUnit`, which is right for any window size *if* the drawing also uses fixed pixels per unit; not checked. **Needed:**
   a window-size option on the starter program (engine owner) and one more argument on `check_game`.
 
-## G22: no node makes a box or loads a model (found 2026-11-25, series 2 lesson 1)
+## G22: nodes for boxes and models [solved 2026-11-25]
 
-- **Wanted:** build Lesson 1's floor, steps and mannequin in the Node Graph tab.
-- **Actual:** the node library has the built-in flow and value nodes plus the `play.*` functions. Nothing wraps `physics.box`, `models.load` or
-  `models.spawn`; `Bring out` (`play.spawn`) only makes palette blocks (person, crate, barrel...), whose art packs a Blank project does not have.
-  The series 2 lesson types those three lines (copied from Lesson 1). **Needed:** nodes for them (engine owner), next to the per-frame event and
-  key nodes of G20.
+- **Solved:** **Make a box**, **Make a ball**, **Load a model**, **Show a model**, **Play animation**, **Where is the model**, **Move a model**, **Camera looks from / follows / back to the player** (docs/NODES.md). The floor, the five steps and the mannequin of Lesson 1 are made by them in series 2 lesson 1, proven in a real run.
+- **Left:** a flat *plane* node (a box is used), tile and 2D pieces (see G20), and the node **Make a box** has no *name*, so a later chain can not find the box again except by remembering it.
 
-## G23: how does a saved graph join the running game (found 2026-11-25, series 2 lesson 1)
+## G23: a saved graph joins the running game [solved 2026-11-25, editor side not clicked]
 
-- **Question:** the Node Graph tab saves a `.graph.json`; the guide says a scene's level graph and a thing's own graph run in the game, but not
-  how a loose graph in a Blank project's `graphs/` folder is started, or whether the mannequin of Lesson 1 (made by `models.spawn`, not a
-  palette thing) can have a graph of its own. The series 2 lesson 1 uses a level graph that needs no thing and marks every step [theory].
-  **Needed:** the first click-through answers it; then this note and the page change (editor owner).
+- **Solved:** a graph saved as `graphs/<name>.graph.json` in the project is compiled and run with the scripts (`ScriptModule::scanGraphs`, docs/NODES.md); a graph file's `owner` names the model that owns it. Proven by running it in a Blank project (check_node_lessons.py).
+- **Left (editor, [theory]):** whether the Node Graph tab's **Save** offers `graphs/` for a new graph, and whether an edited graph reloads in the running game; both are checked in the first click-through.
+
+## G24: the `play.*` nodes need the sandbox's world, which a Blank project does not have [found 2026-11-25]
+
+- **Repro:** a Blank project (or `starter_game`) with `scripts/main.lua` = `hook.Add("Init", "t", function() play.say("hello") end)`, run with `tools/check_game starter_game --scripts <dir>`.
+- **Expected:** "hello" on screen (the nodes **Say**, **Add points**, **Score**, **Push** ... are `play.*` functions).
+- **Actual:** `attempt to index a nil value (global 'play')`. `bindPlayBlocks` is called only by `games/sandbox/PlayScripting.cpp`; `docs/api/lua/play.yaml`: "bound wherever a game gives them a world".
+- **So:** every `play.*` node compiles clean but fails at run time in a Blank project. The series 2 lessons use only the `node.*` nodes (which are plain Lua over `input`, `physics`, `models`, `camera`, always bound). **Needed:** either bind a small play world in the starter host, or hide the `play.*` nodes in projects that do not have one (node/engine thread).
+
+## G25: a model moved by nodes has no body: no steps, no jump [found 2026-11-25]
+
+- **Repro:** series 2 lesson 1's graph: hold **W** until the mannequin reaches the five steps.
+- **Expected:** it steps up them (like Lesson 1's typed script, which steers an invisible ball).
+- **Actual:** **Move a model** puts the model at a place; nothing stops or lifts it, and no node gives it gravity, a body or a jump (**Make a ball** makes a physics ball but there are no nodes to push it or read where it is). **Needed:** body nodes (set speed, where is the body, is it on the ground) so a graph can steer a ball and put a model on it (node thread).
+

@@ -1,0 +1,654 @@
+{
+  "name": "Walk",
+  "nodes": [
+    {
+      "id": 1,
+      "type": "flow:start",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 2,
+      "type": "call:node.makeBox",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "color": "0.35 0.45 0.35",
+        "pos": "0 -0.2 0",
+        "size": "40 0.4 40"
+      }
+    },
+    {
+      "id": 3,
+      "type": "flow:repeat",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "times": "5"
+      }
+    },
+    {
+      "id": 4,
+      "type": "value:multiply",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "b": "0.1"
+      }
+    },
+    {
+      "id": 5,
+      "type": "value:multiply",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "b": "0.2"
+      }
+    },
+    {
+      "id": 6,
+      "type": "value:multiply",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "b": "0.8"
+      }
+    },
+    {
+      "id": 7,
+      "type": "value:subtract",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "a": "-3"
+      }
+    },
+    {
+      "id": 8,
+      "type": "value:place",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "x": "0"
+      }
+    },
+    {
+      "id": 9,
+      "type": "value:place",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "x": "3",
+        "z": "0.8"
+      }
+    },
+    {
+      "id": 10,
+      "type": "call:node.makeBox",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "color": "0.8 0.5 0.2"
+      }
+    },
+    {
+      "id": 11,
+      "type": "call:node.loadModel",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 12,
+      "type": "call:node.showModel",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "pos": "0 0 3"
+      }
+    },
+    {
+      "id": 13,
+      "type": "flow:remember",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "name": "man"
+      }
+    },
+    {
+      "id": 14,
+      "type": "event:Think",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 15,
+      "type": "value:recall",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "name": "man"
+      }
+    },
+    {
+      "id": 16,
+      "type": "call:node.walkDirection",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 17,
+      "type": "value:multiply",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "b": "3"
+      }
+    },
+    {
+      "id": 18,
+      "type": "value:multiply",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 19,
+      "type": "call:node.modelPosition",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 20,
+      "type": "value:add",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 21,
+      "type": "call:node.moveModel",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 22,
+      "type": "call:node.length",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 23,
+      "type": "value:more",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "b": "0.1"
+      }
+    },
+    {
+      "id": 24,
+      "type": "flow:if",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 25,
+      "type": "call:node.playClip",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "clip": "Walk_Loop"
+      }
+    },
+    {
+      "id": 26,
+      "type": "call:node.playClip",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "clip": "Idle_Loop"
+      }
+    },
+    {
+      "id": 27,
+      "type": "call:node.cameraBehind",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": [
+        1,
+        ">"
+      ],
+      "to": [
+        2,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        2,
+        ">"
+      ],
+      "to": [
+        3,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        3,
+        "count"
+      ],
+      "to": [
+        4,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        3,
+        "count"
+      ],
+      "to": [
+        5,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        3,
+        "count"
+      ],
+      "to": [
+        6,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        6,
+        "result"
+      ],
+      "to": [
+        7,
+        "b"
+      ]
+    },
+    {
+      "from": [
+        4,
+        "result"
+      ],
+      "to": [
+        8,
+        "y"
+      ]
+    },
+    {
+      "from": [
+        7,
+        "result"
+      ],
+      "to": [
+        8,
+        "z"
+      ]
+    },
+    {
+      "from": [
+        5,
+        "result"
+      ],
+      "to": [
+        9,
+        "y"
+      ]
+    },
+    {
+      "from": [
+        3,
+        "each"
+      ],
+      "to": [
+        10,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        8,
+        "pos"
+      ],
+      "to": [
+        10,
+        "pos"
+      ]
+    },
+    {
+      "from": [
+        9,
+        "pos"
+      ],
+      "to": [
+        10,
+        "size"
+      ]
+    },
+    {
+      "from": [
+        3,
+        "done"
+      ],
+      "to": [
+        11,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        11,
+        ">"
+      ],
+      "to": [
+        12,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        11,
+        "model"
+      ],
+      "to": [
+        12,
+        "model"
+      ]
+    },
+    {
+      "from": [
+        12,
+        ">"
+      ],
+      "to": [
+        13,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        12,
+        "instance"
+      ],
+      "to": [
+        13,
+        "value"
+      ]
+    },
+    {
+      "from": [
+        14,
+        "dt"
+      ],
+      "to": [
+        17,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        16,
+        "direction"
+      ],
+      "to": [
+        18,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        17,
+        "result"
+      ],
+      "to": [
+        18,
+        "b"
+      ]
+    },
+    {
+      "from": [
+        15,
+        "value"
+      ],
+      "to": [
+        19,
+        "instance"
+      ]
+    },
+    {
+      "from": [
+        19,
+        "pos"
+      ],
+      "to": [
+        20,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        18,
+        "result"
+      ],
+      "to": [
+        20,
+        "b"
+      ]
+    },
+    {
+      "from": [
+        14,
+        ">"
+      ],
+      "to": [
+        21,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        15,
+        "value"
+      ],
+      "to": [
+        21,
+        "instance"
+      ]
+    },
+    {
+      "from": [
+        20,
+        "sum"
+      ],
+      "to": [
+        21,
+        "pos"
+      ]
+    },
+    {
+      "from": [
+        16,
+        "direction"
+      ],
+      "to": [
+        21,
+        "facing"
+      ]
+    },
+    {
+      "from": [
+        16,
+        "direction"
+      ],
+      "to": [
+        22,
+        "v"
+      ]
+    },
+    {
+      "from": [
+        22,
+        "length"
+      ],
+      "to": [
+        23,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        21,
+        ">"
+      ],
+      "to": [
+        24,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        23,
+        "yes"
+      ],
+      "to": [
+        24,
+        "yes"
+      ]
+    },
+    {
+      "from": [
+        24,
+        "then"
+      ],
+      "to": [
+        25,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        24,
+        "else"
+      ],
+      "to": [
+        26,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        15,
+        "value"
+      ],
+      "to": [
+        25,
+        "instance"
+      ]
+    },
+    {
+      "from": [
+        15,
+        "value"
+      ],
+      "to": [
+        26,
+        "instance"
+      ]
+    },
+    {
+      "from": [
+        25,
+        ">"
+      ],
+      "to": [
+        27,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        26,
+        ">"
+      ],
+      "to": [
+        27,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        15,
+        "value"
+      ],
+      "to": [
+        27,
+        "instance"
+      ]
+    }
+  ]
+}
