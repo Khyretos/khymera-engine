@@ -28,3 +28,14 @@ Running hold, pose check frames with a fault: 84 -> 0 of 140. Overhead onto
 the ground: 41 -> 2 of 230. Seen in the cloud frames (side view): the head
 stays up behind while the hands come down, then whips over; the hands meet
 near the handle's end at the hit. [theory] until the PC films it in motion.
+
+## Standing hold: upright at the shoulder, never across the body (2026-11-25)
+
+Kees chose from three pictures. A diagonal across the body (both hands across, the
+head low in front of the other foot) passed the pose check (left hand 4 cm off in 2
+of 125 frames) and still "looks terrible ... you are breaking the character's wrist".
+Upright by the top hand's shoulder "is an actual realistic hold"; low across the hips
+"looks fine as well". So `kke::TwoHandSwing::holdIdle` is now the shoulder hold (the
+walking one), `holdLow` keeps the old one. Before recommending a hold, look at the
+wrists in the picture: a forearm across the chest with the wrist bent back is out,
+whatever the numbers say.

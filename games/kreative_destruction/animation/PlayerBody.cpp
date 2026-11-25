@@ -148,14 +148,12 @@ struct PlayerBody::Held {
 };
 
 PlayerBody::PlayerBody() : m_fingers(std::make_unique<Fingers>()), m_held(std::make_unique<Held>()) {
-    // Kees 2026-11-25 (item 2.1: "give me 2 screenshots so I can see"): the standing hold to choose from.
-    // KKE_OPTION_HOLD=low (today's: low across the hips, the head out to the right), diagonal (both hands
-    // across the body, the head low in front by the left foot) or shoulder (the walking hold, standing).
+    // Kees 2026-11-25 19:44 chose from pictures: upright by the shoulder is the standing hold (the engine's
+    // default); KKE_OPTION_HOLD=low brings back the low one across the hips, which he also called fine.
     if (const char* h = std::getenv("KKE_OPTION_HOLD"); h && *h) {
         const std::string hold(h);
-        if (hold == "diagonal") m_twoHand.holdIdle = TwoHandSwing::held({ 0.0f, 1.10f, 0.36f }, { -0.72f, -0.38f, 0.58f });
-        else if (hold == "shoulder") m_twoHand.holdIdle = m_twoHand.holdWalk;
-        else if (hold != "low") kke::log::get("Player")->warn("KKE_OPTION_HOLD={}: not a hold (low, diagonal or shoulder)", hold);
+        if (hold == "low") m_twoHand.holdIdle = m_twoHand.holdLow;
+        else if (hold != "shoulder") kke::log::get("Player")->warn("KKE_OPTION_HOLD={}: not a hold (shoulder or low)", hold);
         kke::log::get("Player")->info("standing hold: {}", hold);
     }
 }

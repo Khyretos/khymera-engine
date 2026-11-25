@@ -73,8 +73,8 @@ struct TwoHandSwing {
         const glm::vec3 f = carryRest.face - carry.handle * glm::dot(carryRest.face, carry.handle);
         carry.face = glm::dot(f, f) > 1e-6f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, 1.0f);
     }
-    // Kees 2026-11-25 (reference pictures): how it is held depends on what the body does. Standing: low
-    // across the hips, the head out to the top hand's side; walking: diagonal across the body, the lower
+    // Kees 2026-11-25 (reference pictures): how it is held depends on what the body does. Standing: upright
+    // by the shoulder (holdLow: low across the hips); walking: diagonal across the body, the lower
     // hand at the other hip and the head up by the top hand's shoulder; running: diagonal and high, the head
     // up in front of the shoulder; holdShoulder (the D-51 shoulder rest) is for first person, where the
     // others fill the view. Top hand on the right; setSide mirrors them.
@@ -84,7 +84,12 @@ struct TwoHandSwing {
         if (glm::dot(f, f) < 1e-4f) f = glm::vec3(0.0f, 1.0f, 0.0f) - handle * handle.y;
         return { grip, handle, glm::normalize(f), 0.0f };
     }
-    Key holdIdle = held({ 0.16f, 1.0f, 0.34f }, { 0.95f, -0.1f, 0.2f }); // low across the hips (tried 2026-11-25: the head down by the right foot put the handle's end in the neck)
+    // Standing: upright by the top hand's shoulder, the same as walking (Kees 2026-11-25 19:44, choosing from
+    // pictures: "the shoulder alternative is an actual realistic hold"; a cross-body diagonal with the head low
+    // "looks terrible ... you are breaking the character's wrist"). holdLow is the earlier standing hold (low
+    // across the hips, the head out to the side), which he also called fine: a game may set holdIdle = holdLow.
+    Key holdLow = held({ 0.16f, 1.0f, 0.34f }, { 0.95f, -0.1f, 0.2f });
+    Key holdIdle = held({ 0.16f, 1.18f, 0.30f }, { 0.45f, 0.82f, 0.10f });
     Key holdWalk = held({ 0.16f, 1.18f, 0.30f }, { 0.45f, 0.82f, 0.10f });
     Key holdRun = held({ 0.05f, 1.24f, 0.48f }, { 0.42f, 0.80f, 0.30f });
     Key holdShoulder = carry;
