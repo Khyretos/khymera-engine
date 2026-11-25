@@ -72,9 +72,12 @@ cd build/bin
 KKE_UNITY_STORE_DIR=/path/to/assets/unity-store ./demos/unity_import_demo
 ```
 
+An exported copy of this demo never holds the packs (they are licensed to whoever bought them): it starts, and a
+card on screen says so. The export prints `needs packs` and the proof table notes it.
+
 The demo finds `assets/unity-store` up from the working folder or the
 executable, else `KKE_UNITY_STORE_DIR`, else `KKE_ASSETS_DIR/unity-store`.
-Without any packs it opens with an empty world and says where to put
+Without any packs it opens with an empty world and a card that says where to put
 them. The mannequin is `assets/animations/UAL1_Standard.fbx` (CC0, in the
 repository).
 

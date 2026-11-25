@@ -58,6 +58,20 @@ class ExportGame(unittest.TestCase):
             code = export_game.main(["--build", str(self.build), "--game", "kke_demo", "--out", str(out), "--version", "t1", "--json", *extra])
         return code, out, buf.getvalue()
 
+    def test_a_game_that_only_shows_paid_packs_says_so(self):
+        proj = Path(self.tmp.name) / "window"
+        touch(proj / "game.json", '{"needsPacks": "Unity Asset Store packs"}')
+        touch(proj / "CMakeLists.txt")
+        export_game.use_project_folder("kke_demo", proj)
+        try:
+            code, _, printed = self.run_export()
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+        self.assertEqual(code, 0, printed)
+        self.assertIn("needs packs: kke_demo shows Unity Asset Store packs", printed)
+        self.assertEqual(export_game.needs_packs("unity_import_demo"), "Unity Asset Store packs")
+        self.assertEqual(export_game.needs_packs("anim_demo"), "")
+
     def test_the_manual_goes_in_only_when_asked(self):
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)

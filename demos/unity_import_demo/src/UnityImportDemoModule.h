@@ -9,6 +9,7 @@
 #include "kke/Random.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/ModelModule.h"
+#include "kke/ui/Page.h"
 
 #include <glm/glm.hpp>
 
@@ -62,6 +63,7 @@ private:
     void readInput();
     void buildGround();
     void buildPanel();
+    void showNeedsPacks(bool sent); // the card for a run with no packs
     void goTo(Area area);
     // Loads a pack's model the one way every place here does (clips cut by
     // their clip list, textures from the pack's material files). 0 if it
@@ -89,6 +91,7 @@ private:
     std::filesystem::path m_root;
     std::vector<StorePack> m_packs;
     std::string m_status;
+    std::unique_ptr<kke::ui::Page> m_needsPacks; // the card shown when there are no packs to read
     Area m_area = Area::Animations;
     int m_areaChoice = 0;
     std::unique_ptr<kke::DynamicMeshRenderer> m_ground, m_sticks;

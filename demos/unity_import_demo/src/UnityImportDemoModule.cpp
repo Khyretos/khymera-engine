@@ -210,6 +210,26 @@ std::string wrappable(const std::string& path) {
 
 // ============================================================ setup
 
+void UnityImportDemoModule::showNeedsPacks(bool sent) {
+    const std::string how = sent ? "Run it from the engine on a PC that has your own packs: docs/ASSETS.md, \"Unity Asset Store packs\", says how."
+                                 : "Unpack your own packs into assets/unity-store (tools/unity_store/unpack_unitypackage.py), or set "
+                                   "KKE_UNITY_STORE_DIR, then start the demo again. docs/ASSETS.md has the steps.";
+    m_needsPacks = std::make_unique<kke::ui::Page>(*m_app, "needs_packs");
+    const bool ok = m_needsPacks->loadText(
+        "<rml><head><style>"
+        "body { font-family: Noto Sans; font-size: 18dp; color: #f2f4f8; width: 100%; height: 100%; }"
+        "div, h1, p { display: block; }"
+        "#card { position: absolute; left: 24dp; bottom: 96dp; width: 560dp; padding: 16dp 22dp; background-color: #10141eee; border-radius: 12dp; }"
+        "h1 { font-size: 24dp; font-weight: bold; margin-bottom: 8dp; color: #ffd27a; }"
+        "</style></head><body><div id=\"card\"><h1>This demo needs the Unity packs you own</h1>"
+        "<p>It shows models, animations and effects from Unity Asset Store packs. They are paid for by their owner, so they are never part of a "
+        "game you send.</p><p id=\"how\"></p></div></body></rml>",
+        "demos/unity_import_demo/needs_packs.rml");
+    if (!ok) return;
+    m_needsPacks->setText("how", how);
+    m_needsPacks->show();
+}
+
 void UnityImportDemoModule::init(kke::Application& app) {
     m_app = &app;
     m_models = app.getModule<kke::ModelModule>();
@@ -231,8 +251,14 @@ void UnityImportDemoModule::init(kke::Application& app) {
             if (fs::is_directory(fs::path(assets) / "unity-store", ec)) root = (fs::path(assets) / "unity-store").string();
         }
     if (root.empty()) {
-        m_status = "No Unity packs found: unpack them to assets/unity-store (tools/unity_store/unpack_unitypackage.py) or set KKE_UNITY_STORE_DIR.";
-        log->warn("{}", m_status);
+        // An exported game can't carry the packs (they are licensed to whoever bought them): that is its normal state, said on
+        // screen. Run from the engine it is something to fix.
+        const bool sent = kke::isExportedGame();
+        m_status = sent ? "This demo needs Unity Asset Store packs, which can't be shared with a game."
+                        : "No Unity packs found: unpack them to assets/unity-store (tools/unity_store/unpack_unitypackage.py) or set KKE_UNITY_STORE_DIR.";
+        if (sent) log->info("{}", m_status);
+        else log->warn("{}", m_status);
+        showNeedsPacks(sent);
     } else {
         m_root = root;
         const auto t0 = std::chrono::steady_clock::now();
@@ -748,7 +774,7 @@ void UnityImportDemoModule::buildPanel() {
     s.button("Drone camera on or off", [this] { setDrone(!m_drone); });
     s.slider("Drone speed", &m_droneSpeed, 1.0f, 80.0f, "%.0f m/s", nullptr, 1.0f);
     s.text([this] { return m_status; });
-    s.note("Kees's Unity Asset Store packs, read by the engine itself: models and clips straight from the FBX files, clip splits and "
+    s.note("Unity Asset Store packs you own, read by the engine itself: models and clips straight from the FBX files, clip splits and "
            "textures from the packs' own import settings and materials, particle systems rebuilt for our particle library. Unity scripts, "
            "shaders and scenes don't come over: their ideas are rebuilt in the engine instead.");
 

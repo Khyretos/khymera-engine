@@ -21,6 +21,8 @@ import re
 import sys
 from pathlib import Path
 
+import export_game  # needs_packs: the games that are only a window onto paid packs
+
 TARGETS = ["linux", "windows", "android", "appimage", "msi", "web"]
 HEAD = {"linux": "Linux folder", "windows": "Windows zip", "android": "Android APK", "appimage": "AppImage", "msi": "Windows installer", "web": "Web (browser)"}
 
@@ -180,6 +182,10 @@ def main():
              "|---|" + "---|" * len(TARGETS)]
     for g in games:
         lines.append(f"| {g} | " + " | ".join(cells[g, t] for t in TARGETS) + " |")
+    for g in games:
+        needs = export_game.needs_packs(g)
+        if needs:
+            note(g, f"Needs packs: it shows {needs}, which can't be shipped. A pass means the exported game starts clean and says so on screen.")
     totals = {t: {k: sum(1 for g in games if cells[g, t] == k) for k in ("pass", "fail", "not run", "-")} for t in TARGETS}
     lines += ["", "| Totals (of %d) | " % len(games) + " | ".join(HEAD[t] for t in TARGETS) + " |", "|---|" + "---|" * len(TARGETS)]
     for k in ("pass", "fail", "not run", "-"):
