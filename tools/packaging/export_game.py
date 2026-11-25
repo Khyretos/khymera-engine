@@ -751,14 +751,14 @@ def appimage_check(image, game, say, frames=150):
     trace.unlink(missing_ok=True)
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
            "KKE_INPUT_PLAYBACK": str(tape), "KKE_ASSET_TRACE": str(trace), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1",
-           "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env()}
+           "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env(), **scratch_env()}
     cache_dir = env["XDG_CACHE_HOME"]
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(image), "--appimage-extract-and-run"], env, 1500, f"{game} (AppImage check)")
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
     data = str(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / game)
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
-               if not (t.startswith("/tmp/appimage_extracted") or t.startswith(data) or t.startswith(cache_dir))]
+               if not ("/appimage_extracted" in t or t.startswith(data) or t.startswith(cache_dir))]
     bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l and "quitting took longer" not in l]
     off = "the editor is not available in an exported game" in log
     if r.returncode != 0 or outside or bad or not off:
@@ -877,11 +877,30 @@ def run_timed(cmd, env, seconds, what):
     return run_group(cmd, env, seconds, what)
 
 
+_TEMP_DIRS = []
+
+
 def clean_cache_env():
     """XDG_CACHE_HOME for a check run: an empty cache folder, like a friend's PC has. The engine's model cache of this PC remembers the
-    paths of textures it found while developing (the global assets/), and an exported game that hits such an entry would read them."""
+    paths of textures it found while developing (the global assets/), and an exported game that hits such an entry would read them.
+    The folder is removed by cleanup_temp() once the game's export is through."""
     import tempfile
-    return {"XDG_CACHE_HOME": tempfile.mkdtemp(prefix="kke-check-cache-")}
+    d = tempfile.mkdtemp(prefix="kke-check-cache-")
+    _TEMP_DIRS.append(d)
+    return {"XDG_CACHE_HOME": d}
+
+
+def scratch_env():
+    """TMPDIR for an AppImage run: the AppImage unpacks itself there (hundreds of MB), removed by cleanup_temp()."""
+    import tempfile
+    d = tempfile.mkdtemp(prefix="kke-appimage-")
+    _TEMP_DIRS.append(d)
+    return {"TMPDIR": d}
+
+
+def cleanup_temp():
+    while _TEMP_DIRS:
+        shutil.rmtree(_TEMP_DIRS.pop(), ignore_errors=True)
 
 
 def lavapipe_env():
@@ -1054,6 +1073,13 @@ def main(argv=None):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
+        # Every temporary file of this run (the check runs' caches, an AppImage unpacked for its check, emcc and cmake scratch) goes under
+        # <out>/_tmp, on the disk the export goes to: /tmp is often RAM, and one AppImage unpacks to 300 MB.
+        import tempfile
+        scratch = out / "_tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        os.environ["TMPDIR"] = str(scratch)
+        tempfile.tempdir = None
         tokens = ["host", "linux", "windows", "android", "appimage", "msi"] if a.platform == "all" else a.platform.split(",")
         plats = []  # (platform, folder label, explicit build or None)
         for t in tokens:
@@ -1090,6 +1116,8 @@ def main(argv=None):
                     except ExportError as e:
                         say(f"export: {name} for {label} failed: {e}")
                         r = {"ok": False, "error": f"{name}: {e}"}
+                    finally:
+                        cleanup_temp()
                     r["label"] = label
                     results.append(r)
                 continue
@@ -1120,6 +1148,8 @@ def main(argv=None):
                 except ExportError as e:  # one target failing does not stop the others
                     say(f"export: {name} for {label} failed: {e}")
                     results.append({"ok": False, "error": f"{name}: {e}", "label": label})
+                finally:
+                    cleanup_temp()
         ok = all(r["ok"] for r in results)
     except ExportError as e:
         print(f"export: {e}", file=sys.stderr, flush=True)
