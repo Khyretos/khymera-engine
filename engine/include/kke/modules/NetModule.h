@@ -371,11 +371,11 @@ private:
     std::unique_ptr<net::NetClient> m_client;
 #if KKE_NET_UDP // a browser has neither (docs/WEB.md "Online play")
     std::unique_ptr<net::EnetTransport> m_search; // LAN search while offline
+    double m_searchUntil = 0.0;
     std::unique_ptr<server::DirectoryBrowser> m_browser; // the server list, while asking and after
 #endif
     std::unique_ptr<server::DirectoryWebBrowser> m_webBrowser; // the server list over WebSocket (a browser, or a ws:// directory)
     bool m_browseWeb = false; // the last list came from m_webBrowser
-    double m_searchUntil = 0.0;
     std::string m_browseStatus;
     double m_browseUntil = 0.0;
 
