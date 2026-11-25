@@ -572,6 +572,7 @@ CHECKS = {
     "includes": ["tools/ci/check_std_includes.py"],
     "lua-formats": ["tools/ci/check_lua_formats.py"],
     "sdl-events": ["tools/ci/check_sdl_events.py"],
+    "fixed-input": ["tools/ci/check_fixed_input.py"],
     "game-modules": ["tools/ci/check_game_modules.py"],
     "demo-coverage": ["tools/ci/check_demo_coverage.py"],
     "dependencies": ["tools/ci/check_dependencies.py"],

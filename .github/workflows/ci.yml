@@ -95,6 +95,8 @@ jobs:
         run: python3 -W error tools/ci/check_lua_formats.py
       - name: Every SDL_Event made is zeroed whole
         run: python3 -W error tools/ci/check_sdl_events.py
+      - name: No fixed tick reads a one-frame input press
+        run: python3 -W error tools/ci/check_fixed_input.py
 
   # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero
