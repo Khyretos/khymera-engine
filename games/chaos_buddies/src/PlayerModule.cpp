@@ -1108,6 +1108,9 @@ void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
             models->setPoseModifier(drawn, [this](std::vector<glm::mat4>& bones, float) {
                 m_fp.modify(bones, m_rig.mode == kke::CameraRig::Mode::FirstPerson);
             });
+        // Split screen (Kees 2026-11-25 19:31, "why is the head missing"): the folded head only in
+        // this player's own view; the other views draw an unfolded twin (engine, CB 1.29).
+        if (found) models->setModifierViews(drawn, 1u << uint32_t(inputPlayer));
     }
     if (m_rig.mode != kke::CameraRig::Mode::FirstPerson || !m_fp.attached()) {
         m_fp.reset();
