@@ -230,3 +230,64 @@ TEST(Dents, ABigBlowFoldsAPlateAlongALineAndItStays) {
     EXPECT_EQ(plate.tornTriangles(), 0u);
     for (const glm::vec3& p : plate.positions()) ASSERT_LE(std::fabs(p.z), 0.0101f);
 }
+
+// A torn hole opens in the plate's collision too (kke::Dents::solidParts): a ball thrown at the hole goes through,
+// one thrown at the whole plate beside it bounces off.
+TEST(Dents, ABallGoesThroughATornHoleAndBouncesOffTheRest) {
+    const kke::MaterialInfo& al = *kke::MaterialLibrary::shared().find("aluminium");
+    kke::Dents plate = kke::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
+    plate.maxDepth = al.dent;
+    plate.tearStretch = al.stretch;
+    const auto whole = plate.solidParts(0.1f, 0.38f);
+    EXPECT_EQ(whole.size(), 20u) << "whole: one box a row";
+    // Tear a hole at the middle with rifle rounds round it (the ball is 19 cm across; the hole must be wider).
+    for (int i = 0; i < 40; ++i) {
+        const float a = float(i) * 0.9f, r = 0.02f + 0.004f * float(i % 10);
+        const float depth = std::min(0.5f * plate.maxDepth, al.dentDepth(3270.0f));
+        plate.dent(glm::vec3(r * std::cos(a), r * std::sin(a), 0.01f), glm::vec3(0, 0, -1), 0.025f + depth * 1.5f, depth);
+    }
+    ASSERT_GT(plate.tornTriangles(), 0u);
+    glm::vec2 tlo(1e9f), thi(-1e9f);
+    for (const glm::vec3& t : plate.tears()) {
+        tlo = glm::min(tlo, glm::vec2(t));
+        thi = glm::max(thi, glm::vec2(t));
+    }
+    std::printf("[ hole ] %zu torn, from %.2f %.2f to %.2f %.2f\n", plate.tornTriangles(), double(tlo.x), double(tlo.y), double(thi.x), double(thi.y));
+    const auto parts = plate.solidParts(0.1f, 0.38f);
+    EXPECT_GT(parts.size(), 20u) << "rows with a hole are cut in two";
+    for (const auto& part : parts) {
+        ASSERT_EQ(part.size(), 8u);
+        bool coversMiddle = true;
+        glm::vec3 lo(1e9f), hi(-1e9f);
+        for (const glm::vec3& c : part) {
+            lo = glm::min(lo, c);
+            hi = glm::max(hi, c);
+        }
+        coversMiddle = lo.x < 0.0f && hi.x > 0.0f && lo.y < 0.0f && hi.y > 0.0f;
+        EXPECT_FALSE(coversMiddle) << "nothing left where it tore";
+        EXPECT_NEAR(hi.z, 0.01f, 1e-4f);
+        EXPECT_NEAR(lo.z, -0.39f, 1e-4f);
+    }
+    auto throwAt = [](const std::vector<std::vector<glm::vec3>>& parts, const glm::vec2& at) {
+        kke::RigidWorld w;
+        kke::RigidWorld::BodyDesc d;
+        d.shape = kke::RigidWorld::Shape::Compound;
+        d.motion = kke::RigidWorld::Motion::Static;
+        d.parts = parts;
+        d.hullRadius = 0.002f;
+        d.position = glm::vec3(0.0f, 2.0f, 0.0f);
+        w.add(d);
+        kke::RigidWorld::BodyDesc b;
+        b.shape = kke::RigidWorld::Shape::Sphere;
+        b.radius = 0.097f; // the range's 30 kg steel ball
+        b.mass = 30.0f;
+        b.position = glm::vec3(at.x, 2.0f + at.y, 2.0f);
+        b.velocity = glm::vec3(0.0f, 0.0f, -22.0f);
+        const auto ball = w.add(b);
+        for (int i = 0; i < 15; ++i) w.step(1.0f / 60.0f); // 0.25 s: it falls 30 cm, 4 cm by the plate
+        return w.position(ball).z;
+    };
+    EXPECT_GT(throwAt(whole, glm::vec2(0.0f)), 0.0f) << "the whole plate stops it";
+    EXPECT_LT(throwAt(parts, glm::vec2(0.0f)), -1.0f) << "through the hole";
+    EXPECT_GT(throwAt(parts, glm::vec2(0.0f, 0.6f)), 0.0f) << "off the plate above it";
+}

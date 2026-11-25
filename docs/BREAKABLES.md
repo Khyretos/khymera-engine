@@ -552,8 +552,11 @@ A plate that dents (`kke::Dents`) also folds and tears (220c-C). `fold(point, di
 along a line through a big blow, the plate bent from side to side (`MaterialInfo::crease`, `foldDepth`); later dents
 measure from the folded shape, so the fold stays. With `tearStretch` set (`MaterialInfo::stretch`), a triangle whose
 side a dent stretched past that share of its length tears away: a hole opens where the plate was pushed hardest
-(`tornTriangles()`, `lastTear()`). The destruction demo's material range does both: the ball folds the aluminium plate
-and tears it open on its third hit, a pistol never tears the steel one.
+(`tornTriangles()`, `lastTear()`, `tears()`). The hole opens in the collision too: `solidParts(cell, behind)` gives the
+plate's body without its holes (squares `cell` wide, one with a tear in it left out, each row's run of the rest one
+box) for a `RigidWorld::Shape::Compound`; make the body again after a tear, between steps. The destruction demo's
+material range does all of it: the ball folds the aluminium plate and tears it, and a ball or bullet then goes through
+the hole; a pistol never tears the steel one.
 A far side counts only short of the face the bullet went in by: a
 one-sided surface (the ground, an open Synty mesh) stops it.
 

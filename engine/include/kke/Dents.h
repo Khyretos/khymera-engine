@@ -55,6 +55,13 @@ public:
     size_t tornTriangles() const { return m_torn; }
     // The middle of the last tear, in mesh space (where to put sparks).
     const glm::vec3& lastTear() const { return m_lastTear; }
+    // Where each torn triangle was, as the mesh was made (its middle): what a plate's collision leaves out.
+    const std::vector<glm::vec3>& tears() const { return m_tears; }
+    // A plate's collision without its holes, for a mesh made by box() (lying in x-y, facing +z): the plate cut into
+    // squares `cell` wide, a square with a tear in it left open, and each row's run of closed squares one box, from
+    // the front face to `behind` m past the back face (a thick body catches a fast ball). Each box as its 8 corners
+    // (a hull for RigidWorld::Shape::Compound), in mesh space. Empty when nothing is left.
+    std::vector<std::vector<glm::vec3>> solidParts(float cell, float behind = 0.0f) const;
 
     // The points.
     const std::vector<glm::vec3>& positions() const { return m_pos; }
@@ -71,6 +78,7 @@ private:
     std::vector<glm::vec3> m_pos, m_rest, m_made, m_nrm; // now, where dents measure from (folds move it), as made
     std::vector<uint32_t> m_idx, m_madeIdx;
     size_t m_torn = 0;
+    std::vector<glm::vec3> m_tears; // as made
     glm::vec3 m_lastTear{ 0.0f };
     uint64_t m_version = 1;
 };

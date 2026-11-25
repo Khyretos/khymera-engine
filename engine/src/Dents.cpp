@@ -113,6 +113,7 @@ size_t Dents::tear() {
         }
         if (stretched) {
             sum += (m_pos[v[0]] + m_pos[v[1]] + m_pos[v[2]]) / 3.0f;
+            m_tears.push_back((m_made[v[0]] + m_made[v[1]] + m_made[v[2]]) / 3.0f);
             ++n;
             continue;
         }
@@ -124,10 +125,43 @@ size_t Dents::tear() {
     return n;
 }
 
+std::vector<std::vector<glm::vec3>> Dents::solidParts(float cell, float behind) const {
+    std::vector<std::vector<glm::vec3>> parts;
+    if (m_made.empty() || cell <= 0.0f) return parts;
+    glm::vec3 lo = m_made[0], hi = m_made[0];
+    for (const glm::vec3& p : m_made) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+    const int cols = std::max(1, int(std::ceil((hi.x - lo.x) / cell - 1e-4f)));
+    const int rows = std::max(1, int(std::ceil((hi.y - lo.y) / cell - 1e-4f)));
+    const float cw = (hi.x - lo.x) / float(cols), ch = (hi.y - lo.y) / float(rows);
+    std::vector<uint8_t> open(size_t(cols) * size_t(rows), 0);
+    for (const glm::vec3& t : m_tears) {
+        const int c = std::clamp(int((t.x - lo.x) / cw), 0, cols - 1), r = std::clamp(int((t.y - lo.y) / ch), 0, rows - 1);
+        open[size_t(r) * size_t(cols) + size_t(c)] = 1;
+    }
+    const float front = hi.z, back = lo.z - std::max(behind, 0.0f);
+    for (int r = 0; r < rows; ++r)
+        for (int c = 0; c < cols;) {
+            if (open[size_t(r) * size_t(cols) + size_t(c)]) {
+                ++c;
+                continue;
+            }
+            const int from = c;
+            while (c < cols && !open[size_t(r) * size_t(cols) + size_t(c)]) ++c;
+            const glm::vec3 a(lo.x + cw * float(from), lo.y + ch * float(r), back), b(lo.x + cw * float(c), lo.y + ch * float(r + 1), front);
+            parts.push_back({ { a.x, a.y, a.z }, { b.x, a.y, a.z }, { a.x, b.y, a.z }, { b.x, b.y, a.z },
+                              { a.x, a.y, b.z }, { b.x, a.y, b.z }, { a.x, b.y, b.z }, { b.x, b.y, b.z } });
+        }
+    return parts;
+}
+
 void Dents::reset() {
     m_pos = m_rest = m_made;
     m_idx = m_madeIdx;
     m_torn = 0;
+    m_tears.clear();
     recomputeNormals();
     ++m_version;
 }

@@ -272,10 +272,17 @@ private:
         uint64_t uploaded = 0;
         std::string material = "steel"; // a kke::MaterialLibrary material that dents (MaterialInfo::dent)
         glm::vec3 halfSize{ 0.0f };     // m, as made
+        float behind = 0.0f;            // m its body reaches past the back face (catches a fast ball)
+        size_t bodyTears = 0;           // dents.tears() its body was made with
     };
     std::vector<Plate> m_plates;
     // After a hit: if the plate tore (more triangles gone than `before`), sparks where it tore and a log line.
     void tornBy(Plate& p, size_t before, const char* by);
+    // The plate's static body: a box, or once torn the plate without its holes (kke::Dents::solidParts).
+    kke::RigidWorld::BodyId plateBody(const Plate& p, const glm::vec3& centre);
+    // Plates that tore since their body was made get a new one with the hole open; at the start of update(), not
+    // while contacts or bullets are being handled.
+    void reshapeTornPlates();
     // Bullet holes that stay on the piece they hit.
     struct Mark {
         kke::DecalId decal = 0;

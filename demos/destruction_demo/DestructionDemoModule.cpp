@@ -295,7 +295,8 @@ void DestructionDemoModule::clearScene() {
     m_crates.clear();
     for (const Post& p : m_statics) w.remove(p.body);
     m_statics.clear();
-    for (Plate& p : m_plates) w.remove(p.body);
+    for (Plate& p : m_plates)
+        if (p.body != kke::RigidWorld::kNoBody) w.remove(p.body);
     m_plates.clear();
     for (Mark& k : m_marks) m_app->removeDecal(k.decal);
     m_marks.clear();
@@ -513,25 +514,48 @@ void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& s
     p.dents.tearStretch = m ? m->stretch : 0.0f;                // tears once stretched this far (steel 1.0, aluminium 0.7)
     p.transform = glm::translate(glm::mat4(1.0f), centre);
     p.halfSize = size * 0.5f;
-    kke::RigidWorld::BodyDesc d;
-    d.shape = kke::RigidWorld::Shape::Box;
-    d.motion = kke::RigidWorld::Motion::Static;
-    d.halfExtents = size * 0.5f;
-    d.position = centre;
-    if (backing > size.z) {
-        // A thrown ball (22 m/s: 37 cm a step) would pass through a 3 cm plate between two steps; its body is
-        // `backing` deep, all of it behind the plate, so the front where the ball hits is where the plate shows.
-        d.halfExtents.z = backing * 0.5f;
-        d.position.z = centre.z + size.z * 0.5f - backing * 0.5f;
-    }
-    p.body = m_rigid->world().add(d);
+    // A thrown ball (22 m/s: 37 cm a step) would pass through a 3 cm plate between two steps; its body is `backing`
+    // deep, all of it behind the plate, so the front where the ball hits is where the plate shows.
+    p.behind = std::max(0.0f, backing - size.z);
+    p.body = plateBody(p, centre);
     p.mesh = std::make_unique<kke::DynamicMeshRenderer>(*m_app);
     // Its stand: a post under it.
-    kke::RigidWorld::BodyDesc s = d;
+    kke::RigidWorld::BodyDesc s;
+    s.shape = kke::RigidWorld::Shape::Box;
+    s.motion = kke::RigidWorld::Motion::Static;
     s.halfExtents = glm::vec3(0.04f, (centre.y - size.y * 0.5f) * 0.5f, 0.04f);
     s.position = glm::vec3(centre.x, s.halfExtents.y, centre.z);
     m_statics.push_back({ m_rigid->world().add(s), s.halfExtents });
     m_plates.push_back(std::move(p));
+}
+
+kke::RigidWorld::BodyId DestructionDemoModule::plateBody(const Plate& p, const glm::vec3& centre) {
+    kke::RigidWorld::BodyDesc d;
+    d.motion = kke::RigidWorld::Motion::Static;
+    d.position = centre;
+    if (p.dents.tears().empty()) {
+        d.shape = kke::RigidWorld::Shape::Box;
+        d.halfExtents = glm::vec3(p.halfSize.x, p.halfSize.y, p.halfSize.z + 0.5f * p.behind);
+        d.position.z -= 0.5f * p.behind;
+        return m_rigid->world().add(d);
+    }
+    // Torn: the plate without its holes (kke::Dents::solidParts), so a ball or a bullet goes through where it tore.
+    d.shape = kke::RigidWorld::Shape::Compound;
+    d.parts = p.dents.solidParts(0.1f, p.behind);
+    d.hullRadius = 0.002f;
+    if (d.parts.empty()) return kke::RigidWorld::kNoBody; // torn all over: nothing left to hit
+    return m_rigid->world().add(d);
+}
+
+void DestructionDemoModule::reshapeTornPlates() {
+    for (Plate& p : m_plates) {
+        if (p.bodyTears == p.dents.tears().size()) continue;
+        p.bodyTears = p.dents.tears().size();
+        if (p.body != kke::RigidWorld::kNoBody) m_rigid->world().remove(p.body);
+        p.body = plateBody(p, glm::vec3(p.transform[3]));
+        std::printf("[destruct] the %s plate's collision now leaves out its hole (%zu parts)\n", p.material.c_str(),
+                    p.dents.solidParts(0.1f, p.behind).size());
+    }
 }
 
 void DestructionDemoModule::tornBy(Plate& p, size_t before, const char* by) {
@@ -1550,6 +1574,7 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     kke::Stopwatch sw;
     const float dt = std::min(ctx.dt, 0.05f);
     m_hammering = false;
+    reshapeTornPlates();
     if (m_input) {
         // Tools and scenes follow the d-pad, the number keys, LB/RB and Tab
         // through kke::DemoControlsModule (defineInput).
