@@ -431,7 +431,7 @@ private:
     std::unique_ptr<Held> m_held;
     bool m_holdFirstPerson = false;
     float m_holdWalk = 1.6f, m_holdRun = 4.0f; // m/s (the locomotion's, set by the game)
-    float m_holdPace = 0.0f; // eased 0 standing .. 1 walking .. 2 running
+    float m_holdPace = 0.0f, m_holdPaceVel = 0.0f; // eased 0 standing .. 1 walking .. 2 running, and its rate (1/s)
     bool m_visible = true; // the body is drawn (not first person)
     Weight m_weight;
     bool m_statsOn = false, m_popLog = false;

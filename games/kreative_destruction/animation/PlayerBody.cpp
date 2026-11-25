@@ -1316,7 +1316,13 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     { // the hold for the pace (Kees 2026-11-25), eased so the hands don't jump between holds
         const float v = loco.groundSpeed(), walk = std::max(0.1f, m_holdWalk), run = std::max(walk + 0.1f, m_holdRun);
         const float want = v <= walk ? v / walk : 1.0f + std::min(1.0f, (v - walk) / (run - walk));
-        m_holdPace += glm::clamp(want - m_holdPace, -8.0f * dt, 8.0f * dt);
+        // B26 (2026-11-25): a critically damped spring, not a capped rate: the rate cap (8/s, the CB thread's
+        // fix for the hold lagging a run start) started and stopped the hands' move at full speed, 400-800 m/s^2
+        // on the hands at each run start and stop. Settles in about 0.25 s, as the 8/s cap did for 0 -> 2.
+        const float w = 18.0f; // 1/s
+        const float a = w * w * (want - m_holdPace) - 2.0f * w * m_holdPaceVel;
+        m_holdPaceVel += a * dt;
+        m_holdPace += m_holdPaceVel * dt;
         m_twoHand.setHold(m_holdPace, m_holdFirstPerson);
     }
     carryClearOfWalls(loco, world, feet, dt);
