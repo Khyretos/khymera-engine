@@ -881,6 +881,12 @@ void ScriptModule::bindAll() {
         return 0;
     });
     vm.registerFunction("kke", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
+    // kke.timeScale([scale]) -> the game's speed against the wall clock (1 normal, 0.25 slow motion); with a number it sets it (0.05..4).
+    vm.registerFunction("kke", "timeScale", [app](lua_State* L) {
+        if (app && lua_gettop(L) >= 1 && !lua_isnil(L, 1)) app->setTimeScale(std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.05f, 4.0f));
+        lua_pushnumber(L, app ? static_cast<lua_Number>(app->timeScale()) : 1.0);
+        return 1;
+    });
     vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
     // kke.gameName() -> this game's own name: its game.json "title", else its folder's name. For headings and screens that
     // must say the player's game, not the program it runs in.

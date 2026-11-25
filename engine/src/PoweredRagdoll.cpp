@@ -399,6 +399,9 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             // where the pelvis lay; the face-down get-up is below.)
             const glm::vec3 offset = sitUp ? m_facing * 0.30f : (!m_faceUp && legs ? -m_facing * 0.20f : glm::vec3(0.0f));
             m_root = glm::vec3(pelvis.x, m_root.y, pelvis.z) + offset;
+            // The floor it lies on, not the one it stood on: down a flight of stairs or off a ledge it came up to
+            // the standing height of the top, in the air (ragdoll demo, task 219).
+            if (m_floorAt) m_root.y = m_floorAt(m_root);
             m_foot[0] = m_foot[1] = m_root;
             m_stepLeg = -1;
             enter(State::Rising);

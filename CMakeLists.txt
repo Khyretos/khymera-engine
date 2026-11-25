@@ -1808,6 +1808,11 @@ endif()
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
     add_subdirectory(demos/walk_demo)
 endif()
+# One body, every fall and hit: stairs, a blast into a wall, a run into a wall, hits, a slope
+# (demos/ragdoll_demo/README.md, task 219). Jolt: the bones; Lua: the scenes.
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_subdirectory(demos/ragdoll_demo)
+endif()
 # Wave Function Collapse builds a dungeon and a town block from Synty pieces (demos/wfc_demo/README.md,
 # task 162). Jolt: the character and the walls; Lua: the rules and the building.
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)

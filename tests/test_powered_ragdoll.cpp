@@ -207,6 +207,21 @@ TEST(PoweredRagdoll, AFallenBodyGetsUpByItself) {
     EXPECT_GT(r.facing().z, 0.9f);
 }
 
+// Ragdoll demo (task 219): a body that fell down a flight of stairs stood up at the height of the top step,
+// in the air, because the root kept the height it was placed at. It stands on the floor under it now.
+TEST(PoweredRagdoll, GettingUpStandsOnTheFloorUnderTheBodyNotTheOneItFellFrom) {
+    const kke::RagdollDesc d = smallBody();
+    PoweredRagdoll r = standing(d);
+    const float top = r.root().y;
+    r.setFloorQuery([](const glm::vec3&) { return -1.8f; }); // the foot of the stairs, 1.8 m under the top
+    r.goLimp();
+    const auto t = transforms(d);
+    for (int f = 0; f < 200 && r.state() != PoweredRagdoll::State::Rising; ++f) r.update(1.0f / 60.0f, t, t);
+    ASSERT_EQ(r.state(), PoweredRagdoll::State::Rising);
+    EXPECT_NEAR(r.root().y, -1.8f, 1e-4f);
+    EXPECT_LT(r.root().y, top - 1.0f);
+}
+
 TEST(PoweredRagdoll, AHitWhileGettingUpPutsItBackDown) {
     const kke::RagdollDesc d = smallBody();
     PoweredRagdoll r = standing(d);

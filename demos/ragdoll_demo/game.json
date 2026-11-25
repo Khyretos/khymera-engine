@@ -1,0 +1,39 @@
+{
+  "id": "engine.kke.ragdoll_demo",
+  "title": "KKE Ragdoll Demo",
+  "description": "One body, five scenes: a fall down stairs, an explosion that throws it into a wall, a run into a wall, a light hit, a heavy hit and a knockdown that gets up, and a slide down a slope. Arms flail and slap the wall without passing through it. Every number is a setting; R plays the scene again, T slows time, F4 flies the camera.",
+  "version": "0.1.0",
+  "icon": "",
+  "banner": "",
+  "tags": [
+    "demo",
+    "ragdoll",
+    "physics",
+    "animation"
+  ],
+  "engine_version": "0.1.0",
+  "modules": [
+    "Settings",
+    "Input",
+    "DemoControls",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "GameShell",
+    "Audio",
+    "Scripts",
+    "DebugControl",
+    "Stats"
+  ],
+  "requirements": {
+    "minimum": {
+      "vram_mb": 512,
+      "vulkan_api_version": "1.2"
+    },
+    "recommended": {
+      "vram_mb": 2048,
+      "vulkan_api_version": "1.3"
+    },
+    "notes": "The body is the Universal Animation Library mannequin (assets/animations/UAL1_Standard.fbx); no Synty pack is needed."
+  }
+}

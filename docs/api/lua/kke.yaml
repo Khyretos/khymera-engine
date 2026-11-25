@@ -52,6 +52,13 @@ functions:
   params: []
   returns: []
   example: if kke.option("tour") then kke.quit() end
+- name: timeScale
+  tip: "Game speed against the clock (1 normal, 0.25 slow motion); give a number to set it."
+  doc: "Slow motion (below 1) or fast forward (above 1) for the whole game, as a replay of a hit does (Application::setTimeScale). Returns the speed now."
+  params: [{name: scale, type: number, optional: true, doc: "0.05..4; left out only reads"}]
+  returns: [{name: scale, type: number, doc: "The speed now"}]
+  errors: ["scale not a number"]
+  example: if input.pressed("slow") then kke.timeScale(kke.timeScale() < 1 and 1 or 0.25) end
 - name: time
   tip: Seconds since the game started; timers run on this clock.
   doc: The game's total time in seconds (the frame's totalTime), the clock timers run on.

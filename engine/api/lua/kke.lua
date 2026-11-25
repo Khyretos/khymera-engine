@@ -40,3 +40,8 @@ function kke.quit() end
 ---@return number seconds Seconds since start
 function kke.time() end
 
+--- Slow motion (below 1) or fast forward (above 1) for the whole game, as a replay of a hit does (Application::setTimeScale). Returns the speed now.
+---@param scale? number 0.05..4; left out only reads
+---@return number scale The speed now
+function kke.timeScale(scale) end
+
