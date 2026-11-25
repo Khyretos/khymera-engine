@@ -108,6 +108,7 @@ private:
     };
     // A modifier whose key a pointer still holds down: while it is down the modifier stays on for every key typed (Shift under one
     // finger, letters under another); letting go after typing turns it off, letting go with nothing typed leaves it for the next key.
+    // One modifier's hold: the pointer that has it down, whether it is down, and whether a key was typed while it was.
     struct ModHold {
         uint64_t pointer = 0;
         bool down = false, used = false;
@@ -119,7 +120,8 @@ private:
     };
     void rebuild();
     void modPress(Mod& m, Key key, bool doubleTapLocks);
-    void holdMod(int which, uint64_t pointer, Mod now); // a finger presses or lets go of Shift, Ctrl or Alt
+    // Remembers which pointer holds Shift, Ctrl or Alt (which = 0, 1, 2) and in what state, so a held one stays on while another pointer types.
+    void holdMod(int which, uint64_t pointer, Mod now);
     void setMod(Mod& m, Mod to, Key key);
     void emitKey(Key key, bool down);
     std::string textOf(const KeyDef& k) const;

@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke game duel`. The page that describes the game: [du
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `DebugDraw`, `UI`, `Audio`, `Duel`, `Stats`, `GameShell`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `DebugDraw`, `UI`, `Audio`, `Duel`, `Stats`, `GameShell`, `VirtualInput`.
 - Screens (RML/RCSS): `ui/duel_hud.rml`.
 - 20 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `combat`, `ragdoll`, `ai`.

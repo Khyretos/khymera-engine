@@ -142,10 +142,12 @@ public:
     bool touchEnabled() const;
     // Drawn now: enabled, and the player plays with fingers (or editing).
     bool touchShown() const;
-    // Fingers on the screen now and the most seen at once since the start (every finger, whoever takes it): the readout that
-    // shows a phone's own multitouch limit (218-6a). Shown over the game when KKE_TOUCH_COUNT=1 or KKE_TOUCH_TRACE=1 is set.
+    // Fingers on the screen now (every finger, whoever takes it): the first number of the readout that shows a phone's own
+    // multitouch limit (218-6a).
     int touchDownCount() const { return static_cast<int>(m_touchIds.size()); }
+    // The most fingers seen at once since the start: the second number of that readout.
     int touchMostSeen() const { return m_touchMost; }
+    // Whether the readout is shown over the game (KKE_TOUCH_COUNT=1 or KKE_TOUCH_TRACE=1 is set).
     static bool touchCountShown();
     // The first finger (the one SDL also turns into the mouse) is on the
     // controls: code reading the mouse state directly should ignore it.
@@ -319,7 +321,7 @@ private:
     std::vector<PlayerHaptics> m_haptics;
     std::vector<uint32_t> m_rumbleReported;
     std::vector<uint64_t> m_touchIds; // every finger down now (218-6a)
-    int m_touchMost = 0;
+    int m_touchMost = 0; // the most fingers at once so far
     std::vector<uint64_t> m_lookFingers; // fingers on free screen (the look drag's): gestures as well // pads whose first rumble (sent or refused) is in the log
 
     std::string m_path;
