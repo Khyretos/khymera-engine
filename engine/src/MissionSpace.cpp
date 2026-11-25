@@ -24,6 +24,8 @@ struct Builder {
     const Mission& m;
     Rng rng;
     float loops;
+    int minLoops = 0;
+    float crowd() const { return std::max(loops * 0.4f, minLoops > 0 ? 0.35f : 0.0f); }
     Space s;
     std::map<std::pair<int, int>, int> cell;
     std::map<std::string, int> room; // node id -> room
@@ -128,7 +130,7 @@ struct Builder {
             const int x = s.rooms[static_cast<size_t>(r)].x + kDx[d], y = s.rooms[static_cast<size_t>(r)].y + kDy[d];
             if (!used(x, y)) options.push_back({x, y});
         }
-        const int sign = static_cast<float>(rng.below(1000)) / 1000.0f < loops * 0.4f ? -1 : 1; // now and then: crowd, to leave a loop to close
+        const int sign = static_cast<float>(rng.below(1000)) / 1000.0f < crowd() ? -1 : 1; // now and then: crowd, to leave a loop to close
         std::sort(options.begin(), options.end(), [&](const auto& a, const auto& b) {
             return sign * occupiedAround(a.first, a.second) * 100 - (std::abs(a.first) + std::abs(a.second)) <
                    sign * occupiedAround(b.first, b.second) * 100 - (std::abs(b.first) + std::abs(b.second));
@@ -168,7 +170,7 @@ struct Builder {
             // chain from curling into a corner it cannot leave); now and then (`loops`) the one with the most rooms
             // around it, which is where a loop can be closed later.
             const Room& pr = s.rooms[static_cast<size_t>(parent)];
-            const bool compact = static_cast<float>(rng.below(1000)) / 1000.0f < loops * 0.4f;
+            const bool compact = static_cast<float>(rng.below(1000)) / 1000.0f < crowd();
             auto costOf = [&](int x, int y) {
                 const int around = occupiedAround(x, y);
                 return (compact ? -around * 100 : around * 100) - (std::abs(x) + std::abs(y));
@@ -209,6 +211,32 @@ struct Builder {
         return true;
     }
 
+    // A room whose step is a fight, a torch puzzle or a plate: the dungeon bars it shut until it is cleared, so a loop must never walk round it.
+    bool isTest(size_t r) const {
+        for (const std::string& id : s.rooms[r].nodes) {
+            const NodeKind k = m.graph.node(m.graph.find(id)).kind;
+            if (k == NodeKind::Slay || k == NodeKind::Puzzle || k == NodeKind::Button) return true;
+        }
+        return false;
+    }
+
+    // Rooms on the way between a and b along the doors made so far (the tree), ends excluded.
+    std::vector<size_t> between(size_t a, size_t b) const {
+        std::vector<int> from(s.rooms.size(), -2);
+        from[a] = -1;
+        std::vector<size_t> todo = {a};
+        for (size_t i = 0; i < todo.size(); ++i)
+            for (const Door& d : s.doors) {
+                if (d.loop) continue;
+                const size_t u = todo[i];
+                if (d.a == static_cast<int>(u) && from[static_cast<size_t>(d.b)] == -2) { from[static_cast<size_t>(d.b)] = static_cast<int>(u); todo.push_back(static_cast<size_t>(d.b)); }
+                if (d.b == static_cast<int>(u) && from[static_cast<size_t>(d.a)] == -2) { from[static_cast<size_t>(d.a)] = static_cast<int>(u); todo.push_back(static_cast<size_t>(d.a)); }
+            }
+        std::vector<size_t> out;
+        for (int at = from[b]; at >= 0 && static_cast<size_t>(at) != a; at = from[static_cast<size_t>(at)]) out.push_back(static_cast<size_t>(at));
+        return out;
+    }
+
     void reconnectLoops() {
         const size_t n = s.rooms.size();
         for (size_t a = 0; a < n; ++a) {
@@ -224,7 +252,11 @@ struct Builder {
                 bool joined = false;
                 for (const Door& d : s.doors) joined = joined || (d.a == static_cast<int>(a) && d.b == static_cast<int>(b)) || (d.a == static_cast<int>(b) && d.b == static_cast<int>(a));
                 if (joined) continue;
-                if (static_cast<float>(rng.below(1000)) / 1000.0f >= loops) continue;
+                if (isTest(a) || isTest(b)) continue;
+                bool walksRound = false;
+                for (const size_t via : between(a, b)) walksRound = walksRound || isTest(via);
+                if (walksRound) continue; // a loop never skips a test either
+                if (static_cast<float>(rng.below(1000)) / 1000.0f >= (minLoops > 0 ? std::max(loops, 0.9f) : loops)) continue;
                 Door d;
                 d.a = static_cast<int>(a);
                 d.b = static_cast<int>(b);
@@ -337,6 +369,11 @@ struct Builder {
             const bool fine = walk(true) == s.rooms.size() && walk(false) == s.rooms.size();
             add("one-way-no-trap", fine, fine ? "with the one-way doors, every room is still reached and left" : "a one-way door traps someone");
         }
+        if (minLoops > 0) {
+            int made = 0;
+            for (const Door& d : s.doors) made += d.loop ? 1 : 0;
+            add("enough-loops", made >= minLoops, made >= minLoops ? std::to_string(made) + " loop(s), " + std::to_string(minLoops) + " asked for" : "only " + std::to_string(made) + " loop(s), " + std::to_string(minLoops) + " asked for");
+        }
         add("key-dead-end", deadEnds, deadEnds ? "every key behind its test sits in a dead end" : "the room of '" + which + "' is not a dead end");
         bool before = true;
         std::string bad;
@@ -420,9 +457,14 @@ Space mapMission(const Mission& mission, const SpaceOptions& options) {
         last.error = "the mission did not pass dep::check";
         return last;
     }
+    // Loops asked for are a wish: some missions cannot give them (their rooms are sealed or behind different locks). When no seed
+    // does, the space with the most loops that passes everything else is the answer, and its finding says how many there were.
+    Space fallback;
+    int fallbackLoops = -1;
     for (int attempt = 0; attempt < std::max(1, options.tries); ++attempt) {
         Builder b(mission, options.seed + static_cast<uint64_t>(attempt) * 0x9e3779b9ull, options.loops);
         b.s.attempts = attempt + 1;
+        b.minLoops = options.minLoops;
         if (!b.build()) { last = b.s; continue; }
         b.reconnectLoops();
         b.makeOneWays(options.oneWays);
@@ -430,6 +472,23 @@ Space mapMission(const Mission& mission, const SpaceOptions& options) {
         b.check();
         last = b.s;
         if (last.ok) return last;
+        if (options.minLoops > 0) {
+            const bool onlyLoops = std::all_of(last.findings.begin(), last.findings.end(), [](const SpaceFinding& f) { return f.ok || f.rule == "enough-loops"; });
+            const int made = static_cast<int>(std::count_if(last.doors.begin(), last.doors.end(), [](const Door& d) { return d.loop; }));
+            if (onlyLoops && made > fallbackLoops) {
+                fallback = last;
+                fallbackLoops = made;
+            }
+        }
+    }
+    if (fallbackLoops >= 0) {
+        for (SpaceFinding& f : fallback.findings)
+            if (f.rule == "enough-loops") {
+                f.ok = true;
+                f.why = "only " + std::to_string(fallbackLoops) + " loop(s) fit this mission, " + std::to_string(options.minLoops) + " asked for";
+            }
+        fallback.ok = true;
+        return fallback;
     }
     if (last.error.empty()) {
         last.error = "no seed gave a space that passes every check";

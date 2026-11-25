@@ -466,6 +466,37 @@ Mission generate(const Grammar& grammar, const Options& options) {
                 graph.addEdge(ids[cand[run.rng.below(static_cast<uint32_t>(cand.size()))]], chest.id, EdgeKind::Needs);
             }
         }
+        // Side rooms (forks): optional dead ends hung off the steps of each act, so the way to the boss is not the only way to go.
+        for (int lv = 0; lv <= maxLevel && options.sideRooms > 0; ++lv) {
+            std::vector<size_t> cand;
+            for (size_t i = 0; i < run.nodes.size(); ++i) {
+                if (!run.nodes[i].alive || levelOf[i] != lv) continue;
+                const NodeKind k = graph.node(graph.find(ids[i])).kind;
+                bool guardsKey = false;
+                for (const auto& t : m.tight) guardsKey = guardsKey || t.first == ids[i];
+                bool beforeGoal = false;
+                for (int e : graph.out(graph.find(ids[i]))) beforeGoal = beforeGoal || graph.node(graph.edges()[static_cast<size_t>(e)].to).kind == NodeKind::Goal;
+                // A room has four sides, one of them the way in: never more than two ways out of a step (its next step and a side room).
+                if (graph.out(graph.find(ids[i])).size() >= 2) continue;
+                if (!guardsKey && !beforeGoal && (k == NodeKind::Task || k == NodeKind::Slay || k == NodeKind::Puzzle || k == NodeKind::Button)) cand.push_back(i);
+            }
+            if (cand.empty()) continue;
+            for (int n = 0; n < options.sideRooms; ++n) {
+                Node side;
+                side.id = "side-room-" + std::to_string(lv + 1) + "-" + std::to_string(n + 1);
+                side.kind = NodeKind::Task;
+                side.label = "Side room (a chest off the way)";
+                side.optional = true;
+                side.minutes = 0.5f;
+                side.act = "Act " + std::to_string(lv + 1);
+                side.tags = {"side", "level:" + std::to_string(lv)};
+                graph.addNode(side);
+                const size_t pick = run.rng.below(static_cast<uint32_t>(cand.size()));
+                graph.addEdge(ids[cand[pick]], side.id, EdgeKind::Needs);
+                cand.erase(cand.begin() + static_cast<std::ptrdiff_t>(pick)); // one side room a step
+                if (cand.empty()) break;
+            }
+        }
         const Report rep = check(graph);
         if (!rep.ok) {
             std::string why = "check failed";

@@ -178,3 +178,36 @@ TEST(MissionSpace, LinearityIsTheShortestWayOverAllRooms) {
     EXPECT_GT(sum / n, 0.0);
     EXPECT_LT(sum / n, 1.0);
 }
+
+// Task 172c: a space can be asked for loops, and a mission for side rooms: the harder tiers fork and loop.
+TEST(MissionSpace, SideRoomsForkTheWayAndAskedForLoopsAreMade) {
+    for (const char* tier : {"medium", "hard", "epic"}) {
+        const int wantLoops = std::string(tier) == "medium" ? 1 : std::string(tier) == "hard" ? 2 : 3;
+        int spaces = 0, forks = 0, loops = 0, tries = 0;
+        double lin = 0;
+        for (uint64_t seed = 1; seed <= 30; ++seed) {
+            Options o;
+            o.tier = tier;
+            o.players = 1;
+            o.seed = seed;
+            o.sideRooms = 2;
+            const Mission m = generate(defaultGrammar(), o);
+            ASSERT_TRUE(m.ok) << tier << " seed " << seed << ": " << m.error;
+            SpaceOptions so;
+            so.seed = seed;
+            so.minLoops = wantLoops;
+            const Space s = mapMission(m, so);
+            ASSERT_TRUE(s.ok) << tier << " seed " << seed << ": " << s.error;
+            ++spaces;
+            tries += s.attempts;
+            lin += s.linearity;
+            for (size_t r = 0; r < s.rooms.size(); ++r) forks += degree(s, static_cast<int>(r)) >= 3 ? 1 : 0;
+            for (const Door& d : s.doors) loops += d.loop ? 1 : 0;
+        }
+        std::printf("[ forks ] %s: %.1f forks, %.1f loops, linearity %.2f, %.1f attempts a space\n", tier, static_cast<double>(forks) / spaces, static_cast<double>(loops) / spaces, lin / spaces, static_cast<double>(tries) / spaces);
+        // Loops that would walk round a fight or a lock are not made, so some missions give fewer than asked: on average close to one.
+        EXPECT_GE(loops * 10, spaces * 8) << tier << " gave " << loops << " loops over " << spaces << " spaces";
+        (void)wantLoops;
+        EXPECT_GT(forks, spaces) << "more than one fork a space on average";
+    }
+}

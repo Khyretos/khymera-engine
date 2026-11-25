@@ -141,6 +141,8 @@ functions:
     - {name: grammar, type: "table|string", optional: true, default: "the built-in one", doc: "Your own rules"}
     - {name: space, type: boolean, optional: true, default: "false", doc: "Also lay the mission out as rooms on a grid"}
     - {name: loops, type: number, optional: true, default: "0.5", doc: "With space: how many loops are joined (0-1)"}
+    - {name: sideRooms, type: integer, optional: true, default: "0", doc: "Optional dead-end side rooms hung off each act (forks)"}
+    - {name: minLoops, type: integer, optional: true, default: "0", doc: "With space: loops to ask for; fewer are accepted when the mission cannot give them"}
     - {name: oneWays, type: number, optional: true, default: "0", doc: "With space: chance a loop door is one-way, back towards the entrance (0-1)"}
   returns:
   - name: mission

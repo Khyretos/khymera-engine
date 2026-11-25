@@ -177,6 +177,16 @@ entrance. `Space::ascii()` draws it (`E` entrance, `B` boss, `k` a sealed dead e
   the keys force; the dungeon generator reports it as the stat `linearity`, with `oneWayDoors`. Measured (20 spaces a tier, 1
   player): easy 0.86, medium 0.89, hard 0.85, epic 0.79.
 
+- **Forks and loops by tier (task 172c).** The PC's first two hard grammar dungeons were a line (0 forks, 0 loops, linearity
+  0.79-0.89). Now `Options::sideRooms` hangs optional dead-end side rooms off the steps of each act (never off a step with two
+  ways out, a key's test or the fight before the boss: a room has four sides), and `SpaceOptions::minLoops` crowds the rooms
+  and joins more of them. A loop is only made between two rooms that are not fights, torch rooms or plates and have none on
+  the tree path between them (a loop never walks round a test, as it never skips a lock). Loops asked for are a wish:
+  when no seed gives them, the space with the most loops that passes everything else is used. `./kke gen dungeon --mission
+  grammar` asks for side rooms 0/1/2/2 and loops 0/1/2/3 for easy/medium/hard/epic. Measured over 30 missions a tier: medium
+  9.4 rooms with three ways or more and 1.0 loops, hard 13.2 and 1.3, epic 18.8 and 1.2, linearity 0.70-0.72 (was 0.79-0.89);
+  in the finished dungeons (hard and epic, 20 seeds) 7.8 forks and 0.8 loops each. [theory]: the PC's maps will show it.
+
 Measured on this build: 240 of 240 missions (4 tiers, 1 and 3 players, 30 seeds) got a space that passes; on average 1.7
 seeds were needed, at most 26. [theory]: nothing here has been played.
 

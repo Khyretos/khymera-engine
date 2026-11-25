@@ -118,6 +118,7 @@ struct Options {
     uint64_t seed = 1;
     int target = 0;               // mission size in nodes; 0: from the tier and players
     int tries = 60;               // seeds tried before giving up
+    int sideRooms = 0;            // optional dead-end side rooms (forks) hung off the steps of each act, besides the co-op chests
 };
 
 // The result.

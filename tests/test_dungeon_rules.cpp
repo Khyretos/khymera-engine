@@ -518,6 +518,28 @@ TEST(DungeonRules, TheMissionGrammarShapesTheRoomsAndDoors) {
     EXPECT_EQ(stat(make({ {"tier", "easy"}, {"seed", "3"} }).layout, "mission-steps"), 0);
 }
 
+// Task 172c: the harder tiers fork (rooms with three ways or more) and loop back: the PC's two hard dungeons were a line.
+TEST(DungeonRules, HardAndEpicMissionsForkAndLoop) {
+    int spaces = 0, forks = 0, loops = 0;
+    for (const char* tier : {"hard", "epic"}) {
+        for (int seed = 1; seed <= 10; ++seed) {
+            const gen::Result r = make({ {"tier", tier}, {"mission", "grammar"}, {"seed", std::to_string(seed)} });
+            ASSERT_TRUE(r.ok) << tier << " seed " << seed << ": " << r.error;
+            ++spaces;
+            std::vector<int> degree(r.layout.nodes.size(), 0);
+            for (const gen::Link& k : r.layout.links) {
+                ++degree[static_cast<size_t>(k.a)];
+                ++degree[static_cast<size_t>(k.b)];
+                loops += k.loop ? 1 : 0;
+            }
+            for (const int d : degree) forks += d >= 3 ? 1 : 0;
+        }
+    }
+    std::printf("[ forks ] hard and epic dungeons: %.1f forks and %.1f loops each\n", static_cast<double>(forks) / spaces, static_cast<double>(loops) / spaces);
+    EXPECT_GE(forks, 4 * spaces) << "rooms with three ways or more";
+    EXPECT_GE(loops, spaces / 2) << "loops back";
+}
+
 // Task 172: one-way doors reach the layout as links that keep their direction, and the linearity is reported.
 TEST(DungeonRules, TheMissionsOneWayDoorsAndLinearityReachTheLayout) {
     int oneWays = 0;

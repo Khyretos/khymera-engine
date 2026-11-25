@@ -59,7 +59,7 @@ function dep.kinds() end
 --- act gets an optional co-op chest. A mission is kept only when dep.check passes, else the next seed is tried.
 --- `tight` lists the edges whose child must stand behind its parent in the space. Give `grammar` (a table or
 --- JSON/YAML text, see docs/DEPENDENCY_GRAPHS.md) to use your own rules.
----@param opts? {tier?: string, players?: integer, seed?: integer, target?: integer, tries?: integer, grammar?: table|string, space?: boolean, loops?: number, oneWays?: number} Options
+---@param opts? {tier?: string, players?: integer, seed?: integer, target?: integer, tries?: integer, grammar?: table|string, space?: boolean, loops?: number, sideRooms?: integer, minLoops?: integer, oneWays?: number} Options
 ---@return table mission {ok, error, attempts, levels, graph, tight = {{from, to}}, log = {rule names}, text, space = {ok, rooms, doors, findings, boss}, ascii} (space and ascii with space = true)
 function dep.mission(opts) end
 

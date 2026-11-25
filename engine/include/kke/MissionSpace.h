@@ -61,6 +61,7 @@ struct SpaceFinding {
 struct SpaceOptions {
     uint64_t seed = 1;
     float loops = 0.5f;             // chance each possible loop is joined
+    int minLoops = 0;               // loops (doors that only close a loop) the space must have: the builder crowds rooms and joins more, and the check asks for them
     float oneWays = 0.0f;           // chance each loop door is one-way, from the deeper room back to the shallower (0-1; the main ways never are)
     int tries = 200;                // seeds tried before giving up
 };

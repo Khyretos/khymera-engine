@@ -366,12 +366,17 @@ bool placeFromMission(Context& ctx) {
     mo.seed = static_cast<uint64_t>(p.integer("seed")) + (ctx.attempt() > 0 ? 7919u * static_cast<uint64_t>(ctx.attempt()) : 0u);
     // Two mission steps to each room the tier (or the "rooms" parameter) asks for: a key, an item or the goal shares a room.
     mo.target = (tier.rooms > 0 ? tier.rooms : p.integer("rooms")) * 2;
+    // Task 172c: the harder the tier, the more the way forks (side rooms: dead ends off each act) and loops back on itself.
+    const int sideRooms = tier.tier == "medium" ? 1 : tier.tier == "hard" ? 2 : tier.tier == "epic" ? 2 : 0;
+    const int minLoops = tier.tier == "medium" ? 1 : tier.tier == "hard" ? 2 : tier.tier == "epic" ? 3 : 0;
+    mo.sideRooms = sideRooms;
     const dep::mission::Mission mission = dep::mission::generate(dep::mission::defaultGrammar(), mo);
     if (!mission.ok) { ctx.fail("the mission grammar made no mission: " + mission.error); return false; }
     dep::mission::SpaceOptions so;
     so.seed = mo.seed;
     so.loops = static_cast<float>(p.real("loops") == 0.25 ? 0.5 : p.real("loops"));
     so.oneWays = static_cast<float>(p.real("oneWays"));
+    so.minLoops = minLoops;
     auto space = std::make_shared<dep::mission::Space>(dep::mission::mapMission(mission, so));
     if (!space->ok) { ctx.fail("the mission could not be laid out: " + space->error); return false; }
     // The locks get key levels 1..9 in the order of play (more than nine share levels: a key then opens more than one door).
