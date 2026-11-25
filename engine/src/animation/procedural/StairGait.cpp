@@ -420,7 +420,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
             // A step to the next tread: up first, then along, then down onto it (the foot lifted
             // clear of the riser in front of it before it travels toward it).
             const float up = f.from.y + (f.peak - f.from.y) * smooth(f.t / 0.32f);
-            at.y = up + (f.to.y - f.peak) * smooth((f.t - 0.55f) / 0.45f);
+            at.y = up + (f.to.y - f.peak) * (m_down ? smooth((f.t - 0.45f) / 0.55f) : smooth((f.t - 0.55f) / 0.45f));
         } else {
             at.y = f.from.y + (f.to.y - f.from.y) * p;
             constexpr float kRiseAhead = 1.4f, kConeLength = 0.35f;
