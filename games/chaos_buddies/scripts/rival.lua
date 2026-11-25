@@ -484,7 +484,7 @@ timer.Create("cb.rival.stones", 0.05, 0, function()
   if not ok or type(list) ~= "table" then return end
   local middle = pos + Vec(0, 0.9, 0)
   for _, piece in ipairs(list) do
-    local p = piece.pos or piece.position
+    local p = piece.pos
     if p and (p - middle):length() < 0.8 then
       local v = piece.velocity or Vec(0, 0, 0)
       print(string.format("rival: hit by a flying stone at %.1f m/s", v:length()))
