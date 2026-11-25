@@ -912,6 +912,12 @@ void UiModule::setCrosshair(bool shown) {
     m_crosshairDirty = true;
 }
 
+void UiModule::setCrosshairCovered(bool covered) {
+    if (covered == m_crosshairCovered) return;
+    m_crosshairCovered = covered;
+    m_crosshairDirty = true;
+}
+
 // The crosshair's look from the settings, when it or they change: a cross is two bars `size`
 // long and `thickness` thick, a dot a round `size` wide; both centred on the screen's middle.
 void UiModule::syncCrosshair() {
@@ -919,7 +925,7 @@ void UiModule::syncCrosshair() {
     m_crosshairDirty = false;
     Rml::ElementDocument* doc = m_state->crosshairDoc;
     const bool cross = m_crosshairStyle == "cross", dot = m_crosshairStyle == "dot";
-    if (!m_crosshairOn || (!cross && !dot)) {
+    if (!m_crosshairOn || m_crosshairCovered || (!cross && !dot)) {
         doc->Hide();
         return;
     }

@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -126,14 +127,28 @@ public:
     std::vector<std::string> names() const;
     /// The material as data (the format load() reads).
     static nlohmann::json toJson(const MaterialInfo& m);
-    /// Back to the built-in materials only.
+    /// Back to the built-in materials only. What bodies are tagged with (tagBody) stays.
     void reset();
+    /// Puts `m` in under m.id, replacing the one there (or adding it): the editor's live edits (task 220). Some objects
+    /// read a material at their next hit (dented plates), others only when they are built (walls, breakables).
+    void set(const MaterialInfo& m);
+
+    /// What physics body `body` (a kke::RigidWorld::BodyId) is made of, for the editor's "Made of" section and aim
+    /// labels: the id a game tagged it with, else what the game's lookup says, else "" (not known).
+    std::string madeOf(uint32_t body) const;
+    /// Says what a body is made of (a material id); "" forgets it.
+    void tagBody(uint32_t body, const std::string& id);
+    /// For a game whose bodies don't each have one material (a breakable's pieces): asked when a body has no tag.
+    /// An empty function removes it.
+    void setBodyLookup(std::function<std::string(uint32_t body)> lookup) { m_lookup = std::move(lookup); }
 
 private:
     bool parseOne(const std::string& id, const nlohmann::json& v, const std::map<std::string, MaterialInfo>& known, MaterialInfo& out,
                   std::string* error) const;
     std::map<std::string, MaterialInfo> m_materials;
     std::vector<std::string> m_order;
+    std::map<uint32_t, std::string> m_tags;
+    std::function<std::string(uint32_t)> m_lookup;
 };
 
 } // namespace kke

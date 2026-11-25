@@ -171,7 +171,9 @@ points at one, it lights up and its name shows in the middle; letting go takes
 it. The mouse brought back to the middle is "never mind" (the item it opened on
 stays); a flicked stick let go to the middle keeps its pick. While it is open
 the "game" context is off, so the camera and the tool stand still, and the
-pointing actions (`wheel.mouse`, `wheel.stick`, context `wheel`) are on.
+pointing actions (`wheel.mouse`, `wheel.stick`, context `wheel`) are on. The
+crosshair hides meanwhile (`UiModule::setCrosshairCovered`); a game that draws its
+own checks `UiModule::crosshairCovered()`.
 
 **A demo** adds the module after `InputModule` and hangs its own jobs on
 the shared actions; it never picks keys of its own for them:

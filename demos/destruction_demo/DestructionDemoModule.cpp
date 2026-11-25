@@ -160,6 +160,12 @@ void DestructionDemoModule::init(kke::Application& app) {
     m_shots = std::make_unique<kke::Projectiles>(world);
     m_shots->hitsDebris = true; // loose bricks and lumps take bullets too
     m_shots->passes = [this](kke::RigidWorld::BodyId b) { return cosmetic(b); };
+    // The editor's Inspector shows what a picked body is made of (task 220, "Made of"); a wall's pieces each have
+    // their own, so it asks here.
+    kke::MaterialLibrary::shared().setBodyLookup([this](uint32_t body) {
+        const std::string m = materialAt(body, m_rigid->world().position(body), nullptr, nullptr);
+        return m == "ground" ? std::string() : m;
+    });
     m_shots->materialAt = [this](const kke::RigidWorld::RayHit& h) { return stuffAt(h.body, h.point, nullptr, nullptr).shot; };
     m_shots->onHit = [this](const kke::Projectiles::Hit& h) { onHit(h); };
     app.prepareDecals(); // now, not on the first bullet hole
@@ -188,6 +194,7 @@ void DestructionDemoModule::init(kke::Application& app) {
 }
 
 void DestructionDemoModule::shutdown() {
+    kke::MaterialLibrary::shared().setBodyLookup({});
     m_signs.closePage(); // while the UI still runs
     clearScene();
     m_breakables.reset(); // before the physics world goes
@@ -1959,7 +1966,10 @@ void DestructionDemoModule::render(const kke::RenderContext& ctx) {
     m_tracerMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
     drawGlows(ctx);
     // The crosshair only with a gun or a throw in hand, or in first person.
-    if (gunTool() || thrownTool() || (m_player && m_player->firstPerson())) m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
+    // Not while the tool wheel covers the middle of the screen (UiModule::crosshairCovered).
+    const auto* ui = m_app->getModule<kke::UiModule>();
+    const bool covered = ui && ui->crosshairCovered();
+    if (!covered && (gunTool() || thrownTool() || (m_player && m_player->firstPerson()))) m_crosshair->draw(ctx, glm::mat4(1.0f), 0.0f, 1.0f);
 }
 
 void DestructionDemoModule::renderTranslucent(const kke::RenderContext& ctx) {

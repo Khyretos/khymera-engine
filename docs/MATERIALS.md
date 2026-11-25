@@ -90,6 +90,18 @@ and the error names the material and the field.
   its grain into long pieces, car glass cracks and hangs in its steel frame, steel, aluminium and Kevlar are plates
   that dent (aluminium deepest) and adamantium holds. A material a game adds shows up in the range too.
 
+## In the editor
+Pick anything (F2, then click it, or its row in the scene list: "Body 12 (static, steel)") and the Inspector's
+**Made of** section shows its material's sign, density, crush, pull and shear strength, hit strength, per-cell
+strength, how it breaks, piece size, grain, deepest dent, the stretch it tears at and the blow it folds at. Change a
+number and it changes for **everything** made of that material, at once (`MaterialLibrary::set`): dented plates take
+it at their next hit, walls and other breakables when they are built again (the demo's Rebuild the scene). It is live
+only; put the numbers in the game's materials file to keep them.
+
+The editor knows what a body is made of because the game says so: `MaterialLibrary::shared().tagBody(body, "steel")`
+for one body, or `setBodyLookup(...)` for a game whose pieces differ (the destruction demo asks its walls which piece
+it is). `madeOf(body)` reads it back.
+
 ## How each way of breaking works
 - `burst` (tempered glass): one broken bond between its pieces in a body breaks them all (`RigidFracture::Material::burst`).
 - `crack` (laminated car glass): the pieces break where they are hit, but the plastic film between its two sheets

@@ -296,6 +296,24 @@ MaterialLibrary& MaterialLibrary::shared() {
     return library;
 }
 
+void MaterialLibrary::set(const MaterialInfo& m) {
+    if (m.id.empty()) return;
+    if (!m_materials.count(m.id)) m_order.push_back(m.id);
+    m_materials[m.id] = m;
+}
+
+std::string MaterialLibrary::madeOf(uint32_t body) const {
+    if (auto it = m_tags.find(body); it != m_tags.end()) return it->second;
+    return m_lookup ? m_lookup(body) : std::string();
+}
+
+void MaterialLibrary::tagBody(uint32_t body, const std::string& id) {
+    if (id.empty())
+        m_tags.erase(body);
+    else
+        m_tags[body] = id;
+}
+
 void MaterialLibrary::reset() {
     m_materials.clear();
     m_order.clear();

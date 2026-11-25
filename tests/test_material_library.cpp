@@ -370,3 +370,29 @@ TEST(MaterialLibrary, SteelAndAluminiumDentKevlarLessStoneNot) {
     EXPECT_EQ(stone.dentDepth(e), 0.0f);
     EXPECT_GT(lib.find("kevlar")->dent, 0.0f);
 }
+
+// The editor's "Made of" section (task 220): what a body is made of, and live edits to a material.
+TEST(MaterialLibrary, BodiesSayWhatTheyAreMadeOfAndEditsAreLive) {
+    MaterialLibrary lib;
+    EXPECT_EQ(lib.madeOf(7), "") << "nothing known yet";
+    lib.setBodyLookup([](uint32_t body) { return body == 7 ? std::string("brick") : std::string(); });
+    EXPECT_EQ(lib.madeOf(7), "brick");
+    lib.tagBody(7, "steel");
+    EXPECT_EQ(lib.madeOf(7), "steel") << "a tag wins over the game's lookup";
+    lib.tagBody(7, "");
+    EXPECT_EQ(lib.madeOf(7), "brick");
+    lib.setBodyLookup({});
+    EXPECT_EQ(lib.madeOf(7), "");
+
+    MaterialInfo steel = *lib.find("steel");
+    steel.density = 1234.0f;
+    const size_t count = lib.names().size();
+    lib.set(steel);
+    EXPECT_EQ(lib.find("steel")->density, 1234.0f);
+    EXPECT_EQ(lib.names().size(), count) << "replacing one adds none";
+    MaterialInfo foam = steel;
+    foam.id = "foam";
+    lib.set(foam);
+    EXPECT_TRUE(lib.has("foam"));
+    EXPECT_EQ(lib.names().back(), "foam");
+}

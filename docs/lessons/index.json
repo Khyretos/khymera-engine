@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 29
+   "count": 30
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 384,
+ "count": 385,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -829,6 +829,7 @@
    "network/hot-potato-no-dead-holder"
   ],
   "220": [
+   "editor/show-what-it-is-made-of",
    "feel/hold-for-a-tool-wheel",
    "physics/metal-folds-and-tears"
   ],
@@ -6636,6 +6637,33 @@
    "proof": [],
    "path": "editor/run-toggles-need-absolute-switches.md",
    "words": 105
+  },
+  {
+   "id": "editor/show-what-it-is-made-of",
+   "title": "Pick a thing in the editor and see what it is made of, and change it live",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "220"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "material",
+    "density",
+    "strength",
+    "destruction",
+    "breakable",
+    "live"
+   ],
+   "what": "In the destruction demo you could not tell what anything was made of, nor how strong it was, without reading code.",
+   "why": "Kees: in the editor you can see what it's composed of: this is its density, this is its strength.",
+   "how": "The game tags bodies (MaterialLibrary::tagBody) or gives a lookup (setBodyLookup) for pieces that differ; the scene list row says the material and the Inspector shows the shared MaterialInfo, written back with MaterialLibrary::set.",
+   "purpose": "Any game that says what its bodies are made of gets a Made of section in the Inspector, with every number editable.",
+   "path": "editor/show-what-it-is-made-of.md",
+   "words": 47
   },
   {
    "id": "editor/surfaces-faces-and-textures",

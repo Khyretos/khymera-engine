@@ -17,6 +17,7 @@
 #include "kke/LightPortals.h"
 #include "kke/Log.h"
 #include "kke/LightProbes.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/Mood.h"
 #include "kke/Picking.h"
 #include "kke/ShadowMap.h"
@@ -304,6 +305,79 @@ void kindIcon(const Prop& p, const PropValue& now) {
 }
 
 } // namespace
+
+// The "Made of" section (task 220): a shared material's numbers, edited live in MaterialLibrary::shared().
+static void madeOfProps(const std::string& made, std::vector<Prop>& out) {
+    // The ranges are the ones a materials file allows (MaterialLibrary's parser), so an edit can always be saved.
+    constexpr const char* sec = "Made of";
+    constexpr const char* shared = "Every object made of this material shares these numbers: changing one changes them all. Dented "
+                                   "plates read it at their next hit; walls and other breakables when they are built again "
+                                   "(Rebuild the scene). Live only: put it in the game's materials file to keep it (docs/MATERIALS.md).";
+    auto get = [made](auto field) {
+        return [made, field] {
+            const MaterialInfo* m = MaterialLibrary::shared().find(made);
+            return PropValue(m ? m->*field : 0.0f);
+        };
+    };
+    auto put = [made](auto field, float lo, float hi) {
+        return [made, field, lo, hi](const PropValue& v) {
+            const MaterialInfo* m = MaterialLibrary::shared().find(made);
+            if (!m) return;
+            MaterialInfo next = *m;
+            next.*field = std::clamp(asFloat(v), lo, hi);
+            MaterialLibrary::shared().set(next);
+        };
+    };
+    out.push_back(readOnly(sec, "Material", "The shared material it is made of: its name and what it does when hit.", PropKind::Text,
+                           [made] {
+                               const MaterialInfo* m = MaterialLibrary::shared().find(made);
+                               return PropValue(m ? m->sign() : made);
+                           },
+                           "The game says what each object is made of (MaterialLibrary::tagBody, or the breakable's material)."));
+    out.push_back(prop(sec, "Density", "How heavy each cubic metre is: water is 1000, steel 7850. Its weight follows from it.", PropKind::Float,
+                       get(&MaterialInfo::density), put(&MaterialInfo::density, 1.0f, 1.0e5f), shared, "kg/m3", 1.0f, 30000.0f, 10.0f));
+    out.push_back(prop(sec, "Crush strength", "How hard it can be pressed before it crushes (compression): concrete 25, steel 250.",
+                       PropKind::Float, get(&MaterialInfo::compression), put(&MaterialInfo::compression, 0.001f, 1.0e7f), shared, "MPa", 0.0f,
+                       2000.0f, 1.0f));
+    out.push_back(prop(sec, "Pull strength", "How hard it can be pulled before it snaps (tension): concrete 1.2, steel 250.", PropKind::Float,
+                       get(&MaterialInfo::tension), put(&MaterialInfo::tension, 0.001f, 1.0e7f), shared, "MPa", 0.0f, 2000.0f, 1.0f));
+    out.push_back(prop(sec, "Shear strength", "How hard it can be slid along itself before it gives (shear).", PropKind::Float,
+                       get(&MaterialInfo::shear), put(&MaterialInfo::shear, 0.001f, 1.0e7f), shared, "MPa", 0.0f, 2000.0f, 1.0f));
+    out.push_back(prop(sec, "Hit strength", "How big a blow a square metre of it takes before a piece breaks off. Higher: hits break less.",
+                       PropKind::Float, get(&MaterialInfo::hitStrength), put(&MaterialInfo::hitStrength, 1.0f, 1.0e13f), shared, "N s/m2", 0.0f,
+                       100000.0f, 10.0f));
+    out.push_back(prop(sec, "Per-cell strength", "How much stronger or weaker each piece is than the rest (0 to 0.9): higher, and a wall "
+                       "gives at its weak spots first instead of all at once.",
+                       PropKind::Float, get(&MaterialInfo::cellSpread), put(&MaterialInfo::cellSpread, 0.0f, 0.9f), shared, "", 0.0f, 0.9f));
+    Prop breaks = prop(sec, "Breaks by", "How it gives way: shatter (glass), burst (tempered glass), crack (car glass), splinter (wood), "
+                       "crumble (brick), bend (steel), tear (aluminium), none (never breaks).",
+                       PropKind::Choice,
+                       [made] {
+                           const MaterialInfo* m = MaterialLibrary::shared().find(made);
+                           return PropValue(m ? int(m->breaks) : 0);
+                       },
+                       [made](const PropValue& v) {
+                           const MaterialInfo* m = MaterialLibrary::shared().find(made);
+                           if (!m) return;
+                           MaterialInfo next = *m;
+                           next.breaks = BreakStyle(std::clamp(asInt(v), 0, kBreakStyleCount - 1));
+                           MaterialLibrary::shared().set(next);
+                       },
+                       shared);
+    for (int i = 0; i < kBreakStyleCount; ++i) breaks.choices.push_back(breakStyleName(BreakStyle(i)));
+    out.push_back(std::move(breaks));
+    out.push_back(prop(sec, "Piece size", "About how big the pieces it breaks into are.", PropKind::Float, get(&MaterialInfo::piece),
+                       put(&MaterialInfo::piece, 0.02f, 5.0f), shared, "m", 0.02f, 5.0f));
+    out.push_back(prop(sec, "Grain", "Wood: its pieces are this many times longer along the grain than across. 1 = no grain.", PropKind::Float,
+                       get(&MaterialInfo::grain), put(&MaterialInfo::grain, 1.0f, 10.0f), shared, "x", 1.0f, 10.0f));
+    out.push_back(prop(sec, "Deepest dent", "The deepest a hit can bend it in. 0 = it doesn't dent.", PropKind::Float, get(&MaterialInfo::dent),
+                       put(&MaterialInfo::dent, 0.0f, 1.0f), shared, "m", 0.0f, 1.0f, 0.001f));
+    out.push_back(prop(sec, "Tears at stretch", "How far its surface may stretch in a dent before it tears: lower tears sooner. 0 = never tears.",
+                       PropKind::Float, get(&MaterialInfo::stretch), put(&MaterialInfo::stretch, 0.0f, 10.0f), shared, "", 0.0f, 10.0f));
+    out.push_back(prop(sec, "Folds at", "A blow at least this hard folds a plate along a line instead of only denting it. 0 = it doesn't fold.",
+                       PropKind::Float, get(&MaterialInfo::crease), put(&MaterialInfo::crease, 0.0f, 1.0e9f), shared, "J", 0.0f, 100000.0f,
+                       10.0f));
+}
 
 std::vector<Prop> EditorModule::props(const Item& item) const {
     std::vector<Prop> out;
@@ -746,7 +820,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                            [world, id] { return PropValue(world().surface(id).restitution); },
                            [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.restitution = std::clamp(asFloat(v), 0.0f, 1.0f); }); },
                            surfaceKept, "", 0.0f, 1.0f));
-        out.push_back(prop("Physics body", "Material", "A number the game gives its surfaces (wood, metal, ...): contacts report it, so the game picks the sound and dust.",
+        out.push_back(prop("Physics body", "Surface number", "A number the game gives its surfaces (wood, metal, ...): contacts report it, so the game picks the sound and dust. What it is made of is under Made of.",
                            PropKind::Int, [world, id] { return PropValue(int(world().surface(id).material)); },
                            [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.material = uint32_t(std::max(0, asInt(v))); }); },
                            surfaceKept, "", 0.0f, 1000.0f, 1.0f));
@@ -785,6 +859,10 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                        PropKind::Float, [info] { return PropValue(info.density); }, "Set by the line that made it: View source.", "kg/m3"));
             }
         }
+        // What it is made of (task 220): the shared material the game says this body is (MaterialLibrary::madeOf),
+        // with its weight, strength and how it breaks, changed live for everything made of it.
+        if (const std::string made = MaterialLibrary::shared().madeOf(id); MaterialLibrary::shared().has(made))
+            madeOfProps(made, out);
         break;
     }
     case Item::Kind::Probes: {

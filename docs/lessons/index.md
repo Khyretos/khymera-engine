@@ -358,7 +358,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (29)
+### editor (30)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -386,6 +386,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [One building model - 2D plan and 3D view edit one blueprint; edits survive regenerating](editor/one-building-model.md) | technique | 158 | The generators gave only kit placements. Nothing said which wall stood where as an idea, so a wall taken out by hand came back the moment the level was made again, and the 2D plans only showed model boxes. |
 | [Prefabs - a model that brings its own light, flame, sound and handles](editor/prefabs-carry-their-parts.md) | technique | 158 | Every torch in a level needed its light, flame and sound placed by hand next to it, and scripts guessed where a hand holds a sword or a muzzle flash starts. |
 | [Feed a Problems panel from spdlog without touching call sites](editor/problems-panel-from-spdlog.md) | technique | earlier | Every warning and error shown in an editor panel, counted and deduplicated. |
+| [Pick a thing in the editor and see what it is made of, and change it live](editor/show-what-it-is-made-of.md) | technique | 220 | In the destruction demo you could not tell what anything was made of, nor how strong it was, without reading code. |
 | [Surfaces - see a model's materials and faces, swap its texture per copy or per asset](editor/surfaces-faces-and-textures.md) | technique | 158 | The editor could not say what a model is painted with or which way its faces point, and recolouring a wall meant another file or a script line. |
 | [Tags per copy - one generated piece can be garbage while its asset is not](editor/tags-per-copy.md) | technique | 158 | Tags were per asset only, so every crate in a level had the same tags; a generator could not be told "this one goes in the bin" and its rules could not read tags while placing. |
 | [The UI tab - a game's RmlUi pages on a real screen, picked, moved and saved](editor/ui-tab-shows-how-a-page-is-built.md) | technique | 158 | Nothing in the editor showed the game's UI. The menus and demo panel were RML strings inside C++, the starter's card was RML inside a Lua script, and there was no way to see how RML, RCSS and Lua fit together or to change a page without editing code. |

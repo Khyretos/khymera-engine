@@ -413,6 +413,8 @@ void DemoControlsModule::updateWheel() {
         // The camera and the tool stand still while the player points: "game" off, the wheel's pointing on.
         m.setContextEnabled("game", false);
         m.setContextEnabled(demo_controls::kWheelContext, true);
+        // The tool's name sits where the crosshair is: hide it while the wheel is open.
+        if (auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr) ui->setCrosshairCovered(true);
     }
     if (!m_wheel.isOpen()) return;
     if (want) {
@@ -420,6 +422,7 @@ void DemoControlsModule::updateWheel() {
         return;
     }
     const int take = m_wheel.close();
+    if (auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr) ui->setCrosshairCovered(false);
     m.setContextEnabled(demo_controls::kWheelContext, false);
     m.setContextEnabled("game", true);
     if (m_items.used() && take != m_items.get()) m_items.set(take);

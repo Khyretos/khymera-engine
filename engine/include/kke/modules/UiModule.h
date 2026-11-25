@@ -98,6 +98,11 @@ public:
     void setCrosshair(bool shown);
     // Whether the game asked for the crosshair (setCrosshair).
     bool crosshairShown() const { return m_crosshairOn; }
+    // Hides the crosshair for a while without changing what the game asked for (setCrosshair):
+    // a tool wheel or other ring in the middle of the screen covers it (task 220).
+    void setCrosshairCovered(bool covered);
+    // Whether something covers it now: a game that draws its own crosshair hides that too.
+    bool crosshairCovered() const { return m_crosshairCovered; }
 
     // The UI library's own context, for the UI backend only (engine/src/backends/rmlui/RmlBackend.h rml::context): every page
     // of every module lives in it. Other code uses load(), loadText() and documents().
@@ -217,7 +222,7 @@ private:
     void syncSubtitles();
     // Shows, hides and sizes the crosshair after it or its settings changed.
     void syncCrosshair();
-    bool m_crosshairOn = false, m_crosshairDirty = true;
+    bool m_crosshairOn = false, m_crosshairDirty = true, m_crosshairCovered = false;
     std::string m_crosshairStyle = "cross";
     float m_crosshairSize = 14.0f, m_crosshairThickness = 2.0f;
     std::set<std::string> m_languageFonts; // font files already loaded as fallback faces

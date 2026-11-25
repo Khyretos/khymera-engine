@@ -1,5 +1,6 @@
 // Credit: see kke/EditorShell.h.
 #include "kke/modules/EditorModule.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/RuntimeFolder.h"
 
 #include "EditorCode.h"
@@ -951,7 +952,9 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
         size_t n = 0; // counted from 1, not the physics library's own body number (8388608 means nothing to a person)
         for (const RigidWorld::BodyBox& b : boxes) {
             const char* m = b.motion == RigidWorld::Motion::Static ? "static" : b.motion == RigidWorld::Motion::Kinematic ? "kinematic" : "dynamic";
-            out.push_back({ Item::Kind::Body, b.id, "Body " + std::to_string(++n) + " (" + m + ")" });
+            // What it is made of too when the game says (task 220): "Body 12 (static, steel)".
+            const std::string made = MaterialLibrary::shared().madeOf(b.id);
+            out.push_back({ Item::Kind::Body, b.id, "Body " + std::to_string(++n) + " (" + m + (made.empty() ? "" : ", " + made) + ")" });
         }
     }
     if (!app.lightProbes().empty()) out.push_back({ Item::Kind::Probes, 0, "Light probes" });
