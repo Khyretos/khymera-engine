@@ -1062,6 +1062,7 @@ def main(argv=None):
     ap.add_argument("--host-build", default=None, help="the build folder of 'host' when several platforms are asked (the editor's own build); its folder is <out>/this-pc/")
     ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
     ap.add_argument("--console", action="store_true", help="Windows: the game opens a debug console with its log every time it starts (default: one window, no console; the log goes to logs/)")
+    ap.add_argument("--packed-only", action="store_true", help="appimage and msi: only pack the Linux or Windows folders already in --out, do not export them again")
     ap.add_argument("--debug-tools", action="store_true", help="keep the developer panels (Ctrl+`: the Lua console and the node viewer) in the export; a game can ask for this itself with game.json \"debugTools\": true. Default off; the editor is never in an export")
     ap.add_argument("--verify", action="store_true", help="Linux: start the folder's program on its own and fail if it opens a file outside the folder or logs a warning")
     ap.add_argument("--json", action="store_true", help="one JSON line at the end")
@@ -1092,7 +1093,7 @@ def main(argv=None):
                 plats.append(("web", "web", None))
             elif t in ("appimage", "msi"):  # packed from the folder of the platform they are made of, which comes first
                 need = "linux" if t == "appimage" else "windows"
-                if not any(x[1] == need for x in plats):
+                if not a.packed_only and not any(x[1] == need for x in plats):
                     plats.append((need, need, None))
                 plats.append((t, t, None))
             else:
