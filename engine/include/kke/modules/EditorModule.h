@@ -781,6 +781,8 @@ private:
     ScreenRect m_sceneRect; // the scene view in the frame's pixels (the game's area), set by centre()
     bool m_openAtStart = false; // KKE_EDITOR=1: open on the first frame, after every init (a demo panel hides the developer UI in its own init)
     char m_layoutName[48] = {};
+    char m_newScript[64] = {};       // the Project panel's New script: its name
+    std::string m_newScriptProblem;  // why it could not be made
     char m_kitTitle[64] = {};        // File > Export as Starter Kit: its name
     char m_kitDescription[256] = {}; // and what it starts a game with
     int m_openFrames = 0;

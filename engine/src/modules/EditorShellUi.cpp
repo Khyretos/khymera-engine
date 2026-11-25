@@ -49,6 +49,7 @@
 #include <cstring>
 #include <set>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iterator>
 #include <map>
@@ -2949,6 +2950,48 @@ void EditorModule::filesView() {
     ui::explain("The game's folder", root.c_str());
     gui::sameLine(ui::contentRight() - gui::frameHeight());
     if (ui::iconButton(tb::Refresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) fileCache().clear();
+    // G68: New script, a button a beginner sees: a name, then scripts/<name>.lua with a first hook in it, opened in the Code view.
+    if (ui::button(tb::FilePlus, "New script", "Make a new Lua script in the game's scripts/ folder and open it in the Code view. "
+                                               "Every script in scripts/ runs when the game starts.")) {
+        m_newScript[0] = 0;
+        m_newScriptProblem.clear();
+        gui::openPopup("newScript");
+    }
+    if (gui::beginPopup("newScript")) {
+        gui::text("Script name");
+        if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
+        gui::setNextItemWidth(gui::fontSize() * 14.0f);
+        const bool enter = gui::inputTextWithHint("##newScriptName", "enemies", m_newScript, sizeof m_newScript, gui::InputTextFlags::EnterReturnsTrue);
+        ui::tip("Letters, digits and _ ; .lua is added. Spaces become _.");
+        const std::string slug = projects::folderNameOf(m_newScript);
+        const std::filesystem::path file = std::filesystem::path(root) / "scripts" / (slug + ".lua");
+        if (!slug.empty()) gui::textDisabled("scripts/%s.lua", slug.c_str());
+        if (!m_newScriptProblem.empty()) ui::message(ui::Colour::Bad, m_newScriptProblem.c_str());
+        gui::beginDisabled(slug.empty());
+        if ((ui::button(tb::Check, "Make", "Make the file and open it.") || enter) && !slug.empty()) {
+            std::error_code ec;
+            if (std::filesystem::exists(file, ec)) m_newScriptProblem = "scripts/" + slug + ".lua is already there. Pick another name.";
+            else {
+                std::filesystem::create_directories(file.parent_path(), ec);
+                std::ofstream(file) << "-- " << slug << ".lua: runs when the game starts, like every script in scripts/, and again\n"
+                                       "-- each time you save it. Help > Manual (Shift+F1), \"Scripting\", has every Lua function.\n\n"
+                                       "print(\"" << slug << ".lua is running\")\n\n"
+                                       "-- Something every frame while the game runs (dt: the seconds since the last frame):\n"
+                                       "-- hook.Add(\"Tick\", \"" << slug << ".tick\", function(dt)\n"
+                                       "-- end)\n";
+                ++m_projectFilesSerial;
+                std::string why;
+                if (!std::filesystem::exists(file, ec)) m_newScriptProblem = "Couldn't write " + file.string() + ".";
+                else {
+                    openCode(file.string(), &why);
+                    log::get(name())->info("new script: {}", file.string());
+                    gui::closeCurrentPopup();
+                }
+            }
+        }
+        gui::endDisabled();
+        gui::endPopup();
+    }
     // Files the editor itself wrote (an import, a dropped file, + Add, Save as prefab) show without Refresh.
     static uint32_t filesSeen = 0;
     if (filesSeen != m_projectFilesSerial) {

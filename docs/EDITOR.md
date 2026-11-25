@@ -197,7 +197,8 @@ says what it is and its shortcut.
   - **Project** (its own panel, under the scene tree; View > Show Project Files) shows the game's folder, as Godot's
     FileSystem dock; double-click a text file to edit it. Drag its tab anywhere, or out of the window. The scene tree
     lists only what is in the scene; scripts are files, so they live here and in the Code view. In the Code and UI
-    views the side bar itself lists the folder.
+    views the side bar itself lists the folder. **New script** at its top asks for a name and makes
+    `scripts/<name>.lua` (it runs when the game starts, like every script there) and opens it in the Code view.
   - **Search** searches scene nodes, files and commands at once.
   - **Systems** lists the game's modules. The eye toggle shows or
     hides a module's own panel, and a badge counts its problems.
