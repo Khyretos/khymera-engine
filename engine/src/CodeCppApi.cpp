@@ -4176,6 +4176,7 @@ constexpr ApiEntry kEntries[] = {
     { "flowSetting", "float flowSetting() const { return m_flowSetting; }", "", "kke/ScriptWater.h" },
     { "FluidGpu", "class kke::FluidGpu", "The particle liquid's neighbour search on the GPU (docs/OPTIMIZATION.md #45): the 27-cell queries that cost about half of a kke::ParticleFluid step on the CP...", "kke/FluidGpu.h" },
     { "FluidGpu", "explicit FluidGpu(std::unique_ptr<Impl> impl)", "", "kke/FluidGpu.h" },
+    { "Floating", "kke::Kind::Floating", "One of kke::Kind: What a violation is about: a joint past its range, an overlap, a grip, a reach, the balance, both feet up, footing, fluidity, a twitch.", "kke/MotionVerifier.h" },
     { "Fluidity", "kke::Kind::Fluidity", "One of kke::Kind: What a violation is about: a joint past its range, an overlap, a grip, a reach, the balance, both feet up, footing, fluidity, a twitch.", "kke/MotionVerifier.h" },
     { "FluidMaterial", "struct kke::FluidMaterial", "Per-particle-material behaviour (up to 8 materials): lava and the water melting out of an ice block share one simulation but not one viscosity or freezing po...", "kke/ParticleFluid.h" },
     { "FluidNeighbourSearch", "class kke::FluidNeighbourSearch", "Finds the fluid's neighbours somewhere other than this CPU thread (kke::FluidGpu: on the GPU).", "kke/ParticleFluid.h" },

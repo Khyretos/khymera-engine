@@ -292,7 +292,7 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
     for (const auto& s : suite) {
         kke::MotionVerifier::Report r;
         ASSERT_TRUE(kke::runLocomotionScenario(ual(), s.scenario, r));
-        const uint64_t twitch = r.count(K::Twitch), hardFrames = r.framesBad > 0 ? [&] { uint64_t h = 0; for (const auto& v : r.violations) if (v.kind != K::Twitch) h += v.frames; return h; }() : 0;
+        const uint64_t twitch = r.count(K::Twitch), hardFrames = r.framesBad > 0 ? [&] { uint64_t h = 0; for (const auto& v : r.violations) if (v.kind != K::Twitch && v.kind != K::Floating) h += v.frames; return h; }() : 0;
         std::printf("[ suite ] %-28s %-10s %s hard %llu twitch %llu kept %.0f%% even %.0f%% of-asked %.0f%%\n", s.scenario.name.c_str(), kke::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
                     (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0, r.speedOfAsked * 100.0);
         char row[400];
@@ -343,13 +343,16 @@ TEST(MotionSuite, TheWalkDemoStairsDownKeepEachFootNearItsTread) {
             kke::MotionVerifier::Report r;
             ASSERT_TRUE(kke::runLocomotionScenario(ual(), sc, r));
             uint64_t hard = 0;
-            for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch) hard += v.frames;
+            for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating) hard += v.frames;
             if (std::getenv("KKE_WD_REPORT")) std::printf("[ walkdemo ] %s hard %llu twitch %llu even %.0f%% kept %.0f%%\n", name, (unsigned long long)hard, (unsigned long long)r.count(kke::MotionVerifier::Kind::Twitch), r.stepEvenness * 100.0, r.speedKept * 100.0);
             if (std::getenv("KKE_WD_KINDS")) {
                 std::printf("[ walkdemo kinds ] %s:", name);
-                for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", kke::MotionVerifier::kindName(v.kind), v.part.c_str(), (unsigned long long)v.frames, (unsigned long long)v.firstFrame, double(v.worst), v.unit.c_str(), double(v.limit));
+                for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", kke::MotionVerifier::kindName(v.kind), v.part.c_str(), (unsigned long long)v.frames, (unsigned long long)v.firstFrame, double(v.worst), v.unit.c_str(), double(v.limit));
                 std::printf("\n");
             }
+            // A standing foot held over the ground (open, 2026-11-25: up to 128 frames summed over both feet, 0.2-0.6 m, on most flights from 1.0 m/s): a ratchet.
+            EXPECT_LE(r.count(kke::MotionVerifier::Kind::Floating), 160u) << name << ": a held foot hangs over the ground";
+            if (std::getenv("KKE_WD_REPORT")) std::printf("[ walkdemo ] %s floating %llu\n", name, (unsigned long long)r.count(kke::MotionVerifier::Kind::Floating));
             EXPECT_LE(hard, 100u) << name; // (the edge fix: was 140; worst measured 88)
             EXPECT_GE(r.stepEvenness, 0.9) << name;
             EXPECT_GE(r.speedKept, 0.97) << name << ": no speed lost on stairs";

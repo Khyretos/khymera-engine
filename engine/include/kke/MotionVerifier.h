@@ -18,6 +18,7 @@
 //   Footing  a sole sunk into the ground (a heel in a step), or a standing foot half off an edge (with a ground query)
 //   Fluidity the hips falling behind the body's pace, or both feet standing still while it moves on (stop and decide)
 //   Twitch   a joint moving faster or sharper than the clip moves it (kke/MotionLimits.h TwitchMeter)
+//   Floating a standing foot held over the ground under it (a soft kind, counted apart from the hard breaks, like Twitch)
 // The engine's own scenarios (the kerb, the run start, carrying) run in tests/test_motion_verifier.cpp
 // and through runLocomotionScenario below; engine/src/animation/procedural/README.md explains it.
 
@@ -42,7 +43,7 @@ namespace kke {
 class MotionVerifier {
 public:
     // What a violation is about: a joint past its range, an overlap, a grip, a reach, the balance, both feet up, footing, fluidity, a twitch.
-    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Count };
+    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, Count };
     // The kind's name as the report prints it.
     static const char* kindName(Kind k);
 
@@ -74,6 +75,8 @@ public:
         float speedDip = 0.25f;      // share of the pace the hips may fall behind it (smoothed over 0.1 s)
         float stepLate = 1.6f;       // x the usual time between landings: a step this much later is held back
         float pauseTime = 0.35f;     // s both feet may stand together at pace (a walk's double support is about 0.1-0.2 s)
+        float floating = 0.06f;      // m: a standing foot whose lowest sole point is this far over the ground under it ...
+        int floatFrames = 6;         // ... for this many frames in a row is floating (with a ground query)
         float edgeDrop = 0.05f;      // m: a standing foot whose heel and ball have ground this far apart under them is half off an edge
         // The twitch reference is the joint's own smoothed path (TwitchMeter::Limits::smoothed); false: the clip's motion.
         TwitchMeter::Limits twitch = [] {
@@ -134,8 +137,13 @@ public:
         float stepEvenness = 1.0f;  // 1 - the spread of the times between landings over their mean (1: a steady rhythm)
         uint64_t steps = 0;         // landings timed at pace
         float clipStepRate = 0.0f;  // runLocomotionScenario: the clip's own steps a second as CharacterIk saw them
-        // True when nothing was found, twitches included.
-        bool pass() const { return violations.empty(); }
+        // True when nothing was found, twitches included. Floating is reported but not a gate yet (open: a held foot hangs over the
+        // lower tread on most stairs flights at a jog; see count(Kind::Floating) and the walk-demo test's ratchet).
+        bool pass() const {
+            for (const Violation& v : violations)
+                if (v.kind != Kind::Floating) return false;
+            return true;
+        }
         uint64_t count(Kind k) const; // frames of that kind, all parts
         std::string text() const;     // for a log or a test's output: one line a violation, PASS/FAIL first
         std::string json() const;     // for the CLI and MCP
@@ -182,6 +190,7 @@ private:
     glm::vec3 m_lastVel{0.0f};
     glm::vec3 m_lastPelvis{0.0f}, m_pelvisVel{0.0f}, m_bodyVel{0.0f};
     bool m_havePelvis = false, m_pelvisVelOk = false;
+    int m_floatFor[2] = { 0, 0 }; // frames each standing foot has been floating
     float m_bothDownFor = 0.0f, m_keptMin = 1.0f, m_sinceStanding = 10.0f;
     double m_keptSum = 0.0, m_clock = 0.0, m_lastLanding = -1.0, m_gapSum = 0.0, m_gapSq = 0.0;
     float m_gapMean = 0.0f;

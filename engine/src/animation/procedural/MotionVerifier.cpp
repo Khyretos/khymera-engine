@@ -70,6 +70,8 @@ std::string tuneFor(MotionVerifier::Kind kind, const std::string& part) {
         return "on stairs StairGait settings (margin, heelBack/toeFront, clearance), else feet.soleSnap, the foot probes (FootFloor ball and ankle), footLock";
     case MotionVerifier::Kind::Fluidity:
         return "on stairs StairGait (cadence, the steps planned ahead, treads a step), footLock.releaseTime, tall.riseHalfLife, the clip's speed (stride warp)";
+    case MotionVerifier::Kind::Floating:
+        return "footLock (the height a hold keeps: edgeFix moves it over a lower tread), footLock.groundSettle/settleDrop, FootFloor, the stance state (planted) on a jog";
     case MotionVerifier::Kind::Twitch:
         return "footLock.releaseTime/releaseSpeed, tall.riseHalfLife/dropHalfLife, feet.smoothing, steady.halfLife, the pose rate limiter";
     default:
@@ -133,6 +135,7 @@ const char* MotionVerifier::kindName(Kind k) {
     case Kind::Footing: return "footing";
     case Kind::Fluidity: return "fluidity";
     case Kind::Twitch: return "twitch";
+    case Kind::Floating: return "floating";
     default: return "?";
     }
 }
@@ -368,6 +371,12 @@ int MotionVerifier::feed(const Frame& fr) {
             const float sinkB = gb ? hb.y - (b.y - m_ballRest[i] * scaleY) : 0.0f;
             if (std::max(sinkA, sinkB) > L.sink)
                 flag(Kind::Footing, foot + (sinkA >= sinkB ? " heel into the ground" : " toes into the ground"), std::max(sinkA, sinkB) - L.sink, L.sink, "m");
+            // Floating: stands (the lock or the clip has it down), yet both its heel and its ball are well over the ground
+            // under them, frame after frame (a hold keeping the height of a tread the foot no longer stands on).
+            const float overA = ga ? (a.y - m_ankleRest[i] * scaleY) - ha.y : 0.0f, overB = gb ? (b.y - m_ballRest[i] * scaleY) - hb.y : 0.0f;
+            const float over = ga && gb ? std::min(overA, overB) : 0.0f;
+            m_floatFor[i] = down[i] && over > L.floating ? m_floatFor[i] + 1 : 0;
+            if (m_floatFor[i] > L.floatFrames) flag(Kind::Floating, foot + " floating over the ground", over - L.floating, L.floating, "m");
             if (down[i] && ga && gb && std::abs(ha.y - hb.y) > L.edgeDrop)
                 flag(Kind::Footing, foot + " half off an edge", std::abs(ha.y - hb.y) - L.edgeDrop, L.edgeDrop, "m");
         }
@@ -554,9 +563,9 @@ std::string MotionVerifier::Report::text() const {
     // apart, both counting: a body passes only with neither (Kees: "no twitching").
     uint64_t hard = 0;
     for (const Violation& v : violations)
-        if (v.kind != Kind::Twitch) hard += v.frames;
+        if (v.kind != Kind::Twitch && v.kind != Kind::Floating) hard += v.frames;
     o << (pass() ? "PASS" : "FAIL") << ": " << frames << " frames, " << framesBad << " with a violation (" << hard << " hard-break frames, "
-      << count(Kind::Twitch) << " twitch frames, summed over body parts)";
+      << count(Kind::Twitch) << " twitch frames, " << count(Kind::Floating) << " floating, summed over body parts)";
     char kept[192];
     std::snprintf(kept, sizeof(kept), "; fluidity: the hips kept %.0f%% of the pace (least %.0f%%), steps %.0f%% even over %llu", 100.0 * speedKept,
                   100.0 * double(speedKeptMin), 100.0 * double(stepEvenness), static_cast<unsigned long long>(steps));
@@ -589,7 +598,7 @@ std::string MotionVerifier::Report::json() const {
     std::ostringstream o;
     uint64_t hard = 0;
     for (const Violation& v : violations)
-        if (v.kind != Kind::Twitch) hard += v.frames;
+        if (v.kind != Kind::Twitch && v.kind != Kind::Floating) hard += v.frames;
     o << "{\"pass\": " << (pass() ? "true" : "false") << ", \"frames\": " << frames << ", \"framesBad\": " << framesBad << ", \"hardFrames\": " << hard
       << ", \"twitchFrames\": " << count(Kind::Twitch) << ", \"speedKept\": " << speedKept << ", \"speedKeptMin\": " << speedKeptMin << ", \"stepEvenness\": " << stepEvenness << ", \"steps\": " << steps << ", \"violations\": [";
     for (size_t i = 0; i < violations.size(); ++i) {
