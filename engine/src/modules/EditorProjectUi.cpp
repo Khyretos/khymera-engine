@@ -4,6 +4,7 @@
 // file on its line. History is time travel for one file: every version the editor kept when it saved
 // ("before save"), with a button that puts the file back as it was. Restoring is one undo step (Edit > Undo
 // puts the newer text back), and the panel says in plain words that git stays the real backup.
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/EditorModule.h"
 
 #include "EditorCode.h"
@@ -38,6 +39,8 @@ namespace fs = std::filesystem;
 namespace {
 
 std::string folderOf(Application* app) {
+    // The open project first (the editor may have no game scripts module of its own), else the running game's folder.
+    if (const fs::path open = currentProjectFolder(); !open.empty()) return open.string();
     auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
     return scripts ? scripts->gameFolder() : std::string();
 }
