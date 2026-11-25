@@ -112,8 +112,9 @@ public:
     void drawStandalone(rhi::CommandList& list, ModelId model, const glm::mat4& transform, rhi::BindGroup lighting, rhi::BindGroup shadowMap,
                         rhi::BindGroup defaultTexture);
 
-    // Places a copy of a model.
-    InstanceId spawn(ModelId model, const glm::mat4& transform = glm::mat4(1.0f));
+    // Places a copy of a model. `wanted`: the id to give it when that id was used before and is free now (undo puts a
+    // removed copy back under its old id, so the steps before it and the Scene tree's "#N" still name it); 0 or taken: a new one.
+    InstanceId spawn(ModelId model, const glm::mat4& transform = glm::mat4(1.0f), InstanceId wanted = 0);
     // Removes a copy.
     void remove(InstanceId instance);
     // Moves a copy.

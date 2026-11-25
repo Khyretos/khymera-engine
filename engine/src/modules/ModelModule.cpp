@@ -682,12 +682,14 @@ bool ModelModule::instanceBounds(InstanceId instance, glm::vec3& lo, glm::vec3& 
     return true;
 }
 
-ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& transform) {
+ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& transform, InstanceId wanted) {
     auto it = m_models.find(modelId);
     if (it == m_models.end()) return 0;
     const LoadedModel& lm = *it->second;
+    const bool reuse = wanted != 0 && wanted < m_nextInstance && !m_instances.count(wanted);
+    const InstanceId id = reuse ? wanted : m_nextInstance;
     Instance inst;
-    inst.id = m_nextInstance; // the id it is stored under below
+    inst.id = id; // the id it is stored under below
     inst.model = modelId;
     inst.transform = transform;
     inst.prevTransform = transform;
@@ -716,7 +718,7 @@ ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& tra
         inst.skinned.push_back(std::move(sb));
     }
     if (m_gpuSkinning && !inst.skinned.empty()) createGpuSkin(inst);
-    InstanceId id = m_nextInstance++;
+    if (!reuse) ++m_nextInstance;
     if (const char* owner = editor::watch::currentOwner(); owner && *owner) m_spawnedBy[id] = owner;
     Instance& placed = m_instances[id] = std::move(inst);
     m_drawGroups.insert(&placed, drawKey(placed), glm::vec3(0.0f), glm::vec3(0.0f));
@@ -822,6 +824,8 @@ void ModelModule::remove(InstanceId id) {
     m_groups.erase(inst.id);
     m_names.erase(inst.id);
     m_spawnedBy.erase(inst.id);
+    m_locked.erase(inst.id); // an id can be given again (spawn's `wanted`): nothing of this copy may stick to it
+    std::erase(m_fading, inst.id);
     m_instances.erase(it);
 }
 

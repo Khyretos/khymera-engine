@@ -291,10 +291,10 @@ bool EditorModule::duplicateSelection() {
                       if (auto* s = m_app->getModule<ScriptModule>()) s->removeEditorModel(key);
                       restorePick(true, original);
                   },
-                  [this, key, asset, p, group, model] {
+                  [this, key, asset, p, group, model, inst] { // the copy comes back as the same "#N"
                       if (auto* s = m_app->getModule<ScriptModule>()) {
                           if (!group.empty()) s->setPlacedGroup(key, group);
-                          if (const uint32_t again = s->addEditorModel(key, asset, p, nullptr, model)) pickModelItem(again);
+                          if (const uint32_t again = s->addEditorModel(key, asset, p, nullptr, model, inst)) pickModelItem(again);
                       }
                   } });
     const Clock::time_point tUndo = Clock::now();
@@ -347,17 +347,15 @@ bool EditorModule::copySelection() {
 }
 
 bool EditorModule::cutSelection() {
+    // Copy, then Delete: a model placed in the editor goes; one a script or the game's code makes is hidden (the script
+    // would make it again), as Delete does. Either way one Ctrl+Z undoes it.
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    if (m_hasSelection && m_selected.kind == Kind::Model && scripts && !scripts->isEditorKey(scripts->placedKey(m_selected.id))) {
-        // A script or the game's code makes it: Cut can't take it away (the script makes it again), so it is not copied either.
-        m_builderNote = "A script or the game's code makes " + m_selected.label + ", so Cut can't remove it. Ctrl+C copies it; Delete hides it.";
-        return false;
-    }
+    const bool placedHere = m_hasSelection && scripts && scripts->isEditorKey(scripts->placedKey(m_selected.id));
     if (!copySelection()) return false;
     const std::string label = m_selected.label;
     if (!deleteSelection()) return false;
-    if (!m_undo.canUndo()) return true;
-    m_builderNote = "Cut " + label + ". Ctrl+V puts it back, here or in another game; Ctrl+Z undoes the cut.";
+    m_builderNote = placedHere ? "Cut " + label + ". Ctrl+V puts it back, here or in another game; Ctrl+Z undoes the cut."
+                               : "Cut " + label + ": copied, and hidden, as a script or the game's code makes it. Ctrl+V pastes a copy; Ctrl+Z shows it again.";
     return true;
 }
 
@@ -383,6 +381,7 @@ bool EditorModule::pasteClipboard() {
         std::string key, asset, group;
         PlacedOverride at;
         ModelModule::ModelId model = 0;
+        ModelModule::InstanceId inst = 0; // redo gives it the same id again
     };
     std::vector<Made> made;
     std::string why;
@@ -407,6 +406,7 @@ bool EditorModule::pasteClipboard() {
             continue;
         }
         m.model = models->instanceModel(inst);
+        m.inst = inst;
         made.push_back(m);
     }
     if (made.empty()) {
@@ -427,7 +427,7 @@ bool EditorModule::pasteClipboard() {
                       uint32_t first = 0;
                       for (const Made& m : made) {
                           if (!m.group.empty()) s->setPlacedGroup(m.key, m.group);
-                          const uint32_t inst = s->addEditorModel(m.key, m.asset, m.at, nullptr, m.model);
+                          const uint32_t inst = s->addEditorModel(m.key, m.asset, m.at, nullptr, m.model, m.inst);
                           if (!first) first = inst;
                       }
                       if (first) pickModelItem(first);
@@ -455,10 +455,10 @@ bool EditorModule::deleteSelection() {
         p.visible = models->instanceVisible(id);
         const std::string group = models->group(id);
         const ModelModule::ModelId model = models->instanceModel(id); // kept loaded: undo never reads its file again
-        auto add = [this, key, asset, p, group, model] { // undo: it comes back, picked as it was
+        auto add = [this, key, asset, p, group, model, id] { // undo: it comes back under its old id, picked as it was
             if (auto* s = m_app->getModule<ScriptModule>()) {
                 if (!group.empty()) s->setPlacedGroup(key, group);
-                if (const uint32_t again = s->addEditorModel(key, asset, p, nullptr, model)) pickModelItem(again);
+                if (const uint32_t again = s->addEditorModel(key, asset, p, nullptr, model, id)) pickModelItem(again);
             }
         };
         auto remove = [this, key] {
@@ -471,17 +471,45 @@ bool EditorModule::deleteSelection() {
     }
     if (!key.empty()) {
         // A script makes it every run: hidden (kept by Save), so the script still has it.
-        PlacedOverride p = decomposePlacement(models->transform(id));
-        p.tint = models->instanceTint(id);
+        PlacedOverride before = decomposePlacement(models->transform(id));
+        before.tint = models->instanceTint(id);
+        before.visible = models->instanceVisible(id);
+        PlacedOverride p = before;
         p.visible = false;
-        placeModel(id, p);
+        applyPlacement(key, p);
+        const Item picked = m_selected;
+        m_hasSelection = false; // as a delete: nothing is picked after it; undo shows it again and picks it
+        m_undo.push({ "Hide " + picked.label,
+                      [this, key, before, picked] {
+                          applyPlacement(key, before);
+                          if (auto* s = m_app->getModule<ScriptModule>())
+                              if (const uint32_t inst = s->placedInstance(key)) {
+                                  Item again = picked;
+                                  again.id = inst; // the script may have made it again meanwhile
+                                  restorePick(true, again);
+                              }
+                      },
+                      [this, key, p] {
+                          applyPlacement(key, p);
+                          m_hasSelection = false;
+                      } });
         m_builderNote = "A script makes " + m_selected.label + " (" + key + "), so it can't be deleted here: it is hidden instead (Ctrl+Z shows it "
                         "again, Save keeps it hidden). To remove it for good, take it out of that script.";
         return true;
     }
     // The game's C++ made it: hidden until the game stops.
     models->setVisible(id, false);
-    m_undo.push({ "Hide " + m_selected.label, [models, id] { models->setVisible(id, true); }, [models, id] { models->setVisible(id, false); } });
+    const Item picked = m_selected;
+    m_hasSelection = false;
+    m_undo.push({ "Hide " + picked.label,
+                  [this, models, id, picked] {
+                      models->setVisible(id, true);
+                      restorePick(true, picked);
+                  },
+                  [this, models, id] {
+                      models->setVisible(id, false);
+                      m_hasSelection = false;
+                  } });
     m_builderNote = "The game's C++ code makes this one, so Delete hides it until the game stops.";
     return true;
 }

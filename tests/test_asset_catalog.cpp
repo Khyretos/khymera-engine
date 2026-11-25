@@ -601,3 +601,21 @@ TEST(AssetCatalog, AssetRootFindsAssetsFromABuildOnAnotherDisk) {
     setEnv("KKE_ASSET_ROOT", "");
     fs::remove_all(base);
 }
+
+// The b34 undo test: Showcase's C++ loads its plants from the shared pack copy, the project has its own (R7). Ctrl+D and
+// Ctrl+C found no asset for them and did nothing. The same pack file in another copy now names the project's asset.
+TEST(AssetCatalog, TheSamePackFileInAnotherCopyIsFound) {
+    kke::CatalogAsset a;
+    a.name = "SM_Plant_Bush_02";
+    a.pack = "POLYGON_Nature";
+    a.path = "/games/showcase/assets/synty/POLYGON_Nature/FBX/SM_Plant_Bush_02.fbx";
+    EXPECT_TRUE(kke::samePackFile("/repo/assets/synty/POLYGON_Nature/FBX/SM_Plant_Bush_02.fbx", a));
+    EXPECT_TRUE(kke::samePackFile("assets/synty/POLYGON_Nature/FBX/SM_Plant_Bush_02.fbx", a));
+    // A pack folder as it was extracted ("..._SourceFiles_v2") is the same pack.
+    EXPECT_TRUE(kke::samePackFile("/x/POLYGON_Nature_Source_Files_v2/FBX/SM_Plant_Bush_02.fbx", a));
+    // The same name in another pack, or another folder of the pack, is another file.
+    EXPECT_FALSE(kke::samePackFile("/repo/assets/synty/POLYGON_Town/FBX/SM_Plant_Bush_02.fbx", a));
+    EXPECT_FALSE(kke::samePackFile("/repo/assets/synty/POLYGON_Nature/OBJ/SM_Plant_Bush_02.fbx", a));
+    EXPECT_FALSE(kke::samePackFile("/repo/SM_Plant_Bush_02.fbx", a));
+    EXPECT_FALSE(kke::samePackFile("", a));
+}

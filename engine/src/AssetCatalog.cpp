@@ -386,6 +386,24 @@ bool isTextureVariantName(const std::string& n) {
     return false;
 }
 
+bool samePackFile(const std::string& path, const CatalogAsset& asset) {
+    if (asset.pack.empty() || path.empty()) return false;
+    const std::filesystem::path a = std::filesystem::path(path).lexically_normal(), b = std::filesystem::path(asset.path).lexically_normal();
+    std::vector<std::string> pa, pb;
+    for (const auto& part : a) pa.push_back(part.string());
+    for (const auto& part : b) pb.push_back(part.string());
+    size_t i = pa.size(), j = pb.size();
+    auto isPack = [&](const std::string& folder) { return folder == asset.pack || packBaseName(folder) == asset.pack; };
+    bool first = true; // the file name itself is no pack folder
+    while (i > 0 && j > 0 && !pa[i - 1].empty()) {
+        --i, --j;
+        if (!first && isPack(pa[i]) && isPack(pb[j])) return true; // the pack's folder, maybe named as it was extracted
+        if (pa[i] != pb[j]) return false;
+        first = false;
+    }
+    return false;
+}
+
 std::string packBaseName(const std::string& folder) {
     // The same rule as tools/fetch_assets.sh.
     static const std::regex kSuffix(R"([_ ]?(Source[_ ]?Files|SourceFiles|Source_Files|Source[_ ]?Sprites|\[Source\]|\[Pro\]|Unity_20[0-9_]+|Unreal).*$)");

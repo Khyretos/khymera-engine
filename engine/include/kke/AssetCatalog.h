@@ -104,6 +104,11 @@ bool isTextureVariantName(const std::string& lowerStem);
 // "POLYGON_Nature", "PolygonTown", "SIDEKICK_Starter", "POLYGON_Town").
 std::string packBaseName(const std::string& folder);
 
+// True when `path` is the same file of `asset`'s pack in another copy of that pack: the trailing folders agree from the
+// file name up to and including the pack's folder ("/repo/assets/synty/POLYGON_Nature/FBX/SM_Tree_01.fbx" and
+// "/game/assets/synty/POLYGON_Nature/FBX/SM_Tree_01.fbx"). A file of the same name in another pack is not.
+bool samePackFile(const std::string& path, const CatalogAsset& asset);
+
 // The packs and the assets found in them.
 struct AssetCatalog {
     std::vector<CatalogPack> packs;

@@ -254,10 +254,12 @@ public:
     // game's folder. 0 (and why) when it can't be loaded. `loaded`: the model
     // already in memory for that asset (Ctrl+D copies the picked model's own,
     // so a copy never reads its file again); 0 loads it by `asset`.
+    // `wanted`: the instance id it had before (undo and redo put a removed model back under its old id, so earlier undo
+    // steps and the Scene tree's "#N" still name it); 0 gives a new one. A key that had a UUID (task 234) gets it back.
     ModelModule::InstanceId addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why = nullptr,
-                                           ModelModule::ModelId loaded = 0);
-    void removeEditorModel(const std::string& key); // the instance and everything saved for it
-    std::string newEditorKey() const;                // "editor#N", unused so far
+                                           ModelModule::ModelId loaded = 0, ModelModule::InstanceId wanted = 0);
+    void removeEditorModel(const std::string& key); // the instance and everything saved for it (its UUID is kept for an undo)
+    std::string newEditorKey() const;                // "editor#N", never used in this run (a removed one may come back by undo)
     bool isEditorKey(const std::string& key) const { return key.rfind("editor#", 0) == 0; }
     // Prefabs (task 158-5, kke/Prefab.h): <game folder>/prefabs/*.prefab.json,
     // a model with named parts (lights, effects, sounds, models, sockets,
@@ -574,6 +576,7 @@ private:
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
     std::optional<Uuid> m_projectId;                // entityId's namespace (ScriptIds.cpp)
+    std::map<std::string, std::string> m_retiredIds; // removeEditorModel: key -> its UUID, given back when an undo adds it again
     std::map<ModelModule::InstanceId, Uuid> m_transientIds; // random ids of things with no key, for this run
     std::map<Uuid, ModelModule::InstanceId> m_transientBack;
     std::unique_ptr<AssetRegistry> m_assetIds;

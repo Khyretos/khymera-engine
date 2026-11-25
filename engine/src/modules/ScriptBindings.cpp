@@ -3194,7 +3194,7 @@ bool ScriptModule::loadAssetData(const std::string& name, ModelData& out, std::s
 }
 
 ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why,
-                                                     ModelModule::ModelId loaded) {
+                                                     ModelModule::ModelId loaded, ModelModule::InstanceId wanted) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) return 0;
     ModelModule::InstanceId inst = 0;
@@ -3204,7 +3204,7 @@ ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, con
     } else {
         const ModelModule::ModelId model = loaded && !models->modelPath(loaded).empty() ? loaded : loadAsset(asset, why);
         if (!model) return 0;
-        inst = models->spawn(model, composePlacement(at));
+        inst = models->spawn(model, composePlacement(at), wanted);
         if (!inst) {
             if (why) *why = "the model module refused the instance";
             return 0;
@@ -3219,7 +3219,11 @@ ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, con
     m_placed.added[key] = asset;
     m_placed.models[key] = at;
     syncAssetBodies(); // its colliders stand now, not at the next update (the game may be paused: undo and redo must give back the same scene)
-    if (!m_placed.ids.count(key)) m_placed.ids[key] = Uuid::make().str(); // an editor-made thing keeps its id for good (task 234)
+    if (!m_placed.ids.count(key)) { // an editor-made thing keeps its id for good (task 234), also through a delete and its undo
+        const auto retired = m_retiredIds.find(key);
+        m_placed.ids[key] = retired != m_retiredIds.end() ? retired->second : Uuid::make().str();
+        if (retired != m_retiredIds.end()) m_retiredIds.erase(retired);
+    }
     return inst;
 }
 
@@ -3235,7 +3239,10 @@ void ScriptModule::removeEditorModel(const std::string& key) {
     // collider or a prefab's parts behind is a scene with one thing more than before (undo test, seed 561314).
     reapPrefabs();
     syncAssetBodies();
-    m_placed.ids.erase(key);
+    if (auto id = m_placed.ids.find(key); id != m_placed.ids.end()) {
+        m_retiredIds[key] = id->second;
+        m_placed.ids.erase(id);
+    }
 }
 
 std::string ScriptModule::newEditorKey() const {
@@ -3244,6 +3251,8 @@ std::string ScriptModule::newEditorKey() const {
         if (isEditorKey(key)) most = std::max(most, kke::toInt(key.c_str() + 7));
     for (const ModelInstance& m : m_models)
         if (isEditorKey(m.key)) most = std::max(most, kke::toInt(m.key.c_str() + 7));
+    for (const auto& [key, id] : m_retiredIds) // a removed key may come back by undo: a new model never takes it
+        if (isEditorKey(key)) most = std::max(most, kke::toInt(key.c_str() + 7));
     return "editor#" + std::to_string(most + 1);
 }
 
@@ -3274,6 +3283,11 @@ std::string ScriptModule::findAssetKey(const std::string& path) {
         if (a.path == path || (a.path.size() >= fileName.size() && a.path.compare(a.path.size() - fileName.size(), fileName.size(), fileName) == 0 &&
                                std::filesystem::weakly_canonical(a.path, ec) == file))
             return a.pack.empty() ? a.name : a.pack + "/" + a.name;
+    // The same pack file in another copy of the pack: a game's C++ may load the shared copy while the project has its own
+    // (R7, tools/project/isolate.py). The project's copy is the one to keep, so Ctrl+D, Ctrl+C and Save work on it (b34 undo
+    // test: Showcase's plants could not be copied).
+    for (const CatalogAsset& a : catalog().assets)
+        if (samePackFile(path, a)) return a.pack.empty() ? a.name : a.pack + "/" + a.name;
     // Inside the game's folder (or the runtime folder): that relative path.
     for (const std::string& root : { gameFolder(), baseDir() }) {
         if (root.empty()) continue;

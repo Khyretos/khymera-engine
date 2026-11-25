@@ -918,8 +918,8 @@ void EditorModule::registerCommands() {
         "editor window. Models made in code can't be copied (no file to load).",
         [this, said] { copySelection(); said(); }, modelPicked);
     add("edit.cut", "Edit", "Cut", "Ctrl+X", tb::Cut,
-        "Copies the picked model, then removes it (Ctrl+Z puts it back). Only for models placed in the editor: one a script makes stays, as "
-        "the script would make it again.",
+        "Copies the picked model, then removes it (Ctrl+Z puts it back). One a script or the game's code makes is hidden instead, as Delete "
+        "does, since the script would make it again.",
         [this, said] { cutSelection(); said(); }, modelPicked);
     // Task 236 (Kees 2026-11-25: "Ctrl+I and Ctrl+J"): the AI on the Code view's lines. The keys work in the text itself
     // (EditorAiUi.cpp); these make them findable in the Edit menu and the palette.
