@@ -58,6 +58,7 @@ std::string SceneFile::bake(uint64_t sourceHash) const {
         const auto texture = optString(o.texture);
         const auto breakable = optString(o.breakable);
         const auto graphRef = graphJson(o.graph);
+        const auto id = optString(o.id);
         const fb::Vec3 position = v3(o.position), scale = v3(o.scale);
         const fb::IVec2 gridCount(o.gridCount.x, o.gridCount.y);
         const fb::Vec2 gridStep = v2(o.gridStep);
@@ -77,6 +78,7 @@ std::string SceneFile::bake(uint64_t sourceHash) const {
         ob.add_breakable(breakable);
         ob.add_fracture_seed(o.fractureSeed);
         ob.add_graph_json(graphRef);
+        ob.add_id(id);
         objs.push_back(ob.Finish());
     }
     std::vector<flatbuffers::Offset<fb::SceneLight>> ls;
@@ -206,6 +208,7 @@ bool SceneFile::fromBaked(const void* data, size_t size, SceneFile& out, std::st
         so.breakable = str(o->breakable());
         if (!knownBreakable(so.breakable)) return fail(where + ": unknown breakable \"" + so.breakable + "\"");
         so.fractureSeed = o->fracture_seed();
+        so.id = str(o->id());
         try {
             if (o->graph_json()) so.graph = NodeGraph::fromJson(o->graph_json()->str(), where + ".graph");
         } catch (const std::exception& e) {

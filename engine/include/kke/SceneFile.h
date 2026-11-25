@@ -59,6 +59,7 @@ namespace kke {
 // scene round-trips: load -> edit -> save -> load gives the same scene.
 struct SceneObject {
     enum class Collision : uint8_t { Mesh, Box, None };
+    std::string id;                 // its UUID (kke/Uuid.h; "id" in the file), "" until SceneFile::ensureIds
     std::string asset;              // file stem, e.g. "SM_Bld_Shop_01"
     glm::vec3 position{0.0f};
     float yaw = 0.0f;               // degrees around +Y
@@ -151,6 +152,10 @@ struct SceneFile {
     // How many times each asset is placed (grids counted), by name.
     std::map<std::string, int> assetsUsed() const;
     size_t instanceCount() const;
+    // Gives every object without a UUID (or sharing one) a new one (task 234); true when it changed any. Save the file after.
+    bool ensureIds();
+    // The object with this UUID, or null.
+    const SceneObject* findObject(const std::string& id) const;
 };
 
 } // namespace kke

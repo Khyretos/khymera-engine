@@ -26,6 +26,9 @@
 #include "kke/EditorUi.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/Log.h"
+#include "kke/ProjectHealth.h"
+#include "kke/ProjectRegistry.h"
+#include "kke/ProjectHistory.h"
 #include "kke/LogoMesh.h"
 #include "kke/Window.h"
 #include "kke/modules/ModelModule.h"
@@ -956,6 +959,31 @@ void EditorModule::registerCommands() {
         "Make a folder and an archive of one game that a player downloads and runs: its program, its files, the libraries, a start script "
         "(tools/packaging/export_game.py). Paid art never goes out.",
         [this] { m_exportOpen = true; });
+    add("project.analyze", "File", "Analyze Project", "", tb::HeartRateMonitor,
+        "Check this project's health: asset ids, data files that do not parse, level leaks, scripts naming files that are not in the project, assets nothing uses. "
+        "Problems go to the Problems panel; the report opens in the Code tab (kke analyze does the same from a terminal).",
+        [this] {
+            auto* scripts = m_app->getModule<ScriptModule>();
+            if (!scripts) {
+                m_status = "This game has no scripts module, so it has no project folder to analyze.";
+                return;
+            }
+            project::HealthOptions options;
+            options.fix = true; // the editor owns the folder: missing ids are made, as opening it does
+            const std::filesystem::path folder = scripts->gameFolder();
+            const project::HealthReport report = project::analyze(folder, options);
+            auto log = log::get("ProjectHealth");
+            for (const Diagnostic& d : report.findings) {
+                const std::string text = d.code + " " + (d.file.empty() ? std::string() : d.file + (d.range.line ? ":" + std::to_string(d.range.line) : std::string()) + ": ") + d.message;
+                if (d.severity == Severity::Error) log->error("{}", text);
+                else if (d.severity == Severity::Warning) log->warn("{}", text);
+                else log->info("{}", text);
+            }
+            m_status = report.healthy() ? "Project health: no errors, no warnings (" + std::to_string(report.assets) + " assets)."
+                                        : "Project health: " + std::to_string(report.errors()) + " error(s), " + std::to_string(report.warnings()) +
+                                              " warning(s); see Problems. The report is in .kke/health.md.";
+            if (const std::filesystem::path md = project::kkeDir(folder) / "health.md"; std::filesystem::exists(md)) openCode(md.string());
+        });
     add("run.play", "Run", "Play the Game", "F5", tb::PlayerPlay, "The game on its own: the editor steps aside and the game gets the whole window, mouse and keys. F2 brings the editor back.",
         [this] { playGame(); });
     add("editor.close", "View", "Close Editor", "F2", tb::X, "Hide the editor; the game keeps running. F2 brings it back.", [this] { setOpen(false); });
@@ -1558,6 +1586,7 @@ void EditorModule::menuBar() {
         gui::separator();
         item("file.save");
         item("file.export");
+        item("project.analyze");
         gui::separator();
         item("view.settings");
         gui::separator();

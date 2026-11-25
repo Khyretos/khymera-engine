@@ -82,3 +82,56 @@
   type: Vec|number[]
   tip: A colour as Vec(r, g, b) or {r, g, b}, each 0..1.
   doc: A colour, read like any Vec, x, y, z being red, green and blue (each 0..1), so Vec(1, 0.5, 0) and {1, 0.5, 0} are the same orange. Functions that take an alpha say so.
+- name: Uuid
+  kind: alias
+  type: string
+  tip: "An id that never changes: 36 characters, as in 3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f."
+  doc: A UUID (docs/UUIDS.md) as text. Every asset and every placed thing has one; renaming or moving it does not change it. scene.byId and asset.byId find the thing or asset by it.
+- name: Entity
+  kind: class
+  tip: "A placed thing found by its id (scene.byId): its kind, its thing number and the script that placed it."
+  doc: |
+    What scene.byId gives back (docs/UUIDS.md). Fields: id, kind ("model" or "light"), thing (the number models.* or
+    light.* takes), key (the stable name saved edits use), script (the file that placed it; missing for things the editor
+    placed), stable (false for a thing the engine made, whose id lasts until the game stops).
+  fields:
+    - {name: id, type: Uuid, doc: "Its UUID"}
+    - {name: kind, type: string, doc: "model or light"}
+    - {name: thing, type: integer, doc: "The model instance number, or the light's slot"}
+    - {name: key, type: string, doc: "Its stable name, e.g. level.lua#3 or editor#2"}
+    - {name: script, type: "string|nil", doc: "The script file that placed it"}
+    - {name: stable, type: boolean, doc: "False when the id only lasts for this run"}
+  methods:
+    - name: as
+      tip: Cast it to what you need - "model", "light" or "script" - or get nil and why.
+      doc: |
+        e:as("model") is the instance number for models.move and the rest, e:as("light") the light's slot,
+        e:as("script") a table {file = ..., entity = id} naming the script that placed it. A cast to what it is not
+        gives nil and the reason.
+      params: [{name: what, type: string, doc: "model, light or script"}]
+      returns:
+      - {name: value, type: "any|nil", doc: "The cast value"}
+      - {name: why, type: "string|nil", doc: "Why not"}
+- name: Asset
+  kind: class
+  tip: "A project asset found by its id (asset.byId, asset.list): kind, path and name."
+  doc: |
+    What asset.byId and asset.list give back (docs/UUIDS.md). Fields: id, kind (model, image, sound, font, script, ui,
+    scene, level, prefab, data), path (inside the project, with /), name (the file's name). For a model asset from
+    asset.byId, `model` is what models.load gives (nil, with `why`, when it would not load).
+  fields:
+    - {name: id, type: Uuid, doc: "Its UUID"}
+    - {name: kind, type: string, doc: "model, image, sound, font, script, ui, scene, level, prefab or data"}
+    - {name: path, type: string, doc: "Inside the project: assets/models/crate.glb"}
+    - {name: name, type: string, doc: "The file's name"}
+  methods:
+    - name: as
+      tip: "Cast it to what you need - its kind: \"model\", \"script\", \"image\", \"sound\"... - or get nil and why."
+      doc: |
+        a:as("model") is the ModelId for models.spawn (the model is loaded), a:as("script") a table {file = path, asset = id}
+        for a script asset, and a:as("image"), "sound", "font", "ui", "scene", "level", "prefab" or "data" the project path of
+        an asset of that kind. A cast to another kind gives nil and the reason.
+      params: [{name: what, type: string, doc: "The kind to treat it as"}]
+      returns:
+      - {name: value, type: "any|nil", doc: "The cast value"}
+      - {name: why, type: "string|nil", doc: "Why not"}

@@ -1,0 +1,326 @@
+// UUIDs for assets and things (task 234, docs/UUIDS.md): the id type, the .meta sidecars, the project's own id,
+// editor_placed.json's ids, and the ids in levels and scenes.
+#include "kke/AssetIds.h"
+#include "kke/EditorEdits.h"
+#include "kke/Level.h"
+#include "kke/ProjectRegistry.h"
+#include "kke/SceneFile.h"
+#include "kke/Uuid.h"
+#include "kke/modules/ScriptModule.h"
+
+#include <gtest/gtest.h>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <set>
+
+namespace fs = std::filesystem;
+using namespace kke;
+
+namespace {
+
+void put(const fs::path& p, const std::string& text = "x") {
+    fs::create_directories(p.parent_path());
+    std::ofstream(p, std::ios::binary) << text;
+}
+
+struct TempProject {
+    fs::path dir;
+    explicit TempProject(const char* name) : dir(fs::temp_directory_path() / (std::string("kke_ids_") + name)) {
+        fs::remove_all(dir);
+        fs::create_directories(dir);
+    }
+    ~TempProject() { fs::remove_all(dir); }
+};
+
+} // namespace
+
+TEST(Uuid, MakesParsesAndFormats) {
+    const Uuid a = Uuid::make();
+    const Uuid b = Uuid::make();
+    EXPECT_NE(a, b);
+    EXPECT_FALSE(a.isNil());
+    const std::string text = a.str();
+    ASSERT_EQ(text.size(), 36u);
+    EXPECT_EQ(text[14], '4') << "version 4: " << text;
+    EXPECT_TRUE(text[19] == '8' || text[19] == '9' || text[19] == 'a' || text[19] == 'b') << "RFC 4122 variant: " << text;
+    ASSERT_TRUE(Uuid::parse(text));
+    EXPECT_EQ(*Uuid::parse(text), a);
+    std::string upper = text;
+    for (char& c : upper) c = char(std::toupper(static_cast<unsigned char>(c)));
+    EXPECT_EQ(Uuid::parse(upper), a) << "either case reads";
+    std::set<std::string> seen;
+    for (int i = 0; i < 2000; ++i) EXPECT_TRUE(seen.insert(Uuid::make().str()).second);
+}
+
+TEST(Uuid, RefusesAnythingElse) {
+    EXPECT_FALSE(Uuid::parse(""));
+    EXPECT_FALSE(Uuid::parse("not-a-uuid"));
+    EXPECT_FALSE(Uuid::parse("00000000-0000-0000-0000-000000000000")) << "nil is no id";
+    EXPECT_FALSE(Uuid::parse("3f2b8c1e5d4a4e7b9c3d1a2b3c4d5e6f")) << "no dashes";
+    EXPECT_FALSE(Uuid::parse("3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6g")) << "not hex";
+    EXPECT_FALSE(Uuid::parse("3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f0"));
+    EXPECT_TRUE(Uuid::looks("3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f"));
+}
+
+TEST(Uuid, DerivedIdsRepeatAndDiffer) {
+    const Uuid project = Uuid::make();
+    EXPECT_EQ(Uuid::derive(project, "level.lua#3"), Uuid::derive(project, "level.lua#3"));
+    EXPECT_NE(Uuid::derive(project, "level.lua#3"), Uuid::derive(project, "level.lua#4"));
+    EXPECT_NE(Uuid::derive(project, "level.lua#3"), Uuid::derive(Uuid::make(), "level.lua#3"));
+    EXPECT_TRUE(Uuid::looks(Uuid::derive(project, "x").str()));
+}
+
+TEST(AssetIds, KindsOfFiles) {
+    EXPECT_EQ(assetids::kindOf("assets/models/crate.glb"), "model");
+    EXPECT_EQ(assetids::kindOf("assets/Crate.GLB"), "model");
+    EXPECT_EQ(assetids::kindOf("assets/sprites/bean.png"), "image");
+    EXPECT_EQ(assetids::kindOf("sounds/hit.wav"), "sound");
+    EXPECT_EQ(assetids::kindOf("scripts/game.lua"), "script");
+    EXPECT_EQ(assetids::kindOf("ui/menu.rml"), "ui");
+    EXPECT_EQ(assetids::kindOf("assets/scenes/town.scene.json"), "scene");
+    EXPECT_EQ(assetids::kindOf("levels/arena.level.json"), "level");
+    EXPECT_EQ(assetids::kindOf("prefabs/torch.prefab.json"), "prefab");
+    EXPECT_EQ(assetids::kindOf("animation/walk.json"), "data") << "data files count inside asset folders";
+    EXPECT_EQ(assetids::kindOf("game.json"), "") << "configuration is not an asset";
+    EXPECT_EQ(assetids::kindOf("scripts/editor_placed.json"), "");
+    EXPECT_EQ(assetids::kindOf("assets/crate.glb.meta"), "");
+    EXPECT_EQ(assetids::kindOf("src/main.cpp"), "");
+    EXPECT_EQ(assetids::kindOf("README.md"), "");
+}
+
+TEST(AssetIds, ScanGivesEveryAssetAnIdAndKeepsIt) {
+    TempProject p("scan");
+    put(p.dir / "assets/crate.glb");
+    put(p.dir / "assets/bean.png");
+    put(p.dir / "scripts/game.lua");
+    put(p.dir / "src/main.cpp");
+    put(p.dir / "game.json", "{}");
+    put(p.dir / ".git/objects/pack/x.png"); // hidden folders are not entered
+    put(p.dir / "build/out.png");
+
+    AssetRegistry first;
+    const AssetScanReport r1 = first.scan(p.dir);
+    EXPECT_EQ(r1.files, 3);
+    EXPECT_EQ(r1.created, 3);
+    ASSERT_EQ(first.records().size(), 3u);
+    EXPECT_TRUE(fs::exists(p.dir / "assets/crate.glb.meta"));
+    EXPECT_FALSE(fs::exists(p.dir / "src/main.cpp.meta"));
+    const AssetRecord* crate = first.findPath("assets/crate.glb");
+    ASSERT_NE(crate, nullptr);
+    EXPECT_EQ(crate->kind, "model");
+    EXPECT_EQ(first.find(crate->id)->path, "assets/crate.glb");
+    EXPECT_EQ(first.find(crate->id.str())->path, "assets/crate.glb") << "by text too";
+    EXPECT_EQ(first.find("nonsense"), nullptr);
+
+    // A second scan changes nothing and finds the same ids.
+    AssetRegistry second;
+    const AssetScanReport r2 = second.scan(p.dir);
+    EXPECT_EQ(r2.created, 0);
+    EXPECT_EQ(second.findPath("assets/crate.glb")->id, crate->id);
+}
+
+TEST(AssetIds, ReadOnlyScanWritesNothing) {
+    TempProject p("readonly");
+    put(p.dir / "assets/crate.glb");
+    AssetRegistry reg;
+    const AssetScanReport r = reg.scan(p.dir, false);
+    EXPECT_EQ(r.created, 0);
+    EXPECT_TRUE(reg.records().empty());
+    EXPECT_FALSE(fs::exists(p.dir / "assets/crate.glb.meta"));
+}
+
+TEST(AssetIds, TheIdSurvivesAMoveAndARename) {
+    TempProject p("move");
+    put(p.dir / "assets/crate.glb");
+    AssetRegistry reg;
+    reg.scan(p.dir);
+    const Uuid id = reg.findPath("assets/crate.glb")->id;
+
+    std::string why;
+    ASSERT_TRUE(reg.move("assets/crate.glb", "assets/props/box.glb", &why)) << why;
+    EXPECT_FALSE(fs::exists(p.dir / "assets/crate.glb"));
+    EXPECT_FALSE(fs::exists(p.dir / "assets/crate.glb.meta"));
+    EXPECT_TRUE(fs::exists(p.dir / "assets/props/box.glb.meta"));
+    EXPECT_EQ(reg.find(id)->path, "assets/props/box.glb");
+
+    AssetRegistry fresh;
+    fresh.scan(p.dir);
+    ASSERT_NE(fresh.find(id), nullptr) << "the same id after a new scan";
+    EXPECT_EQ(fresh.find(id)->path, "assets/props/box.glb");
+
+    EXPECT_FALSE(reg.move("assets/props/box.glb", "assets/props/box.glb", &why)) << "a file onto itself";
+    put(p.dir / "assets/other.glb");
+    EXPECT_FALSE(reg.move("assets/props/box.glb", "assets/other.glb", &why)) << "never over another file";
+    EXPECT_NE(why.find("already exists"), std::string::npos);
+    EXPECT_FALSE(reg.move("assets/props/box.glb", "assets/props/box.txt", &why)) << "not into something that is no asset";
+    EXPECT_TRUE(fs::exists(p.dir / "assets/props/box.glb"));
+}
+
+TEST(AssetIds, ACopyMadeOutsideTheEngineGetsANewId) {
+    TempProject p("copy");
+    put(p.dir / "assets/crate.glb");
+    AssetRegistry reg;
+    reg.scan(p.dir);
+    const Uuid id = reg.findPath("assets/crate.glb")->id;
+    // The file manager copies both files.
+    fs::copy_file(p.dir / "assets/crate.glb", p.dir / "assets/crate_copy.glb");
+    fs::copy_file(p.dir / "assets/crate.glb.meta", p.dir / "assets/crate_copy.glb.meta");
+    fs::last_write_time(p.dir / "assets/crate_copy.glb", fs::last_write_time(p.dir / "assets/crate.glb") + std::chrono::seconds(10));
+
+    AssetRegistry again;
+    const AssetScanReport r = again.scan(p.dir);
+    ASSERT_EQ(r.duplicates.size(), 1u);
+    EXPECT_EQ(r.duplicates[0].id, id.str());
+    EXPECT_EQ(r.duplicates[0].keptBy, "assets/crate.glb") << "the older one is the original";
+    ASSERT_EQ(r.duplicates[0].reissued.size(), 1u);
+    EXPECT_EQ(r.duplicates[0].reissued[0], "assets/crate_copy.glb");
+    EXPECT_EQ(again.findPath("assets/crate.glb")->id, id);
+    EXPECT_NE(again.findPath("assets/crate_copy.glb")->id, id);
+    // And it is written down: the next scan finds no duplicate.
+    AssetRegistry third;
+    EXPECT_TRUE(third.scan(p.dir).duplicates.empty());
+}
+
+TEST(AssetIds, DamagedAndOrphanSidecars) {
+    TempProject p("damaged");
+    put(p.dir / "assets/crate.glb");
+    put(p.dir / "assets/crate.glb.meta", "{ not json");
+    put(p.dir / "assets/gone.png.meta", R"({"format":"kke.meta","version":1,"uuid":"3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f"})");
+    AssetRegistry reg;
+    const AssetScanReport r = reg.scan(p.dir);
+    EXPECT_EQ(r.repaired, 1);
+    EXPECT_EQ(r.created, 0);
+    ASSERT_EQ(r.orphans.size(), 1u);
+    EXPECT_EQ(r.orphans[0], "assets/gone.png.meta");
+    bool damaged = true;
+    EXPECT_TRUE(assetids::read(p.dir / "assets/crate.glb", &damaged));
+    EXPECT_FALSE(damaged);
+}
+
+TEST(AssetIds, IdOfMakesOneForANewFileOnly) {
+    TempProject p("idof");
+    put(p.dir / "assets/a.png");
+    AssetRegistry reg;
+    reg.scan(p.dir);
+    put(p.dir / "assets/b.png");
+    const auto b = reg.idOf("assets/b.png");
+    ASSERT_TRUE(b);
+    EXPECT_EQ(reg.idOf("assets/b.png"), b) << "the same one again";
+    EXPECT_EQ(reg.find(*b)->path, "assets/b.png");
+    EXPECT_FALSE(reg.idOf("assets/missing.png"));
+    EXPECT_FALSE(reg.idOf("src/main.cpp"));
+    EXPECT_FALSE(reg.idOf("assets/c.png", false)) << "no create";
+}
+
+TEST(ProjectRegistry, TheProjectKeepsItsOwnId) {
+    TempProject p("project");
+    EXPECT_TRUE(project::idOf(p.dir, false).isNil());
+    EXPECT_FALSE(fs::exists(project::kkeDir(p.dir)));
+    const auto info = project::ensureInfo(p.dir);
+    ASSERT_TRUE(info);
+    EXPECT_FALSE(info->id.isNil());
+    EXPECT_EQ(info->engine, "Kreative Kompas Engine");
+    EXPECT_TRUE(fs::exists(p.dir / ".kke/project.json"));
+    EXPECT_TRUE(fs::exists(p.dir / ".kke/.gitignore"));
+    EXPECT_EQ(project::idOf(p.dir, false), info->id);
+    EXPECT_EQ(project::ensureInfo(p.dir)->id, info->id) << "never replaced";
+    EXPECT_EQ(project::readInfo(p.dir)->created, info->created);
+    put(p.dir / ".kke/project.json", "garbage");
+    EXPECT_FALSE(project::readInfo(p.dir));
+}
+
+TEST(ScriptIds, AssetsAndThingsFromAModule) {
+    TempProject p("module");
+    put(p.dir / "scripts/game.lua", "");
+    put(p.dir / "assets/crate.glb");
+    ScriptModule scripts((p.dir / "scripts").string());
+    EXPECT_EQ(scripts.gameFolder(), p.dir.string());
+    const Uuid project = scripts.projectId();
+    EXPECT_FALSE(project.isNil());
+    EXPECT_EQ(project, scripts.projectId());
+    EXPECT_TRUE(fs::exists(p.dir / ".kke/project.json"));
+    AssetRegistry& assets = scripts.assetIds();
+    ASSERT_NE(assets.findPath("assets/crate.glb"), nullptr);
+    EXPECT_NE(assets.findPath("scripts/game.lua"), nullptr) << "scripts are assets too";
+    // Nothing placed: no thing has an id, and a made-up one finds nothing.
+    EXPECT_EQ(scripts.entityId(7), "");
+    EXPECT_EQ(scripts.lightEntityId(0), "");
+    EXPECT_EQ(scripts.findEntity(Uuid::make().str()).kind, ScriptModule::EntityRef::Kind::None);
+    EXPECT_EQ(scripts.findEntity("nonsense").kind, ScriptModule::EntityRef::Kind::None);
+}
+
+TEST(EditorOverridesIds, SavedAndReadBack) {
+    TempProject p("placed");
+    EditorOverrides o;
+    const std::string id = Uuid::make().str();
+    o.ids["editor#1"] = id;
+    o.added["editor#1"] = "Fox";
+    o.models["editor#1"] = {};
+    const fs::path file = EditorOverrides::fileIn(p.dir);
+    std::string why;
+    ASSERT_TRUE(o.save(file, &why)) << why;
+    EditorOverrides back;
+    ASSERT_TRUE(back.load(file, &why)) << why;
+    EXPECT_EQ(back.ids.at("editor#1"), id);
+    // A damaged id is refused with the key named.
+    put(file, R"({"ids": {"editor#1": "nope"}, "models": {}})");
+    EXPECT_FALSE(back.load(file, &why));
+    EXPECT_NE(why.find("ids.editor#1"), std::string::npos) << why;
+}
+
+TEST(LevelIds, EntitiesAndBrushesKeepTheirIds) {
+    Level level;
+    LevelBrush floor;
+    floor.name = "floor";
+    level.brushes.push_back(floor);
+    level.brushes.push_back(floor); // two brushes in the same place still get two ids
+    LevelEntity start;
+    start.classname = "info_player_start";
+    level.entities.push_back(start);
+    EXPECT_EQ(level.toJson().find("\"id\""), std::string::npos) << "no ids until asked: old files are not changed by loading";
+    EXPECT_TRUE(level.ensureIds());
+    EXPECT_FALSE(level.ensureIds()) << "the second call changes nothing";
+    std::set<std::string> ids = { level.brushes[0].id, level.brushes[1].id, level.entities[0].id };
+    EXPECT_EQ(ids.size(), 3u);
+    for (const auto& id : ids) EXPECT_TRUE(Uuid::looks(id));
+
+    Level back;
+    std::string why;
+    ASSERT_TRUE(back.fromJson(level.toJson(), &why)) << why;
+    EXPECT_EQ(back.entities[0].id, level.entities[0].id);
+    EXPECT_EQ(back.brushes[1].id, level.brushes[1].id);
+    ASSERT_NE(back.findEntity(level.entities[0].id), nullptr);
+    EXPECT_EQ(back.findEntity(level.entities[0].id)->classname, "info_player_start");
+    EXPECT_NE(back.findBrush(level.brushes[0].id), nullptr);
+    EXPECT_EQ(back.findEntity(""), nullptr);
+
+    // A copied entry (the same id twice) is told apart.
+    back.entities.push_back(back.entities[0]);
+    EXPECT_TRUE(back.ensureIds());
+    EXPECT_NE(back.entities[0].id, back.entities[1].id);
+}
+
+TEST(SceneIds, ObjectsKeepTheirIdsThroughTextAndBakedFiles) {
+    SceneFile scene;
+    SceneObject a;
+    a.asset = "SM_Prop_Crate_01";
+    scene.objects.push_back(a);
+    scene.objects.push_back(a);
+    EXPECT_TRUE(scene.ensureIds());
+    EXPECT_FALSE(scene.ensureIds());
+    EXPECT_NE(scene.objects[0].id, scene.objects[1].id);
+
+    const SceneFile text = SceneFile::parse(scene.toJson(), "ids");
+    EXPECT_EQ(text.objects[0].id, scene.objects[0].id);
+    EXPECT_EQ(text.objects[1].id, scene.objects[1].id);
+
+    SceneFile baked;
+    std::string error;
+    const std::string bytes = scene.bake(0);
+    ASSERT_TRUE(SceneFile::fromBaked(bytes.data(), bytes.size(), baked, &error)) << error;
+    EXPECT_EQ(baked.objects[1].id, scene.objects[1].id);
+    ASSERT_NE(baked.findObject(scene.objects[0].id), nullptr);
+    EXPECT_EQ(baked.findObject("nope"), nullptr);
+}

@@ -1535,6 +1535,7 @@ void ScriptModule::bindAll() {
     bindBreakables();
     bindUi();
     bindScenes();
+    bindIds();
     bindNet();
     bindReplication();
     bindStore();

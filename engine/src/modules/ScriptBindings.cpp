@@ -18,6 +18,7 @@
 #include "kke/LuaAux.h"
 #include "kke/MaterialGraph.h"
 #include "kke/Parse.h"
+#include "kke/ProjectHistory.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -3160,6 +3161,7 @@ ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, con
     m_models.push_back({ inst, "editor", key });
     m_placed.added[key] = asset;
     m_placed.models[key] = at;
+    if (!m_placed.ids.count(key)) m_placed.ids[key] = Uuid::make().str(); // an editor-made thing keeps its id for good (task 234)
     return inst;
 }
 
@@ -3171,6 +3173,7 @@ void ScriptModule::removeEditorModel(const std::string& key) {
     m_placed.added.erase(key);
     m_placed.models.erase(key);
     m_placed.groups.erase(key);
+    m_placed.ids.erase(key);
 }
 
 std::string ScriptModule::newEditorKey() const {
@@ -3222,9 +3225,17 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && !std::filesystem::exists(file, ec))
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
+    // History (task 233): the file as it is now is kept first, so a bad edit can be taken back (kke history).
+    const std::filesystem::path game = gameFolder();
+    const std::string rel = std::filesystem::relative(file, game, ec).generic_string();
+    if (!ec) project::snapshots::keep(game, rel, "before save");
     const bool ok = m_placed.save(file, error);
+    if (ok && !ec) {
+        project::snapshots::keep(game, rel, "saved");
+        project::logEvent(game, "placed.saved", { { "file", rel }, { "models", m_placed.models.size() }, { "lights", m_placed.lights.size() } });
+    }
     noteDataFiles();
     return ok;
 }

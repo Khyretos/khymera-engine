@@ -94,6 +94,11 @@ struct EditorOverrides {
     // Locked in the editor (the lock next to the eye in the Scene tree, Kees 2026-11-24): a locked model can't be
     // picked in the scene view or moved, so it stays put while you work around it. By the keys above.
     std::set<std::string> locked;
+    // The UUID of a thing by the keys above (task 234, kke/Uuid.h): "editor#3" -> "3f2b8c1e-...". Things the editor
+    // placed get a random one when they are made. Things a script placed need no entry: their id is derived from the
+    // project's id and the key (ScriptModule::entityId), the same on every run and every machine. An entry here wins,
+    // which is how an id survives when a script is edited and its keys move.
+    std::map<std::string, std::string> ids;
     // The scene's wires (task 77, docs/WIRES.md): saved with the scene so a level and its wiring stay together. When
     // `hasWires` is set they are the wires of the game (they replace wires.json, which older projects keep using).
     bool hasWires = false;

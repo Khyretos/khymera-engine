@@ -980,6 +980,65 @@ def op_lessons(a):
     return {"words": a.words, "lessons": [lessons.card(e) for e in found]}
 
 
+def _registry(args, what):
+    """Runs tools/kke_registry (the project registry, docs/PROJECT_REGISTRY.md) and returns its JSON."""
+    tool = bin_dir() / "tools" / ("kke_registry.exe" if os.name == "nt" else "kke_registry")
+    if not tool.exists():
+        raise Fail(f"{tool} is not built: ./kke build kke_registry")
+    code, out = sh([str(tool)] + args + ["--json"], timeout=600)
+    try:
+        j = json.loads(out)
+    except ValueError:
+        raise Fail(f"{what} failed: {tail(out, 10)}")
+    return j
+
+
+def _registry_folder(name):
+    """A project by name, or any folder (a project outside the repository opens the same way)."""
+    folder = pathlib.Path(name).expanduser()
+    if folder.is_dir():
+        return folder.resolve()
+    return ROOT / find_project(name)["dir"]
+
+
+def op_analyze(a):
+    """The Project Analyzer: is this project in good shape? Asset ids (copies, orphans), data files that do not parse, level leaks, scripts naming files that are not in the project, assets nothing uses. Read-only unless --fix, which gives assets and the project their ids. The name may also be any folder."""
+    cmd = ["analyze", str(_registry_folder(a.name))]
+    if a.fix:
+        cmd.append("--fix")
+    if a.no_unused:
+        cmd.append("--no-unused")
+    return _registry(cmd, "analyze")
+
+
+def op_ids(a):
+    """Every asset of a project with its UUID (the .meta file beside it), or one by its id: ids <project> [kind], ids <project> --find <id>."""
+    folder = str(_registry_folder(a.name))
+    if a.find:
+        return _registry(["find", folder, a.find], "ids")
+    return _registry(["ids", folder] + ([a.kind] if a.kind else []) + (["--fix"] if a.fix else []), "ids")
+
+
+def op_history(a):
+    """What happened in a project (.kke/history.jsonl), and time travel: --versions FILE lists a text file's kept versions, --restore-file FILE --at TIME puts one back, --point [LABEL] keeps every text file now, --points lists them, --diff POINT shows what restoring would change, --restore POINT puts the changed and missing files back. Git stays the real backup."""
+    folder = str(_registry_folder(a.name))
+    if a.versions:
+        return _registry(["versions", folder, a.versions], "history")
+    if a.restore_file:
+        if not a.at:
+            raise Fail("--restore-file needs --at TIME (the time column of --versions)")
+        return _registry(["restore-file", folder, a.restore_file, a.at], "history")
+    if a.point is not None:
+        return _registry(["point", folder] + ([a.point] if a.point else []), "history")
+    if a.points:
+        return _registry(["points", folder], "history")
+    if a.diff:
+        return _registry(["diff", folder, a.diff], "history")
+    if a.restore:
+        return _registry(["restore", folder, a.restore], "history")
+    return _registry(["history", folder, "--last", str(a.last)], "history")
+
+
 def op_open(a):
     """Open a project in the editor in a window on this computer (it keeps running; this returns at once)."""
     p = find_project(a.name)
@@ -1106,6 +1165,22 @@ OPS = {
                        arg("--lessons", action="store_true", help="search the lessons too (./kke lessons is better for them)")]),
     "lessons": (op_lessons, [arg("words", help="what to look for, e.g. 'ledge grab hands'"),
                              arg("--limit", type=int, default=5, help="at most this many")]),
+    "analyze": (op_analyze, [arg("name", help="the project, or any folder"),
+                             arg("--fix", action="store_true", help="give assets and the project their ids (otherwise nothing is written but the report in .kke/)"),
+                             arg("--no-unused", action="store_true", help="leave out the list of assets nothing uses")]),
+    "ids": (op_ids, [arg("name", help="the project, or any folder"),
+                     arg("kind", nargs="?", help="only this kind: model, image, sound, font, script, ui, scene, level, prefab, data"),
+                     arg("--find", help="the asset with this UUID"),
+                     arg("--fix", action="store_true", help="make the missing ids first")]),
+    "history": (op_history, [arg("name", help="the project, or any folder"),
+                             arg("--last", type=int, default=40, help="how many events (default 40)"),
+                             arg("--versions", help="kept versions of this file, relative to the project"),
+                             arg("--restore-file", help="put this file back (needs --at)"),
+                             arg("--at", help="the time of the version, as --versions prints it"),
+                             arg("--point", nargs="?", const="", help="keep every text file now, with an optional label"),
+                             arg("--points", action="store_true", help="list the kept points"),
+                             arg("--diff", help="what restoring this point would change"),
+                             arg("--restore", help="put this point's changed and missing files back (each is kept first)")]),
     "open": (op_open, [arg("name", help="the project to open in the editor"),
                        arg("--page", choices=["projects"], help="start on this editor page (projects: the project list)")]),
     "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "point", "controls", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),

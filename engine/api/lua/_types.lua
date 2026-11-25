@@ -67,6 +67,47 @@ function Vec(x, y, z) end
 --- A colour, read like any Vec, x, y, z being red, green and blue (each 0..1), so Vec(1, 0.5, 0) and {1, 0.5, 0} are the same orange. Functions that take an alpha say so.
 ---@alias Color Vec|number[]
 
+--- A UUID (docs/UUIDS.md) as text. Every asset and every placed thing has one; renaming or moving it does not change it. scene.byId and asset.byId find the thing or asset by it.
+---@alias Uuid string
+
+--- What scene.byId gives back (docs/UUIDS.md). Fields: id, kind ("model" or "light"), thing (the number models.* or
+--- light.* takes), key (the stable name saved edits use), script (the file that placed it; missing for things the editor
+--- placed), stable (false for a thing the engine made, whose id lasts until the game stops).
+---@class Entity
+---@field id Uuid Its UUID
+---@field kind string model or light
+---@field thing integer The model instance number, or the light's slot
+---@field key string Its stable name, e.g. level.lua#3 or editor#2
+---@field script string|nil The script file that placed it
+---@field stable boolean False when the id only lasts for this run
+local Entity = {}
+
+--- e:as("model") is the instance number for models.move and the rest, e:as("light") the light's slot,
+--- e:as("script") a table {file = ..., entity = id} naming the script that placed it. A cast to what it is not
+--- gives nil and the reason.
+---@param what string model, light or script
+---@return any|nil value The cast value
+---@return string|nil why Why not
+function Entity:as(what) end
+
+--- What asset.byId and asset.list give back (docs/UUIDS.md). Fields: id, kind (model, image, sound, font, script, ui,
+--- scene, level, prefab, data), path (inside the project, with /), name (the file's name). For a model asset from
+--- asset.byId, `model` is what models.load gives (nil, with `why`, when it would not load).
+---@class Asset
+---@field id Uuid Its UUID
+---@field kind string model, image, sound, font, script, ui, scene, level, prefab or data
+---@field path string Inside the project: assets/models/crate.glb
+---@field name string The file's name
+local Asset = {}
+
+--- a:as("model") is the ModelId for models.spawn (the model is loaded), a:as("script") a table {file = path, asset = id}
+--- for a script asset, and a:as("image"), "sound", "font", "ui", "scene", "level", "prefab" or "data" the project path of
+--- an asset of that kind. A cast to another kind gives nil and the reason.
+---@param what string The kind to treat it as
+---@return any|nil value The cast value
+---@return string|nil why Why not
+function Asset:as(what) end
+
 ---@alias HookName
 ---| "Init" # Runs once, when every script has loaded and the world is ready.
 ---| "Think" # Runs every frame with the frame's time step, in seconds.
