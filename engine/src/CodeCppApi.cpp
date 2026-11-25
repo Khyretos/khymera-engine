@@ -2611,6 +2611,7 @@ constexpr ApiEntry kEntries[] = {
     { "crowdOverlay", "void crowdOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect)", "the picked crowd's agents, path and places in the scene view", "kke/modules/EditorModule.h" },
     { "crowdPackLook", "uint32_t crowdPackLook(uint32_t body, uint32_t layer, CrowdAction action, CrowdAction from, float blend)", "CrowdAgentGpu::look from its parts (blend 0..1 to 0..255).", "kke/BigCrowd.h" },
     { "crowdPackUv", "void crowdPackUv(const glm::vec2& uv, uint8_t out[4])", "The 16-bit UV pair a card texel stores, and back.", "kke/BigCrowd.h" },
+    { "crowdPalette", "bool crowdPalette(const std::string& albedo, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height)", "A body drawn in its materials' flat colours (no part has a texture, e.g.", "kke/BigCrowd.h" },
     { "crowdPaletteFrame", "const glm::vec4* crowdPaletteFrame(const CrowdBodyBake& bake, CrowdAction action, float seconds)", "The skin matrix rows of `bake` for an action at `seconds` (nearest frame), as the shader reads them.", "kke/BigCrowd.h" },
     { "crowdPanel", "void crowdPanel()", "", "kke/modules/EditorModule.h" },
     { "crowds", "const std::vector<CrowdSource>& crowds()", "The crowds the panel lists.", "kke/LiveWatch.h" },
