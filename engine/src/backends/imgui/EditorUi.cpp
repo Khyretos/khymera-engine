@@ -1667,6 +1667,14 @@ bool tile(Icon ic, const char* name, const char* what, bool selected, const char
         ImGui::PopStyleColor();
     }
     tipaudit::noteTip();
+    {
+        // The mouse tests and the AI read what the tile says: its name and its whole description (b44: the launcher's kit
+        // tiles gave only their names, so a test could not tell them apart by what they do).
+        std::string said = name;
+        const char* more = tooltip && *tooltip ? tooltip : what;
+        if (more && *more && std::string_view(more) != name) said += std::string(said.empty() ? "" : said.back() == '.' ? " " : ". ") + more;
+        uiprobe::noteTip(said.c_str());
+    }
     if (hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) && ImGui::BeginTooltip()) {
         ImGui::PushTextWrapPos(fs * 28.0f);
         ImGui::TextUnformatted(tooltip && *tooltip ? tooltip : name);
