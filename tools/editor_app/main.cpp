@@ -26,6 +26,7 @@ int main() {
         // The launcher's size (Kees 2026-11-24: "a launcher should be compact", about 480p, half a 720p screen); the
         // window can be made bigger. Each project opens in its own window at its own size.
         kke::Application app(kke::branding::kEngineName, 854, 480);
+        app.setIntro(false); // a tool opens at once
         app.addModule<kke::SettingsModule>("settings.json");
         app.addModule<kke::InputModule>("input.json");
         app.addModule<kke::UiModule>();

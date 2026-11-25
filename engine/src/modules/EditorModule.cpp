@@ -710,10 +710,13 @@ void EditorModule::defaultLayout(unsigned dockId) {
     // the inspector is a tab beside the scene tree. fitPanelsToWindow sets
     // the sizes from the shares in the next frames.
     gui::Id middle = dockId;
-    const gui::Id left = gui::dock::split(middle, gui::Dir::Left, 0.2f, &middle);
+    gui::Id left = gui::dock::split(middle, gui::Dir::Left, 0.2f, &middle);
     const gui::Id right = m_panelsTabbed ? left : gui::dock::split(middle, gui::Dir::Right, 0.3f, &middle); // room for a name and three numbers that breathe
+    // The Project panel (the game's folder) under the scene tree, as Godot's FileSystem dock: always in sight.
+    const gui::Id project = gui::dock::split(left, gui::Dir::Down, 0.4f, &left);
     const gui::Id bottom = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
     gui::dock::put(kSideBar, left);
+    gui::dock::put(kProject, project);
     gui::dock::put(kInspector, right);
     gui::dock::put(kAssistant, right);
     gui::dock::put(kProblems, bottom);
@@ -733,7 +736,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
         if ((w.flags & notPanel) || (!docked && (w.flags & gui::WindowFlags::ChildWindow)) || (!w.wasActive && !docked) || w.name[0] == '#' ||
             std::strcmp(w.name, "Debug##Default") == 0 || std::strncmp(w.name, "WindowOverViewport", 18) == 0)
             continue;
-        if (std::strstr(w.name, "###SideBar") || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
+        if (std::strstr(w.name, "###SideBar") || std::strstr(w.name, kProject) || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
             std::strstr(w.name, "###Output") || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) || std::strstr(w.name, kClips) ||
             std::strstr(w.name, kLook) || std::strstr(w.name, kCloth))
             continue;
@@ -1032,6 +1035,12 @@ void EditorModule::renderUi() {
         if (!m_layoutChecked && ++m_openFrames >= 2) {
             gui::dock::Node node;
             m_resetLayout = m_resetLayout || !gui::dock::node(dock, node) || node.leaf;
+            // A layout saved before the Project panel existed: lay out afresh once, so it is docked under the side bar
+            // instead of floating over the game.
+            if (!m_resetLayout && m_prefs.showProject && !gui::dock::hasSettings(gui::hash(kProject))) {
+                log::get(name())->info("editor: the layout has no Project panel yet: the panels are put back where they start");
+                m_resetLayout = true;
+            }
             m_layoutChecked = true;
         }
         // A panel docked over the game (a layout saved before docking there
@@ -1153,6 +1162,7 @@ void EditorModule::renderUi() {
     {
         KKE_PROFILE_SCOPE("Editor.sideBar");
         sideBar(items);
+        projectPanel();
     }
     if (m_view == Workspace::Scene || m_view == Workspace::Animation || m_view == Workspace::Assets || m_view == Workspace::Ui) {
         KKE_PROFILE_SCOPE("Editor.inspector");

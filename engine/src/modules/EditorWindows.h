@@ -7,6 +7,7 @@
 namespace kke::editor_windows {
 inline constexpr const char* kSideBar = "###SideBar";
 inline constexpr const char* kInspector = "###Inspector";
+inline constexpr const char* kProject = "###Project"; // the game's folder (Godot's FileSystem dock), under the side bar
 inline constexpr const char* kAssistant = "###Assistant"; // the AI assistant (227c), a tab beside the inspector
 inline constexpr const char* kProblems = "###Problems";
 inline constexpr const char* kOutput = "###Output";

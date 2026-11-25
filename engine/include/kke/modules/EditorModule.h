@@ -375,6 +375,7 @@ private:
     void sideBar(const std::vector<Item>& items);
     void sceneTree(const std::vector<Item>& items);
     void filesView();
+    void projectPanel(); // the Project panel: filesView in its own dockable window
     void searchView(const std::vector<Item>& items);
     void systemsView();
     void centre();     // the tabs and toolbar over the scene view, and the pages

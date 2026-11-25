@@ -80,6 +80,7 @@ std::string Prefs::toJson() const {
     j["pauseOnError"] = pauseOnError;
     j["budgetMs"] = budgetMs;
     j["showSideBar"] = showSideBar;
+    j["showProject"] = showProject;
     j["showInspector"] = showInspector;
     j["showPanel"] = showPanel;
     j["sceneView"] = sceneView;
@@ -149,6 +150,7 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     get("pauseOnError", p.pauseOnError);
     get("budgetMs", p.budgetMs);
     get("showSideBar", p.showSideBar);
+    get("showProject", p.showProject);
     get("showInspector", p.showInspector);
     get("showPanel", p.showPanel);
     get("sceneView", p.sceneView);

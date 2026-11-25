@@ -569,7 +569,18 @@ void EditorModule::registerCommands() {
             m_searchFiles.clear(); // listed again, with the files made since
         });
     add("view.scene", "View", "Show Scene Tree", "Ctrl+Shift+E", tb::ListTree, "The side bar shows the scene tree: what the game is made of right now.", view(Activity::Scene));
-    add("view.files", "View", "Show Files", "", tb::Files, "The side bar shows the game's folder: scripts, scenes, models, moods.", view(Activity::Files));
+    add("view.files", "View", "Show Project Files", "", tb::Files,
+        "The Project panel: the game's folder (scripts, scenes, models, moods, sounds). In the Code and UI views the side bar lists it.", [this] {
+            if (m_view == Workspace::Code || m_view == Workspace::Ui) {
+                m_prefs.activity = int(Activity::Files);
+                m_prefs.showSideBar = true;
+                focusWindow(kSideBar);
+            } else {
+                m_prefs.showProject = true;
+                focusWindow(kProject);
+            }
+            keepPrefs();
+        });
     add("view.search", "View", "Show Search", "Ctrl+Shift+F", tb::Search, "The side bar searches scene nodes, files and commands at once.", view(Activity::Search));
     add("view.systems", "View", "Show Systems", "", tb::Puzzle, "The side bar lists the engine's systems (modules), their panels and their problems.", view(Activity::Systems));
     add("view.sideBar", "View", "Toggle Side Bar", "Ctrl+B", tb::LayoutSidebar, "Show or hide the side bar on the left.",
@@ -833,7 +844,7 @@ void EditorModule::registerCommands() {
     add("graph.save", "Graph", "Save Graph", "Ctrl+S", tb::DeviceFloppy, "Write the shown graph to its file, or a copy to the game's graphs/ folder.",
         [this] { saveGraph(); }, [this] { return graphNodeCount() > 0 || !graphName().empty(); });
     add("layout.reset", "View", "Reset Layout", "", tb::LayoutColumns, "Put every panel back where it starts: side bar left, inspector right, panel at the bottom.", [this] {
-        m_prefs.showSideBar = m_prefs.showPanel = true;
+        m_prefs.showSideBar = m_prefs.showPanel = m_prefs.showProject = true;
         m_showInspector = m_showProblems = m_showOutput = true;
         m_resetLayout = true;
         keepPrefs();
@@ -1961,12 +1972,14 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
     static constexpr const char* kViewNames[] = { "Scene", "Code", "Graph", "Procedural", "Animation", "Assets", "UI" };
     std::vector<A> shown;
     switch (m_view) {
-    case Workspace::Scene: shown = { A::Scene, A::Files, A::Search, A::Systems, A::Assets }; break;
+    // The game's folder is the Project panel under the side bar (Kees: the scene tree is the scene, not the files); only
+    // the Code and UI views, which are about files, list it in the side bar itself.
+    case Workspace::Scene: shown = { A::Scene, A::Search, A::Systems, A::Assets }; break;
     case Workspace::Code: shown = { A::Files, A::Search }; break;
     case Workspace::Graph:
-    case Workspace::Procedural: shown = { A::Tools, A::Files }; break;
+    case Workspace::Procedural: shown = { A::Tools }; break;
     case Workspace::Animation: shown = { A::Scene, A::Assets }; break;
-    case Workspace::Assets: shown = { A::Assets, A::Files }; break;
+    case Workspace::Assets: shown = { A::Assets }; break;
     case Workspace::Ui: shown = { A::Files }; break;
     case Workspace::Count: return;
     }
@@ -2004,6 +2017,20 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
     gui::end();
     if (!open) {
         m_prefs.showSideBar = false;
+        keepPrefs();
+    }
+}
+
+void EditorModule::projectPanel() {
+    // The Code and UI views list the folder in the side bar: one list of files at a time.
+    if (!m_prefs.showProject || m_view == Workspace::Code || m_view == Workspace::Ui) return;
+    const std::string title = std::string(ui::utf8(tb::Files).s) + "  Project" + kProject;
+    placeNextDebugWindowHint();
+    bool open = true;
+    if (gui::begin(title.c_str(), &open)) filesView();
+    gui::end();
+    if (!open) {
+        m_prefs.showProject = false;
         keepPrefs();
     }
 }
@@ -2954,7 +2981,7 @@ void EditorModule::settingsPage() {
                 changed = true;
             }
             gui::sameLine();
-            if (ui::iconButton(tb::ArrowBackUp, "##textZoomReset", "Back to 100%.") && ui::textZoom() != 1.0f) {
+            if (ui::iconButton(tb::ArrowBackUp, "##textZoomReset", "Text size back to 100%: the editor's letters, buttons and gaps at their normal size. Your game is not changed.") && ui::textZoom() != 1.0f) {
                 m_prefs.textZoom = 1.0f;
                 ui::setTextZoom(1.0f);
                 percent = 100;
