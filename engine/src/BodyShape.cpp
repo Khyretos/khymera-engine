@@ -602,6 +602,21 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         }
     }
     res.penetration = depth;
+    // Rate limits: swivel, and the hand's detour, move toward what this frame wants a little at a time
+    // (frame to frame the choices flip together when a hand crosses the head: an elbow of 1000-3800 m/s^2).
+    // The arm may be a little in the body while they catch up; the head lean already moves in steps.
+    if (state && state->used) {
+        const float sr = avoid.swivelRate, hr = avoid.shiftRate;
+        if (sr > 0.0f) chosen = state->swivel + glm::clamp(chosen - state->swivel, -sr, sr);
+        if (hr > 0.0f) {
+            const glm::vec3 want = goal.hand - goalIn.hand;
+            glm::vec3 d = want - state->shift;
+            const float dl = glm::length(d);
+            if (dl > hr) d *= hr / dl;
+            goal.hand = goalIn.hand + state->shift + d;
+            res.moved = res.moved || glm::length(goal.hand - goalIn.hand) > 1e-5f;
+        }
+    }
     goal.swivelOffset = goalIn.swivelOffset + chosen;
     res.swivel = chosen;
 
@@ -639,6 +654,7 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         state->headTilt = res.headTilt;
         state->headAway = headAway;
         state->shift = goal.hand - goalIn.hand;
+        state->used = true;
     }
     res.penetration = armPenetration(world, arm, body, avoid);
     return res;
