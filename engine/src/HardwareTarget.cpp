@@ -26,9 +26,11 @@ std::vector<HardwareTarget> builtinTargets() {
     return {
         { "desktop", "Desktop PC", "Engine defaults: any Windows, Linux or macOS PC with a real GPU.", 60.0f, "{}" },
         { "desktop-low", "Low-end PC",
-          "Old laptops, integrated graphics, 2 cores or less than 6 GB of RAM: no MSAA or shadows (1024 shadow tiles if turned on), 75% render scale, 60 fps cap.", 60.0f,
-          R"({ "graphics": { "msaa": 1, "shadowResolution": 1024, "shadows": false, "frameRateLimit": 60 },
-               "performance": { "renderScale": 0.75 } })" },
+          "Old laptops, integrated graphics, 2 cores or less than 6 GB of RAM (what the program may use: a taskset or a container limit counts): no MSAA, shadows, bloom or contact shadows "
+          "(1024 shadow tiles if turned on), 60% render scale upscaled (dynamic resolution keeps the frame rate), a 768 MB texture budget, closer LOD, 60 fps cap.", 60.0f,
+          R"({ "graphics": { "msaa": 1, "shadowResolution": 1024, "shadows": false, "bloom": false, "contactShadows": false, "frameRateLimit": 60,
+                              "textureMemoryMb": 768, "textureDetail": 0.75, "virtualTextureMb": 32, "lodBias": 1.0 },
+               "performance": { "renderScale": 0.6, "dynamicResolution": true } })" },
         { "software-gpu", "PC without a Vulkan GPU",
           "The only Vulkan device is the CPU (Mesa lavapipe: a graphics chip without a Vulkan driver, such as Intel HD 4000-series on Windows): "
           "no MSAA, SMAA, bloom or shadows, 75% render scale (the UI stays sharp), no fps cap. Measured on 4 cores: racing 11.6 -> 16.4 fps.", 30.0f,

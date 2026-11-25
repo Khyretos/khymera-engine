@@ -62,6 +62,13 @@ TEST(HardwareTarget, PresetsChangeWhatTheyClaim) {
     const kke::EngineSettings low = kke::settingsForTarget(*kke::findHardwareTarget("desktop-low"));
     EXPECT_EQ(low.graphics.msaa, 1);
     EXPECT_FALSE(low.graphics.shadows);
+    // The Low preset (PF9): fewer pixels upscaled, a texture budget, closer LOD, dynamic resolution holding the frame rate.
+    EXPECT_FLOAT_EQ(low.performance.renderScale, 0.6f);
+    EXPECT_TRUE(low.performance.dynamicResolution);
+    EXPECT_FALSE(low.graphics.bloom);
+    EXPECT_FALSE(low.graphics.contactShadows);
+    EXPECT_EQ(low.graphics.textureMemoryMb, 768);
+    EXPECT_LT(low.graphics.lodBias, kke::EngineSettings{}.graphics.lodBias);
     // Keys a preset leaves out keep the engine defaults.
     EXPECT_EQ(low.controls.keyBindings, kke::EngineSettings{}.controls.keyBindings);
 
@@ -226,4 +233,24 @@ TEST(Platform, DesktopBackendAnswers) {
 
     const DeviceHints h = kke::platform::deviceHints();
     EXPECT_FALSE(h.os.empty());
+}
+
+TEST(HardwareTarget, ACgroupLimitIsReadAsCoresAndMegabytes) {
+    // What a constrained test run sets (tools/benchmarks/constrained.sh) has to look like a weak device.
+    EXPECT_EQ(kke::platform::cgroupCpuLimit("max 100000"), 0u);
+    EXPECT_EQ(kke::platform::cgroupCpuLimit(""), 0u);
+    EXPECT_EQ(kke::platform::cgroupCpuLimit("200000 100000"), 2u);
+    EXPECT_EQ(kke::platform::cgroupCpuLimit("150000 100000"), 2u);
+    EXPECT_EQ(kke::platform::cgroupCpuLimit("50000 100000"), 1u);
+    EXPECT_EQ(kke::platform::cgroupMemoryLimitMb("max"), 0);
+    EXPECT_EQ(kke::platform::cgroupMemoryLimitMb(""), 0);
+    EXPECT_EQ(kke::platform::cgroupMemoryLimitMb("4294967296"), 4096);
+    EXPECT_EQ(kke::platform::cgroupMemoryLimitMb("9223372036854771712"), 0x7fffffff); // the "no limit" number of old kernels
+    // And the constrained numbers pick Low.
+    DeviceHints h = desktopPc();
+    h.logicalCores = kke::platform::cgroupCpuLimit("200000 100000");
+    EXPECT_EQ(chosen(h), "desktop-low");
+    h = desktopPc();
+    h.systemRamMb = kke::platform::cgroupMemoryLimitMb("4294967296");
+    EXPECT_EQ(chosen(h), "desktop-low");
 }

@@ -29,6 +29,7 @@
 #define RRF_SUBKEY_WOW6464KEY 0x00010000
 #endif
 #else
+#include <sched.h>
 #include <sys/resource.h>
 #include <sys/utsname.h>
 #include <unistd.h>
@@ -526,11 +527,49 @@ std::string bundledFilesDir(std::string* note) {
 #endif
 }
 
+unsigned cgroupCpuLimit(const std::string& text) {
+    unsigned long long quota = 0, period = 0;
+    if (text.rfind("max", 0) == 0 || std::sscanf(text.c_str(), "%llu %llu", &quota, &period) != 2 || quota == 0 || period == 0) return 0;
+    return static_cast<unsigned>((quota + period - 1) / period);
+}
+
+int cgroupMemoryLimitMb(const std::string& text) {
+    unsigned long long bytes = 0;
+    if (text.rfind("max", 0) == 0 || std::sscanf(text.c_str(), "%llu", &bytes) != 1 || bytes == 0) return 0;
+    return static_cast<int>(std::min<unsigned long long>(bytes / (1024ull * 1024ull), 0x7fffffffull));
+}
+
 DeviceHints deviceHints() {
     DeviceHints h;
     h.os = SDL_GetPlatform();
     h.logicalCores = static_cast<unsigned>(std::max(0, SDL_GetNumLogicalCPUCores()));
     h.systemRamMb = SDL_GetSystemRAM();
+#if defined(__linux__)
+    {
+        // What this program may use, not what the machine has (taskset, a cpuset, cgroup limits).
+        cpu_set_t set;
+        CPU_ZERO(&set);
+        if (sched_getaffinity(0, sizeof(set), &set) == 0) {
+            const unsigned pinned = static_cast<unsigned>(CPU_COUNT(&set));
+            if (pinned > 0 && (h.logicalCores == 0 || pinned < h.logicalCores)) h.logicalCores = pinned;
+        }
+        // The cgroup this process is in (v2: "0::/path"), else the root's.
+        std::string group;
+        if (std::ifstream in("/proc/self/cgroup"); in) {
+            std::string line;
+            while (std::getline(in, line))
+                if (line.rfind("0::", 0) == 0) group = line.substr(3);
+        }
+        const std::string bases[2] = {"/sys/fs/cgroup" + group, "/sys/fs/cgroup"};
+        for (const std::string& base : bases) {
+            const unsigned cores = cgroupCpuLimit(firstLine((base + "/cpu.max").c_str()));
+            if (cores > 0 && (h.logicalCores == 0 || cores < h.logicalCores)) h.logicalCores = cores;
+            const int mb = cgroupMemoryLimitMb(firstLine((base + "/memory.max").c_str()));
+            if (mb > 0 && (h.systemRamMb == 0 || mb < h.systemRamMb)) h.systemRamMb = mb;
+            if (cores > 0 || mb > 0) break;
+        }
+    }
+#endif
     h.steamDeckMode = env("SteamDeck") == "1";
 #if defined(__linux__)
     h.productName = firstLine("/sys/devices/virtual/dmi/id/product_name");

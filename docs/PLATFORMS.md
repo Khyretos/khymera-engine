@@ -52,7 +52,7 @@ it:
 | Target | Picked when | Starts on |
 |---|---|---|
 | `desktop` | any other PC | engine defaults (4x MSAA, shadows, full resolution) |
-| `desktop-low` | 2 cores or fewer, or under 6 GB RAM | no MSAA, no shadows, 75% render scale, 60 fps cap |
+| `desktop-low` | 2 cores or fewer, or under 6 GB RAM | no MSAA, shadows, bloom or contact shadows; 60% render scale with dynamic resolution; 768 MB texture budget; closer LOD; 60 fps cap. "2 cores" and "6 GB" are what the program may use: a taskset or a cgroup limit counts (tools/benchmarks/constrained.sh) |
 | `software-gpu` | the only Vulkan device is the CPU (Mesa lavapipe: a graphics chip with no Vulkan driver), instead of `desktop` or `desktop-low` | no MSAA, no shadows, 75% render scale, no fps cap; the UI stays at full resolution |
 | `steam-deck` | Steam Deck LCD or OLED, or Steam's Game Mode | fullscreen, 2x MSAA, 60 fps cap, UI 25% larger |
 | `handheld-pc` | ROG Ally, Legion Go, MSI Claw | fullscreen, 2x MSAA, 75% render scale, 60 fps cap, UI 25% larger |
@@ -190,6 +190,22 @@ AVX (`qemu-x86_64 -cpu Westmere`), and the engine's own code has no AVX
 instruction left (a disassembly count); no CI job builds it yet (task 107b).
 
 ---
+
+### The constrained test (PF9)
+
+A weak PC can be imitated on a strong one: few cores, a RAM cap, the Low preset picked by the program itself.
+
+```
+tools/benchmarks/constrained.sh build/bin out/constrained --cores 0-1 --ram 4G sandbox tennis_singles ...   # ids: tools/benchmarks/profile.sh build/bin out --list
+python3 tools/benchmarks/constrained_table.py out/constrained --md
+```
+
+- No `KKE_TARGET` is set. The program reads what it MAY use: the CPUs it is pinned to (`taskset`) and the cgroup limits
+  (`cpu.max`, `memory.max`), so two cores or under 6 GB RAM picks `desktop-low` by itself (`kke::platform::deviceHints()`;
+  unit tests `HardwareTarget.ACgroupLimitIsReadAsCoresAndMegabytes`).
+- The table lists, per demo, the frame ms (p50, p95) against 16.7 (60 fps) and 33.3 (the 30 fps floor), the peak memory and the
+  cores the program saw. A demo that does not start or finish is listed under the table and the script exits 1.
+- This imitates the CPU and the RAM, not an iGPU: the GPU is the machine's own. The real iGPU check is a weak PC or the Mac Air.
 
 ## 3. Performance: what "the same everywhere" can mean
 

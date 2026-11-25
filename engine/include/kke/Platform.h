@@ -109,8 +109,15 @@ struct DeviceHints {
     unsigned logicalCores = 0;
     int systemRamMb = 0;
 };
-// What the device is like: hints for the quality.
+// What the device is like: hints for the quality. On Linux the cores and the RAM are what this program may USE: the CPUs it is
+// pinned to (taskset, a container's cpuset) and the cgroup's limits (cpu.max, memory.max), not what the machine has, so a
+// constrained test run (tools/benchmarks/constrained.sh) is recognised as a low-end device.
 DeviceHints deviceHints();
+// The cgroup v2 files, as text. Pure, unit-tested. "max" or empty (no limit) gives 0.
+// cpu.max: "<quota> <period>" or "max <period>" -> whole cores rounded up (150000 100000 = 2).
+unsigned cgroupCpuLimit(const std::string& cpuMaxText);
+// memory.max: bytes or "max" -> megabytes (0 = no limit).
+int cgroupMemoryLimitMb(const std::string& memoryMaxText);
 
 // ---- Small OS services (every game, tool and module goes through these, never a window or system library)
 
