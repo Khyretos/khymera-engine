@@ -1,6 +1,7 @@
 #include "JoltWorld.h"
 #include "kke/RigidWorld.h"
 #include "kke/Profiler.h"
+#include "kke/KinematicDriver.h"
 #include "kke/BenchRecorder.h"
 #include "kke/ClothEdits.h"
 #include "kke/HairEdits.h"
@@ -154,6 +155,7 @@ void initJoltOnce() {
 
 struct JoltWorld::Impl : public JPH::ContactListener {
     Settings settings;
+    KinematicDriver kinematic; // moveKinematic's targets, applied by step() (kke/KinematicDriver.h)
     HairLod hairLod;       // RigidWorld::setHairLod, given to the cloth system once it exists
     glm::vec3 hairViewer{0.0f};
     BroadPhaseLayers broadLayers;
@@ -324,6 +326,7 @@ JoltWorld::~JoltWorld() {
     m->ragdolls.clear();
     JPH::BodyIDVector ids;
     m->system.GetBodies(ids);
+    m->kinematic.clear();
     for (JPH::BodyID id : ids) {
         m->bodies().RemoveBody(id);
         m->bodies().DestroyBody(id);
@@ -486,6 +489,7 @@ void JoltWorld::remove(BodyId body) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     if (!m->joints.empty()) m->removeJointsOf(body);
+    m->kinematic.forget(body);
     m->bodies().RemoveBody(id);
     m->bodies().DestroyBody(id);
 }
@@ -620,22 +624,12 @@ void JoltWorld::addVelocity(BodyId body, const glm::vec3& dv) {
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     m->bodies().AddLinearVelocity(id, toJ(dv));
 }
+// Only the target is kept: step() moves the body over the physics step (kke/KinematicDriver.h, task 218-15). Moving it here with the
+// caller's frame dt made it too fast above 60 fps, where no step runs between two calls.
 void JoltWorld::moveKinematic(BodyId body, const glm::vec3& position, const glm::quat& rotation, float dt) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
-    // Told to stay where it is (a mannequin's arms that have come down,
-    // moved every frame anyway): stopped, not moved, so it can fall asleep.
-    // Moved by zero, Jolt woke it and so everything it touches: a shirt on
-    // it was woken the update after it fell asleep, again and again.
-    JPH::RVec3 at;
-    JPH::Quat turn;
-    m->bodies().GetPositionAndRotation(id, at, turn);
-    const JPH::Quat to = toJ(glm::normalize(rotation));
-    if (double((at - toJR(position)).LengthSq()) < 1e-14 && std::abs(std::abs(turn.Dot(to)) - 1.0f) < 1e-7f) {
-        m->bodies().SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
-        return;
-    }
-    m->bodies().MoveKinematic(id, toJR(position), to, dt);
+    m->kinematic.set(body, position, rotation, dt);
 }
 void JoltWorld::setMotion(BodyId body, Motion motion) {
     JPH::BodyID id(body);
@@ -1501,6 +1495,31 @@ void JoltWorld::Impl::applyAssist(Ragdoll& rd, float dt) {
 
 void JoltWorld::step(float dt) {
     if (dt <= 0.0f) return;
+    if (!m->kinematic.empty()) {
+        // The velocity that takes each kinematic body to its target in the time it has left (what moveKinematic used to do at once).
+        m->kinematic.beforeStep(
+            dt,
+            [this](uint32_t body, const glm::vec3& position, const glm::quat& rotation, float time) {
+                const JPH::BodyID id(body);
+                if (!m->bodies().IsAdded(id)) return;
+                // Told to stay where it is (a mannequin's arms that have come down, moved every frame anyway): stopped, not moved,
+                // so it can fall asleep. Moved by zero, Jolt woke it and so everything it touches: a shirt on it was woken the
+                // update after it fell asleep, again and again.
+                JPH::RVec3 at;
+                JPH::Quat turn;
+                m->bodies().GetPositionAndRotation(id, at, turn);
+                const JPH::Quat to = toJ(glm::normalize(rotation));
+                if (double((at - toJR(position)).LengthSq()) < 1e-14 && std::abs(std::abs(turn.Dot(to)) - 1.0f) < 1e-7f) {
+                    m->bodies().SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+                    return;
+                }
+                m->bodies().MoveKinematic(id, toJR(position), to, time);
+            },
+            [this](uint32_t b) {
+                const JPH::BodyID id(b);
+                if (m->bodies().IsAdded(id) && m->bodies().GetMotionType(id) == JPH::EMotionType::Kinematic) m->bodies().SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
+            });
+    }
     auto t0 = std::chrono::steady_clock::now();
     Stopwatch lap;
     StepParts& parts = m->stepParts;

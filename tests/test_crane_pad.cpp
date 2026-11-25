@@ -154,16 +154,18 @@ Report padRun(float seconds, float frameHz, bool fixedMove) {
 
 } // namespace
 
+// 218-15 (the trolley) and the engine side of it: a kinematic body driven once a frame follows its target at any frame rate.
 TEST(CranePad, SixtySecondsOfPadDrivingKeepsTheBall) {
     for (float hz : { 60.0f, 144.0f, 240.0f, 30.0f })
         for (bool fixedMove : { false, true }) {
             const Report r = padRun(60.0f, hz, fixedMove);
             std::printf("[ crane ] %3.0f fps, trolley moved from the %s: ball lost %d (at %.1f s), worst rope error %.3f m, worst ball speed %.1f m/s, worst trolley step %.3f m, rope rebuilds %d\n", double(hz),
                         fixedMove ? "fixed tick" : "frame", r.ballLost ? 1 : 0, double(r.lostAt), double(r.worstRopeError), double(r.worstSpeed), double(r.worstTrolleyJump), r.ropeRebuilds);
-            if (fixedMove) {
-                EXPECT_FALSE(r.ballLost);
-                EXPECT_LT(r.worstRopeError, 0.5f);
-                EXPECT_LT(r.worstSpeed, 40.0f);
-            }
+            // Both ways must hold at every frame rate: the demo moves it per tick, and RigidWorld::moveKinematic itself no longer cares
+            // how often it is called (kke/KinematicDriver.h).
+            EXPECT_FALSE(r.ballLost) << hz << " fps";
+            EXPECT_LT(r.worstRopeError, 0.5f) << hz << " fps";
+            EXPECT_LT(r.worstSpeed, 40.0f) << hz << " fps";
+            EXPECT_LT(r.worstTrolleyJump, 0.2f) << hz << " fps";
         }
 }
