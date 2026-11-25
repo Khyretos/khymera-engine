@@ -31,6 +31,7 @@ const EffectField kFields[] = {
     { "spread", T::Number, "Motion", "Spread", "Degrees around the surface normal the particles fly (180: every way).", 0, 180, 1, 30, nullptr },
     { "up", T::Bool, "Motion", "Spray up", "Spray around world up instead of the surface normal.", 0, 0, 0, 0, nullptr },
     { "inherit", T::Number, "Motion", "Inherit", "Times the speed of what the effect came from (a moving car's sparks).", 0, 2, 0.05f, 0, nullptr },
+    { "sway", T::Number, "Motion", "Sway", "0 to 10: m/s of lean for each metre the effect is moved (with Follow): a flame on a carried torch bends back from the way it goes.", 0, 10, 0.05f, 0, nullptr },
     { "follow", T::Number, "Motion", "Follow", "0 to 1: how much of each move() of a started effect its particles take with them (1: they ride along, a flame on a carried torch).", 0, 1, 0.05f, 0, nullptr },
     { "drag", T::Number, "Motion", "Drag", "Air drag, 1/s: how fast the speed dies away.", 0, 20, 0.05f, 1, nullptr },
     { "rise", T::Number, "Motion", "Rise", "Upward push, m/s squared (hot smoke); sparks fall with gravity instead.", -20, 20, 0.05f, 0, nullptr },

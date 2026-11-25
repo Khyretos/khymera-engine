@@ -124,6 +124,7 @@ void ParticleSim::carry(uint32_t carrier, const glm::vec3& delta) {
         const glm::vec3 d = delta * p.follow;
         p.position += d;
         p.origin += d;
+        p.velocity -= delta * p.sway;
         for (uint8_t k = 0; k < p.trailCount; ++k) p.trailPoints[k] += d;
     }
 }

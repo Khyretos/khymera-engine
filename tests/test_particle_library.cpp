@@ -55,14 +55,14 @@ TEST(ParticleLibrary, TrailsAndRibbonsAreChecked) {
 // its particles stayed where they were born. With `follow` they ride along with the emitter.
 namespace {
 // The farthest living particle from the torch after a second of running along x.
-float farthestAfterARun(float follow) {
+float farthestAfterARun(float follow, float sway = 0.0f, float* leanBack = nullptr) {
     kke::ParticleSim sim;
     kke::ParticleLibrary lib(sim);
     std::string error;
     char number[32];
     std::snprintf(number, sizeof number, "%f", static_cast<double>(follow)); // "0.900000": read as 0.9 since task 160
     const std::string yaml = "flame: { description: test, layers: [ { kind: glow, rate: 35, speed: [0.2, 0.5], spread: 15, up: true, "
-                             "radius: [0.06, 0.1], life: [0.3, 0.5], drag: 3, rise: 1.5, follow: " + std::string(number) + " } ] }";
+                             "radius: [0.06, 0.1], life: [0.3, 0.5], drag: 3, rise: 1.5, follow: " + std::string(number) + ", sway: " + std::to_string(sway) + " } ] }";
     nlohmann::json data;
     EXPECT_TRUE(kke::datafile::parse(yaml, kke::datafile::Format::Yaml, data, &error)) << error;
     EXPECT_TRUE(lib.add(data, &error)) << error;
@@ -81,9 +81,24 @@ float farthestAfterARun(float follow) {
     for (const kke::ParticleSim::Particle& p : sim.particles())
         far = std::max(far, glm::length(glm::vec2(p.position.x - spot.position.x, p.position.z - spot.position.z)));
     EXPECT_GT(sim.count(), 5u);
+    if (leanBack) {
+        // Mean distance behind the torch along the way it goes (positive: the flame leans back).
+        float sum = 0.0f;
+        for (const kke::ParticleSim::Particle& p : sim.particles()) sum += spot.position.x - p.position.x;
+        *leanBack = sum / float(sim.count());
+    }
     return far;
 }
 } // namespace
+
+TEST(ParticleLibrary, ACarriedFlameLeansBackFromItsWayWithoutLeavingATrail) {
+    float straight = 0.0f, leaning = 0.0f;
+    const float noTrail = farthestAfterARun(1.0f, 0.0f, &straight);
+    const float swayTrail = farthestAfterARun(1.0f, 1.2f, &leaning);
+    EXPECT_LT(noTrail, 0.1f);
+    EXPECT_LT(swayTrail, 0.4f) << "the lean is a bend, not a trail of puffs";
+    EXPECT_GT(leaning, straight + 0.04f) << "the flame bends back from the way it is carried";
+}
 
 TEST(ParticleLibrary, AFollowingFlameStaysOnACarriedTorch) {
     const float trail = farthestAfterARun(0.0f), carried = farthestAfterARun(0.9f), riding = farthestAfterARun(1.0f);

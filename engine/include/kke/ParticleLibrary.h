@@ -111,6 +111,8 @@ public:
         // with them (1: they ride along, as a flame on a carried torch; 0: they stay where they were
         // born and a moving emitter leaves a trail of them). CPU layers only.
         float follow = 0.0f;
+        // m/s of lean for each metre the emitter moves (with follow): a carried torch's flame bends back from its way.
+        float sway = 0.0f;
         float jitter = 0.0f;     // born up to this far from the spot (m)
         glm::vec3 box{0.0f};     // or anywhere in this box around it (half sizes, m): rain, snow
         std::vector<glm::vec3> colors{ glm::vec3(0.8f) }; // one picked at random

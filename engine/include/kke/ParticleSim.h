@@ -74,6 +74,9 @@ public:
         // takes (carry(); kke::ParticleLibrary's Layer::follow).
         uint32_t carrier = 0;
         float follow = 0.0f;
+        // How far it leans back when its emitter moves: each metre carry() moves it kicks it back by this many m/s,
+        // which drag and rise then take out again (a flame on a carried torch bends away from the way it goes).
+        float sway = 0.0f;
         // Task 203: glows only. Above 0 the glow is drawn as a tongue of flame this many times as tall as
         // it is wide (effect_glow.frag): a hot yellow-white core grading to orange-red edges, its outline
         // torn by rising noise, with a light heat haze over it (kke::ParticleEffects::FlameLook). 0: a
