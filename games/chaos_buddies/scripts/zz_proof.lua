@@ -106,6 +106,33 @@ if mode == "menu" then
   print("zz_proof.lua: menu proof")
   return
 end
+--   KKE_OPTION_PROOF=c4throw you (player 1) throw a C4 at the foot of the red
+--                            wall from 6 m and set it off: it goes on the wall,
+--                            not the grass, and bursts it. Run with RIVAL=0.
+if mode == "c4throw" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.red
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (base and me and shared.cb.equip) then print("zz_proof.lua: c4throw proof needs the red base and items.lua"); return end
+  local out = base.gate.out
+  local side = Vec(-out.z, 0, out.x)
+  local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 6
+  local t0, step = kke.time(), 0
+  hook.Add("Tick", "cb.proof.c4throw", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(spot, out * -1)
+      shared.cb.equip(me, "c4")
+      player.view("third", -14) -- the crosshair on the grass just in front of the wall
+    elseif step == 1 and now >= 4 then
+      step = 2; shared.cb.useHeld("p1")
+    elseif step == 2 and now >= 7 then
+      step = 3; shared.cb.detonate("p1")
+    end
+  end)
+  print("zz_proof.lua: c4throw proof")
+  return
+end
 --   KKE_OPTION_PROOF=drone   you (player 1) launch a crate drone at 2 s; the
 --                            camera follows it from behind and above while it
 --                            fetches crates to the red pad; at 45 s a shot

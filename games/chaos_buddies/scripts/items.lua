@@ -418,7 +418,7 @@ local function hammerWall(at, normal, part, it, who, swing)
     -- thread's hammer patch 2026-11-25)
     breakable.blast(at - normal * 0.05, (it.crack_m or 0.3) + (it.crack_grow_m or 0.08) * h.hits, it.crack_impulse or 1.5e5, 0)
     if decal then
-      local id = decal.place("crack", at, { normal = normal, size = 0.8 + 0.4 * h.hits, angle = h.hits * 1.3, color = Vec(0.25, 0.2, 0.18) })
+      local id = decal.place("crack", at, { normal = normal, size = 0.8 + 0.4 * h.hits, angle = h.hits * 1.3 }) -- untinted: the dark split and its pale chipped edges show (engine rubble v4)
       if id then h.cracks[#h.cracks + 1] = id end
     end
     if audio then audio.impact(at, "Stone", 0.35 + 0.1 * h.hits) end
@@ -436,21 +436,36 @@ local function hammerWall(at, normal, part, it, who, swing)
   boom(at - normal * 0.08, { blast_impulse = it.burst_impulse or 2e6, blast_radius = it.burst_radius or 1.0,
     blast_push = it.burst_push or 7, radius_m = it.reach_m, person = it.person, fx = "dust" }, who, swing or normal * -1)
 end
-use.sledgehammer = function(person, it)
-  local from = person.pos() + Vec(0, 1.2, 0)
-  local dir = person.facing()
-  local hit = physics.raycast(from, dir, it.reach_m)
-  local wall = shared.cb.rayParts and shared.cb.rayParts(from, dir, it.reach_m) or nil
+-- What a swing hits (Kees 2026-11-24, TASKS 1.39): the first thing along
+-- the crosshair's ray, if it is within the tool's reach of the chest; nil =
+-- an empty swing. Returns hit {pos, normal, part?}, wall (a wall part, or
+-- nil) and the aim's direction.
+local function strikeTarget(person, reach)
+  local chest = person.pos() + Vec(0, 1.2, 0)
+  local eye, dir = person.eye()
+  local from = eye + dir * math.max(0, (chest - eye):dot(dir)) -- from beside the body, not behind it
+  local far = reach + 1.5
+  local hit = physics.raycast(from, dir, far)
+  local wall = shared.cb.rayParts and shared.cb.rayParts(from, dir, far) or nil
   if wall and wall.inside then wall = nil end
   if wall and hit and (hit.pos - from):length() < wall.distance - 0.05 then wall = nil end -- something in front of it
+  local at = wall or hit
+  if at and (at.pos - chest):length() > reach + 0.3 then at, wall = nil, nil end
+  return at, wall, dir
+end
+use.sledgehammer = function(person, it)
+  local from = person.pos() + Vec(0, 1.2, 0)
+  local at, wall, dir = strikeTarget(person, it.reach_m)
+  local flat = Vec(dir.x, 0, dir.z)
+  flat = flat:length() > 0.01 and flat:normalized() or person.facing()
   person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1 })
-  -- the head lands a beat after the swing starts
+  -- the head lands a beat after the swing starts, where the crosshair was
   if wall then
     timer.Simple(0.25, function() hammerWall(wall.pos, wall.normal, wall.part, it, person.id, dir) end)
-  elseif hit then
-    timer.Simple(0.25, function() boom(hit.pos, it, person.id) end)
+  elseif at then
+    timer.Simple(0.25, function() boom(at.pos, it, person.id) end)
   end
-  hook.Run("CbMelee", from, dir, it.reach_m, it.person, it.blast_push, person.id)
+  hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
 end
 use.pistol = function(person, it)
   local from, dir = person.eye()
@@ -811,8 +826,26 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
       if f.impact then
         boom(hit.pos + hit.normal * 0.1, f.it, f.who, f.rocket and f.vel:normalized() or nil)
       else
-        print(string.format("C4: %s's thrown one stuck at %.1f %.1f %.1f", f.who, hit.pos.x, hit.pos.y, hit.pos.z))
-        shared.cb.plant(hit.pos, hit.normal, f.it, f.who)
+        print(string.format("C4: %s's thrown one stuck at %.1f %.1f %.1f (normal %.1f %.1f %.1f)", f.who, hit.pos.x, hit.pos.y, hit.pos.z, hit.normal.x, hit.normal.y, hit.normal.z))
+        -- landed on the ground at a wall's foot: it goes on the wall instead, low,
+        -- so the blast bursts the wall (the engine counts a charge as on the wall
+        -- only within 0.6 m of its pieces; engine thread 2026-11-25)
+        local pos, normal = hit.pos, hit.normal
+        if normal.y > 0.7 and shared.cb.rayParts then
+          local best
+          for _, d in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
+            -- from half a metre back, so a charge right at the face still finds it
+            local w = shared.cb.rayParts(pos + Vec(0, 0.45, 0) - d * 0.5, d, 1.7)
+            if w and not w.inside and (not best or w.distance < best.distance) then best = w end
+          end
+          if best then
+            pos, normal = best.pos, best.normal
+            print(string.format("C4: at a wall's foot, put on the wall at %.1f %.1f %.1f", pos.x, pos.y, pos.z))
+          end
+        end
+        -- on a wall face right at the ground: up to knee height, in the wall
+        if math.abs(normal.y) < 0.3 and pos.y < 0.4 then pos = Vec(pos.x, 0.5, pos.z) end
+        shared.cb.plant(pos, normal, f.it, f.who)
       end
     elseif f.pos.y < -5 then
       table.remove(flying, i)
