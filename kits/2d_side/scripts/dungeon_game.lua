@@ -59,10 +59,11 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
   div { display: block; }
   #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; padding: 6dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
+  #exit { position: absolute; left: 50%; top: 50%; width: 72px; text-align: center; font-size: 16dp; font-weight: bold; color: #2b2622; background-color: #f8f6f2ee; border-radius: 6dp; }
   #note { position: absolute; top: 56dp; left: 28dp; font-size: 22dp; font-weight: bold; color: #b02a2a; }
   #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
 </style></head><body>
-  <div id="top"></div><div id="note"></div>
+  <div id="top"></div><div id="note"></div><div id="exit">Exit (E)</div>
   <div id="credit">Art: Kenney (kenney.nl), CC0</div>
 </body></rml>]])
 
@@ -138,6 +139,9 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     for _, e in ipairs(enemies) do if e.alive then left = left + 1 end end
     ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, 3 spear, J attack, jump on a bean)   coins " .. got .. "/" .. totalCoins .. "   red beans left " .. left)
     ui.text(hud, "note", won and ("Level won!  Coins " .. got .. " of " .. totalCoins) or (atDoor and "Press E to leave" or ""))
+    -- The "Exit (E)" label rides above the door: 1 world unit is 64 pixels here (twod.pixelsPerUnit).
+    ui.property(hud, "exit", "margin-left", string.format("%.1fpx", (d.exit.x - hx) * 64 - 36))
+    ui.property(hud, "exit", "margin-top", string.format("%.1fpx", -(d.exit.y + 1.6 - (hy + 1)) * 64 - 10))
     twod.camera(hx, hy + 1, 10)
   end)
 end
