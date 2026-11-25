@@ -310,7 +310,7 @@ the engine looks for hits itself: `RigidBreakables::flying(minSpeed)` lists
 the fast pieces, and each step a piece meeting a character's capsule at
 `hitSpeed` (4 m/s) or more with `hitEnergy` (15 J) or more becomes a
 `DebrisHit` (`takeDebrisHits()`; the same piece and person again after
-`hitAgain` 0.5 s). Lua: hook `DebrisHit` (h.character, h.pos, h.velocity,
+`hitAgain` 0.5 s). Lua: hook `BreakableHit` (pos, velocity, h) and hook `DebrisHit` (h.character, h.pos, h.velocity,
 h.speed, h.mass, h.energy, h.breakable) and `breakable.flying([minSpeed])`
 for what isn't a physics character. Chaos Buddies knocks people and the
 rival out with them like a full slap (scripts/slap.lua). Test:
