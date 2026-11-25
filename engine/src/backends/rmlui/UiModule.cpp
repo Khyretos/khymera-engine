@@ -30,6 +30,7 @@
 #include <stb_image.h>
 
 #include <RmlUi/Core/Core.h>
+#include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/ObserverPtr.h>
 #include <RmlUi/Core/SystemInterface.h>
 #include <RmlUi/Core/Texture.h>
@@ -763,15 +764,22 @@ void UiModule::renderUi() {
             };
             std::string biggest; // the three largest documents: a change in one makes RmlUi lay all of that document out again
             std::vector<std::pair<size_t, std::string>> perDoc;
+            size_t shown = 0; // elements RmlUi really lays out and draws: the ones not under a display:none
+            std::function<void(Rml::Element*)> countShown = [&](Rml::Element* e) {
+                if (e->GetComputedValues().display() == Rml::Style::Display::None) return;
+                ++shown;
+                for (int c = 0; c < e->GetNumChildren(true); ++c) countShown(e->GetChild(c));
+            };
             for (int d = 0; d < m_state->context->GetNumDocuments(); ++d) {
                 const size_t before = elements;
                 Rml::ElementDocument* doc = m_state->context->GetDocument(d);
+                countShown(doc);
                 count(doc);
                 perDoc.emplace_back(elements - before, doc->GetSourceURL().empty() ? doc->GetTitle() : doc->GetSourceURL());
             }
             std::sort(perDoc.begin(), perDoc.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
             for (size_t i = 0; i < perDoc.size() && i < 3; ++i) biggest += (i ? ", " : "") + perDoc[i].second + " " + std::to_string(perDoc[i].first);
-            log::get(name())->info("UI elements in all documents: {} ({} documents; largest: {})", elements, m_state->context->GetNumDocuments(), biggest);
+            log::get(name())->info("UI elements in all documents: {} of which {} laid out, not display:none ({} documents; largest: {})", elements, shown, m_state->context->GetNumDocuments(), biggest);
             m_msUpdateMax = 0.0;
             m_updateOver1 = m_updateOver2 = 0;
             m_msClasses = m_msPrompts = m_msHooks = m_msUpdate = m_msRender = 0.0;
