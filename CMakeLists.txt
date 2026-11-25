@@ -678,6 +678,21 @@ if(Python3_Interpreter_FOUND AND NOT (EMSCRIPTEN OR ANDROID OR IOS))
         COMMENT "The offline manual (runtime/manual/, docs/EDITOR.md \"Help\")" VERBATIM)
     add_custom_target(kke_manual ALL DEPENDS ${KKE_RUNTIME_DIR}/manual/index.html)
 endif()
+# The Lua API as LuaLS annotation files (engine/api/lua, made by tools/api_index/lua_index.py) in runtime/api/lua, so
+# the editor's Code view knows the engine's functions in a packaged build too (b41 lessons: with no source tree next
+# to it, about 34 false "undefined global" warnings). Not on phones, consoles or the web: no editor there.
+if(NOT (EMSCRIPTEN OR ANDROID OR IOS))
+    file(GLOB KKE_LUA_API_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/engine/api/lua/*.lua)
+    set(KKE_LUA_API_COPIES)
+    foreach(f ${KKE_LUA_API_FILES})
+        get_filename_component(n ${f} NAME)
+        add_custom_command(OUTPUT ${KKE_RUNTIME_DIR}/api/lua/${n}
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${f} ${KKE_RUNTIME_DIR}/api/lua/${n}
+            DEPENDS ${f} VERBATIM)
+        list(APPEND KKE_LUA_API_COPIES ${KKE_RUNTIME_DIR}/api/lua/${n})
+    endforeach()
+    add_custom_target(kke_lua_api_files ALL DEPENDS ${KKE_LUA_API_COPIES})
+endif()
 option(KKE_ENABLE_FSR2 "FSR 2 temporal upscaling (needs Python 3 and glslang to build its shaders)" ON)
 if(KKE_ENABLE_FSR2 AND NOT Python3_Interpreter_FOUND)
     message(STATUS "FSR 2: no Python 3, off (FSR 1 stays)")

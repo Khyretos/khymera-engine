@@ -541,9 +541,16 @@ void attachServer(CodeState& c, CodeFile& f, const std::string& gameFolder) {
             nlohmann::json lua = { { "runtime", { { "version", "Lua 5.4" } } }, // the engine runs Lua 5.5; LuaLS knows 5.4 as the closest
                                    { "workspace", { { "checkThirdParty", false }, { "library", nlohmann::json::array() } } },
                                    { "telemetry", { { "enable", false } } } };
+            // From the source tree when there is one, else the copy the build puts in the program folder (runtime/api/lua:
+            // a packaged build has no source tree, and every engine call was an "undefined global", b41 lessons).
             const std::filesystem::path repo = projects::findRepo(programsRoot());
-            if (std::error_code ec; !repo.empty() && fs::is_directory(repo / "engine" / "api" / "lua", ec))
+            const char* base = runtimeBasePath();
+            const std::filesystem::path shipped = base ? std::filesystem::path(base) / "api" / "lua" : std::filesystem::path();
+            std::error_code ec;
+            if (!repo.empty() && fs::is_directory(repo / "engine" / "api" / "lua", ec))
                 lua["workspace"]["library"].push_back((repo / "engine" / "api" / "lua").string());
+            else if (!shipped.empty() && fs::is_directory(shipped, ec))
+                lua["workspace"]["library"].push_back(shipped.string());
             s.setSettings(nlohmann::json{ { "Lua", lua } }.dump());
             s.start("lua-language-server", lsp::findProgram("lua-language-server", "KKE_LUA_LS"), {}, root);
         }
