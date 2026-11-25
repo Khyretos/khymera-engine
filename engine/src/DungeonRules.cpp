@@ -488,19 +488,41 @@ void runPuzzles(Context& ctx) {
         if (tagNumber(nd, "seal-half:") > 0) usedRooms.insert(static_cast<int>(&nd - l.nodes.data()));
     // The sections in order: each condition goes to the next narrow room along the way that fits it.
     std::vector<std::string> conds;
-    for (const std::string& s : w.sections)
-        if (s != "key" && s != "boss" && s != "treasure") conds.push_back(s);
+    std::vector<int> designated; // per condition: the room the mission put it in (-1: the next narrow room that fits)
+    {
+        // Task 213c: with the mission grammar the fights, torches and plates come from its steps, in the order of play,
+        // each wanted in the room its step stands in.
+        std::vector<std::pair<std::pair<int, int>, std::pair<std::string, int>>> fromMission; // (depth, node), (cond, node)
+        for (size_t i = 0; i < l.nodes.size(); ++i)
+            for (const std::string& t : l.nodes[i].tags)
+                if (t.rfind("mission:", 0) == 0) fromMission.push_back({ { l.nodes[i].depth, static_cast<int>(i) }, { t.substr(8), static_cast<int>(i) } });
+        std::sort(fromMission.begin(), fromMission.end());
+        for (const auto& m : fromMission) { conds.push_back(m.second.first); designated.push_back(m.second.second); }
+    }
+    if (conds.empty())
+        for (const std::string& s : w.sections)
+            if (s != "key" && s != "boss" && s != "treasure") conds.push_back(s);
+    designated.resize(conds.size(), -1);
     std::vector<int> chokes;
     for (const RoomInfo& r : rooms)
         if (r.choke && !r.entry.empty() && !usedRooms.count(r.node)) chokes.push_back(static_cast<int>(&r - rooms.data()));
     int placedRequired = 0, placedOptional = 0, order = 0;
     size_t next = 0;
     const size_t perStep = conds.empty() ? 1 : std::max<size_t>(1, chokes.size() / conds.size());
-    for (const std::string& cond : conds) {
+    for (size_t ci = 0; ci < conds.size(); ++ci) {
+        const std::string& cond = conds[ci];
         ++order;
         int pick = -1;
+        // The room the mission chose, when it fits (the same test as below, narrow or not).
+        if (designated[ci] >= 0) {
+            for (size_t k = 0; k < rooms.size() && pick < 0; ++k) {
+                const RoomInfo& r = rooms[k];
+                if (r.node != designated[ci] || usedRooms.count(r.node)) continue;
+                if (!r.forward.empty() && r.forward.size() <= 4 && plainWay(r.forward) && !byGate(r.forward)) pick = static_cast<int>(k);
+            }
+        }
         // Spread along the way: start looking at this section's share of the narrow rooms.
-        for (size_t k = next; k < chokes.size() && pick < 0; ++k) {
+        for (size_t k = next; k < chokes.size() && pick < 0 && designated[ci] < 0; ++k) {
             const RoomInfo& r = rooms[static_cast<size_t>(chokes[k])];
             if (usedRooms.count(r.node)) continue;
             if (cond == "lure" ? (r.entry.size() == 1 && plainWay(r.entry) && !byGate(r.entry)) : (!r.forward.empty() && r.forward.size() <= 4 && plainWay(r.forward) && !byGate(r.forward))) {
@@ -510,8 +532,9 @@ void runPuzzles(Context& ctx) {
         }
         bool required = pick >= 0;
         if (pick < 0) {
-            // No narrow room left: a side room holds it, guarding a chest (the section becomes a bonus).
+            // No narrow room left: a side room holds it, guarding a chest (the section becomes a bonus); the mission's own room first.
             for (const RoomInfo& r : rooms) {
+                if (designated[ci] >= 0 && r.node != designated[ci]) continue;
                 if (usedRooms.count(r.node) || r.choke) continue;
                 if (cond == "lure" ? (r.entry.size() + r.forward.size() == 1 && plainWay(r.entry)) : true) {
                     pick = static_cast<int>(&r - rooms.data());

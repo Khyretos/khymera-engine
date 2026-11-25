@@ -3,6 +3,7 @@
 #include "kke/DungeonRules.h"
 
 #include "kke/Hash.h"
+#include "kke/Parse.h"
 #include "kke/RuleBook.h"
 #include "kke/SceneFile.h"
 
@@ -680,7 +681,76 @@ void runRules(Context& ctx) {
     }
     opt.shortcuts = p.integer("shortcuts");
     if (p.text("fallback") != "book") opt.fallback = p.text("fallback");
-    const rulebook::PlanResult r = rulebook::plan(grid, *book, opt);
+    // Task 213c: a generator that planned its own locks (a link with a key level, a room tagged "key:N", as the mission
+    // grammar does) has the doors and keys put where it said, then checked by the book instead of planned by it.
+    bool planned = false;
+    for (const Link& k : l.links) planned = planned || k.lock > 0;
+    rulebook::PlanResult r;
+    if (planned) {
+        int placed = 0;
+        std::string why;
+        for (size_t i = 0; i < l.links.size() && why.empty(); ++i) {
+            const Link& k = l.links[i];
+            if (k.lock <= 0) continue;
+            // The corridor was carved from room to room along an L (the dungeon's carve stage, same stream); the door goes on
+            // the second cell out of the room that lies deeper, so it is not on the doorway and not inside a room.
+            const Node& na = l.nodes[static_cast<size_t>(k.a)];
+            const Node& nb = l.nodes[static_cast<size_t>(k.b)];
+            const bool bDeeper = nb.depth >= na.depth;
+            const glm::ivec2 a = na.cell + na.size / 2, b = nb.cell + nb.size / 2;
+            Rng rng = ctx.rng("corridors", i); // the carve stage's own stream, so the same bend
+            const bool xFirst = rng.chance(0.5f);
+            const glm::ivec2 bend = xFirst ? glm::ivec2(b.x, a.y) : glm::ivec2(a.x, b.y);
+            std::vector<glm::ivec2> path;
+            for (glm::ivec2 c = a; c != bend; c += glm::sign(bend - c)) path.push_back(c);
+            for (glm::ivec2 c = bend; c != b; c += glm::sign(b - c)) path.push_back(c);
+            path.push_back(b);
+            if (bDeeper) std::reverse(path.begin(), path.end()); // from the deeper room outwards
+            auto inside = [&](const Node& n, glm::ivec2 c) { return c.x >= n.cell.x && c.y >= n.cell.y && c.x < n.cell.x + n.size.x && c.y < n.cell.y + n.size.y; };
+            std::vector<glm::ivec2> outside;
+            for (const glm::ivec2& c : path) {
+                bool room = false;
+                for (const Node& n : l.nodes) room = room || inside(n, c);
+                if (!room) outside.push_back(c);
+            }
+            glm::ivec2 at(-1);
+            // The second cell out first; the doorway cell when the corridor is short or the others are taken.
+            for (size_t j = 0; j < outside.size() && at.x < 0; ++j) {
+                const size_t jj = (j + 1) % outside.size();
+                const char g = grid.at(outside[jj]);
+                if (g == ',' || g == '+') at = outside[jj];
+            }
+            if (at.x < 0) { why = "the mission's lock " + std::to_string(k.lock) + " has no corridor cell for its door"; break; }
+            grid.set(at, static_cast<char>('0' + std::min(9, k.lock)));
+            ++placed;
+        }
+        for (const Node& n : l.nodes) {
+            for (const std::string& t : n.tags) {
+                if (t.rfind("key:", 0) != 0) continue;
+                const int level = std::clamp(kke::toInt(t.c_str() + 4), 1, 9);
+                glm::ivec2 best(-1);
+                int bestD = 1 << 30;
+                const glm::ivec2 mid = n.cell + n.size / 2;
+                for (int y = n.cell.y; y < n.cell.y + n.size.y; ++y)
+                    for (int x = n.cell.x; x < n.cell.x + n.size.x; ++x) {
+                        const char g = grid.at({x, y});
+                        if (g != '.' && g != ',') continue;
+                        const int d = std::abs(x - mid.x) + std::abs(y - mid.y);
+                        if (d < bestD) { bestD = d; best = {x, y}; }
+                    }
+                if (best.x < 0) { why = "no free cell in the room that holds a key"; break; }
+                grid.set(best, grid.glyphs.key);
+                grid.keys.push_back({best, level});
+            }
+        }
+        if (!why.empty()) r.why = why;
+        else {
+            r = rulebook::checkGrid(grid, *book);
+            r.keys = placed;
+        }
+    } else {
+        r = rulebook::plan(grid, *book, opt);
+    }
     l.stats["rule-states"] = static_cast<double>(r.report.states);
     if (!r.ok) {
         ctx.reject(r.why);

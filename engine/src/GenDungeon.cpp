@@ -29,6 +29,7 @@
 #include "kke/WfcRecipe.h"
 
 #include <algorithm>
+#include <map>
 #include <array>
 #include <cmath>
 #include <deque>
@@ -340,6 +341,8 @@ struct Rooms {
     int entrance = 0, boss = 0;
     // Task 213c: when the mission grammar made the rooms and doors, the space it laid out (room i is rooms[i]).
     std::shared_ptr<dep::mission::Space> space;
+    std::shared_ptr<dep::mission::Mission> mission;
+    std::map<std::string, int> lockLevel; // mission lock node id -> key level 1..9
 };
 
 Rooms& roomsOf(Context& ctx) {
@@ -370,6 +373,13 @@ bool placeFromMission(Context& ctx) {
     so.loops = static_cast<float>(p.real("loops") == 0.25 ? 0.5 : p.real("loops"));
     auto space = std::make_shared<dep::mission::Space>(dep::mission::mapMission(mission, so));
     if (!space->ok) { ctx.fail("the mission could not be laid out: " + space->error); return false; }
+    // The locks get key levels 1..9 in the order of play (more than nine share levels: a key then opens more than one door).
+    std::vector<std::string> lockOrder;
+    for (int n : mission.report.order)
+        if (mission.graph.node(n).kind == dep::NodeKind::Lock) lockOrder.push_back(mission.graph.node(n).id);
+    for (size_t i = 0; i < lockOrder.size(); ++i) rs.lockLevel[lockOrder[i]] = static_cast<int>(i % 9) + 1;
+    if (lockOrder.size() > 9) ctx.note(std::to_string(lockOrder.size()) + " locks but nine key levels: some keys open more than one door");
+    rs.mission = std::make_shared<dep::mission::Mission>(mission);
     int lo = p.integer("roomMin"), hi = p.integer("roomMax");
     if (hi < lo) std::swap(lo, hi);
     const int pitch = hi + 3;
@@ -390,6 +400,22 @@ bool placeFromMission(Context& ctx) {
         n.kind = "room";
         n.cell = room.lo;
         n.size = room.size;
+        // What the mission has in this room: the key it holds (its level), and the challenge its steps make
+        // (a fight, the torches, the plate), for the puzzles stage to set as the room's clear condition.
+        const size_t roomIndex = l.nodes.size();
+        for (const std::string& id : space->rooms[roomIndex].nodes) {
+            const dep::Node& step = mission.graph.node(mission.graph.find(id));
+            if (step.kind == dep::NodeKind::Key) {
+                for (int e : mission.graph.out(mission.graph.find(id))) {
+                    const dep::Edge& edge = mission.graph.edges()[static_cast<size_t>(e)];
+                    if (edge.kind == dep::EdgeKind::Unlocks) n.tags.push_back("key:" + std::to_string(rs.lockLevel[mission.graph.node(edge.to).id]));
+                }
+            }
+            if (static_cast<int>(roomIndex) == space->boss || step.optional) continue;
+            if (step.kind == dep::NodeKind::Slay) n.tags.push_back("mission:slay");
+            else if (step.kind == dep::NodeKind::Puzzle) n.tags.push_back("mission:torches");
+            else if (step.kind == dep::NodeKind::Button) n.tags.push_back("mission:button");
+        }
         l.nodes.push_back(n);
     }
     rs.space = space;
@@ -398,6 +424,7 @@ bool placeFromMission(Context& ctx) {
     l.stats["rooms"] = static_cast<double>(rs.rooms.size());
     l.stats["mission-steps"] = static_cast<double>(mission.graph.size());
     l.stats["mission-acts"] = mission.levels;
+    l.stats["mission-locks"] = static_cast<double>(lockOrder.size());
     l.notes.push_back("mission grammar: " + std::to_string(mission.graph.size()) + " steps in " + std::to_string(mission.levels) + " acts, laid out in " + std::to_string(space->attempts) + " try(s)");
     return true;
 }
@@ -499,7 +526,10 @@ void linkRooms(Context& ctx) {
     }
     if (fromMission) {
         // Task 213c: the doors are the mission space's (its loops included); the entrance and the closed boss room are its.
-        for (const dep::mission::Door& d : rs.space->doors) link(d.a, d.b, d.loop);
+        for (const dep::mission::Door& d : rs.space->doors) {
+            link(d.a, d.b, d.loop);
+            if (!d.lock.empty()) l.links.back().lock = rs.lockLevel[d.lock]; // the mission's lock: the rules stage puts the door on its corridor
+        }
     }
     // Loops: each room may also join one of its two nearest rooms it isn't joined to yet.
     double loops = ctx.params().real("loops");

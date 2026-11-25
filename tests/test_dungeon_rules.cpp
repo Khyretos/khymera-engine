@@ -517,3 +517,34 @@ TEST(DungeonRules, TheMissionGrammarShapesTheRoomsAndDoors) {
     // Without the parameter nothing changes.
     EXPECT_EQ(stat(make({ {"tier", "easy"}, {"seed", "3"} }).layout, "mission-steps"), 0);
 }
+
+// Task 213c, the rest: the mission's own locks, keys and challenges drive the layout.
+TEST(DungeonRules, TheMissionsKeysLocksAndChallengesBecomeTheLayouts) {
+    int locksSeen = 0, keysSeen = 0, slaySeen = 0;
+    for (int seed = 1; seed <= 12; ++seed) {
+        // Hard for one player, and epic for three (more rooms than the nine key levels: the long corridors).
+        const bool epic = seed > 8;
+        const gen::Result r = make({ {"tier", epic ? "epic" : "hard"}, {"players", epic ? "3" : "1"}, {"mission", "grammar"}, {"seed", std::to_string(seed)} });
+        ASSERT_TRUE(r.ok) << "seed " << seed << ": " << r.error;
+        const gen::Layout& l = r.layout;
+        const int missionLocks = static_cast<int>(stat(l, "mission-locks"));
+        int doors = 0, keys = 0, linkLocks = 0;
+        for (const gen::Marker& m : l.markers) {
+            doors += m.kind == "locked-door" ? 1 : 0;
+            keys += m.kind == "key" ? 1 : 0;
+            slaySeen += m.kind == "slay-room" ? 1 : 0;
+        }
+        for (const gen::Link& k : l.links) linkLocks += k.lock > 0 ? 1 : 0;
+        // One locked door and one key for every lock the mission has (no more doors from the 195 planner).
+        EXPECT_EQ(doors, missionLocks) << "seed " << seed;
+        EXPECT_EQ(keys, missionLocks) << "seed " << seed;
+        EXPECT_EQ(linkLocks, missionLocks) << "seed " << seed;
+        locksSeen += missionLocks;
+        keysSeen += keys;
+        std::string why;
+        EXPECT_TRUE(allRulesPass(l, &why)) << "seed " << seed << ": " << why;
+    }
+    EXPECT_GT(locksSeen, 0);
+    EXPECT_EQ(locksSeen, keysSeen);
+    EXPECT_GT(slaySeen, 0);
+}

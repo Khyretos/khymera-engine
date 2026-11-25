@@ -175,11 +175,19 @@ seeds were needed, at most 26. [theory]: nothing here has been played.
 mission's space instead of dropped rooms and a spanning tree: each cell of the space is a patch of the grid as wide as the
 biggest room, a room stands at a random spot in its patch, and the doors, loops included, become the layout's links. The
 entrance is the space's, the boss room is the closed one (one door, no loop), forks are off (the mission shapes the
-paths), and the later stages (keys and locked doors at narrow places by the 195 rule book, the sections, the dep check
-and this book's rules) run as before, so a layout is still thrown away when any of them fails. The mission asks for two
-steps to each room of the tier. Tested on easy, medium and hard, six seeds each: every layout passed the full check. [theory]: the mission's own
-locks and keys do not yet become the layout's locks and keys (the 195 rule book places its own), and the sections still come
-from the tier, so 172's hand-made graph is replaced as the shape of the dungeon only.
+paths). Then the mission's own steps become the layout's (task 213d):
+
+- **Locks and keys.** Each mission lock is a locked door (key level 1 to 9 in the order of play) on the corridor of its door, a
+  cell or two out of the deeper room, and each key lies in the room that holds it; the 195 rule book then *checks* that grid
+  (`rulebook::checkGrid`) instead of planning its own doors, so a dungeon has exactly the mission's locks and keys. More than
+  nine locks share levels (a note says so). A generator that sets `Link::lock` and tags a room `key:N` gets this for free.
+- **Challenges.** A fight, the torches or the plate of a mission step become the clear condition of the room that step stands
+  in (bars across the ways on, foes, torches, a plate and a crate), in the order of play. A room that is a dead end, such as the
+  test that guards a key, holds its challenge as a bonus (a chest) instead of bars. The tier's `sections` are not used then.
+- The layout is still thrown away and made again when the rule book, the dep check or this book's rules fail.
+
+Swept once by hand: 4 tiers, one and three players, 12 seeds each (96 layouts), every one passed; the committed test holds hard (1 player, 8 seeds) and epic (3 players, 4 seeds). [theory]: not
+played, and not looked at in the editor: the dungeons' look (corridor lengths, door positions) is untried.
 
 ## Rooms that choose (task 216)
 
