@@ -1449,6 +1449,10 @@ void ScriptModule::bindAll() {
             const RigidWorld::BodyId id = rbm->world().add(d);
             if (id == RigidWorld::kNoBody) return luaL_error(L, "physics: body limit reached");
             m_bodies.push_back(drawnBody(id, src, s));
+            m_bodies.back().density = d.density;
+            // The line that made it, for the editor's "Made by" and View source (lessons gap G40).
+            lua_Debug ar{};
+            if (lua_getstack(L, 1, &ar) && lua_getinfo(L, "l", &ar) && ar.currentline > 0) m_bodies.back().line = ar.currentline;
             // Kept for multiplayer: an sv_ script's body is built on every client (ScriptReplication.cpp).
             m_bodies.back().netDesc = script_net::encode(s);
             // A group (a court): only players who see that group are sent it (docs/NETWORKING.md "Groups").

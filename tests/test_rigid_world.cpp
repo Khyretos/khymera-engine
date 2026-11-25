@@ -593,3 +593,39 @@ TEST(RigidWorld, CollisionLayersLetABoxFallThroughWhatItDoesNotCollideWith) {
     EXPECT_FALSE(kke::RigidWorld::layersTouch(2u, 2u, 1u, ~0u));
     EXPECT_FALSE(kke::RigidWorld::layersTouch(1u, ~0u, 2u, 2u)); // either side says no: no touch
 }
+
+// The editor's Inspector changes a body's surface and layers while the game runs (lessons gap G41).
+TEST(RigidWorld, SurfaceReadsBackAndALayerChangeLetsItFallThrough) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.5f);
+    d.position = glm::vec3(0.0f, 3.0f, 0.0f);
+    d.friction = 0.3f;
+    d.restitution = 0.2f;
+    d.material = 7;
+    const auto box = w.add(d);
+    kke::RigidWorld::Surface s = w.surface(box);
+    EXPECT_NEAR(s.friction, 0.3f, 1e-5f);
+    EXPECT_NEAR(s.restitution, 0.2f, 1e-5f);
+    EXPECT_EQ(s.material, 7u);
+    EXPECT_EQ(s.layers, 1u);
+    EXPECT_EQ(s.collidesWith, ~0u);
+    s.friction = 0.9f;
+    s.restitution = 0.0f;
+    s.material = 3;
+    s.layers = 2u;
+    s.collidesWith = 2u; // no longer touches the ground (layer 1)
+    w.setSurface(box, s);
+    const kke::RigidWorld::Surface back = w.surface(box);
+    EXPECT_NEAR(back.friction, 0.9f, 1e-5f);
+    EXPECT_EQ(back.material, 3u);
+    EXPECT_EQ(back.layers, 2u);
+    EXPECT_EQ(back.collidesWith, 2u);
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    EXPECT_LT(w.position(box).y, -2.0f);
+    s.layers = 1u;
+    s.collidesWith = ~0u; // back to the defaults: the plain group again
+    w.setSurface(box, s);
+    EXPECT_EQ(w.surface(box).collidesWith, ~0u);
+}

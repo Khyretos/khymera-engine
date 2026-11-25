@@ -24,10 +24,14 @@ glm::vec3 vec3Of(const nlohmann::json& j, const char* key, glm::vec3 fallback) {
         if (!v.is_number()) return fallback;
     return { (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
 }
-nlohmann::json arrayOf(const glm::vec3& v) { return nlohmann::json::array({ v.x, v.y, v.z }); }
-// Short numbers in the file: 0.6 rather than 0.6000000238418579.
-float tidy(float v) { return std::round(v * 10000.0f) / 10000.0f; }
-glm::vec3 tidy(const glm::vec3& v) { return { tidy(v.x), tidy(v.y), tidy(v.z) }; }
+// Short numbers in the file: 0.6 rather than 0.6000000238418579. Rounded as a double, since a float 0.4 written as a
+// double is 0.4000000059604645 (a saved body's friction, 2026-11-25).
+double tidy(float v) { return std::round(double(v) * 10000.0) / 10000.0; }
+struct TidyVec {
+    double x, y, z;
+};
+TidyVec tidy(const glm::vec3& v) { return { tidy(v.x), tidy(v.y), tidy(v.z) }; }
+nlohmann::json arrayOf(const TidyVec& v) { return nlohmann::json::array({ v.x, v.y, v.z }); }
 } // namespace
 
 const char* kindName(PartKind kind) { return kind < PartKind::Count ? kKindNames[size_t(kind)] : "?"; }

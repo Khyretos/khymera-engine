@@ -710,7 +710,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                 if (b.id == id) return b;
             return RigidWorld::BodyBox{};
         };
-        constexpr const char* why = "The physics world moves it; the Move and Rotate handles in the scene view can put it somewhere else (live only). Editing its shape and mass comes with the physics tools (phase 3).";
+        constexpr const char* why = "The physics world moves it; the Move and Rotate handles in the scene view can put it somewhere else (live only). Its shape and mass come from the line that made it (View source), or Save as prefab to edit them here.";
         out.push_back(readOnly("Physics body", "Moves", "Static bodies never move, kinematic ones are moved by code, dynamic ones by physics.",
                                PropKind::Text,
                                [box] {
@@ -728,6 +728,63 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                why, "rad/s"));
         out.push_back(readOnly("Physics body", "Mass", "How heavy it is. Static and kinematic bodies have none (they can't be pushed).",
                                PropKind::Float, [box] { return PropValue(box().mass); }, why, "kg"));
+        // Its surface and layers change while the game runs (lessons gap G41); its shape and density come from the line
+        // that made it (View source below), or Save as prefab makes it a file the Inspector edits for good.
+        constexpr const char* surfaceKept = "Live only: the script makes it again from its own line when it reloads. View source changes it "
+                                            "for good, or Save as prefab makes a prefab whose Inspector keeps it.";
+        auto world = [rb]() -> RigidWorld& { return rb->world(); };
+        auto setSurface = [world, id](auto change) {
+            RigidWorld::Surface s = world().surface(id);
+            change(s);
+            world().setSurface(id, s);
+        };
+        out.push_back(prop("Physics body", "Friction", "How much it grips what it slides on: 0 is ice, 1 is rubber.", PropKind::Float,
+                           [world, id] { return PropValue(world().surface(id).friction); },
+                           [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.friction = std::max(0.0f, asFloat(v)); }); },
+                           surfaceKept, "", 0.0f, 2.0f));
+        out.push_back(prop("Physics body", "Bounce", "How much it bounces back: 0 is a sandbag, 1 a rubber ball.", PropKind::Float,
+                           [world, id] { return PropValue(world().surface(id).restitution); },
+                           [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.restitution = std::clamp(asFloat(v), 0.0f, 1.0f); }); },
+                           surfaceKept, "", 0.0f, 1.0f));
+        out.push_back(prop("Physics body", "Material", "A number the game gives its surfaces (wood, metal, ...): contacts report it, so the game picks the sound and dust.",
+                           PropKind::Int, [world, id] { return PropValue(int(world().surface(id).material)); },
+                           [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.material = uint32_t(std::max(0, asInt(v))); }); },
+                           surfaceKept, "", 0.0f, 1000.0f, 1.0f));
+        if (auto* scripts = app->getModule<ScriptModule>()) {
+            const std::vector<std::string> names = scripts->collisionLayerNames();
+            if (!names.empty()) {
+                Prop layer = prop("Physics body", "Layer", "The collision layer it is on (Game settings > Collision layers names them).", PropKind::Choice,
+                                  [world, id] {
+                                      const uint32_t bits = world().surface(id).layers;
+                                      int first = 0;
+                                      while (first < 31 && !(bits & (1u << first))) ++first;
+                                      return PropValue(first);
+                                  },
+                                  [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.layers = 1u << std::clamp(asInt(v), 0, 31); }); },
+                                  surfaceKept);
+                layer.choices = names;
+                out.push_back(std::move(layer));
+                out.push_back(readOnly("Physics body", "Collides with", "The layers it bumps into (physics.box collidesWith); others pass through it.",
+                                       PropKind::Text,
+                                       [world, id, names] {
+                                           const uint32_t bits = world().surface(id).collidesWith;
+                                           if (bits == ~0u) return PropValue(std::string("every layer"));
+                                           std::string list;
+                                           for (size_t i = 0; i < names.size() && i < 32; ++i)
+                                               if (bits & (1u << i)) list += (list.empty() ? "" : ", ") + names[i];
+                                           return PropValue(list.empty() ? std::string("nothing") : list);
+                                       },
+                                       "Set by the script's physics.box{collidesWith = ...}, or edit it in a prefab's Collision layers."));
+            }
+            ScriptModule::ScriptBodyInfo info;
+            if (scripts->scriptBody(id, info)) {
+                out.push_back(readOnly("Physics body", "Shape", "A box or a ball, as the script made it.", PropKind::Text,
+                                       [info] { return PropValue(std::string(info.sphere ? "ball (physics.sphere)" : "box (physics.box)")); },
+                                       "Set by the line that made it: View source."));
+                out.push_back(readOnly("Physics body", "Density", "How heavy each cubic metre is: water is 1000, wood about 500. Its mass follows from it.",
+                                       PropKind::Float, [info] { return PropValue(info.density); }, "Set by the line that made it: View source.", "kg/m3"));
+            }
+        }
         break;
     }
     case Item::Kind::Probes: {

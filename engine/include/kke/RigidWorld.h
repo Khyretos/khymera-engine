@@ -285,6 +285,16 @@ public:
     void setDebris(BodyId body, bool debris);
     // True while it is falling rubble (setDebris).
     bool isDebris(BodyId body) const;
+    // How a body's surface feels and what it collides with (BodyDesc friction, restitution, material, layers and
+    // collidesWith): the editor's Inspector shows them and changes them while the game runs. Its mass stays: that
+    // follows from its shape and density when it is made.
+    struct Surface {
+        float friction = 0.6f, restitution = 0.1f;
+        uint32_t material = 0;
+        uint32_t layers = 1u, collidesWith = ~0u;
+    };
+    Surface surface(BodyId body) const; // a body that isn't there: the defaults
+    void setSurface(BodyId body, const Surface& s);
     // Straight there, no sweep (teleport; kinematic bodies after a jump).
     void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation);
 

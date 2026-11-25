@@ -812,4 +812,102 @@ void EditorModule::collisionLayersSettings() {
     m_statusUntil = float(gui::time()) + 4.0f;
 }
 
+
+// ---------------------------------------------------------------- a script's physics body: where it came from, as a prefab
+
+namespace {
+// A body's script as a file to open: the script module names it by its path (relative ones are in the scripts folder).
+std::string bodyScriptFile(const ScriptModule& scripts, const std::string& source) {
+    if (source.empty()) return {};
+    fs::path p(source);
+    if (p.is_relative()) p = fs::path(scripts.scriptsDir()) / p;
+    std::error_code ec;
+    return fs::exists(p, ec) ? p.string() : std::string();
+}
+} // namespace
+
+void EditorModule::bodyInspectorExtras(const Item& item) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return;
+    ScriptModule::ScriptBodyInfo info;
+    const bool fromScript = scripts->scriptBody(item.id, info);
+    gui::spacing();
+    if (fromScript) {
+        const std::string file = bodyScriptFile(*scripts, info.source);
+        const std::string where = fs::path(info.source).filename().string() + (info.line > 0 ? " line " + std::to_string(info.line) : std::string());
+        gui::textDisabled("Made by %s", where.c_str());
+        ui::tip(("The script line that made it (physics.box or physics.sphere): " + info.source +
+                 ". Its shape and density are set there; the game makes it again from that line when the script reloads.").c_str());
+        gui::beginDisabled(file.empty());
+        if (ui::button(tb::FileCode, "View source", "Opens the script in the Code view at the line that made this body, to change its shape, size, "
+                                                     "density or anything else for good."))
+            showCodeAt(file, std::max(info.line, 1), 1);
+        gui::endDisabled();
+        gui::sameLine();
+    }
+    if (ui::button(tb::Packages, "Save as prefab", "Saves this body as a prefab file (prefabs/<shape>.prefab.json): its shape and size, a collider, "
+                                                  "its rigid body (static or dynamic, mass), friction, bounce and layers. Place copies with + Add > Model... "
+                                                  "or by dragging the file from the Project panel; edit them in the Inspector without code.")) {
+        std::string msg;
+        prefabFromBody(item.id, &msg);
+        m_status = msg;
+        m_statusUntil = float(gui::time()) + 8.0f;
+    }
+}
+
+bool EditorModule::prefabFromBody(uint32_t body, std::string* message) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* rb = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    auto say = [&](const std::string& m) {
+        if (message) *message = m;
+        return false;
+    };
+    if (!scripts || !rb) return say("Physics is not running in this game.");
+    std::vector<RigidWorld::BodyBox> boxes;
+    rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+    const RigidWorld::BodyBox* box = nullptr;
+    for (const RigidWorld::BodyBox& b : boxes)
+        if (b.id == body) box = &b;
+    if (!box) return say("That body is gone.");
+    ScriptModule::ScriptBodyInfo info;
+    const bool fromScript = scripts->scriptBody(body, info);
+    const bool sphere = fromScript && info.sphere;
+    std::string why;
+    const std::string made = makeAddPrefab(sphere ? "sphere" : "cube", &why);
+    if (made.empty()) return say("Could not save it: " + why);
+    const std::string name = made.substr(7);
+    prefab::Library& lib = scripts->prefabs();
+    const prefab::Prefab* was = lib.get(name);
+    if (!was) return say("Could not read back " + lib.fileOf(name).string());
+    prefab::Prefab p = *was;
+    p.shape.size = box->halfExtents * 2.0f;
+    p.collider.on = true;
+    p.collider.autoFit = true;
+    p.collider.shape = sphere ? prefab::ColliderShape::Sphere : prefab::ColliderShape::Box;
+    p.body.motion = box->motion == RigidWorld::Motion::Dynamic ? prefab::Motion::Dynamic
+                    : box->motion == RigidWorld::Motion::Kinematic ? prefab::Motion::Kinematic
+                                                                   : prefab::Motion::Static;
+    if (box->mass > 0.0f) p.body.mass = box->mass;
+    const RigidWorld::Surface surf = rb->world().surface(body);
+    p.body.friction = surf.friction;
+    p.body.bounce = surf.restitution;
+    const std::vector<std::string>& names = scripts->collisionLayerNames();
+    p.layers.clear();
+    p.collidesWith.clear();
+    for (size_t i = 0; i < names.size() && i < 32; ++i) {
+        if (surf.layers & (1u << i)) p.layers.push_back(names[i]);
+        if (surf.collidesWith != ~0u && (surf.collidesWith & (1u << i))) p.collidesWith.push_back(names[i]);
+    }
+    if (p.layers.size() == 1 && !names.empty() && p.layers[0] == names[0]) p.layers.clear(); // the default: left out of the file
+    p.about = "Saved from a physics body" + (fromScript ? " made by " + fs::path(info.source).filename().string() +
+                                                              (info.line > 0 ? " line " + std::to_string(info.line) : std::string())
+                                                        : std::string()) +
+              ". Its mesh is made by the engine from \"shape\"; edit it in the Inspector.";
+    std::string err;
+    if (!scripts->writeShapeModel(p, &err) || !lib.save(p, &err)) return say("Could not save it: " + err);
+    lib.refresh();
+    if (message) *message = "Saved " + lib.fileOf(name).filename().string() + ": place copies with + Add > Model... or drag it from the Project panel.";
+    return true;
+}
+
 } // namespace kke

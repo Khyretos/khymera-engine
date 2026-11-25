@@ -1185,6 +1185,7 @@ void EditorModule::inspectorPanel() {
             list = std::move(rest);
         }
         propertyGrid(list, title);
+        if (m_selected.kind == Item::Kind::Body) bodyInspectorExtras(m_selected); // Made by, View source, Save as prefab
         watchInspectorExtras(m_selected); // an effect's Play again and Stop, a script's Open and Reload
     }
     gui::end();

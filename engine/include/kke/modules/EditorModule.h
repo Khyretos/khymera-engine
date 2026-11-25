@@ -953,6 +953,9 @@ private:
     uint32_t addThing(const std::string& what);                         // "cube" ... "viewport"
     std::string makeAddPrefab(const std::string& what, std::string* why); // "prefab:<name>", "" (and why) when it can't
     void componentsInspector(const Item& item); // the Inspector's components and + Add component
+    // A physics body a script made: "Made by" with View source, and Save as prefab (lessons gaps G40, G44).
+    void bodyInspectorExtras(const Item& item);
+    bool prefabFromBody(uint32_t body, std::string* message = nullptr); // Save as prefab: a prefab file from that body
     void componentOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // draws the picked copy's collider and trigger outlines
     void changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what); // one undo step for a prefab change
     void componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed); // applies a component edit (undo, save, live copies)

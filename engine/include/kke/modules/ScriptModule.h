@@ -310,6 +310,15 @@ public:
     bool editing() const { return m_editing; }
     // The physics body of a copy (RigidWorld::kNoBody: none), for the editor's collider outline and tests.
     uint32_t prefabBody(ModelModule::InstanceId instance) const;
+    // A body a script made with physics.box / physics.sphere / physics.ground: which file and line made it, its shape
+    // and density (the editor's Inspector "Made by" and View source). false: no script made it.
+    struct ScriptBodyInfo {
+        std::string source; // the script file, as the script module names it
+        int line = 0;       // the line that called physics.box, 0 when unknown
+        bool sphere = false;
+        float density = 0.0f;
+    };
+    bool scriptBody(uint32_t body, ScriptBodyInfo& out) const;
     // The collision layers' names (game.json "collisionLayers"; "Default" when it has none), and their bit masks.
     const std::vector<std::string>& collisionLayerNames();
     uint32_t collisionMask(const std::vector<std::string>& names, uint32_t fallback); // unknown names are left out
@@ -559,7 +568,8 @@ private:
     // shape: script_net::BodySpawn::Shape (box, sphere, capsule, hull); half: a box's half size, a ball's or capsule's
     // radius in x; halfHeight: a capsule's straight half; tris: a hull's triangles in body space (every 3 one face).
     struct Body { uint32_t id; std::string source; uint8_t shape; glm::vec3 half; glm::vec3 color; uint16_t netId = 0; std::vector<uint8_t> netDesc{}; uint16_t group = 0;
-                  uint8_t look = 0; float cloudy = 0.0f; float halfHeight = 0.0f; std::vector<glm::vec3> tris{}; }; // look: script_net::BodySpawn::Look
+                  uint8_t look = 0; float cloudy = 0.0f; float halfHeight = 0.0f; std::vector<glm::vec3> tris{};
+                  int line = 0; float density = 0.0f; };  // line: the script line that made it (G40) // look: script_net::BodySpawn::Look
     // key: the script file and its how-manyth models.spawn ("level.lua#3"): the editor's stable id (kke/EditorEdits.h).
     struct ModelInstance { ModelModule::InstanceId id; std::string source; std::string key; };
     struct Joint { uint32_t id; std::string source; }; // physics.joint (RigidWorld::JointId)

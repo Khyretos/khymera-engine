@@ -173,7 +173,7 @@ const char* kindExplain(Kind k) {
     case Kind::Look: return "The mood: sky, sun, fill light, fog and exposure. Edits save into the game's own moods/ folder.";
     case Kind::Light: return "A light in the scene: the sun, lights a script placed, or lights the game's code made. Script lights save their edits.";
     case Kind::Model: return "A model instance in the world. Models a script placed keep their edits when saved (editor_placed.json).";
-    case Kind::Body: return "A physics body (Jolt): static, kinematic or dynamic. Shown live, not editable yet.";
+    case Kind::Body: return "A physics body (Jolt): static, kinematic or dynamic. Its friction, bounce, material and layer change live in the Inspector; View source opens the line that made it.";
     case Kind::Probes: return "The light probe grid that carries bounced light (GI) through the scene.";
     case Kind::Portal: return "An opening (window, door) that lets sky light into a room for the probes.";
     case Kind::Effect:
@@ -2644,8 +2644,23 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                         std::string msg;
                         makePrefabFromGroup(group, &msg);
                         m_status = msg;
+                        m_statusUntil = float(gui::time()) + 8.0f;
                     }
                 }
+            // Save as prefab (lessons gap G44): a model or a script's physics body becomes a prefab file the Inspector edits.
+            if (item && (item->kind == Kind::Model || item->kind == Kind::Body)) {
+                auto* scripts = m_app->getModule<ScriptModule>();
+                const bool already = item->kind == Kind::Model && scripts && scripts->prefabOf(item->id);
+                if (!already && ui::menuItem(tb::Packages, "Save as Prefab", nullptr, false,
+                                             "Saves it as a prefab file in prefabs/ (shape, collider, rigid body, layers), so copies can be placed and "
+                                             "changed in the Inspector without code.")) {
+                    std::string msg;
+                    if (item->kind == Kind::Model) makePrefabFrom(item->id, &msg);
+                    else prefabFromBody(item->id, &msg);
+                    m_status = msg;
+                    m_statusUntil = float(gui::time()) + 8.0f; // shown in the status bar (and kept in the notes)
+                }
+            }
             if (item && item->kind == Kind::Model)
                 if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->placedKey(item->id).empty())
                     if (ui::menuItem(tb::Key, "Copy Script Key", nullptr, false, "Copy its key (script#n), the name editor_placed.json saves it under."))

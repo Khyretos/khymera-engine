@@ -675,6 +675,47 @@ bool JoltWorld::isDebris(BodyId body) const {
     if (body == kNoBody || !m->bodies().IsAdded(id)) return false;
     return m->bodies().GetObjectLayer(id) == Layers::kDebris;
 }
+RigidWorld::Surface JoltWorld::surface(BodyId body) const {
+    Surface out;
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return out;
+    JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), id);
+    if (!lock.Succeeded()) return out;
+    const JPH::Body& b = lock.GetBody();
+    out.friction = b.GetFriction();
+    out.restitution = b.GetRestitution();
+    out.material = static_cast<uint32_t>(b.GetUserData());
+    // Layers live in the collision group, but only when it is the layer filter's (a ragdoll's group is its own).
+    const JPH::CollisionGroup& g = b.GetCollisionGroup();
+    if (m->layerFilter && g.GetGroupFilter() == m->layerFilter.GetPtr()) {
+        out.layers = static_cast<uint32_t>(g.GetGroupID());
+        out.collidesWith = static_cast<uint32_t>(g.GetSubGroupID());
+    }
+    return out;
+}
+void JoltWorld::setSurface(BodyId body, const Surface& s) {
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    {
+        JPH::BodyLockWrite lock(m->system.GetBodyLockInterface(), id);
+        if (!lock.Succeeded()) return;
+        JPH::Body& b = lock.GetBody();
+        b.SetFriction(std::max(0.0f, s.friction));
+        b.SetRestitution(std::clamp(s.restitution, 0.0f, 1.0f));
+        b.SetUserData(s.material);
+        const JPH::CollisionGroup& g = b.GetCollisionGroup();
+        const bool ours = !g.GetGroupFilter() || (m->layerFilter && g.GetGroupFilter() == m->layerFilter.GetPtr());
+        if (ours) { // a ragdoll limb keeps its own group
+            if (s.layers == 1u && s.collidesWith == ~0u) b.SetCollisionGroup(JPH::CollisionGroup());
+            else {
+                if (!m->layerFilter) m->layerFilter = makeJoltLayerFilter();
+                b.SetCollisionGroup(JPH::CollisionGroup(m->layerFilter, static_cast<JPH::CollisionGroup::GroupID>(s.layers),
+                                                        static_cast<JPH::CollisionGroup::SubGroupID>(s.collidesWith)));
+            }
+        }
+    }
+    m->bodies().ActivateBody(id); // a sleeping body feels its new surface at once
+}
 void JoltWorld::setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;

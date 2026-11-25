@@ -408,6 +408,18 @@ void ScriptModule::remakePrefabModel(const std::string& prefabName) {
     spawnNestedPrefabs();
 }
 
+bool ScriptModule::scriptBody(uint32_t body, ScriptBodyInfo& out) const {
+    for (const Body& b : m_bodies)
+        if (b.id == body) {
+            out.source = b.source;
+            out.line = b.line;
+            out.sphere = b.shape == uint8_t(script_net::BodySpawn::Shape::Sphere);
+            out.density = b.density;
+            return true;
+        }
+    return false;
+}
+
 // ---------------------------------------------------------------- prefab.* components in Lua
 
 void ScriptModule::bindPrefabComponents() {

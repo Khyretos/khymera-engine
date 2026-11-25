@@ -692,6 +692,15 @@ dynamic body is held, so you can place it in the air). **Play** (F5) lets go: a 
 whenever the game runs. A game whose `game.json` lists modules without `RigidBodies` has no physics: the
 Components section says so and **Turn on physics** adds it (restart the game).
 
+### Bodies a script made
+
+A box or ball a script made (`physics.box`, `physics.sphere`) shows under **Physics bodies** in the Scene tree. Its
+Inspector says **Made by** (the script and line) with **View source**, which opens the Code view at that line.
+**Friction**, **Bounce**, **Material** and **Layer** change while the game runs (live only: the script makes the body
+again from its line when it reloads). **Shape** and **Density** come from that line. **Save as prefab** (also on the
+row's right-click menu as **Save as Prefab**) saves it as a prefab file with its shape, size, collider, rigid body,
+friction, bounce and layers, so its copies are edited in the Inspector without code.
+
 ## Prefabs (task 158-5)
 
 A prefab is a model with the things that belong to it: the light in a
