@@ -52,7 +52,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         return hit.y <= from.y;
     };
     glm::vec3 pos(0.0f, 0.0f, sc.standStill > 0.0f ? sc.stepAt - 0.3f : sc.stepAt - 1.0f - 1.5f * sc.speed);
-    float speed = 0.0f, drawnY = 0.0f;
+    float speed = 0.0f, drawnY = 0.0f, drawnVel = 0.0f;
     const int still = static_cast<int>(sc.standStill * 60.0f);
     // KKE_VERIFY_DUMP=1: every frame with a violation, where the body was and what broke.
     // KKE_VERIFY_DUMP=2: every frame, the ankles drawn and in the clip.
@@ -99,7 +99,34 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         speed = f < still ? 0.0f : std::min(sc.speed, speed + sc.accel * dt);
         if (const float limit = ik.stairSpeedLimit(); limit > 0.0f) speed = std::min(speed, std::max(limit, 0.3f)); // (the safety net of a game's controller: the legs are not asked for more than two treads a step)
         pos.z += speed * dt;
-        drawnY += (groundY(pos.z) - drawnY) * (1.0f - std::exp(-14.0f * dt)); // the body follows the capsule's step
+        {
+            // The body follows the capsule's step the way the shared player does it (PlayerBody, task 122i): on stairs it is drawn over
+            // the floor of the foot that landed last (up) or the gait's eased floor (down), on a critically damped spring (half-life
+            // 0.09 s), never over the capsule climbing; elsewhere followed at 14/s. (A plain 14/s lag made a 370 m/s^2 jolt of the
+            // whole body at every riser: the test's own, not the game's.)
+            const float ground = groundY(pos.z);
+            float target = ground, lead = 0.0f;
+            const bool onStairs = ik.onStairs();
+            const bool climbing = onStairs && ik.leadFloor(lead) && lead < ground - 0.005f && lead > ground - 0.3f;
+            const bool descending = !climbing && onStairs && ik.stairGait().goingDown() && ik.stairGait().weight() > 0.5f && ik.leadFloor(lead) && std::abs(lead - ground) < 0.3f;
+            if (climbing || descending) target = lead;
+            if (onStairs || std::abs(drawnVel) > 1e-3f) {
+                const float y = 2.0f * 0.69314718f / 0.09f;
+                const float gap = drawnY - target;
+                const float j1 = drawnVel + gap * y;
+                const float e = std::exp(-y * dt);
+                drawnY = target + e * (gap + j1 * dt);
+                drawnVel = e * (drawnVel - j1 * y * dt);
+                if (climbing && drawnY > ground) {
+                    drawnY = ground;
+                    drawnVel = std::min(drawnVel, 0.0f);
+                }
+            } else {
+                drawnY += (target - drawnY) * (1.0f - std::exp(-14.0f * dt));
+                drawnVel = 0.0f;
+            }
+            drawnY = std::clamp(drawnY, ground - 0.3f, ground + 0.3f);
+        }
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(pos.x, drawnY, pos.z)), glm::radians(-modelYaw), glm::vec3(0, 1, 0));
         move->setParameter(speed);
         const float stride = speed > 2.6f ? strideJog : strideWalk;

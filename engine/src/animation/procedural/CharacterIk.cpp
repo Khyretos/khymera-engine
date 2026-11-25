@@ -997,7 +997,7 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
             // (and never more than the gait's own weight: it may stop before a foot has swung)
             // The foot the gait stands on while its other foot swings stays on the tread, also as the gait fades out
             // (stairs-5 f266, the top landing: the clip lifted this foot as the gait swung the other: both up).
-            if (f.planted && !m_stair.foot(1 - i).planted && w > 0.0f) v = std::max(v, std::min(w, 0.6f));
+            if (f.planted && !m_stair.foot(1 - i).planted && w > 0.0f) v = std::max(v, std::min(std::min(w, 0.6f), v + dt / 0.15f)); // (eased in over 0.15 s, not a step: 900 m/s^2 in the foot at f263)
             v = std::min(v, w);
             wf[i] = v;
         }
