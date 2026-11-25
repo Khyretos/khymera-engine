@@ -107,6 +107,8 @@ steel:
   piece: 0.4
   breaks: bend
   dent: 0.06
+  stretch: 1.0
+  crease: 1500
   color: [0.3, 0.33, 0.38]
   metallic: 1
   roughness: 0.45
@@ -143,6 +145,8 @@ aluminium:
   piece: 0.3
   breaks: tear
   dent: 0.12
+  stretch: 0.7
+  crease: 500
   color: [0.7, 0.72, 0.75]
   metallic: 1
   roughness: 0.35
@@ -211,6 +215,7 @@ kevlar:
   piece: 0.2
   breaks: tear
   dent: 0.04
+  stretch: 0.55
   cell_spread: 0.1
   color: [0.78, 0.66, 0.3]
   roughness: 0.8
@@ -241,7 +246,7 @@ constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
-                          "breaks", "piece", "grain", "dent", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
+                          "breaks", "piece", "grain", "dent", "stretch", "crease", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
 
 std::string sentence(std::string s) {
     if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = char(s[0] - 'a' + 'A');
@@ -269,6 +274,11 @@ bool breakStyleFromName(const std::string& name, BreakStyle& out) {
 float MaterialInfo::dentDepth(float energy) const {
     if (dent <= 0.0f || energy <= 0.0f) return 0.0f;
     return std::min(dent, energy / (std::max(young, 1.0e-3f) * 600.0f));
+}
+
+float MaterialInfo::foldDepth(float energy) const {
+    if (crease <= 0.0f || energy <= crease) return 0.0f;
+    return std::min(4.0f * std::max(dent, 0.01f), (energy - crease) / (std::max(young, 1.0e-3f) * 600.0f));
 }
 
 std::string MaterialInfo::sign() const {
@@ -360,6 +370,8 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (!number("piece", out.piece, 0.02f, 5.0f)) return fail("piece must be 0.02 to 5 m");
     if (!number("grain", out.grain, 1.0f, 10.0f)) return fail("grain must be 1 to 10");
     if (!number("dent", out.dent, 0.0f, 1.0f)) return fail("dent must be 0 to 1 m");
+    if (!number("stretch", out.stretch, 0.0f, 10.0f)) return fail("stretch must be 0 to 10 (a share of its length)");
+    if (!number("crease", out.crease, 0.0f, 1.0e9f)) return fail("crease must be 0 to 1e9 J");
     if (!number("metallic", out.metallic, 0.0f, 1.0f)) return fail("metallic must be 0 to 1");
     if (!number("roughness", out.roughness, 0.0f, 1.0f)) return fail("roughness must be 0 to 1");
     if (auto f = v.find("breaks"); f != v.end())
@@ -428,7 +440,7 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "compression", m.compression }, { "tension", m.tension }, { "shear", m.shear },
         { "hit_strength", m.hitStrength }, { "young", m.young },    { "poisson", m.poisson },
         { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "piece", m.piece }, { "grain", m.grain },
-        { "dent", m.dent }, { "cell_spread", m.cellSpread },
+        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "cell_spread", m.cellSpread },
         { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
         { "sound", m.sound },       { "particles", m.particles },
     };

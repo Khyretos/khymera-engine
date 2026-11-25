@@ -506,10 +506,13 @@ void DestructionDemoModule::addPane(const glm::vec3& centre, const glm::vec3& si
 void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& size, const char* material, float backing) {
     Plate p;
     p.material = material;
-    p.dents = kke::Dents::box(size, 40);
+    // Squares about 2.5 cm wide: a bullet's dent (3 to 5 cm across) bends several of them, and a tear is that ragged.
+    p.dents = kke::Dents::box(size, std::clamp(int(std::max({ size.x, size.y, size.z }) / 0.025f), 40, 96));
     const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
     p.dents.maxDepth = m && m->dent > 0.0f ? m->dent : 0.06f; // how deep it bends in at most (steel 6 cm)
+    p.dents.tearStretch = m ? m->stretch : 0.0f;                // tears once stretched this far (steel 1.0, aluminium 0.7)
     p.transform = glm::translate(glm::mat4(1.0f), centre);
+    p.halfSize = size * 0.5f;
     kke::RigidWorld::BodyDesc d;
     d.shape = kke::RigidWorld::Shape::Box;
     d.motion = kke::RigidWorld::Motion::Static;
@@ -529,6 +532,17 @@ void DestructionDemoModule::addPlate(const glm::vec3& centre, const glm::vec3& s
     s.position = glm::vec3(centre.x, s.halfExtents.y, centre.z);
     m_statics.push_back({ m_rigid->world().add(s), s.halfExtents });
     m_plates.push_back(std::move(p));
+}
+
+void DestructionDemoModule::tornBy(Plate& p, size_t before, const char* by) {
+    if (p.dents.tornTriangles() <= before) return;
+    kke::ParticleLibrary::Spot spot;
+    spot.position = glm::vec3(p.transform * glm::vec4(p.dents.lastTear(), 1.0f));
+    spot.normal = glm::vec3(0.0f, 0.0f, 1.0f); // the plates face the range
+    spot.scale = 1.2f;
+    m_fxLib->play("sparks", spot);
+    std::printf("[destruct] %s tears the %s plate open at %.2f %.2f %.2f (%zu triangles torn so far)\n", by, p.material.c_str(),
+                double(spot.position.x), double(spot.position.y), double(spot.position.z), p.dents.tornTriangles());
 }
 
 void DestructionDemoModule::addCrates(const glm::vec3& at, int count) {
@@ -1156,7 +1170,9 @@ void DestructionDemoModule::onHit(const kke::Projectiles::Hit& h) {
             // Stiffer bends less (MaterialInfo::dentDepth: steel ~e / 120000 m, aluminium nearly three times that).
             const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
             const float depth = std::min(0.5f * p.dents.maxDepth, m ? m->dentDepth(e) : e / 120000.0f);
+            const size_t torn = p.dents.tornTriangles();
             p.dents.dent(lp, ld, 0.025f + depth * 1.5f, depth);
+            tornBy(p, torn, "a bullet");
         }
     // A breakable's joints near the hit take the blow: its momentum (a
     // 9 mm ~3 N s, a 7.62 ~8 N s) wears the bonds there down, so a few
@@ -1831,10 +1847,20 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
                     const glm::vec3 ld = glm::normalize(glm::mat3(inv) * (p.body == c.a ? c.normal : -c.normal));
                     const kke::MaterialInfo* m = kke::MaterialLibrary::shared().find(p.material);
                     const float depth = m ? m->dentDepth(0.3f * e) : std::min(0.05f, e / 400000.0f); // a ball's blow spreads wider
-                    const float moved = p.dents.dent(glm::vec3(inv * glm::vec4(c.point, 1.0f)), ld, 0.15f, depth);
+                    const glm::vec3 local = glm::vec3(inv * glm::vec4(c.point, 1.0f));
+                    const size_t torn = p.dents.tornTriangles();
+                    const float moved = p.dents.dent(local, ld, 0.15f, depth);
                     if (moved > 0.002f)
                         std::printf("[destruct] the ball dents the %s plate %.1f cm (%.0f J, deepest now %.1f cm)\n", p.material.c_str(),
                                     double(moved * 100.0f), double(e), double(p.dents.deepest() * 100.0f));
+                    // A blow past the metal's crease (MaterialInfo::crease) folds the plate along a level line through the
+                    // hit, over its whole width (220c-C): a sharp crease, not just a dimple.
+                    const float fold = m ? m->foldDepth(0.3f * e) : 0.0f;
+                    if (fold > 0.0f) {
+                        p.dents.fold(local, ld, glm::vec3(1.0f, 0.0f, 0.0f), std::max(p.halfSize.y, 0.1f), fold);
+                        std::printf("[destruct] the ball folds the %s plate %.1f cm at a crease (%.0f J)\n", p.material.c_str(), double(fold * 100.0f), double(e));
+                    }
+                    tornBy(p, torn, "the ball");
                 }
         }
     for (size_t i = 0; i < m_chips.size();) {

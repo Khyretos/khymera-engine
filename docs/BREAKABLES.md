@@ -547,6 +547,13 @@ Materials (energy soaked per metre, J/m): wood 4000, glass 1500, brick
 15000, concrete 25000, steel 120000. A 9 mm (~530 J at the muzzle) goes
 through 5 cm of planks with ~360 J left and stops in brick; a 7.62 (~3400
 J) goes through 10 cm of brick. Tests: tests/test_projectiles.cpp.
+
+A plate that dents (`kke::Dents`) also folds and tears (220c-C). `fold(point, dir, along, width, depth)` creases it
+along a line through a big blow, the plate bent from side to side (`MaterialInfo::crease`, `foldDepth`); later dents
+measure from the folded shape, so the fold stays. With `tearStretch` set (`MaterialInfo::stretch`), a triangle whose
+side a dent stretched past that share of its length tears away: a hole opens where the plate was pushed hardest
+(`tornTriangles()`, `lastTear()`). The destruction demo's material range does both: the ball folds the aluminium plate
+and tears it open on its third hit, a pistol never tears the steel one.
 A far side counts only short of the face the bullet went in by: a
 one-sided surface (the ground, an open Synty mesh) stops it.
 

@@ -271,8 +271,11 @@ private:
         std::unique_ptr<kke::DynamicMeshRenderer> mesh;
         uint64_t uploaded = 0;
         std::string material = "steel"; // a kke::MaterialLibrary material that dents (MaterialInfo::dent)
+        glm::vec3 halfSize{ 0.0f };     // m, as made
     };
     std::vector<Plate> m_plates;
+    // After a hit: if the plate tore (more triangles gone than `before`), sparks where it tore and a log line.
+    void tornBy(Plate& p, size_t before, const char* by);
     // Bullet holes that stay on the piece they hit.
     struct Mark {
         kke::DecalId decal = 0;

@@ -4037,7 +4037,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:455"
+      "engine/src/ScriptBreakables.cpp:457"
      ],
      "stability": "stable",
      "example": "breakable.blast(pos, 3)\nfor _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end\n",
@@ -4173,7 +4173,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:274",
+      "engine/src/ScriptBreakables.cpp:276",
       "engine/src/modules/ScriptBindings.cpp:1065"
      ],
      "stability": "stable",
@@ -4232,7 +4232,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:339",
+      "engine/src/ScriptBreakables.cpp:341",
       "engine/src/modules/ScriptBindings.cpp:1146"
      ],
      "stability": "stable",
@@ -4267,7 +4267,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:347",
+      "engine/src/ScriptBreakables.cpp:349",
       "engine/src/modules/ScriptBindings.cpp:1154"
      ],
      "stability": "stable",
@@ -4302,7 +4302,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:514"
+      "engine/src/ScriptBreakables.cpp:516"
      ],
      "stability": "stable",
      "example": "breakable.crack { hits = 5, width = 0.2 }\nfor key, s in pairs(breakable.crack()) do settings.add { key = \"crack.\" .. key, kind = \"slider\", min = s.min, max = s.max, default = s.value, label = s.label, hint = s.hint } end\n",
@@ -4342,7 +4342,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:556"
+      "engine/src/ScriptBreakables.cpp:558"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
@@ -4389,7 +4389,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:484"
+      "engine/src/ScriptBreakables.cpp:486"
      ],
      "stability": "stable",
      "example": "local r = breakable.hit(wall.pos, wall.normal * -1, 500000)\nif r and r.flew > 0 then camera.shake(0.4, 0.3) end\n",
@@ -4420,7 +4420,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:343",
+      "engine/src/ScriptBreakables.cpp:345",
       "engine/src/modules/ScriptBindings.cpp:1150"
      ],
      "stability": "stable",
@@ -4459,7 +4459,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:335",
+      "engine/src/ScriptBreakables.cpp:337",
       "engine/src/modules/ScriptBindings.cpp:1138"
      ],
      "stability": "stable",
@@ -4505,7 +4505,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:440"
+      "engine/src/ScriptBreakables.cpp:442"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -4542,7 +4542,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:433"
+      "engine/src/ScriptBreakables.cpp:435"
      ],
      "stability": "experimental",
      "errors": [
@@ -4646,7 +4646,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:352"
+      "engine/src/ScriptBreakables.cpp:354"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -4697,7 +4697,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:425"
+      "engine/src/ScriptBreakables.cpp:427"
      ],
      "stability": "experimental",
      "errors": [
@@ -15028,7 +15028,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:262"
+      "engine/src/ScriptBreakables.cpp:264"
      ],
      "stability": "stable"
     },
@@ -15038,7 +15038,7 @@
      "qualified": "materials.get",
      "signature": "materials.get(id) -> material",
      "tip": "Reads one material's numbers and names; nil when there is no such material.",
-     "doc": "The fields: id, label, about, sign (the short text the destruction demo shows), density,\ncompression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,\ngrain, dent, color, metallic, roughness, sound, particles and indestructible.\n",
+     "doc": "The fields: id, label, about, sign (the short text the destruction demo shows), density,\ncompression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,\ngrain, dent, stretch, crease, color, metallic, roughness, sound, particles and indestructible.\n",
      "params": [
       {
        "name": "id",
@@ -15055,7 +15055,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:241"
+      "engine/src/ScriptBreakables.cpp:243"
      ],
      "stability": "stable"
     },
@@ -15076,7 +15076,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:251"
+      "engine/src/ScriptBreakables.cpp:253"
      ],
      "stability": "stable"
     }

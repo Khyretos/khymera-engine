@@ -68,6 +68,13 @@ struct MaterialInfo {
     float grain = 1.0f;
     /// m: the deepest a hit can bend it in (steel 6 cm, aluminium 12 cm; kke::Dents::maxDepth). 0 = it doesn't dent.
     float dent = 0.0f;
+    /// How far its surface may stretch in a dent before it tears, as a share of its length (kke::Dents::tearStretch).
+    /// A game number tuned on the dent mesh, whose dents are sharper than real ones: steel 1.0 (a pistol never tears
+    /// it, a few rifle rounds in one spot do), aluminium 0.7 (a few pistol rounds), Kevlar 0.55 (more). 0 = no tearing.
+    float stretch = 0.0f;
+    /// J: a blow at least this hard folds a plate of it along a line through the hit (a crease, kke::Dents::fold)
+    /// instead of only denting it. 0 = it doesn't fold (cloth, Kevlar).
+    float crease = 0.0f;
     /// Per-cell strength: each fracture cell is up to this share stronger or weaker than the rest (0..0.9), so a
     /// wall gives at its weak spots first instead of all at once.
     float cellSpread = 0.0f;
@@ -82,6 +89,9 @@ struct MaterialInfo {
     /// How deep a blow of `energy` joules bends it in, in metres: stiffer bends less (energy / (young x 600)), never
     /// past dent. 0 for a material that doesn't dent.
     float dentDepth(float energy) const;
+    /// How deep a blow of `energy` joules folds a plate of it in at the crease, in metres: 0 below `crease`, then
+    /// what is left over bends it like a dent does (energy / (young x 600)), up to 4 x dent.
+    float foldDepth(float energy) const;
     /// The sign text: "Steel: 7850 kg/m3. Bends and dents; tears only under a big force."
     std::string sign() const;
 };

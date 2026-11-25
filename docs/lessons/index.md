@@ -442,7 +442,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (15)
+### physics (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -458,6 +458,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Add up in the same order (GPU determinism)](physics/add-up-in-the-same-order.md) | technique | PF2 | Thousands of GPU threads adding floats into one grid gave different results each run. |
 | [Deterministic games and baked data](physics/determinism-and-baked-data.md) | technique | earlier | Same inputs give the same game; baked data stays identical between machines. |
 | [Collision layers follow the editor's picker and change while the game runs](physics/layers-change-while-it-runs.md) | technique | G43 | The editor's layer picker only reached a prefab copy's body when it was made, brushes had no layers, and a script could not change a body's layers. |
+| [Metal plates fold along a crease and tear where they stretch most](physics/metal-folds-and-tears.md) | technique | 220 | Steel and aluminium plates only dimpled: no crease from a big blow, and nothing ever tore, so steel and aluminium looked alike and Kevlar never frayed. |
 | [Count what the player hears and sees, not internal events](physics/count-what-the-player-notices.md) | method | 132d | A test wanted the rubble heap to fall asleep exactly twice; GCC 16 put it to sleep three times before the second blast. |
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |

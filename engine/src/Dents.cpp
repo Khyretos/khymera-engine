@@ -1,5 +1,12 @@
 #include "kke/Dents.h"
 
+// Folds and tears (task 220c-C). A fold moves the shape later dents measure from, so a crease stays: the plastic
+// rest-shape update. A triangle whose side stretched past a share of its length tears away.
+// Learned from Narain, Pfaff and O'Brien 2013, "Folding and Crumpling Adaptive Sheets" (ACM TOG 32(4)): bending
+// plasticity by moving the rest shape; and Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and Cracking of
+// Thin Sheets" (ACM TOG 33(4)): tearing where the sheet is strained past its limit. Ideas only, much simplified (no
+// remeshing, no fracture front): written anew.
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -10,7 +17,8 @@
 namespace kke {
 
 Dents::Dents(std::vector<glm::vec3> positions, std::vector<uint32_t> indices) : m_pos(std::move(positions)), m_idx(std::move(indices)) {
-    m_rest = m_pos;
+    m_rest = m_made = m_pos;
+    m_madeIdx = m_idx;
     recomputeNormals();
 }
 
@@ -61,14 +69,65 @@ float Dents::dent(const glm::vec3& point, const glm::vec3& direction, float radi
         m_pos[i] = p;
     }
     if (most > 0.0f) {
+        tear();
         recomputeNormals();
         ++m_version;
     }
     return most;
 }
 
+float Dents::fold(const glm::vec3& point, const glm::vec3& direction, const glm::vec3& along, float width, float depth) {
+    if (width <= 0.0f || depth <= 0.0f) return 0.0f;
+    const glm::vec3 d = glm::normalize(direction);
+    const glm::vec3 across = glm::cross(d, along);
+    if (glm::length(across) < 1e-6f) return 0.0f; // a line along the blow folds nothing
+    const glm::vec3 a = glm::normalize(across);
+    float most = 0.0f;
+    for (size_t i = 0; i < m_pos.size(); ++i) {
+        const float off = std::fabs(glm::dot(m_pos[i] - point, a)); // how far from the crease's line
+        if (off >= width) continue;
+        const glm::vec3 move = d * (depth * (1.0f - off / width)); // straight sides: a crease, not a dimple
+        m_pos[i] += move;
+        m_rest[i] += move; // bent for good: later dents measure from the folded shape
+        most = std::max(most, glm::length(move));
+    }
+    if (most > 0.0f) {
+        tear();
+        recomputeNormals();
+        ++m_version;
+    }
+    return most;
+}
+
+size_t Dents::tear() {
+    if (tearStretch <= 0.0f) return 0;
+    size_t n = 0, kept = 0;
+    glm::vec3 sum(0.0f);
+    for (size_t t = 0; t + 2 < m_idx.size(); t += 3) {
+        const uint32_t v[3] = { m_idx[t], m_idx[t + 1], m_idx[t + 2] };
+        bool stretched = false;
+        for (int e = 0; e < 3 && !stretched; ++e) {
+            const uint32_t p = v[e], q = v[(e + 1) % 3];
+            const float made = glm::length(m_made[q] - m_made[p]);
+            stretched = made > 1e-6f && glm::length(m_pos[q] - m_pos[p]) > made * (1.0f + tearStretch);
+        }
+        if (stretched) {
+            sum += (m_pos[v[0]] + m_pos[v[1]] + m_pos[v[2]]) / 3.0f;
+            ++n;
+            continue;
+        }
+        for (uint32_t i : v) m_idx[kept++] = i; // the rest close up, in their order
+    }
+    m_idx.resize(kept);
+    if (n > 0) m_lastTear = sum / float(n);
+    m_torn += n;
+    return n;
+}
+
 void Dents::reset() {
-    m_pos = m_rest;
+    m_pos = m_rest = m_made;
+    m_idx = m_madeIdx;
+    m_torn = 0;
     recomputeNormals();
     ++m_version;
 }

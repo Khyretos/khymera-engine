@@ -1,5 +1,6 @@
 // kke::Projectiles (bullets that fly, push, go through or bounce) and kke::Dents.
 #include "kke/Dents.h"
+#include "kke/MaterialLibrary.h"
 #include "kke/Steps.h"
 #include "kke/Projectiles.h"
 #include "kke/RigidWorld.h"
@@ -161,4 +162,70 @@ TEST(Dents, AHitDimplesAPlateAndBothFacesMoveTogether) {
     EXPECT_TRUE(leaning);
     plate.reset();
     EXPECT_EQ(plate.deepest(), 0.0f);
+}
+
+// 220c-C: metal tears where it is stretched most, steel only under a big force, aluminium sooner, Kevlar after many
+// hits; the same rounds into the same spot of a 1.6 x 2 m plate (the material range's).
+TEST(Dents, MetalTearsWhereItIsStretchedMostAluminiumFirst) {
+    auto shotsToTear = [](const char* name, float energy) {
+        const kke::MaterialInfo& m = *kke::MaterialLibrary::shared().find(name);
+        kke::Dents plate = kke::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
+        plate.maxDepth = m.dent;
+        plate.tearStretch = m.stretch;
+        int shots = 1;
+        for (; shots <= 60; ++shots) {
+            const float depth = std::min(0.5f * plate.maxDepth, m.dentDepth(energy)); // as the destruction demo's bullets
+            plate.dent(glm::vec3(0.2f, 0.3f, 0.01f), glm::vec3(0, 0, -1), 0.025f + depth * 1.5f, depth);
+            if (plate.tornTriangles() > 0) {
+                // The hole is where it was hit.
+                EXPECT_LT(glm::length(glm::vec2(plate.lastTear()) - glm::vec2(0.2f, 0.3f)), 0.06f) << name;
+                break;
+            }
+        }
+        return shots; // 61: never
+    };
+    const float pistol = 578.0f, rifle = 3270.0f; // 8 g at 380 m/s, 9.5 g at 830 m/s
+    const int steelPistol = shotsToTear("steel", pistol), alPistol = shotsToTear("aluminium", pistol), kevlarPistol = shotsToTear("kevlar", pistol);
+    const int steelRifle = shotsToTear("steel", rifle), alRifle = shotsToTear("aluminium", rifle);
+    std::printf("[ tears ] pistol: steel %d, aluminium %d, Kevlar %d; rifle: steel %d, aluminium %d (61 = never)\n", steelPistol, alPistol,
+                kevlarPistol, steelRifle, alRifle);
+    EXPECT_GT(steelPistol, 60) << "a pistol never tears steel";
+    EXPECT_LE(steelRifle, 10) << "rifle rounds in one spot do";
+    EXPECT_LE(alPistol, 15) << "aluminium tears sooner";
+    EXPECT_LT(alRifle, steelRifle);
+    EXPECT_GT(kevlarPistol, alPistol) << "Kevlar soaks up more pistol rounds before it frays open";
+    EXPECT_FALSE(kevlarPistol > 60);
+}
+
+// 220c-C: a big blow folds a plate along a line (a crease the width of the plate), and the fold stays when it is
+// dented again (dents measure from the folded shape); reset() brings back the flat, whole plate.
+TEST(Dents, ABigBlowFoldsAPlateAlongALineAndItStays) {
+    const kke::MaterialInfo& al = *kke::MaterialLibrary::shared().find("aluminium");
+    const kke::MaterialInfo& steel = *kke::MaterialLibrary::shared().find("steel");
+    const float ball = 0.3f * 0.5f * 30.0f * 22.0f * 22.0f; // the range's steel ball, as the demo spreads it
+    EXPECT_GT(al.foldDepth(ball), steel.foldDepth(ball)) << "aluminium folds deeper than steel";
+    EXPECT_EQ(al.foldDepth(0.5f * al.crease), 0.0f) << "below its crease a blow only dents";
+    kke::Dents plate = kke::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 64);
+    plate.maxDepth = al.dent;
+    const float fold = al.foldDepth(ball);
+    ASSERT_GT(fold, 0.01f);
+    plate.fold(glm::vec3(0.3f, 0.1f, 0.01f), glm::vec3(0, 0, -1), glm::vec3(1, 0, 0), 1.0f, fold);
+    // Along the line (y = 0.1) the front face is in by `fold` from one side to the other: a crease, not a dimple.
+    float lo = 1.0f, hi = -1.0f;
+    for (const glm::vec3& p : plate.positions())
+        if (std::fabs(p.y - 0.1f) < 0.02f && std::fabs(p.x) < 0.75f && p.z > -fold - 0.005f) { // the front face
+            lo = std::min(lo, p.z);
+            hi = std::max(hi, p.z);
+        }
+    EXPECT_LT(hi - lo, 0.005f) << "even along the line";
+    EXPECT_NEAR(hi, 0.01f - fold, 0.006f);
+    // Dents after it never pull the fold back out.
+    for (int i = 0; i < 10; ++i) plate.dent(glm::vec3(-0.5f, 0.1f, 0.01f - fold), glm::vec3(0, 0, -1), 0.1f, 0.03f);
+    float atLine = -1.0f;
+    for (const glm::vec3& p : plate.positions())
+        if (std::fabs(p.y - 0.1f) < 0.02f && std::fabs(p.x - 0.5f) < 0.02f) atLine = std::max(atLine, p.z);
+    EXPECT_NEAR(atLine, 0.01f - fold, 0.006f) << "the fold stays";
+    plate.reset();
+    EXPECT_EQ(plate.tornTriangles(), 0u);
+    for (const glm::vec3& p : plate.positions()) ASSERT_LE(std::fabs(p.z), 0.0101f);
 }

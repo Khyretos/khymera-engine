@@ -86,6 +86,8 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("piece", m.piece);
     number("grain", m.grain);
     number("dent", m.dent);
+    number("stretch", m.stretch);
+    number("crease", m.crease);
     ScriptVM::pushVec3(L, m.color);
     lua_setfield(L, -2, "color");
     number("metallic", m.metallic);

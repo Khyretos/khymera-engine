@@ -37,6 +37,8 @@ The data, with every field, is `MaterialLibrary::builtInYaml()` in `engine/src/M
 | `piece` | m: about how big its pieces are; use it as a structure part's `chunk` (tempered glass 0.1, brick 0.22, steel 0.4) |
 | `grain` | wood's grain, 1 to 10 (wood 4): its pieces come out that many times longer along the grain (a structure part's `grainAxis`, up by default; exact cuts) and a bond across the grain (two splinters side by side) takes `grain` times less than one along it (end to end: the square root each way), so it splits along the grain into long pieces. 1 = no grain |
 | `dent` | m: the deepest a hit can bend it in (steel 0.06, aluminium 0.12, Kevlar 0.04, 0 = it doesn't dent). `MaterialInfo::dentDepth(energy)` says how deep one blow goes: energy / (young x 600), so stiff steel bends less than aluminium; use it with `kke::Dents` (a plate keeps its dents) |
+| `stretch` | how far its surface may stretch in a dent before it tears, as a share of its length (steel 1.0, aluminium 0.7, Kevlar 0.55, 0 = it doesn't tear; `kke::Dents::tearStretch`). A game number tuned on the dent mesh: a pistol never tears a steel plate, a few rifle rounds in one spot do; aluminium tears after a few pistol rounds, Kevlar after more |
+| `crease` | J: a blow at least this hard folds a plate of it along a line through the hit, a crease across the plate, besides the dent (steel 1500, aluminium 500, 0 = it doesn't fold). `MaterialInfo::foldDepth(energy)` says how deep: what is left over past `crease`, bent as a dent is, up to 4 x `dent`; use it with `kke::Dents::fold` |
 | `cell_spread` | per-cell strength, 0 to 0.9: each bond between pieces is up to this share stronger or weaker, so a wall gives at its weak spots first. The same building is the same every time. |
 | `color`, `metallic`, `roughness` | what its pieces look like (sRGB) |
 | `sound` | what a hit sounds like: `stone`, `wood`, `metal`, `glass`, `rubber`, `dirt`, `plastic` |
@@ -95,8 +97,9 @@ and the error names the material and the field.
   with a ball joint (at most two per pair, so a piece swings like a flap). The sheet cracks and sags but hangs on to
   its frame (`RigidFracture::Material::laminated`; the physics backend must have joints, `RigidWorld::Feature::Joints`).
 - `splinter` (wood): long pieces along the grain, split apart more easily than broken across (`grain`).
-- `bend` and `tear` (steel, aluminium, Kevlar): dents that stay (`dent`, `kke::Dents`); as a structure they hold until
-  a very big force.
+- `bend` and `tear` (steel, aluminium, Kevlar): dents that stay (`dent`, `kke::Dents`), a crease along a line through
+  a big blow (`crease`, `Dents::fold`) and a hole torn open where the surface was stretched most (`stretch`): aluminium
+  first, steel only under a big force. As a structure they hold until a very big force.
 
 ## Signs
 `kke::WorldSigns` hangs a title and a line of text at a point in the scene; it faces the camera, fades out past 70% of
