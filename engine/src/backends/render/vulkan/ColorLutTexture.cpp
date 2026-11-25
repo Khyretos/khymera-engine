@@ -1,13 +1,13 @@
 #include "ColorLutTexture.h"
 
 #include "Buffer.h"
-#include "QueueWait.h"
 #include "VulkanCheck.h"
 #include "VulkanDevice.h"
 
 #include <glm/gtc/packing.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace kke {
@@ -23,8 +23,8 @@ ColorLutTexture::ColorLutTexture(VulkanDevice& device, const ColorLut& lut) : m_
         half.push_back(glm::packHalf1x16(v.b));
         half.push_back(glm::packHalf1x16(1.0f));
     }
-    Buffer staging(device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
-    staging.upload(half.data(), half.size() * sizeof(uint16_t));
+    auto staging = std::make_shared<Buffer>(device, half.size() * sizeof(uint16_t), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_CPU_ONLY);
+    staging->upload(half.data(), half.size() * sizeof(uint16_t));
 
     VkImageCreateInfo ii{};
     ii.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -64,7 +64,7 @@ ColorLutTexture::ColorLutTexture(VulkanDevice& device, const ColorLut& lut) : m_
     VkBufferImageCopy region{};
     region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
     region.imageExtent = { n, n, n };
-    vkCmdCopyBufferToImage(cmd, staging.handle(), m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+    vkCmdCopyBufferToImage(cmd, staging->handle(), m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
     b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
     b.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
     b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
@@ -76,8 +76,10 @@ ColorLutTexture::ColorLutTexture(VulkanDevice& device, const ColorLut& lut) : m_
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &cmd;
     VK_CHECK(vkQueueSubmit(device.graphicsQueue(), 1, &submit, VK_NULL_HANDLE));
-    VK_CHECK(waitQueueIdle(device.graphicsQueue()));
-    vkFreeCommandBuffers(dev, device.commandPool(), 1, &cmd);
+    // Task 123: no wait for the queue. The same queue runs the frames after this copy in order, so they see the finished table; the
+    // command buffer and the staging buffer go to the device's deferred list and are freed a few frames on.
+    VkCommandPool pool = device.commandPool();
+    device.deferDestroy([dev, pool, cmd, staging] { vkFreeCommandBuffers(dev, pool, 1, &cmd); });
 
     VkImageViewCreateInfo vi{};
     vi.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;

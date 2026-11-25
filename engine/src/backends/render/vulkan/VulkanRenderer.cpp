@@ -944,8 +944,11 @@ void VulkanRenderer::resumeScenePass() {
 
 void VulkanRenderer::setColorLut(std::shared_ptr<const ColorLut> lut) {
     if (lut == m_lut) return;
-    // A frame in flight may still read the old table.
-    waitDeviceIdle(m_device->device());
+    // A frame in flight may still read the old table: it goes to the device's deferred list, not under a wait (task 123).
+    if (m_lutTexture) {
+        std::shared_ptr<ColorLutTexture> old = std::move(m_lutTexture);
+        m_device->deferDestroy([old] {});
+    }
     m_lut = std::move(lut);
     m_lutTexture = m_lut && m_lut->size >= 2 ? std::make_unique<ColorLutTexture>(*m_device, *m_lut) : nullptr;
 }
