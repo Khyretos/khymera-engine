@@ -3241,7 +3241,8 @@ void EditorModule::centre() {
     if (m_prefs.blueprint && m_tab == Tab::Scene) m_sceneUi = glm::vec4(m_sceneUi.x, m_sceneUi.y, std::floor(m_sceneUi.z * 0.5f), std::floor(m_sceneUi.w * 0.5f));
     {
         const glm::uvec2 frame = m_app->frameSize();
-        if ((m_prefs.sceneView || m_tab == Tab::Ui) && gui::displaySize().x > 0.0f && gui::displaySize().y > 0.0f) {
+        // Not when the strip's own Play button just closed the editor: the game gets the whole window.
+        if (m_open && (m_prefs.sceneView || m_tab == Tab::Ui) && gui::displaySize().x > 0.0f && gui::displaySize().y > 0.0f) {
             const float sx = float(frame.x) / gui::displaySize().x, sy = float(frame.y) / gui::displaySize().y;
             const glm::vec4 page(pos.x, pos.y + stripH, size.x, size.y - stripH);
             const glm::vec4 area = m_tab == Tab::Scene ? m_sceneUi : m_tab == Tab::Ui ? uiTabViewport(page) : page;

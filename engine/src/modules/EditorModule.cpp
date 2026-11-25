@@ -1436,6 +1436,9 @@ void EditorModule::renderUi() {
         editor::savePrefs(m_prefs);
     }
     shortcuts();
+    // F5 (Play) in shortcuts() just closed the editor: nothing more this frame. Drawing on would put the scene view's
+    // rectangle back as the game's area (centre()), and the game played in that rectangle with black round it.
+    if (!m_open) return;
     syncView(); // the view follows a page opened from elsewhere; the game panels follow the view (EditorViews.cpp)
     {
         KKE_PROFILE_SCOPE("Editor.outline");
