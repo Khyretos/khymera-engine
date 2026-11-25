@@ -41,12 +41,18 @@ public:
     // Reads and saves the players' bindings in `path` (the game folder's input.json); `players` 1..8.
     explicit InputModule(std::string path = "input.json", int players = 1);
     ~InputModule() override;
+    // The module's name in logs and the editor: "Input".
     const char* name() const override { return "Input"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
+    // Opens the devices, claims touch events before every module and picks the start-up prompt style.
     void init(Application& app) override;
+    // Each frame: virtual devices and scripts, replays, haptics, touch controls and gestures, then every player's actions.
     void frameStart(const UpdateContext& ctx) override;
+    // Ends the devices' frame (InputDevices::endFrame).
     void frameEnd() override;
+    // Passes events to the devices and the action maps; a click in the view or a controller takes back a freed mouse.
     void onInput(const InputEvent& event) override;
+    // Removes the touch claim, unplugs the virtual devices and closes the devices.
     void shutdown() override;
 
     // The devices.
@@ -252,9 +258,13 @@ public:
     static uint32_t sanityControl(const InputEvent& event);
 
 private:
+    // Defines the menu actions (ui.up, ui.accept, ...) on a map, controller-only by default.
     void defineUiActions(InputMap& m);
+    // KKE_VIRTUAL_DEVICES animation: moves the virtual pads' sticks and triggers in circles.
     void animateVirtualDevices(float t);
+    // Plays KKE_VIRTUAL_PAD_SCRIPT's steps that are due on the first virtual pad, and lets go of scripted taps.
     void playPadScript(double now);
+    // One scripted pad step: when, which button or axis, the value and how long a tap holds.
     struct PadStep { double at = 0.0; int button = -1, axis = -1; float value = 0.0f, hold = float(kScriptTapSeconds); };
     bool m_padScriptWarned = false;
     std::vector<PadStep> m_padScript; // KKE_VIRTUAL_PAD_SCRIPT, in time order
@@ -263,14 +273,18 @@ private:
     struct TouchStep { double at = 0.0; kke::EventType type = kke::EventType::None; uint64_t finger = 0; glm::vec2 pos{ 0.0f }; };
     std::vector<TouchStep> m_touchScript;
     std::unordered_map<uint64_t, glm::vec2> m_scriptFingers;
+    // Pushes KKE_VIRTUAL_TOUCH_SCRIPT's finger events that are due.
     void playTouchScript(double now);
+    // One attached virtual device (a pad or another kind) and its index.
     struct Virtual { std::unique_ptr<VirtualPad> device; bool pad = false; int index = 0; };
     std::vector<Virtual> m_virtual;
     bool m_animateVirtual = false;
     double m_lateAt = 0.0;
     std::string m_lateSpec;
 
+    // A real input from a device: sets the prompt style of the players it belongs to.
     void notePromptDevice(uint32_t deviceRef, bool keyboardOrMouse, PromptStyle style);
+    // Sets a player's prompt style and bumps the prompt serial when it changed.
     void setPromptStyle(int player, PromptStyle style);
     ButtonPrompts m_prompts;
     std::vector<PromptStyle> m_promptStyles;
@@ -281,6 +295,7 @@ private:
     // Returns true when the event pressed or released an on-screen button
     // (and so is not the game's).
     bool screenButtonEvent(const InputEvent& event);
+    // An on-screen button held now: whose it is and its action.
     struct HeldScreenButton { int player = 0; std::string action; };
     ScreenButtonFinder m_screenButtonAt;
     std::unordered_map<uint64_t, HeldScreenButton> m_fingerButtons;
@@ -289,12 +304,15 @@ private:
 
     // Touch controls: claims fingers before every module (Application::addEventClaim).
     bool claimTouch(const InputEvent& event);
+    // Whether the touch controls take this event (a finger or the touch mouse on a control).
     bool claimTouchControls(const InputEvent& event);
+    // Feeds a finger event to the gesture recognizer.
     void feedGesture(const InputEvent& event);
     GestureRecognizer m_gestures;
     std::vector<TouchGesture> m_gestureEvents;               // this frame's
     std::vector<std::pair<TouchGesture::Kind, std::string>> m_gestureBindings;
     std::vector<std::string> m_gesturePressed;               // released next frame
+    // Each frame: lets go of last frame's gesture presses, presses this frame's, and updates the touch controls.
     void updateTouch(double now);
     Application* m_app = nullptr;
     int m_claimId = 0;
@@ -312,7 +330,9 @@ private:
     bool m_touchWasEnabled = false;
     double m_touchApplied = -1.0;
 
+    // Sends each player's haptics mix to their pad: changes at once, a steady rumble refreshed before it runs out, a stop once.
     void sendHaptics(float dt);
+    // One player's haptics: the mixer and what was last sent (and when).
     struct PlayerHaptics {
         HapticMixer mixer;
         HapticMix sent;

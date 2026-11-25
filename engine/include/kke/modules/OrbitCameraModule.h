@@ -33,13 +33,19 @@ public:
                                 float initialYaw = -0.6f, glm::vec3 initialTarget = glm::vec3(0.0f))
         : m_yaw(initialYaw), m_pitch(initialPitch), m_distance(initialDistance), m_target(initialTarget) {}
 
+    // The module's name in logs and the editor: "OrbitCamera".
     const char* name() const override { return "OrbitCamera"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing; sets the camera
 
+    // Points the camera at the target and, with pad controls on, defines their actions.
     void init(Application& app) override;
+    // Turns, pans and zooms the camera from the mouse, keys, pad and auto-orbit (not while the UI has the mouse), and writes it to Application::camera().
     void update(const UpdateContext& ctx) override;
+    // Tracks held keys and the fingers of two-finger gestures.
     void onInput(const InputEvent& event) override;
+    // The Camera debug window: the controls, auto-orbit and its speed.
     void renderUi() override;
+    // Takes the mouse sensitivity and invert-Y from the settings.
     void onSettingsChanged(const EngineSettings& settings) override;
 
     // Turns the automatic orbit on or off, at a speed in degrees per second.
@@ -50,20 +56,28 @@ public:
     // right-drag, pan is middle-drag, and WASD moves the target across
     // the ground (Shift = faster, Q/E = down/up), scaled by distance.
     enum class Controls : uint8_t { Viewer, Editor };
+    // Picks the Viewer or Editor mouse layout (see Controls).
     void setControls(Controls c) { m_controls = c; }
+    // How close and how far zooming may go.
     void setDistanceLimits(float minDistance, float maxDistance) { m_minDistance = minDistance; m_maxDistance = maxDistance; }
+    // The closest zoom.
     float minDistance() const { return m_minDistance; }
+    // The furthest zoom.
     float maxDistance() const { return m_maxDistance; }
     // Radians; negative looks down. E.g. (-1.45, -0.12) keeps the view
     // above the ground and never quite level (a toy box, not a flight).
     void setPitchLimits(float minPitch, float maxPitch);
     // Follow something (the view angles and distance stay the user's).
     void setTarget(const glm::vec3& target);
+    // The point the camera looks at.
     glm::vec3 target() const;
     // Jump to a view (e.g. when a demo switches scenes). Angles in radians.
     void setView(const glm::vec3& target, float distance, float pitch, float yaw);
+    // The distance from the target.
     float distance() const { return m_distance; }
+    // The pitch in radians (negative looks down).
     float pitch() const { return m_pitch; }
+    // The yaw in radians.
     float yaw() const { return m_yaw; }
     // Turn (radians) and zoom (factor on the distance, < 1 = closer) from
     // anything that isn't the mouse: a gamepad's right stick, a script.
@@ -78,6 +92,7 @@ public:
     // them like any other. Off by default: games that already read the
     // right stick for something else keep it.
     void setPadControls(bool enabled);
+    // Whether pad controls are on.
     bool padControls() const { return m_padControls; }
     // With pad controls: the left stick also moves the point the camera
     // looks at across the ground (camera.pan), for demos where the stick
@@ -92,11 +107,14 @@ public:
     // right-drag and pans with a middle-drag, so a left click stays the
     // demo's main action. Replaces the pad controls above.
     void setWalkControls(bool enabled);
+    // Whether walk controls are on.
     bool walkControls() const { return m_walk; }
     // With walk controls: whether "move" moves the view (on by default).
     // Off for a demo where the stick walks a character the camera follows.
     void setWalkMoves(bool enabled) { m_walkMoves = enabled; }
+    // Whether "move" moves the view.
     bool walkMoves() const { return m_walkMoves; }
+    // The two-finger gesture tracker (fingers down, pinch, twist).
     const TouchGestures& touches() const { return m_touches; }
 
 private:
@@ -128,6 +146,7 @@ private:
     bool m_padPan = false;
     bool m_walk = false;
     bool m_walkMoves = true;
+    // Defines camera.orbit, camera.zoom and camera.pan on every player's input map, with pad bindings where none are set.
     void definePadActions();
 };
 

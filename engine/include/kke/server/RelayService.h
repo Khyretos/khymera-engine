@@ -55,7 +55,9 @@ public:
         double bytesPerSecond = 512.0 * 1024.0; // per slot and direction
     };
 
+    // A relay with these limits.
     explicit RelayCore(Limits limits);
+    // A relay with the default limits.
     RelayCore() : RelayCore(Limits{}) {}
 
     // A datagram arrived on socket `socket` (0 = the relay's port, 1..slots
@@ -72,6 +74,7 @@ public:
     // A browser's bridge (RelayService): datagrams from host:port are really
     // that player at `who` (their address, for limits and the server's logs).
     void setAlias(const std::string& host, uint16_t port, const std::string& who) { m_aliases[{ host, port }] = who; }
+    // Forgets a browser's bridge alias.
     void clearAlias(const std::string& host, uint16_t port) { m_aliases.erase({ host, port }); }
 
     // How many servers use it.
@@ -79,13 +82,17 @@ public:
     // How many sessions are running.
     size_t sessions() const;
     size_t refused() const { return m_refused; }         // lookups over the limit, junk, strangers
+    // Game bytes passed on so far, both ways.
     uint64_t bytesRelayed() const { return m_bytes; }
+    // The limits it runs with.
     const Limits& limits() const { return m_limits; }
     // Players who queue for a match (kke/net/Matchmaking.h), on the relay's port.
     Matchmaker& matchmaker() { return m_match; }
+    // The same, read only.
     const Matchmaker& matchmaker() const { return m_match; }
 
 private:
+    // A registered server: its code, game, address, secret, key and when it last registered.
     struct Server {
         std::string code, game, host;
         uint16_t port = 0;
@@ -93,6 +100,7 @@ private:
         net::relay::Key key{};
         double lastSeen = 0;
     };
+    // One relayed player's slot: the join's token, both ends' addresses, timers and byte budgets.
     struct Session {
         bool used = false;
         net::relay::Token token{};
@@ -104,11 +112,17 @@ private:
         double toServerBudget = 0, toClientBudget = 0, budgetAt = 0;
         bool active = false;               // a packet went through
     };
+    // A datagram on the relay's port: a relayed player's game packet (on to their server) or a relay message (register, lookup, queue...).
     void onMain(const std::string& host, uint16_t port, const uint8_t* data, size_t size, double now);
+    // A datagram on a player's slot: the server's Open, or its game packets back to the player.
     void onSlot(size_t slot, const std::string& host, uint16_t port, const uint8_t* data, size_t size, double now);
+    // Sends a Refused with the reason from the relay's port.
     void refuse(const std::string& host, uint16_t port, const std::string& why);
+    // A new join code no registered server has; "" when none was found in 16 tries.
     std::string freshCode() const;
+    // Takes `bytes` from the session's budget for that direction (a token bucket, at most a second's worth); false when over.
     bool spend(Session& s, bool toServer, size_t bytes, double now);
+    // Frees the slot and wipes its token.
     void endSession(Session& s);
 
     Limits m_limits;
@@ -136,11 +150,17 @@ public:
     // passes the game's (still encrypted) messages on. A taken TCP port only
     // costs the browsers: see browserError().
     bool start(uint16_t port, size_t slots, std::string* error = nullptr, bool browsers = true);
+    // Closes the bridge and the sockets.
     void stop();
+    // Whether the sockets are open.
     bool running() const;
+    // Call every frame: hands every datagram to the relay logic, runs the browser bridge, then forgets silent servers and sessions.
     void update(double now);
+    // The relay logic; null when not running.
     const RelayCore* core() const { return m_core.get(); }
+    // Whether browser players are taken (the WebSocket bridge started).
     bool takesBrowsers() const;
+    // Why the browser bridge didn't start ("" when it did or wasn't asked for).
     const std::string& browserError() const { return m_browserError; }
     size_t browsersBridged() const; // browser players passed on right now
     std::function<void(const std::string& line)> log;
