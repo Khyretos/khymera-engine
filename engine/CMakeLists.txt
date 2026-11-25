@@ -114,6 +114,7 @@ set(ENGINE_SOURCES
     src/ScriptProcess.cpp
     src/DepScene.cpp
     src/DepLayout.cpp
+    src/RoomChoice.cpp
     src/DungeonRules.cpp
     src/Hearing.cpp
     src/Door.cpp

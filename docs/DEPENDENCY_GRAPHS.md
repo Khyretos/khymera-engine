@@ -121,10 +121,34 @@ player or act), with a matrix and a time view, checks it on every change and off
 fixes; kids mode refuses loops. `dep::fromLayout` turns a generated dungeon into a graph. See
 [EDITOR.md](EDITOR.md) "Dependencies" and `kke/DepLayout.h`.
 
+## Rooms that choose (task 216)
+
+A graph may hold **slots**: placeholders for "an obstacle here" or "a reward here" that are not decided when the
+level is made. `dep::RoomResolver` (`kke/RoomChoice.h`) decides one the first time the player enters its room, from how they
+have been playing, and only keeps a choice after which `dep::check()` still passes.
+
+```cpp
+dep::RoomResolver resolver(graph, seed);
+resolver.addSlot("room4", "obstacle", { {"guards", NodeKind::Slay, 3, {"fight"}},
+                                         {"torches", NodeKind::Puzzle, 0, {"puzzle"}} });
+dep::Choice c = resolver.enter("room4", style);   // decides now; later calls give the same answer
+```
+
+- Each option is put into a copy of the graph and checked. One with an error (a cycle, a goal nothing reaches, a
+  co-op step, a soft lock) is rejected and `Choice::rejected` says why. `empty` (leave the slot as it was) is always
+  possible, so a room always resolves; a graph that was already broken is never touched.
+- The rest score `1 - load` per tag, averaged. `PlayerStyle::finishRoom({"fight"})` raises the fight load (a running
+  average over the last rooms), so a player who fights a lot is offered a puzzle and one who never fights, a fight.
+  A hurt player (`setHealth`) is pushed away from `fight` and towards options with relief `heal`.
+- Ties go to a hash of the seed, the room and the option: the same seed and play give the same dungeon.
+- `resolver.toJson()` lists every slot, what it became and what was rejected, to save with a playtest.
+
+[theory]: the scoring numbers are a first guess, untried with real players. Not yet in Lua or wired to a game.
+
 ## Sources (ideas only, written anew)
 
 Gilbert, "Puzzle Dependency Charts" (Grumpy Gamer, 2014); Weinberg, "Journey into the DAG" (GDC
 2016); Geoff, "Puzzle Dependency Charts" (The Dreams of Gerontius, 2019); Fonseca, "Puzzle
 dependency charts"; Dormans, "Adventures in Level Design" (PCGames 2010); Kahn 1962; Knuth 1977, "A
 generalization of Dijkstra's algorithm"; Cooper, Harvey and Kennedy 2001, "A Simple, Fast Dominance
-Algorithm". Research notes: research/puzzle-dependency-graphs.md in the project files.
+Algorithm"; Dormans and Bakkes 2011; Yannakakis and Togelius 2011; Hunicke 2005 (task 216). Research notes: research/puzzle-dependency-graphs.md in the project files.
