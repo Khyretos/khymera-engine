@@ -132,7 +132,7 @@ public:
     // Kees 2026-11-25: the two-handed hold follows the pace (standing, walking, running); in first person
     // the shoulder rest (the others fill the view). The next swing's style: side (fire) or overhead (alt fire).
     void setHoldView(bool firstPerson, float walkSpeed, float runSpeed) { m_holdFirstPerson = firstPerson; m_holdWalk = walkSpeed; m_holdRun = runSpeed; }
-    void setSwingStyle(TwoHandSwing::Style st) { if (!m_twoHand.active()) m_twoHand.setStyle(st); }
+    void setSwingStyle(TwoHandSwing::Style st);
     float swingTime() const { return m_twoHand.t; } // seconds into the two-handed swing, -1 = none
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.

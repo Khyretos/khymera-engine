@@ -16,6 +16,13 @@ cd build/bin && ./kke game kreative_destruction
 In the play folder: `./kke game kreative_destruction`. Check the scripts without a window:
 `tools/check_game kreative_destruction`.
 
+Start switches for films and tests (environment variables):
+
+| Switch | What it does |
+|---|---|
+| `KKE_OPTION_GIVE=sledge` | Starts with these tools owned and the first in your hands (a comma list of tool ids from `scripts/00_balance.lua`: `claw`, `sledge`, ...) |
+| `KKE_OPTION_VIEW=first` | Starts in first person (`KKE_OPTION_PITCH=-60` looks down) |
+
 ## Read first
 
 | File | What |

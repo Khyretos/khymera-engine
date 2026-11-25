@@ -1019,7 +1019,12 @@ void PlayerModule::updatePosture(kke::Locomotion::Input& li, float dt) {
     }
     // Lower at once; up only where the taller capsule fits.
     const float heights[3] = { kStand, kCrouch, kCrawl };
-    if (want != m_posture && world.setCharacterHeight(m_player, heights[want])) m_posture = want;
+    if (want != m_posture) {
+        const bool fits = world.setCharacterHeight(m_player, heights[want]);
+        static const bool postureLog = std::getenv("KKE_POSTURE_LOG") != nullptr;
+        if (postureLog) kke::log::get("Player")->info("posture {} -> {} (ceiling {:.2f} m, crouch toggle {}): {}", m_posture, want, ceiling, m_crouchToggle, fits ? "done" : "no room");
+        if (fits) m_posture = want;
+    }
     // Task 122e: crawling at 0.42 m/s (was 0.6). With three limbs down at a time a swinging hand
     // covers its step in a quarter of the time the body does: at 0.6 m/s it swung at 3.4 m/s,
     // past a person's limits (2.5); at 0.42 it peaks near 2.3. Adults crawl at about 0.4-0.7 m/s.

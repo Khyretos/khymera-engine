@@ -319,6 +319,14 @@ void CharacterIk::reset() {
     m_twist = m_hipsYawVel = 0.0f;
     m_dip = m_dipVel = 0.0f;
     m_sliding[0] = m_sliding[1] = false;
+    // B21 (KD, 2026-11-25): the stair gait too. A walk up to a slab's edge left it on (weight 1, the
+    // hips 0.45 m down) and a teleport onto flat ground kept it: the next swing was made kneeling.
+    m_stair.reset();
+    m_stairDrop = m_stairDropVel = 0.0f;
+    m_stairPelvisY = m_stairPelvisVel = 0.0f;
+    m_stairPelvisOk = false;
+    m_stairPelvisDown = 0.0f;
+    m_stairFootW[0] = m_stairFootW[1] = 0.0f;
 }
 
 void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const GroundQuery& ground, const glm::vec3& velocity, float dt) {

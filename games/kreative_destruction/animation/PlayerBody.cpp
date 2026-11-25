@@ -1690,6 +1690,11 @@ bool PlayerBody::twoHands() const { return m_held->model && m_held->support >= 0
 float PlayerBody::twoHandLength() const { return twoHands() ? m_held->length : 0.0f; }
 float PlayerBody::twoHandFaceOffset() const { return twoHands() ? m_held->faceOffset : 0.0f; }
 
+void PlayerBody::setSwingStyle(TwoHandSwing::Style st) {
+    if (!m_twoHand.active()) m_twoHand.setStyle(st);
+    else kke::log::get("Player")->info("swing style not changed: a swing is still on (t {:.2f} of {:.2f} s)", m_twoHand.t, m_twoHand.seconds);
+}
+
 bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
     if (!twoHands() || m_held->stowed || m_held->lowering) return false;
     // D-46: aimed at the target (the crosshair's hit), else at a point ahead at chest height.
@@ -1702,6 +1707,10 @@ bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<g
     kke::log::get("Player")->info("two-handed swing: {} (wind-up {:.0f} degrees, slide {:.2f}, bow up to {:.0f} degrees), target ({:.2f}, {:.2f}, {:.2f}) body axes",
         m_twoHand.style == TwoHandSwing::Style::Overhead ? "overhead" : "side", m_twoHand.windupDegrees, m_twoHand.slideMax, m_twoHand.lowBowMax,
         m_twoHand.contact.grip.x, m_twoHand.contact.grip.y, m_twoHand.contact.grip.z);
+    kke::log::get("Player")->info("two-handed swing starts from (twist {:.0f}, wind-up grip ({:.2f}, {:.2f}, {:.2f})): carry grip ({:.2f}, {:.2f}, {:.2f}) lift {:.2f} away ({:.2f}, {:.2f}) pace {:.2f} steady {:.2f} raise {:.2f} side {:.0f} lowBow {:.1f} lowDrop {:.2f}",
+        m_twoHand.windupTwist, m_twoHand.windupGrip.x, m_twoHand.windupGrip.y, m_twoHand.windupGrip.z,
+        m_twoHand.carry.grip.x, m_twoHand.carry.grip.y, m_twoHand.carry.grip.z, m_twoHand.carryLift, m_carryAwayNow.x, m_carryAwayNow.z,
+        m_holdPace, m_steadyNow, m_held->raise, m_twoHand.side, m_twoHand.lowBow, m_twoHand.lowDrop);
     // A swing is faster than the walk's arm limits allow (kke::PoseRateLimiter eases them): off
     // for the swing, as player.superpower does, so the arms keep up with the head.
     m_limiter.unlimited(m_twoHand.seconds);

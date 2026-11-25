@@ -202,7 +202,18 @@ local function swing(style)
 end
 shared.tools.swing = swing
 
+-- Proof switch (b43, the PC films): KKE_OPTION_GIVE=sledge (a comma list of tool ids) starts with those
+-- tools owned and the first one in your hands, without buying them. The tool bar shows them too.
+local give = kke.option("give")
+if give then
+  for id in give:gmatch("[^,%s]+") do
+    if byId[id] then S.tools[id] = true else print("KKE_OPTION_GIVE: no tool called " .. id) end
+  end
+end
+
 hook.Add("Init", "tools.start", function()
+  local first = give and give:match("[^,%s]+")
+  if first and S.tools[first] then S.tool = first end
   equip(S.tools[S.tool] and S.tool or "claw")
 end)
 
