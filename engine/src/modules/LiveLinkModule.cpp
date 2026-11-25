@@ -5,6 +5,7 @@
 #include "../ProjectList.h"
 #include "../live/LiveServer.h"
 
+#include "kke/AiTools.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorShell.h"
@@ -215,6 +216,169 @@ void LiveLinkModule::finishPending(double dt) {
     m_pending.erase(std::remove_if(m_pending.begin(), m_pending.end(), ready), m_pending.end());
 }
 
+namespace {
+// "path:line[:col]" or "path:line-endLine": the path may hold colons (C:\), so the numbers are read from the right.
+struct Where {
+    std::string path;
+    int line = 1, col = 1, endLine = 0;
+};
+Where parseWhere(std::string s) {
+    Where w;
+    auto tail = [&](int* out) {
+        const size_t c = s.rfind(':');
+        if (c == std::string::npos || c + 1 >= s.size() || !std::all_of(s.begin() + long(c) + 1, s.end(), [](char ch) { return std::isdigit((unsigned char)ch) || ch == '-'; })) return false;
+        *out = std::atoi(s.c_str() + c + 1);
+        s.resize(c);
+        return true;
+    };
+    int a = 0, b = 0;
+    const size_t last = s.rfind(':');
+    const bool range = last != std::string::npos && s.find('-', last) != std::string::npos && std::isdigit((unsigned char)s[last + 1 < s.size() ? last + 1 : last]) &&
+                       std::all_of(s.begin() + long(last) + 1, s.end(), [](char ch) { return std::isdigit((unsigned char)ch) || ch == '-'; });
+    if (range) {
+        const std::string r = s.substr(last + 1);
+        const size_t d = r.find('-');
+        w.line = std::max(std::atoi(r.substr(0, d).c_str()), 1);
+        w.endLine = std::atoi(r.c_str() + d + 1);
+        s.resize(last);
+    } else if (tail(&a)) {
+        if (tail(&b)) w.line = b, w.col = a; // path:line:col
+        else w.line = a;
+    }
+    w.path = s;
+    return w;
+}
+std::string resolvePath(const std::string& p, Application& app) {
+    std::filesystem::path path(p);
+    if (path.is_relative()) {
+        std::vector<std::filesystem::path> bases;
+        if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) bases.emplace_back(project);
+        if (auto* scripts = app.getModule<ScriptModule>()) bases.emplace_back(scripts->gameFolder());
+        for (const auto& b : bases) {
+            std::error_code ec;
+            if (std::filesystem::exists(b / path, ec)) return (b / path).string();
+        }
+    }
+    return path.string();
+}
+} // namespace
+
+std::string LiveLinkModule::aiTool(const std::string& what, const std::string& arg, const std::string& argsJson, EditorModule* editor) {
+    Application& app = *m_app;
+    if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
+    // Every tool takes the same words as plain text or as a JSON object in "args".
+    json a = json::parse(argsJson, nullptr, false);
+    if (!a.is_object()) a = json::object();
+    auto text = [&](const char* k, const char* def = "") { return a.contains(k) && a[k].is_string() ? a[k].get<std::string>() : std::string(def); };
+    auto num = [&](const char* k, double def) { return a.contains(k) && a[k].is_number() ? a[k].get<double>() : def; };
+    if (what == "open_at") { // arg: path:line[:col]
+        Where w = a.contains("path") ? Where{ text("path"), int(num("line", 1)), int(num("col", 1)), 0 } : parseWhere(arg);
+        if (w.path.empty()) return fail("give the file in \"arg\": src/main.lua:12 or src/main.lua:12:5");
+        w.path = resolvePath(w.path, app);
+        std::string error;
+        if (!editor->showCodeAt(w.path, w.line, w.col, &error)) return fail(error);
+        return json{ { "ok", true }, { "file", w.path }, { "line", w.line }, { "col", w.col } }.dump();
+    }
+    if (what == "highlight") { // arg: path:line[-endLine]|note ; or args {path,line,col,end_line,end_col,note,seconds}
+        std::string note;
+        Where w;
+        double seconds = 0;
+        int endCol = 0;
+        if (a.contains("path")) {
+            w = { text("path"), int(num("line", 1)), int(num("col", 1)), int(num("end_line", num("line", 1))) };
+            endCol = int(num("end_col", 0));
+            note = text("note");
+            seconds = num("seconds", 0);
+        } else {
+            const size_t bar = arg.find('|');
+            w = parseWhere(arg.substr(0, bar));
+            note = bar == std::string::npos ? std::string() : arg.substr(bar + 1);
+        }
+        if (w.path.empty()) return fail("give the range in \"arg\": src/main.lua:12-15|look at this (a number of seconds in args.seconds; 0 stays until clear_highlights)");
+        w.path = resolvePath(w.path, app);
+        std::string error;
+        if (!editor->showCodeAt(w.path, w.line, w.col, &error)) return fail(error);
+        const int endLine = w.endLine > 0 ? w.endLine : w.line;
+        const int id = aitools::highlightCode(w.path, w.line, w.col, endLine, endCol, note, seconds);
+        return json{ { "ok", true }, { "id", id }, { "file", w.path }, { "line", w.line }, { "end_line", endLine } }.dump();
+    }
+    if (what == "clear_highlights") {
+        aitools::clearHighlights(arg.empty() ? std::string() : resolvePath(arg, app));
+        return json{ { "ok", true } }.dump();
+    }
+    if (what == "pulse") { // arg: ID-or-name[|seconds[|note]] : a number is a ui_items id, else the control's name
+        std::vector<std::string> part;
+        for (size_t p = 0;;) {
+            const size_t bar = arg.find('|', p);
+            part.push_back(arg.substr(p, bar == std::string::npos ? std::string::npos : bar - p));
+            if (bar == std::string::npos) break;
+            p = bar + 1;
+        }
+        if (arg.empty() || part[0].empty()) return fail("give the control in \"arg\": its id from ui_items or its name, then |seconds (1-3) and |a note: Play|2|Press this");
+        const bool numeric = std::all_of(part[0].begin(), part[0].end(), [](char c) { return std::isdigit((unsigned char)c); });
+        const double seconds = part.size() > 1 && !part[1].empty() ? std::atof(part[1].c_str()) : 2.0;
+        const std::string note = part.size() > 2 ? part[2] : std::string();
+        ui::watchControls();
+        if (!numeric) {
+            const auto names = ui::controlsOnScreen();
+            if (!names.empty() && std::find(names.begin(), names.end(), part[0]) == names.end())
+                return fail("no control named '" + part[0] + "' on screen now (live controls lists them; ui_items gives ids)");
+        }
+        const int id = aitools::pulse(numeric ? unsigned(std::strtoul(part[0].c_str(), nullptr, 10)) : 0u, numeric ? std::string() : part[0], note, seconds);
+        return json{ { "ok", true }, { "id", id }, { "seconds", std::clamp(seconds, 1.0, 3.0) } }.dump();
+    }
+    if (what == "suggest") { // args {path,line,end_line,text,title}: the lines become `text`; end_line = line-1 inserts
+        if (!a.contains("path") || !a.contains("text"))
+            return fail("send args {\"path\":\"src/main.lua\",\"line\":12,\"end_line\":14,\"text\":\"new lines\\n\",\"title\":\"what it fixes\"}");
+        const std::string path = resolvePath(text("path"), app);
+        const int line = std::max(int(num("line", 1)), 1);
+        const int endLine = int(num("end_line", line));
+        std::string error, open;
+        if (!editor->showCodeAt(path, line, 1, &error)) return fail(error);
+        editor->codeText(path, &open);
+        const int id = aitools::suggest(path, line, endLine, text("text"), text("title"), &open, &error);
+        if (!id) return fail(error);
+        json rows = json::array();
+        for (const auto& r : aitools::diffRows(aitools::findSuggestion(id)->oldText, aitools::findSuggestion(id)->newText))
+            rows.push_back(std::string(1, r.mark) + r.text);
+        return json{ { "ok", true }, { "id", id }, { "diff", rows } }.dump();
+    }
+    if (what == "suggestions") {
+        json list = json::array();
+        for (const auto& s : aitools::suggestions(arg != "all")) {
+            json rows = json::array();
+            for (const auto& r : aitools::diffRows(s.oldText, s.newText)) rows.push_back(std::string(1, r.mark) + r.text);
+            list.push_back({ { "id", s.id }, { "file", s.path }, { "title", s.title }, { "line", s.line }, { "end_line", s.endLine }, { "diff", rows },
+                             { "state", s.state == aitools::Suggestion::State::Pending ? "pending" : s.state == aitools::Suggestion::State::Accepted ? "accepted" : "rejected" } });
+        }
+        return json{ { "ok", true }, { "suggestions", list } }.dump();
+    }
+    // accept / reject: the person's click calls aitools the same way (applySuggestion + codeSetFileText)
+    const int id = std::atoi(arg.c_str());
+    const aitools::Suggestion* s = id > 0 ? aitools::findSuggestion(id) : nullptr;
+    if (!s) return fail("give the suggestion's id in \"arg\" (suggestions lists them)");
+    if (what == "reject") {
+        aitools::markSuggestion(id, aitools::Suggestion::State::Rejected);
+        return json{ { "ok", true }, { "id", id }, { "state", "rejected" } }.dump();
+    }
+    const std::string path = s->path;
+    std::string current, result, error;
+    const bool held = editor->codeText(path, &current);
+    if (!held) {
+        std::ifstream in(path, std::ios::binary);
+        current.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    if (!aitools::applySuggestion(id, current, &result, &error)) return fail(error);
+    if (held) editor->setCodeText(path, result);
+    else {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out << result;
+        if (!out) return fail("cannot write " + path);
+    }
+    aitools::markSuggestion(id, aitools::Suggestion::State::Accepted);
+    return json{ { "ok", true }, { "id", id }, { "state", "accepted" }, { "file", path }, { "saved", !held } }.dump();
+}
+
 std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
     json req;
     try {
@@ -371,6 +535,10 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         m_pending.push_back({ client, 2, 0.0, 0, what });
         return {};
     }
+    // ---- The assistant's tools (kke/AiTools.h): the lists below are what the editor's panels draw.
+    if (what == "open_at" || what == "highlight" || what == "clear_highlights" || what == "pulse" || what == "suggest" ||
+        what == "suggestions" || what == "accept" || what == "reject")
+        return aiTool(what, arg, req.contains("args") && req["args"].is_object() ? req["args"].dump() : std::string("{}"), editor);
     if (what == "controls") { // what can be pointed at: the names of the controls on screen now
         if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
         ui::watchControls();
@@ -418,7 +586,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         app.window().requestClose();
         return json{ { "ok", true } }.dump();
     }
-    return fail("no request '" + what + "': ping, lua, command, shot, problems, log, open or quit");
+    return fail("no request '" + what + "': ping, lua, command, shot, problems, log, open, open_at, highlight, clear_highlights, pulse, suggest, suggestions, accept, reject or quit");
 }
 
 } // namespace kke

@@ -50,7 +50,7 @@ def open_ports():
     return found
 
 
-def request(what, arg=None, port=None):
+def request(what, arg=None, port=None, args=None):
     port = port or (int(os.environ["KKE_LIVE_PORT"]) if os.environ.get("KKE_LIVE_PORT") else None)
     if what == "ping" and not port:
         programs = open_ports()
@@ -70,6 +70,8 @@ def request(what, arg=None, port=None):
         if what == "shot":
             arg = str(pathlib.Path(arg).resolve())
         msg["arg"] = arg
+    if args:
+        msg["args"] = args
     try:
         reply = ask(port, msg, timeout=60.0 if what == "shot" else 30.0)
     except (OSError, ValueError) as e:

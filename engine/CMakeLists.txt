@@ -317,6 +317,7 @@ set(ENGINE_SOURCES
     src/ui/PlayPalette.cpp
     src/CodeSyntax.cpp
     src/CodeApiNames.cpp
+    src/AiTools.cpp
     src/CodeCheck.cpp
     src/CodeCppApi.cpp
     src/backends/webaudio/WebAudioBackend.cpp

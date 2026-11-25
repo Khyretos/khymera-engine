@@ -234,6 +234,28 @@ developer builds (shipping builds compile it out with the editor), and only
 when asked (`KKE_LIVE=1`, which `./kke open`, `./kke editor` and the Projects
 page set). `KKE_LIVE=<port>` picks another first port.
 
+## AI tools: show the person where to look, and propose edits [theory]
+
+Task 236. An assistant can steer the open editor without touching what the person is doing. Each is a command (`./kke NAME`),
+an MCP tool of the same name and a live-link request; they only fill lists (`kke/AiTools.h`), the editor's panels draw them.
+
+| Command | What it does | Live request |
+|---|---|---|
+| `kke goto FILE LINE [--col N]` | Opens the file in the Code tab with the view on that line | `open_at`, arg `FILE:LINE[:COL]` |
+| `kke highlight FILE --line A --end-line B --note "look"` | Marks the lines; stays until `--clear` or `--seconds` runs out | `highlight`, `clear_highlights` |
+| `kke pulse CONTROL --seconds 2 --note "press"` | The control flashes for 1-3 s (clamped); the person can click it as usual. CONTROL is its name or a `ui_items` id | `pulse`, arg `NAME-or-ID|seconds|note` |
+| `kke point CONTROL --note "..."` | The older pointer: frame, arrow and bubble until the person clicks it | `point` |
+| `kke suggest FILE LINE TEXT --end-line B --title "..."` | A diff the person accepts or rejects: lines LINE..B become TEXT (B = LINE-1 inserts). The old lines are remembered, so an edit that went stale is refused | `suggest` |
+| `kke suggestions [--all]`, `kke accept ID`, `kke reject ID` | List the diffs, apply one (what the Accept button does) or drop it | `suggestions`, `accept`, `reject` |
+
+`accept` changes the open file's text and leaves it unsaved, so Ctrl+Z and Ctrl+S work as always; a file that is not open is written.
+
+For the editor panels (the drawing is not done yet; these are the functions to call, all in `kke/AiTools.h` unless noted):
+
+- every frame in the Code tab: `aitools::highlights(path)` (ranges with `note`), `aitools::suggestions()` and `aitools::diffRows(old, new)` for the Accept / Reject view; the click calls `aitools::applySuggestion(id, currentText, &result, &err)` then `EditorModule::setCodeText(path, result)` and `aitools::markSuggestion(id, State::Accepted)`; Reject calls `markSuggestion(id, State::Rejected)`.
+- anywhere: `aitools::pulses()`; match a pulse to a control by `itemId` (the id `uiprobe::items()` reports) or `label`, and draw while `now() < until`.
+- `EditorModule::showCodeAt(path, line, col)`, `codeText(path, &text)` and `setCodeText(path, text)` reach the Code tab.
+
 ## Safety and limits
 
 - `read`, `write`, `get`, `set` and `files` only touch files inside the engine

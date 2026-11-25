@@ -608,6 +608,29 @@ void codeGoTo(CodeState& c, const std::string& path, int line, int col) {
 }
 
 
+bool codeFileText(const CodeState& c, const std::string& path, std::string* text) {
+    for (const CodeFile& f : c.files) {
+        std::error_code ec;
+        if (f.path != path && !fs::equivalent(f.path, path, ec)) continue;
+        *text = f.text;
+        return true;
+    }
+    return false;
+}
+
+bool codeSetFileText(CodeState& c, const std::string& path, const std::string& text) {
+    for (CodeFile& f : c.files) {
+        std::error_code ec;
+        if (f.path != path && !fs::equivalent(f.path, path, ec)) continue;
+        gui::releaseTextBox(); // as in "type": the box would otherwise keep showing its old text
+        f.text = text;
+        f.touched();
+        return true;
+    }
+    return false;
+}
+
+
 std::string codeWordAtCursor(const CodeState& c) {
     if (c.current < 0 || c.current >= int(c.files.size())) return {};
     const CodeFile& f = c.files[size_t(c.current)];
@@ -771,6 +794,16 @@ bool EditorModule::openCode(const std::string& path, std::string* error) {
     m_tab = Tab::Code;
     return true;
 }
+
+bool EditorModule::showCodeAt(const std::string& path, int line, int col, std::string* error) {
+    if (!openCode(path, error)) return false;
+    codeGoTo(code(), path, line, col);
+    return true;
+}
+
+bool EditorModule::codeText(const std::string& path, std::string* text) const { return codeFileText(code(), path, text); }
+
+bool EditorModule::setCodeText(const std::string& path, const std::string& text) { return codeSetFileText(code(), path, text); }
 
 bool EditorModule::saveCode(std::string* message) {
     CodeState& c = code();
