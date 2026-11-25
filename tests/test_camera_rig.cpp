@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -88,6 +89,23 @@ TEST(CameraRig, ClearArmStopsAHeldShotAtThePoleToo) {
     EXPECT_LT(d, 2.0f - 0.05f);
     EXPECT_GT(d, 1.5f);
     EXPECT_NEAR(kke::CameraRig::clearArm(head, back, 3.5f, 0.2f, 6, nullptr), 3.5f, 1e-6f) << "no world: the wanted spot";
+}
+
+// PC b39: a C4 blast threw the player against a wall and the camera sat inside it: the
+// shoulder pivot (0.45 m to the right of the head) was already past the wall, so the
+// arm's rays started inside it. A wall 0.2 m to the right of the head: the camera stays left of it.
+TEST(CameraRig, ThePivotStaysOnTheHeadsSideOfAWall) {
+    kke::CameraRig rig;
+    rig.yaw = 0.0f; rig.pitch = 0.0f; // looking along -Z, right is +X
+    rig.settings.positionLag = 0.0f;
+    auto wallRight = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
+        if (from.x < 0.2f && dir.x > 1e-4f) return std::min(maxD, (0.2f - from.x) / dir.x);
+        return maxD;
+    };
+    kke::Camera cam;
+    rig.update(0.016f, glm::vec3(0.0f), wallRight, cam);
+    EXPECT_LT(cam.position.x, 0.2f) << "the camera is not inside or past the wall";
+    EXPECT_LT(cam.target.x, 0.2f);
 }
 
 TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {

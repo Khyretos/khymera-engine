@@ -52,8 +52,10 @@ local spots = {}
 local function addSpot(spot)
   spots[#spots + 1] = spot
   if button and (not spot.team or spot.team == shared.cb.people.p1.team) then
+    -- (a computer's press is handled in the menu's Think, from "interact": the
+    -- engine button never saw the pad's Y, PC MVP26 "menu by pad" FAIL)
     spot.button = button.add { pos = spot.pos, label = spot.label, reach = spot.reach,
-      press = function() spot.use(shared.cb.people.p1) end }
+      press = function() if not spot.computer then spot.use(shared.cb.people.p1) end end }
   end
   return spot
 end
@@ -280,21 +282,22 @@ end
 
 -- Each team's computer opens that team's menu.
 for team, base in pairs(bases) do
-  computerSpot[team] = addSpot { team = team, pos = base.computer + Vec(0, 0.9, 0), label = "Use computer", reach = 2.2,
+  computerSpot[team] = addSpot { team = team, computer = true, pos = base.computer + Vec(0, 0.9, 0), label = "Use computer", reach = 2.2,
     use = function(person) setOpen(person, not open[person.id]) end }
 end
 
 hook.Add("Think", "cb.items.menu", function()
   shared.cb.each(function(person)
-    -- player 2's E at a spot (player 1's goes through the engine button)
-    if person.id ~= "p1" and person.pressed("interact") then
+    -- player 2's E at a spot (player 1's goes through the engine button), and
+    -- anyone's E or pad Y at their computer: opens it (closing is below)
+    if person.pressed("interact") and not open[person.id] then
       local s = spotNear(person)
-      if s then s.use(person) end
+      if s and (person.id ~= "p1" or s.computer) then return s.use(person) end
     end
     if not open[person.id] then return end
     if (bases[person.team].computer - person.pos()):length() > 3.2 then return setOpen(person, false) end
-    -- player 1's E closes it here while its prompt is off
-    if person.id == "p1" and person.pressed("interact") and kke.time() - (openedAt[person.id] or 0) > 0.25 then
+    -- E or pad Y closes it (player 1's prompt is off while it is open)
+    if person.pressed("interact") and kke.time() - (openedAt[person.id] or 0) > 0.25 then
       return setOpen(person, false)
     end
     for i = 1, #ORDER do
@@ -482,6 +485,37 @@ local function hammerWall(at, normal, it, who, swing)
   end
   h.at = h.at + (at - h.at) * (1 / (h.hits + 1)) -- the spot's middle
   local need = it.hits_to_break or 5
+  -- Real cracks (Kees 2026-11-25: "actually fracture, not a cracking
+  -- sticker"; engine rubble v6, breakable.hit / breakable.crack, docs/BREAKABLES.md
+  -- "Cracks that grow, hit by hit"): each hit cuts the wall round the spot into
+  -- real pieces and opens the crack deeper and wider; once it is through, the
+  -- next hit throws the pieces out along the swing. No decal. (Plain lookup:
+  -- rawget misses bindings behind __index; an older engine keeps the path below.)
+  local engineHit = breakable.hit
+  if engineHit then
+    -- hits_to_break counts the breaking hit too: the crack is through one hit before it
+    -- a sledgehammer breach is about 1.2 m across (engine default 0.6 m, too small to walk through)
+    breakable.crack { hits = math.max(1, need - 1), burst = it.burst_push or 7,
+      width = it.crack_width or 0.3, widen = it.crack_widen or 0.35, spot = SPOT_M }
+    local r = engineHit(at, swing or normal * -1, it.blast_impulse or 500000, 0.4)
+    if r then
+      h.hits = r.hits or (h.hits + 1)
+      local burst = (r.flew or 0) > 0
+      if fx then
+        fx.play("stone_chips", at, { normal = normal, scale = 0.6 + 0.15 * h.hits })
+        fx.play("dust", at, { normal = normal, scale = burst and 2.2 or (0.5 + 0.1 * h.hits) })
+      end
+      if audio then audio.impact(at, "Stone", burst and 1.0 or 0.35 + 0.1 * h.hits) end
+      if camera.shake then camera.shake(burst and 0.4 or 0.15 + 0.05 * h.hits, 0.2) end
+      print(string.format("sledgehammer: hit %d, crack %.0f%% through, %d pieces thrown", h.hits, (r.depth or 0) * 100, r.flew or 0))
+      if burst then
+        for i, e in ipairs(hammered) do if e == h then table.remove(hammered, i) break end end
+        hook.Run("CbWallBurst", at, who)
+        hook.Run("CbBlast", at, it.reach_m or 2, it.burst_push or 7, it.person, who) -- crates and bodies round it
+      end
+      return
+    end
+  end
   if fx then
     -- chips and dust spray back at the hitter, more as the crack grows (the engine's wall_crack
     -- effect, batch 35; before it, stone chips)
@@ -509,6 +543,7 @@ local function hammerWall(at, normal, it, who, swing)
   if decal then for _, id in ipairs(h.cracks) do decal.remove(id) end end
   for i, e in ipairs(hammered) do if e == h then table.remove(hammered, i) break end end
   print(string.format("sledgehammer: hit %d of %d, the wall part bursts", h.hits, need))
+  hook.Run("CbWallBurst", at, who)
   -- just inside the face it was hit on, so the stones go out the far side
   -- and round the hammer; dust and stone, no fireball
   if fx and not fx.play("wall_crack", at, { normal = swing or normal * -1, scale = 2 }) then fx.play("stone_chips", at, { normal = normal * -1, scale = 2.2 }) end

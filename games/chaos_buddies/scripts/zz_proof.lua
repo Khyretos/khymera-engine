@@ -46,6 +46,13 @@ if mode == "hammer" then
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 1.5
   local t0, step, nextSwing = kke.time(), 0, 0
+  -- the hole is open: stop swinging (PC MVP26: it kept swinging at the hole)
+  hook.Add("CbWallBurst", "cb.proof.hammer", function() step = 9; print("proof hammer: the wall burst, done") end)
+  -- a work lamp over the spot (PC MVP26: under the PC's sky even the sunniest
+  -- wall face filmed almost black); a site floodlight, as a demolition crew has
+  if light and light.point then
+    light.point { pos = spot + out * 3 + Vec(0, 3.5, 0), color = Vec(1, 0.93, 0.8), intensity = 6, range = 14 }
+  end
   hook.Add("Tick", "cb.proof.hammer", function()
     local now = kke.time() - t0
     if step == 0 and now >= 1 then
@@ -115,8 +122,12 @@ if mode == "wire" then
     local t = kke.time() - t0
     if t < 6 then -- close, from outside and a little above
       camera.hold(top + out * 3.5 + side * -4 + Vec(0, 1.2, 0), top + side * -9, { blend = 0 })
-    else          -- from the ground, 12 m out, as a player sees it
-      camera.hold(top + out * 12 + side * -6 + Vec(0, -w.hi.y + 1.7, 0), top + side * -6, { blend = 0 })
+    else          -- from the ground, 9 m out, as a player sees it; kept out of anything
+                  -- solid there (PC MVP26: 12 m out was inside a grey block from 7 s)
+      local look = top + side * -6
+      local eye = top + out * 9 + side * -6 + Vec(0, -w.hi.y + 1.7, 0)
+      if camera.clear then eye = camera.clear(look, eye, { radius = 0.3, rays = 6 }) or eye end
+      camera.hold(eye, look, { blend = 0 })
     end
   end)
   print("zz_proof.lua: wire proof")
@@ -343,7 +354,7 @@ if mode == "stones" then
       local at = r and r.pos or (wall - out * 1.6)
       local eye = at - out * 5.5 + side * 3.5 + Vec(0, 3.5, 0)
       local clear = camera.clear
-      if clear then eye = clear(at + Vec(0, 1.2, 0), eye, { radius = 0.2, rays = 6 }) end
+      if clear then eye = clear(at + Vec(0, 1.2, 0), eye, { radius = 0.2, rays = 6 }) or eye end -- (nil on the PC b38 stopped the whole camera: the rival was never in frame)
       camera.hold(eye, at + out * 0.6 + Vec(0, 1.0, 0), { blend = 0 })
       if step == 3 then step = 3.5 end
     end
@@ -539,7 +550,7 @@ hook.Add("Tick", "cb.proof", function(dt)
   local target
   local clear = camera.clear -- the engine's camera test: poles, cracks, solid pieces
   if clear then
-    target = math.max(0.6, (clear(head, want, { radius = 0.2, rays = 6 }) - head):length())
+    target = math.max(0.6, ((clear(head, want, { radius = 0.2, rays = 6 }) or want) - head):length())
   else
     local hit = physics.raycast(head, dir, len)
     local part = shared.cb.rayParts and shared.cb.rayParts(head, dir, len)

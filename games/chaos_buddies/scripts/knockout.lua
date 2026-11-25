@@ -62,7 +62,7 @@ shared.cb.knockOut = function(who, from, push, why)
     if (camera.position() - land):dot(side) < 0 then side = side * -1 end -- the side it already looks from
     local eye = land + side * 5.5 + Vec(0, 2.6, 0)
     local clear = camera.clear -- not inside a wall or its pieces
-    if clear then eye = clear(land + Vec(0, 1.0, 0), eye, { radius = 0.2, rays = 6 }) end
+    if clear then eye = clear(land + Vec(0, 1.0, 0), eye, { radius = 0.2, rays = 6 }) or eye end
     downs[who].eye, downs[who].look = eye, land + Vec(0, 0.4, 0)
     camera.hold(eye, downs[who].look, { blend = 0.35 })
   end

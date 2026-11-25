@@ -91,7 +91,22 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         break;
     }
     case Mode::ThirdPerson: {
-        const glm::vec3 pivot = m_lagged + glm::vec3(0.0f, settings.pivotHeight, 0.0f) + right() * settings.shoulderOffset;
+        glm::vec3 pivot = m_lagged + glm::vec3(0.0f, settings.pivotHeight, 0.0f) + right() * settings.shoulderOffset;
+        // The pivot is off the head (to the shoulder, and behind it while the camera lags a
+        // fast throw): a wall between the head and it would put the whole arm, and the
+        // camera, inside that wall (PC b39, a C4 blast throwing the player against a wall).
+        // The pivot stops short of anything between them.
+        if (ray) {
+            const glm::vec3 head = focus + glm::vec3(0.0f, settings.pivotHeight, 0.0f);
+            glm::vec3 toPivot = pivot - head;
+            const float len = glm::length(toPivot);
+            if (len > 1e-4f) {
+                toPivot /= len;
+                const float reach = len + settings.probeRadius;
+                const float hit = ray(head, toPivot, reach);
+                if (hit < reach) pivot = head + toPivot * std::max(0.0f, hit - settings.probeRadius);
+            }
+        }
         const glm::vec3 back = -dir;
         float wanted = settings.armLength;
         if (ray) wanted = clearArm(pivot, back, settings.armLength, settings.probeRadius, settings.probeRays, ray);
