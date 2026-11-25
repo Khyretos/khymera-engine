@@ -205,6 +205,7 @@ public:
     // The speed the controller asks for (the measured one can jump on
     // stairs: the step-up moves the capsule in bursts).
     float commandedSpeed() const { return m_speed; }
+    // Which way the body faces (horizontal unit vector).
     glm::vec3 facing() const { return m_facing; }
     float facingYaw() const;                   // degrees, 0 = -Z (the camera rig's convention)
     void setFacing(const glm::vec3& dir);      // first person: face the camera
@@ -213,12 +214,16 @@ public:
     // Jumps in a row, each landed and taken again within
     // Settings::repeatJumpWindow (0 = a fresh, full-height jump).
     int repeatJumps() const { return m_repeatJumps; }
+    // Touched down this frame (after a jump, a fall or a traversal).
     bool landed() const { return m_landed; }
+    // How far it fell on that landing: from the highest point in the air to the feet (m; 0 after a traversal).
     float fallHeight() const { return m_fallHeight; }
+    // The obstacle the last traversal (vault, climb, hang) worked on.
     const Obstacle& lastObstacle() const { return m_obstacle; }
     // Hanging: signed shimmy speed along the edge (m/s, + = the
     // character's right), and the top edge the hands hold (world space).
     float shimmySpeed() const { return m_state == State::Hang ? m_shimmy : 0.0f; }
+    // The top edge the hands hold while hanging (world).
     glm::vec3 hangEdge() const { return m_hangEdge; }
     // Wall running: which side the wall is on (+1 right, -1 left), else 0.
     float wallRunSide() const { return m_state == State::WallRun ? m_wallSide : 0.0f; }
@@ -231,14 +236,18 @@ public:
     // ALS mantling: a Climb in TraversalStyle::Als. mantle() has the type,
     // the clip, where in it to pose (clipTime) and its play rate.
     bool mantling() const { return m_state == State::Climb && m_mantle.active(); }
+    // The mantle in progress (type, clip, clip time, play rate).
     const MantleMotion& mantle() const { return m_mantle; }
     // A warped vault (Settings::vaultWarp, ALS style): where in the clip
     // the body is now (seconds); pose the clip there.
     bool vaultWarping() const { return m_state == State::Vault && m_vaultWarp.active(); }
+    // Where in the vault clip to pose now (seconds).
     float vaultClipTime() const { return m_vaultWarp.startTime() + traversalProgress() * m_vaultWarpLength; }
+    // The warp that fits the vault clip to this obstacle.
     const MotionWarp& vaultWarp() const { return m_vaultWarp; }
     // A ledge leap (or wall climb) in flight: from where to where (feet).
     glm::vec3 leapFrom() const { return m_start; }
+    // Where the feet will be at the end of the leap.
     glm::vec3 leapTo() const { return m_hangFeet; }
 
     // Area awareness, one direction, with a given sensor (public for tests

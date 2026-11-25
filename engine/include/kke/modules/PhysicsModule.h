@@ -166,18 +166,26 @@ public:
     // The impacts of this frame.
     const std::vector<ImpactEvent>& frameImpacts() const { return m_frameImpacts; }
 
+    // The module's name in logs and the module list.
     const char* name() const override { return "Physics"; }
     bool drawsOnGlTier() const override { return true; } // its meshes and shadows through the RHI, as on Vulkan
 
+    // Sets up the FEMFX world: its worker threads, scene and material textures.
     void init(Application& app) override;
+    // Clears last frame's breaks and impacts.
     void frameStart(const UpdateContext&) override {
         m_frameBreaks.clear();
         m_frameImpacts.clear();
     }
+    // Steps the FEMFX world one fixed step (and the benchmark or break test while one runs).
     void fixedUpdate(const FixedUpdateContext& ctx) override;
+    // Draws the soft and breakable objects.
     void render(const RenderContext& ctx) override;
+    // Draws their shadows.
     void renderShadow(const ShadowRenderContext& ctx) override;
+    // The physics panel.
     void renderUi() override;
+    // Frees the material textures and the FEMFX world.
     void shutdown() override;
 
     // The general path (see the class comment). `mesh` must have at
@@ -313,6 +321,7 @@ public:
     // The FEMFX scene itself (null before init), and which collision groups
     // meet (FmSetGroupsCanCollide).
     SoftScene* femfxScene() const { return m_scene; }
+    // Whether collision groups a and b (0..31) meet.
     void setGroupsCanCollide(uint32_t a, uint32_t b, bool collide);
     // True once every piece of the object is asleep (nothing moves: a
     // caller can skip recomputing anything derived from it).
@@ -393,6 +402,7 @@ public:
     // these, and so will any future scripting layer (Lua) that wants to
     // set up a scene without clicking through ImGui.
     enum class Scene { GlassSheet, Brick, RubberBall, CarCrash, LavaMelt, FracturableCube, PlasticCube, BreakTest };
+    // Builds one of the demo scenes.
     void spawnScene(Scene scene);
     // Removes every object, piece of rubble and breakable.
     void clearAll();
@@ -418,6 +428,7 @@ public:
     uint32_t breakableSeed(ObjectHandle handle) const override;    // the fracture seed it was baked with; 0 = not a breakable
     size_t brokenBorderCount(ObjectHandle handle) const override;  // cheap: poll it, fetch brokenBorders() when it changes
     std::vector<std::pair<uint32_t, uint32_t>> brokenBorders(ObjectHandle handle) const override; // (piece, piece), see kke::BreakGraph
+    // A follower takes no damage of its own; it breaks only through applyBrokenBorders() (a client copying the host).
     void setBreakableFollower(ObjectHandle handle, bool follow) override;
     // Breaks these borders now, splitting every part that came apart.
     // Pairs that aren't borders of this object are ignored. Returns how
@@ -435,7 +446,9 @@ public:
     // body on one core (tools/physics_lab volcano), so this is the knob
     // that keeps a big break inside the frame. 0 = unlimited.
     void setDebrisBudget(uint32_t maxPieces) { m_debrisBudget = maxPieces; }
+    // The debris budget (0 = unlimited).
     uint32_t debrisBudget() const { return m_debrisBudget; }
+    // Sets the world's fracture seed (same seed, same breaks).
     void setFractureWorldSeed(uint32_t seed) { m_fractureWorldSeed = seed; }
 
     // ---- IRagdollPhysics (see kke/Capabilities.h, kke/Ragdoll.h)
@@ -446,8 +459,11 @@ public:
     // rigid contacts (AMD's own samples disable them the same way). No
     // cone/twist joint limits exist in FEMFX, so limbs can over-rotate.
     RagdollHandle createRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity) override;
+    // Removes a ragdoll's bodies and joints.
     void destroyRagdoll(RagdollHandle handle) override;
+    // Each body's world transform, in RagdollDesc::bodies order; false for an unknown ragdoll.
     bool ragdollBodyTransforms(RagdollHandle handle, std::vector<glm::mat4>& out) const override;
+    // Adds a velocity change to one body (a punch, a bullet, a blast).
     void pushRagdollBody(RagdollHandle handle, int body, const glm::vec3& deltaVelocity) override;
 
     // ---- The other physics world (kke/PhysicsBridge.h, PhysicsBridgeModule)
@@ -458,6 +474,7 @@ public:
     // what's near moving pieces: FEMFX treats rigid bodies as always
     // awake, so a proxy touching a sleeping piece keeps waking it.
     void setExternalBoxes(const std::vector<BridgeBox>& boxes);
+    // How many boxes setExternalBoxes gave.
     size_t externalBoxCount() const { return m_external.size(); }
     struct ExternalImpulse {
         uint64_t key = 0;
@@ -498,25 +515,36 @@ public:
     // center with no rotation matches). False (nothing changed) if it
     // isn't a candidate.
     bool convertToRubble(ObjectHandle piece);
+    // Where a rubble piece is now (the rigid-body world moves it).
     void setRubbleTransform(ObjectHandle piece, const glm::vec3& position, const glm::quat& rotation);
+    // Forgets a rubble piece.
     void removeRubble(ObjectHandle piece);
+    // True for a piece handed over as rubble.
     bool isRubble(ObjectHandle piece) const { return m_rubble.count(piece) != 0; }
+    // How many rubble pieces there are.
     size_t rubbleCount() const { return m_rubble.size(); }
 
     // ---- IPhysicsWorld (kke/PhysicsWorld.h). Rubble isn't counted or hit
     // here: it belongs to the rigid-body world now.
     const char* physicsEngineName() const override { return "FEMFX"; }
+    // IPhysicsWorld: counts of what the FEMFX world did.
     Stats physicsStats() const override;
+    // IPhysicsWorld: the closest FEMFX hit along the ray.
     Hit physicsRaycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const override;
+    // IPhysicsWorld: pushes every piece within `radius` away; how many it pushed.
     size_t physicsBlast(const glm::vec3& center, float radius, float speed) override;
+    // IPhysicsWorld: a push on the corners within `radius` of `point` (dents and cracks there).
     bool physicsImpulse(uint64_t body, const glm::vec3& point, const glm::vec3& impulse, float radius) override;
+    // IPhysicsWorld: adds a hit's energy to the piece it landed in (FEMFX wears the whole piece).
     bool physicsWear(uint64_t body, const glm::vec3& point, float energy, float radius) override;
+    // IPhysicsWorld: bounds of every movable piece overlapping the box, appended.
     void physicsBoundsInBox(const glm::vec3& min, const glm::vec3& max, std::vector<std::pair<glm::vec3, glm::vec3>>& out) const override;
 
     // Procedural tet meshes, centered on the origin: a box of cells (6
     // tets each) and a "spherified cube" ball. Public so games can spawn
     // their own shapes (projectiles, crates) through spawn*TetMesh().
     static TetMeshData buildGridBox(int cellsX, int cellsY, int cellsZ, float sizeX, float sizeY, float sizeZ);
+    // A "spherified cube" ball of `radius` m, `cells` per side.
     static TetMeshData buildSphere(int cells, float radius);
 
     // The visual ground slab this module draws at y=0. Turn it off when

@@ -164,6 +164,7 @@ std::vector<Species> forestSpecies();
 
 // From / to JSON (the same shape in YAML). Missing keys keep defaults.
 bool speciesFromJson(const nlohmann::json& j, Species& out, std::string* error = nullptr);
+// A species as JSON (what speciesFromJson reads).
 nlohmann::json speciesToJson(const Species& s);
 
 // A player's (or a script's) instruction. Wins over everything the agent
@@ -296,13 +297,17 @@ struct Place {
 // The AI world: it holds the species and agents, and thinks for all of them each update.
 class AiWorld {
 public:
+    // An AI world with the built-in species; `seed` makes its random choices repeatable.
     explicit AiWorld(uint64_t seed = 1);
 
     // ---- Species
     // Adds or replaces (by id). Empty `actions` get defaultActions.
     void defineSpecies(Species s);
+    // A species by id; null when unknown.
     const Species* species(const std::string& id) const;
+    // An agent's species; null for an unknown agent.
     const Species* speciesOf(AgentId id) const;
+    // Every species' id.
     std::vector<std::string> speciesIds() const;
     // A JSON or YAML file (kke/DataFile.h): one species object, a list of
     // them, or { "species": [ ... ] }. Returns how many were defined.
@@ -313,26 +318,39 @@ public:
     bool addAgent(AgentId id, const std::string& species, const glm::vec3& position, float yawDegrees = 0.0f);
     // Perceived by agents, never moved or thinking (a player, a car).
     bool addActor(AgentId id, const std::string& species, const glm::vec3& position);
+    // Removes an agent or actor; false for an unknown id.
     bool remove(AgentId id);
+    // True when that agent or actor exists.
     bool has(AgentId id) const;
+    // An agent by id; null when unknown.
     Agent* agent(AgentId id);
+    // The same, read only.
     const Agent* agent(AgentId id) const;
+    // Every agent and actor.
     const std::vector<Agent>& agents() const { return m_agents; }
     // The game moved it (an actor every frame; an agent after physics).
     void setTransform(AgentId id, const glm::vec3& position, const glm::vec3& velocity, float yawDegrees);
+    // Off: it stops thinking and moving (ragdolled, asleep, carried) and drops its path.
     void setEnabled(AgentId id, bool enabled);
+    // Nonzero teams: the same team is Friendly, another nonzero team Hostile.
     void setTeam(AgentId id, uint32_t team);
+    // How `who` treats `towards`, over what its team and species say.
     void setAttitude(AgentId who, AgentId towards, Attitude a);
+    // Back to the attitude team and species give.
     void clearAttitude(AgentId who, AgentId towards);
+    // How `who` treats `towards` now (a set one, else team, else species).
     Attitude attitude(AgentId who, AgentId towards) const;
 
     // ---- Orders
     void order(AgentId id, const Order& o);
+    // Drops the agent's order; it chooses for itself again.
     void clearOrder(AgentId id);
 
     // ---- Needs and mood
     float need(AgentId id, const std::string& name) const; // -1 when unknown
+    // Sets a need (0..1; a new name adds it); false for an unknown agent.
     bool setNeed(AgentId id, const std::string& name, float value);
+    // Sets the agent's temperament (each 0..1); false for an unknown agent.
     bool setMood(AgentId id, const Temperament& t);
     // Pain (0..1 more), from a bite or a fall: it frightens, angers the
     // aggressive, and fades. The game deals damage; this is how it feels.
@@ -342,13 +360,21 @@ public:
 
     // ---- The world around them
     void setNavMesh(const NavMesh* mesh) { m_nav = mesh; }
+    // The NavMesh agents walk on (null: none).
     const NavMesh* navMesh() const { return m_nav; }
+    // A place agents go to for a need ("grass", "water", "bed"); returns its id.
     uint32_t addPlace(const std::string& kind, const glm::vec3& position, float radius = 1.5f);
+    // Removes a place; false for an unknown id.
     bool removePlace(uint32_t id);
+    // Every place.
     const std::vector<Place>& places() const { return m_places; }
+    // A round obstacle agents steer around.
     void addObstacle(const CircleObstacle& o) { m_obstacles.push_back(o); }
+    // Removes every obstacle.
     void clearObstacles() { m_obstacles.clear(); }
+    // The scent marks things leave as they move, which agents smell (kke/ai/Perception.h).
     ScentField& scent() { return m_scent; }
+    // The same, read only.
     const ScentField& scent() const { return m_scent; }
     // Heard by every agent in range at the next perception tick.
     void makeNoise(const Noise& n);
@@ -369,6 +395,7 @@ public:
     LearnedPolicy::Result learn(const std::string& species, int epochs = 400);
     // Drops the training (and with `examples`, what was shown too).
     void unlearn(const std::string& species, bool examples = false);
+    // A species' trained policy; null when it has none.
     const LearnedPolicy* policy(const std::string& species) const;
     // Replaces a species' policy (one loaded from a file). False when its
     // actions aren't the species' own.
@@ -386,12 +413,15 @@ public:
     void update(float dt);
     // Events since the last call, oldest first.
     std::vector<AiEvent> takeEvents();
+    // Seconds the world has run.
     double time() const { return m_time; }
 
     // ---- Why (debug overlays, the node editor, tests)
     // The inputs utility considerations read, for one agent right now.
     float input(AgentId id, const std::string& name) const;
+    // Each of the species' actions' utility score now, in the species' order.
     std::vector<float> actionScores(AgentId id) const;
+    // The action it is doing now ("idle" for none, "player" for an actor).
     std::string actionName(AgentId id) const;
     // What it makes of its moment right now (the emotions' input).
     Appraisal appraise(const Agent& a) const;
