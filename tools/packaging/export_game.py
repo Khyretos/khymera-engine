@@ -1131,7 +1131,11 @@ def main(argv=None):
                 results.append(r)
                 continue
             if plat in ("appimage", "msi"):
-                for name in ([a.game] if a.game != "all" else sorted(programs((ROOT / "build-docker" / ("linux" if plat == "appimage" else "windows")) / "bin"))):
+                done_folders = out / ("linux" if plat == "appimage" else "windows")  # what was exported (or is being packed): the games to pack
+                names = sorted(p.name for p in done_folders.iterdir() if p.is_dir()) if done_folders.is_dir() else []
+                if not names:
+                    names = sorted(programs((ROOT / "build-docker" / ("linux" if plat == "appimage" else "windows")) / "bin"))
+                for name in ([a.game] if a.game != "all" else names):
                     say(f"== {name} for {label}")
                     try:
                         r = package_appimage(name, out, a.version, say, a.verify) if plat == "appimage" else package_msi(name, out, a.version, say)

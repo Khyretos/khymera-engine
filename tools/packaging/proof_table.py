@@ -20,8 +20,8 @@ import re
 import sys
 from pathlib import Path
 
-TARGETS = ["linux", "windows", "android", "appimage", "msi"]
-HEAD = {"linux": "Linux folder", "windows": "Windows zip", "android": "Android APK", "appimage": "AppImage", "msi": "Windows installer"}
+TARGETS = ["linux", "windows", "android", "appimage", "msi", "web"]
+HEAD = {"linux": "Linux folder", "windows": "Windows zip", "android": "Android APK", "appimage": "AppImage", "msi": "Windows installer", "web": "Web (browser)"}
 
 
 def mb(path):
@@ -150,6 +150,17 @@ def main():
                 cells[g, "msi"] = "fail"
                 note(g, f"Installer: the installed game ended with: {m.get('run')}")
 
+    for g in games:
+        zipf = out / "web" / f"{g}.zip"
+        r = logs.get((g, "web"))
+        if r and r[0] == "fail":
+            cells[g, "web"] = "fail"
+            note(g, f"Web: {r[1]}")
+        elif zipf.is_file():
+            cells[g, "web"] = "not run"
+            note(g, "Web: the zip was built; it was not opened in a browser in this run")
+        else:
+            cells[g, "web"] = "-"
     lines = [f"# {a.title}", "",
              "Every game and demo (rows) against every target (columns). Written by `tools/packaging/proof_table.py` from the logs of a real run; "
              "nothing here is filled in by hand.", "",
@@ -174,6 +185,7 @@ def main():
               "the folder and the shortcuts.",
               "- **not run, no GPU:** the test PCs only have software rendering; the biggest games (crowds, biomes, character creator, "
               "destruction ...) do not run there in useful time. Their start-up form (one window, log folder, no console) was still checked.",
+              "- **Web, -:** no web build was made yet (it needs the Emscripten build, which has not run on this PC); the export itself is in place.",
               "- **-:** that game has no file for this target."]
     if any(notes.values()):
         lines += ["", "## Notes on the cells that are not a plain pass", ""]
