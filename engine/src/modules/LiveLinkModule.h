@@ -72,12 +72,15 @@ private:
     };
     void answer(uint64_t client, const std::string& line);
     // UI tests (tools/editor/uitest): real input, one action a frame, answered when the list is done.
+public:
     struct UiAction {
         std::string kind;  // move down up wheel key keydown keyup text wait
         float a = 0, b = 0;
         int button = 1;
         std::string text;
     };
+
+private:
     struct UiRun {
         uint64_t client = 0;
         std::vector<UiAction> actions;
@@ -85,6 +88,11 @@ private:
         int waitFrames = 0;
     };
     bool startUiInput(uint64_t client, const std::string& arg, std::string* error);
+public:
+    // The actions of a ui_input list from its JSON text; false with the reason in `error`. {"tap":"Space"} is a key down and up in
+    // one frame; {"tap":"Space","frames":N} holds it down for exactly N frames (G63).
+    static bool parseUiActions(const std::string& arg, std::vector<UiAction>* out, std::string* error);
+private:
     void stepUiInput();
     void finishPending(double dt);
 

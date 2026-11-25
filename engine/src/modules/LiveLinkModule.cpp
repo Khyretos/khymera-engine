@@ -188,20 +188,19 @@ void LiveLinkModule::frameStart(const UpdateContext& ctx) {
     finishPending(ctx.dt);
 }
 
-bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::string* error) {
+bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction>* out, std::string* error) {
     json list;
     try {
         list = json::parse(arg);
     } catch (const json::exception&) {
-        *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"text\":\"abc\"},{\"drop\":\"/path/file.png\"},{\"wait\":3}]";
+        *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"tap\":\"Space\",\"frames\":3},{\"text\":\"abc\"},{\"drop\":\"/path/file.png\"},{\"wait\":3}]";
         return false;
     }
     if (!list.is_array()) {
         *error = "arg must be a JSON list of actions";
         return false;
     }
-    UiRun run;
-    run.client = client;
+    UiRun run; // the actions are collected here, the tap expands into several
     for (const json& j : list) {
         UiAction a;
         if (j.contains("move") && j["move"].is_array() && j["move"].size() == 2) a.kind = "move", a.a = j["move"][0].get<float>(), a.b = j["move"][1].get<float>();
@@ -211,6 +210,34 @@ bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::
         else if (j.contains("key")) a.kind = "key", a.text = j["key"].get<std::string>();
         else if (j.contains("keydown")) a.kind = "keydown", a.text = j["keydown"].get<std::string>();
         else if (j.contains("keyup")) a.kind = "keyup", a.text = j["keyup"].get<std::string>();
+        else if (j.contains("tap")) {
+            // {"tap":"Space"}: key down and up in the same frame (a one-frame press, task G63). {"tap":"Space","frames":N}: down for exactly N
+            // frames, then up (N = 1 is the shortest press a frame can hold, N = 3 the mouse test's three frames).
+            const std::string name = j["tap"].get<std::string>();
+            const int held = j.contains("frames") ? j["frames"].get<int>() : 0;
+            if (keyFromName(name) == Key::Unknown) {
+                *error = "no key named '" + name + "'";
+                return false;
+            }
+            if (held < 0 || held > 600) {
+                *error = "tap: frames must be 0 (down and up in one frame) to 600";
+                return false;
+            }
+            if (held == 0) {
+                a.kind = "key", a.text = name;
+            } else {
+                UiAction down, up;
+                down.kind = "keydown", down.text = name;
+                up.kind = "keyup", up.text = name;
+                run.actions.push_back(down);
+                if (held > 1) {
+                    UiAction gap;
+                    gap.kind = "wait", gap.button = held - 2; // the down and the wait take a frame each, the up comes the frame after
+                    run.actions.push_back(gap);
+                }
+                a = up;
+            }
+        }
         else if (j.contains("text")) a.kind = "text", a.text = j["text"].get<std::string>();
         else if (j.contains("wait")) a.kind = "wait", a.button = j["wait"].get<int>();
         else if (j.contains("drop")) a.kind = "drop", a.text = j["drop"].get<std::string>(); // a file from the file manager
@@ -225,6 +252,14 @@ bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::
             }
         run.actions.push_back(std::move(a));
     }
+    *out = std::move(run.actions);
+    return true;
+}
+
+bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::string* error) {
+    UiRun run;
+    run.client = client;
+    if (!parseUiActions(arg, &run.actions, error)) return false;
     uiprobe::start(); // a UI test owns the pointer from now on
     m_uiRuns.push_back(std::move(run));
     return true;

@@ -522,6 +522,34 @@ TEST(LiveLink, BadRequestsGetAReasonNotACrash) {
     EXPECT_EQ(link.port(), 0);
 }
 
+TEST(LiveLink, UiInputTapsAKeyForExactlyTheFramesAsked) {
+    using A = LiveLinkModule::UiAction;
+    auto parse = [](const std::string& list, std::vector<A>* out, std::string* error) { return LiveLinkModule::parseUiActions(list, out, error); };
+    std::vector<A> a;
+    std::string error;
+    // One frame: down and up in the same action (the same frame).
+    ASSERT_TRUE(parse(R"([{"tap":"Space"}])", &a, &error)) << error;
+    ASSERT_EQ(a.size(), 1u);
+    EXPECT_EQ(a[0].kind, "key");
+    // Three frames: down, a wait of one frame, up (the down and the wait take a frame each, the up the frame after: held 3 frames).
+    ASSERT_TRUE(parse(R"([{"tap":"Space","frames":3}])", &a, &error)) << error;
+    ASSERT_EQ(a.size(), 3u);
+    EXPECT_EQ(a[0].kind, "keydown");
+    EXPECT_EQ(a[1].kind, "wait");
+    EXPECT_EQ(a[1].button, 1);
+    EXPECT_EQ(a[2].kind, "keyup");
+    // One frame held: down, then up the next frame.
+    ASSERT_TRUE(parse(R"([{"tap":"E","frames":1}])", &a, &error)) << error;
+    ASSERT_EQ(a.size(), 2u);
+    EXPECT_EQ(a[0].kind, "keydown");
+    EXPECT_EQ(a[1].kind, "keyup");
+    EXPECT_FALSE(parse(R"([{"tap":"NotAKey"}])", &a, &error));
+    EXPECT_NE(error.find("no key named 'NotAKey'"), std::string::npos) << error;
+    EXPECT_FALSE(parse(R"([{"tap":"Space","frames":-1}])", &a, &error));
+    EXPECT_NE(error.find("frames must be"), std::string::npos) << error;
+    EXPECT_FALSE(parse(R"([{"tap":"Space","frames":601}])", &a, &error));
+}
+
 // Coordinator 2026-11-25 (R7): a game that came with the engine (the Showcase from the launcher) is the engine's own
 // files; the editor offers "Make my own copy" before saving. The copy runs in the game's program with its own scripts.
 TEST(Projects, AGameThatCameWithTheEngineCanBeCopiedToYourOwn) {
