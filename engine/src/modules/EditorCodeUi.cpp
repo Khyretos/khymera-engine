@@ -30,6 +30,7 @@
 #include "kke/UiProbe.h"
 
 #include "kke/Gui.h"
+#include "kke/JsonForm.h"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -57,9 +58,10 @@ struct CodeFile {
     std::string saved; // what is on disk as of the last read or write
     fs::file_time_type mtime{};
     bool markdown = false;
+    bool json = false;     // a .json file: the form beside the text (kke/JsonForm.h, CB TASKS 1.32)
     bool readOnly = false; // the engine's own source (Open source on a built-in shape): looked at, never written
     code::Lang lang = code::Lang::Plain;
-    bool preview = true; // Markdown: the rendered side
+    bool preview = true; // Markdown: the rendered side; JSON: the form
     // The coloured view's cache: the state each line starts in, and where each line starts in `text`.
     bool viewValid = false;
     std::vector<code::State> lineState;
@@ -116,6 +118,100 @@ bool isMarkdown(const std::string& path) {
     std::string e = fs::path(path).extension().string();
     std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return char(std::tolower(c)); });
     return e == ".md" || e == ".markdown";
+}
+
+bool isJson(const std::string& path) {
+    std::string e = fs::path(path).extension().string();
+    std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    return e == ".json";
+}
+
+// The form beside a JSON file (CB TASKS 1.32, rule R1: a game's numbers are edited in the editor, not only as text):
+// numbers, switches and words as fields named by their keys, objects and lists as groups. A "// name" key is that
+// field's (i); "// what" explains its group. A change writes only that value's characters into `text` (the file
+// keeps its layout); one change a frame, then the form reads the text again. True when `text` changed.
+namespace jf = jsonform;
+bool jsonField(std::string& text, const jf::Node& node, const std::string& label, const std::string& why, int depth);
+bool jsonGroup(std::string& text, const jf::Node& node, int depth) {
+    if (node.kind == jf::Node::Kind::Object) {
+        if (const std::string what = jf::note(node, "what"); !what.empty()) {
+            // its first sentence, the rest under the (i): a long note would push the fields out of sight
+            const size_t stop = what.find(". ");
+            if (stop == std::string::npos || stop > 160) {
+                ui::hint(what.substr(0, std::min<size_t>(what.size(), 160)).c_str());
+            } else {
+                ui::hint(what.substr(0, stop + 1).c_str());
+            }
+            if (stop != std::string::npos || what.size() > 160) {
+                gui::sameLine();
+                ui::info(what.c_str());
+            }
+        }
+        int n = 0;
+        for (const jf::Node& kid : node.kids) {
+            if (jf::isNote(kid.key)) continue;
+            gui::pushId(n++);
+            const bool changed = jsonField(text, kid, kid.key, jf::note(node, kid.key), depth);
+            gui::popId();
+            if (changed) return true;
+        }
+        if (n == 0) gui::textDisabled("(nothing in it)");
+    } else {
+        for (size_t i = 0; i < node.kids.size(); ++i) {
+            gui::pushId(int(i));
+            const bool changed = jsonField(text, node.kids[i], std::to_string(i + 1), {}, depth);
+            gui::popId();
+            if (changed) return true;
+        }
+        if (node.kids.empty()) gui::textDisabled("(empty list)");
+    }
+    return false;
+}
+bool jsonField(std::string& text, const jf::Node& node, const std::string& label, const std::string& why, int depth) {
+    using K = jf::Node::Kind;
+    if (node.kind == K::Object || node.kind == K::Array) {
+        // groups start closed: a file of nine items shows nine names; the one you open shows its fields
+        const bool open = gui::treeNode(label.c_str(), "%s  %s", label.c_str(),
+                                        node.kind == K::Array ? "(list)" : "");
+        if (!why.empty()) ui::tip(why.c_str());
+        if (!open) return false;
+        const bool changed = jsonGroup(text, node, depth + 1);
+        gui::treePop();
+        return changed;
+    }
+    ui::fieldLabel(label.c_str());
+    const float infoW = why.empty() ? 0.0f : gui::fontSize() * 1.6f;
+    gui::setNextItemWidth(-infoW - 1.0f);
+    std::string literal;
+    switch (node.kind) {
+    case K::Number:
+        if (node.integer && node.number >= -2.0e9 && node.number <= 2.0e9) {
+            int v = int(node.number);
+            if (gui::inputInt("##v", &v, 1, 10)) literal = jf::numberLiteral(double(v), true);
+        } else {
+            double v = node.number;
+            if (gui::inputDouble("##v", &v, 0.0, 0.0, "%g")) literal = jf::numberLiteral(v, false);
+        }
+        break;
+    case K::Bool: {
+        bool v = node.boolean;
+        if (gui::checkbox(v ? "on##v" : "off##v", &v)) literal = v ? "true" : "false";
+        break;
+    }
+    case K::String: {
+        std::string v = node.text;
+        if (gui::inputText("##v", v)) literal = jf::stringLiteral(v);
+        break;
+    }
+    default: gui::textDisabled("(empty)"); break;
+    }
+    if (!why.empty()) {
+        gui::sameLine();
+        ui::info(why.c_str());
+    }
+    if (literal.empty()) return false;
+    jf::replace(text, node, literal);
+    return true;
 }
 
 bool readFile(const std::string& path, std::string& out, std::string& error) {
@@ -825,6 +921,7 @@ bool EditorModule::openCode(const std::string& path, std::string* error) {
     std::error_code ec;
     f.mtime = fs::last_write_time(path, ec);
     f.markdown = isMarkdown(path);
+    f.json = isJson(path);
     f.lang = code::langForPath(path);
     c.files.push_back(std::move(f));
     release(int(c.files.size()) - 1);
@@ -935,6 +1032,11 @@ void EditorModule::codeTabs() {
         CodeFile& f = c.files[size_t(c.current)];
         if (gui::tabItemButton(f.preview ? "Hide preview" : "Show preview", gui::TabItemFlags::Trailing)) f.preview = !f.preview;
         ui::tip("The rendered Markdown beside the text.");
+    } else if (c.current >= 0 && c.current < int(c.files.size()) && c.files[size_t(c.current)].json && !c.files[size_t(c.current)].readOnly) {
+        CodeFile& f = c.files[size_t(c.current)];
+        if (gui::tabItemButton(f.preview ? "Hide form" : "Show form", gui::TabItemFlags::Trailing)) f.preview = !f.preview;
+        ui::tip("Every value of this file as a field beside the text: change a number, a switch or a word there instead of in the "
+                "text. Only that value changes in the file; Save (Ctrl+S) writes it.");
     }
     gui::endTabBar();
     c.pendingFocus = -1;
@@ -1042,7 +1144,7 @@ void EditorModule::codePage() {
     const std::vector<aitools::Highlight> marks = aitools::highlights(f.path);
     const std::vector<Diagnostic> problems = fileProblems(c, f);
     const glm::vec2 avail = gui::contentRegionAvail();
-    const bool both = f.markdown && f.preview;
+    const bool both = (f.markdown || (f.json && !f.readOnly)) && f.preview;
     const float editW = both ? std::floor(avail.x * 0.5f) : avail.x;
     ensureLines(f);
     ui::pushFont(ui::font(ui::Font::Code));
@@ -1192,7 +1294,14 @@ void EditorModule::codePage() {
         gui::pushStyleColor(gui::StyleColor::ChildBg, ui::colour(ui::Colour::Plum));
         gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs, fs * 0.6f));
         gui::beginChild("##codePreviewPane", glm::vec2(avail.x - editW, avail.y), gui::ChildFlags::AlwaysUseWindowPadding);
-        drawMarkdown(f.text);
+        if (f.markdown) {
+            drawMarkdown(f.text);
+        } else {
+            jf::Node root;
+            std::string why;
+            if (!jf::parse(f.text, root, &why)) ui::message(ui::Colour::Warn, ("The form waits for the text to be JSON again: " + why).c_str());
+            else if (jsonGroup(f.text, root, 0)) f.touched();
+        }
         gui::endChild();
         gui::popStyleVar();
         gui::popStyleColor();

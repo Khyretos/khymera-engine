@@ -337,6 +337,7 @@ set(ENGINE_SOURCES
     src/VirtualKeyboard.cpp
     src/CodeBuffer.cpp
     src/CodeCheck.cpp
+    src/JsonForm.cpp
     src/CodeCppApi.cpp
     src/backends/webaudio/WebAudioBackend.cpp
     src/modules/SoundVisualizerModule.cpp
