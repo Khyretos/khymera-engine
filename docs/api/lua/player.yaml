@@ -1,0 +1,536 @@
+table: player
+module: ''
+tip: The player character
+doc: 'The player''s body in Chaos Buddies and Kreative Destruction: walking, hands, held items, gestures and swings.
+  Game table, not the engine.'
+functions:
+- name: body
+  tip: The player's character model instance (for models.* and combat.body), or nil.
+  doc: |
+    Use it to play effects on the body or to get its hurt boxes.
+  params: []
+  returns:
+  - name: inst
+    type: integer
+    doc: Model instance id; nil without a body
+  source: games/chaos_buddies/src/PlayerModule.cpp:317
+  stability: experimental
+- name: carry
+  tip: Carries a crate in both arms (size, colour); nil lets go; no argument gives its centre.
+  doc: |
+    A cube of `size` metres drawn in front of the chest, locked to the body, hands on its sides. Chaos Buddies spins a physics crate in the hands.
+  params:
+  - name: size
+    type: number
+    doc: Cube size (m); nil lets go
+    optional: true
+  - name: color
+    type: Vec
+    doc: RGB 0 to 1
+    optional: true
+    default: (0.78, 0.3, 0.22)
+  - name: draw
+    type: boolean
+    doc: Draw the crate
+    optional: true
+    default: 'true'
+  returns:
+  - name: centre
+    type: Vec
+    doc: The crate centre (world); only when called with no argument and carrying
+  source: games/chaos_buddies/src/PlayerModule.cpp:404
+  returns_vary: true
+  stability: experimental
+- name: crouch
+  tip: Crouches (true) or stands where there is room (false), as the crouch button toggles it.
+  doc: |
+    Standing up waits until there is room above.
+  params:
+  - name: 'on'
+    type: boolean
+    doc: true crouches
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp:395
+  stability: experimental
+- name: down
+  tip: Knocks the player out (no move, jump or climb) or wakes them; gives the state.
+  doc: |
+    With an argument it sets the state; always returns it.
+  params:
+  - name: 'on'
+    type: boolean
+    doc: true knocks out
+    optional: true
+  returns:
+  - name: down
+    type: boolean
+    doc: Knocked out now
+  source: games/chaos_buddies/src/PlayerModule.cpp:431
+  stability: experimental
+- name: endStrike
+  tip: Stops the swing; the arms go back to the walk (a feint, a hit taken).
+  doc: |
+    Blends back in 0.1 s.
+  params: []
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp:1069
+  stability: experimental
+- name: facing
+  tip: The way the player faces.
+  doc: |
+    A flat direction vector of the body.
+  params: []
+  returns:
+  - name: dir
+    type: Vec
+    doc: Facing direction
+  source: games/chaos_buddies/src/PlayerModule.cpp:441
+  stability: experimental
+- name: gesture
+  tip: How strongly each body gesture is on right now.
+  doc: |
+    For debugging and tests of the gestures set by player.gestures. Gives nil without a body.
+  params: []
+  returns:
+  - name: state
+    type: table
+    doc: '{squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight}: 0 to 1, lean in degrees'
+  source: games/chaos_buddies/src/PlayerModule.cpp:1117
+  stability: experimental
+- name: gestures
+  tip: Turns the body's gestures on or off and tunes them.
+  doc: |
+    Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62).
+  params:
+  - name: settings
+    type: table
+    doc: '{reach = true, squeeze = true, ..., squeezeTurn = 62, ...}'
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp:1089
+  stability: experimental
+- name: grip
+  tip: What the hands hold (hang, climb, vault, leap, wallrun) and the edge height.
+  doc: |
+    For climbing games.
+  params: []
+  returns:
+  - name: state
+    type: string
+    doc: The grip state
+  - name: edge
+    type: number
+    doc: Edge height, m
+  source: games/chaos_buddies/src/PlayerModule.cpp:420
+  returns_vary: true
+  stability: experimental
+- name: grips
+  tip: Where the two-handed tool's grips came from, for tests.
+  doc: |
+    "interactions.json" (the editor's grips) or "the model's shape" (the old shares of the tool's length).
+  params: []
+  returns:
+  - name: source
+    type: string
+    doc: The source
+  source: games/kreative_destruction/src/PlayerModule.cpp:545
+  stability: experimental
+- name: hand
+  tip: Where a hand was drawn last frame (world), or nil.
+  doc: |
+    So a thrown stone can sit in the hand and leave from it.
+  params:
+  - name: side
+    type: string
+    doc: '"left" or "right"'
+    optional: true
+    default: '"right"'
+  returns:
+  - name: pos
+    type: Vec
+    doc: Hand position; nil without a body
+  source: games/chaos_buddies/src/PlayerModule.cpp:925
+  stability: experimental
+- name: held
+  tip: The held item's top, head and how far it is raised; nil when nothing is held.
+  doc: |
+    Read in an update it is where the body put it last frame: use player.onHeld to move things with it. Raise is 0 at the side to 1 carried up.
+  params: []
+  returns:
+  - name: top
+    type: Vec
+    doc: Top of the item
+  - name: head
+    type: Vec
+    doc: Middle of its head (where a torch burns)
+  - name: raise
+    type: number
+    doc: 0 to 1
+  source: games/chaos_buddies/src/PlayerModule.cpp:347
+  returns_vary: true
+  stability: experimental
+- name: heldItem
+  tip: 'The held item''s model instance (combat.wield {placed = true}: its blade), or nil.'
+  doc: |
+    The model instance of what player.hold put in the hand.
+  params: []
+  returns:
+  - name: inst
+    type: integer
+    doc: Model instance id; nil when nothing is held
+  source: games/chaos_buddies/src/PlayerModule.cpp:338
+  stability: experimental
+- name: hold
+  tip: Puts a model in the player's hands; nil puts it away.
+  doc: |
+    Without grip, the model's first grab point in interactions.json decides where the hand holds it (place, turn and radius); grab = true prefers that grab point to a given grip. hand = "left" carries it in the left hand.
+  params:
+  - name: model
+    type: integer
+    doc: A model id (models.load); nil puts it away
+  - name: opts
+    type: table
+    doc: '{grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false}'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when done; false and why otherwise
+  - name: why
+    type: string
+    doc: Why not (only with false)
+  errors_seen:
+  - 'player.hold: hand must be \"left\" or \"right\"'
+  - 'player.hold: grip and radius must be numbers'
+  source: games/chaos_buddies/src/PlayerModule.cpp:276
+  returns_vary: true
+  stability: experimental
+- name: holdAdjust
+  tip: Turns the held item about its handle (16 numbers); nil resets it.
+  doc: |
+    A column-major 4x4 matrix in the item's own space (combat.heldAdjust gives it), so the weapon's striking side leads the swing.
+  params:
+  - name: m
+    type: table
+    doc: 16 numbers; nil resets
+    optional: true
+  returns: []
+  errors_seen:
+  - 'player.holdAdjust: 16 numbers'
+  source: games/chaos_buddies/src/PlayerModule.cpp:324
+  stability: experimental
+- name: jump
+  tip: Jumps, vaults or climbs, whatever the way ahead offers, as the jump button does.
+  doc: |
+    For scripted tours and tests.
+  params: []
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp:390
+  stability: experimental
+- name: look
+  tip: The head turns to a point; nil stops.
+  doc: |
+    A gesture of the body; see player.gestures.
+  params:
+  - name: pos
+    type: Vec
+    doc: World point; nil stops
+    optional: true
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp:1081
+  stability: experimental
+- name: looking
+  tip: Seconds since the player last turned the camera (mouse or stick).
+  doc: |
+    Huge before the first turn. Use it to hand the camera back to a script after the player stops looking.
+  params: []
+  returns:
+  - name: seconds
+    type: number
+    doc: Seconds
+  source: games/chaos_buddies/src/PlayerModule.cpp:949
+  stability: experimental
+- name: loseGrip
+  tip: The hands let go and the body falls.
+  doc: |
+    For climbing games (barbed wire, a hit).
+  params: []
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when they let go
+  source: games/chaos_buddies/src/PlayerModule.cpp:437
+  stability: experimental
+- name: motionReport
+  tip: 'What the motion verifier found so far ("PASS: ..." or "FAIL: ...").'
+  doc: |
+    Pair with player.verifyMotion. Gives "no animated body" without a body.
+  params:
+  - name: json
+    type: boolean
+    doc: The report as JSON
+    optional: true
+    default: 'false'
+  returns:
+  - name: report
+    type: string
+    doc: The report
+  source: games/kreative_destruction/src/PlayerModule.cpp:538
+  stability: experimental
+- name: onHeld
+  tip: Calls fn(top, head, raise) every frame something is held, after the body placed it.
+  doc: |
+    A flame moved from an update lags a frame behind the torch; this does not.
+  params:
+  - name: fn
+    type: function
+    doc: fn(top, head, raise); nil to stop
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp:361
+  stability: experimental
+  returns_vary: true
+- name: pickUp
+  tip: Bends down, the hand takes an item, and stands up.
+  doc: |
+    The instance goes from the world; with a model the player carries it (player.hold).
+  params:
+  - name: pos
+    type: Vec
+    doc: Where the item lies
+  - name: opts
+    type: table
+    doc: '{instance = id, model = id, grip = 0.25, radius = 0.02, low = false}'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when started
+  errors_seen:
+  - 'player.pickUp: pos must be a Vec'
+  source: games/chaos_buddies/src/PlayerModule.cpp:971
+  stability: experimental
+- name: poseCheck
+  tip: Starts or reads the pose check on the two-handed hold and swing.
+  doc: |
+    player.poseCheck(true) starts it; without an argument it reads. A test fails the swing when bad > 0.
+  params:
+  - name: 'on'
+    type: boolean
+    doc: true starts, false stops
+    optional: true
+  returns:
+  - name: result
+    type: table
+    doc: '{frames, bad, report}: frames checked, frames with a fault, "rule part amount at t s" lines worst first'
+  source: games/kreative_destruction/src/PlayerModule.cpp:510
+  stability: experimental
+- name: position
+  tip: The player's feet position.
+  doc: |
+    World position of the character.
+  params: []
+  returns:
+  - name: pos
+    type: Vec
+    doc: Feet position
+  source: games/chaos_buddies/src/PlayerModule.cpp:260
+  stability: experimental
+- name: reach
+  tip: A hand goes out to a point and back.
+  doc: |
+    A gesture; the hand holds out for `hold` seconds.
+  params:
+  - name: pos
+    type: Vec
+    doc: World point
+  - name: opts
+    type: table
+    doc: '{hand = "left" or "right", hold = 0.6}'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when started
+  errors_seen:
+  - 'player.reach: pos must be a Vec'
+  source: games/chaos_buddies/src/PlayerModule.cpp:954
+  stability: experimental
+- name: skin
+  tip: Uses a character model instead of the mannequin; nil goes back.
+  doc: |
+    Pass models.load("SK_Character_...").
+  params:
+  - name: model
+    type: integer
+    doc: A model id; nil goes back
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when changed
+  source: games/chaos_buddies/src/PlayerModule.cpp:1149
+  stability: experimental
+- name: speedScale
+  tip: How fast the player moves, as a factor of normal.
+  doc: |
+    Chaos Buddies slows a player down while carrying a crate; no argument only reads it.
+  params:
+  - name: scale
+    type: number
+    doc: The factor
+    optional: true
+  returns:
+  - name: scale
+    type: number
+    doc: The factor now
+  source: games/chaos_buddies/src/PlayerModule.cpp:414
+  returns_vary: true
+  stability: experimental
+- name: steer
+  tip: Walks the player that way while the stick is idle; nil stops.
+  doc: |
+    For scripted walks and bots. dir must be finite.
+  params:
+  - name: dir
+    type: Vec
+    doc: The way to walk (flat); nil stops
+    optional: true
+  - name: opts
+    type: table
+    doc: '{slow = true} to walk slowly'
+    optional: true
+  returns: []
+  errors_seen:
+  - 'player.steer: dir must be a Vec'
+  source: games/chaos_buddies/src/PlayerModule.cpp:373
+  stability: experimental
+- name: stow
+  tip: Puts the held tool on the back (true) or back into the hands (false).
+  doc: |
+    The hands are free to carry meanwhile.
+  params:
+  - name: 'on'
+    type: boolean
+    doc: true stows
+  returns: []
+  source: games/kreative_destruction/src/PlayerModule.cpp:565
+  stability: experimental
+- name: stowed
+  tip: Is the held tool on the back.
+  doc: |
+    See player.stow.
+  params: []
+  returns:
+  - name: stowed
+    type: boolean
+    doc: true while stowed
+  source: games/kreative_destruction/src/PlayerModule.cpp:569
+  stability: experimental
+- name: strike
+  tip: Plays a swing clip on the arms; true when one played.
+  doc: |
+    The first name that is a clip plays. hitAt (seconds) sets the clip's rate so the weapon hand is fastest then: pass combat's windup + active / 2 and the blade is in the target while combat tests the hit. rate is the fallback.
+  params:
+  - name: clips
+    type: string
+    doc: A clip name or a list of names (table)
+  - name: opts
+    type: table
+    doc: '{rate = 1, mirror = false, hitAt = 0}'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when a clip played
+  errors_seen:
+  - 'player.strike: rate must be above 0'
+  - 'player.strike: hitAt must be 0 or more seconds'
+  source: games/chaos_buddies/src/PlayerModule.cpp:1042
+  stability: experimental
+- name: superpower
+  tip: No human speed limits on the body for some seconds (a dash, a blink).
+  doc: |
+    At most 60 s.
+  params:
+  - name: seconds
+    type: number
+    doc: How long
+    optional: true
+    default: '0.5'
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp:1074
+  stability: experimental
+- name: swing
+  tip: Starts the two-handed tool swing (sledgehammer), optionally aimed at a point.
+  doc: |
+    With `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into the surface; default: from the player to the target). The body turns to its stance and, in the wind-up, steps there (up to 1 m) so the head reaches.
+  params:
+  - name: opts
+    type: table
+    doc: '{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec}'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when a swing started
+  errors_seen:
+  - 'player.swing: seconds and hitAt must be above 0'
+  source: games/kreative_destruction/src/PlayerModule.cpp:471
+  stability: experimental
+- name: swinging
+  tip: Seconds into the swing, "walking" on the way to its stance, nil when none.
+  doc: |
+    Lets a script land the hit when the head really gets there.
+  params: []
+  returns:
+  - name: state
+    type: number
+    doc: Seconds into the swing, or the string "walking"; nil when not swinging
+  source: games/kreative_destruction/src/PlayerModule.cpp:495
+  returns_vary: true
+  stability: experimental
+- name: teleport
+  tip: Puts the player somewhere, optionally turned.
+  doc: |
+    `facing` (a flat Vec) also turns the body and puts the camera behind it, level.
+  params:
+  - name: pos
+    type: Vec
+    doc: Where the feet go
+  - name: facing
+    type: Vec
+    doc: The way they face
+    optional: true
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp:267
+  stability: experimental
+- name: verifyMotion
+  tip: Turns the engine's motion verifier on or off.
+  doc: |
+    Read what it found with player.motionReport.
+  params:
+  - name: 'on'
+    type: boolean
+    doc: true turns it on
+  returns: []
+  source: games/kreative_destruction/src/PlayerModule.cpp:534
+  stability: experimental
+- name: view
+  tip: First or third person (the V key); with a pitch it turns the view up or down.
+  doc: |
+    "first" is the full-body first person: look down and you see your body.
+  params:
+  - name: name
+    type: string
+    doc: '"first" or "third"'
+    optional: true
+  - name: pitch
+    type: number
+    doc: Degrees, minus is down
+    optional: true
+  returns:
+  - name: name
+    type: string
+    doc: The view now
+  errors_seen:
+  - 'player.view: \"first\" or \"third\", not ''%s'''
+  source: games/chaos_buddies/src/PlayerModule.cpp:938
+  stability: experimental

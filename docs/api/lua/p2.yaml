@@ -1,0 +1,240 @@
+table: p2
+module: ''
+tip: The second player of Chaos Buddies
+doc: 'Split-screen second player of Chaos Buddies: position, hands, buttons, camera. Mirrors player.* for the second
+  seat. A game table, not the engine.'
+functions:
+- name: body
+  tip: The second player's character model instance (for models.* and hurt boxes), or nil.
+  doc: |
+    Same as player.body for the second player.
+  params: []
+  returns:
+  - name: inst
+    type: integer
+    doc: Model instance id; nil before they join
+  source: games/chaos_buddies/src/Versus.cpp:221
+  stability: experimental
+- name: camera
+  tip: Where the second player's camera is and where it looks.
+  doc: |
+    For aiming and HUD marks in split screen. Gives nothing before they join.
+  params: []
+  returns:
+  - name: pos
+    type: Vec
+    doc: Camera position
+  - name: forward
+    type: Vec
+    doc: Unit forward vector
+  source: games/chaos_buddies/src/Versus.cpp:249
+  stability: experimental
+- name: carry
+  tip: Carries a crate in both arms (size, colour); nil lets go; no argument gives its centre.
+  doc: |
+    As player.carry for the second player: a cube of `size` metres drawn in front of the chest, hands on its sides.
+  params:
+  - name: size
+    type: number
+    doc: Cube size (m); nil lets go
+    optional: true
+  - name: color
+    type: Vec
+    doc: RGB 0 to 1
+    optional: true
+    default: (0.78, 0.3, 0.22)
+  - name: draw
+    type: boolean
+    doc: Draw the crate
+    optional: true
+    default: 'true'
+  returns:
+  - name: centre
+    type: Vec
+    doc: The crate centre (world), only when called with no argument and carrying
+  source: games/chaos_buddies/src/Versus.cpp:191
+  returns_vary: true
+  stability: experimental
+- name: down
+  tip: Knocks the second player out (no move, jump or climb) or wakes them; gives the state.
+  doc: |
+    With an argument it sets the state; always returns it.
+  params:
+  - name: 'on'
+    type: boolean
+    doc: true knocks out
+    optional: true
+  returns:
+  - name: down
+    type: boolean
+    doc: Knocked out now
+  source: games/chaos_buddies/src/Versus.cpp:216
+  stability: experimental
+- name: facing
+  tip: The way the second player faces, or nil before they join.
+  doc: |
+    A direction vector.
+  params: []
+  returns:
+  - name: dir
+    type: Vec
+    doc: Facing direction
+  source: games/chaos_buddies/src/Versus.cpp:133
+  stability: experimental
+- name: grip
+  tip: What the hands hold (hang, climb, vault, leap, wallrun) and the edge height.
+  doc: |
+    As player.grip.
+  params: []
+  returns:
+  - name: state
+    type: string
+    doc: The grip state
+  - name: edge
+    type: number
+    doc: Edge height, m
+  source: games/chaos_buddies/src/Versus.cpp:202
+  returns_vary: true
+  stability: experimental
+- name: held
+  tip: Is a second-player action held down right now.
+  doc: |
+    Reads the second player's own controller. False before they join.
+  params:
+  - name: action
+    type: string
+    doc: An input action name
+  returns:
+  - name: held
+    type: boolean
+    doc: true while held
+  source: games/chaos_buddies/src/Versus.cpp:156
+  stability: experimental
+- name: hold
+  tip: Puts a model in the second player's hands; nil puts it away.
+  doc: |
+    As player.hold, with a fixed grip. False before they join.
+  params:
+  - name: model
+    type: integer
+    doc: A model id; nil puts it away
+  - name: low
+    type: boolean
+    doc: Held at the side, arm hanging
+    optional: true
+    default: 'false'
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when done
+  source: games/chaos_buddies/src/Versus.cpp:163
+  stability: experimental
+- name: holdAdjust
+  tip: Turns the held item about its handle (16 numbers); nil resets it.
+  doc: |
+    As player.holdAdjust: a column-major 4x4 matrix in the item's own space.
+  params:
+  - name: m
+    type: table
+    doc: 16 numbers; nil resets
+    optional: true
+  returns: []
+  errors_seen:
+  - 'p2.holdAdjust: 16 numbers'
+  source: games/chaos_buddies/src/Versus.cpp:175
+  stability: experimental
+- name: joined
+  tip: Has the second player joined.
+  doc: |
+    The other p2 functions give nothing or false before that.
+  params: []
+  returns:
+  - name: joined
+    type: boolean
+    doc: true once joined
+  source: games/chaos_buddies/src/Versus.cpp:124
+  stability: experimental
+- name: loseGrip
+  tip: The second player's hands let go and the body falls.
+  doc: |
+    As player.loseGrip.
+  params: []
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when they let go
+  source: games/chaos_buddies/src/Versus.cpp:212
+  stability: experimental
+- name: position
+  tip: The second player's feet, or nil before they join.
+  doc: |
+    Where their character stands.
+  params: []
+  returns:
+  - name: pos
+    type: Vec
+    doc: Feet position
+  source: games/chaos_buddies/src/Versus.cpp:128
+  stability: experimental
+- name: pressed
+  tip: Did the second player press an action this frame (their own controller).
+  doc: |
+    False before they join.
+  params:
+  - name: action
+    type: string
+    doc: An input action name
+  returns:
+  - name: pressed
+    type: boolean
+    doc: true on the frame it went down
+  source: games/chaos_buddies/src/Versus.cpp:150
+  stability: experimental
+- name: speedScale
+  tip: How fast the second player moves (0.1 to 1 of normal); no argument just reads it.
+  doc: |
+    Chaos Buddies slows a player down while carrying a crate.
+  params:
+  - name: scale
+    type: number
+    doc: 0.1 to 1
+    optional: true
+  returns:
+  - name: scale
+    type: number
+    doc: The scale now
+  source: games/chaos_buddies/src/Versus.cpp:227
+  stability: experimental
+- name: strike
+  tip: Plays a swing clip on the second player's arms; true when one played.
+  doc: |
+    Takes the first usable clip name from the list (up to 16).
+  params:
+  - name: clips
+    type: table
+    doc: A list of clip names (or one name)
+  - name: opts
+    type: table
+    doc: '{rate = 1}: play speed'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when a clip played
+  source: games/chaos_buddies/src/Versus.cpp:233
+  stability: experimental
+- name: teleport
+  tip: Puts the second player somewhere, optionally turned.
+  doc: |
+    Does nothing before they join.
+  params:
+  - name: pos
+    type: Vec
+    doc: Where their feet go
+  - name: facing
+    type: Vec
+    doc: The way they face
+    optional: true
+  returns: []
+  source: games/chaos_buddies/src/Versus.cpp:139
+  stability: experimental

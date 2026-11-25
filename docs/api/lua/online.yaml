@@ -1,0 +1,232 @@
+table: online
+module: ''
+tip: Online play of the dungeon demo
+doc: 'Host and joiner helpers of the dungeon demo: remote players, held items, shared world options. A demo table,
+  not the engine.'
+functions:
+- name: adopt
+  tip: 'On a joiner: builds the host''s world; true when the scripts load again to do it.'
+  doc: |
+    Compares the host's world options with the ones this screen built from. If they differ (or force is set on the first adopt) the scripts reload to build the host's dungeon. Gives false on a host or offline.
+  params:
+  - name: options
+    type: table
+    doc: The world options of this script (strings, numbers, booleans)
+  - name: force
+    type: boolean
+    doc: Reload on the first adopt even when the options match
+    optional: true
+    default: 'false'
+  returns:
+  - name: reloading
+    type: boolean
+    doc: true when the scripts load again
+  source: demos/dungeon_demo/src/Online.cpp:596
+  stability: experimental
+- name: bot
+  tip: 'Host: shows one of its own characters to the others as a network player; nil removes it.'
+  doc: |
+    The others draw it from online.remotes (character "dungeon.bot"). Only works while hosting.
+  params:
+  - name: slot
+    type: integer
+    doc: A bot slot (2 and up)
+  - name: opts
+    type: table
+    doc: '{pos, facing, state, flags, speed, health, name}; nil removes the bot'
+    optional: true
+  returns: []
+  errors_seen:
+  - 'online.bot: slot %d to %d'
+  source: demos/dungeon_demo/src/Online.cpp:642
+  stability: experimental
+- name: endStrike
+  tip: Stops the strike clip playing on a friend's body.
+  doc: |
+    See online.strike.
+  params:
+  - name: id
+    type: integer
+    doc: The remote player id
+  returns: []
+  source: demos/dungeon_demo/src/Online.cpp:537
+  stability: experimental
+- name: hold
+  tip: Puts a model in a friend's hands; nil puts it away.
+  doc: |
+    Gives false when there is no body for that player yet.
+  params:
+  - name: id
+    type: integer
+    doc: The remote player id
+  - name: model
+    type: integer
+    doc: A model id; nil puts it away
+  - name: opts
+    type: table
+    doc: '{grip = 0.25, radius = 0.02}'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when the body took it
+  source: demos/dungeon_demo/src/Online.cpp:490
+  stability: experimental
+- name: onHeld
+  tip: Calls fn(id, top, head, raise) after a friend's body placed its item.
+  doc: |
+    For effects that must follow the held item without lag.
+  params:
+  - name: fn
+    type: function
+    doc: fn(id, top, head, raise); nil to stop
+  returns: []
+  source: demos/dungeon_demo/src/Online.cpp:564
+  stability: experimental
+  returns_vary: true
+- name: option
+  tip: A world option of the host this screen joined.
+  doc: |
+    Gives false when this screen has not joined a host's world; otherwise true and the value (nil when unset).
+  params:
+  - name: name
+    type: string
+    doc: The option name
+  returns:
+  - name: has
+    type: boolean
+    doc: true once joined
+  - name: value
+    type: string
+    doc: The value the host set, or nil
+  source: demos/dungeon_demo/src/Online.cpp:542
+  returns_vary: true
+  stability: experimental
+- name: playerId
+  tip: This screen's network id for local player 1 or 2.
+  doc: |
+    0 while not connected.
+  params:
+  - name: slot
+    type: integer
+    doc: 0 for player 1, 1 for player 2
+    optional: true
+    default: '0'
+  returns:
+  - name: id
+    type: integer
+    doc: The id
+  source: demos/dungeon_demo/src/Online.cpp:421
+  stability: experimental
+- name: remotes
+  tip: Every other player (and the host's bots) with where this screen draws them.
+  doc: |
+    One entry per remote player each call.
+  params: []
+  returns:
+  - name: players
+    type: table
+    doc: A list of {id, name, character, pos, facing, netPos, yaw, speed, state, held, flags, health, top, head,
+      body}
+  source: demos/dungeon_demo/src/Online.cpp:435
+  stability: experimental
+- name: replicateCrates
+  tip: Makes the level's breakable boxes break along the host's cuts.
+  doc: |
+    Tells the network layer which breakable ids to keep in step between host and joiners.
+  params:
+  - name: ids
+    type: table
+    doc: A list of breakable ids
+  returns:
+  - name: n
+    type: integer
+    doc: How many were registered
+  source: demos/dungeon_demo/src/Online.cpp:624
+  stability: experimental
+- name: setHeld
+  tip: Tells the others what this screen's player holds, and its flags.
+  doc: |
+    Sent with the player's state.
+  params:
+  - name: kind
+    type: integer
+    doc: What is held (0 to 255; 0 nothing)
+  - name: flags
+    type: integer
+    doc: Bits of flags (0 to 255)
+    optional: true
+    default: '0'
+  - name: slot
+    type: integer
+    doc: 0 for player 1, 1 for player 2
+    optional: true
+    default: '0'
+  returns: []
+  errors_seen:
+  - 'online.setHeld: slot 0 (player 1) or 1 (player 2)'
+  source: demos/dungeon_demo/src/Online.cpp:427
+  stability: experimental
+- name: setWorld
+  tip: 'Host: the options this dungeon was built with.'
+  doc: |
+    Joiners compare these with their own in online.adopt.
+  params:
+  - name: options
+    type: table
+    doc: World options (strings, numbers, booleans)
+  returns: []
+  source: demos/dungeon_demo/src/Online.cpp:591
+  stability: experimental
+- name: state
+  tip: Offline, host or client, and whether a connection is up.
+  doc: |
+    A host counts as connected.
+  params: []
+  returns:
+  - name: role
+    type: string
+    doc: '"offline", "host" or "client"'
+  - name: connected
+    type: boolean
+    doc: Connected
+  source: demos/dungeon_demo/src/Online.cpp:415
+  stability: experimental
+- name: stepAside
+  tip: Steps a just-placed player clear of anyone standing there.
+  doc: |
+    A joiner calls it once placed; the host may then see it.
+  params:
+  - name: slot
+    type: integer
+    doc: 0 for player 1, 1 for player 2
+    optional: true
+    default: '0'
+  returns: []
+  errors_seen:
+  - 'online.stepAside: slot 0 (player 1) or 1 (player 2)'
+  source: demos/dungeon_demo/src/Online.cpp:556
+  stability: experimental
+- name: strike
+  tip: Plays an arm clip on a friend's body, for a swing seen by the others.
+  doc: |
+    Plays the first of the clip names it finds. rate must be above 0 and hitAt 0 or more.
+  params:
+  - name: id
+    type: integer
+    doc: The remote player id
+  - name: clips
+    type: table
+    doc: A list of clip names
+  - name: opts
+    type: table
+    doc: '{rate = 1, mirror = false, hitAt = 0}: speed, flip left and right, time of the impact (s)'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when a clip played
+  errors_seen:
+  - 'online.strike: a rate above 0 and hitAt of 0 or more'
+  source: demos/dungeon_demo/src/Online.cpp:513
+  stability: experimental

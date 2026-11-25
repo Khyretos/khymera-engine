@@ -1,0 +1,36 @@
+table: graph
+module: ''
+tip: Node graph tracing
+doc: The hooks compiled node graphs call so the editor can show what ran. Internal use.
+functions:
+- name: ran
+  tip: 'Called by compiled node graphs: this node just ran.'
+  doc: |
+    Lets the editor light up the nodes that ran (CompileOptions::trace). Not for hand-written scripts.
+  params:
+  - name: id
+    type: integer
+    doc: The node id in the graph
+  returns: []
+  source: games/sandbox/PlayScripting.cpp:360
+  stability: experimental
+- name: saw
+  tip: 'Called by compiled node graphs: what went along a wire; gives it back unchanged.'
+  doc: |
+    Only records anything for the graph open in the editor (CompileOptions::watch), at most 24 characters of the value. Not for hand-written scripts.
+  params:
+  - name: id
+    type: integer
+    doc: The node id
+  - name: pin
+    type: string
+    doc: The pin name
+  - name: value
+    type: any
+    doc: The value on the wire
+  returns:
+  - name: value
+    type: any
+    doc: value, unchanged
+  source: games/sandbox/PlayScripting.cpp:366
+  stability: experimental

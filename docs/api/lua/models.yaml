@@ -69,12 +69,6 @@ functions:
   returns: [{name: group, type: string, doc: "Its group now (\"\" for none)"}]
   errors: ["not a model spawned by a script", "the group is a name (a string)"]
   example: models.group(tree, "Park/Trees")
-- name: inGroup
-  tip: Lists every model in a scene tree group, including groups inside it.
-  doc: '"Town" also returns the models in "Town/Shop 3".'
-  params: [{name: group, type: string, doc: "The group"}]
-  returns: [{name: models, type: "InstanceId[]", doc: "The models in it"}]
-  example: for _, m in ipairs(models.inGroup("Park")) do models.visible(m, false) end
 - name: move
   tip: Moves, turns and resizes one of this script's instances.
   doc: Puts the instance at a new position, yaw and scale (each time all three; yaw 0 and scale 1 when left out).
@@ -327,12 +321,37 @@ functions:
   - {name: instances, type: integer, doc: "Instances below full detail"}
   - {name: saved, type: integer, doc: "Triangles saved"}
   - {name: impostors, type: integer, doc: "Impostor cards drawn"}
-- name: name
-  tip: Sets or reads a script's model name in the editor's scene tree.
-  doc: A name only, for finding things in the editor. Leave the name out to read it.
+- name: inGroup
+  tip: Every model in a group or a group inside it, as a list of instances.
+  doc: |
+    "Town" holds "Town/Shop 3". A group's script walks them: for _, m in ipairs(models.inGroup("Trees")) do ... end.
   params:
-  - {name: inst, type: InstanceId, doc: "From models.spawn"}
-  - {name: name, type: string, optional: true, doc: "The new name"}
-  returns: [{name: name, type: string, doc: "Its name now"}]
-  errors: ["not a model spawned by a script", "the name is a string"]
-  example: models.name(tree, "Big oak")
+  - name: group
+    type: string
+    doc: The group name
+  returns:
+  - name: instances
+    type: table
+    doc: A list of instance ids
+  source: engine/src/modules/ScriptBindings.cpp:787
+  stability: experimental
+- name: name
+  tip: A model's name in the editor's scene tree; with a string it sets it.
+  doc: |
+    "" takes the name off and the tree shows the file's name again.
+  params:
+  - name: inst
+    type: InstanceId
+    doc: A model instance
+  - name: name
+    type: string
+    doc: The new name
+    optional: true
+  returns:
+  - name: name
+    type: string
+    doc: The name now
+  errors_seen:
+  - 'models.name: the name is a string'
+  source: engine/src/modules/ScriptBindings.cpp:760
+  stability: experimental

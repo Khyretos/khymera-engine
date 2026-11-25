@@ -50,11 +50,11 @@ function editor.faces(on) end
 ---@param name string The group; slashes nest
 function editor.group(inst, name) end
 
---- The group's id is made the first time it is asked for and kept in the save. Pass {icon = "tree"} to set the icon the scene tree shows.
----@param group string The group; slashes nest
----@param edit? {icon?: string} What to change
----@return table info The group's details
-function editor.groupInfo(group, edit) end
+--- The id is made on first use. Gives {id, icon, script}.
+---@param path string The group path, e.g. "Park/Trees"
+---@param opts? table {icon = "tree"} sets the icon
+---@return table info {id, icon, script}
+function editor.groupInfo(path, opts) end
 
 --- Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
 ---@param light Handle From light.point
@@ -62,11 +62,11 @@ function editor.groupInfo(group, edit) end
 ---@return string key The key the edit is saved under
 function editor.light(light, edit) end
 
---- A locked model stays where it is and is not picked in the scene view. One undo step. A model a script or the editor placed keeps the lock in editor_placed.json ("locked"); one the game's C++ spawned is locked for this run.
----@param inst InstanceId The model
----@param on? boolean Lock (true) or unlock (false); left out only reads
+--- One undo step. Gives the state.
+---@param instance integer A model instance
+---@param on? boolean true locks, false unlocks; left out only reads
 ---@return boolean locked Locked now
-function editor.lock(inst, on) end
+function editor.lock(instance, on) end
 
 --- Changes the current mood's values as the inspector does (with undo).
 ---@param edit {exposure?: number, sunFrom?: number, sunHeight?: number, sun?: number, fill?: number, fog?: number} What to change
@@ -118,14 +118,14 @@ function editor.placeHere(asset) end
 ---@return boolean done False when there was nothing to redo
 function editor.redo() end
 
---- The name shows in the scene tree and is saved. "" takes the name off.
----@param inst InstanceId Any model instance
----@param name string The new name
-function editor.rename(inst, name) end
+--- An empty name takes the name off; the tree shows the file's name again.
+---@param instance integer A model instance
+---@param name string The new name, e.g. "Big oak"
+function editor.rename(instance, name) end
 
---- Every model in the group, and every group inside it, moves to the new name. Slashes nest.
----@param from string The group now
----@param to string Its new name
+--- A path with / moves it inside another group.
+---@param from string The group, e.g. "Trees"
+---@param to string The new path, e.g. "Park/Trees"
 function editor.renameGroup(from, to) end
 
 --- The ids are the palette's (Ctrl+Shift+P shows them in its tooltips, docs/EDITOR.md "Commands and shortcuts"), e.g. scene.frame flies the camera to the selection. False when there is no such command or it is disabled now.
@@ -178,9 +178,9 @@ function editor.texture(file, everyCopy) end
 ---@return boolean done False when there was nothing to undo
 function editor.undo() end
 
---- One undo step. For a model a script or the editor placed the choice is the saved "visible" (Save keeps it); for one the game's C++ spawned it lasts until the game stops.
----@param inst InstanceId The model
----@param on? boolean Show (true) or hide (false); left out only reads
----@return boolean shown Drawn now
-function editor.visible(inst, on) end
+--- Gives the state; an error when it cannot be set.
+---@param instance integer A model instance
+---@param on? boolean true shows, false hides; left out only reads
+---@return boolean shown Shown now
+function editor.visible(instance, on) end
 

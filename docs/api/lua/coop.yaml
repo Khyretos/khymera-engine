@@ -1,0 +1,109 @@
+table: coop
+module: ''
+tip: The second player of the dungeon demo
+doc: 'Local two-player helpers of the dungeon demo: the partner''s position, hands and buttons. A demo table, not
+  the engine.'
+functions:
+- name: facing
+  tip: The way the second player faces, or nil before they join.
+  doc: |
+    A direction vector of the partner's character.
+  params: []
+  returns:
+  - name: dir
+    type: Vec
+    doc: Facing direction
+  source: demos/dungeon_demo/src/Coop.cpp:157
+  stability: experimental
+- name: held
+  tip: The top and head of what the partner holds; nil when empty.
+  doc: |
+    For effects on a held tool (a torch flame, a hammer head). Gives nothing when the partner has not joined or holds nothing.
+  params: []
+  returns:
+  - name: top
+    type: Vec
+    doc: Top of the held item
+  - name: head
+    type: Vec
+    doc: Middle of its head
+  source: demos/dungeon_demo/src/Coop.cpp:193
+  returns_vary: true
+  stability: experimental
+- name: hold
+  tip: Puts a model in the partner's hands; nil puts it away.
+  doc: |
+    The partner is the second local player. Gives false when they have not joined.
+  params:
+  - name: model
+    type: integer
+    doc: A model id (models.load); nil puts it away
+  - name: opts
+    type: table
+    doc: '{grip = 0.25, radius = 0.02}: how far down the handle the hand is (m), and the handle radius'
+    optional: true
+  returns:
+  - name: ok
+    type: boolean
+    doc: true when it was done
+  source: demos/dungeon_demo/src/Coop.cpp:174
+  stability: experimental
+- name: onHeld
+  tip: Calls fn(top, head, raise) each frame the partner holds something.
+  doc: |
+    Runs right after the partner's body placed the item, like player.onHeld, so a placed light or effect does not lag.
+  params:
+  - name: fn
+    type: function
+    doc: 'fn(top, head, raise): item top and head (Vec) and how far it is raised (number); nil to stop'
+  returns: []
+  source: demos/dungeon_demo/src/Coop.cpp:203
+  stability: experimental
+  returns_vary: true
+- name: players
+  tip: 1, or 2 once someone joined the second seat.
+  doc: |
+    Count of local players now playing.
+  params: []
+  returns:
+  - name: n
+    type: integer
+    doc: 1 or 2
+  source: demos/dungeon_demo/src/Coop.cpp:147
+  stability: experimental
+- name: position
+  tip: The second player's feet, or nil before they join.
+  doc: |
+    Where the partner's character stands.
+  params: []
+  returns:
+  - name: pos
+    type: Vec
+    doc: Feet position
+  source: demos/dungeon_demo/src/Coop.cpp:152
+  stability: experimental
+- name: pressed
+  tip: Did the second player press an action this frame (their own controller only).
+  doc: |
+    False while they have not joined.
+  params:
+  - name: action
+    type: string
+    doc: An input action name
+  returns:
+  - name: pressed
+    type: boolean
+    doc: true on the frame it went down
+  source: demos/dungeon_demo/src/Coop.cpp:167
+  stability: experimental
+- name: teleport
+  tip: Puts the second player somewhere.
+  doc: |
+    Does nothing before they join.
+  params:
+  - name: pos
+    type: Vec
+    doc: Where their feet go
+  returns: []
+  source: demos/dungeon_demo/src/Coop.cpp:162
+  stability: experimental

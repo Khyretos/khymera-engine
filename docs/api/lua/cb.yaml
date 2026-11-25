@@ -1,0 +1,34 @@
+table: cb
+module: ''
+tip: Chaos Buddies match data and restart
+doc: 'Two helpers of the Chaos Buddies game: its tunable data files and the match restart. A game table, not the
+  engine.'
+functions:
+- name: data
+  tip: Loads data/<name>.json (and its variants) from the game folder as a table.
+  doc: |
+    Chaos Buddies keeps its numbers (match, items, crates) in data files so they can be tuned without code. Gives nil and why when the file is missing or broken; the name is lower-case letters, digits and _.
+  params:
+  - name: name
+    type: string
+    doc: The data file, e.g. "match", "items", "crates"
+  returns:
+  - name: data
+    type: table
+    doc: The file as a table
+  - name: why
+    type: string
+    doc: Why not (only with nil)
+  errors_seen:
+  - 'cb.data: ''%s'' is not a data file name (lower-case letters, digits and _)'
+  source: games/chaos_buddies/src/ChaosData.cpp:75
+  returns_vary: true
+  stability: experimental
+- name: restart
+  tip: 'Starts a new match: every script reloads at the start of the next frame.'
+  doc: |
+    Everything the scripts made (walls, crates, HUD) is made again. Never call it from inside the script that must survive; it takes effect after the frame.
+  params: []
+  returns: []
+  source: games/chaos_buddies/src/ChaosData.cpp:96
+  stability: experimental

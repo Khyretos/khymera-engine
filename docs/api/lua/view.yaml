@@ -1,0 +1,53 @@
+table: view
+module: ''
+tip: Camera views of the cookbook player
+doc: Camera modes and effects of the cookbook game. A game table, not the engine.
+functions:
+- name: mode
+  tip: Switches the camera view or says which one is on.
+  doc: |
+    Views: first, third, orbit, topdown, iso, side, fixed, cinematic. With a name it switches; without, it only answers. An unknown name is an error.
+  params:
+  - name: name
+    type: string
+    doc: The camera name
+    optional: true
+  returns:
+  - name: name
+    type: string
+    doc: The camera now on
+  errors_seen:
+  - 'view.mode: no camera ''%s'' (first, third, orbit, topdown, iso, side, fixed, cinematic)'
+  source: games/cookbook/animation/CookbookPlayer.cpp:137
+  stability: experimental
+- name: path
+  tip: Flies the camera along keyframes ({pos, target, time}); at least two.
+  doc: |
+    Starts the cinematic camera. Each key is {pos = Vec, target = Vec, time = seconds}; time defaults to the key's index.
+  params:
+  - name: keys
+    type: table
+    doc: A list of {pos, target, time}
+  - name: loop
+    type: boolean
+    doc: Start again at the end
+    optional: true
+    default: 'false'
+  returns: []
+  errors_seen:
+  - 'view.path: needs at least two keyframes'
+  source: games/cookbook/animation/CookbookPlayer.cpp:152
+  stability: experimental
+- name: shake
+  tip: Shakes the camera.
+  doc: |
+    A short screen shake that fades away.
+  params:
+  - name: amount
+    type: number
+    doc: Strength
+    optional: true
+    default: '0.5'
+  returns: []
+  source: games/cookbook/animation/CookbookPlayer.cpp:147
+  stability: experimental

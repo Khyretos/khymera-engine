@@ -163,6 +163,11 @@ class Manual(unittest.TestCase):
         hits = kke_agent.call("docs", words="voxel")["hits"]
         self.assertTrue(any(h["file"] == "docs/VOXELS.md" for h in hits), hits)
 
+    def test_docs_search_finds_a_function_only_lua_has(self):
+        # carry.materialAt is in no docs/*.md page: only docs/api/lua/carry.yaml knows it (TD-20)
+        hits = kke_agent.call("docs", words="materialAt")["hits"]
+        self.assertTrue(any(h["file"] == "docs/api/lua/carry.yaml" for h in hits), hits)
+
     def test_the_reference_lists_every_command(self):
         page = (ROOT / "docs" / "AGENT_TOOLS.md").read_text()
         table = kke_agent.markdown()

@@ -1,0 +1,58 @@
+table: city
+module: ''
+tip: Worlds demo town dressing
+doc: Dresses the generated town of the worlds demo with pack models. A demo table, not the engine.
+functions:
+- name: clear
+  tip: Removes every piece of the dressed town.
+  doc: |
+    Deletes the model instances city.kit made and empties the queue.
+  params: []
+  returns: []
+  source: demos/worlds_demo/WorldsCity.cpp:81
+  stability: experimental
+- name: kit
+  tip: Queues the town made by a gen.start city command to be dressed with models.
+  doc: |
+    Takes the kit of the most recent town built with that command and queues its pieces (walls, roofs, props), spawned perFrame per frame so the game does not stall. Watch city.pending.
+  params:
+  - name: command
+    type: string
+    doc: The command given to gen.start("city", ...)
+  - name: opts
+    type: table
+    doc: '{storeys (default all), inside (true), roofs (true), perFrame (1500, 50 to 100000)}'
+    optional: true
+  returns:
+  - name: n
+    type: integer
+    doc: Pieces queued; 0 with why when no such town was made
+  - name: why
+    type: string
+    doc: Why not (only with 0)
+  source: demos/worlds_demo/WorldsCity.cpp:42
+  returns_vary: true
+  stability: experimental
+- name: pending
+  tip: How many queued town pieces are still to be placed.
+  doc: |
+    Counts down to 0 as city.kit's pieces spawn.
+  params: []
+  returns:
+  - name: n
+    type: integer
+    doc: Pieces still waiting
+  source: demos/worlds_demo/WorldsCity.cpp:64
+  stability: experimental
+- name: stats
+  tip: What the dressed town is made of.
+  doc: |
+    Counts for a debug overlay or a test.
+  params: []
+  returns:
+  - name: stats
+    type: table
+    doc: '{pieces, fromPack, standIns, officeWalls}: pieces placed, from the real pack, boxes standing in for missing
+      models, office walls'
+  source: demos/worlds_demo/WorldsCity.cpp:68
+  stability: experimental

@@ -17,7 +17,7 @@ import re
 import common
 
 ROOT = common.ROOT
-SOURCES = ["engine/src"]
+SOURCES = ["engine/src", "games", "demos"]  # games and demos register tables of their own (cb, p2, carry...): TD-22
 SERVER_DIRS = ("engine/src/server/",)
 # Shared bindings both the game (ScriptModule) and the dedicated server (ServerScripts) bind.
 BOTH_FILES = ("engine/src/ScriptVM.cpp", "engine/src/ScriptCalls.cpp", "engine/src/ScriptTables.cpp",

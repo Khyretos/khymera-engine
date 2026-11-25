@@ -51,26 +51,6 @@ functions:
   - {name: name, type: string, doc: "The group; slashes nest"}
   returns: []
   errors: ["no models in this game"]
-- name: groupInfo
-  tip: Reads a scene tree group's id and icon, and can set its icon.
-  doc: The group's id is made the first time it is asked for and kept in the save. Pass {icon = "tree"} to set the icon the scene tree shows.
-  params:
-  - {name: group, type: string, doc: "The group; slashes nest"}
-  - name: edit
-    type: table
-    optional: true
-    doc: "What to change"
-    fields:
-    - {name: icon, type: string, optional: true, doc: "Icon name"}
-  returns:
-  - name: info
-    type: table
-    doc: "The group's details"
-    fields:
-    - {name: id, type: string, doc: "The group's id"}
-    - {name: icon, type: string, doc: "Its icon (\"\" for none)"}
-    - {name: script, type: string, doc: "Its script (\"\" for none)"}
-  errors: ["no scripts in this game"]
 - name: light
   tip: Edits a light a script placed (pos, color, intensity, range); returns its saved key.
   doc: Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
@@ -226,33 +206,91 @@ functions:
   doc: On the surface there (Land on surfaces), else on the ground, snapped to the grid. Kept by Save. Needs the editor open on the Scene view.
   params: [{name: asset, type: string, optional: true, doc: "The model; the picked one (editor.model) when left out"}]
   returns: [{name: inst, type: InstanceId, doc: "The new model, or nil"}, {name: why, type: string, doc: "Why not (only with nil)"}]
+- name: groupInfo
+  tip: The id, icon and script of a scene group; with an icon it sets the icon.
+  doc: |
+    The id is made on first use. Gives {id, icon, script}.
+  params:
+  - name: path
+    type: string
+    doc: The group path, e.g. "Park/Trees"
+  - name: opts
+    type: table
+    doc: '{icon = "tree"} sets the icon'
+    optional: true
+  returns:
+  - name: info
+    type: table
+    doc: '{id, icon, script}'
+  errors_seen:
+  - 'editor.groupInfo: no scripts in this game'
+  source: engine/src/modules/EditorModule.cpp:323
+  stability: experimental
 - name: lock
-  tip: Locks a model as the Scene tree's padlock does, or reads whether it is locked.
-  doc: A locked model stays where it is and is not picked in the scene view. One undo step. A model a script or the editor placed keeps the lock in editor_placed.json ("locked"); one the game's C++ spawned is locked for this run.
+  tip: 'The Scene tree''s padlock: a locked model stays put and is not picked.'
+  doc: |
+    One undo step. Gives the state.
   params:
-  - {name: inst, type: InstanceId, doc: "The model"}
-  - {name: on, type: boolean, optional: true, doc: "Lock (true) or unlock (false); left out only reads"}
-  returns: [{name: locked, type: boolean, doc: "Locked now"}]
-  errors: ["not a model"]
-- name: visible
-  tip: Shows or hides a model as the Scene tree's eye does, or reads whether it is shown.
-  doc: One undo step. For a model a script or the editor placed the choice is the saved "visible" (Save keeps it); for one the game's C++ spawned it lasts until the game stops.
-  params:
-  - {name: inst, type: InstanceId, doc: "The model"}
-  - {name: on, type: boolean, optional: true, doc: "Show (true) or hide (false); left out only reads"}
-  returns: [{name: shown, type: boolean, doc: "Drawn now"}]
-  errors: ["only models can be hidden"]
+  - name: instance
+    type: integer
+    doc: A model instance
+  - name: 'on'
+    type: boolean
+    doc: true locks, false unlocks; left out only reads
+    optional: true
+  returns:
+  - name: locked
+    type: boolean
+    doc: Locked now
+  errors_seen:
+  - 'editor.lock: %d is not a model'
+  source: engine/src/modules/EditorModule.cpp:248
+  stability: experimental
 - name: rename
-  tip: Names a model in the scene tree, as Rename (F2) does (one undo step).
-  doc: The name shows in the scene tree and is saved. "" takes the name off.
+  tip: Renames a model in the scene tree (as F2 does); one undo step.
+  doc: |
+    An empty name takes the name off; the tree shows the file's name again.
   params:
-  - {name: inst, type: InstanceId, doc: "Any model instance"}
-  - {name: name, type: string, doc: "The new name"}
+  - name: instance
+    type: integer
+    doc: A model instance
+  - name: name
+    type: string
+    doc: The new name, e.g. "Big oak"
   returns: []
+  source: engine/src/modules/EditorModule.cpp:313
+  stability: experimental
 - name: renameGroup
-  tip: Renames a scene tree group and moves everything in it (one undo step).
-  doc: Every model in the group, and every group inside it, moves to the new name. Slashes nest.
+  tip: Renames a group and everything in it; one undo step.
+  doc: |
+    A path with / moves it inside another group.
   params:
-  - {name: from, type: string, doc: "The group now"}
-  - {name: to, type: string, doc: "Its new name"}
+  - name: from
+    type: string
+    doc: The group, e.g. "Trees"
+  - name: to
+    type: string
+    doc: The new path, e.g. "Park/Trees"
   returns: []
+  source: engine/src/modules/EditorModule.cpp:319
+  stability: experimental
+- name: visible
+  tip: 'The Scene tree''s eye: shows or hides a model; Save keeps it for placed models.'
+  doc: |
+    Gives the state; an error when it cannot be set.
+  params:
+  - name: instance
+    type: integer
+    doc: A model instance
+  - name: 'on'
+    type: boolean
+    doc: true shows, false hides; left out only reads
+    optional: true
+  returns:
+  - name: shown
+    type: boolean
+    doc: Shown now
+  errors_seen:
+  - 'editor.visible: %s'
+  source: engine/src/modules/EditorModule.cpp:259
+  stability: experimental

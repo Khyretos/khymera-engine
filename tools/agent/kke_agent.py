@@ -943,6 +943,9 @@ def op_assets(a):
 
 
 DOC_ROOTS = ("AGENTS.md", "README.md", "docs", "games", "demos", "tools/README.md")
+# The Lua API the manual is built from (TD-20): one yaml file a table, what each function does; so a function that is only
+# in Lua (no page of docs/*.md names it) is found by its name or by what it does.
+LUA_API_YAML = "docs/api/lua"
 
 
 def op_docs(a):
@@ -954,6 +957,11 @@ def op_docs(a):
     for top in DOC_ROOTS:
         base = ROOT / top
         paths = [base] if base.is_file() else sorted(base.rglob("*.md")) if base.is_dir() else []
+        if top == "docs":
+            for extra, pattern in ((LUA_API_YAML, "*.yaml"),): # the .lua stubs of engine/api/lua are made from these: not searched twice
+                folder = ROOT / extra
+                if folder.is_dir():
+                    paths += sorted(folder.glob(pattern))
         for p in paths:
             if "lessons" in p.parts and top == "docs" and not a.lessons:
                 continue
@@ -963,14 +971,18 @@ def op_docs(a):
                 continue
             heading = ""
             for i, line in enumerate(lines):
+                names_it = False # the line that names a Lua function: as good as a heading
                 if line.startswith("#"):
                     heading = line.lstrip("#").strip()
-                low = line.lower()
+                elif p.suffix == ".yaml" and line.startswith("- name: "):
+                    heading = p.stem + "." + line[8:].strip() # a function of docs/api/lua/<table>.yaml
+                    names_it = True
+                low = line.lower() + (" " + heading.lower() if names_it else "")
                 score = sum(low.count(w) for w in words)
                 if not score:
                     continue
                 covered = sum(1 for w in words if w in low or w in heading.lower())
-                score += 3 * covered + (5 if line.startswith("#") else 0) + (2 if any(w in p.name.lower() for w in words) else 0)
+                score += 3 * covered + (5 if line.startswith("#") or names_it else 0) + (2 if any(w in p.name.lower() for w in words) else 0)
                 hits.append((score, rel(p), i + 1, heading, line.strip()[:200]))
     hits.sort(key=lambda h: (-h[0], h[1], h[2]))
     seen, out = set(), []

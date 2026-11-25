@@ -92,9 +92,9 @@ function models.glow(inst, material, color, texture) end
 ---@return string group Its group now ("" for none)
 function models.group(inst, name) end
 
---- "Town" also returns the models in "Town/Shop 3".
----@param group string The group
----@return InstanceId[] models The models in it
+--- "Town" holds "Town/Shop 3". A group's script walks them: for _, m in ipairs(models.inGroup("Trees")) do ... end.
+---@param group string The group name
+---@return table instances A list of instance ids
 function models.inGroup(group) end
 
 --- Each script may own maxModelsPerScript models (2000), so a runaway spawn loop can't take the game
@@ -155,10 +155,10 @@ function models.mirror(model, clip, name) end
 ---@param scale? Vec|number One number or per axis (default 1)
 function models.move(inst, pos, yaw, scale) end
 
---- A name only, for finding things in the editor. Leave the name out to read it.
----@param inst InstanceId From models.spawn
+--- "" takes the name off and the tree shows the file's name again.
+---@param inst InstanceId A model instance
 ---@param name? string The new name
----@return string name Its name now
+---@return string name The name now
 function models.name(inst, name) end
 
 --- Plays one of the model's clips (models.clips lists them; numbers start at 1). For blending,
