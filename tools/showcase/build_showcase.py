@@ -66,7 +66,10 @@ def stage(st):
     if s.startswith("DONE") or re.search(r"[;,]\s*DONE 20", s): return "done"
     if re.match(r"WAITING ON (KEES|HIS|YOUR)", s): return "kees"
     if s.startswith("IN PROGRESS") or s.startswith("RUNNING"): return "running"
-    if any(w in s for w in ("CLOUD DONE", "CODE DONE", "QUEUED", "VERIFYING", "WAITING")): return "checking"
+    # 2026-11-25 recount: headings that say BUILT / MERGED / ASSIGNED / PARTIAL used to fall through to "todo".
+    if re.match(r"(VERIFIED ON THE PC|MERGED IN B\d)", s): return "done"
+    if any(w in s for w in ("CLOUD DONE", "CODE DONE", "QUEUED", "VERIFYING", "WAITING")) or re.match(r"(BUILT|CODE IN TREE|WRITTEN)", s): return "checking"
+    if re.match(r"(ASSIGNED|PART BUILT|PARTIAL|ONGOING|STANDING)", s): return "running"
     if s.startswith("MOVED") or "MOVED UP" in s: return "moved"
     if s.startswith("PROPOSED"): return "proposed"
     if s.startswith("PARKED"): return "parked"
