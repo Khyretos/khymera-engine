@@ -21,8 +21,8 @@ if not bases then
   return
 end
 
-local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka" } -- menu order, keys 1 to 5
-local PAD_KEYS = { "dpad_up", "dpad_right", "dpad_down", "dpad_left", "back" }
+local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer" } -- menu order, keys 1 to 6
+local PAD_KEYS = { "dpad_up", "dpad_right", "dpad_down", "dpad_left", "back" } -- (no free pad button for the 6th yet: keyboard 6)
 
 -- The Synty model for an item (data/items.json "model"); said once in the
 -- log when it isn't installed, and the coloured stand-in is used.
@@ -513,6 +513,121 @@ use.bazooka = function(person, it)
     { model = it.rocket_model, gravity = it.rocket_gravity or 1.5, rocket = true })
   if shared.cb.attack then shared.cb.attack(person.id) end
 end
+
+-- The meteor hammer (Kees voice notes 2026-11-24, TASKS 1.35): a heavy head
+-- on a chain. Hold fire to aim: a ring of dots on the ground shows where the
+-- head will land. Thrown with the chain at full length (chain_m, within
+-- sweet_m) it hits full strength and the ring turns yellow; shorter, half.
+-- Let go of fire to throw: the head flies there and back on its chain.
+local meteor = {} -- person id -> {aiming, ring = {decal ids}, at, ringAt, flight}
+local function ringClear(m)
+  if decal then for _, id in ipairs(m.ring) do decal.remove(id) end end
+  m.ring = {}
+end
+-- Where the head lands for this aim: the crosshair's point on the ground,
+-- no nearer than 2 m and no further than the chain reaches. full = at the
+-- chain's full length (the sweet spot).
+local function meteorSpot(person, it)
+  local me = person.pos()
+  local target = aimPoint(person, (it.chain_m or 7) + 6)
+  local flat = Vec(target.x - me.x, 0, target.z - me.z)
+  local d = flat:length()
+  local dir = d > 0.01 and flat / d or person.facing()
+  d = math.max(2, math.min(it.chain_m or 7, d))
+  local spot = Vec(me.x, me.y, me.z) + dir * d
+  local down = physics.raycast(spot + Vec(0, 3, 0), Vec(0, -1, 0), 8)
+  if down then spot = down.pos end
+  return spot, d >= (it.chain_m or 7) - (it.sweet_m or 0.9), dir
+end
+local function drawRing(m, spot, full, it)
+  ringClear(m)
+  if not decal then return end
+  local r, n = it.sweet_m or 0.9, 10
+  for i = 1, n do
+    local a = i / n * math.pi * 2
+    local id = decal.place("splat", spot + Vec(math.cos(a) * r, 0.05, math.sin(a) * r),
+      { size = 0.4, color = full and Vec(1, 0.85, 0.1) or Vec(1, 1, 1), opacity = 1 })
+    if id then m.ring[#m.ring + 1] = id end
+  end
+end
+use.meteor_hammer = function(person, it)
+  local m = meteor[person.id] or { ring = {} }
+  meteor[person.id] = m
+  if m.flight then return false end -- the head is still out
+  m.aiming = true
+  return false -- the throw is on letting go (below)
+end
+-- For filmed proofs: aim as if fire were held for `seconds`, then let go.
+shared.cb.meteorAs = function(pid, seconds)
+  local m = meteor[pid] or { ring = {} }
+  meteor[pid] = m
+  if m.flight then return false end
+  m.aiming, m.releaseAt = true, kke.time() + (seconds or 1)
+  return true
+end
+local function meteorThrow(person, it, m)
+  m.aiming = false
+  ringClear(m)
+  local spot, full, dir = meteorSpot(person, it)
+  local hand = person.pos() + Vec(0, 1.4, 0) + person.facing() * 0.4
+  local k = full and 1 or 0.5
+  print(string.format("meteor hammer: %s throws %.1f m%s", person.id, (spot - person.pos()):length(), full and ", full length: full strength" or ", short: half strength"))
+  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.1 }) end
+  m.flight = { from = hand, to = spot, t = 0, out = it.throw_s or 0.4, k = k, dir = dir, links = {},
+    head = physics.sphere { pos = hand, radius = 0.18, static = true, color = Vec(0.35, 0.33, 0.32) } }
+end
+local function meteorLand(person, it, f)
+  local k = f.k
+  boom(f.to + Vec(0, 0.25, 0), { blast_impulse = (it.blast_impulse or 6e5) * k, blast_radius = it.blast_radius or 0.8,
+    blast_push = (it.blast_push or 6) * k, radius_m = it.radius_m or 1.4, person = (it.person or 20) * k, body_push = (it.body_push or 8) * k,
+    fx = "dust" }, person.id, f.dir)
+  if fx then fx.play("impact_dirt", f.to, { scale = 1 + k }) end
+end
+hook.Add("Tick", "cb.items.meteor", function(dt)
+  for pid, m in pairs(meteor) do
+    local person = shared.cb.people[pid]
+    local h = held[pid]
+    local it = items.meteor_hammer
+    if not person or not h or h.key ~= "meteor_hammer" then
+      if m.aiming then m.aiming = false; ringClear(m) end
+    elseif m.aiming then
+      local let = m.releaseAt and kke.time() >= m.releaseAt or (not m.releaseAt and not person.held("fire"))
+      if let then
+        m.releaseAt = nil
+        meteorThrow(person, it, m)
+      elseif kke.time() >= (m.ringAt or 0) then
+        m.ringAt = kke.time() + 0.1
+        local spot, full = meteorSpot(person, it)
+        drawRing(m, spot, full, it)
+      end
+    end
+    local f = m.flight
+    if f then
+      f.t = f.t + dt
+      local hand = person and (person.pos() + Vec(0, 1.4, 0) + person.facing() * 0.4) or f.from
+      local u -- 0 at the hand, 1 at the spot: out, a beat on the ground, back
+      if f.t < f.out then u = f.t / f.out
+      elseif f.t < f.out + 0.25 then u = 1
+      else u = math.max(0, 1 - (f.t - f.out - 0.25) / f.out) end
+      if not f.landed and f.t >= f.out then f.landed = true; if person then meteorLand(person, it, f) end end
+      local p = hand + (f.to - hand) * u + Vec(0, math.sin(u * math.pi) * 1.2 * (f.t < f.out and 1 or 0.3), 0)
+      physics.remove(f.head)
+      for _, l in ipairs(f.links) do physics.remove(l) end
+      f.links = {}
+      if u <= 0 and f.t > f.out then
+        m.flight = nil
+      else
+        f.head = physics.sphere { pos = p, radius = 0.18, static = true, color = Vec(0.35, 0.33, 0.32) }
+        -- the chain: links from just past the hand to the head
+        local n = 8
+        for i = 2, n - 1 do
+          local q = hand + (p - hand) * (i / n)
+          f.links[#f.links + 1] = physics.sphere { pos = q, radius = 0.035, static = true, color = Vec(0.5, 0.5, 0.52) }
+        end
+      end
+    end
+  end
+end)
 
 -- The velocity that lands a throw from `from` on `to` with this flat speed.
 local function lob(from, to, speed)

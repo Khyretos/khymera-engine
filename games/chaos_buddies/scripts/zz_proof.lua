@@ -88,6 +88,35 @@ if mode == "bazooka" then
   print("zz_proof.lua: bazooka proof")
   return
 end
+--   KKE_OPTION_PROOF=meteor  you (player 1) on the open field with a meteor
+--                            hammer: a throw with the chain at full length
+--                            (yellow ring, full strength), then a short one
+--                            (white ring, half), each held 1.5 s to aim.
+if mode == "meteor" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.equip) then print("zz_proof.lua: meteor proof needs items.lua"); return end
+  local t0, step = kke.time(), 0
+  hook.Add("Tick", "cb.proof.meteor", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
+      shared.cb.equip(me, "meteor_hammer")
+      player.view("third", -9) -- the crosshair on the grass past the chain's reach
+    elseif step == 1 and now >= 4 then
+      step = 2
+      shared.cb.meteorAs("p1", 1.5)
+      print("proof meteor: aiming at full length")
+    elseif step == 2 and now >= 8 then
+      step = 3
+      player.view("third", -40) -- the crosshair about 3 m out
+      shared.cb.meteorAs("p1", 1.5)
+      print("proof meteor: aiming short")
+    end
+  end)
+  print("zz_proof.lua: meteor proof")
+  return
+end
 --   KKE_OPTION_PROOF=fpdown  first person, looking 60 degrees down, standing
 --                            and then walking: the neck and collar fold away
 --                            with the head, so you see your legs and feet.
