@@ -840,6 +840,13 @@ void EditorModule::setOpen(bool open) {
     // leaving it puts them as they were (task 218-8: they stayed on screen for good).
     if (open && !m_open && m_app) m_debugWasVisible = m_app->debugUi().visible();
     const bool wasOpen = m_open;
+    if (!open && wasOpen) { // the docked panels and their docks now: they come back there after Play
+        m_dockedBeforePlay.clear();
+        gui::dock::Window w;
+        for (int wi = 0; gui::dock::windowAt(wi, w); ++wi)
+            if (w.dockId != 0 && w.name[0] != '#') m_dockedBeforePlay[w.id] = w.dockId;
+    }
+    if (open && !wasOpen) m_redockAfterPlay = 4;
     m_open = open;
     if (!open && wasOpen && m_app) m_app->debugUi().setVisible(m_debugWasVisible);
     if (!open && m_app) {
@@ -1544,6 +1551,16 @@ void EditorModule::renderUi() {
                 continue;
             if (problems != 0) gui::dock::put(w.name, problems);
         }
+    }
+    // Back from Play (F2): a panel that was docked when Play started and that the hidden layout let go of goes back
+    // where it was, a few frames on, once the docks are up again. One a person pulled out before Play stays out.
+    if (m_redockAfterPlay > 0 && --m_redockAfterPlay == 0) {
+        gui::dock::Window w;
+        for (int wi = 0; gui::dock::windowAt(wi, w); ++wi)
+            if (const auto was = m_dockedBeforePlay.find(w.id); w.dockId == 0 && was != m_dockedBeforePlay.end()) {
+                gui::dock::put(w.name, was->second);
+                log::get(name())->info("back from Play: '{}' docked again", w.name);
+            }
     }
     if (m_openFrames < 3) ++m_openFrames;
     {

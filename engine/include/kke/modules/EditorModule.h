@@ -31,6 +31,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <map>
 #include <set>
 #include <span>
 #include <string>
@@ -1350,6 +1351,10 @@ private:
     static void markdownView(const std::string& text);
     double m_playHintAt = -100.0; // when the editor last said how to hand the keys to the game (claimEvent)
     std::set<unsigned> m_seenWindows; // ImGui windows looked at once: a module panel never placed before is docked with Problems
+    // The panels docked when Play started (window id -> its dock): after F2 one that came back floating goes back
+    // (G54: the Scripts (Lua) panel came back as a loose window over Problems). Counts down frames to that.
+    std::map<unsigned, unsigned> m_dockedBeforePlay;
+    int m_redockAfterPlay = 0;
     bool m_dockNew[5] = { false, false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting, Cloth: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the
     // Animation or State Machine panel (until the scene's selection changes).
