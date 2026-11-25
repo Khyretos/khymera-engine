@@ -58,7 +58,9 @@
 
 namespace kke {
 
-namespace script_net { struct BodySpawn; }
+namespace script_net {
+struct BodySpawn; // ScriptBodySpawn.h / net/ScriptSpawns.h
+} // namespace script_net
 class DynamicMeshRenderer;
 class ScriptClock;
 class ScriptTerrain;
@@ -690,16 +692,16 @@ private:
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     void makePrefabParts(LivePrefab& live);
     void updatePrefabBodies(float dt);           // ScriptPrefabBodies.cpp
-    void dropPrefabBody(LivePrefab& live);
-    void makePrefabBody(LivePrefab& live, const prefab::Prefab& p);
-    void bindPrefabComponents();
+    void dropPrefabBody(LivePrefab& live); // removes a copy's physics body
+    void makePrefabBody(LivePrefab& live, const prefab::Prefab& p); // builds a copy's body from its prefab's components
+    void bindPrefabComponents(); // the Lua side of prefab components (ScriptPrefabBodies.cpp)
     bool m_editing = false;
     std::vector<std::string> m_layerNames;
     bool m_layerNamesRead = false;
     // prefab.behaviour(name, {start, update, entered}): a prefab's script (its Script component), by prefab.
     struct PrefabBehaviour { std::string source; int start = 0, update = 0, entered = 0; };
     std::map<std::string, PrefabBehaviour> m_prefabBehaviours;
-    uint32_t layerMaskField(lua_State* L, int table, const char* key, uint32_t fallback);
+    uint32_t layerMaskField(lua_State* L, int table, const char* key, uint32_t fallback); // a table field as a layer mask: a name, a list of names or a number
     void dropPrefabParts(LivePrefab& live);
     void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)
     void unregisterPrefabThings(LivePrefab& live);

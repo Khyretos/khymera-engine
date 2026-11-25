@@ -921,7 +921,7 @@ private:
 
     // ---- the editor on a controller (task 79, EditorPadUi.cpp)
     struct PadPress { int button; bool shoulder; };     // a kke::PadButton, and whether RB was held then
-    struct PadTapeStep { int frame; std::string control; float value; };
+    struct PadTapeStep { int frame; std::string control; float value; }; // one recorded pad input for a test tape
     void padFrame(float dt);                            // frameStart: reads the pads, turns pad mode on, queues presses
     void padFly(float dt);                              // updateFlight: the sticks and triggers fly the free camera
     void padOverlay();                                  // after the scene overlay: runs the presses, draws the crosshair and the card
@@ -949,13 +949,13 @@ private:
     // + Add and components (EditorAddUi.cpp): the scene tree's + button and right-click > Add, a new shape, light,
     // camera or empty as a prefab of its own, the Inspector's Components with + Add component, their wireframes.
     void addButton();
-    void addMenuItems();
+    void addMenuItems(); // the + Add menu: shapes, lights, models, prefabs
     uint32_t addThing(const std::string& what);                         // "cube" ... "viewport"
     std::string makeAddPrefab(const std::string& what, std::string* why); // "prefab:<name>", "" (and why) when it can't
-    void componentsInspector(const Item& item);
-    void componentOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
-    void changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what);
-    void componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed);
+    void componentsInspector(const Item& item); // the Inspector's components and + Add component
+    void componentOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // draws the picked copy's collider and trigger outlines
+    void changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what); // one undo step for a prefab change
+    void componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed); // applies a component edit (undo, save, live copies)
     void collisionLayersSettings(); // the game's page: the layers' names in game.json
     void inspectorTitle(const std::string& title, const std::string& id); // the name (double-click or F2 renames), the ID and copy
     bool m_inspectorFocused = false, m_inspRenaming = false, m_inspRenameFocus = false;
@@ -1072,7 +1072,7 @@ private:
     std::string m_assetRowsFor = "\x01"; // the filter m_assetRows was made for
     size_t m_assetRowsCount = 0;
     size_t m_assetCount = 0;            // models in m_assetRows (the rest are pack rows)
-    struct PlanView {
+    struct PlanView { // the top-down plan view's camera
         glm::vec2 centre{0.0f};
         float scale = 12.0f; // pixels per metre
         bool fitted = false;
@@ -1313,7 +1313,7 @@ private:
     const std::vector<Item>& frameItems() const;
     mutable std::vector<Item> m_frameItems;
     mutable bool m_frameItemsValid = false;
-    struct ModelRows {
+    struct ModelRows { // the Assets view's model rows, cached
         size_t count = size_t(-1); // ModelModule's instances when they were made
         int age = 0;               // frames since
         size_t prefix = 0, size = 0; // where they sit in m_frameItems

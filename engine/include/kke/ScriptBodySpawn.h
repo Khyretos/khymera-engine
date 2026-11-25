@@ -32,7 +32,7 @@ glm::quat readRotation(lua_State* L, int table);
 // Vec(pitch, yaw, roll) in degrees <-> a quaternion: yaw about up (Y), then pitch about the turned X, then roll
 // about the turned Z (q = yaw * pitch * roll), so rot = Vec(0, y, 0) is the same as yaw = y.
 glm::quat fromEulerDegrees(const glm::vec3& pitchYawRoll);
-glm::vec3 eulerDegrees(const glm::quat& q);
+glm::vec3 eulerDegrees(const glm::quat& q); // pitch, yaw, roll in degrees, as physics.rotation gives
 
 // A wedge's six corners in a box of these half sizes: the floor is the whole box's bottom, and the slope rises
 // toward +z to the full height at the back (the Level panel's wedge, kke/Level.h).

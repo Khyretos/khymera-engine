@@ -65,13 +65,13 @@ struct ShapeInfo {
     std::string kind;          // "cube", "sphere", "capsule", "plane", "cylinder"; "" = the model is a file of its own
     glm::vec3 size{ 1.0f };    // metres (kke::shapes::sizeMeaning)
     int segments = 24;         // steps round a curve
-    bool empty() const { return kind.empty(); }
+    bool empty() const { return kind.empty(); } // no component of this kind
 };
 
 // How physics moves it. None: it has no body (a picture only, things pass through it).
 enum class Motion : uint8_t { None, Static, Dynamic, Kinematic, Count };
 const char* motionName(Motion motion);                    // "none", "static", "dynamic", "kinematic"
-bool motionFromName(const std::string& name, Motion& out);
+bool motionFromName(const std::string& name, Motion& out); // "static", "dynamic", "kinematic"; false for anything else
 
 // The rigid body: how it moves and how heavy it is.
 struct BodyInfo {
@@ -84,8 +84,8 @@ struct BodyInfo {
 // Which shape the physics sees: a box, a ball, a capsule, or the model's own triangles (only for static and
 // kinematic bodies; a moving one then uses its box).
 enum class ColliderShape : uint8_t { Box, Sphere, Capsule, Mesh, Count };
-const char* colliderName(ColliderShape shape);
-bool colliderFromName(const std::string& name, ColliderShape& out);
+const char* colliderName(ColliderShape shape); // the collider's name as saved
+bool colliderFromName(const std::string& name, ColliderShape& out); // false for an unknown name
 
 // The collision shape, in the model's own space (before the copy's scale).
 struct ColliderInfo {
