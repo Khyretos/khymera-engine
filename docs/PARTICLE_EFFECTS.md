@@ -186,7 +186,7 @@ length when played once; a second if not given), `delay`, `speed`,
 `spread`, `up`, `inherit` (x the spot's velocity), `follow` (0 to 1: how
 much of each `move()` of a started emitter its living particles take along;
 1 rides with it, 0 leaves them where they were born, so a moving emitter
-trails them; the built-in `torch` uses 1, CPU layers only), `sway` (with `follow`: m/s of lean back for each metre the emitter moves; the carried `torch` flame bends away from the way it goes, 0 to 10; the torch uses 1.2), `jitter`, `box` (born
+trails them; the built-in `torch` uses 1, CPU layers only), `sway` (with `follow`: m/s of lean back for each metre the emitter moves; the carried `torch` flame bends away from the way it goes, 0 to 10; the torch uses 1.2), `waver` (m a flame's tip wavers side to side, slowly, even standing still, in step for the whole flame; 0 to 1; the torch uses 0.18), `jitter`, `box` (born
 anywhere in this box around the spot, half sizes: rain and snow),
 `colors` (or one `color`), `colorEnd`, `brightness` (+- random
 brightness, 0..1), `radius`, `growth`, `opacity`, `life`, `drag`, `rise`,

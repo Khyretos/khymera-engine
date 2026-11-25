@@ -28,7 +28,7 @@
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
-   "count": 16
+   "count": 17
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
@@ -788,6 +788,7 @@
    "destruction/whole-ground-breaks",
    "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash",
+   "effects/torch-flame-wavers-at-rest",
    "network/hot-potato-no-dead-holder",
    "platforms/smaller-debug-info",
    "sound/editor-sound-speed",
@@ -7519,6 +7520,31 @@
    ],
    "path": "effects/see-through-surfaces-and-screen-passes.md",
    "words": 121
+  },
+  {
+   "id": "effects/torch-flame-wavers-at-rest",
+   "title": "A torch flame wavers side to side as one, even standing still",
+   "area": "effects",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "218"
+   ],
+   "tags": [
+    "torch",
+    "flame",
+    "particles",
+    "sway",
+    "waver",
+    "fire"
+   ],
+   "what": "Bug 218-22, second half: the carried torch's flame no longer trailed (follow 1, sway lean), but standing still it did not sway side to side; it stood static.",
+   "why": "Kees 2026-11-23: the flame 'does not sway side to side, it stays static'. Each tongue only jittered on its own, so the flame as a whole never moved.",
+   "how": "New layer field waver (m at the tip): a slow two-sine air wave in step for all of an emitter's particles (phase from the carrier), scaled by age so the tip moves and the base stays. Torch 0.18 / 0.05. Test: the smoothed tip moves 2x+ more than with jitter alone.",
+   "purpose": "Fire looks alive: a torch on a wall or in a hand moves gently even when nothing else does.",
+   "path": "effects/torch-flame-wavers-at-rest.md",
+   "words": 53
   },
   {
    "id": "effects/volumetric-clouds-as-a-second-mode",

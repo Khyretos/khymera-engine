@@ -113,6 +113,8 @@ public:
         float follow = 0.0f;
         // m/s of lean for each metre the emitter moves (with follow): a carried torch's flame bends back from its way.
         float sway = 0.0f;
+        // m the flame's tip wavers side to side, slowly, even standing still (a torch's flame is never still).
+        float waver = 0.0f;
         float jitter = 0.0f;     // born up to this far from the spot (m)
         glm::vec3 box{0.0f};     // or anywhere in this box around it (half sizes, m): rain, snow
         std::vector<glm::vec3> colors{ glm::vec3(0.8f) }; // one picked at random

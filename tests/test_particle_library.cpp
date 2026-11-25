@@ -89,7 +89,63 @@ float farthestAfterARun(float follow, float sway = 0.0f, float* leanBack = nullp
     }
     return far;
 }
+// Bug 218-22 (Kees 2026-11-23): the torch's flame "does not sway side to side, it stays static". `waver` moves the
+// whole flame's tip side to side, slowly, standing still. Measured at the tip (the older half of the tongues),
+// smoothed over about 0.25 s, so the jitter of a few tongues is not counted as a sway.
+float tipSway(const std::string& yaml) {
+    kke::ParticleSim sim;
+    kke::ParticleLibrary lib(sim);
+    std::string error;
+    nlohmann::json data;
+    EXPECT_TRUE(kke::datafile::parse(yaml, kke::datafile::Format::Yaml, data, &error)) << error;
+    EXPECT_TRUE(lib.add(data, &error)) << error;
+    kke::ParticleLibrary::Spot spot;
+    spot.position = glm::vec3(0.0f, 1.5f, 0.0f);
+    EXPECT_NE(lib.start("flame", spot), 0u);
+    glm::vec2 lo(1e9f), hi(-1e9f), smooth(0.0f);
+    bool have = false;
+    for (int f = 0; f < 300; ++f) {
+        lib.update(1.0f / 60.0f);
+        glm::vec2 mid(0.0f);
+        int tip = 0;
+        for (const kke::ParticleSim::Particle& p : sim.particles())
+            if (p.age > 0.5f * p.life) {
+                mid += glm::vec2(p.position.x, p.position.z);
+                ++tip;
+            }
+        if (!tip) continue;
+        mid /= static_cast<float>(tip);
+        smooth = have ? smooth + (mid - smooth) * 0.07f : mid;
+        have = true;
+        if (f < 90) continue;
+        lo = glm::min(lo, smooth);
+        hi = glm::max(hi, smooth);
+    }
+    return glm::length(hi - lo);
+}
 } // namespace
+
+TEST(ParticleLibrary, ATorchFlameSwaysSideToSideStandingStill) {
+    const std::string layer = "flame: { description: test, layers: [ { kind: glow, flame: 1.8, rate: 16, speed: [0.05, 0.2], spread: 12, "
+                              "up: true, jitter: 0.02, follow: 1, sway: 1.2, radius: [0.045, 0.065], growth: -0.04, life: [0.4, 0.65], "
+                              "drag: 3, rise: 0.9";
+    const float still = tipSway(layer + " } ] }"), waver = tipSway(layer + ", waver: 0.18 } ] }");
+    std::fprintf(stderr, "[flame] tip moves side to side %.3f m without waver, %.3f m with waver 0.18\n", static_cast<double>(still),
+                 static_cast<double>(waver));
+    EXPECT_GT(waver, 0.03f) << "the flame sways";
+    EXPECT_GT(waver, still * 2.0f) << "a sway, not the jitter it had";
+    EXPECT_LT(waver, 0.12f) << "a sway, not the flame leaving the torch";
+    const kke::ParticleLibrary::Effect* torch = nullptr;
+    kke::ParticleSim sim;
+    kke::ParticleLibrary lib(sim);
+    torch = lib.effect("torch");
+    ASSERT_NE(torch, nullptr);
+    EXPECT_GT(torch->layers[0].waver, 0.0f) << "the built-in torch sways";
+    std::string error;
+    nlohmann::json bad = nlohmann::json::parse(R"({ "f": { "layers": [ { "kind": "glow", "rate": 3, "waver": 2 } ] } })");
+    EXPECT_FALSE(kke::ParticleLibrary::validate(bad, &error));
+    EXPECT_NE(error.find("waver"), std::string::npos);
+}
 
 TEST(ParticleLibrary, ACarriedFlameLeansBackFromItsWayWithoutLeavingATrail) {
     float straight = 0.0f, leaning = 0.0f;

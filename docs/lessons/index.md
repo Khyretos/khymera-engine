@@ -238,7 +238,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
-### effects (16)
+### effects (17)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -251,6 +251,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Mist moves heavy, like air pushed by wind, not like water](effects/mist-moves-heavy-not-like-water.md) | fix | 96d | The mist reacted well but sloshed like a liquid. Kees wants a density setting and heavier motion. |
 | [Mist reacts: gusts, wakes, wind, and no rings from above](effects/mist-reacts-to-actions-and-wind.md) | fix | 96b | The ground mist was only a clear area round the player, ignored the axe swing and the wind, and showed concentric rings round the camera from above. |
 | [Contact shadows run before see-through surfaces draw](effects/see-through-surfaces-and-screen-passes.md) | fix | 147, 147b | Dark speckled marks ran along the back wall of the water scene; later dark dots along the tank lip and a grainy surface close up (147b). |
+| [A torch flame wavers side to side as one, even standing still](effects/torch-flame-wavers-at-rest.md) | fix | 218 | Bug 218-22, second half: the carried torch's flame no longer trailed (follow 1, sway lean), but standing still it did not sway side to side; it stood static. |
 | [Water spray: soft stretched streaks, no little balls](effects/water-spray-not-balls.md) | fix | 140 | In the water demo's Clear mode the spray showed as small round spheres over the surface. |
 | [Trails, ribbons and sorting see-through particles on the GPU](effects/gpu-sorted-particles-and-trails.md) | technique | earlier | Particle trails and ribbons, with see-through particles sorted on the GPU. |
 | [A hammer hit sprays chips and dust; a charge flashes, burns and leaves a cloud](effects/hits-crack-charges-flash.md) | technique | 218, 225 | Cracking hits only played a shockwave ring and a C4 the general explosion: no chips off the wall, no flash lighting the scene, no lingering dust where the wall was. |

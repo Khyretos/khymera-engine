@@ -142,14 +142,25 @@ void ParticleSim::update(float dt, const glm::vec3& wind) {
         p.age += dt;
         switch (p.kind) {
         case Kind::Smoke:
-        case Kind::Glow:
+        case Kind::Glow: {
             // Drifts toward the wind's speed, rises while hot, spreads.
-            p.velocity += (wind - p.velocity) * std::min(1.0f, p.drag * dt);
+            glm::vec3 air = wind;
+            if (p.waver > 0.0f) {
+                // Bug 218-22: a slow side-to-side wave in step for all of an emitter's particles, so the whole
+                // flame sways; the older the particle (its tip), the more it is carried: about `waver` m there.
+                const float ph = p.carrier ? static_cast<float>(p.carrier % 97u) * 0.61f : p.seed * 6.2831853f;
+                const float t = m_time, aged = std::clamp(p.age / std::max(p.life, 1e-3f), 0.0f, 1.0f);
+                air += glm::vec3(std::sin(t * 1.7f + ph) + 0.5f * std::sin(t * 3.1f + ph * 2.0f), 0.0f,
+                                 std::cos(t * 1.3f + ph * 1.3f) + 0.5f * std::sin(t * 2.7f + ph)) *
+                       (p.waver * aged * 2.0f / std::max(p.life, 0.1f) / 1.5f);
+            }
+            p.velocity += (air - p.velocity) * std::min(1.0f, p.drag * dt);
             p.velocity.y += p.rise * dt;
             p.radius += p.growth * dt;
             p.growth *= std::max(0.0f, 1.0f - 0.6f * dt);
             p.angle += p.spin * dt;
             break;
+        }
         case Kind::Flake: {
             if (p.position.y <= p.floor + 1e-3f && p.velocity.y <= 0.0f) break; // resting on the ground: stays, fades
             // Falls at its own pace, carried by the wind, swaying.
