@@ -57,6 +57,37 @@ if mode == "hammer" then
   print("zz_proof.lua: hammer proof")
   return
 end
+--   KKE_OPTION_PROOF=bazooka you (player 1) stand 14 m out from the red
+--                            outer wall with a bazooka and fire both rockets
+--                            at it (TASKS 1.34): each flies, goes off where it
+--                            hits and breaks the wall. Run it with KKE_OPTION_RIVAL=0.
+if mode == "bazooka" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.red
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (base and me and shared.cb.equip) then
+    print("zz_proof.lua: bazooka proof needs the red base and items.lua")
+    return
+  end
+  local out = base.gate.out
+  local side = Vec(-out.z, 0, out.x)
+  local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 14
+  local t0, step, shots = kke.time(), 0, 0
+  hook.Add("Tick", "cb.proof.bazooka", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(spot, out * -1)
+      shared.cb.equip(me, "bazooka")
+      player.view("third", 4) -- the crosshair on the wall, not the grass in front
+      print("proof bazooka: 14 m from the red wall with a bazooka")
+    elseif step == 1 and now >= 4 + shots * 2.5 then
+      if shared.cb.useHeld("p1") then shots = shots + 1 end
+      if shots >= 2 then step = 2 end
+    end
+  end)
+  print("zz_proof.lua: bazooka proof")
+  return
+end
 --   KKE_OPTION_PROOF=jump    you (player 1) run and jump on the open field
 --                            (the jump pose, Kees 2026-11-24: arms out in a T).
 if mode == "jump" then

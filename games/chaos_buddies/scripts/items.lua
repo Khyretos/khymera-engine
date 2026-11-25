@@ -21,8 +21,8 @@ if not bases then
   return
 end
 
-local ORDER = { "sledgehammer", "pistol", "grenade", "c4" } -- menu order, keys 1 to 4
-local PAD_KEYS = { "dpad_up", "dpad_right", "dpad_down", "dpad_left" }
+local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka" } -- menu order, keys 1 to 5
+local PAD_KEYS = { "dpad_up", "dpad_right", "dpad_down", "dpad_left", "back" }
 
 -- The Synty model for an item (data/items.json "model"); said once in the
 -- log when it isn't installed, and the coloured stand-in is used.
@@ -453,12 +453,15 @@ local function firstHit(from, dir, maxDist)
   return a or b
 end
 
-local flying = {} -- thrown C4: {pos, vel, it, who, inst, mark, spin}
+local flying = {} -- thrown C4: {pos, vel, it, who, inst, mark, spin, gravity, rocket}
 local GRAVITY = 9.81
 -- impact = true: it goes off where it hits (the impact grenade) instead of sticking.
-shared.cb.throwC4 = function(from, velocity, it, who, impact)
-  local m = model(it.model)
+-- how (optional): {model, gravity, rocket}; a rocket flies nose first, no spin.
+shared.cb.throwC4 = function(from, velocity, it, who, impact, how)
+  how = how or {}
+  local m = model(how.model or it.model)
   local f = { pos = from, vel = velocity, it = it, who = who, spin = 0, impact = impact,
+    gravity = how.gravity or GRAVITY, rocket = how.rocket,
     inst = m and models.spawn(m, { pos = from }) or nil }
   if not f.inst then
     f.mark = physics.box { pos = from, size = Vec(0.25, 0.1, 0.18), color = Vec(0.85, 0.75, 0.45), static = true }
@@ -474,6 +477,24 @@ local function aimPoint(person, range)
   local hit = firstHit(from, dir, range)
   -- nothing (the sky): a point 12 m out along the aim, so it isn't thrown blind
   return hit and hit.pos or (from + dir * 12), dir
+end
+
+-- The bazooka (Kees voice notes 2026-11-24, TASKS 1.34, design/05 row
+-- "Bazooka (RPG)"): a rocket flies where the crosshair points, fast and
+-- nearly straight, and goes off where it first hits. Strong on walls, it
+-- throws bodies but hardly hurts (an AS item: throw replaces kill).
+use.bazooka = function(person, it)
+  local target, dir = aimPoint(person, it.range_m or 80)
+  local from = person.pos() + Vec(0, 1.45, 0) + person.facing() * 0.7
+  local aim = (target - from):length() > 0.5 and (target - from):normalized() or dir
+  print(string.format("bazooka: %s fires from %.1f %.1f %.1f toward %.1f %.1f %.1f", person.id, from.x, from.y, from.z, target.x, target.y, target.z))
+  if fx then fx.play("muzzle_flash", from, { normal = aim, scale = 2 }) end
+  if fx then fx.play("dust", from - aim * 1.2, { normal = aim * -1, scale = 1 }) end -- the back blast
+  if audio then audio.impact(from, "Metal", 0.6) end
+  if camera.shake then camera.shake(0.25, 0.2) end
+  shared.cb.throwC4(from, aim * (it.rocket_speed or 28), it, person.id, true,
+    { model = it.rocket_model, gravity = it.rocket_gravity or 1.5, rocket = true })
+  if shared.cb.attack then shared.cb.attack(person.id) end
 end
 
 -- The velocity that lands a throw from `from` on `to` with this flat speed.
@@ -513,7 +534,7 @@ end
 hook.Add("Tick", "cb.items.c4fly", function(dt)
   for i = #flying, 1, -1 do
     local f = flying[i]
-    f.vel = f.vel + Vec(0, -GRAVITY * dt, 0)
+    f.vel = f.vel + Vec(0, -f.gravity * dt, 0)
     local step = f.vel * dt
     local len = step:length()
     if f.mark then physics.remove(f.mark); f.mark = nil end
@@ -522,7 +543,7 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
       table.remove(flying, i)
       if f.inst then models.remove(f.inst) end
       if f.impact then
-        boom(hit.pos + hit.normal * 0.1, f.it, f.who)
+        boom(hit.pos + hit.normal * 0.1, f.it, f.who, f.rocket and f.vel:normalized() or nil)
       else
         print(string.format("C4: %s's thrown one stuck at %.1f %.1f %.1f", f.who, hit.pos.x, hit.pos.y, hit.pos.z))
         shared.cb.plant(hit.pos, hit.normal, f.it, f.who)
@@ -532,7 +553,12 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
       if f.inst then models.remove(f.inst) end
     else
       f.pos = f.pos + step
-      f.spin = (f.spin + 540 * dt) % 360
+      if f.rocket then
+        f.spin = math.deg(math.atan(f.vel.x, f.vel.z)) -- nose along the flight
+        if fx and kke.time() >= (f.smoke or 0) then f.smoke = kke.time() + 0.05; fx.play("dust", f.pos - f.vel:normalized() * 0.4, { scale = 0.3 }) end
+      else
+        f.spin = (f.spin + 540 * dt) % 360
+      end
       if f.inst then
         models.move(f.inst, f.pos, f.spin)
       else

@@ -31,6 +31,7 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=wire` | You try to climb the red wall, first bare, then from crate steps into the barbed wire (with `RIVAL=0`) |
 | `PROOF=hammer` | You walk up to the red wall with a sledgehammer and swing: 4 hits crack it, the 5th bursts it (with `RIVAL=0`) |
 | `PROOF=knockout` | At 11 s a full slap knocks you out: the body falls as a ragdoll and gets up by itself (with `RIVAL=0`) |
+| `PROOF=bazooka` | You stand 14 m from the red wall with a bazooka and fire both rockets at it (with `RIVAL=0`) |
 | `PROOF=stones` | C4 on the blue wall with the rival just inside: flying stones knock it out (needs the engine's flying stones) |
 | `PROOF=slap` | Slaps on the parked rival: a light one (a shove), one on the sweet spot (stunned), one at nobody (a miss: you stumble) |
 | `PROOF=jump` | You jump on the open field (the jump pose) (with `RIVAL=0`) |
