@@ -8387,6 +8387,7 @@ constexpr ApiEntry kEntries[] = {
     { "Player", "struct kke::net::Player", "Another player as the client knows it: name, look, its states over time, and the newest snapshot that carried it.", "kke/net/NetSession.h" },
     { "Player", "struct watch::Player", "An animation player a game lets tools see.", "kke/LiveWatch.h" },
     { "player", "virtual uint32_t player() const", "who gives orders from Lua", "kke/OrderScript.h" },
+    { "playerAndCamera", "void playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt)", "Player control and the follow camera of one copy while the game runs (prefab components, no code).", "kke/modules/ScriptModule.h" },
     { "playerDrawOffset", "glm::vec3 playerDrawOffset() const", "Add to the player's feet when drawing: hides a correction's jump.", "kke/modules/NetModule.h" },
     { "PlayerEventHit", "struct kke::PlayerEventHit", "What players passed during the last update(): events and end events (\"end\"), each instance's in order.", "kke/modules/ModelModule.h" },
     { "playerEvents", "const std::vector<PlayerEventHit>& playerEvents() const { return m_playerEvents; }", "The hits of the last update(), as described above.", "kke/modules/ModelModule.h" },

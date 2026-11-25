@@ -674,6 +674,8 @@ private:
     std::unique_ptr<ScriptCalls> m_calls;   // net.call / net.handle (after m_vm: they go first)
     std::unique_ptr<ScriptTables> m_tables; // net.table / net.watch
     // Inside a net.call handler: the net.sends that wait for it to succeed.
+    std::set<std::string> m_warnedActions; // actions input.pressed and friends already warned about
+    bool m_inTick = false;                 // the Tick hook is running: input.pressed reads the presses since the last tick
     bool m_inCall = false;
     std::vector<std::vector<uint8_t>> m_heldSends;
     bool m_callsOnline = false; // a client connected, last we looked
@@ -729,6 +731,10 @@ private:
         bool entered = false;              // trigger: something came in this frame
         int hitsLeft = -1;                 // breakable: hits to go (-1: not counted yet)
         bool started = false;              // script: its start(copy) ran
+        float playerYaw = 0.0f;            // player control: the way it faces (radians about +y)
+        bool playerReady = false;          // player control: Play started for it (its yaw read, where it was kept)
+        bool playerSlid = false;           // player control without a body: it moved the model (put back for the editor)
+        bool cameraFollowing = false;      // follow camera: it has the camera (eased from the next frame on)
         bool layersSet = false;            // physics.setLayer gave its body layers of its own (kept when it is made again)
         uint32_t layers = 1u, collidesWith = ~0u;
     };
@@ -745,6 +751,8 @@ private:
     std::vector<NestedPrefab> m_nestedPrefabs;
     // Makes the queued prefabs inside prefabs (at most 8 deep: deeper is a prefab inside itself).
     void spawnNestedPrefabs();
+    // Player control and the follow camera of one copy while the game runs (prefab components, no code).
+    void playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt);
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     // Makes the lights, effects, sounds and models of a prefab copy's parts, where the copy stands.
