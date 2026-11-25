@@ -3000,7 +3000,7 @@ The AI tools in the editor's panels (task 236, Kees 2026-11-24): what the assist
 The lists are filled by the live link, the kke commands and MCP (kke/AiTools.h); here they are drawn:
   - a suggested edit (a diff) above the Code view's text, with Accept and Reject;
   - Ctrl+I in the Code view: ask the AI to change the selected lines (it answers with a suggested edit);
-  - Ctrl+L in the Code view: ask about the selected lines in the chat (the lines go in as the question's context);
+  - Ctrl+J (or Ctrl+L) in the Code view: ask about the selected lines in the chat (the lines go in as the question's context);
   - a pulse on a control (1 to 3 s) where the AI says "here it is";
   - code highlights are drawn by the Code view itself (EditorCodeUi.cpp), under the text.
 Learned from continue.dev's editor actions (Ctrl+I edit with an accept or reject diff, Ctrl+L add the selection to
