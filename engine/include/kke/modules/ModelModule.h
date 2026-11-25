@@ -100,6 +100,7 @@ public:
     ModelId find(const std::string& key) const;
     // Every path or key a model is loaded under (what a background load need not parse again).
     std::vector<std::string> modelKeys() const;
+    // The loaded model's data (meshes, bones, clips); null for an unknown id.
     const ModelData* model(ModelId id) const;
     // Frees a model nothing uses any more (its GPU buffers once the frames
     // in flight are done with them). False, and nothing freed, while an
@@ -123,6 +124,7 @@ public:
     glm::mat4 transform(InstanceId instance) const;
     // The model an instance draws (0 for an unknown instance).
     ModelId instanceModel(InstanceId instance) const;
+    // Shows or hides one copy (a hidden copy is not drawn).
     void setVisible(InstanceId instance, bool visible);
     // Off: the instance is left out of point lights' shadow maps and out of
     // the ray scene (it still casts the sun's shadow map). For a lamp's own body that carries the light: a
@@ -149,6 +151,7 @@ public:
     // The wind they bend in: world direction (y ignored) and speed in m/s.
     // A light breeze until a game or the weather sets it.
     void setWind(const glm::vec3& windVelocity) { m_wind = windVelocity; }
+    // The wind set by setWind (world direction and speed in m/s).
     const glm::vec3& wind() const { return m_wind; }
     // Toon shading (docs/HUMANS.md "Anime style"): model_toon.frag's
     // two-tone light (MToon-like: lit or a cooler shade, split at a soft
@@ -163,11 +166,13 @@ public:
     // (PolygonPrototype_Texture_01..10) that share the same UVs. Only
     // materials that had a texture are affected. "" = back to the model's own.
     void setTextureOverride(InstanceId instance, const std::string& texturePath);
+    // The image set by setTextureOverride ("" when the model's own textures are used).
     std::string textureOverride(InstanceId instance) const;
     // A world-space triplanar overlay multiplied onto every instance (the
     // look of Synty's Prototype grid shader, using its *_Grid_* images):
     // one image tile covers `tileSizeMetres`. "" turns it off.
     void setWorldOverlay(const std::string& texturePath, float tileSizeMetres = 2.0f, float strength = 1.0f);
+    // Off: this instance is drawn without the world overlay (setWorldOverlay).
     void setOverlayEnabled(InstanceId instance, bool enabled);
 
     // ---- skinned instances
@@ -185,11 +190,13 @@ public:
     AnimPlayer* findAnimPlayer(InstanceId instance) const; // no making
     // Every instance that has a player now, by id (one pass, for the editor's lists).
     std::vector<std::pair<InstanceId, AnimPlayer*>> animatedInstances() const;
+    // Drops the instance's AnimPlayer (and its clip set); call playAnimation to pose it again.
     void releaseAnimPlayer(InstanceId instance);
     // No foot through the floor (task 46d-e, kke/FootFloor.h): after its player poses an instance, the hips are raised
     // just enough that no ankle or ball goes lower than the model's clips ever put it (a blend of a jog and a sprint
     // bent a leg 2 to 4 cm into the ground). On for every instance; off for one that hangs, swims or does its own foot IK.
     void setFeetAboveFloor(InstanceId instance, bool on);
+    // Whether setFeetAboveFloor is on for this instance (on by default).
     bool feetAboveFloor(InstanceId instance) const;
     // How far that raised the instance last update (m, model space; 0 when no foot was under the floor).
     float floorLift(InstanceId instance) const;
@@ -201,20 +208,24 @@ public:
     // can't place by themselves: file name -> canonical name ("pelvis",
     // "thigh_l"...; kke::BoneAliases in kke/AnimRig.h). Replaces the old map.
     void setBoneAliases(ModelId model, std::unordered_map<std::string, std::string> aliases);
+    // The aliases set by setBoneAliases (file bone name -> canonical name).
     const std::unordered_map<std::string, std::string>& boneAliases(ModelId model) const;
     // What players passed during the last update(): events and end
     // events ("end"), each instance's in order.
     struct PlayerEventHit { InstanceId instance; int state; std::string key; std::string name; bool end; };
+    // The hits of the last update(), as described above.
     const std::vector<PlayerEventHit>& playerEvents() const { return m_playerEvents; }
     // Animation events (kke/AnimEvents.h) on a model's clip: `name` at
     // `seconds` into clip `clip`, for every instance that plays it.
     // clearClipEvents(model, -1) removes all of the model's.
     void addClipEvent(ModelId model, int clip, float seconds, const std::string& name);
+    // Removes the events on one clip, or all of the model's clips with -1.
     void clearClipEvents(ModelId model, int clip = -1);
     // What playing clips passed during the last update(), each
     // instance's in time order (once per pass: a looping clip every cycle;
     // events at 0 on the first update after playAnimation()).
     struct ClipEventHit { InstanceId instance; int clip; std::string name; };
+    // The clip events of the last update(), as described above.
     const std::vector<ClipEventHit>& clipEvents() const { return m_clipEvents; }
     // Local (parent-relative) transform of every bone, starting at the rest
     // pose. Edit and the next frame is skinned from it. Ignored while an
@@ -227,6 +238,7 @@ public:
     // advancing boneLocals() underneath, so a blend from the override back
     // to the animation (a ragdoll standing up) sees it play.
     void setBoneWorldOverride(InstanceId instance, std::vector<glm::mat4> world);
+    // True while setBoneWorldOverride drives this instance's skeleton.
     bool hasBoneWorldOverride(InstanceId instance) const;
     // Model-space bones as the clip (or boneLocals) has them, under any world
     // override: what a powered ragdoll's muscles aim for (task 196). Without
@@ -255,6 +267,7 @@ public:
     // keeps driving: upload only when a dent changes it, not every frame).
     void setDeformedVertices(InstanceId instance, const std::vector<std::vector<glm::vec3>>& positions,
                              const std::vector<std::vector<glm::vec3>>& normals, bool modelSpace = false);
+    // True while setDeformedVertices replaces this instance's vertices.
     bool isDeformed(InstanceId instance) const;
     // Replace the geometry a deformed instance draws with, per mesh part
     // (e.g. a finer, unshared triangle soup for a breakable prop — see
@@ -269,11 +282,14 @@ public:
     // a face morphs and moves with its bones. Static (unskinned) parts are not morphed.
     std::vector<std::string> morphNames(InstanceId instance) const;
     void setMorphWeights(InstanceId instance, const std::map<std::string, float>& byName); // replaces all
+    // Sets one morph target's weight and keeps the others.
     void setMorphWeight(InstanceId instance, const std::string& name, float weight);
+    // Every morph target's weight now, by name.
     std::map<std::string, float> morphWeights(InstanceId instance) const;
     // The instance's facial animation (kke/FaceRig.h), made on first use and bound to its morph
     // targets. Once it exists it owns the weights: it is updated every frame and its result applied.
     FaceRig& face(InstanceId instance);
+    // True once face() has made the instance's FaceRig.
     bool hasFace(InstanceId instance) const;
 
     // Crowds: shared poses (ENG-F73, docs/AI.md "Crowds"). A skinned
@@ -299,7 +315,9 @@ public:
     // so nothing flickers on a line). Static and skinned parts alike. On by default (graphics.autoLod, KKE_LOD=0 turns it
     // off); the bias > 1 keeps detail to greater distances, < 1 drops it sooner (graphics.lodBias).
     void setAutoLod(bool on) { m_autoLod = on; }
+    // Whether automatic levels of detail are on.
     bool autoLod() const { return m_autoLod; }
+    // Sets the bias above (> 1 keeps detail further away, < 1 drops it sooner).
     void setLodBias(float bias) {
         m_lodBias = bias;
         m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
@@ -309,6 +327,7 @@ public:
     // Task 194b: the bias levels are picked with this frame: lodBias, less in a scene with more than
     // graphics.lodBusyCopies copies (kke::busySceneLodBias). 0 copies limit = off.
     float lodBiasNow() const { return m_lodBiasNow; }
+    // Sets graphics.lodBusyCopies: above this many copies the bias drops (0 = off).
     void setLodBusyCopies(int copies) {
         m_lodBusyCopies = copies;
         m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
@@ -319,6 +338,7 @@ public:
     // the new level dithered in over the old (graphics.lodFade; 0, the default, switches at once). The first view only; the
     // shadow passes switch at once.
     void setLodFade(float seconds) { m_lodFade = std::max(0.0f, seconds); }
+    // The cross-fade time in seconds (0 = switch at once).
     float lodFade() const { return m_lodFade; }
     // Instances in the middle of a cross-fade now.
     size_t lodFadingNow() const { return m_fading.size(); }
@@ -327,11 +347,15 @@ public:
     // screen), cross-fading into it like any level. Looked for by the model's file name in these folders, then beside
     // the model. graphics.impostors (on) / KKE_IMPOSTORS=0 turn them off.
     void addImpostorFolder(const std::filesystem::path& dir) { m_impostorDirs.push_back(dir); }
+    // Turns impostor cards on or off (graphics.impostors).
     void setImpostors(bool on) { m_impostors = on; }
+    // Whether impostor cards are on.
     bool impostors() const { return m_impostors; }
+    // Below this fraction of the view's height a copy turns into its card (0.001 to 0.2).
     void setImpostorSize(float fractionOfViewHeight) { m_impostorSize = std::clamp(fractionOfViewHeight, 0.001f, 0.2f); }
     // The level number an impostor is drawn at (lodOf() says this for an instance shown as a card).
     int impostorLevel() const { return static_cast<int>(m_lodSwitch.size()) + 1; }
+    // True when the model has a baked impostor card.
     bool hasImpostor(ModelId model) const;
     // The editor's LOD panel (task 125): one model's levels. Triangles at full detail and at each level (a part with
     // nothing coarser counts in full), whether it has a card, and from how far away a copy at its own size uses each
@@ -349,6 +373,7 @@ public:
     void buildLods(ModelId model);
     // Looks for the model's card again, after kke_impostor or the LOD panel baked one. True when it has one now.
     bool findImpostorAgain(ModelId model);
+    // Copies drawn as impostor cards last frame.
     size_t impostorsLastFrame() const { return m_impostorsDrawn; }
     // Last frame: instances drawn below full detail, and the triangles that saved.
     size_t lodInstancesLastFrame() const { return m_lodInstances; }
@@ -380,7 +405,9 @@ public:
 
     // Draws every skinned instance's skeleton on top (depth test off).
     void setShowBones(bool show) { m_showBones = show; }
+    // Whether skeletons are drawn on top (setShowBones).
     bool showBones() const { return m_showBones; }
+    // Off: models' meshes are not drawn (to see the skeletons alone).
     void setShowMeshes(bool show) { m_showMeshes = show; }
 
     // How many copies there are.
@@ -389,21 +416,26 @@ public:
     // the editor's inspector shows of one: its model's file ("" when made in
     // code), shown or not, its tint.
     std::vector<InstanceId> instanceIds() const;
+    // The model's file ("" for a model made in code).
     std::string modelPath(ModelId model) const;
+    // Whether the instance is shown (setVisible).
     bool instanceVisible(InstanceId instance) const;
     // Locked in the editor (task 40t): stays put and is not picked. Kept on the instance, so a model the game's C++
     // spawned (no saved key) can be locked too; for the session only, a keyed model's lock is also saved in the level.
     void setLocked(InstanceId instance, bool locked);
     bool locked(InstanceId instance) const { return m_locked.count(instance) != 0; }
+    // The instance's tint colour (white: none).
     glm::vec3 instanceTint(InstanceId instance) const;
     // A group (folder) the editor's scene tree files the instance under:
     // "Trees" or nested with slashes, "Town/Shop 3". Only a name, kept
     // beside the instances (no cost to drawing); "" takes it out. Games set
     // it in code (setGroup, Lua models.group) and the editor's "Put in group".
     void setGroup(InstanceId instance, std::string group);
+    // The instance's group ("" for none).
     const std::string& group(InstanceId instance) const;
     // A name for one instance ("Big oak"; "" takes it off): the editor's Scene tree shows it instead of the file's name.
     void setName(InstanceId instance, std::string name);
+    // The instance's name ("" for none).
     const std::string& name(InstanceId instance) const;
     // Every instance whose group is `group` or inside it ("Town" holds "Town/Shop 3").
     std::vector<InstanceId> inGroup(const std::string& group) const;
@@ -416,11 +448,13 @@ public:
     // reach past it). False for an unknown instance. The editor picks and
     // frames with it.
     bool instanceBounds(InstanceId instance, glm::vec3& lo, glm::vec3& hi) const;
+    // Draw calls the models made last frame.
     size_t drawCallsLastFrame() const { return m_drawCalls; }
     // Instances skipped last frame because they were outside the camera
     // frustum or hidden behind others (see render()), and of those the
     // hidden ones (occlusion culling, ENG-F13, kke/Occlusion.h).
     size_t culledLastFrame() const { return m_culled; }
+    // Of those, the ones hidden behind others.
     size_t occludedLastFrame() const { return m_occluded; }
     // Instances drawn through instancing last frame (N copies of one
     // model = one draw per mesh part), and toggling it (A/B comparisons).
@@ -448,16 +482,21 @@ public:
     // own first, and every other copy behind it is skipped; nothing that shows is ever skipped. Off by default
     // (KKE_GPU_OCCLUSION=1 on) until the PC's numbers are in.
     void setGpuOcclusion(bool on) { m_gpuOcclusion = on; }
+    // Whether GPU occlusion is on.
     bool gpuOcclusion() const { return m_gpuOcclusion; }
     // Task 148c: the depth prepass for the GPU-culled copies (off by default; KKE_DEPTH_PREPASS=1 on).
     // Active only with GPU culling and the prepass shaders in the game's shader list.
     void setDepthPrepass(bool on) { m_depthPrepass = on; }
+    // Whether the depth prepass is asked for.
     bool depthPrepass() const { return m_depthPrepass; }
+    // True when the prepass really runs (asked for, its shaders loaded, GPU culling on).
     bool depthPrepassActive() const { return m_depthPrepass && m_prepassPipeline && m_gpuCulling; }
     // Task 148c: a point light's shadow faces walk only the copies within its reach (on; KKE_POINT_SHADOW_CULL=0
     // off, every face walks every copy). Same picture either way; off only to measure.
     void setPointShadowCull(bool on) { m_pointCull = on; }
+    // Whether point shadow faces walk only the copies in reach.
     bool pointShadowCull() const { return m_pointCull; }
+    // Whether instancing is on.
     bool instancingEnabled() const { return m_instancing; }
 
 private:

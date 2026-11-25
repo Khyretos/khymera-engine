@@ -87,12 +87,19 @@ struct Mood;
 // (kke/DevTools.h).
 class EditorModule : public Module {
 public:
+    // The module's name in logs and the module list.
     const char* name() const override { return "Editor"; }
+    // The modules the editor needs started before it.
     std::vector<ModuleDependency> dependencies() const override;
+    // Sets the editor up when the application starts.
     void init(Application& app) override;
+    // F2 opens and closes the editor (dev builds); a file dropped on the window while it is open is imported.
     void onInput(const InputEvent& event) override;
+    // Per-frame work before the game updates (notes, and on the first frame the KKE_EDITOR_* start-up picks).
     void frameStart(const UpdateContext& ctx) override;
+    // Draws the whole editor UI for this frame.
     void renderUi() override;
+    // Keeps the panel layout and preferences, and lets go of the input it claimed.
     void shutdown() override;
 
     // True when the editor is open.
@@ -135,6 +142,7 @@ public:
     // The LOD panel's words and counts (EditorLodUi.cpp, task 125): a level's name ("full", "L1".., "card" at or past
     // cardLevel = ModelModule::impostorLevel()), and how many of `levels` sit at each, [0] full .. [cardLevel] card.
     static std::string lodLevelName(int level, int cardLevel);
+    // How many of `levels` sit at each level: [0] full .. [cardLevel] card.
     static std::vector<size_t> lodHistogram(const std::vector<int>& levels, int cardLevel);
     // How far lod.flyAway has gone back after `seconds` (metres): slow at first, then faster, about 300 m at 5 s.
     static float lodFlyDistance(float seconds);
@@ -157,8 +165,11 @@ public:
     // Undo and redo of the inspector's edits; save writes what can be saved
     // (the placements of models scripts put down: editor_placed.json).
     UndoStack& undoStack() { return m_undo; }
+    // Undoes the last edit; false when there is nothing to undo.
     bool undo() { return m_undo.undo(); }
+    // Redoes the last undone edit; false when there is nothing to redo.
     bool redo() { return m_undo.redo(); }
+    // Saves every unsaved edit; `message` says what was written or what went wrong.
     bool save(std::string* message = nullptr);
     // Moves (tints, hides) a model a script placed, as the inspector does: live,
     // one undo step, kept by save(). Returns its key ("" when no script placed it).
@@ -170,8 +181,11 @@ public:
     enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Ui, Tool, Projects, Manual, Count };
     // The views (workspaces) on the left icon bar, one per job: each shows only its own panels (docs/manual/editor.md "Views").
     enum class Workspace : uint8_t { Scene, Code, Graph, Procedural, Animation, Assets, Ui, Count };
+    // What the side bar shows now.
     Activity activity() const { return Activity(m_prefs.activity); }
+    // What the middle of the screen shows now.
     Tab tab() const { return m_tab; }
+    // The view (workspace) that is open now.
     Workspace workspace() const { return m_view; }
     // Switches to a view. `tool` (an editor_windows id such as "###Wfc", "" for the view's own page) picks what
     // the middle of a Graph or Procedural view shows.
@@ -180,13 +194,17 @@ public:
     // what a panel draws; these three are how they reach the Code tab. showCodeAt opens the file and puts the view on
     // line:col; codeText reads an open file's text (unsaved edits included); setCodeText replaces it (left unsaved).
     bool showCodeAt(const std::string& path, int line, int col, std::string* error = nullptr);
+    // An open file's text, unsaved edits included; false when it is not open.
     bool codeText(const std::string& path, std::string* text) const;
+    // Replaces an open file's text (left unsaved); false when it is not open.
     bool setCodeText(const std::string& path, const std::string& text);
     // Import a file into the game's assets/ (task 66): it joins the Import window's list (EditorImportUi.cpp). Any thread.
     void queueImport(const std::string& path);
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
     const editor::Commands& commands() const { return m_commands; }
+    // Runs a shell command by its id (as the palette does); false for an unknown id.
     bool runCommand(const std::string& id);
+    // The editor's saved preferences (layout, side bar, view).
     const editor::Prefs& prefs() const { return m_prefs; }
     // The selection, by the outliner row's label when it was picked ("" for
     // none). Panels compare it to see whether something else was picked since.
@@ -211,13 +229,19 @@ public:
     // While the editor is open the mouse over the scene view is the
     // editor's (Edit mode); Game input hands it, and the keys, to the game.
     enum class Tool : uint8_t { Select, Move, Rotate, Scale };
+    // The scene view's tool now (Select, Move, Rotate, Scale).
     Tool tool() const { return m_tool; }
+    // Picks the scene view's tool.
     void setTool(Tool tool) { m_tool = tool; }
+    // True while the scene view draws from the editor's own camera.
     bool freeCamera() const { return m_freeCam; }
     // On: the scene view draws from the editor's own camera, starting where the game's is.
     void setFreeCamera(bool on);
+    // The editor's own camera (where it is and where it looks).
     const editor::FlyCamera& flyCamera() const { return m_fly; }
+    // True while the mouse and keys over the scene view go to the game (Game input).
     bool gameInput() const { return m_gameInput; }
+    // On: the scene view's mouse and keys go to the game (stops flying and dragging).
     void setGameInput(bool on);
     // Picks what is under a point of the scene view (in the editor's UI
     // points, as ImGui counts them), as a click does: true when something was
@@ -239,7 +263,9 @@ public:
     // Writes the shown graph: back to its own .graph.json, or (a recipe,
     // a level's or an example) as a copy in the game's graphs/ folder.
     bool saveGraph(std::string* message = nullptr);
+    // The shown node graph's name ("" for none).
     std::string graphName() const;
+    // How many nodes the shown graph has.
     size_t graphNodeCount() const;
     // The checker's findings on the shown graph: errors, warnings (hints not counted).
     std::pair<int, int> graphProblemCounts() const;
@@ -250,10 +276,12 @@ public:
     // first one whose name has `name` in it (any case; "" keeps the pick).
     // False when none does.
     bool showAnimation(const std::string& name = std::string());
+    // Brings up the State Machine panel on the first machine with `name` in its name.
     bool showStateMachine(const std::string& name = std::string());
     // What they show now: "Player: move" (the picked player and its layer 0
     // state), "guard: Patrol.Walk" (the machine and where it is); "" for none.
     std::string animationShown() const;
+    // The machine shown and its state, as above ("" for none).
     std::string machineShown() const;
     // The bottom panel taller (about half the window) or back to its usual third.
     void setTallPanel(bool tall);
@@ -271,6 +299,7 @@ public:
     void watchForClip(const std::string& spec);
     // The clip edits changed since they were saved; saving them (save() does too).
     bool clipEditsDirty() const;
+    // Saves the clip edits; `message` says where or why not.
     bool saveClipEdits(std::string* message = nullptr);
     // The Lighting panel (phase 3, docs/EDITOR.md "The Lighting panel"): the
     // moods, the sky dome with the sun, the clock's day, the sky, fog and
@@ -341,6 +370,7 @@ public:
     void showCloth(const std::string& name = std::string());
     // Cloth tunes changed since they were saved; saving them to editor_cloth.json (save() does too).
     bool clothEditsDirty() const;
+    // Saves the cloth tunes to editor_cloth.json; `message` says where or why not.
     bool saveClothEdits(std::string* message = nullptr);
     // The Hair panel (docs/EDITOR.md "The Hair panel"): every hair of the worlds a game shows, tuned live.
     // Shows it, picking the first hair whose name has `name` in it once one exists (KKE_EDITOR_HAIR; "" any).
@@ -357,6 +387,7 @@ public:
     void showHistory(const std::string& relative = {});
     // The Things panel (tasks 99-101): things and their parts, edited from their descriptions.
     void showThings();
+    // Opens the Docs panel on `name` (an engine function, table or hook; unknown words are searched).
     void showDocs(const std::string& name = std::string());
     // Help > Manual (Shift+F1): the offline manual next to the program (runtime/manual/index.html, built from docs/ by
     // tools/docs_site/offline_manual.py) in the web browser; without it, the manual's first page in the Code view's
@@ -373,6 +404,7 @@ public:
     // The AI tools in the panels (task 236, EditorAiUi.cpp): the suggested edits and the Ctrl+I / Ctrl+L asks above the
     // Code view's text, and the pulses on controls.
     void codeAiStrip(const std::string& path, const std::string& text, int cursor, int selFrom, int selTo);
+    // Per-frame work of the AI tools: their pulses, suggestions and asks.
     void aiTick();
     bool m_aiAskOpen = false, m_aiAskFocus = false;
     std::string m_aiAskPath;
@@ -388,11 +420,14 @@ public:
     // link. assistantWindow draws that program's one window; true while it is that program.
     bool assistantWindow();
     static bool assistantAlone(); // this program is the popped-out chat (KKE_EDITOR_PAGE=assistant): no menus or bars
+    // Pop out: starts the chat in a window of its own (KKE_EDITOR_PAGE=assistant).
     void popOutAssistant();
     // The installer screen (EditorInstallerUi.cpp): a download's first start (KKE_INSTALLER=1) shows it instead of the editor.
     bool installerActive();
+    // Draws the installer screen; true while it is shown.
     bool installerScreen();
     bool startScreenActive(); // the start screen: started on its own or with a folder to open (EditorStartUi.cpp)
+    // Draws the start screen; true while it is shown.
     bool startScreen();
     // Sends what was said (typed, or `audio`: a .wav the speech server transcribes) as the next turn.
     void assistantStart(const std::string& said, const std::string& audio);
@@ -401,6 +436,7 @@ public:
     void showCrowd(const std::string& name = std::string()); // the Crowd panel, picking the first AI world or crowd with `name` in it
     // Hair tunes changed since they were saved; saving them to editor_hair.json (save() does too).
     bool hairEditsDirty() const;
+    // Saves the hair tunes to editor_hair.json; `message` says where or why not.
     bool saveHairEdits(std::string* message = nullptr);
 
     // The editor's audit of a running game (KKE_EDITOR_DUMP=file, task 158):
@@ -455,6 +491,7 @@ private:
 public:
     bool saveUi(std::string* message = nullptr); // the UI tab's changes into their .rml files
     void setGameUiShown(bool shown);             // "Show game UI" (UiModule::setHidden)
+    // Whether the game's own UI is shown ("Show game UI").
     bool gameUiShown() const;
 private:
     void graphPage();
@@ -849,15 +886,20 @@ public:
     // bottom at `at`; kept by Save (editor_placed.json "added"). 0 when it
     // can't be (no scripts module to keep it, or the asset won't load).
     uint32_t placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees = 0.0f);
+    // Duplicates the picked model beside it (one undo step); false and a note when nothing is picked.
     bool duplicateSelection();
+    // Deletes the picked model (one undo step); false and a note when no model is picked.
     bool deleteSelection();
     // Copy, Cut and Paste of models (Kees 2026-11-24: "undo, redo, copy, paste and cut must be flawless"): the clipboard
     // holds the picked model as text (JSON with "kke_models"), so a paste works in another game or another editor window
     // too. Paste places each beside where it was copied (or at the view's centre in another game), as one undo step, and
     // picks the first. Cut is Copy then Delete. False and m_builderNote say why when nothing happened.
     bool copySelection();
+    // Copy then Delete (see above).
     bool cutSelection();
+    // Pastes the clipboard's models (see above).
     bool pasteClipboard();
+    // Drops the picked thing onto the surface under it; false and a note when it can't be moved.
     bool dropSelectionToSurface();
     // The surface a ray meets first: physics shapes, then models' boxes, then the ground (y = 0).
     bool surfaceHit(const glm::vec3& origin, const glm::vec3& direction, uint32_t ignoreModel, glm::vec3& hit) const;
@@ -904,6 +946,7 @@ private:
     bool gizmoPrefabPart(uint32_t instance, GizmoTarget& out); // the picked part, when one is
 // Makes a prefab from an object; false (with a reason) on failure.
 public:
+    // Makes a prefab file from one placed model; false and `message` say why not.
     bool makePrefabFrom(uint32_t instance, std::string* message = nullptr);
     // Makes one prefab of a whole group (a scene of its own, as Godot's Save Branch as Scene): its first model is the
     // prefab's model, the others its Model parts (a prefab copy becomes a Prefab part: scenes in scenes), and the
@@ -929,6 +972,7 @@ private:
     bool gizmoInteractShape(uint32_t instance, GizmoTarget& out); // the picked shape, when one is
 // Saves the interactions.
 public:
+    // Saves the interaction shapes; `message` says where or why not.
     bool saveInteractions(std::string* message = nullptr);
     // Lua editor.shape(name): picks a shape of the selected model's interactions (true: it has it).
     bool pickInteractShape(const std::string& shape);

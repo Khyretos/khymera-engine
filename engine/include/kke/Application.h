@@ -90,6 +90,7 @@ struct ReflectionRays;
 struct SkyEnvironment;
 class DynamicMeshRenderer;
 struct Mood;
+// Who asks for a mood: the game or a tool (kke/Mood.h); a tool's pick wins over KKE_MOOD (kke::moodToLoad).
 enum class MoodAsker : unsigned char;
 
 // A basic orbit-style camera. Not a module itself — nearly every module
@@ -381,6 +382,7 @@ public:
     // any module's init(). On by default; KKE_SKIP_INTRO=1 skips it for
     // one run whatever this says.
     void setIntroEnabled(bool enabled) { m_introEnabled = enabled; }
+    // Whether run() plays the logo intro before the modules load.
     bool introEnabled() const { return m_introEnabled; }
 
     // The load screen (task 217): while the modules' init() runs, the
@@ -394,6 +396,7 @@ public:
     // main thread. Work after the start belongs on a worker thread with
     // its results handed over a little each frame (the crowd demo's town).
     void reportLoading(float fraction, const std::string& what = {});
+    // True while the load screen (logo and progress bar) is on screen.
     bool loadScreenShown() const { return m_loadIntro != nullptr; }
     // The same load screen in the middle of a game (task 217b), for main-thread
     // work that can't be split up and takes long enough to look like a freeze
@@ -402,6 +405,7 @@ public:
     // the game. Call both outside a module's render (update, a key, a panel).
     // Does nothing while one is shown already, and where reportLoading doesn't.
     void showLoadScreen(const std::string& what);
+    // Takes down the mid-game load screen that showLoadScreen put up and goes back to the game.
     void hideLoadScreen();
 
     // The window.
@@ -423,12 +427,17 @@ public:
     // load), the 1x1 white one, the frame slot this frame records into, and
     // a resource to free once no frame in flight reads it (now on GL).
     rhi::TextureRef materialTexture(const std::string& path, bool linearData);
+    // The shared 1x1 white texture (either backend), for a material with no picture.
     rhi::TextureRef whiteTexture();
+    // The frame-in-flight slot this frame records into (per-frame buffers use it as an index).
     uint32_t frameSlot() const;
+    // Frees a GPU resource once no frame in flight still reads it (at once on GL).
     void retire(std::shared_ptr<void> resource);
+    // The same for a uniquely owned resource.
     template <typename T> void retire(std::unique_ptr<T> resource) { retire(std::shared_ptr<void>(std::shared_ptr<T>(std::move(resource)))); }
     // The same on Vulkan, for buffers the Vulkan-only passes also use.
     rhi::VulkanGpuDevice& vulkanGpu() { return *m_gpu; }
+    // The camera gameplay moves and the frame is drawn from (see setCameraOverride for the editor's).
     Camera& camera() { return m_camera; }
     // What this frame draws, set before compute() / computeEveryFrame(): each
     // view's camera and its shadow cascades' light matrices, so GPU work
@@ -457,7 +466,9 @@ public:
     // the scene matches it), and gameCamera() is gameplay's. One view only:
     // split screen (views()) and a headset ignore it.
     void setCameraOverride(std::optional<Camera> camera) { m_cameraOverride = camera; }
+    // True while the editor's free camera draws the frame instead of gameplay's.
     bool cameraOverridden() const { return m_cameraSwapped; }
+    // Gameplay's camera, even while the editor's free camera draws the frame.
     Camera& gameCamera() { return m_cameraSwapped ? m_cameraUnderOverride : m_camera; }
     // Split screen / picture-in-picture (docs/ACTION_PLAN.md 1.3): each view
     // is a camera drawn into its part of the window (kke/Viewports.h for
@@ -512,6 +523,7 @@ public:
     // Replaces the mood's values and puts them into the lighting at once (the
     // live editor's look edits; the file is written only by saveMoodChanges).
     void setMoodValues(const Mood& mood);
+    // The GPU buffer the lit shaders read the lights, sky and fog from.
     LightingBuffer& lightingBuffer() { return *m_lightingBuffer; }
     // Set 0 of every lit pipeline, on either backend.
     const rhi::BindGroupLayout& lightingLayout() const;
@@ -521,7 +533,9 @@ public:
     // the graphics setting "globalIllumination" or KKE_GI=1 turn it on. With
     // one view only (split screen draws without it).
     void setScreenGi(bool on);
+    // Whether screen-space global illumination is on.
     bool screenGi() const { return m_screenGiOn; }
+    // Screen-space GI's numbers (slices, steps, radius, thickness), changed in place.
     ScreenGiSettings& screenGiSettings() { return m_screenGiSettings; }
     // Reflections on smooth surfaces (ENG-F02, kke/Reflections.h).
     // Kke and Classic fall back to Screen without ray query
@@ -533,8 +547,11 @@ public:
     // itself here and the frame's ray scene takes it in (classic: its
     // triangles; KKE: a box round them). A renderer going away forgets itself.
     bool recordingRays() const { return m_recordRays; }
+    // Adds a mesh drawn this frame to what rays see (DynamicMeshRenderer::draw calls it while recordingRays()).
     void recordRayDraw(DynamicMeshRenderer* mesh, const glm::mat4& model) { m_rayDraws.push_back({ mesh, model }); }
+    // Drops a mesh renderer from the ray scene (it is going away).
     void forgetRayDraws(DynamicMeshRenderer* mesh);
+    // The reflection mode in use (off, screen, kke or classic).
     Reflections reflections() const { return m_reflections; }
     // Volumetric fog (ENG-F03, kke/VolumetricFog.h): the height fog (Lighting::fog)
     // lit with the sun's shadow and the point lights, in a grid over the view.
@@ -551,8 +568,11 @@ public:
     // The player's "Ground mist" setting (graphics.groundMist, 0..1) scales
     // how thick it is drawn, never the map a game reads.
     GroundMist& enableGroundMist(const GroundMistSettings& settings = {});
+    // Turns the ground mist off and frees it.
     void disableGroundMist() { m_groundMist.reset(); }
+    // The ground mist to push or read each frame; null while it is off.
     GroundMist* groundMist() { return m_groundMist.get(); }
+    // Centres the ground mist on this point instead of the camera (clearGroundMistFocus goes back).
     void setGroundMistFocus(const glm::vec3& focus) {
         m_groundMistFocus = focus;
         m_groundMistFocusSet = true;
@@ -576,6 +596,7 @@ public:
     // it (on by default). Off: the mood's plain fog above the mist, which costs the GPU less.
     // KKE_MIST_FOG_GRID=0 or 1 wins over it.
     void setGroundMistFogGrid(bool on) { m_groundMistFogGrid = m_groundMistFogGridEnv >= 0 ? m_groundMistFogGridEnv == 1 : on; }
+    // Whether the ground mist also turns on the volumetric fog grid above it.
     bool groundMistFogGrid() const { return m_groundMistFogGrid; }
     // Morphological anti-aliasing (ENG-F05, Renderer::setSmaa): the graphics
     // setting "smaa"; KKE_SMAA=1 or 0 wins over it.
@@ -588,14 +609,17 @@ public:
     // FSR 3 frame generation (ENG-F14, Renderer::setFrameGeneration): the setting "frameGeneration" or
     // KKE_FRAME_GENERATION=0/1. Needs FSR 3.1 upscaling (render scale below 1).
     void setFrameGeneration(bool on);
+    // Turns bloom (glow round bright parts) on or off; KKE_BLOOM=1 or 0 wins over it.
     void setBloom(bool on);
     // Depth of field (ENG-F10 part 3, kke/DepthOfField.h): the graphics setting "depthOfField"; KKE_DOF=1 or 0
     // wins over it. Its focus, aperture and blur: depthOfFieldSettings() (focusDistance 0 = auto focus).
     void setDepthOfField(bool on);
+    // Depth of field's focus distance (0 = auto), aperture and blur, changed in place.
     DofSettings& depthOfFieldSettings();
     // Motion blur from the camera's movement (ENG-F10 part 4, kke/MotionBlur.h): the graphics setting "motionBlur";
     // KKE_MOTION_BLUR=1 or 0 wins over it.
     void setMotionBlur(bool on);
+    // Motion blur's numbers (shutter, longest streak, samples), changed in place.
     MotionBlurSettings& motionBlurSettings();
     // Occlusion culling (ENG-F13, kke/Occlusion.h): the graphics setting "occlusionCulling" (off: worth it in dense
     // scenes, where many models hide behind others); KKE_OCCLUSION=1 or 0 wins over it.
@@ -604,6 +628,7 @@ public:
     // pass, paused or not (ENG-F11: kke::ParticleEffects steps its GPU
     // particles); `owner` removes it again.
     void addFrameCompute(const void* owner, std::function<void(const ComputeContext&)> step);
+    // Removes the per-frame GPU work `owner` added with addFrameCompute.
     void removeFrameCompute(const void* owner);
     // Decals (ENG-F12, kke/Decals.h): scorch marks, splats, cracks, holes,
     // puddles and footprints laid onto whatever lit surface is in their box.
@@ -614,8 +639,11 @@ public:
     // on the first bullet hole); a game that will place them calls this
     // while it loads instead.
     void prepareDecals();
+    // Removes one decal; false when it is gone already.
     bool removeDecal(DecalId id);
+    // Removes every decal.
     void clearDecals();
+    // How many decals are placed now.
     size_t decalCount() const { return m_decals.count(); }
     // Asks for the scene's depth to be kept for the next frame (ENG-F11: GPU
     // particles bounce off it); `owner` gives the wish back with false.
@@ -625,9 +653,11 @@ public:
     // only; it alone does not turn on refraction (lighting.behind.x stays 0, .w is 1). `owner` gives
     // the wish back with false. Costs one full-screen copy while anyone wants it.
     void wantSceneBehind(const void* owner, bool want);
+    // True while anyone asked for the scene behind see-through surfaces (wantSceneBehind).
     bool sceneBehindWanted() const { return !m_behindWanted.empty(); }
     // Task 203: the player's "Heat haze" setting (graphics.heatHaze, 0..1): x every flame's haze.
     void setHeatHaze(float amount) { m_heatHaze = std::isfinite(amount) ? std::clamp(amount, 0.0f, 1.0f) : 1.0f; }
+    // The player's heat-haze setting, 0..1.
     float heatHaze() const { return m_heatHaze; }
     // Ray-traced sun shadows (ENG-F07, kke/ShadowRays.h): Kke traces only
     // past the shadow map's reach, Classic every pixel; ray-query devices,
@@ -637,10 +667,13 @@ public:
     // Software rays trace sun shadows only: reflections and refraction
     // aren't traced while they're on.
     void setShadowRays(ShadowRays mode, bool software = false);
+    // The ray-traced sun shadow mode in use (off, kke or classic).
     ShadowRays shadowRays() const { return m_shadowRays; }
+    // True when rays go through the compute tracer instead of hardware ray query.
     bool softwareRays() const { return m_raysSoftware; }
     // KKE_SHADOW_RAY_TIMING=1's last average, ms (0 before the first 120 traced frames).
     float shadowRayMs() const;
+    // Ray-traced shadow numbers (where kke rays start, reach), changed in place.
     ShadowRaySettings& shadowRaySettings() { return m_shadowRaySettings; }
     // Contact shadows (ENG-F16, kke/ContactShadows.h): short sun shadows from
     // the frame's depth where things touch; any GPU, one view. On by default:
@@ -664,8 +697,11 @@ public:
     // (models placed, the sun, lamps, static bodies) has changed and then
     // held still for a second. Off: bake only when asked.
     void setLightProbeAutoBake(bool on, const ProbeBakeSettings& settings = {});
+    // Whether light probes bake again by themselves after the scene changes.
     bool lightProbeAutoBake() const { return m_probeAuto; }
+    // Uses this baked or loaded probe grid (an empty grid: no probes).
     void setLightProbes(LightProbeGrid grid);
+    // The probe grid in use (empty when none).
     const LightProbeGrid& lightProbes() const { return m_lightProbeGrid; }
     // Live light probes (ENG-F01, docs/RENDERING_PRINCIPLES.md "Live light
     // probes"): the grid keeps relighting itself, a slice of probes a frame
@@ -685,12 +721,15 @@ public:
     void setLightProbesLive(bool on, const ProbeBakeSettings& settings = {}, float keep = 0.85f, float budgetMs = 2.0f, bool instant = false);
     // The player's "Instant bounce light" setting (graphics.instantBounce): whether a game's instant probes may run.
     void setInstantBounce(bool allowed);
+    // The player's Instant bounce light setting: whether instant probes may run.
     bool instantBounceAllowed() const { return m_instantBounceAllowed; }
     // Instant bounce running now (asked for, allowed, and built for this grid).
     bool lightProbesInstant() const;
     // probes.info(): the last full relight (ms of the main thread), surface patches, how far a (re)build is (0..1, 1 = none).
     float instantProbeMs() const;
+    // Surface patches the instant probes relight from.
     size_t instantProbePatches() const;
+    // How far the instant probes' (re)build is, 0..1 (1 = done or none).
     float instantProbeBuild() const;
     // Lit shaders use the probes (true, the default; KKE_LIGHT_PROBES=0 starts with false) or the sky's
     // ambient as if there were none: to compare the two on one scene. The probes stay baked.
@@ -700,12 +739,16 @@ public:
     // walls (bakes and live bounces weigh probes the same way). The graphics setting
     // "probeVisibility", Lua probes.visibility(on); KKE_PROBE_VISIBILITY=0/1 overrides both.
     void setLightProbeVisibility(bool on);
+    // Whether each probe lights only what its rays could see (no light through walls).
     bool lightProbeVisibility() const { return m_probeVisibility; }
     // How much glowing materials (ModelMaterial::emissive) light the probes: the game's scale (Lua
     // probes.glow(scale)) times the player's (the graphics setting "glowLight", 0..1). 0: glow lights nothing.
     void setGlowLight(float gameScale, float playerScale);
+    // How much glowing materials light the probes: the game's scale times the player's.
     float glowLight() const { return m_glowLightGame * m_glowLightPlayer; }
+    // The game's glow-light scale (Lua probes.glow).
     float glowLightGame() const { return m_glowLightGame; }
+    // The player's glow-light setting, 0..1.
     float glowLightPlayer() const { return m_glowLightPlayer; }
     // Volumetric clouds (SkyLife::cloudVolume): starts making their noise on a worker thread
     // (about half a second of CPU), so it is ready when the first frame wants them. Lua's
@@ -713,12 +756,15 @@ public:
     // noise is ready the flat cloud layer stands in (under KKE_FIXED_DT the first frame waits
     // for it instead, so pictures repeat).
     void prepareVolumetricClouds();
+    // Whether lit shaders use the probes (false: the sky's ambient, for comparing).
     bool lightProbesShown() const { return m_lightProbesOn; }
+    // True while live light probes keep relighting the grid.
     bool lightProbesLive() const { return m_liveProbes != nullptr; }
     // Full sweeps of the grid since live probes came on (0 when off).
     uint64_t liveProbeSweeps() const;
     // The live probes' worker: its last slice's slowest probe, and how long the frame last waited for it to stop (ms).
     float liveProbeSlowestMs() const;
+    // How long the frame last waited for the live-probe worker to stop, ms.
     float liveProbeWaitMs() const;
     // 0..1 while a bake runs, -1 when none is.
     float lightProbeBakeProgress() const;
@@ -739,17 +785,22 @@ public:
     // KKE_REPLAY=file in developer builds); the game then runs the recorded
     // frames with the recorded input, and the player takes over at the end.
     bool playReplay(const std::string& path, std::string* error = nullptr);
+    // Writes the session recorded so far to a replay file; false when it can't.
     bool saveReplay(const std::string& path) const;
     // The session recorded so far, as a replay file's text (what
     // saveReplay writes): to send to a verified board (kke/server/RunSender.h).
     std::string replayText() const;
+    // Turns recording this session for a replay on or off (on by default).
     void setRecordReplay(bool on);
+    // True while a replay plays.
     bool replaying() const;
     // An input tape (a replay, or KKE_INPUT_PLAYBACK) is playing / one is
     // being recorded; recordInputEvent adds input that isn't an SDL event
     // (pad changes, ENG-F54) to what is being recorded, at this frame.
     bool inputTapePlaying() const;
+    // True while an input tape is being recorded.
     bool inputTapeRecording() const;
+    // Adds input that is not an SDL event (pad changes) to what is being recorded, at this frame.
     void recordInputEvent(const SDL_Event& e);
     uint64_t replayFrame() const; // frames run so far this session
     // Seconds since the start, this frame: real time live, the recorded time
@@ -771,9 +822,13 @@ public:
     //   takeReplayData(s)          moves past it (and records it again
     //                              when this session is recorded too)
     bool recordingReplayData() const;
+    // Adds a line (no line breaks) to stream `stream` of the replay at this frame.
     void recordReplayData(const std::string& stream, const std::string& line);
+    // True when the replay being played has lines of `stream`.
     bool replayHasData(const std::string& stream) const;
+    // The replay's next line of `stream` due on this frame or before, or nullptr.
     const std::string* replayData(const std::string& stream) const;
+    // Moves past the line replayData returned (recording it again if this session is recorded).
     void takeReplayData(const std::string& stream);
     // Where a replay being played first came out different from the
     // recording (a module's stateHash at a check tick), or null while it
@@ -795,6 +850,7 @@ public:
     // ENG-F14: "fsr1" (default) or "bilinear" below render scale 1, sharpness
     // 0 (most) to 2 (none). KKE_UPSCALER=fsr1|bilinear wins.
     void setUpscaler(const std::string& name, float sharpness);
+    // Whether contact shadows are on.
     bool contactShadows() const { return m_contactShadowsOn; }
     // The player's weather settings (ENG-F81): how much rain, snow, wet ground and cloud is drawn.
     WeatherQuality& weatherQuality() { return m_weatherQuality; }
@@ -805,13 +861,18 @@ public:
     SkyQuality& skyQuality() { return m_skyQuality; }
     // The player's virtual texturing settings (ENG-F09, kke/VirtualTexture.h): on or off, and the page cache's size.
     VirtualTextureQuality& virtualTextureQuality() { return m_virtualTextureQuality; }
+    // Contact shadow numbers (length, steps, thickness, reach), changed in place.
     ContactShadowSettings& contactShadowSettings() { return m_contactShadowSettings; }
+    // Temporal anti-aliasing numbers (history blend, clip spread), changed in place.
     TaaSettings& taaSettings() { return m_taaSettings; }
+    // Whether volumetric fog is on.
     bool volumetricFog() const { return m_volumetricFogOn; }
+    // Volumetric fog numbers (the grid's near and far distance), changed in place.
     VolumetricFogSettings& volumetricFogSettings() { return m_volumetricFogSettings; }
     // Set 3's layout for see-through surfaces that trace refracted rays
     // (RenderContext::refractionRays); made on first use, ray-query devices only.
     const rhi::BindGroupLayout& refractionRayLayout();
+    // Reflection numbers (roughest surface reflected, reach, steps), changed in place.
     ReflectionSettings& reflectionSettings() { return m_reflectionSettings; }
     // The shadow map sampler's descriptor SET LAYOUT (not the set
     // itself -- that's bound automatically via RenderContext, see
@@ -823,6 +884,7 @@ public:
     // The passes a module's pipelines draw in, as the RHI names them (docs/plans/rhi.md R2):
     // the scene (lit geometry) and the shadow map's.
     rhi::RenderPassRef scenePass() const;
+    // The shadow map's pass, for pipelines that draw into it.
     rhi::RenderPassRef shadowPass() const;
     // The pass the UI and 2D overlays draw in (the screen image); empty on the GL tier.
     rhi::RenderPassRef overlayPass() const;
@@ -841,6 +903,7 @@ public:
     // separate descriptor set using the same materialTextureSetLayout()
     // instead of this one.
     rhi::BindGroup defaultTextureGroup() const { return m_defaultTextureGroup; }
+    // The bind group that gives lit pipelines the shadow map.
     rhi::BindGroup shadowMapGroup() const { return m_shadowMapGroup; }
     // The engine-wide image cache: loads an image file once (decode + mip
     // chain) and returns a descriptor set for materialTextureSetLayout().
@@ -874,6 +937,7 @@ public:
     // 0 = unlimited. Sleeps at the end of each frame to hold this rate —
     // saves power/heat on laptops and handhelds; combine with VSync off.
     void setFrameRateLimit(float fps) { m_frameRateLimit = fps; }
+    // The frame rate cap, 0 = unlimited.
     float frameRateLimit() const { return m_frameRateLimit; }
 
     // Set while a full-screen, fully opaque UI (pause menu, marketplace,
@@ -883,6 +947,7 @@ public:
     // Anything partly see-through must leave this off.
     // docs/RENDERING_PRINCIPLES.md §9, issue #40.
     void setSceneCovered(bool covered) { m_sceneCovered = covered; }
+    // True while a fully opaque UI covers the 3D view, so its passes are skipped (setSceneCovered).
     bool sceneCovered() const { return m_sceneCovered; }
 
     // The resource governor's budget (kke/ResourceGovernor.h). Starts
@@ -891,6 +956,7 @@ public:
     // workerThreads when they start; the frame caps apply every frame,
     // with backgroundFrameRate while the window is unfocused or minimized.
     void setResourceBudget(const ResourceBudget& budget);
+    // The worker threads and frame caps in use.
     const ResourceBudget& resourceBudget() const { return m_budget; }
     // The cap the last frame actually used (0 = none).
     float effectiveFrameRateLimit() const { return m_effectiveLimit; }
@@ -907,6 +973,7 @@ public:
     // or the recognised device. Its settings are the defaults a missing
     // settings.json key falls back to.
     const HardwareTarget& hardwareTarget() const { return *m_target.target; }
+    // The default settings for this machine's hardware target.
     EngineSettings targetDefaultSettings() const { return settingsForTarget(*m_target.target); }
 
     // What kind of screen the menus are made for (kke/UiProfile.h): phone,
@@ -930,6 +997,7 @@ public:
     // whole window. Mouse positions the game reads stay window positions:
     // gameArea() turns them into the picture's.
     void setGameArea(std::optional<ScreenRect> area) { m_gameArea = area; }
+    // Where in the window the game's picture goes; nullopt = the whole window.
     const std::optional<ScreenRect>& gameArea() const { return m_gameArea; }
 
     // Events some module must see before every other one: on-screen touch
@@ -952,6 +1020,7 @@ public:
     DebugUi& debugUi() { return *m_debugUi; }
     // The developer panels (F1) shown or hidden, for games: the same switch as debugUi().setVisible.
     bool panelsVisible() const;
+    // Shows or hides the developer panels (the same switch as F1).
     void setPanelsVisible(bool visible);
     // The frame-rate box: 0 off, 1 frames a second, 2 with the frame time.
     void setFpsCounter(int mode);
@@ -959,6 +1028,7 @@ public:
     std::vector<BenchmarkReport::KeyValue> systemInfo();
     // True when the GPU traces rays in hardware (ray query).
     bool rayQuery();
+    // True when the mouse is over a panel or menu, so the game should ignore clicks.
     bool uiCapturesMouse() const { return m_uiCapturesMouse; }
     // The developer panels (the debug UI) want the mouse: a game does not take a click they are using.
     bool toolsCaptureMouse() const;
@@ -989,6 +1059,7 @@ public:
     // camera or UI: dt / timeScale(). A replay of a hit in slow motion
     // shows FEMFX squash that lasts a few ms (games/tennis).
     void setTimeScale(float scale) { m_timeScale = scale > 0.0f ? scale : 1.0f; }
+    // Game time per real second (1 normal, below 1 slow motion).
     float timeScale() const { return m_timeScale; }
 
     // The most fixedUpdate() ticks a single rendered frame may run to
@@ -1002,6 +1073,7 @@ public:
     // itself costs more wall time than it simulates is never followed by
     // a catch-up tick in the same frame, whatever this cap says.
     void setMaxFixedStepsPerFrame(uint32_t steps) { m_maxFixedStepsPerFrame = steps ? steps : 1; }
+    // The most fixed ticks one frame runs to catch up.
     uint32_t maxFixedStepsPerFrame() const { return m_maxFixedStepsPerFrame; }
     // Fixed ticks actually run during the most recent frame — so a stats
     // panel can show when the simulation is falling behind.
@@ -1034,10 +1106,12 @@ private:
     const SDL_Event* m_dispatching = nullptr; // the event the claims are looking at (feedInputDevices)
     const InputEvent* m_dispatchingIn = nullptr; // the same as the engine's event, when it maps to one (feedTools)
     int m_nextEventClaim = 1;
+    // Sorts the modules so each starts after the ones it depends on.
     void resolveInitOrder();
     bool startGpu();           // the constructor's choice of API: true for Vulkan (docs/plans/rhi.md R4)
     void startGlTier(bool es); // the constructor's GL branch (kke/GlFrame.h)
     void stopGlTier();         // undoes it, for the next API when GL won't start
+    // Draws one frame on the GL tier.
     void drawGlFrame(float time);
     // The Vulkan renderer's frame (backends/render/vulkan/ApplicationVulkan.cpp):
     // the views, shadows, lighting and every module's draws; the times the benchmark reads.
@@ -1045,16 +1119,21 @@ private:
         std::chrono::steady_clock::time_point beforeBegin, afterBegin, beforeEnd, afterEnd;
         float gpuMs = 0.0f;
     };
+    // Draws one frame on Vulkan and returns where its time went.
     VulkanFrameTimes drawVulkanFrame(float dt, bool advancingThisFrame);
     bool startVulkan(const std::string& title); // the constructor's Vulkan half; false on the GL tier
     void startVulkanResources();               // shadow maps, default material, developer UI
     // Points the shadow map's descriptor set at its image (again after
     // ShadowMap::setTiles recreated it).
     void writeShadowMapDescriptor();
+    // Plays the logo intro before the modules start.
     void playIntro();
     bool m_introOn = true; // setIntro
+    // Puts up the load screen (logo and bar) while the modules start.
     void startLoadScreen();
+    // Draws one load-screen frame; force draws even inside the 60-a-second cap.
     void drawLoadFrame(bool force);
+    // Takes the start-up load screen down.
     void endLoadScreen();
     std::unique_ptr<LogoIntro> m_loadIntro; // the intro's last frame, kept as the load screen
     // A tap that began during the intro or the load screen (it skipped the intro): the rest of that touch, mouse
@@ -1065,16 +1144,20 @@ private:
     std::chrono::steady_clock::time_point m_loadLastDraw{};
     float m_loadClock = 0.0f;
     std::string m_loadTimesPath;
+    // Writes the benchmark run's report (KKE_BENCHMARK).
     void writeBenchmarkReport();
+    // Runs one module call, logging which module and stage failed if it throws.
     void safeInvoke(Module* m, const char* stage, const std::function<void()>& fn);
     std::unordered_map<uint32_t, uint32_t> m_gpuZoneIds; // a module call's profiler id -> its "gpu: " zone id
     std::unordered_map<const char*, uint32_t> m_gpuPassIds; // an engine pass (a literal) -> its "gpu: " zone id
+    // The profiler's GPU zone id for an engine pass, made on first use.
     uint32_t gpuZoneId(const char* pass);
 
     Window m_window;
     BackendPtr<VulkanRenderer> m_renderer; // created after window, needs it for the surface
     std::unique_ptr<GlFrame> m_glFrame;   // instead of m_renderer on the GL tier
     rhi::Device* m_device = nullptr;      // gpu(): m_gpu, or m_glFrame's device
+    // A saveScreenshot() request: its path, what to call when done, and frames waited.
     struct ScreenshotRequest {
         uint64_t tag = 0;
         std::string path;
@@ -1083,6 +1166,7 @@ private:
     };
     std::vector<ScreenshotRequest> m_screenshotsWanted, m_screenshotsTaken; // saveScreenshot(): asked for, then requested from the renderer
     uint64_t m_screenshotSerial = 0;
+    // Writes a captured frame to the screenshot that asked for it.
     void finishScreenshot(Renderer::FrameCapture&& capture);
     std::vector<uint64_t> m_glShots;      // the test harness's screenshots this frame (GL tier)
     std::unordered_map<std::string, std::unique_ptr<rhi::Texture>> m_glTextures; // materialTexture() on GL ("linear:" keys for data maps)
@@ -1140,6 +1224,7 @@ private:
     std::optional<bool> m_frameGenEnv; // KKE_FRAME_GENERATION
     BackendPtr<ShadowRayPass> m_shadowRayPass; // made the first time shadow rays are on
     BackendPtr<ContactShadowPass> m_contactShadowPass; // made the first frame contact shadows are on
+    // Runs a few milliseconds of a light probe bake.
     void stepLightProbeBake();
     LightProbeGrid m_lightProbeGrid;
     BackendPtr<LightProbeTextures> m_lightProbeTextures;
@@ -1153,12 +1238,14 @@ private:
     std::unique_ptr<LightProbeBake> m_lightProbeBake;
     struct LiveLightProbes;
     std::unique_ptr<LiveLightProbes> m_liveProbes;
+    // Relights one slice of the live light probes.
     void stepLiveLightProbes(float dt);
     void joinLiveLightProbes(); // the worker's relit probes, if it ran (before physics steps, at quit)
     // reuse: the models of the last gather (their BVHs and colours) serve again (live probes'
     // re-gathers after things moved); a new bake gathers afresh.
     void probeGeometry(ProbeScene& scene, size_t* triangles = nullptr, bool reuse = false);
     std::shared_ptr<class ProbeMeshScene> m_probeMeshes; // the last gather's
+    // Adds the sun, lamps and sky to what the probes see.
     void probeLights(ProbeScene& scene) const;
     SkySH m_bakeSky; // the sky's ambient this frame, for bakes
     std::vector<std::pair<const void*, ProbeAlbedoSource>> m_probeAlbedoSources;
@@ -1172,7 +1259,9 @@ private:
     uint64_t m_probeBakedScene = 0;  // the scene's signature when the last bake started
     uint64_t m_probeSeenScene = 0;   // and at the last look
     float m_probeLookIn = 0.0f, m_probeStillFor = 0.0f;
+    // A number that changes when what the probes see changes (models, bodies, lights).
     uint64_t probeSceneSignature(bool withLights = true) const;
+    // Starts a bake once the scene has changed and held still (setLightProbeAutoBake).
     void autoBakeLightProbes(float dt);
     bool m_contactShadowsOn = true;
     WeatherQuality m_weatherQuality;
@@ -1209,6 +1298,7 @@ private:
     std::optional<ShadowRays> m_shadowRaysEnv; // KKE_SHADOW_RAYS
     std::optional<bool> m_shadowRaysSoftwareEnv;  // KKE_SHADOW_RAYS=kke_software / classic_software
     bool m_raysSoftware = false;                  // RayScene and ShadowRayPass are the software kind (ENG-F86)
+    // Throws the ray scene away so it is rebuilt (after a mode change).
     void resetRayScene();
     ShadowRaySettings m_shadowRaySettings;
     bool m_taaOn = false;
@@ -1224,12 +1314,14 @@ private:
     BackendPtr<RayScene> m_rayScene;    // KKE ray tracing's stand-ins, made the first time they're traced
     std::vector<RayMaterial> m_rayMaterials; // how each instance looks to a ray, this frame
     bool m_recordRays = false;
+    // One mesh drawn this frame that rays should see, and where.
     struct RayDraw { DynamicMeshRenderer* mesh; glm::mat4 model; };
     std::vector<RayDraw> m_rayDraws; // this frame's (recordRayDraw)
     // Their geometry: KKE a box per mesh (by its upload version), classic per mesh and frame slot.
     struct MeshRay { uint32_t geometry = 0; uint64_t version = 0; const void* vertices = nullptr; const void* indices = nullptr; };
     std::optional<uint32_t> m_meshBox; // one unit box in the ray scene, scaled to each big mesh
     std::unordered_map<const DynamicMeshRenderer*, MeshRay> m_meshTriangles[2];
+    // Puts this frame's recorded meshes into the ray scene (triangles for classic, boxes for kke).
     void addMeshesToRayScene(bool classic, rhi::CommandList& list, uint32_t frame);
     std::vector<View> m_views;
     std::optional<ScreenRect> m_gameArea;
@@ -1268,6 +1360,7 @@ private:
     std::unique_ptr<Texture> m_defaultWhiteTexture;
     std::unique_ptr<rhi::BindGroupLayout> m_materialTextureLayout; // made by m_gpu (R1d)
     rhi::BindGroup m_defaultTextureGroup{};
+    // A loaded material texture and its bind group, kept by path.
     struct CachedTexture { std::unique_ptr<Texture> texture; rhi::BindGroup set{}; };
     std::unordered_map<std::string, CachedTexture> m_textureCache;
     // Image files shown in editor panels (gui::imageFile): the texture and its id in the panels' backend, by path.
@@ -1319,6 +1412,7 @@ private:
     // Replays (ENG-F54): this session's recording, and one being played.
     struct ReplayRun;
     std::unique_ptr<ReplayRun> m_replay;
+    // Saves the benchmark's pictures next to its report.
     void writeBenchmarkShots(const std::filesystem::path& dir, const std::string& name);
 };
 
