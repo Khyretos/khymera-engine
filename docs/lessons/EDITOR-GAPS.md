@@ -328,18 +328,18 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** two yellow warnings on the mannequin lines (the clip handles); the game runs without a problem.
 - **Needed:** the API files' types allow what the engine accepts, or the lesson's code is changed with the engine thread.
 
-## G54: after Play and F2 the Scripts (Lua) panel lies over the Problems table [seen 2026-11-25, builds 41 and 42, 1920x1080 test window] [build 44: the mouse-test replay saw it cover the whole Problems tab with the Files side bar open] [build 45: SOLVED, mouse run with the Files side bar open: after F2 Scripts (Lua) is docked again (Output says 'docked again'), the Problems tab is clear and a click on its row jumps to the line]
+## G54: after Play and F2 the Scripts (Lua) panel lies over the Problems table [seen 2026-11-25, builds 41 and 42, 1920x1080 test window] [build 44: the mouse-test replay saw it cover the whole Problems tab with the Files side bar open] [build 45: SOLVED, mouse run with the Files side bar open: after F2 Scripts (Lua) is docked again (Output says 'docked again'), the Problems tab is clear and a click on its row jumps to the line] [build 44, reproduced by mouse: the panel covers the whole tab when the Files list is open; one click on the </> icon (folds the Files list) uncovers the tab, and a click on the row then jumps to the line]
 
 - **Where:** the Code view, after Play (F5) and back with F2. Before the first Play the bottom area is one dock with tabs Scripts (Lua) | Problems | Output; afterwards Scripts (Lua) is a window of its own.
 - **Actual:** with Problems shown it lies over the right part of the table (about x 432 to 1463, y 748 to 1056): the rest of the Message column and Source, Module, Where and Times are hidden, and a click in the middle of a row hits the Scripts panel. The table shows faintly through it. Docked or floating is judged from pictures (own title bar, resize grip), not from the docking code. Picture: proof-lessons/g54-scripts-over-problems.png in the inbox.
 - **Needed:** the two panels share the bottom area without overlapping.
 
-## G55: no way to make an added thing the player without code [found 2026-11-25, writing lesson 0d, build 41]
+## G55: no way to make an added thing the player without code [found 2026-11-25, writing lesson 0d, build 41] [build 45: SOLVED, mouse run: Add component > Player control makes the cube walk with W A S D and jump with Space]
 
 - **Actual:** the Inspector's **Kind** list is Prop, Weapon, Tool, Interactable, Pickup; the Node Graph has key nodes and **Set box or ball speed**, but no node that takes a thing added with **+ Add**.
 - **Needed:** a "player controls this" component or a node that gives the body of an added thing.
 
-## G56: no camera that follows a thing without code [found 2026-11-25, lesson 0d]
+## G56: no camera that follows a thing without code [found 2026-11-25, lesson 0d] [build 45: SOLVED, mouse run: Add component > Follow camera follows the cube]
 
 - **Actual:** **+** > **Camera** places a fixed camera (a "view" point); following needs `camera.hold` every frame in a script.
 - **Needed:** a follow setting on the Camera (which thing, how far, how high).
@@ -403,7 +403,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** no such entry: the File menu has Open Another Project, Projects, Import Starter Kit, Save, Export Game, Analyze Project, Editor Settings, Close Editor.
 - **Needed:** "save this project as a starter kit", or nothing: the lessons now say to keep the project.
 
-## G67: Player control says the arrow keys walk, only W A S D do [found 2026-11-25, build 45, headless check]
+## G67: Player control says the arrow keys walk, only W A S D do [found 2026-11-25, build 45, headless check] [mouse run on build 45: Right and Up moved the cube 0.00]
 
 - **Actual:** the component's help ("The player walks it with WASD or the arrow keys") and docs/EDITOR.md; a new Blank project with the component: 45 frames of **Right** moved the cube 0.00; **D** walks it. The "move" action binds W, A, S, D and the left stick (`InputModule.cpp` defineCharacterActions).
 - **Needed:** bind the arrow keys to "move" too, or change the help.
@@ -419,3 +419,8 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Step:** lessons 2 to 5 from a Blank project: **Assets > Import** the Kenney pictures, then the lesson's script loads `kenney/green_character.png`.
 - **Actual:** Import copies a picture to `assets/textures/<name>` (no folder to pick); `twod.atlas` looks in the script folders, the project folder and `assets/`, so `kenney/...` is not found.
 - **Needed:** a folder choice in the Import window. The lessons now start from the kit, which brings the pictures.
+
+## G70: the Components count leaves out Player control and Follow camera [found 2026-11-25, build 45, mouse run picture]
+
+- **Actual:** a cube with Rigid body, Collider, Player control and Follow camera says "Components 2" (`EditorAddUi.cpp` counts body, collider, trigger, breakable and script only).
+- **Needed:** count the two new ones.

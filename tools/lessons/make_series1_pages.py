@@ -98,7 +98,7 @@ MISTAKE = """Programmers make small mistakes all the time. Reading the message i
 1. In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
    Press ++ctrl+s++ to save.
 2. Press **Play**. The bean no longer answers to the keys.
-3. Click the **Problems** tab at the bottom. A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
+3. Click the **Problems** tab at the bottom. (If the **Scripts (Lua)** panel covers it, which build 44 can do after **F2**, click the **`</>`** icon at the left edge once: the Files list folds away and the tab shows. Build 45 puts the panel back by itself.) A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
    `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing."
    (This is the real message from a run on 2026-11-25; the red entry's exact look in the editor is [theory] until clicked.)
 4. **Click the red entry.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
