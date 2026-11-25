@@ -370,9 +370,9 @@ def find_child(r, first, needle):
     t = time.time()
     while time.time() - t < 180:
         listing = subprocess.run(["ss", "-ltnp"], capture_output=True, text=True).stdout
-        for port in range(7350, 7440):
-            if port == first:
-                continue
+        # the opened project's program inherits the launcher's KKE_LIVE port (7600-7899, private to this run) or takes one from 7350 up;
+        # only the program whose KKE_PROJECT_DIR names this project counts, so the launcher's own port is allowed too (it quits once the project opens)
+        for port in list(range(first, first + 16)) + list(range(7350, 7440)):
             m = re.search(rf"127\.0\.0\.1:{port}\b.*pid=(\d+)", listing)
             if not m:
                 continue
