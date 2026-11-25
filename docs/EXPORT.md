@@ -43,7 +43,14 @@ to install except a normal graphics driver.
    | Linux binary | `linux/<game>/` and a `.tar.gz` | built in the Ubuntu container: runs on any recent Linux |
    | Windows .exe | `windows/<game>/` and a `.zip` | **Show debug console** appears under this row |
    | Android APK | `android/<game>-...apk` | built in the Android container |
-   | Linux AppImage, Windows MSI installer, macOS app, iOS app | greyed out | each says why: AppImage is made from the whole engine download (`tools/bake`); an installer needs a tool the Windows container does not have yet; Apple only lets a Mac build for Apple |
+   | Linux AppImage | `appimage/<game>-<version>-x86_64.AppImage` | one file for Linux: mark it executable and double-click; made from the Linux folder; saves go to `~/.local/share/<game>` |
+   | Windows installer (.msi) | `msi/<game>-<version>.msi` | a real Windows Installer package: double-click installs for the person who runs it (no administrator), puts shortcuts in the Start menu and on the desktop, and "Apps and features" uninstalls it; made from the Windows folder |
+   | macOS app, iOS app | greyed out | Apple's licence only lets a Mac build for Apple: not supported yet |
+
+   Ticking **Linux AppImage** also makes the Linux folder it is packed from, and **Windows installer** the Windows
+   folder. The installer files are made with wixl (msitools, LGPL), the AppImage with the AppImage project's static
+   runtime (MIT) and squashfs; they are build tools, nothing of them is in your game
+   (`docs/DEPENDENCIES.md`).
 
 5. Under **Options**: **Build it first**, and **Include assets** (the models,
    textures, animations and sounds the game uses, baked inside; leave it off
@@ -135,7 +142,7 @@ friends directly. **Never** put it on a public download page.
 |---|---|
 | `--assets` | put the art and sounds the game uses inside |
 | `--assets-dir DIR` | where your Synty packs are (default `assets/synty`) |
-| `--platform linux,windows,android` | which kinds of PC (comma list, default your own) |
+| `--platform host,linux,windows,android,appimage,msi` | which targets (comma list; `all` for every one) |
 | `--out DIR` | where the folders go (default `dist/export`) |
 | `--seconds N` | how long the art recording runs (default 40) |
 | `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |
