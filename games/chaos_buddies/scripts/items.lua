@@ -2,8 +2,8 @@
 -- items.lua: the computers, item pickups and using the items (docs/SPEC.md
 -- section 3 rows 8 and 9, section 4; design/04 "The computer", design/05).
 --
--- At your team's computer, E (pad Y) opens the menu. 1 to 4 (pad d-pad up,
--- right, down, left) order an item when the crates on your pad pay for it
+-- At your team's computer, E (pad Y) opens the menu. 1 to 6, or Up/Down and
+-- Enter (pad d-pad up/down picks, right orders) order an item when the crates on your pad pay for it
 -- (costs in data/items.json); an item you can't pay for is greyed out and
 -- says how many crates are missing. The crates go and the item lies on the
 -- pad: walk up and press E to take it (anyone can: steal it!). Left mouse
@@ -22,7 +22,7 @@ if not bases then
 end
 
 local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer" } -- menu order, keys 1 to 6
-local PAD_KEYS = { "dpad_up", "dpad_right", "dpad_down", "dpad_left", "back" } -- (no free pad button for the 6th yet: keyboard 6)
+-- Keyboard: 1 to 6 order an item. Pad: up and down pick a card, right orders it (any number of items).
 
 -- The Synty model for an item (data/items.json "model"); said once in the
 -- log when it isn't installed, and the coloured stand-in is used.
@@ -83,6 +83,7 @@ local menu = ui.open([[
   .pad { font-size: 17dp; color: #ffd36b; margin: 4dp 0 12dp 0; }
   .card { padding: 9dp 12dp; margin-bottom: 7dp; border-radius: 9dp; background-color: #232b3d; font-size: 18dp; }
   .card.off { color: #7d8496; background-color: #1a1f2b; }
+  .card.sel { border-width: 2dp; border-color: #ffd36b; }
   .key { color: #ffd36b; font-weight: bold; }
   .cls { float: right; font-size: 14dp; color: #9fb4ff; }
   .why { font-size: 14dp; color: #e08a7a; }
@@ -90,14 +91,15 @@ local menu = ui.open([[
 </style></head>
 <body>
 <div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div id="cards1"></div>
-<div class="hint">1 to 4 (d-pad) orders, E closes</div></div>
+<div class="hint">1 to 6 orders (pad: up/down, right), E closes</div></div>
 <div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div id="cards2"></div>
-<div class="hint">D-pad orders, Y closes</div></div>
+<div class="hint">D-pad up/down picks, right orders, Y closes</div></div>
 </body>
 </rml>]])
 
 local open = {} -- person id -> true while their menu is open
 
+local picked = {} -- person id -> the card picked with the pad (up/down)
 local function drawMenu(person)
   local n = person.n
   local have = #shared.cb.padCrates(person.team)
@@ -106,8 +108,9 @@ local function drawMenu(person)
   for i, key in ipairs(ORDER) do
     local it = items[key]
     local short = it.cost - have
-    rows[#rows + 1] = string.format('<div class="card%s"><span class="key">%d</span> %s, %d crate%s<span class="cls">%s</span>%s</div>',
-      short > 0 and " off" or "", i, it.label, it.cost, it.cost == 1 and "" or "s", it.class,
+    local sel = i == (picked[person.id] or 1) and " sel" or ""
+    rows[#rows + 1] = string.format('<div class="card%s%s"><span class="key">%d</span> %s, %d crate%s<span class="cls">%s</span>%s</div>',
+      short > 0 and " off" or "", sel, i, it.label, it.cost, it.cost == 1 and "" or "s", it.class,
       short > 0 and string.format('<div class="why">needs %d more crate%s</div>', short, short == 1 and "" or "s") or "")
   end
   ui.rml(menu, "cards" .. n, table.concat(rows))
@@ -130,7 +133,10 @@ local function setOpen(person, on)
   if on then drawMenu(person) end
 end
 
-for i = 1, #ORDER do input.define("cb_order" .. i, "Computer: order item " .. i, tostring(i), PAD_KEYS[i]) end
+for i = 1, #ORDER do input.define("cb_order" .. i, "Computer: order item " .. i, tostring(i)) end
+input.define("cb_menu_up", "Computer: pick the item above", "Up", "dpad_up")
+input.define("cb_menu_down", "Computer: pick the item below", "Down", "dpad_down")
+input.define("cb_menu_order", "Computer: order the picked item", "Return", "dpad_right")
 
 -- ---------------------------------------------------------------- pickups
 -- The item where its last crate broke, lying on whatever is under that spot
@@ -242,6 +248,12 @@ hook.Add("Think", "cb.items.menu", function()
     for i = 1, #ORDER do
       if person.pressed("cb_order" .. i) then order(person, i) end
     end
+    local was = picked[person.id] or 1
+    local now = was
+    if person.pressed("cb_menu_up") then now = (was - 2) % #ORDER + 1 end
+    if person.pressed("cb_menu_down") then now = was % #ORDER + 1 end
+    if now ~= was then picked[person.id] = now; drawMenu(person) end
+    if open[person.id] and person.pressed("cb_menu_order") then order(person, now) end
   end)
 end)
 timer.Create("cb.items.menu.redraw", 0.5, 0, function()

@@ -88,6 +88,24 @@ if mode == "bazooka" then
   print("zz_proof.lua: bazooka proof")
   return
 end
+--   KKE_OPTION_PROOF=menu    you (player 1) stand at the red computer, so a
+--                            mouse/key test can press E and pick with Up/Down.
+if mode == "menu" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.red
+  if not base then print("zz_proof.lua: menu proof needs the red base"); return end
+  local t0, done = kke.time(), false
+  hook.Add("Tick", "cb.proof.menu", function()
+    if not done and kke.time() - t0 >= 1 then
+      done = true
+      local c = base.computer
+      local away = base.gate.out
+      player.teleport(Vec(c.x, 0, c.z) + Vec(-away.z, 0, away.x) * 1.2, Vec(away.z, 0, -away.x))
+      print("proof menu: at the red computer")
+    end
+  end)
+  print("zz_proof.lua: menu proof")
+  return
+end
 --   KKE_OPTION_PROOF=meteor  you (player 1) on the open field with a meteor
 --                            hammer: a throw with the chain at full length
 --                            (yellow ring, full strength), then a short one
