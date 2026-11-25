@@ -4416,6 +4416,7 @@ constexpr ApiEntry kEntries[] = {
     { "frameSize", "glm::uvec2 frameSize() const", "The window's picture in pixels (the swapchain's on Vulkan).", "kke/Application.h" },
     { "frameSize", "glm::vec2 frameSize() const { return { m_frameSize.x, m_frameSize.y }; }", "", "kke/modules/UiModule.h" },
     { "frameSlot", "uint32_t frameSlot() const", "The frame-in-flight slot this frame records into (per-frame buffers use it as an index).", "kke/Application.h" },
+    { "frameSmallGrip", "void frameSmallGrip(const std::string& shape)", "A grip picked on a small item (under 60 cm): the camera frames the item so the ghost hand is big enough to see.", "kke/modules/EditorModule.h" },
     { "framesOver", "uint64_t framesOver() const { return m_framesOver; }", "Frames where any joint went past a limit.", "kke/MotionLimits.h" },
     { "framesPlayed", "uint64_t framesPlayed() const { return m_framesPlayed; }", "Frames decoded and played so far.", "kke/modules/VoiceModule.h" },
     { "framesProcessed", "uint64_t framesProcessed() const { return m_framesProcessed.load(std::memory_order_relaxed); }", "Microphone frames (20 ms) cleaned and coded so far, on whichever thread.", "kke/modules/VoiceModule.h" },
