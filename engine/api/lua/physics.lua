@@ -80,6 +80,12 @@ function physics.layer(name) end
 ---@return table names The names
 function physics.layers() end
 
+--- Bits as physics.layer gives them; a body that never had layers of its own is on 1 and bumps into everything.
+---@param body integer The body
+---@return integer layers The layers it is on
+---@return integer collidesWith The layers it bumps into
+function physics.layersOf(body) end
+
 --- "velocity": a hinge turns at target degrees a second (a slider moves at target m/s).
 --- "position": drives it to target degrees (slider: metres). "off" lets it go. maxForce caps its
 --- strength (N·m or N); left out, it is as strong as needed, which also pushes a velocity motor
@@ -117,6 +123,12 @@ function physics.removeJoint(joint) end
 ---@return Vec rot Vec(pitch, yaw, roll), degrees
 ---@return table quat {x, y, z, w}
 function physics.rotation(body) end
+
+--- Each of layers and collidesWith is a layer's name, a list of names or a mask (physics.layer). collidesWith left out: every layer. Works on a script's bodies and a prefab copy's body (prefab.body); a copy keeps it when its body is made again, otherwise it follows the editor's picker. A body resting on something it now passes through falls.
+---@param body integer The body
+---@param layers any The layers it is on: a name, a list of names or a mask
+---@param collidesWith? any The layers it bumps into (left out: every layer)
+function physics.setLayer(body, layers, collidesWith) end
 
 --- Sets the body's turn at once (a teleport: no push on what it touches). Give Vec(pitch, yaw,
 --- roll) in degrees, or a quaternion {x =, y =, z =, w =}.

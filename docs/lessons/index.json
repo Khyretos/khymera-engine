@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 13
+   "count": 14
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 380,
+ "count": 381,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -939,6 +939,9 @@
   ],
   "G19": [
    "physics/one-id-space-for-2d"
+  ],
+  "G43": [
+   "physics/layers-change-while-it-runs"
   ],
   "G45": [
    "physics/level-ramps-exact-hulls"
@@ -10745,6 +10748,32 @@
    ],
    "path": "physics/hits-add-up-on-femfx-breakables.md",
    "words": 117
+  },
+  {
+   "id": "physics/layers-change-while-it-runs",
+   "title": "Collision layers follow the editor's picker and change while the game runs",
+   "area": "physics",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "G43"
+   ],
+   "tags": [
+    "collision",
+    "layers",
+    "editor",
+    "prefab",
+    "level",
+    "brush",
+    "lua"
+   ],
+   "what": "The editor's layer picker only reached a prefab copy's body when it was made, brushes had no layers, and a script could not change a body's layers.",
+   "why": "A setting that only works after a restart, or only for some things, reads as broken: people stop trusting the picker.",
+   "how": "RigidWorld::setSurface (the Inspector's live Layer, G41) swaps the body's collision group and wakes it. Copies compare their body's layers to the prefab's each frame and fix them; physics.setLayer gives one copy its own, kept when its body is made again. Brushes keep layers by name; blockout.boxes hands them to physics.box.",
+   "purpose": "A game maker ticks a box in the editor and sees it work in the running game: a gate only enemies bump into, a floor the pieces fall through.",
+   "path": "physics/layers-change-while-it-runs.md",
+   "words": 45
   },
   {
    "id": "physics/level-ramps-exact-hulls",

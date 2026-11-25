@@ -27,9 +27,11 @@ end
 
 for _, b in ipairs(lv.brushes) do
   if b.points then -- a wedge or a cylinder: its exact shape, so things roll down ramps (G45)
-    physics.hull { pos = b.pos, points = b.points, yaw = b.yaw, static = true, color = Vec(0.6, 0.62, 0.68) }
+    physics.hull { pos = b.pos, points = b.points, yaw = b.yaw, static = true, color = Vec(0.6, 0.62, 0.68),
+                   layers = b.layers, collidesWith = b.collidesWith } -- the brush's collision layers (G43), when it has its own
   else
-    physics.box { pos = b.pos, size = b.size, yaw = b.yaw, static = true, color = Vec(0.6, 0.62, 0.68) }
+    physics.box { pos = b.pos, size = b.size, yaw = b.yaw, static = true, color = Vec(0.6, 0.62, 0.68),
+                  layers = b.layers, collidesWith = b.collidesWith }
   end
 end
 

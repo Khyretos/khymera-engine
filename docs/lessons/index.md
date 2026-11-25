@@ -442,7 +442,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (13)
+### physics (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -457,6 +457,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A net catches the ball like a pocket and drops it](physics/a-net-catches-like-a-pocket.md) | technique | 199 | The net was a box: the ball bounced off it like a wall. |
 | [Add up in the same order (GPU determinism)](physics/add-up-in-the-same-order.md) | technique | PF2 | Thousands of GPU threads adding floats into one grid gave different results each run. |
 | [Deterministic games and baked data](physics/determinism-and-baked-data.md) | technique | earlier | Same inputs give the same game; baked data stays identical between machines. |
+| [Collision layers follow the editor's picker and change while the game runs](physics/layers-change-while-it-runs.md) | technique | G43 | The editor's layer picker only reached a prefab copy's body when it was made, brushes had no layers, and a script could not change a body's layers. |
 | [Count what the player hears and sees, not internal events](physics/count-what-the-player-notices.md) | method | 132d | A test wanted the rubble heap to fall asleep exactly twice; GCC 16 put it to sleep three times before the second blast. |
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 

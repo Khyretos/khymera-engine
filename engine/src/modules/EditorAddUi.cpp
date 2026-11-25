@@ -483,44 +483,7 @@ void EditorModule::componentsInspector(const Item& item) {
             gui::textUnformatted("Collision layers");
             ui::explain("Collision layers", "Two things touch only when each is on a layer the other collides with. Name the layers on the "
                                             "game's own page (click the game's name at the top of the scene tree).");
-            const std::vector<std::string>& names = scripts->collisionLayerNames();
-            const std::vector<std::string> on = p->layers.empty() ? std::vector<std::string>{ names.front() } : p->layers;
-            auto has = [](const std::vector<std::string>& v, const std::string& n) { return std::find(v.begin(), v.end(), n) != v.end(); };
-            if (gui::beginTable("##layers", int(names.size()) + 1, gui::TableFlags::SizingFixedFit | gui::TableFlags::Borders)) {
-                gui::tableSetupColumn("", gui::TableColumnFlags::WidthFixed);
-                for (const std::string& n : names) gui::tableSetupColumn(n.c_str(), gui::TableColumnFlags::WidthFixed);
-                gui::tableHeadersRow();
-                for (int row = 0; row < 2; ++row) {
-                    gui::tableNextRow();
-                    gui::tableNextColumn();
-                    gui::alignTextToFramePadding();
-                    gui::textUnformatted(row == 0 ? "Is on" : "Collides with");
-                    ui::explain(row == 0 ? "Is on" : "Collides with", row == 0 ? "The layers this thing is on (at least one)." : "The layers it bumps into; untick one and it passes through things on it.");
-                    for (size_t i = 0; i < names.size(); ++i) {
-                        gui::tableNextColumn();
-                        gui::pushId(row * 64 + int(i));
-                        bool ticked = row == 0 ? has(on, names[i]) : (p->collidesWith.empty() || has(p->collidesWith, names[i]));
-                        if (gui::checkbox("##l", &ticked)) {
-                            if (row == 0) {
-                                std::vector<std::string> v;
-                                for (const std::string& n : names)
-                                    if (n == names[i] ? ticked : has(on, n)) v.push_back(n);
-                                if (!v.empty()) next.layers = v.size() == 1 && v[0] == names.front() ? std::vector<std::string>{} : v;
-                            } else {
-                                std::vector<std::string> v;
-                                for (const std::string& n : names)
-                                    if (n == names[i] ? ticked : (p->collidesWith.empty() || has(p->collidesWith, n))) v.push_back(n);
-                                next.collidesWith = v.size() == names.size() ? std::vector<std::string>{} : v;
-                                if (v.empty()) next.collidesWith = { "" }; // touches nothing: kept as a list with no layer in it
-                            }
-                            mark(true, "layers");
-                        }
-                        ui::explain(names[i].c_str(), row == 0 ? "Tick: it is on this layer." : "Tick: it bumps into things on this layer.");
-                        gui::popId();
-                    }
-                }
-                gui::endTable();
-            }
+            mark(editor::collisionLayersPicker(scripts->collisionLayerNames(), next.layers, next.collidesWith), "layers");
         }
         // Trigger area.
         if (p->trigger.on) {
@@ -960,6 +923,54 @@ bool EditorModule::prefabFromBody(uint32_t body, std::string* message) {
     ++m_projectFilesSerial;
     if (message) *message = "Saved " + lib.fileOf(name).filename().string() + ": place copies with + Add > Model... or drag it from the Project panel.";
     return true;
+}
+
+// The "Is on" / "Collides with" table (G43): a prefab's collider (Inspector > Components) and a level brush
+// (EditorLevelUi.cpp) use it. Names as kept in the files: empty `layers` is the first layer, empty `collidesWith`
+// every layer, { "" } none.
+bool editor::collisionLayersPicker(const std::vector<std::string>& names, std::vector<std::string>& layers, std::vector<std::string>& collidesWith) {
+    if (names.empty()) return false;
+    const std::vector<std::string> on = layers.empty() ? std::vector<std::string>{ names.front() } : layers;
+    auto has = [](const std::vector<std::string>& v, const std::string& n) { return std::find(v.begin(), v.end(), n) != v.end(); };
+    bool changed = false;
+    if (gui::beginTable("##layers", int(names.size()) + 1, gui::TableFlags::SizingFixedFit | gui::TableFlags::Borders)) {
+        gui::tableSetupColumn("", gui::TableColumnFlags::WidthFixed);
+        for (const std::string& n : names) gui::tableSetupColumn(n.c_str(), gui::TableColumnFlags::WidthFixed);
+        gui::tableHeadersRow();
+        for (int row = 0; row < 2; ++row) {
+            gui::tableNextRow();
+            gui::tableNextColumn();
+            gui::alignTextToFramePadding();
+            gui::textUnformatted(row == 0 ? "Is on" : "Collides with");
+            ui::explain(row == 0 ? "Is on" : "Collides with", row == 0 ? "The layers this thing is on (at least one)." : "The layers it bumps into; untick one and it passes through things on it.");
+            for (size_t i = 0; i < names.size(); ++i) {
+                gui::tableNextColumn();
+                gui::pushId(row * 64 + int(i));
+                bool ticked = row == 0 ? has(on, names[i]) : (collidesWith.empty() || has(collidesWith, names[i]));
+                if (gui::checkbox("##l", &ticked)) {
+                    std::vector<std::string> v;
+                    if (row == 0) {
+                        for (const std::string& n : names)
+                            if (n == names[i] ? ticked : has(on, n)) v.push_back(n);
+                        if (!v.empty()) {
+                            layers = v.size() == 1 && v[0] == names.front() ? std::vector<std::string>{} : v;
+                            changed = true;
+                        }
+                    } else {
+                        for (const std::string& n : names)
+                            if (n == names[i] ? ticked : (collidesWith.empty() || has(collidesWith, n))) v.push_back(n);
+                        collidesWith = v.size() == names.size() ? std::vector<std::string>{} : v;
+                        if (v.empty()) collidesWith = { "" }; // touches nothing: kept as a list with no layer in it
+                        changed = true;
+                    }
+                }
+                ui::explain(names[i].c_str(), row == 0 ? "Tick: it is on this layer." : "Tick: it bumps into things on this layer.");
+                gui::popId();
+            }
+        }
+        gui::endTable();
+    }
+    return changed;
 }
 
 } // namespace kke

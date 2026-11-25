@@ -707,6 +707,8 @@ model makes it a prefab first.
   only when each is on a layer the other collides with. The names are on the game's own page (pick nothing, or the
   game's name at the top of the tree): **Collision layers**, kept in `game.json` as `"collisionLayers"`. In Lua:
   `physics.box{ layers = "Player", collidesWith = {"Default", "Player"} }`, `physics.layer(name)`, `physics.layers()`.
+  A copy follows its prefab's picker while the game runs; `physics.setLayer(body, ...)` gives one copy its own. The Level
+  panel has the same picker for a brush (not a cut): `blockout.boxes` hands its `layers` and `collidesWith` to `physics.box`.
 - **Trigger area**: a box that notices who walks or falls in (yellow wireframe). `prefab.inside(copy)` lists them.
 - **Script**: `scripts/<prefab>.lua`, made and opened for you: `prefab.behaviour(name, { start = fn(copy),
   update = fn(copy, dt), entered = fn(copy, who) })`. `prefab.body(copy)` is the copy's own body: `physics.impulse` and

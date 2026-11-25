@@ -1100,6 +1100,15 @@ void EditorModule::levelPanel() {
             }
             ui::endProps();
         }
+        // G43: which collision layers it is on and touches (blockout.boxes passes them to physics.box).
+        if (!b.subtract)
+            if (auto* layerScripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) {
+                gui::textUnformatted("Collision layers");
+                ui::explain("Collision layers", "Two things touch only when each is on a layer the other collides with: a wall only the "
+                                                "enemies pass, a floor the pieces fall through. Name the layers on the game's own page "
+                                                "(click the game's name at the top of the scene tree).");
+                changed |= editor::collisionLayersPicker(layerScripts->collisionLayerNames(), b.layers, b.collidesWith);
+            }
         if (changed) {
             const size_t ix = size_t(v.sel);
             edit("Edit brush", [&] { level.brushes[ix] = b; });

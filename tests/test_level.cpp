@@ -86,6 +86,22 @@ TEST(Level, SavesAndLoadsAndSnaps) {
     EXPECT_FALSE(back.fromJson(R"({"brushes":[{"shape":"cone"}]})", &why));
 }
 
+// G43: a brush's collision layers (the Level panel's picker) are kept by name in the file; none: the defaults.
+TEST(Level, ABrushKeepsItsCollisionLayers) {
+    Level l = room(true);
+    l.brushes[0].layers = { "Enemy" };
+    l.brushes[0].collidesWith = { "Default", "Enemy" };
+    std::string why;
+    Level back;
+    ASSERT_TRUE(back.fromJson(l.toJson(), &why)) << why;
+    EXPECT_EQ(back.brushes[0].layers, (std::vector<std::string>{ "Enemy" }));
+    EXPECT_EQ(back.brushes[0].collidesWith, (std::vector<std::string>{ "Default", "Enemy" }));
+    EXPECT_TRUE(back.brushes[1].layers.empty());
+    EXPECT_TRUE(back.brushes[1].collidesWith.empty());
+    EXPECT_EQ(l.toJson().find("collidesWith", l.toJson().find("collidesWith") + 1), std::string::npos) << "only the brush that has them";
+    EXPECT_FALSE(back.fromJson(R"({"brushes":[{"pos":[0,0,0],"size":[1,1,1],"layers":"Enemy"}]})", &why));
+}
+
 TEST(Level, PullingAFaceKeepsTheOppositeFaceStill) {
     LevelBrush b;
     b.position = glm::vec3(0, 1, 0);

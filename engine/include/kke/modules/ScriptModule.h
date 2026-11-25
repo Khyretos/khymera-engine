@@ -733,6 +733,8 @@ private:
         bool playerReady = false;          // player control: Play started for it (its yaw read, where it was kept)
         bool playerSlid = false;           // player control without a body: it moved the model (put back for the editor)
         bool cameraFollowing = false;      // follow camera: it has the camera (eased from the next frame on)
+        bool layersSet = false;            // physics.setLayer gave its body layers of its own (kept when it is made again)
+        uint32_t layers = 1u, collidesWith = ~0u;
     };
     std::vector<LivePrefab> m_livePrefabs;
     // Prefab parts (a prefab in a prefab) are made after the loop that asked for them, so m_livePrefabs never grows
@@ -777,6 +779,7 @@ private:
     std::map<std::string, PrefabBehaviour> m_prefabBehaviours;
     uint32_t layerMaskField(lua_State* L, int table, const char* key, uint32_t fallback); // a table field as a layer mask: a name, a list of names or a number
     // Removes those parts again (and their wire things).
+    uint32_t layerMaskAt(lua_State* L, int index, const char* fn); // the same at a stack index; an unknown name is an error
     void dropPrefabParts(LivePrefab& live);
     void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)
     // Takes the copy and its parts off the wire bus.

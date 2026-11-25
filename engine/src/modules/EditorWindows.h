@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <vector>
+
 // The editor's dockable windows, by their ImGui ids (the part after "###"):
 // their titles carry an icon and change (the side bar says what it shows),
 // the ids stay, so docking and saved layouts find them. EditorModule.cpp and
@@ -52,4 +55,6 @@ namespace kke::editor {
 // The Kreative Kompas logo, drawn flat at the cursor in a `size` square (EditorShellUi.cpp). colours: -1 follows the
 // icon theme (Monochrome: the text colour; Colourful: the brand's orange and purple), 0 always mono, 1 always brand.
 void kompasLogo(float size, int colours);
+// The collision layers table, "Is on" / "Collides with" by the game's layer names (EditorAddUi.cpp, G43). True when changed.
+bool collisionLayersPicker(const std::vector<std::string>& names, std::vector<std::string>& layers, std::vector<std::string>& collidesWith);
 } // namespace kke::editor

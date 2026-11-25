@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 namespace kke {
 
@@ -113,7 +114,7 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         }
         return 1;
     });
-    // blockout.boxes(name) -> {{pos, size, yaw, brush, material}, ...}: boxes for physics.box, with the cuts taken out
+    // blockout.boxes(name) -> {{pos, size, yaw, brush, material, shape, points, layers, collidesWith}, ...}: boxes for physics.box, with the cuts taken out
     vm.registerFunction("blockout", "boxes", [gameFolder, fileOf](lua_State* L) {
         const std::string file = fileOf(gameFolder(), luaL_checkstring(L, 1));
         Level level;
@@ -135,6 +136,17 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
             // G45: a wedge's or a cylinder's exact hull (brush frame about pos, before yaw) and its shape's name.
             lua_pushstring(L, levelShapeName(from.shape));
             lua_setfield(L, -2, "shape");
+            // G43: its collision layers by name, when it has its own (physics.box takes them as they are).
+            for (const auto& [key, names] : { std::pair<const char*, const std::vector<std::string>*>{ "layers", &from.layers },
+                                              std::pair<const char*, const std::vector<std::string>*>{ "collidesWith", &from.collidesWith } }) {
+                if (names->empty()) continue;
+                lua_createtable(L, int(names->size()), 0);
+                for (size_t k = 0; k < names->size(); ++k) {
+                    lua_pushstring(L, (*names)[k].c_str());
+                    lua_rawseti(L, -2, lua_Integer(k) + 1);
+                }
+                lua_setfield(L, -2, key);
+            }
             if (!boxes[i].points.empty()) {
                 lua_createtable(L, int(boxes[i].points.size()), 0);
                 for (size_t k = 0; k < boxes[i].points.size(); ++k) {

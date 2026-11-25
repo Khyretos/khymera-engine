@@ -119,6 +119,8 @@ std::string Level::toJson() const {
         if (b.yaw != 0.0f) o["yaw"] = b.yaw;
         if (!b.material.empty()) o["material"] = b.material;
         if (b.subtract) o["op"] = "subtract";
+        if (!b.layers.empty()) o["layers"] = b.layers;
+        if (!b.collidesWith.empty()) o["collidesWith"] = b.collidesWith;
         j["brushes"].push_back(o);
     }
     j["entities"] = json::array();
@@ -157,6 +159,14 @@ bool Level::fromJson(const std::string& text, std::string* error) {
             const std::string op = o.value("op", std::string("add"));
             if (op != "add" && op != "subtract") return fail("brush op must be add or subtract");
             b.subtract = op == "subtract";
+            for (const char* key : { "layers", "collidesWith" })
+                if (const auto l = o.find(key); l != o.end()) {
+                    if (!l->is_array()) return fail(std::string("brush ") + key + " is a list of layer names");
+                    for (const json& n : *l) {
+                        if (!n.is_string()) return fail(std::string("brush ") + key + " is a list of layer names");
+                        (std::string(key) == "layers" ? b.layers : b.collidesWith).push_back(n.get<std::string>());
+                    }
+                }
             read.brushes.push_back(std::move(b));
         }
     }

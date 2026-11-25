@@ -32,6 +32,10 @@ struct LevelBrush {
     float yaw = 0.0f;            // degrees about up
     std::string material;        // what the surface is (steel, brick); free text
     bool subtract = false;       // a cut: takes its shape out of the brushes before it (a door in a wall, a window)
+    // Collision layers by name (game.json "collisionLayers", G43), as a prefab's: empty "layers" is the first layer,
+    // empty "collidesWith" every layer. blockout.boxes passes them on for physics.box{layers, collidesWith}.
+    std::vector<std::string> layers;
+    std::vector<std::string> collidesWith;
 };
 
 // A point in a level that is not a shape: a player start, a light, a thing to spawn.

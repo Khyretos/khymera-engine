@@ -113,6 +113,26 @@ uint32_t ScriptModule::layerMaskField(lua_State* L, int table, const char* key, 
     return mask;
 }
 
+uint32_t ScriptModule::layerMaskAt(lua_State* L, int index, const char* fn) {
+    if (lua_isnumber(L, index)) return uint32_t(lua_tointeger(L, index));
+    std::vector<std::string> names;
+    if (lua_isstring(L, index)) names.emplace_back(lua_tostring(L, index));
+    else if (lua_istable(L, index))
+        for (lua_Integer i = 1;; ++i) {
+            lua_rawgeti(L, index, i);
+            const bool done = !lua_isstring(L, -1);
+            if (!done) names.emplace_back(lua_tostring(L, -1));
+            lua_pop(L, 1);
+            if (done) break;
+        }
+    else kke::luaError(L, "%s: give a layer's name, a list of names or a mask (physics.layer)", fn);
+    const std::vector<std::string>& all = collisionLayerNames();
+    for (const std::string& n : names)
+        if (std::find(all.begin(), all.end(), n) == all.end())
+            kke::luaError(L, "%s: no collision layer \"%s\" (game.json \"collisionLayers\"; physics.layers() lists them)", fn, n.c_str());
+    return collisionMask(names, 0u);
+}
+
 uint32_t ScriptModule::prefabBody(ModelModule::InstanceId instance) const {
     for (const LivePrefab& live : m_livePrefabs)
         if (live.instance == instance) return live.body;
@@ -191,8 +211,8 @@ void ScriptModule::makePrefabBody(LivePrefab& live, const prefab::Prefab& p) {
     d.mass = moving ? std::max(0.01f, p.body.mass) : 0.0f;
     d.friction = p.body.friction;
     d.restitution = p.body.bounce;
-    d.layers = collisionMask(p.layers, 1u);
-    d.collidesWith = collisionMask(p.collidesWith, ~0u);
+    d.layers = live.layersSet ? live.layers : collisionMask(p.layers, 1u);
+    d.collidesWith = live.layersSet ? live.collidesWith : collisionMask(p.collidesWith, ~0u);
     live.body = rbm->world().add(d);
     live.bodyScale = pose.scale;
     live.bodyAt = at;
@@ -225,6 +245,15 @@ void ScriptModule::updatePrefabBodies(float dt) {
             if (live.body != RigidWorld::kNoBody && glm::length(now.scale - live.bodyScale) > 1e-4f && !live.simulating) dropPrefabBody(live);
             if (live.body == RigidWorld::kNoBody) makePrefabBody(live, *p);
             if (live.body != RigidWorld::kNoBody) {
+                // Its layers follow the prefab's (the editor's picker, G43) while the game runs, unless a script set its own.
+                const uint32_t wantOn = live.layersSet ? live.layers : collisionMask(p->layers, 1u);
+                const uint32_t wantWith = live.layersSet ? live.collidesWith : collisionMask(p->collidesWith, ~0u);
+                RigidWorld::Surface surf = world.surface(live.body);
+                if (surf.layers != wantOn || surf.collidesWith != wantWith) {
+                    surf.layers = wantOn;
+                    surf.collidesWith = wantWith;
+                    world.setSurface(live.body, surf);
+                }
                 const bool dynamic = p->body.motion == prefab::Motion::Dynamic;
                 const prefab::ColliderInfo& c = p->collider;
                 // Where the body's centre is from the model's origin (model space): the file's, or the model box's.
@@ -696,6 +725,40 @@ void ScriptModule::bindPrefabComponents() {
     vm.registerFunction("physics", "layer", [this](lua_State* L) {
         lua_pushinteger(L, lua_Integer(collisionMask({ luaL_checkstring(L, 1) }, 0u)));
         return 1;
+    });
+    // physics.setLayer(body, layers [, collidesWith]): a body's collision layers while the game runs (G43): a name, a list
+    // of names or a mask each; collidesWith left out: every layer. A script's body or a prefab copy's (prefab.body).
+    vm.registerFunction("physics", "setLayer", [this](lua_State* L) {
+        auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+        if (!rbm) kke::luaError(L, "physics.setLayer: no physics in this game");
+        const auto id = uint32_t(luaL_checkinteger(L, 1));
+        const uint32_t on = layerMaskAt(L, 2, "physics.setLayer");
+        const uint32_t with = lua_isnoneornil(L, 3) ? ~0u : layerMaskAt(L, 3, "physics.setLayer");
+        if (on == 0) kke::luaError(L, "physics.setLayer: a body is on at least one layer");
+        bool known = std::any_of(m_bodies.begin(), m_bodies.end(), [id](const Body& b) { return b.id == id; });
+        for (LivePrefab& live : m_livePrefabs)
+            if (live.body == id) {
+                live.layersSet = true; // kept when its body is made again
+                live.layers = on;
+                live.collidesWith = with;
+                known = true;
+            }
+        if (!known) kke::luaError(L, "physics.setLayer: %d is not a body of a script or of a prefab copy", int(id));
+        RigidWorld::Surface now = rbm->world().surface(id); // RigidWorld::setSurface (G41): a ragdoll's bone keeps its own group
+        now.layers = on;
+        now.collidesWith = with;
+        rbm->world().setSurface(id, now);
+        return 0;
+    });
+    // physics.layersOf(body) -> layers, collidesWith: its masks now (physics.layer("Player") is one bit).
+    vm.registerFunction("physics", "layersOf", [this](lua_State* L) {
+        auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+        const auto id = uint32_t(luaL_checkinteger(L, 1));
+        if (!rbm || !rbm->world().exists(id)) kke::luaError(L, "physics.layersOf: no such body");
+        const RigidWorld::Surface now = rbm->world().surface(id);
+        lua_pushinteger(L, lua_Integer(now.layers));
+        lua_pushinteger(L, lua_Integer(now.collidesWith));
+        return 2;
     });
     // physics.layers() -> the names of the game's collision layers, first is bit 1.
     vm.registerFunction("physics", "layers", [this](lua_State* L) {

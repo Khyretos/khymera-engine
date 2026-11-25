@@ -346,6 +346,28 @@ functions:
   doc: "Collision layers are named in game.json \"collisionLayers\" (Game settings > Collision layers in the editor): the first is 1, the second 2, then 4, 8... Add bits to put a body on several layers. A name that is not there gives 0."
   params: [{name: name, type: string, doc: "A layer name from game.json"}]
   returns: [{name: bit, type: integer, doc: "Its bit, 0 when there is no such layer"}]
+- name: setLayer
+  tip: Changes a body's collision layers while the game runs (a door only players pass).
+  doc: "Each of layers and collidesWith is a layer's name, a list of names or a mask (physics.layer). collidesWith left out: every layer. Works on a script's bodies and a prefab copy's body (prefab.body); a copy keeps it when its body is made again, otherwise it follows the editor's picker. A body resting on something it now passes through falls."
+  params:
+  - {name: body, type: integer, doc: "The body"}
+  - {name: layers, type: any, doc: "The layers it is on: a name, a list of names or a mask"}
+  - {name: collidesWith, type: any, optional: true, doc: "The layers it bumps into (left out: every layer)"}
+  returns: []
+  errors: ["not a body of a script or a prefab copy", "a layer name the game doesn't have", "no layer at all", "a ragdoll's bone"]
+  example: |
+    physics.setLayer(gate, "Door", { "Enemy", "Default" }) -- players walk through the gate, enemies don't
+- name: layersOf
+  tip: The masks of the layers a body is on and the layers it bumps into.
+  doc: "Bits as physics.layer gives them; a body that never had layers of its own is on 1 and bumps into everything."
+  params: [{name: body, type: integer, doc: "The body"}]
+  returns:
+  - {name: layers, type: integer, doc: "The layers it is on"}
+  - {name: collidesWith, type: integer, doc: "The layers it bumps into"}
+  errors: ["no such body"]
+  example: |
+    local on, with = physics.layersOf(b)
+    if on & physics.layer("Player") ~= 0 then print("a player's") end
 - name: layers
   tip: The game's collision layer names, in order.
   doc: "game.json \"collisionLayers\" (at most 32). Layer i (from 1) has the bit 2^(i-1)."
