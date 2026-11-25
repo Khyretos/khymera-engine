@@ -132,6 +132,8 @@ void listProjects(ExportState& s) {
         std::error_code ec;
         if (fs::equivalent(s.list[i].dir, own, ec)) s.pick = int(i);
     }
+    // KKE_EDITOR_EXPORT_REBUILD=0 (tests, pictures, agents): "Build it first" unticked (a container build tree cannot be built from here).
+    if (const char* r = dev::env("KKE_EDITOR_EXPORT_REBUILD"); r && std::string_view(r) == "0") s.rebuild = false;
     // KKE_EDITOR_EXPORT_GAME=my_game (tests, pictures, agents): the project the Game list starts on.
     if (const char* g = dev::env("KKE_EDITOR_EXPORT_GAME"); g && *g)
         for (size_t i = 0; i < s.list.size(); ++i)
