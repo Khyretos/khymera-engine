@@ -1,7 +1,8 @@
 # Series 2, lesson 2: a dungeon room seen from above, with nodes (as far as they go today)
 
 **[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
-its pictures were looked at. What *is* proven is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
+its pictures were looked at.
+What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
 and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
 This is the node-editor twin of [Lesson 2](lesson-2-top-down.md), **with an honest difference**: the editor now has 2D sprite and body nodes, but no node
@@ -62,17 +63,17 @@ The first chain runs once. It makes the floor, four walls and a door (boxes), bu
 21. **Add Add to a list (coin 4)** (section **Lists**).
 22. **Add Place (coin 5)** (section **Values**). Type: **Across** `0`; **Up** `0.4`; **Along** `-0.6`.
 23. **Add Add to a list (coin 5)** (section **Lists**).
-24. **Add Remember (the coin list)** (section **Remember**). Type: **Name** `coins`.
+24. **Add Remember (the coin list)** (section **Remember**). Type: **Name** `coins`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 25. **Add Remembered (the coin list)** (section **Remember**). Type: **Name** `coins`.
 26. **Add A new empty list (the coin balls)** (section **Lists**).
-27. **Add Remember (the coin balls)** (section **Remember**). Type: **Name** `balls`.
+27. **Add Remember (the coin balls)** (section **Remember**). Type: **Name** `balls`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 28. **Add Remembered (the coin balls)** (section **Remember**). Type: **Name** `balls`.
 29. **Add For each (every coin)** (section **Then**).
 30. **Add Make a ball (a coin)** (section **Make**). Type: **Radius** `0.25`; **Colour** `1 0.8 0.1`; **Stays put** `yes`.
 31. **Add Add to a list (keep the ball)** (section **Lists**).
 32. **Add Load a model** (section **Models**).
 33. **Add Show a model** (section **Models**). Type: **Where** `0 0 2.5`.
-34. **Add Remember (the hero)** (section **Remember**). Type: **Name** `man`.
+34. **Add Remember (the hero)** (section **Remember**). Type: **Name** `man`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 
 Now the wires for **the room**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
@@ -110,7 +111,7 @@ Now the wires for **the room**. Drag from a pin to another pin. A pin that canno
 66. Drag from the white pin of **Make a ball (a coin)** to the white pin of **Add to a list (keep the ball)**.
 67. Drag from the white **Done** pin of **For each (every coin)** to the white pin of **Load a model**.
 68. Drag from the white pin of **Load a model** to the white pin of **Show a model**.
-69. Drag from the **Model** pin of **Load a model** to the **Model** pin of **Show a model**.
+69. Drag from the **Model** pin of **Show a model** back to the **Model** pin of **Load a model** (start at this end: the long file name on **Load a model** covers its own pin, so a press there opens the file box; gap G75).
 70. Drag from the white pin of **Show a model** to the white pin of **Remember (the hero)**.
 71. Drag from the **Copy** pin of **Show a model** to the **Value** pin of **Remember (the hero)**.
 
@@ -182,12 +183,12 @@ Still every frame, **Do it again** five times, once per coin. For each coin: if 
 117. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
 118. **Add Both (close and not taken)** (section **Values**).
 119. **Add If (pick it up?)** (section **Then**).
-120. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
+120. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 121. **Add Remembered (the coin balls)** (section **Remember**). Type: **Name** `balls`.
 122. **Add Item of a list (this coin's ball)** (section **Lists**).
 123. **Add Remove a box or ball (take the coin away)** (section **Make**).
 124. **Add Add (one more)** (section **Values**). Type: **B** `1`.
-125. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`.
+125. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 
 Now the wires for **coins**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
@@ -245,7 +246,7 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 169. Drag from the white **No** pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
 
 170. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-171. Press **Play** (**F5**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
+171. Press **Play** (**F5**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. On build 47 and 48 the camera trails behind the hero (gap G77): give it a moment. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project
 

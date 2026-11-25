@@ -1,7 +1,8 @@
 # Series 2, lesson 3: a small 2D side game with nodes
 
 **[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
-its pictures were looked at. What *is* proven is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
+its pictures were looked at.
+What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
 and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
 This is the node-editor twin of [Lesson 4](lesson-4-side-scroller.md), cut down to what the 2D nodes can do today: a green bean that **runs** and **jumps**,
@@ -73,12 +74,12 @@ Now the wires for **the look**. Drag from a pin to another pin. A pin that canno
 Still the start chain: a 2D body for the bean (a box that falls and slides along the brick), remembered under the name `hero`; its picture, remembered as `heroSprite`; the same for the red bean, but as a body that is *not solid*: it only senses touching.
 
 22. **Add Make a 2D body (the hero)** (section **2D**). Type: **Where** `3.5 2.5 0`; **Size** `0.7 1 0`.
-23. **Add Remember (the hero body)** (section **Remember**). Type: **Name** `hero`.
+23. **Add Remember (the hero body)** (section **Remember**). Type: **Name** `hero`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 24. **Add Place (where the hero starts)** (section **Values**). Type: **Across** `3.5`; **Up** `2.5`; **Along** `0`.
 25. **Add Show a sprite (the hero's picture)** (section **2D**). Type: **Size** `1.1 1.1 0`.
-26. **Add Remember (the hero's picture)** (section **Remember**). Type: **Name** `heroSprite`.
+26. **Add Remember (the hero's picture)** (section **Remember**). Type: **Name** `heroSprite`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 27. **Add Make a 2D body (the red bean)** (section **2D**). Type: **Where** `13 2.5 0`; **Size** `0.7 1 0`; **Solid** `no`.
-28. **Add Remember (the red bean body)** (section **Remember**). Type: **Name** `bean`.
+28. **Add Remember (the red bean body)** (section **Remember**). Type: **Name** `bean`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 29. **Add Place (where the red bean stands)** (section **Values**). Type: **Across** `13`; **Up** `2.5`; **Along** `0`.
 30. **Add Show a sprite (the red bean's picture)** (section **2D**). Type: **Size** `1.1 1.1 0`.
 
@@ -114,11 +115,11 @@ Still the start chain: a list of five coin places, and two empty lists for the c
 53. **Add Add to a list (coin 4)** (section **Lists**).
 54. **Add Place (coin 5)** (section **Values**). Type: **Across** `11.5`; **Up** `2.5`; **Along** `0`.
 55. **Add Add to a list (coin 5)** (section **Lists**).
-56. **Add Remember (the coin places)** (section **Remember**). Type: **Name** `places`.
+56. **Add Remember (the coin places)** (section **Remember**). Type: **Name** `places`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 57. **Add A new empty list (the coin bodies)** (section **Lists**).
-58. **Add Remember (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`.
+58. **Add Remember (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 59. **Add A new empty list (the coin pictures)** (section **Lists**).
-60. **Add Remember (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
+60. **Add Remember (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 61. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
 62. **Add For each (every coin place)** (section **Then**).
 63. **Add Make a 2D body (a coin body)** (section **2D**). Type: **Size** `0.5 0.5 0`; **Solid** `no`.
@@ -229,14 +230,14 @@ Still every frame, **Do it again** five times, once per coin. If the bean touche
 144. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
 145. **Add Both (touching and not taken)** (section **Values**).
 146. **Add If (pick it up?)** (section **Then**).
-147. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
+147. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 148. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
 149. **Add Item of a list (this coin's picture)** (section **Lists**).
 150. **Add Place (far away)** (section **Values**). Type: **Across** `-100`; **Up** `-100`; **Along** `0`.
 151. **Add Put a body at (park the coin body)** (section **2D**).
 152. **Add Remove a 2D thing (the coin picture)** (section **2D**).
 153. **Add Add (one more)** (section **Values**). Type: **B** `1`.
-154. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`.
+154. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 
 Now the wires for **touching**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 

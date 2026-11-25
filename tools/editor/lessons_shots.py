@@ -1606,13 +1606,14 @@ def series1(r, page, kit, name, mistakes):
     r.click("Make dungeon", step="step 6: Make dungeon")
     ed.settle(60)
     r.shot("step6-made")
-    for _ in range(10):
-        if ed.frame().find(text="Save"):
+    saves = []
+    for _ in range(12):   # scroll the 2D tab back to its top, where Save is
+        saves = [i for i in lab.vis() if i.text == "Save" and i.centre[1] > 740]
+        if saves:
             break
-        ed.wheel(940, 700, 8)
+        ed.wheel(940, 800, 8)
         ed.settle(8)
     r.shot("step7-before-save")
-    saves = [i for i in lab.vis() if i.text == "Save" and i.centre[1] > 400]
     lab.press(saves, "step 7: Save in the 2D tab", "a Save button in the 2D tab")
     ed.settle(40)
     r.shot("step7-saved")
@@ -1664,6 +1665,8 @@ def series1(r, page, kit, name, mistakes):
     (r.out / "typed.lua").write_text(script.read_text())
 
     def play(tag, keys):
+        r.click("Scene", step=f"{tag}: the Scene view first, as the page says")
+        ed.settle(30)
         got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
         if not lab.press(got, tag, "the green Play button"):
             return
@@ -1851,6 +1854,225 @@ def lessonHUD(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
+def node_lesson(r, page, nodes_file, graph_file, name, play_keys):
+    """A series 2 node lesson by mouse, from the page's own words: every "Add" step (Space, type the node's name, Enter), every typed value
+    (click the box beside the pin), every "Drag from ... to ..." step, Ctrl+S, then Play. The saved graph is compared with the page's graph."""
+    import math
+    import re
+    lab = Lab(r)
+    root = pathlib.Path(__file__).resolve().parents[2]
+    text = (root / "docs" / "manual" / page).read_text()
+    snap = root / "tools" / "lessons" / "node_lesson"
+    defs = json.loads((snap / nodes_file).read_text())
+    full = lambda n: f"{n['title']} ({n['role']})" if n["role"] else n["title"]
+    by_name = {full(n): n for n in defs}
+    steps = []
+    for line in text.split("\n"):
+        m = re.match(r"(\d+)\. \*\*Add (.+?)\*\* \(section \*\*(.+?)\*\*\)\.(?: Type: (.*))?", line)
+        if m:
+            steps.append((int(m[1]), "add", m[2], re.findall(r"\*\*(.+?)\*\* `(.*?)`", m[4] or "")))
+            continue
+        m = re.match(r"(\d+)\. Drag from the (.+?) of \*\*(.+?)\*\* (back )?to the (.+?) of \*\*(.+?)\*\*[. ]", line)
+        if m:
+            steps.append((int(m[1]), "drag", m[2], m[3], m[5], m[6], bool(m[4])))
+    adds = [t for t in steps if t[1] == "add"]
+    lab.say(f"the page has {len(adds)} Add steps and {len(steps) - len(adds)} Drag steps")
+    if not new_blank(r, name):
+        return
+    ed = r.ed
+    r.click("Graph", step="the Graph icon")
+    ed.settle(40)
+    r.shot("graph-view")
+    lab.dump("graph-view")
+    if not ed.frame().find(label="##area") and not r.click("New graph", step="New graph"):
+        r.click("graphPick", exact=False, step="the graph picker")
+        ed.settle(10)
+        r.shot("graph-picker")
+        r.click("New graph", step="New graph")
+    ed.settle(30)
+    r.shot("new-graph")
+    area = [i for i in lab.vis() if "##area" in i.label]
+    if not area:
+        lab.dump("no-area")
+        r.gap("the canvas", "an empty node canvas", "not found")
+        (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+        return
+    ax0, ay0, ax1, ay1 = area[0].rect
+    lab.say(f"canvas on screen: {[round(v) for v in (ax0, ay0, ax1, ay1)]}")
+    notches = 3
+    ed.wheel(int((ax0 + ax1) / 2), int((ay0 + ay1) / 2), -notches)
+    ed.settle(15)
+    z = 1.15 ** -notches
+    cols = 6
+    rows = math.ceil(len(adds) / cols)
+    colw, rowh_s = (ax1 - ax0 - 20) / cols, (min(ay1, 615) - ay0 - 10) / rows   # the checker's hint list under the canvas takes its bottom
+    spot = {}
+    fs = 15   # the editor's text size at scale 1, as measured from a run's pictures (a row of pins is 22 canvas units)
+
+    def runs():   # the rectangles of the text drawn on the canvas (the words themselves are not in a draw list)
+        got = ed.ask("ui_texts").get("texts", [])
+        return [t["rect"] for t in got if t.get("visible") and ax0 - 2 <= t["rect"][0] <= ax1 and ay0 - 2 <= t["rect"][1] <= ay1
+                and t["rect"][2] - t["rect"][0] >= 4 and t["rect"][3] - t["rect"][1] >= 6]   # box edges and rules are drawn from the font sheet too
+
+    runs()   # the first call only starts the engine's list of drawn text
+    ed.settle(10)
+
+    def geom():
+        pad, header, row = round(fs * 0.6), round(fs * 1.6), round(fs * 1.45)
+        return pad, header, row
+
+    def row_y(nm, i):
+        _, header, row = geom()
+        return spot[nm][1] + (header + row * (i + 0.5)) * z
+
+    # Pin and box places as kke::editor::layoutNode (engine/src/EditorGraph.cpp) puts them. ImGui sizes a font by its ascent plus
+    # descent, so a text is as wide as the same font at em = size / that.
+    from PIL import ImageFont
+    font_file = str(pathlib.Path(r.bin) / "runtime" / "assets" / "fonts" / "Inter-Regular.ttf")
+    big = ImageFont.truetype(font_file, 1000)
+    font = ImageFont.truetype(font_file, fs / (sum(big.getmetrics()) / 1000))
+    typed, wired = {}, set()
+
+    def shown_label(q):
+        return "" if q["type"] == "flow" and (not q["label"] or q["name"] == ">") else (q["label"] or q["name"])
+
+    def node_width(node):
+        d = by_name[node]
+        pad, space, value_min = round(fs * 0.6), round(fs * 1.3), round(fs * 3.5)
+        widest = font.getlength(d["title"]) + 2 * pad + fs * 2.9
+        for i in range(max(len(d["inputs"]), len(d["outputs"]))):
+            w = 0.0
+            if i < len(d["inputs"]):
+                q = d["inputs"][i]
+                w += space + font.getlength(shown_label(q))
+                if q["type"] != "flow" and (node, q["name"]) not in wired:
+                    w += pad + max(value_min, font.getlength(typed.get((node, q["name"]), "")) + pad)
+            if i < len(d["outputs"]):
+                w += 2 * pad + font.getlength(shown_label(d["outputs"][i])) + space
+            widest = max(widest, w)
+        return max(round(fs * 9), math.ceil(widest))
+
+    def press_key(key):
+        ed.input([{"keydown": key}, {"wait": 2}, {"keyup": key}, {"wait": 6}])
+
+    n_add = 0
+    for t in steps:
+        num = t[0]
+        if t[1] == "add":
+            nm, values = t[2], t[3]
+            c, rw = divmod(n_add, rows)
+            x, y = int(ax0 + 14 + c * colw), int(ay0 + 10 + rw * rowh_s)
+            n_add += 1
+            spot[nm] = (x, y)
+            ed.move(x, y)
+            ed.settle(4)
+            press_key("Space")
+            if n_add == 1:
+                r.shot(f"step{num}-search")
+            ed.type(re.sub(r" \(.*\)$", "", nm) if by_name.get(nm, {}).get("role") else nm)
+            ed.settle(8)
+            if re.sub(r" \(.*\)$", "", nm) == "Remember":
+                r.shot(f"step{num}-search-remember")
+                press_key("Down")   # the list offers Remembered first; Remember is the next one
+                r.shot(f"step{num}-search-remember-down")
+            if n_add in (1, 4, 6):
+                r.shot(f"step{num}-search-typed")
+            press_key("Return")
+            ed.settle(10)
+            d = by_name[nm]
+            for label, value in values:
+                i = next(k for k, q in enumerate(d["inputs"]) if (q["label"] or q["name"]) == label)
+                pad = geom()[0]
+                bx = int(spot[nm][0] + (fs * 0.75 + font.getlength(label) + pad * 0.6) * z + 9)   # inside the box beside the label
+                by = int(row_y(nm, i))
+                ed.move(bx, by)
+                ed.settle(15)
+                ed.click_at(bx, by)
+                ed.settle(8)
+                ed.type(value)
+                press_key("Return")
+                ed.settle(8)
+                typed[(nm, d["inputs"][i]["name"])] = value
+            r.shot(f"step{num}-added")
+        else:
+            _, _, pa, a, pb, b, back = t
+
+            def pin(node, phrase, side):
+                pins = by_name[node][side]
+                if phrase == "white pin":
+                    k = next(i for i, q in enumerate(pins) if q["type"] == "flow")
+                else:
+                    word = re.search(r"\*\*(.+?)\*\*", phrase)[1]
+                    k = next(i for i, q in enumerate(pins) if (q["label"] or q["name"]) == word)
+                x, _ = spot[node]
+                if side == "inputs":
+                    return (int(x), int(row_y(node, k))), pins[k]["name"]
+                return (int(x + node_width(node) * z), int(row_y(node, k))), pins[k]["name"]
+
+            try:
+                if back:   # the page starts at the input end
+                    (start, into), (end, _out) = pin(a, pa, "inputs"), pin(b, pb, "outputs")
+                else:
+                    (start, _out), (end, into) = pin(a, pa, "outputs"), pin(b, pb, "inputs")
+            except (StopIteration, ValueError) as why:
+                r.gap(f"step {num}", f"the pins {pa} of {a} and {pb} of {b}", f"not found: {why!r}")
+                continue
+            ed.drag(start[0], start[1], end[0], end[1])
+            ed.settle(8)
+            wired.add((a if back else b, into))
+            r.shot(f"step{num}-wired")
+    ed.key("s", "ctrl")
+    ed.settle(60)
+    r.shot("saved")
+    project = None
+    try:
+        env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+        project = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+    except (OSError, IndexError):
+        pass
+    saved = sorted(project.glob("graphs/*.graph.json")) if project else []
+    lab.say(f"saved graph files: {[f.name for f in saved]}")
+    if saved:
+        got = json.loads(saved[-1].read_text())
+        want = json.loads((snap / graph_file).read_text())
+        (r.out / "saved.graph.json").write_text(saved[-1].read_text())
+        gids = [n["id"] for n in sorted(got["nodes"], key=lambda n: n["id"])]
+        wids = [n["id"] for n in sorted(want["nodes"], key=lambda n: n["id"])]
+        gn = {n["id"]: n for n in got["nodes"]}
+        wn = {n["id"]: n for n in want["nodes"]}
+        remap = dict(zip(gids, wids))
+        types = [(wn[w]["type"], gn[g]["type"]) for g, w in zip(gids, wids) if wn[w]["type"] != gn[g]["type"]]
+        values = [(wn[w]["type"], wn[w].get("values", {}), gn[g].get("values", {})) for g, w in zip(gids, wids) if wn[w].get("values", {}) != gn[g].get("values", {})]
+        have = {(remap.get(l["from"][0]), l["from"][1], remap.get(l["to"][0]), l["to"][1]) for l in got["links"]}
+        need = {(l["from"][0], l["from"][1], l["to"][0], l["to"][1]) for l in want["links"]}
+        lab.say(f"graph against the page's: {len(gids)} of {len(wids)} nodes; wrong types {types[:5]}; wrong values {values[:5]}; "
+                f"links {len(have & need)} of {len(need)}; missing {sorted(need - have)[:8]}; extra {sorted(have - need, key=str)[:8]}")
+    e, w, probs = ed.problems()
+    lab.say(f"problems before Play: {e} errors, {w} warnings: " + " | ".join(str(q.get('text'))[:200] for q in probs[:4]))
+    play = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+    if lab.press(play, "Play", "the green Play button"):
+        ed.settle(120)
+        r.shot("play-start")
+        for i, (key, frames) in enumerate(play_keys):
+            ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 20}], timeout=120.0)
+            r.shot(f"play-after-{i + 1}-{key}")
+            lab.say(f"after {key} for {frames} frames: camera " + lab.lua("local p = camera.position(); print('UT', p.x, p.y, p.z)")[:80])
+        e, w, probs = ed.problems()
+        lab.say(f"problems after Play: {e} errors, {w} warnings: " + " | ".join(str(q.get('text'))[:200] for q in probs[:4]))
+        ed.key("F2")
+        ed.settle(40)
+        r.shot("back")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+def lessonN1(r):
+    node_lesson(r, "lesson-n1-3d-base-nodes.md", "nodes.json", "walk.graph.json", "my_first_3d", [("W", 60), ("W", 90), ("D", 45)])
+
+
+def lessonN3(r):
+    node_lesson(r, "lesson-n3-side-scroller-nodes.md", "side.nodes.json", "side.graph.json", "my_side_game", [("D", 60), ("Space", 5), ("A", 30)])
+
+
 def lesson6(r):
     """Lesson 6: a 2D top-down dungeon kit project, its dungeon made in the 2D panel, then File > Export Game with Include assets."""
     import subprocess
@@ -1993,7 +2215,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "HUD": lessonHUD, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):

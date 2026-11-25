@@ -1,7 +1,7 @@
 # Series 2, lesson 1: the 3D base with the node editor
 
-**[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
-its pictures were looked at. What *is* proven is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
+**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 47 editor. The saved graph matched this page's (23 of 23 nodes, 32 of 32 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play (the graph panel itself shows 12 yellow warnings, gap G76), and the pictures were looked at. **[theory]**: the three mistakes on purpose further down.
+What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
 and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
 This is the node-editor twin of [Lesson 1](lesson-1-3d-base.md). **No typed code at all:** the floor, five steps, the mannequin, walking with W A S D,
@@ -33,7 +33,7 @@ The editor opens on your empty project. You will not use the Code view in this l
 
 ## Build the graph
 
-5. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
+5. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas.
 
 Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.
 
@@ -53,7 +53,7 @@ The first chain runs once, when the game starts: it makes the floor, the five st
 15. **Add Make a box (a step)** (section **Make**). Type: **Colour** `0.8 0.5 0.2`.
 16. **Add Load a model** (section **Models**).
 17. **Add Show a model** (section **Models**). Type: **Where** `0 0 3`.
-18. **Add Remember** (section **Remember**). Type: **Name** `man`.
+18. **Add Remember** (section **Remember**). Type: **Name** `man`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 
 Now the wires for **the world**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
@@ -71,7 +71,7 @@ Now the wires for **the world**. Drag from a pin to another pin. A pin that cann
 30. Drag from the **Place** pin of **Place (step: size)** to the **Size** pin of **Make a box (a step)**.
 31. Drag from the white **Done** pin of **Do it again** to the white pin of **Load a model**.
 32. Drag from the white pin of **Load a model** to the white pin of **Show a model**.
-33. Drag from the **Model** pin of **Load a model** to the **Model** pin of **Show a model**.
+33. Drag from the **Model** pin of **Show a model** back to the **Model** pin of **Load a model** (start at this end: the long file name on **Load a model** covers its own pin, so a press there opens the file box; gap G75).
 34. Drag from the white pin of **Show a model** to the white pin of **Remember**.
 35. Drag from the **Copy** pin of **Show a model** to the **Value** pin of **Remember**.
 
@@ -117,7 +117,21 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 60. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Camera follows**.
 
 61. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-62. Press **Play** (**F5**). A green floor, five orange steps and the mannequin appear. Hold **W**: the mannequin walks forward, its legs move, and the camera follows. Let go: it stands still, breathing. **[theory]** for the clicks; the game itself is proven below.
+62. Press **Play** (**F5**). The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. **The camera trails far behind** on build 47 and 48 (gap G77): the mannequin can walk partly or wholly out of the picture, and the camera takes many seconds to catch up. **F2** brings the editor back.
+
+## What it looked like (the click-through)
+
+![The finished graph after Ctrl+S: 0 errors, and 12 yellow warnings about 'node' that you can ignore (gap G76); the status line at the bottom names the saved file](lessons-media/lesson-n1-b47-graph.jpg)
+*The finished graph after Ctrl+S: 0 errors, and 12 yellow warnings about 'node' that you can ignore (gap G76); the status line at the bottom names the saved file*
+
+![Play: the mannequin on the green floor, before any key; the steps are not in view yet](lessons-media/lesson-n1-b47-play-start.jpg)
+*Play: the mannequin on the green floor, before any key; the steps are not in view yet*
+
+![After W: the mannequin's legs are on the orange steps, its upper body already above the picture because the camera lags (G77)](lessons-media/lesson-n1-b47-play-steps.jpg)
+*After W: the mannequin's legs are on the orange steps, its upper body already above the picture because the camera lags (G77)*
+
+![After D: the mannequin stands beside the five steps, seen from the side](lessons-media/lesson-n1-b47-play-side.jpg)
+*After D: the mannequin stands beside the five steps, seen from the side*
 
 ## A real run, on a Blank project
 
@@ -129,8 +143,8 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 ![frame 200: the mannequin is on the steps, a few steps up, small at the top of the staircase](lessons-media/lesson-n1-walk-2.jpg)
 *frame 200: the mannequin is on the steps, a few steps up, small at the top of the staircase*
 
-![frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, the camera settled behind it: the steps lifted it up](lessons-media/lesson-n1-walk-3.jpg)
-*frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, the camera settled behind it: the steps lifted it up*
+![frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, small because the camera is still trailing far behind (gap G77): the steps lifted it up](lessons-media/lesson-n1-walk-3.jpg)
+*frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, small because the camera is still trailing far behind (gap G77): the steps lifted it up*
 
 ## What each node does, in plain words
 
@@ -234,7 +248,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 
 ## What you have
 
-A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a mannequin that walks, climbs the steps, animates and is followed by the camera, with no typed code. **[theory]** for the clicks, proven for the graph.
+A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a mannequin that walks, climbs the steps, animates and is followed (slowly, gap G77) by the camera, with no typed code. Built by mouse on build 47.
 
 ## What is not there yet (so you are not surprised)
 

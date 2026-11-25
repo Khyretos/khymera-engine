@@ -1,7 +1,8 @@
 # Series 2, lesson 4: the isometric game with nodes
 
 **[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
-its pictures were looked at. What *is* proven is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
+its pictures were looked at.
+What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
 and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
 This is the node-editor twin of [Lesson 3](lesson-3-isometric.md): the real isometric dungeon from the 2D panel, a green bean that **walks on the dungeon's flat grid and is stopped by the walls**
@@ -81,15 +82,15 @@ Still the start chain: **Make a 2D body** at the dungeon's start with **Gravity*
 
 28. **Add Where the dungeon starts (the bean's start)** (section **2D**).
 29. **Add Make a 2D body (the bean)** (section **2D**). Type: **Size** `0.7 0.7 0`; **Gravity** `0`.
-30. **Add Remember (the bean's body)** (section **Remember**). Type: **Name** `hero`.
+30. **Add Remember (the bean's body)** (section **Remember**). Type: **Name** `hero`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 31. **Add Isometric screen place (where the bean starts, drawn)** (section **2D**). Type: **Lift** `18`.
 32. **Add Show a sprite (the bean's picture)** (section **2D**). Type: **Size** `1.5 1.5 0`.
-33. **Add Remember (the bean's picture)** (section **Remember**). Type: **Name** `heroSprite`.
+33. **Add Remember (the bean's picture)** (section **Remember**). Type: **Name** `heroSprite`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 34. **Add Show a sprite (the sword's picture)** (section **2D**). Type: **Size** `1.1 1.1 0`.
-35. **Add Remember (the sword's picture)** (section **Remember**). Type: **Name** `sword`.
+35. **Add Remember (the sword's picture)** (section **Remember**). Type: **Name** `sword`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 36. **Add Place (facing right at the start)** (section **Values**). Type: **Across** `1`; **Up** `0`; **Along** `0`.
-37. **Add Remember (which way the bean faces)** (section **Remember**). Type: **Name** `facing`.
-38. **Add Remember (no arrow in the air)** (section **Remember**). Type: **Name** `life`; **Value** `0`.
+37. **Add Remember (which way the bean faces)** (section **Remember**). Type: **Name** `facing`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+38. **Add Remember (no arrow in the air)** (section **Remember**). Type: **Name** `life`; **Value** `0`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 39. **Add Where the dungeon ends (the door's place)** (section **2D**).
 40. **Add Isometric screen place (where the door is drawn)** (section **2D**). Type: **Lift** `18`.
 41. **Add Show a sprite (the door's picture)** (section **2D**). Type: **Size** `1.6 1.6 0`.
@@ -134,9 +135,9 @@ Now the wires for **the hero, the door and the red beans**. Drag from a pin to a
 Still the start chain: **Coin places of a dungeon** are remembered; **For each** one a coin picture is made at its screen place, and its number is kept in a list.
 
 74. **Add Coin places of a dungeon (the coins' places)** (section **2D**).
-75. **Add Remember (the coin places)** (section **Remember**). Type: **Name** `places`.
+75. **Add Remember (the coin places)** (section **Remember**). Type: **Name** `places`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 76. **Add A new empty list (the coin pictures)** (section **Lists**).
-77. **Add Remember (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
+77. **Add Remember (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 78. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
 79. **Add For each (every coin place)** (section **Then**).
 80. **Add Isometric screen place (where a coin is drawn)** (section **2D**). Type: **Lift** `18`.
@@ -225,7 +226,7 @@ Still every frame. First **which way the bean faces** is remembered whenever the
 139. **Add Length of a place (how far the arrows point)** (section **Values**).
 140. **Add Is more than (pointing anywhere)** (section **Values**). Type: **B** `0.1`.
 141. **Add If (pointing?)** (section **Then**).
-142. **Add Remember (face the way it walks)** (section **Remember**). Type: **Name** `facing`.
+142. **Add Remember (face the way it walks)** (section **Remember**). Type: **Name** `facing`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 143. **Add Remembered (which way the bean faces)** (section **Remember**). Type: **Name** `facing`.
 144. **Add Times (0.6 ahead)** (section **Values**). Type: **B** `0.6`.
 145. **Add Add (the sword's place on the grid)** (section **Values**).
@@ -240,11 +241,11 @@ Still every frame. First **which way the bean faces** is remembered whenever the
 154. **Add Is less than (no arrow in the air)** (section **Values**). Type: **B** `0.01`.
 155. **Add Both (J and no arrow)** (section **Values**).
 156. **Add If (shoot?)** (section **Then**).
-157. **Add Remember (the arrow starts at the bean)** (section **Remember**). Type: **Name** `arrowPlace`.
-158. **Add Remember (the arrow goes the way the bean faces)** (section **Remember**). Type: **Name** `arrowDir`.
-159. **Add Remember (the arrow lives for a second)** (section **Remember**). Type: **Name** `life`; **Value** `1`.
+157. **Add Remember (the arrow starts at the bean)** (section **Remember**). Type: **Name** `arrowPlace`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+158. **Add Remember (the arrow goes the way the bean faces)** (section **Remember**). Type: **Name** `arrowDir`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+159. **Add Remember (the arrow lives for a second)** (section **Remember**). Type: **Name** `life`; **Value** `1`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 160. **Add Show a sprite (the arrow's picture)** (section **2D**). Type: **Sheet** `arrow`; **Size** `1.1 1.1 0`.
-161. **Add Remember (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`.
+161. **Add Remember (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 162. **Add Remembered (the arrow's life (flying))** (section **Remember**). Type: **Name** `life`; **Else** `0`.
 163. **Add Is more than (an arrow in the air)** (section **Values**). Type: **B** `0`.
 164. **Add If (flying?)** (section **Then**).
@@ -253,9 +254,9 @@ Still every frame. First **which way the bean faces** is remembered whenever the
 167. **Add Times (12 metres a second)** (section **Values**). Type: **B** `12`.
 168. **Add Times (the arrow's step)** (section **Values**).
 169. **Add Add (the arrow's next place)** (section **Values**).
-170. **Add Remember (the arrow's next place)** (section **Remember**). Type: **Name** `arrowPlace`.
+170. **Add Remember (the arrow's next place)** (section **Remember**). Type: **Name** `arrowPlace`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 171. **Add Take away (the arrow's life, less this frame)** (section **Values**).
-172. **Add Remember (age the arrow)** (section **Remember**). Type: **Name** `life`.
+172. **Add Remember (age the arrow)** (section **Remember**). Type: **Name** `life`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 173. **Add Across of a place (the arrow's column)** (section **Values**).
 174. **Add Up of a place (the arrow's row)** (section **Values**).
 175. **Add Map of a dungeon (the dungeon's map)** (section **2D**).
@@ -263,7 +264,7 @@ Still every frame. First **which way the bean faces** is remembered whenever the
 177. **Add Tile of a map (the tile the arrow is in)** (section **2D**).
 178. **Add Is the same (a wall?)** (section **Values**).
 179. **Add If (hit a wall?)** (section **Then**).
-180. **Add Remember (a wall ends the arrow)** (section **Remember**). Type: **Name** `life`; **Value** `0`.
+180. **Add Remember (a wall ends the arrow)** (section **Remember**). Type: **Name** `life`; **Value** `0`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 181. **Add Isometric screen place (where the arrow is drawn)** (section **2D**). Type: **Lift** `18`.
 182. **Add Remembered (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`.
 183. **Add Move a sprite (the arrow's picture)** (section **2D**).
@@ -367,12 +368,12 @@ Still every frame, **Do it again** once per coin (how many coins there are is **
 273. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
 274. **Add Both (close and not taken)** (section **Values**).
 275. **Add If (pick it up?)** (section **Then**).
-276. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
+276. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 277. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
 278. **Add Item of a list (this coin's picture)** (section **Lists**).
 279. **Add Remove a 2D thing (the coin picture)** (section **2D**).
 280. **Add Add (one more)** (section **Values**). Type: **B** `1`.
-281. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`.
+281. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 
 Now the wires for **touching**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 

@@ -118,7 +118,7 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
      models.move(man, p - Vec(0, radius, 0), yaw)
      local clip = moving and "Walk_Loop" or "Idle_Loop"
      if clip ~= playing and clips[clip] then models.play(man, clips[clip]); playing = clip end
-     camera.hold(p + Vec(0, 3, 5), p + Vec(0, 1, 0))
+     camera.hold(p + Vec(0, 3, 5), p + Vec(0, 1, 0), { blend = 0 })
    end)
    ```
 
@@ -136,7 +136,7 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
    - `moving` is true when you push any way. `yaw` turns the mannequin to face where you go.
    - `models.move(man, p - Vec(0, radius, 0), yaw)` puts the mannequin at the ball's bottom, facing that way.
    - The `clip` lines play "Walk_Loop" while you move and "Idle_Loop" while you stand still, and only switch when it changes.
-   - `camera.hold(...)` keeps the camera above and behind the ball.
+   - `camera.hold(...)` keeps the camera above and behind the ball. `{ blend = 0 }` says: go there at once. Without it the camera starts a new half-second glide every moment and trails far behind (gap G77). This addition is newer than the mouse test below; it was checked without the editor.
    Save with **Ctrl+S**.
 
 10. **[proven]** **Play.** Click the green **Play** button at the top (or press **F5**). The game gets the whole window. Walk with **W A S D**, jump with **Space**, climb the steps. **F2** brings the editor back.
