@@ -61,7 +61,10 @@ def page(cfg):
         n = by_id[node_id]
         for q in n[side]:
             if q["name"] == pin:
-                return None if q["type"] == "flow" else (q["label"] or q["name"])
+                if q["type"] != "flow":
+                    return q["label"] or q["name"]
+                # a node with two white pins on one side (Do it again: Each, Done; If: Yes, No): say which one
+                return (q["label"] or q["name"]) + "\x00" if q["label"] and sum(o["type"] == "flow" for o in n[side]) > 1 else None
         raise SystemExit(f"{n['title']} has no {side[:-1]} pin {pin}")
 
     def name(node_id):
@@ -86,7 +89,8 @@ def page(cfg):
     w("## Start")
     w("")
     first_steps = lines_of("lesson-1-3d-base.md", "## Steps", "## Build the world")
-    w("\n".join(l for l in first_steps.split("\n") if not l.startswith("5. ") and not l.startswith("   **main.lua**")).replace("my_first_3d", cfg.get("name", "my_first_3d")))
+    keep = [l for l in first_steps.split("\n") if not l.startswith("5. ") and not l.startswith("   **main.lua**") and "code-view" not in l and "The Code view: main.lua is open" not in l]
+    w("\n".join(keep).strip("\n").replace("my_first_3d", cfg.get("name", "my_first_3d")))
     w("")
     w("The editor opens on your empty project. You will not use the Code view in this lesson.")
     w("")
@@ -106,7 +110,7 @@ def page(cfg):
     w(f"{step}. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.")
     step += 1
     w("")
-    w("Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: drag a node near its label.")
+    w("Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.")
     w("")
     groups = []
     for n in nodes:
@@ -133,10 +137,12 @@ def page(cfg):
             if t[0] not in ids:
                 continue
             a, b = label(f[0], f[1], "outputs"), label(t[0], t[1], "inputs")
-            w(f"{step}. Drag from the {'white pin' if a is None else f'**{a}** pin'} of **{name(f[0])}** to the {'white pin' if b is None else f'**{b}** pin'} of **{name(t[0])}**.")
+            def pin(x):
+                return "white pin" if x is None else f"white **{x[:-1]}** pin" if x.endswith("\x00") else f"**{x}** pin"
+            w(f"{step}. Drag from the {pin(a)} of **{name(f[0])}** to the {pin(b)} of **{name(t[0])}**.")
             step += 1
         w("")
-    w(f"{step}. Press **Ctrl+S**. Name the graph `{cfg['file']}`: it is saved as `graphs/{cfg['file']}.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.")
+    w(f"{step}. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).")
     step += 1
     w(f"{step}. Press **Play** (**F5**). {cfg['play']}")
     w("")

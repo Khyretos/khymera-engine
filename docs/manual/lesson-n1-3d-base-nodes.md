@@ -29,16 +29,13 @@ You start from an empty **Blank** project. Time: about 60 minutes (it is a lot o
 3. **[proven]** Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
 4. **[proven]** Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows your project's name and, under it, a **Camera** (a **Sun** appears under **Lights** once there is something to light).
 
-   ![The Code view with main.lua open](lessons-media/lesson1-b41-code-view.jpg)
-   *The Code view: main.lua is open.*
-
 The editor opens on your empty project. You will not use the Code view in this lesson.
 
 ## Build the graph
 
 5. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
 
-Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: drag a node near its label.
+Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.
 
 ### The world
 
@@ -69,10 +66,10 @@ Now the wires for **the world**. Drag from a pin to another pin. A pin that cann
 25. Drag from the **Result** pin of **Times (step: up)** to the **Up** pin of **Place (step: where)**.
 26. Drag from the **Left** pin of **Take away (step: along)** to the **Along** pin of **Place (step: where)**.
 27. Drag from the **Result** pin of **Times (step: height)** to the **Up** pin of **Place (step: size)**.
-28. Drag from the white pin of **Do it again** to the white pin of **Make a box (a step)**.
+28. Drag from the white **Each** pin of **Do it again** to the white pin of **Make a box (a step)**.
 29. Drag from the **Place** pin of **Place (step: where)** to the **Where** pin of **Make a box (a step)**.
 30. Drag from the **Place** pin of **Place (step: size)** to the **Size** pin of **Make a box (a step)**.
-31. Drag from the white pin of **Do it again** to the white pin of **Load a model**.
+31. Drag from the white **Done** pin of **Do it again** to the white pin of **Load a model**.
 32. Drag from the white pin of **Load a model** to the white pin of **Show a model**.
 33. Drag from the **Model** pin of **Load a model** to the **Model** pin of **Show a model**.
 34. Drag from the white pin of **Show a model** to the white pin of **Remember**.
@@ -111,15 +108,15 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 51. Drag from the **Length** pin of **Length of a place** to the **A** pin of **Is more than**.
 52. Drag from the white pin of **Walk a model on the ground (the mannequin)** to the white pin of **If**.
 53. Drag from the **More?** pin of **Is more than** to the **Is it so?** pin of **If**.
-54. Drag from the white pin of **If** to the white pin of **Play animation (walking)**.
-55. Drag from the white pin of **If** to the white pin of **Play animation (standing)**.
+54. Drag from the white **Yes** pin of **If** to the white pin of **Play animation (walking)**.
+55. Drag from the white **No** pin of **If** to the white pin of **Play animation (standing)**.
 56. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (walking)**.
 57. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (standing)**.
 58. Drag from the white pin of **Play animation (walking)** to the white pin of **Camera follows**.
 59. Drag from the white pin of **Play animation (standing)** to the white pin of **Camera follows**.
 60. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Camera follows**.
 
-61. Press **Ctrl+S**. Name the graph `walk`: it is saved as `graphs/walk.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
+61. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
 62. Press **Play** (**F5**). A green floor, five orange steps and the mannequin appear. Hold **W**: the mannequin walks forward, its legs move, and the camera follows. Let go: it stands still, breathing. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project

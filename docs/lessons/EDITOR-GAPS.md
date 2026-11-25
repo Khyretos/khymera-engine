@@ -435,3 +435,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 
 - **Actual:** the Problems count shows 1 error right after New project > 2D top-down dungeon opens: `vkDestroyPipeline(): can't be called on VkPipeline ... that is currently in use by VkCommandBuffer`. Build 45 shows none in the same steps.
 - **Needed:** destroy the pipeline after its command buffers finish (build 46's scene-target resize change is the suspect, not checked).
+
+## G73: a node graph can not be given a name [found 2026-11-25, source]
+
+- **Step:** the node lessons: "Press Ctrl+S, name the graph walk".
+- **Actual:** no name is asked and there is no rename: a new graph is called "New graph" and saves as `graphs/new_graph.graph.json` (a second one `new_graph-2`).
+- **Needed:** a name field for the graph. The lessons now say what the file is called.

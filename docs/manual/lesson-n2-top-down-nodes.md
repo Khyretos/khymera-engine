@@ -32,16 +32,13 @@ You start from an empty **Blank** project. Time: about 90 minutes (it is a big g
 3. **[proven]** Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
 4. **[proven]** Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows your project's name and, under it, a **Camera** (a **Sun** appears under **Lights** once there is something to light).
 
-   ![The Code view with main.lua open](lessons-media/lesson1-b41-code-view.jpg)
-   *The Code view: main.lua is open.*
-
 The editor opens on your empty project. You will not use the Code view in this lesson.
 
 ## Build the graph
 
 5. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
 
-Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: drag a node near its label.
+Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.
 
 ### The room
 
@@ -106,12 +103,12 @@ Now the wires for **the room**. Drag from a pin to another pin. A pin that canno
 59. Drag from the **List** pin of **A new empty list (the coin balls)** to the **Value** pin of **Remember (the coin balls)**.
 60. Drag from the **Value** pin of **Remembered (the coin list)** to the **List** pin of **For each (every coin)**.
 61. Drag from the white pin of **Remember (the coin balls)** to the white pin of **For each (every coin)**.
-62. Drag from the white pin of **For each (every coin)** to the white pin of **Make a ball (a coin)**.
+62. Drag from the white **Each** pin of **For each (every coin)** to the white pin of **Make a ball (a coin)**.
 63. Drag from the **Item** pin of **For each (every coin)** to the **Where** pin of **Make a ball (a coin)**.
 64. Drag from the **Value** pin of **Remembered (the coin balls)** to the **List** pin of **Add to a list (keep the ball)**.
 65. Drag from the **Ball** pin of **Make a ball (a coin)** to the **Item** pin of **Add to a list (keep the ball)**.
 66. Drag from the white pin of **Make a ball (a coin)** to the white pin of **Add to a list (keep the ball)**.
-67. Drag from the white pin of **For each (every coin)** to the white pin of **Load a model**.
+67. Drag from the white **Done** pin of **For each (every coin)** to the white pin of **Load a model**.
 68. Drag from the white pin of **Load a model** to the white pin of **Show a model**.
 69. Drag from the **Model** pin of **Load a model** to the **Model** pin of **Show a model**.
 70. Drag from the white pin of **Show a model** to the white pin of **Remember (the hero)**.
@@ -157,8 +154,8 @@ Now the wires for **animation and the camera from above**. Drag from a pin to an
 94. Drag from the **Length** pin of **Length of a place** to the **A** pin of **Is more than**.
 95. Drag from the white pin of **Walk a model on the ground (the hero)** to the white pin of **If (walking?)**.
 96. Drag from the **More?** pin of **Is more than** to the **Is it so?** pin of **If (walking?)**.
-97. Drag from the white pin of **If (walking?)** to the white pin of **Play animation (walking)**.
-98. Drag from the white pin of **If (walking?)** to the white pin of **Play animation (standing)**.
+97. Drag from the white **Yes** pin of **If (walking?)** to the white pin of **Play animation (walking)**.
+98. Drag from the white **No** pin of **If (walking?)** to the white pin of **Play animation (standing)**.
 99. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Play animation (walking)**.
 100. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Play animation (standing)**.
 101. Drag from the **Where** pin of **Where is the model (the hero)** to the **A** pin of **Add (the camera place)**.
@@ -205,10 +202,10 @@ Now the wires for **coins**. Drag from a pin to another pin. A pin that cannot t
 134. Drag from the **Value** pin of **Remembered (is it taken?)** to the **A** pin of **Is the same (not taken yet)**.
 135. Drag from the **Less?** pin of **Is less than (close to the coin)** to the **A** pin of **Both (close and not taken)**.
 136. Drag from the **Same?** pin of **Is the same (not taken yet)** to the **B** pin of **Both (close and not taken)**.
-137. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
+137. Drag from the white **Each** pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
 138. Drag from the **Both?** pin of **Both (close and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
 139. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
-140. Drag from the white pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
+140. Drag from the white **Yes** pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
 141. Drag from the **Value** pin of **Remembered (the coin balls)** to the **List** pin of **Item of a list (this coin's ball)**.
 142. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's ball)**.
 143. Drag from the **Item** pin of **Item of a list (this coin's ball)** to the **Box or ball** pin of **Remove a box or ball (take the coin away)**.
@@ -240,14 +237,14 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 161. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Is more than (all five coins)**.
 162. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (E at the door)**.
 163. Drag from the **Less?** pin of **Is less than (at the door)** to the **B** pin of **Both (E at the door)**.
-164. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (knock on the door?)**.
+164. Drag from the white **Done** pin of **Do it again (once per coin)** to the white pin of **If (knock on the door?)**.
 165. Drag from the **Both?** pin of **Both (E at the door)** to the **Is it so?** pin of **If (knock on the door?)**.
-166. Drag from the white pin of **If (knock on the door?)** to the white pin of **If (all five coins?)**.
+166. Drag from the white **Yes** pin of **If (knock on the door?)** to the white pin of **If (all five coins?)**.
 167. Drag from the **More?** pin of **Is more than (all five coins)** to the **Is it so?** pin of **If (all five coins?)**.
-168. Drag from the white pin of **If (all five coins?)** to the white pin of **Show text on screen (won)**.
-169. Drag from the white pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
+168. Drag from the white **Yes** pin of **If (all five coins?)** to the white pin of **Show text on screen (won)**.
+169. Drag from the white **No** pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
 
-170. Press **Ctrl+S**. Name the graph `dungeon`: it is saved as `graphs/dungeon.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
+170. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
 171. Press **Play** (**F5**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project

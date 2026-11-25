@@ -33,9 +33,6 @@ You start from an empty **Blank** project. Time: about 90 minutes (it is a big g
 3. **[proven]** Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
 4. **[proven]** Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows your project's name and, under it, a **Camera** (a **Sun** appears under **Lights** once there is something to light).
 
-   ![The Code view with main.lua open](lessons-media/lesson1-b41-code-view.jpg)
-   *The Code view: main.lua is open.*
-
 The editor opens on your empty project. You will not use the Code view in this lesson.
 
 ## Make the ground (clicking)
@@ -50,7 +47,7 @@ The editor opens on your empty project. You will not use the Code view in this l
 
 10. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
 
-Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: drag a node near its label.
+Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.
 
 ### The look
 
@@ -156,7 +153,7 @@ Now the wires for **the coins**. Drag from a pin to another pin. A pin that cann
 89. Drag from the **List** pin of **A new empty list (the coin pictures)** to the **Value** pin of **Remember (the coin pictures)**.
 90. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **For each (every coin place)**.
 91. Drag from the white pin of **Remember (the coin pictures)** to the white pin of **For each (every coin place)**.
-92. Drag from the white pin of **For each (every coin place)** to the white pin of **Make a 2D body (a coin body)**.
+92. Drag from the white **Each** pin of **For each (every coin place)** to the white pin of **Make a 2D body (a coin body)**.
 93. Drag from the **Item** pin of **For each (every coin place)** to the **Where** pin of **Make a 2D body (a coin body)**.
 94. Drag from the **Value** pin of **Remembered (the coin bodies)** to the **List** pin of **Add to a list (keep the body)**.
 95. Drag from the **Body** pin of **Make a 2D body (a coin body)** to the **Item** pin of **Add to a list (keep the body)**.
@@ -191,7 +188,7 @@ Now the wires for **running and jumping**. Drag from a pin to another pin. A pin
 116. Drag from the **Result** pin of **Times (metres a second)** to the **Across** pin of **Run with a body**.
 117. Drag from the white pin of **Run with a body** to the white pin of **If (jump pressed?)**.
 118. Drag from the **Pressed** pin of **Action was just pressed** to the **Is it so?** pin of **If (jump pressed?)**.
-119. Drag from the white pin of **If (jump pressed?)** to the white pin of **Jump with a body**.
+119. Drag from the white **Yes** pin of **If (jump pressed?)** to the white pin of **Jump with a body**.
 120. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Jump with a body**.
 
 ### The picture, the camera and the coin line
@@ -209,7 +206,7 @@ Still every frame: the bean's picture is put where its body is (a picture does n
 Now the wires for **the picture, the camera and the coin line**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
 128. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Where is the body (the hero)**.
-129. Drag from the white pin of **If (jump pressed?)** to the white pin of **Move a sprite (the hero's picture)**.
+129. Drag from the white **No** pin of **If (jump pressed?)** to the white pin of **Move a sprite (the hero's picture)**.
 130. Drag from the white pin of **Jump with a body** to the white pin of **Move a sprite (the hero's picture)**.
 131. Drag from the **Value** pin of **Remembered (the hero's picture)** to the **Sprite** pin of **Move a sprite (the hero's picture)**.
 132. Drag from the **Where** pin of **Where is the body (the hero)** to the **Where** pin of **Move a sprite (the hero's picture)**.
@@ -253,10 +250,10 @@ Now the wires for **touching**. Drag from a pin to another pin. A pin that canno
 162. Drag from the **Value** pin of **Remembered (is it taken?)** to the **A** pin of **Is the same (not taken yet)**.
 163. Drag from the **Touching** pin of **Two bodies touch (hero and this coin)** to the **A** pin of **Both (touching and not taken)**.
 164. Drag from the **Same?** pin of **Is the same (not taken yet)** to the **B** pin of **Both (touching and not taken)**.
-165. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
+165. Drag from the white **Each** pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
 166. Drag from the **Both?** pin of **Both (touching and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
 167. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
-168. Drag from the white pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
+168. Drag from the white **Yes** pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
 169. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Item of a list (this coin's picture)**.
 170. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's picture)**.
 171. Drag from the **Item** pin of **Item of a list (this coin's body)** to the **Body** pin of **Put a body at (park the coin body)**.
@@ -282,13 +279,13 @@ Now the wires for **the red bean**. Drag from a pin to another pin. A pin that c
 
 184. Drag from the **Value** pin of **Remembered (the hero body)** to the **First body** pin of **Two bodies touch (hero and red bean)**.
 185. Drag from the **Value** pin of **Remembered (the red bean body)** to the **Second body** pin of **Two bodies touch (hero and red bean)**.
-186. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (touching the red bean?)**.
+186. Drag from the white **Done** pin of **Do it again (once per coin)** to the white pin of **If (touching the red bean?)**.
 187. Drag from the **Touching** pin of **Two bodies touch (hero and red bean)** to the **Is it so?** pin of **If (touching the red bean?)**.
-188. Drag from the white pin of **If (touching the red bean?)** to the white pin of **Put a body at (the hero)**.
+188. Drag from the white **Yes** pin of **If (touching the red bean?)** to the white pin of **Put a body at (the hero)**.
 189. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Put a body at (the hero)**.
 190. Drag from the **Place** pin of **Place (back to the start)** to the **Where** pin of **Put a body at (the hero)**.
 
-191. Press **Ctrl+S**. Name the graph `side`: it is saved as `graphs/side.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
+191. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
 192. Press **Play** (**F5**). The brick chamber appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project
