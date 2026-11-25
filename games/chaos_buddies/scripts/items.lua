@@ -226,6 +226,13 @@ hook.Add("Think", "cb.items.spin", function(dt)
         shared.cb.each(function(person) if (person.pos() - p.at):length() < 1.8 then close = true end end)
         local k = close and (1 + (GLOW - 1) * (0.5 + 0.5 * math.sin(now * 6))) or 1
         models.tint(p.inst, Vec(k, k, k * 0.85 + 0.15 * (close and 1 or 0)))
+        -- and a warm glow from inside (models.glow, the emissive), pulsing, so
+        -- it reads as "take me" in the shade too (TASKS 1.29: no outline yet)
+        if models.glow and (close or p.glowing) then
+          local g = close and (0.25 + 0.25 * math.sin(now * 6)) or 0
+          models.glow(p.inst, nil, Vec(g, g * 0.8, g * 0.2))
+          p.glowing = close
+        end
       end
     end
   end
@@ -910,6 +917,7 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
         end
         -- on a wall face right at the ground: up to knee height, in the wall
         if math.abs(normal.y) < 0.3 and pos.y < 0.4 then pos = Vec(pos.x, 0.5, pos.z) end
+        print(string.format("C4: planted at %.1f %.1f %.1f", pos.x, pos.y, pos.z)) -- where it really is (the line above is the first touch)
         shared.cb.plant(pos, normal, f.it, f.who)
       end
     elseif f.pos.y < -5 then
@@ -1029,6 +1037,9 @@ shared.cb.useHeld = function(pid)
   local it = items[h.key]
   h.next = kke.time() + (it.swing_s or it.every_s or 0.5)
   local spent = use[h.key](person, it)
+  -- any weapon used ends your spawn protection (rules.lua; the cloud hammer
+  -- film still showed "protection 2 s" after four hits on a wall)
+  if spent ~= false and it.slot == "weapon" and shared.cb.attack then shared.cb.attack(person.id) end
   if h.left and spent ~= false then
     h.left = h.left - 1
     if h.left <= 0 then unequip(person) end
