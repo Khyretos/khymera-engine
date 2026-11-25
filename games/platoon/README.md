@@ -45,6 +45,7 @@ The executable is `platoon` ([CMakeLists.txt](CMakeLists.txt)). The root
 | `KKE_SKIP_INTRO=1` | skip the logo intro |
 | `KKE_ASSETS_DIR=/path/to/packs` | where the packs are (default `assets/synty/`; `KKE_SYNTY_DIR` also works) |
 | `KKE_ANIMATIONS_DIR=/path` | where `UAL1_Standard.fbx` is (default `assets/animations/`) |
+| `KKE_PLATOON_DEMO_LOOP=1` | with `KKE_PLATOON_DEMO=1`: everyone is put back at the start and the assault plays again instead of quitting (for the profiling window) |
 | `KKE_PLATOON_DEMO=1` | plays a whole assault by itself, logs it, then quits (after 150 s at most unless `KKE_PLATOON_QUIT` says otherwise) |
 | `KKE_PLATOON_QUIT=60` | quits after 60 seconds |
 

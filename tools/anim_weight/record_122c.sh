@@ -68,4 +68,6 @@ for place in ${PLACES:-dunes stairs lantern run hang}; do
     python3 "$here/check_log.py" "$out/122c-$place-after.log" --max-twitch-frames 1000000 || status=1
 done
 echo "videos in $out"
+# Task 46c: no capture goes out with stand-in poses or missing assets (the logs say so).
+python3 "$here/../ci/check_capture_log.py" "$out"/*.log || { echo "CAPTURE REFUSED: stand-in poses or missing assets in the logs above; do not send these videos"; status=1; }
 exit $status

@@ -212,7 +212,7 @@ Run something real on your backend and keep the proof:
 2. A short video or screenshots (what to look for goes in the report).
 3. The test output (`N tests passed, 0 failed`) and `python3 tools/ci/check_layer.py` printing OK.
 
-Write them into a `TEST-<task>.md` with three headings: **Where** (paths), **How to run** (exact commands), **What to look for**.
+Write them into a `TEST-<task>.md` with three headings: **Where** (paths), **How to run** (exact commands), **What to look for**. Start from `tools/templates/TEST-job-sheet.md`, which carries the log check below.
 
 ## 5. The real examples, and what each teaches
 
@@ -307,4 +307,5 @@ frame to draw, and `isActive`/`velocity` to count pins that fell. That is rungs 
 - [ ] The backend logs its name at start
 - [ ] `docs/BACKENDS.md` has my row; the API index is regenerated and `--check` passes
 - [ ] A demo or game ran on it; video or screenshots and the commands are in `TEST-<task>.md` (Where / How to run / What to look for)
+- [ ] Every capture's run log passed `python3 tools/ci/check_capture_log.py LOG` (no stand-in poses, no missing assets)
 - [ ] Anything I could not do is listed, with the reason

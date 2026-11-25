@@ -129,6 +129,10 @@ jobs:
         run: python3 -W error tools/ci/test_check_dependencies.py
       - name: results.py reads a game's own benchmark report too (task 151)
         run: python3 -W error tools/benchmarks/test_results.py
+      - name: A capture log with stand-in poses or missing assets is refused (task 46c)
+        run: python3 -W error tools/ci/test_check_capture_log.py
+      - name: Every benchmark demo outlasts its window, or says how it ends (task 15i)
+        run: python3 -W error tools/benchmarks/test_suite.py
       - name: Games and demos use the engine's API, not its libraries (task 158-20; the allowlist only shrinks)
         run: python3 -W error tools/ci/check_layer.py
       - name: The layer check tells a library include from an engine one

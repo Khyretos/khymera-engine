@@ -41,3 +41,5 @@ for cam in front side; do
         -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/121c-fingers-side-by-side-$cam.mp4" || echo "side by side: ffmpeg without drawtext? the videos are there"
 done
 echo "videos in $out"
+# Task 46c: no capture goes out with stand-in poses or missing assets (the logs say so).
+python3 "$here/../ci/check_capture_log.py" "$out"/*.log || { echo "CAPTURE REFUSED: stand-in poses or missing assets in the logs above; do not send these videos"; exit 1; }

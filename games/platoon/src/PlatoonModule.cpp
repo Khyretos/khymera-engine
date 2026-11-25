@@ -237,8 +237,9 @@ void PlatoonModule::init(kke::Application& app) {
     m_cmd.overUi = [this](const glm::vec2& p) { return m_hud->overButtons(p); };
 
     m_demo = envOn("KKE_PLATOON_DEMO");
+    m_demoLoop = m_demo && envOn("KKE_PLATOON_DEMO_LOOP"); // plays the assault again and again (the profiling window outlasts one)
     if (const char* q = std::getenv("KKE_PLATOON_QUIT")) m_quitAfter = float(kke::toDouble(q));
-    if (m_demo && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
+    if (m_demo && !m_demoLoop && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
     if (const char* shot = kke::dev::env("KKE_PLATOON_SHOT"); shot && *shot) m_shot = shot;
     m_scenery->logUsed(name());
     kke::log::get(name())->info("the field is ready: {} soldiers, {} enemies, {} things to take cover behind{}", living(false).size(),
@@ -376,12 +377,44 @@ void PlatoonModule::addSoldier(uint32_t id, const std::string& name, const glm::
     s.name = name;
     s.enemy = enemy;
     s.maxHp = s.hp = enemy ? 100.0f : 120.0f;
-    s.pos = pos;
-    s.yaw = enemy ? 0.0f : 180.0f;
+    s.pos = s.spawn = pos;
+    s.yaw = s.spawnYaw = enemy ? 0.0f : 180.0f;
     s.body = std::make_unique<command_kit::Humanoid>(*m_kit, *m_models, enemy ? glm::vec3(1.0f, 0.45f, 0.4f) : glm::vec3(0.35f, 0.6f, 1.7f));
     m_ai.addAgent(id, "soldier", pos, s.yaw);
     m_ai.setTeam(id, enemy ? 2 : 1);
     m_soldiers.push_back(std::move(s));
+}
+
+void PlatoonModule::reviveAll() {
+    for (Soldier& s : m_soldiers) {
+        const bool wasDead = s.dead;
+        s.dead = false;
+        s.hp = s.maxHp;
+        s.deadFor = 0.0f;
+        s.sinceShot = 1e9f;
+        s.covering = false;
+        s.pos = s.spawn;
+        s.yaw = s.spawnYaw;
+        s.aimAt = 0;
+        s.body->setVisible(true);
+        s.body->act(""); // out of the death pose
+        if (wasDead) {
+            m_ai.addAgent(s.id, "soldier", s.spawn, s.spawnYaw);
+            m_ai.setTeam(s.id, s.enemy ? 2 : 1);
+        } else if (kke::ai::Agent* a = m_ai.agent(s.id)) {
+            a->position = s.spawn;
+            a->velocity = glm::vec3(0.0f);
+            a->yaw = s.spawnYaw;
+        }
+        if (s.enemy) {
+            kke::ai::Order hold;
+            hold.kind = kke::ai::Order::Kind::Hold;
+            hold.position = s.spawn;
+            m_ai.order(s.id, hold);
+        }
+    }
+    m_selection.set(living(false));
+    m_announcedClear = false;
 }
 
 PlatoonModule::Soldier* PlatoonModule::soldier(uint32_t id) {
@@ -1194,8 +1227,16 @@ void PlatoonModule::runDemo(float dt) {
         break;
     case 9:
         if (m_demoTimer > 2.0f) {
-            m_app->window().requestClose();
-            ++m_demoStep;
+            if (m_demoLoop) {
+                // KKE_PLATOON_DEMO_LOOP: everyone back at the start, and the assault again.
+                reviveAll();
+                kke::log::get(name())->info("demo: again");
+                m_demoStep = 0;
+                m_demoTimer = 0.0f;
+            } else {
+                m_app->window().requestClose();
+                ++m_demoStep;
+            }
         }
         break;
     default: break;

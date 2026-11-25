@@ -221,7 +221,7 @@ private:
     std::unique_ptr<kke::DynamicMeshRenderer> m_toyBlock, m_poopBlock;
 
     float m_clock = 0.0f, m_quitAfter = -1.0f;
-    bool m_demo = false;
+    bool m_demo = false, m_demoLoop = false;
     int m_demoStep = 0, m_demoBlocked = 0;
     float m_demoTimer = 0.0f;
     glm::vec3 m_demoWant{0.0f};

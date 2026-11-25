@@ -15,6 +15,9 @@
 #   synty    true when the demo looks its best with Synty packs: without
 #            them it runs on stand-in art (blocks), which the results say
 #   quick    false = left out of a --quick run
+#   plays    for a demo whose own script ends: "loop" (it starts again), a number (game seconds it plays;
+#            must be at least `seconds`) or "ends" (it is measured to its end; `seconds` is only a cap).
+#            Left out: no script that ends. tools/benchmarks/test_suite.py checks every entry.
 
 defaults:
   seconds: 20
@@ -35,6 +38,7 @@ demos:
     # The stress test runs 36 s and ends the game itself.
     seconds: 40
     warmup: 2
+    plays: ends
     env: { KKE_STRESS_TEST: "1" }
 
   - id: physics_demo
@@ -115,6 +119,7 @@ demos:
     # game time per scene from start-up. Game time is wall time here, so
     # all seven take 98 s: the 2 s of warm-up and 96 s measured.
     seconds: 96
+    plays: 98
     warmup: 2
     quick: false
 
@@ -128,13 +133,15 @@ demos:
     exe: pet_companion
     title: "Pet companion: orders demo"
     synty: true
-    env: { KKE_PET_DEMO: "1" }
+    plays: loop # the orders script ends (about 100 s): KKE_PET_DEMO_LOOP plays it again
+    env: { KKE_PET_DEMO: "1", KKE_PET_DEMO_LOOP: "1" }
 
   - id: platoon
     exe: platoon
     title: "Platoon: squad orders demo"
     synty: true
-    env: { KKE_PLATOON_DEMO: "1" }
+    plays: loop # the assault ends: KKE_PLATOON_DEMO_LOOP puts everyone back and plays it again
+    env: { KKE_PLATOON_DEMO: "1", KKE_PLATOON_DEMO_LOOP: "1" }
 
   - id: duel
     exe: duel
@@ -194,6 +201,7 @@ demos:
     # KKE_OPTION_TOUR: the character walks the whole tour by itself (about
     # 95 s), the procedural layer on (reach, squeeze, balance, pick-up).
     seconds: 60
+    plays: 95
     synty: true
     env: { KKE_OPTION_TOUR: "1" }
     quick: false
@@ -217,7 +225,8 @@ demos:
     # the start on the workers, digs on the hill, its mesher swapped four
     # times (every chunk re-meshed), the cave, the ruin, the block plot and
     # the comparison hills dug at both cell sizes.
-    seconds: 60
+    seconds: 60 # about the tour's own length; it is measured to its end
+    plays: ends
     synty: true
     env: { KKE_OPTION_TOUR: "1" }
     quick: false
@@ -228,7 +237,8 @@ demos:
     # KKE_OPTION_TOUR=4: the 37 small demos of the 11 scenes, 4 s each (about 150 s), overview camera,
     # each demo's action once halfway: terrain made and eroded, voxel worlds filled and meshed on the
     # workers, WFC and the generators solved on workers, far land streamed while the camera flies.
-    seconds: 160
+    seconds: 160 # a cap: the tour (about 150 s) is measured to its end
+    plays: ends
     synty: true
     env: { KKE_OPTION_TOUR: "4" }
     quick: false

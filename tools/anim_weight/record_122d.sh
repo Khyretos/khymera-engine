@@ -149,4 +149,6 @@ for part in ${PARTS:-route crawl cave end gaze stairs}; do
     esac
 done
 echo "videos in $out"
+# Task 46c: no capture goes out with stand-in poses or missing assets (the logs say so).
+python3 "$here/../ci/check_capture_log.py" "$out"/*.log || { echo "CAPTURE REFUSED: stand-in poses or missing assets in the logs above; do not send these videos"; status=1; }
 exit $status

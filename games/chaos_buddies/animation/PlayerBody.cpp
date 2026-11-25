@@ -1,4 +1,5 @@
 #include "PlayerBody.h"
+#include "kke/AssetWarnings.h"
 #include "kke/Text.h"
 #include "kke/Parse.h"
 #include "PlayerFingers.h"
@@ -458,8 +459,8 @@ bool PlayerBody::load(kke::ModelModule& models) {
     }
     if (ual2rm.empty()) ual2rm = kke::findAnimationFile("UAL2_RM.fbx", exeDir);
     if (ual2.empty() && ual2rm.empty()) {
-        kke::log::get("Player")->info("UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack): "
-                                      "climbs and vaults use stand-in poses");
+        kke::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack): "
+                                       "climbs and vaults use stand-in poses");
     } else {
         if (ual2rm.empty())
             kke::log::get("Player")->warn("UAL2_RM.fbx not found next to {}: its in-place climbs have no rise to follow", ual2);

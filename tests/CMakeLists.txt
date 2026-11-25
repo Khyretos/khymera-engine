@@ -11,6 +11,8 @@ add_executable(kke_tests
     test_ai_tools.cpp
     test_virtual_keyboard.cpp
     test_virtual_input.cpp
+
+    test_asset_warnings.cpp
     test_code_buffer.cpp
     test_code_check.cpp
     test_game_manifest.cpp

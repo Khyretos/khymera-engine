@@ -558,6 +558,8 @@ set(ENGINE_SOURCES
     src/modules/LoadingBarModule.cpp
     src/modules/DemoControlsModule.cpp
     src/modules/VirtualInputModule.cpp
+    src/modules/AssetWarningModule.cpp
+    src/AssetWarnings.cpp
     src/modules/InGameCodeModule.cpp
     src/backends/rmlui/UiModule.cpp
     src/modules/MarketplaceUiModule.cpp
@@ -677,6 +679,8 @@ set(ENGINE_HEADERS
     include/kke/modules/DemoPanelModule.h
     include/kke/modules/DemoControlsModule.h
     include/kke/modules/VirtualInputModule.h
+    include/kke/modules/AssetWarningModule.h
+    include/kke/AssetWarnings.h
     include/kke/modules/InGameCodeModule.h
     include/kke/modules/GameShellModule.h
     include/kke/modules/MaterialGridModule.h

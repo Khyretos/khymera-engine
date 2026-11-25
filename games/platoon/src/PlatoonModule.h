@@ -67,6 +67,8 @@ private:
         bool dead = false;
         float deadFor = 0.0f;
         glm::vec3 pos{0.0f};
+        glm::vec3 spawn{0.0f};     // where it starts (the demo's loop puts everyone back)
+        float spawnYaw = 0.0f;
         float yaw = 0.0f;          // AiWorld's convention: 0 = +Z, 90 = +X
         uint32_t aimAt = 0;        // who it last shot at
         float sinceShot = 1e9f;
@@ -89,6 +91,7 @@ private:
     struct Tracer { glm::vec3 from{0.0f}, to{0.0f}; float left = 0.0f; bool hit = false; };
 
     void buildField();
+    void reviveAll(); // the demo's loop: everyone alive at the start again, the enemy holding its line
     void addCover(const char* model, const glm::vec3& pos, float yaw, const glm::vec3& half);
     void addSoldier(uint32_t id, const std::string& name, const glm::vec3& pos, bool enemy);
     Soldier* soldier(uint32_t id);
@@ -164,7 +167,7 @@ private:
     float m_lastClick = -1.0f; uint32_t m_lastClicked = 0; // a double click on a soldier centres on it
 
     float m_clock = 0.0f, m_quitAfter = -1.0f;
-    bool m_demo = false, m_announcedClear = false;
+    bool m_demo = false, m_demoLoop = false, m_announcedClear = false;
     int m_demoStep = 0;
     std::string m_shot;        // KKE_PLATOON_SHOT: a state to take a screenshot of (updateShotHook)
     float m_shotClock = -1.0f; // m_clock at the last hook frame

@@ -15,6 +15,7 @@
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/StatsModule.h"
+#include "kke/modules/AssetWarningModule.h"
 #include "kke/modules/UiModule.h"
 #include "kke/modules/VirtualInputModule.h"
 
@@ -42,6 +43,7 @@ int main() {
         if (!twoD) app.addModule<kke::RigidBodyModule>();
         app.addModule<kke::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<kke::UiModule>();                       // HUD and menus (ui.* in Lua)
+        app.addModule<kke::AssetWarningModule>();             // a red banner while an asset is missing (stand-in poses)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Starter Game", "Your game starts here");
         app.addModule<kke::AudioModule>().setUiVisible(false);

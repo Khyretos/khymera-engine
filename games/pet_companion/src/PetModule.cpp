@@ -229,10 +229,11 @@ void PetModule::init(kke::Application& app) {
     }
 
     m_demo = envOn("KKE_PET_DEMO");
+    m_demoLoop = m_demo && envOn("KKE_PET_DEMO_LOOP"); // plays everything again and again (the profiling window outlasts one run)
     // Self-play from a later step (a quicker check of one part).
     if (const char* st = std::getenv("KKE_PET_DEMO_STEP")) m_demoStep = std::max(0, kke::toInt(st));
     if (const char* q = std::getenv("KKE_PET_QUIT")) m_quitAfter = float(kke::toDouble(q));
-    if (m_demo && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
+    if (m_demo && !m_demoLoop && m_quitAfter < 0.0f) m_quitAfter = 150.0f;
     m_scenery->logUsed(name());
     kke::log::get(name())->info("the garden is ready: {} ({} pets to pick from), its brain the AI core's \"dog\"",
                                 m_dog->isBlock() ? "no dog model found, the dog is a block" : m_dog->label(), m_breedIds.size());
@@ -1779,8 +1780,14 @@ void PetModule::runDemo(float dt) {
         break;
     case 17:
         if (m_demoTimer > 2.0f) {
-            m_app->window().requestClose();
-            ++m_demoStep;
+            if (m_demoLoop) {
+                kke::log::get(name())->info("demo: again");
+                m_demoStep = 0;
+                m_demoTimer = 0.0f;
+            } else {
+                m_app->window().requestClose();
+                ++m_demoStep;
+            }
         }
         break;
     default: break;

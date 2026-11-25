@@ -5,7 +5,7 @@
 # drawing still costs what it costs). Keep the first part in step with
 # suite.yaml. @REPO@ is replaced by the repository's folder.
 #
-# Same keys as suite.yaml.
+# Same keys as suite.yaml (including `plays`).
 
 defaults:
   seconds: 15
@@ -24,6 +24,7 @@ demos:
     # The stress test runs 36 s and ends the game itself.
     seconds: 40
     warmup: 2
+    plays: ends
     env: { KKE_STRESS_TEST: "1" }
 
   - id: physics_demo
@@ -107,6 +108,7 @@ demos:
     # and under 68 fps it stops before the last scene is through (each
     # scene has its own id below for that).
     seconds: 84
+    plays: 98
     warmup: 2
     quick: false
 
@@ -120,13 +122,15 @@ demos:
     exe: pet_companion
     title: "Pet companion: orders demo"
     synty: true
-    env: { KKE_PET_DEMO: "1" }
+    plays: loop # the orders script ends (about 100 s): KKE_PET_DEMO_LOOP plays it again
+    env: { KKE_PET_DEMO: "1", KKE_PET_DEMO_LOOP: "1" }
 
   - id: platoon
     exe: platoon
     title: "Platoon: squad orders demo"
     synty: true
-    env: { KKE_PLATOON_DEMO: "1" }
+    plays: loop # the assault ends: KKE_PLATOON_DEMO_LOOP puts everyone back and plays it again
+    env: { KKE_PLATOON_DEMO: "1", KKE_PLATOON_DEMO_LOOP: "1" }
 
   - id: duel
     exe: duel
@@ -186,6 +190,7 @@ demos:
     # KKE_OPTION_TOUR: walks the whole tour by itself (about 95 s); 90 s
     # measured covers every station once (the lantern and the fire last).
     seconds: 90
+    plays: 95
     synty: true
     env: { KKE_OPTION_TOUR: "1" }
 

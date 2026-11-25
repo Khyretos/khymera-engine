@@ -41,3 +41,5 @@ ffmpeg -y -loglevel error -i "$out/${tag}-weight-before.mp4" -i "$out/${tag}-wei
     -c:v libx264 -pix_fmt yuv420p -crf 20 "$out/${tag}-weight-side-by-side.mp4" || echo "side by side: ffmpeg without drawtext? the two videos are there"
 echo "videos in $out"
 python3 "$here/check_log.py" "$out/${tag}-weight-after.log" || echo "check_log: the after numbers miss the targets (see above)"
+# Task 46c: no capture goes out with stand-in poses or missing assets (the logs say so).
+python3 "$src/tools/ci/check_capture_log.py" "$out"/*.log || { echo "CAPTURE REFUSED: stand-in poses or missing assets in the logs above; do not send these videos"; exit 1; }

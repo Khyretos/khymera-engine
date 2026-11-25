@@ -14,6 +14,7 @@
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/StatsModule.h"
+#include "kke/modules/AssetWarningModule.h"
 #include "kke/modules/UiModule.h"
 
 #include "ChaosData.h"
@@ -36,6 +37,7 @@ int main() {
         app.addModule<kke::RigidBodyModule>();                // Jolt physics
         app.addModule<kke::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<kke::UiModule>();                       // HUD and menus (ui.* in Lua)
+        app.addModule<kke::AssetWarningModule>();             // a red banner while an asset is missing (stand-in poses)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Chaos Buddies", "Fetch crates, build, tear their base down");
         app.addModule<kke::AudioModule>().setUiVisible(false);

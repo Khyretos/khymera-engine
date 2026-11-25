@@ -50,6 +50,7 @@ root `CMakeLists.txt` only builds it when `KKE_ENABLE_JOLT` and
 | `KKE_SKIP_INTRO=1` | skip the logo intro |
 | `KKE_ASSETS_DIR=/path/to/packs` | where the packs are (default `assets/synty/`; `KKE_SYNTY_DIR` also works) |
 | `KKE_ANIMATIONS_DIR=/path` | where `UAL1_Standard.fbx` is (default `assets/animations/`) |
+| `KKE_PET_DEMO_LOOP=1` | with `KKE_PET_DEMO=1`: starts the whole run again instead of quitting (the profiling window is longer than one run; `tools/benchmarks/test_suite.py` checks it) |
 | `KKE_PET_DEMO=1` | plays through everything by itself (fetch, fetch outside the fence, sit, stay, come, pet, feeding, cleaning up, the agility course), logs what the dog did, then quits (after 150 s at most unless `KKE_PET_QUIT` says otherwise); it never touches your save |
 | `KKE_PET_DEMO_STEP=10` | self-play from that step (10 is feeding, 15 agility) |
 | `KKE_PET_QUIT=30` | quits after 30 seconds |
