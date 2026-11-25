@@ -509,3 +509,11 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   library, so nothing is heard, and there is no way to pick an imported file. The lessons use one line of `audio.play` instead.
 - **Needed:** let the part name a sound file of the project (and a picker).
 
+## G95: below 50% zoom the Node Graph hides pin names and value boxes, with no hint [proven 2026-11-25, build 51, mouse-run picture; same code in batch 54]
+- **Step:** lessons n2 and n4: add a big graph, zoom out with the wheel to make room, then type a node's values.
+- **Actual:** at "50%" on screen (five wheel notches out, really 0.497) the nodes show only titles and pin dots: no pin names, no value boxes, no value, and no
+  "zoom in to edit" message (the hint line under the canvas says "Wheel: zoom" and nothing else about it). Source: `EditorGraphUi.cpp`, `const bool small = z < 0.5f`
+  then `if (small) continue;`. The **Inspector** can still show a picked node's inputs (`graphInspector`, source read; not tried with the mouse **[theory]**).
+- **Needed:** say it on the canvas below the limit ("Zoom in to see and type values"), or keep the typed values visible.
+- **Lessons:** the node pages say to keep 57% or more while typing and wiring.
+
