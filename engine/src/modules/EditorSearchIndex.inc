@@ -5,7 +5,7 @@
 { "Add layer", "A new collision layer (up to 32).", "Add", "" },
 { "Bounce", "How much it bounces back: 0 lands dead, 1 bounces as high as it fell.", "Add", "" },
 { "Collision layers", "The names of the game's collision layers (up to 32), kept in its game.json as \"collisionLayers\". A collider says which layers it is on and which it touches (Inspector > Components). The first one is w", "Add", "" },
-{ "Components", "What it does in the game, beside how it looks: a rigid body, a collider, a trigger area, a script, breaking, a sound. They belong to its prefab, so every copy has them; a change is saved to the prefab", "Add", "" },
+{ "Components", "What it does in the game, beside how it looks: a rigid body, a collider, a trigger area, a script, breaking, a sound, player control, a follow camera. The number counts them. They belong to its prefab", "Add", "" },
 { "Distance", "How far behind it the camera stays, in metres.", "Add", "" },
 { "Fit to the model", "On: the collider follows the model's own box, also when its size changes. Off: set its middle and size by hand below.", "Add", "" },
 { "Friction", "How much it grips what it slides on: 0 is ice, 0.6 wood on wood, 1 rubber.", "Add", "" },
