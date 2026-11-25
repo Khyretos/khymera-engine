@@ -70,6 +70,7 @@ add_executable(kke_tests
     test_melt_volume.cpp
     test_stress_solver.cpp
     test_particle_library.cpp
+    test_level_collision.cpp
     test_voronoi_fracture.cpp
     test_break_graph.cpp
     test_anim_events.cpp

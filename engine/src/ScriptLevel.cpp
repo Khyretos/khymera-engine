@@ -122,15 +122,27 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         const std::vector<LevelBox> boxes = levelCollisionBoxes(level);
         lua_createtable(L, int(boxes.size()), 0);
         for (size_t i = 0; i < boxes.size(); ++i) {
-            lua_createtable(L, 0, 5);
+            lua_createtable(L, 0, 7);
             pushVec(L, boxes[i].position, "pos");
             pushVec(L, boxes[i].size, "size");
             lua_pushnumber(L, double(boxes[i].yaw));
             lua_setfield(L, -2, "yaw");
             lua_pushinteger(L, boxes[i].brush + 1);
             lua_setfield(L, -2, "brush");
-            lua_pushstring(L, level.brushes[size_t(boxes[i].brush)].material.c_str());
+            const LevelBrush& from = level.brushes[size_t(boxes[i].brush)];
+            lua_pushstring(L, from.material.c_str());
             lua_setfield(L, -2, "material");
+            // G45: a wedge's or a cylinder's exact hull (brush frame about pos, before yaw) and its shape's name.
+            lua_pushstring(L, levelShapeName(from.shape));
+            lua_setfield(L, -2, "shape");
+            if (!boxes[i].points.empty()) {
+                lua_createtable(L, int(boxes[i].points.size()), 0);
+                for (size_t k = 0; k < boxes[i].points.size(); ++k) {
+                    ScriptVM::pushVec3(L, boxes[i].points[k]);
+                    lua_rawseti(L, -2, lua_Integer(k) + 1);
+                }
+                lua_setfield(L, -2, "points");
+            }
             lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;

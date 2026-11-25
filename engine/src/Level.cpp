@@ -343,7 +343,7 @@ bool overlaps(const glm::vec3& alo, const glm::vec3& ahi, const glm::vec3& blo, 
 
 std::vector<LevelBox> levelCollisionBoxes(const Level& level) {
     // Each piece is a box in its brush's own frame (turned by the brush's yaw about its centre).
-    struct Piece { glm::vec3 lo, hi; int brush; };
+    struct Piece { glm::vec3 lo, hi; int brush; bool hull = false; };
     std::vector<Piece> pieces;
     auto turn = [](float yaw, const glm::vec3& v) { // brush frame -> world, as brushContains undoes it
         const float rad = yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
@@ -353,12 +353,26 @@ std::vector<LevelBox> levelCollisionBoxes(const Level& level) {
         const LevelBrush& b = level.brushes[i];
         if (b.size.x <= 0.001f || b.size.y <= 0.001f || b.size.z <= 0.001f) continue;
         if (!b.subtract) {
-            pieces.push_back({ -b.size * 0.5f, b.size * 0.5f, int(i) });
+            const glm::vec3 h = b.size * 0.5f;
+            if (b.shape == LevelShape::Stairs) {
+                // A column per step, as brushContains has them (eight rising toward +z): exact, and cut like boxes.
+                constexpr int kSteps = 8;
+                for (int k = 0; k < kSteps; ++k)
+                    pieces.push_back({ glm::vec3(-h.x, -h.y, -h.z + b.size.z * float(k) / float(kSteps)),
+                                       glm::vec3(h.x, -h.y + b.size.y * float(k + 1) / float(kSteps), -h.z + b.size.z * float(k + 1) / float(kSteps)),
+                                       int(i) });
+            } else {
+                pieces.push_back({ -h, h, int(i), b.shape == LevelShape::Wedge || b.shape == LevelShape::Cylinder });
+            }
             continue;
         }
         std::vector<Piece> next;
         for (Piece p : pieces) {
             const LevelBrush& owner = level.brushes[size_t(p.brush)];
+            if (p.hull) { // a wedge or a cylinder stays whole (its hull is exact; a box cut out of it is not)
+                next.push_back(p);
+                continue;
+            }
             // The cut in the owner's frame: only when it sits square to it (the same turn or a quarter turn apart).
             const float rel = std::fmod(std::fmod(b.yaw - owner.yaw, 360.0f) + 360.0f, 360.0f);
             const float quarter = std::round(rel / 90.0f);
@@ -397,7 +411,20 @@ std::vector<LevelBox> levelCollisionBoxes(const Level& level) {
     for (const Piece& p : pieces)
         if (glm::all(glm::greaterThan(p.hi - p.lo, glm::vec3(1e-4f)))) {
             const LevelBrush& owner = level.brushes[size_t(p.brush)];
-            out.push_back({ owner.position + turn(owner.yaw, (p.lo + p.hi) * 0.5f), p.hi - p.lo, owner.yaw, p.brush });
+            out.push_back({ owner.position + turn(owner.yaw, (p.lo + p.hi) * 0.5f), p.hi - p.lo, owner.yaw, p.brush, {} });
+            if (!p.hull) continue;
+            const glm::vec3 h = (p.hi - p.lo) * 0.5f;
+            std::vector<glm::vec3>& pts = out.back().points;
+            if (owner.shape == LevelShape::Wedge) { // full height at +z, down to nothing at -z (brushSolid's faces)
+                pts = { { -h.x, -h.y, -h.z }, { h.x, -h.y, -h.z }, { -h.x, -h.y, h.z }, { h.x, -h.y, h.z }, { -h.x, h.y, h.z }, { h.x, h.y, h.z } };
+            } else { // 16 sides round the up axis, as brushSolid draws it
+                constexpr int kSides = 16;
+                for (int k = 0; k < kSides; ++k) {
+                    const float a = float(k) / float(kSides) * 6.2831853f;
+                    pts.push_back({ std::cos(a) * h.x, h.y, std::sin(a) * h.z });
+                    pts.push_back({ std::cos(a) * h.x, -h.y, std::sin(a) * h.z });
+                }
+            }
         }
     return out;
 }

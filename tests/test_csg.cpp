@@ -294,3 +294,41 @@ TEST(Csg, PhysicsBoxesCarveTurnedWalls) {
     level.brushes[1].yaw = 20.0f;
     EXPECT_EQ(levelCollisionBoxes(level).size(), 1u);
 }
+
+// G45: a Level panel wedge, cylinder or stairs collides as itself, not as the box round it, so things roll down ramps.
+TEST(Csg, LevelRampsAndStepsCollideAsThemselves) {
+    Level level;
+    level.brushes.push_back(brush(LevelShape::Stairs, { 0, 1, 0 }, { 2, 2, 4 }));
+    std::vector<LevelBox> boxes = levelCollisionBoxes(level);
+    ASSERT_EQ(boxes.size(), 8u) << "a box per step";
+    double v = 0.0;
+    for (const LevelBox& b : boxes) {
+        v += double(b.size.x) * b.size.y * b.size.z;
+        EXPECT_TRUE(b.points.empty());
+        EXPECT_TRUE(levelSolidAt(level, b.position)) << "each step's box is inside the stairs";
+    }
+    EXPECT_NEAR(v, csg::volume(brushSolid(level.brushes[0])), 1e-3) << "the steps fill the stairs exactly";
+    level.brushes[0] = brush(LevelShape::Wedge, { 0, 1, 0 }, { 2, 2, 4 });
+    level.brushes[0].yaw = 90.0f;
+    boxes = levelCollisionBoxes(level);
+    ASSERT_EQ(boxes.size(), 1u);
+    ASSERT_EQ(boxes[0].points.size(), 6u) << "a wedge's six corners";
+    EXPECT_FLOAT_EQ(boxes[0].yaw, 90.0f);
+    for (const glm::vec3& p : boxes[0].points) {
+        // Each corner, turned and placed as the brush, is on the wedge (pulled 1 cm toward its middle: inside).
+        const float rad = glm::radians(boxes[0].yaw);
+        const glm::vec3 q = p * 0.99f;
+        const glm::vec3 world = boxes[0].position + glm::vec3(q.x * std::cos(rad) + q.z * std::sin(rad), q.y, -q.x * std::sin(rad) + q.z * std::cos(rad));
+        EXPECT_TRUE(brushContains(level.brushes[0], world)) << p.x << " " << p.y << " " << p.z;
+    }
+    level.brushes[0] = brush(LevelShape::Cylinder, { 0, 1, 0 }, { 2, 2, 2 });
+    boxes = levelCollisionBoxes(level);
+    ASSERT_EQ(boxes.size(), 1u);
+    EXPECT_EQ(boxes[0].points.size(), 32u) << "16 sides, top and bottom";
+    // A cut through a wedge leaves it whole (its hull is exact; a box out of it is not).
+    level.brushes[0] = brush(LevelShape::Wedge, { 0, 1, 0 }, { 2, 2, 4 });
+    level.brushes.push_back(brush(LevelShape::Box, { 0, 0.5f, 1.5f }, { 0.5f, 1, 0.5f }, true));
+    boxes = levelCollisionBoxes(level);
+    ASSERT_EQ(boxes.size(), 1u);
+    EXPECT_EQ(boxes[0].points.size(), 6u);
+}

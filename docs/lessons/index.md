@@ -441,7 +441,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (12)
+### physics (13)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -450,6 +450,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A scripted hand gives when its blade meets a shield, or the shield shatters](physics/a-kinematic-hand-is-not-infinitely-strong.md) | fix | 182 | The lab's wooden shield shattered into ~150 pieces on the first sword hit, at any fracture threshold up to 1e6 Pa: the hand was kinematic, so it drove the blade on into the board as if the arm were a machine, and the stress went everywhere. |
 | [Bullets fly, hit both physics worlds, push with their momentum and stay stuck](physics/bullets-hit-push-and-stick.md) | fix | 188, 166b | kke_demo's bullets were a ray with a cosmetic spark beside it: they left the gun but never landed on the wall. FEMFX objects were hit by a 23 kg iron ball at 30 m/s (~90x a rifle round's momentum). One-sided surfaces (ground, open meshes) let every bullet through. |
 | [Hits add up on FEMFX breakables, so several rounds break a plank](physics/hits-add-up-on-femfx-breakables.md) | fix | 188b | One rifle round pushed the FEMFX plank and stone walls on the range but never broke them, and neither did the tenth: FEMFX only breaks a border while its stress is over the threshold, and keeps no memory of earlier hits. Jolt breakables already wore (kke::PieceWear). |
+| [Level panel ramps and steps collide as themselves, not as their box](physics/level-ramps-exact-hulls.md) | fix | G45 | blockout.boxes gave a wedge, a cylinder or stairs as the box round it: a ball lay still on top of a ramp, a player walked on air beside a post. |
 | [Every 2D thing takes its id from one counter, so remove never hits the wrong kind](physics/one-id-space-for-2d.md) | fix | G19, 234 | The 2D kit: twod.remove(arrowBody) took away the hero's sprite. Bodies (World2D) counted their own ids from 1, like sprites, so the arrow's body and the hero's sprite had the same number; and remove never removed a body at all. |
 | [A bounding box is only as good as its fit](physics/a-box-is-only-as-good-as-its-fit.md) | technique | PF2c | Too-big boxes made the broad phase say 'maybe' too often. |
 | [A net catches the ball like a pocket and drops it](physics/a-net-catches-like-a-pocket.md) | technique | 199 | The net was a box: the ball bounced off it like a wall. |

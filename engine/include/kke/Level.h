@@ -104,11 +104,16 @@ struct LevelBox {
     glm::vec3 size{ 1.0f };
     float yaw = 0.0f; // degrees about up, the brush's own
     int brush = -1;   // the brush it came from
+    // G45: not empty for a wedge or a cylinder: its exact convex hull, corners in the brush's own frame about
+    // `position` (before the yaw), for physics.hull{pos = position, yaw = yaw, points = points}, so a ball rolls
+    // down a ramp instead of sitting on the box around it. `size` is then the box around it.
+    std::vector<glm::vec3> points;
 };
 // Boxes for physics.box: each added brush as the box it fills (turned as the brush is), with the cuts placed after it
 // taken out (a door cut in a wall leaves the boxes around the hole, so bodies walk through). A cut carves a brush when
 // their turns are the same or a quarter turn apart (a door in a turned wall); a cut at another angle leaves that brush
-// whole. A cut takes out the box that holds its shape.
+// whole. A cut takes out the box that holds its shape. Stairs are a box per step (exact); a wedge or a cylinder is one
+// piece with its exact hull in `points` (G45), which cuts leave whole.
 std::vector<LevelBox> levelCollisionBoxes(const Level& level);
 
 // What is wrong with the level: a zero-sized brush, two brushes in the same place, a brush off the grid (Info), no player

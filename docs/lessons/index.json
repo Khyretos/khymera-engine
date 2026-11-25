@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 12
+   "count": 13
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -937,6 +937,9 @@
   ],
   "G19": [
    "physics/one-id-space-for-2d"
+  ],
+  "G45": [
+   "physics/level-ramps-exact-hulls"
   ],
   "M2": [
    "feel/game-vision"
@@ -10713,6 +10716,32 @@
    ],
    "path": "physics/hits-add-up-on-femfx-breakables.md",
    "words": 117
+  },
+  {
+   "id": "physics/level-ramps-exact-hulls",
+   "title": "Level panel ramps and steps collide as themselves, not as their box",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "G45"
+   ],
+   "tags": [
+    "level",
+    "blockout",
+    "wedge",
+    "stairs",
+    "cylinder",
+    "hull",
+    "collision"
+   ],
+   "what": "blockout.boxes gave a wedge, a cylinder or stairs as the box round it: a ball lay still on top of a ramp, a player walked on air beside a post.",
+   "why": "Kees asked for it (lessons gaps G45): things should roll down ramps made in the Level panel.",
+   "how": "levelCollisionBoxes: stairs give a box per step (exact, cut like boxes); a wedge or a cylinder gives its exact convex hull corners in LevelBox::points (brush frame), passed on by blockout.boxes. Test: a ball dropped on a hull ramp rolls off the low end.",
+   "purpose": "Blockout levels play like the finished level: ramps, round posts and steps behave as they look.",
+   "path": "physics/level-ramps-exact-hulls.md",
+   "words": 40
   },
   {
    "id": "physics/nan-slips-through-range-checks",

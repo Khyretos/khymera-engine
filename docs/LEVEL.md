@@ -68,5 +68,6 @@ rooms: the 84-brush street in `tests/test_csg.cpp` bakes in milliseconds.
 
 ## Not yet
 `blockout.boxes` (physics) carves a cut out of a brush only when the two are square to each other (the same turn or a
-quarter turn apart); wedges, cylinders and stairs collide as the box that holds them. For exact collision, load the
-baked mesh. Sloped `.map` brushes come in as the box that holds them.
+quarter turn apart). Stairs come as a box per step; a wedge or a cylinder comes with `points`, its exact hull (G45),
+which cuts leave whole. Until scripts can make hull bodies (physics.hull), a script uses the box round it, or the
+baked mesh for exact collision. Sloped `.map` brushes come in as the box that holds them.
