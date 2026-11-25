@@ -107,7 +107,7 @@ def page(spec):
                 "> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:",
                 f"> {spec['proven']}", ""]
     out += ["> [!NOTE]", "> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on builds 48 and 49",
-            "> with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).", ""]
+            "> with no script error and no missing picture, and its pictures were looked at (a test <!-- tools/lessons/check_series1_import.py -->, 2026-11-25).", ""]
     out += [GLOSSARY, "## Build the world (clicking)", ""]
     mark = "**[proven]** " if spec.get("clicked") else ""
     drop = "**[proven]** by dragging the files onto the window; the **Import** button's file window is **[theory]**. " if spec.get("clicked") else ""
@@ -149,7 +149,7 @@ def page(spec):
 SOUND = """## Add a sound
 
 **Needs the build after batch 52** (older builds can not play a project's own sound file, gap G89). **[theory]** by mouse; checked without
-the editor (`tools/lessons/check_series1_import.py --sound`).
+the editor <!-- tools/lessons/check_series1_import.py --sound -->.
 
 1. Download Kenney's [RPG Audio](https://kenney.nl/assets/rpg-audio) pack (free, CC0) and unpack it.
 2. Drag `handleCoins.ogg` (in the pack's `Audio` folder) onto the editor window, or use **Assets > Import**. The bottom line says it landed in
@@ -460,7 +460,7 @@ To change the view later: 2D panel > Dungeon > **View** > pick another > **Make 
 
 You start from a **Blank** project, import Kenney's pictures (two more than in lessons 2 and 3) and type the whole script yourself. The
 finished game is the same as the **Scribble Dungeon in three views** kit in **New project**.""",
-    proven="the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).",
+    proven="the finished script ran headless in all three views with frame-locked input tapes <!-- tools/lessons/check_dungeon_game.py -->: sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).",
     world="""7. **[proven]** Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
    chosen), **Isometric** or **Side-scroller**. **Enemies per room** `2`, **Coins** `5`, **Floor tile** `1` and **Wall tile** `7` are already right
    (the cream floor and brown walls differ on purpose, in colour and in brightness). Click **Make dungeon**: the dungeon appears in the game view.
@@ -525,7 +525,7 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
 
 ![Side view: won (the test put the hero at the coins and the door)](lessons-media/lesson5-b51-won-side.jpg)
 *Side view: won (the test put the hero at the coins and the door)*""",
-    proof="`tools/lessons/check_dungeon_game.py` runs the kit in all three views, headless, with input tapes (keys played in game frames, so a busy computer changes nothing), and fails when a run reports an error. The door and jump pictures start the bean beside the door or above a red bean (one line of the script is changed in the temporary copy; the kit is not changed) so a tape can reach them. Looked at on 2026-11-25:",
+    proof="A test script <!-- tools/lessons/check_dungeon_game.py --> runs the kit in all three views, headless, with input tapes (keys played in game frames, so a busy computer changes nothing), and fails when a run reports an error. The door and jump pictures start the bean beside the door or above a red bean (one line of the script is changed in the temporary copy; the kit is not changed) so a tape can reach them. Looked at on 2026-11-25:",
     pictures=[
         ("lesson5-topdown-1", "top-down: the green bean in a cream room with the sword in hand, red beans in the next rooms; `Sword in hand` and `coins 0/5` on the top line, Kenney's credit bottom left"),
         ("lesson5-topdown-2", "top-down, spear in hand (3, then J): the spear lies long and thin in front of the bean, thrust out"),

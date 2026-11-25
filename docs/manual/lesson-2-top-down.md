@@ -16,7 +16,7 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
 
 > [!NOTE]
 > The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on builds 48 and 49
-> with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
+> with no script error and no missing picture, and its pictures were looked at (a test <!-- tools/lessons/check_series1_import.py -->, 2026-11-25).
 
 ## What the words mean
 
@@ -437,7 +437,7 @@ The same message shape (`attempt to call a nil value (field 'xxx')`) always mean
 ## Add a sound
 
 **Needs the build after batch 52** (older builds can not play a project's own sound file, gap G89). **[theory]** by mouse; checked without
-the editor (`tools/lessons/check_series1_import.py --sound`).
+the editor <!-- tools/lessons/check_series1_import.py --sound -->.
 
 1. Download Kenney's [RPG Audio](https://kenney.nl/assets/rpg-audio) pack (free, CC0) and unpack it.
 2. Drag `handleCoins.ogg` (in the pack's `Audio` folder) onto the editor window, or use **Assets > Import**. The bottom line says it landed in

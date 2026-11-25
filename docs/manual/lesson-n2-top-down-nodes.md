@@ -2,8 +2,8 @@
 
 **[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
 its pictures were looked at.
-What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
-and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
+What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library <!-- tests/test_node_lesson.cpp -->,
+and a test script <!-- tools/lessons/check_node_lessons.py --> runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
 **Needs build b49 or newer** (a graph can be named, and the search puts an exact name first).
 
@@ -254,7 +254,7 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 
 ## A real run, on a Blank project
 
-`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The tape holds **W** for 1.5 s and presses **E** at frame 150, so the pictures show the whole game: the coins gone, the line `Coins: 5` and `Level won!`. **The rules themselves also (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:
+A test script <!-- tools/lessons/check_node_lessons.py --> runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The tape holds **W** for 1.5 s and presses **E** at frame 150, so the pictures show the whole game: the coins gone, the line `Coins: 5` and `Level won!`. **The rules themselves also (all five coins, E at the door, the door shut without them) are proven frame by frame by a second test <!-- NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes -->** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:
 
 ![frame 90 (W held since frame 30): the hero has walked along the line of coins towards the dark door; `Coins: 5` in the top left and all five coin balls gone](lessons-media/lesson-n2-room-1.jpg)
 *frame 90 (W held since frame 30): the hero has walked along the line of coins towards the dark door; `Coins: 5` in the top left and all five coin balls gone*

@@ -126,9 +126,14 @@ Field by field, in plain words:
 | `parts` | Lights, sounds and so on that belong to it: none for a new cube. | the **Prefab** section |
 
 **[theory]** What you changed in the Inspector is what you read in the file: change **Bounce**, press **Ctrl+S**, open the source again and the number moved (each change is saved to the file at once and is one undo step). <!-- source: docs/EDITOR.md "Components (+ Add component)" -->
-**[proven]** Click **Shape code (C++)**: it opens `engine/src/ShapeMesh.cpp`, the engine's own code that makes the cube's mesh from its size. It is read only **[theory]**. <!-- source: EditorAddUi.cpp:285 -->
-![Shape code (C++): the engine's file that builds the shape](lessons-media/lesson0c-shape-code.jpg)
-*Shape code (C++): the engine's file that builds the shape*
+**Shape code (C++)** is for people who have the engine's source code. In the plain download it only says, at the bottom of the window:
+**This install has no engine source (engine/src/ShapeMesh.cpp): it comes with the source download.** That is all right: nothing in these
+lessons needs it. (Seen in the batch 54 download by a test without the mouse.)
+![Shape code (C++) in the plain download: the line at the bottom says the engine's source comes with the source download](lessons-media/lesson0c-b54-no-source.jpg)
+*In the plain download, **Shape code (C++)** says the engine's source comes with the source download*
+
+With the source code, it opens `engine/src/ShapeMesh.cpp` in the Code view, the engine's own code that makes the cube's mesh from its size,
+read only **[theory]**. <!-- source: EditorAddUi.cpp "Shape code (C++)" -->
 
 
 What the Inspector of a body made by a *script* (`physics.box`) shows is different, see "A cube a script made" below: its list entry is `Body 12 (dynamic)`, its **Physics body** rows **Moves**, **Centre**, **Half size**, **Velocity**, **Spin** and **Mass** are only shown, and **Friction**, **Bounce**, **Material** and **Layer** can be changed live. <!-- source: EditorModule.cpp:911; EditorInspector.cpp:714-729 --> A model has a **Made by** row too. <!-- source: EditorInspector.cpp:668 -->
@@ -166,6 +171,8 @@ Put the line from section 1 into `scripts/main.lua`; the game runs inside the ed
 So a script-made body says which line made it and opens it (G40), its grip and bounce can be tried live (G41), and it can be kept as a file (G44, first part).
 
 ## 3. Where the cube is made in the engine
+
+**You can skip this part.** It names files of the engine's source code, which the plain download does not carry.
 
 If you want to read the engine's own code (C++), this is the road a `physics.box` line takes:
 

@@ -2,8 +2,8 @@
 
 **[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
 its pictures were looked at.
-What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
-and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
+What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library <!-- tests/test_node_lesson.cpp -->,
+and a test script <!-- tools/lessons/check_node_lessons.py --> runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
 **Needs build b49 or newer** (a graph can be named, and the search puts an exact name first).
 
@@ -442,7 +442,7 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 
 ## A real run, on a Blank project
 
-`tools/lessons/check_node_lessons.py` makes the isometric dungeon with the same editor code that **Make dungeon** uses, works out a walk over it (a path search over the dungeon's floor cells: the five coins, nearest first, then the door), plays it as an input tape (each step is 15 game frames, so a busy computer changes nothing), presses **E** at the door and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:
+A test script <!-- tools/lessons/check_node_lessons.py --> makes the isometric dungeon with the same editor code that **Make dungeon** uses, works out a walk over it (a path search over the dungeon's floor cells: the five coins, nearest first, then the door), plays it as an input tape (each step is 15 game frames, so a busy computer changes nothing), presses **E** at the door and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:
 
 ![frame 40: the first room of the isometric dungeon on a slate-blue background, the green bean in it with a sword held ahead of it pointing along the room, a red bean at the edge; `Coins: 0` top left, Kenney's credit bottom left](lessons-media/lesson-n4-iso-1.jpg)
 *frame 40: the first room of the isometric dungeon on a slate-blue background, the green bean in it with a sword held ahead of it pointing along the room, a red bean at the edge; `Coins: 0` top left, Kenney's credit bottom left*

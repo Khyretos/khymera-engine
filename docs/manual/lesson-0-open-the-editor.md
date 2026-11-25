@@ -15,12 +15,14 @@ the mouse and clicked like a person.
    | Where | What it shows |
    |---|---|
    | top right | **New project** and **Open folder...** |
-   | left | **Your projects** (**Recent**, **All projects**) and **Project folders** (your own **Kreative Kompas Projects** folder, **Engine games**, **Engine demos**, **Add a folder...**) |
-   | middle, the first time | **Welcome! Let's make your first game.** with **Make my first game**, **Open the Showcase** and **Show every game** |
+   | left | **Your projects** (**Recent**, **All projects**) and **Project folders** (your own **Kreative Kompas Projects** folder, **Engine games**, **Add a folder...**) |
+   | middle, the first time | **Welcome! Let's make your first game.** with **Make my first game**, and a line saying the finished games and demos are separate downloads |
    | right | **Pick a game**: click a game's card to see it here, double-click to open it |
 
-![The launcher the first time: Welcome in the middle, New project top right](lessons-media/lesson0-b44-launcher.jpg)
-*The launcher the first time (build 44)*
+![The launcher the first time: Welcome in the middle, New project top right](lessons-media/lesson0-b54-download-launcher.jpg)
+*The launcher of the editor download the first time (batch 54, a test without the mouse)*
+
+**Engine games** holds **Starter Game**: the program that runs the games you make. You do not need to open it.
 
 ## Make a project
 
@@ -43,7 +45,7 @@ the mouse and clicked like a person.
 
 4. **[proven]** Click **Make and open**. The game's folder is made and the editor opens on your project.
 
-If you open one of the engine's own games instead: click it in the list, and on the right you see what it is made of. **[theory]** In a build made from the source code, a game that is not built yet says **Not built yet**; **Build and open** builds it first.
+If you downloaded a finished game or demo too: unpack it, press **Open folder...** and pick its folder to see how it is made. **[theory]**
 
 ## The editor, after Make and open
 

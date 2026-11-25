@@ -15,11 +15,11 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
 > [!NOTE]
 > Clicked with the real mouse and keyboard on build 51 on 2026-11-25: every typed line matched the page with no errors and no warnings in the Code view, and the level was won in all three views (in the top-down and isometric views a program held the keys, steering by where the hero stood; in the side view it put the hero at each coin and at the door, because it can not steer through a view with gravity). One line changed after that run (`local b = body {...}`, to remove a checker note); checked with the engine's Lua checker and headless. Steps marked **[proven]** were done by that run and its pictures were looked at; the rest is **[theory]**
 > (see [proof tags](../lessons/feel/proof-tags.md)). The game was also run and looked at without the editor:
-> the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).
+> the finished script ran headless in all three views with frame-locked input tapes <!-- tools/lessons/check_dungeon_game.py -->: sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).
 
 > [!NOTE]
 > The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on builds 48 and 49
-> with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
+> with no script error and no missing picture, and its pictures were looked at (a test <!-- tools/lessons/check_series1_import.py -->, 2026-11-25).
 
 ## What the words mean
 
@@ -480,7 +480,7 @@ end)
 
 ## What it looks like (headless, frame-locked)
 
-`tools/lessons/check_dungeon_game.py` runs the kit in all three views, headless, with input tapes (keys played in game frames, so a busy computer changes nothing), and fails when a run reports an error. The door and jump pictures start the bean beside the door or above a red bean (one line of the script is changed in the temporary copy; the kit is not changed) so a tape can reach them. Looked at on 2026-11-25:
+A test script <!-- tools/lessons/check_dungeon_game.py --> runs the kit in all three views, headless, with input tapes (keys played in game frames, so a busy computer changes nothing), and fails when a run reports an error. The door and jump pictures start the bean beside the door or above a red bean (one line of the script is changed in the temporary copy; the kit is not changed) so a tape can reach them. Looked at on 2026-11-25:
 
 ![top-down: the green bean in a cream room with the sword in hand, red beans in the next rooms; `Sword in hand` and `coins 0/5` on the top line, Kenney's credit bottom left](lessons-media/lesson5-topdown-1.jpg)
 *top-down: the green bean in a cream room with the sword in hand, red beans in the next rooms; `Sword in hand` and `coins 0/5` on the top line, Kenney's credit bottom left*
@@ -542,7 +542,7 @@ The same message shape (`attempt to call a nil value (field 'xxx')`) always mean
 ## Add a sound
 
 **Needs the build after batch 52** (older builds can not play a project's own sound file, gap G89). **[theory]** by mouse; checked without
-the editor (`tools/lessons/check_series1_import.py --sound`).
+the editor <!-- tools/lessons/check_series1_import.py --sound -->.
 
 1. Download Kenney's [RPG Audio](https://kenney.nl/assets/rpg-audio) pack (free, CC0) and unpack it.
 2. Drag `handleCoins.ogg` (in the pack's `Audio` folder) onto the editor window, or use **Assets > Import**. The bottom line says it landed in

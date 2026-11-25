@@ -1,6 +1,6 @@
 # Lesson 0e: add a goal and a score
 
-**Needs build b43 or newer.** **[theory]** for every click: nobody has followed these steps with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at. The typed lines are checked without the editor: `tools/lessons/check_goal_score.py` builds the files the way this page tells you to, runs them on a new Blank project with recorded key presses, and reads the score (the numbers are under "Check it").
+**Needs build b43 or newer.** **[theory]** for every click: nobody has followed these steps with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at. The typed lines are checked without the editor: a test script <!-- tools/lessons/check_goal_score.py --> builds the files the way this page tells you to, runs them on a new Blank project with recorded key presses, and reads the score (the numbers are under "Check it").
 
 You start where [Lesson 0d](lesson-0d-make-the-cube-a-player.md) ended: a floor and a cube you steer with the arrows. You add five coins, a counter on the screen, and a goal: collect every coin, then roll to the goal to read **You win!** Time: about 30 minutes.
 
@@ -148,7 +148,7 @@ The most common mistake is to forget to write down that something happened.
 
 ## Check it
 
-What the check run found (`tools/lessons/check_goal_score.py`, game frames at 60 a second, no editor; the floor, cube, coins and goal were placed by script lines from files like the ones **+ Add** writes, and the keys were played back from a recording):
+What the check run found (a test <!-- tools/lessons/check_goal_score.py -->, game frames at 60 a second, no editor; the floor, cube, coins and goal were placed by script lines from files like the ones **+ Add** writes, and the keys were played back from a recording):
 
 | What was done | What happened |
 |---|---|

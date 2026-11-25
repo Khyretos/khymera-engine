@@ -25,7 +25,7 @@ Start with your game open in the editor, for example the 2D dungeon of [Lesson 2
 *Export Game: your project is already picked, and Export is at the bottom (newer window, a 2D game called My Flat Game)*
 
 3. **[refactor]** **Section Game.**
-   - **Game** already shows the project you have open. The list also holds the engine's demos.
+   - **Game** already shows the project you have open. The list also holds **Starter Game** (and any finished games you downloaded) **[theory]**.
    - **Version**: leave it (`v0.1`) or type a name such as `1.0`. <!-- the box itself: [theory] -->
    - **Into**: the folder the export goes into: `exports` inside your **Kreative Kompas Projects** folder. A long path is shortened with `...`; point at it to read all of it **[theory]**. **Browse...** chooses another one **[theory]**.
 
