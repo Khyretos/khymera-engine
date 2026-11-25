@@ -4,7 +4,7 @@ The same game as lesson 2, but drawn *isometric*: the floor is a diamond, like a
 the game still thinks on a flat, top-down grid (that is where the walls stop you), and only the **pictures** are drawn on the diamond.
 `twod.isoScreen` is the function that turns "a place on the flat grid" into "where to draw it on the diamond".
 
-You start from a **Blank** project (or finish lesson 2 first and change its view); you end with the **2D isometric** kit.
+You start from the **2D isometric dungeon** kit in **New project** (it brings the pictures), empty its script and type it yourself.
 
 > [!WARNING]
 > **[theory]** Nobody has clicked through this page yet. Every step is what *should* happen, written from the kit and from
@@ -27,15 +27,14 @@ You start from a **Blank** project (or finish lesson 2 first and change its view
 ## Build the world (clicking)
 
 1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
-   name (for example `my dungeon on the diagonal`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
-2. **[proven]** Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
-3. Put Kenney's pictures in your project. Click the **Assets** view (the cube icon on the left edge), then **Import** and
-   choose the Kenney files. The same Kenney *Scribble Dungeons* files as lesson 2: the tile sheet, the bean and hand, the red bean, the sword, the bow, the arrow and the door. Kenney's art is free for anyone (CC0); the licence file `License.txt` must come with it,
-   so import it too. **[theory]**: the import window is the computer's own file window, which the test driver can not click
-   yet (listed as a gap in [the gaps list](../lessons/EDITOR-GAPS.md)).
-4. Press Ctrl+Shift+P, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
-5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `kenney/tilesheet.png` (or the sheet you imported)
-   in the list, leave **Tile size** at 64 and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
+   name (for example `my dungeon on the diagonal`).
+2. Under **Start with**, click the **2D isometric dungeon** tile (third row, right), then **Make and open**. The editor opens on your project and the game
+   view says **No dungeon yet**. That is right: you make the dungeon below. **[theory]** for this lesson's tile.
+3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
+   so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
+4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
+5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/kenney/tilesheet.png` in the list, leave **Tile size** at 64 and
+   click **Add tile picture**. The editor says how many tiles it cut the sheet into.
 6. Scroll down in the 2D tab to **Dungeon**. Set **View** to **Isometric**. Pick the **floor** tile (plain cream) and the **wall** tile
    (brown plank): they are drawn as diamonds, and must differ clearly in colour and brightness. Click **Make dungeon**. The rooms
    appear as a diamond. The walls still block on a hidden flat grid.
@@ -43,12 +42,16 @@ You start from a **Blank** project (or finish lesson 2 first and change its view
 
 ## Type the game (the Code tab)
 
-Open the **Code** view (the `</>` icon on the left edge). Click **New script**, call it `dungeon_game.lua` and press Enter.
-Type the pieces below one after another into that one file, in this order. Type them exactly as shown, spaces and all:
-the spaces at the start of a line only make it easier to read, but keep them so your lines line up with the page.
-The pieces are parts of one script, so the game only works once the last piece is in. Press ++ctrl+s++ now and then to save.
-When you have typed them all, press **Play** (the next section). The game reloads itself when you save while it runs.
-If you would rather not type everything: the finished file is the kit's `scripts/dungeon_game.lua`, and the last section shows it whole.
+The kit already holds the finished script, `scripts/dungeon_game.lua`. You will empty it and type it yourself, piece by piece.
+(Rather not type? Leave the file as it is, skip to **Play it**, and read the pieces as the explanation of what you have.)
+
+1. Open the **Code** view (the `</>` icon on the left edge). In the **Files** list open the **scripts** folder and double-click **dungeon_game.lua**.
+2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)
+3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
+   easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
+   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, press **Play** (the next section).
+
+The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.
 
 ### Piece 1: what the file is
 

@@ -402,3 +402,20 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Step:** lessons 2 and 5 said **File > Export as starter kit**.
 - **Actual:** no such entry: the File menu has Open Another Project, Projects, Import Starter Kit, Save, Export Game, Analyze Project, Editor Settings, Close Editor.
 - **Needed:** "save this project as a starter kit", or nothing: the lessons now say to keep the project.
+
+## G67: Player control says the arrow keys walk, only W A S D do [found 2026-11-25, build 45, headless check]
+
+- **Actual:** the component's help ("The player walks it with WASD or the arrow keys") and docs/EDITOR.md; a new Blank project with the component: 45 frames of **Right** moved the cube 0.00; **D** walks it. The "move" action binds W, A, S, D and the left stick (`InputModule.cpp` defineCharacterActions).
+- **Needed:** bind the arrow keys to "move" too, or change the help.
+
+## G68: the editor can not make a new, empty script file [found 2026-11-25, source]
+
+- **Step:** lessons 2 to 5 said "Code view, New script, call it dungeon_game.lua".
+- **Actual:** no such button in the Code view or the Files list (the right-click menu offers Copy Path and Open). A script file appears only through **Add component > Script**, or in the computer's own file manager.
+- **Needed:** "New script" in the Files list. The lessons now start from the kit and empty its script.
+
+## G69: Import cannot put pictures where a script expects them [found 2026-11-25, source]
+
+- **Step:** lessons 2 to 5 from a Blank project: **Assets > Import** the Kenney pictures, then the lesson's script loads `kenney/green_character.png`.
+- **Actual:** Import copies a picture to `assets/textures/<name>` (no folder to pick); `twod.atlas` looks in the script folders, the project folder and `assets/`, so `kenney/...` is not found.
+- **Needed:** a folder choice in the Import window. The lessons now start from the kit, which brings the pictures.

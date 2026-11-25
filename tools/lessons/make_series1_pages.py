@@ -32,16 +32,23 @@ GLOSSARY = """## What the words mean
 | **Problems tab** | A list at the bottom of the editor. When your script has a mistake, the mistake appears here. |
 """
 
+# New project's kit for each page: its tile's name, where it sits in the New project box, and its tile picture.
+KITS = {
+    "2d_topdown": ("2D top-down dungeon", "second row, right", "assets/kenney/tilesheet.png"),
+    "2d_iso": ("2D isometric dungeon", "third row, right", "assets/kenney/tilesheet.png"),
+    "2d_side": ("2D side-scroller dungeon", "third row, left", "assets/kenney/tiles.png"),
+    "2d_dungeon": ("Scribble Dungeon in three views", "bottom row", "assets/kenney/tilesheet.png"),
+}
+
 COMMON_START = """1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
-   name (for example `{name}`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
-2. **[proven]** Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
-3. Put Kenney's pictures in your project. Click the **Assets** view (the cube icon on the left edge), then **Import** and
-   choose the Kenney files. {files} Kenney's art is free for anyone (CC0); the licence file `License.txt` must come with it,
-   so import it too. **[theory]**: the import window is the computer's own file window, which the test driver can not click
-   yet (listed as a gap in [the gaps list](../lessons/EDITOR-GAPS.md)).
-4. Press {ctrl}Ctrl+Shift+P{end}, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
-5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `kenney/tilesheet.png` (or the sheet you imported)
-   in the list, leave **Tile size** at 64 and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
+   name (for example `{name}`).
+2. Under **Start with**, click the **{kit}** tile ({where}), then **Make and open**. The editor opens on your project and the game
+   view says **No dungeon yet**. That is right: you make the dungeon below. **[theory]** for this lesson's tile.
+3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
+   so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
+4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
+5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `{sheet}` in the list, leave **Tile size** at 64 and
+   click **Add tile picture**. The editor says how many tiles it cut the sheet into.
 """
 
 
@@ -54,16 +61,19 @@ def page(spec):
             "> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:",
             f"> {spec['proven']}", ""]
     out += [GLOSSARY, "## Build the world (clicking)", ""]
-    out.append(COMMON_START.format(name=spec["name"], files=spec["files"], ctrl="++ctrl+shift+p++" if False else "", end="").replace("Ctrl+Shift+P", "Ctrl+Shift+P"))
-    out[-1] = out[-1].rstrip("\n")
+    title, where, sheet = KITS[spec["kit"]]
+    out.append(COMMON_START.format(name=spec["name"], kit=title, where=where, sheet=sheet).rstrip("\n"))
     out.append(spec["world"])
     out += ["", "## Type the game (the Code tab)", "",
-            "Open the **Code** view (the `</>` icon on the left edge). Click **New script**, call it `dungeon_game.lua` and press Enter.",
-            "Type the pieces below one after another into that one file, in this order. Type them exactly as shown, spaces and all:",
-            "the spaces at the start of a line only make it easier to read, but keep them so your lines line up with the page.",
-            "The pieces are parts of one script, so the game only works once the last piece is in. Press ++ctrl+s++ now and then to save.",
-            "When you have typed them all, press **Play** (the next section). The game reloads itself when you save while it runs.",
-            "If you would rather not type everything: the finished file is the kit's `scripts/dungeon_game.lua`, and the last section shows it whole.",
+            "The kit already holds the finished script, `scripts/dungeon_game.lua`. You will empty it and type it yourself, piece by piece.",
+            "(Rather not type? Leave the file as it is, skip to **Play it**, and read the pieces as the explanation of what you have.)", "",
+            "1. Open the **Code** view (the `</>` icon on the left edge). In the **Files** list open the **scripts** folder and double-click **dungeon_game.lua**.",
+            "2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)",
+            "3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it",
+            "   easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the",
+            "   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, press **Play** (the next section).",
+            "",
+            "The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.",
             ""]
     n = 0
     for part in spec["parts"]:
@@ -104,9 +114,8 @@ TOPDOWN = dict(
 beans with a **sword** or a **bow**, and presses ++e++ at the door. The door only opens when you have all 5 coins.
 The art is Kenney's *Scribble Dungeons* (CC0). The game shows the credit on screen: "Art: Kenney (kenney.nl), CC0".
 
-You start from a **Blank** project and finish with the same thing as the **2D top-down** kit in **New project**.""",
+You start from the **2D top-down dungeon** kit in **New project** (it brings the pictures), empty its script and type it yourself.""",
     proven="the finished script ran headless on a made dungeon: the bean walks, the sword and bow differ, E at the door with fewer coins shows \"The door is locked\", with 5 of 5 it shows \"Level won!\" (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.",
-    files="From *Scribble Dungeons* take the tile sheet (`tilesheet.png`); from the same pack the bean (`green_character.png`, `green_hand.png`), the red bean (`red_character.png`), the sword, the bow and the arrow (`weapon_sword.png`, `weapon_bow.png`, `weapon_arrow.png`) and the door (`tile_door.png`).",
     world="""6. Scroll down in the 2D tab to **Dungeon**. Set **View** to **Top-down**. Pick the **floor** tile (the plain cream one) and the **wall** tile
    (the brown plank one). The walls and the floor must look different on purpose: one dark brown, one pale cream, so you can tell
    them apart at a glance, even if you cannot see colours well. Click **Make dungeon**. The editor says how many rooms, enemies and
@@ -168,9 +177,8 @@ ISO = dict(
 the game still thinks on a flat, top-down grid (that is where the walls stop you), and only the **pictures** are drawn on the diamond.
 `twod.isoScreen` is the function that turns "a place on the flat grid" into "where to draw it on the diamond".
 
-You start from a **Blank** project (or finish lesson 2 first and change its view); you end with the **2D isometric** kit.""",
+You start from the **2D isometric dungeon** kit in **New project** (it brings the pictures), empty its script and type it yourself.""",
     proven="the finished script ran headless on an isometric dungeon: diamond rooms, the bean, red beans, coins, sword and bow with a readable arrow, the door with \"Exit (E)\", and the 5-coin rule (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.",
-    files="The same Kenney *Scribble Dungeons* files as lesson 2: the tile sheet, the bean and hand, the red bean, the sword, the bow, the arrow and the door.",
     world="""6. Scroll down in the 2D tab to **Dungeon**. Set **View** to **Isometric**. Pick the **floor** tile (plain cream) and the **wall** tile
    (brown plank): they are drawn as diamonds, and must differ clearly in colour and brightness. Click **Make dungeon**. The rooms
    appear as a diamond. The walls still block on a hidden flat grid.
@@ -234,9 +242,8 @@ SIDE = dict(
 beans with the **sword**, the **bow** or the **spear**, or by **jumping on their heads**, and press ++e++ at the door once you have all 5 coins.
 The art is Kenney's *Scribble Platformer* (CC0); the credit is on the screen.
 
-You start from a **Blank** project and finish with the **2D side-scroller** kit.""",
+You start from the **2D side-scroller dungeon** kit in **New project** (it brings the pictures), empty its script and type it yourself.""",
     proven="the finished script ran headless on a side-view dungeon: the bean stands on brick, the spear reaches far, jumping on a red bean beats it (18 beans left became 17), and the 5-coin rule works at the door (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error (the bean walks right and picks up a coin, 1 of 5). Moving the sliders and boxes has not been tried.",
-    files="From *Scribble Platformer* take the brick tile sheet, the bean and its hand (`character_roundGreen.png`, `character_handGreen.png`), the red bean (`character_roundRed.png`), the sword, bow, spear and arrow (`item_sword.png`, `item_bow.png`, `item_spear.png`, `item_arrow.png`), the coin (`tile_coin.png`) and the door (`tile_door.png`).",
     world="""6. Scroll down in the 2D tab to **Dungeon**. Set **View** to **Side-scroller**. Pick the **floor** tile and the **wall** tile from the brick sheet:
    they must look different on purpose, different in colour and in brightness. Click **Make dungeon**. A row of chambers made of bricks
    appears, joined by tunnels, with gravity switched on for the dungeon.
@@ -307,9 +314,8 @@ credit is on the screen.
 
 To change the view later: 2D panel > Dungeon > **View** > pick another > **Make dungeon** > **Save**. The script does not change; it reads the view from the dungeon, and when the dungeon changes the game rebuilds itself.
 
-You start from a **Blank** project and finish with the **Scribble Dungeon** kit.""",
+You start from the **Scribble Dungeon in three views** kit in **New project** (it brings the pictures), empty its script and type it yourself.""",
     proven="the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).",
-    files="From *Scribble Dungeons* take the tile sheet (`tilesheet.png`), the bean and its hand (`green_character.png`, `green_hand.png`), the red bean (`red_character.png`), and the sword, the bow and the arrow (`weapon_sword.png`, `weapon_bow.png`, `weapon_arrow.png`); from *Scribble Platformer* the spear (`item_spear.png`, call it `weapon_spear.png`), the coin (`tile_coin.png`) and the door (`tile_door.png`).",
     world="""6. Scroll down in the 2D tab to **Dungeon**. Pick the **View** you want to start with: **Top-down**, **Isometric** or **Side-scroller**. Set **Enemies per room** to 2 and **Coins** to 5. Click the plain floor tile and **Floor = picked tile**, click the brown plank tile and **Wall = picked tile**: floor and walls must differ in colour and brightness on purpose. Click **Make dungeon**. The editor says how many rooms, enemies and coins it made, and where you start and where the exit is.
 7. Click **Save**. The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.""",
     parts=[
