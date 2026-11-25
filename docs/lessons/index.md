@@ -169,7 +169,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Look at the frames, not only the numbers: a better score hid a leg thrown back](animation/look-at-the-frames-not-only-the-numbers.md) | method | 218 | A stair gait change lowered the verifier's twitch count (304 to 180 frames going down) and evened the steps (76% to 82%), yet the trailing leg was held straight back at hip height for several frames: no check covered it, the thigh's 155 degree cone let it pass. |
 | [Verify procedural motion frame by frame: which body part broke which rule](animation/verify-procedural-motion-frame-by-frame.md) | method | 218 | Bad poses (a sledge hand off the handle, an arm through the body, both feet ahead) were found by eye, one video at a time, and nothing said which setting caused them. |
 
-### camera (9)
+### camera (10)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -177,6 +177,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Cameras look through see-through fences](camera/cameras-look-through-fences.md) | fix | 199 | The court walls were solid panels with windscreens: they hid play, and the camera's wall check pulled it in front of them. |
 | [The chase camera casts a fan of rays round its arm, not one](camera/chase-camera-fans-its-ray.md) | fix | 218, 225 | Chaos Buddies batch 29 and 33: the chase camera went through thin poles and into the cracked pieces round a breach (b33 film about 170 s: two frames inside the wall). Its spring arm cast one ray from the pivot: it passed beside a pole or through a crack between pieces, and the camera's near plane then showed their insides. |
 | [A close-up frames the face in the part of the view you can see](camera/close-up-frames-the-visible-part.md) | fix | 137c, 137f | The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel. |
+| [First person eyes sit over the chest front and lean out only past -54](camera/first-person-eyes-sit-over-the-chest-front.md) | fix | 229, 225, 224 | Task 229b: looking down at -60 in Chaos Buddies (MVP13/14) and Kreative Destruction (M8) showed only the hands, no body or legs. Moving the eyes back (CB) put the camera in the chest; moving them forward (KD M9) put the feet behind the view's lower edge at -60. |
 | [A tour's throw: turn to the target, film it over the shoulder, arm the targets](camera/frame-a-throw-over-the-shoulder.md) | fix | 122h | The walk demo's throw video showed the character from in front and missed the stone and the vases (0 breaks); after Reset the camera swung back to the camp through a dune. |
 | [A camera far above sets its own draw distance](camera/overview-sets-its-draw-distance.md) | fix | 162d | The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon. |
 | [A camera tour holds on the thing it came to show, long enough for its still](camera/tours-hold-on-what-they-show.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): shop-clerks.png (KKE_CROWD_VIEW=shops, frame 600) showed no clerk. |

@@ -11,8 +11,11 @@
 //     smoothed against the bob of each step and its turn comes from the
 //     player's look (yaw and pitch), never from the head's own sway, so the
 //     view stays steady while the body walks, swings and leans.
-// Looking down, the eyes move forward a little (the head leans over the chest
-// in real life too), so the camera never ends up inside the chest.
+// Looking down, the eyes lean out over the chest (the head does in real life
+// too): little down to about -55 degrees, so the forward foot stays at the
+// view's lower edge, then more, so at -70 to -90 the legs and both feet show
+// past the belly. The camera never ends up inside the body (task 229b,
+// measured on the mannequin: tests/test_first_person_body.cpp).
 //
 // Use (games/template/src/PlayerModule.cpp):
 //   fp.attach(skinModelData);                                   // finds the head
@@ -39,15 +42,18 @@ public:
     // Where the eyes sit and how steady they are.
     struct Settings {
         float up = 0.07f;              // eyes above the head joint (the top of the neck), metres
-        float forward = 0.10f;         // eyes ahead of it, along the look, metres
-        float lookDownForward = 0.06f; // extra forward when looking straight down
+        // Eyes ahead of the head joint, along the look, metres: just over the front of the chest. Less and
+        // the chest hides the legs; more and at -60 the feet drop behind the view's lower edge.
+        float forward = 0.11f;
+        // Extra forward when looking down past about -54 degrees (eased in, all of it straight down): the head
+        // leans out over the chest, so at -70 to -90 the legs and both feet show past the belly.
+        float lookDownForward = 0.19f;
         float bobSmoothing = 10.0f;    // 1/s: how slowly the eye height follows the head (the gimbal); 0 = rigid
         float headScale = 0.02f;       // what is left of the head when folded (0 hides it fully)
         // Also fold the neck (the bone the head hangs on, when it is called a neck) into its base, with the
-        // head: the collar of a shirt and the neck skin go with it, so the eyes may sit further back (small
-        // `forward`) without the camera ending up inside a collar, and a steep look down sees past the chest
-        // to the legs and feet. Only the drawn copy changes. Off: the neck stays (older games).
-        bool foldNeck = false;
+        // head: the collar of a shirt and the neck skin go with it, so the eyes sit close to the head joint
+        // without the camera ending up inside a collar. Only the drawn copy changes. Off: the neck stays.
+        bool foldNeck = true;
     };
     Settings settings;
 

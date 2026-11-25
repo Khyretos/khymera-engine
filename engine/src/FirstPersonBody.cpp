@@ -112,9 +112,13 @@ glm::vec3 FirstPersonBody::eye(const glm::mat4& model, const glm::vec3& feet, fl
     } else {
         m_height += (h - m_height) * (1.0f - std::exp(-settings.bobSmoothing * std::max(dt, 0.0f)));
     }
+    // The lean: none to -54 degrees, eased in to all of it straight down. Measured on the mannequin
+    // (task 229b): at -60 the eyes may not go further ahead or the feet drop behind the view's lower
+    // edge; at -80 they must, or the belly hides the legs.
     const float down = std::clamp(-pitchDegrees / 90.0f, 0.0f, 1.0f);
+    const float t = std::clamp((down - 0.6f) / 0.4f, 0.0f, 1.0f);
     glm::vec3 e(head.x, feet.y + m_height + settings.up, head.z);
-    e += flat * (settings.forward + settings.lookDownForward * down);
+    e += flat * (settings.forward + settings.lookDownForward * t * t * (3.0f - 2.0f * t));
     return e;
 }
 
