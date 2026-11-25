@@ -15,10 +15,8 @@
 #include <cstdio>
 #include <typeindex>
 
-extern "C" {
-#include <lauxlib.h>
+#include <lauxlib.h> // Lua is built as C++ (CMakeLists.txt): no extern "C"
 #include <lua.h>
-}
 
 namespace kke {
 
