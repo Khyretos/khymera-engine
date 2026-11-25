@@ -3,7 +3,8 @@
 **[theory]** Every step is **[theory]**: nobody has followed these steps in the editor yet. This lesson was written on 2026-11-25 from what the engine's code and files say *today* (the places are named so you can check them, and each button or row
 has its file and line in a hidden comment), and it says plainly where the editor can not yet show you what you need. Those places are gaps G40 to G45 in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
 Where a step will change once a gap is fixed, a box says "Coming soon" and what to do for now.
-It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a box and a ball with the **Make a box** and **Make a ball** nodes. Time: about 20 minutes. Only the first part needs a line of code.
+It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a plane, a cube and a sphere with the editor's **+ Add** and **Add component** (build b40 or newer).
+The labels of the **+ Add** parts (sections 2, 4 and 5) are from the editor thread's description of commit `7b034a48d`, not from its source (the bundle `editor-add-on-3313` was not here when this was written): each is **[theory]** and its comment says what to check. Time: about 20 minutes. Only the first part needs a line of code.
 
 ## What the words mean
 
@@ -44,16 +45,21 @@ Read it in plain words: *make a box-shaped body whose middle starts 3 metres up,
 
 In the engine a body and its shape are one thing: the body *has* a shape (here a box). There is no separate "collision shape" or "rigid body" button to click.
 
-## 2. Look at it in the editor
+## 2. Open the cube up in the editor
 
-The game runs inside the editor, so the **Scene** list shows the cube as `Body 12 (dynamic)`: its number and how it moves. <!-- source: engine/src/modules/EditorModule.cpp:911 --> Click it. The **Inspector** shows a **Physics body** group, read-only:
-**Moves** (static, kinematic or dynamic), **Centre**, **Half size**, **Velocity**, **Spin** and **Mass**. <!-- source: EditorInspector.cpp:714-729 --> Hover any of them: the Inspector says "Editing its shape and mass comes with the physics tools". <!-- source: EditorInspector.cpp:713 -->
+Make a cube as in Lesson 0b (**+** > **Cube**, **Add component** > **Rigid body**) and click it in the Scene list. The **Inspector** shows, from the top:
 
-What you can **not** see there yet: its shape kind (a box?), its density, friction, bounce, material, collision layer, and *which line of which script made it*. Models in the Scene list do show a **Made by** row (the script and line). <!-- source: EditorInspector.cpp:668 --> Bodies do not.
+- **Placement**: **Position**, **Turn**, **Scale**: where it is, how it is turned and how big. <!-- check: docs/EDITOR.md "Adding things (+ Add)" -->
+- **Components**: the list of powers it has, with the buttons **Add component**, **Open source** and **Shape code (C++)**. <!-- check: EditorAddUi.cpp -->
+- Then **Kind** (**Prop**, **Weapon**, **Tool**, **Interactable** or **Pickup**: what a player can do with it), **Size**, and **Collider**: its **Shape** (**Box**, **Sphere**, **Capsule** or **Mesh**) and a **Fit to the model** button.
+- **Rigid body**, once you added it: **Type** (**Static**, **Dynamic**, **Kinematic**), **Mass**, **Friction**, **Bounce**.
 
-> Coming soon (G40): a **Made by** row on bodies, and a **View source** button on any selected object that opens the script at that line in the Code view. For now: open the **Code** view and look for `physics.box` in `scripts/main.lua` yourself; with a graph, the order of the **Make a box** nodes is the order of the body numbers.
+Click **Open source**. The editor opens the file the cube lives in, `prefabs/cube.prefab.json` (a second cube is `Cube 2`). That file is the cube's whole description in text: **what you changed in the Inspector is what you read in the file**. Change **Bounce** in the Inspector, press **Ctrl+S**, look at the file again: the number moved. <!-- check: the thread says Open source shows prefabs/cube.prefab.json; the field names inside it are filled in here when the bundle is read -->
+Click **Shape code (C++)**: it shows the *engine's* own line that makes a box shape (the same road as section 3). It is for reading; you do not edit it.
 
-> Coming soon (G41): the shape kind, density or weight, grip, bounce, material and layer as rows you can change. For now: change the number in the line of code (section 1's table) and press **Play** again; with a graph, change the node's own boxes (**Size**, **Where**, **Stays put**).
+What the Inspector of a body made by a *script* (`physics.box`) shows is less: its list entry is `Body 12 (dynamic)` and its **Physics body** rows (**Moves**, **Centre**, **Half size**, **Velocity**, **Spin**, **Mass**) are only shown. <!-- source: EditorModule.cpp:911; EditorInspector.cpp:714-729 --> A model has a **Made by** row. <!-- source: EditorInspector.cpp:668 --> A script-made body has no **Made by** row yet.
+
+> Coming soon (G40): a **Made by** row and a **View source** button for script-made bodies too. For now: **Open source** works on things made with **+ Add** (the file is `prefabs/<name>.prefab.json`); for a body a script made, open the **Code** view and look for `physics.box` yourself. (Whether the bundle gives bodies a **Made by** row is still to check.)
 
 ## 3. Where the cube is made in the engine
 
@@ -70,11 +76,10 @@ If you want to read the engine's own code (C++), this is the road a `physics.box
 The physics library decides which pairs of bodies can touch with **object layers**. The engine has seven, fixed in `JoltWorld.cpp` (`namespace Layers`): **static**, **moving**, **cloth**, **cloth collider**, **query**, **debris** and
 **query debris**, and a fixed table says which meet (static and moving bodies meet moving bodies, cloth, query rays and debris; cloth meets only cloth colliders; debris meets debris...). A `physics.box` is *static* or *moving* depending on its `static` field. That is all.
 
-**You can not choose a layer or a "collides with" list** for a body: not in Lua (`physics.box` has no such field), not in a scene file, a prefab or a level, and not in the Inspector. (`group` is for multiplayer visibility; `debris` and `clothOnly` are
-two internal flags for rubble and cloth.) A game that needs "enemies do not collide with each other" or "this wall lets bullets through" can not say so yet. This is gap G43: layers and masks in the body's description, in Lua, in scene and
-level data, a picker in the Inspector and a layer matrix in the project settings.
+**Before the editor thread's + Add build you could not choose a layer or a "collides with" list** for a body: not in Lua (`physics.box` has no such field), not in a scene file, a prefab or a level, and not in the Inspector. (`group` is for multiplayer visibility; `debris` and `clothOnly` are
+two internal flags for rubble and cloth.) A game that needs "enemies do not collide with each other" or "this wall lets bullets through" could not say so. That was gap G43; the settings below are the first answer to it.
 
-> Coming soon (G43): a **layer** picker in the Inspector, a **collides with** list, and a layer matrix in the project settings. For now: nothing. You can not choose a layer anywhere; the only choice is **Stays put** (`static`).
+> Collision layers (G43) are in the editor's settings now: **Game settings** > **Collision layers**, where each layer has **Is on** and **Collides with**. <!-- check: EditorAddUi.cpp / docs/EDITOR.md; the thread says G43 is in the UI, what the engine does with it still to be read from the bundle --> Try it: give the cube a layer, switch **Collides with** off for the floor's layer and press **Play**: it should fall through. **[theory]**: what exactly the settings change (a layer on each object, the list of layers, saved where) is to be checked against the bundle. For older builds: nothing; the only choice is **Stays put** (`static`).
 
 ## 5. A cube in a file
 
@@ -84,9 +89,9 @@ A cube made by `physics.box` lives in code. The engine's files that describe obj
 - **Prefabs** (`prefabs/*.prefab.json`, `engine/include/kke/Prefab.h`): a model with named **parts** (a light, an effect, a sound, another model, a socket, an origin point). No physics.
 - **Levels** (`levels/*.level.json`, the Level panel, `docs/LEVEL.md`): **brushes** with a `shape` (`box`, `wedge`, `cylinder` or `stairs`), `pos`, `size`, `yaw`, `material`: the closest thing to a cube in a file.
 
-So there is no file you can open and edit that says "this is a dynamic box, 1 kilogram, bouncy, on this layer". That is gap G44: a file for a shape (or those fields on a scene object), and a way to save a made shape as one.
+Before **+ Add** there was no file you could open and edit that said "this is a dynamic box, 1 kilogram, bouncy, on this layer". A cube made with **+ Add** is that file (below).
 
-> Coming soon (G44): a shape file you can open and edit (a dynamic box, 1 kilogram, bouncy, on this layer) and a **save as** in the Scene list. For now: the Level panel's `.level.json` (section 6) is the closest file; for physics, the line of code is the description.
+> A cube made with **+ Add** *is* a file now: `prefabs/cube.prefab.json`, which **Open source** opens (section 2). The prefab's shape fields are the Collider (**Shape**, size) and the **Rigid body** (**Type**, **Mass**, **Friction**, **Bounce**). <!-- check: Prefab.h and the bundle --> Coming soon (G44): editor buttons for the new shapes (wedge, hull, capsule) and a shape file for them. For now: the code route in section 7.
 
 ## 6. Make it a different shape
 
@@ -106,7 +111,6 @@ So there is no file you can open and edit that says "this is a dynamic box, 1 ki
 
 > Coming soon (G45): wedges, cylinders and stairs in the Level panel collide exactly. For now: they collide as the box that holds them; for an exact ramp load the baked mesh (`blockout.bake` writes `levels/<name>.obj`).
 
-> Coming soon (G44): save a made shape as a file. For now: the `.level.json` file above is the only shape file the editor writes.
 
 ## 7. Make a triangle that really collides (code, optional)
 
@@ -167,8 +171,8 @@ the engine has collision layers but does not let you choose them; and (before bu
 | # | What | Where it shows |
 |---|---|---|
 | G40 | **View source** for a selected object: a body should say which script and line made it (models do) and offer to open it in the Code view. | section 2 |
-| G41 | The Inspector's physics body rows are read-only and incomplete: add the shape kind, density, friction, bounce, material and layer, and let them be edited (the Inspector says "comes with the physics tools"). | section 2 |
+| G41 | The body's rows editable in the Inspector. The thread's build has **Collider** and **Rigid body** rows you can change on things made with **+ Add** (to check in the bundle); a script-made body's **Physics body** rows are still read-only. | section 2 |
 | G42 | Lua could only make boxes and spheres, and a box could only be yawed. Done in another thread (build b40 and newer): `physics.hull`, `physics.wedge`, `physics.capsule` and a turn for every body; section 7 uses them. The editor's own buttons come with G44. | section 7 |
-| G43 | Collision layers and masks: fixed internal Jolt layers only; nothing in Lua, scene files, prefabs, levels or the Inspector. Add a layer and a "collides with" mask to the body description, a `layer=` / `collidesWith=` in Lua, the same in the data files, a picker in the Inspector and a layer matrix in the project settings. | section 4 |
-| G44 | No file describes a physics shape. A shape file (or motion, mass, friction and layer fields on a scene object) and "save this as" from the Scene list. | section 5 |
+| G43 | Collision layers: **Game settings** > **Collision layers** (**Is on**, **Collides with**) per the editor thread; what it does in Lua and in the files is still to check. | section 4 |
+| G44 | A cube made with **+ Add** is `prefabs/<name>.prefab.json`; still open: editor buttons and a shape file for the wedge, hull and capsule. | sections 5, 7 |
 | G45 | Wedges, cylinders and stairs in the Level panel collide as their box: a ramp built there can not be rolled down. | section 6 |

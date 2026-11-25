@@ -12,7 +12,7 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 > and why (step 9 shows how to read it).
 
 > [!NOTE]
-> You can also make a floor, a cube and a ball **without any code**, with the **Make a box** and **Make a ball** nodes of the Node Graph: see [Lesson 0b: a cube, a ball and physics](lesson-0b-shapes-and-physics.md). This lesson makes them with a few lines of code, which is how you build a whole level with a loop.
+> You can also make a floor, a cube and a ball **without any code**, with the editor's **+** (Add) button on the Scene tree: see [Lesson 0b: a cube, a ball and physics](lesson-0b-shapes-and-physics.md). This lesson makes them with a few lines of code, which is how you build a whole level with a loop.
 
 ## What the words mean
 
@@ -137,6 +137,16 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 
 > [!NOTE]
 > Reading the message is the skill: it names the file, the line and the thing that does not exist. Most mistakes (a missing letter, a wrong name) show up exactly like this.
+
+## Extra, no code: make a cube that falls
+
+**[theory]** (needs build b40 or newer; the labels are from the editor thread's description, not yet clicked.) You do not need any code to add one more thing to this world:
+
+15. Press **F2** if the game is running. In the Scene tree click the **+** button (left of **Filter nodes**) and choose **Cube**.
+16. In the Inspector type `3` into the **Y** number of its **Position**, click **Add component** and choose **Rigid body**. Leave **Type** on **Dynamic**.
+17. Click **Play** (**F5**): the cube falls onto your floor. **F2** brings you back; the cube is where you put it.
+
+[Lesson 0b](lesson-0b-shapes-and-physics.md) does this slowly, step by step, and shows the mistake to look for if the cube hangs in the air.
 
 ## What you have
 
