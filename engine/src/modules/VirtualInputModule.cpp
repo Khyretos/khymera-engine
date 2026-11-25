@@ -142,6 +142,7 @@ void VirtualInputModule::frameStart(const UpdateContext& ctx) {
         if (typing != m_wasTextInput) showKeyboard(typing);
         m_wasTextInput = typing;
     }
+    if (m_shown && !m_doc) build(); // shown before the page system ran (main() asked for it): build it now
     if (m_doc && m_shown) {
         if (m_kb.keys().size() != m_drawnKeys) build(); // the layer changed: other keys
         else if (m_kb.serial() != m_drawnSerial) redraw();

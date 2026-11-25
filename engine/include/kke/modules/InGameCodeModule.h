@@ -80,6 +80,8 @@ private:
     uint64_t m_saveSeq = 0;
     double m_watchRuntimeUntil = 0.0, m_clock = 0.0;
     std::string m_status;
+    std::string m_pendingOpen; // open() asked before the first frame
+    bool m_started = false;    // the first frame ran: the scripts and the pages exist
     unsigned m_drawnSerial = 0, m_seenSerial = 0;
     double m_lastChange = 0.0; // when the buffer last changed: the check runs a moment after typing stops
     bool m_statusChanged = true;

@@ -188,6 +188,9 @@ bool InGameCodeModule::open(const std::string& file) {
         m_statusChanged = true;
         return true;
     }
+    // Asked before the first frame (a game's main() opens a script right after show()): the scripts folder
+    // is not read yet, so ask again once the game runs.
+    if (!m_started) m_pendingOpen = file;
     m_status = "No script named " + name;
     m_statusChanged = true;
     return false;
@@ -390,7 +393,22 @@ void InGameCodeModule::onInput(const InputEvent& e) {
 void InGameCodeModule::frameStart(const UpdateContext& ctx) {
     bindLua();
     m_clock += double(ctx.dt);
+    m_started = true;
     if (!m_shown) return;
+    // Shown before the page system ran (show() in main()): build the page now.
+    if (!m_doc) {
+        build();
+        if (m_doc) {
+            m_doc.show();
+            m_drawnSerial = 0;
+            m_statusChanged = true;
+        }
+    }
+    if (!m_pendingOpen.empty()) {
+        const std::string file = std::move(m_pendingOpen);
+        m_pendingOpen.clear();
+        open(file);
+    }
     if (m_heldValid) {
         m_heldFor += double(ctx.dt);
         if (m_heldFor >= m_nextRepeat) {
