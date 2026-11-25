@@ -182,6 +182,7 @@ function node.twodSpriteFrame(sprite, frame, flip)
 end
 function node.twodSpriteTurn(sprite, degrees) if sprite then twod.set(sprite, { rotation = math.rad(degrees or 0) }) end end
 function node.isoScreen(g, lift) return Vec(g.x + g.y, (g.y - g.x) / 2 - (lift or 0)) end
+function node.isoAngle(d) return math.deg(math.atan((d.y - d.x) / 2, d.x + d.y)) end
 function node.twodPlay(sprite, frames, fps)
   if not sprite then return end
   local list = {}
@@ -408,6 +409,8 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("sprite", Number, "Sprite"), param("degrees", Number, "Degrees", "0") }),
         fn("isoScreen", "Isometric screen place", "2D", "Where a ground place (column, row) is drawn in an isometric view: across = column + row, up = (row - column) / 2 - Lift; give the result to Show a sprite or Move a sprite",
            { param("ground", Vec, "Ground place"), param("lift", Number, "Lift", "0") }, param("pos", Vec, "Screen place"), true),
+        fn("isoAngle", "Isometric angle of a direction", "2D", "The angle, in degrees, a ground direction (column, row) has on the isometric diamond: 0 points right across the screen, 90 up; give it to Turn a sprite so an arrow or weapon points the way it moves",
+           { param("direction", Vec, "Ground direction") }, param("degrees", Number, "Degrees"), true),
         fn("twodPlay", "Play sprite animation", "2D", "Shows these cells one after the other, again and again (cells written like 0 1 2 3)",
            { param("sprite", Number, "Sprite"), param("frames", Text, "Cells", "\"0 1 2 3\""), param("fps", Number, "Per second", "8") }),
         fn("twodRemove", "Remove a 2D thing", "2D", "Takes a sprite or a body away", { param("id", Number, "Sprite or body") }),

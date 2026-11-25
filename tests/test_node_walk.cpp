@@ -623,6 +623,9 @@ TEST(NodeWalk, IsometricPlacesAndSpriteTurnsNeedNoSums) {
       assert(p.x == 6 and p.y == -1 - 18, p.x .. "," .. p.y)
       local q = node.isoScreen(Vec(2, 4, 0))
       assert(q.x == 6 and q.y == 1)
+      assert(math.abs(node.isoAngle(Vec(1, 1, 0))) < 1e-9) -- column and row together run straight across
+      assert(math.abs(node.isoAngle(Vec(0, 1, 0)) - 26.565051177078) < 1e-6) -- the diamond is 2:1
+      assert(math.abs(node.isoAngle(Vec(1, 0, 0)) + 26.565051177078) < 1e-6)
       node.twodSpriteTurn(5, 45)
       node.twodMove(5, 2, 3)
       node.twodBody(Vec(0, 0, 0), Vec(1, 1, 0), true, false, 0)
@@ -631,6 +634,7 @@ TEST(NodeWalk, IsometricPlacesAndSpriteTurnsNeedNoSums) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
     NodeGraph g;
     EXPECT_NE(add(g, lib, "Isometric screen place"), 0);
+    EXPECT_NE(add(g, lib, "Isometric angle of a direction"), 0);
     EXPECT_NE(add(g, lib, "Turn a sprite"), 0);
     EXPECT_NE(add(g, lib, "Map of a dungeon"), 0);
     EXPECT_NE(add(g, lib, "Wall tile of a dungeon"), 0);
