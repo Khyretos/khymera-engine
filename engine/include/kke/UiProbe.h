@@ -58,6 +58,7 @@ void noteTip(const char* text); // the last item drawn has this tooltip (ui::tip
 void harvestText();             // after ImGui::Render(): read this frame's text runs from the draw lists (a no-op when off)
 std::vector<TextRun> textRuns(); // the last harvested frame
 std::vector<Item> items();      // the last complete frame
+bool tabsSettled();             // false while a docked tab's rectangle changed since the frame before (or is still empty): ImGui's tab layout is a frame late, ask again
 Hover hover();             // what is under the mouse now
 std::vector<std::string> openPopups();
 

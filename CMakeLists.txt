@@ -1889,6 +1889,20 @@ if(KKE_ENABLE_JOLT AND KKE_ENABLE_FEMFX AND KKE_NET_UDP)
     add_subdirectory(games/tennis)
 endif()
 
+# The shaders and fonts the editor draws with, on their own: kke_editor (tools/editor_app) depends on this
+# target instead of on starter_game, so an editor-only build has them. The files land in the shared runtime
+# folder, the same ones the starter game compiles for itself (games/template/CMakeLists.txt).
+if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)
+    add_custom_target(kke_editor_shaders)
+    foreach(font NotoSans-Regular.ttf NotoSans-Bold.ttf NotoSans-Italic.ttf NotoColorEmoji.ttf)
+        engine_copy_runtime_file(kke_editor_shaders ${CMAKE_SOURCE_DIR}/assets/fonts/${font} assets/fonts/${font})
+    endforeach()
+    foreach(shader cube.vert cube.frag glow.frag terrain.vert terrain.frag shadow.vert shadow.frag model.vert model_instanced.vert impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert shadow_cutout.frag model.frag
+                   rml_ui.vert rml_ui.frag rml_gradient.frag translucent_absorb.frag translucent_light.frag)
+        engine_add_shader(kke_editor_shaders ${CMAKE_SOURCE_DIR}/engine/shaders/${shader})
+    endforeach()
+endif()
+
 # The starter template (docs/tutorials/getting-started.md), and games made
 # from it with tools/new_game, which lists them in games/my_games.cmake.
 if(KKE_ENABLE_JOLT AND ENGINE_ENABLE_LUA)

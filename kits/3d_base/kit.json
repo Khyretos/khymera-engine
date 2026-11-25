@@ -3,5 +3,6 @@
   "description": "The starter game: an animated character you walk, run, jump, vault and climb with, and a small world with stairs, walls to hang from and crates to push.",
   "order": 1,
   "from": "games/template",
-  "files": ["scripts/game.lua", "scripts/guide.lua"]
+  "files": ["scripts/game.lua", "scripts/guide.lua"],
+  "copy": ["assets/animations/UAL1_Standard.fbx"]
 }

@@ -159,6 +159,15 @@ class Editor:
         r = self.ask("ui_items")
         if not r.get("ok"):
             raise UiError(r.get("error", "ui_items failed"))
+        # ImGui lays a tab bar out a frame late: a tab that just appeared (the Output tab) or moved has a rectangle that is
+        # not where it is drawn yet. Look again a few frames later until no tab moved (the link's "tabsSettled").
+        for _ in range(8):
+            if r.get("tabsSettled", True):
+                break
+            self.input([{"wait": 2}])
+            r = self.ask("ui_items")
+            if not r.get("ok"):
+                raise UiError(r.get("error", "ui_items failed"))
         items = [Item(i["id"], i["window"], i["label"], i["kind"], tuple(i["rect"]), i["visible"], i["popup"], i["enabled"], i.get("tip", ""), i.get("shown", "")) for i in r["items"]]
         for it in items:
             if it.visible:
