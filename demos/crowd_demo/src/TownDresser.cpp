@@ -375,6 +375,7 @@ kke::ModelModule::ModelId TownDresser::kitModel(KitRole role, uint8_t variant, u
                         continue;
                     }
                     mat.albedoTexture.clear();
+                    mat.albedoTextureOriginal.clear(); // plain on purpose: the artist's file it names (a .psd) is not a texture that is missing
                     mat.baseColor = plain;
                     ++*plainCount;
                 }

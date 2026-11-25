@@ -8,6 +8,7 @@
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
+#include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
@@ -20,6 +21,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iterator>
 #include <string>
 #include <string_view>
@@ -51,7 +53,8 @@ struct ExportState {
     bool listed = false;
     fs::path repo, programs;
     std::vector<projects::Project> list; // every game and demo with a program; one not built yet is built by Export first
-    int pick = 0;
+    int pick = -1;                    // the chosen project in `list`; -1: none yet (the window asks)
+    bool wasOpen = false;             // the window was open last frame (opening it again looks at the open project anew)
     char version[32] = "v0.1";
     char out[512] = {};
     bool rebuild = true;
@@ -144,6 +147,28 @@ std::string elideMiddle(const std::string& text, float width) {
     return make(keep);
 }
 
+// Where the folder of the project exported last is kept (next to the editor's preferences); "" without a settings folder.
+fs::path lastExportFile() {
+    const fs::path prefs = editor::prefsPath();
+    return prefs.empty() ? fs::path() : prefs.parent_path() / "last-export.txt";
+}
+
+fs::path lastExported() {
+    std::ifstream in(lastExportFile());
+    std::string line;
+    if (!in || !std::getline(in, line) || line.empty()) return {};
+    return fs::path(std::u8string(line.begin(), line.end()));
+}
+
+void rememberExport(const fs::path& folder) {
+    const fs::path file = lastExportFile();
+    if (file.empty()) return;
+    std::error_code ec;
+    fs::create_directories(file.parent_path(), ec);
+    const std::u8string text = folder.u8string();
+    std::ofstream(file, std::ios::trunc) << std::string(text.begin(), text.end()) << '\n';
+}
+
 void listProjects(ExportState& s) {
     s.listed = true;
     s.programs = programsRoot();
@@ -152,7 +177,7 @@ void listProjects(ExportState& s) {
     if (s.repo.empty()) return;
     for (projects::Project& p : projects::list(s.repo, s.programs))
         if (!p.library && !p.target.empty()) s.list.push_back(std::move(p)); // every project with a program or a host; a Lua-only one (a New project) is exported under its own name, in its host; one not built yet is built first
-    std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist" / "export").string().c_str());
+    if (!s.out[0]) std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist" / "export").string().c_str());
     // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
     if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
@@ -161,13 +186,9 @@ void listProjects(ExportState& s) {
         const std::string wanted = std::string(",") + to + ",";
         for (Target& t : s.targets) t.checked = *t.arg && wanted.find(std::string(",") + t.arg + ",") != std::string::npos;
     }
-    // The project this editor was opened on, else the one whose program is running (by its name: every game's program
-    // sits in the same bin/games folder, so the folder alone picked the last of them, Tennis, on the PC).
-    const std::filesystem::path own = currentProjectFolder();
-    for (size_t i = 0; i < s.list.size() && !own.empty(); ++i) {
-        std::error_code ec;
-        if (fs::equivalent(s.list[i].dir, own, ec)) s.pick = int(i);
-    }
+    // The project this editor was opened on (currentProjectFolder: KKE_PROJECT_DIR, else the project whose program is
+    // running), else the one exported last, wherever its folder is; else none: never another game in their place.
+    s.pick = projects::exportChoice(s.list, currentProjectFolder(), lastExported(), s.programs);
     // KKE_EDITOR_EXPORT_REBUILD=0 (tests, pictures, agents): "Build it first" unticked (a container build tree cannot be built from here).
     if (const char* r = dev::env("KKE_EDITOR_EXPORT_REBUILD"); r && std::string_view(r) == "0") s.rebuild = false;
     // KKE_EDITOR_EXPORT_GAME=my_game (tests, pictures, agents): the project the Game list starts on.
@@ -246,6 +267,10 @@ void readOutput(ExportState& s) {
 }
 
 bool startExport(ExportState& s, std::string* why) {
+    if (s.pick < 0 || s.pick >= int(s.list.size())) {
+        if (why) *why = "Choose which game to export under Game.";
+        return false;
+    }
     const projects::Project& p = s.list[size_t(s.pick)];
     const std::string script = (s.repo / "tools" / "packaging" / "export_game.py").string();
     const std::string build = s.programs.parent_path().string();
@@ -270,6 +295,10 @@ bool startExport(ExportState& s, std::string* why) {
         return false;
     }
     std::vector<std::string> args = { python, script, "--game", p.scripts.empty() ? p.target : p.name, "--platform", platforms, "--host-build", build, "--out", s.out, "--version", s.version, "--json" };
+    // The folder itself: a project may live anywhere, not only in the engine's games/ and demos/.
+    const std::u8string folder = p.dir.u8string();
+    args.push_back("--project-folder");
+    args.emplace_back(folder.begin(), folder.end());
     const bool notBuilt = p.program.empty(); // Export builds it first: no terminal, the log below shows the build
     if (s.rebuild || notBuilt) args.push_back("--rebuild");
     if (s.console && windows) args.push_back("--console");
@@ -288,6 +317,7 @@ bool startExport(ExportState& s, std::string* why) {
         if (why) *why = std::string("can't start ") + python + ": " + error;
         return false;
     }
+    rememberExport(p.dir);
     s.lines.clear();
     s.pending.clear();
     s.exitCode = -1;
@@ -314,8 +344,13 @@ void EditorModule::exportWindow() {
             });
         }
     }
-    if (!m_exportOpen) return;
-    if (!s.listed) listProjects(s);
+    if (!m_exportOpen) {
+        s.wasOpen = false;
+        return;
+    }
+    // Looked at anew each time the window opens: the open project may have changed since (not while one is exporting).
+    if (!s.listed || (!s.wasOpen && !s.process)) listProjects(s);
+    s.wasOpen = true;
     if (m_exportGo) { // the export.go step (tests and pictures): Export, as if clicked
         m_exportGo = false;
         std::string why;
@@ -347,10 +382,11 @@ void EditorModule::exportWindow() {
 
     // --- Game: which one, its version, where it goes ---------------------------------------------------------------
     gui::beginDisabled(running);
-    if (ui::Section game(tb::Package, "Game", true, "Which game or demo, its version and the folder the export goes into.", s.list[size_t(s.pick)].title.c_str()); game) {
+    const std::string chosen = s.pick >= 0 && s.pick < int(s.list.size()) ? s.list[size_t(s.pick)].title : std::string("Choose a game...");
+    if (ui::Section game(tb::Package, "Game", true, "Which game or demo, its version and the folder the export goes into.", chosen.c_str()); game) {
         if (ui::beginProps("exportGame")) {
             ui::prop("Game", "Which project to export: every game and demo. One that is not built yet is built first, here, and you watch it below.");
-            if (gui::beginCombo("##Game", s.list[size_t(s.pick)].title.c_str())) {
+            if (gui::beginCombo("##Game", chosen.c_str())) {
                 for (size_t i = 0; i < s.list.size(); ++i)
                     if (gui::selectable((s.list[i].title + "  (" + s.list[i].kind + (s.list[i].program.empty() ? ", not built yet" : "") + ")").c_str(),
                                         int(i) == s.pick))
@@ -425,7 +461,10 @@ void EditorModule::exportWindow() {
 
     // --- Export, and what came out ---------------------------------------------------------------------------------
     gui::separator();
-    gui::beginDisabled(picked == 0 && !running);
+    const bool noGame = s.pick < 0 || s.pick >= int(s.list.size());
+    if (!running && noGame) ui::message(ui::Colour::Warn, "Choose which game to export under Game: no game is open here.");
+    else if (!running && picked == 0) ui::message(ui::Colour::Warn, "Tick at least one target under Build for.");
+    gui::beginDisabled((picked == 0 || noGame) && !running);
     if (running) {
         gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "Exporting...");
     } else if (ui::button(tb::Package, "Export", "Build every ticked target, each into its own folder. Paid art never goes out: the art check refuses it.")) {
@@ -440,7 +479,9 @@ void EditorModule::exportWindow() {
             failed += t.state == 3 ? 1 : 0;
         }
         if (failed == 0 && s.exitCode == 0) ui::message(ui::Colour::Good, (std::string("Ready: ") + std::to_string(done) + (done == 1 ? " target" : " targets") + " exported.").c_str());
-        else ui::message(ui::Colour::Bad, (std::to_string(failed) + (failed == 1 ? " target stopped" : " targets stopped") + ": the Details below say why.").c_str());
+        else if (done == 0) ui::message(ui::Colour::Bad, "Nothing was exported: the Details below say why.");
+        else ui::message(ui::Colour::Bad, (std::to_string(failed) + (failed == 1 ? " target failed, " : " targets failed, ") + std::to_string(done) +
+                                           " exported: the Details below say why.").c_str());
         for (size_t i = 0; i < s.targets.size(); ++i) {
             const Target& t = s.targets[i];
             if (t.state != 2 || t.archive.empty()) continue;

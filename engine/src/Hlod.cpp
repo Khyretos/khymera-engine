@@ -1,4 +1,5 @@
 #include "kke/Hlod.h"
+#include "AssetImage.h"
 
 #include <stb_image.h>
 #include <stb_image_write.h>
@@ -56,7 +57,7 @@ void bakeAtlas(ModelData& model, int cellPx, HlodImage& image) {
     for (size_t c = 0; c < cells.size(); ++c) {
         const int ox = int(c) % cols * cellPx, oy = int(c) / cols * cellPx;
         int w = 0, h = 0, n = 0;
-        stbi_uc* src = cells[c].texture.empty() ? nullptr : stbi_load(cells[c].texture.c_str(), &w, &h, &n, 4);
+        stbi_uc* src = cells[c].texture.empty() ? nullptr : loadAssetImage(cells[c].texture, &w, &h, &n, 4);
         for (int y = 0; y < cellPx; ++y)
             for (int x = 0; x < cellPx; ++x) {
                 glm::vec3 lin = glm::vec3(1.0f);
@@ -200,7 +201,7 @@ ModelData hlodMerge(std::span<const HlodItem> items, size_t* skipped) {
 
 bool averageImageColour(const std::filesystem::path& file, glm::vec3& out) {
     int w = 0, h = 0, n = 0;
-    stbi_uc* px = stbi_load(file.string().c_str(), &w, &h, &n, 4);
+    stbi_uc* px = loadAssetImage(file.string(), &w, &h, &n, 4);
     if (!px) return false;
     double sum[3] = { 0, 0, 0 }, weight = 0;
     // The sRGB bytes are averaged in linear light, weighted by alpha, so a see-through edge does not darken the colour.

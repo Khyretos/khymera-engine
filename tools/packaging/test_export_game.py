@@ -198,6 +198,66 @@ class ExportGame(unittest.TestCase):
         finally:
             shutil.rmtree(proj, ignore_errors=True)
 
+    def test_material_lists_of_used_packs_are_cooked_with_the_art(self):
+        base = Path(tempfile.mkdtemp()).resolve()
+        try:
+            src = base / "synty"
+            touch(src / "POLYGON_Shops" / "Shops" / "MaterialList_PolygonShops.txt")
+            touch(src / "POLYGON_Shops" / "Shops" / "Textures" / "a.png")
+            touch(src / "POLYGON_Town" / "MaterialList_PolygonTown.txt")
+            touch(src / "POLYGON_Unused" / "MaterialList_X.txt")
+            touch(src / "POLYGON_Shops" / "Shops" / "readme.txt")
+            recorded = [str(src / "POLYGON_Shops" / "Shops" / "Textures" / "a.png"), str(src / "POLYGON_Unused" / "MaterialList_X.txt")]
+            lines = export_game.with_material_lists(src, recorded)
+            self.assertEqual(lines, [recorded[0], str(src / "POLYGON_Shops" / "Shops" / "MaterialList_PolygonShops.txt")])
+        finally:
+            shutil.rmtree(base, ignore_errors=True)
+
+    def test_a_project_outside_the_engine_is_found_by_its_folder(self):
+        base = Path(tempfile.mkdtemp())
+        try:
+            proj = base / "My Games" / "uitest_export"
+            touch(proj / "game.json", '{"title": "UI test export"}')
+            touch(proj / "scripts" / "main.lua")
+            with self.assertRaises(export_game.ExportError):
+                export_game.use_project_folder("uitest_export", base / "nothing")
+            export_game.use_project_folder("uitest_export", proj)
+            self.assertEqual(export_game.project_folder("uitest_export"), proj.resolve())
+            self.assertEqual(export_game.project_host("uitest_export"), "starter_game")
+            self.assertEqual(export_game.game_title("uitest_export"), "UI test export")
+            folder = base / "out"
+            export_game.overlay_project_files(folder, "uitest_export", lambda m: None, runtime_game="starter_game", replace=True)
+            self.assertTrue((folder / "runtime" / "games" / "starter_game" / "scripts" / "main.lua").is_file())
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+            shutil.rmtree(base, ignore_errors=True)
+
+    def test_a_folder_that_cannot_be_written_is_said_plainly(self):
+        blocker = Path(self.tmp.name) / "a-file"
+        blocker.write_text("")
+        with redirect_stderr(io.StringIO()) as printed:
+            self.assertNotEqual(export_game.main(["--game", "kke_demo", "--out", str(blocker / "export")]), 0)
+        self.assertIn("choose another folder under Into", printed.getvalue())
+
+    def test_the_art_recording_starts_with_an_empty_cache(self):
+        seen = {}
+
+        class Ran:
+            stdout, stderr = "OK", ""
+
+        def fake(cmd, env, seconds, what, cwd=None):
+            seen.update(env)
+            return Ran()
+
+        real, export_game.run_group = export_game.run_group, fake
+        try:
+            export_game.trace_run("kke_demo", self.build, Path(self.tmp.name), 1, lambda m: None, Path(self.tmp.name) / "art.trace", self.build / "bin" / "runtime")
+        finally:
+            export_game.run_group = real
+            export_game.cleanup_temp()
+        self.assertNotEqual(seen.get("XDG_CACHE_HOME"), os.environ.get("XDG_CACHE_HOME"))
+        self.assertIn("kke-check-cache-", seen.get("XDG_CACHE_HOME", ""))
+
     def test_the_web_export_says_what_is_missing_without_emscripten(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:

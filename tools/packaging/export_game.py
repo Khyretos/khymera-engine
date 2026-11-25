@@ -295,6 +295,9 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scri
     env.update(suite_env(bin_dir, game))
     env.pop("WAYLAND_DISPLAY", None)
     env["SDL_VIDEO_DRIVER"] = "x11"
+    # An empty cache folder, like a friend's PC: with this PC's own (thumbnails, cooked textures) the run reads those and never
+    # opens the art they were made from, which then stays out of the export.
+    env.update(clean_cache_env())
     if trace_file.exists():
         trace_file.unlink()
     say(f"recording which art {game} opens ({seconds} s in a hidden display, its autopilot where it has one)")
@@ -342,8 +345,24 @@ def synty_index(assets_dir):
     return _INDEX[key]
 
 
+# --project-folder: {name: folder} of a project that lives outside the engine's games/ and demos/ (a New project in the user's folders).
+PROJECT_FOLDERS = {}
+
+
+def use_project_folder(game, folder):
+    """Takes `folder` as the project of `game` (the editor passes the open project's own folder): it must hold a game.json, or the
+    CMakeLists.txt of a program."""
+    path = Path(folder).expanduser().resolve()
+    if not path.is_dir() or not ((path / "game.json").is_file() or (path / "CMakeLists.txt").is_file()):
+        raise ExportError(f"--project-folder: {folder} is not a game's folder (it has no game.json)")
+    PROJECT_FOLDERS[game] = path
+
+
 def project_folder(game):
-    """games/<name> or demos/<name> of this program, or the folder whose CMakeLists.txt makes it (kke_demo is games/showcase)."""
+    """The folder --project-folder named for this game, else games/<name> or demos/<name> of this program, or the folder whose
+    CMakeLists.txt makes it (kke_demo is games/showcase)."""
+    if game in PROJECT_FOLDERS:
+        return PROJECT_FOLDERS[game]
     for kind in ("games", "demos"):
         if (ROOT / kind / game).is_dir():
             return ROOT / kind / game
@@ -368,7 +387,7 @@ def opted_in_debug_tools(game):
 
 
 def game_sources(game):
-    src = ROOT / "games" / game
+    src = PROJECT_FOLDERS.get(game) or ROOT / "games" / game
     if not src.is_dir():
         src = ROOT / "demos" / game
     if not src.is_dir():
@@ -449,6 +468,31 @@ def sound_events(game, sounds_dir):
     return sorted(out)
 
 
+def is_material_list(path):
+    name = Path(path).name.lower()
+    return name.endswith(".txt") and "materiallist" in name
+
+
+def with_material_lists(source_root, lines):
+    """The art lines of the packs' folder plus the MaterialList_*.txt of every pack the game opens art from (which image each mesh
+    part uses: walls, leaves, glass), to be cooked with the art. A run reads the list of every pack it can see, so recorded lists
+    of other packs are dropped. A list sits at the pack's root or one folder down (AssetCatalog::scan). A game without its lists
+    draws other textures, or warns that an artist's .psd is not found."""
+    root = Path(source_root).resolve()
+    art = [line for line in lines if not is_material_list(line)]
+    packs = set()
+    for line in art:
+        try:
+            packs.add(Path(line).resolve().relative_to(root).parts[0])
+        except (ValueError, IndexError):
+            continue
+    lists = []
+    for pack in sorted(packs):
+        folder = root / pack
+        lists += sorted(str(p) for pattern in ("*.txt", "*/*.txt") for p in folder.glob(pattern) if is_material_list(p))
+    return art + lists
+
+
 def cook_assets(kke_cook, game, trace, assets_dir, work, say):
     """Cooks what the game opened into work/_cooked (its folders become runtime/assets/*): returns that folder."""
     cooked = work / "_cooked"
@@ -470,6 +514,7 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say):
             except ValueError:
                 pass
     traces["synty"] += [str(p) for p in extra]
+    traces["synty"] = with_material_lists(roots["synty"], traces["synty"])
     for key, root in roots.items():
         if not traces[key]:
             continue
@@ -508,9 +553,13 @@ def project_host(game):
     if not folder:
         return None
     try:
-        return json.loads((folder / "game.json").read_text()).get("host") or None
+        host = json.loads((folder / "game.json").read_text()).get("host") or None
     except (OSError, ValueError, AttributeError):
-        return None
+        host = None
+    # A project outside the engine with no program of its own is Lua only: it runs in the starter game, as the editor opens it.
+    if not host and game in PROJECT_FOLDERS and not (folder / "CMakeLists.txt").is_file():
+        host = "starter_game"
+    return host
 
 
 def overlay_project_files(folder, game, say, runtime_game=None, replace=False):
@@ -1036,6 +1085,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         cook_from = build if (build / "bin" / "tools" / "kke_cook").is_file() else (ROOT / "build-docker" / "linux" if (ROOT / "build-docker" / "linux" / "bin" / "tools" / "kke_cook").is_file() else tb)
         cooked = cook_assets(kke_cook_for(cook_from / "bin"), game, trace_file, assets_dir, work, say)
     if plat == "android":
+        if lua_only:
+            raise ExportError(f"an Android app of {game} is not made yet: it is a project of scripts and data (it runs in {program}), and the APK packer takes programs only")
         return export_apk(build, game, out, version, say, cooked)
     files = pick_files(bin_dir, program, plat)
     if lua_only:  # the program is named after the project
@@ -1072,6 +1123,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--build", default=None, help="the build folder (it holds bin/); default: this PC's build, or build-docker/<platform>/")
     ap.add_argument("--game", required=True, help="the program's name, e.g. kke_demo or climb_race; or 'all'")
+    ap.add_argument("--project-folder", default=None, help="the folder of the project --game names, wherever it is (default: games/<name> or demos/<name> of the engine)")
     ap.add_argument("--out", default=str(ROOT / "dist"), help="where <platform>/<name>/ and the archive go")
     ap.add_argument("--version", default="dev", help="put in README.txt: letters, digits, '.', '_', '-'")
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
@@ -1093,8 +1145,19 @@ def main(argv=None):
     try:
         if not all(c.isalnum() or c in "._-" for c in a.version):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
+        if a.project_folder:
+            if a.game == "all":
+                raise ExportError("--project-folder goes with one --game, not 'all'")
+            use_project_folder(a.game, a.project_folder)
         out = Path(a.out)
-        out.mkdir(parents=True, exist_ok=True)
+        try:
+            out.mkdir(parents=True, exist_ok=True)
+            probe = out / ".kke-can-write"
+            probe.write_text("")
+            probe.unlink()
+        except OSError as e:
+            raise ExportError(f"can't write into {out} ({e.strerror or e}): choose another folder under Into (--out). A folder a Docker build made "
+                              "belongs to the administrator") from e
         # Every temporary file of this run (the check runs' caches, an AppImage unpacked for its check, emcc and cmake scratch) goes under
         # <out>/_tmp, on the disk the export goes to: /tmp is often RAM, and one AppImage unpacks to 300 MB.
         import tempfile

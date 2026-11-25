@@ -28,7 +28,10 @@ to install except a normal graphics driver.
 
 ## Or: from the editor
 
-1. Open the editor (the game you want is picked for you).
+1. Open your game in the editor. The Export window starts on the **open game**,
+   wherever its folder is (a New project in your own folders too). With no game
+   open it starts on the one you exported last; with neither, it asks you to
+   choose one and never picks another game for you.
 2. **File > Export Game**.
 3. Under **Game**, check the game, its version and the folder it goes **Into**
    (a long path is cut in the middle with "..."; hover to see all of it;
@@ -42,7 +45,7 @@ to install except a normal graphics driver.
    | This PC | `this-pc/<game>/` and an archive | the build the editor runs from; ticked at first |
    | Linux binary | `linux/<game>/` and a `.tar.gz` | built in the Ubuntu container: runs on any recent Linux |
    | Windows .exe | `windows/<game>/` and a `.zip` | **Show debug console** appears under this row |
-   | Android APK | `android/<game>-...apk` | built in the Android container |
+   | Android APK | `android/<game>-...apk` | built in the Android container; a New project (scripts only) has no Android app yet and says so |
    | Linux AppImage | `appimage/<game>-<version>-x86_64.AppImage` | one file for Linux: mark it executable and double-click; made from the Linux folder; saves go to `~/.local/share/<game>` |
    | Windows installer (.msi) | `msi/<game>-<version>.msi` | a real Windows Installer package: double-click installs for the person who runs it (no administrator), puts shortcuts in the Start menu and on the desktop, and "Apps and features" uninstalls it; made from the Windows folder |
    | Web (browser) | `web/<game>/` and `web/<game>.zip` | built with Emscripten (docs/WEB.md): upload the zip to itch.io as an HTML game, or copy the folder to a web host; greyed out when Emscripten is not installed; a New project (scripts only) is packed into the web build of its host, with only its own files (scripts, levels, data, its own assets) |
@@ -145,6 +148,7 @@ friends directly. **Never** put it on a public download page.
 | `--assets` | put the art and sounds the game uses inside |
 | `--assets-dir DIR` | where your Synty packs are (default `assets/synty`) |
 | `--platform host,linux,windows,android,appimage,msi,web` | which targets (comma list; `all` for every one) |
+| `--project-folder DIR` | the game's own folder, wherever it is (the editor passes the open project); without it the game is looked for in the engine's `games/` and `demos/` |
 | `--out DIR` | where the folders go (default `dist/export`) |
 | `--seconds N` | how long the art recording runs (default 40) |
 | `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |

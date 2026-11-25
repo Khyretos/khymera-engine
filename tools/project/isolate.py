@@ -155,7 +155,8 @@ def isolate(name, assets_dir, say, seconds=40):
     traced = eg.read_trace(trace_file)
     extra = eg.referenced_art(name, assets_dir, {eg.pack_of(t, assets_dir) for t in traced} - {None})
     extra += eg.main_textures(extra)
-    n = copy_traced(proj, traced + [str(p) for p in extra], assets_dir, say, name)
+    art = eg.with_material_lists(assets_dir, traced + [str(p) for p in extra])  # the material lists of the packs used, not of every pack
+    n = copy_traced(proj, art, assets_dir, say, name)
     s = copy_sounds(proj, name, traced, say)
     say(f"  {name}: {n} art file(s) and {s} sound file(s) copied into {proj / 'assets'}")
     return proj

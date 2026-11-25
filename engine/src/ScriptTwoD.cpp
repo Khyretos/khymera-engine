@@ -1,4 +1,5 @@
 #include "kke/ScriptTwoD.h"
+#include "AssetImage.h"
 #include "kke/Isolation.h"
 #include "kke/Index.h"
 #include "kke/LuaAux.h"
@@ -303,7 +304,7 @@ const std::vector<uint32_t>& ScriptTwoD::tileColours(int mapId) const {
             h = a.height;
             data = a.pixels->data();
         } else {
-            px = stbi_load(a.path.c_str(), &w, &h, &n, 4);
+            px = loadAssetImage(a.path, &w, &h, &n, 4);
             data = px;
         }
         if (!data) return it->second;

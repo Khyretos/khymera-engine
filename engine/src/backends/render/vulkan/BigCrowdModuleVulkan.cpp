@@ -1,4 +1,5 @@
 #include "kke/modules/BigCrowdModule.h"
+#include "../../../AssetImage.h"
 
 // BigCrowdModule's GPU side on Vulkan: the shared body buffers and texture arrays, the culling and plane simulation
 // compute passes, the indirect draws and the motion vectors. The bodies, the people and the Lua-facing calls are in
@@ -364,7 +365,7 @@ void BigCrowdModule::buildBodies() {
     for (size_t i = 0; i < m_layerPaths.size(); ++i) {
         if (m_layerPaths[i].empty()) continue;
         int iw = 0, ih = 0, n = 0;
-        stbi_uc* px = stbi_load(m_layerPaths[i].c_str(), &iw, &ih, &n, 4);
+        stbi_uc* px = loadAssetImage(m_layerPaths[i], &iw, &ih, &n, 4);
         if (!px) {
             log::get(name())->warn("can't read {}: that layer is white", m_layerPaths[i]);
             continue;

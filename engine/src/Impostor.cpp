@@ -1,4 +1,5 @@
 #include "kke/Impostor.h"
+#include "AssetImage.h"
 #include "kke/Isolation.h"
 
 #include "kke/Index.h"
@@ -67,7 +68,7 @@ Image loadImage(const std::string& path) {
     Image img;
     if (path.empty()) return img;
     int c = 0;
-    std::unique_ptr<stbi_uc, void (*)(void*)> px(stbi_load(path.c_str(), &img.w, &img.h, &c, 4), stbi_image_free);
+    std::unique_ptr<stbi_uc, void (*)(void*)> px(loadAssetImage(path, &img.w, &img.h, &c, 4), stbi_image_free);
     if (!px) {
         img.w = img.h = 0;
         return img;

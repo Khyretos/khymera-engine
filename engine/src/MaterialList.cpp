@@ -1,10 +1,11 @@
 #include "kke/MaterialList.h"
-#include "kke/Isolation.h"
+#include "kke/CookedFile.h"
 
 #include <algorithm>
 #include <cctype>
-#include <fstream>
 #include <istream>
+#include <sstream>
+#include <vector>
 
 namespace kke {
 
@@ -93,8 +94,11 @@ void parseMaterialList(std::istream& in, MaterialList& into) {
 }
 
 bool readMaterialList(const std::string& path, MaterialList& into) {
-    isolation::ifstream in(path, std::ios::binary);
-    if (!in) return false;
+    // Plain as the pack ships it, or cooked into an exported game with the art (kke/CookedFile.h); the same project
+    // isolation as every art file, and recorded for the export like one.
+    std::vector<uint8_t> bytes;
+    if (!cooked::readAssetFile(path, bytes)) return false;
+    std::istringstream in(std::string(bytes.begin(), bytes.end()));
     parseMaterialList(in, into);
     return true;
 }

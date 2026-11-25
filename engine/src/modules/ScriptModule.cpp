@@ -1,5 +1,6 @@
 // Credit: see kke/Wfc.h.
 #include "kke/GameManifest.h"
+#include "../AssetImage.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/InputDevices.h"
 #include "kke/InputKeys.h"
@@ -427,7 +428,7 @@ void ScriptModule::init(Application& app) {
                 const ModelMaterial* material = data->materials.empty() ? nullptr : &data->materials[mat];
                 if (material && !pictures.count(mat) && !material->albedoTexture.empty()) {
                     int w = 0, h = 0, n = 0;
-                    if (stbi_uc* px = stbi_load(material->albedoTexture.c_str(), &w, &h, &n, 4)) {
+                    if (stbi_uc* px = loadAssetImage(material->albedoTexture, &w, &h, &n, 4)) {
                         pictures[mat].assign(px, px + size_t(w) * size_t(h) * 4);
                         sizes[mat] = { w, h };
                         stbi_image_free(px);

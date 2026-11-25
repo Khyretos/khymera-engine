@@ -199,6 +199,21 @@ std::optional<Project> projectAt(const fs::path& folder, const fs::path& program
     return readProject(d, kind, programs, true);
 }
 
+int exportChoice(std::vector<Project>& list, const fs::path& open, const fs::path& last, const fs::path& programs) {
+    for (const fs::path& wanted : { open, last }) {
+        if (wanted.empty()) continue;
+        std::error_code ec;
+        if (!fs::is_directory(wanted, ec)) continue;
+        const std::optional<Project> p = projectAt(wanted, programs); // also a folder or file inside a project
+        if (!p || p->library || p->target.empty()) continue;           // not a game that can be exported
+        for (size_t i = 0; i < list.size(); ++i)
+            if (fs::equivalent(list[i].dir, p->dir, ec)) return int(i);
+        list.insert(list.begin(), *p);
+        return 0;
+    }
+    return -1;
+}
+
 std::string folderArgument() {
     std::string arg;
 #ifdef _WIN32

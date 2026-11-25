@@ -123,6 +123,8 @@ kke_cook --check DIR                                                          # 
 KKE_ASSET_TRACE=trace.txt ./some_game                                         # record which art a game opens
 ```
 
-Art extensions: `.fbx .obj .gltf .glb .png .tga .jpg .jpeg .bmp .psd .sk`.
+Art extensions: `.fbx .obj .gltf .glb .png .tga .jpg .jpeg .bmp .psd .sk`. A pack's `MaterialList_*.txt` (which image
+each mesh part uses) is cooked too, and an export carries the list of every pack it takes art from, so walls, leaves and
+glass are drawn as in the editor.
 Menu images (`<img>` in RmlUi documents, `sprite:` names) are read the
 same way, so cooked sprites show in a baked download.

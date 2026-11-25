@@ -122,6 +122,39 @@ TEST(Projects, ListsDemosThenGamesWithTheirPrograms) {
     EXPECT_NE(error.find("library"), std::string::npos);
 }
 
+TEST(Projects, ExportStartsOnTheOpenProjectThenTheLastOneNeverAnother) {
+    TempRepo repo;
+    const fs::path programs = repo.root / "bin";
+    auto all = projects::list(repo.root, programs);
+    const size_t listed = all.size();
+    // The open project wins over the last exported one.
+    int pick = projects::exportChoice(all, repo.root / "games" / "lua_game", repo.root / "games" / "my_game", programs);
+    ASSERT_GE(pick, 0);
+    EXPECT_EQ(all[size_t(pick)].name, "lua_game");
+    // Nothing open, or a library open: the last exported one.
+    pick = projects::exportChoice(all, {}, repo.root / "games" / "my_game", programs);
+    ASSERT_GE(pick, 0);
+    EXPECT_EQ(all[size_t(pick)].name, "my_game");
+    pick = projects::exportChoice(all, repo.root / "games" / "kit", repo.root / "games" / "my_game", programs);
+    ASSERT_GE(pick, 0);
+    EXPECT_EQ(all[size_t(pick)].name, "my_game");
+    // Neither: no choice, not the first game of the list.
+    EXPECT_EQ(projects::exportChoice(all, {}, {}, programs), -1);
+    EXPECT_EQ(projects::exportChoice(all, repo.root / "gone", {}, programs), -1);
+    EXPECT_EQ(all.size(), listed);
+    // A project outside the engine's folders is added to the list and chosen.
+    const fs::path outside = repo.root / "elsewhere" / "uitest_export";
+    fs::create_directories(outside / "scripts");
+    std::ofstream(outside / "game.json") << R"({"title":"UI test export","host":"my_game"})";
+    std::ofstream(outside / "scripts" / "main.lua") << "print('hi')\n";
+    pick = projects::exportChoice(all, outside, repo.root / "games" / "my_game", programs);
+    ASSERT_EQ(pick, 0);
+    EXPECT_EQ(all.size(), listed + 1);
+    EXPECT_EQ(all[0].name, "uitest_export");
+    EXPECT_EQ(all[0].target, "my_game");
+    EXPECT_FALSE(all[0].scripts.empty());
+}
+
 TEST(Projects, ANewGameNeedsAFreeLowerCaseName) {
     TempRepo repo;
     EXPECT_EQ(projects::nameProblem(repo.root, "my_racer2"), "");

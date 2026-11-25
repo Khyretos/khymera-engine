@@ -50,7 +50,12 @@ std::string lower(std::string s) {
     return s;
 }
 
-bool isArt(const fs::path& p) { return kArt.count(lower(p.extension().string())) != 0; }
+// A Synty pack's MaterialList_*.txt is the pack's file too (which image each mesh part uses): it goes into a game cooked,
+// like the art it describes (kke::readMaterialList reads both).
+bool isArt(const fs::path& p) {
+    const std::string ext = lower(p.extension().string());
+    return kArt.count(ext) != 0 || (ext == ".txt" && lower(p.filename().string()).find("materiallist") != std::string::npos);
+}
 
 bool readFile(const fs::path& p, std::vector<uint8_t>& out) {
     std::ifstream in(p, std::ios::binary);
