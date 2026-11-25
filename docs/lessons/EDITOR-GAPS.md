@@ -110,7 +110,7 @@ Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/ed
 - **Actual:** docs/TWO_D.md "Isometric layers are only drawn: they do not collide (the grid is not turned)". A game
   would have to keep a second, top-down grid for collision and draw the isometric one. Not editable in the editor.
 
-## G13. Projects is not in the File menu (read in source, replay confirmed) [proven]
+## G13. Projects is not in the File menu (read in source, replay confirmed) [proven] [build 44: SOLVED, the File menu has Projects (source and menu)]
 
 - **Step:** File menu, look for Projects (docs/EDITOR.md says "File: Projects, Ctrl+Shift+O").
 - **Expected:** File > Projects opens the Projects page.
@@ -126,7 +126,7 @@ Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/ed
   run the window says "No project is built yet". Both say the same thing: until a project is built the window stays
   empty (G9). Re-check when the Build button lands.
 
-## G15. The View menu has no 2D entry [proven]
+## G15. The View menu has no 2D entry [proven] [build 44: SOLVED, View > Panels > 2D (source; the Panels entry seen in the menu picture)]
 
 - **Step:** View menu, look for 2D. **Actual:** the menu lists Show Files, Show Scene Tree, Show Search, Show Systems,
   Show Problems, Show Output, Show Lua Console, Toggle Module Panels and the layout items; the 2D panel opens only from the
@@ -396,3 +396,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 
 - **Actual:** the panels behind the Export window (the 2D tile pictures) show through its lower half, behind the target list and options; greyed entries become hard to read.
 - **Needed:** a solid window background.
+
+## G66: a project can not be saved as a starter kit [found 2026-11-25, source]
+
+- **Step:** lessons 2 and 5 said **File > Export as starter kit**.
+- **Actual:** no such entry: the File menu has Open Another Project, Projects, Import Starter Kit, Save, Export Game, Analyze Project, Editor Settings, Close Editor.
+- **Needed:** "save this project as a starter kit", or nothing: the lessons now say to keep the project.

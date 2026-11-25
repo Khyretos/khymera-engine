@@ -152,7 +152,7 @@ You start from a **Blank** project and finish with the same thing as the **2D to
 3. Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
    With 5 of 5, **E** shows "Level won!".""",
     mistake=MISTAKE,
-    have="A top-down dungeon game of about 160 lines you typed yourself, with Kenney's art and credit on screen. Save it as a kit with **File > Export as starter kit** so the next lesson can start from it. **[theory]**",
+    have="A top-down dungeon game of about 160 lines you typed yourself, with Kenney's art and credit on screen. Keep this project: you can go on from it in the next lesson. (The editor can not save a project as a starter kit yet.)",
     gaps="""- The editor does not yet let you paint solid walls by hand in this view the way the lesson on tile pictures describes; the dungeon panel makes the walls.
 - Typing into the Code tab is done by hand here; a pasted script works the same. The test driver typing it is not built yet.
 - Enemies are simple: they walk towards you and never hurt you. A game with health is a later lesson.""",
@@ -364,7 +364,7 @@ You start from a **Blank** project and finish with the **Scribble Dungeon** kit.
         ("lesson5-side-6", "side-scroller, at the door with all five coins, E: `Level won! Coins 5 of 5`"),
     ],
     mistake=MISTAKE,
-    have="The whole game as one script of about 220 lines and a dungeon made in the 2D panel, playable in three views. Save it as a kit with **File > Export as starter kit**. **[theory]** for the clicks; proven for the script.",
+    have="The whole game as one script of about 220 lines and a dungeon made in the 2D panel, playable in three views. Keep the project: [Lesson 6](lesson-6-send-to-a-friend.md) sends it to a friend. **[proven]** for the script, in the check run.",
     gaps="""- The view is chosen when the dungeon is made (the panel's **View**), not in the game: switching means **Make dungeon** again. A key that changes the view while you play would need the three dungeons side by side in the project (not built).
 - The red beans only chase and never hurt you, and there is no health: a game with damage is a later lesson.
 - Painting walls by hand into the generated dungeon from the editor is still missing (gap in [the gaps list](../lessons/EDITOR-GAPS.md)).""",

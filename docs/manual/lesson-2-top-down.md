@@ -362,7 +362,7 @@ The same message shape (`attempt to call a nil value (field 'xxx')`) always mean
 
 ## What you have
 
-A top-down dungeon game of about 160 lines you typed yourself, with Kenney's art and credit on screen. Save it as a kit with **File > Export as starter kit** so the next lesson can start from it. **[theory]**
+A top-down dungeon game of about 160 lines you typed yourself, with Kenney's art and credit on screen. Keep this project: you can go on from it in the next lesson. (The editor can not save a project as a starter kit yet.)
 
 ## What is not there yet (so you are not surprised)
 

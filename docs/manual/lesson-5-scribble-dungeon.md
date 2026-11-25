@@ -464,7 +464,7 @@ The same message shape (`attempt to call a nil value (field 'xxx')`) always mean
 
 ## What you have
 
-The whole game as one script of about 220 lines and a dungeon made in the 2D panel, playable in three views. Save it as a kit with **File > Export as starter kit**. **[theory]** for the clicks; proven for the script.
+The whole game as one script of about 220 lines and a dungeon made in the 2D panel, playable in three views. Keep the project: [Lesson 6](lesson-6-send-to-a-friend.md) sends it to a friend. **[proven]** for the script, in the check run.
 
 ## What is not there yet (so you are not surprised)
 

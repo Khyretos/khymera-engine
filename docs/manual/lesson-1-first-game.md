@@ -16,7 +16,7 @@ Every picture is from the real editor, clicked by a program like a person would 
 
 ## Make the game [theory]
 
-1. Open the **Projects** page. It is the first page when the editor starts. Later, press ++ctrl+shift+o++, or press ++ctrl+p++ and type `Projects`. (There is no **Projects** entry in the **File** menu yet: gap G13.)
+1. Open the **Projects** page. It is the first page when the editor starts. Later, press ++ctrl+shift+o++, or press ++ctrl+p++ and type `Projects`. (Today the **File** menu also has **Projects**.)
 2. Click **New game**, next to the search box. A small box opens: *A new game from the starter template*.
 
 ![The New game box with its name field](lessons-media/lesson1-02-new-game-box.jpg)

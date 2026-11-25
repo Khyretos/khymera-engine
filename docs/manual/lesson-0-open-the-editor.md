@@ -1,20 +1,26 @@
 # Lesson 0: open the editor and look around
 
-You will: start the editor, look at the projects list, and learn what the parts of the window are. No typing.
+You will: start the editor, make a project, and learn what the parts of the window are. No code.
 Time: 5 minutes.
 
-Tags (docs/lessons/feel/proof-tags.md): a step is **[proven]** when a mouse-driven run did it and its pictures were looked at (the New project steps: builds 43 and 44, 2026-11-25); the rest is **[theory]**. The pictures were taken by a mouse-driven run (`tools/editor/lessons_shots.py`, 2026-11-24) and are the proof that the screens look like this, not that every step passes.
+Tags (docs/lessons/feel/proof-tags.md): a step is **[proven]** when a mouse-driven run did it and its pictures were looked at
+(builds 43 and 44, 2026-11-25); the rest is **[theory]**. Every picture is from the real editor, taken by a program that moved
+the mouse and clicked like a person.
 
-Every picture on this page was taken from the real editor on a real graphics card (Vulkan), by a program that
-moved the mouse and clicked like a person ("driver-clicked").
+## Start it
 
-## Start it [theory]
+1. **[theory]** Double-click **Kreative Kompas Engine** in your application menu (the icon with the compass).
+2. **[proven]** The first window is the **launcher**, titled **Kreative Kompas Engine**. It is not the editor yet. You see:
 
-1. Double-click **Kreative Kompas Engine** in your application menu (the icon with the compass).
-2. The editor opens on the **Projects** page: a list of every game and demo. On the left is the **Scene** list, on
-   the right the **Inspector**, at the bottom the game's own panel with **Problems** and **Output**.
+   | Where | What it shows |
+   |---|---|
+   | top right | **New project** and **Open folder...** |
+   | left | **Your projects** (**Recent**, **All projects**) and **Project folders** (your own **Kreative Kompas Projects** folder, **Engine games**, **Engine demos**, **Add a folder...**) |
+   | middle, the first time | **Welcome! Let's make your first game.** with **Make my first game**, **Open the Showcase** and **Show every game** |
+   | right | **Pick a game**: click a game's card to see it here, double-click to open it |
 
-![The Projects page right after start](lessons-media/lesson0-01-projects-page.jpg)
+![The launcher the first time: Welcome in the middle, New project top right](lessons-media/lesson0-b44-launcher.jpg)
+*The launcher the first time (build 44)*
 
 ## Make a project
 
@@ -37,30 +43,27 @@ moved the mouse and clicked like a person ("driver-clicked").
 
 4. **[proven]** Click **Make and open**. The game's folder is made and the editor opens on your project.
 
-If you open one of the engine's own games from the list instead: click it, and on the right you see what it is made of. **[theory]** A game that is not built yet shows a yellow line **Not built yet**; then the button builds it first (**Build and open**), or, in older builds, **Open in editor** stays grey until someone has built it with the command `./kke build starter_game`.
+If you open one of the engine's own games instead: click it in the list, and on the right you see what it is made of. **[theory]** In a build made from the source code, a game that is not built yet says **Not built yet**; **Build and open** builds it first.
 
-![Open in editor is grey for a project that is not built yet (an older build)](lessons-media/lesson0-03-open-in-editor.jpg)
-*Open in editor is grey for a project that is not built yet (an older build)*
+## The editor, after Make and open
 
-> [!NOTE]
-> Needing a command is a known problem in builds from source. It is number G9 in [the gaps list](../lessons/EDITOR-GAPS.md).
+**[proven]** The editor opens around your game. This picture is of a **2D top-down dungeon** project; your game shows in the middle instead, and a **Blank** or **3D base** project has one more tab at the bottom (**Rigid bodies (Jolt)**).
 
-## The parts of the window [theory]
+![The editor after Make and open: Scene and Project on the left, the game in the middle, Inspector and Assistant on the right](lessons-media/lesson0-b44-editor.jpg)
+*The editor after **Make and open** (build 44)*
 
-| Where | What it is | Try it |
+| Where | What it is | Try it **[theory]** |
 |---|---|---|
-| Left edge, icons | **Views**: one job each (Scene, Code, Graph, Procedural, Animation, Assets, UI) | Click the cube icon: the Assets view. Click the first icon to come back to Scene. |
-| Left, next to the icons | The side bar: the things in your game, your files, search | Open the **View** menu and click **Files** (or click the little page icon at the top of the left bar: its tip says Files) to see your game's folder. |
-| Middle | Your game, running | Open **Scene** and look: the character stands in a field. |
-| Right | The **Inspector**: every number of what you clicked | Click something in the Scene list, then look right. |
-| Bottom | **Problems** and **Output**: messages from the game | Leave it alone unless it shows a red number. |
-| Top | Menus: **File**, **Edit**, **View**, **Run**, **Help**, and the **Play** button | Open **Help**. |
+| Far left, a column of icons | The **views**, one job each: **Scene** (game pad), **Code** (`</>`), **Graph**, **Procedural**, **Animation**, **Assets** (box), **UI**. At the bottom: **Manual** (book), **Welcome** (house), **Editor settings** (gear). Hover an icon to read its name. <!-- source: EditorShellUi.cpp activityBar --> | Click `</>`, then the game pad to come back. |
+| Left, top | The **Scene** panel: what is in your game now (a new **Blank** project: the game itself and a **Camera**). | Click **Camera**. |
+| Left, bottom | The **Project** panel: your game's files and folders. | Open the `scripts` folder. If the panel is gone: **View** menu, **Show Project Files**. |
+| Middle | Your game, running, seen through the editor. | Look. |
+| Right | The **Inspector**: every number of what you clicked. Below it the **Assistant**. | Click something in the Scene panel, then look right. |
+| Bottom | Tabs such as **Scripts (Lua)**, **Performance**, **Problems** and **Output**: messages from the game. | Click **Problems**. |
+| Top | The menus **File**, **Edit**, **View**, **Run**, **Help**, a **Play** button and a search box. | Open **View**. |
 
-![The left bar after clicking Files](lessons-media/lesson0-04-left-files.jpg)
-
-![The Assets view of the showcase: the left bar says No game folder, the Asset tab at the bottom says No model picked](lessons-media/lesson0-05-left-assets.jpg)
-
-![The Scene view: the running game in the middle](lessons-media/lesson0-06-left-scene.jpg)
+![The View menu open, with Show Project Files](lessons-media/lesson0-b44-view-menu.jpg)
+*The **View** menu (build 44): **Show Scene Tree**, **Show Project Files**, ... and **Panels** for every other panel*
 
 > [!TIP]
 > Lost? Press ++ctrl+p++ and type what you want ("manual", "play", "export"). The box at the top of the window
