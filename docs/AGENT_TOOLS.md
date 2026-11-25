@@ -175,7 +175,9 @@ this computer for requests, so an agent (or you, from a terminal) can work in
 the running game the way a person at the keyboard does:
 
 ```bash
-./kke live ping                         # which programs are open, on which port
+./kke live ping                         # which programs are open, on which port: each answer names its
+                                        # project (project_name, project_id, project_folder) and says
+                                        # "launcher": true for the start screen, which has the same title
 ./kke live lua "print(#world.bodies())" # run Lua in the game; what it printed comes back
 ./kke live command list                 # every editor command (the palette's list)
 ./kke live command view.problems        # run one

@@ -11,6 +11,7 @@
 #include "kke/EditorShell.h"
 #include "kke/InputDevices.h"
 #include "kke/EditorUi.h"
+#include "kke/GameManifest.h"
 #include "kke/InputDevices.h"
 #include "kke/Log.h"
 #include "kke/UiProbe.h"
@@ -456,7 +457,20 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
                    { "editor", editor && editor->open() }, { "paused", app.isPaused() } };
         editorState(r);
         if (project && *project) r["project"] = project;
-        if (auto* scripts = app.getModule<ScriptModule>()) r["game_folder"] = scripts->gameFolder();
+        std::string folder = project && *project ? std::string(project) : std::string();
+        if (auto* scripts = app.getModule<ScriptModule>()) {
+            r["game_folder"] = scripts->gameFolder();
+            if (folder.empty()) folder = scripts->gameFolder();
+        }
+        // Tells a project apart from the launcher (both carry the same window title until the project sets its own):
+        // which game.json this program runs, and whether it shows the start screen.
+        const GameManifest manifest = currentProjectManifest(folder);
+        r["project_name"] = manifest.title;
+        r["project_id"] = manifest.id;
+        std::error_code ec;
+        const auto absolute = folder.empty() ? std::filesystem::path() : std::filesystem::absolute(folder, ec);
+        r["project_folder"] = ec ? folder : absolute.lexically_normal().string();
+        r["launcher"] = editor && !(project && *project) && editor->startScreenActive();
         return r.dump();
     }
     if (what == "lua") {
