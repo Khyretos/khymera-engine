@@ -55,10 +55,10 @@ public:
     // Every number a game or a player can turn (docs/RENDERING_PRINCIPLES.md: every effect tunable).
     struct Settings {
         float size = 1.0f;         // times each drop's radius
-        float opacity = 0.55f;     // 0 = no spray drawn .. 1 = full (times the player's graphics.waterSpray)
+        float opacity = 0.75f;     // 0 = no spray drawn .. 1 = full (times the player's graphics.waterSpray); 0.75 from the 140b sweep: 0.55 was thin, 0.95 blotchy
         float stretch = 0.025f;    // seconds of flight a streak shows (motion blur; 0 = round drops)
         float maxStretch = 0.12f;  // metres: the longest streak (a very fast drop stays a streak, not a line)
-        float mist = 0.35f;        // 0 = clear drops (glints and the sky) .. 1 = white mist
+        float mist = 0.6f;         // 0 = clear drops (glints and the sky) .. 1 = white mist; 0.6 from the 140b sweep: 0.35 dark sticks on dark walls, 0.85 snowy
         glm::vec3 tint{ 0.82f, 0.9f, 0.95f }; // sRGB: the mist's colour
     };
     // The settings, to change.
