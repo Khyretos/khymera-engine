@@ -88,50 +88,133 @@ is, in the repository and in the build: **[docs/WHERE_IS_WHAT.md](docs/WHERE_IS_
 | `default` | Core engine with Jolt, Lua and networking; the smallest, fastest build |
 | `everything` | Adds AMD FEMFX deformable physics and the GPU profiler |
 | `everything-release` | `everything`, optimized (`RelWithDebInfo`) in `build-release/`; use this to judge performance |
+| `steam-deck`, `handheld-pc` | Release builds tuned for the Steam Deck and for ROG Ally / Legion Go class handhelds |
+| `low-end-pc` | Old PCs without AVX2: baseline x86-64, FEMFX off |
+| `android-arm64`, `android-arm64-store`, `android-x86_64` | Android (device, Google Play shipping build, emulator) |
+| `web` | The web export (WebGL2, through Emscripten) |
+
+Presets are listed in `CMakePresets.json`; the platform pages are
+[docs/PLATFORMS.md](docs/PLATFORMS.md), [docs/ANDROID.md](docs/ANDROID.md) and
+[docs/WEB.md](docs/WEB.md). Assets that are not CC0 (paid packs) are read from
+the folder `KKE_ASSETS_DIR` names and never committed: `KKE_ASSETS_DIR=... ./kke editor`
+([docs/ASSETS.md](docs/ASSETS.md)).
 
 Windows (MinGW cross build) and Android builds run in Docker
 (`docker compose -f build-setup/docker-compose.yml run --rm windows`); macOS and MSVC builds run on GitHub
 Actions. Platforms, hardware targets and consoles: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 
-## Demos
+## What is in the box
 
-Games are in `bin/games/` and feature demos in `bin/demos/`; `./kke game NAME`
-and `./kke demo NAME` start them.
+| Part | What it is | Start it |
+|---|---|---|
+| **The editor** | A VS Code-style editor that opens any project folder: scene, assets, Lua and node scripts, Problems, a manual in the Help menu. It runs inside the game, so you edit the thing you are playing | `./kke editor` |
+| **Games** | Complete games made with the engine, and the template you copy for your own | `./kke game NAME` |
+| **Demos** | One small program per engine feature, each with its own README | `./kke demo NAME` |
+| **Tools** | The `kke` launcher, the art cooker, the Lua checker, the dedicated server, benchmarks, CI checks | `./kke tool NAME` or `./kke list` |
+| **Tests** | Every unit test | `./kke tests` |
 
-| Executable | What it shows |
+`./kke` with nothing after it lists every program and how to start it. The
+folders of the build and of the repository are in
+[docs/WHERE_IS_WHAT.md](docs/WHERE_IS_WHAT.md).
+
+## The editor
+
+`./kke editor` opens the **launcher**: recent projects, every game and demo,
+*Open folder* and *New game*. Open a project and the editor opens around the
+running game; **F2** toggles it in any developer build. What it does today is
+described panel by panel in [docs/EDITOR.md](docs/EDITOR.md); the short list:
+
+- Build a scene: **+ Add** (shapes, lights, cameras, models, groups), components (rigid body, collider, trigger, script, breakable, sound), prefabs, and an inspector that shows every value.
+- Write code: a Code tab with Lua and data checks, a node-graph view, a timeline, animation and state-machine panels, terrain, cloth, zones, the 2D panel.
+- Look after the project: Problems, Output, a project health panel and history, tooltips on every control, and the manual (Help > Manual, Shift+F1).
+- Ship it: **Export** bakes a game to its own folder with the libraries and only the assets it uses ([docs/EDITOR.md, "Export"](docs/EDITOR.md#export-task-66)).
+
+## Games
+
+`./kke game NAME` starts a game; the build puts them in `bin/games/`. Each
+folder in [games/](games/README.md) has its own README.
+
+| Start | What it is |
 |---|---|
-| `kke_demo` | The walkable showcase: an animated character in a small level using every system. WASD/Shift/Space to move, V for first/third person, left click or RT to shoot, E or Y to push, Esc or Start for the menu (it plays fully on a controller), F1 for engine panels. `KKE_NET=host` / `KKE_NET=join:<ip>` for multiplayer |
-| `sandbox` | Browse your asset packs, build a level on a grid, save and load it, make props breakable and throw things at them |
-| `physics_demo` | FEMFX deformable bodies, fracture and plasticity (needs the `everything` preset) |
-| `melt_demo` | Pour lava on ice, wax, chocolate and aluminium and watch them melt |
-| `sea_demo` | Drive a boat over the swell; foam floats, iron sinks |
-| `jiggle_demo` | Jelly on a plate and soft-tissue bones on a jogging character |
-| `character_creator` | Make a realistic person with about 300 sliders on MakeHuman's CC0 human; save it and share it as a short code |
-| `farm_demo` | You are a dog on a farm; sheep, cows, pigs, horses and a fox react to you (AI core) |
-| `procedural_demo` | A spider, a beetle, a dog and a person walking over hills with no animation clips: procedural gaits, look-at, FABRIK, and active ragdolls that stagger, fall and get up |
-| `pet_companion` | You and a pug in a garden: come, sit, stay, fetch and pet it with mouse, controller or touch; it reads what you do and never gets in your way (AI core, orders) |
-| `platoon` | Command a squad of six against a dug-in enemy: select, formations, take cover, focus fire, an order wheel; both sides run on the AI core |
-| `audio_demo` | Every audio case, one station each: rooms, a great hall, walls of wood, glass and stone, a sound round through a door, crates, footsteps, binaural, pings (headphones recommended) |
-| `climb_race` | Race up a generated mountain: pick each hold with the triggers and bumpers, manage stamina, IK hands and feet, loose rock falls; a start menu where controllers press A to join (up to 4 players, split screen) and 0-5 CPU climbers |
-| `racing` | Oval races of up to 24 cars (NASCAR style, a pit lane), drifting for points and drag racing on Jolt's vehicle physics; cars dent where they're hit, lose power and can be totalled; tyre smoke, sparks, skid marks; a start menu, split screen and online (Synty Street Racer cars when the pack is there) |
-| `flying_demo` | Stunt planes over a generated island: race through rings, score loops and rolls, or take off and fly anywhere; up to 4 players in split screen and more online, each with a gamepad, keyboard and mouse, or a flight stick, swapped any time from the pause menu (Synty stunt plane when the pack is there) |
-| `party` | A friendslop party: eight minigames (obstacle course, flaming jump rope, glass bridge you can fall through, button-mash tug of war, red light green light, falling hex floors, sumo, hot potato) played as a show of rounds with points and a podium; beans you dress up, up to 4 on one screen, CPU beans, host and join online, voice chat |
-| `tennis` | Singles and doubles with a FEMFX rubber ball that squashes on the racket and the court: topspin, flat, slice and lob, real scoring with tiebreaks; a start menu where controllers press A to join (up to 4 players, split screen) and CPU players; online matches; a sport center of ten courts with a crowd of up to 100 (needs the `everything` preset) |
-| `duel` | A one-on-one fist fight in a ring, best of three: jab, uppercut, knee, block and parry, dodge; knockdowns are ragdolls. Against a bot on the AI core, or F2 for two players |
-| `rollback_fight` | One on one online with rollback netcode: punch, kick, sweep, flying kick, block. Host, join by address or join code, Find a match on the relay, or watch; also against a bot, two on one machine, and a simulated 100 ms connection to feel what rollback hides |
-| `goblin_horde` | Hold a ruined fort against waves of Synty goblins: crowd AI that surrounds you, waits its turn and breaks and runs; sword slashes, a great swing, ragdolls (needs the goblin packs) |
-| `rmlui_demo` | The game UI toolkit: menus, settings, inventory drag and drop, HUD, and a live input tester |
-| `imgui_demo` | Dear ImGui's full widget demo |
+| `./kke game kke_demo` | The walkable showcase: a course where every spot shows one part of the engine, with an animated character. WASD/Shift/Space to move, V for first/third person, left click or RT to shoot, E or Y to push, Esc or Start for the menu (it plays fully on a controller), F1 for engine panels. `KKE_NET=host` / `KKE_NET=join:<address>` for multiplayer. `first_lua_game` (break the targets, only Lua) runs inside it |
+| `./kke game sandbox` | Browse your asset packs, build a level on a grid, save and load it, make props breakable and throw things at them |
+| `./kke game character_creator` | Make a realistic person with about 300 sliders on MakeHuman's CC0 human; save it and share it as a short code |
+| `./kke game pet_companion` | You and a pug in a garden: come, sit, stay, fetch and pet it with mouse, controller or touch; it reads what you do and never gets in your way |
+| `./kke game platoon` | Command a squad of six against a dug-in enemy: select, formations, take cover, focus fire, an order wheel; both sides run on the AI core |
+| `./kke game climb_race` | Race up a generated mountain: pick each hold with the triggers and bumpers, manage stamina, IK hands and feet, loose rock falls; controllers press A to join (up to 4 players, split screen) and 0-5 CPU climbers |
+| `./kke game racing` | Oval races of up to 24 cars (a pit lane), drifting for points and drag racing on Jolt's vehicle physics; cars dent, lose power and can be totalled; split screen and online |
+| `./kke game party` | A party game of eight minigames (obstacle course, flaming jump rope, glass bridge, tug of war, red light green light, falling hex floors, sumo, hot potato) played as rounds with a podium; up to 4 on one screen, CPU beans, online, voice chat |
+| `./kke game tennis` | Singles and doubles with a FEMFX rubber ball: topspin, flat, slice and lob, real scoring; split screen, CPU players, online; a sport center of ten courts (needs the `everything` preset) |
+| `./kke game duel` | A one-on-one fist fight in a ring, best of three: jab, uppercut, knee, block, parry, dodge; knockdowns are ragdolls. Against a bot, or F2 for two players |
+| `./kke game rollback_fight` | One on one online with rollback netcode: host, join by address or code, find a match on the relay, or watch; also against a bot, with a simulated 100 ms connection |
+| `./kke game goblin_horde` | Hold a ruined fort against waves of goblins: crowd AI that surrounds you, waits its turn and breaks and runs (needs the goblin packs) |
+| `./kke game biomes` | A camera flight through three landscapes on the engine's terrain: meadow forest, alpine valley and arid desert |
+| `./kke game cookbook` | The C++ half of the [cookbook](docs/cookbook/index.md): the starter level plus the eight camera types, shake and animated mannequins |
+| `./kke game kreative_destruction` | An incremental demolition game in progress: break houses, carry the pieces to the skip, get paid, buy better tools |
+| `./kke game chaos_buddies` | A goofy base-destruction party game in progress (spec first, see its README) |
+| `./kke editor scribble_dungeon` | A project folder for [Lesson 2](docs/manual/lesson-2-kenney-game.md): one dungeon in three views with Kenney's CC0 art, built through the editor (the lesson is still a plan) |
+| `tools/new_game NAME` | Not a game: copies [games/template](games/template/README.md), a character you can walk, jump and climb with and a level in Lua, as the start of your own |
+| `games/command_kit` | Not a game: the order-giving library that `pet_companion` and `platoon` share |
 
 The character in `kke_demo` is Quaternius' Universal Animation Library
 mannequin (CC0), `assets/animations/UAL1_Standard.fbx`, which is in the
-repository; put `UAL2.fbx` next to it for the real vault and climb clips. Demos
-that use Synty packs need your own copy in `assets/synty/`; paid packs are
-never part of this repo ([assets/README.md](assets/README.md)).
+repository; put `UAL2.fbx` next to it for the real vault and climb clips. Games
+and demos that use Synty packs need your own copy in `assets/synty/`; paid
+packs are never part of this repo ([assets/README.md](assets/README.md)).
 
 Every game opens with the 4.5-second Kreative Kompas logo intro. Any key
 skips it, `app.setIntroEnabled(false)` turns it off, and `KKE_SKIP_INTRO=1`
 skips it for one run.
+
+## Demos
+
+`./kke demo NAME` starts a demo (`_demo` may be left out); the build puts them
+in `bin/demos/`. Each folder in [demos/](demos/README.md) says what you see and
+which keys to press. Every demo shows its own feature and all the engine's
+systems ([docs/DEMO_COVERAGE.md](docs/DEMO_COVERAGE.md)).
+
+| Start | What it shows |
+|---|---|
+| `./kke demo anim` | Animation tools side by side |
+| `./kke demo audio` | Ten listening stations, one per sound feature: rooms, a great hall, walls of wood, glass and stone, a sound round a door, footsteps, binaural, pings (headphones recommended) |
+| `./kke demo cloth` | Cloth and other soft, thin things |
+| `./kke demo crowd` | Thousands of people living in a small town |
+| `./kke demo destruction` | Breaking things the way they really break |
+| `./kke demo dungeon` | A dungeon in the dark, lit by the torch you carry |
+| `./kke demo farm` | A dog on a farm; sheep, cows, pigs, horses and a fox react to you (AI core) |
+| `./kke demo flying` | Stunt planes over a generated island: rings, loops and rolls, up to 4 players in split screen, gamepad, keyboard or flight stick |
+| `./kke demo imgui` | Dear ImGui's full widget demo |
+| `./kke demo jiggle` | Secondary motion: jelly on a plate and soft-tissue bones on a jogging character |
+| `./kke demo melt` | Pour lava on ice, wax, chocolate and aluminium and watch them melt |
+| `./kke demo particles` | Every particle effect |
+| `./kke demo physics` | Soft and breakable objects, fracture and plasticity (AMD FEMFX; needs the `everything` preset) |
+| `./kke demo procedural` | A spider, a beetle, a dog and a person walking over hills with no animation clips: procedural gaits, look-at, FABRIK, and active ragdolls |
+| `./kke demo rmlui` | The game UI toolkit: menus, settings, inventory drag and drop, HUD, and a live input tester |
+| `./kke demo sea` | Ships on an open sea: drive a boat over the swell; foam floats, iron sinks |
+| `./kke game starter_game` | The 2D toolkit (`two_d_demo`, Lua only): see its README |
+| `./kke demo unity_import` | Unity Asset Store packs as the engine reads them |
+| `./kke demo voxel` | Voxel worlds you dig and build in: a hill with caves, a sharp stone ruin, a block plot |
+| `./kke demo walk` | A walk where the body reacts to the world: dunes, stairs, a tight hallway, a narrow wall, a bell to reach, a lantern to pick up |
+| `./kke demo water` | Water breaking out of a tank |
+| `./kke demo wfc` | Wave Function Collapse builds a dungeon and a town block from Synty pieces while you watch, then you walk in it |
+| `./kke demo worlds` | Every way the engine builds worlds, one scene per algorithm: terrain, voxels, marching cubes, dual contouring, far land, WFC |
+
+## Tools
+
+`./kke list` shows every program. The ones you will use first
+([tools/README.md](tools/README.md) has the rest):
+
+| Command | What it does |
+|---|---|
+| `./kke new NAME` / `tools/new_game NAME` | Make a game from the template |
+| `./kke build`, `./kke run NAME`, `./kke bake NAME` | Build, run and bake a game (the same commands an AI agent uses, with `--json`, [docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md)) |
+| `./kke tool kke_cook ...` | The art cooker |
+| `./kke tool kke_lua_check FILE` | The Lua checker ([docs/LUA_CHECK.md](docs/LUA_CHECK.md)) |
+| `./kke gen dungeon --seed 42` | Make a world: dungeon, wfc, city (`./kke gen list`) |
+| `./kke tests` | The unit tests |
+| `./kke benchmark` | Play every demo and write a hardware report ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)) |
+| `./kke mcp` | The same commands as an MCP server for Claude or a local model |
+| `./kke install-icon` | The Kreative Kompas icon in your Linux taskbar and menu |
 
 ## Writing a game
 
@@ -170,6 +253,10 @@ example per system; Lua scripting is covered in
 | Document | Contents |
 |---|---|
 | [Docs site](https://khyretos.github.io/kk-engine/) | Getting started, tutorials, the cookbook, guides and the Lua API reference, searchable |
+| [docs/EDITOR.md](docs/EDITOR.md) | The editor, panel by panel |
+| [docs/cookbook/](docs/cookbook/index.md) | Recipes, each one run by CI |
+| [docs/DEMO_COVERAGE.md](docs/DEMO_COVERAGE.md) | Which demo shows which engine system |
+| [docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md) | The `./kke` commands an AI agent or a script can call, with `--json` |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Current state of every system and the next gap in each |
 | [docs/BUGS.md](docs/BUGS.md) | Every defect found, its cause and fix |
 | [docs/ACTION_PLAN.md](docs/ACTION_PLAN.md) | Everything asked for, in priority order |

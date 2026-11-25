@@ -65,6 +65,10 @@ jobs:
         run: python3 -W error tools/project/test_gather_assets.py
       - name: The docs and the website name the C++ standard the engine is built with (task 102e)
         run: python3 -W error tools/ci/check_cpp_standard.py
+      - name: The README shows how to start every game and demo (task 59)
+        run: python3 -W error tools/ci/check_readme_programs.py
+      - name: The README check fails for a program it does not name
+        run: python3 -W error tools/ci/test_check_readme_programs.py
       - name: Every lesson says what, why and how, and the index is current (task 155)
         run: python3 -W error tools/ci/check_lessons.py
       - name: The lessons tool finds, checks and indexes lessons (task 155)
