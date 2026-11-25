@@ -18,6 +18,9 @@
 --   SPAR_CAM=follow the usual camera behind you in SPAR=auto (default: from the side, both bodies in view)
 --   SPAR_CAM=close  the side camera nearer, both fighters head to toe, standing back when one lies (a close look at a hit or a get-up; tasks 196b, 196c)
 --   SPAR_TRACE=1    the partner's ragdoll state, lean and balance in the log four times a second (196b)
+--   SPAR_FALL=facedown  every knockdown of the partner (a connected one, and SPAR=auto's finisher) throws it
+--                   forward onto its chest, so it gets up face down on its hands and knees; SPAR_FALL=faceup
+--                   onto its back. Default: the blow decides (from the front: mostly on its back)
 --   SPAR_BOT=1      joined online (task 181): you close in on the host's partner and swing by yourself
 --                   (a light every 1.6 s, from a side that changes), for tests and the two-window video
 --   BLADE=0         a sphere in front of the swinger hits, as in 175 (default since 175b: the blade is
@@ -151,6 +154,22 @@ local foeDown, upUntil = false, 0
 local foeLook = nil -- where the partner faces now (eases toward you; task 196)
 local foeRag = "animated" -- the ragdoll's state last frame
 local trace, traceAt = opt("spar_trace") == "1", nil
+-- SPAR_FALL=facedown|faceup: a knockdown the same way every time, for a look at each get-up. A blow that only just
+-- puts the body down (a push under its balance's 4.5 m/s) crumples it whichever way its pose leans, so the way it
+-- lands is luck; this one is the push the physics tests use (JoltRagdoll.AFaceDownBodyGetsUpOnHandsAndKneesThenStands:
+-- 6 m/s at the torso, from behind), along the partner's own front (or back), whatever side the blow came from.
+local fallWay = opt("spar_fall")
+if fallWay ~= "facedown" and fallWay ~= "faceup" then fallWay = nil end
+local FORCED_FALL_PUSH = 6.0
+-- The blow a forced knockdown lands instead: at the torso, along the front (face down) or the back (face up), and
+-- the attacker on the other side. Nil when SPAR_FALL is not set.
+local function forcedFallBlow()
+  if not fallWay then return nil end
+  local front = Vec(foeDir.x, 0, foeDir.z)
+  front = front:length() > 0.01 and front:normalized() or Vec(0, 0, 1)
+  local along = fallWay == "facedown" and front or front * -1
+  return foePos + Vec(0, 1.3, 0), along * FORCED_FALL_PUSH, foePos - along * 1.5
+end
 local foeFallsSaid = 0 -- falls already in the log (task 196b: a fall from leaning too far is never silent)
 -- Turns `from` toward `to` (flat unit vectors) at most 300 degrees a second: a person's quick turn.
 local function turnToward(from, to, dt)
@@ -179,7 +198,8 @@ local function finisherFall(from)
   if foeFallsSaid > 0 or foeDown then return end
   local along = Vec(foePos.x - from.x, 0, foePos.z - from.z)
   along = along:length() > 0.01 and along:normalized() or Vec(0, 0, 1)
-  local r = ragdoll.hit(body, foePos + Vec(0, 1.2, 0), along * 1.5 * PART_PUSH, { fall = true, from = from })
+  local point, push, by = forcedFallBlow()
+  local r = ragdoll.hit(body, point or (foePos + Vec(0, 1.2, 0)), push or (along * 1.5 * PART_PUSH), { fall = true, from = by or from })
   say(string.format("the partner's %s: %s (the finisher's blow: SPAR=auto always has one fall)", r.part or "body", r.reaction))
   foeFallsSaid = ragdoll.info(body).falls
   foeDown, bodyLoop = true, nil
@@ -434,7 +454,12 @@ local function feel(e)
       local fall = e.outcome == "killed" or e.outcome == "knockdown"
       local brace = (e.outcome == "blocked" or e.outcome == "guard broken") and 1 or 0
       local away = Vec(e.push.x, e.push.y, e.push.z)
-      local r = ragdoll.hit(body, e.point, away * PART_PUSH, { brace = brace, fall = fall, from = player.position() })
+      local point, push, by = e.point, away * PART_PUSH, player.position()
+      if fall then -- SPAR_FALL: the knockdown lands one way every time
+        local fp, fpush, fby = forcedFallBlow()
+        if fp then point, push, by = fp, fpush, fby end
+      end
+      local r = ragdoll.hit(body, point, push, { brace = brace, fall = fall, from = by })
       if r.reaction ~= "none" then say(string.format("the partner's %s: %s", r.part or "body", r.reaction)) end
       if r.reaction == "fall" then foeFallsSaid = ragdoll.info(body).falls end
       if fall then foeDown, bodyLoop = true, nil end
@@ -877,7 +902,7 @@ hook.Add("Think", "sparring.frame", function(dt)
         foeDown, bodyLoop = true, nil
       elseif r.state == "rising" then
         if hasClip("Crouch_Idle_Loop") then anim.play(body, "Crouch_Idle_Loop", 0.3) end
-        say("the partner gets up")
+        say("the partner gets up " .. (r.faceUp and "face up" or "face down"))
       elseif r.state == "settling" or r.state == "animated" then
         if foeRag == "rising" or foeRag == "limp" then
           anim.play(body, "Idle_Loop", 0.3)
