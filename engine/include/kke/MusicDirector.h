@@ -84,18 +84,23 @@ struct MusicSegmentDef {
 class MusicTempoMap {
 public:
     MusicTempoMap() : MusicTempoMap(MusicSegmentDef{}) {}
+    // The map of `segment`'s bars, metre and tempo changes.
     explicit MusicTempoMap(const MusicSegmentDef& segment);
     // The seconds at a beat of the tempo map.
     double secondsAtBeat(double beat) const;
     double beatAt(double seconds) const;   // fractional beats from the start
     double beatOfBar(int bar) const;       // the beat a bar starts on
+    // The seconds a bar (0-based) starts at.
     double secondsAtBar(int bar) const { return secondsAtBeat(beatOfBar(bar)); }
     // The bar a beat is in, and (optionally) the beat inside it, both 0-based.
     int barAt(double beat, double* beatInBar = nullptr) const;
+    // The tempo at a beat.
     float bpmAt(double beat) const;
+    // The beats in a bar at a beat.
     int beatsPerBarAt(double beat) const;
 
 private:
+    // A stretch of one metre and one tempo (or one ramp): where it starts in beats, seconds and bars, and how long it is.
     struct Section {
         double beat = 0.0, seconds = 0.0; // where it starts
         int bar = 0;
@@ -103,6 +108,7 @@ private:
         double bpm0 = 120.0, bpm1 = 120.0; // at its start and end (the same unless it ramps)
         double beats = 0.0;                // its length; the last one never ends
     };
+    // The section a beat falls in.
     const Section& sectionAtBeat(double beat) const;
     std::vector<Section> m_sections;
 };
@@ -142,7 +148,9 @@ public:
     // in order (0 for one that did not start).
     virtual std::vector<uint32_t> start(const std::vector<MusicVoiceSpec>& voices, uint32_t reference, double atSeconds,
                                         const std::vector<uint32_t>& fadeOut, float fadeOutSeconds) = 0;
+    // Fades a voice to `gain` over `seconds`.
     virtual void setGain(uint32_t voice, float gain, float seconds) = 0;
+    // Stops a voice, fading out over `fadeSeconds` (0: at once).
     virtual void stop(uint32_t voice, float fadeSeconds) = 0;
     virtual double position(uint32_t voice) const = 0; // seconds into its sound
     virtual double length(uint32_t voice) const = 0;   // the sound's length in seconds
@@ -156,10 +164,15 @@ public:
     MixerMusicBackend(AudioMixer& mixer, std::function<SoundHandle(const std::string&)> load) : m_mixer(mixer), m_load(std::move(load)) {}
     std::vector<uint32_t> start(const std::vector<MusicVoiceSpec>& voices, uint32_t reference, double atSeconds, const std::vector<uint32_t>& fadeOut,
                                 float fadeOutSeconds) override;
+    // Fades the mixer voice to `gain`.
     void setGain(uint32_t voice, float gain, float seconds) override { m_mixer.fade(voice, gain, seconds); }
+    // Fades the mixer voice out and stops it (0 seconds: stops at once).
     void stop(uint32_t voice, float fadeSeconds) override;
+    // Seconds into the voice's sound.
     double position(uint32_t voice) const override { return m_mixer.voiceSeconds(voice); }
+    // The voice's sound's length in seconds.
     double length(uint32_t voice) const override { return m_mixer.voiceLength(voice); }
+    // True while the mixer still plays the voice.
     bool playing(uint32_t voice) const override { return m_mixer.isPlaying(voice); }
 
 private:
@@ -170,6 +183,7 @@ private:
 // Plays adaptive music: segments with layers that fade in and out with a parameter, and transitions on the beat.
 class MusicDirector {
 public:
+    // A director that plays through `backend` (set one later with setBackend).
     explicit MusicDirector(MusicBackend* backend = nullptr) : m_backend(backend) {}
     // Sets what plays the sounds.
     void setBackend(MusicBackend* b) { m_backend = b; }
@@ -180,11 +194,15 @@ public:
 
     // ---- definitions (false with a reason for a wrong one)
     bool defineSegment(const MusicSegmentDef& segment, std::string* error = nullptr);
+    // Adds a transition rule (rules are tried in the order added).
     bool defineTransition(const MusicTransitionDef& transition, std::string* error = nullptr);
+    // Adds a stinger by its name.
     bool defineStinger(const MusicStingerDef& stinger, std::string* error = nullptr);
     // { "segments": [...], "transitions": [...], "stingers": [...] }
     bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
+    // True when a segment of this name is defined.
     bool hasSegment(const std::string& name) const { return m_segments.count(name) != 0; }
+    // The segment of this name, or null.
     const MusicSegmentDef* segment(const std::string& name) const;
     void clear(); // stops everything and forgets every definition
 
@@ -198,7 +216,9 @@ public:
     // At once, part way in: `seconds` into the segment, or from a bar (0-based; the tempo map says where it is).
     // A loop wraps a number past its end.
     bool playFrom(const std::string& segment, double seconds, float fadeIn = 0.0f, std::string* error = nullptr);
+    // The same, from a bar.
     bool playFromBar(const std::string& segment, int bar, float fadeIn = 0.0f, std::string* error = nullptr);
+    // Stops the music, fading over `fade` seconds (a waiting transition is dropped).
     void stop(float fade = 1.0f);
     // A one-shot on the next beat or bar (by its definition).
     bool stinger(const std::string& name, std::string* error = nullptr);
@@ -219,17 +239,21 @@ public:
     const std::string& current() const { return m_current; }
     // The segment a transition is waiting to start ("" when none).
     std::string pending() const { return m_stages.empty() ? std::string() : m_stages.back().name; }
+    // True while a segment plays.
     bool playing() const { return !m_current.empty(); }
     // Where the current segment is: the beat from its start (fractional), and the bar.
     float beat() const { return m_beat; }
+    // The bar (0-based) of the current segment.
     int bar() const { return m_bar; }
     // The current tempo and metre (they change inside a segment with a tempo map).
     float bpm() const;
+    // The beats in the current bar.
     int beatsPerBar() const;
     // A segment's beats and bars in time (nullptr for an unknown name).
     const MusicTempoMap* tempoMap(const std::string& segment) const;
     // Seconds into the current segment's loop.
     double position() const;
+    // The gain layer `layer` of the current segment is heading for (0 past the last).
     float layerGain(size_t layer) const { return layer < m_layerGain.size() ? m_layerGain[layer] : 0.0f; }
 
     // Something the music did: a beat, a bar, a new segment, the end or a stinger.
@@ -244,18 +268,26 @@ public:
     std::vector<Event> takeEvents();
 
 private:
+    // A segment started for a transition but not playing yet: its name, voices and layer gains.
     struct Stage {
         std::string name;
         std::vector<uint32_t> ids;
         std::vector<float> gains;
     };
+    // The first transition rule from `from` to `to` ("*" matches any), or null.
     const MusicTransitionDef* findTransition(const std::string& from, const std::string& to) const;
+    // A voice per layer of `s`, fading in over `fadeIn`; `gains` gets each layer's gain.
     std::vector<MusicVoiceSpec> specsFor(const MusicSegmentDef& s, float fadeIn, std::vector<float>& gains) const;
+    // The gain layer `l` should have now, from its parameter's value (rise, full, fade), times the layer's and segment's gain.
     float layerTarget(const MusicSegmentDef& s, const MusicLayerDef& l) const;
+    // The next moment of `when` after `pos`, in seconds into the segment (skipping one too near to catch).
     double boundary(const MusicSegmentDef& s, MusicWhen when, int gridBars, double pos, double length) const;
     void adopt(const Stage& st);        // a stage has started: it is the current segment
+    // Stops the voices of every waiting transition and forgets them.
     void cancelStages();
+    // Queues an event for takeEvents (at most 4096).
     void push(Event e);
+    // A segment's loop length: its bars by the tempo map, else its sound's length.
     double segmentLength(const MusicSegmentDef& s, uint32_t voice) const;
 
     MusicBackend* m_backend;

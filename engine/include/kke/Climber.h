@@ -49,6 +49,7 @@ namespace kke {
 // in tests/test_climb_wall.cpp.
 class Climber {
 public:
+    // Where the climb is: not on the wall, climbing, mantling over a lip, fallen off, or over the top.
     enum class State : uint8_t { Off, Climbing, Mantle, Fell, Topped };
     // How a hand is moving: a reach (trigger), or a catch out of a lunge.
     enum class Move : uint8_t { None, Precise, Catch };
@@ -273,6 +274,7 @@ public:
     const ClimbWall& wall() const { return m_wall; }
 
 private:
+    // One hand: the hold it is on, where it is, and its move (a reach or a catch) when moving.
     struct Hand {
         int hold = -1;           // holding (and not moving)
         glm::vec3 pos{0.0f};
@@ -285,6 +287,7 @@ private:
         float share = 0.0f;      // 0..1: moved aside for the other hand on the same hold
         float retry = 0.0f;      // s before a missed catch can try again
     };
+    // One foot: the foothold it is on (-1: hanging free) and a step under way.
     struct Foot {
         int hold = -1;           // -1 = off (hanging free)
         int next = -1;           // stepping onto this hold
@@ -292,6 +295,7 @@ private:
         glm::vec3 from{0.0f}, target{0.0f};
         float t = 1e9f;          // s into a step (>= stepTime: arrived)
     };
+    // A lunge: charging or in the air, its charge, aim, start and highest point.
     struct Dyno {
         bool charging = false, flying = false;
         float charge = 0.0f;
@@ -300,21 +304,32 @@ private:
         float t = 0.0f, rise = 0.3f;
     };
 
+    // The hold hand h would go to for this aim within `reach`, or -1.
     int findTarget(int h, const glm::vec2& aim, float reach) const;
+    // The foothold foot f would step onto (under the body, toward the aim), or -1.
     int findFoothold(int f, const glm::vec2& aim) const;
+    // Where hand h's reach is measured from: the other hand's hold while it hangs from it.
     glm::vec3 pivot(int h) const;
+    // True when hand h may take `hold` (there, not gone, not a foot-only hold, not the other hand's target or a foot's).
     bool usable(int hold, int h) const;
     // Where hand h would take `hold` (a lip: along it, under the shoulder).
     glm::vec3 pointOn(int h, int hold, const glm::vec3& hips) const;
     // Where hand h's knuckles are on `hold`: along a lip at `slide`, moved
     // aside by `share` of half a hand for another hand on the same hold.
     glm::vec3 gripAt(int h, int hold, float slide, float share) const;
+    // True when both hands hold the same ledge's lip (a jump is then a mantle).
     bool onOneLip() const;
+    // Starts hand h toward `target` (or a throw at nothing) while the body hangs from the other hand, paying its stamina.
     void launch(int h, int target, const glm::vec2& aim, float reach);
+    // Hand h arrives: takes its hold, or misses.
     void land(int h);
+    // Moves the hips under the hands and over the feet, in reach and off the rock.
     void updateBody(float dt);
+    // Steps the feet onto their footholds (a bumper or a pick) and moves the steps on.
     void updateFeet(const Input& in, float dt);
+    // Charges, launches and flies a lunge (or starts a mantle on one lip); falls when nothing is caught in time.
     void updateLunge(const Input& in, float dt);
+    // Hand h's shoulder for the hips at `hips`.
     glm::vec3 shoulderAt(int h, const glm::vec3& hips) const;
     // How much arm it takes from hand h's shoulder to `wrist` (round the
     // front of the chest when the wrist is past the other shoulder).
@@ -323,15 +338,23 @@ private:
     // `reaching`, every hand on its way to it) is within reach of its
     // shoulder, and stays off the rock.
     void fitArms(glm::vec3& hips, bool reaching) const;
+    // Moves `hips` until each used wrist is within arm's reach (two arms share the pull).
     void fitWrists(glm::vec3& hips, const glm::vec3 wrist[2], const bool use[2]) const;
     // The whole body (feet to head) out of the rock and out of ledges.
     void keepOffRock(glm::vec3& hips) const;
+    // Leg f's hip joint for the hips at `hips`.
     glm::vec3 hipJointAt(int f, const glm::vec3& hips) const;
+    // Leg f's hip joint now.
     glm::vec3 hipJoint(int f) const { return hipJointAt(f, m_hips); }
+    // Where a free foot hangs: below its hip, a little out from the rock.
     glm::vec3 hangingFoot(int f) const;
+    // Drains or refills stamina by grip, feet, holds and wall angle; at zero the grip goes.
     void updateStamina(float dt);
+    // What a move costs times: Settings::handsOnly with no foot planted, else 1.
     float costFactor() const { return feetPlanted() == 0 ? m_s.handsOnly : 1.0f; }
+    // Lets go of everything: state Fell.
     void fall();
+    // Starts the move over the lip of the ledge both hands hold.
     void startMantle();
 
     const ClimbWall& m_wall;
@@ -381,6 +404,7 @@ public:
     const std::vector<int>& route() const { return m_route; }
 
 private:
+    // Where `hold` is on the route, or -1.
     int routeIndex(int hold) const;
     std::vector<int> m_route;
     float m_wait = 0.0f;
@@ -392,8 +416,11 @@ private:
     glm::vec2 m_lungeAim{0.0f, 1.0f};       // and the way it goes
     int m_came[2] = { -1, -1 };             // the hold each hand last left
     std::vector<std::pair<int, int>> m_path; // a way round being followed: (hand, hold) moves
+    // think()'s work: the bot's input for this frame.
     Climber::Input decide(const Climber& c, float dt);
+    // Steps a foot onto its shown foothold when that is a real step up.
     void stepFeet(const Climber& c, Climber::Input& in) const;
+    // The shortest way, as (hand, hold) moves, from hold `at` to one past it along the route, each move in `reach`.
     std::vector<std::pair<int, int>> findWay(const Climber& c, int at, int last, float reach) const;
 };
 
