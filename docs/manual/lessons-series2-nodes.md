@@ -18,7 +18,7 @@ coloured wires. The nodes come from two places:
 | Source | What it gives |
 |---|---|
 | Built in (`builtinNodes()`) | Events **When the game starts** and **Every few seconds**; steps **Wait**, **If**, **Do it again**, **One after another**, **Only the first time**, **Remember**; values **Add, Take away, Times, Divide, Random number, Chance, Is less than, Is more than, Is the same, Both, Either, Not, How far, Place, Join words, Me, Remembered**. |
-| The `play.*` functions (`engine/src/PlayScript.cpp`) | **Things**: Bring out, Take away, Where is, Facing, Push, Open, Shut. **People**: Knock over, Shove, Swing the bat at. **Sound**: Play sound. **Score**: Score. **Show**: Say. |
+| The `play.*` functions (`engine/src/PlayScript.cpp`) | **Things**: Bring out, Take away, Put at, Push, Where is, What is, Facing, Open, Shut, Is open. **People**: Knock over, Shove, Look at, Look away, Stand up, Swing the bat at, Is down. **Sound**: Play sound. **Score**: Add points, Score, Set the score. **Show**: Say. |
 | Events from `play` | When someone is hit, When tapped, When put down, When someone falls over, When someone gets up, When touched. |
 
 A function becomes a node only if the engine gives it a label in that table. **None of `twod.*`, `input.*`, `ui.*`, `camera.*` or the
@@ -81,4 +81,4 @@ unwired. The checker draws the node's border red and the list under the canvas n
 3. **Editor: variables and own-block pins in the Node Graph tab** so a counter and a timer can be made there.
 4. Then the lesson pages, written from a real click-through, never before.
 
-This page changes only when one of these lands; until then series 2 stays a plan.
+The first lesson of series 2 is already written from what exists: [lesson-n1-3d-base-nodes.md](lesson-n1-3d-base-nodes.md). This page changes only when one of these lands; until then series 2 stays a plan.
