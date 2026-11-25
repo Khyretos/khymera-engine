@@ -54,7 +54,7 @@ BloomPass::BloomPass(VulkanDevice& device) : m_device(device) {
     m_down = makePipeline("shaders/bloom_down.comp.spv", m_downPipelineLayout);
     m_up = makePipeline("shaders/bloom_up.comp.spv", m_upPipelineLayout);
 
-    const uint32_t sets = Renderer::kMaxFramesInFlight + 2 * kMaxLevels;
+    const uint32_t sets = Renderer::kMaxFramesInFlight; // the per-level sets come from a pool of their own for each size (ensureImages)
     const std::array<VkDescriptorPoolSize, 2> sizes{ { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 2 * sets },
                                                       { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, sets } } };
     VkDescriptorPoolCreateInfo pi{};
@@ -77,7 +77,7 @@ BloomPass::BloomPass(VulkanDevice& device) : m_device(device) {
 BloomPass::~BloomPass() {
     VkDevice dev = m_device.device();
     waitDeviceIdle(dev);
-    destroyImages();
+    destroyImages(false);
     if (m_down) vkDestroyPipeline(dev, m_down, nullptr);
     if (m_up) vkDestroyPipeline(dev, m_up, nullptr);
     if (m_pool) vkDestroyDescriptorPool(dev, m_pool, nullptr);
@@ -103,28 +103,46 @@ VkPipeline BloomPass::makePipeline(const char* shader, VkPipelineLayout layout) 
     return p;
 }
 
-void BloomPass::destroyImages() {
+// Lets the images, their views and the pool that holds their sets go. `later`: a resize while frames may still read them (task 123): the
+// device destroys them a few frames on, so no stop of the GPU; the pool takes its sets with it. Else at once (the destructor waited).
+void BloomPass::destroyImages(bool later) {
     VkDevice dev = m_device.device();
-    for (std::vector<Image>* list : { &m_downImages, &m_upImages })
-        for (Image& i : *list) {
-            if (i.view) vkDestroyImageView(dev, i.view, nullptr);
-            if (i.image) vmaDestroyImage(m_device.allocator(), i.image, i.alloc);
-        }
-    m_downImages.clear();
-    m_upImages.clear();
-    std::vector<VkDescriptorSet> sets = m_downSets;
-    sets.insert(sets.end(), m_upSets.begin(), m_upSets.end());
-    if (!sets.empty()) vkFreeDescriptorSets(dev, m_pool, static_cast<uint32_t>(sets.size()), sets.data());
+    VmaAllocator allocator = m_device.allocator();
+    std::vector<Image> images;
+    for (std::vector<Image>* list : { &m_downImages, &m_upImages }) {
+        images.insert(images.end(), list->begin(), list->end());
+        list->clear();
+    }
+    VkDescriptorPool pool = m_levelPool;
+    m_levelPool = VK_NULL_HANDLE;
     m_downSets.clear();
     m_upSets.clear();
+    auto destroy = [dev, allocator, images = std::move(images), pool] {
+        for (const Image& i : images) {
+            if (i.view) vkDestroyImageView(dev, i.view, nullptr);
+            if (i.image) vmaDestroyImage(allocator, i.image, i.alloc);
+        }
+        if (pool) vkDestroyDescriptorPool(dev, pool, nullptr); // its sets go with it
+    };
+    if (later) m_device.deferDestroy(std::move(destroy));
+    else destroy();
 }
 
 void BloomPass::ensureImages(VkExtent2D sceneExtent) {
     const uint32_t levels = std::min(bloomLevels(static_cast<int>(sceneExtent.width), static_cast<int>(sceneExtent.height), m_settings.levels), kMaxLevels);
     if (!m_downImages.empty() && sceneExtent.width == m_sceneExtent.width && sceneExtent.height == m_sceneExtent.height && levels == m_levels) return;
-    // A new size: the other frame in flight may still read the old images.
-    waitDeviceIdle(m_device.device());
-    destroyImages();
+    // A new size: the other frame in flight may still read the old images, so they go a few frames on (task 123), not after a stop of the GPU.
+    destroyImages(true);
+    {
+        const uint32_t perLevel = 2 * kMaxLevels;
+        const std::array<VkDescriptorPoolSize, 2> poolSizes{ { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 2 * perLevel }, { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, perLevel } } };
+        VkDescriptorPoolCreateInfo pi{};
+        pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        pi.maxSets = perLevel;
+        pi.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
+        pi.pPoolSizes = poolSizes.data();
+        VK_CHECK(vkCreateDescriptorPool(m_device.device(), &pi, nullptr, &m_levelPool));
+    }
     m_sceneExtent = sceneExtent;
     m_levels = levels;
     auto make = [&](VkExtent2D e) {
@@ -167,7 +185,7 @@ void BloomPass::ensureImages(VkExtent2D sceneExtent) {
         out.resize(count);
         VkDescriptorSetAllocateInfo ai{};
         ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        ai.descriptorPool = m_pool;
+        ai.descriptorPool = m_levelPool;
         ai.descriptorSetCount = count;
         ai.pSetLayouts = layouts.data();
         VK_CHECK(vkAllocateDescriptorSets(m_device.device(), &ai, out.data()));

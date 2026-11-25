@@ -48,13 +48,63 @@ void SwapChain::cleanup() {
     m_swapChain = VK_NULL_HANDLE;
 }
 
+namespace {
+// What a swapchain hands over when it is replaced (task 123): the old one, its image views and everything that was made for its size.
+struct Retired {
+    VkSwapchainKHR swapChain = VK_NULL_HANDLE;
+    std::vector<VkImageView> imageViews;
+    std::vector<VkFramebuffer> framebuffers;
+    VkRenderPass renderPass = VK_NULL_HANDLE, overlayPass = VK_NULL_HANDLE;
+    VkImageView depthView = VK_NULL_HANDLE;
+    VkImage depthImage = VK_NULL_HANDLE;
+    VmaAllocation depthAllocation = VK_NULL_HANDLE;
+    void destroy(VkDevice dev, VmaAllocator allocator) const {
+        for (VkFramebuffer fb : framebuffers) vkDestroyFramebuffer(dev, fb, nullptr);
+        if (renderPass) vkDestroyRenderPass(dev, renderPass, nullptr);
+        if (overlayPass) vkDestroyRenderPass(dev, overlayPass, nullptr);
+        if (depthView) vkDestroyImageView(dev, depthView, nullptr);
+        if (depthImage) vmaDestroyImage(allocator, depthImage, depthAllocation);
+        for (VkImageView v : imageViews) vkDestroyImageView(dev, v, nullptr);
+        if (swapChain) vkDestroySwapchainKHR(dev, swapChain, nullptr);
+    }
+};
+}
+
+// A resize no longer stops the GPU (task 123): the new swapchain is made with the old one as oldSwapchain, and the old one with its
+// views, framebuffers, passes and depth image goes to the device's deferred list, which destroys them a few frames later, when the
+// frames in flight and the presentations that still hold them are done.
 void SwapChain::recreate() {
-    waitDeviceIdle(m_device.device());
-    cleanup();
-    create();
-    createDepthResources();
-    createRenderPass();
-    createFramebuffers();
+    Retired old;
+    old.swapChain = m_swapChain;
+    old.imageViews = std::move(m_imageViews);
+    old.framebuffers = std::move(m_framebuffers);
+    old.renderPass = m_renderPass;
+    old.overlayPass = m_overlayPass;
+    old.depthView = m_depthImageView;
+    old.depthImage = m_depthImage;
+    old.depthAllocation = m_depthImageAllocation;
+    m_imageViews.clear();
+    m_framebuffers.clear();
+    m_renderPass = m_overlayPass = VK_NULL_HANDLE;
+    m_depthImageView = VK_NULL_HANDLE;
+    m_depthImage = VK_NULL_HANDLE;
+    m_swapChain = VK_NULL_HANDLE;
+    m_oldSwapChain = old.swapChain;
+    try {
+        create();
+        createDepthResources();
+        createRenderPass();
+        createFramebuffers();
+    } catch (...) {
+        m_oldSwapChain = VK_NULL_HANDLE;
+        waitDeviceIdle(m_device.device()); // the way out of a failure: nothing is in use any more
+        old.destroy(m_device.device(), m_device.allocator());
+        throw;
+    }
+    m_oldSwapChain = VK_NULL_HANDLE;
+    VkDevice dev = m_device.device();
+    VmaAllocator allocator = m_device.allocator();
+    m_device.deferDestroy([old = std::move(old), dev, allocator] { old.destroy(dev, allocator); });
 }
 
 bool SwapChain::screenTurned() const {
@@ -176,6 +226,7 @@ void SwapChain::create() {
     }
     createInfo.presentMode = chosenPresentMode;
     createInfo.clipped = VK_TRUE;
+    createInfo.oldSwapchain = m_oldSwapChain; // a resize hands the old one over (recreate)
 
     VK_CHECK(vkCreateSwapchainKHR(m_device.device(), &createInfo, nullptr, &m_swapChain));
 

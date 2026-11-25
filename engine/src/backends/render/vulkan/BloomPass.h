@@ -37,7 +37,7 @@ private:
         VkExtent2D extent{};
     };
     void ensureImages(VkExtent2D sceneExtent);
-    void destroyImages();
+    void destroyImages(bool later);
     VkPipeline makePipeline(const char* shader, VkPipelineLayout layout);
 
     VulkanDevice& m_device;
@@ -46,7 +46,8 @@ private:
     VkDescriptorSetLayout m_downLayout = VK_NULL_HANDLE, m_upLayout = VK_NULL_HANDLE;
     VkPipelineLayout m_downPipelineLayout = VK_NULL_HANDLE, m_upPipelineLayout = VK_NULL_HANDLE;
     VkPipeline m_down = VK_NULL_HANDLE, m_up = VK_NULL_HANDLE;
-    VkDescriptorPool m_pool = VK_NULL_HANDLE;
+    VkDescriptorPool m_pool = VK_NULL_HANDLE;      // the first halving's sets, one per frame in flight
+    VkDescriptorPool m_levelPool = VK_NULL_HANDLE; // the per-level sets of the current size; a new one for each size
     VkDescriptorSet m_firstDown[Renderer::kMaxFramesInFlight] = {}; // reads the frame's scene
     std::vector<VkDescriptorSet> m_downSets, m_upSets;               // level i reads level i - 1; up i reads up i + 1 and down i
     std::vector<Image> m_downImages, m_upImages;

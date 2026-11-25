@@ -75,6 +75,7 @@ private:
     Window& m_window;
 
     VkSwapchainKHR m_swapChain = VK_NULL_HANDLE;
+    VkSwapchainKHR m_oldSwapChain = VK_NULL_HANDLE; // only while recreate() makes the new one
     std::vector<VkImage> m_images;
     std::vector<VkImageView> m_imageViews;
     std::vector<VkFramebuffer> m_framebuffers;

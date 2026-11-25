@@ -185,6 +185,16 @@ VkSemaphore VulkanRenderer::renderFinished(uint32_t image) {
 
 void VulkanRenderer::recreateSwapChain() {
     m_swapChain->recreate();
+    // A presentation on the old swapchain may still wait on a "rendering done" semaphore: the new images get new ones, and these go
+    // when the device's deferred list says the old presentations are done (task 123: no stop of the GPU for a resize).
+    if (!m_renderFinished.empty()) {
+        std::vector<VkSemaphore> old;
+        old.swap(m_renderFinished);
+        VkDevice dev = m_device->device();
+        m_device->deferDestroy([old = std::move(old), dev] {
+            for (VkSemaphore s : old) vkDestroySemaphore(dev, s, nullptr);
+        });
+    }
 }
 
 void VulkanRenderer::enableCapture() {
