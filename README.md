@@ -189,6 +189,7 @@ systems ([docs/DEMO_COVERAGE.md](docs/DEMO_COVERAGE.md)).
 | `./kke demo particles` | Every particle effect |
 | `./kke demo physics` | Soft and breakable objects, fracture and plasticity (AMD FEMFX; needs the `everything` preset) |
 | `./kke demo procedural` | A spider, a beetle, a dog and a person walking over hills with no animation clips: procedural gaits, look-at, FABRIK, and active ragdolls |
+| `./kke demo retarget_proof` | One clip each from UAL2, Mixamo and Mesh2Motion on the Vitruvian body and the Synty mannequin: the bone auto-mapper on real clips |
 | `./kke demo rmlui` | The game UI toolkit: menus, settings, inventory drag and drop, HUD, and a live input tester |
 | `./kke demo sea` | Ships on an open sea: drive a boat over the swell; foam floats, iron sinks |
 | `./kke game starter_game` | The 2D toolkit (`two_d_demo`, Lua only): see its README |
