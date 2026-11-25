@@ -6,6 +6,9 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 |---|---|---|---|---|---|---|
 | anim_demo | pass | pass | not run | pass | pass | - |
 | audio_demo | pass | pass | not run | pass | pass | - |
+| b44_2d | - | - | - | - | - | pass |
+| b44_3d | - | - | - | - | - | pass |
+| b44_dungeon | - | - | - | - | - | pass |
 | biomes | pass | not run | not run | pass | not run | - |
 | chaos_buddies | pass | pass | not run | pass | pass | - |
 | character_creator | pass | not run | not run | pass | not run | - |
@@ -41,9 +44,6 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 | voxel_demo | pass | pass | not run | pass | not run | - |
 | walk_demo | pass | not run | not run | pass | not run | - |
 | water_demo | pass | pass | not run | pass | pass | - |
-| web_2d | - | - | - | - | - | pass |
-| web_3d | - | - | - | - | - | pass |
-| web_kenney | - | - | - | - | - | pass |
 | wfc_demo | pass | pass | not run | pass | pass | - |
 | worlds_demo | pass | not run | not run | pass | not run | - |
 
@@ -68,6 +68,9 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 
 ## Notes on the cells that are not a plain pass
 
+- **b44_2d** - Web: New project (2d_base kit), cold web build with all fixes: runs 109 frames, Kenney platformer draws, title menu says 'B44 2d', no console errors (only: no sound library)
+- **b44_3d** - Web: New project (3d_base kit): runs 90 frames, stairs, crates, character and shadows draw, title menu says 'B44 3d', no console errors (only: no sound library)
+- **b44_dungeon** - Web: New project (2d_dungeon kit): runs 138 frames, shows its 'No dungeon yet' note, title menu says 'B44 Dungeon', no console errors; the kit's note also shows behind the title menu (lessons G60)
 - **biomes** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
 - **biomes** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
 - **character_creator** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
@@ -83,8 +86,5 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 - **voxel_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
 - **walk_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
 - **walk_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
-- **web_2d** - Web: New project from the 2d_base kit (Kenney platformer art): runs, the level, hero and enemy draw; only warning: no sound library
-- **web_3d** - Web: New project from the 3d_base kit: runs, stairs, crates, character and shadows draw; only warning: no sound library
-- **web_kenney** - Web: New project from the 2d_dungeon kit: runs and shows its start message (a dungeon is made in the editor's 2D panel first; before this fix the screen was blank); only warning: no sound library
 - **worlds_demo** - Windows: starts as one GUI window and writes logs/, but the game itself was not run: no GPU (too heavy for this PC's software rendering)
 - **worlds_demo** - Installer: installs, makes both shortcuts and uninstalls clean, but the game was not run: no GPU for it on the test PC
