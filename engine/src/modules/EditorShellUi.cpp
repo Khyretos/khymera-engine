@@ -215,8 +215,10 @@ std::string kindGroupExplain(Kind k) {
     return std::string("All of them, grouped. ") + kindExplain(k);
 }
 
-// Whether a status-bar or toolbar item was clicked, as a borderless button.
-bool flatButton(ui::Icon icon, const char* label, const char* what, const char* explanation, uint32_t iconTint = 0) {
+// Whether a status-bar or toolbar item was clicked, as a borderless button. `readOut` (U3 G94): it only shows
+// something (the frame rate, the renderer): drawn the same but as plain space, so it never lights up under the
+// mouse or looks clickable; its tooltip still explains it.
+bool flatButton(ui::Icon icon, const char* label, const char* what, const char* explanation, uint32_t iconTint = 0, bool readOut = false) {
     gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
     gui::pushStyleColor(gui::StyleColor::ButtonHovered, gui::colorU32(gui::StyleColor::Text, 0.12f));
     gui::pushStyleColor(gui::StyleColor::ButtonActive, gui::colorU32(gui::StyleColor::Text, 0.2f));
@@ -232,7 +234,10 @@ bool flatButton(ui::Icon icon, const char* label, const char* what, const char* 
     // that starts on one id and ends on another never counts (b37 crawl: the frame time did not open Settings).
     gui::pushId(what && *what ? what : label);
     gui::pushId(int(icon.code));
-    const bool pressed = gui::button("##flat", glm::vec2(iconW + gap + textW + st.framePadding.x * 2.0f, gui::frameHeight()));
+    const glm::vec2 size(iconW + gap + textW + st.framePadding.x * 2.0f, gui::frameHeight());
+    bool pressed = false;
+    if (readOut) gui::dummy(size);
+    else pressed = gui::button("##flat", size);
     gui::popId();
     gui::popId();
     const glm::vec2 mn = gui::itemRectMin(), mx = gui::itemRectMax();
@@ -2149,11 +2154,11 @@ void EditorModule::statusBar() {
         if (m_hasSelection && m_tab != Tab::Code) {
             gui::sameLine();
             flatButton(kindIcon(m_selected.kind), selectedTitle().c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
-                       kindColour(m_selected.kind));
+                       kindColour(m_selected.kind), true);
         }
         if (!m_status.empty() && float(gui::time()) < m_statusUntil) {
             gui::sameLine();
-            flatButton(tb::InfoCircle, m_status.c_str(), "Last action", "What the editor did last (saving, pausing on an error).", ui::colour(ui::Colour::Info));
+            flatButton(tb::InfoCircle, m_status.c_str(), "Last action", "What the editor did last (saving, pausing on an error).", ui::colour(ui::Colour::Info), true);
         }
         // Right: frame time against the budget, frame rate, renderer, game.
         const float ms = gui::framerate() > 0.0f ? 1000.0f / gui::framerate() : 0.0f;
@@ -2178,12 +2183,12 @@ void EditorModule::statusBar() {
         const ui::Colour load = ms <= m_prefs.budgetMs * 0.8f ? ui::Colour::Good : ms <= m_prefs.budgetMs ? ui::Colour::Warn : ui::Colour::Bad;
         if (flatButton(tb::ActivityHeartbeat, frame, "Frame time", budget, ui::colour(load))) m_tab = Tab::Settings;
         gui::sameLine();
-        flatButton(tb::Gauge, rate, "Frame rate", "How many frames the game drew per second, averaged over the last second: higher is smoother. Green means it keeps the frame budget you set in Settings, red means it is over.", ui::colour(ui::Colour::Slate));
+        flatButton(tb::Gauge, rate, "Frame rate", "How many frames the game drew per second, averaged over the last second: higher is smoother. Green means it keeps the frame budget you set in Settings, red means it is over.", ui::colour(ui::Colour::Slate), true);
         gui::sameLine();
         flatButton(tb::Cpu, renderer, "Renderer", "The graphics backend this run uses: Vulkan, or OpenGL on the GL tier (older GPUs, the web).",
-                   ui::colour(ui::Colour::Cyan));
+                   ui::colour(ui::Colour::Cyan), true);
         gui::sameLine();
-        flatButton(tb::DeviceGamepad2, game.c_str(), "Game", "The game this editor runs: its folder holds the scripts, scenes and models.", ui::colour(ui::Colour::Orange));
+        flatButton(tb::DeviceGamepad2, game.c_str(), "Game", "The game this editor runs: its folder holds the scripts, scenes and models.", ui::colour(ui::Colour::Orange), true);
     }
     gui::end();
     gui::popStyleVar(3);

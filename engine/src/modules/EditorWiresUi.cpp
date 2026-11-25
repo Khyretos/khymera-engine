@@ -294,7 +294,15 @@ void EditorModule::wiresPanel() {
             v.dirty = true;
         }
         gui::spacing();
-        if (ui::button(tb::PlayerPlay, "Test fire##w", "Fires this wire's output now, as if the thing had: what is wired to it runs.")) bus.fire(w.from, w.output, w.arg);
+        // G93: greyed, with the reason, until the wire can do something (both things exist and it names an output and an input).
+        const char* cannot = w.from.empty() || w.output.empty() ? "Greyed: pick the thing that fires and its output under When first."
+                             : w.to.empty() || w.input.empty()   ? "Greyed: pick the thing it drives and its input under Send first."
+                             : !bus.thing(w.from)                ? "Greyed: the thing that fires does not exist (yet): start the game or make it, then try again."
+                             : !bus.thing(w.to)                  ? "Greyed: the thing it drives does not exist (yet): start the game or make it, then try again."
+                                                                 : nullptr;
+        gui::beginDisabled(cannot != nullptr);
+        if (ui::button(tb::PlayerPlay, "Test fire##w", cannot ? cannot : "Fires this wire's output now, as if the thing had: what is wired to it runs.")) bus.fire(w.from, w.output, w.arg);
+        gui::endDisabled();
         gui::sameLine();
         if (ui::button(tb::Trash, "Delete##w", "Takes this wire away (saved gone with Save).")) {
             set.wires.erase(set.wires.begin() + v.picked);

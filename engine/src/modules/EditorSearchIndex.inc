@@ -569,7 +569,7 @@
 { "Output", "What it fires.", "Wires", "view.wires" },
 { "Save", "Writes the wires into the scene file (editor_placed.json) with the placed models.", "Wires", "view.wires" },
 { "Send", "What is driven.", "Wires", "view.wires" },
-{ "Test fire", "Fires this wire's output now, as if the thing had: what is wired to it runs.", "Wires", "view.wires" },
+{ "Test fire", "", "Wires", "view.wires" },
 { "Thing", "The thing that fires.", "Wires", "view.wires" },
 { "Things", "What can fire or be driven. A named zone is a thing already (onEnter, onLeave; enable, disable); a script makes more with wire.thing{...}.", "Wires", "view.wires" },
 { "When", "What fires.", "Wires", "view.wires" },

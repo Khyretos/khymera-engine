@@ -584,12 +584,13 @@ void tip(const char* text) {
     if (g_tipLabel && *g_tipLabel) revealHere(g_tipLabel, ImGui::GetItemRectMin(), ImGui::GetItemRectMax()); // buttons and menu rows pulse too (ui::pulse)
     g_tipLabel = nullptr;
     if (g_quietTips > 0) return;
-    if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", text); // wraps (rule 7)
+    // AllowWhenDisabled: a greyed control still says why it is greyed (U3 G93).
+    if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) gui::setTooltip("%s", text); // wraps (rule 7)
 }
 
 void itemTip(const char* fmt, ...) {
     tipaudit::noteTip();
-    if (!ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) return;
+    if (!ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) return;
     char buf[2048];
     va_list args;
     va_start(args, fmt);

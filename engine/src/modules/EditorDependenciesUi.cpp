@@ -1004,7 +1004,14 @@ void EditorModule::dependenciesPanel() {
             gui::inputText("##depPath", v.path, sizeof v.path);
             ui::tip("The file Save writes (and Open file reads): a path inside the project (dependencies/name.json), or a full path. Save only writes inside the open project; a sample stays as it is.");
             gui::sameLine();
-            if (ui::iconButton(tb::FolderOpen, "##depOpenFile", "Open the file in the path box.")) openFile(v, inProject(v, v.path));
+            // U3 G92: in a fresh project the default path has no file yet; grey Open and say so instead of failing.
+            std::error_code there;
+            const std::string want = inProject(v, v.path);
+            const bool exists = !want.empty() && fs::is_regular_file(want, there);
+            const std::string why = "Greyed: no file at " + std::string(v.path) + " yet. Save writes it there; then Open reads it back.";
+            gui::beginDisabled(!exists);
+            if (ui::iconButton(tb::FolderOpen, "##depOpenFile", exists ? "Open the file in the path box." : why.c_str())) openFile(v, want);
+            gui::endDisabled();
         }
         gui::sameLine();
         if (ui::iconButton(tb::DeviceFloppy, "##depSave", "Save the graph as JSON to the path box (kke::dep's format: ./kke dep check reads it).")) depSaveFile(v);
