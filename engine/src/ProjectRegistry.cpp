@@ -54,7 +54,7 @@ bool insideProgramFiles(const fs::path& folder) {
     const fs::path f = fs::weakly_canonical(folder, ec);
     if (r.empty() || f.empty()) return false;
     const fs::path rel = f.lexically_relative(r);
-    return !rel.empty() && *rel.begin() != ".." && rel.native() != "";
+    return !rel.empty() && *rel.begin() != "..";
 }
 
 std::optional<Info> ensureInfo(const fs::path& projectDir, std::string* error) {
