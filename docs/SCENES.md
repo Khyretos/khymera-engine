@@ -468,7 +468,7 @@ the distance of a cell straight ahead, none off one beside or behind. The camera
 looks where the camera does; `world.focus(id, pos, forward)` gives another focus a direction.
 C++: `WorldStreamer::setFocus(id, pos, forward)` and `StreamConfig::lookAhead`.
 
-Not done: the collision shapes of new models are still built on the main thread as the scene lands.
+The collision shapes are built on the worker too: `prepareScene(..., shapeBuilder)` makes the triangle tree of every mesh collision of the models it parsed (`RigidWorld::buildShape`, safe from any thread), and when the scene lands `adoptShape` hands them to the world, so adding the bodies costs next to nothing (4 sheets of 51200 triangles: 110 ms on the main thread before, 0.7 ms now, test `ShapePrebuild`). A model already loaded earlier had its shape built when it was first placed; shapes of Compound bodies (breakable buildings) and height fields are still built where they are added.
 
 Tests: `tests/test_world_stream.cpp`, `tests/test_script_world.cpp`.
 
