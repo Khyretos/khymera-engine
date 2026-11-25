@@ -859,6 +859,14 @@ void ScriptModule::bindAll() {
     });
     vm.registerFunction("kke", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
     vm.registerFunction("kke", "dt", [this](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(m_dt)); return 1; });
+    // kke.gameName() -> this game's own name: its game.json "title", else its folder's name. For headings and screens that
+    // must say the player's game, not the program it runs in.
+    vm.registerFunction("kke", "gameName", [this](lua_State* L) {
+        std::string name = currentProjectManifest(gameFolder()).title;
+        if (name.empty()) name = std::filesystem::path(projectFolder()).filename().string();
+        lua_pushstring(L, name.c_str());
+        return 1;
+    });
     bindOptions(vm);
     // kke.quit(): closes the game after this frame (the end of a tour, a test or a benchmark run that
     // has seen what it came for; task 165b). Developer builds only, as kke.option: a shipped game

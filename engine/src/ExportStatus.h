@@ -25,6 +25,14 @@ inline bool canCookArt(bool hasBuildFolder, const std::filesystem::path& program
 // Said beside the greyed "Include assets" switch.
 inline constexpr const char* kNoCooker = "This install can't pack art: the game will include only its own files.";
 
+// Why a "Build for" row (export_game.py's platform word `target`) can't be made by this copy of the engine, "" when it can:
+// a download or an install has no source to build or pack with, so it makes only this PC's own kind of folder.
+inline std::string unavailableHere(const std::string& target, bool hasBuildFolder, const std::string& thisPlatform) {
+    if (hasBuildFolder || target.empty() || target == "host" || target == thisPlatform) return {};
+    return "This download or install packs for this kind of PC only. It needs the engine built from its source (docs/EXPORT.md, "
+           "\"From a download or an install\").";
+}
+
 // The line under the Export button while it runs. `step` is the tool's last line, `elapsed` and `quiet` are seconds since it
 // started and since it last printed. A long silence is normal in a recording or a build, so it says it is still working.
 inline std::string running(const std::string& step, double elapsed, double quiet) {

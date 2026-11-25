@@ -10,6 +10,9 @@ kke = {}
 ---@return number dt Seconds
 function kke.dt() end
 
+---
+function kke.gameName() end
+
 --- Joins its arguments with spaces (each through tostring) and writes the line to the log, tagged with the script's name. Shows in the F1 console and in the log file.
 ---@param ... any Anything; tables print as their address
 function kke.log(...) end

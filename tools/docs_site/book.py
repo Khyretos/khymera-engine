@@ -1056,7 +1056,7 @@ class Book:
         for src, cap, key in [("manual/media/howto/editor-welcome.jpg", "The editor around the running game", "manual/howto/open-the-editor.md"),
                               ("manual/media/howto/code-problems.jpg", "Problems found while you type", "manual/howto/code-validation.md"),
                               ("manual/media/howto/search-everything.jpg", "One box finds everything", "manual/howto/search-everything.md"),
-                              ("manual/media/howto/export-windows.jpg", "Export a game for Windows", "manual/howto/export-a-game.md")]:
+                              ("manual/media/howto/export-download.jpg", "Export a game", "manual/howto/export-a-game.md")]:
             f = DOCS / src
             p = self.pages.get(key)
             if f.is_file() and p:

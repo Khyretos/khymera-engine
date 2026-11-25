@@ -22,7 +22,7 @@ local card = ui.open([[
 </head>
 <body>
   <div id="card">
-    <h1>Starter game</h1>
+    <h1 id="title">Your game</h1>
     <div class="lead">The starting point for your own game. There is no goal yet: that part is yours.</div>
     <div class="row">Everything here, the floor, stairs, fence and crates, is built by
       <span class="code">scripts/game.lua</span>. Change it and save: the game updates while you play.</div>
@@ -34,6 +34,7 @@ local card = ui.open([[
 </body>
 </rml>
 ]])
+ui.text(card, "title", kke.gameName()) -- your game's name, from game.json
 
 -- The card steps aside while the game's menu (title, pause, settings) is open,
 -- so it never covers the menu. The "Menu" hook also comes while the game is

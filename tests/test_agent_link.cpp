@@ -178,6 +178,18 @@ TEST(ExportStatus, ARunAlwaysSaysWhatItIsDoingAndAFailureSaysWhy) {
     EXPECT_EQ(st::failure(1, crashed), "Nothing was exported (code 1): PermissionError: [Errno 13] Permission denied");
 }
 
+TEST(ExportStatus, ADownloadOffersOnlyThisKindOfPc) {
+    namespace st = kke::exportstatus;
+    for (const char* target : { "host", "linux", "windows", "android", "appimage", "msi", "web" })
+        EXPECT_EQ(st::unavailableHere(target, true, "linux"), "") << target; // a source checkout builds them all
+    EXPECT_EQ(st::unavailableHere("host", false, "linux"), "");
+    EXPECT_EQ(st::unavailableHere("linux", false, "linux"), "");
+    EXPECT_EQ(st::unavailableHere("windows", false, "windows"), "");
+    for (const char* target : { "windows", "android", "appimage", "msi", "web" })
+        EXPECT_NE(st::unavailableHere(target, false, "linux").find("built from its source"), std::string::npos) << target;
+    EXPECT_EQ(st::unavailableHere("", false, "linux"), ""); // not supported anywhere: its own reason
+}
+
 TEST(ExportStatus, IncludeAssetsWorksOnlyWhereTheArtCanBeCooked) {
     namespace st = kke::exportstatus;
     TempRepo repo;

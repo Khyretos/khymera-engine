@@ -46,6 +46,8 @@ struct Target {
     bool checked = false;
     int state = 0;     // 0 waiting, 1 building, 2 done, 3 failed (while and after an export)
     std::string folder, archive, error;
+    std::string unavailable; // why this copy of the engine can't make it ("" when it can)
+    bool can() const { return *arg && unavailable.empty(); }
     Target(const char* n, const char* a, const char* w, const char* y, ui::Icon i, bool c = false) : name(n), arg(a), what(w), why(y), icon(i), checked(c) {}
 };
 
@@ -199,6 +201,17 @@ void listProjects(ExportState& s) {
     // A source checkout exports into its dist/; an install (its folder may be read-only, Program Files) beside the person's games.
     if (!s.out[0]) std::snprintf(s.out, sizeof s.out, "%s", (s.canBuild ? s.repo / "dist" / "export" : projects::myProjectsFolder() / "exports").string().c_str());
     s.canCook = exportstatus::canCookArt(s.canBuild, s.programs, s.repo);
+#ifdef _WIN32
+    const char* thisPlatform = "windows";
+#elif defined(__APPLE__)
+    const char* thisPlatform = "macos";
+#else
+    const char* thisPlatform = "linux";
+#endif
+    for (Target& t : s.targets) {
+        t.unavailable = exportstatus::unavailableHere(t.arg, s.canBuild, thisPlatform);
+        if (!t.unavailable.empty()) t.checked = false;
+    }
     // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
     if (!s.canCook) s.assets = false; // what the switch shows is what happens
@@ -206,7 +219,7 @@ void listProjects(ExportState& s) {
     // KKE_EDITOR_EXPORT_FOR=host,windows,android (tests, pictures, agents): which "Build for" rows are ticked.
     if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to) {
         const std::string wanted = std::string(",") + to + ",";
-        for (Target& t : s.targets) t.checked = *t.arg && wanted.find(std::string(",") + t.arg + ",") != std::string::npos;
+        for (Target& t : s.targets) t.checked = t.can() && wanted.find(std::string(",") + t.arg + ",") != std::string::npos;
     }
     // The project this editor was opened on (currentProjectFolder: KKE_PROJECT_DIR, else the project whose program is
     // running), else the one exported last, wherever its folder is; else none: never another game in their place.
@@ -321,7 +334,7 @@ bool startExport(ExportState& s, std::string* why) {
         t.folder.clear();
         t.archive.clear();
         t.error.clear();
-        if (!t.checked || !*t.arg) continue;
+        if (!t.checked || !t.can()) continue;
         platforms += (platforms.empty() ? "" : ",") + std::string(t.arg);
         windows = windows || std::string_view(t.arg) == "windows";
     }
@@ -404,6 +417,7 @@ void EditorModule::exportWindow() {
     const float wantedHeight = fs * 74.0f, screenHeight = gui::displaySize().y;
     gui::setNextWindowSize(glm::vec2(fs * 44.0f, screenHeight > fs * 20.0f ? std::min(wantedHeight, screenHeight - fs * 4.0f) : wantedHeight), gui::Cond::Appearing);
     gui::setNextWindowPos(gui::mainViewport()->center(), gui::Cond::Appearing, glm::vec2(0.5f, 0.5f));
+    gui::setNextWindowBgAlpha(1.0f); // solid: the game (2D tiles, a busy scene) never shows through the choices
     static const std::string title = ui::title(tb::Package, "Export Game");
     if (!gui::begin(title.c_str(), &m_exportOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
         gui::end();
@@ -420,7 +434,7 @@ void EditorModule::exportWindow() {
     }
     const bool running = s.process != nullptr;
     int picked = 0;
-    for (const Target& t : s.targets) picked += t.checked && *t.arg ? 1 : 0;
+    for (const Target& t : s.targets) picked += t.checked && t.can() ? 1 : 0;
 
     // The choices and what came out scroll; the Export button and its message stay at the bottom of the window, so a
     // 1920x1080 screen always shows them.
@@ -467,29 +481,42 @@ void EditorModule::exportWindow() {
     if (ui::Section targets(tb::DeviceDesktop, "Build for", true,
                             "Tick every kind of PC or phone the game should run on: one Export builds each of them into its own folder.", summary.c_str());
         targets) {
+        // A compact list, two across, so the choices, the options and Export all fit a 1366x768 window; what each one makes
+        // (or why it can't) is in its tooltip.
         gui::beginDisabled(running);
-        for (size_t i = 0; i < s.targets.size(); ++i) {
-            Target& t = s.targets[i];
-            const bool made = *t.arg != 0;
-            std::string line = made ? t.what : std::string("Not supported yet: ") + t.why;
-            if (made && t.state == 1) line = "Building...  " + line;
-            if (made && t.state == 2) line = "Done.  " + line;
-            if (made && t.state == 3) line = "Failed: " + t.error;
-            gui::pushId(int(i));
-            gui::beginDisabled(!made);
-            if (ui::tile(t.icon, t.name, line.c_str(), made && t.checked,
-                         made ? "Tick or untick: Export builds every ticked target, each into its own folder." : t.why) && made)
-                t.checked = !t.checked;
-            gui::endDisabled();
-            if (made && std::string_view(t.arg) == "windows" && t.checked) { // its own option, right under it
-                gui::indent();
-                gui::checkbox("Show debug console", &s.console);
-                ui::explain("Show debug console", "Off (the default): the game opens one window and nothing else; what it does is written to the logs folder "
-                                                  "next to it. On: a black console window with the log opens next to the game every time it starts, "
-                                                  "for finding problems on a friend's PC.");
-                gui::unindent();
+        bool windows = false;
+        if (gui::beginTable("exportTargets", 2)) {
+            for (size_t i = 0; i < s.targets.size(); ++i) {
+                Target& t = s.targets[i];
+                const bool made = t.can();
+                std::string line = made ? t.what : *t.arg ? std::string("Not here: ") + t.unavailable : std::string("Not supported yet: ") + t.why;
+                std::string label = t.name;
+                if (!made) label += *t.arg ? "  (needs the source)" : "  (not yet)";
+                if (made && t.state == 1) label += "  (building...)", line = "Building...  " + line;
+                if (made && t.state == 2) label += "  (done)", line = "Done.  " + line;
+                if (made && t.state == 3) label += "  (failed)", line = "Failed: " + t.error;
+                gui::tableNextColumn();
+                gui::pushId(int(i));
+                gui::beginDisabled(!made);
+                bool ticked = made && t.checked;
+                if (gui::checkbox(label.c_str(), &ticked) && made) t.checked = ticked;
+                gui::endDisabled();
+                if (gui::isItemHovered(gui::HoveredFlags::AllowWhenDisabled) && gui::beginTooltip()) {
+                    gui::pushTextWrapPos(gui::fontSize() * 32.0f);
+                    gui::textUnformatted(line.c_str());
+                    gui::popTextWrapPos();
+                    gui::endTooltip();
+                }
+                windows = windows || (made && t.checked && std::string_view(t.arg) == "windows");
+                gui::popId();
             }
-            gui::popId();
+            gui::endTable();
+        }
+        if (windows) { // Windows' own option
+            gui::checkbox("Show debug console (Windows)", &s.console);
+            ui::explain("Show debug console", "Off (the default): the game opens one window and nothing else; what it does is written to the logs folder "
+                                              "next to it. On: a black console window with the log opens next to the game every time it starts, "
+                                              "for finding problems on a friend's PC.");
         }
         gui::endDisabled();
     }
@@ -542,7 +569,8 @@ void EditorModule::exportWindow() {
     }
 
     // --- Details: what the script printed ---------------------------------------------------------------------------
-    if (ui::Section details(tb::Terminal, "Details", running || !s.lines.empty(), "Every line the export printed.", running ? "running" : ""); details) {
+    // Closed unless something went wrong: the line under Export already says what is happening.
+    if (ui::Section details(tb::Terminal, "Details", s.exitCode > 0 || !s.problem.empty(), "Every line the export printed.", running ? "running" : ""); details) {
         gui::beginChild("exportLog", glm::vec2(0, gui::fontSize() * 12.0f), gui::ChildFlags::Borders);
         for (const std::string& l : s.lines) gui::textWrapped("%s", l.c_str());
         // Follow the end while it runs, and once more when it ends (unless scrolled up to read).

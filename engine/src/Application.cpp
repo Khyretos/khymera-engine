@@ -1,4 +1,5 @@
 // Credit: see kke/ToneMap.h.
+#include "kke/GameManifest.h"
 #include "kke/Application.h"
 #include "ApplicationParts.h"
 #include "kke/HotModule.h"
@@ -131,9 +132,16 @@ std::string g_runtimeDirNote;
 
 // Enters the runtime directory and hands the title on, so the window (the
 // first member) is made after the working directory is fixed.
+std::string g_displayName; // what the window and the log call this run
+
 std::string enterRuntimeDirectoryThen(const std::string& title) {
     g_runtimeDirNote = enterRuntimeDirectory();
-    return title;
+    g_displayName = title;
+    // A game of scripts opened or packed runs in another game's program ("Starter Game"): the window and the log say the
+    // project's own name (its game.json title).
+    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project)
+        if (const GameManifest manifest = currentProjectManifest(project); !manifest.title.empty()) g_displayName = manifest.title;
+    return g_displayName;
 }
 
 } // namespace
@@ -178,7 +186,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     // The working directory is fixed before the window (the first member)
     // exists, so every relative path the engine opens afterwards resolves.
     : m_window(enterRuntimeDirectoryThen(title), width, height), m_fixedDt(1.0f / fixedUpdateHz) {
-    log::init(title);
+    log::init(g_displayName);
     // The live link listens before anything heavy starts (the GPU, the modules), so a test that started this program can ping it
     // and read how far it got, instead of waiting on a program that is only slow.
     if (dev::flag("KKE_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();

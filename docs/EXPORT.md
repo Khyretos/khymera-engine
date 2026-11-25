@@ -44,7 +44,7 @@ to install except a normal graphics driver.
    |---|---|---|
    | This PC | `this-pc/<game>/` and an archive | the build the editor runs from; ticked at first |
    | Linux binary | `linux/<game>/` and a `.tar.gz` | built in the Ubuntu container: runs on any recent Linux |
-   | Windows .exe | `windows/<game>/` and a `.zip` | **Show debug console** appears under this row |
+   | Windows .exe | `windows/<game>/` and a `.zip` | **Show debug console (Windows)** appears under the list |
    | Android APK | `android/<game>-...apk` | built in the Android container; a New project (scripts only) has no Android app yet and says so |
    | Linux AppImage | `appimage/<game>-<version>-x86_64.AppImage` | one file for Linux: mark it executable and double-click; made from the Linux folder; saves go to `~/.local/share/<game>` |
    | Windows installer (.msi) | `msi/<game>-<version>.msi` | a real Windows Installer package: double-click installs for the person who runs it (no administrator), puts shortcuts in the Start menu and on the desktop, and "Apps and features" uninstalls it; made from the Windows folder |
@@ -113,8 +113,8 @@ To watch the log live, either:
 - put an empty file called `console` inside the `runtime` folder: a console
   window opens every time the game starts (delete the file to turn it off).
 
-In the editor's Export window, tick **Show debug console** (when *For* is
-Windows) to make the export do the second one for you; on the command line,
+In the editor's Export window, tick **Windows .exe** and then **Show debug console (Windows)** under the list
+to make the export do the second one for you; on the command line,
 add `--console` to `tools/export`. It is off unless you ask for it.
 
 Every export folder's `README.txt` says this too.
@@ -176,9 +176,11 @@ its name, and a game tagged `2d` loads no 3D character, so none of the 3D charac
 ## From a download or an install
 
 You do not need the engine's source or a compiler to export a game of scripts: the editor you downloaded or installed
-packs its own programs. **Include assets** adds the art and sounds only when there are packs (or a sound library) on
-that PC, and cooking pack art needs an engine built from source (a download has no cooking tool); the export says so.
-Windows, Android and Web exports build the engine, so they need the source.
+packs its own programs, for **your kind of computer**: tick **This PC** (on Linux, "Linux binary" is the same thing), get a
+folder and a packed file, and send the packed file. The other rows (Linux AppImage, Windows `.exe` and installer, Android,
+Web) are greyed with the reason: they build or pack with the engine's source and Docker. **Include assets** is greyed too
+(a download has no art cooking tool), so the game holds its own files. Your friend on another kind of computer: export on
+that kind of computer, or use an engine built from source ([the how-to](manual/howto/export-a-game.md)).
 
 ## Sounds and the check
 
