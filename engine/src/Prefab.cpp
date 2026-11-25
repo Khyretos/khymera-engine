@@ -157,12 +157,14 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
         p.player.on = true;
         p.player.speed = std::max(0.0f, pj->value("speed", p.player.speed));
         p.player.jump = std::max(0.0f, pj->value("jump", p.player.jump));
+        p.player.winAt = std::max(0, pj->value("winAt", p.player.winAt));
     }
     if (const auto fj = j.find("followCamera"); fj != j.end() && fj->is_object()) {
         p.followCamera.on = true;
         p.followCamera.distance = std::max(0.5f, fj->value("distance", p.followCamera.distance));
         p.followCamera.height = fj->value("height", p.followCamera.height);
     }
+    if (const auto uj = j.find("pickup"); uj != j.end() && uj->is_object()) p.pickup.points = uj->value("points", p.pickup.points);
     p.script = j.value("script", std::string());
     if (const auto parts = j.find("parts"); parts != j.end()) {
         if (!parts->is_array()) return fail("\"parts\" is not a list");
@@ -238,7 +240,11 @@ std::string toJson(const Prefab& prefab) {
     if (!prefab.collidesWith.empty()) j["collidesWith"] = prefab.collidesWith;
     if (prefab.trigger.on) j["trigger"] = { { "center", arrayOf(tidy(prefab.trigger.center)) }, { "halfSize", arrayOf(tidy(prefab.trigger.halfSize)) } };
     if (prefab.breakable.on) j["breakable"] = { { "hits", prefab.breakable.hits } };
-    if (prefab.player.on) j["player"] = { { "speed", tidy(prefab.player.speed) }, { "jump", tidy(prefab.player.jump) } };
+    if (prefab.player.on) {
+        j["player"] = { { "speed", tidy(prefab.player.speed) }, { "jump", tidy(prefab.player.jump) } };
+        if (prefab.player.winAt > 0) j["player"]["winAt"] = prefab.player.winAt;
+    }
+    if (prefab.role == Role::Pickup) j["pickup"] = { { "points", prefab.pickup.points } };
     if (prefab.followCamera.on)
         j["followCamera"] = { { "distance", tidy(prefab.followCamera.distance) }, { "height", tidy(prefab.followCamera.height) } };
     if (!prefab.script.empty()) j["script"] = prefab.script;

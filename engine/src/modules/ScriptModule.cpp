@@ -2337,6 +2337,7 @@ void ScriptModule::shutdown() {
     dropAssetBodies();         // the "body" shapes' boxes, before the physics world goes
     m_rigidBreakables.reset(); // before the physics world goes
     m_buttonDoc.close();
+    m_scoreDoc.close(); // the pickups' score line
     if (m_app && m_mistOnTerrain && m_app->groundMist()) m_app->groundMist()->setGround({}); // it read this module's terrain
     m_mistOnTerrain = false;
     m_voxels.reset();  // before the physics world goes (its jobs read the terrain: before that too)

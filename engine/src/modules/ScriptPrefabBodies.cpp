@@ -19,6 +19,7 @@
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/UiModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -228,9 +229,25 @@ void ScriptModule::updatePrefabBodies(float dt) {
     RigidWorld& world = rbm->world();
     const float step = std::max(dt, 1.0f / 240.0f);
     std::vector<RigidWorld::BodyBox> boxes;
+    // The editor is back: every pickup comes back and the score starts again.
+    if (m_editing && m_pickupsLive) {
+        m_pickupsLive = false;
+        m_score = 0;
+        m_scoreWon = false;
+        for (LivePrefab& live : m_livePrefabs)
+            if (live.collected) {
+                live.collected = false;
+                models->setVisible(live.instance, true);
+            }
+        if (m_scoreDoc) m_scoreDoc.hide();
+    }
     for (LivePrefab& live : m_livePrefabs) {
         const prefab::Prefab* p = m_prefabLib.get(live.name);
         if (!p) continue;
+        if (live.collected) { // picked up: no body until the editor puts it back
+            dropPrefabBody(live);
+            continue;
+        }
         const bool held = m_editing && live.source == "editor"; // the editor holds what it placed still
         glm::mat4 at = models->transform(live.instance);
         // The body.
@@ -314,6 +331,8 @@ void ScriptModule::updatePrefabBodies(float dt) {
                 at = live.editAt; // where it was put, as a rigid body comes back
                 models->setTransform(live.instance, at);
             }
+            // The camera goes back to where it looked from before Play (it followed the copy, maybe off a ledge).
+            if (live.cameraFollowing) m_app->camera() = m_cameraBeforeFollow;
             live.playerReady = live.playerSlid = live.cameraFollowing = false;
         }
         // The trigger area: characters and bodies whose middle is in its box.
@@ -371,6 +390,84 @@ void ScriptModule::updatePrefabBodies(float dt) {
     }
 }
 
+void ScriptModule::pickupsAndScore() {
+    if (m_editing) return;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    if (!models) return;
+    // Who can collect: copies with Player control (their middle) and the game's characters (their chest).
+    std::vector<glm::vec3> players;
+    int goal = 0;
+    bool anyPickup = false;
+    auto boxOf = [&](const LivePrefab& live, glm::vec3& centre, float& radius) {
+        const glm::mat4 at = models->transform(live.instance);
+        glm::vec3 lo(-0.5f), hi(0.5f);
+        if (const ModelData* data = models->model(models->instanceModel(live.instance)); data && data->boundsMax != data->boundsMin)
+            lo = data->boundsMin, hi = data->boundsMax;
+        centre = glm::vec3(at * glm::vec4((lo + hi) * 0.5f, 1.0f));
+        radius = glm::length(glm::vec3(glm::mat3(at) * ((hi - lo) * 0.5f)));
+    };
+    for (const LivePrefab& live : m_livePrefabs) {
+        const prefab::Prefab* p = m_prefabLib.get(live.name);
+        if (!p) continue;
+        if (p->player.on) {
+            glm::vec3 c;
+            float r = 0.0f;
+            boxOf(live, c, r);
+            players.push_back(c);
+            goal = std::max(goal, p->player.winAt);
+        }
+        if (p->role == prefab::Role::Pickup) anyPickup = true;
+    }
+    if (rbm)
+        for (const RigidWorld::CharacterId ch : rbm->world().characterIds()) players.push_back(rbm->world().characterPosition(ch) + glm::vec3(0.0f, 0.9f, 0.0f));
+    if (!anyPickup) return;
+    m_pickupsLive = true;
+    // Touching: the player's middle within the pickup's own half size plus half a metre (a body's half width).
+    bool changed = !m_scoreDoc || !m_scoreDoc.visible();
+    for (LivePrefab& live : m_livePrefabs) {
+        const prefab::Prefab* p = m_prefabLib.get(live.name);
+        if (!p || p->role != prefab::Role::Pickup || live.collected || m_scoreWon) continue;
+        glm::vec3 c;
+        float r = 0.0f;
+        boxOf(live, c, r);
+        for (const glm::vec3& who : players)
+            if (glm::length(who - c) < r + 0.5f && glm::length(who - c) > 1e-4f) {
+                live.collected = true;
+                models->setVisible(live.instance, false);
+                dropPrefabBody(live);
+                m_score += p->pickup.points;
+                changed = true;
+                log::get(name())->info("pickup: '{}' collected, score {}", live.name, m_score);
+                break;
+            }
+    }
+    if (goal > 0 && m_score >= goal && !m_scoreWon) {
+        m_scoreWon = true;
+        changed = true;
+        log::get(name())->info("pickup: score {} reached {}: the level is won", m_score, goal);
+    }
+    if (!changed) return;
+    // The score line: made once, at the top of the game, in the engine's own words.
+    auto* uim = m_app->getModule<UiModule>();
+    if (!uim) return;
+    if (!m_scoreDoc) {
+        m_scoreDoc = uim->loadText(R"(<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; pointer-events: none; }
+  div { display: block; }
+  #score { position: absolute; top: 14dp; left: 50%; width: 360dp; margin-left: -180dp; text-align: center; font-size: 24dp; font-weight: bold;
+           color: #2b2622; padding: 6dp 14dp; background-color: #f8f6f2e8; border-radius: 10dp; }
+  #won { position: absolute; top: 38%; left: 10%; width: 80%; text-align: center; font-size: 56dp; font-weight: bold; color: #f2b632;
+         display: none; }
+</style></head><body><div id="score"></div><div id="won">You win!</div></body></rml>)",
+                                   "pickup-score.rml");
+        if (!m_scoreDoc) return;
+    }
+    if (ui::Element e = m_scoreDoc.find("score")) e.setText(goal > 0 ? "Score " + std::to_string(m_score) + " / " + std::to_string(goal) : "Score " + std::to_string(m_score));
+    if (ui::Element e = m_scoreDoc.find("won")) e.setProperty("display", m_scoreWon ? "block" : "none");
+    m_scoreDoc.show();
+}
+
 void ScriptModule::playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt) {
     auto* models = m_app->getModule<ModelModule>();
     auto* rbm = m_app->getModule<RigidBodyModule>();
@@ -416,6 +513,7 @@ void ScriptModule::playerAndCamera(LivePrefab& live, const prefab::Prefab& p, gl
         const glm::vec3 want = glm::vec3(at[3]) + glm::vec3(0.0f, p.followCamera.height, p.followCamera.distance);
         const float ease = 1.0f - std::exp(-8.0f * std::max(dt, 0.0f));
         if (!live.cameraFollowing) { // the first frame: straight there
+            m_cameraBeforeFollow = cam; // put back when the editor returns
             cam.position = want;
             cam.target = target;
             live.cameraFollowing = true;

@@ -117,6 +117,12 @@ struct PlayerInfo {
     bool on = false;
     float speed = 4.0f; // metres a second
     float jump = 5.0f;  // metres a second upwards
+    int winAt = 0;      // the score that wins the game (pickups, G64); 0: no win
+};
+
+// A Pickup's points (Kind = Pickup, lessons G64): a player that touches it collects it and the score goes up by this.
+struct PickupInfo {
+    int points = 1;
 };
 
 // Follow camera, no code (lessons, G56): while the game runs the camera looks at it from behind and above.
@@ -149,6 +155,7 @@ struct Prefab {
     TriggerInfo trigger;
     BreakableInfo breakable;
     PlayerInfo player;
+    PickupInfo pickup; // only read when role is Pickup
     FollowCameraInfo followCamera;
     std::string script; // a Lua file in scripts/ that runs for each copy (start(copy), update(copy, dt)); "" = none
     std::vector<Part> parts;

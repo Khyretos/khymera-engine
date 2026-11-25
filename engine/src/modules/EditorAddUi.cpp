@@ -318,7 +318,7 @@ void EditorModule::componentsInspector(const Item& item) {
             "Something to fight with: the editor checks it has a grip (where the hand holds it) and a forward (where its tip points).",
             "Something to work with (a hammer, a torch): the same grip and forward checks as a weapon.",
             "Something to use where it stands: a door, a lever, a chest. Scripts find it with interact.near.",
-            "Something to pick up and carry or put in a bag: coins, keys, food.",
+            "Something to pick up: coins, keys, food. While the game runs a player that touches it collects it and the score goes up (its Points, below).",
         };
         const int role = p ? int(p->role) : 0;
         ui::fieldLabel("Kind");
@@ -528,6 +528,24 @@ void EditorModule::componentsInspector(const Item& item) {
             mark(gui::dragFloat("##plJump", &next.player.jump, 0.05f, 0.0f, 50.0f, "%.1f m/s"), "player jump");
             ui::explain("Jump", "How hard it jumps: its speed upwards when it leaves the ground. 5 is about one metre high. 0: no jumping. "
                                 "Jumping needs a Rigid body (dynamic); without one it slides along where it stands.");
+            ui::fieldLabel("Win at score");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragInt("##plWinAt", &next.player.winAt, 0.1f, 0, 100000, next.player.winAt > 0 ? "%d" : "%d (never)"), "win at score");
+            ui::explain("Win at score", "The score that wins the level: collecting Pickups (Kind = Pickup) adds their points, and at this "
+                                        "score \"You win!\" shows. 0: no win, the score only counts.");
+        }
+        // A Pickup's points (Kind = Pickup, G64).
+        if (p->role == prefab::Role::Pickup) {
+            ui::gap();
+            ui::icon(tb::Coin, ui::colour(ui::Colour::Cyan));
+            gui::sameLine();
+            gui::textUnformatted("Pickup");
+            ui::explain("Pickup", "While the game runs, a copy with Player control (or the game's character) that touches it collects "
+                                  "it: it goes away and the score at the top of the game goes up. F2 puts every pickup back.");
+            ui::fieldLabel("Points");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragInt("##pickPoints", &next.pickup.points, 0.1f, -1000, 1000), "pickup points");
+            ui::explain("Points", "How much the score goes up when it is collected (a negative number takes points away).");
         }
         // Follow camera (no code).
         if (p->followCamera.on) {

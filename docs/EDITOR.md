@@ -719,6 +719,10 @@ model makes it a prefab first.
 - **Player control** (no code): while the game runs, WASD or the arrow keys (the left stick) walk it and Space (pad A)
   jumps when it stands on something. **Speed** and **Jump** in metres a second. Adding it gives the prefab a dynamic
   Rigid body and a Collider (it stays upright); without a body it slides where it stands. F2 puts it back.
+  **Win at score**: at that score "You win!" shows (0: no win).
+- **Kind = Pickup** (no code): while the game runs, a copy with Player control (or the game's character) that touches it
+  collects it: it goes away and the score at the top of the game goes up by its **Points**. F2 puts every pickup back
+  and the score starts again. Saved as `"pickup": {"points": n}` in its prefab.
 - **Follow camera** (no code): while the game runs the camera follows it from **Distance** behind and **Height**
   above, eased. Put both on one thing for a game you can play without writing a line.
 

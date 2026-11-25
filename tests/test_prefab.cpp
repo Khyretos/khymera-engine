@@ -160,6 +160,8 @@ TEST(Prefab, ComponentsRoundTrip) {
     p.breakable.hits = 3;
     p.player.on = true;
     p.player.speed = 6.0f;
+    p.player.winAt = 5;
+    p.pickup.points = 3;
     p.followCamera.on = true;
     p.followCamera.distance = 7.5f;
     p.script = "scripts/cube.lua";
@@ -180,6 +182,8 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_TRUE(back.player.on);
     EXPECT_FLOAT_EQ(back.player.speed, 6.0f);
     EXPECT_FLOAT_EQ(back.player.jump, 5.0f);
+    EXPECT_EQ(back.player.winAt, 5);
+    EXPECT_EQ(back.pickup.points, 3); // role Pickup keeps its points
     EXPECT_TRUE(back.followCamera.on);
     EXPECT_FLOAT_EQ(back.followCamera.distance, 7.5f);
     EXPECT_FALSE(prefab::fromJson(R"({"model":"m.obj","body":{"motion":"flying"}})", back, &why));

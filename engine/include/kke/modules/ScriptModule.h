@@ -737,7 +737,15 @@ private:
         bool cameraFollowing = false;      // follow camera: it has the camera (eased from the next frame on)
         bool layersSet = false;            // physics.setLayer gave its body layers of its own (kept when it is made again)
         uint32_t layers = 1u, collidesWith = ~0u;
+        bool collected = false;            // pickup: a player touched it while the game ran (hidden until the editor is back)
     };
+    // Pickups and the score (Kind = Pickup, no code, lessons G64): a player copy or a character that touches a pickup
+    // collects it; the score shows at the top of the game and a player's "Win at score" ends the level.
+    void pickupsAndScore();
+    int m_score = 0;
+    bool m_scoreWon = false;
+    bool m_pickupsLive = false;       // a pickup was seen while the game ran: the editor puts them back on return
+    ui::Document m_scoreDoc;          // the score line (made the first time there is a pickup)
     std::vector<LivePrefab> m_livePrefabs;
     // Prefab parts (a prefab in a prefab) are made after the loop that asked for them, so m_livePrefabs never grows
     // under a loop's feet: the copy that owns the part, which part, and how deep it is.
@@ -753,6 +761,7 @@ private:
     void spawnNestedPrefabs();
     // Player control and the follow camera of one copy while the game runs (prefab components, no code).
     void playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt);
+    Camera m_cameraBeforeFollow; // the camera when a follow camera took it: put back when the editor returns
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     // Makes the lights, effects, sounds and models of a prefab copy's parts, where the copy stands.

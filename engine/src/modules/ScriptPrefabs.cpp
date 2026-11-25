@@ -313,6 +313,7 @@ void ScriptModule::updatePrefabs(float dt) {
     if (!models) return;
     reapPrefabs();
     updatePrefabBodies(dt); // bodies, trigger areas and Script components first: a falling copy's parts follow it below
+    pickupsAndScore();      // Kind = Pickup: what the players touched, the score line, the win (G64)
     autoFrameCamera();
     autoSun();
     for (auto it = m_livePrefabs.begin(); it != m_livePrefabs.end();) {
