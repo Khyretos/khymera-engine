@@ -22367,7 +22367,7 @@
      "name": "freeMouse",
      "qualified": "player.freeMouse",
      "signature": "player.freeMouse(on)",
-     "tip": "Shows the mouse pointer for a menu and stops mouse look, or gives the mouse back (Chaos Buddies).",
+     "tip": "Shows the mouse pointer for a menu (no mouse look), or gives the mouse back.",
      "doc": "true frees the pointer so a menu's cards take clicks; false gives the mouse back to the camera if it had it before.",
      "params": [
       {
