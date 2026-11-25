@@ -8,7 +8,8 @@
 --   buy      when the blue pad pays for C4, order it at the blue computer
 --   plant    walk to the red base, stick the C4 on a column, walk away
 --   wait     set it off, then back to fetch
---   stunned  a slap, a blast or a shot knocks it back and it drops its crate
+--   stunned  a slap, a blast or a shot knocks it back and it drops its crate;
+--            a big hit (stone, blast, knock-out slap) drops it as a ragdoll
 -- It slaps you when you walk past it carrying a crate (you drop it).
 --
 -- Its body is the mannequin tinted blue, walked along the navmesh by this
@@ -183,6 +184,8 @@ local state, until_ = "fetch", 0
 local target = nil     -- crate id, or a point
 local waitUntil, nextHit = 0, 0
 local knock = Vec(0, 0, 0)
+local ragdolled = false -- ragdoll.add done on its body
+local downAt = nil      -- kke.time() it went down as a ragdoll, nil while up
 local nextSlap = 0
 local hint = nil       -- a sign over its head saying what it is doing
 
@@ -474,6 +477,23 @@ local function hit(push, from, big)
     say("Ow!")
     stop()
     target = nil
+    -- knocked out like a person (TASKS 1.45/1.48): its body goes down as the
+    -- engine's powered ragdoll (ragdoll/knockout.ragdoll.json, as knockout.lua)
+    -- and gets up by itself; else the hit clip
+    if inst and ragdoll and not downAt then
+      if not ragdolled then
+        local ok, why = ragdoll.add(inst, { mass = 75, tuning = "knockout" })
+        ragdolled = ok and true or false
+        if not ok then print("rival: no ragdoll (" .. tostring(why) .. ")") end
+      end
+      if ragdolled then
+        knock = Vec(0, 0, 0) -- the ragdoll carries it now
+        ragdoll.hit(inst, pos + Vec(0, 1.3, 0), dir * math.max(push * 0.6, 4) + Vec(0, 1, 0), { fall = true, from = from })
+        downAt = kke.time()
+        print("rival: knocked down")
+        return
+      end
+    end
     if inst then play(clips.Hit_Chest and "Hit_Chest" or "Idle_Loop") end
   end
 end
@@ -602,7 +622,22 @@ hook.Add("Think", "cb.rival.walk", function(dt)
       openedOwn = false
     end
   end
-  walk(dt)
+  if downAt then
+    -- down: it lies where the ragdoll lies and gets up there; its plan waits
+    local info = inst and ragdoll.info(inst)
+    if info and info.physical then
+      pos = Vec(info.feet.x, pos.y, info.feet.z)
+      until_ = kke.time() + 0.3
+      if kke.time() - downAt > 8 then ragdoll.remove(inst); ragdolled = false; downAt = nil end -- never stuck down
+    elseif kke.time() - downAt > 0.2 then
+      print(string.format("rival: got up after %.1f s", kke.time() - downAt))
+      downAt = nil
+      pos = nav.nearest(pos) or pos
+      playing = nil
+    end
+  else
+    walk(dt)
+  end
   if inst then models.move(inst, pos, yaw + FRONT) end
   if hint then sign.move(hint, pos + Vec(0, 2.3, 0)) end
 end)
