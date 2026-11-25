@@ -148,8 +148,10 @@ local function hurt(person, from, push, amount, why)
   if camera.shake then camera.shake(math.min(1, push / 12), 0.35) end
   if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why) end
 end
--- The team of whoever did it ("rival" is blue): explosives never hurt your
--- own team, they only throw them (design/05 rule 3).
+-- The team of whoever did it ("rival" is blue): shots never hurt your own
+-- team. Explosives hurt and throw everyone in reach, you and your own team
+-- too (Kees 2026-11-25 15:32: "explosions and collateral damage are for
+-- everyone, not just enemies"; D48).
 local function teamOf(who)
   if who == "rival" then return "blue" end
   local p = shared.cb.people and shared.cb.people[who]
@@ -186,16 +188,15 @@ hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from)
     end
   end)
 end)
-hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage, who)
-  local theirs = teamOf(who)
+hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage)
   shared.cb.each(function(person)
     local d = (person.pos() + Vec(0, 1, 0) - at):length()
-    local amount = (theirs ~= person.team) and (damage or 0) * (1 - 0.5 * d / radius) or 0
+    local amount = (damage or 0) * (1 - 0.5 * d / radius) -- everyone, the blaster too (D48)
     if d < radius then
       local strength = push * (1 - d / radius)
       hurt(person, at, strength, amount, "a blast")
       -- TASKS 1.29: a strong blast close by throws the body as a ragdoll (the engine's powered ragdoll,
-      -- knockout.lua), own team too: explosives throw everyone, they only hurt the other side
+      -- knockout.lua), everyone in reach: the blaster and their team too (D48)
       if strength >= (S.blast_launch_push or 2) and shared.cb.knockOut then
         shared.cb.knockOut(person.id, at, strength * 1.6, "a blast", math.min(6, strength * 0.8))
       end

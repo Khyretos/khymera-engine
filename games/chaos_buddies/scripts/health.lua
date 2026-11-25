@@ -6,7 +6,7 @@
 --                                    and start again at your base, protected
 -- Hook "CbHurt" (who, amount, why, left) tells the others (the HUD flashes).
 -- The barbed wire hurts (wire.lua), and so do slaps and blasts (slap.lua,
--- design/05 numbers; explosives never hurt your own team). Flying wall
+-- design/05 numbers; explosives hurt everyone in reach, the blaster too, D48). Flying wall
 -- stones knock you out without taking health (knockout.lua).
 
 local match = assert(cb.data("match"))
