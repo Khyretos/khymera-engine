@@ -391,6 +391,7 @@ add_executable(kke_tests
     test_cloud_noise.cpp
     test_envmap.cpp
     test_gpu_skin.cpp
+    test_model_views.cpp
     test_jiggle.cpp
     test_auto_rig.cpp
     test_rml_data_binding.cpp

@@ -1282,11 +1282,16 @@ uint32_t ModelModule::drawnInViews(InstanceId id) const {
     return it == m_instances.end() ? 0u : it->second.drawViews;
 }
 
+ModelModule::ViewSplit ModelModule::splitViews(uint32_t modifierViews, size_t viewCount, bool posed) {
+    if (viewCount < 2 || !posed || modifierViews == ~0u) return {};
+    return { modifierViews, ~modifierViews };
+}
+
 // setModifierViews: while the screen is split, the copy is drawn only in its modifier's views and a twin, posed as the
 // clip has it (the pose before the modifier), in the others. One view: the copy everywhere, the twin hidden.
 void ModelModule::syncTwins() {
     if (m_viewLimited.empty()) return;
-    const bool split = m_app && m_app->views().size() > 1;
+    const size_t viewCount = m_app ? m_app->views().size() : 1;
     for (size_t i = 0; i < m_viewLimited.size(); ++i) {
         const InstanceId id = m_viewLimited[i];
         auto it = m_instances.find(id);
@@ -1295,9 +1300,10 @@ void ModelModule::syncTwins() {
             continue;
         }
         // The modifier didn't run (a ragdoll's override drives it): nothing to split.
-        const bool posed = split && it->second.unmodified.size() == it->second.modified.size() && !it->second.unmodified.empty() &&
+        const bool posed = it->second.unmodified.size() == it->second.modified.size() && !it->second.unmodified.empty() &&
                            it->second.worldOverride.empty();
-        if (!posed) {
+        const ViewSplit how = splitViews(it->second.modifierViews, viewCount, posed);
+        if (!how.twin) {
             it->second.drawViews = ~0u;
             if (it->second.twin) setVisible(it->second.twin, false);
             continue;
@@ -1311,8 +1317,8 @@ void ModelModule::syncTwins() {
         }
         Instance& inst = it->second;
         Instance& t = m_instances.at(inst.twin);
-        inst.drawViews = inst.modifierViews;
-        t.drawViews = ~inst.modifierViews;
+        inst.drawViews = how.copy;
+        t.drawViews = how.twin;
         if (t.transform != inst.transform) setTransform(inst.twin, inst.transform);
         if (t.tint != inst.tint) setTint(inst.twin, inst.tint);
         if (t.textureOverridePath != inst.textureOverridePath) setTextureOverride(inst.twin, inst.textureOverridePath);

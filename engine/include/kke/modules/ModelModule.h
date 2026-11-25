@@ -267,6 +267,14 @@ public:
     void setModifierViews(InstanceId instance, uint32_t views);
     // The views the copy is drawn in now (bit i = view i): ~0u unless setModifierViews splits it.
     uint32_t drawnInViews(InstanceId instance) const;
+    // Where setModifierViews draws a copy and its twin (bit i = view i; twin 0: the twin is hidden).
+    struct ViewSplit {
+        uint32_t copy = ~0u, twin = 0u; // the views each is drawn in
+    };
+    // How setModifierViews splits the drawing: the copy, with its modifier, in `copy`; its twin, posed without it, in
+    // `twin`. Split only with more than one view and a pose the modifier made (`posed`: not a ragdoll's override);
+    // otherwise the copy is drawn everywhere.
+    static ViewSplit splitViews(uint32_t modifierViews, size_t viewCount, bool posed);
     // Jiggle on the skin itself (kke::JiggleSkin::offsets()): displaces
     // skinned vertices near each zone after skinning. Empty clears.
     void setSkinJiggle(InstanceId instance, std::vector<SkinJiggleOffset> zones);
