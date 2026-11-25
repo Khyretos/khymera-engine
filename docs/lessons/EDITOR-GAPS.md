@@ -431,7 +431,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the game fills the window but the script's `ui.open` page (the coin counter line, Kenney's credit) is missing. From the **Scene** view the same game shows them (build 46 and 45).
 - **Needed:** Play shows the game's UI from whatever view it was pressed in. The lessons now say to click the Scene view first.
 
-## G72: a red Vulkan error on opening a 2D kit project [found 2026-11-25, build 46] [fixed in build 48, commit 9179f0ec7: not seen again yet]
+## G72: a red Vulkan error on opening a 2D kit project [found 2026-11-25, build 46] [solved in build 48, commit 9179f0ec7; proven 2026-11-25: mouse run, New project > 2D top-down dungeon, 0 errors and 0 warnings after opening and with the 2D tab open, picture looked at]
 
 - **Actual:** the Problems count shows 1 error right after New project > 2D top-down dungeon opens: `vkDestroyPipeline(): can't be called on VkPipeline ... that is currently in use by VkCommandBuffer`. Build 45 shows none in the same steps.
 - **Needed:** destroy the pipeline after its command buffers finish (build 46's scene-target resize change is the suspect, not checked).

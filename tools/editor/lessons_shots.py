@@ -2456,7 +2456,7 @@ def main():
     a.__dict__["out"] = str(out)
     shared = getattr(driver.kkui, "acquire", None)  # the shared mouse protocol (queue, owner file, 30 s pause): kkui.acquire / release
     if shared:
-        if not shared("lessons_shots", timeout=1800, log=lambda m: print(m, flush=True)):
+        if not shared("lessons_shots", timeout=4800, log=lambda m: print(m, flush=True)):
             sys.exit("the mouse stayed busy")
     else:
         driver.take_lock()
