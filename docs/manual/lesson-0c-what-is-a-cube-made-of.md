@@ -204,6 +204,22 @@ Before **+ Add** there was no file you could open and edit that said "this is a 
 
 ## 6. Make it a different shape
 
+**With the mouse (build b48 and newer): turn the cube into a triangle, and roll a ball off it.**
+
+1. **+ Add** (the **+** at the top of the Scene tree) > **Plane**, then **+ Add** > **Cube**. The cube is picked. <!-- source: engine/src/modules/EditorAddUi.cpp kAddEntries -->
+2. In the Inspector, under **Components**, find **Kind of shape**. It says `cube`. Choose **triangle**. The cube becomes a triangle seen from the front, 1 m deep: a tent, with a slope on each side. Its file changes too: open **Open source** and `"kind"` now says `"triangle"`, and the collider's `"shape"` says `"mesh"` (it fits the triangle's own corners). <!-- source: EditorAddUi.cpp ##shapeKind -->
+3. Make it bigger: **Size** `4`, `2`, `2` (Ctrl+click a box to type in it). For a triangle, x is how wide its bottom is, y how high its tip is and z how deep it is. The thin cyan lines are its collider: they follow the slopes. <!-- source: ShapeMesh.cpp sizeMeaning -->
+4. **+ Add** > **Sphere**. Set its **Position** to `0.6`, `4`, `0`: a little right of the tip, 4 m up.
+5. **Add component** > **Rigid body**. Its **Type** says **Dynamic**: it falls.
+6. **Play.** The ball falls, lands on the right-hand slope and **rolls off it** onto the plane.
+
+**[proven] by mouse, 2026-11-25** (editor driven by mouse clicks and typing, not by code; pictures looked at): the ball's height went 4.0, 2.9, 1.47 (on the slope), then it rolled right to `x 3.1` on the plane. **Shape code (C++)** opens `engine/src/ShapeMesh.cpp` where the triangle is made, if you want to see how.
+
+![Three frames: the ball above the orange triangle, on its ridge, then rolled off onto the plane](lessons-media/lesson0c-mouse-triangle-roll.jpg)
+*Made with + Add and Kind of shape only: the ball falls on the triangle and rolls off it.*
+
+**Without the newest build, or for other shapes:**
+
 - **A ball:** change `physics.box { ... size = Vec(1, 1, 1) ... }` to `physics.sphere { pos = Vec(0, 3, 0), radius = 0.5, ... }`. Play: it rolls where the cube slid. (With nodes: **Make a ball** instead of **Make a box**.) <!-- source: GameNodes.cpp:468 -->
 - **A triangle (a wedge) that you draw:** the **Level** panel draws one. It is not a physics body yet. Steps:
   1. Open the **Level** panel: it is a tab at the bottom of the **Scene** view. <!-- source: engine/src/modules/EditorViews.cpp:65 -->
@@ -294,5 +310,5 @@ the engine has collision layers but does not let you choose them; and (before bu
 | G41 | Done: **Friction**, **Bounce**, **Material** and **Layer** of a script-made body change live (not kept after a reload); the shape and density come from its line (**View source**); things made with **+ Add** have all their rows editable and saved. | section 2 |
 | G42 | Lua could only make boxes and spheres, and a box could only be yawed. Done in another thread (build b40 and newer): `physics.hull`, `physics.wedge`, `physics.capsule` and a turn for every body; section 7 uses them. The editor's own buttons come with G44. | section 7 |
 | G43 | Done in the editor-add-on-3313 build: **Collision layers** on the game's page, **Is on** / **Collides with** in the Inspector, `layers` / `collidesWith` in Lua and in the prefab file; the engine's own test shows a box falling through a layer it does not collide with. Not done by anyone with a click-through. | section 4 |
-| G44 | First part done: **Save as prefab** (Inspector button, and **Save as Prefab** on the Scene row) writes `prefabs/<shape>.prefab.json` for a box or ball; still open: wedge, hull and capsule as prefabs and editor buttons for them. | sections 2, 5, 7 |
+| G44 | Done for the editor (b48): **+ Add** > **Triangle** and **Kind of shape** in the Inspector make a triangle that collides with its own shape (section 6). Before that, first part: **Save as prefab** (Inspector button, and **Save as Prefab** on the Scene row) writes `prefabs/<shape>.prefab.json` for a box or ball; still open: wedge, hull and capsule as prefabs and editor buttons for them. | sections 2, 5, 7 |
 | G45 | Wedges, cylinders and stairs in the Level panel collide as their box: a ramp built there can not be rolled down. | section 6 |

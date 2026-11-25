@@ -664,7 +664,7 @@ view to put it where you let go.
 
 | Menu item | What it makes |
 |---|---|
-| Cube, Sphere, Capsule, Plane, Cylinder | a built-in shape with a collider (things stand on it and bump into it) |
+| Cube, Sphere, Capsule, Plane, Cylinder, Triangle | a built-in shape with a collider (things stand on it and bump into it) |
 | Light | a point light 2 m up; its diamond marker shows in the editor only |
 | Camera | a place to look from, 1.6 m up; a script reads `prefab.point(copy, "view")` |
 | Empty | an invisible point (a marker in the editor only) |
@@ -683,10 +683,14 @@ Every added thing is a **prefab of its own** in the project, so you can see and 
 In the Inspector, **Open source** opens the prefab's file in the Code view, and **Shape code (C++)** opens the
 engine's generator there, read only. Every shape stands on its origin (its bottom is at y = 0).
 
+**Kind of shape** in the Inspector turns one shape into another (a cube into a triangle, a sphere into a capsule):
+the mesh is made again, and with **Fit to the model** on the collider follows it. A triangle's collider is
+**Mesh**: it fits the triangle's own corners, so a ball rolls down its slopes. The cyan lines in the scene view show the collider.
+
 ### What Play shows
 
 A shape's colour is in the `.mtl` file beside its mesh (`assets/shapes/cube.mtl`, `Kd` red green blue, 0 to 1): an
-orange cube, a blue sphere, a green capsule, a yellow cylinder, a grey-blue plane. Edit it there.
+orange cube, a blue sphere, a green capsule, a yellow cylinder, a red triangle, a grey-blue plane. Edit it there.
 
 A game that never sets its camera (a new Blank project) looks through a **+ Add > Camera** when there is one, or else
 frames everything in the scene, so **Play** shows what you made. A game with no light at all (mood "none", no lamps)

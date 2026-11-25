@@ -201,6 +201,13 @@ void ScriptModule::makePrefabBody(LivePrefab& live, const prefab::Prefab& p) {
             if (!d.indices.empty()) break;
             d.points.clear();
         }
+        if (moving && data) { // a moving body can't have loose triangles: the tightest lump round its corners (exact for a triangle)
+            d.shape = RigidWorld::Shape::ConvexHull;
+            for (const ModelMesh& mesh : data->meshes)
+                for (const ModelVertex& v : mesh.vertices) d.points.push_back((v.position - c.center) * pose.scale);
+            if (d.points.size() >= 4) break;
+            d.points.clear();
+        }
         [[fallthrough]];
     default:
         d.shape = RigidWorld::Shape::Box;
@@ -529,7 +536,7 @@ void ScriptModule::playerAndCamera(LivePrefab& live, const prefab::Prefab& p, gl
 bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
     shapes::Kind kind;
     if (!shapes::fromName(p.shape.kind, kind)) {
-        if (why) *why = "\"" + p.shape.kind + "\" is not a built-in shape (cube, sphere, capsule, plane, cylinder, marker)";
+        if (why) *why = "\"" + p.shape.kind + "\" is not a built-in shape (cube, sphere, capsule, plane, cylinder, triangle, marker)";
         return false;
     }
     const std::string folder = projectFolder(); // the open project (KKE_PROJECT_DIR), where the editor saves

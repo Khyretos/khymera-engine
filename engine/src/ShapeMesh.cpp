@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <cstdio>
 #include <sstream>
 
@@ -13,7 +14,7 @@ namespace kke::shapes {
 
 namespace {
 
-constexpr const char* kNames[] = { "cube", "sphere", "capsule", "plane", "cylinder", "marker" };
+constexpr const char* kNames[] = { "cube", "sphere", "capsule", "plane", "cylinder", "triangle", "marker" };
 static_assert(std::size(kNames) == size_t(Kind::Count));
 constexpr float kPi = 3.14159265358979f;
 
@@ -84,6 +85,18 @@ void cap(Builder& b, float y, float rx, float rz, float ny, int segments) {
     }
 }
 
+// One flat face from its corners in order round it, with its outward normal: wound counter-clockwise seen from
+// outside whatever order the corners come in (3 corners: a triangle, 4: a quad).
+void flat(Builder& b, std::initializer_list<glm::vec3> corners, const glm::vec3& n) {
+    std::vector<glm::vec3> c(corners);
+    if (c.size() < 3) return;
+    if (glm::dot(glm::cross(c[1] - c[0], c[2] - c[0]), n) < 0.0f) std::reverse(c.begin(), c.end());
+    const glm::vec2 uv[4] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
+    std::vector<uint32_t> at;
+    for (size_t i = 0; i < c.size(); ++i) at.push_back(b.add(c[i], n, c.size() == 3 && i == 2 ? glm::vec2(0.5f, 1.0f) : uv[i % 4]));
+    for (size_t i = 1; i + 1 < at.size(); ++i) b.tri(at[0], at[i], at[i + 1]);
+}
+
 } // namespace
 
 const char* name(Kind kind) { return kind < Kind::Count ? kNames[size_t(kind)] : "?"; }
@@ -113,6 +126,7 @@ const char* sizeMeaning(Kind kind) {
     case Kind::Capsule: return "x and z: how thick (its round ends' width); y: its whole height, ends included, in metres.";
     case Kind::Plane: return "Width (x) and depth (z) in metres; a plane is flat, so its height (y) is not used.";
     case Kind::Cylinder: return "x and z: how thick (its width); y: its height, in metres.";
+    case Kind::Triangle: return "x: how wide its bottom is; y: how high its tip is; z: how deep it is (front to back), in metres.";
     case Kind::Marker: return "How big the editor draws its marker, in metres (the game does not draw it).";
     default: return "";
     }
@@ -175,6 +189,16 @@ Mesh make(Kind kind, const glm::vec3& sizeIn, int segments) {
         }
         break;
     }
+    case Kind::Triangle: { // a triangle seen from the front, pushed back into a block (a triangular prism: a tent, a ramp)
+        const glm::vec3 fl(-h.x, 0, h.z), fr(h.x, 0, h.z), ft(0, size.y, h.z); // the front triangle
+        const glm::vec3 bl(-h.x, 0, -h.z), br(h.x, 0, -h.z), bt(0, size.y, -h.z); // the same at the back
+        flat(b, { fl, fr, ft }, { 0, 0, 1 });
+        flat(b, { br, bl, bt }, { 0, 0, -1 });
+        flat(b, { fl, bl, br, fr }, { 0, -1, 0 });
+        flat(b, { fr, br, bt, ft }, glm::normalize(glm::vec3(size.y, h.x, 0))); // the right slope
+        flat(b, { bl, fl, ft, bt }, glm::normalize(glm::vec3(-size.y, h.x, 0))); // the left slope
+        break;
+    }
     case Kind::Cylinder:
         lathe(b, { { 0.0f, h.x, h.z, 0.0f, 1.0f, 0.0f }, { size.y, h.x, h.z, 0.0f, 1.0f, 1.0f } }, segments);
         cap(b, size.y, h.x, h.z, 1.0f, segments);
@@ -191,6 +215,7 @@ glm::vec3 defaultColour(Kind kind) {
     case Kind::Sphere: return { 0.20f, 0.50f, 0.90f };
     case Kind::Capsule: return { 0.35f, 0.75f, 0.30f };
     case Kind::Cylinder: return { 0.90f, 0.72f, 0.18f };
+    case Kind::Triangle: return { 0.85f, 0.25f, 0.35f };
     case Kind::Plane: return { 0.42f, 0.46f, 0.52f };
     case Kind::Marker: return { 0.85f, 0.30f, 0.85f };
     default: return glm::vec3(0.7f);

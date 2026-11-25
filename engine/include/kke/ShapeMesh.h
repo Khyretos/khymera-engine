@@ -1,7 +1,7 @@
 #pragma once
 
-// Built-in shapes (the editor's "+ Add" menu, docs/EDITOR.md "Adding things"): a cube, sphere, capsule, plane or
-// cylinder made in code, as a mesh. The editor writes the mesh to the project as a plain .obj file
+// Built-in shapes (the editor's "+ Add" menu, docs/EDITOR.md "Adding things"): a cube, sphere, capsule, plane,
+// cylinder or triangle made in code, as a mesh. The editor writes the mesh to the project as a plain .obj file
 // (assets/shapes/cube.obj) next to a prefab that says what made it (prefabs/cube.prefab.json "shape"), so the
 // project holds everything it needs and a baked game draws it like any other model. Change the size in the
 // Inspector and the file is made again.
@@ -20,7 +20,7 @@ namespace kke::shapes {
 // Which built-in shape.
 // Marker: a small diamond the editor shows for things with no look of their own (an Empty, a Light, a Camera); the
 // game hides it (ScriptPrefabBodies.cpp).
-enum class Kind : uint8_t { Cube, Sphere, Capsule, Plane, Cylinder, Marker, Count };
+enum class Kind : uint8_t { Cube, Sphere, Capsule, Plane, Cylinder, Triangle, Marker, Count };
 
 const char* name(Kind kind);                          // "cube", "sphere", ...
 bool fromName(const std::string& text, Kind& out);    // false: not a built-in shape
@@ -39,6 +39,7 @@ struct Mesh {
 
 // The shape at `size` (metres). Sphere: an ellipsoid in the box size. Capsule: x and z the diameter, y the whole
 // height (at least the diameter). Plane: x by z (y is unused). Cylinder: x and z the diameter, y the height.
+// Triangle: a triangle x wide and y high seen from the front, z deep (a triangular prism).
 // segments: how many steps round a curve (8..96; 24 looks round at arm's length).
 Mesh make(Kind kind, const glm::vec3& size, int segments = 24);
 

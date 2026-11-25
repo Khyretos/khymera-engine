@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <sstream>
 #include <string>
 
@@ -59,4 +60,28 @@ TEST(ShapeMesh, NamesRoundTripAndTheObjHasEveryFace) {
     EXPECT_EQ(v, 24);   // 6 faces x 4 corners
     EXPECT_EQ(f, 12);   // 6 faces x 2 triangles
     EXPECT_EQ(comments, 2);
+}
+
+// Lesson 0c (Kees: "cube, open source, make a triangle"): the triangle is a triangle seen from the front, pushed back
+// into a block: 2 end triangles, a bottom and two slopes (8 triangles), its tip in the middle at the top.
+TEST(ShapeMesh, ATriangleIsATriangleFromTheFront) {
+    shapes::Kind k;
+    ASSERT_TRUE(shapes::fromName("triangle", k));
+    EXPECT_EQ(k, shapes::Kind::Triangle);
+    const shapes::Mesh m = shapes::make(shapes::Kind::Triangle, glm::vec3(2.0f, 1.0f, 3.0f));
+    EXPECT_EQ(m.indices.size(), 8u * 3u);
+    int tips = 0;
+    for (const glm::vec3& p : m.positions) {
+        if (p.y > 0.999f) {
+            EXPECT_NEAR(p.x, 0.0f, 1e-5f); // only the ridge is at the top, in the middle
+            ++tips;
+        }
+        EXPECT_LE(std::abs(p.x), 1.0f + 1e-5f);
+    }
+    EXPECT_GE(tips, 2);
+    // The front face (z = +1.5) is one triangle: its corners are the two bottom ones and the tip.
+    int front = 0;
+    for (size_t i = 0; i + 2 < m.indices.size(); i += 3)
+        if (m.positions[m.indices[i]].z > 1.49f && m.positions[m.indices[i + 1]].z > 1.49f && m.positions[m.indices[i + 2]].z > 1.49f) ++front;
+    EXPECT_EQ(front, 1);
 }

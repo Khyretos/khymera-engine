@@ -67,6 +67,7 @@ const AddEntry kAddEntries[] = {
     { "Capsule", "capsule", tb::Capsule, "A 2 m tall capsule with a collider: a stand-in for a person." },
     { "Plane", "plane", tb::Square, "A flat 10 x 10 m floor with a collider, so things can stand and fall on it." },
     { "Cylinder", "cylinder", tb::Cylinder, "A 1 m round post with a collider: a pillar, a barrel, a tower." },
+    { "Triangle", "triangle", tb::Triangle, "A triangle seen from the front, 1 m deep, with a collider that fits it: a ramp, a roof, a tent." },
     { "", "", tb::Cube, "" },
     { "Light", "light", tb::Bulb, "A point light 2 m up. Its marker shows in the editor only; the game sees the light." },
     { "Camera", "camera", tb::Video, "A place to look from, 1.6 m up, facing +z. A script reads it with prefab.point(copy, \"view\")." },
@@ -118,6 +119,7 @@ std::string EditorModule::makeAddPrefab(const std::string& what, std::string* wh
         // The collider's shape follows the mesh (G50: a sphere got a box, so a ball would not roll); it fits the model's size.
         if (kind == shapes::Kind::Sphere) p.collider.shape = prefab::ColliderShape::Sphere;
         else if (kind == shapes::Kind::Capsule) p.collider.shape = prefab::ColliderShape::Capsule;
+        else if (kind == shapes::Kind::Triangle) p.collider.shape = prefab::ColliderShape::Mesh; // its slopes, not the box round it
         else p.collider.shape = prefab::ColliderShape::Box;
         p.collider.halfSize = glm::max(p.shape.size * 0.5f, glm::vec3(0.005f));
         p.collider.radius = std::max(p.collider.halfSize.x, p.collider.halfSize.z);
@@ -205,7 +207,7 @@ void EditorModule::addMenuItems() {
 }
 
 void EditorModule::addButton() {
-    if (ui::iconButton(tb::Plus, "add", "+ Add: put a new cube, sphere, capsule, plane, cylinder, light, camera, empty or group in the scene "
+    if (ui::iconButton(tb::Plus, "add", "+ Add: put a new cube, sphere, capsule, plane, cylinder, triangle, light, camera, empty or group in the scene "
                                         "(or drag one from the menu into the scene view). Each one is a prefab in the project: open it from the Inspector."))
         gui::openPopup("addThings");
     if (gui::beginPopup("addThings")) {
@@ -382,10 +384,33 @@ void EditorModule::componentsInspector(const Item& item) {
             ui::gap();
             ui::icon(tb::Cube, ui::colour(ui::Colour::Cyan));
             gui::sameLine();
-            gui::text("Shape: %s", p->shape.kind.c_str());
+            gui::textUnformatted("Shape");
             shapes::Kind k = shapes::Kind::Cube;
             shapes::fromName(p->shape.kind, k);
-            ui::explain("Shape", "A built-in shape: the engine makes its mesh file from this size (Shape code shows how).");
+            ui::explain("Shape", "A built-in shape: the engine makes its mesh file from its kind and size (Shape code (C++) shows how).");
+            // Its kind, to pick: a cube becomes a triangle (lesson 0c) with one click, its file and collider following.
+            ui::fieldLabel("Kind of shape");
+            gui::setNextItemWidth(fs * 9.0f);
+            if (gui::beginCombo("##shapeKind", p->shape.kind.c_str())) {
+                for (int i = 0; i < int(shapes::Kind::Marker); ++i) {
+                    const shapes::Kind to = shapes::Kind(i);
+                    if (gui::selectable(shapes::name(to), to == k) && to != k) {
+                        next.shape.kind = shapes::name(to);
+                        // A plane has no height: to or from a plane, the new kind's own size.
+                        if (to == shapes::Kind::Plane || k == shapes::Kind::Plane) next.shape.size = shapes::defaultSize(to);
+                        // The collider follows the shape when it fits the model (a ball rolls, a triangle's slopes are slopes).
+                        if (next.collider.autoFit)
+                            next.collider.shape = to == shapes::Kind::Sphere    ? prefab::ColliderShape::Sphere
+                                                  : to == shapes::Kind::Capsule ? prefab::ColliderShape::Capsule
+                                                  : to == shapes::Kind::Triangle ? prefab::ColliderShape::Mesh
+                                                                                 : prefab::ColliderShape::Box;
+                        mark(true, "shape kind");
+                    }
+                }
+                gui::endCombo();
+            }
+            ui::explain("Kind of shape", "Cube, sphere, capsule, plane, cylinder or triangle. Pick another and the engine makes its mesh again "
+                                         "(the prefab file's \"shape\" \"kind\" changes too); with Fit to the model on, the collider follows.");
             ui::fieldLabel("Size");
             gui::setNextItemWidth(-1.0f);
             mark(gui::dragFloat3("##shapeSize", &next.shape.size.x, 0.01f, 0.01f, 1000.0f, "%.2f m"), "size");
@@ -448,7 +473,8 @@ void EditorModule::componentsInspector(const Item& item) {
                 gui::endCombo();
             }
             ui::explain("Shape", "Box: fastest, fits most things. Sphere: rolls. Capsule: a person, a pillar. Mesh: its own triangles, exact, "
-                                 "for things that don't move by themselves (a dynamic body uses its box instead).");
+                                 "for things that don't move by themselves; a dynamic body gets the tightest lump round its corners (exact for a "
+                                 "triangle or a cube, rounder things lose their dents).");
             mark(gui::checkbox("Fit to the model", &next.collider.autoFit), "fit");
             ui::explain("Fit to the model", "On: the collider follows the model's own box, also when its size changes. Off: set its middle and "
                                             "size by hand below.");
@@ -769,6 +795,24 @@ void EditorModule::componentOverlay(gui::DrawList dl, const glm::mat4& viewProj,
             ring(at, c.center + glm::vec3(0, c.halfHeight + c.radius * 0.7f, 0), c.radius * 0.7f, 1, cyan);
             ring(at, c.center - glm::vec3(0, c.halfHeight + c.radius * 0.7f, 0), c.radius * 0.7f, 1, cyan);
             break;
+        case prefab::ColliderShape::Mesh: { // the model's own triangles (a few thousand at most: more is a grey blur)
+            size_t tris = 0;
+            if (d)
+                for (const ModelMesh& mesh : d->meshes) tris += mesh.indices.size() / 3;
+            if (!d || tris == 0 || tris > 4000) {
+                box(at, c.center, c.halfSize, cyan);
+                break;
+            }
+            for (const ModelMesh& mesh : d->meshes)
+                for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+                    glm::vec3 w[3];
+                    for (int k = 0; k < 3; ++k) w[k] = glm::vec3(at * glm::vec4(mesh.vertices[mesh.indices[i + size_t(k)]].position, 1.0f));
+                    line(w[0], w[1], cyan);
+                    line(w[1], w[2], cyan);
+                    line(w[2], w[0], cyan);
+                }
+            break;
+        }
         default: box(at, c.center, c.halfSize, cyan); break;
         }
     }

@@ -12936,6 +12936,7 @@ constexpr ApiEntry kEntries[] = {
     { "treePop", "static void treePop()", "", "kke/ui/Panel.h" },
     { "treePop", "void treePop()", "Closes the tree node whose children were just drawn.", "kke/Gui.h" },
     { "TreeRow", "struct kke::editor::TreeRow", "One row of a tree: its group and label.", "kke/EditorShell.h" },
+    { "Triangle", "kke::shapes::Kind::Triangle", "One of kke::shapes::Kind: Which built-in shape.", "kke/ShapeMesh.h" },
     { "TriangleBvh", "class kke::TriangleBvh", "A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so the light it bakes ...", "kke/TriangleBvh.h" },
     { "triangleCount", "size_t triangleCount() const", "", "kke/ModelAsset.h" },
     { "triangleCount", "size_t triangleCount() const { return m_indices.size() / 3; }", "How many triangles there are.", "kke/SphereImpostors.h" },
