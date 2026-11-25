@@ -180,6 +180,13 @@ packs its own programs. **Include assets** adds the art and sounds only when the
 that PC, and cooking pack art needs an engine built from source (a download has no cooking tool); the export says so.
 Windows, Android and Web exports build the engine, so they need the source.
 
+## Sounds and the check
+
+`--verify` fails on any warning of the game's own. On a PC without a sound library, the engine's "No sound library" notice
+is not one for a game of scripts that asks for no sound at all (no sound files in its folder, no "sounds" list in its
+game.json, no script that plays one). A game that does play sounds still fails the check there: its sounds are not in the
+export. C++ games count as playing sounds.
+
 ## If something fails
 
 The command prints a line saying what went wrong. The usual ones:

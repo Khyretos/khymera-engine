@@ -874,7 +874,7 @@ def appimage_check(image, game, say, frames=150):
     data = str(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / game)
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
                if not ("/appimage_extracted" in t or t.startswith(data) or t.startswith(cache_dir))]
-    bad = game_warnings(log, cache_dir)
+    bad = game_warnings(log, cache_dir, silent=not uses_sounds(game))
     off = "the editor is not available in an exported game" in log
     if r.returncode != 0 or outside or bad or not off:
         raise ExportError(f"the AppImage of {game} is not clean (exit {r.returncode}; editor off: {off}; outside itself: {outside[:3]}; warnings: {bad[:3]})")
@@ -1009,10 +1009,40 @@ def run_group(cmd, env, seconds, what, cwd="/"):
     return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
-def game_warnings(log, cache_dir=""):
+SOUND_FILES = (".wav", ".flac", ".ogg", ".mp3")
+# A script asking for a sound: a file of its own or an event of the sound library (docs/AUDIO.md).
+SOUND_CALL = re.compile(r"""\baudio\.(?:event|sound|play|music|impact)\s*[({]\s*["'{]""")
+
+
+def uses_sounds(game):
+    """Whether a game of scripts asks for any sound: audio files in its folder, a "sounds" list in game.json, or a script that
+    plays one. A C++ program (its sources play sounds in ways a text search can't follow) and a project that can't be found
+    count as using sounds: nothing is excused for them."""
+    folder = project_folder(game)
+    if not folder or (folder / "CMakeLists.txt").is_file():
+        return True
+    try:
+        if json.loads((folder / "game.json").read_text()).get("sounds"):
+            return True
+    except (OSError, ValueError, AttributeError):
+        pass
+    for f in folder.rglob("*"):
+        if not f.is_file() or any(part in ("docs", "build", ".git") for part in f.relative_to(folder).parts):
+            continue
+        suffix = f.suffix.lower()
+        if suffix in SOUND_FILES:
+            return True
+        if suffix == ".lua" and SOUND_CALL.search(f.read_text(errors="replace")):
+            return True
+    return False
+
+
+def game_warnings(log, cache_dir="", silent=False):
     """The warning and error lines of a run's log that are the game's: not the software GPU's, not its quit watchdog, not the isolation guard
     naming the engine's own cache folder (which the guard cannot tell from the project's files), and not its notice that a project made no
-    asset packs of its own (a game without art packs has none to copy)."""
+    asset packs of its own (a game without art packs has none to copy).
+    silent: the game asks for no sound at all (uses_sounds), so the engine's notices that there is no sound library, or no
+    sound in it for one of its own default events (footsteps, impacts, menus), are information, not the game's problem."""
     out = []
     for l in log.splitlines():
         if not re.search(r"\]\[(warning|error|critical)\]", l):
@@ -1020,6 +1050,8 @@ def game_warnings(log, cache_dir=""):
         if "llvmpipe" in l or "quitting took longer" in l or "has no assets/synty of its own" in l:
             continue
         if "[Isolation]" in l and ("/kk-engine/" in l or (cache_dir and cache_dir in l)):
+            continue
+        if silent and "[Audio]" in l and ("No sound library" in l or "No sound for" in l):
             continue
         out.append(l)
     return out
@@ -1079,7 +1111,7 @@ def isolation_check(folder, game, say, frames=240):
     cache_dir = env["XDG_CACHE_HOME"]
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (isolation check)")
     log = r.stdout + r.stderr
-    bad = game_warnings(log, cache_dir)
+    bad = game_warnings(log, cache_dir, silent=not uses_sounds(game))
     inside = str(folder.resolve())
     # The engine's own texture cache (~/.cache/kk-engine/textures) is something the game writes and reads back, not a file from elsewhere.
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])

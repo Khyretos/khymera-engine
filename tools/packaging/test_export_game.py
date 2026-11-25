@@ -341,6 +341,32 @@ class ExportGame(unittest.TestCase):
             self.assertFalse((runtime / "assets" / gone).exists(), gone)
         self.assertEqual((runtime / "project").read_text(), "games/starter_game\n")
 
+    def test_a_silent_game_is_not_failed_for_a_pc_without_sounds_but_one_that_plays_sounds_is(self):
+        log = "\n".join(["[t][engine][Audio][G][warning]: No sound library (assets/sounds/sound_events.yaml or KKE_SOUNDS_DIR): silent",
+                         "[t][engine][Audio][G][warning]: No sound for 'impact.wood' in the sound library (there is none): silent",
+                         "[t][engine][Scripts][G][warning]: something else"])
+        proj = Path(self.tmp.name) / "quiet"
+        touch(proj / "game.json", '{"host": "starter_game"}')
+        touch(proj / "scripts" / "main.lua", "audio.materials()\nprint('no sound here')\n")
+        export_game.use_project_folder("quiet", proj)
+        try:
+            self.assertFalse(export_game.uses_sounds("quiet"))
+            self.assertEqual(len(export_game.game_warnings(log, silent=True)), 1)
+            self.assertEqual(len(export_game.game_warnings(log, silent=not export_game.uses_sounds("quiet"))), 1)
+            for script in ('audio.event("item.pickup")', "audio.play('sounds/hum.wav', { loop = true })", 'local m = audio.music("a.ogg")'):
+                touch(proj / "scripts" / "main.lua", script + "\n")
+                self.assertTrue(export_game.uses_sounds("quiet"), script)
+                self.assertEqual(len(export_game.game_warnings(log, silent=not export_game.uses_sounds("quiet"))), 3, script)
+            touch(proj / "scripts" / "main.lua", "print(1)\n")
+            touch(proj / "assets" / "beep.ogg")  # a sound of its own
+            self.assertTrue(export_game.uses_sounds("quiet"))
+            (proj / "assets" / "beep.ogg").unlink()
+            touch(proj / "game.json", '{"host": "starter_game", "sounds": ["ui.activate"]}')  # a sound list
+            self.assertTrue(export_game.uses_sounds("quiet"))
+            self.assertTrue(export_game.uses_sounds("no_such_game"))
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+
     def test_the_web_export_says_what_is_missing_without_emscripten(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:
