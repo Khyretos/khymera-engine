@@ -35,7 +35,7 @@ class ExportGame(unittest.TestCase):
         touch(b / "runtime" / "shaders" / "model.frag.spv")
         touch(b / "runtime" / "save" / "slot1.json")  # a developer's save: stays out
         touch(b / "runtime" / "imgui.ini")
-        touch(b / "runtime" / "manual" / "index.html")  # the offline manual goes in (Help > Manual)
+        touch(b / "runtime" / "manual" / "index.html")  # the offline manual: in only with --manual
         touch(b / "runtime" / "games" / "climb_race" / "level.json")  # another game's folder: stays out
         touch(b / "runtime" / "games" / "kke_demo" / "level.json")
         touch(b / "lib" / "librmlui.so")
@@ -58,9 +58,24 @@ class ExportGame(unittest.TestCase):
             code = export_game.main(["--build", str(self.build), "--game", "kke_demo", "--out", str(out), "--version", "t1", "--json", *extra])
         return code, out, buf.getvalue()
 
+    def test_the_manual_goes_in_only_when_asked(self):
+        code, out, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        folder = out / "this-pc" / "kke_demo"
+        self.assertFalse((folder / "runtime" / "manual").exists())
+        self.assertNotIn("runtime/manual", (folder / "README.txt").read_text())
+        code, out, printed = self.run_export("--manual")
+        self.assertEqual(code, 0, printed)
+        self.assertTrue((folder / "runtime" / "manual" / "index.html").is_file())
+        self.assertIn("runtime/manual/index.html", (folder / "README.txt").read_text())
+        shutil.rmtree(self.build / "bin" / "runtime" / "manual")
+        code, out, printed = self.run_export("--manual")
+        self.assertEqual(code, 0, printed)
+        self.assertIn("none to put in", printed)
+
     def test_one_game_is_one_flat_folder(self):
         rels = sorted(rel for _, rel in export_game.pick_files(self.build / "bin", "kke_demo"))
-        self.assertEqual(rels, ["kke_demo", "runtime/games/kke_demo/level.json", "runtime/manual/index.html", "runtime/shaders/model.frag.spv"])
+        self.assertEqual(rels, ["kke_demo", "runtime/games/kke_demo/level.json", "runtime/shaders/model.frag.spv"])
         self.assertNotIn("runtime/save/slot1.json", rels)
         self.assertNotIn("runtime/games/climb_race/level.json", rels)
         code, out, printed = self.run_export()
@@ -452,6 +467,15 @@ class ExportGame(unittest.TestCase):
         self.assertTrue(r["ok"])
         self.assertTrue(r["archive"].endswith("kke_demo-t1-android-arm64.apk"))
         self.assertIn("build_apk.py", ran[0][1])
+        self.assertIn("--no-manual", ran[0])
+        ran.clear()
+        real, export_game.run_lines = export_game.run_lines, fake
+        try:
+            with redirect_stdout(io.StringIO()):
+                export_game.export(droid, "kke_demo", out, "t1", "android", False, lambda m: None, manual=True)
+        finally:
+            export_game.run_lines = real
+        self.assertNotIn("--no-manual", ran[0])
         self.assertEqual(ran[0][ran[0].index("--game") + 1], "kke_demo")
 
     def test_cross_build_without_docker_says_how(self):

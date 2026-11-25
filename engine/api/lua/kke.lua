@@ -10,6 +10,11 @@ kke = {}
 ---@return number dt Seconds
 function kke.dt() end
 
+--- True when the game runs from an exported folder (what a player gets), false while you make it. For help text
+--- and notes meant only for the maker.
+---@return boolean exported True in an exported game
+function kke.exported() end
+
 --- The game's name: the "title" in its game.json, else the name of its folder. For help cards, headings and
 --- end screens, so a copy of a starter kit says the new game's name and not the program it runs in.
 ---@return string name The game's name

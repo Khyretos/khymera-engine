@@ -77,7 +77,8 @@ yours, where the level comes from (`scripts/game.lua`) and how to make a
 copy (`tools/new_game`). It is [scripts/guide.lua](scripts/guide.lua), a
 small example of on-screen text from Lua (`ui.open`) and of your own
 button (`input.define`); H or the d-pad down hides it, and you can delete
-the file when your game no longer needs it.
+the file when your game no longer needs it. In an exported game the card
+shows only the controls (`kke.exported()`).
 
 ## How it works
 

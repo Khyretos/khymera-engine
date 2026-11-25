@@ -37,6 +37,7 @@ Start with your game open in the editor, for example the 2D dungeon of [Lesson 2
 5. **[refactor]** **Section Options.** You see it without scrolling, and you change nothing:
    - **Build it first** is greyed out in a download: "Nothing to build here: this download or install packs the programs it came with."
    - **Include assets** is greyed out in a download too: "This install can't pack art: the game will include only its own files." A Kenney dungeon needs nothing else: its pictures are in your project's folder.
+   - **Include engine manual (+30 MB)** stays off: your friend plays the game, and the game never opens the manual. <!-- the box itself: [theory] -->
    - A line starting **Sound:** may say that the game will be silent and why. Sound files in your game's folder always go with it.
 
 6. **[refactor]** **Press Export** and wait (10 to 20 seconds in the tests). The line beside the button says which step it is on.

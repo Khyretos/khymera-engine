@@ -44,6 +44,8 @@ alt: The Export Game window: Game, Version and Into at the top, the Build for li
    - **Build it first** builds the program before packing it (greyed in a download: there is nothing to build).
    - **Include assets** puts the packs' art and sounds your game uses inside, scrambled so only your game reads them.
      It is greyed in a download (it has no cooking tool): the game then holds its own files only.
+   - **Include engine manual (+30 MB)** is off. Tick it only if your friend wants to read how the engine works: they
+     open `runtime/manual/index.html` in a web browser. The game never opens it, and plays the same without it.
 5. Press **Export**. The line under it shows the step it is on, and says it is still working during long steps. It ends
    with **Ready**, or says in plain words why nothing was made. **Show it** opens the folder; **Details** has every line.
 

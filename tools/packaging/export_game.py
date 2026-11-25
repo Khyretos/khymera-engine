@@ -5,7 +5,7 @@
     tools/export chaos_buddies                       # the folder + .zip/.tar.gz, no paid art
     tools/export chaos_buddies --assets              # with the art and sounds this game opens, cooked inside it
     tools/packaging/export_game.py --game NAME [--platform host|linux|windows|android|all]
-        [--out DIR] [--version V] [--assets] [--assets-dir DIR] [--rebuild] [--json]
+        [--out DIR] [--version V] [--assets] [--assets-dir DIR] [--manual] [--rebuild] [--json]
 
 NAME is a game or demo's program name (games/ and demos/ of a build), or "all".
 For one platform the result is
@@ -53,7 +53,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSET_ROOT = Path(os.environ.get("KKE_ASSET_ROOT") or ROOT)
 SKIP_NAMES = {"imgui.ini"}
 SKIP_SUFFIXES = {".log", ".a", ".lib", ".exp", ".ilk", ".pdb"}
-SKIP_RUNTIME = {"save", "benchmark"}  # a developer's saves; the benchmark's results. runtime/manual (the offline manual, Help > Manual) goes in.
+SKIP_RUNTIME = {"save", "benchmark"}  # a developer's saves; the benchmark's results. runtime/manual goes in only with --manual.
 ART_EXT = {".fbx", ".obj", ".gltf", ".glb", ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".sk", ".ktx2"}
 # Windows' own libraries: a program may import these without shipping them.
 SYSTEM_DLL = re.compile(
@@ -177,9 +177,9 @@ def find_libraries(exe, search, plat):
 
 # ------------------------------------------------------------------ runtime files
 
-def runtime_files(bin_dir, game, progs):
+def runtime_files(bin_dir, game, progs, manual=False):
     """(source, relative path in the folder) for runtime/: what the build copied in, minus saves, logs, layouts and
-    other games' folders."""
+    other games' folders, and the engine's manual unless asked for."""
     picked = []
     base = bin_dir / "runtime"
     if not base.is_dir():
@@ -191,7 +191,7 @@ def runtime_files(bin_dir, game, progs):
         parts = rel.parts
         if p.name in SKIP_NAMES or p.suffix in SKIP_SUFFIXES:
             continue
-        if len(parts) > 1 and parts[1] in SKIP_RUNTIME:
+        if len(parts) > 1 and (parts[1] in SKIP_RUNTIME or (parts[1] == "manual" and not manual)):
             continue
         if len(parts) > 1 and parts[1].startswith("vf-"):  # video frames a capture run left
             continue
@@ -204,7 +204,7 @@ def runtime_files(bin_dir, game, progs):
     return picked
 
 
-def pick_files(bin_dir, game, plat=None):
+def pick_files(bin_dir, game, plat=None, manual=False):
     """(source, relative path in the folder) for every file the game needs, in the flat layout:
     the program and its libraries at the top, runtime/ beside them."""
     plat = plat or host_platform()
@@ -220,7 +220,7 @@ def pick_files(bin_dir, game, plat=None):
     for p in sorted(exe.parent.iterdir()):
         if p.is_file() and p.suffix.lower() in (".dll", ".so", ".dylib") and all(p.name != n for _, n in picked):
             picked.append((p, p.name))
-    picked += runtime_files(bin_dir, game, progs)
+    picked += runtime_files(bin_dir, game, progs, manual)
     return picked
 
 
@@ -744,7 +744,8 @@ def readme(folder, game, plat, version, with_assets):
         f"{game} {version}\n\nRun it: {run}\n\n{art}"
         "Needs a GPU driver with Vulkan 1.3.\n"
         "Keep runtime/ next to the program, and every library file beside it: they are what makes it start.\n"
-        "Third-party licences: THIRD_PARTY_LICENSES.txt.\n"
+        + ("The engine's manual: open runtime/manual/index.html in a web browser.\n" if (folder / "runtime" / "manual" / "index.html").is_file() else "")
+        + "Third-party licences: THIRD_PARTY_LICENSES.txt.\n"
         + (WINDOWS_NOTES.replace("<name>", game) if plat == "windows" else ""))
     for name in ("LICENSE", "THIRD_PARTY_LICENSES.txt"):
         if (ROOT / name).is_file():
@@ -779,7 +780,7 @@ def cross_build(plat, game, say):
     return ROOT / "build-docker" / plat
 
 
-def export_apk(build, game, out, version, say, cooked=None):
+def export_apk(build, game, out, version, say, cooked=None, manual=False):
     """One game's APK, packed in the Android container (it has the SDK: build_apk.py needs it; a PC usually does not)."""
     apk = out / "android" / f"{game}-{version}-android-arm64.apk"
     apk.parent.mkdir(parents=True, exist_ok=True)
@@ -793,6 +794,8 @@ def export_apk(build, game, out, version, say, cooked=None):
         cmd = [sys.executable, str(ROOT / "build-setup" / "android" / "build_apk.py"), "--build", str(build), "--game", game, "--version-name", version, "--out", str(apk)]
         if cooked is not None:
             cmd += ["--cooked", str(cooked)]
+        if not manual:
+            cmd.append("--no-manual")
         run_lines(cmd, say, "packing the APK")
         if not apk.is_file():
             raise ExportError(f"build_apk.py finished but wrote no {apk}")
@@ -804,6 +807,8 @@ def export_apk(build, game, out, version, say, cooked=None):
     say(f"packing {apk.name} in the Android container (build-setup/android/build_apk.py)")
     inner = ["python3", "/src/build-setup/android/build_apk.py", "--build", "/src/build-docker/android" if abuild else "/src/" + build.resolve().relative_to(ROOT.resolve()).as_posix(),
              "--game", game, "--version-name", version, "--out", f"/src/dist/_apk/{game}/{apk.name}"]
+    if not manual:
+        inner.append("--no-manual")
     if cooked is not None:  # the art this game opens, cooked: the APK carries it under assets/
         shutil.copytree(cooked, work / "cooked", symlinks=True)
         inner += ["--cooked", f"/src/dist/_apk/{game}/cooked"]
@@ -1161,7 +1166,7 @@ def editor_probe(folder, game, say, frames=150):
     say(f"  editor probe: {game} with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None):
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None, manual=False):
     label = label or plat
     # A Lua-only project (a New project: Blank, 3D base, 2D kit) is not a program: it runs in its host (game.json "host"), so the host is
     # what is built and copied, and the project's scripts and files replace the host's own. Its folder and its program carry its name.
@@ -1241,8 +1246,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if plat == "android":
         if lua_only:
             raise ExportError(f"an Android app of {game} is not made yet: it is a project of scripts and data (it runs in {program}), and the APK packer takes programs only")
-        return export_apk(build, game, out, version, say, cooked)
-    files = pick_files(bin_dir, program, plat)
+        return export_apk(build, game, out, version, say, cooked, manual)
+    files = pick_files(bin_dir, program, plat, manual)
     if lua_only:  # the program is named after the project
         files = [((src, f"{game}{Path(rel).suffix}") if i == 0 else (src, rel)) for i, (src, rel) in enumerate(files)]
     if keep is not None:  # the big assets/ folders cut to what the run touched
@@ -1265,6 +1270,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if console and plat == "windows":  # "Show debug console": the program opens a console every time (kke::platform::captureConsoleOutput)
         (folder / "runtime" / "console").write_text("A file called console in this folder makes the game open a console window with its log. Delete it to turn that off.\n")
     strip_programs(folder, plat, say)
+    if manual and not (folder / "runtime" / "manual" / "index.html").is_file():
+        say("  manual: this copy of the engine has none to put in (no runtime/manual/ next to its programs)")
     if not any((folder / "runtime" / "assets" / "sounds").glob("sound_events.*")):
         say("  sound: no sound library goes in this export (it has none of the engine's steps, impacts or menu sounds); "
             "sound files in the game's own folder are in. docs/AUDIO.md \"Sound library\"")
@@ -1300,6 +1307,7 @@ def main(argv=None):
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
     ap.add_argument("--host-build", default=None, help="the build folder of 'host' when several platforms are asked (the editor's own build); its folder is <out>/this-pc/")
     ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
+    ap.add_argument("--manual", action="store_true", help="put the engine's manual in (runtime/manual/, web pages the player opens in a browser; about 30 MB packed). Default off: the game itself never opens it. Not for web")
     ap.add_argument("--console", action="store_true", help="Windows: the game opens a debug console with its log every time it starts (default: one window, no console; the log goes to logs/)")
     ap.add_argument("--packed-only", action="store_true", help="appimage and msi: only pack the Linux or Windows folders already in --out, do not export them again")
     ap.add_argument("--debug-tools", action="store_true", help="keep the developer panels (Ctrl+`: the Lua console and the node viewer) in the export; a game can ask for this itself with game.json \"debugTools\": true. Default off; the editor is never in an export")
@@ -1399,7 +1407,7 @@ def main(argv=None):
             for name in names:
                 say(f"== {name} for {label}")
                 try:
-                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label)
+                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label, manual=a.manual)
                     r["label"] = label
                     results.append(r)
                 except ExportError as e:  # one target failing does not stop the others

@@ -74,10 +74,16 @@ chaos_buddies/
   *.dll                 every library the game needs (the same ones are
                         in every game's folder: that is fine)
   runtime/              the game's files: shaders, fonts, scripts, and
-                        with the art box ticked, the art and sounds;
-                        runtime/manual is the offline manual (Help > Manual)
+                        with the art box ticked, the art and sounds
   README.txt            how to start it
 ```
+
+The engine's manual is left out, so the download is about 30 MB smaller.
+**Include engine manual (+30 MB)** (on the command line `--manual`) adds it
+as web pages in `runtime/manual/`: the player opens `index.html` in a
+browser. The game never opens it itself, because Help > Manual belongs to
+the editor and an exported game has no editor. It does not apply to a web
+export.
 
 Everything the game needs is in this one folder. It never looks at your
 computer's folders (not `assets/synty`, not `KKE_ASSETS_DIR`), so it works

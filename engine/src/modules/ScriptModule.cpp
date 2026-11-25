@@ -867,6 +867,12 @@ void ScriptModule::bindAll() {
         lua_pushstring(L, name.c_str());
         return 1;
     });
+    // kke.exported() -> true in a game made with File > Export Game, so a script keeps notes meant for the maker off a
+    // player's screen.
+    vm.registerFunction("kke", "exported", [](lua_State* L) {
+        lua_pushboolean(L, isExportedGame() ? 1 : 0);
+        return 1;
+    });
     bindOptions(vm);
     // kke.quit(): closes the game after this frame (the end of a tour, a test or a benchmark run that
     // has seen what it came for; task 165b). Developer builds only, as kke.option: a shipped game

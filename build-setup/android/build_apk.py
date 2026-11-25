@@ -289,6 +289,7 @@ def main():
     ap.add_argument("--keystore", default="",
                     help="keystore to sign with (default: $KKE_ANDROID_KEYSTORE, else the upload key from build-setup/android/upload_key.py if there is one); "
                          "password in $KKE_ANDROID_KEYSTORE_PASSWORD or <keystore>.password")
+    ap.add_argument("--no-manual", action="store_true", help="leave the engine's manual (runtime/manual/) out of the app")
     ap.add_argument("--aab", action="store_true", help="write an Android App Bundle (.aab) instead of an APK (needs bundletool)")
     ap.add_argument("--store", action="store_true",
                     help="a Google Play bundle: implies --aab; one game, a shipping build (android-arm64-store preset), "
@@ -428,6 +429,8 @@ def main():
             continue  # the desktop benchmark's folder (a stale one in an old build tree); the suite is added below
         if rel.endswith((".log", ".part")) or path.name == "imgui.ini" or is_elf(path):
             continue  # run logs, and the host-side tools the build also made
+        if args.no_manual and rel.startswith(("runtime/manual/", "manual/")):
+            continue
         if looks_like_paid_art(rel):
             die(f"refusing to package paid/third-party art found in {bin_dir}: {rel}")
         dest = assets / rel

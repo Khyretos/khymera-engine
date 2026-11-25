@@ -66,6 +66,7 @@ struct ExportState {
     bool soundLibrary = false;        // this PC has the engine's sound library (assets/sounds, or KKE_SOUNDS_DIR)
     bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
     bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
+    bool manual = false;              // the engine's manual (runtime/manual/) goes in too (--manual); off: a smaller download
     std::vector<Target> targets;
     std::unique_ptr<platform::Process> process;
     std::string pending;              // a line not yet ended
@@ -224,6 +225,8 @@ void listProjects(ExportState& s) {
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
     if (!s.canCook) s.assets = false; // what the switch shows is what happens
     if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
+    // KKE_EDITOR_EXPORT_MANUAL=1 (tests, pictures, agents): the "Include engine manual" box ticked.
+    if (const char* m = dev::env("KKE_EDITOR_EXPORT_MANUAL"); m && *m && *m != '0') s.manual = true;
     // KKE_EDITOR_EXPORT_FOR=host,windows,android (tests, pictures, agents): which "Build for" rows are ticked.
     if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to) {
         const std::string wanted = std::string(",") + to + ",";
@@ -359,6 +362,7 @@ bool startExport(ExportState& s, std::string* why) {
     const bool buildFirst = s.canBuild && (s.rebuild || notBuilt);
     if (buildFirst) args.push_back("--rebuild");
     if (s.console && windows) args.push_back("--console");
+    if (s.manual) args.push_back("--manual");
     if (s.assets) { // the art this game opens is recorded in a run of this editor's own build, then cooked inside the folder
         args.push_back("--assets");
         args.push_back("--trace-build");
@@ -547,6 +551,10 @@ void EditorModule::exportWindow() {
                              : "Packing art needs the engine's cooking tool (tools/kke_cook), which a download or an install leaves out. Export from an "
                                "engine built from source to put pack art inside (docs/COOKED_ART.md).");
         gui::endDisabled();
+        gui::sameLine();
+        ui::toggle(tb::Book, "Include engine manual (+30 MB)", &s.manual,
+                   "Adds the engine's manual to the folder as web pages your friend can open in a browser (runtime/manual/index.html). "
+                   "The game never opens it itself. Off: a smaller download.");
         if (!s.canCook) ui::message(ui::Colour::Info, exportstatus::kNoCooker);
         if (const std::string sound = exportstatus::soundNote(s.canCook, s.assets, s.soundLibrary); !sound.empty()) {
             gui::pushTextWrapPos(0.0f);

@@ -25,6 +25,14 @@ functions:
   params: []
   returns: [{name: name, type: string, doc: "The game's name"}]
   example: ui.text(card, "title", kke.gameName())
+- name: exported
+  tip: True in a game made with File > Export Game.
+  doc: |
+    True when the game runs from an exported folder (what a player gets), false while you make it. For help text
+    and notes meant only for the maker.
+  params: []
+  returns: [{name: exported, type: boolean, doc: "True in an exported game"}]
+  example: if not kke.exported() then kke.log("edit scripts/game.lua and save to change the level") end
 - name: option
   tip: Reads a run switch KKE_OPTION_<NAME> from the environment (developer builds).
   doc: |

@@ -5,7 +5,17 @@
 -- H on the keyboard, d-pad down on a controller: show or hide the card.
 input.define("guide", "Show or hide the guide", "H", "dpad_down")
 
-local card = ui.open([[
+-- A player of an exported game gets the controls only; the notes about
+-- editing the game are for you.
+local intro = [[
+    <div class="lead">The starting point for your own game. There is no goal yet: that part is yours.</div>
+    <div class="row">Everything here, the floor, stairs, fence and crates, is built by
+      <span class="code">scripts/game.lua</span>. Change it and save: the game updates while you play.</div>
+    <div class="row">Make your own copy: <span class="code">tools/new_game my_game</span></div>]]
+local more = "  ·  Step by step: docs/tutorials"
+if kke.exported() then intro, more = "", "" end
+
+local card = ui.open(([[
 <rml>
 <head>
   <style>
@@ -23,17 +33,14 @@ local card = ui.open([[
 <body>
   <div id="card">
     <h1 id="title">Your game</h1>
-    <div class="lead">The starting point for your own game. There is no goal yet: that part is yours.</div>
-    <div class="row">Everything here, the floor, stairs, fence and crates, is built by
-      <span class="code">scripts/game.lua</span>. Change it and save: the game updates while you play.</div>
-    <div class="row">Make your own copy: <span class="code">tools/new_game my_game</span></div>
+    %s
     <div class="row">Try it: walk up the stairs, <prompt action="jump" label="vault the fence"/>, push the crates.</div>
     <div class="row"><prompt action="move" label="Move"/>   <prompt action="sprint" label="Sprint"/></div>
-    <div class="dim"><prompt action="guide" label="Hide this"/>  ·  Step by step: docs/tutorials</div>
+    <div class="dim"><prompt action="guide" label="Hide this"/>%s</div>
   </div>
 </body>
 </rml>
-]])
+]]):format(intro, more))
 ui.text(card, "title", kke.gameName()) -- your game's name, from game.json
 
 -- The card steps aside while the game's menu (title, pause, settings) is open,
