@@ -27,6 +27,7 @@ void ground(kke::RigidWorld& w) {
     g.motion = kke::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    if (const char* f = std::getenv("KKE_GROUND_FRICTION")) g.friction = static_cast<float>(std::atof(f));
     ASSERT_NE(w.add(g), kke::RigidWorld::kNoBody);
 }
 
@@ -487,14 +488,27 @@ TEST(JoltRagdoll, ABigBlowFallsAndSaysWhy) {
 // The get-up (2026-11-25, CB: "the ragdoll get-up floats for a moment"): down by a big blow, lying, up again.
 // KKE_RISE_REPORT=1 prints every 5th frame of the rise: the pelvis, the lowest foot and hand, the chest.
 namespace {
-void riseFrom(bool faceDownWanted) {
+void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
     kke::RigidWorld w(single());
     ground(w);
+    if (slab > 0.0f) { // a raised floor ahead (z 1.45 to 3): the hands of a face-down get-up land on it
+        kke::RigidWorld::BodyDesc g;
+        g.motion = kke::RigidWorld::Motion::Static;
+        g.halfExtents = glm::vec3(50.0f, 0.5f * slab, 0.775f);
+        g.position = glm::vec3(0.0f, 0.5f * slab, 2.225f);
+        ASSERT_NE(w.add(g), kke::RigidWorld::kNoBody);
+    }
     const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     ASSERT_TRUE(id);
-    kke::PoweredRagdoll r(d);
+    kke::PoweredRagdoll r(d, [&] {
+        kke::PoweredRagdollSettings st;
+        st.pushOffGetUp = pushOff;
+        if (pushOff) st.riseSeconds = 1.0f;
+        return st;
+    }());
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
+    if (slab > 0.0f) r.setFloorQuery([slab](const glm::vec3& p) { return p.z > 1.45f && p.z < 3.0f ? slab : 0.0f; });
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
     for (const auto& b : d.bodies) clip.push_back(b.transform);
@@ -510,6 +524,7 @@ void riseFrom(bool faceDownWanted) {
     }
     std::vector<glm::mat4> now;
     int risingFrames = 0;
+    float handY = 1e9f; // the lowest forearm while the body is on its hands and knees
     for (int f = 0; f < 900; ++f) {
         if (!w.ragdollTransforms(id, now)) break;
         if (r.physical()) {
@@ -520,11 +535,19 @@ void riseFrom(bool faceDownWanted) {
         }
         if (r.state() == kke::PoweredRagdoll::State::Rising) {
             ++risingFrames;
+            if (r.rise() > 0.3f && r.rise() < 0.55f) handY = std::min(handY, now[static_cast<size_t>(d.findBody("lowerarm_l"))][3].y);
             if (std::getenv("KKE_RISE_REPORT") && risingFrames % 5 == 1) {
                 std::printf("rise f%d t %.2f rise %.2f:", risingFrames, double(r.rise()), double(r.rise()));
                 for (size_t b = 0; b < now.size(); ++b)
                     if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "lowerarm_l" || d.bodies[b].name == "upperarm_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
                         std::printf(" %s y %.2f z %.2f |", d.bodies[b].name.c_str(), double(now[b][3].y), double(now[b][3].z));
+                {
+                    const auto dr = r.drive();
+                    const size_t pb = static_cast<size_t>(d.findBody("pelvis")), cb = static_cast<size_t>(d.findBody("calf_l"));
+                    if (dr.targets.size() > cb) std::printf(" | target pelvis y %.2f z %.2f calf y %.2f z %.2f assist %.2f", double(dr.targets[pb][3].y), double(dr.targets[pb][3].z), double(dr.targets[cb][3].y), double(dr.targets[cb][3].z), double(dr.assist));
+                    const int kj = jointTo(d, "calf_l");
+                    if (kj >= 0) std::printf(" | knee %.0f (limits %.0f..%.0f)", double(w.ragdollHingeAngle(id, kj)), double(d.joints[static_cast<size_t>(kj)].hingeMinDegrees), double(d.joints[static_cast<size_t>(kj)].hingeMaxDegrees));
+                }
                 std::printf("\n");
             }
         }
@@ -537,13 +560,21 @@ void riseFrom(bool faceDownWanted) {
     std::printf("[ rise ] end: state %d head y %.2f pelvis z %.2f calf z %.2f\n", int(r.state()), double(at("head").y), double(at("pelvis").z), double(at("calf_l").z));
     EXPECT_EQ(r.state(), kke::PoweredRagdoll::State::Animated);
     EXPECT_GT(at("head").y, 1.4f) << "up and standing";
-    EXPECT_LT(std::abs(at("pelvis").z - at("calf_l").z), 0.25f) << "the hips over the feet";
+    EXPECT_LT(std::abs(at("pelvis").z - at("calf_l").z), slab > 0.0f ? 0.45f : 0.25f) << "the hips over the feet";
+    if (slab > 0.0f) EXPECT_GT(handY, slab + 0.05f) << "the forearms are on the raised floor, not in it";
+    std::printf("[ rise ] hands and knees: lowest forearm y %.3f (raised floor %.2f)\n", double(handY), double(slab));
 }
 } // namespace
 
 TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) { riseFrom(false); }
 
+TEST(JoltRagdoll, AFallenBodyPushesOffWithItsHandsAndStandsInASecond) { riseFrom(false, 0.0f, true); }
+
 TEST(JoltRagdoll, AFaceDownBodyGetsUpOnHandsAndKneesThenStands) { riseFrom(true); }
+
+TEST(JoltRagdoll, AFaceDownBodyGetsUpInASecondToo) { riseFrom(true, 0.0f, true); }
+
+TEST(JoltRagdoll, AFaceDownGetUpOntoARaisedFloorPutsTheHandsOnIt) { riseFrom(true, 0.12f); }
 
 // Task 176: the reaction cases (from the souls-like devlog's list: hit from behind, from the side, guard hit, guard break, heavy blow,
 // heavy chain, into the wall, folds around the impact, headshot, leg hit). One scripted blow (or two) on a standing active ragdoll;
