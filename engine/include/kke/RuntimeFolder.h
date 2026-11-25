@@ -67,6 +67,11 @@ void anchorRelativePathSettings(const std::filesystem::path& startDir);
 // own runtime/ folder or not at all, so a friend's copy and yours load the same files.
 bool isolatedProject();
 // True only for an exported game (runtime/isolated is there): its folder is all it has, so it never looks for a
+// The Python that runs the engine's own tools (File > Export Game, the AI assistant): the one a download carries in
+// python/ beside the program folders (tools/packaging/python_runtime.py), else the PC's own ("python3", on Windows
+// "python"). `programs` is the folder that holds editor/, games/, ...; "" for this program's.
+std::string pythonProgram(const std::string& programs = {});
+
 // project folder in a source tree it may sit inside.
 bool isExportedGame();
 // "" for a program that is not an exported game; for one, a short name of its own folder ("export-1a2b3c4d"). The engine's disk caches

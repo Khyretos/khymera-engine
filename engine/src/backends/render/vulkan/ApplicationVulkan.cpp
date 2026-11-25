@@ -1669,17 +1669,21 @@ void Application::setLightProbesLive(bool on, const ProbeBakeSettings& settings,
 // R4, kke/Window.h backend()). A device that won't start passes to the next
 // API in the start order, unless KKE_RENDERER forced it. Automatic, a
 // CPU-only Vulkan (lavapipe) weighs GL: on the GPU it draws far faster;
-// on the CPU too, Vulkan stays (it has every feature). True: Vulkan.
+// on the CPU too, Vulkan stays (it has every feature). With the editor
+// asked for, a CPU-only Vulkan stays as well: the editor draws only on
+// Vulkan. True: Vulkan.
 bool Application::startGpu() {
     auto logger = log::get("Application");
     bool weighingGl = false; // a CPU-only Vulkan was put down to try GL
+    const char* ed = dev::env("KKE_EDITOR");
+    const bool editor = ed && *ed == '1' && !isExportedGame();
     for (;;) {
         const GpuBackend backend = m_window.backend();
         std::string error;
         try {
             if (backend == GpuBackend::Vulkan) {
                 m_renderer = std::make_unique<VulkanRenderer>(m_window);
-                if (m_window.backendAuto() && !weighingGl && m_renderer->device().isSoftwareRasterizer()) {
+                if (m_window.backendAuto() && !weighingGl && !editor && m_renderer->device().isSoftwareRasterizer()) {
                     m_renderer.reset();
                     weighingGl = true;
                     if (m_window.openNextBackend()) continue;
@@ -1715,6 +1719,12 @@ bool Application::startGpu() {
         throw std::runtime_error(std::string(gpuBackendName(backend)) + " can't start: " + error);
     }
     for (const std::string& note : m_window.backendNotes()) logger->warn("Renderer: {}", note);
+    if (editor && m_glFrame) { // said on screen too: otherwise the editor's window just stays empty
+        const std::string text = "The editor needs a graphics driver with Vulkan 1.3. This PC started with OpenGL, which plays games but "
+                                 "can't show the editor. Update the graphics driver, or use a PC with a newer graphics card.";
+        logger->error("{}", text);
+        if (!dev::env("KKE_QUIT_AT_FRAME")) m_window.showError("Kreative Kompas editor", text); // a test run has no one to click it
+    }
     logger->info("Renderer: {} ({})", gpuBackendName(m_window.backend()),
                  m_window.backendSource() == "default" ? std::string("automatic") : m_window.backendSource());
     return !m_glFrame;

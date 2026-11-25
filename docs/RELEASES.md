@@ -104,6 +104,12 @@ asset-pack demo (`sandbox`) shows its "assets not found" screen in a download.
 
 ### The editor on its own
 
+`package.sh ... --python` adds `python/`, the download's own Python, so
+export, the AI assistant and `./kke` need nothing installed. It is pinned by
+name and SHA-256 in `tools/packaging/python_runtime.py` and comes from a build
+cache: `python3 tools/packaging/python_runtime.py fetch linux` (or `windows`)
+downloads it once into `~/.cache/kk-engine/python` (`KKE_PYTHON_CACHE`).
+
 `package.sh ... --editor-only` makes the editor's download without the example
 games, demos, benchmark and the engine developers' own tools. It keeps the
 editor, `games/starter_game` (it runs every game made from the starter kits),

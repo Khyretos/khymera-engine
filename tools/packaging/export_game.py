@@ -1486,6 +1486,7 @@ def main(argv=None):
             raise ExportError(f"can't write into {out} ({e.strerror or e}): choose another folder under Into (--out). A folder a Docker build made "
                               "belongs to the administrator") from e
         ending.enter_context(scratch_folder(out))
+        say(f"Python {host.python_version()}: {sys.executable}")  # Details shows which one ran (the download's own, or the PC's)
         tokens = ["host", "linux", "windows", "android", "appimage", "msi"] if a.platform == "all" else a.platform.split(",")
         plats = []  # (platform, folder label, explicit build or None)
         for t in tokens:

@@ -333,11 +333,7 @@ bool startExport(ExportState& s, std::string* why) {
     const std::string script = (s.repo / "tools" / "packaging" / "export_game.py").string();
     // The folder the programs are in (this editor's own): a build's bin/, or the play folder of a download or an install.
     const std::string build = s.programs.string();
-#ifdef _WIN32
-    const char* python = "python";
-#else
-    const char* python = "python3";
-#endif
+    const std::string python = pythonProgram(s.programs.string()); // the download's own, else the PC's
     std::string platforms;
     bool windows = false;
     for (Target& t : s.targets) {
@@ -353,7 +349,8 @@ bool startExport(ExportState& s, std::string* why) {
         if (why) *why = "Tick at least one target under Build for.";
         return false;
     }
-    std::vector<std::string> args = { python, script, "--game", p.scripts.empty() ? p.target : p.name, "--platform", platforms, "--host-build", build, "--out", s.out, "--version", s.version, "--json" };
+    // -X utf8: a project's name and files are UTF-8 whatever the PC's own text encoding is (Windows).
+    std::vector<std::string> args = { python, "-X", "utf8", script, "--game", p.scripts.empty() ? p.target : p.name, "--platform", platforms, "--host-build", build, "--out", s.out, "--version", s.version, "--json" };
     // The folder itself: a project may live anywhere, not only in the engine's games/ and demos/.
     const std::u8string folder = p.dir.u8string();
     args.push_back("--project-folder");

@@ -98,13 +98,7 @@ AssistantState& state() {
     return s;
 }
 
-const char* python() {
-#ifdef _WIN32
-    return "python";
-#else
-    return "python3";
-#endif
-}
+std::string python() { return pythonProgram(); } // the download's own, else the PC's
 
 std::string scriptIn(const fs::path& repo) { return (repo / "tools" / "agent" / "kke_assistant.py").string(); }
 std::string script(const AssistantState& s) { return scriptIn(s.repo); }
@@ -112,7 +106,7 @@ std::string script(const AssistantState& s) { return scriptIn(s.repo); }
 // Runs the assistant script once and waits for it (the model list: quick, no network).
 std::string runIn(const fs::path& repo, std::vector<std::string> args) {
     platform::ProcessSpec spec;
-    spec.args = { python(), scriptIn(repo) };
+    spec.args = { python(), "-X", "utf8", scriptIn(repo) };
     spec.args.insert(spec.args.end(), args.begin(), args.end());
     spec.workingFolder = repo.string();
     spec.captureOutput = true;
@@ -258,7 +252,7 @@ bool writeWav(const fs::path& file, const std::vector<float>& mono) {
 void EditorModule::assistantStart(const std::string& said, const std::string& audio) {
     AssistantState& s = state();
     if (s.process || s.repo.empty()) return;
-    std::vector<std::string> args = { python(), script(s) };
+    std::vector<std::string> args = { python(), "-X", "utf8", script(s) };
     if (!audio.empty()) args.insert(args.end(), { "--audio", audio });
     else args.insert(args.end(), { "--say", said });
     if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string(), "--ask-panel" });
@@ -273,7 +267,7 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
     std::string error;
     s.process = platform::Process::start(spec, &error);
     if (!s.process) {
-        s.lines.push_back({ Line::Kind::Error, std::string("can't start ") + python() + ": " + error, {} });
+        s.lines.push_back({ Line::Kind::Error, "can't start " + python() + ": " + error, {} });
         return;
     }
     if (audio.empty()) s.lines.push_back({ Line::Kind::You, said, {} });
@@ -549,7 +543,7 @@ void EditorModule::assistantPanel() {
                     if (!s.alone) ui::point(control.c_str(), note.c_str());
                     else if (s.editorPort != 0) { // the control is in the editor's window: point there, over its live link
                         platform::ProcessSpec spec;
-                        spec.args = { python(), (s.repo / "tools" / "agent" / "kke_agent.py").string(), "point", control, "--note", note, "--port",
+                        spec.args = { python(), "-X", "utf8", (s.repo / "tools" / "agent" / "kke_agent.py").string(), "point", control, "--note", note, "--port",
                                       std::to_string(s.editorPort) };
                         spec.workingFolder = s.repo.string();
                         std::string err;

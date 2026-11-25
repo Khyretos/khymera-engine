@@ -118,6 +118,8 @@ public:
     // APIs that were passed over, and why, for the log (the window opens before it).
     const std::vector<std::string>& backendNotes() const { return m_backendNotes; }
     void noteBackend(std::string note) { m_backendNotes.push_back(std::move(note)); }
+    // A box with one OK button over the window, for what the player must know before anything can be drawn in it.
+    void showError(const std::string& title, const std::string& text);
 
     // Pumps SDL events. Returns false once the user has requested to quit.
     // If set, onEvent is invoked with every raw SDL_Event before this class

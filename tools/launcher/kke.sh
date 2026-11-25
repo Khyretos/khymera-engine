@@ -45,6 +45,9 @@ if [ ! -d "$here/editor" ]; then
 		fi
 	done
 fi
+# The Python the engine's tools run on: the one a download carries beside the programs, else this PC's.
+py="$here/python/bin/python3"
+[ -x "$py" ] || py=python3
 # Desktop identifier: kAppIdentifier in engine/include/kke/Window.h.
 app_id=com.kreativekompas.kke
 
@@ -106,7 +109,7 @@ agent() {
 	local r
 	r="$(repo)"
 	[ -f "$r/tools/agent/kke_agent.py" ] || die "$r/tools/agent/kke_agent.py not found (set KKE_REPO to the engine's source folder)"
-	KKE_REPO="$r" KKE_BIN="${KKE_BIN:-$here}" exec python3 "$r/tools/agent/kke_agent.py" "$@"
+	KKE_REPO="$r" KKE_BIN="${KKE_BIN:-$here}" exec "$py" -X utf8 "$r/tools/agent/kke_agent.py" "$@"
 }
 
 install_icon() {
@@ -174,7 +177,7 @@ project)
 	if [ "${1-}" = sync ]; then
 		tool="$(repo)/tools/project/kke_project.py"
 		[ -f "$tool" ] || die "kke_project.py not found (set KKE_REPO to the engine's source folder)"
-		exec python3 "$tool" --root "$(repo)" "$@"
+		exec "$py" -X utf8 "$tool" --root "$(repo)" "$@"
 	fi
 	agent project "$@" ;;
 projects | new | bake | build | run | shot | log | refs | check | verify | files | read | write | get | set | assets | docs | lessons | open | live | mcp)

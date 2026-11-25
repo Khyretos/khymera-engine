@@ -25,6 +25,7 @@ changed (a file already there is never overwritten).
 Standard library only.
 """
 import argparse
+import json
 import os
 import pathlib
 import shutil
@@ -56,7 +57,9 @@ rem Kreative Kompas, installed (docs/INSTALL.md): kke editor opens the start scr
 set "KKE_REPO=%~dp0"
 set "KKE_BIN=%~dp0bin"
 set "KKE_INSTALL=1"
-if /I not "%~1"=="editor" ( python "%~dp0tools\\agent\\kke_agent.py" %* & exit /b )
+set "KKE_PY=%~dp0bin\\python\\python.exe"
+if not exist "%KKE_PY%" set "KKE_PY=python"
+if /I not "%~1"=="editor" ( "%KKE_PY%" -X utf8 "%~dp0tools\\agent\\kke_agent.py" %* & exit /b )
 rem kke editor: the start screen. kke editor <folder>: that game.
 set "KKE_EDITOR_PAGE=projects"
 set "KKE_LIVE=1"
@@ -97,7 +100,7 @@ double-click one to open it.
 | `demos/` | One project per engine feature, to learn from and copy. |
 | `docs/` | The manual. `docs/index.html` opens it in your browser, offline; the editor opens it with Help > Manual (Shift+F1). |
 | `skills/` | What the AI assistant knows how to do, one folder per job (`SKILL.md`). Yours to change and add to. |
-| `config/assistant.yaml` | Which AI models the assistant talks to: Ollama, any OpenAI-compatible server, OpenAI or Claude with your key. |
+| `config/assistant.yaml` (`.json` in a download that carries Python) | Which AI models the assistant talks to: Ollama, any OpenAI-compatible server, OpenAI or Claude with your key. |
 | `tools/` | The agent tools the assistant and `./kke` use. |
 | `AGENT-RULES.md` | What the assistant may and may not do. |
 
@@ -164,6 +167,12 @@ def write(path, text, mode=None, keep_existing=False):
         path.chmod(path.stat().st_mode | mode)
 
 
+def config_as_json(text):
+    """The example assistant config as JSON (the packaging PC reads the YAML)."""
+    import yaml  # noqa: PLC0415  (PyYAML on the PC that packages; the download needs none)
+    return json.dumps({"_help": "docs/ASSISTANT.md says what each key does.", **yaml.safe_load(text)}, indent=2) + "\n"
+
+
 def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False, editor_only=False):
     """payload: write everything but bin/ (the installer's bin/install/ folder: the editor's installer screen copies
     the programs from its own folder and the rest from there, engine/src/Installer.cpp).
@@ -203,9 +212,14 @@ def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False, edit
         write(out / "docs" / "index.html", DOCS_INDEX)
     log("skills -> skills/ (yours are kept)")
     copy_tree(ROOT / "docs" / "skills", out / "skills", keep_existing=True, sources=True)
-    log("assistant config -> config/assistant.yaml (yours is kept)")
-    write(out / "config" / "assistant.yaml", (ROOT / "tools" / "agent" / "assistant.example.yaml").read_text(encoding="utf-8"),
-          keep_existing=True)
+    example = (ROOT / "tools" / "agent" / "assistant.example.yaml").read_text(encoding="utf-8")
+    programs = pathlib.Path(bin_dir).resolve() if bin_dir else None
+    if programs and (programs / "python").is_dir():  # the carried Python reads JSON, not YAML (no PyYAML in it)
+        log("assistant config -> config/assistant.json (yours is kept)")
+        write(out / "config" / "assistant.json", config_as_json(example), keep_existing=True)
+    else:
+        log("assistant config -> config/assistant.yaml (yours is kept)")
+        write(out / "config" / "assistant.yaml", example, keep_existing=True)
     log("agent tools -> tools/")
     for t in TOOLS:
         src = ROOT / "tools" / t

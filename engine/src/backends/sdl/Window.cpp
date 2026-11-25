@@ -201,6 +201,10 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     }
 }
 
+void Window::showError(const std::string& title, const std::string& text) {
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title.c_str(), text.c_str(), m_window);
+}
+
 bool Window::openNextBackend() {
     while (!m_backendsLeft.empty()) {
         const GpuBackend next = m_backendsLeft.front();

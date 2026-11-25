@@ -3,7 +3,10 @@
 #
 #   tools/packaging/package.sh --bin build/bin --platform linux|windows|macos \
 #       --version v0.1.0-alpha --out dist [--deps build/_deps] [--strip <strip tool>] [--cooked DIR] \
-#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib] [--editor-only]
+#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib] [--editor-only] [--python]
+#
+# --python: the download carries its own Python (tools/packaging/python_runtime.py: pinned, from the build cache; fetch
+# it first), so export, the AI assistant and ./kke need none on the user's PC. Linux and Windows.
 #
 # --editor-only: the editor's download without the example games, demos and the benchmark (each game and demo is a
 # download of its own: tools/packaging/export_game.py --game all). It keeps the editor, the starter kits' program
@@ -33,7 +36,7 @@ die() {
 	exit 1
 }
 
-bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk="" editor_only=""
+bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk="" editor_only="" python=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--bin)
@@ -72,6 +75,10 @@ while [ $# -gt 0 ]; do
 		moltenvk="$2"
 		shift 2
 		;;
+	--python)
+		python=1
+		shift
+		;;
 	--editor-only)
 		editor_only=1
 		shift
@@ -90,6 +97,7 @@ esac
 [[ "$version" =~ ^[A-Za-z0-9._-]+$ ]] || die "version '$version' may only hold letters, digits, '.', '_' and '-'"
 case "$arch" in x86_64 | arm64) ;; *) die "arch must be x86_64 or arm64, got '$arch'" ;; esac
 
+[ -z "$python" ] || [ "$platform" != macos ] || die "--python is for Linux and Windows"
 [ -z "$editor_only" ] || [ "$platform" != macos ] || die "--editor-only is for Linux and Windows (the macOS app opens kke_demo)"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 name="kk-engine-$version-$platform-$arch"
@@ -224,10 +232,25 @@ if [ "$platform" = linux ] && command -v ldd >/dev/null; then
 	done
 fi
 
+# --- The download's own Python (--python). ------------------------------
+if [ -n "$python" ]; then
+	python3 "$repo/tools/packaging/python_runtime.py" unpack "$platform" "$stage" || die "the carried Python could not be added"
+fi
+
 # --- Licences. ----------------------------------------------------------
 cp "$repo/LICENSE" "$stage/LICENSE.txt"
 "$repo/tools/packaging/third_party_licenses.sh" --platform "$platform" ${deps:+--deps "$deps"} \
 	>"$stage/THIRD_PARTY_LICENSES.txt"
+if [ -n "$python" ]; then
+	licence="$(find "$stage/python" -maxdepth 3 -name LICENSE.txt | head -1)"
+	[ -n "$licence" ] || die "the carried Python came without its licence"
+	{
+		printf '\n==== Python (python/), Python Software Foundation License ====\n\n'
+		cat "$licence"
+		printf '\n'
+		cat "$repo/tools/packaging/python_licences/bundled-libraries.txt"
+	} >>"$stage/THIRD_PARTY_LICENSES.txt"
+fi
 
 # --- The installer's payload (docs/INSTALL.md): games, demos, docs, skills, the assistant's
 # config and the agent tools, in install/ next to the programs. The editor's installer screen
@@ -265,6 +288,7 @@ $leak"
 	fi
 	echo "  tools/      helper programs (the server, asset checks)"
 	echo "  runtime/    the files every program shares; leave it next to the others"
+	[ -z "$python" ] || echo "  python/     the Python that export and the AI assistant run on (nothing to install)"
 	echo
 	if [ -z "$editor_only" ]; then
 		echo "Demos:"

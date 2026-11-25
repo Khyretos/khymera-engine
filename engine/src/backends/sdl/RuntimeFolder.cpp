@@ -84,6 +84,19 @@ fs::path findProgram(const std::string& name) {
     return {};
 }
 
+std::string pythonProgram(const std::string& programs) {
+    const fs::path root = programs.empty() ? programsRoot() : fromUtf8(programs);
+#ifdef _WIN32
+    const fs::path carried = root / "python" / "python.exe";
+    const char* own = "python";
+#else
+    const fs::path carried = root / "python" / "bin" / "python3";
+    const char* own = "python3";
+#endif
+    std::error_code ec;
+    return !root.empty() && fs::is_regular_file(carried, ec) ? toUtf8(carried) : std::string(own);
+}
+
 namespace {
 
 struct PathSetting {

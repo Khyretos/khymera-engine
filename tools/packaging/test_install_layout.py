@@ -114,6 +114,16 @@ class Layout(unittest.TestCase):
         self.assertEqual([f for f in got if f.startswith(("games/", "demos/"))], ["games/template/game.json"])
         self.assertIn("kits/blank/kit.json", got)
 
+    def test_with_its_own_python_the_assistant_config_is_json(self):
+        (self.bin / "python" / "bin").mkdir(parents=True)
+        (self.bin / "python" / "bin" / "python3").write_text("program")
+        self.install()
+        self.assertFalse((self.out / "config" / "assistant.yaml").exists())
+        config = json.loads((self.out / "config" / "assistant.json").read_text())
+        self.assertTrue(config["models"])
+        self.assertTrue((self.out / "bin" / "python" / "bin" / "python3").is_file())
+        self.assertIn("bin\\python\\python.exe", (self.out / "kke.cmd").read_text())
+
     def test_a_new_game_in_an_install_is_lua_only(self):
         self.install(demos=False)
         env = {**os.environ, "KKE_REPO": str(self.out)}
