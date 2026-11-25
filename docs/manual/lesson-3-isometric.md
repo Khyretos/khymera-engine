@@ -212,7 +212,7 @@ Besides `facing`, `swing`, `won` and `arrows` (the walking speed comes from its 
 
 ```lua
   local facing = Vec(1, 0)                      -- which way the hero looks, on the flat grid
-  local swing, won, hint = 0.0, false, 0.0   -- 0.0, not 0: they count seconds, so they hold fractions
+  local swing, won, hint = 0, false, 0
   local arrows = {}
 
   local function beat(e)
@@ -507,7 +507,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
 </body></rml>]])
 
   local facing = Vec(1, 0)                      -- which way the hero looks, on the flat grid
-  local swing, won, hint = 0.0, false, 0.0   -- 0.0, not 0: they count seconds, so they hold fractions
+  local swing, won, hint = 0, false, 0
   local arrows = {}
 
   local function beat(e)
