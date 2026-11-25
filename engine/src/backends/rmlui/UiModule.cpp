@@ -667,6 +667,8 @@ void UiModule::removeBeforeLayout(int id) {
 
 void UiModule::renderUi() {
     if (!m_state->context) return;
+    using Clock = std::chrono::steady_clock;
+    const auto tStart = Clock::now();
     const glm::uvec2 extent = m_app->frameSize();
     // Menus keep to the safe area: clear of notches, rounded corners, the
     // system bars and the profile's standard margin (kke/UiProfile.h).
@@ -721,14 +723,23 @@ void UiModule::renderUi() {
     // prompts, the games' before-layout hooks, and RmlUi's own Update (style, layout, text), logged every 300 frames.
     const bool counting = alloc::tracking();
     const uint64_t a0 = counting ? alloc::thisThread().count : 0;
+    const auto t0 = Clock::now();
     if (m_prompts) m_prompts->refresh(m_app->getModule<InputModule>());
     if (m_touchOverlay) m_touchOverlay->update(m_origin.x, m_origin.y);
     const uint64_t a1 = counting ? alloc::thisThread().count : 0;
+    const auto t1 = Clock::now();
     for (size_t i = 0; i < m_beforeLayout.size(); ++i) // by index: a callback may add another
         if (m_beforeLayout[i].second) m_beforeLayout[i].second();
     const uint64_t a2 = counting ? alloc::thisThread().count : 0;
+    const auto t2 = Clock::now();
     m_state->context->Update();
     if (counting) {
+        const auto t3 = Clock::now();
+        auto ms = [](Clock::time_point from, Clock::time_point to) { return std::chrono::duration<double, std::milli>(to - from).count(); };
+        m_msClasses += ms(tStart, t0);
+        m_msPrompts += ms(t0, t1);
+        m_msHooks += ms(t1, t2);
+        m_msUpdate += ms(t2, t3);
         const uint64_t a3 = alloc::thisThread().count;
         m_allocPrompts += a1 - a0;
         m_allocHooks += a2 - a1;
@@ -736,6 +747,10 @@ void UiModule::renderUi() {
         if (++m_allocFrames >= 300) {
             log::get(name())->info("UI allocations a frame: prompts and touch {}, before-layout hooks {}, RmlUi Update {} (over {} frames)",
                                    m_allocPrompts / m_allocFrames, m_allocHooks / m_allocFrames, m_allocUpdate / m_allocFrames, m_allocFrames);
+            const double n = double(m_allocFrames);
+            log::get(name())->info("UI ms a frame: classes and sizes {:.3f}, prompts and touch {:.3f}, before-layout hooks {:.3f}, RmlUi Update (style, layout, text) {:.3f}, RmlUi Render {:.3f}",
+                                   m_msClasses / n, m_msPrompts / n, m_msHooks / n, m_msUpdate / n, m_msRender / n);
+            m_msClasses = m_msPrompts = m_msHooks = m_msUpdate = m_msRender = 0.0;
             m_allocPrompts = m_allocHooks = m_allocUpdate = 0;
             m_allocFrames = 0;
         }
@@ -946,7 +961,9 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     // RenderContext only carries what 3D drawing needs, so the frame's size
     // and the safe area's corner come from renderUi(), which ran this frame.
     m_renderInterface->beginFrame(*ctx.list, glm::vec2(m_frameSize.x, m_frameSize.y), glm::vec2(m_origin.x, m_origin.y));
+    const auto renderStart = std::chrono::steady_clock::now();
     m_state->context->Render();
+    if (alloc::tracking()) m_msRender += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - renderStart).count();
     m_renderInterface->endFrame();
     // A backdrop-filter over the 3D scene reads the frame's own image, which
     // needs a swapchain that can be copied from (recreated next frame).
