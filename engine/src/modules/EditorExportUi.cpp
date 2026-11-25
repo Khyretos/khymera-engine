@@ -132,6 +132,10 @@ void listProjects(ExportState& s) {
         std::error_code ec;
         if (fs::equivalent(s.list[i].dir, own, ec)) s.pick = int(i);
     }
+    // KKE_EDITOR_EXPORT_GAME=my_game (tests, pictures, agents): the project the Game list starts on.
+    if (const char* g = dev::env("KKE_EDITOR_EXPORT_GAME"); g && *g)
+        for (size_t i = 0; i < s.list.size(); ++i)
+            if (s.list[i].name == g) s.pick = int(i);
 }
 
 Target* targetByLabel(ExportState& s, const std::string& label) {

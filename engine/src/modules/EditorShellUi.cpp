@@ -421,6 +421,19 @@ bool EditorModule::runCommand(const std::string& id) {
         m_newProjectAsk = id.substr(12);
         return true;
     }
+    // "project.makekit=my_game:2d_base": the Start screen's New project with that starter kit ("blank", "3d_base", "2d_base" ...): the same
+    // projects::makeIn the dialog calls, into the repository's games/ (tests and pictures; an empty kit is "blank").
+    if (id.rfind("project.makekit=", 0) == 0) {
+        const std::string arg = id.substr(16);
+        const size_t colon = arg.find(':');
+        const std::string slug = arg.substr(0, colon), kit = colon == std::string::npos ? std::string() : arg.substr(colon + 1);
+        const std::filesystem::path repo = projects::findRepo(programsRoot());
+        std::string why;
+        if (repo.empty() || !projects::makeIn(repo, repo / "games", slug, std::string(), kit, &why))
+            log::get("Editor")->error("project.makekit={}: {}", arg, repo.empty() ? std::string("no source folder next to this program") : why);
+        else log::get("Editor")->info("project.makekit: made games/{} from the {} kit", slug, kit.empty() ? "blank" : kit);
+        return true;
+    }
     // "export.open": File > Export Game, left open to look at (tests and pictures, EditorExportUi.cpp).
     if (id == "export.open") {
         m_exportOpen = true;
