@@ -395,7 +395,73 @@ N3 = dict(
     ],
 )
 
-PAGES = [N1, N2, N3]
+N4 = dict(
+    prefix="iso", nodes="iso.nodes.json", mistake_prefix="iso.", file="iso", page="lesson-n4-isometric-nodes.md", name="my_iso_game",
+    title="Series 2, lesson 4: the isometric game with nodes (as far as they go today)",
+    intro=[
+        "This is the node-editor twin of [Lesson 3](lesson-3-isometric.md), cut down to what the nodes can do today: a green bean that **walks on the dungeon's flat grid**",
+        "while it is **drawn on the diamond**, five coins that vanish and are **counted**, a door that needs all five and **E**, a camera that follows, and Kenney's credit on the screen.",
+        "Everything is nodes, no typed code. **What is missing is said at the end:** the walls do not stop the bean, there are no red beans or weapons, and the dungeon's numbers are typed.",
+        "",
+        "**The sums.** There is no node for `twod.isoScreen` yet, so the lesson does the sum with ordinary nodes. A place on the flat grid `(x, y)` is drawn at: across = `x + y`, up = `(y - x) / 2 - 18`.",
+        "The 18 is half the dungeon's height (36 tiles, the dungeon this lesson makes); for another height, use half of it. (The sums were read from `twod.isoScreen` itself: `(1, 0)` is drawn at `(1, -18.5)`, `(0, 1)` at `(1, -17.5)`, `(26, 3)` at `(29, -29.5)`.)",
+        "",
+        "The ground is the isometric dungeon from the 2D panel, as in Lesson 3. You start from an empty **Blank** project. Time: about 2 hours (it is the biggest graph yet). No terminal.",
+    ],
+    world=[
+        "**Put Kenney's pictures in your project.** Click the **Assets** view (the cube icon on the left edge), then **Import** and choose, from Kenney's *Scribble Dungeons*, `tilesheet.png` (the tile sheet), `green_character.png` (the bean) and `License.txt`, and from *Scribble Platformer* `tile_coin.png` and `tile_door.png`. They land in your project's `assets/kenney/` folder. **[theory]**: the import window is the computer's own file window, which the test driver can not click yet.",
+        "Press **Ctrl+Shift+P**, type `2D` and press **Enter**. The **2D** tab opens at the bottom.",
+        "In **Tile picture**, click the **Picture** box, pick `kenney/tilesheet.png`, leave **Tile size** at 64 and click **Add tile picture**.",
+        "Scroll to **Dungeon**. Set **View** to **Isometric**. Click the brown plank tile and **Wall = picked tile**, click the plain cream tile and **Floor = picked tile**. Leave **Seed** at 1. Click **Make dungeon**: a diamond of rooms appears.",
+        "Click **Save**. The ground is kept in `twod_project.json`. The first room is on the grid from `(23, 1)` to `(29, 6)`; the bean will start in it at `(26.5, 3.5)`.",
+    ],
+    groups={
+        "The look": "The first chain runs once, when the game starts: the background colour, three sprite sheets and the Kenney credit as a line of text at the bottom of the screen.",
+        "The hero and the door": "Still the start chain: the bean's place **on the grid** is remembered as `pos`, its picture is made (a picture does not follow a place by itself; the every-frame chain moves it) and remembered, and the door's picture is made where the sums put the door `(28.5, 4.5)`: `(33, -30)`.",
+        "The coins": "Still the start chain: a list of five coin places on the grid. **For each** coin place, the sums turn it into where it is drawn and a coin picture is made there; each picture's number is kept in a list.",
+        "Walking on the grid": "The every-frame chain begins. The bean's step is the arrows the **move** controls point (A D W S, the arrows or the stick) times 4 metres a second times the time of the last frame; added to the remembered place, it is the next place, remembered again.",
+        "The picture, the camera and the coin line": "Still every frame: the sums turn the bean's new place into where it is drawn; its picture is put there, the camera looks there, and the line `Coins: n` is shown.",
+        "Touching": "Still every frame, **Do it again** five times, once per coin: if the bean is closer than 0.8 metres to the coin's place on the grid and the coin is not taken yet, mark it taken, take its picture away and add one to the coins so far.",
+        "The door": "Last: if **E** was just pressed and the bean is within 2 metres of the door on the grid, check the coins: more than 4.5 shows `Level won!`, fewer shows `The door is locked: collect all 5 coins first!`.",
+    },
+    play="The diamond room appears on a slate-blue background with five coins in a row, the green bean in the middle, the door at the right and `Coins: 0` at the top left. **A** and **D** (and **W** and **S**) walk the bean along the grid, so it moves diagonally on the screen; each coin vanishes when touched and the line counts up; **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. The bean walks through walls (see the end). **[theory]** for the clicks; the game itself is proven below.",
+    run="`tools/lessons/check_node_lessons.py` makes the isometric dungeon with the same editor code that **Make dungeon** uses, puts the graph in a Blank project, runs the game headless with an input tape (**A** from frame 30 to 78, **D** from 80 to 160, **E** at frame 170) and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:",
+    pictures=[
+        ("lesson-n4-iso-1", "frame 25: a diamond-shaped room on a slate-blue background: five coin discs in a row, the green bean in the middle, the door on the right; `Coins: 0` top left, Kenney's credit bottom left"),
+        ("lesson-n4-iso-2", "frame 70 (A held since frame 30): the camera has followed the bean to the left side of the room; `Coins: 3`, two coin discs still on the right near the door"),
+        ("lesson-n4-iso-3", "frame 210 (E pressed at frame 170): the bean stands at the door; `Coins: 5` and `Level won!` top left"),
+    ],
+    read=[
+        "- The sums are `node.partX(...)` and `node.partY(...)` (**Across of a place**, **Up of a place**), then `(y - x) * 0.5 - 18` and `x + y` put together by **Place**: you can see them in the Lua twice, once for the coins and once for the bean.",
+        "- `remember(me, \"pos\", ...)` keeps the bean's place on the grid between frames; `node.stick(\"move\")` is **Stick or arrows of an action**.",
+        "- `node.twodSpriteAt(...)` is **Move a sprite**; `node.twodCamera(position, 10)` is **2D camera looks at**.",
+        "- `(node.listGet(...) - pos):length() < 0.8` is **How far** and **Is less than** on the flat grid: all the touching is done on the grid, only the pictures use the diamond.",
+        "- The same `if ... else ... end` appears twice in the every-frame part: the editor repeats what comes after a fork in both of its ways. That is normal.",
+    ],
+    m1_take="Take off the wire between **Every frame** and **Remember (the next place)**: **Alt+click** it (or right-click it).",
+    m1_who="the whole every-frame chain: the step, the picture, the camera, the coin line, the coins and the door",
+    m1_effect="Press **Play**: the room, the bean and the coins are there, but the bean does not move, nothing counts and **E** does nothing.",
+    m1_fix="Drag a wire from **Every frame** to **Remember (the next place)** again. The bulbs go out.",
+    m2_do="Click the box next to **Times** on **Do it again** (labelled *once per coin*) and type `many` instead of `5`.",
+    m2_plain="*Times wants a number, and `many` is words.*",
+    m2_fix="Type `5` again. The red goes away.",
+    m3_do="Drag from the **Less?** pin of **Is less than (close to the coin)** (a yes/no) to the **Left (pixels)** pin of **Show text on screen (won)** (a number).",
+    m3_why="The editor does not let a yes/no into a number slot.",
+    have="A Blank project with the isometric ground from the 2D panel and one graph, `graphs/iso.graph.json`: a bean that walks on the grid and is drawn on the diamond, five coins that vanish and count, a door that needs all five and E, a following camera and the credit on screen. **[theory]** for the clicks, proven for the graph.",
+    missing=[
+        "What Lesson 3 (typed) does that this one can not, and the gap each one is (all for the node builders; see [the gaps list](../lessons/EDITOR-GAPS.md)):",
+        "",
+        "| Lesson 3 has | Here | Why |",
+        "|---|---|---|",
+        "| Walls stop the bean | the bean walks through them | the bean is a place, not a body: **Make a 2D body** always falls (G31), and no node asks whether a tile is a wall (G34) |",
+        "| `twod.isoScreen` | the sums, with `18` typed | no node for it (G35); the 18 depends on the dungeon's height |",
+        "| The dungeon's start, coins and exit come from `twod.dungeon` | typed places | no node gives the dungeon (G30) |",
+        "| Red beans that chase, sword, bow, spear | not made | pieces exist (**For each**, **How far**), but it would double this lesson |",
+        "| Pictures turned to point the way they walk | not turned | no node turns a sprite (G36) |",
+    ],
+)
+
+PAGES = [N1, N2, N3, N4]
 bad = 0
 for cfg in PAGES:
     text = page(cfg)

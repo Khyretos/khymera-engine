@@ -33,13 +33,13 @@ try:
     written.mkdir()
     env = dict(os.environ, KKE_WRITE_LESSON_DIR=str(written))
     r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=NodeLesson.*"], env=env, capture_output=True, text=True)
-    if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists() or not (written / "side.graph.json").exists():
+    if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists() or not (written / "side.graph.json").exists() or not (written / "iso.graph.json").exists():
         sys.exit("the NodeLesson test failed:\n" + r.stdout[-2000:])
     # Key presses are tapes (docs/TEST_HARNESS.md "Tapes"): each event plays in the game frame written here, and the game runs 1/60 s a
     # frame, so what the hero does does not depend on how busy the machine is. USB scancodes: A 4, D 7, E 8, W 26, Space 44.
     def hold(scancode, key, down, up):
         return [f"{down} keydown {scancode} {key} 0 0", f"{up} keyup {scancode} {key} 0 0"]
-    W, D, E, SPACE = (26, ord("w")), (7, ord("d")), (8, ord("e")), (44, 32)
+    W, D, E, SPACE, A = (26, ord("w")), (7, ord("d")), (8, ord("e")), (44, 32), (4, ord("a"))
     runs = [
         # walk: W held from frame 30 to 226; the mannequin (speed 3) reaches the first step near frame 166, step 3 near 200 and the top
         # step (height 1.0) near 222; then it stands there while the camera settles (frame 330)
@@ -48,11 +48,28 @@ try:
         ("dungeon", hold(*W, 30, 120) + hold(*E, 150, 152), [("early", 90), ("won", 330)], 340, False),
         # side: D held from frame 30 (5 units a second): all five coins by frame 128, then Space at frame 135 for a jump beside the red bean
         ("side", hold(*D, 30, 128) + hold(*SPACE, 135, 137), [("early", 40), ("mid", 100), ("late", 150)], 160, True),
+        # iso: A from frame 30 to 78 (three coins on the grid), D from 80 to 160 (the other two), E at the door at frame 170
+        ("iso", hold(*A, 30, 78) + hold(*D, 80, 160) + hold(*E, 170, 172), [("early", 25), ("mid", 70), ("won", 210)], 220, True),
     ]
     for name, keys, shots, frames, must_move in runs:
         project = tmp / f"project-{name}"
         shutil.copytree(ROOT / "kits" / "blank", project)
         (project / "graphs").mkdir()
+        if name == "iso":  # the isometric dungeon the 2D panel makes (seed 1) and Kenney's Dungeons art
+            art = project / "assets" / "kenney"
+            art.mkdir(parents=True)
+            for png in (ROOT / "kits" / "2d_dungeon" / "scripts" / "kenney").glob("*.png"):
+                shutil.copy(png, art / png.name)
+            shutil.copy(ROOT / "kits" / "2d_dungeon" / "assets" / "kenney" / "tilesheet.png", art / "tilesheet.png")
+            fx = tmp / "fixture-iso"
+            (fx / "assets" / "kenney").mkdir(parents=True)
+            shutil.copy(art / "tilesheet.png", fx / "assets" / "kenney" / "tilesheet.png")
+            r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=TwoDFixtures.*"],
+                               env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW="isometric", KKE_FIXTURE_IMAGE="assets/kenney/tilesheet.png",
+                                        KKE_FIXTURE_FLOOR="1", KKE_FIXTURE_WALL="7"), capture_output=True, text=True)
+            if not (fx / "twod_project.json").exists():
+                sys.exit("the TwoDFixtures test did not write the isometric dungeon:\n" + r.stdout[-1500:])
+            shutil.copy(fx / "twod_project.json", project / "twod_project.json")
         if name == "side":  # the ground the 2D panel makes (Side-scroller dungeon, seed 1) and Kenney's Platformer art
             art = project / "assets" / "kenney"
             art.mkdir(parents=True)
