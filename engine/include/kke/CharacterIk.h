@@ -113,6 +113,7 @@ public:
             // hold kept the sole 2-10 cm over the sand all through the stance, the knee bent by as
             // much (the 122g route: soles 8.9 mm off on average, p95 61 mm; the standing knee 149).
             float groundSettle = 14.0f;
+            float holdMaxAir = 0.10f;  // m: the clip's foot is down but the drawn sole is higher than this over the ground under it: no hold yet (0 = always)
             float settleReach = 0.08f; // m: ground higher than this over the held height is not this foot's (a step's riser)
             float settleDrop = 0.16f;  // m: and lower than this under it (an edge, a ray past the beam). Stepping down
                                        // off a 0.4 m bank the clip had the foot down 12 cm over the sand.

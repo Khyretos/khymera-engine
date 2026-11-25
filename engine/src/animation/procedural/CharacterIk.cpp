@@ -713,9 +713,20 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         const bool single = f.weightTransfer && (L.state != LockState::Free ? L.byBall || walking : walking) && !otherDown;
         const float maxStretch = single ? std::max(f.maxStretch, f.maxStretchSingle) : f.maxStretch;
         const float stretch = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z));
+        // The clip has the foot down but the drawn sole is still well in the air over the ground under it.
+        auto inAirOverGround = [&]() {
+            if (f.holdMaxAir <= 0.0f || !ground) return false;
+            const float scaleY = std::max(1e-4f, glm::length(glm::vec3(toWorld[1])));
+            glm::vec3 hit, n;
+            return ground(glm::vec3(placed.x, placed.y + 0.3f, placed.z), hit, n) && n.y > 0.7f &&
+                   placed.y - (hit.y + scaleY * (byBall ? m_ballRest[i] : m_ankleRest[i])) > f.holdMaxAir;
+        };
         switch (L.state) {
         case LockState::Free:
-            if (L.planted) {
+            // The clip has the foot down but the drawn one is still in the air over a lower tread (a jog off a top edge: the
+            // foot placer lowers it over a few frames): not held yet, or the hold keeps the height of the air for the whole stance
+            // (the settle leaves a spot that far over the ground alone: 0.2-0.6 m, 1 s, 2026-11-25).
+            if (L.planted && !inAirOverGround()) {
                 // Take hold where the foot is drawn now (still gliding back
                 // from the last hold, it holds there: no jump either way).
                 L.at = (L.weight > 0.0f ? placed + L.shift : placed) + L.balanced;

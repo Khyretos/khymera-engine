@@ -374,7 +374,16 @@ int MotionVerifier::feed(const Frame& fr) {
             // Floating: stands (the lock or the clip has it down), yet both its heel and its ball are well over the ground
             // under them, frame after frame (a hold keeping the height of a tread the foot no longer stands on).
             const float overA = ga ? (a.y - m_ankleRest[i] * scaleY) - ha.y : 0.0f, overB = gb ? (b.y - m_ballRest[i] * scaleY) - hb.y : 0.0f;
-            const float over = ga && gb ? std::min(overA, overB) : 0.0f;
+            float over = ga && gb ? std::min(overA, overB) : 0.0f;
+            if (over > L.floating && m_ball[i] >= 0) { // (a heel on the upper tread's edge, the toes over the drop, is standing)
+                glm::vec3 along = b - a;
+                along.y = 0.0f;
+                if (glm::length(along) > 1e-4f) {
+                    const glm::vec3 heel = a - glm::normalize(along) * (0.54f * glm::length(along));
+                    glm::vec3 hh;
+                    if (fr.ground(heel + glm::vec3(0, 0.3f, 0), hh, n)) over = std::min(over, (a.y - m_ankleRest[i] * scaleY) - hh.y);
+                }
+            }
             m_floatFor[i] = down[i] && over > L.floating ? m_floatFor[i] + 1 : 0;
             if (m_floatFor[i] > L.floatFrames) flag(Kind::Floating, foot + " floating over the ground", over - L.floating, L.floating, "m");
             if (down[i] && ga && gb && std::abs(ha.y - hb.y) > L.edgeDrop)

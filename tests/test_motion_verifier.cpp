@@ -352,8 +352,8 @@ TEST(MotionSuite, TheWalkDemoStairsDownKeepEachFootNearItsTread) {
                 for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", kke::MotionVerifier::kindName(v.kind), v.part.c_str(), (unsigned long long)v.frames, (unsigned long long)v.firstFrame, double(v.worst), v.unit.c_str(), double(v.limit));
                 std::printf("\n");
             }
-            // A standing foot held over the ground (open, 2026-11-25: up to 128 frames summed over both feet, 0.2-0.6 m, on most flights from 1.0 m/s): a ratchet.
-            EXPECT_LE(r.count(kke::MotionVerifier::Kind::Floating), 160u) << name << ": a held foot hangs over the ground";
+            // A standing foot held over the ground (FootLock::holdMaxAir: before it a foot was held up to 0.2-0.6 m over the tread below for up to 128 frames; now <= 7): a ratchet.
+            EXPECT_LE(r.count(kke::MotionVerifier::Kind::Floating), 12u) << name << ": a held foot hangs over the ground";
             if (std::getenv("KKE_WD_REPORT")) std::printf("[ walkdemo ] %s floating %llu\n", name, (unsigned long long)r.count(kke::MotionVerifier::Kind::Floating));
             EXPECT_LE(hard, 100u) << name; // (the edge fix: was 140; worst measured 88)
             EXPECT_GE(r.stepEvenness, 0.9) << name;
