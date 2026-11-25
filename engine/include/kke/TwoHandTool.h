@@ -84,7 +84,7 @@ struct TwoHandSwing {
         if (glm::dot(f, f) < 1e-4f) f = glm::vec3(0.0f, 1.0f, 0.0f) - handle * handle.y;
         return { grip, handle, glm::normalize(f), 0.0f };
     }
-    Key holdIdle = held({ 0.16f, 1.0f, 0.34f }, { 0.95f, -0.1f, 0.2f });
+    Key holdIdle = held({ 0.16f, 1.0f, 0.34f }, { 0.95f, -0.1f, 0.2f }); // low across the hips (tried 2026-11-25: the head down by the right foot put the handle's end in the neck)
     Key holdWalk = held({ 0.16f, 1.18f, 0.30f }, { 0.45f, 0.82f, 0.10f });
     Key holdRun = held({ 0.05f, 1.24f, 0.48f }, { 0.42f, 0.80f, 0.30f });
     Key holdShoulder = carry;
@@ -126,7 +126,7 @@ struct TwoHandSwing {
         float stanceReach; // m the hands are in front of the feet at the hit
         float bowFrom;     // the bow comes in from this share of the way to the hit (0: over the whole wind-up)
     };
-    StyleKeys sideKeys{ 105.0f, 65.0f, 0.5f, 55.0f, -45.0f, { 0.12f, 1.38f, 0.22f }, { -0.1f, 1.18f, 0.33f }, 0.0f, 15.0f, 0.35f, 0.0f, 0.46f, 0.0f };
+    StyleKeys sideKeys{ 105.0f, 65.0f, 0.5f, 55.0f, -45.0f, { 0.12f, 1.38f, 0.22f }, { -0.1f, 1.18f, 0.33f }, 0.0f, 45.0f, 0.28f, 0.0f, 0.46f, 0.0f }; // upright at chest height (no bow above lowFrom); a low wall still bows the body (M3k: 15 degrees left waist and knee hits out of reach)
     StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.18f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 44.0f, 0.25f, 0.35f, 0.62f, 0.82f };
     Style style = Style::Side;
     float lowBowMin = 0.0f, handleLean = 0.0f;

@@ -235,4 +235,45 @@ TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held
     return out;
 }
 
+TwoHandStance twoHandStanceHere(const glm::vec3& feet, const glm::vec3& facing, const glm::vec3& targetWorld, glm::vec3 faceWorld) {
+    TwoHandStance out;
+    if (!(std::isfinite(faceWorld.x) && glm::dot(faceWorld, faceWorld) > 1e-6f)) faceWorld = targetWorld - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
+    faceWorld = glm::normalize(faceWorld);
+    glm::vec3 flat(faceWorld.x, 0.0f, faceWorld.z);
+    if (glm::dot(flat, flat) < 0.04f) flat = facing;
+    flat.y = 0.0f;
+    flat = glm::dot(flat, flat) > 1e-6f ? glm::normalize(flat) : glm::vec3(0.0f, 0.0f, -1.0f);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 rb = glm::cross(flat, up);
+    out.facing = flat;
+    out.stand = out.stepTo = feet;
+    const glm::vec3 rel = targetWorld - feet;
+    out.targetBody = glm::vec3(glm::dot(rel, rb), rel.y, glm::dot(rel, flat));
+    out.faceBody = glm::vec3(glm::dot(faceWorld, rb), faceWorld.y, glm::dot(faceWorld, flat));
+    return out;
+}
+
+TwoHandStance twoHandStance(const TwoHandSwing& swing, const glm::vec3& feet, const glm::vec3& facing, const glm::vec3& targetWorld,
+                            glm::vec3 faceWorld, float length, float faceOffset) {
+    TwoHandStance out = twoHandStanceHere(feet, facing, targetWorld, faceWorld);
+    const glm::vec3 fb = out.facing, up(0.0f, 1.0f, 0.0f), rb = glm::cross(fb, up);
+    const glm::vec3 face = glm::normalize(std::isfinite(faceWorld.x) && glm::dot(faceWorld, faceWorld) > 1e-6f ? faceWorld : targetWorld - (feet + glm::vec3(0.0f, 1.3f, 0.0f)));
+    // The grip relative to the target (body axes), less the face's own offset ahead of the handle (else the
+    // feet stood that much too near and the hands met the target 0.11 m in front of the belly).
+    const glm::vec3 g = -swing.handleFor(out.faceBody) * length;
+    const glm::vec3 gripWorld = targetWorld + rb * g.x + up * g.y + fb * g.z - face * faceOffset;
+    glm::vec3 stand = gripWorld - fb * swing.stanceReach;
+    stand.y = feet.y;
+    out.stand = stand;
+    glm::vec3 step = stand - feet;
+    step.y = 0.0f;
+    out.distance = glm::length(step);
+    if (out.distance > 0.5f) step *= 0.5f / out.distance; // one step at most
+    else if (out.distance < 0.2f) step = glm::vec3(0.0f);  // a shuffle this small is the arms' to take up
+    out.stepTo = feet + step;
+    const glm::vec3 rel = targetWorld - out.stepTo;
+    out.targetBody = glm::vec3(glm::dot(rel, rb), rel.y, glm::dot(rel, fb));
+    return out;
+}
+
 } // namespace kke

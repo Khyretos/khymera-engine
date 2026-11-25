@@ -78,4 +78,23 @@ struct TwoHandTargets {
 // Where both hands, the chest and the hips go this frame for a two-handed swing.
 TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held, const TwoHandFrame& frame);
 
+// Where to stand for an aimed swing and the target in body space (D-46/D-51): a swing whose face meets
+// `targetWorld` looking `faceWorld` (zero: from the chest to the target). The stance is square to the way
+// the face looks, the hands (the contact pose's grip) swing.stanceReach in front of the feet at the hit.
+// `stand` is that place; `distance` how far it is from `feet`. A game walks there first when distance is
+// over 0.5 m (up to about 3 m), else steps there in the wind-up: `stepTo` is the one step (at most 0.5 m;
+// none under 0.2 m: the arms take that up). `targetBody`/`faceBody` are what TwoHandSwing::aim takes, from
+// `stepTo` and `facing`. Without this a swing gets no target and lands ahead and to the side (CB, b41 films).
+struct TwoHandStance {
+    glm::vec3 facing{ 0.0f, 0.0f, -1.0f };
+    glm::vec3 stand{ 0.0f }, stepTo{ 0.0f };
+    float distance = 0.0f;
+    glm::vec3 targetBody{ 0.0f }, faceBody{ 0.0f, 0.0f, 1.0f };
+};
+// The stance and body-space target for a swing at targetWorld (see TwoHandStance).
+TwoHandStance twoHandStance(const TwoHandSwing& swing, const glm::vec3& feet, const glm::vec3& facing, const glm::vec3& targetWorld,
+                            glm::vec3 faceWorld, float length, float faceOffset);
+// The same body-space target and face for feet already where they will stand (after a walk-up).
+TwoHandStance twoHandStanceHere(const glm::vec3& feet, const glm::vec3& facing, const glm::vec3& targetWorld, glm::vec3 faceWorld);
+
 } // namespace kke

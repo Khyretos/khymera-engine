@@ -280,6 +280,11 @@ public:
     }
     Crawl& crawl() { return m_crawl; }
     const kke::Gaze& gaze() const { return m_gaze; }
+    // player.teleport: the next update resets the IK, foot locks, limiter and gaze as after any jump in
+    // place, even a teleport to where the body already stands (B21).
+    void noteTeleport() { m_teleported = true; }
+    // How many times the body has been reset after a teleport (tests assert on it).
+    int motionResets() const { return m_motionResets; }
     const Crawl& crawl() const { return m_crawl; }
     // The drawn mannequin (0 before load()), for a skin that copies its pose.
     kke::ModelModule::InstanceId instance() const { return m_instance; }
@@ -364,6 +369,8 @@ private:
     kke::CharacterIk m_ik;
     Gestures m_gestures; // task 122
     Crawl m_crawl;       // task 122d
+    bool m_teleported = false;
+    int m_motionResets = 0;
     kke::Gaze m_gaze;    // task 122d: the view turns to what an action is for
     bool m_gazeOn = true;
     kke::AnimState* m_crouchMove = nullptr; // Crouch_Idle_Loop .. Crouch_Fwd_Loop (task 122d)

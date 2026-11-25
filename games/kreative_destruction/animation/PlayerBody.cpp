@@ -1190,7 +1190,12 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     m_models->setVisible(m_instance, visible);
     // A jump in place (a teleport, a respawn): nothing carries over.
     // (More than 0.75 m in one frame is 45 m/s: a teleport too, task 121b.)
-    if (m_haveFeet && glm::length(feet - m_lastFeet) > (m_weight.fixes ? 0.75f : 3.0f)) {
+    // B21 (2026-11-25): a teleport to the same spot (the swing scenarios' runner) moved nothing, so nothing
+    // was reset and each scenario started from the last one's IK and foot locks (engine-walk thread found it):
+    // noteTeleport() asks for it whatever the distance.
+    if (m_haveFeet && (m_teleported || glm::length(feet - m_lastFeet) > (m_weight.fixes ? 0.75f : 3.0f))) {
+        m_teleported = false;
+        ++m_motionResets;
         m_ik.reset();
         m_player->resetInertialization();
         m_pops.skipNext();
@@ -1694,6 +1699,9 @@ bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<g
     m_twoHand.solid = target.has_value(); // aimed at a surface: the head stops on it (D-51)
     if (!target) m_twoHand.reached = true; // a swing through the air: the point ahead is only a direction, nothing to reach
     m_twoHand.start(seconds, hitAt);
+    kke::log::get("Player")->info("two-handed swing: {} (wind-up {:.0f} degrees, slide {:.2f}, bow up to {:.0f} degrees), target ({:.2f}, {:.2f}, {:.2f}) body axes",
+        m_twoHand.style == TwoHandSwing::Style::Overhead ? "overhead" : "side", m_twoHand.windupDegrees, m_twoHand.slideMax, m_twoHand.lowBowMax,
+        m_twoHand.contact.grip.x, m_twoHand.contact.grip.y, m_twoHand.contact.grip.z);
     // A swing is faster than the walk's arm limits allow (kke::PoseRateLimiter eases them): off
     // for the swing, as player.superpower does, so the arms keep up with the head.
     m_limiter.unlimited(m_twoHand.seconds);
