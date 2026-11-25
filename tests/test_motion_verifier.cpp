@@ -341,6 +341,9 @@ TEST(MotionSuite, ARunThatStopsAndSetsOffAgainNeverHasBothFeetUp) {
         const uint64_t air = r.count(kke::MotionVerifier::Kind::Airborne);
         if (std::getenv("KKE_WD_REPORT")) std::printf("[ runstop ] %s airborne %llu hard-text: %s\n", c.name, (unsigned long long)air, r.text().c_str());
         EXPECT_EQ(air, 0u) << c.name << ": " << r.text();
+        uint64_t hard = 0;
+        for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch && v.kind != kke::MotionVerifier::Kind::Floating) hard += v.frames;
+        EXPECT_EQ(hard, 0u) << c.name << ": " << r.text(); // (toes into the floor at the stop, the lean after it)
     }
 }
 

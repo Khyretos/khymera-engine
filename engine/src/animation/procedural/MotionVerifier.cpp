@@ -339,11 +339,11 @@ int MotionVerifier::feed(const Frame& fr) {
 
     // Feet down: given, or from the ground under the soles.
     bool down[2] = { false, false };
+    bool touching[2] = { false, false }; // the sole is on the ground, whatever the clip says (a foot barely lifted still carries weight)
     for (int i = 0; i < 2; ++i) {
-        if (fr.feetDown >= 0) {
-            down[i] = (fr.feetDown >> i) & 1;
-            continue;
-        }
+        if (fr.feetDown >= 0) down[i] = (fr.feetDown >> i) & 1;
+        if (fr.feetDown >= 0 && !fr.ground) continue;
+        if (fr.feetDown >= 0 && down[i]) continue;
         if (!fr.ground || m_foot[i] < 0) continue;
         const float scaleY = std::max(1e-4f, glm::length(glm::vec3(fr.toWorld[1])));
         const glm::vec3 a = world(m_foot[i]);
@@ -353,8 +353,10 @@ int MotionVerifier::feed(const Frame& fr) {
         const float soleA = ga ? a.y - hit.y - m_ankleRest[i] * scaleY : 1e9f;
         const bool gb = fr.ground(b + glm::vec3(0, 0.3f, 0), hit, n);
         const float soleB = gb ? b.y - hit.y - m_ballRest[i] * scaleY : 1e9f;
-        down[i] = std::min(soleA, soleB) < L.soleDown;
+        if (fr.feetDown >= 0) touching[i] = std::min(soleA, soleB) < L.soleDown;
+        else down[i] = std::min(soleA, soleB) < L.soleDown;
     }
+    for (int i = 0; i < 2; ++i) touching[i] = touching[i] || down[i];
     // Footing: no sole into the ground; no standing foot half off an edge (its heel and ball over
     // ground at two heights: the heel hanging off a tread, the toes over the step below).
     if (fr.ground) {
@@ -393,6 +395,7 @@ int MotionVerifier::feed(const Frame& fr) {
     const float speed = glm::length(glm::vec2(fr.velocity.x, fr.velocity.z));
     // Time since the body last stood (a start leans into its first step: the feet are behind for a while after the pace is reached).
     m_sinceStanding = speed < L.standSpeed ? 0.0f : m_sinceStanding + fr.dt;
+    m_sinceMoving = speed >= L.standSpeed ? 0.0f : m_sinceMoving + fr.dt;
     // Speeding up or slowing down along the way (m/s^2): a start leans into a fall forward (the
     // feet land behind the centre of mass), a stop plants them ahead. Both are balance, not its loss.
     float accel = 0.0f;
@@ -433,7 +436,7 @@ int MotionVerifier::feed(const Frame& fr) {
             if (speed < L.standSpeed && std::abs(accel) < L.steadyAccel) {
                 std::vector<glm::vec2> pts;
                 for (int i = 0; i < 2; ++i) {
-                    if (!down[i] || m_foot[i] < 0) continue;
+                    if (!touching[i] || m_foot[i] < 0) continue;
                     const glm::vec3 a = world(m_foot[i]);
                     const glm::vec3 b = m_ball[i] >= 0 ? world(m_ball[i]) : a + forward * 0.12f;
                     const glm::vec3 heel = a - (b - a) * 0.4f;
@@ -442,7 +445,7 @@ int MotionVerifier::feed(const Frame& fr) {
                     for (const glm::vec3& p : { heel + side, heel - side, toe + side, toe - side }) pts.emplace_back(p.x, p.z);
                 }
                 const float out = outside(hull(pts), glm::vec2(com.x, com.z));
-                if (out > L.standMargin) flag(Kind::Balance, "centre of mass off the feet", out - L.standMargin, L.standMargin, "m");
+                if (out > L.standMargin && m_sinceMoving > L.stopTime) flag(Kind::Balance, "centre of mass off the feet", out - L.standMargin, L.standMargin, "m");
             } else if (speed >= L.standSpeed) {
                 // Moving: walking is a controlled fall, so the centre of mass leaves the feet's area
                 // every step. The hard rules: never both feet ahead of it (falling back), never

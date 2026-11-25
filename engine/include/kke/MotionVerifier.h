@@ -66,6 +66,7 @@ public:
         float feetAhead = 0.12f;     // m: both feet further than this ahead of the centre of mass (falling back)
         float feetBehind = 0.20f;    // m: both feet further than this behind it, at a walk's pace and not speeding up (falling forward)
         float feetBehindStairs = 0.37f; // m: the same on a flight of stairs (the trunk leans into the climb: the centre of mass goes ahead of the ankles)
+        float stopTime = 0.2f;       // s after moving: the centre of mass may still be ahead of the feet (a stop from a run leans, the legs catch up)
         float startTime = 0.8f;      // s after standing: the feet may still be behind the centre of mass (a start's first step)
         float steadyAccel = 2.0f;    // m/s^2: speeding up or slowing down harder than this is a start or a stop (see feed)
         float runSpeed = 2.2f;       // m/s: from here on a run's flight (both feet up) is fine (the walk-run change is at about 2.0-2.2 m/s; the jog clips fly from 2.4)
@@ -191,7 +192,7 @@ private:
     glm::vec3 m_lastPelvis{0.0f}, m_pelvisVel{0.0f}, m_bodyVel{0.0f};
     bool m_havePelvis = false, m_pelvisVelOk = false;
     int m_floatFor[2] = { 0, 0 }; // frames each standing foot has been floating
-    float m_bothDownFor = 0.0f, m_keptMin = 1.0f, m_sinceStanding = 10.0f;
+    float m_bothDownFor = 0.0f, m_keptMin = 1.0f, m_sinceStanding = 10.0f, m_sinceMoving = 10.0f;
     double m_keptSum = 0.0, m_clock = 0.0, m_lastLanding = -1.0, m_gapSum = 0.0, m_gapSq = 0.0;
     float m_gapMean = 0.0f;
     uint64_t m_gaps = 0;
