@@ -181,3 +181,24 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_FALSE(back.collider.on);
     EXPECT_EQ(back.role, prefab::Role::Prop);
 }
+
+// G50: prefabs an older + Add made have a Box under a sphere; the untouched ones take the collider that fits, a hand-made box stays.
+TEST(Prefab, AnOlderAddSpheresBoxBecomesASphere) {
+    const std::string old = R"({"model":"assets/shapes/sphere.obj","about":"A sphere made with + Add. Its mesh is made by the engine","shape":{"kind":"sphere","size":[1,1,1]},"collider":{"shape":"box","autoFit":true}})";
+    prefab::Prefab p;
+    std::string why;
+    ASSERT_TRUE(prefab::fromJson(old, p, &why)) << why;
+    EXPECT_EQ(p.collider.shape, prefab::ColliderShape::Sphere);
+
+    prefab::Prefab hand;
+    ASSERT_TRUE(prefab::fromJson(R"({"model":"assets/shapes/sphere.obj","about":"A sphere made with + Add.","shape":{"kind":"sphere"},"collider":{"shape":"box","autoFit":false,"halfSize":[1,1,1]}})", hand, &why)) << why;
+    EXPECT_EQ(hand.collider.shape, prefab::ColliderShape::Box) << "Fit to the model off: set by hand";
+
+    prefab::Prefab mine;
+    ASSERT_TRUE(prefab::fromJson(R"({"model":"assets/shapes/sphere.obj","about":"My ball","shape":{"kind":"sphere"},"collider":{"shape":"box","autoFit":true}})", mine, &why)) << why;
+    EXPECT_EQ(mine.collider.shape, prefab::ColliderShape::Box) << "not made by + Add: left alone";
+
+    prefab::Prefab cube;
+    ASSERT_TRUE(prefab::fromJson(R"({"model":"assets/shapes/cube.obj","about":"A cube made with + Add.","shape":{"kind":"cube"},"collider":{"shape":"box","autoFit":true}})", cube, &why)) << why;
+    EXPECT_EQ(cube.collider.shape, prefab::ColliderShape::Box);
+}

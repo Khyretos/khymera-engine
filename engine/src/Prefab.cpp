@@ -134,6 +134,14 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
         p.collider.radius = cj->value("radius", p.collider.radius);
         p.collider.halfHeight = cj->value("halfHeight", p.collider.halfHeight);
     }
+    // Made by an older + Add, which gave every shape a Box (lessons gap G50): still the untouched default (it follows its model
+    // and says it was made with + Add) means the collider that fits the shape. A box someone set by hand keeps it: they
+    // turn Fit to the model off, change the sizes or the "about" line.
+    if (p.collider.on && p.collider.shape == ColliderShape::Box && p.collider.autoFit && p.about.rfind("A ", 0) == 0 &&
+        p.about.find(" made with + Add") != std::string::npos) {
+        if (p.shape.kind == "sphere") p.collider.shape = ColliderShape::Sphere;
+        else if (p.shape.kind == "capsule") p.collider.shape = ColliderShape::Capsule;
+    }
     p.layers = stringsOf(j, "layers");
     p.collidesWith = stringsOf(j, "collidesWith");
     if (const auto tj = j.find("trigger"); tj != j.end() && tj->is_object()) {
