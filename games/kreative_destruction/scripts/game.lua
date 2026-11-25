@@ -7,26 +7,66 @@
 --   in between      the foreman's spot (step M8)
 -- The street runs behind you. Axes: -Z is "ahead" from the start, -X is "left".
 --
+-- The site is a level you make in the editor (B8, Kees: everything editable in the editor):
+-- levels/site.level.json. Open it in the editor's Level panel (Scene view, bottom tab "Level"; type
+-- site in the name box, press Open). What each thing in it is:
+--   a box (brush)        the ground: its Material says which (grass, asphalt, paving, kerb, dirt,
+--                        concrete); the one named "plot" is the earth inside the fence
+--   Player start         where you start, facing its Turn
+--   site_spot            a place the other scripts use, by its `name` prop: hut (and `size`, the
+--                        footprint "x 0 z"), base, ute, skip, foreman
+--   prop                 a Synty model: `model` (its name in docs/ASSETS.md), the Turn (0, 90, 180,
+--                        270), `stand` "x y z" and `color` "r g b" for the box that stands in without
+--                        the pack, `material` (Wood, Metal...), `solid` false to walk through,
+--                        `extras` "Model x y z" (a part the model file leaves out)
+--   fence_line           wire fence panels from it to `to` "x y z", with a `gap` (metres) in the middle
+-- Change a thing in the panel, Save, and the game reloads the site.
+--
 -- Every model comes from shared.assets (scripts/00_assets.lua, docs/ASSETS.md). On a machine
 -- without the Synty packs (the cloud), a plain box of the same size stands in, so the site
 -- still works and the log says which model was missing.
--- Edit and save while the game runs: it reloads and rebuilds the site.
 
 local A = shared.assets
 local M = audio and audio.materials() or {}
 
--- Where things stand. Change a number here to move it; everything else follows.
+local LEVEL = (kke and kke.option and kke.option("level")) or "site"
+local ok, lv = pcall(blockout.read, LEVEL)
+if not ok then
+  print("game.lua: no level '" .. LEVEL .. "' (" .. tostring(lv) .. "); make it in the editor's Level panel")
+  lv = { brushes = {}, entities = {} }
+end
+local function vecOf(text, default)
+  local x, y, z = tostring(text or ""):match("^%s*(%-?[%d%.]+)[%s,]+(%-?[%d%.]+)[%s,]+(%-?[%d%.]+)%s*$")
+  if not x then return default end
+  return Vec(tonumber(x), tonumber(y), tonumber(z))
+end
+
+-- Where things stand, read from the level (the defaults only if a spot is missing from it).
 local SITE = {
-  start = Vec(0, 0, 11),         -- on the pavement at the gate, facing -Z
-  plot = { min = Vec(-15, 0, -13), max = Vec(15, 0, 6) }, -- inside the fence
-  gate = 6,                      -- metres of open fence in the middle of the front
+  start = Vec(0, 0, 11), startFacing = Vec(0, 0, -1),
+  plot = { min = Vec(-15, 0, -13), max = Vec(15, 0, 6) }, -- inside the fence: the "plot" box
+  gate = 6,                      -- metres of open fence in the front (the front fence_line's gap)
   hut = Vec(0, 0, -5),           -- the middle of the hut's floor (scripts/hut.lua builds there)
-  hutSize = Vec(4, 0, 3),        -- its footprint, for the slab it stands on
-  base = Vec(-10, 0, -2),        -- the portable office
-  ute = Vec(-13, 0, 2.6),        -- the ute beside it, nose to the street (6.4 m long: clear of the fence)
-  skip = Vec(9, 0, -1),          -- the container
-  foreman = Vec(-2.5, 0, 1.5),   -- where the foreman waits
+  hutSize = Vec(4, 0, 3),        -- its footprint
+  base = Vec(-10, 0, -2), ute = Vec(-13, 0, 2.6), skip = Vec(9, 0, -1), foreman = Vec(-2.5, 0, 1.5),
 }
+for _, e in ipairs(lv.entities) do
+  if e.class == "info_player_start" then
+    SITE.start = e.pos
+    local r = math.rad(e.yaw or 0)
+    SITE.startFacing = Vec(math.sin(r), 0, -math.cos(r))
+  elseif e.class == "site_spot" and e.props.name then
+    SITE[e.props.name] = e.pos
+    if e.props.name == "hut" then SITE.hutSize = vecOf(e.props.size, SITE.hutSize) end
+  elseif e.class == "fence_line" and tonumber(e.props.gap) then
+    SITE.gate = tonumber(e.props.gap)
+  end
+end
+for _, b in ipairs(lv.brushes) do
+  if b.name == "plot" then
+    SITE.plot = { min = Vec(b.pos.x - b.size.x / 2, 0, b.pos.z - b.size.z / 2), max = Vec(b.pos.x + b.size.x / 2, 0, b.pos.z + b.size.z / 2) }
+  end
+end
 shared.site = SITE -- the other scripts (hut, foreman, skip) read the layout from here
 
 local missing = {}
@@ -94,77 +134,63 @@ local function place(name, pos, yaw, opts)
   return nil, s
 end
 
--- The ground: a street, the pavement, the packed earth of the plot, grass round it. All level
--- (Kees 2026-11-23: no step between pavement and grass unless a kerb is meant; a 5 cm step showed
--- foot IK bug 218-34): each surface sits 4 mm over the one under it, only so they don't flicker.
-local function ground(centre, size, top, color, material)
-  block(Vec(centre.x, top - 0.25, centre.z), Vec(size.x, 0.5, size.z), color, material)
+-- The ground: each box of the level, in its material's colour (Kees 2026-11-23: all level, no step
+-- between pavement and grass unless a kerb is meant; each surface sits 4 mm over the one under it,
+-- only so they don't flicker; the level's boxes are made so).
+local GROUND = {
+  grass = { Vec(0.36, 0.45, 0.30), M.Grass or M.Stone }, asphalt = { Vec(0.22, 0.22, 0.24), M.Stone },
+  paving = { Vec(0.62, 0.61, 0.58), M.Stone }, kerb = { Vec(0.72, 0.72, 0.70), M.Stone },
+  dirt = { Vec(0.45, 0.38, 0.30), M.Dirt or M.Stone }, concrete = { Vec(0.58, 0.57, 0.55), M.Concrete or M.Stone },
+  wood = { Vec(0.55, 0.4, 0.25), M.Wood or M.Stone }, steel = { Vec(0.36, 0.4, 0.45), M.Metal or M.Stone },
+}
+for _, b in ipairs(lv.brushes) do
+  if b.shape == "box" and not b.cut then
+    local g = GROUND[b.material] or { Vec(0.5, 0.5, 0.5), M.Stone }
+    physics.box { pos = b.pos, size = b.size, yaw = b.yaw or 0, color = g[1], material = g[2] or 0, static = true }
+  end
 end
-ground(Vec(0, 0, 0), Vec(120, 0, 120), 0.000, Vec(0.36, 0.45, 0.30), M.Grass or M.Stone)            -- grass
-ground(Vec(0, 0, 16.5), Vec(120, 0, 7), 0.004, Vec(0.22, 0.22, 0.24), M.Stone)                       -- street
-ground(Vec(0, 0, 11), Vec(120, 0, 3), 0.004, Vec(0.62, 0.61, 0.58), M.Stone)                         -- pavement
-ground(Vec(0, 0, 12.75), Vec(120, 0, 0.5), 0.004, Vec(0.72, 0.72, 0.70), M.Stone)                    -- kerb stones, flush
-local p = SITE.plot
-ground(Vec((p.min.x + p.max.x) / 2, 0, (p.min.z + p.max.z) / 2), Vec(p.max.x - p.min.x, 0, p.max.z - p.min.z), 0.004,
-  Vec(0.45, 0.38, 0.30), M.Dirt or M.Stone)                                                          -- the plot's earth
--- the concrete slab the hut stands on, flush with the ground too (M2 builds the hut on it)
-ground(Vec(SITE.hut.x, 0, SITE.hut.z), Vec(SITE.hutSize.x + 0.6, 0, SITE.hutSize.z + 0.6), 0.008,
-  Vec(0.58, 0.57, 0.55), M.Concrete or M.Stone)
 
--- The wire fence round the plot, open at the front for the gate. Panels are placed every
--- `step` metres along each side (the Synty panel's own width when the pack is there).
-local fencePath = A.path("SM_Prop_Fence_Wire_01")
-local fenceModel = fencePath and models.load(fencePath)
-local step = 3
-if fenceModel then
-  local lo, hi = models.bounds(fenceModel)
-  if lo and hi and hi.x - lo.x > 0.5 then step = hi.x - lo.x end
-end
-local function fenceLine(from, to, gapMid, gapWidth)
+-- The wire fence: panels every `step` metres along each fence_line (the Synty panel's own width
+-- when the pack is there), leaving its `gap` open in the middle.
+local function fenceLine(model, from, to, gapWidth)
+  local path = A.path(model)
+  local fm = path and models.load(path)
+  local step = 3
+  if fm then
+    local lo, hi = models.bounds(fm)
+    if lo and hi and hi.x - lo.x > 0.5 then step = hi.x - lo.x end
+  end
   local d = to - from
   local len = d:length()
+  if len < 0.1 then return end
   local dir = d / len
   local yaw = (math.abs(dir.x) > 0.5) and 0 or 90
-  local n = math.floor(len / step + 0.5)
+  local n = math.max(1, math.floor(len / step + 0.5))
+  local gapMid = (from + to) * 0.5
   for i = 0, n - 1 do
     local c = from + dir * ((i + 0.5) * len / n)
-    local skipThis = gapMid and (c - gapMid):length() < gapWidth / 2
-    if not skipThis then
-      place("SM_Prop_Fence_Wire_01", c, yaw, { stand = Vec(step, 2, 0.1), color = Vec(0.55, 0.57, 0.6) })
+    if not (gapWidth and (c - gapMid):length() < gapWidth / 2) then
+      place(model, c, yaw, { stand = Vec(len / n, 2, 0.1), color = Vec(0.55, 0.57, 0.6) })
     end
   end
 end
-local y = 0
-fenceLine(Vec(p.min.x, y, p.min.z), Vec(p.max.x, y, p.min.z))                                       -- back
-fenceLine(Vec(p.min.x, y, p.min.z), Vec(p.min.x, y, p.max.z))                                       -- left side
-fenceLine(Vec(p.max.x, y, p.min.z), Vec(p.max.x, y, p.max.z))                                       -- right side
-fenceLine(Vec(p.min.x, y, p.max.z), Vec(p.max.x, y, p.max.z), Vec(0, y, p.max.z), SITE.gate)        -- front, gate open
 
--- The base on the left, its door toward the hut; the ute beside it.
-place("SM_Bld_Portable_Office_01", SITE.base, 90, { stand = Vec(6, 2.8, 2.6), color = Vec(0.85, 0.85, 0.8) })
--- The pickup's length runs along its +x (the PC, batch 25): 270 turns its nose to the street (+z).
-place("SK_Veh_Pickup_01", SITE.ute, 270, { stand = Vec(5.2, 1.8, 2), color = Vec(0.8, 0.2, 0.15), material = M.Metal })
-
--- The container on the right.
--- SM_Prop_Skip_01 is a small wheelie bin (the PC, batch 25); the big one is the skip.
-place("SM_Prop_Skip_Large_01", SITE.skip, 90, { stand = Vec(3.6, 1.4, 1.8), color = Vec(0.95, 0.65, 0.1), material = M.Metal })
-
--- Site dressing: cones at the gate, a sign, pallets and planks by the base, floodlights, the
--- wheelbarrow (a cart you push from P2), the portaloo in the far corner.
-place("SM_Prop_Cone_01", Vec(-SITE.gate / 2 - 0.6, 0, p.max.z + 0.8), 0, { stand = Vec(0.4, 0.7, 0.4), color = Vec(1, 0.45, 0.1), solid = false })
-place("SM_Prop_Cone_01", Vec(SITE.gate / 2 + 0.6, 0, p.max.z + 0.8), 0, { stand = Vec(0.4, 0.7, 0.4), color = Vec(1, 0.45, 0.1), solid = false })
-place("SM_Prop_Sign_01", Vec(SITE.gate / 2 + 2, 0, p.max.z + 0.3), 180, { stand = Vec(0.8, 1.6, 0.1), color = Vec(0.95, 0.85, 0.2) })
-place("SM_Prop_Pallet_01", Vec(-6.5, 0, -7), 0, { stand = Vec(1.2, 0.15, 1.0), color = Vec(0.6, 0.45, 0.3), material = M.Wood })
-place("SM_Prop_Plank_Stack_01", Vec(-6.5, 0, -9.5), 0, { stand = Vec(3, 0.5, 1), color = Vec(0.7, 0.55, 0.35), material = M.Wood })
-place("SM_Prop_Floodlights_01", Vec(-13, 0, -11), 0, { stand = Vec(0.8, 3, 0.8), color = Vec(0.3, 0.3, 0.3) })
-place("SM_Prop_Floodlights_01", Vec(13, 0, -11), 0, { stand = Vec(0.8, 3, 0.8), color = Vec(0.3, 0.3, 0.3) })
--- The wheel is its own model in the pack (SM_Prop_Wheelbarrow_Wheel_01, Kees 2026-11-23: "no wheel").
-place("SM_Prop_Wheelbarrow_01", Vec(6, 0, 2.5), 270, { stand = Vec(0.7, 0.8, 1.5), color = Vec(0.2, 0.5, 0.25), material = M.Metal,
-  extras = { { "SM_Prop_Wheelbarrow_Wheel_01", Vec(0, 0.19, -0.03) } } })
-place("SM_Prop_Portaloo_01", Vec(12.5, 0, -10.5), 270, { stand = Vec(1.2, 2.4, 1.2), color = Vec(0.2, 0.45, 0.8) })
-
--- The foreman's spot (step M8 puts him there); a clipboard-sized marker until then.
-place("SM_Item_Clipboard_01", SITE.foreman, 0, { stand = Vec(0.3, 0.02, 0.4), color = Vec(0.9, 0.9, 0.9), solid = false })
+-- The props and fences of the level.
+for _, e in ipairs(lv.entities) do
+  local pr = e.props or {}
+  if e.class == "prop" and pr.model then
+    local extras
+    if pr.extras then
+      local name, x, y, z = pr.extras:match("^%s*(%S+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)%s+(%-?[%d%.]+)")
+      if name then extras = { { name, Vec(tonumber(x), tonumber(y), tonumber(z)) } } end
+    end
+    place(pr.model, e.pos, e.yaw or 0, { stand = vecOf(pr.stand, Vec(1, 1, 1)), color = vecOf(pr.color, Vec(0.6, 0.6, 0.6)),
+      material = pr.material and M[pr.material] or nil, solid = pr.solid ~= "false", extras = extras })
+  elseif e.class == "fence_line" then
+    local to = vecOf(pr.to)
+    if to then fenceLine(pr.model or "SM_Prop_Fence_Wire_01", e.pos, to, tonumber(pr.gap)) end
+  end
+end
 
 if #missing > 0 then
   print(("game.lua: %d Synty model(s) not on this machine, boxes stand in: %s"):format(#missing,
@@ -172,6 +198,6 @@ if #missing > 0 then
 end
 
 hook.Add("Init", "game.start", function()
-  if player and player.teleport then player.teleport(SITE.start, Vec(0, 0, -1)) end
+  if player and player.teleport then player.teleport(SITE.start, SITE.startFacing) end
   print("Kreative Destruction: the wooden hut is ahead, the base on your left, the container on your right.")
 end)

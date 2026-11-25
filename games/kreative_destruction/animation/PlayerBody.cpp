@@ -1298,6 +1298,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), drawnFeet), glm::radians(yaw), glm::vec3(0, 1, 0)));
     // Touch-down: the pelvis takes the landing (falling speed from the height).
     if (loco.landed() && st == State::Ground) m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())));
+    carryClearOfWalls(loco, world, feet, dt);
     pose(loco, world, id, dt);
     if (!m_statsOn && !m_popLog) return;
     m_poseSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -1744,6 +1745,36 @@ void PlayerBody::twistSpine(kke::Pose& pose) {
         const glm::quat back = glm::angleAxis(glm::radians(pelvisYaw), glm::vec3(0, 1, 0));
         pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * back * pq * pose[static_cast<size_t>(b)].r);
     }
+}
+
+// B9 (the frames: the shouldered sledge's head 4 cm in a wall the body stood 0.5 m from): a ray from the
+// top hand along the carried handle, past the head; a wall nearer than that lifts the handle toward
+// upright (TwoHandSwing::setCarryLift), easing in and out, so the head stays out of it. Only between swings.
+void PlayerBody::carryClearOfWalls(const kke::Locomotion& loco, kke::RigidWorld& world, const glm::vec3& feet, float dt) {
+    float want = 0.0f;
+    if (twoHands() && !m_twoHand.active()) {
+        glm::vec3 fwd = loco.facing();
+        fwd.y = 0.0f;
+        fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
+        const glm::vec3 up(0.0f, 1.0f, 0.0f);
+        const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+        auto body = [&](const glm::vec3& v) { return right * v.x + up * v.y + fwd * v.z; };
+        const TwoHandSwing::Key& rest = m_twoHand.carryRest;
+        const glm::vec3 grip = feet + body(rest.grip);
+        const glm::vec3 dir = glm::normalize(body(rest.handle));
+        const float need = m_held->length + carryClearance;
+        const kke::RigidWorld::RayHit hit = world.raycast(grip, dir, need);
+        if (hit.hit) {
+            want = glm::clamp((need - hit.distance) / 0.12f, 0.0f, 1.0f);
+            // The way out of the wall in body axes, flat; eased so the lean doesn't jump between walls.
+            glm::vec3 n(glm::dot(hit.normal, right), 0.0f, glm::dot(hit.normal, fwd));
+            if (glm::dot(n, n) > 1e-4f) m_carryAwayWant = glm::normalize(n);
+        }
+    }
+    // Eased (about a fifth of a second), never a jump.
+    const float rate = 5.0f * dt;
+    m_carryAwayNow = glm::mix(m_carryAwayNow, m_carryAwayWant, std::min(1.0f, 8.0f * dt));
+    m_twoHand.setCarryLift(m_twoHand.carryLift + glm::clamp(want - m_twoHand.carryLift, -rate, rate), m_carryAwayNow);
 }
 
 // D-43: the tool posed in both hands (TwoHandSwing), the arms brought to it with IK.

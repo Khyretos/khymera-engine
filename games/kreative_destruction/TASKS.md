@@ -57,10 +57,10 @@ Kees 16:46: his feedback while the game is built is notes, filed here or in docs
 - [x] B5 Crouch is a toggle: press once (the crouch binding is a Toggle trigger whose pressed fired every other press; each change of its held state now counts).
 - [x] B6 The hammer hits the point the crosshair ray hits first (D-46): too far is an empty swing; a wall gets the side swing.
 - [ ] B7 (sledge done: 7 scenarios, m5-test/zz_swing_scenarios.lua, verifier + pose check + a frame-by-frame look) Every procedural animation gets 5-10 test scenarios (chest, head and knee height, close and far, left hand on top, walking into the swing, a person as the target), each run through the motion verifier.
-- [ ] B9 The held tool never goes into walls or the ground (the carried sledge's head sat 4 cm in a wall the body stood 0.5 m from): keep it out with a short ray along the tool, like the camera's.
-- [ ] B11 The sledge stance stands close: about 0.5 m from the wall at a chest-to-head-height hit (the head comes down beside the body, the hands 0.38 m ahead of the feet); in first person the wall fills the view. Look at a longer reach at the hit (arms more out, the stance further back) with Kees's look.
+- [x] B9 The held tool never goes into walls (the carried sledge's head sat 4 cm in a wall the body stood 0.5 m from): a ray along the carried handle; a wall in the way lifts the handle upright, leaning away from the wall (D-52). Test m5-test/zz_b9_wall.lua. Left: the ground, and one-handed tools.
+- [x] B11 (hands 0.5 m ahead of the feet at the hit now, was 0.38; D-52) The sledge stance stood close: about 0.5 m from the wall at a chest-to-head-height hit (the head comes down beside the body, the hands 0.38 m ahead of the feet); in first person the wall fills the view. Look at a longer reach at the hit (arms more out, the stance further back) with Kees's look.
 - [ ] B10 A swing's first frame after a walk: both feet are up for one frame as the walk starts (the motion verifier, every scenario that walks); look at the locomotion start with the engine thread.
-- [ ] B8 Everything in this game buildable and editable in the editor (Kees's rule): the site's models (placed by game.lua today) and the hut's parts must be editable there; gaps go to the editor thread.
+- [ ] B8 Everything in this game buildable and editable in the editor (Kees's rule). Done: the site (ground, props, fence, the spots the scripts use, the start) is levels/site.level.json, opened in the editor's Level panel; game.lua builds from it (D-52). Left: the hut's parts (hut.lua builds them from numbers) and the editor drawing a prop entity as its model, not a label (editor thread).
 
 ## 2. After the MVP (phases from docs/ASSETS.md; each is planned with Kees first)
 

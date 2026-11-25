@@ -104,7 +104,7 @@ sledgehammer comes after about half the hut.
 
 | Folder / file | What |
 |---|---|
-| `scripts/game.lua` | The site: ground, street, fence, base, ute, container, props; the layout is the SITE table at the top (`shared.site`) |
+| `scripts/game.lua` | The site, built from `levels/site.level.json` (the editor's Level panel): ground, street, fence, base, ute, container, props; the places are `shared.site` (D-52) |
 | `scripts/hut.lua` | The wooden hut as a `breakable.structure` (parts list: walls, beams, roof) |
 | `scripts/tools.lua` | Tools: the one in your hands, the swing, where it lands, what breaks, the sound and chips (`shared.tools`: equip, swing, materialAt; hooks ToolHit, ToolMissed, ToolTired, ToolChanged) |
 | `scripts/01_state.lua` | The player's progress (`shared.state`): money, xp, level, stats, owned tools, the tool in hand, stamina now |

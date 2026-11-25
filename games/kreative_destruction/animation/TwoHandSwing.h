@@ -49,15 +49,33 @@ struct TwoHandSwing {
     // through low in front of the other side. Mirrored for a left hand on top.
     glm::vec3 windupGrip{ 0.1f, 1.4f, 0.28f };
     glm::vec3 followGrip{ -0.1f, 1.18f, 0.33f };
-    float stanceReach = 0.38f;  // m the hands are in front of the chest at the hit (the stance steps so)
+    float stanceReach = 0.5f;   // m the hands are in front of the feet at the hit (the stance steps so); arms reaching out, not folded (B11)
     // Which hand is on top (nearer the head): +1 right, -1 left (D-51). The whole swing mirrors.
     float side = 1.0f;
+    // B9: the carry as designed; `carry` is it lifted toward upright by carryLift (a wall in the head's way).
+    Key carryRest = carry;
+    float carryLift = 0.0f;
+    // 0 = the shoulder carry, 1 = the handle upright over the hands (the head above them, clear of a wall
+    // behind or beside you).
+    // `away`: body space, flat, the way out of the wall (its normal): the upright handle also leans that way.
+    glm::vec3 carryAway{0.0f};
+    void setCarryLift(float k, glm::vec3 away = glm::vec3(NAN)) {
+        carryLift = glm::clamp(k, 0.0f, 1.0f);
+        if (std::isfinite(away.x)) carryAway = away;
+        carry = carryRest;
+        if (carryLift <= 0.0f) return;
+        const glm::vec3 lifted = glm::normalize(glm::vec3(0.0f, 1.0f, 0.05f) + carryAway * 0.55f);
+        carry.handle = glm::normalize(glm::mix(carryRest.handle, lifted, carryLift));
+        const glm::vec3 f = carryRest.face - carry.handle * glm::dot(carryRest.face, carry.handle);
+        carry.face = glm::dot(f, f) > 1e-6f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, 1.0f);
+    }
     void setSide(float s) {
         s = s < 0.0f ? -1.0f : 1.0f;
         if (s == side) return;
         side = s;
-        carry.grip.x = -carry.grip.x;
-        carry.handle.x = -carry.handle.x;
+        carryRest.grip.x = -carryRest.grip.x;
+        carryRest.handle.x = -carryRest.handle.x;
+        setCarryLift(carryLift);
         windupGrip.x = -windupGrip.x;
         followGrip.x = -followGrip.x;
     }
