@@ -1,4 +1,5 @@
 #pragma once
+// Credit: see Hearing.cpp (Dijkstra).
 
 // Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million
 // animated people, drawn by kke::BigCrowdModule.

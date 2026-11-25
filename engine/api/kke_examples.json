@@ -3,7 +3,7 @@
  "generator": "tools/api_index/examples_index.py",
  "counts": {
   "examples": 73,
-  "functions_shown": 265,
+  "functions_shown": 266,
   "functions": 941,
   "tables_shown": 60,
   "tables": 88
@@ -663,16 +663,17 @@
    "id": "example:cookbook/recipes/level_play",
    "file": "docs/cookbook/recipes/level_play.lua",
    "title": "Build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and walk around in it",
-   "summary": "Every brush becomes a static box (cuts, such as doors, are left open); the player start says where you begin.",
+   "summary": "Every brush becomes a static box, a ramp or a round post its exact hull (cuts, such as doors, are left open); the player start says where you begin.",
    "chapter": "Gameplay",
    "page": "docs/cookbook/gameplay.md",
    "picture": "",
-   "lines": 35,
+   "lines": 40,
    "functions": [
     "Vec",
     "blockout.boxes",
     "blockout.problems",
     "physics.box",
+    "physics.hull",
     "player.teleport"
    ],
    "tables": [
@@ -3797,6 +3798,9 @@
    "example:cookbook/recipes/accessibility",
    "example:cookbook/recipes/replay",
    "example:cookbook/recipes/rules"
+  ],
+  "physics.hull": [
+   "example:cookbook/recipes/level_play"
   ],
   "physics.position": [
    "example:cookbook/recipes/guard_states",

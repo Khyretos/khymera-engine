@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-73 examples call 265 of the engine's 941 Lua functions, from 60 of its 88 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+73 examples call 266 of the engine's 941 Lua functions, from 60 of its 88 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -62,7 +62,7 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [explosion.lua](cookbook/recipes/explosion.lua) | Press B to blow up the heap | intermediate | `Vec`, `audio.impact`, `camera.shake`, `hook.Add`, `input.define`, `input.pressed` ... |
 | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua) | Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast | intermediate | `Vec`, `camera.hold`, `clock.start`, `hook.Add`, `kke.log`, `kke.time` ... |
 | [lamps.lua](cookbook/recipes/lamps.lua) | Eight coloured point lights in a ring plus one warm lamp above a pillar, with smooth range falloff and optional shadows | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `kke.log`, `kke.time` ... |
-| [level_play.lua](cookbook/recipes/level_play.lua) | Build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and walk around in it | first steps | `Vec`, `blockout.boxes`, `blockout.problems`, `physics.box`, `player.teleport` |
+| [level_play.lua](cookbook/recipes/level_play.lua) | Build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and walk around in it | first steps | `Vec`, `blockout.boxes`, `blockout.problems`, `physics.box`, `physics.hull`, `player.teleport` |
 | [levels_of_detail.lua](cookbook/recipes/levels_of_detail.lua) | A line of mannequins walking away from the camera, each farther than the one before | intermediate | `Vec`, `anim.play`, `hook.Add`, `input.define`, `input.pressed`, `models.autoLod` ... |
 | [living_sky.lua](cookbook/recipes/living_sky.lua) | A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun's and the moon's light and drop shadows that drift over the ground | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [mist.lua](cookbook/recipes/mist.lua) | Low mist that parts round you, swirls behind you when you run and closes again; balls thrown through it leave their own trails, a swing throws it aside, and a breeze rolls it along | intermediate | `Vec`, `camera.forward`, `camera.position`, `camera.target`, `hook.Add`, `input.define` ... |

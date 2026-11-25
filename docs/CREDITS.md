@@ -2793,6 +2793,8 @@ include "Balance.h"
 ## `engine/src/animation/procedural/CharacterIk.cpp`
 
 ```text
+include <cstdio>
+include <cstdlib>
 Learned from, written anew (nothing copied):
 - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
   the critically damped spring in its half-life form.
@@ -3146,6 +3148,7 @@ What changes on the way:
 
 - `engine/include/kke/AnimPlayer.h`: see `kke/Inertialization.h`
 - `engine/include/kke/Application.h`: see `kke/LightProbes.h`
+- `engine/include/kke/BigCrowd.h`: see `Hearing.cpp`
 - `engine/include/kke/Breakables.h`: see `kke/VoronoiFracture.h`
 - `engine/include/kke/CameraDirector.h`: see `kke/CameraRig.h`
 - `engine/include/kke/EditorProps.h`: see `kke/EditorShell.h`
