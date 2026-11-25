@@ -366,7 +366,20 @@ int MotionVerifier::feed(const Frame& fr) {
     m_lastVel = fr.velocity;
     m_haveVel = true;
     if (!fr.airOk) {
-        if (!down[0] && !down[1] && speed < L.runSpeed && m_foot[0] >= 0 && m_foot[1] >= 0) flag(Kind::Airborne, "both feet up", 1.0f, 0.0f, "frame");
+        // Both feet up is the clip's own flight (a jog's stride while the body is still speeding up
+        // to its pace) when the clip's feet are both up over the ground too: the layers added none.
+        bool clipFlight = false;
+        if (fr.clip && fr.ground && m_foot[0] >= 0 && m_foot[1] >= 0) {
+            const std::vector<glm::mat4> cm = poseToModel(rig, *fr.clip);
+            const float scaleY = std::max(1e-4f, glm::length(glm::vec3(fr.toWorld[1])));
+            clipFlight = true;
+            for (int i = 0; i < 2; ++i) {
+                const glm::vec3 a(fr.toWorld * cm[static_cast<size_t>(m_foot[i])][3]);
+                glm::vec3 hit, n;
+                if (!fr.ground(a + glm::vec3(0, 0.3f, 0), hit, n) || a.y - hit.y - m_ankleRest[i] * scaleY < L.soleDown) clipFlight = false;
+            }
+        }
+        if (!down[0] && !down[1] && speed < L.runSpeed && !clipFlight && m_foot[0] >= 0 && m_foot[1] >= 0) flag(Kind::Airborne, "both feet up", 1.0f, 0.0f, "frame");
         // Balance: the centre of mass from the body's capsules (their volumes as the mass).
         glm::vec3 com(0.0f);
         float mass = 0.0f;
