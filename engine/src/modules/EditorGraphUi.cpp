@@ -911,6 +911,11 @@ void EditorModule::graphToolbar() {
     gui::alignTextToFramePadding();
     gui::textDisabled("%s", zoom);
     ui::explain("Zoom", "How big the canvas is drawn. The wheel zooms around the mouse; Frame (F) fits the graph in the view.");
+    if (g.canvas.zoom < 0.5f) { // G95: below 50% the nodes show titles and pin dots only, so say why the names and values are gone
+        gui::sameLine();
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Warn)), "Zoom in (wheel) to see pin names and values");
+        ui::explain("Zoomed out", "Below 50% the nodes show only their titles and pin dots. Zoom in with the wheel to read pin names and type values, or click a node and edit its values in the Inspector on the right.");
+    }
     gui::sameLine();
     ui::pushIconTint(ui::colour(ui::Colour::Teal));
     if (g.material ? ui::toggle(tb::Palette, "Show look", &g.showLua, "Show look", "The material's look beside the graph: one tile of its colour and a lit ball.")

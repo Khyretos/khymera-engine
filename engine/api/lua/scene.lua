@@ -20,6 +20,10 @@ function scene.byId(id) end
 ---@return boolean cancelled False if it had finished or isn't this script's
 function scene.cancel(ticket) end
 
+--- The open scene (scene.switch, game.json "startScene", the editor's File > Open Scene); nil when the game has none of the editor's scenes.
+---@return string|nil name The scene's name
+function scene.current() end
+
 --- The UUID of the model instance `thing` (models.spawn's number), or of the light in slot `thing` with kind "light" (docs/UUIDS.md).
 ---@param thing integer A model instance, or a light's slot
 ---@param kind? string "light" for a light's slot (default: a model)
@@ -56,6 +60,16 @@ function scene.loading() end
 ---@return Vec pos Spawn position
 ---@return number yaw Degrees
 function scene.spawnPoint(id) end
+
+--- The editor's scenes (File > Save Scene As, scenes/<name>.scene.json in the game's folder): between this frame and the
+--- next, the open scene's things go and this scene's come, the player moves to its spawn point (when the game's
+--- `player.teleport` exists, as in the starter kits) and hook "SceneChanged" runs with the name, the spawn point and its
+--- turn. What scripts placed stays: the scripts are the game's, not a scene's. game.json "startScene" says which scene the
+--- game opens with (File > Start the Game Here).
+---@param name string A scene in the game's scenes/ folder, without .scene.json
+---@return boolean|nil ok true: it opens before the next frame
+---@return string|nil reason No such scene
+function scene.switch(name) end
 
 --- Unloads a scene this script loaded.
 ---@param id Handle From scene.load
