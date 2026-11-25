@@ -526,6 +526,29 @@ use.bazooka = function(person, it)
   if shared.cb.attack then shared.cb.attack(person.id) end
 end
 
+-- A chain weapon's head: its Synty model (head_model in items.json, tinted
+-- head_tint, scaled head_scale) moved each frame, or a dark ball standing in
+-- without the pack. Keep the returned record; pass it back each frame.
+local function headAt(rec, it, p, yaw)
+  rec = rec or {}
+  if rec.ball then physics.remove(rec.ball); rec.ball = nil end
+  local m = model(it.head_model)
+  if m then
+    if not rec.inst then
+      rec.inst = models.spawn(m, { pos = p })
+      if rec.inst and it.head_tint then models.tint(rec.inst, Vec(it.head_tint[1], it.head_tint[2], it.head_tint[3])) end
+    end
+    if rec.inst then models.move(rec.inst, p, yaw or 0, it.head_scale or 1) return rec end
+  end
+  rec.ball = physics.sphere { pos = p, radius = 0.16, static = true, color = Vec(0.35, 0.33, 0.32) }
+  return rec
+end
+local function headGone(rec)
+  if not rec then return end
+  if rec.ball then physics.remove(rec.ball) end
+  if rec.inst then models.remove(rec.inst) end
+end
+
 -- The meteor hammer (Kees voice notes 2026-11-24, TASKS 1.35): a heavy head
 -- on a chain. Hold fire to aim: a ring of dots on the ground shows where the
 -- head will land. Thrown with the chain at full length (chain_m, within
@@ -585,8 +608,8 @@ local function meteorThrow(person, it, m)
   local k = full and 1 or 0.5
   print(string.format("meteor hammer: %s throws %.1f m%s", person.id, (spot - person.pos()):length(), full and ", full length: full strength" or ", short: half strength"))
   if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.1 }) end
-  m.flight = { from = hand, to = spot, t = 0, out = it.throw_s or 0.4, k = k, dir = dir, links = {},
-    head = physics.sphere { pos = hand, radius = 0.18, static = true, color = Vec(0.35, 0.33, 0.32) } }
+  m.flight = { from = hand, to = spot, t = 0, out = it.throw_s or 0.4, k = k, dir = dir, links = {}, spin = 0 }
+  m.flight.head = headAt(nil, it, hand)
 end
 local function meteorLand(person, it, f)
   local k = f.k
@@ -623,13 +646,14 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
       else u = math.max(0, 1 - (f.t - f.out - 0.25) / f.out) end
       if not f.landed and f.t >= f.out then f.landed = true; if person then meteorLand(person, it, f) end end
       local p = hand + (f.to - hand) * u + Vec(0, math.sin(u * math.pi) * 1.2 * (f.t < f.out and 1 or 0.3), 0)
-      physics.remove(f.head)
       for _, l in ipairs(f.links) do physics.remove(l) end
       f.links = {}
       if u <= 0 and f.t > f.out then
+        headGone(f.head)
         m.flight = nil
       else
-        f.head = physics.sphere { pos = p, radius = 0.18, static = true, color = Vec(0.35, 0.33, 0.32) }
+        f.spin = (f.spin + 720 * dt) % 360
+        f.head = headAt(f.head, it, p, f.spin)
         -- the chain: links from just past the hand to the head
         local n = 8
         for i = 2, n - 1 do
@@ -647,15 +671,18 @@ end)
 -- spin_s), the harder it hits. Let go: it swings out at the chain's full
 -- length (reach_m) toward the crosshair and smashes what is there.
 local star = {} -- person id -> {since, angle, head, links, swing}
-local STAR_GREY = Vec(0.42, 0.4, 0.38)
-local function starClear(st)
-  if st.head then physics.remove(st.head); st.head = nil end
+local function starLinks(st)
   for _, l in ipairs(st.links or {}) do physics.remove(l) end
   st.links = {}
 end
+local function starClear(st)
+  headGone(st.head); st.head = nil
+  starLinks(st)
+end
 local function starDraw(st, hand, p)
-  starClear(st)
-  st.head = physics.sphere { pos = p, radius = 0.14, static = true, color = STAR_GREY }
+  starLinks(st)
+  st.yaw = ((st.yaw or 0) + 25) % 360
+  st.head = headAt(st.head, items.morning_star, p, st.yaw)
   for i = 2, 4 do -- (not the first: it would sit in the holder's own body)
     st.links[#st.links + 1] = physics.sphere { pos = hand + (p - hand) * (i / 5), radius = 0.03, static = true, color = Vec(0.5, 0.5, 0.52) }
   end
