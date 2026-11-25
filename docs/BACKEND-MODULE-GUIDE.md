@@ -201,7 +201,8 @@ Two honest cases:
    lesson the existing paragraphs do not.
 2. A header comment at the top of each backend file: one paragraph, what it implements, the library and its licence.
 3. If you added an engine call, document it where the interface is declared (a one-line comment in plain words) and regenerate the
-   API index: `python3 tools/editor/gen_cpp_api.py` (then `--check` must pass).
+   API index: `python3 tools/editor/gen_cpp_api.py` (then `--check` and `--ratchet` must pass: a new public name with no
+   comment fails the ratchet).
 
 ### Step 9: evidence
 

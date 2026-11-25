@@ -490,6 +490,11 @@ preview beside it ("Show preview" at the end of the tabs).
   from `tools/editor/gen_cpp_api.py`, run it after a public header
   changes) and the words in the file. Click one, or Ctrl+Space for the
   first; Esc hides the list.
+  A name's hover text is the comment above its declaration (or after it
+  on the same line); an enum value with none shows its enum's comment.
+  `gen_cpp_api.py --ratchet` (CI) fails when a change adds a public name
+  with no comment: the count in `tools/editor/cpp_api_undocumented.txt`
+  may only go down (`--ratchet --update` after adding comments).
 - **Ask the AI about code** (task 236, as continue.dev does it). **Ctrl+I**
   on a line or a selection opens a bar above the code: say what should
   change and press Enter. The assistant answers with a **suggested edit**:
