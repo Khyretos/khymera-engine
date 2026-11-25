@@ -20,6 +20,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 MANNEQUIN = "runtime/assets/animations/UAL1_Standard.fbx"
 # A docs page named in a string the editor shows or opens.
 NAMED = re.compile(r"\bdocs/([A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-]+)*\.md)\b")
+# Stand-ins in messages that say what a page's name looks like, not pages.
+PLACEHOLDERS = {"NAME.md", "X.md"}
 # A Markdown link to another page: [words](page.md) or [words](../PAGE.md#part).
 LINK = re.compile(r"\]\(\s*<?([^)\s>#]+\.md)(?:#[^)\s>]*)?>?(?:\s+\"[^\"]*\")?\s*\)")
 
@@ -36,7 +38,8 @@ def editor_pages(root=ROOT):
                 continue
             code = line.split(" // ")[0]
             for m in NAMED.finditer(code):
-                found.setdefault(m.group(1), source.name)
+                if m.group(1) not in PLACEHOLDERS:
+                    found.setdefault(m.group(1), source.name)
     return found
 
 

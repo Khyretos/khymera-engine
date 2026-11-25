@@ -21,7 +21,7 @@ class EditorPackage(unittest.TestCase):
         self.root, self.stage = base / "repo", base / "download"
         write(self.root / "kits" / "3d_base" / "kit.json", "{}")
         write(self.root / "engine" / "src" / "modules" / "EditorExportUi.cpp",
-              '// docs/ONLY_IN_A_COMMENT.md\nui::note("see docs/EXPORT.md \\"Targets\\"");\n')
+              '// docs/ONLY_IN_A_COMMENT.md\nui::note("see docs/EXPORT.md \\"Targets\\"");\nfail("the pages are docs/NAME.md");\n')
         write(self.root / "docs" / "manual" / "lesson-1.md",
               "[the editor](editor.md) [export](../EXPORT.md#targets) [web](https://example.org/a.md) [demo](../../demos/x/README.md)\n")
         write(self.root / "docs" / "manual" / "editor.md")
