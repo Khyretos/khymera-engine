@@ -40,7 +40,7 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | 2D | Paint a tile map, Load a Tiled level, Tile of a map, Change a tile | A level from rows of text (one character a tile, rows told apart by \|, top row first) or from a Tiled file; solid tiles hold bodies |
 | 2D | Where the dungeon starts / ends, Enemy places of a dungeon, Coin places of a dungeon | A dungeon made in the 2D panel and saved: its places (lists for For each) |
 | 2D | 2D camera looks at | Points the 2D view at a place |
-| Screen | Show text on screen, Hide text, Show text again | A line of text in the corner; the same Name changes the same line |
+| Screen | Show text on screen, Hide text, Show text again | A line of text in the corner with a dark outline (readable on a pale floor); the same Name changes the same line; the Colour pin (red, green, blue, 0 to 1) is white by default |
 | Screen | Show a button, Hide a button, When a button is pressed | A button on the screen (Name, Words, place); pressing it starts the event "When a button is pressed", whose Name pin says which button (compare it with Is the same) |
 
 Show a sprite can follow a body (Follows body); Make a 2D body can stay put (a platform or wall); Load a sprite sheet has Smooth for painted pictures.

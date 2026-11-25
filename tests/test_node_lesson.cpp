@@ -985,6 +985,18 @@ TEST(NodeLesson, TheWalkGraphCompilesCleanAndSaysWhatTheLessonQuotes) {
     write(dir, "nodes.json", nodesJson(w, l));
 }
 
+TEST(NodeLesson, ShowTextOnScreenHasAColourPinAndADarkOutline) {
+    // G79: plain white text could not be read on a pale floor.
+    const NodeLibrary l = lib();
+    const NodeDef* d = l.find("call:node.hudText");
+    ASSERT_NE(d, nullptr);
+    const PinDef* colour = d->input("color");
+    ASSERT_NE(colour, nullptr);
+    EXPECT_EQ(colour->label, "Colour");
+    EXPECT_EQ(colour->fallback, "Vec(1, 1, 1)");
+    EXPECT_NE(std::string(gameNodePrelude()).find("font-effect: outline("), std::string::npos);
+}
+
 TEST(NodeLesson, AButtonOnTheScreenStartsTheEventThatNamesIt) {
     // U4b: the graph shows a button, and "When a button is pressed" (with the button's Name) runs the chain after it.
     const NodeLibrary l = lib();

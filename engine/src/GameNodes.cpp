@@ -268,15 +268,27 @@ end
 function node.twodCamera(pos, height) twod.camera(pos.x, pos.y, height or 12) end
 
 -- Text on the screen (ui.*): one small document per name, made the first time.
-local hud = {}
-function node.hudText(name, text, x, y)
+local hud, hudColor = {}, {}
+-- The colour is red, green, blue between 0 and 1 (white by default); every line also has a dark outline all round it (font-effect: outline), so it reads
+-- on a pale floor as well as a dark one (G79).
+local function cssColor(c)
+  if c == nil then return "white" end
+  local r, g, b = c.x or 1, c.y or 1, c.z or 1
+  return string.format("rgb(%d,%d,%d)", math.floor(math.max(0, math.min(1, r)) * 255 + 0.5), math.floor(math.max(0, math.min(1, g)) * 255 + 0.5), math.floor(math.max(0, math.min(1, b)) * 255 + 0.5))
+end
+function node.hudText(name, text, x, y, color)
   name = tostring(name)
   local h = hud[name]
   if not h then
-    local rml = string.format('<rml><body><div id="t" style="position: absolute; left: %dpx; top: %dpx; color: white; font-family: Noto Sans; font-size: 26px; white-space: nowrap;"></div></body></rml>',
+    local rml = string.format('<rml><body><div id="t" style="position: absolute; left: %dpx; top: %dpx; font-family: Noto Sans; font-size: 26px; white-space: nowrap; font-effect: outline(2px #000000d0);"></div></body></rml>',
       math.floor(x or 20), math.floor(y or 20))
     h = ui.open(rml)
     hud[name] = h
+  end
+  local css = cssColor(color)
+  if hudColor[name] ~= css then -- only when it changes: a score is written every frame, and a style set again makes the screen lay out again
+    hudColor[name] = css
+    ui.property(h, "t", "color", css)
   end
   ui.text(h, "t", text)
 end
@@ -470,7 +482,7 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("name", Text, "Dungeon", "\"dungeon\"") }, param("places", "list", "Places"), true),
         fn("twodCamera", "2D camera looks at", "2D", "Points the 2D view at a place (across, up), showing this many units from top to bottom",
            { param("pos", Vec, "At", "Vec(0, 5, 0)"), param("height", Number, "Height", "12") }),
-        fn("hudText", "Show text on screen", "Screen", "Shows a line of text in the screen's corner; the same Name changes the same line (a score)",
+        fn("hudText", "Show text on screen", "Screen", "Shows a line of text in the screen's corner with a dark edge, so it reads on any floor; the same Name changes the same line (a score); Colour is red, green, blue between 0 and 1",
            { param("name", Text, "Name", "\"score\""), param("text", "any", "Text", "\"Score 0\""), param("x", Number, "Left (pixels)", "20"), param("y", Number, "Top (pixels)", "20") }),
         fn("screenButton", "Show a button", "Screen", "Shows a button on the screen; the same Name changes the same button. Pressing it starts When a button is pressed, with this Name",
            { param("name", Text, "Name", "\"play\""), param("text", "any", "Words", "\"Play\""), param("x", Number, "Left (pixels)", "20"), param("y", Number, "Top (pixels)", "80") }),
