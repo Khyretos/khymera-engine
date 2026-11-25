@@ -173,3 +173,28 @@ TEST(CameraDirector, ShakeMovesTheCameraAndFadesOut) {
     EXPECT_LT(distance(a.position, b.position), 1e-5f);
     EXPECT_GT(distance(a.position, gameplay().position), 0.0f);
 }
+
+// G77: "Camera follows" calls hold every frame with the thing's new place; each call used to restart the blend, so the camera barely moved.
+TEST(CameraDirector, HoldingEveryFrameFollowsAMovingShotAndKeepsTheBlendRunning) {
+    CameraDirector d;
+    Camera c = gameplay();
+    for (int i = 0; i < 60; ++i) { // one second, the shot moving 100 m along x
+        const float x = 100.0f * static_cast<float>(i + 1) / 60.0f;
+        d.hold({ glm::vec3(x, 5, 0), glm::vec3(x, 0, 0), 0.0f, 0.0f }, 0.5f);
+        c = gameplay();
+        d.update(1.0f / 60.0f, c);
+    }
+    EXPECT_NEAR(c.position.x, 100.0f, 0.5f) << "after the 0.5 s blend the camera is on the shot, which is at 100 m";
+    // A held shot whose place does not change still blends in over the time asked for (not at once).
+    CameraDirector e;
+    Camera f = gameplay();
+    e.hold({ glm::vec3(10, 5, 0), glm::vec3(0, 0, 0), 0.0f, 0.0f }, 0.5f);
+    e.update(1.0f / 60.0f, f);
+    EXPECT_LT(f.position.x, 5.0f);
+    e.hold({ glm::vec3(10, 5, 0), glm::vec3(0, 0, 0), 0.0f, 0.0f }, 0.5f); // asked again: the blend goes on, it does not start over
+    for (int i = 0; i < 30; ++i) {
+        f = gameplay();
+        e.update(1.0f / 60.0f, f);
+    }
+    EXPECT_NEAR(f.position.x, 10.0f, 0.01f);
+}

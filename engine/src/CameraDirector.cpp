@@ -82,6 +82,9 @@ void CameraDirector::play(std::vector<Shot> shots, const PathOptions& options) {
 
 void CameraDirector::hold(const Shot& shot, float blendIn) {
     m_held = shot;
+    // Already holding (a script that calls hold every frame to follow something, G77): only the target moves; restarting the
+    // blend every frame kept the camera at its start (100 m of travel covered 19 m in a second).
+    if (m_phase == Phase::Holding) return;
     begin(Phase::Holding, blendIn);
 }
 
