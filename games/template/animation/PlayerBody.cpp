@@ -2081,7 +2081,9 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
                              std::max(m_wantCrouch, m_wantCrawl) < 0.5f && !m_gestures.state().picking;
         m_stairWalkPrev = walking;
         m_ik.setStairWalk(walking, [&world](const glm::vec3& top, float length, glm::vec3& hit) {
-            const kke::RigidWorld::RayHit h = world.raycast(top, glm::vec3(0, -1, 0), length);
+            // Level geometry and kinematic things only: loose chunks of a broken wall lying in front of the feet read as 5-35 cm
+            // risers, and a slab edge plus a chunk is two risers in a row, a flight (KD B21: the gait stayed on at weight 1 standing).
+            const kke::RigidWorld::RayHit h = world.raycast(top, glm::vec3(0, -1, 0), length, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m != kke::RigidWorld::Motion::Dynamic; });
             if (!h.hit || h.normal.y < 0.7f) return false;
             hit = h.point;
             return true;
