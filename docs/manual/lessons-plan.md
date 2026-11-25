@@ -23,7 +23,7 @@ The "send to a friend" lesson ([lesson-3-send-to-a-friend.md](lesson-3-send-to-a
 as written ([lesson-0](lesson-0-open-the-editor.md), [lesson-1](lesson-1-first-game.md)) become the first two pages of the
 series: "look around" and "make a new project".
 
-### Lesson 1 in steps (3D base)
+### Lesson 1 in steps (3D base): the full page is [lesson-1-3d-base.md](lesson-1-3d-base.md)
 
 1. **New project > Blank.** The editor opens with an empty scene: nothing in the Scene list but the sun and the camera. (Editor
    thread: Blank must load no 3D world, no character, no animation library.)
