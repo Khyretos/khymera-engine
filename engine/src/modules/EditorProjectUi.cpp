@@ -218,7 +218,12 @@ void EditorModule::healthPanel() {
             gui::tableNextColumn();
             gui::textUnformatted(d.code.c_str());
             gui::tableNextColumn();
-            const std::string tip = std::string(project::codeTip(d.code)) + (d.file.empty() ? "" : " Click to open the file on its line.");
+            // A picture, model or sound is not text: the Code tab cannot show it, so the row says where it is instead.
+            std::string ext = fs::path(d.file).extension().string();
+            for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+            static const char* const kText[] = { ".lua", ".json", ".yaml", ".yml", ".md", ".txt", ".rml", ".rcss", ".glsl", ".vert", ".frag", ".comp", ".cpp", ".h", ".hpp", ".cmake", ".csv", ".toml", ".xml", ".ini", ".cfg", ".tmx", ".tsx", ".kke", ".meta", "" };
+            const bool isText = std::any_of(std::begin(kText), std::end(kText), [&](const char* t) { return ext == t; });
+            const std::string tip = std::string(project::codeTip(d.code)) + (d.file.empty() ? "" : isText ? " Click to open the file on its line." : " It is not a text file, so click only says where it is in the status bar.");
             const bool go = ui::wrappedRow(d.message.c_str());
             ui::explain(d.code.c_str(), tip.c_str());
             gui::tableNextColumn();
@@ -226,7 +231,9 @@ void EditorModule::healthPanel() {
                 const std::string where = d.file + (d.range.line ? ":" + std::to_string(d.range.line) : std::string());
                 gui::textUnformatted(where.c_str());
             }
-            if (go && !d.file.empty()) {
+            if (go && !d.file.empty() && !isText) {
+                m_status = d.file + " is a picture, model or sound (not text), so the Code tab does not open it. It is in the project's assets.";
+            } else if (go && !d.file.empty()) {
                 const std::string abs = (fs::path(folder) / d.file).string();
                 if (openCode(abs)) codeGoTo(code(), abs, d.range.line, d.range.col);
             }
