@@ -274,6 +274,8 @@ std::vector<std::string> checkDatabaseFile(const std::string& path, long long* r
     }
     sqlite3_close(db);
     return problems;
+}
+
 std::vector<SqlProblem> checkSqlText(std::string_view sql) {
     std::vector<SqlProblem> out;
     sqlite3* db = nullptr;
