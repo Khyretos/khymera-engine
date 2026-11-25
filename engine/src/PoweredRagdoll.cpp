@@ -418,6 +418,47 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             const float Lt0 = glm::length(posOf(animTargets[static_cast<size_t>(m_thigh[0])]) - posOf(animTargets[static_cast<size_t>(m_calf[0])]));
             glm::vec3 pelvisQ = lyingPelvis;
             pelvisQ.y = floorY + Lt0 + 0.05f; // the hips over the knees
+            auto arc = [](glm::vec3 from, glm::vec3 to) {
+                from = glm::normalize(from);
+                to = glm::normalize(to);
+                const float dp = glm::clamp(glm::dot(from, to), -1.0f, 1.0f);
+                if (dp > 0.9999f) return glm::quat(1, 0, 0, 0);
+                glm::vec3 ax = glm::cross(from, to);
+                if (glm::length(ax) < 1e-5f) ax = glm::cross(from, kUp);
+                return glm::angleAxis(std::acos(dp), glm::normalize(ax));
+            };
+            // Hand IK (2026-11-25): with a floor query the hands go on the floor under them, not on a flat one: each arm is a
+            // two-bone chain from its (pitched) shoulder to the wrist, the elbow back; a floor higher than the flat one bends
+            // the arm, a lower one stretches it to its length (the hand hangs). Without a query: the arm hangs as before.
+            std::vector<glm::vec3> armPos(nb);
+            std::vector<glm::quat> armRot(nb);
+            std::vector<char> armSet(nb, 0);
+            if (m_floorAt) {
+                for (int i = 0; i < 2; ++i) {
+                    if (m_upperArm[i] < 0 || m_forearm[i] < 0) continue;
+                    const size_t ua = static_cast<size_t>(m_upperArm[i]), fa = static_cast<size_t>(m_forearm[i]);
+                    const glm::vec3 pu = posOf(animTargets[ua]), pl = posOf(animTargets[fa]);
+                    const glm::vec3 E0 = 0.5f * (pu + pl), S0 = pu + (pu - E0), W0 = pl + (pl - E0);
+                    const float Lu = glm::length(E0 - S0), Lf = glm::length(W0 - E0);
+                    const glm::vec3 S = pelvisQ + pitch * (S0 - pelvisStand);
+                    glm::vec3 Wt = S + (W0 - S0);
+                    Wt.y += m_floorAt(Wt) - floorY;
+                    glm::vec3 d = Wt - S;
+                    const float len = std::clamp(glm::length(d), 0.05f, (Lu + Lf) * 0.999f);
+                    d = glm::normalize(d);
+                    const glm::vec3 W = S + d * len;
+                    const float a = (Lu * Lu - Lf * Lf + len * len) / (2.0f * len);
+                    const float h = std::sqrt(std::max(0.0f, Lu * Lu - a * a));
+                    glm::vec3 pole = -m_facing - d * glm::dot(-m_facing, d);
+                    pole = glm::length(pole) > 1e-4f ? glm::normalize(pole) : glm::vec3(0, 0, 1);
+                    const glm::vec3 E = S + d * a + pole * h;
+                    armPos[ua] = 0.5f * (S + E);
+                    armPos[fa] = 0.5f * (E + W);
+                    armRot[ua] = arc(E0 - S0, E - S) * rotOf(animTargets[ua]);
+                    armRot[fa] = arc(W0 - E0, W - E) * rotOf(animTargets[fa]);
+                    armSet[ua] = armSet[fa] = 1;
+                }
+            }
             std::vector<char> leg(nb, 0);
             for (int i = 0; i < 2; ++i) leg[static_cast<size_t>(m_thigh[i])] = leg[static_cast<size_t>(m_calf[i])] = 1;
             for (size_t b = 0; b < nb; ++b) {
@@ -433,6 +474,10 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                     const glm::vec3 shoulderStand = pu + (pu - 0.5f * (pu + pl));
                     quadPos = pelvisQ + pitch * (shoulderStand - pelvisStand) + (posOf(animTargets[b]) - shoulderStand);
                     quadRot = rotOf(animTargets[b]);
+                }
+                if (armSet[b]) {
+                    quadPos = armPos[b];
+                    quadRot = armRot[b];
                 }
                 const bool isPelvis = static_cast<int>(b) == m_pelvis;
                 const glm::vec3 p0 = glm::mix(posOf(m_lying[b]), isPelvis ? pelvisQ : quadPos, wQ);
@@ -453,15 +498,6 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                 const glm::vec3 H = pelvisQ + (H0 - pelvisStand);
                 const glm::vec3 K = H - kUp * Lt;
                 const glm::vec3 A = K - m_facing * Lc;
-                auto arc = [](glm::vec3 from, glm::vec3 to) {
-                    from = glm::normalize(from);
-                    to = glm::normalize(to);
-                    const float dp = glm::clamp(glm::dot(from, to), -1.0f, 1.0f);
-                    if (dp > 0.9999f) return glm::quat(1, 0, 0, 0);
-                    glm::vec3 ax = glm::cross(from, to);
-                    if (glm::length(ax) < 1e-5f) ax = glm::cross(from, kUp);
-                    return glm::angleAxis(std::acos(dp), glm::normalize(ax));
-                };
                 const glm::quat qt = arc(K0 - H0, K - H) * rotOf(animTargets[t]);
                 const glm::quat qc = arc(A0 - K0, A - K) * rotOf(animTargets[c]);
                 const glm::vec3 pt = glm::mix(posOf(m_lying[t]), 0.5f * (H + K), wQ), pc = glm::mix(posOf(m_lying[c]), 0.5f * (K + A), wQ);

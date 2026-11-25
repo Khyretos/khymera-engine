@@ -50,6 +50,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 namespace kke {
@@ -177,6 +178,8 @@ public:
     const glm::vec3& root() const { return m_root; }
     const glm::vec3& facing() const { return m_facing; }
     void setRoot(const glm::vec3& root, const glm::vec3& facing);
+    // The floor's height under a world point (the face-down get-up's hands go on it). Unset: the floor is flat, as the lying body has it.
+    void setFloorQuery(std::function<float(const glm::vec3&)> floorAt) { m_floorAt = std::move(floorAt); }
     // The body lies face up (rising sits up toward the feet) or down (pushes up toward the head).
     bool faceUp() const { return m_faceUp; }
 
@@ -210,6 +213,7 @@ private:
     std::vector<glm::mat4> m_targets, m_lying;
     std::vector<glm::vec3> m_pushes;
     int m_pelvis = 0, m_torso = -1;
+    std::function<float(const glm::vec3&)> m_floorAt;
     int m_upperArm[2] = { -1, -1 }; // upperarm_l/_r (the face-down get-up hangs the arms straight down to the floor)
     int m_forearm[2] = { -1, -1 }; // lowerarm_l/_r: held on the floor by the assist in the face-down get-up
     int m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }; // left, right (the sit-up of the rise)
