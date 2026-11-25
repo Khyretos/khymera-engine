@@ -334,6 +334,33 @@ JoltWorld::~JoltWorld() {
 }
 
 namespace {
+// Shapes from a BodyDesc's points, used by add() and by buildShape (any thread: nothing here touches a world).
+JPH::ShapeRefC shapeFromSettings(const JPH::ShapeSettings& s) {
+    JPH::ShapeSettings::ShapeResult r = s.Create();
+    return r.HasError() ? nullptr : r.Get();
+}
+// A hull from points. Jolt's builder can give up on points it can't place within its tolerance (a big flat slab piece cut from voxels,
+// ~1 mm by default); then again a little coarser, which changes the shape by at most that much (1 cm, then 5 cm).
+JPH::ShapeRefC hullFromPoints(const RigidWorld::BodyDesc& d, const std::vector<glm::vec3>& points) {
+    JPH::Array<JPH::Vec3> pts;
+    pts.reserve(points.size());
+    for (const glm::vec3& p : points) pts.push_back(toJ(p));
+    for (const float tolerance : { 1.0e-3f, 1.0e-2f, 5.0e-2f }) {
+        JPH::ConvexHullShapeSettings s(pts, std::clamp(d.hullRadius, 0.0f, 0.05f));
+        s.mDensity = d.density;
+        s.mHullTolerance = tolerance;
+        if (JPH::ShapeRefC made = shapeFromSettings(s)) return made;
+    }
+    return nullptr;
+}
+JPH::ShapeRefC meshFromDesc(const RigidWorld::BodyDesc& d) {
+    JPH::VertexList verts;
+    verts.reserve(d.points.size());
+    for (const glm::vec3& p : d.points) verts.push_back(JPH::Float3(p.x, p.y, p.z));
+    JPH::IndexedTriangleList tris;
+    for (size_t i = 0; i + 2 < d.indices.size(); i += 3) tris.push_back(JPH::IndexedTriangle(d.indices[i], d.indices[i + 1], d.indices[i + 2]));
+    return shapeFromSettings(JPH::MeshShapeSettings(verts, tris));
+}
 // The cache key: the kind is part of it, so a moving body's hull and a static body's mesh never mix.
 std::string sharedShapeKey(const RigidWorld::BodyDesc& d) {
     const bool hull = d.shape == RigidWorld::Shape::ConvexHull || d.motion == RigidWorld::Motion::Dynamic;
@@ -343,26 +370,8 @@ std::string sharedShapeKey(const RigidWorld::BodyDesc& d) {
 
 RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     JPH::ShapeRefC shape;
-    auto fromSettings = [&](const JPH::ShapeSettings& s) -> JPH::ShapeRefC {
-        JPH::ShapeSettings::ShapeResult r = s.Create();
-        return r.HasError() ? nullptr : r.Get();
-    };
-    // A hull from points. Jolt's builder can give up on points it can't
-    // place within its tolerance (a big flat slab piece cut from voxels,
-    // ~1 mm by default); then again a little coarser, which changes the
-    // shape by at most that much (1 cm, then 5 cm).
-    auto hullOf = [&](const std::vector<glm::vec3>& points) -> JPH::ShapeRefC {
-        JPH::Array<JPH::Vec3> pts;
-        pts.reserve(points.size());
-        for (const glm::vec3& p : points) pts.push_back(toJ(p));
-        for (const float tolerance : { 1.0e-3f, 1.0e-2f, 5.0e-2f }) {
-            JPH::ConvexHullShapeSettings s(pts, std::clamp(d.hullRadius, 0.0f, 0.05f));
-            s.mDensity = d.density;
-            s.mHullTolerance = tolerance;
-            if (JPH::ShapeRefC made = fromSettings(s)) return made;
-        }
-        return nullptr;
-    };
+    auto fromSettings = [&](const JPH::ShapeSettings& s) -> JPH::ShapeRefC { return shapeFromSettings(s); };
+    auto hullOf = [&](const std::vector<glm::vec3>& points) -> JPH::ShapeRefC { return hullFromPoints(d, points); };
     const bool dynamic = d.motion == Motion::Dynamic;
     // A shared mesh or hull (BodyDesc::shareKey): built once, then reused by
     // every body that names the same key. The key says which kind it is, so a
@@ -402,12 +411,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     }
     case Shape::Mesh:
         if (!dynamic) {
-            JPH::VertexList verts;
-            verts.reserve(d.points.size());
-            for (const glm::vec3& p : d.points) verts.push_back(JPH::Float3(p.x, p.y, p.z));
-            JPH::IndexedTriangleList tris;
-            for (size_t i = 0; i + 2 < d.indices.size(); i += 3) tris.push_back(JPH::IndexedTriangle(d.indices[i], d.indices[i + 1], d.indices[i + 2]));
-            shape = fromSettings(JPH::MeshShapeSettings(verts, tris));
+            shape = meshFromDesc(d);
             break;
         }
         [[fallthrough]]; // a moving triangle mesh can't collide robustly: use its hull
@@ -479,6 +483,19 @@ size_t JoltWorld::partHullCount() const { return m->partHulls.size(); }
 bool JoltWorld::hasSharedShape(const BodyDesc& d) const {
     if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull)) return false;
     return m->sharedShapes.count(sharedShapeKey(d)) != 0;
+}
+
+std::shared_ptr<const void> JoltWorld::buildShape(const BodyDesc& d) const {
+    if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull) || d.points.empty()) return nullptr;
+    const bool hull = d.shape == Shape::ConvexHull || d.motion == Motion::Dynamic;
+    JPH::ShapeRefC shape = hull ? hullFromPoints(d, d.points) : meshFromDesc(d);
+    if (!shape) return nullptr;
+    return std::make_shared<JPH::ShapeRefC>(std::move(shape)); // a shared_ptr<const void> to the reference: the Jolt shape counts its own users
+}
+
+bool JoltWorld::adoptShape(const BodyDesc& d, const std::shared_ptr<const void>& shape) {
+    if (!shape || d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull)) return false;
+    return m->sharedShapes.emplace(sharedShapeKey(d), *static_cast<const JPH::ShapeRefC*>(shape.get())).second;
 }
 
 void JoltWorld::forgetSharedShapes() { m->sharedShapes.clear(); }

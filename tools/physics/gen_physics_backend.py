@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SRC = os.path.join(ROOT, "engine", "include", "kke", "RigidWorld.h")
 OUT_IFACE = os.path.join(ROOT, "engine", "include", "kke", "PhysicsBackend.h")
 OUT_JOLT = os.path.join(ROOT, "engine", "src", "backends", "jolt", "JoltWorld.h")
-OPTIONAL = re.compile(r"[Rr]agdoll|[Jj]oint|[Cc]haracter|[Cc]loth|[Hh]air|[Vv]ehicle|capsuleFits|sweepCapsule|setWind|^wind$|setGroundGrip|setAmbientTemperature")
+OPTIONAL = re.compile(r"[Rr]agdoll|[Jj]oint|[Cc]haracter|[Cc]loth|[Hh]air|[Vv]ehicle|capsuleFits|sweepCapsule|setWind|^wind$|setGroundGrip|setAmbientTemperature|buildShape|adoptShape")
 
 def strip_comments(s):
     out=[];i=0;n=len(s)

@@ -87,6 +87,10 @@ public:
     virtual bool hasSharedShape(const BodyDesc& desc) const = 0;
     // RigidWorld::forgetSharedShapes: what it does is written there (kke/RigidWorld.h).
     virtual void forgetSharedShapes() = 0;
+    // RigidWorld::buildShape: what it does is written there (kke/RigidWorld.h).
+    virtual std::shared_ptr<const void> buildShape([[maybe_unused]] const BodyDesc& desc) const { return {}; }
+    // RigidWorld::adoptShape: what it does is written there (kke/RigidWorld.h).
+    virtual bool adoptShape([[maybe_unused]] const BodyDesc& desc, [[maybe_unused]] const std::shared_ptr<const void>& shape) { return {}; }
     // RigidWorld::optimizeBroadPhase: what it does is written there (kke/RigidWorld.h).
     virtual void optimizeBroadPhase() = 0;
     // RigidWorld::stateHash: what it does is written there (kke/RigidWorld.h).
@@ -377,6 +381,8 @@ inline auto RigidWorld::sharedShapeCount() const -> size_t { return m->sharedSha
 inline auto RigidWorld::partHullCount() const -> size_t { return m->partHullCount(); }
 inline auto RigidWorld::hasSharedShape(const BodyDesc& desc) const -> bool { return m->hasSharedShape(desc); }
 inline auto RigidWorld::forgetSharedShapes() -> void { return m->forgetSharedShapes(); }
+inline auto RigidWorld::buildShape(const BodyDesc& desc) const -> std::shared_ptr<const void> { return m->buildShape(desc); }
+inline auto RigidWorld::adoptShape(const BodyDesc& desc, const std::shared_ptr<const void>& shape) -> bool { return m->adoptShape(desc, shape); }
 inline auto RigidWorld::optimizeBroadPhase() -> void { return m->optimizeBroadPhase(); }
 inline auto RigidWorld::stateHash() const -> uint64_t { return m->stateHash(); }
 inline auto RigidWorld::staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles) const -> size_t { return m->staticTriangles(vertices, indices, maxTriangles); }

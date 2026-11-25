@@ -209,6 +209,13 @@ public:
     // True when add(desc) would reuse a shape (desc.shareKey already built): the caller can skip gathering its points.
     bool hasSharedShape(const BodyDesc& desc) const;
     void forgetSharedShapes(); // bodies keep theirs; only the next add of a key builds anew
+    // Shapes built off the main thread (ENG-F64, docs/SCENES.md "Streaming"): the slow part of adding a static mesh (its triangle tree) or
+    // a hull is making the shape. buildShape(desc) makes the shape of a BodyDesc with a shareKey and a Mesh or ConvexHull shape (desc.points and
+    // desc.indices filled, nothing else read) WITHOUT touching the world: call it from any thread, several at once. Null when the desc is not
+    // one of those or the backend cannot. adoptShape(desc, shape) (the main thread) files that shape under desc.shareKey, so the next add()
+    // with the key reuses it and builds nothing; false when the key is already known (the shape is dropped) or the shape is not this backend's.
+    std::shared_ptr<const void> buildShape(const BodyDesc& desc) const;
+    bool adoptShape(const BodyDesc& desc, const std::shared_ptr<const void>& shape);
     // After adding many static bodies (a scene load): rebuilds the broad phase tree in one go
     // instead of letting it settle over the next steps. Jolt's advice for level loads.
     void optimizeBroadPhase();

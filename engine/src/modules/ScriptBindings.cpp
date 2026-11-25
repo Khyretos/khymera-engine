@@ -1459,7 +1459,9 @@ void ScriptModule::bindScenes() {
         load.askedAt = m_sceneFrame;
         const std::vector<std::string> keys = models->modelKeys();
         const AssetCatalog* cat = &catalog();
-        load.job = m_loadJobs->submit([file, cat, have = std::set<std::string>(keys.begin(), keys.end())] { return prepareScene(file, *cat, have); });
+        auto* rbmShapes = m_app->getModule<RigidBodyModule>();
+        RigidWorld* builder = rbmShapes ? &rbmShapes->world() : nullptr; // its collision shapes are built on the worker too (ENG-F64)
+        load.job = m_loadJobs->submit([file, cat, builder, have = std::set<std::string>(keys.begin(), keys.end())] { return prepareScene(file, *cat, have, 1, builder); });
         m_sceneLoads.push_back(std::move(load));
         lua_pushinteger(L, m_sceneLoads.back().ticket);
         return 1;

@@ -12,6 +12,8 @@
 #include <set>
 
 #include <string>
+#include <map>
+#include <memory>
 #include <vector>
 
 namespace kke {
@@ -59,10 +61,15 @@ struct PreparedScene {
     SceneFile file;
     std::string error;          // the scene file itself could not be read
     std::vector<Model> models;  // parsed, not yet in the ModelModule
+    // Mesh collision shapes built on the worker (RigidWorld::buildShape), by BodyDesc::shareKey; finishScene hands them to the world.
+    std::map<std::string, std::shared_ptr<const void>> shapes;
 };
 // Any thread: reads `file` and parses every model it needs whose path is not in `have` (the ModelModule's models when
-// it started), on up to `threads` cores. Touches nothing shared but reads `catalog` (do not rescan the packs meanwhile).
-PreparedScene prepareScene(const std::filesystem::path& file, const AssetCatalog& catalog, const std::set<std::string>& have, int threads = 1);
+// it started), on up to `threads` cores. Touches nothing shared but reads `catalog` (do not rescan the packs meanwhile). With `shapeBuilder`
+// (the world the scene will go into) it also builds the triangle trees of the scene's mesh collisions here (RigidWorld::buildShape, safe from
+// any thread), so finishScene only adds bodies.
+PreparedScene prepareScene(const std::filesystem::path& file, const AssetCatalog& catalog, const std::set<std::string>& have, int threads = 1,
+                           RigidWorld* shapeBuilder = nullptr);
 // The main thread: the scene into the world, as loadScene does, from what prepareScene made (no file read, no parse).
 LoadedScene finishScene(PreparedScene& prepared, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world,
                         const glm::vec3& origin = glm::vec3(0.0f));

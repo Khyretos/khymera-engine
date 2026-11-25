@@ -25,6 +25,8 @@ public:
     size_t partHullCount() const override;
     bool hasSharedShape(const BodyDesc& desc) const override;
     void forgetSharedShapes() override;
+    std::shared_ptr<const void> buildShape(const BodyDesc& desc) const override;
+    bool adoptShape(const BodyDesc& desc, const std::shared_ptr<const void>& shape) override;
     void optimizeBroadPhase() override;
     uint64_t stateHash() const override;
     size_t staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles) const override;

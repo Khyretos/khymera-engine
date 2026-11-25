@@ -37,7 +37,26 @@ void addGround(const SceneFile& scene, const glm::vec3& origin, RigidWorld& worl
     out.bodies.push_back(world.add(g));
 }
 
-void addCollision(const SceneObject& o, const ModelData& model, const glm::mat4& t, RigidWorld& world, LoadedScene& out) {
+// What a placement's mesh collision shares: the model's own triangles in model space, moved to the placement's pivot. Same for every
+// placement of the model with the same pivot rule, so the world builds it once (shareKey).
+void fillMeshShape(RigidWorld::BodyDesc& b, const SceneObject& o, const ModelData& d) {
+    const glm::vec3 c = (d.boundsMin + d.boundsMax) * 0.5f;
+    const glm::vec3 pivot = o.pivot ? glm::vec3(0.0f) : glm::vec3(-c.x, -d.boundsMin.y, -c.z);
+    b.shape = RigidWorld::Shape::Mesh;
+    b.motion = RigidWorld::Motion::Static;
+    b.shareKey = d.sourcePath + (o.pivot ? "|pivot" : "|ground");
+    for (const ModelMesh& m : d.meshes) {
+        if (m.skinned) continue;
+        const uint32_t base = static_cast<uint32_t>(b.points.size());
+        for (const ModelVertex& v : m.vertices) b.points.push_back(v.position + pivot);
+        for (uint32_t i : m.indices) b.indices.push_back(base + i);
+    }
+}
+
+// `shapes` (may be null): collision shapes prepareScene built on its worker, by shareKey; the first placement of a model hands its shape to
+// the world (adoptShape) instead of building it here.
+void addCollision(const SceneObject& o, const ModelData& model, const glm::mat4& t, RigidWorld& world, LoadedScene& out,
+                  const std::map<std::string, std::shared_ptr<const void>>* shapes = nullptr) {
     const ModelData* d = &model;
     if (o.collision == SceneObject::Collision::None) return;
     RigidWorld::BodyDesc b;
@@ -62,6 +81,8 @@ void addCollision(const SceneObject& o, const ModelData& model, const glm::mat4&
         b.position = glm::vec3((t * glm::translate(glm::mat4(1.0f), -pivot))[3]);
         b.rotation = glm::angleAxis(glm::radians(o.yaw), glm::vec3(0, 1, 0));
         b.scale = o.scale;
+        if (shapes && !world.hasSharedShape(b))
+            if (auto it = shapes->find(b.shareKey); it != shapes->end()) world.adoptShape(b, it->second);
         if (!world.hasSharedShape(b)) {
             for (const ModelMesh& m : d->meshes) {
                 if (m.skinned) continue;
@@ -132,7 +153,7 @@ namespace {
 // (an error instead of data for one that failed); anything else the scene
 // needs and the module lacks is loaded here.
 LoadedScene place(const SceneFile& scene, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world, const glm::vec3& origin,
-                  std::vector<PreparedScene::Model>& parsed) {
+                  std::vector<PreparedScene::Model>& parsed, const std::map<std::string, std::shared_ptr<const void>>* shapes = nullptr) {
     LoadedScene out;
     out.origin = origin;
     std::map<std::string, ModelModule::ModelId> loaded; // asset -> model (each file loads once)
@@ -178,7 +199,7 @@ LoadedScene place(const SceneFile& scene, const AssetCatalog& catalog, ModelModu
                 const glm::mat4 t = shift * SceneFile::placement(o, d->boundsMin, d->boundsMax, { gx, gz });
                 out.instances.push_back(models.spawn(id, t));
                 if (!texture.empty()) models.setTextureOverride(out.instances.back(), texture);
-                if (world) addCollision(o, *d, t, *world, out);
+                if (world) addCollision(o, *d, t, *world, out, shapes);
             }
     }
     if (world && !out.bodies.empty()) world->optimizeBroadPhase();
@@ -229,7 +250,44 @@ LoadedScene loadScene(const SceneFile& scene, const AssetCatalog& catalog, Model
     return place(scene, catalog, models, world, origin, parsed);
 }
 
-PreparedScene prepareScene(const std::filesystem::path& file, const AssetCatalog& catalog, const std::set<std::string>& have, int threads) {
+namespace {
+// The triangle trees of the scene's mesh collisions (the slow part of adding them: ENG-F64), built here on the worker for every model
+// this scene parsed (a model already in the ModelModule has been placed before, so its shape most likely stands in the world already).
+void buildCollisionShapes(PreparedScene& scene, const AssetCatalog& catalog, RigidWorld& builder, int threads) {
+    std::map<std::string, const PreparedScene::Model*> parsed;
+    for (const PreparedScene::Model& m : scene.models)
+        if (m.error.empty()) parsed[m.path] = &m;
+    struct Job {
+        RigidWorld::BodyDesc desc;
+    };
+    std::vector<Job> jobs;
+    std::set<std::string> seen;
+    for (const SceneObject& o : scene.file.objects) {
+        if (o.collision != SceneObject::Collision::Mesh) continue;
+        const CatalogAsset* asset = findAsset(catalog, o, scene.file);
+        if (!asset) continue;
+        const auto it = parsed.find(asset->path);
+        if (it == parsed.end()) continue;
+        Job j;
+        fillMeshShape(j.desc, o, it->second->data);
+        if (j.desc.indices.size() < 3 || !seen.insert(j.desc.shareKey).second) continue;
+        jobs.push_back(std::move(j));
+    }
+    std::vector<std::shared_ptr<const void>> built(jobs.size());
+    auto build = [&](size_t i) { built[i] = builder.buildShape(jobs[i].desc); };
+    const int n = static_cast<int>(std::min<size_t>(jobs.size(), static_cast<size_t>(std::max(1, threads))));
+    if (n > 1) {
+        TaskPool pool(n);
+        pool.run(jobs.size(), build);
+    } else {
+        for (size_t i = 0; i < jobs.size(); ++i) build(i);
+    }
+    for (size_t i = 0; i < jobs.size(); ++i)
+        if (built[i]) scene.shapes[jobs[i].desc.shareKey] = std::move(built[i]);
+}
+} // namespace
+
+PreparedScene prepareScene(const std::filesystem::path& file, const AssetCatalog& catalog, const std::set<std::string>& have, int threads, RigidWorld* shapeBuilder) {
     PreparedScene out;
     try {
         out.file = SceneFile::load(file.string());
@@ -238,11 +296,12 @@ PreparedScene prepareScene(const std::filesystem::path& file, const AssetCatalog
         return out;
     }
     out.models = parseModels(out.file, catalog, [&have](const std::string& path) { return have.count(path) != 0; }, threads);
+    if (shapeBuilder) buildCollisionShapes(out, catalog, *shapeBuilder, threads);
     return out;
 }
 
 LoadedScene finishScene(PreparedScene& prepared, const AssetCatalog& catalog, ModelModule& models, RigidWorld* world, const glm::vec3& origin) {
-    return place(prepared.file, catalog, models, world, origin, prepared.models);
+    return place(prepared.file, catalog, models, world, origin, prepared.models, &prepared.shapes);
 }
 
 LoadedScene loadSceneCollision(const SceneFile& scene, const AssetCatalog& catalog, RigidWorld& world, const glm::vec3& origin) {
