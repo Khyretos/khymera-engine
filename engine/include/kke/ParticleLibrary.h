@@ -77,6 +77,9 @@ public:
     EmitterId start(const std::string& name, const Spot& spot); // 0 for an unknown name
     void move(EmitterId id, const Spot& spot);
     void stop(EmitterId id);
+    // The editor's eye (task 40t): a hidden emitter emits nothing, so what is in the air finishes and no new particles come; showing it
+    // again picks up the stream where it is (no backlog). False when no such emitter is playing.
+    bool setHidden(EmitterId id, bool hidden);
     void stopAll();
     size_t running() const { return m_emitters.size(); }
 
@@ -215,6 +218,7 @@ public:
         float endsAt = -1.0f;              // < 0: until stop()
         float startedAt = 0.0f;            // on clock()
         bool chained = false;              // played by another effect's onDeath
+        bool hidden = false;               // the editor's eye: it keeps its time but emits nothing (setHidden)
         std::vector<float> owed;           // per layer: particles due but not yet emitted
         std::vector<bool> burst;           // per layer: burst fired
     };

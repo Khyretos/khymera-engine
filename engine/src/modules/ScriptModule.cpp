@@ -792,7 +792,10 @@ void ScriptModule::bindAll() {
             d.range = edit->second.range;
         }
         const int slot = m_lights.add(app->lighting(), src, d);
-        if (slot >= 0) m_placedLights.push_back({ slot, src, key });
+        if (slot >= 0) {
+            m_placedLights.push_back({ slot, src, key });
+            if (auto edit = m_placed.lights.find(key); edit != m_placed.lights.end() && !edit->second.visible) app->lighting().at(slot).enabled = false;
+        }
         if (slot < 0) {
             lua_pushnil(L);
             lua_pushfstring(L, "all %d key lights are in use (a light without shadows can still be added: %d more)", Lighting::kMaxLights,

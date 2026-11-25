@@ -486,7 +486,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             auto edit = [self, at, key](auto change) {
                 Light* t = at();
                 if (!t) return;
-                LightOverride o{ t->position, t->color, t->intensity, t->range };
+                LightOverride o{ t->position, t->color, t->intensity, t->range, t->enabled };
                 change(o);
                 self->applyLight(key, o);
             };

@@ -795,6 +795,11 @@ private:
     // False (m_builderNote says why) for what has no eye yet (lights, effects, sounds).
     bool itemHidden(const Item& item) const;
     bool setItemHidden(const Item& item, bool hidden);
+    // The eye on a light, and on a playing effect or sound (EditorWatchUi.cpp): an effect stops emitting, a sound goes silent.
+    // Run-only: effects and sounds are what plays now, not saved in the level.
+    bool setLightHidden(const Item& item, bool hidden);
+    bool watchHidden(const Item& item) const;
+    bool watchSetHidden(const Item& item, bool hidden);
     // The script that runs a model (placed it and hooks events, or drives it with a state machine),
     // for the scene tree's script mark: false when no script code runs it (EditorWatchUi.cpp).
     bool modelScript(uint32_t id, Item& script, std::string& tip) const;

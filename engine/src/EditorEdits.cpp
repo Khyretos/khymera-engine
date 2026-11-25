@@ -95,6 +95,10 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
                 if (!l[name].is_number()) return fail("lights." + key + "." + name + " is not a number");
                 *dst = l[name].get<float>();
             }
+            if (l.contains("visible")) {
+                if (!l["visible"].is_boolean()) return fail("lights." + key + ".visible is not true or false");
+                o.visible = l["visible"].get<bool>();
+            }
             lights[key] = o;
         }
     }
@@ -194,8 +198,10 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
         ms[key] = { { "position", vec(p.position) }, { "yaw", tidy(p.yawDegrees) }, { "scale", vec(p.scale) }, { "tint", vec(p.tint) }, { "visible", p.visible } };
     j["models"] = ms;
     nlohmann::json ls = nlohmann::json::object();
-    for (const auto& [key, l] : lights)
+    for (const auto& [key, l] : lights) {
         ls[key] = { { "position", vec(l.position) }, { "color", vec(l.color) }, { "intensity", tidy(l.intensity) }, { "range", tidy(l.range) } };
+        if (!l.visible) ls[key]["visible"] = false;
+    }
     if (!ls.empty()) j["lights"] = ls;
     if (!groups.empty()) j["groups"] = groups;
     if (!added.empty()) j["added"] = added;

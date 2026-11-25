@@ -331,7 +331,7 @@ bool EditorModule::pickAt(float x, float y) {
     const Item* best = nullptr;
     float bestDist = iconRadius;
     for (const Item& it : items) {
-        if (it.kind != Kind::Light || itemLocked(it)) continue; // locked: clicks go through it
+        if (it.kind != Kind::Light || itemLocked(it) || itemHidden(it)) continue; // locked or hidden: clicks go through it
         Light* l = lightOf(*m_app, it.id);
         glm::vec2 at;
         if (!l || l->isDirectional || !editor::projectPoint(viewProj, rect, l->position, at)) continue;

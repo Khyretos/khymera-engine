@@ -939,6 +939,15 @@ void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uin
     }
 }
 
+bool ParticleLibrary::setHidden(EmitterId id, bool hidden) {
+    for (Emitter& e : m_emitters)
+        if (e.id == id) {
+            e.hidden = hidden;
+            return true;
+        }
+    return false;
+}
+
 void ParticleLibrary::update(float dt, const glm::vec3& wind) {
     m_clock += dt;
     for (Emitter& em : m_emitters) {
@@ -947,6 +956,7 @@ void ParticleLibrary::update(float dt, const glm::vec3& wind) {
         em.burst.resize(layers.size(), false);
         const float was = em.age;
         em.age += dt;
+        if (em.hidden) continue; // the editor's eye: time passes, nothing is emitted
         for (size_t i = 0; i < layers.size(); ++i) {
             const Layer& l = layers[i];
             if (em.age < l.delay) continue;

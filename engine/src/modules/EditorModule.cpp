@@ -290,7 +290,7 @@ void EditorModule::bindLua() {
         const std::string key = scripts->lightKey(slot);
         if (key.empty()) return luaL_error(L, "editor.light: %d is not a light a script placed", slot);
         const Light& li = m_app->lighting().at(slot);
-        const LightOverride before{ li.position, li.color, li.intensity, li.range };
+        const LightOverride before{ li.position, li.color, li.intensity, li.range, li.enabled };
         LightOverride after = before;
         after.position = ScriptVM::fieldVec3(L, 2, "pos", after.position);
         after.color = ScriptVM::fieldVec3(L, 2, "color", after.color);
@@ -713,16 +713,38 @@ void EditorModule::setItemLocked(const Item& item, bool on) {
     m_undo.push({ (on ? "Lock " : "Unlock ") + key, [apply, on] { apply(!on); }, [apply, on] { apply(on); } });
 }
 
+namespace {
+// The light in a slot (the key lights, then the many lights); null when there is none.
+Light* lightSlotPtr(Application& app, uint32_t slot) {
+    Lighting& l = app.lighting();
+    if (slot < uint32_t(Lighting::kMaxLights)) return &l.lights[slot];
+    const size_t i = slot - uint32_t(Lighting::kMaxLights);
+    return i < l.manyLights.size() ? &l.manyLights[i] : nullptr;
+}
+} // namespace
+
 bool EditorModule::itemHidden(const Item& item) const {
-    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_app) return false;
+    if (item.kind == Item::Kind::Light) {
+        const Light* l = lightSlotPtr(*m_app, item.id);
+        return l && !l->enabled;
+    }
+    if (item.kind == Item::Kind::Effect || item.kind == Item::Kind::Sound) return watchHidden(item);
+    auto* models = m_app->getModule<ModelModule>();
     return item.kind == Item::Kind::Model && models && !models->instanceVisible(item.id);
 }
 
 bool EditorModule::setItemHidden(const Item& item, bool hidden) {
     m_builderNote.clear();
-    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_app) return false;
+    if (item.kind == Item::Kind::Light) return setLightHidden(item, hidden);
+    if (item.kind == Item::Kind::Effect || item.kind == Item::Kind::Sound) {
+        if (itemHidden(item) == hidden) return true;
+        return watchSetHidden(item, hidden);
+    }
+    auto* models = m_app->getModule<ModelModule>();
     if (item.kind != Item::Kind::Model || !models) {
-        m_builderNote = "Only models can be hidden for now (lights, effects and sounds have no eye yet).";
+        m_builderNote = "Only models, lights, effects and sounds have an eye.";
         return false;
     }
     if (itemHidden(item) == hidden) return true;
@@ -740,6 +762,29 @@ bool EditorModule::setItemHidden(const Item& item, bool hidden) {
     m_undo.push({ hidden ? "Hide model" : "Show model", [this, id, hidden] { if (auto* m = m_app->getModule<ModelModule>()) m->setVisible(id, hidden); },
                   [this, id, hidden] { if (auto* m = m_app->getModule<ModelModule>()) m->setVisible(id, !hidden); } });
     m_builderNote = "The game's C++ code makes this model, so it is hidden until the game stops.";
+    return true;
+}
+
+bool EditorModule::setLightHidden(const Item& item, bool hidden) {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    const int slot = int(item.id);
+    if (!lightSlotPtr(*m_app, item.id)) return false;
+    if (itemHidden(item) == hidden) return true;
+    const std::string key = scripts ? scripts->lightKey(slot) : std::string();
+    if (!key.empty()) { // a light a script placed: the saved "visible" is the truth, as for models
+        const Light& li = m_app->lighting().at(slot);
+        const LightOverride before{ li.position, li.color, li.intensity, li.range, li.enabled };
+        LightOverride after = before;
+        after.visible = !hidden;
+        applyLight(key, after);
+        m_undo.push({ hidden ? "Hide " + key : "Show " + key, [this, key, before] { applyLight(key, before); }, [this, key, after] { applyLight(key, after); } });
+        return true;
+    }
+    // The game's own light (the sun, a C++ lamp): switched off for this run only.
+    m_app->lighting().at(slot).enabled = !hidden;
+    m_undo.push({ hidden ? "Hide light" : "Show light", [this, slot, hidden] { m_app->lighting().at(slot).enabled = hidden; },
+                  [this, slot, hidden] { m_app->lighting().at(slot).enabled = !hidden; } });
+    m_builderNote = "The game makes this light, so it is off until the game stops.";
     return true;
 }
 
@@ -1096,6 +1141,7 @@ void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
         l.color = o.color;
         l.intensity = o.intensity;
         l.range = o.range;
+        l.enabled = o.visible;
     }
     scripts->setLightOverride(key, o);
 }

@@ -69,6 +69,7 @@ struct LightOverride {
     glm::vec3 color{1.0f};
     float intensity = 1.0f;
     float range = 10.0f;
+    bool visible = true; // the Scene tree's eye: off = the light is switched off (saved as "visible": false)
 };
 
 // The edits to things scripts placed, by a stable key: the script file and

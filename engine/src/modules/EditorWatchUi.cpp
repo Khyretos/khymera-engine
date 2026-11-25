@@ -616,6 +616,66 @@ void EditorModule::watchItems(std::vector<Item>& out) const {
         out.push_back({ Kind::Soft, m.id, "Melting " + (m.name.empty() ? std::string("block") : m.name) + " (" + m.owner + ")" });
 }
 
+namespace {
+// Sounds the eye silenced: voice id -> the gain it had (run only; a voice that ended just leaves a stale entry).
+std::map<uint32_t, float>& mutedSounds() {
+    static std::map<uint32_t, float> m;
+    return m;
+}
+} // namespace
+
+bool EditorModule::watchHidden(const Item& item) const {
+    if (item.kind == Kind::Sound) return mutedSounds().count(item.id) != 0;
+    if (item.kind == Kind::Effect && !finishedOf(item.id)) {
+        const ParticleLibrary* lib = editor::watch::library(slotOf(item.id));
+        const ParticleLibrary::Emitter* e = emitterIn(lib, emitterOf(item.id));
+        return e && e->hidden;
+    }
+    return false;
+}
+
+bool EditorModule::watchSetHidden(const Item& item, bool hidden) {
+    if (item.kind == Kind::Sound) {
+        auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
+        if (!audio) return false;
+        const uint32_t id = item.id;
+        float gain = 1.0f;
+        for (const ActiveSound& s : audio->mixer().activeSounds())
+            if (s.id == id) gain = s.gain;
+        auto apply = [this, id, gain](bool mute) {
+            auto* a = m_app->getModule<AudioModule>();
+            if (!a) return;
+            if (mute) {
+                mutedSounds().emplace(id, gain);
+                a->mixer().setGain(id, 0.0f);
+            } else if (auto it = mutedSounds().find(id); it != mutedSounds().end()) {
+                a->mixer().setGain(id, it->second);
+                mutedSounds().erase(it);
+            }
+        };
+        apply(hidden);
+        m_undo.push({ hidden ? "Silence sound" : "Unmute sound", [apply, hidden] { apply(!hidden); }, [apply, hidden] { apply(hidden); } });
+        m_builderNote = "Only this playing sound: it is not saved in the level.";
+        return true;
+    }
+    if (item.kind == Kind::Effect && !finishedOf(item.id)) {
+        const uint32_t slot = slotOf(item.id), emitter = emitterOf(item.id);
+        ParticleLibrary* lib = editor::watch::library(slot);
+        if (!lib || !lib->setHidden(emitter, hidden)) {
+            m_builderNote = "That effect has stopped, so there is nothing to hide.";
+            return false;
+        }
+        auto apply = [slot, emitter](bool h) {
+            if (ParticleLibrary* l = editor::watch::library(slot)) l->setHidden(emitter, h);
+        };
+        m_undo.push({ hidden ? "Hide effect" : "Show effect", [apply, hidden] { apply(!hidden); }, [apply, hidden] { apply(hidden); } });
+        m_builderNote = "Only this playing effect: it is not saved in the level.";
+        return true;
+    }
+    m_builderNote = "A finished effect has nothing left to hide.";
+    return false;
+}
+
 bool EditorModule::watchBounds(const Item& item, glm::vec3& lo, glm::vec3& hi) const {
     if (!m_watchView) return false;
     const WatchViewState& w = *m_watchView;
