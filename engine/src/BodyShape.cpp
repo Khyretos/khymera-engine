@@ -460,9 +460,7 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
             glm::vec3 p;
             float d = 0.0f;
             const float depth = depthAt(hand, o, &p, &d);
-            // The swivel change is priced per degree (30 degrees = 9 mm of arm in the body): a swing's wind-up
-            // flipped the elbow 9 cm in one frame when the scan found a far swivel a few mm clearer (B23).
-            const float score = depth * 100.0f + std::abs(o - prev) * 0.03f + std::abs(o) * 0.001f;
+            const float score = depth * 100.0f + std::abs(o - prev) * 0.002f + std::abs(o) * 0.001f;
             if (score < bestScore) {
                 bestScore = score;
                 bestDepth = depth;
