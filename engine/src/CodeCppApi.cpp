@@ -8720,6 +8720,7 @@ constexpr ApiEntry kEntries[] = {
     { "RainStopped", "kke::Kind::RainStopped", "", "kke/Weather.h" },
     { "raise", "Rect raise(const glm::vec3& at, float radius, float metres)", "", "kke/Terrain.h" },
     { "Raise", "kke::TerrainBrushMode::Raise", "", "kke/TerrainBrush.h" },
+    { "raise", "void raise()", "Draws the keyboard over the other pages again (a page that opened later covers it).", "kke/modules/VirtualInputModule.h" },
     { "ran", "void ran(int node)", "`node` just ran: it and the wires into it light up for a moment.", "kke/ui/GraphEditor.h" },
     { "random", "bool random() const { return m_random; }", "", "kke/Weather.h" },
     { "random01", "float random01()", "", "kke/FaceRig.h" },

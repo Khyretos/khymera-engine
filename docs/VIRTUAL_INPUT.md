@@ -1,7 +1,9 @@
 # Virtual input: the on-screen keyboard and controller [theory]
 
-Task 231. For phones, kiosks, streaming and players without a keyboard or pad. Nothing was run on a screen yet: the key logic
-has unit tests; the drawing and the real key events are untested.
+Task 231. For phones, kiosks, streaming and players without a keyboard or pad. Run so far (headless, Xvfb, software rendering, 2026-11-25): the key logic has
+unit tests; the keyboard drew five labelled rows in the starter game (`KKE_VKEYBOARD=1`) and, opened with the pad's A over the
+code editor, mouse clicks on its keys typed `hi` and a new line into the editor. Frames were looked at. Not run yet: a touch
+screen, the symbol and game layers, sticky Shift, key repeat on screen.
 
 ## In a game
 

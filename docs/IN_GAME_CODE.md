@@ -1,7 +1,7 @@
 # The in-game code editor [theory]
 
 Task 230, first version. Edit a running game's Lua from inside the game, with a keyboard, the mouse, a finger or a controller.
-Not run yet: the text buffer has unit tests (`tests/test_code_buffer.cpp`); the page, the input and the save are untested.
+Run so far (headless, Xvfb, software rendering, 2026-11-25): the text buffer has unit tests (`tests/test_code_buffer.cpp`); the starter game opened the editor (`KKE_CODE_EDIT=game.lua`), real X key events (xdotool) moved the cursor and typed text into it, the pad's A opened the on-screen keyboard and mouse clicks on its keys typed into the editor. Frames were looked at. Not run yet: saving, the other pad buttons, a real controller, a touch screen.
 
 ```cpp
 app.addModule<kke::UiModule>();

@@ -173,7 +173,11 @@ void InGameCodeModule::show(bool on) {
     if (on) {
         refreshFiles();
         if (!m_doc) build();
-        if (m_doc) m_doc.show();
+        if (m_doc) {
+            m_doc.show();
+            m_doc.toFront(); // over the game's HUD
+        }
+        if (auto* v = m_app ? m_app->getModule<VirtualInputModule>() : nullptr) v->raise(); // the keyboard stays over the editor
         if (m_open.empty()) m_listFocus = true;
         m_drawnSerial = 0;
         m_statusChanged = true;
@@ -421,6 +425,8 @@ void InGameCodeModule::frameStart(const UpdateContext& ctx) {
         build();
         if (m_doc) {
             m_doc.show();
+            m_doc.toFront();
+            if (auto* v = m_app->getModule<VirtualInputModule>()) v->raise();
             m_drawnSerial = 0;
             m_statusChanged = true;
         }

@@ -2054,6 +2054,7 @@ void GameShellModule::onInput(const kke::InputEvent& e) {
 
 void GameShellModule::input(float dt) {
     if (!m_input || !m_capture.empty()) return;
+    if (blockKeys && blockKeys()) return; // a tool over the game has the pad (the code editor)
     if (m_captureCooldown > 0.0f) {
         m_captureCooldown -= dt;
         return;

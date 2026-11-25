@@ -36,6 +36,8 @@ public:
     // The keyboard along the bottom of the screen: height as a share of the window (default 0.4), kept 0.2 to 0.7.
     void showKeyboard(bool on);
     bool keyboardShown() const { return m_shown; }
+    // Draws the keyboard over the other pages again (a page that opened later covers it).
+    void raise();
     void setKeyboardHeight(float share);
     // Opens the keyboard when a text field takes the keyboard and closes it when it lets go (off by default; for touch games).
     void setAutoShow(bool on) { m_auto = on; }

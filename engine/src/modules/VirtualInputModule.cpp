@@ -99,7 +99,12 @@ void VirtualInputModule::build() {
     m_drawnSerial = 0;
     m_drawnKeys = m_kb.keys().size();
     m_shown ? m_doc.show() : m_doc.hide();
+    if (m_shown) m_doc.toFront();
     redraw();
+}
+
+void VirtualInputModule::raise() {
+    if (m_doc && m_shown) m_doc.toFront();
 }
 
 void VirtualInputModule::redraw() {
@@ -128,6 +133,7 @@ void VirtualInputModule::showKeyboard(bool on) {
     if (!on) m_kb.releaseAll();
     if (on && !m_doc) build();
     if (m_doc) on ? m_doc.show() : m_doc.hide();
+    if (m_doc && on) m_doc.toFront();
 }
 
 void VirtualInputModule::setKeyboardHeight(float share) {
