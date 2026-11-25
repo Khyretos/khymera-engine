@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**180 files cited, 0 still to trace** (the list is in
+**181 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -912,6 +912,47 @@ tileable-noise idea (wrapping the lattice at the period) as in Inigo Quilez's ar
 and Marc Olano, "Hash Functions for GPU Rendering" (JCGT 2020) for the PCG hash; the Sobel operator for normals from
 height, as in every normal-map tool; Wavefront MTL's PBR extension (Clara.io, 2015) for the .mtl keys.
 include "kke/NodeGraph.h"
+```
+
+## `engine/include/kke/MissionGrammar.h`
+
+```text
+The mission grammar (task 213, docs/DEPENDENCY_GRAPHS.md "Mission grammar"): a dungeon's mission, the
+graph of what the player must do and get (kke/DepGraph.h), written by rewrite rules that are data,
+not code. After Dormans 2010 ("Adventures in Level Design: Generating Missions and Spaces for Action
+Adventure Games", PCGames 2010): the mission is made apart from the space, from a start symbol by
+replacing symbols with small graphs until only terminals are left; written anew.
+
+  mission::Mission m = mission::generate(mission::defaultGrammar(), {.tier = "hard", .players = 2, .seed = 7});
+  // m.graph is a dep::Graph that passed dep::check(); m.tight names the edges whose child must be
+  // placed behind its parent in the space (the key behind the test that guards it).
+
+A rule replaces ONE non-terminal (its left side) with a small graph (its right side):
+  - nodes are symbols; a symbol with a rule is a non-terminal, one with a terminal entry becomes a dep node
+  - edges are needs / uses / unlocks; "tight" marks the placement rule (Dormans's tight edge: behind the
+    parent in space), anything else is loose (anywhere)
+  - `entry` nodes take over the edges that came into the replaced symbol, `exit` nodes those that left it
+    (a key-lock rule has two entries: the test that gives the key, and the lock on the way)
+  - `grow` marks a rule that makes more non-terminals; when the mission is as big as the tier asks, only
+    rules without it are used, so every derivation ends (validate() proves each symbol can end)
+  - `level` of a right-side node: "inherit" (the default), "+1" or a number: the act it belongs to. A slay
+    terminal has amount + perLevel * level foes (rising difficulty), times (1 + 0.5 (players - 1)) as in 210
+  - `newSkill` takes the next name from the grammar's pool for {skill} (and the last for {prev}); rules can
+    ask for minSkills / maxSkills already taught: kihon (learn alone), kihon-kata (repeat), kata (combine with an
+    older skill), kumite (test), the teaching structure of Dormans 2010
+
+The generator works from the goal's side as designers draw it: the start rule lays the three acts and
+the boss, the act rules grow them. A mission is kept only when dep::check() passes (a goal that can be
+reached, no key behind its own lock, no co-op step needed); else the next seed is tried. With two or more
+players every act also gets an optional co-op chest (minPlayers 2), never required.
+JSON (YAML through kke/DataFile.h):
+  { "name": "zelda3", "start": "Dungeon", "skills": ["sword", "bow"],
+    "terminals": { "Boss": { "kind": "goal", "label": "Boss", "minutes": 3 }, ... },
+    "rules": [ { "name": "dungeon", "lhs": "Dungeon", "weight": 1,
+                 "nodes": [ "Entrance", { "symbol": "Act", "level": "0" }, "Boss" ],
+                 "edges": [ [0, 1], [1, 2] ], "entry": [0], "exit": [2] } ] }
+  an edge is [from, to] or { "from": 0, "to": 1, "kind": "unlocks", "tight": true }.
+Pure CPU, no GPU, no window.
 ```
 
 ## `engine/include/kke/Mocap.h`
