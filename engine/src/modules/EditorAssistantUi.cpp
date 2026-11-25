@@ -47,6 +47,7 @@ namespace fs = std::filesystem;
 namespace {
 
 using editor_windows::kAssistant;
+using editor_windows::kInspector;
 constexpr int kMicRate = 16000; // what speech servers want
 
 // One line of the conversation as the panel shows it.
@@ -88,6 +89,7 @@ struct AssistantState {
     bool alone = false;                         // this program is that window (KKE_EDITOR_PAGE=assistant)
     uint16_t editorPort = 0;                    // alone: the editor's live link, which its tools and Show me work on
     bool focusInput = false;                    // assistantDraft: the box gets the keyboard next frame
+    gui::Id lastDock = 0;                       // the dock it was last in: Dock back puts it there again
 };
 
 AssistantState& state() {
@@ -337,6 +339,31 @@ void EditorModule::showAssistant() {
     focusWindow(kAssistant);
 }
 
+void EditorModule::dockAssistantBack(unsigned lastDock) {
+    // Back under the Inspector, as the layout first put it (defaultLayout). Its old dock when that is still the lower half
+    // of the Inspector's column; ImGui drops an emptied dock, so usually the Inspector's dock is split again, the lower
+    // part for the chat. A narrow window (panels tabbed) makes it a tab beside the Inspector, as the layout does.
+    gui::dock::Window inspector;
+    gui::dock::Node in, was;
+    if (!gui::dock::window(gui::hash(kInspector), inspector) || inspector.dockId == 0 || !gui::dock::node(inspector.dockId, in)) {
+        m_status = "No Inspector dock to put the assistant under: View > Reset Layout puts every panel back in its place";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return;
+    }
+    gui::Id to = 0;
+    if (m_panelsTabbed) to = inspector.dockId;
+    else if (lastDock != 0 && gui::dock::node(lastDock, was) && was.leaf && was.parent != 0 && was.parent == in.parent && was.splitAxis == 1 &&
+             was.childIndex == 1)
+        to = lastDock;
+    else {
+        gui::Id rest = inspector.dockId;
+        to = gui::dock::split(inspector.dockId, gui::Dir::Down, 0.45f, &rest);
+    }
+    gui::dock::put(kAssistant, to);
+    log::get(name())->info("assistant docked back under the Inspector");
+    state().dockFrames = 3;
+}
+
 void EditorModule::assistantPanel() {
     AssistantState& s = state();
     readEvents(s); // a turn keeps going with the panel closed
@@ -392,7 +419,11 @@ void EditorModule::assistantPanel() {
     gui::beginDisabled(running);
     ui::fieldLabel("Model");
     // The buttons after it; in a narrow panel they go on the next line, so the model's name still shows.
-    const float buttonsW = (s.alone ? 4.0f : 5.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
+    // Floating (its tab dragged out): a button puts it back at the lower right, where it was.
+    gui::dock::Window self;
+    const bool floating = !s.alone && gui::dock::window(gui::hash(kAssistant), self) && self.dockId == 0;
+    if (!s.alone && !floating && self.dockId != 0) s.lastDock = self.dockId;
+    const float buttonsW = (s.alone ? 4.0f : floating ? 6.0f : 5.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
     const bool narrowRow = gui::contentRegionAvail().x - buttonsW < fs * 9.0f;
     gui::setNextItemWidth(narrowRow ? -1.0f : -buttonsW);
     if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
@@ -442,6 +473,12 @@ void EditorModule::assistantPanel() {
                            "Pop out: the chat in a window of its own, to put on another screen. It keeps this conversation and still works "
                            "on this editor. Close that window to have the chat back here."))
             popOutAssistant();
+        if (floating) {
+            gui::sameLine();
+            if (ui::iconButton(tb::LayoutSidebarRight, "dockback",
+                               "Dock back: put the chat at the lower right again, under the Inspector, where it was before you dragged it out."))
+                dockAssistantBack(s.lastDock);
+        }
     }
     if (!s.config.empty() && s.config.filename() == "assistant.example.yaml")
         ui::hint("Using the example config (Ollama on this PC). Copy it to ~/.config/kke/assistant.yaml to set your own models.");
@@ -490,8 +527,10 @@ void EditorModule::assistantPanel() {
                 for (size_t p = 0; p < pages.size() && !s.alone; ++p) {
                     gui::pushId(int(p));
                     const std::string name = fs::path(pages[p].substr(0, pages[p].find('#'))).stem().string();
-                    if (ui::button(tb::Book, name.c_str(), ("Open " + pages[p] + " in the editor's Manual tab.").c_str()) && !openManualPage(pages[p]))
+                    if (ui::button(tb::Book, name.c_str(), ("Open " + pages[p] + " in the editor's Manual tab.").c_str()) && !openManualPage(pages[p])) {
                         m_status = "No manual page " + pages[p] + " in this program's manual";
+                        m_statusUntil = float(gui::time()) + 6.0f;
+                    }
                     gui::popId();
                     if (p + 1 < pages.size()) gui::sameLine();
                 }

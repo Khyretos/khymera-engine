@@ -101,7 +101,9 @@ void EditorModule::codeAiStrip(const std::string& path, const std::string& text,
         ui::explain("Ask the AI", "Say what these lines should do instead. The assistant answers with the new lines as a suggested edit above "
                                   "the code: read the diff, then Accept or Reject it. Nothing changes before you accept.",
                     "Ctrl+I");
-        const bool esc = gui::isItemActive() && gui::isKeyPressed(Key::Escape, false);
+        // Escape ends the text box in the same frame it is pressed, so the box is no longer active by now: ask whether it
+        // was active or has just let go.
+        const bool esc = (gui::isItemActive() || gui::isItemDeactivated()) && gui::isKeyPressed(Key::Escape, false);
         gui::sameLine();
         const bool send = ui::iconButton(tb::Send, "aiAskSend", "Ask the assistant for this change (Enter).");
         gui::sameLine();
@@ -115,6 +117,7 @@ void EditorModule::codeAiStrip(const std::string& path, const std::string& text,
             showAssistant();
             m_aiAskOpen = false;
             m_status = "Asked the assistant: its suggestion shows above the code";
+            m_statusUntil = float(gui::time()) + 6.0f;
         }
     }
 
@@ -154,14 +157,17 @@ void EditorModule::codeAiStrip(const std::string& path, const std::string& text,
                 aitools::markSuggestion(sug.id, aitools::Suggestion::State::Accepted);
                 showCodeAt(path, std::max(sug.line, 1), 1);
                 m_status = "Accepted: " + (sug.title.empty() ? where : sug.title) + " (not saved yet)";
+                m_statusUntil = float(gui::time()) + 6.0f;
             } else {
                 m_status = "Can't accept it: " + error;
+                m_statusUntil = float(gui::time()) + 6.0f;
             }
         }
         gui::sameLine();
         if (ui::button(tb::X, "Reject", "Leave the file as it is and drop this suggestion.")) {
             aitools::markSuggestion(sug.id, aitools::Suggestion::State::Rejected);
             m_status = "Rejected: " + (sug.title.empty() ? where : sug.title);
+            m_statusUntil = float(gui::time()) + 6.0f;
         }
         gui::sameLine();
         if (ui::button(tb::Eye, "Show the lines", "Scroll the code to the lines this suggestion changes."))
@@ -178,7 +184,10 @@ void EditorModule::aiTick() {
         if (!done.insert(p.id).second || p.label.empty()) continue;
         const double left = std::max(1.0, p.until - aitools::now());
         ui::pulse(p.label.c_str(), left);
-        if (!p.note.empty()) m_status = p.label + ": " + p.note;
+        if (!p.note.empty()) {
+            m_status = p.label + ": " + p.note; // the note shows in the status bar while the control beats
+            m_statusUntil = float(gui::time() + left) + 3.0f;
+        }
     }
 }
 

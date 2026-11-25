@@ -3073,6 +3073,7 @@ constexpr ApiEntry kEntries[] = {
     { "disturbance", "float disturbance() const", "Sum of how much mist was moved from its rest over the map (cells: |change| summed), for tests and the demo's log: \"how much did that swing move?\".", "kke/GroundMist.h" },
     { "Dlc", "kke::packs::Kind::Dlc", "One of kke::packs::Kind: Content packs: DLC and mods (docs/MODDING.md).", "kke/ContentPacks.h" },
     { "doAccessActions", "void doAccessActions()", "Carries out what the screen reader asked: focus, click, increment, decrement and so on.", "kke/modules/UiModule.h" },
+    { "dockAssistantBack", "void dockAssistantBack(unsigned lastDock)", "a floating assistant back in its dock at the lower right (EditorAssistantUi.cpp)", "kke/modules/EditorModule.h" },
     { "dockSpace", "Id dockSpace(Id id, Vec2 size = Vec2(0.0f), int dockNodeFlags = 0)", "a dock space filling size in the current window: panels dock into it", "kke/Gui.h" },
     { "dockSpaceOverViewport", "Id dockSpaceOverViewport(Id id = 0, int dockNodeFlags = 0)", "a dock space over the whole screen (id 0: one made up)", "kke/Gui.h" },
     { "docsHelp", "void docsHelp()", "F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.", "kke/modules/EditorModule.h" },

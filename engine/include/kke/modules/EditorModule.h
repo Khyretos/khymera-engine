@@ -420,6 +420,7 @@ public:
     char m_aiAskBuf[512] = {};
     // The assistant's chat, docked lower right (or the whole window when it runs on its own).
     void assistantPanel();
+    void dockAssistantBack(unsigned lastDock); // a floating assistant back in its dock at the lower right (EditorAssistantUi.cpp)
     // The assistant in a window of its own (Kees 2026-11-24: "it can float as its own window"): Pop out starts this
     // program again with KKE_EDITOR_PAGE=assistant, which shows only the chat and works on this editor over its live
     // link. assistantWindow draws that program's one window; true while it is that program.
