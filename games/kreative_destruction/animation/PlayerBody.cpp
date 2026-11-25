@@ -2503,6 +2503,20 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         m_hangResidual *= std::exp(-8.0f * dt);
         m_hangWallResidual *= std::exp(-8.0f * dt);
     }
+    // B23 (2026-11-25): KKE_JOINT_LOG=1 logs the right arm each frame of a two-handed swing, drawn and as the clip has it
+    // (model space, metres): what the motion verifier's twitches are checked against.
+    static const bool jointLog = std::getenv("KKE_JOINT_LOG") != nullptr;
+    if (jointLog && m_twoHand.active()) {
+        static const int arm[3] = { boneNamed(m_rig, "upperarm_r"), boneNamed(m_rig, "lowerarm_r"), boneNamed(m_rig, "hand_r") };
+        const std::vector<glm::mat4> drawnM = kke::poseToModel(m_rig, pose), clipM = kke::poseToModel(m_rig, m_player->pose());
+        std::string line = fmt::format("joints t {:.3f}", m_twoHand.t);
+        for (const int b : arm) {
+            if (b < 0) continue;
+            const glm::vec3 d(drawnM[static_cast<size_t>(b)][3]), c(clipM[static_cast<size_t>(b)][3]);
+            line += fmt::format(" | {} drawn ({:.3f},{:.3f},{:.3f}) clip ({:.3f},{:.3f},{:.3f})", m_rig.bones[static_cast<size_t>(b)].name, d.x, d.y, d.z, c.x, c.y, c.z);
+        }
+        kke::log::get("Player")->info("{}", line);
+    }
     if (m_statsOn || m_popLog) m_drawn = pose;
     verifyFrame(loco, pose, dt);
     kke::poseToLocals(pose, *locals);
