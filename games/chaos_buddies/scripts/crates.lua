@@ -392,6 +392,7 @@ hook.Add("Think", "cb.crates.carry", function()
   if shared.cb.over then return end
   shared.cb.each(function(person)
     local st = stateOf(person)
+    if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
     if person.pressed("interact") then
       st.held, st.start = true, kke.time()
       if not st.c and not nearButton(person) then

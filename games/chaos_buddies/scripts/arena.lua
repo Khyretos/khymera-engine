@@ -463,10 +463,14 @@ shared.cb.rayParts = function(from, dir, maxDist, evenGone)
         end
       end
       if ok and n and tmin < bestT then best, bestT, bestN, bestS = true, tmin, n, s end
+      -- starting inside the box (someone in a hole through it): a hit right
+      -- away, marked inside (the proof camera put its eye through the wall
+      -- round a breach: PC MVP12 at 170 s)
+      if ok and not n and bestT > 0 then best, bestT, bestN, bestS = "inside", 0, dir * -1, s end
     end
   end
   if not best then return nil end
-  return { pos = from + dir * bestT, normal = bestN, part = bestS.part, team = bestS.team, distance = bestT }
+  return { pos = from + dir * bestT, normal = bestN, part = bestS.part, team = bestS.team, distance = bestT, inside = best == "inside" }
 end
 
 -- The player is on the red team for the MVP (the rival AI is blue, D15).

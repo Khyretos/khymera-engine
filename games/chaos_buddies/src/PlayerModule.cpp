@@ -427,6 +427,12 @@ void PlayerModule::registerLua() {
         lua_pushnumber(L, lua_Number(gripEdge()));
         return 2;
     });
+    // player.down([on]) -> on: knocked out (no move, jump or climb input) while true.
+    vm.registerFunction("player", "down", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) setDown(lua_toboolean(L, 1));
+        lua_pushboolean(L, down());
+        return 1;
+    });
     // player.loseGrip() -> true when the hands let go (and the body falls).
     vm.registerFunction("player", "loseGrip", [this](lua_State* L) {
         lua_pushboolean(L, loseGrip());
@@ -672,6 +678,12 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         ls.runSpeed = m_baseSpeeds->y * m_speedScale;
         ls.sprintSpeed = m_baseSpeeds->z * m_speedScale;
     }
+    // Knocked out (Chaos Buddies, setDown): no walking, jumping or climbing until the script lets go.
+    if (m_down) {
+        li.move = glm::vec3(0.0f);
+        li.fast = li.slow = false;
+        m_jumpQueued = false;
+    }
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;
     // Crouch (C, pad B) lets go of a ledge; on the ground it crouches (a toggle). Task 122d: under
@@ -706,7 +718,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
-    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, true, dt);
+    // Knocked out (setDown): the script's ragdoll draws and places the body, so the walk doesn't.
+    if (m_mannequin && !m_down) m_mannequin->update(*m_loco, world, m_player, drawFeet, true, dt);
     updateSkin();
     playSteps(dt);
     if (onHeldCpp && m_heldModel && m_mannequin) {

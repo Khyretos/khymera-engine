@@ -1,7 +1,10 @@
 {
   "// what": "Match settings (docs/SPEC.md, design/09). Edit in the editor or here; nothing in code.",
   "teams": 2,
-  "base_material": { "frame": "steel", "wall": "brick" },
+  "base_material": {
+    "frame": "steel",
+    "wall": "brick"
+  },
   "win_demolish_pct": 90,
   "wall_share": 0.05,
   "time_limit_min": 0,
@@ -12,5 +15,17 @@
   "// health": "Each person's health (design/05). At 0 you are knocked out and start again at your base.",
   "health": 100,
   "// barbed_wire": "Coils along the top of every outer wall (Kees 2026-11-24): climbing onto it hurts and you lose your grip, so you breach with C4 instead. damage = per touch, at most one touch a second; a shape named with 'no wire' gets none.",
-  "barbed_wire": { "damage": 2, "height_m": 0.35, "piece_m": 2.0, "material": "aluminium" }
+  "barbed_wire": {
+    "damage": 2,
+    "height_m": 0.35,
+    "piece_m": 2.0,
+    "material": "aluminium"
+  },
+  "// knockout": "Knocked out (Kees 2026-11-24, design/05): a full charged slap (slap at least full_slap of its charge) or a wall stone flying at least stone_mps drops you as a ragdoll; no health lost. You get up by yourself, at most max_s later; get-up protection for protect_s after.",
+  "knockout": {
+    "full_slap": 0.95,
+    "stone_mps": 6.0,
+    "max_s": 6.0,
+    "protect_s": 1.5
+  }
 }

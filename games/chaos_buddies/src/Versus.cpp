@@ -213,6 +213,17 @@ void VersusModule::registerLua() {
         lua_pushboolean(L, m_p2->loseGrip());
         return 1;
     });
+    vm.registerFunction("p2", "down", [this](lua_State* L) {
+        if (lua_gettop(L) >= 1) m_p2->setDown(lua_toboolean(L, 1));
+        lua_pushboolean(L, m_p2->down());
+        return 1;
+    });
+    vm.registerFunction("p2", "body", [this](lua_State* L) {
+        const auto id = m_p2->bodyInstance();
+        if (id) lua_pushinteger(L, static_cast<lua_Integer>(id));
+        else lua_pushnil(L);
+        return 1;
+    });
     vm.registerFunction("p2", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_p2->setSpeedScale(float(luaL_checknumber(L, 1)));
         lua_pushnumber(L, lua_Number(m_p2->speedScale()));

@@ -28,6 +28,11 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `LEVEL=name` | Plays `levels/<name>.level.json` instead of the arena |
 | `VIEW=first`, `PITCH=-80` | Starts in first person, looking down |
 | `PROOF=chase` | The camera follows the rival from behind its shoulder, the way a player sees it (for videos) |
+| `PROOF=wire` | You try to climb the red wall, first bare, then from crate steps into the barbed wire (with `RIVAL=0`) |
+| `PROOF=hammer` | You walk up to the red wall with a sledgehammer and swing: 4 hits crack it, the 5th bursts it (with `RIVAL=0`) |
+| `PROOF=knockout` | At 11 s a full slap knocks you out: the body falls as a ragdoll and gets up by itself (with `RIVAL=0`) |
+| `PROOF=jump` | You jump on the open field (the jump pose) (with `RIVAL=0`) |
+| `RIVAL_DEBUG=1` | The rival logs its path and the wall boxes near it |
 
 A filmed run: `KKE_MAIN_MENU=0 KKE_OPTION_PROOF=chase KKE_OPTION_FILL_PAD=5 KKE_FIXED_DT=60 KKE_SHOTS=... ./games/chaos_buddies`.
 

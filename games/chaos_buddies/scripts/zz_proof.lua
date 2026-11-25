@@ -18,6 +18,80 @@
 --                            Run it with KKE_OPTION_RIVAL=0.
 
 local mode = kke.option and kke.option("proof")
+--   KKE_OPTION_PROOF=knockout  a full slap from in front knocks you (player 1)
+--                            out at 11 s (after spawn protection): the body falls as a ragdoll and gets
+--                            up by itself; the log says how long it lay.
+--   KKE_OPTION_PROOF=hammer  you (player 1) walk up to the red outer wall
+--                            with a sledgehammer and swing at it: hits 1 to 4
+--                            chip and crack it, the 5th bursts it (Kees
+--                            2026-11-24 22:47). Run it with KKE_OPTION_RIVAL=0.
+if mode == "hammer" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.red -- its outside is in the sun
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (base and me and shared.cb.equip) then
+    print("zz_proof.lua: hammer proof needs the red base and items.lua")
+    return
+  end
+  local out = base.gate.out
+  local side = Vec(-out.z, 0, out.x)
+  local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 1.5
+  local t0, step, nextSwing = kke.time(), 0, 0
+  hook.Add("Tick", "cb.proof.hammer", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(spot + out * 6, out * -1)
+      shared.cb.equip(me, "sledgehammer")
+      print("proof hammer: walking up to the red wall with a sledgehammer")
+    elseif step == 1 then
+      player.steer(out * -1)
+      if (player.position() - spot):length() < 0.4 or now > 6 then
+        player.steer(nil)
+        step, nextSwing = 2, kke.time() + 0.6
+      end
+    elseif step == 2 and kke.time() >= nextSwing then
+      shared.cb.useHeld("p1")
+      nextSwing = kke.time() + 1.4
+    end
+  end)
+  print("zz_proof.lua: hammer proof")
+  return
+end
+--   KKE_OPTION_PROOF=jump    you (player 1) run and jump on the open field
+--                            (the jump pose, Kees 2026-11-24: arms out in a T).
+if mode == "jump" then
+  local t0, step, nextJump = kke.time(), 0, 0
+  hook.Add("Tick", "cb.proof.jump", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
+    elseif step == 1 and now >= 2 then
+      player.steer(Vec(1, 0, 0))
+      if kke.time() >= nextJump then player.jump(); nextJump = kke.time() + 1.5 end
+    end
+  end)
+  print("zz_proof.lua: jump proof")
+  return
+end
+if mode == "knockout" then
+  local t0, done, moved = kke.time(), false, false
+  hook.Add("Tick", "cb.proof.knockout", function()
+    local now = kke.time() - t0
+    if not moved and now >= 8 then
+      moved = true -- out on the open field between the bases, so it falls on grass
+      player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
+    end
+    if not done and now >= 11 then -- after the spawn protection
+      done = true
+      local me = player.position()
+      local ok = shared.cb.knockOut("p1", me + player.facing() * 1.2, 11, "a full slap (proof)")
+      print("proof knockout: knocked out " .. tostring(ok))
+    end
+  end)
+  print("zz_proof.lua: knockout proof")
+  return
+end
 if mode == "wire" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not (base and player and player.steer) then
@@ -101,7 +175,13 @@ hook.Add("Tick", "cb.proof", function(dt)
   local hit = physics.raycast(head, dir, len)
   local part = shared.cb.rayParts and shared.cb.rayParts(head, dir, len, true)
   local d = math.min(hit and hit.distance or len, part and part.distance or len)
-  if d < len then eye = head + dir * math.max(0.6, d - 0.3) end
+  if part and part.inside then
+    -- going through a hole in a wall: the eye follows right behind the head,
+    -- through the same hole, not round it through the cracked stones
+    eye = head - heading * 0.8 + Vec(0, 0.2, 0)
+  elseif d < len then
+    eye = head + dir * math.max(0.6, d - 0.3)
+  end
   local look = r.pos + heading * AHEAD + Vec(0, 1.0, 0)
   camera.hold(eye, look, { blend = 0 })
   if kke.time() >= nextLog then

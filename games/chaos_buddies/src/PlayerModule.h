@@ -104,6 +104,11 @@ public:
     // letting go of it (kke::Locomotion::loseGrip).
     const char* gripState() const;
     bool loseGrip() { return m_loco && m_loco->loseGrip(); }
+    // Chaos Buddies' knockout (a full slap, a fast wall stone): while down the
+    // player takes no move, jump or crouch input; the game's script lays the
+    // body down (ragdoll.*) and keeps the feet under it (teleport).
+    void setDown(bool down) { m_down = down; }
+    bool down() const { return m_down; }
     // How high (world y) the edge the hands hold is; 0 when gripState() is nullptr.
     float gripEdge() const;
     glm::vec3 position() const;
@@ -144,6 +149,7 @@ private:
 
     kke::Application* m_app = nullptr;
     float m_speedScale = 1.0f; // player.speedScale (Chaos Buddies: carrying crates)
+    bool m_down = false;       // setDown (Chaos Buddies: knocked out)
     std::optional<glm::vec3> m_baseSpeeds; // walk, run, sprint before the scale
     kke::RigidBodyModule* m_rigid = nullptr;
     kke::InputModule* m_input = nullptr;

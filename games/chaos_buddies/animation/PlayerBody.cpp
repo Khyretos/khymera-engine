@@ -1896,6 +1896,39 @@ float PlayerBody::strideRate(float speed, float* warp) const {
 
 // The clip is the base; CharacterIk puts the feet (and, for stand-in
 // poses, the hands) where the world says they are and leans the body.
+// The jump clips (UAL Jump_Start, Jump_Loop) hold the arms out sideways,
+// almost a T (Kees 2026-11-24: "arms out almost in a T"). In the air each
+// upper arm swings down about its shoulder until the arm is at most
+// kJumpArmFromDown from straight down: out a little for balance, as people
+// jump. Eased in and out so the take-off and landing don't snap.
+void PlayerBody::lowerJumpArms(kke::Pose& pose, bool jumping, float dt) {
+    constexpr float kJumpArmFromDown = glm::radians(38.0f);
+    constexpr float kEase = 10.0f; // 1/s
+    m_airArms += ((jumping ? 1.0f : 0.0f) - m_airArms) * std::min(1.0f, kEase * dt);
+    if (m_airArms < 0.01f || pose.size() != m_rig.bones.size()) return;
+    const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
+    for (int i = 0; i < 2; ++i) {
+        const int up = boneNamed(m_rig, i == 0 ? "upperarm_l" : "upperarm_r"), hand = boneNamed(m_rig, i == 0 ? "hand_l" : "hand_r");
+        if (up < 0 || hand < 0) continue;
+        const glm::vec3 shoulder(world[size_t(up)][3]), wrist(world[size_t(hand)][3]);
+        if (glm::length(wrist - shoulder) < 1e-4f) continue;
+        const glm::vec3 d = glm::normalize(wrist - shoulder), down(0.0f, -1.0f, 0.0f);
+        const float fromDown = std::acos(std::clamp(glm::dot(d, down), -1.0f, 1.0f));
+        if (fromDown <= kJumpArmFromDown) continue;
+        const glm::vec3 axis = glm::cross(d, down);
+        if (glm::length(axis) < 1e-4f) continue;
+        const glm::quat swing = glm::angleAxis((fromDown - kJumpArmFromDown) * m_airArms, glm::normalize(axis));
+        // In the parent's frame: local' = parent^-1 * swing * parent * local.
+        const int parent = m_rig.bones[size_t(up)].parent;
+        glm::quat pr(1.0f, 0.0f, 0.0f, 0.0f);
+        if (parent >= 0) {
+            const glm::mat3 m(world[size_t(parent)]);
+            pr = glm::quat_cast(glm::mat3(glm::normalize(m[0]), glm::normalize(m[1]), glm::normalize(m[2])));
+        }
+        pose[size_t(up)].r = glm::normalize(glm::inverse(pr) * swing * pr * pose[size_t(up)].r);
+    }
+}
+
 void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::RigidWorld::CharacterId id, float dt) {
     std::vector<glm::mat4>* locals = m_models->boneLocals(m_instance);
     if (!locals) return;
@@ -1903,6 +1936,10 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     kke::Pose pose = m_player->pose();
     const State st = loco.state();
     const float progress = loco.traversalProgress();
+    {
+        const kke::AnimState* cur = m_player->layer(0).current();
+        lowerJumpArms(pose, st == State::Air && cur && (cur == m_jump || cur == m_fall), dt);
+    }
     auto ground = [&world](const glm::vec3& from, glm::vec3& hit, glm::vec3& normal) {
         const kke::RigidWorld::RayHit h = world.raycast(from, glm::vec3(0, -1, 0), 1.2f);
         if (!h.hit || h.normal.y < 0.5f) return false;

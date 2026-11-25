@@ -15,6 +15,8 @@
 --   carry(size, color) / carry(nil) / carry() -> centre: a crate locked in both arms
 --   eye()       camera position and forward (aiming)
 --   teleport(pos, facing)
+--   grip(), loseGrip()   what the hands hold (barbed wire)
+--   down(on), body()     knocked out (no input) and the body's model instance (knockout.lua)
 -- shared.cb.people[id], and shared.cb.each(fn) calls fn(person) for everyone in.
 
 shared.cb = shared.cb or {}
@@ -35,6 +37,8 @@ local p1 = {
   teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
   grip = function() if player.grip then return player.grip() end end,
   loseGrip = function() return player.loseGrip and player.loseGrip() end,
+  down = function(on) if player.down then return player.down(on) end end,
+  body = function() if player.body then return player.body() end end,
 }
 
 local has2 = p2 ~= nil
@@ -54,6 +58,8 @@ local q = {
   teleport = function(at, face) p2.teleport(at, face) end,
   grip = function() if p2.grip then return p2.grip() end end,
   loseGrip = function() return p2.loseGrip and p2.loseGrip() end,
+  down = function(on) if p2.down then return p2.down(on) end end,
+  body = function() if p2.body then return p2.body() end end,
 }
 
 shared.cb.people = { p1 = p1, p2 = q }

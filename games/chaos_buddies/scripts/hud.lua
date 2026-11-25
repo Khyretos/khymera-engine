@@ -39,8 +39,12 @@ local hud = ui.open([[
   .slot { display: inline-block; width: 146dp; margin-right: 8dp; padding: 6dp 10dp; background-color: #10141ec0;
           border-radius: 9dp; border-width: 2dp; border-color: #00000000; font-size: 16dp; }
   .slotname { font-size: 12dp; color: #9aa3b8; }
+  .hurt { display: none; position: absolute; top: 0; height: 100%; box-sizing: border-box; border-width: 26dp; border-color: #ff2a2a00; }
+  #hurt1 { left: 0; width: 100%; }
+  #hurt2 { left: 50%; width: 50%; }
 </style></head>
 <body>
+  <div class="hurt" id="hurt1"></div><div class="hurt" id="hurt2"></div>
   <div id="top">
     <div class="team"><div id="redtext">Red base 0%</div><div class="bar"><div class="fill" id="redfill"></div></div></div>
     <div class="team"><div id="bluetext">Blue base 0%</div><div class="bar"><div class="fill" id="bluefill"></div></div></div>
@@ -126,6 +130,15 @@ hook.Add("Think", "cb.hud.me", function()
       local h = cbs.health(person.id)
       set("health" .. n, string.format("Health %d", math.ceil(h)))
       prop("health" .. n, "color", (hurtAt[person.id] or -10) > kke.time() - 0.6 and "#ff5544" or "#e8e4dc")
+      -- and a red edge round your view that fades in 0.6 s (PC MVP12: the red
+      -- health text alone was easy to miss)
+      local since = kke.time() - (hurtAt[person.id] or -10)
+      local a = since < 0.6 and math.floor(170 * (1 - since / 0.6)) or 0
+      prop("hurt" .. n, "display", a > 0 and "block" or "none")
+      if a > 0 then
+        prop("hurt" .. n, "border-color", string.format("#ff2a2a%02x", a))
+        prop("hurt" .. n, "width", cbs.count() > 1 and "50%" or "100%")
+      end
     end
     local p = cbs.protectedFor and cbs.protectedFor(person.id) or 0
     if p > 0 then

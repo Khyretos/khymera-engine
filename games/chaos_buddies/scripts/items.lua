@@ -351,7 +351,7 @@ input.define("cb_stow", "Put your item away / take it out", "G", "lb")
 
 local function boom(pos, it, who)
   breakable.blast(pos, it.blast_radius, it.blast_impulse, it.blast_push)
-  if fx then fx.play(it.blast_impulse >= 1e6 and "explosion" or "shockwave", pos) end
+  if fx then fx.play(it.fx or (it.blast_impulse >= 1e6 and "explosion" or "shockwave"), pos) end
   if audio then audio.impact(pos, "Stone", math.min(1, it.blast_impulse / 1e6)) end
   if camera.shake then camera.shake(math.min(1, it.blast_impulse / 2e6), 0.5) end
   -- crates in reach fly, bodies are thrown (crates.lua, slap.lua, rival.lua)
@@ -364,13 +364,53 @@ shared.cb.boom = boom -- the rival sets off its C4 with it
 local charges = {} -- placed C4: {pos, at, mark, inst, it, who}
 
 local use = {}
+-- A wall part takes hits_to_break sledgehammer hits (Kees 2026-11-24 22:47,
+-- design/05 "How a wall breaks"): each hit chips stone and dust off it and
+-- its crack grows; the last one bursts it, the pieces flying out away from
+-- the hammer. Anything else (a crate, the ground) takes the hit at once.
+local hammered = {} -- wall part -> {hits, cracks = {decal ids}}
+local function hammerWall(at, normal, part, it, who)
+  local h = hammered[part] or { hits = 0, cracks = {} }
+  hammered[part] = h
+  h.hits = h.hits + 1
+  local need = it.hits_to_break or 5
+  if fx then
+    fx.play("stone_chips", at, { normal = normal, scale = 0.6 + 0.15 * h.hits })
+    fx.play("dust", at, { normal = normal, scale = 0.5 + 0.1 * h.hits })
+  end
+  if h.hits < need then
+    if decal then
+      local id = decal.place("crack", at, { normal = normal, size = 0.8 + 0.4 * h.hits, angle = h.hits * 1.3, color = Vec(0.25, 0.2, 0.18) })
+      if id then h.cracks[#h.cracks + 1] = id end
+    end
+    if audio then audio.impact(at, "Stone", 0.35 + 0.1 * h.hits) end
+    if camera.shake then camera.shake(0.15 + 0.05 * h.hits, 0.2) end
+    print(string.format("sledgehammer: hit %d of %d on a wall part", h.hits, need))
+    return
+  end
+  -- the last hit: the cracks go with the stones, which burst out
+  if decal then for _, id in ipairs(h.cracks) do decal.remove(id) end end
+  hammered[part] = nil
+  print(string.format("sledgehammer: hit %d of %d, the wall part bursts", h.hits, need))
+  -- just inside the face it was hit on, so the stones go out the far side
+  -- and round the hammer; dust and stone, no fireball
+  if fx then fx.play("stone_chips", at, { normal = normal * -1, scale = 2.2 }) end
+  boom(at - normal * 0.08, { blast_impulse = it.burst_impulse or 2e6, blast_radius = it.burst_radius or 1.0,
+    blast_push = it.burst_push or 7, radius_m = it.reach_m, person = it.person, fx = "dust" }, who)
+end
 use.sledgehammer = function(person, it)
   local from = person.pos() + Vec(0, 1.2, 0)
   local dir = person.facing()
   local hit = physics.raycast(from, dir, it.reach_m)
+  local wall = shared.cb.rayParts and shared.cb.rayParts(from, dir, it.reach_m) or nil
+  if wall and wall.inside then wall = nil end
+  if wall and hit and (hit.pos - from):length() < wall.distance - 0.05 then wall = nil end -- something in front of it
   person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1 })
-  if hit then
-    timer.Simple(0.25, function() boom(hit.pos, it, person.id) end) -- the head lands a beat after the swing starts
+  -- the head lands a beat after the swing starts
+  if wall then
+    timer.Simple(0.25, function() hammerWall(wall.pos, wall.normal, wall.part, it, person.id) end)
+  elseif hit then
+    timer.Simple(0.25, function() boom(hit.pos, it, person.id) end)
   end
   hook.Run("CbMelee", from, dir, it.reach_m, it.person, it.blast_push, person.id)
 end
@@ -601,6 +641,7 @@ hook.Add("Think", "cb.items.use", function()
   if shared.cb.over then return end
   shared.cb.each(function(person)
     if open[person.id] then return end
+    if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
     local h, b = held[person.id], bag[person.id]
     local stowed = b and b.stowed
     if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, not stowed) end

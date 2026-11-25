@@ -47,6 +47,7 @@ hook.Add("Think", "cb.slap", function()
   shared.cb.each(function(person)
     local st = state[person.id] or { charging = false, start = 0, ready = 0 }
     state[person.id] = st
+    if shared.cb.isDown and shared.cb.isDown(person.id) then st.charging = false; return end -- knocked out
     if person.pressed("cb_slap") and kke.time() >= st.ready and not shared.cb.carriedBy(person.id) then
       st.charging, st.start = true, kke.time()
     end
