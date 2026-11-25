@@ -612,6 +612,16 @@ TEST(NodeWalk, IsometricPlacesAndSpriteTurnsNeedNoSums) {
         lua_pushinteger(L, 1);
         return 1;
     });
+    vm.registerFunction("twod", "dungeon", [](lua_State* L) { // G46: the map nodes call it through a local helper that has to exist first
+        lua_createtable(L, 0, 3);
+        lua_pushinteger(L, 7);
+        lua_setfield(L, -2, "map");
+        lua_pushinteger(L, 2);
+        lua_setfield(L, -2, "wallTile");
+        lua_pushinteger(L, 1);
+        lua_setfield(L, -2, "floorTile");
+        return 1;
+    });
     vm.registerFunction("twod", "set", [&turned](lua_State* L) {
         lua_getfield(L, 2, "rotation");
         turned = lua_tonumber(L, -1);
@@ -623,6 +633,7 @@ TEST(NodeWalk, IsometricPlacesAndSpriteTurnsNeedNoSums) {
       assert(p.x == 6 and p.y == -1 - 18, p.x .. "," .. p.y)
       local q = node.isoScreen(Vec(2, 4, 0))
       assert(q.x == 6 and q.y == 1)
+      assert(node.dungeonMap("d") == 7 and node.dungeonWallTile("d") == 2 and node.dungeonFloorTile("d") == 1)
       assert(math.abs(node.isoAngle(Vec(1, 1, 0))) < 1e-9) -- column and row together run straight across
       assert(math.abs(node.isoAngle(Vec(0, 1, 0)) - 26.565051177078) < 1e-6) -- the diamond is 2:1
       assert(math.abs(node.isoAngle(Vec(1, 0, 0)) + 26.565051177078) < 1e-6)

@@ -201,9 +201,6 @@ end
 function node.twodMove(body, vx, vy)
   if body then twod.velocity(body, vx or 0, vy or 0) end
 end
-function node.dungeonMap(name) local d = dungeon(name) return d and d.map or 0 end
-function node.dungeonWallTile(name) local d = dungeon(name) return d and d.wallTile or 0 end
-function node.dungeonFloorTile(name) local d = dungeon(name) return d and d.floorTile or 0 end
 function node.twodJump(body, speed)
   if not body then return end
   local state = twod.state(body)
@@ -252,6 +249,9 @@ local function dungeon(name)
   if not d then print("Dungeon \"" .. tostring(name) .. "\" is not in this game (make it in the 2D panel and save it)") end
   return d
 end
+function node.dungeonMap(name) local d = dungeon(name) return d and d.map or 0 end
+function node.dungeonWallTile(name) local d = dungeon(name) return d and d.wallTile or 0 end
+function node.dungeonFloorTile(name) local d = dungeon(name) return d and d.floorTile or 0 end
 function node.dungeonStart(name) local d = dungeon(name) return d and d.start or Vec(0, 0, 0) end
 function node.dungeonExit(name) local d = dungeon(name) return d and d.exit or Vec(0, 0, 0) end
 function node.dungeonEnemies(name)
