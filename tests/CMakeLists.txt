@@ -23,6 +23,7 @@ add_executable(kke_tests
     test_window_pin.cpp
     test_demo_panel_layout.cpp
     test_fps_counter.cpp
+    test_dynamic_resolution.cpp
     test_gl_device.cpp
     test_morph.cpp
     test_face_rig.cpp

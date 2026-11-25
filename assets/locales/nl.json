@@ -79,6 +79,8 @@
     "With frame time": "Met beeldtijd",
     "PICTURE": "BEELD",
     "Render scale": "Renderschaal",
+    "Keep the frame rate": "Beeldsnelheid vasthouden",
+    "Fewer pixels while the graphics card falls behind (down to 0.6x), more again after. Needs vsync or a limit; restart.": "Minder pixels als de videokaart achterloopt (tot 0,6x), daarna weer meer. Vraagt vsync of een limiet; herstart.",
     "Draws the 3D view with fewer pixels and the upscaler fills it back in: the biggest single speed-up.": "Tekent het 3D-beeld met minder pixels en de upscaler vult het weer aan: de grootste winst in één keer.",
     "Upscaler": "Upscaler",
     "How a smaller picture is brought up to the screen's size. Automatic picks the best one that runs here.": "Hoe een kleiner beeld tot schermgrootte wordt opgeschaald. Automatisch kiest de beste die hier werkt.",

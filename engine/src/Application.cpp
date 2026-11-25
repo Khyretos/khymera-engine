@@ -1182,6 +1182,7 @@ void Application::run() {
     };
     auto finishFrame = [&](const FrameEnd& f) {
         for (Module* m : m_initOrder) safeInvoke(m, "frameEnd", [&] { m->frameEnd(); });
+        if (m_dynamicResolution && m_renderer && !m_glFrame) stepDynamicResolution();
         foldQueueWaits();
         // The staging buffers of the uploads the GPU has done (kke/UploadQueue.h, task 217b).
         if (!m_glFrame) gpu().collectUploads();

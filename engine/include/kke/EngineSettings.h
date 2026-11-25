@@ -190,6 +190,7 @@ struct EngineSettings {
         bool useEverything = false;
         int workerThreads = 0;            // 0 = governor decides; takes effect on restart
         float renderScale = 1.0f;         // 0.5..1: fewer pixels for the 3D view
+        bool dynamicResolution = false;   // keep the frame rate: fewer pixels while the GPU runs long, up to renderScale again after (kke/DynamicResolution.h); takes effect on restart
         float backgroundFrameRate = 15.0f; // cap while unfocused (0 = no cap)
     } performance;
 

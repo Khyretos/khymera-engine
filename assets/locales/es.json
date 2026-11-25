@@ -79,6 +79,8 @@
     "With frame time": "Con tiempo por fotograma",
     "PICTURE": "IMAGEN",
     "Render scale": "Escala de renderizado",
+    "Keep the frame rate": "Mantener la fluidez",
+    "Fewer pixels while the graphics card falls behind (down to 0.6x), more again after. Needs vsync or a limit; restart.": "Menos píxeles cuando la tarjeta gráfica se queda atrás (hasta 0,6x), luego más. Requiere vsync o un límite; reinicia.",
     "Draws the 3D view with fewer pixels and the upscaler fills it back in: the biggest single speed-up.": "Dibuja la vista 3D con menos píxeles y el escalador la completa: la mayor mejora de velocidad.",
     "Upscaler": "Escalador",
     "How a smaller picture is brought up to the screen's size. Automatic picks the best one that runs here.": "Cómo se lleva una imagen más pequeña al tamaño de la pantalla. Automático elige el mejor que funciona aquí.",

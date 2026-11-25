@@ -1,6 +1,7 @@
 #pragma once
 // Credit: see kke/LightProbes.h.
 
+#include "kke/DynamicResolution.h"
 #include "kke/RawEvent.h"
 #include "kke/Window.h"
 #include "kke/InputEvent.h"
@@ -893,6 +894,13 @@ public:
     const ResourceBudget& resourceBudget() const { return m_budget; }
     // The cap the last frame actually used (0 = none).
     float effectiveFrameRateLimit() const { return m_effectiveLimit; }
+    // Dynamic resolution (kke/DynamicResolution.h, task 148b): the 3D view is drawn with fewer pixels while the GPU frame
+    // runs longer than the frame budget and with more again when there is room, between 0.6 and the render scale of the
+    // budget. The budget is the frame limit, or the refresh interval of the window's monitor with vsync on; with neither
+    // (uncapped, as the benchmarks run) nothing changes. Off by default; the player's "Keep the frame rate" setting and
+    // KKE_DYNRES=1 (0 forces off) turn it on at start, a game can ask for it here.
+    void setDynamicResolution(bool on);
+    bool dynamicResolution() const { return m_dynamicResolution; }
 
     // The hardware target this device runs as (kke/HardwareTarget.h),
     // chosen once at startup: KKE_TARGET, the build's KKE_DEFAULT_TARGET,
@@ -1287,6 +1295,11 @@ private:
     TargetChoice m_target;
     UiProfile m_uiProfile = UiProfile::Desktop;
     float m_effectiveLimit = 0.0f;
+    bool m_dynamicResolution = false;
+    DynamicResolution m_dynResolution;
+    float m_dynRefreshHz = 0.0f;       // the window's monitor, read again every second or so
+    int m_dynRefreshAge = 1 << 20;
+    void stepDynamicResolution();
     bool m_stepRequested = false;
 
     std::unordered_set<Module*> m_faultedModules; // see safeInvoke() — never called again once here

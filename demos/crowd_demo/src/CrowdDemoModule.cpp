@@ -1434,6 +1434,9 @@ void CrowdDemoModule::init(kke::Application& app) {
         for (size_t i = 0; i < kLifeSpeeds.size(); ++i)
             if (kLifeSpeeds[i] <= want) m_speedChoice = static_cast<int>(i);
     }
+    // 148b: the night town is GPU bound at MSAA 4 and 1080p (p95 19 ms, 24% of frames missed a refresh): with vsync on the picture
+    // gets fewer pixels while the GPU runs long (kke/DynamicResolution.h). KKE_DYNRES=0 turns it off. Uncapped runs (the benchmark) are not touched.
+    if (m_app && !std::getenv("KKE_DYNRES")) m_app->setDynamicResolution(true);
     if (const char* v = std::getenv("KKE_LIFE_SKY"); v && *v) m_skyClock = kke::toInt(v) != 0;
     if (const char* v = std::getenv("KKE_MOON"); v && *v)
         for (size_t i = 0; i < kMoons.size(); ++i)

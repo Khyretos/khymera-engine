@@ -174,6 +174,9 @@ bool Application::startVulkan(const std::string& title) {
         int msaa = m_renderer->device().isSoftwareRasterizer() ? 1 : saved.graphics.msaa;
         if (const char* env = dev::env("KKE_MSAA"); env && *env) msaa = std::max(1, kke::toInt(env));
         m_renderer->setMsaaSamples(static_cast<uint32_t>(msaa));
+        // Keep the frame rate (kke/DynamicResolution.h): the player's setting, or KKE_DYNRES=1 / 0.
+        m_dynamicResolution = saved.performance.dynamicResolution;
+        if (const char* env = dev::env("KKE_DYNRES"); env && *env) m_dynamicResolution = kke::toInt(env) != 0;
         log::get("Application")->info("MSAA {}x{}", m_renderer->msaaSamples(),
                                       m_renderer->device().isSoftwareRasterizer() ? " (software rasteriser)" : "");
     }
@@ -1419,6 +1422,50 @@ void Application::setReflections(Reflections mode) {
     // Kke and classic trace rays only where the device can; screen space works everywhere.
     updateSceneDepthReadable();
     if (m_reflections == Reflections::Off && m_reflectionPass) m_reflectionPass->invalidate();
+}
+
+void Application::setDynamicResolution(bool on) {
+    m_dynamicResolution = on;
+    if (!on && m_renderer) renderer().setRenderScale(m_budget.renderScale);
+    m_dynResolution.reset();
+}
+
+// One frame of dynamic resolution: the GPU time of the frame the renderer has just reported, against the frame budget.
+void Application::stepDynamicResolution() {
+    double budgetMs = 0.0;
+    if (m_effectiveLimit > 0.0f) {
+        budgetMs = 1000.0 / static_cast<double>(m_effectiveLimit);
+    } else if (renderer().vsync()) {
+        if (++m_dynRefreshAge > 60) {
+            m_dynRefreshAge = 0;
+            const std::vector<Window::DisplayInfo> shown = m_window.displays();
+            const int at = m_window.displayIndex();
+            m_dynRefreshHz = at >= 0 && at < static_cast<int>(shown.size()) ? shown[static_cast<size_t>(at)].refreshRate : 0.0f;
+        }
+        budgetMs = 1000.0 / (m_dynRefreshHz > 20.0f ? static_cast<double>(m_dynRefreshHz) : 60.0);
+    }
+    if (budgetMs <= 0.0) { // uncapped: the real cost is what is measured, so the picture stays as it is
+        if (renderer().renderScale() != m_budget.renderScale) renderer().setRenderScale(m_budget.renderScale);
+        m_dynResolution.reset();
+        return;
+    }
+    DynamicResolution::Settings s = m_dynResolution.settings();
+    if (s.maxScale != m_budget.renderScale || s.minScale != std::min(0.6f, m_budget.renderScale)) {
+        s.maxScale = m_budget.renderScale;
+        s.minScale = std::min(0.6f, m_budget.renderScale);
+        m_dynResolution.setSettings(s);
+    }
+    if (std::abs(m_dynResolution.budgetMs() - budgetMs) > 0.01) {
+        m_dynResolution.setBudgetMs(budgetMs);
+        m_dynResolution.reset();
+    }
+    const double gpuMs = Profiler::get().gpuFrameMs();
+    if (gpuMs < 0.0) return;
+    const float next = m_dynResolution.frame(gpuMs);
+    if (std::abs(next - renderer().renderScale()) > 1e-3f) {
+        renderer().setRenderScale(next);
+        log::get("Application")->debug("dynamic resolution: {:.2f}x (GPU {:.1f} ms of {:.1f})", next, gpuMs, budgetMs);
+    }
 }
 
 void Application::setResourceBudget(const ResourceBudget& budget) {

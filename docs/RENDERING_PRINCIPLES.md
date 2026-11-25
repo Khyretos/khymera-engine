@@ -206,6 +206,18 @@ pixels don't ring. One pass, no extra image; nothing temporal (§7). The
 setting `upscaler` is `fsr1` (default) or `bilinear`, `upscaleSharpness`
 0 (most) to 2 (none), 0.2 by default; `KKE_UPSCALER` overrides.
 
+**Dynamic resolution (task 148b, 2026-11-25).** `kke::DynamicResolution` keeps a frame inside its time budget by changing
+the render scale while the game runs. Each 30 frames it takes the 90th percentile of the GPU frame time (the slow
+frames are the ones that miss a refresh); slower than 93% of the budget, the scale falls to where that slow end
+would be at 82% (cost follows the pixel count, so scale times the square root of the ratio, at most 0.15 a step);
+faster than 70%, it rises 0.05, but only if the guess for the larger picture stays under 86%. The floor is 0.6, the
+ceiling the player's render scale. The budget is the frame limit, or the refresh interval of the window's monitor
+with vsync on; with neither (uncapped runs, the benchmarks) it does nothing, so measurements stay true. Off by default:
+the setting "Keep the frame rate" (`performance.dynamicResolution`, takes effect on restart), `KKE_DYNRES=1` (0 forces
+off) or `Application::setDynamicResolution` (the crowd demo asks for it). The picture below 1 uses the upscaler
+(`graphics.upscaler`). Why: the night town at 1080p, MSAA 4x, was GPU bound (Models.render 13.8 ms of 15), p95 34 ms at
+vsync; MSAA 2x gave 11.7 ms and 1x 8.9 ms.
+
 **FSR 2 (ENG-F14, 2026-10-31).** `upscaler = "fsr2"` uses AMD's FSR 2.2
 (MIT, vendored in third_party/fidelityfx-fsr2):
 a temporal upscaler that builds the full-size picture from several jittered

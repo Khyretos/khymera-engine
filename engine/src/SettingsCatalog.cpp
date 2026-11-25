@@ -182,6 +182,10 @@ std::vector<SettingInfo> build() {
              "Draws the 3D view with fewer pixels and the upscaler fills it back in: the biggest single speed-up.",
              KKE_FIELD(performance.renderScale), 0.5f, 1.0f, 0.05f, "%.2fx")
         .vulkanOnly = true;
+    b.toggle("performance.dynamicResolution", "Keep the frame rate",
+             "Fewer pixels while the graphics card falls behind (down to 0.6x), more again after. Needs vsync or a limit; restart.",
+             KKE_FIELD(performance.dynamicResolution))
+        .vulkanOnly = true;
     b.choice("graphics.upscaler", "Upscaler", "How a smaller picture is brought up to the screen's size. Automatic picks the best one that runs here.",
              KKE_FIELD(graphics.upscaler), { "auto", "fsr3", "fsr2", "fsr1", "bilinear" },
              { "Automatic", "FSR 3.1", "FSR 2", "FSR 1", "Plain (bilinear)" })

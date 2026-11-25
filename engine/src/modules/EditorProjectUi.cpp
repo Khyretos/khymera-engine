@@ -299,7 +299,7 @@ void EditorModule::historyPanel() {
             gui::pushId(int(i) + 5000);
             gui::textUnformatted(s.lost[i].pointer.c_str());
             gui::sameLine();
-            gui::textDisabled(("last seen " + niceTime(s.lost[i].time)).c_str());
+            gui::textDisabled("%s", ("last seen " + niceTime(s.lost[i].time)).c_str());
             gui::sameLine();
             if (ui::button(tb::ArrowBackUp, "Bring back", "Put this one thing back into the file. Edit > Undo takes it out again.")) {
                 restoreThing(s.file, s.lost[i].pointer);
@@ -329,7 +329,7 @@ void EditorModule::historyPanel() {
             const std::string line = niceTime(p.time) + "  " + (p.label.empty() ? std::string("(no name)") : p.label) + "  -  " + std::to_string(p.files) + " files";
             gui::textUnformatted(line.c_str());
             gui::sameLine();
-            gui::textDisabled(ok ? (std::to_string(d.changed.size()) + " changed, " + std::to_string(d.missing.size()) + " missing since").c_str() : "cannot read");
+            gui::textDisabled("%s", ok ? (std::to_string(d.changed.size()) + " changed, " + std::to_string(d.missing.size()) + " missing since").c_str() : "cannot read");
             gui::sameLine();
             if (ui::button(tb::ArrowBackUp, "Put the project back", "Restore the files that changed or went missing since this point. Each file is kept first, and Edit > Undo puts them all back as they are now.")) {
                 restoreProjectPoint(p.id);

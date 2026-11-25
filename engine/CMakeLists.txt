@@ -219,6 +219,7 @@ set(ENGINE_SOURCES
     src/MeshLod.cpp
     src/Hlod.cpp
     src/ResourceGovernor.cpp
+    src/DynamicResolution.cpp
     src/HardwareTarget.cpp
     src/UiProfile.cpp
     src/FrameStats.cpp

@@ -133,7 +133,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            accessibility.reduceMotion == o.accessibility.reduceMotion && accessibility.screenReader == o.accessibility.screenReader &&
            privacy.sendCrashReports == o.privacy.sendCrashReports &&
            performance.useEverything == o.performance.useEverything && performance.workerThreads == o.performance.workerThreads &&
-           performance.renderScale == o.performance.renderScale &&
+           performance.renderScale == o.performance.renderScale && performance.dynamicResolution == o.performance.dynamicResolution &&
            performance.backgroundFrameRate == o.performance.backgroundFrameRate && custom == o.custom;
 }
 
@@ -178,7 +178,7 @@ std::string settingsToJson(const EngineSettings& s) {
     j["privacy"] = { {"sendCrashReports", s.privacy.sendCrashReports} };
     j["performance"] = {
         {"useEverything", s.performance.useEverything}, {"workerThreads", s.performance.workerThreads},
-        {"renderScale", s.performance.renderScale}, {"backgroundFrameRate", s.performance.backgroundFrameRate},
+        {"renderScale", s.performance.renderScale}, {"dynamicResolution", s.performance.dynamicResolution}, {"backgroundFrameRate", s.performance.backgroundFrameRate},
     };
     j["custom"] = s.custom;
     return j.dump(2);
@@ -297,6 +297,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(pf, "useEverything", s.performance.useEverything);
     readIfPresent(pf, "workerThreads", s.performance.workerThreads);
     readIfPresent(pf, "renderScale", s.performance.renderScale);
+    readIfPresent(pf, "dynamicResolution", s.performance.dynamicResolution);
     readIfPresent(pf, "backgroundFrameRate", s.performance.backgroundFrameRate);
     readIfPresent(j, "custom", s.custom);
     s.sanitize();
