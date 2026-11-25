@@ -989,9 +989,9 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             // The tone map / upscale to the screen and what is drawn over it.
             const Renderer::GpuZone z(*m_renderer, gpuZoneId("post and overlay"));
             m_renderer->beginOverlayPass();
-            for (Module* m : m_initOrder) {
-                safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
-            }
+            for (const bool last : { false, true }) // the game's UI (overlayLast) over the 2D layer and every other overlay
+                for (Module* m : m_initOrder)
+                    if (m->overlayLast() == last) safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
             const Renderer::GpuZone ui(*m_renderer, gpuZoneId("developer UI"));
             KKE_ENGINE_SECTION("developer UI");
             rhi::VulkanCommandList uiList(cmd);

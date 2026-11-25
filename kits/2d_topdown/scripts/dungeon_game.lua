@@ -60,9 +60,9 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   <rml><head><style>
     body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
     div { display: block; }
-    #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; }
-    #note { position: absolute; top: 44dp; left: 16dp; font-size: 18dp; color: #a33; }
-    #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 14dp; color: #6a625a; }
+    #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; padding: 6dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
+    #note { position: absolute; top: 56dp; left: 16dp; font-size: 18dp; color: #a33; padding: 4dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
+    #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
   </style></head><body>
     <div id="top"></div><div id="note"></div>
     <div id="credit">Art: Kenney (kenney.nl), CC0</div>

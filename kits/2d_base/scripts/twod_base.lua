@@ -68,7 +68,7 @@ local hud = ui.open([[
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
   div { display: block; }
   #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; }
-  #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 14dp; color: #6a625a; }
+  #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
 </style></head><body>
   <div id="top"></div>
   <div id="credit">Art: Kenney (kenney.nl), CC0</div>
