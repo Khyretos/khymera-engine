@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kke {
@@ -30,11 +31,13 @@ struct Tunable {
     bool saved = false;    // the value came from tuning.json (else it is the default)
 };
 
+// The game settings scripts declared (tune.flag, tune.number) and their values, kept in tuning.json.
 struct ScriptTune {
     std::filesystem::path folder; // where tuning.json is read from and saved to ("" : nowhere, values stay in memory)
     std::vector<Tunable> list;    // in the order the scripts declared them
     std::vector<std::pair<std::string, double>> file; // what tuning.json held, by key (also keys no script declares yet)
 
+    // The setting with that key, or nullptr.
     Tunable* find(const std::string& key);
     // Declares (or updates the label, range and default of) a setting and returns it with its current value.
     Tunable& declare(Tunable t);

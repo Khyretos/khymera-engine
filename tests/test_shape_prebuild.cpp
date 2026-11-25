@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <glm/gtc/constants.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>

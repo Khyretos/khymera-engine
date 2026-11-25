@@ -201,6 +201,7 @@ public:
         std::string text;
         bool showing = false;
     };
+    // The status bar's last message and whether it shows (the live link's ping sends the same as "status").
     Toast toast() const;
     // Picks the first scene row whose label contains `text` (any case).
     bool select(const std::string& text);

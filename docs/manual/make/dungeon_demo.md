@@ -18,7 +18,7 @@ Run it: `cd build/bin && ./kke demo dungeon`. The page that describes the demo: 
 
 - Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Network`, `Scripts`, `Player`, `Lobby`, `Partner`, `Coop`, `Online`, `DebugControl`, `Stats`.
 - Lua scripts: `scripts/dungeon.lua`, `scripts/generated_show.lua`, `scripts/interact_show.lua`, `scripts/prefab_show.lua`, `scripts/rule_book.lua`, `scripts/sparring.lua`, `scripts/surface_show.lua`.
-- 28 files in the folder; C++ of its own besides `main.cpp`.
+- 32 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `light`, `interact`, `prefab`, `rulebook`, `ai`, `combat`.
 - C++ headers worth reading: `kke/Equipment.h`, `kke/ModelShape.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [DUNGEON_RULES.md](../../DUNGEON_RULES.md), [EDITOR.md](../../EDITOR.md), [INPUT.md](../../INPUT.md), [COMBAT.md](../../COMBAT.md), [AI.md](../../AI.md).

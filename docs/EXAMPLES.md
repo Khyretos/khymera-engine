@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-73 examples call 262 of the engine's 825 Lua functions, from 59 of its 78 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+73 examples call 265 of the engine's 923 Lua functions, from 60 of its 88 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -62,7 +62,7 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [explosion.lua](cookbook/recipes/explosion.lua) | Press B to blow up the heap | intermediate | `Vec`, `audio.impact`, `camera.shake`, `hook.Add`, `input.define`, `input.pressed` ... |
 | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua) | Instant bounce: a room lit only by light bouncing in through its door and off its walls, with a lamp that switches on and off and walks along the room, and the sun going round fast | intermediate | `Vec`, `camera.hold`, `clock.start`, `hook.Add`, `kke.log`, `kke.time` ... |
 | [lamps.lua](cookbook/recipes/lamps.lua) | Eight coloured point lights in a ring plus one warm lamp above a pillar, with smooth range falloff and optional shadows | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `kke.log`, `kke.time` ... |
-| [level_play.lua](cookbook/recipes/level_play.lua) | Build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and walk around in it | first steps | `Vec`, `blockout.boxes`, `blockout.problems`, `physics.box` |
+| [level_play.lua](cookbook/recipes/level_play.lua) | Build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and walk around in it | first steps | `Vec`, `blockout.boxes`, `blockout.problems`, `physics.box`, `player.teleport` |
 | [levels_of_detail.lua](cookbook/recipes/levels_of_detail.lua) | A line of mannequins walking away from the camera, each farther than the one before | intermediate | `Vec`, `anim.play`, `hook.Add`, `input.define`, `input.pressed`, `models.autoLod` ... |
 | [living_sky.lua](cookbook/recipes/living_sky.lua) | A living sky: twinkling stars, the Milky Way, shooting stars, and clouds that change shape, take the sun's and the moon's light and drop shadows that drift over the ground | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.set`, `clock.start`, `hook.Add` ... |
 | [mist.lua](cookbook/recipes/mist.lua) | Low mist that parts round you, swirls behind you when you run and closes again; balls thrown through it leave their own trails, a swing throws it aside, and a breeze rolls it along | intermediate | `Vec`, `camera.forward`, `camera.position`, `camera.target`, `hook.Add`, `input.define` ... |
@@ -72,8 +72,8 @@ Taught in [Gameplay](cookbook/gameplay.md).
 | [round.lua](cookbook/recipes/round.lua) | A whole game round | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.position`, `physics.remove`, `store.load` ... |
 | [shading_rate.lua](cookbook/recipes/shading_rate.lua) | ENG-F06: variable-rate shading, each mode in turn on one scene, with what it saves | intermediate | `Vec`, `camera.hold`, `clock.pause`, `clock.start`, `hook.Add`, `kke.log` ... |
 | [shooter.lua](cookbook/recipes/shooter.lua) | Click to shoot where the camera looks | intermediate | `Vec`, `camera.forward`, `camera.position`, `hook.Add`, `input.pressed`, `physics.box` ... |
-| [wire_door.lua](cookbook/recipes/wire_door.lua) | A door wired to a button | intermediate | `Vec`, `physics.box`, `physics.remove`, `timer.Simple`, `wire.on`, `wire.send` ... |
-| [zone_door.lua](cookbook/recipes/zone_door.lua) | A trigger zone | intermediate | `Vec`, `physics.box`, `physics.remove`, `timer.Create`, `timer.Remove`, `zone.add` ... |
+| [wire_door.lua](cookbook/recipes/wire_door.lua) | A door wired to a button | intermediate | `Vec`, `physics.box`, `physics.remove`, `player.position`, `timer.Simple`, `wire.on` ... |
+| [zone_door.lua](cookbook/recipes/zone_door.lua) | A trigger zone | intermediate | `Vec`, `physics.box`, `physics.remove`, `player.position`, `timer.Create`, `timer.Remove` ... |
 
 ## Algorithms
 
@@ -82,8 +82,8 @@ Taught in [Algorithms](cookbook/algorithms.md).
 | Example | What it shows | Level | Uses |
 |---|---|---|---|
 | [astar.lua](cookbook/recipes/astar.lua) | A chaser that finds its way to you around walls with A* (A-star), the path-finding most games use | intermediate | `Vec`, `hook.Add`, `physics.box`, `physics.position`, `physics.remove`, `physics.setVelocity` ... |
-| [compass.lua](cookbook/recipes/compass.lua) | A compass to a beacon, in vector maths | first steps | `Vec`, `camera.forward`, `light.point`, `timer.Create` |
-| [flocking.lua](cookbook/recipes/flocking.lua) | Boids | intermediate | `Vec`, `hook.Add`, `physics.position`, `physics.setVelocity`, `physics.sphere`, `physics.velocity` |
+| [compass.lua](cookbook/recipes/compass.lua) | A compass to a beacon, in vector maths | first steps | `Vec`, `camera.forward`, `light.point`, `player.position`, `timer.Create` |
+| [flocking.lua](cookbook/recipes/flocking.lua) | Boids | intermediate | `Vec`, `hook.Add`, `physics.position`, `physics.setVelocity`, `physics.sphere`, `physics.velocity` ... |
 | [maze.lua](cookbook/recipes/maze.lua) | A new maze every time you press M | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `physics.box`, `physics.remove` |
 | [terrain.lua](cookbook/recipes/terrain.lua) | Hills from noise | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `physics.box`, `physics.remove` |
 | [valley.lua](cookbook/recipes/valley.lua) | An open valley with the engine's terrain and a day going by in a minute | intermediate | `Vec`, `clock.start`, `clock.time`, `hook.Add`, `input.define`, `input.pressed` ... |
@@ -155,9 +155,9 @@ Taught in [Game systems](cookbook/systems.md).
 | [accessibility.lua](cookbook/recipes/accessibility.lua) | A game that respects what the player turned on in Settings (LANGUAGE AND ACCESSIBILITY) | intermediate | `Vec`, `accessibility.announce`, `accessibility.colorBlind`, `accessibility.highContrast`, `accessibility.reduceMotion`, `accessibility.screenReader` ... |
 | [editing.lua](cookbook/recipes/editing.lua) | Drive the live editor from a script, the same edits the inspector makes, with undo | intermediate | `Vec`, `editor.dirty`, `editor.light`, `editor.place`, `editor.redo`, `editor.save` ... |
 | [kids_goal_menu.lua](cookbook/recipes/kids_goal_menu.lua) | A goal menu a child can drive with a gamepad alone | intermediate | `hook.Add`, `hook.Remove`, `input.define`, `input.pressed`, `kidsmenu.done`, `kidsmenu.input` ... |
-| [replay.lua](cookbook/recipes/replay.lua) | A run the game can prove | intermediate | `Vec`, `hook.Add`, `hook.Remove`, `physics.box`, `replay.claim`, `replay.diverged` ... |
-| [rules.lua](cookbook/recipes/rules.lua) | Rules the game keeps, written as rules | intermediate | `Vec`, `hook.Add`, `physics.box`, `rules.add`, `rules.broken`, `rules.check` ... |
-| [saves.lua](cookbook/recipes/saves.lua) | Save the game and load it back | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `saves.list`, `saves.migrate` ... |
+| [replay.lua](cookbook/recipes/replay.lua) | A run the game can prove | intermediate | `Vec`, `hook.Add`, `hook.Remove`, `physics.box`, `player.position`, `replay.claim` ... |
+| [rules.lua](cookbook/recipes/rules.lua) | Rules the game keeps, written as rules | intermediate | `Vec`, `hook.Add`, `physics.box`, `player.position`, `rules.add`, `rules.broken` ... |
+| [saves.lua](cookbook/recipes/saves.lua) | Save the game and load it back | intermediate | `Vec`, `hook.Add`, `input.define`, `input.pressed`, `player.position`, `player.teleport` ... |
 | [window.lua](cookbook/recipes/window.lua) | The game's window | first steps | `hook.Add`, `input.define`, `input.pressed`, `window.display`, `window.displays`, `window.fullscreen` |
 | [wrap_engine_function.lua](cookbook/recipes/wrap_engine_function.lua) | Change what an engine function does for YOUR script only | first steps | `Vec` |
 
@@ -206,10 +206,14 @@ so the gaps are plain to see.
 | `bt` | [sentry.lua](cookbook/recipes/sentry.lua) |
 | `button` | none yet: see its functions in the Lua API reference |
 | `camera` | [throw.lua](cookbook/recipes/throw.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [explosion.lua](cookbook/recipes/explosion.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [mist.lua](cookbook/recipes/mist.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) ... |
+| `carry` | none yet: see its functions in the Lua API reference |
+| `cb` | none yet: see its functions in the Lua API reference |
+| `city` | none yet: see its functions in the Lua API reference |
 | `clock` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
 | `codeedit` | none yet: see its functions in the Lua API reference |
 | `combat` | none yet: see its functions in the Lua API reference |
 | `controls` | none yet: see its functions in the Lua API reference |
+| `coop` | none yet: see its functions in the Lua API reference |
 | `crowd` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua) |
 | `decal` | [decals.lua](cookbook/recipes/decals.lua) |
 | `dep` | none yet: see its functions in the Lua API reference |
@@ -219,6 +223,7 @@ so the gaps are plain to see.
 | `fsm` | [guard_states.lua](cookbook/recipes/guard_states.lua) |
 | `fx` | [effects.lua](cookbook/recipes/effects.lua) |
 | `gen` | none yet: see its functions in the Lua API reference |
+| `graph` | none yet: see its functions in the Lua API reference |
 | `hearing` | none yet: see its functions in the Lua API reference |
 | `hook` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [patrol.lua](cookbook/recipes/patrol.lua) ... |
 | `input` | [pyramid.lua](cookbook/recipes/pyramid.lua), [prompts.lua](cookbook/recipes/prompts.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [bounce.lua](cookbook/recipes/bounce.lua) ... |
@@ -235,9 +240,12 @@ so the gaps are plain to see.
 | `music` | [score.lua](cookbook/recipes/score.lua) |
 | `nav` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua), [villagers.lua](cookbook/recipes/villagers.lua) |
 | `net` | [scores.lua](cookbook/recipes/net_scores/scores.lua), [sv_scores.lua](cookbook/recipes/net_scores/sv_scores.lua) |
+| `online` | none yet: see its functions in the Lua API reference |
 | `order` | [orders.lua](cookbook/recipes/orders.lua) |
+| `p2` | none yet: see its functions in the Lua API reference |
 | `physics` | [hello.lua](cookbook/recipes/hello.lua), [pyramid.lua](cookbook/recipes/pyramid.lua), [rain.lua](cookbook/recipes/rain.lua), [settings_menu.lua](cookbook/recipes/settings_menu.lua), [throw.lua](cookbook/recipes/throw.lua), [toggle.lua](cookbook/recipes/toggle.lua), [guard_states.lua](cookbook/recipes/guard_states.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua) ... |
 | `play` | [bat.lua](cookbook/recipes/play/bat.lua), [ouch.lua](cookbook/recipes/play/ouch.lua) |
+| `player` | [guard_states.lua](cookbook/recipes/guard_states.lua), [pet.lua](cookbook/recipes/pet.lua), [level_play.lua](cookbook/recipes/level_play.lua), [mist.lua](cookbook/recipes/mist.lua), [wire_door.lua](cookbook/recipes/wire_door.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua), [compass.lua](cookbook/recipes/compass.lua) ... |
 | `portal` | [window_light.lua](cookbook/recipes/window_light.lua) |
 | `prefab` | none yet: see its functions in the Lua API reference |
 | `probes` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
@@ -261,8 +269,10 @@ so the gaps are plain to see.
 | `thing` | [parts_kinds.lua](cookbook/recipes/parts_kinds.lua) |
 | `timeline` | [stroll.lua](cookbook/recipes/stroll.lua) |
 | `timer` | [rain.lua](cookbook/recipes/rain.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [explosion.lua](cookbook/recipes/explosion.lua), [mist.lua](cookbook/recipes/mist.lua), [shooter.lua](cookbook/recipes/shooter.lua), [wire_door.lua](cookbook/recipes/wire_door.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua) ... |
+| `tune` | none yet: see its functions in the Lua API reference |
 | `twod` | [tower.lua](cookbook/recipes/tower.lua) |
 | `ui` | [prompts.lua](cookbook/recipes/prompts.lua), [round.lua](cookbook/recipes/round.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua), [kids_goal_menu.lua](cookbook/recipes/kids_goal_menu.lua), [scores.lua](cookbook/recipes/net_scores/scores.lua) |
+| `view` | none yet: see its functions in the Lua API reference |
 | `vkeyboard` | none yet: see its functions in the Lua API reference |
 | `voxel` | none yet: see its functions in the Lua API reference |
 | `vpad` | none yet: see its functions in the Lua API reference |

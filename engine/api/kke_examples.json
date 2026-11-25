@@ -3,10 +3,10 @@
  "generator": "tools/api_index/examples_index.py",
  "counts": {
   "examples": 73,
-  "functions_shown": 262,
-  "functions": 825,
-  "tables_shown": 59,
-  "tables": 78
+  "functions_shown": 265,
+  "functions": 923,
+  "tables_shown": 60,
+  "tables": 88
  },
  "chapters": [
   {
@@ -310,13 +310,15 @@
     "physics.box",
     "physics.position",
     "physics.setVelocity",
-    "physics.velocity"
+    "physics.velocity",
+    "player.position"
    ],
    "tables": [
     "Vec",
     "fsm",
     "hook",
-    "physics"
+    "physics",
+    "player"
    ],
    "hooks": [
     "Contact",
@@ -398,12 +400,14 @@
     "physics.remove",
     "physics.setVelocity",
     "physics.sphere",
-    "physics.velocity"
+    "physics.velocity",
+    "player.position"
    ],
    "tables": [
     "Vec",
     "hook",
-    "physics"
+    "physics",
+    "player"
    ],
    "hooks": [
     "Think"
@@ -668,12 +672,14 @@
     "Vec",
     "blockout.boxes",
     "blockout.problems",
-    "physics.box"
+    "physics.box",
+    "player.teleport"
    ],
    "tables": [
     "Vec",
     "blockout",
-    "physics"
+    "physics",
+    "player"
    ],
    "hooks": [],
    "level": "first steps"
@@ -782,6 +788,7 @@
     "physics.remove",
     "physics.sphere",
     "physics.velocity",
+    "player.position",
     "timer.Create"
    ],
    "tables": [
@@ -792,6 +799,7 @@
     "mist",
     "mood",
     "physics",
+    "player",
     "timer"
    ],
    "hooks": [
@@ -1034,6 +1042,7 @@
     "Vec",
     "physics.box",
     "physics.remove",
+    "player.position",
     "timer.Simple",
     "wire.on",
     "wire.send",
@@ -1044,6 +1053,7 @@
    "tables": [
     "Vec",
     "physics",
+    "player",
     "timer",
     "wire",
     "zone"
@@ -1064,6 +1074,7 @@
     "Vec",
     "physics.box",
     "physics.remove",
+    "player.position",
     "timer.Create",
     "timer.Remove",
     "zone.add",
@@ -1072,6 +1083,7 @@
    "tables": [
     "Vec",
     "physics",
+    "player",
     "timer",
     "zone"
    ],
@@ -1096,12 +1108,14 @@
     "physics.setVelocity",
     "physics.sphere",
     "physics.velocity",
+    "player.position",
     "timer.Create"
    ],
    "tables": [
     "Vec",
     "hook",
     "physics",
+    "player",
     "timer"
    ],
    "hooks": [
@@ -1122,12 +1136,14 @@
     "Vec",
     "camera.forward",
     "light.point",
+    "player.position",
     "timer.Create"
    ],
    "tables": [
     "Vec",
     "camera",
     "light",
+    "player",
     "timer"
    ],
    "hooks": [],
@@ -1148,12 +1164,14 @@
     "physics.position",
     "physics.setVelocity",
     "physics.sphere",
-    "physics.velocity"
+    "physics.velocity",
+    "player.position"
    ],
    "tables": [
     "Vec",
     "hook",
-    "physics"
+    "physics",
+    "player"
    ],
    "hooks": [
     "Think"
@@ -1497,14 +1515,16 @@
     "music.pending",
     "music.play",
     "music.stinger",
-    "music.tempo"
+    "music.tempo",
+    "player.position"
    ],
    "tables": [
     "Vec",
     "hook",
     "input",
     "light",
-    "music"
+    "music",
+    "player"
    ],
    "hooks": [
     "MusicSegment",
@@ -1566,7 +1586,9 @@
     "hook.Add",
     "input.define",
     "input.pressed",
-    "physics.raycast"
+    "physics.raycast",
+    "player.facing",
+    "player.position"
    ],
    "tables": [
     "Vec",
@@ -1574,7 +1596,8 @@
     "decal",
     "hook",
     "input",
-    "physics"
+    "physics",
+    "player"
    ],
    "hooks": [
     "Think"
@@ -1597,6 +1620,7 @@
     "physics.raycast",
     "physics.remove",
     "physics.sphere",
+    "player.position",
     "timer.Create",
     "world.focus",
     "world.loaded",
@@ -1608,6 +1632,7 @@
     "Vec",
     "hook",
     "physics",
+    "player",
     "timer",
     "world"
    ],
@@ -1720,6 +1745,7 @@
     "physics.position",
     "physics.setVelocity",
     "physics.velocity",
+    "player.position",
     "water.depth",
     "water.lake"
    ],
@@ -1727,6 +1753,7 @@
     "Vec",
     "hook",
     "physics",
+    "player",
     "water"
    ],
    "hooks": [
@@ -1973,7 +2000,8 @@
     "models.clips",
     "models.load",
     "models.spawn",
-    "nav.build"
+    "nav.build",
+    "player.position"
    ],
    "tables": [
     "Vec",
@@ -1982,7 +2010,8 @@
     "hook",
     "input",
     "models",
-    "nav"
+    "nav",
+    "player"
    ],
    "hooks": [
     "Think"
@@ -2014,7 +2043,8 @@
     "models.load",
     "models.position",
     "models.spawn",
-    "nav.build"
+    "nav.build",
+    "player.position"
    ],
    "tables": [
     "Vec",
@@ -2022,7 +2052,8 @@
     "hook",
     "input",
     "models",
-    "nav"
+    "nav",
+    "player"
    ],
    "hooks": [
     "Heard",
@@ -2051,14 +2082,16 @@
     "light.point",
     "light.set",
     "physics.box",
-    "physics.remove"
+    "physics.remove",
+    "player.position"
    ],
    "tables": [
     "Vec",
     "accessibility",
     "hook",
     "light",
-    "physics"
+    "physics",
+    "player"
    ],
    "hooks": [
     "Think"
@@ -2155,6 +2188,7 @@
     "hook.Add",
     "hook.Remove",
     "physics.box",
+    "player.position",
     "replay.claim",
     "replay.diverged",
     "replay.playing",
@@ -2165,6 +2199,7 @@
     "Vec",
     "hook",
     "physics",
+    "player",
     "replay"
    ],
    "hooks": [
@@ -2186,6 +2221,7 @@
     "Vec",
     "hook.Add",
     "physics.box",
+    "player.position",
     "rules.add",
     "rules.broken",
     "rules.check",
@@ -2197,6 +2233,7 @@
     "Vec",
     "hook",
     "physics",
+    "player",
     "rules"
    ],
    "hooks": [
@@ -2218,6 +2255,8 @@
     "hook.Add",
     "input.define",
     "input.pressed",
+    "player.position",
+    "player.teleport",
     "saves.list",
     "saves.migrate",
     "saves.read",
@@ -2230,6 +2269,7 @@
     "Vec",
     "hook",
     "input",
+    "player",
     "saves",
     "timer"
    ],
@@ -2575,6 +2615,9 @@
    "example:cookbook/recipes/sounds",
    "example:cookbook/recipes/decals"
   ],
+  "carry": [],
+  "cb": [],
+  "city": [],
   "clock": [
    "example:cookbook/recipes/instant_bounce",
    "example:cookbook/recipes/living_sky",
@@ -2586,6 +2629,7 @@
   "codeedit": [],
   "combat": [],
   "controls": [],
+  "coop": [],
   "crowd": [
    "example:cookbook/recipes/market",
    "example:cookbook/recipes/sentry"
@@ -2608,6 +2652,7 @@
    "example:cookbook/recipes/effects"
   ],
   "gen": [],
+  "graph": [],
   "hearing": [],
   "hook": [
    "example:cookbook/recipes/pyramid",
@@ -2781,9 +2826,11 @@
    "example:cookbook/recipes/net_scores/scores",
    "example:cookbook/recipes/net_scores/sv_scores"
   ],
+  "online": [],
   "order": [
    "example:cookbook/recipes/orders"
   ],
+  "p2": [],
   "physics": [
    "example:cookbook/recipes/hello",
    "example:cookbook/recipes/pyramid",
@@ -2833,6 +2880,27 @@
   "play": [
    "example:cookbook/recipes/play/bat",
    "example:cookbook/recipes/play/ouch"
+  ],
+  "player": [
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/level_play",
+   "example:cookbook/recipes/mist",
+   "example:cookbook/recipes/wire_door",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/compass",
+   "example:cookbook/recipes/flocking",
+   "example:cookbook/recipes/score",
+   "example:cookbook/recipes/decals",
+   "example:cookbook/recipes/endless_field",
+   "example:cookbook/recipes/pond",
+   "example:cookbook/recipes/sentry",
+   "example:cookbook/recipes/villagers",
+   "example:cookbook/recipes/accessibility",
+   "example:cookbook/recipes/replay",
+   "example:cookbook/recipes/rules",
+   "example:cookbook/recipes/saves"
   ],
   "portal": [
    "example:cookbook/recipes/window_light"
@@ -2917,6 +2985,7 @@
    "example:cookbook/recipes/tower",
    "example:cookbook/recipes/play/ouch"
   ],
+  "tune": [],
   "twod": [
    "example:cookbook/recipes/tower"
   ],
@@ -2927,6 +2996,7 @@
    "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/net_scores/scores"
   ],
+  "view": [],
   "vkeyboard": [],
   "voxel": [],
   "vpad": [],
@@ -3836,6 +3906,33 @@
   "play.standUp": [
    "example:cookbook/recipes/play/ouch"
   ],
+  "player.facing": [
+   "example:cookbook/recipes/decals"
+  ],
+  "player.position": [
+   "example:cookbook/recipes/guard_states",
+   "example:cookbook/recipes/pet",
+   "example:cookbook/recipes/mist",
+   "example:cookbook/recipes/wire_door",
+   "example:cookbook/recipes/zone_door",
+   "example:cookbook/recipes/astar",
+   "example:cookbook/recipes/compass",
+   "example:cookbook/recipes/flocking",
+   "example:cookbook/recipes/score",
+   "example:cookbook/recipes/decals",
+   "example:cookbook/recipes/endless_field",
+   "example:cookbook/recipes/pond",
+   "example:cookbook/recipes/sentry",
+   "example:cookbook/recipes/villagers",
+   "example:cookbook/recipes/accessibility",
+   "example:cookbook/recipes/replay",
+   "example:cookbook/recipes/rules",
+   "example:cookbook/recipes/saves"
+  ],
+  "player.teleport": [
+   "example:cookbook/recipes/level_play",
+   "example:cookbook/recipes/saves"
+  ],
   "portal.add": [
    "example:cookbook/recipes/window_light"
   ],
@@ -4179,19 +4276,28 @@
  "tablesWithoutExamples": [
   "asset",
   "button",
+  "carry",
+  "cb",
+  "city",
   "codeedit",
   "combat",
   "controls",
+  "coop",
   "dep",
   "door",
   "gen",
+  "graph",
   "hearing",
   "interact",
   "materials",
+  "online",
+  "p2",
   "prefab",
   "ragdoll",
   "rulebook",
   "sign",
+  "tune",
+  "view",
   "vkeyboard",
   "voxel",
   "vpad",
