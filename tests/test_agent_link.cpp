@@ -231,6 +231,22 @@ TEST(Projects, FindsTheRepoFromAFolderInsideIt) {
     EXPECT_EQ(projects::findRepo(repo.root / "bin" / "games"), repo.root);
 }
 
+// An install's games/template is what New project copies ("Starter Game"), not one of the person's games.
+TEST(Projects, AnInstallDoesNotListItsStarterTemplate) {
+    const fs::path root = fs::temp_directory_path() / "kke_projects_installed";
+    fs::remove_all(root);
+    write(root / ".kke-install", "{}");
+    write(root / "games" / "template" / "game.json", R"({"id":"t","title":"Starter Game"})");
+    write(root / "games" / "mine" / "game.json", R"({"id":"m","title":"Mine"})");
+    const auto list = projects::scan(root / "games", root / "bin");
+    ASSERT_EQ(list.size(), 1u);
+    EXPECT_EQ(list[0].name, "mine");
+    // Anywhere else, a folder that happens to be called template is a game like any other.
+    write(root / "elsewhere" / "games" / "template" / "game.json", R"({"id":"e","title":"My template"})");
+    EXPECT_EQ(projects::scan(root / "elsewhere" / "games", root / "bin").size(), 1u);
+    fs::remove_all(root);
+}
+
 TEST(Projects, AnyGameFolderOpensEvenOutsideTheEngine) {
     TempRepo repo;
     // In the engine's games/: the same project the list has.

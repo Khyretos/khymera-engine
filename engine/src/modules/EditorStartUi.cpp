@@ -422,7 +422,7 @@ void folderList(EditorModule& editorModule, Application* app, StartState& s) {
         std::error_code ec;
         const bool there = fs::is_directory(folder, ec);
         const bool engines = !s.repo.empty() && (folder == s.repo / "games" || folder == s.repo / "demos");
-        if (engines && !there) { // the editor's own download comes without the demos: no empty folder for them
+        if (engines && (!there || s.inFolder[f].empty())) { // the editor's own download comes without demos or games: no empty folder for them
             gui::popId();
             continue;
         }

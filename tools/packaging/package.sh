@@ -271,6 +271,13 @@ leak="$("$repo/tools/packaging/art_guard.sh" "$stage")" || [ -n "$leak" ] || die
 [ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
 $leak"
 
+# The editor's own download must hold what a first hour needs: the starter game, the kits and
+# template, the mannequin, and every manual page the editor or a lesson names.
+if [ -n "$editor_only" ]; then
+	python3 "$repo/tools/packaging/check_editor_package.py" "$stage" ||
+		die "the editor download is not complete (the lines above say what is missing)"
+fi
+
 # --- README. -------------------------------------------------------------
 {
 	echo "Kreative Kompas Engine $version ($platform, $arch)"

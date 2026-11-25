@@ -392,10 +392,11 @@ std::vector<Project> scan(const fs::path& folder, const fs::path& programs) {
     }
     // The engine's own games/ and demos/ hold C++ games with a CMakeLists.txt and no game.json too.
     const bool engines = fs::is_directory(folder.parent_path() / "engine" / "include" / "kke", ec);
+    const bool installed = fs::exists(folder.parent_path() / ".kke-install", ec); // an install's games/ (docs/INSTALL.md)
     for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_directory(ec)) continue;
         const fs::path d = it->path();
-        if (d.filename() == "template" && engines) continue; // what New game copies, not a game to open
+        if (d.filename() == "template" && (engines || installed)) continue; // what New game copies, not a game to open
         if (fs::exists(d / "game.json", ec) || (engines && fs::exists(d / "CMakeLists.txt", ec)))
             out.push_back(readProject(d, kind, programs, !engines));
     }
