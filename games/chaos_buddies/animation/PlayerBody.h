@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include "kke/AnimPlayer.h"
 #include "kke/CharacterIk.h"
 #include "kke/Equipment.h"
@@ -78,8 +79,9 @@ public:
     // crate's middle, `half` its half size, `facing` the body's flat facing:
     // each hand goes onto a side of the crate, a little under its middle,
     // elbows out and down. nullopt lets go. Kept until changed.
-    void carryBox(const std::optional<glm::vec3>& centre, float half, const glm::vec3& facing) {
+    void carryBox(const std::optional<glm::vec3>& centre, float half, const glm::vec3& facing, float kg = 8.0f) {
         m_carryBox = centre;
+        m_carryKg = std::max(0.0f, kg);
         m_carryHalf = half;
         m_carryFacing = facing;
     }
@@ -88,6 +90,9 @@ public:
     // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
     // carries its sword left; changed while holding, the item moves over. Lua: player.hold{hand}.
     void holdHand(int side);
+    // TASKS 1.30 (engine bug 218-34): what the held item weighs, kg (Lua: player.hold{kg}): the
+    // body leans against it and the arm stops swinging (CharacterIk::holdSteady). Default 1.5 kg.
+    void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
     int heldHand() const { return m_holdSide; }
     // The held item's ModelModule instance (0 = none): combat.wield reads its blade from it.
     kke::ModelModule::InstanceId heldInstance() const;
@@ -284,6 +289,8 @@ private:
     uint64_t m_carryGuardFrames = 0;
     std::optional<glm::vec3> m_carryBox; // carryBox(): the crate in both arms (Chaos Buddies)
     float m_carryHalf = 0.45f;
+    float m_carryKg = 8.0f;  // carryBox(): the crate's weight, half in each hand (holdSteady)
+    float m_heldKg = 1.5f;   // setHeldWeight(): the one-hand item's weight (holdSteady)
     glm::vec3 m_carryFacing{0.0f, 0.0f, 1.0f};
     int m_crawlBone[4] = { -2, -2, -2, -2 };
     glm::vec3 m_crawlLast[4]{}, m_crawlVel[4]{};

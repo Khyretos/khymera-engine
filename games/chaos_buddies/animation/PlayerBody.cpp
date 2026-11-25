@@ -1586,6 +1586,7 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
             elbow = glm::vec3((toWorld * clipWorld[static_cast<size_t>(lower)])[3]);
         m_ik.hand(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, glm::vec3(hand[3]), elbow,
                   glm::normalize(glm::quat_cast(hr)));
+        m_ik.holdSteady(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, m_heldKg); // the body against its weight
         return;
     }
     const glm::vec3 feet(toWorld[3]);
@@ -1656,6 +1657,8 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
         if (s >= 1.0f) m_held->handFrom.reset();
     }
     m_ik.hand(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, handAt, elbow, handRot);
+    // TASKS 1.30: the body leans against what the hand holds (engine bug 218-34).
+    m_ik.holdSteady(m_holdSide == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, m_heldKg);
 }
 
 // Task 122e: how deep the carried thing (its capsule, in the right hand) is in the
@@ -1987,6 +1990,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             const glm::vec3 palm = *m_carryBox + left * ((m_carryHalf + 0.02f) * s) - f * (m_carryHalf * 0.25f) -
                                    glm::vec3(0.0f, m_carryHalf * 0.3f, 0.0f);
             m_ik.hand(static_cast<kke::CharacterIk::Side>(i), palm, palm + left * (0.3f * s) - f * 0.25f - glm::vec3(0.0f, 0.35f, 0.0f));
+            m_ik.holdSteady(static_cast<kke::CharacterIk::Side>(i), m_carryKg * 0.5f); // TASKS 1.30: each hand half the crate
         }
     }
     // KKE_CONTACT_IK=0 turns the safety net off (to compare with the bare clips).

@@ -296,7 +296,7 @@ local function showHand(person)
   end
   local it = items[h.key]
   local m = model(it.model)
-  local ok, why = person.hold(m, { low = it.hold_low or false })
+  local ok, why = person.hold(m, { low = it.hold_low or false, kg = it.kg or 1.5 })
   if m and not ok then print(string.format("items: %s can't hold %s (%s)", person.id, it.label, tostring(why))) end
   person.holdAdjust(it.hold_turn and turnMatrix(it.hold_turn) or nil)
 end
