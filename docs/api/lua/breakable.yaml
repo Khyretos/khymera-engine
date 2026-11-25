@@ -44,7 +44,7 @@ functions:
     breakable.blast(pos, 3)
     for _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end
 - name: hit
-  tip: A blow that really cracks what it lands on, deeper on the same spot, and breaks it out once the crack is through.
+  tip: A blow that cracks what it hits, deeper on the same spot, and breaks it out once through.
   doc: |
     A sledgehammer, a pickaxe, a ram. Each hit cuts the material round it into real pieces (its own fracture
     pattern) and opens the crack: the pieces in it are pushed in and tipped, so their broken faces show as dark
@@ -63,7 +63,7 @@ functions:
     local r = breakable.hit(wall.pos, wall.normal * -1, 500000)
     if r and r.flew > 0 then camera.shake(0.4, 0.3) end
 - name: crack
-  tip: How breakable.hit cracks things, for every script; each setting with its label, what it does and its range.
+  tip: How breakable.hit cracks things, each setting with its label, meaning and range.
   doc: |
     With a table, changes the settings it names (spot, width, widen, hits, open, tilt, burst, cut, maxThrough;
     a value outside its range is an error). Always returns every setting as {value, label, hint, min, max}, to

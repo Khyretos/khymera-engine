@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**518 headers, 11230 public declarations, 11221 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**519 headers, 11250 public declarations, 11241 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -22,9 +22,9 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Animator.h` | Character animation on the CPU: sampling, blending, 1D blend spaces and a crossfading state machine — the part of Unreal's AnimGraph / Unit… | 62 | 62 |
 | `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
 | `ApiDocs.h` | The engine's Lua API as documentation: every table, function and hook with its signature, parameters, sources and the cookbook recipes that… | 10 | 10 |
-| `Application.h` | Credit: see kke/LightProbes.h. | 221 | 221 |
+| `Application.h` | Credit: see kke/LightProbes.h. | 223 | 223 |
 | `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
-| `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 25 | 25 |
+| `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 26 | 26 |
 | `AssetIds.h` | AssetIds: a UUID for every asset file of a project (task 234, docs/UUIDS.md). | 17 | 17 |
 | `AssetImport.h` | Importing a file into a game (task 66, docs/EDITOR.md "Import"): a model, a texture or a sound from anywhere on the computer is copied into… | 9 | 9 |
 | `AudioBackend.h` | The audio library behind the engine: three small jobs, one backend folder (docs/BACKENDS.md). | 17 | 17 |
@@ -92,6 +92,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `DrawOrder.h` | Opaque geometry drawn nearest first lets the depth test reject hidden pixels before they're shaded (early-Z), instead of shading a far wall… | 1 | 1 |
 | `DroneCamera.h` | Learned from, written anew (nothing copied): Fiedler 2004, "Fix Your Timestep!" (https://gafferongames.com/post/fix_your_timestep/). | 15 | 15 |
 | `DungeonRules.h` | The dungeon rule book, round 2 (task 210, docs/DUNGEON_RULES.md): a generated dungeon is made in layers and kept only when every layer pass… | 20 | 20 |
+| `DynamicResolution.h` | Dynamic resolution (task 148b): keeps the frame inside its time budget by drawing the 3D view with fewer pixels when the GPU runs long, and… | 9 | 9 |
 | `EdgeFingers.h` | Fingers on an edge (task 121c): a hand that holds a ledge, a wall top or a crate's rim puts each finger's pads on the top and over the lip,… | 12 | 12 |
 | `EditorAnim.h` | EditorAnim: the editor's Animation panel without the drawing (docs/EDITOR.md "The Animation panel"). | 20 | 20 |
 | `EditorClip.h` | EditorClip: the editor's clip viewer without the drawing (docs/EDITOR.md "The clip viewer"). | 10 | 10 |
@@ -222,7 +223,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Mesh.h` | One vertex: position, colour, normal and texture coordinates. | 12 | 12 |
 | `MeshLod.h` | Cheaper copies of a model for crowds and distance (meshoptimizer, MIT). | 6 | 6 |
 | `Mocap.h` | Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed). | 14 | 14 |
-| `ModelAsset.h` | CPU-side model data loaded from FBX or OBJ (via ufbx) — the art-pack import path, e.g. | 28 | 28 |
+| `ModelAsset.h` | CPU-side model data loaded from FBX or OBJ (via ufbx) — the art-pack import path, e.g. | 29 | 29 |
 | `ModelCache.h` | The model cache (docs/OPTIMIZATION.md #53, docs/ASSETS.md "Model cache"): what kke::loadModel makes of an FBX file (meshes, skeleton, sampl… | 13 | 13 |
 | `ModelShape.h` | Where things sit on a model, measured from its vertices rather than its box (task 133h). | 9 | 9 |
 | `Mods.h` | The game's packs (ENG-G14, docs/MODDING.md "In a game"): what is in its mods/ and dlc/ folders, the player's choices (mods.json next to the… | 7 | 7 |
@@ -291,7 +292,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Renderer.h` | Credit: see kke/Smaa.h. | 86 | 83 |
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
-| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 57 | 57 |
+| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 64 | 64 |
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 18 | 18 |
 | `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 161 | 161 |
 | `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |

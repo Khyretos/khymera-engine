@@ -334,7 +334,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (14)
+### assets (15)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|

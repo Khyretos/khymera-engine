@@ -525,7 +525,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
                 lua_getfield(L, 1, f.key);
                 if (!lua_isnil(L, -1)) {
                     const float v = float(luaL_checknumber(L, -1));
-                    if (!(v >= f.min && v <= f.max)) return luaL_error(L, "breakable.crack: %s must be %g to %g", f.key, double(f.min), double(f.max));
+                    if (!(v >= f.min && v <= f.max)) return luaL_error(L, "breakable.crack: %s must be %f to %f", f.key, double(f.min), double(f.max));
                     m_rigid.crack.*f.value = v;
                 }
                 lua_pop(L, 1);

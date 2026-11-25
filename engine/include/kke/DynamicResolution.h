@@ -28,7 +28,7 @@ public:
     };
 
     DynamicResolution() = default;
-    explicit DynamicResolution(const Settings& s) : m_set(s) { m_scale = s.maxScale; }
+    explicit DynamicResolution(const Settings& s) : m_set(s) { m_scale = s.maxScale; } // starts at the sharpest scale
 
     // Replaces the limits and window (clamped to sensible values); the current scale is kept inside the new range.
     void setSettings(const Settings& s);
@@ -36,8 +36,8 @@ public:
     const Settings& settings() const { return m_set; }
     // The frame time to hold, in ms (the refresh interval, or the frame limit's).
     void setBudgetMs(double ms) { m_budgetMs = ms; }
-    double budgetMs() const { return m_budgetMs; }
-    float scale() const { return m_scale; }
+    double budgetMs() const { return m_budgetMs; } // the frame time it aims under
+    float scale() const { return m_scale; } // the render scale now (maxScale at the sharpest)
     // Starts again at the largest picture (a new scene, a changed budget).
     void reset();
 

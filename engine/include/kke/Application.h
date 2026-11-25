@@ -900,7 +900,7 @@ public:
     // (uncapped, as the benchmarks run) nothing changes. Off by default; the player's "Keep the frame rate" setting and
     // KKE_DYNRES=1 (0 forces off) turn it on at start, a game can ask for it here.
     void setDynamicResolution(bool on);
-    bool dynamicResolution() const { return m_dynamicResolution; }
+    bool dynamicResolution() const { return m_dynamicResolution; } // Keep the frame rate (dynamic resolution) is on
 
     // The hardware target this device runs as (kke/HardwareTarget.h),
     // chosen once at startup: KKE_TARGET, the build's KKE_DEFAULT_TARGET,
@@ -1299,7 +1299,7 @@ private:
     DynamicResolution m_dynResolution;
     float m_dynRefreshHz = 0.0f;       // the window's monitor, read again every second or so
     int m_dynRefreshAge = 1 << 20;
-    void stepDynamicResolution();
+    void stepDynamicResolution(); // once a frame: picks the next render scale from the last frames' GPU time
     bool m_stepRequested = false;
 
     std::unordered_set<Module*> m_faultedModules; // see safeInvoke() — never called again once here

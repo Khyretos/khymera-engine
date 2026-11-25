@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 19
+   "count": 21
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 14
+   "count": 15
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 373,
+ "count": 376,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -459,6 +459,7 @@
    "testing/check-a-format-with-every-reader"
   ],
   "156": [
+   "assets/missing-synty-texture-gets-its-atlas",
    "world/buildings-need-circulation",
    "world/city-feels-lived-in",
    "world/each-technique-in-its-place",
@@ -778,7 +779,9 @@
    "destruction/bullets-break-glass",
    "destruction/c4-blast-reaches-round-it",
    "destruction/c4-bursts-its-whole-core",
+   "destruction/c4-hole-round-the-charge",
    "destruction/dust-rollback-popped-too-many",
+   "destruction/hammer-cracks-for-real",
    "destruction/hammer-cracks-then-bursts",
    "destruction/piece-cap-per-breakable",
    "destruction/rubble-at-rest-is-solid",
@@ -831,13 +834,17 @@
   ],
   "224": [
    "animation/low-blows-bend-the-body",
-   "camera/first-person-eyes-sit-over-the-chest-front"
+   "assets/missing-synty-texture-gets-its-atlas",
+   "camera/first-person-eyes-sit-over-the-chest-front",
+   "destruction/hammer-cracks-for-real"
   ],
   "225": [
    "camera/chase-camera-fans-its-ray",
    "camera/first-person-eyes-sit-over-the-chest-front",
    "destruction/blast-throws-pieces-out-not-along",
    "destruction/c4-bursts-its-whole-core",
+   "destruction/c4-hole-round-the-charge",
+   "destruction/hammer-cracks-for-real",
    "destruction/hammer-cracks-then-bursts",
    "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash"
@@ -3480,6 +3487,36 @@
    "words": 108
   },
   {
+   "id": "assets/missing-synty-texture-gets-its-atlas",
+   "title": "A missing Synty texture gets its pack atlas, not any image named texture",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "156",
+    "224"
+   ],
+   "tags": [
+    "synty",
+    "texture",
+    "atlas",
+    "fallback",
+    "material",
+    "psd"
+   ],
+   "what": "POLYGON_Shops' Generic SM_Bld_Base_* walls name PolygonShops_Walls_Texture_01.psd (never shipped); the name lookups matched on 'texture' and '01' and picked Generic_Water_Texture.png: walls drawn with water.",
+   "why": "Export thread 2026-11-25 (coordinator): map Synty materials to the pack's own atlas, stop matching on generic words, log what it picks.",
+   "how": "ModelLoadOptions::atlasForMissing (AssetCatalog::atlasFor): the missing file's first word ('PolygonShops') finds '<prefix>_Texture_01_A' (then _01, then the first variant) in any pack; it wins over the pack default. namedTexture drops texture/material/base/colour-like words; closestByWords needs two telling shared words (not 'texture', 'tex' or numbers); a pack default is never a water/grass/sky/leaf detail image. Every fallback pick is logged (Assets: 'material X names Y, which isn't here: using Z').",
+   "purpose": "Any asset-store pack whose FBX names the artist's own files.",
+   "source": "Tests AssetCatalog.AMissingSyntyTextureGetsItsPacksAtlasNotWater, ModelAsset.AMissingTextureGetsItsAtlasNotAnyImageWithTextureInItsName.",
+   "related": [
+    "assets/find-a-packs-textures-from-deep-in-it"
+   ],
+   "path": "assets/missing-synty-texture-gets-its-atlas.md",
+   "words": 60
+  },
+  {
    "id": "assets/modular-walls-continue-their-pattern",
    "title": "Modular wall pieces map their tiling texture so the pattern runs on over the joints",
    "area": "assets",
@@ -4953,6 +4990,32 @@
    "words": 215
   },
   {
+   "id": "destruction/c4-hole-round-the-charge",
+   "title": "A charge on a wall breaks bonds round its core, not its whole radius",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "218",
+    "225"
+   ],
+   "tags": [
+    "c4",
+    "blast",
+    "hole",
+    "wall",
+    "bonds",
+    "charge"
+   ],
+   "what": "CB b36: a C4 stuck about 1 m up a 3 m wall left a hole from the ground to the beam that looked centred far above the charge.",
+   "why": "Every bond within the charge's whole blast radius (2.4 m) broke. The freed pieces below the charge lay where they stood and looked like wall; those above fell. Test: hole centred at 1.54 m for a charge at 0.9 m.",
+   "how": "A charge against the object (contact) breaks bonds only within chargeRim (0.6) x its radius (at least the core) plus its stand-off; the ground lets go of foot pieces in the core. Test AChargeHoleIsCentredOnTheCharge: 1.13 m for 0.9 m, top 2.18 m.",
+   "purpose": "A C4 or grenade on a wall makes a hole where it was stuck, so players breach where they aim.",
+   "path": "destruction/c4-hole-round-the-charge.md",
+   "words": 46
+  },
+  {
    "id": "destruction/chisel-rests-on-top",
    "title": "A tool's foot rests on the highest thing under all of it, not under one ray",
    "area": "destruction",
@@ -5114,6 +5177,48 @@
    ],
    "path": "destruction/feels-detailed-not-is-detailed.md",
    "words": 35
+  },
+  {
+   "id": "destruction/hammer-cracks-for-real",
+   "title": "A hammer cracks the real pieces, deeper on the same spot, and breaks out once through",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "218",
+    "224",
+    "225"
+   ],
+   "tags": [
+    "hammer",
+    "sledgehammer",
+    "crack",
+    "fracture",
+    "progressive",
+    "wall",
+    "pieces"
+   ],
+   "what": "The sledgehammer's cracks were a decal (a crack picture) on a wall that did not change until the 5th hit burst it.",
+   "why": "Kees 2026-11-25: 'Is it not possible to actually fracture? Instead of a cracking sticker? ... hitting the same spot causes it to crack more ... if the crack reaches the other side ... the lose parts will fly out'.",
+   "how": "RigidBreakables::crackHit (Lua breakable.hit): each hit cuts the pieces round it (fractureBody, forced on), then every held piece inside a cylinder along the blow (width, widened per hit, 1/hits of the thickness deeper per hit) is drawn moved in and tipped (chunkTransform x a per-piece crackMove) and its broken faces are drawn (ScriptBreakables opens crack faces of cracked pieces). Once the depth reaches the thickness, the next hit on the spot breaks every bond of the cracked pieces, splits the body and throws them along the blow (burst, burstHold).",
+   "purpose": "Sledgehammers, pickaxes, rams; any tool that should wear a spot down over several blows.",
+   "kees": "real fracture, not a crack sticker",
+   "source": "Test ScriptBreakables.HammerHitsFractureTheSpotDeeperUntilItBreaksOut (CB wall panel): hits 1-4 crack 25/50/75/100% through with 9/24/55/82 pieces in the crack, opened 17-29 mm, 0 loose; hit 5 throws 82 along the swing and 98% of the panel still stands (a burst piece rubbing its hole no longer breaks the rim: before, half the panel fell).",
+   "settings": [
+    {
+     "name": "RigidBreakables::crack (spot / width / widen / hits / open / tilt / burst / cut / maxThrough)",
+     "default": "0.35 m / 0.16 m / 0.3 / 4 / 0.025 m / 7 deg / 7 m/s / 0.1 m / 0.6 m",
+     "range": "RigidBreakables::crackFields() (labels and tooltips for panels; Lua breakable.crack())",
+     "does": "which hits count as the same spot, how wide and how fast the crack grows, how far its pieces open, how fast they fly once through, the cut's smallest piece, the thickest it goes through"
+    }
+   ],
+   "related": [
+    "destruction/hammer-cracks-then-bursts",
+    "destruction/c4-bursts-its-whole-core"
+   ],
+   "path": "destruction/hammer-cracks-for-real.md",
+   "words": 77
   },
   {
    "id": "destruction/hammer-cracks-then-bursts",
