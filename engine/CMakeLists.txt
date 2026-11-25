@@ -134,6 +134,7 @@ set(ENGINE_SOURCES
     src/PlayBlocks.cpp
     src/PlayScript.cpp
     src/RulesScript.cpp
+    src/TuneScript.cpp
     src/Orders.cpp
     src/OrderScript.cpp
     src/OrderBridge.cpp

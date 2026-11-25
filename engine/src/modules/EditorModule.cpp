@@ -1149,9 +1149,7 @@ void EditorModule::inspectorPanel() {
     } else if (animInspector() || machineInspector() || clipInspector()) {
         // A state picked in the Animation or State Machine panel, a bone, fix or note in the clip viewer.
     } else if (!m_hasSelection) {
-        gui::pushTextWrapPos(0.0f);
-        gui::textDisabled("Pick something in the scene tree on the left: its live values show here, and the ones that can change can be dragged or typed.");
-        gui::popTextWrapPos();
+        gameSettingsInspector();
     } else {
         const std::string title = selectedTitle(); // the mood row follows a mood switch
         ui::heading(iconOf(m_selected), title.c_str());

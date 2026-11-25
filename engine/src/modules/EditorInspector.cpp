@@ -15,6 +15,7 @@
 #include "kke/EditorProps.h"
 #include "kke/EditorUi.h"
 #include "kke/LightPortals.h"
+#include "kke/Log.h"
 #include "kke/LightProbes.h"
 #include "kke/Mood.h"
 #include "kke/Picking.h"
@@ -815,6 +816,79 @@ std::vector<EditorModule::Field> EditorModule::inspect(const Item& item) const {
     std::vector<Field> out;
     for (const Prop& p : props(item)) out.push_back({ p.section + ": " + p.name, editor::formatValue(p, p.get()), p.tip });
     return out;
+}
+
+// The Inspector with nothing picked (or the game's own row clicked): the game, and the settings its scripts declare with
+// tune.flag and tune.number, as tick boxes and sliders (gap G6, docs/lessons/EDITOR-GAPS.md: "give the player a sword, a
+// bow and jump on an enemy" without code). A change is saved in tuning.json at once and the game uses it the same frame.
+void EditorModule::gameSettingsInspector() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    ScriptTune* tune = scripts ? scripts->tuning() : nullptr;
+    ui::heading(tb::DeviceGamepad2, "The game");
+    gui::pushTextWrapPos(0.0f);
+    gui::textDisabled("Pick something in the scene tree on the left to see its live values here. With nothing picked, this shows the game's own settings.");
+    gui::popTextWrapPos();
+    ui::gap();
+    const size_t count = tune ? tune->list.size() : 0;
+    char summary[32];
+    std::snprintf(summary, sizeof summary, "%zu", count);
+    if (!ui::section(tb::Adjustments, "Game settings", true,
+                     "What the game's scripts let you change without code: weapons, jump, speed... A change is saved in the game's "
+                     "tuning.json and the running game uses it at once.",
+                     summary))
+        return;
+    if (count == 0) {
+        ui::emptyState(tb::Adjustments, "No game settings yet",
+                       "A script adds one with tune.flag(\"weapons.sword\", true, \"Sword\", \"The hero can use a sword\") or "
+                       "tune.number(\"jump\", 11, 4, 20, \"Jump strength\"). It shows here as a tick box or a slider.");
+        ui::endSection();
+        return;
+    }
+    std::string error;
+    auto number = [](double v) {
+        char b[32];
+        std::snprintf(b, sizeof b, "%g", v);
+        return std::string(b);
+    };
+    if (gui::beginTable("##tune", 3, gui::TableFlags::SizingStretchProp)) {
+        gui::tableSetupColumn("##label", gui::TableColumnFlags::WidthStretch, 1.0f);
+        gui::tableSetupColumn("##value", gui::TableColumnFlags::WidthStretch, 1.3f);
+        gui::tableSetupColumn("##reset", gui::TableColumnFlags::WidthFixed, gui::frameHeight());
+        for (const Tunable& shown : tune->list) {
+            const Tunable t = shown; // a copy: set() may move the list
+            gui::pushId(t.key.c_str());
+            gui::tableNextRow();
+            gui::tableNextColumn();
+            gui::alignTextToFramePadding();
+            gui::textUnformatted(t.label.c_str());
+            const std::string why = (t.hint.empty() ? std::string() : t.hint + " ") + "Saved as \"" + t.key + "\" in tuning.json" +
+                                    (t.kind == Tunable::Kind::Number ? "; from " + number(t.min) + " to " + number(t.max) + "." : ".");
+            ui::explain(t.label.c_str(), why.c_str());
+            gui::tableNextColumn();
+            if (t.kind == Tunable::Kind::Flag) {
+                bool on = t.value != 0.0;
+                if (gui::checkbox("##on", &on)) tune->set(t.key, on ? 1.0 : 0.0, &error);
+                ui::explain(t.label.c_str(), why.c_str());
+            } else {
+                float v = float(t.value);
+                gui::setNextItemWidth(-1.0f);
+                const bool whole = t.min == std::floor(t.min) && t.max == std::floor(t.max) && t.fallback == std::floor(t.fallback) && t.max - t.min >= 4.0;
+                if (gui::sliderFloat("##v", &v, float(t.min), float(t.max), whole ? "%.0f" : "%.2f")) tune->set(t.key, whole ? std::round(v) : v, &error);
+                ui::explain(t.label.c_str(), (why + " Drag, or Ctrl+click to type a value.").c_str());
+            }
+            gui::tableNextColumn();
+            gui::beginDisabled(!t.saved);
+            if (ui::iconButton(tb::ArrowBackUp, "reset", "Back to the script's default value: the key leaves tuning.json.")) tune->reset(t.key, &error);
+            gui::endDisabled();
+            gui::popId();
+        }
+        gui::endTable();
+    }
+    if (!error.empty()) {
+        m_status = "Game settings not saved: " + error;
+        log::get(name())->warn("game settings not saved: {}", error);
+    }
+    ui::endSection();
 }
 
 bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string& what) {

@@ -36,6 +36,7 @@
 #include "kke/ScriptWfc.h"
 #include "kke/ScriptWorld.h"
 #include "kke/RulesScript.h"
+#include "kke/TuneScript.h"
 #include "kke/ScriptVM.h"
 #include "kke/ai/AiWorld.h"
 #include "kke/ai/Crowd.h"
@@ -365,6 +366,8 @@ public:
     // pack's script replacing the game's of the same name. After a change
     // to mods().list, applyMods() saves it and loads and unloads scripts.
     Mods& mods() { return m_mods; }
+    // tune.*: the game settings scripts declare (kke/TuneScript.h), which the Inspector edits; null before init.
+    ScriptTune* tuning() { return m_tune.get(); }
     bool applyMods(std::string* error = nullptr);
     // The game's own folder: the one holding scriptsDir() (games/<game>
     // while you develop, games/<game> next to the executable when shipped).
@@ -558,6 +561,7 @@ private:
     // rules.*: the game's rules (kke/RulesScript.h). Before m_vm: the VM's
     // unload hook still reaches them while it goes.
     std::unique_ptr<ScriptRules> m_rules;
+    std::unique_ptr<ScriptTune> m_tune; // tune.*: the game settings (kke/TuneScript.h)
     std::unique_ptr<ScriptVM> m_vm;
     std::unique_ptr<ScriptCalls> m_calls;   // net.call / net.handle (after m_vm: they go first)
     std::unique_ptr<ScriptTables> m_tables; // net.table / net.watch

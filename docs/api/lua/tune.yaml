@@ -1,0 +1,43 @@
+table: tune
+module: TuneScript
+tip: Game settings - tick boxes and sliders the editor shows for the game (weapons, jump, speed), kept in tuning.json.
+doc: |
+  Game settings (kke/TuneScript.h, docs/SCRIPTING.md "Game settings"). A script declares a
+  setting where it uses the value, and gets what it is now. The editor's Inspector shows every
+  declared setting when the game's own row of the scene tree is clicked: a flag as a tick box,
+  a number as a slider. A change is saved in tuning.json (or .yml) next to game.json and the
+  game uses it the same frame.
+page: docs/SCRIPTING.md
+functions:
+- name: flag
+  tip: An on/off game setting, a tick box in the editor; returns whether it is on.
+  doc: The same key declared again keeps the value set in the editor and takes the new label and default.
+  params:
+  - {name: key, type: string, doc: "The setting's name in tuning.json"}
+  - {name: default, type: boolean, doc: "On or off until someone changes it"}
+  - {name: label, type: "string|nil", doc: "What the editor shows next to the tick box"}
+  - {name: hint, type: "string|nil", doc: "The tooltip: what it changes in the game"}
+  returns:
+  - {name: on, type: boolean, doc: "Whether it is on now"}
+  example: tune.flag("weapons.sword", true, "Sword", "The hero can swing a sword")
+- name: number
+  tip: A number game setting between low and high, a slider in the editor; returns it.
+  doc: A value outside the range (in tuning.json) is clamped to it.
+  params:
+  - {name: key, type: string, doc: "The setting's name in tuning.json"}
+  - {name: default, type: number, doc: "The value until someone changes it"}
+  - {name: min, type: "number|nil", doc: "The slider's low end"}
+  - {name: max, type: "number|nil", doc: "The slider's high end"}
+  - {name: label, type: "string|nil", doc: "What the editor shows next to the slider"}
+  - {name: hint, type: "string|nil", doc: "The tooltip: what it changes in the game"}
+  returns:
+  - {name: value, type: number, doc: "The value now"}
+  example: tune.number("jump", 11, 4, 20, "Jump strength", "How high the hero jumps")
+- name: get
+  tip: A game setting's value by key (nil when nothing declared or saved it).
+  doc: It does not declare the setting, so the editor does not list it.
+  params:
+  - {name: key, type: string, doc: "The setting's name"}
+  returns:
+  - {name: value, type: "boolean|number|nil", doc: "Its value"}
+  example: local speed = tune.get("speed") or 5

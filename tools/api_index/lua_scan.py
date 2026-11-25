@@ -32,6 +32,7 @@ LUA_GLOBAL_FN = re.compile(r"^function\s+(Vec)\s*\(([^)]*)\)")
 LIST_FILES = {
     "engine/src/PlayScript.cpp": "play",
     "engine/src/RulesScript.cpp": "rules",
+    "engine/src/TuneScript.cpp": "tune",
     "engine/src/OrderScript.cpp": None,  # table read from the file (f.table = "...")
     "engine/src/ai/AiScript.cpp": "ai",
     "engine/src/ScriptStateMachine.cpp": "fsm",

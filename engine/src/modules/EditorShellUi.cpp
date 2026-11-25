@@ -2348,7 +2348,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // (they read no names and no tooltips on the scene tree's rows, mouse tests b34).
         auto rowWhy = [&]() -> const char* {
             if (item) return kindExplain(item->kind);
-            if (i == 0) return "The running game. Its parts are grouped by kind below, live: they change as the game runs.";
+            if (i == 0) return "The running game. Its parts are grouped by kind below, live: they change as the game runs. Click it to see the game's "
+                               "own settings (weapons, jump, speed...) in the Inspector.";
             if (n.folder)
                 return "A group: models the game filed together (models.group in code, or Put in group here), or copies of one model file, folded "
                        "under its name. Click to open or close it.";
@@ -2537,6 +2538,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 m_treeSeen = true; // picked here: it is in view already
                 m_treeSeenKind = item->kind;
                 m_treeSeenId = item->id;
+            } else if (i == 0) {
+                // The game's own row: nothing in it picked, so the Inspector shows the game and its settings (tune.*, G6).
+                m_hasSelection = false;
+                m_showInspector = true;
             } else if (hasKids && i != 0) {
                 if (n.folder) {
                     if (!m_openFolders.erase(path)) m_openFolders.insert(path);

@@ -457,6 +457,7 @@ private:
     bool graphStep(const std::string& id);     // KKE_EDITOR_RUN steps for the graph view
     void graphVariablesUi(GraphViewState& g);  // the graph's variables: add, rename, retype, delete
     void graphBlockPinsUi(GraphViewState& g);  // the pins of the opened own block: add, rename, retype, delete
+    void gameSettingsInspector(); // the inspector with nothing picked: the game and its settings (tune.*, gap G6)
     GraphViewState& graphView() const;
     void animationPanel();
     void applyTallPanel();

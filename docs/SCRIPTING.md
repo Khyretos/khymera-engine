@@ -457,6 +457,35 @@ the scripts or in the game's folder is loaded first; it is what
 Rules a script adds go when it unloads or reloads, like what it spawns,
 so a graph edited while playing doesn't pile up old rules.
 
+### Game settings (`tune`)
+
+Settings of your game that someone changes in the editor without code:
+which weapons the hero has, whether jumping on an enemy beats it, how
+high the jump goes (`kke/TuneScript.h`). Click the game's own row at the
+top of the scene tree: the Inspector shows each one as a tick box or a
+slider. A change is saved in the game's `tuning.json` (or `.yml`) next to
+`game.json`, and the game uses it the same frame. The 2D side-scroller
+kit (`kits/2d_side`) uses them for its sword, bow, spear, jump and speed.
+
+| Function | Does |
+|---|---|
+| `tune.flag(key, default, label, hint)` → bool | an on/off setting: `tune.flag("weapons.sword", true, "Sword", "The hero can swing a sword")` |
+| `tune.number(key, default, min, max, label, hint)` → number | a number between min and max, a slider: `tune.number("jump", 11, 4, 20, "Jump strength")` |
+| `tune.get(key)` → value or nil | a setting's value by key, without declaring it |
+
+Call `tune.flag` and `tune.number` where you use the value (every frame
+is fine): the call declares the setting, so the editor lists it, and
+returns what it is now, so a change shows at once without a reload.
+
+```lua
+hook.Add("Tick", "hero", function(dt)
+  local jump = tune.number("jump", 11, 4, 20, "Jump strength", "How high the hero jumps")
+  if tune.flag("stomp", true, "Jump on enemies", "Landing on an enemy beats it") then
+    -- beat the enemy under the hero's feet
+  end
+end)
+```
+
 Bindings registered with a `kke::ApiFunction` (label, doc, typed
 parameters; `kke/LuaApi.h`) and events described with `describeEvent`
 become node graph blocks automatically.

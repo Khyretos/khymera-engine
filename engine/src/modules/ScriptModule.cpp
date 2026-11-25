@@ -406,6 +406,17 @@ void ScriptModule::init(Application& app) {
     m_twod = std::make_unique<ScriptTwoD>(&app);
     m_twod->searchDirs = m_terrain->searchDirs;
     m_twod->bind(*m_vm);
+    // tune.* (gap G6): the game settings the Inspector edits, from tuning.json in the game's (project's) folder.
+    m_tune = std::make_unique<ScriptTune>();
+    {
+        std::string folder = gameFolder();
+        if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) folder = project;
+        std::string why;
+        const int n = loadTuneFile(*m_tune, folder, &why);
+        if (n < 0) log::get(name())->warn("game settings not read: {}", why);
+        else if (n > 0) log::get(name())->info("{} game setting(s) from {}/tuning.json", n, folder);
+    }
+    bindTune(*m_vm, *m_tune);
     m_clock = std::make_unique<ScriptClock>(&app);
     m_clock->bind(*m_vm);
     // rules.* (issue #59): the game's rules, from game_rules.json next to the scripts or in the game's folder.
