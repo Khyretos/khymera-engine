@@ -168,26 +168,29 @@ Before **+ Add** there was no file you could open and edit that said "this is a 
 
 ## 7. Make a triangle that really collides (code, optional)
 
-**[theory]. Needs build b40 or newer** (the build that has `physics.hull`, `physics.wedge` and `physics.capsule`; the G42 work). Checked against `docs/api/lua/physics.yaml` of the bundle `g42-physics-shapes-on-8e7ff0ee`; the script was run headless in a build that has it (the numbers are in the report), but not in the editor and no picture of it has been looked at. If your editor is older, `physics.hull` is "not a function" and you can stop at section 6.
+**Needs build b40 or newer** (the build that has `physics.hull`, `physics.wedge` and `physics.capsule`; the G42 work). Checked against `docs/api/lua/physics.yaml` of the G42 work. If your editor is older, `physics.hull` is "not a function" and you can stop at section 6.
 
 Section 6 drew a triangle but a ball could not roll down it. With this build a script can make a body whose shape is *any* lump you describe by its corner points: a **hull**. Type this into `scripts/main.lua` (Lesson 1 says how to open it):
 
 ```lua
-local floor = physics.box { pos = Vec(0, -0.25, 0), size = Vec(20, 0.5, 20), static = true }
+local floor = physics.box { pos = Vec(0, -0.25, 0), size = Vec(20, 0.5, 20), static = true, color = Vec(0.2, 0.25, 0.2) }
 
 local ramp = physics.hull {
   pos = Vec(0, 0, 0),
   static = true,
+  color = Vec(0.95, 0.55, 0.1),                              -- orange, so you can see it
   points = {
     Vec(-0.5, 0, -0.5), Vec(0.5, 0, -0.5), Vec(0, 0.8, -0.5),   -- the triangle at the back
     Vec(-0.5, 0, 0.5),  Vec(0.5, 0, 0.5),  Vec(0, 0.8, 0.5),    -- the same triangle at the front
   },
 }
 
-local ball = physics.sphere { pos = Vec(0.1, 3, 0), radius = 0.2 }
+local ball = physics.sphere { pos = Vec(0.1, 3, 0), radius = 0.2, color = Vec(0.55, 0.3, 0.85) }   -- purple
 ```
 
 Line by line, in plain words:
+
+The `color` fields only paint the things (red, green, blue from 0 to 1) so you can tell them apart.
 
 1. **The floor** is a flat box that never moves (`static = true`), the same line as in Lesson 1.
 2. **`physics.hull`** makes a body out of *corner points*. The engine wraps the tightest lump around all of them, like cling film round a handful of marbles.
@@ -197,7 +200,13 @@ Line by line, in plain words:
 
 **Press Play.** The ball falls, hits the slope and **rolls off it** towards the right, onto the floor.
 
-*Checked headless (not in the editor, no picture looked at):* a build with the G42 bundle ran this script for 240 frames at 1/60 s with no error. The ball's place (across `x`, up `y`) every 10 frames: frame 10 `x 0.10, y 2.85`; frame 40 `x 0.14, y 0.88` (it touches the slope: the ball's middle is 0.2 above the surface); frame 50 `x 0.54, y 0.50`; frame 60 `x 0.95, y 0.21` (off the slope, on the floor); frames 70 to 240 `y 0.20` (rolling on the floor, the floor top is at 0) and `x` growing from 1.37 to 8.03. It never goes below `y 0.2`, so it does not fall through the slope or the floor. The two wedge examples were run the same way: the ball on the plain wedge ends at `z -8.8`, the one on the `rot = Vec(0, 90, 0)` wedge at `x -11.8` (it rolled off the edge of the 20 metre floor).
+**[proven] for the script itself** (the typing in the editor is still **[theory]**): the batch 40 build ran this script headless on 2026-11-25 for 240 frames at 1/60 s with no script error, and both pictures below were looked at. The ball's place (across `x`, up `y`): frame 10 `x 0.10, y 2.85`; frame 40 `x 0.14, y 0.88` (it touches the slope: the ball's middle is its radius above the surface); frame 50 `x 0.54, y 0.50`; frame 60 `x 0.95, y 0.21` (off the slope, on the floor); frames 70 to 240 `y 0.20` (rolling on the floor, whose top is at 0), `x` growing from 1.37 to 8.03. It never goes below `y 0.2`: it does not fall through the slope or the floor. The two wedge examples were run headless on an earlier build with the same shapes: the ball on the plain wedge ends at `z -8.8`, the one on the `rot = Vec(0, 90, 0)` wedge at `x -11.8` (it rolled off the edge of the 20 metre floor; no picture, so those stay **[theory]**).
+
+![The purple ball touching the orange triangular prism](lessons-media/lesson0c-hull-touch.jpg)
+*Frame 40: the purple ball lands on the right-hand slope of the orange prism.*
+
+![The ball on the floor beside the prism](lessons-media/lesson0c-hull-rolled.jpg)
+*Frame 70: it has rolled off to the right and runs on across the floor.*
 
 **Why not just three points?** A triangle by itself has no thickness: it is flat, like a sheet of paper. Physics needs something it can be *inside* or *outside* of, so the engine **refuses** a set of points that lie flat on one plane (the error says so in the Scripts console). Giving the triangle **depth** (the same three corners again, one metre along) turns it from paper into a solid. You may use 4 to 64 points.
 
@@ -219,7 +228,7 @@ Every body can be turned this way now (`yaw`, `rot` or a quaternion), and `physi
 
 ## What you learned
 
-A cube is not a file: it is a **body** (a shape, a way of moving, a weight, a grip) that one line of code, or a menu item, asks the physics world to make. The editor can show a body's size, speed and mass but not how it was made;
+A cube is a **body**: a shape, a way of moving, a weight and a grip. One line of code or one menu item asks the physics world to make it; a cube made with **+ Add** is also a file (`prefabs/cube.prefab.json`). With the newest builds you choose its **collision layers**, open the line that made a script's cube, keep it as a prefab, and make a real triangle with `physics.hull` or `physics.wedge`. The gaps below say which parts need which build, and what is still missing.
 the engine has collision layers but does not let you choose them; and (before build b40) the only shapes Lua can make are the box and the ball; the closest to a triangle you can make today is a Level-panel wedge, which draws and saves but does not roll. The gaps below are what would change that.
 
 ## The gaps this lesson found (for the editor and engine threads)

@@ -608,7 +608,313 @@ def lessonD3(r):
     lessonD(r, "Side-scroller", "scribble_side")
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3}
+class Lab:
+    """Small helpers for the build b40 lessons (+ Add, Add component): find a control, read where an added thing is, type a number."""
+
+    def __init__(self, r):
+        self.r, self.facts = r, []
+
+    @property
+    def ed(self):
+        return self.r.ed
+
+    def vis(self):
+        return [i for i in self.ed.frame().dedup() if i.visible]
+
+    def say(self, text):
+        self.facts.append(text)
+        print("FACT", text, flush=True)
+
+    def dump(self, name):
+        rows = [{"window": i.window, "label": i.label, "text": i.text, "kind": i.kind, "rect": list(i.rect), "popup": i.popup, "tip": i.tip[:160]} for i in self.vis()]
+        (self.r.out / f"items-{name}.json").write_text(json.dumps(rows, indent=1))
+
+    def lua(self, code):
+        r = self.ed.ask("lua", code, timeout=20.0)
+        return " ".join(str(x) for x in r.get("output", []))
+
+    def where(self, inst=None):
+        import re
+        sel = str(inst) if inst else "editor.selected()"
+        out = self.lua(f"local i = {sel}; local p = i and editor.where(i); if p then print('UT', i, p.x, p.y, p.z) else print('UT none') end")
+        m = re.search(r"UT[\s,]+(\d+)(?:\.0)?[\s,]+(-?[\d.e+-]+)[\s,]+(-?[\d.e+-]+)[\s,]+(-?[\d.e+-]+)", out)
+        return (int(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4))) if m else None
+
+    def press(self, items, step, what, double=False):
+        if not items:
+            self.dump("missing-" + "".join(c if c.isalnum() else "-" for c in step)[:40])
+            self.r.gap(step, what, "no such control on screen")
+            return False
+        self.r.banner(step)
+        ok, why = self.ed.click(items[0], double=double)
+        if not ok:
+            self.r.gap(step, what, why)
+        return ok
+
+    def add(self, word, step):
+        plus = [i for i in self.vis() if not i.popup and i.tip.startswith("+ Add")]
+        if not self.press(plus, step, "a + (Add) button on the Scene tree"):
+            return None
+        self.ed.settle(12)
+        self.r.shot(f"add-menu-{word.lower()}")
+        if not self.press([i for i in self.vis() if i.popup and i.text.strip() == word], step, f"'{word}' in the Add menu"):
+            return None
+        self.ed.settle(40)
+        got = self.where()
+        self.say(f"+ Add > {word}: instance and place {got}")
+        return got
+
+    def triple(self, row):
+        """The number boxes of the Inspector row whose boxes have this tip start (Position), left to right."""
+        its = [i for i in self.vis() if "inspector" in i.window.lower() and not i.popup and i.kind not in ("button", "tree row", "tab", "menu")]
+        rows = {}
+        for i in its:
+            rows.setdefault(round(i.centre[1] / 6), []).append(i)
+        for key in sorted(rows):
+            line = sorted(rows[key], key=lambda i: i.centre[0])
+            if len(line) >= 3 and (row is None or any(row in i.tip for i in line)):
+                return line[:3]
+        return []
+
+    def number(self, item, value, step):
+        if not self.press([item] if item else [], step, "a number box to type in", double=True):
+            return False
+        self.ed.settle(8)
+        self.ed.key("a", "ctrl")
+        self.ed.type(value)
+        self.ed.key("Return")
+        self.ed.settle(30)
+        return True
+
+    def field(self, tip):
+        return [i for i in self.vis() if "inspector" in i.window.lower() and not i.popup and i.tip.startswith(tip) and i.kind not in ("button", "tree row", "tab", "menu")]
+
+    def named(self, text, popup=None, window=None, exact=True):
+        return [i for i in self.vis() if (i.text.strip() == text if exact else text in i.text) and (popup is None or i.popup == popup)
+                and (window is None or window in i.window.lower())]
+
+    def scroll_to(self, text, step):
+        """Scrolls the Inspector down until a control with this text shows."""
+        for _ in range(8):
+            if self.named(text, popup=False):
+                return True
+            insp = [i for i in self.vis() if "inspector" in i.window.lower()]
+            if not insp:
+                break
+            x = sum(i.centre[0] for i in insp) / len(insp)
+            self.ed.wheel(x, 500, -3)
+            self.ed.settle(10)
+        return bool(self.named(text, popup=False))
+
+    def rigid_body(self, step):
+        self.scroll_to("Add component", step)
+        if not self.press(self.named("Add component", popup=False), step, "'Add component' in the Inspector"):
+            return False
+        self.ed.settle(12)
+        self.r.shot("component-menu")
+        if not self.press(self.named("Rigid body", popup=True), step, "'Rigid body' in the Add component menu"):
+            return False
+        self.ed.settle(40)
+        return True
+
+    def play(self, tag, watch, step):
+        """F5, pictures while it runs and the heights of the watched things, then F2."""
+        play = [i for i in self.vis() if i.tip.startswith("Play the game on its own")]
+        if not self.press(play, step, "the green Play button"):
+            return
+        samples = []
+        import time
+        for n, wait in enumerate((2, 10, 20, 40, 90, 120)):
+            self.ed.settle(wait)
+            row = [(name, (self.where(i) or (0, 0, None, 0))[2]) for name, i in watch]
+            samples.append(row)
+            if n in (0, 2, 5):
+                self.r.shot(f"{tag}-playing-{n}")
+        self.say(f"{tag}: heights while playing: " + " | ".join(", ".join(f"{a} y={b:.2f}" if b is not None else f"{a} ?" for a, b in row) for row in samples))
+        self.ed.key("F2")
+        self.ed.settle(40)
+        self.r.shot(f"{tag}-back")
+        self.say(f"{tag}: heights after F2: " + ", ".join(f"{a} y={(self.where(i) or (0, 0, float('nan'), 0))[2]:.2f}" for a, i in watch))
+
+
+def new_blank(r, name):
+    """New project > Blank > Make and open; returns True with r.ed the new project's editor."""
+    import kkui
+    ed = r.ed
+    first = ed.port
+    r.shot("launcher")
+    if not r.click("New project", step="press New project"):
+        return False
+    ed.settle(20)
+    r.shot("new-project-box")
+    ed.click_at(1072, 104)
+    ed.type(name)
+    ed.settle(5)
+    if not r.click("Blank", exact=False, step="pick Blank under Start with"):
+        return False
+    ed.settle(10)
+    r.shot("new-project-blank")
+    try:
+        r.click("Make and open", step="press Make and open")
+    except kkui.UiError:
+        pass
+    child = find_child(r, first, name)
+    if child is None:
+        r.gap("Make and open", "the new project opens in the editor", "no editor came up in 3 minutes")
+        return False
+    r.ed = child
+    child.settle(150)
+    r.shot("opened")
+    return True
+
+
+def lessonB40(r):
+    """Lesson 0b on a build with + Add: plane, cube at 3, Rigid body, Play, F2; a bouncing sphere; the Static mistake and its fix."""
+    lab = Lab(r)
+    if not new_blank(r, "lesson_0b_shapes"):
+        return
+    lab.say("scene after open: " + str([o.get("name") for o in r.ed.objects("").get("objects", [])][:12]))
+    plane = lab.add("Plane", "step 2: + Add > Plane")
+    if not plane:
+        return
+    r.shot("plane-added")
+    lab.dump("plane-inspector")
+    cube = lab.add("Cube", "step 4: + Add > Cube")
+    if not cube:
+        return
+    r.shot("cube-added")
+    three = lab.triple(None)
+    lab.dump("cube-inspector")
+    if three and lab.number(three[1], "3", "step 5: type 3 into Position Y"):
+        lab.say(f"after typing 3: cube at {lab.where(cube[0])}")
+        r.shot("cube-at-3")
+    if lab.rigid_body("step 6: Add component > Rigid body"):
+        r.shot("rigid-body-added")
+        lab.dump("rigid-body")
+        r.ed.settle(60)
+        lab.say(f"editor, 60 frames later: cube at {lab.where(cube[0])}")
+        r.shot("holds-still")
+    lab.play("step7", [("cube", cube[0])], "step 7: Play")
+    sphere = lab.add("Sphere", "step 8: + Add > Sphere")
+    if sphere:
+        for axis, value in ((0, "2"), (1, "4"), (2, "0")):
+            three = lab.triple(None)
+            if three:
+                lab.number(three[axis], value, f"step 8: sphere Position {'XYZ'[axis]} = {value}")
+        lab.say(f"sphere placed at {lab.where(sphere[0])}")
+        r.shot("sphere-placed")
+        if lab.rigid_body("step 9: sphere Rigid body"):
+            lab.dump("sphere-rigid-body")
+            lab.scroll_to("Bounce", "step 9: Bounce")
+            bounce = lab.field("How much it bounces back")
+            if bounce and lab.number(bounce[0], "0.8", "step 9: Bounce 0.8"):
+                r.shot("sphere-bounce")
+            elif not bounce:
+                lab.dump("no-bounce")
+                r.gap("step 9: Bounce", "a Bounce number in the Rigid body rows", "not found")
+        lab.play("step10", [("cube", cube[0]), ("sphere", sphere[0])], "step 10: Play")
+    # the mistake: the cube's Type on Static
+    row = [i for i in lab.vis() if i.kind == "tree row" and i.text.strip().lower().startswith("cube")]
+    if lab.press(row, "mistake 1: click the cube in the Scene tree", "a Cube row in the Scene tree"):
+        r.ed.settle(20)
+        lab.scroll_to("Type", "mistake 1")
+        kind = lab.field("Static: never moves")
+        if lab.press(kind, "mistake 1: the Type box", "the Type box in Rigid body"):
+            r.ed.settle(10)
+            r.shot("type-menu")
+            if lab.press(lab.named("Static", popup=True), "mistake 1: choose Static", "'Static' in the Type list"):
+                r.ed.settle(30)
+                r.shot("type-static")
+                lab.play("mistake", [("cube", cube[0])], "mistake 2: Play")
+                row = [i for i in lab.vis() if i.kind == "tree row" and i.text.strip().lower().startswith("cube")]
+                lab.press(row, "mistake 3: click the cube again", "a Cube row")
+                r.ed.settle(20)
+                lab.scroll_to("Type", "mistake 3")
+                if lab.press(lab.field("Static: never moves"), "mistake 3: the Type box", "the Type box"):
+                    r.ed.settle(10)
+                    if lab.press(lab.named("Dynamic", popup=True), "mistake 3: choose Dynamic", "'Dynamic' in the Type list"):
+                        r.ed.settle(30)
+                        r.shot("type-dynamic")
+                        lab.play("fixed", [("cube", cube[0])], "mistake 3: Play")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+def lessonC40(r):
+    """Lesson 0c sections 1 to 3: the one line of code, then the cube's Inspector, Open source and Shape code, and what a script-made body shows."""
+    lab = Lab(r)
+    if not new_blank(r, "lesson_0c_cube"):
+        return
+    # section 1: the line in main.lua
+    if r.click("Code", step="section 1: the Code view (</>)"):
+        r.ed.settle(30)
+        r.shot("code-view")
+        if not r.ed.frame().find(text="main.lua"):
+            lab.press(lab.named("scripts", exact=False), "section 1: open the scripts folder", "the scripts folder")
+            r.ed.settle(10)
+        if r.ed.frame().find(text="main.lua"):
+            r.click("main.lua", step="section 1: double-click main.lua", double=True)
+            r.ed.settle(30)
+        r.shot("main-lua")
+        r.ed.click_at(900, 380)
+        r.ed.settle(5)
+        r.ed.key("a", "ctrl")
+        r.ed.key("Delete")
+        r.ed.type("local crate = physics.box { pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2) }\n")
+        r.ed.settle(10)
+        r.ed.key("s", "ctrl")
+        r.ed.settle(60)
+        r.shot("typed-line")
+    r.click("Scene", step="back to the Scene view")
+    r.ed.settle(40)
+    r.shot("scene-with-script-cube")
+    lab.say("scene rows: " + str([o.get("name") for o in r.ed.objects("").get("objects", [])][:20]))
+    body = [i for i in lab.vis() if i.kind == "tree row" and i.text.startswith("Body ")]
+    if not body:
+        lab.press(lab.named("Physics bodies", exact=False), "section 2: open Physics bodies", "a Physics bodies row")
+        r.ed.settle(15)
+        body = [i for i in lab.vis() if i.kind == "tree row" and i.text.startswith("Body ")]
+    if lab.press(body, "section 2: click the script's body", "a 'Body N (...)' row in the Scene tree"):
+        r.ed.settle(30)
+        r.shot("script-body-inspector")
+        lab.dump("script-body")
+        lab.say("script body inspector texts: " + str(sorted({i.text for i in lab.vis() if "inspector" in i.window.lower() and i.text})[:40]))
+    # section 2: a cube made with + Add
+    cube = lab.add("Cube", "section 2: + Add > Cube")
+    if cube and lab.rigid_body("section 2: Add component > Rigid body"):
+        r.shot("cube-inspector-top")
+        lab.dump("cube-inspector")
+        insp = [i for i in lab.vis() if "inspector" in i.window.lower()]
+        x = sum(i.centre[0] for i in insp) / max(len(insp), 1)
+        for n in range(3):
+            r.ed.wheel(x, 500, -5)
+            r.ed.settle(15)
+            r.shot(f"cube-inspector-down-{n}")
+        for n in range(4):
+            r.ed.wheel(x, 500, 8)
+            r.ed.settle(10)
+        if lab.scroll_to("Open source", "section 2") and lab.press(lab.named("Open source", popup=False), "section 2: Open source", "'Open source' in the Inspector"):
+            r.ed.settle(60)
+            r.shot("open-source")
+            try:  # the project the opened editor works in: its prefab file is kept beside the pictures
+                env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+                proj = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+                f = proj / "prefabs" / "cube.prefab.json"
+                shutil.copy(f, r.out / "cube.prefab.json")
+                lab.say("prefabs/cube.prefab.json as the editor wrote it: " + f.read_text())
+            except (OSError, IndexError) as why:
+                lab.say(f"could not read prefabs/cube.prefab.json: {why}")
+            r.click("Scene", step="back to the Scene view")
+            r.ed.settle(30)
+        row = [i for i in lab.vis() if i.kind == "tree row" and i.text.strip().lower().startswith("cube")]
+        if lab.press(row, "section 2: click the cube again", "a Cube row"):
+            r.ed.settle(20)
+        if lab.scroll_to("Shape code (C++)", "section 2") and lab.press(lab.named("Shape code (C++)", popup=False), "section 2: Shape code (C++)", "'Shape code (C++)' in the Inspector"):
+            r.ed.settle(60)
+            r.shot("shape-code")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40}
 
 
 def pick_port(low=7600, high=7899):
