@@ -64,14 +64,15 @@ Four lines of comment say what the file is and whose pictures it uses. The words
 
 ### Piece 2: the paper and a message while there is no dungeon
 
-`twod.background(...)` paints the paper colour behind everything (red, green, blue, each from 0 to 1). `ui.open` puts a little page on the screen: this one says what to do if you forgot to make a dungeon.
+`twod.background(...)` paints the paper colour behind everything (red, green, blue, each from 0 to 1). `ui.open` puts a little page on the screen: this one says what to do if you forgot to make a dungeon. It sits in a small function, `waitingNote`, that the last piece calls.
 
 ```lua
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
 
 -- Until a dungeon exists (made in the 2D panel, Dungeon > Make dungeon) the screen says what to do; the game starts the moment there is one.
-local waiting = ui.open([[<rml><body><div style="position: absolute; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
-  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose a View and press Make dungeon.</div></body></rml>]])
+local waiting                                   -- the note, once it is on screen; a title menu never shows it (it is opened by a game frame)
+local function waitingNote() return ui.open([[<rml><head><style>body { width: 100%; height: 100%; font-family: Noto Sans; }</style></head><body><div style="position: absolute; display: block; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
+  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose a View and press Make dungeon.</div></body></rml>]]) end
 ```
 
 ### Piece 3: one script, three views
@@ -376,7 +377,7 @@ end
 
 ### Piece 16: starting the game, and starting it again
 
-A last little hook looks at the dungeon every frame. The moment there is one it closes the waiting message and calls `start(d)`. It remembers a `signature` (the view, where you start and where the door is, how many coins); when you make the dungeon again and the signature changes, it calls the old game's clean-up function and starts a new game for the new dungeon.
+A last little hook looks at the dungeon every frame. With none yet it shows the waiting message; the moment there is one it closes the message and calls `start(d)`. It remembers a `signature` (the view, where you start and where the door is, how many coins); when you make the dungeon again and the signature changes, it calls the old game's clean-up function and starts a new game for the new dungeon.
 
 ```lua
 -- The game starts the moment a dungeon exists, and starts again whenever the dungeon changes (the 2D panel's Make dungeon with another View).
@@ -384,6 +385,7 @@ local cleanup, signature
 local function sign(d) return d.view .. ":" .. d.start.x .. "," .. d.start.y .. ":" .. d.exit.x .. "," .. d.exit.y .. ":" .. #d.coins end
 hook.Add("Tick", "dungeon_wait", function()
   local d = twod.dungeon("dungeon")
+  if not d and not waiting and not signature then waiting = waitingNote() end  -- no dungeon yet: say what to do
   if not d or sign(d) == signature then return end
   if cleanup then cleanup() end
   if waiting then ui.close(waiting); waiting = nil end
@@ -483,8 +485,9 @@ This is the finished file, the same as the kit's. It is only here so you can com
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
 
 -- Until a dungeon exists (made in the 2D panel, Dungeon > Make dungeon) the screen says what to do; the game starts the moment there is one.
-local waiting = ui.open([[<rml><body><div style="position: absolute; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
-  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose a View and press Make dungeon.</div></body></rml>]])
+local waiting                                   -- the note, once it is on screen; a title menu never shows it (it is opened by a game frame)
+local function waitingNote() return ui.open([[<rml><head><style>body { width: 100%; height: 100%; font-family: Noto Sans; }</style></head><body><div style="position: absolute; display: block; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
+  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose a View and press Make dungeon.</div></body></rml>]]) end
 
 local function start(d)                         -- d: the dungeon: view, start, exit, enemies, coins, walls
   local iso = d.view == "isometric"             -- the three views: "top-down", "isometric", "side-scroller"
@@ -713,6 +716,7 @@ local cleanup, signature
 local function sign(d) return d.view .. ":" .. d.start.x .. "," .. d.start.y .. ":" .. d.exit.x .. "," .. d.exit.y .. ":" .. #d.coins end
 hook.Add("Tick", "dungeon_wait", function()
   local d = twod.dungeon("dungeon")
+  if not d and not waiting and not signature then waiting = waitingNote() end  -- no dungeon yet: say what to do
   if not d or sign(d) == signature then return end
   if cleanup then cleanup() end
   if waiting then ui.close(waiting); waiting = nil end

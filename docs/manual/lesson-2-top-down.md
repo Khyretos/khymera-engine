@@ -71,11 +71,12 @@ twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are d
 
 ### Piece 3: a message while there is no dungeon
 
-`ui.open` puts a little page on the screen. This one says what to do when you forgot to make a dungeon. The lines between `<style>` and `</style>` say where the words sit and how big they are. The words after `--` are comments.
+`ui.open` puts a little page on the screen. This one says what to do when you forgot to make a dungeon. We wrap it in a small function, `waitingNote`, so the page only appears when the last piece calls it: not behind a title menu in a game you send to a friend. The lines between `<style>` and `</style>` say where the words sit and how big they are. The words after `--` are comments.
 
 ```lua
 -- Until a dungeon exists (made in the 2D panel, Dungeon > Make dungeon) the screen says what to do; the game starts the moment there is one.
-local waiting = ui.open([[
+local waiting                                   -- the note, once it is on screen; a title menu never shows it (it is opened by a game frame)
+local function waitingNote() return ui.open([[
 <rml><head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
   div { display: block; }
@@ -83,7 +84,7 @@ local waiting = ui.open([[
 </style></head><body>
   <div id="todo">No dungeon yet. In the 2D tab at the bottom of the editor (or View > Panels > 2D): pick assets/kenney/tilesheet.png
   as the tile picture, press Add tile picture, then Make dungeon.</div>
-</body></rml>]])
+</body></rml>]]) end
 ```
 
 ### Piece 4: the pictures
@@ -312,7 +313,7 @@ end
 
 ### Piece 15: starting the game
 
-A last little hook waits every frame until the dungeon exists, then closes the waiting message and calls `start(d)` once.
+A last little hook looks every frame: with no dungeon yet it puts the waiting message on screen; the moment there is one it closes the message and calls `start(d)` once.
 
 ```lua
 local started = false
@@ -321,8 +322,10 @@ hook.Add("Tick", "dungeon_wait", function()
   local d = twod.dungeon("dungeon")
   if d then
     started = true
-    ui.close(waiting)
+    if waiting then ui.close(waiting) end
     start(d)
+  elseif not waiting then
+    waiting = waitingNote()                     -- no dungeon yet: say what to do
   end
 end)
 ```
@@ -372,7 +375,8 @@ twod.pixelsPerUnit(64)                          -- one tile is 64 screen pixels:
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
 
 -- Until a dungeon exists (made in the 2D panel, Dungeon > Make dungeon) the screen says what to do; the game starts the moment there is one.
-local waiting = ui.open([[
+local waiting                                   -- the note, once it is on screen; a title menu never shows it (it is opened by a game frame)
+local function waitingNote() return ui.open([[
 <rml><head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
   div { display: block; }
@@ -380,7 +384,7 @@ local waiting = ui.open([[
 </style></head><body>
   <div id="todo">No dungeon yet. In the 2D tab at the bottom of the editor (or View > Panels > 2D): pick assets/kenney/tilesheet.png
   as the tile picture, press Add tile picture, then Make dungeon.</div>
-</body></rml>]])
+</body></rml>]]) end
 
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls
 
@@ -546,8 +550,10 @@ hook.Add("Tick", "dungeon_wait", function()
   local d = twod.dungeon("dungeon")
   if d then
     started = true
-    ui.close(waiting)
+    if waiting then ui.close(waiting) end
     start(d)
+  elseif not waiting then
+    waiting = waitingNote()                     -- no dungeon yet: say what to do
   end
 end)
 ```

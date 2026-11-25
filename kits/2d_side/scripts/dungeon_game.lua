@@ -20,8 +20,9 @@ end
 settings()                                      -- declared now, so the editor lists them before a dungeon is made
 
 -- Until a dungeon exists (made in the 2D panel, Dungeon > Side-scroller > Make dungeon) the screen says what to do.
-local waiting = ui.open([[<rml><head><style>body { width: 100%; height: 100%; font-family: Noto Sans; }</style></head><body><div style="position: absolute; display: block; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
-  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Side-scroller and press Make dungeon.</div></body></rml>]])
+local waiting                                   -- the note, once it is on screen; a title menu never shows it (it is opened by a game frame)
+local function waitingNote() return ui.open([[<rml><head><style>body { width: 100%; height: 100%; font-family: Noto Sans; }</style></head><body><div style="position: absolute; display: block; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
+  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Side-scroller and press Make dungeon.</div></body></rml>]]) end
 
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls, gravity
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
@@ -185,7 +186,9 @@ hook.Add("Tick", "dungeon_wait", function()
   local d = twod.dungeon("dungeon")
   if d then
     started = true
-    ui.close(waiting)
+    if waiting then ui.close(waiting) end
     start(d)
+  elseif not waiting then
+    waiting = waitingNote()                     -- no dungeon yet: say what to do
   end
 end)
