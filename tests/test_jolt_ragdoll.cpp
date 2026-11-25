@@ -539,6 +539,8 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f) {
                     const auto dr = r.drive();
                     const size_t pb = static_cast<size_t>(d.findBody("pelvis")), cb = static_cast<size_t>(d.findBody("calf_l"));
                     if (dr.targets.size() > cb) std::printf(" | target pelvis y %.2f z %.2f calf y %.2f z %.2f assist %.2f", double(dr.targets[pb][3].y), double(dr.targets[pb][3].z), double(dr.targets[cb][3].y), double(dr.targets[cb][3].z), double(dr.assist));
+                    const int kj = jointTo(d, "calf_l");
+                    if (kj >= 0) std::printf(" | knee %.0f (limits %.0f..%.0f)", double(w.ragdollHingeAngle(id, kj)), double(d.joints[static_cast<size_t>(kj)].hingeMinDegrees), double(d.joints[static_cast<size_t>(kj)].hingeMaxDegrees));
                 }
                 std::printf("\n");
             }
