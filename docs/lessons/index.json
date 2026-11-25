@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 14
+   "count": 15
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 381,
+ "count": 382,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -851,7 +851,8 @@
    "destruction/hammer-cracks-for-real",
    "destruction/hammer-cracks-then-bursts",
    "effects/crack-decal-shows-on-dark-walls",
-   "effects/hits-crack-charges-flash"
+   "effects/hits-crack-charges-flash",
+   "physics/walk-tests-must-cross-the-pile"
   ],
   "229": [
    "camera/first-person-eyes-sit-over-the-chest-front"
@@ -10856,6 +10857,31 @@
    "related": [],
    "path": "physics/one-id-space-for-2d.md",
    "words": 40
+  },
+  {
+   "id": "physics/walk-tests-must-cross-the-pile",
+   "title": "A walk-over-rubble test must cross a lying piece, or it proves nothing",
+   "area": "physics",
+   "kind": "method",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "225"
+   ],
+   "tags": [
+    "rubble",
+    "debris",
+    "character",
+    "test",
+    "c4",
+    "walk"
+   ],
+   "what": "The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it.",
+   "why": "A test that never meets the thing it checks passes before and after a fix, so a real bug hides behind a green tick.",
+   "how": "After the blast, find the biggest loose piece lying on the ground and walk straight across it. Check it both ways: with rubble kept walk-through the test must fail (feet 0.00, legs inside a piece), with the base it passes (feet rose 0.28 m).",
+   "purpose": "Rubble tests that fail when broken pieces stop being solid to people, so walking over a C4 pile keeps working.",
+   "path": "physics/walk-tests-must-cross-the-pile.md",
+   "words": 64
   },
   {
    "id": "platforms/2d-lights-shadows-and-editor-formats",

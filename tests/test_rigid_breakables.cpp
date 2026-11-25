@@ -1205,3 +1205,91 @@ TEST(ScriptBreakables, ASledgeBreakOutStaysTheCracksSize) {
         }
     }
 }
+
+// CB TOP BUG 1.36 (2026-11-25, cloud shot 58): walking into a C4 hole, the legs passed through the broken pieces
+// and the feet stayed at 0.00 m. Settled pieces are solid to a walker: it steps up onto them or pushes them, and no
+// piece bigger than gravel stays inside its legs.
+TEST(ScriptBreakables, AWalkerInAC4HoleStepsOnOrPushesThePieces) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    kke::ScriptVM vm;
+    sb.bind(vm);
+    std::string level = kWideWall;
+    level.replace(level.find("ground = false"), 14, "ground = true");
+    ASSERT_TRUE(vm.runString(level.c_str(), "level.lua"));
+    auto step = [&](int n) {
+        for (int i = 0; i < n; ++i) {
+            w.step(1.0f / 60.0f);
+            sb.update(1.0f / 60.0f, w.takeContacts());
+        }
+    };
+    step(90);
+    const uint32_t id = 1;
+    sb.rigid().blast({ { glm::vec3(0.0f, 0.5f, -0.2f), 3e6f, 2.4f, 9.0f } }); // CB's C4, stuck at knee height
+    step(300);
+    const kke::RigidFracture* f = sb.rigid().fracture(id);
+    // The biggest loose piece lying on the grass: the walk goes straight across it, along the wall.
+    auto sizeOf = [&](uint32_t c) {
+        glm::vec3 lo(1e9f), hi(-1e9f);
+        for (const glm::vec3& v : f->chunks[c].hull) {
+            lo = glm::min(lo, v);
+            hi = glm::max(hi, v);
+        }
+        return std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
+    };
+    glm::vec3 pile(0.0f);
+    float biggest = 0.0f;
+    size_t lying = 0;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        const auto b = sb.rigid().bodyOf(id, c);
+        if (b == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+        const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+        if (at.y > 0.4f || std::abs(at.z) < 0.3f) continue; // on the grass, out of the wall's foot
+        ++lying;
+        std::printf("[ c4 walk ] piece %u %.2f m at %.2f %.2f %.2f %s%s\n", c, double(sizeOf(c)), double(at.x), double(at.y), double(at.z),
+                    w.isDebris(b) ? "rubble" : "solid", sb.rigid().chunkHeld(id, c) ? " held" : "");
+        if (sizeOf(c) > biggest) {
+            biggest = sizeOf(c);
+            pile = at;
+        }
+    }
+    ASSERT_GT(biggest, 0.15f) << "the blast leaves a piece bigger than gravel on the grass (" << lying << " lying)";
+    kke::RigidWorld::CharacterDesc cd;
+    cd.position = glm::vec3(pile.x - 1.5f, 0.0f, pile.z);
+    const auto ch = w.addCharacter(cd);
+    float highest = 0.0f;
+    int inside = 0, frames = 0;
+    size_t debrisLegs = 0;
+    for (int i = 0; i < 180; ++i) {
+        kke::RigidWorld::CharacterInput in;
+        in.move = glm::vec3(1.4f, 0.0f, 0.0f);
+        w.setCharacterInput(ch, in);
+        step(1);
+        const glm::vec3 feet = w.characterPosition(ch);
+        highest = std::max(highest, feet.y);
+        // Pieces bigger than gravel inside its legs (within 0.8 of its radius, from the feet to the knees).
+        bool any = false;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            const auto b = sb.rigid().bodyOf(id, c);
+            if (b == kke::RigidWorld::kNoBody || sb.rigid().chunkHeld(id, c)) continue;
+            glm::vec3 lo(1e9f), hi(-1e9f);
+            for (const glm::vec3& v : f->chunks[c].hull) {
+                lo = glm::min(lo, v);
+                hi = glm::max(hi, v);
+            }
+            if (std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }) < 0.12f) continue; // gravel, not a step
+            const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            if (glm::length(glm::vec2(at.x - feet.x, at.z - feet.z)) < 0.8f * cd.radius && at.y > feet.y + 0.02f && at.y < feet.y + 0.5f) {
+                any = true;
+                debrisLegs += w.isDebris(b) ? 1 : 0;
+            }
+        }
+        inside += any ? 1 : 0;
+        ++frames;
+    }
+    const glm::vec3 end = w.characterPosition(ch);
+    std::printf("[ c4 walk ] feet highest %.2f m, %d of %d frames with a piece inside the legs (%zu of them rubble), walked %.2f to %.2f over the piece at %.2f\n", double(highest),
+                inside, frames, debrisLegs, double(pile.x - 1.5f), double(end.x), double(pile.x));
+    EXPECT_EQ(inside, 0) << "no piece stays inside the legs: it is stood on or pushed";
+}
