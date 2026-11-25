@@ -687,4 +687,12 @@ TEST(ReactionCases, EveryCaseReportsWhatTheBodyDid) {
         { "belly folds", "pelvis", { 0, 0, -3.0f } },
     };
     for (const ReactCase& c : cases) reactTo(c);
+    // A blow on a leg buckles the knee (2026-11-25): the hips sink well below a plain stagger's 5 cm, and it is up again, standing, at the end.
+    const ReactResult leg = reactTo(cases[9]);
+    EXPECT_GT(leg.pelvisDrop, 0.12f) << "the knee gives way";
+    EXPECT_LT(leg.pelvisDrop, 0.5f) << "...to one knee, not a fall";
+    EXPECT_EQ(leg.falls, 0);
+    EXPECT_GT(leg.headAtEnd, 1.5f) << "up again";
+    const ReactResult torso = reactTo(cases[0]);
+    EXPECT_LT(torso.pelvisDrop, 0.1f) << "a plain stagger does not buckle";
 }

@@ -61,6 +61,9 @@ struct PoweredRagdollSettings {
     float absorb = 4.5f;          // what full balance takes without falling
     float flinchShare = 0.4f;     // under this share of it: only the part moves
     float chainShare = 0.7f;      // share of a recent blow (m/s) still counted when the next one lands
+    float buckleDrop = 0.22f;     // m the hips sink when a blow on a leg buckles the knee (one-knee drop)
+    float buckleSeconds = 0.55f;  // s a buckle lasts (down fast, up slowly)
+    float buckleMinSpeed = 2.0f;  // m/s a blow on a leg needs to buckle it
     float chainDecay = 0.9f;      // per second: how fast a recent blow stops counting
     float braceAbsorb = 2.6f;     // extra a braced guard takes (x brace 0..1)
     float braceSlide = 0.10f;     // s of the push a braced body slides back (m = push x this)
@@ -166,6 +169,7 @@ public:
     float balance() const { return m_balance; }
     float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; }
     float stateTime() const { return m_time; }
+    float buckle() const { return m_buckle; }
     int pelvisIndex() const { return m_pelvis; } // the pelvis part's index (-1: none), for traces and tests
     // Reacting: how long this reaction may last (reactSeconds or staggerSeconds).
     float reactBudget() const { return m_budget; }
@@ -221,6 +225,9 @@ private:
     int m_upperArm[2] = { -1, -1 }; // upperarm_l/_r (the face-down get-up hangs the arms straight down to the floor)
     int m_forearm[2] = { -1, -1 }; // lowerarm_l/_r: held on the floor by the assist in the face-down get-up
     int m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }; // left, right (the sit-up of the rise)
+    float m_buckle = 0.0f; // 0..1 how far a struck leg's knee has given way (decays); m_buckleLeg is 0 or 1
+    float m_buckleT = 1.0f;
+    int m_buckleLeg = 0;
     float m_load = 0.0f;   // recent blows (m/s), decaying: a second blow while reeling counts more
     float m_balance = 1.0f, m_time = 0.0f, m_calm = 0.0f, m_still = 0.0f, m_lean = 0.0f, m_budget = 0.0f, m_tilt = 0.0f;
     glm::vec3 m_toward{0.0f};

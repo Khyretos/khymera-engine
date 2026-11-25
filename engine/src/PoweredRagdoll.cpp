@@ -140,6 +140,8 @@ void PoweredRagdoll::enter(State s) {
         std::fill(m_strength.begin(), m_strength.end(), 1.0f);
         m_balance = 1.0f;
         m_load = 0.0f;
+        m_buckle = 0.0f;
+        m_buckleT = 1.0f;
     } else if (s == State::Reacting) {
         m_steps = 0;
     }
@@ -208,6 +210,13 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
         enter(State::Reacting);
     }
     const glm::vec3 dir = speed > 1e-4f ? push / speed : glm::vec3(0.0f);
+    // A blow on a leg buckles that knee (2026-11-25, Kees via the coordinator: a leg hit drops the partner toward one knee, not just a stagger).
+    if ((r == HitReaction::Stagger || r == HitReaction::Flinch) && speed + chained >= m_s.buckleMinSpeed)
+        for (int i = 0; i < 2; ++i)
+            if (body == m_thigh[i] || body == m_calf[i]) {
+                m_buckleLeg = i;
+                m_buckleT = 0.0f;
+            }
     // Task 196b: every reaction has a time, and the body turns back toward whoever hit it.
     m_time = 0.0f;
     m_budget = r == HitReaction::Stagger ? m_s.staggerSeconds : m_s.reactSeconds;
@@ -304,6 +313,10 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
         for (float& s : m_strength) s = std::min(1.0f, s + m_s.recoverPerSecond * dt);
         m_balance = std::min(1.0f, m_balance + m_s.balanceRecover * dt);
         m_load *= std::exp(-m_s.chainDecay * dt);
+        if (m_buckleT < 1.0f) {
+            m_buckleT = std::min(1.0f, m_buckleT + dt / std::max(0.1f, m_s.buckleSeconds));
+            m_buckle = m_buckleT < 0.2f ? smooth(m_buckleT / 0.2f) : 1.0f - smooth((m_buckleT - 0.2f) / 0.8f);
+        } else m_buckle = 0.0f;
         // A braced hit: the guard leans into it (easing out) and the feet slide back.
         m_lean *= std::exp(-4.0f * dt);
         if (glm::length(m_slide) > 1e-4f) {
@@ -349,7 +362,7 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             const glm::vec3 want = posOf(m_targets[static_cast<size_t>(m_torso)]) - posOf(m_targets[static_cast<size_t>(m_pelvis)]);
             if (glm::length(now) > 1e-4f && glm::length(want) > 1e-4f)
                 tilt = glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(now), glm::normalize(want)), -1.0f, 1.0f)));
-            const float drop = posOf(m_targets[static_cast<size_t>(m_pelvis)]).y - pelvis.y;
+            const float drop = posOf(m_targets[static_cast<size_t>(m_pelvis)]).y - pelvis.y - m_buckle * m_s.buckleDrop; // (a buckle's own sink is wanted)
             m_tilt = tilt;
             if (tilt > m_s.fallTilt || drop > m_s.fallDrop * m_pelvisHeight || m_balance <= 0.0f) {
                 fall(tilt > m_s.fallTilt ? FallCause::Tilt : (m_balance <= 0.0f ? FallCause::Balance : FallCause::Drop));
@@ -663,6 +676,46 @@ RagdollDrive PoweredRagdoll::drive() const {
             // Above the pelvis only: the torso, the head, the arms.
             if (static_cast<int>(b) == m_pelvis || posOf(d.targets[b]).y < pivot.y + 0.05f) continue;
             d.targets[b] = turnAbout(d.targets[b], pivot, m_leanAxis, m_lean);
+        }
+    }
+    // A buckled knee (a blow on a leg): the hips sink, that ankle comes up and back, both legs fold at the knee, the feet stay.
+    if (m_state == State::Reacting && m_buckle > 0.01f) {
+        const float h = m_buckle * m_s.buckleDrop;
+        std::vector<char> leg(d.targets.size(), 0);
+        for (int i = 0; i < 2; ++i) {
+            if (m_thigh[i] >= 0) leg[static_cast<size_t>(m_thigh[i])] = 1;
+            if (m_calf[i] >= 0) leg[static_cast<size_t>(m_calf[i])] = 1;
+        }
+        for (size_t b = 0; b < d.targets.size(); ++b)
+            if (!leg[b]) d.targets[b][3].y -= h;
+        auto arcq = [](glm::vec3 from, glm::vec3 to) {
+            from = glm::normalize(from);
+            to = glm::normalize(to);
+            const float dp = glm::clamp(glm::dot(from, to), -1.0f, 1.0f);
+            if (dp > 0.9999f) return glm::quat(1, 0, 0, 0);
+            glm::vec3 ax = glm::cross(from, to);
+            if (glm::length(ax) < 1e-5f) ax = glm::cross(from, kUp);
+            return glm::angleAxis(std::acos(dp), glm::normalize(ax));
+        };
+        for (int i = 0; i < 2; ++i) {
+            if (m_thigh[i] < 0 || m_calf[i] < 0) continue;
+            const size_t t = static_cast<size_t>(m_thigh[i]), c = static_cast<size_t>(m_calf[i]);
+            const glm::vec3 K0 = 0.5f * (posOf(m_targets[t]) + posOf(m_targets[c]));
+            const glm::vec3 H0 = 2.0f * posOf(m_targets[t]) - K0, A0 = 2.0f * posOf(m_targets[c]) - K0;
+            const float Lt = glm::length(H0 - K0), Lc = glm::length(K0 - A0);
+            const glm::vec3 H = H0 - kUp * h;
+            glm::vec3 A = A0;
+            if (i == m_buckleLeg) A += kUp * (0.10f * m_buckle) - m_facing * (0.22f * m_buckle);
+            glm::vec3 dd = A - H;
+            const float dist = std::max(1e-3f, std::min(glm::length(dd), Lt + Lc - 1e-3f));
+            dd = glm::normalize(dd);
+            const float a = (Lt * Lt - Lc * Lc + dist * dist) / (2.0f * dist);
+            const float hh = std::sqrt(std::max(Lt * Lt - a * a, 0.0f));
+            glm::vec3 pole = m_facing - dd * glm::dot(m_facing, dd); // the knee goes forward
+            pole = glm::length(pole) > 1e-3f ? glm::normalize(pole) : kUp;
+            const glm::vec3 K = H + dd * a + pole * hh;
+            d.targets[t] = compose(arcq(K0 - H0, K - H) * rotOf(m_targets[t]), 0.5f * (H + K));
+            d.targets[c] = compose(arcq(A0 - K0, A - K) * rotOf(m_targets[c]), 0.5f * (K + A));
         }
     }
     d.jointStrength = m_strength;
