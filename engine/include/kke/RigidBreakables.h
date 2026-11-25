@@ -188,8 +188,10 @@ public:
         Fracture fracture;
     };
 
+    // Breakables in `world`; it must outlive them.
     explicit RigidBreakables(RigidWorld& world);
     ~RigidBreakables() override; // removes every body it made
+    // Not copyable: it owns bodies in the world.
     RigidBreakables(const RigidBreakables&) = delete;
     RigidBreakables& operator=(const RigidBreakables&) = delete;
 
@@ -197,7 +199,9 @@ public:
     // moving at `velocity`. 0 when nothing could be made.
     ObjectId add(RigidFracture fracture, const glm::vec3& position, const glm::quat& rotation, const Options& options,
                  const glm::vec3& velocity = glm::vec3(0.0f));
+    // Removes an object and every body made from it.
     void remove(ObjectId object);
+    // Removes every object.
     void clear();
     // Drops every object without touching the world, for when the world may
     // already be gone (its bodies go with it).
@@ -296,6 +300,7 @@ public:
                       float contactRadius = 0.0f, float* crater = nullptr);
     size_t fracturesLastStep() const { return m_fractures; }   // hits that cut pieces, since step() began
     size_t fracturePieces() const { return m_fracturePieces; } // pieces cut, all time
+    // Milliseconds the fracture work took last step.
     double fractureMsLastStep() const { return m_fractureMs; }
     // --- Flying debris (Kees 2026-11-24, Chaos Buddies: "these chunks ... fly with a certain velocity,
     // and if they hit somebody ... make them unconscious, like a full blown slap").
@@ -330,6 +335,7 @@ public:
     std::vector<DebrisHit> takeDebrisHits() { return std::exchange(m_debrisHits, {}); }
     // Where cuts made dust (world, since the last call), and how much in all (m^3).
     std::vector<glm::vec3> takeDust() { return std::exchange(m_dust, {}); }
+    // Dust made by cuts so far, in cubic metres.
     float dustVolume() const { return m_dustVolume; }
     // Loose pieces near a point are blown to dust: removed (a demolition
     // charge takes a section out of a column; cracked, it would still
@@ -370,6 +376,7 @@ public:
     // True while the piece stands held by the world: in a static body joined to an anchor (not a loose piece lying
     // still, which is kinematic but not held).
     bool chunkHeld(ObjectId object, uint32_t chunk) const;
+    // How many bodies an object is in now (1 until it breaks; 0 for an unknown object).
     size_t bodyCount(ObjectId object) const;
     // The body a piece is in now (RigidWorld::kNoBody once removed).
     BodyId bodyOf(ObjectId object, uint32_t chunk) const;
@@ -454,8 +461,10 @@ public:
     float removeBelow = -std::numeric_limits<float>::infinity();
     size_t removedBelow() const { return m_removedBelow; } // how many so far
     size_t restsLastStep() const { return m_restsLastStep; } // pieces made still by restAfter last step
+    // Loose single pieces (not anchored) now.
     size_t debrisCount() const { return m_debris; }
     size_t solidifiedPieces() const { return m_solidified; } // rubble made solid at rest (Options::solidAfter), so far
+    // Bodies that split last step.
     size_t splitsLastStep() const { return m_splitsLastStep; }
 
     // --- Weight and supports (Options::structural)
@@ -475,9 +484,11 @@ public:
     bool calming() const { return m_calming > 0.0f; } // Options::settleCalm is taking the rocking out of the rubble
     float rubbleSpeed() const { return m_settleSpeedNow; } // m/s, the awake loose pieces' mass-weighted speed
     double stressMsLastStep() const { return m_stressMs; }          // time the solver took
+    // The stress solver's iterations last step.
     int stressIterationsLastStep() const { return m_stressIterations; }
 
 private:
+    // One body of an object: its chunks, when it was made, and its rest state.
     struct Piece {
         BodyId body = RigidWorld::kNoBody;
         std::vector<uint32_t> chunks;
@@ -488,6 +499,7 @@ private:
         bool rubble = false; // on the debris layer now (Options::singlesAreDebris), until solidAfter
         float lain = 0.0f;   // s it has lain still as rubble (Options::solidAfter)
     };
+    // One breakable: its fracture, options, bodies and the stress and landing state.
     struct Object {
         RigidFracture fracture;
         Options options;
@@ -532,18 +544,26 @@ private:
     void solidifyRubble(float dt); // Options::solidAfter: rubble at rest becomes solid
     size_t fractureBody(ObjectId id, Object& o, size_t body, const glm::vec3& local, const glm::vec3& localDir, float impulse, float speed, float reach,
                         float contactRadius, float hitterYoung, float* crater = nullptr);
+    // Cuts one chunk along an impact pattern into new chunks (their ids returned), adding the cut's dust.
     std::vector<uint32_t> cutChunk(Object& o, uint32_t chunk, const ImpactPattern& pattern, std::vector<glm::vec3>& dust);
+    // Breaks pieces (of at least crushPieces chunks) that landed hard enough (Options::landingCrush).
     void crushOnLanding(ObjectId id, Object& o);
+    // Whether a group of chunks holds an anchor (a structural object's fixed part).
     bool isFixed(const Object& o, const std::vector<uint32_t>& chunks) const;
+    // Builds the object's stress graph: a node per original chunk, the bonds between them.
     void buildStress(Object& o, const glm::quat& rotation);
+    // Updates the stress graph after breaks and cuts, solves it, and breaks the bonds overloaded.
     void stepStress(ObjectId id, Object& o);
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
+    // Rebuilds which body each chunk is in.
     void reindex(Object& o);
     bool m_forceCut = false; // crackHit cuts even with Options::fracture off
     void burst(Object& o, const std::vector<uint32_t>& chunks); // burst materials let go all at once
     void hangLaminated(Object& o, size_t firstNew); // laminated pieces stay joined where they broke
+    // Splits a body into its connected groups of chunks, each moving as its part of the body did; false when it is still one piece.
     bool split(ObjectId id, Object& o, size_t body, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed);
+    // Keeps objects and the scene under their piece limits: the oldest single pieces (resting first) go.
     void trimDebris();
     void findDebrisHits(); // hitSpeed: fast pieces meeting characters
     RigidWorld& m_world;

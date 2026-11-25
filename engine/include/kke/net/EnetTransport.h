@@ -15,6 +15,7 @@ namespace kke::net {
 // ENet's process-wide start (WSAStartup on Windows), counted: for other
 // code using enet sockets directly (the server directory). Pair them.
 bool enetRetain();
+// Gives back one enetRetain(); the last one shuts ENet down.
 void enetRelease();
 
 // The local IPv4 address every ENet socket binds to: empty = all
@@ -56,26 +57,39 @@ public:
     EnetTransport();
     ~EnetTransport() override;
 
+    // Listens on UDP `port` for up to maxPeers peers.
     bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override;
+    // Starts connecting to address:port; the Connected event says when it is up.
     PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override;
+    // Sends on the reliable or unreliable channel to one peer.
     void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
+    // Disconnects a peer after what is queued for it.
     void disconnect(PeerId peer) override;
+    // Sends LAN announcements and queued datagrams, then collects every event without blocking.
     void poll(std::vector<NetEvent>& out) override;
+    // A peer's round trip, loss and traffic; zeros for an unknown peer.
     PeerStats stats(PeerId peer) const override;
+    // A peer's address as text ("" for an unknown one).
     std::string address(PeerId peer) const override;
+    // The local port its socket is bound to (0 while none is open).
     uint16_t port() const override { return m_port; }
+    // Disconnects every peer gracefully (up to a quarter second), then closes the socket.
     void close() override;
+    // "ENet".
     const char* backendName() const override { return "ENet"; }
     // The local address the socket is bound to ("0.0.0.0" = every
     // interface); empty while none is open.
     std::string boundAddress() const;
+    // The vector send() from ITransport.
     using ITransport::send;
 
     // --- relay datagrams (RawSocket)
     // A client's socket before connect(), so a join code's lookup and
     // punches go out from the port the connection will use.
     bool open(std::string* error = nullptr) { return ensureClientHost(error); }
+    // One datagram from the game's own socket; false when not open, the address is unknown, or the send failed.
     bool sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) override;
+    // A host name as an IPv4 address ("" when it can't be found; may block on DNS).
     std::string resolve(const std::string& host) override;
     // Where a peer really is when it came through a relay (the relay's
     // port for it -> the player's address): bans and logs use this.
@@ -84,6 +98,7 @@ public:
     // --- LAN discovery
     struct LanGame {
         std::string address;   // "192.168.1.20"
+        // The port its game listens on.
         uint16_t port = 0;
         std::string info;      // what the host set with setDiscoveryInfo
         double seenAt = 0.0;   // when it last answered or announced (steady clock, s)
@@ -100,6 +115,7 @@ public:
     // hosts' announcements) arrive through poll() and collect in
     // lanGames(); a game that stops answering drops out after a while.
     bool discover(uint16_t firstPort, uint16_t lastPort);
+    // The games found so far (discover()).
     const std::vector<LanGame>& lanGames() const { return m_lanGames; }
     // Ports asked on each tunnel address (a PC rarely hosts more games).
     static constexpr uint16_t kSweepPorts = 4;
@@ -114,10 +130,14 @@ public:
     int intercept();
 
 private:
+    // Opens a client socket when there is none yet (in the discovery range when there is one); false with the reason when it can't.
     bool ensureClientHost(std::string* error);
     struct Datagram { uint32_t host = 0; uint16_t port = 0; bool announce = false; }; // host byte order
+    // Queues a query (or an announcement) to every address of each local network on those ports.
     void queueSweep(uint16_t firstPort, uint16_t lastPort, bool announce);
+    // Sends the next slice of queued datagrams.
     void sendQueued();
+    // Queues the next LAN announcement sweep and schedules the one after.
     void announceNow(double t);
     uint16_t m_discoveryFirst = 0, m_discoveryLast = 0;
     std::vector<Datagram> m_outbox; // a sweep, sent a slice each poll()

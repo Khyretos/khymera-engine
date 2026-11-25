@@ -144,19 +144,24 @@ public:
     const Params& params() const { return m_params; }
     // Changing the tank or the cell size needs a new MpmWater; these can change any time.
     void setSoundSpeed(float c) { m_params.soundSpeed = c; }
+    // Viscosity (Params::viscosity).
     void setViscosity(float nu) { m_params.viscosity = nu; }
+    // Surface tension (Params::tension).
     void setTension(float t) { m_params.tension = t; }
     void setThermalDiffusivity(float d) { m_params.thermalDiffusivity = d; } // Params::thermal: how fast heat spreads
+    // Gravity in m/s^2.
     void setGravity(const glm::vec3& g) { m_params.gravity = g; }
 
     using Spawn = MpmSpawn;
 
     // One particle (clamped into the tank).
     void add(const glm::vec3& position, const glm::vec3& velocity = glm::vec3(0.0f));
+    // The same with a Spawn (its start temperature, solid or liquid).
     void add(const glm::vec3& position, const glm::vec3& velocity, const Spawn& spawn);
     // Water filling min..max: 2 x 2 x 2 particles a cell, jittered a
     // little so they don't line up. Returns how many it added.
     size_t fill(const glm::vec3& min, const glm::vec3& max, const glm::vec3& velocity = glm::vec3(0.0f));
+    // The same with a Spawn.
     size_t fill(const glm::vec3& min, const glm::vec3& max, const glm::vec3& velocity, const Spawn& spawn);
     // The inside of a closed triangle mesh (an ice statue, a wax candle, a
     // chocolate bunny), placed by `transform`, filled the same way (a point
@@ -164,6 +169,7 @@ public:
     // times). Returns how many it added.
     size_t fillMesh(const std::vector<glm::vec3>& vertices, const std::vector<uint32_t>& indices, const glm::mat4& transform,
                     const Spawn& spawn = Spawn{}, const glm::vec3& velocity = glm::vec3(0.0f));
+    // Removes every particle.
     void clear();
     // Removes particles for which pred(index) is true (order not kept).
     void removeIf(const std::function<bool(size_t)>& pred);
@@ -187,6 +193,7 @@ public:
     // Steps on the GPU from now on (null: the CPU). The particles move to
     // the GPU at the next step; setGpu(nullptr) brings them back first.
     void setGpu(std::shared_ptr<MpmWaterGpu> gpu);
+    // Whether a GPU stepper is set.
     bool onGpu() const { return m_gpu != nullptr; }
 
     // Moves the water forward by dt seconds.
@@ -195,7 +202,9 @@ public:
     // How many particles there are.
     size_t size() const { return m_x.size(); }
     float particleMass() const { return m_particleMass; } // kg
+    // Each particle's position.
     const std::vector<glm::vec3>& positions() const { return m_x; }
+    // Each particle's velocity.
     const std::vector<glm::vec3>& velocities() const { return m_v; }
     // Each particle's volume against its rest volume (< 1: squeezed).
     // On the GPU: as of the last download (stepOnCpu, removeIf, setGpu).
@@ -204,8 +213,11 @@ public:
     // is solid (1) or liquid (0), and how far its latent heat has gone
     // (0 = all solid .. 1 = all liquid; in between while melting or setting).
     const std::vector<float>& temperatures() const { return m_T; }
+    // Each particle: 1 solid, 0 liquid.
     const std::vector<uint8_t>& solids() const { return m_solid; }
+    // Each particle's melt fraction (0 solid .. 1 liquid).
     const std::vector<float>& meltFractions() const { return m_melt; }
+    // How many particles are solid.
     size_t solidCount() const;
 
     // Counts of the last steps: sub-steps, time, speed and GPU use.
@@ -220,6 +232,7 @@ public:
 
     // The grid this water uses (for the GPU and tests).
     glm::ivec3 gridSize() const { return m_dims; }
+    // The grid's corner in the world.
     glm::vec3 gridOrigin() const { return m_origin; }
 
     // One step on the CPU whatever setGpu says, from the GPU's state if
@@ -255,11 +268,17 @@ private:
         glm::vec3 dv{0.0f}, dw{0.0f};
     };
 
+    // How many substeps dt needs for the fastest particle and the sound speed to stay stable (1..maxSubsteps).
     int substepsFor(float dt) const;
+    // Copies the bodies into this step's proxies.
     void beginStep();
+    // Hands each body the velocity and spin the water gave it this step.
     void endStep();
+    // One substep on the CPU: particles to grid, grid update, grid back to particles.
     void substep(float dt);
+    // Applies the water's push (and gravity) to the movable proxies.
     void integrateBodies(float dt, const glm::vec3* impulse, const glm::vec3* angularImpulse);
+    // Steps on the CPU (taking the particles back from the GPU first).
     void stepCpu(float dt, int substeps);
 
     Params m_params;
