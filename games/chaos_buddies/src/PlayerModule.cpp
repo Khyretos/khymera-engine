@@ -453,6 +453,17 @@ void PlayerModule::registerLua() {
         else lua_pushnumber(L, static_cast<lua_Number>(m_mannequin->swingTime()));
         return 1;
     });
+    // player.verifyMotion(on): the motion verifier on or off (kke/MotionVerifier.h; KKE_VERIFY_MOTION=1 at the
+    // start; TASKS 1.42). player.motionReport([json]) -> what it found so far ("PASS: ..." / "FAIL: ...", or JSON).
+    vm.registerFunction("player", "verifyMotion", [this](lua_State* L) {
+        if (m_mannequin) m_mannequin->verifyMotion(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    vm.registerFunction("player", "motionReport", [this](lua_State* L) {
+        const std::string r = m_mannequin ? m_mannequin->motionReport(lua_toboolean(L, 1) != 0) : std::string("no animated body");
+        lua_pushlstring(L, r.data(), r.size());
+        return 1;
+    });
     // player.stow(true | false): a two-handed tool on the back, the hands free, or back in them (TASKS 1.21);
     // player.stowed() -> true while it is on the back.
     vm.registerFunction("player", "stow", [this](lua_State* L) {

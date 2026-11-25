@@ -8,6 +8,7 @@
 #include "kke/Locomotion.h"
 #include "kke/Mantle.h"
 #include "kke/MotionLimits.h"
+#include "kke/MotionVerifier.h"
 #include "kke/PosePops.h"
 #include "kke/ProceduralAnim.h"
 #include "kke/RigidWorld.h"
@@ -95,6 +96,11 @@ public:
     // TASKS 1.30 (engine bug 218-34): what the held item weighs, kg (Lua: player.hold{kg}): the
     // body leans against it and the arm stops swinging (CharacterIk::holdSteady). Default 1.5 kg.
     void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
+    // TASKS 1.42: the motion verifier on or off (KKE_VERIFY_MOTION=1 turns it on at the start), and what it
+    // found so far (kke::MotionVerifier::Report::text / json). Lua: player.verifyMotion(on), player.motionReport([json]).
+    void verifyMotion(bool on);
+    bool verifyingMotion() const { return m_verify != nullptr; }
+    std::string motionReport(bool json = false) const;
     int heldHand() const { return m_holdSide; }
     // The sledgehammer in both hands (Kees 2026-11-25: one shared sledgehammer animation set, no game
     // copies): the engine's kke::TwoHandSwing carries and swings it and kke/TwoHandBody.h turns the body,
@@ -461,6 +467,14 @@ private:
     float m_hangInsideBefore = 0.0f, m_hangReachBefore = 0.0f; // cm, the clip's own (stats)
     float m_armLength[2] = { 0.0f, 0.0f }; // shoulder to wrist
     int m_handBone[2] = { -1, -1 };
+    // The motion verifier (verifyMotion): every frame checked, each problem logged with the body part.
+    std::unique_ptr<kke::MotionVerifier> m_verify;
+    std::optional<kke::MotionVerifier::Limits> m_verifyLimits; // the limits as set, before a swing widens them
+    glm::vec3 m_verifyLastPos{0.0f};
+    bool m_verifyHavePos = false;
+    double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
+    uint64_t m_verifyFrames = 0, m_verifyLines = 0;
+    void verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt);
     // The two-handed carry and swing (engine kke::TwoHandSwing, shared with Kreative Destruction).
     void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
     kke::TwoHandSwing m_twoHand;
