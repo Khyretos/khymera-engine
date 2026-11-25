@@ -13,6 +13,8 @@ add_executable(kke_tests
     test_virtual_input.cpp
 
     test_asset_warnings.cpp
+
+    test_sim_frames.cpp
     test_code_buffer.cpp
     test_code_check.cpp
     test_game_manifest.cpp
