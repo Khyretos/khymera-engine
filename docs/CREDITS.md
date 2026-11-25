@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**173 files cited, 1 still to trace** (the list is in
+**174 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2565,6 +2565,14 @@ m_sorted[s] lives in slot s while a substep runs, so a cell's
 particles, and mostly its neighbours', sit side by side in memory.
 Galaxy Engine's neighbour search (MIT, docs/RESEARCH.md) does the
 same with its sorted entry arrays.
+```
+
+## `engine/src/PoweredRagdoll.cpp`
+
+```text
+Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
+include <glm/gtc/constants.hpp>
+include "kke/PoweredRagdoll.h"
 ```
 
 ## `engine/src/ProceduralAnim.cpp`

@@ -1,3 +1,4 @@
+// Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 #include <glm/gtc/constants.hpp>
 #include "kke/PoweredRagdoll.h"
 
