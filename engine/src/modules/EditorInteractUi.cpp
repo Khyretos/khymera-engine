@@ -224,12 +224,22 @@ void drawHand(const Pen& pen, const glm::mat4& frame, const interact::Shape& s, 
 
 // ---------------------------------------------------------------- the gizmo on a shape
 
+namespace {
+// "block:2" -> 2 (the third grip block); -1 when the name is a shape's.
+int blockIndexOf(const std::string& name) {
+    if (name.rfind("block:", 0) != 0) return -1;
+    const std::string n = name.substr(6);
+    return !n.empty() && std::all_of(n.begin(), n.end(), [](char c) { return c >= '0' && c <= '9'; }) ? std::atoi(n.c_str()) : -1;
+}
+} // namespace
+
 bool EditorModule::pickInteractShape(const std::string& shape) {
     m_interShape = shape;
     m_interShapeOf = m_hasSelection ? m_selected.id : 0;
     if (!shape.empty()) m_prefabPart.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const interact::Entry* e = scripts && m_hasSelection && m_selected.kind == Kind::Model ? scripts->interactionsOf(m_selected.id) : nullptr;
+    if (const int b = blockIndexOf(shape); b >= 0) return e && size_t(b) < e->gripBlocks.size();
     return e && e->find(shape) >= 0;
 }
 
@@ -240,6 +250,28 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
     if (!scripts || !models) return false;
     std::string key;
     const interact::Entry* e = scripts->interactionsOf(instance, &key);
+    if (const int b = blockIndexOf(m_interShape); b >= 0) {
+        // A grip block: moved and sized, never turned (it is a box in the item's own axes). The handles' scale is its half size.
+        if (!e || size_t(b) >= e->gripBlocks.size()) return false;
+        const interact::GripBlock& blk = e->gripBlocks[size_t(b)];
+        out.matrix = models->transform(instance) * glm::translate(glm::mat4(1.0f), blk.centre) * glm::scale(glm::mat4(1.0f), blk.half);
+        out.allowed = gui::gizmo::Translate | gui::gizmo::Scale;
+        out.fallback = gui::gizmo::Translate;
+        out.label = key + ": move grip block " + std::to_string(b + 1);
+        out.set = [this, instance, key, b](const glm::mat4& world) {
+            auto* s = m_app->getModule<ScriptModule>();
+            auto* m = m_app->getModule<ModelModule>();
+            const interact::Entry* cur = s ? s->interactions().get(key) : nullptr;
+            if (!m || !cur || size_t(b) >= cur->gripBlocks.size()) return;
+            interact::Entry next = *cur;
+            const glm::mat4 local = glm::inverse(m->transform(instance)) * world;
+            next.gripBlocks[size_t(b)].centre = glm::vec3(local[3]);
+            next.gripBlocks[size_t(b)].half = glm::max(glm::vec3(glm::length(glm::vec3(local[0])), glm::length(glm::vec3(local[1])), glm::length(glm::vec3(local[2]))), glm::vec3(0.002f));
+            s->interactions().put(key, next);
+            m_interactDirty = true;
+        };
+        return true;
+    }
     const int index = e ? e->find(m_interShape) : -1;
     if (index < 0) return false;
     out.matrix = interact::shapeWorld(models->transform(instance), e->shapes[size_t(index)]);
@@ -281,8 +313,11 @@ void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, 
     const glm::mat4 at = models->transform(m_selected.id);
     const Pen pen{ dl, viewProj, rect };
     const float fs = gui::fontSize();
-    for (const interact::GripBlock& b : e->gripBlocks) // the blocks the fingers stop on
-        drawBox(pen, at * glm::translate(glm::mat4(1.0f), b.centre), b.half, ui::srgb(0.95f, 0.85f, 0.75f, 0.9f), 1.5f);
+    for (size_t bi = 0; bi < e->gripBlocks.size(); ++bi) { // the blocks the fingers stop on
+        const interact::GripBlock& b = e->gripBlocks[bi];
+        const bool picked = m_interShapeOf == m_selected.id && m_interShape == "block:" + std::to_string(bi);
+        drawBox(pen, at * glm::translate(glm::mat4(1.0f), b.centre), b.half, ui::srgb(0.95f, 0.85f, 0.75f, picked ? 1.0f : 0.8f), picked ? 2.5f : 1.5f);
+    }
     for (const interact::Shape& s : e->shapes) {
         const glm::mat4 frame = interact::shapeWorld(at, s);
         const bool picked = s.name == m_interShape && m_interShapeOf == m_selected.id;
@@ -506,6 +541,11 @@ void EditorModule::interactInspector(const Item& item) {
                 bool edited = false;
                 gui::text("Block %d", int(b) + 1);
                 gui::sameLine();
+                const bool movedNow = m_interShapeOf == item.id && m_interShape == "block:" + std::to_string(b);
+                if (ui::button(tb::ArrowsMove, movedNow ? "Moving" : "Move",
+                               "Puts handles on this block in the scene view: drag the arrows to move it, the boxes (Scale tool, R) to size it. Ctrl+Z takes a drag back."))
+                    pickInteractShape(movedNow ? std::string() : "block:" + std::to_string(b));
+                gui::sameLine();
                 if (ui::button(tb::Trash, "Remove", "Takes this block away.")) remove = int(b);
                 gui::textDisabled("Centre");
                 gui::sameLine();
@@ -524,6 +564,7 @@ void EditorModule::interactInspector(const Item& item) {
             if (remove >= 0) {
                 interact::Entry next = cur;
                 next.gripBlocks.erase(next.gripBlocks.begin() + remove);
+                if (blockIndexOf(m_interShape) >= 0) m_interShape.clear(); // the numbers shift: nothing picked
                 change(cur, next);
             }
             if (ui::button(tb::Plus, "Add a grip block", "Adds a block at the palm (the first grab point, or the item's middle) that you can then move and size.")) {
