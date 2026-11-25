@@ -1,7 +1,7 @@
 # Lesson 0b: make a floor, a cube and a ball, and watch physics (no code)
 
 **[theory]. Needs build b40 or newer** (the build with **+ Add**, **Add component** and the Collider in the editor). Every step below is **[theory]**: nobody has followed them with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at.
-The words are from the editor thread's description of that work (commit `7b034a48d`, branch `claude/editor-on-3313`); the thread proved this flow once itself (Plane, Cube at height 3, Rigid body, F5, the cube falls from 3 to 0, F2, it is back at 3). The first click-through on a real build confirms each label, and the page changes where it differs. Each step names where its words come from in a hidden comment; the file is `engine/src/modules/EditorAddUi.cpp` and the section "Adding things (+ Add)" of `docs/EDITOR.md`, to be checked when that build is here.
+Each button and row name below was checked against the source of the editor build that has **+ Add** (the bundle `editor-add-on-3313`, commit `7b034a48d`: `engine/src/modules/EditorAddUi.cpp`, `EditorShellUi.cpp`, `EditorInspector.cpp` and `docs/EDITOR.md`, "Adding things (+ Add)" and "Components (+ Add component)"); the file and line are in a hidden comment after the step. The editor thread also ran this flow once itself (Plane, Cube at height 3, Rigid body, F5, the cube falls from 3 to 0, F2, it is back at 3). No mouse-driven click-through of these pages has been done, so all of it stays **[theory]**.
 
 You will make a floor, a cube that falls and lands on it, and a ball that bounces. **No code, no terminal.** Time: about 15 minutes.
 
@@ -22,17 +22,18 @@ You will make a floor, a cube that falls and lands on it, and a ball that bounce
 
 ## Make the floor
 
-2. **Add a plane.** In the Scene tree click the **+** button (to the left of **Filter nodes**), or right-click and choose **Add**. In the menu choose **Plane**. <!-- source: docs/EDITOR.md "Adding things (+ Add)": the menu lists Cube, Sphere, Capsule, Plane, Cylinder, Light, Camera, Empty, Group, Model... and Viewport --> A flat square appears and is named **Plane**.
-3. **That is the whole floor.** A new Plane already has a **Static** collider, so it will not move and things can land on it. Click it in the Scene list and look at the Inspector: **Placement** (**Position**, **Turn**, **Scale**), then **Components**. <!-- source: docs/EDITOR.md "Components (+ Add component)" -->
+2. **Add a plane.** In the Scene tree click the **+** button (to the left of **Filter nodes**), or right-click and choose **Add**. In the menu choose **Plane**. <!-- source (editor-add-on-3313): EditorShellUi.cpp:2218 addButton(), EditorShellUi.cpp:2582 menu "Add"; items Cube, Sphere, Capsule, Plane, Cylinder, Light, Camera, Empty, Group, Model... (EditorAddUi.cpp kAddEntries) --> A flat square appears and is named **Plane**.
+3. **That is the whole floor.** A new Plane already has a **Static** collider, so it will not move and things can land on it. Click it in the Scene list and look at the Inspector: **Placement** (**Position**, **Turn**, **Scale**, **Tint**, **Shown**), then **Components** (the plane's own **Shape** and **Size** (10 x 10 metres), and its **Collider**). <!-- source: EditorInspector.cpp:590-607; EditorAddUi.cpp:273-285,378,429; a plane is made with a collider: EditorAddUi.cpp:114 -->
 
-> A project made before this build shows a **Turn on physics** button instead: click it once.
+> A game whose `game.json` has no `RigidBodies` module shows a **Turn on physics** button in **Components**: click it once, then close the game and open it again (physics starts with the game). <!-- source: EditorAddUi.cpp:570 -->
 
 ## Make a cube that falls
 
-4. **Add a cube.** **+** > **Cube**. It is named **Cube** (a second one is **Cube 2**). It stands where the camera looks, half sunk into the floor.
+4. **Add a cube.** **+** > **Cube**. The Scene list calls it **Cube** (a second one is `cube2`: the file is `prefabs/cube2.prefab.json`). It stands where the middle of the scene view looks, 1 metre wide, high and deep. <!-- source: EditorAddUi.cpp:55,107 -->
 5. **Lift it.** With the cube picked, click the **Position** box in **Placement** and type `3` in the **Y** (up) number. The cube jumps to 3 metres up.
-6. **Give it a rigid body.** In the Inspector click **Add component** and choose **Rigid body**. Its rows appear: **Type**, **Mass**, **Friction**, **Bounce**. Leave **Type** on **Dynamic**: gravity pulls it. <!-- source: Add component menu: Rigid body, Collider, Trigger area, Script, Breakable and Sound -->
-7. **Press Play** (the green **Play** button, or **F5**). The cube falls from 3 metres, hits the floor and stops. Press **F2** to come back to the editor: the cube is back at 3. The game only *plays*, it does not change what you made.
+6. **Give it a rigid body.** In the Inspector click **Add component** and choose **Rigid body**. Its rows appear: **Type**, **Mass**, **Friction**, **Bounce**. Leave **Type** on **Dynamic**: gravity pulls it. <!-- source: EditorAddUi.cpp:273 "Add component", 600-640 the list Rigid body / Collider / Trigger area / Script / Breakable / Sound; Type 393, Mass 406 (default 1 kg), Friction 411 (0.6), Bounce 415 (0.1); Rigid body makes it Dynamic and gives it a collider -->
+While the editor is open, the cube **holds still** in the air where you put it, even with a rigid body: that is on purpose, so you can place things high up. <!-- source: docs/EDITOR.md "Play and the editor" -->
+7. **Press Play** (the green **Play** button, or **F5**), which lets go. <!-- source: EditorShellUi.cpp:1591 --> The cube falls from 3 metres, hits the floor and stops. Press **F2** to come back to the editor: the cube is back at 3. The game only *plays*, it does not change what you made.
 
 ## A ball that bounces
 
@@ -69,6 +70,6 @@ If your editor is older than build b40, or you like wires, the same world is thr
 
 ## Still [theory], and what would change
 
-- Every click above: the **+** button's place, the **Add** menu words, **Placement**, **Add component**, **Type**, **Bounce**, **F5** and **F2**. The editor thread proved the plane > cube > Rigid body > F5 > F2 flow itself; the rest is its description.
-- Whether a new **Cube** also gets a collider by itself (the thread says a new Plane or Cube has a static Collider; a **Rigid body** with **Type** **Dynamic** then makes it fall).
+- Every click above. The words are read from the source and the editor thread ran Plane > Cube > Rigid body > F5 > F2 once; nobody has done the sphere with **Bounce**, the **Static** mistake or the **Turn on physics** button with a mouse, and the exact place of the **+** button is not seen.
+- Whether a new **Cube** also gets a collider by itself (source: yes, a shape made with **+ Add** is solid from the start, and **Rigid body** makes it **Dynamic**: EditorAddUi.cpp:114, 640).
 - That **Bounce** `0.8` on the sphere makes it visibly bounce more than the cube.

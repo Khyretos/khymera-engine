@@ -49,17 +49,57 @@ In the engine a body and its shape are one thing: the body *has* a shape (here a
 
 Make a cube as in Lesson 0b (**+** > **Cube**, **Add component** > **Rigid body**) and click it in the Scene list. The **Inspector** shows, from the top:
 
-- **Placement**: **Position**, **Turn**, **Scale**: where it is, how it is turned and how big. <!-- check: docs/EDITOR.md "Adding things (+ Add)" -->
-- **Components**: the list of powers it has, with the buttons **Add component**, **Open source** and **Shape code (C++)**. <!-- check: EditorAddUi.cpp -->
-- Then **Kind** (**Prop**, **Weapon**, **Tool**, **Interactable** or **Pickup**: what a player can do with it), **Size**, and **Collider**: its **Shape** (**Box**, **Sphere**, **Capsule** or **Mesh**) and a **Fit to the model** button.
-- **Rigid body**, once you added it: **Type** (**Static**, **Dynamic**, **Kinematic**), **Mass**, **Friction**, **Bounce**.
+- **Placement**: **Position**, **Turn**, **Scale**, **Tint**, **Shown**: where it is, how far it is turned, how big it is drawn, its colour tint and whether it is drawn. <!-- source (editor-add-on-3313): EditorInspector.cpp:590-607 -->
+- **Components**: what the cube does in the game, with the buttons **Add component**, **Open source** and **Shape code (C++)**. <!-- source: EditorAddUi.cpp:273,280,285 -->
+- **Kind**: **Prop**, **Weapon**, **Tool**, **Interactable** or **Pickup**: what a player can do with it (a cube is a **Prop**). <!-- source: EditorAddUi.cpp:315,339 -->
+- The shape's **Size**: width, height and depth in metres (a cube is 1, 1, 1). <!-- source: EditorAddUi.cpp:378 -->
+- **Collider**: its **Shape** (**Box**, **Sphere**, **Capsule** or **Mesh**), **Fit to the model**, and, with that off, **Middle**, **Half size** (or **Radius**, **Half height**). <!-- source: EditorAddUi.cpp:429-465 -->
+- **Rigid body** (after **Add component**): **Type** (**Static**, **Dynamic**, **Kinematic**), **Mass** in kilograms (only for **Dynamic**), **Friction**, **Bounce**. <!-- source: EditorAddUi.cpp:393-418 -->
+- **Collision layers**: **Is on** and **Collides with** (section 4). <!-- source: EditorAddUi.cpp:474-509 -->
 
-Click **Open source**. The editor opens the file the cube lives in, `prefabs/cube.prefab.json` (a second cube is `Cube 2`). That file is the cube's whole description in text: **what you changed in the Inspector is what you read in the file**. Change **Bounce** in the Inspector, press **Ctrl+S**, look at the file again: the number moved. <!-- check: the thread says Open source shows prefabs/cube.prefab.json; the field names inside it are filled in here when the bundle is read -->
-Click **Shape code (C++)**: it shows the *engine's* own line that makes a box shape (the same road as section 3). It is for reading; you do not edit it.
+Click **Open source**. The Code view opens the file the cube lives in, `prefabs/cube.prefab.json`. Every thing made with **+ Add** is a prefab of its own, so a second cube is `prefabs/cube2.prefab.json`. <!-- source: docs/EDITOR.md "Adding things (+ Add)"; EditorAddUi.cpp:107 -->
+Here is such a cube **as the engine writes it** (the keys and their order are from `engine/src/Prefab.cpp` lines 184-219, the numbers are the defaults of a new cube plus a **Rigid body**; nobody has dumped a real file from a running editor yet, so check yours against this):
 
-What the Inspector of a body made by a *script* (`physics.box`) shows is less: its list entry is `Body 12 (dynamic)` and its **Physics body** rows (**Moves**, **Centre**, **Half size**, **Velocity**, **Spin**, **Mass**) are only shown. <!-- source: EditorModule.cpp:911; EditorInspector.cpp:714-729 --> A model has a **Made by** row. <!-- source: EditorInspector.cpp:668 --> A script-made body has no **Made by** row yet.
+```json
+{
+  "id": "<a UUID that never changes>",
+  "about": "A cube made with + Add. Its mesh (assets/shapes/cube.obj) is made by the engine from \"shape\"; ...",
+  "role": "prop",
+  "model": "assets/shapes/cube.obj",
+  "shape": { "kind": "cube", "size": [1, 1, 1], "madeBy": "engine/src/ShapeMesh.cpp" },
+  "body": { "motion": "dynamic", "mass": 1, "friction": 0.6, "bounce": 0.1 },
+  "collider": { "shape": "box", "autoFit": true, "center": [0, 0.5, 0], "halfSize": [0.5, 0.5, 0.5] },
+  "parts": []
+}
+```
 
-> Coming soon (G40): a **Made by** row and a **View source** button for script-made bodies too. For now: **Open source** works on things made with **+ Add** (the file is `prefabs/<name>.prefab.json`); for a body a script made, open the **Code** view and look for `physics.box` yourself. (Whether the bundle gives bodies a **Made by** row is still to check.)
+Field by field, in plain words:
+
+| Field | What it is | The Inspector row |
+|---|---|---|
+| `id` | A name tag no other file shares. Stays the same if you rename the file (it is also in the `.meta` file beside it). | the **ID** under the name |
+| `about` | A sentence for people: what this is. | none |
+| `role` | What it is to the game: `prop`, `weapon`, `tool`, `interactable` or `pickup`. | **Kind** |
+| `model` | The mesh that is drawn. For a cube it is `assets/shapes/cube.obj`, a file the engine writes from `shape`. | none |
+| `shape.kind`, `shape.size` | Which built-in shape (`cube`, `sphere`, `capsule`, `plane`, `cylinder`) and how big it is in metres. Change **Size** and the mesh is made again. | **Size** |
+| `shape.madeBy` | Which C++ file makes the mesh: for reading only (the **Shape code (C++)** button opens it). | **Shape code (C++)** |
+| `body.motion` | `static`, `dynamic` or `kinematic`. A cube without the **Rigid body** component has no `body` at all. | **Type** |
+| `body.mass` | Kilograms; only written for `dynamic`. | **Mass** |
+| `body.friction`, `body.bounce` | Grip (0 ice to 1 rubber) and springiness (0 dead to 1 a superball). | **Friction**, **Bounce** |
+| `collider.shape` | `box`, `sphere`, `capsule` or `mesh`. | **Shape** |
+| `collider.autoFit` | `true`: the collider follows the model's own box. | **Fit to the model** |
+| `collider.center`, `halfSize` (`radius`, `halfHeight`) | Where the middle is (from the model's origin, which is at the bottom of a built-in shape) and half its width, height and depth. | **Middle**, **Half size** |
+| `layers`, `collidesWith` | Written only when you change them: the layers it is on and the layers it bumps into (empty `layers` means the first layer, empty `collidesWith` means all of them). | **Is on**, **Collides with** |
+| `parts` | Lights, sounds and so on that belong to it: none for a cube. | the **Prefab** section |
+
+What you changed in the Inspector is what you read in the file: change **Bounce**, press **Ctrl+S**, open the source again and the number moved (each change is saved to the file at once and is one undo step). <!-- source: docs/EDITOR.md "Components (+ Add component)" -->
+Click **Shape code (C++)**: it opens `engine/src/ShapeMesh.cpp`, the engine's own code that makes the cube's mesh from its size. It is read only. <!-- source: EditorAddUi.cpp:285 -->
+
+What the Inspector of a body made by a *script* (`physics.box`) shows is less: its list entry is `Body 12 (dynamic)` and its **Physics body** rows (**Moves**, **Centre**, **Half size**, **Velocity**, **Spin**, **Mass**) are only shown. <!-- source: EditorModule.cpp:911; EditorInspector.cpp:714-729 --> A model has a **Made by** row. <!-- source: EditorInspector.cpp:668 -->
+
+> Coming soon (G40): a **Made by** row and a **View source** button for script-made bodies too. For now: **Open source** works on things made with **+ Add**; for a body a script made, open the **Code** view and look for `physics.box` yourself.
+
+> G41 is answered for things made with **+ Add**: the shape's **Size** and the **Collider** and **Rigid body** rows are editable, and saved to the prefab. Still read-only: the **Physics body** rows of a body a script made.
 
 ## 3. Where the cube is made in the engine
 
@@ -73,13 +113,18 @@ If you want to read the engine's own code (C++), this is the road a `physics.box
 
 ## 4. Layers: what collides with what
 
-The physics library decides which pairs of bodies can touch with **object layers**. The engine has seven, fixed in `JoltWorld.cpp` (`namespace Layers`): **static**, **moving**, **cloth**, **cloth collider**, **query**, **debris** and
-**query debris**, and a fixed table says which meet (static and moving bodies meet moving bodies, cloth, query rays and debris; cloth meets only cloth colliders; debris meets debris...). A `physics.box` is *static* or *moving* depending on its `static` field. That is all.
+Some things should pass through each other: a bullet through a friend, a ghost through a wall. For that every thing has a **layer**, and a **"collides with" list** of layers.
 
-**Before the editor thread's + Add build you could not choose a layer or a "collides with" list** for a body: not in Lua (`physics.box` has no such field), not in a scene file, a prefab or a level, and not in the Inspector. (`group` is for multiplayer visibility; `debris` and `clothOnly` are
-two internal flags for rubble and cloth.) A game that needs "enemies do not collide with each other" or "this wall lets bullets through" could not say so. That was gap G43; the settings below are the first answer to it.
+**The rule** (from `docs/EDITOR.md` and the engine's test `RigidWorld.CollisionLayersLetABoxFallThroughWhatItDoesNotCollideWith`): two things touch only when **each one is on a layer the other collides with**. If either side says no, they pass through each other.
 
-> Collision layers (G43) are in the editor's settings now: **Game settings** > **Collision layers**, where each layer has **Is on** and **Collides with**. <!-- check: EditorAddUi.cpp / docs/EDITOR.md; the thread says G43 is in the UI, what the engine does with it still to be read from the bundle --> Try it: give the cube a layer, switch **Collides with** off for the floor's layer and press **Play**: it should fall through. **[theory]**: what exactly the settings change (a layer on each object, the list of layers, saved where) is to be checked against the bundle. For older builds: nothing; the only choice is **Stays put** (`static`).
+**Where in the editor** (all **[theory]**, read from the source):
+
+1. Name the layers. Click nothing in the Scene tree (or click the game's name at the top of it): the game's own page has a section **Collision layers**, with the button **Add layer** and a **Layer name** box for each. There are up to 32; a new game has one, called `Default`. The names are saved in `game.json` as `"collisionLayers"`. <!-- source (editor-add-on-3313): EditorAddUi.cpp:753,773,786; docs/EDITOR.md "Collision layers" -->
+2. Pick a thing, such as the cube. In the Inspector, **Collision layers** is a table with one column per layer and two rows: **Is on** (the layers this thing is on, at least one) and **Collides with** (the layers it bumps into; untick one and it passes through). <!-- source: EditorAddUi.cpp:474-509 -->
+3. **Try it.** Add a layer called `Ghost` (**Add layer**, then type `Ghost` in its **Layer name**). Pick the cube. In **Is on** tick `Ghost` and untick `Default`. In **Collides with** tick only `Ghost`. Press **Play**: the cube **falls through the plane**, because the plane is on `Default` and the cube no longer collides with `Default`. (The engine's own test does this with two boxes and a ground: the one that does not collide with the ground's layer falls through and the other lands.) **F2** and put the ticks back.
+
+From a script: `physics.box { layers = "Ghost", collidesWith = { "Ghost" } }`, with `physics.layer(name)` to read a layer's number and `physics.layers()` for the list. <!-- source: docs/EDITOR.md "Collision layers", docs/SCRIPTING.md (editor-add-on-3313) -->
+`group` is still only multiplayer visibility, not a collision layer. With no `layers` a thing is on the first layer, and with no `collidesWith` it collides with all of them.
 
 ## 5. A cube in a file
 
@@ -91,12 +136,12 @@ A cube made by `physics.box` lives in code. The engine's files that describe obj
 
 Before **+ Add** there was no file you could open and edit that said "this is a dynamic box, 1 kilogram, bouncy, on this layer". A cube made with **+ Add** is that file (below).
 
-> A cube made with **+ Add** *is* a file now: `prefabs/cube.prefab.json`, which **Open source** opens (section 2). The prefab's shape fields are the Collider (**Shape**, size) and the **Rigid body** (**Type**, **Mass**, **Friction**, **Bounce**). <!-- check: Prefab.h and the bundle --> Coming soon (G44): editor buttons for the new shapes (wedge, hull, capsule) and a shape file for them. For now: the code route in section 7.
+> A cube made with **+ Add** *is* a file now: `prefabs/cube.prefab.json`, which **Open source** opens (section 2). The prefab's shape fields are the Collider (**Shape**, size) and the **Rigid body** (**Type**, **Mass**, **Friction**, **Bounce**). <!-- source: Prefab.cpp:184-219, EditorAddUi.cpp --> Coming soon (G44): editor buttons for the new shapes (wedge, hull, capsule) and a shape file for them. For now: the code route in section 7.
 
 ## 6. Make it a different shape
 
 - **A ball:** change `physics.box { ... size = Vec(1, 1, 1) ... }` to `physics.sphere { pos = Vec(0, 3, 0), radius = 0.5, ... }`. Play: it rolls where the cube slid. (With nodes: **Make a ball** instead of **Make a box**.) <!-- source: GameNodes.cpp:468 -->
-- **A triangle (a wedge), the closest working way today:** the **Level** panel draws one. It is not a physics body yet. Steps:
+- **A triangle (a wedge) that you draw:** the **Level** panel draws one. It is not a physics body yet. Steps:
   1. Open the **Level** panel: it is a tab at the bottom of the **Scene** view. <!-- source: engine/src/modules/EditorViews.cpp:65 -->
   2. Click **New** to start an empty level and type a **Name** (for example `ramp`). <!-- source: EditorLevelUi.cpp:566-572 -->
   3. In the toolbar's drop-down (it says **Box**) choose **Wedge**. <!-- source: EditorLevelUi.cpp:101,535 -->
@@ -114,7 +159,7 @@ Before **+ Add** there was no file you could open and edit that said "this is a 
 
 ## 7. Make a triangle that really collides (code, optional)
 
-**[theory]. Needs build b40 or newer** (the build that has `physics.hull`, `physics.wedge` and `physics.capsule`; the G42 work). Written from the description of that work, not yet run in the editor; the page is checked against `docs/api/lua/physics.yaml` of that build when it arrives. If your editor is older, `physics.hull` is "not a function" and you can stop at section 6.
+**[theory]. Needs build b40 or newer** (the build that has `physics.hull`, `physics.wedge` and `physics.capsule`; the G42 work). Checked against `docs/api/lua/physics.yaml` of the bundle `g42-physics-shapes-on-8e7ff0ee`; the script was run headless in a build that has it (the numbers are in the report), but not in the editor and no picture of it has been looked at. If your editor is older, `physics.hull` is "not a function" and you can stop at section 6.
 
 Section 6 drew a triangle but a ball could not roll down it. With this build a script can make a body whose shape is *any* lump you describe by its corner points: a **hull**. Type this into `scripts/main.lua` (Lesson 1 says how to open it):
 
@@ -137,21 +182,23 @@ Line by line, in plain words:
 
 1. **The floor** is a flat box that never moves (`static = true`), the same line as in Lesson 1.
 2. **`physics.hull`** makes a body out of *corner points*. The engine wraps the tightest lump around all of them, like cling film round a handful of marbles.
-3. **`pos`** is where the lump's own zero point sits in the world (the middle of its floor edge here: the points are measured from it).
+3. **`pos`** is where the points are measured from: each point is that many metres from `pos`. Here `pos` is the middle of the prism's floor, on the floor.
 4. **`points`** is the list of corners, each one `Vec(across, up, along)`. The first three corners (the ones at `-0.5` along) are a **triangle**: wide at the bottom (`-0.5` to `0.5`, height `0`), one point at the top (height `0.8`). The next three are the same triangle again, one metre further along (`0.5`). Together they make a **triangular prism**: a slope on each side, like a tent.
 5. **The ball** starts 3 metres up, a little to the right of the top (`0.1`), so it lands on the right-hand slope.
 
 **Press Play.** The ball falls, hits the slope and **rolls off it** towards the right, onto the floor.
 
+*Checked headless (not in the editor, no picture looked at):* a build with the G42 bundle ran this script for 240 frames at 1/60 s with no error. The ball's place (across `x`, up `y`) every 10 frames: frame 10 `x 0.10, y 2.85`; frame 40 `x 0.14, y 0.88` (it touches the slope: the ball's middle is 0.2 above the surface); frame 50 `x 0.54, y 0.50`; frame 60 `x 0.95, y 0.21` (off the slope, on the floor); frames 70 to 240 `y 0.20` (rolling on the floor, the floor top is at 0) and `x` growing from 1.37 to 8.03. It never goes below `y 0.2`, so it does not fall through the slope or the floor. The two wedge examples were run the same way: the ball on the plain wedge ends at `z -8.8`, the one on the `rot = Vec(0, 90, 0)` wedge at `x -11.8` (it rolled off the edge of the 20 metre floor).
+
 **Why not just three points?** A triangle by itself has no thickness: it is flat, like a sheet of paper. Physics needs something it can be *inside* or *outside* of, so the engine **refuses** a set of points that lie flat on one plane (the error says so in the Scripts console). Giving the triangle **depth** (the same three corners again, one metre along) turns it from paper into a solid. You may use 4 to 64 points.
 
-**A shorter way for a slope: `physics.wedge`.** A wedge is the most common hull, so it has its own line. Its slope rises towards `+z`:
+**A shorter way for a slope: `physics.wedge`.** A wedge is the most common hull, so it has its own line. `size` is its width, its height at the back and its depth, `pos` is the middle of that box, and the slope rises towards `+z` (the back is the tall end):
 
 ```lua
 local wedge = physics.wedge { pos = Vec(3, 0.5, 0), size = Vec(2, 1, 2), static = true }
 ```
 
-To turn it so the slope faces the other way, give it a **turn** with `rot`. `rot = Vec(pitch, yaw, roll)` is in degrees: pitch tips it forward, yaw turns it about *up*, roll rolls it sideways. Here a yaw of 90 turns the slope a quarter turn:
+To turn it so the slope faces the other way, give it a **turn** with `rot`. `rot = Vec(pitch, yaw, roll)` is in degrees: pitch tips it forward, yaw turns it about *up*, roll rolls it sideways. Here a yaw of 90 turns the slope a quarter turn, so it now rises towards `+x` and a ball put on it rolls towards `-x` (the plain wedge's ball rolls towards `-z`):
 
 ```lua
 local wedge = physics.wedge { pos = Vec(3, 0.5, 0), size = Vec(2, 1, 2), rot = Vec(0, 90, 0), static = true }
@@ -173,6 +220,6 @@ the engine has collision layers but does not let you choose them; and (before bu
 | G40 | **View source** for a selected object: a body should say which script and line made it (models do) and offer to open it in the Code view. | section 2 |
 | G41 | The body's rows editable in the Inspector. The thread's build has **Collider** and **Rigid body** rows you can change on things made with **+ Add** (to check in the bundle); a script-made body's **Physics body** rows are still read-only. | section 2 |
 | G42 | Lua could only make boxes and spheres, and a box could only be yawed. Done in another thread (build b40 and newer): `physics.hull`, `physics.wedge`, `physics.capsule` and a turn for every body; section 7 uses them. The editor's own buttons come with G44. | section 7 |
-| G43 | Collision layers: **Game settings** > **Collision layers** (**Is on**, **Collides with**) per the editor thread; what it does in Lua and in the files is still to check. | section 4 |
+| G43 | Done in the editor-add-on-3313 build: **Collision layers** on the game's page, **Is on** / **Collides with** in the Inspector, `layers` / `collidesWith` in Lua and in the prefab file; the engine's own test shows a box falling through a layer it does not collide with. Not done by anyone with a click-through. | section 4 |
 | G44 | A cube made with **+ Add** is `prefabs/<name>.prefab.json`; still open: editor buttons and a shape file for the wedge, hull and capsule. | sections 5, 7 |
 | G45 | Wedges, cylinders and stairs in the Level panel collide as their box: a ramp built there can not be rolled down. | section 6 |
