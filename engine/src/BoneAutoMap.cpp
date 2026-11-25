@@ -28,6 +28,18 @@ struct Tree {
         for (int k : kids[size_t(b)]) d = std::max(d, 1 + depth(k));
         return d;
     }
+    // The lowest and the highest point among `b` and everything below it: which way a limb or the spine goes, however high its
+    // first bone starts (a thigh begins at the pelvis' own height, a clavicle above the chest).
+    float lowest(int b) const {
+        float y = pos[size_t(b)].y;
+        for (int k : kids[size_t(b)]) y = std::min(y, lowest(k));
+        return y;
+    }
+    float highest(int b) const {
+        float y = pos[size_t(b)].y;
+        for (int k : kids[size_t(b)]) y = std::max(y, highest(k));
+        return y;
+    }
     // The chain down from `b` (itself first), always into the child that has the longest line below it (a limb's own
     // bones, not the little end markers or fingers: the longest line goes on through the hand, the fingers come after).
     std::vector<int> chain(int b) const {
@@ -83,6 +95,9 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
             if (const int p = model.bones[b].parent; p >= 0 && size_t(p) < n) t.kids[size_t(p)].push_back(static_cast<int>(b));
         glm::vec3 forward = modelForward(model);
         if (options.forward != glm::vec3(0.0f, 0.0f, 1.0f) && !have("thigh_l") && !have("upperarm_l")) forward = options.forward;
+        float top = t.pos[0].y, bottom = t.pos[0].y;
+        for (const glm::vec3& p : t.pos) { top = std::max(top, p.y); bottom = std::min(bottom, p.y); }
+        const float tenth = std::max(1e-4f, 0.1f * (top - bottom)); // a tenth of the rig's height: "clearly below", "clearly above"
         const glm::vec3 left = glm::cross(glm::vec3(0, 1, 0), forward); // the character's left, as modelForward turns it
         auto isLeft = [&](int bone, int origin) { return glm::dot(t.pos[size_t(bone)] - t.pos[size_t(origin)], left) >= 0.0f; };
 
@@ -93,9 +108,8 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
             for (size_t b = 0; b < n && pelvis < 0; ++b) {
                 int down = 0, up = 0;
                 for (int k : t.kids[b]) {
-                    const glm::vec3 d = t.pos[size_t(k)] - t.pos[b];
-                    if (d.y < -0.02f && t.depth(k) >= 2) ++down;
-                    else if (d.y > 0.02f && t.depth(k) >= 3) ++up;
+                    if (t.lowest(k) < t.pos[b].y - tenth && t.depth(k) >= 2) ++down;
+                    else if (t.highest(k) > t.pos[b].y + tenth && t.depth(k) >= 3) ++up;
                 }
                 if (down >= 2 && up >= 1) pelvis = static_cast<int>(b);
             }
@@ -105,7 +119,7 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
             // Legs: the two children that go down. The longest line below each is thigh, calf, foot, ball.
             std::vector<int> legs;
             for (int k : t.kids[size_t(pelvis)])
-                if (t.pos[size_t(k)].y - t.pos[size_t(pelvis)].y < -0.02f && t.depth(k) >= 2) legs.push_back(k);
+                if (t.lowest(k) < t.pos[size_t(pelvis)].y - tenth && t.depth(k) >= 2) legs.push_back(k);
             for (int leg : legs) {
                 const std::string side = isLeft(leg, pelvis) ? "_l" : "_r";
                 const std::vector<std::string> slots = { "thigh", "calf", "foot", "ball" };
@@ -115,14 +129,14 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
             // The spine: up from the pelvis through single-line bones to the one that branches (chest: neck and the two arms).
             int up = -1;
             for (int k : t.kids[size_t(pelvis)])
-                if (t.pos[size_t(k)].y - t.pos[size_t(pelvis)].y > 0.02f && (up < 0 || t.depth(k) > t.depth(up))) up = k;
+                if (t.highest(k) > t.pos[size_t(pelvis)].y + tenth && (up < 0 || t.depth(k) > t.depth(up))) up = k;
             std::vector<int> spine;
             int chest = -1;
             for (int cur = up; cur >= 0;) {
                 spine.push_back(cur);
                 std::vector<int> climbing;
                 for (int k : t.kids[size_t(cur)])
-                    if (t.pos[size_t(k)].y - t.pos[size_t(cur)].y > -0.02f && t.depth(k) >= 1) climbing.push_back(k);
+                    if (t.highest(k) > t.pos[size_t(cur)].y - 0.02f * (top - bottom) && t.depth(k) >= 1) climbing.push_back(k);
                 if (climbing.size() >= 3) { chest = cur; break; }
                 if (climbing.empty()) break;
                 int best = climbing[0];
@@ -144,10 +158,9 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
                         neck = k;
                 if (neck >= 0) {
                     const std::vector<int> c = t.chain(neck);
-                    // The last bone with a skull's worth of line below it is the head; what is before it is neck_01, neck_02.
-                    int headAt = static_cast<int>(c.size()) - 1;
-                    for (size_t i = 0; i < c.size(); ++i)
-                        if (t.kids[size_t(c[i])].size() >= 2 || (i + 1 < c.size() && t.depth(c[i]) <= 1)) { headAt = static_cast<int>(i); break; }
+                    // A line of three or more ends in a marker for the top of the head (Mixamo's HeadTop_End, a synthetic "end" bone): the
+                    // head is the one before it. A line of two is neck and head (UAL, UE), the head the last.
+                    int headAt = c.size() >= 3 ? static_cast<int>(c.size()) - 2 : static_cast<int>(c.size()) - 1;
                     headAt = std::max(headAt, 0);
                     give(c[size_t(headAt)], "head");
                     for (int i = 0; i < headAt && i < 2; ++i) give(c[size_t(i)], i == 0 ? "neck_01" : "neck_02");

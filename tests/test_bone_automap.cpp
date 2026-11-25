@@ -1,8 +1,11 @@
 #include "kke/BoneAutoMap.h"
+#include "kke/ModelAsset.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
@@ -159,3 +162,26 @@ TEST(BoneAutoMap, AFourLeggedRigIsNotMadeIntoAPerson) {
     EXPECT_FALSE(m.complete());
     EXPECT_EQ(m.boneOf("pelvis"), -1);
 }
+
+// Real rigs: the bones' names are blanked, so only the shape is left, and the core slots must be the same bones the names give.
+namespace {
+void expectShapeAgreesWithNames(const char* file) {
+    const std::filesystem::path path = std::filesystem::path(KKE_SOURCE_DIR) / file;
+    if (!std::filesystem::exists(path)) GTEST_SKIP() << file << " not installed";
+    kke::ModelData model = kke::loadModel(path.string());
+    if (model.bones.empty()) GTEST_SKIP() << file << " has no skeleton";
+    const kke::SlotMap named = kke::autoMapHumanoid(model);
+    ASSERT_TRUE(named.complete()) << file << ": the names alone leave " << named.missing.size() << " core slots empty";
+    kke::ModelData blind = model;
+    for (size_t i = 0; i < blind.bones.size(); ++i) blind.bones[i].name = "B" + std::to_string(i);
+    kke::SlotMapOptions o;
+    o.forward = kke::modelForward(model); // the facing the names gave (the blind rig cannot tell)
+    const kke::SlotMap shaped = kke::autoMapHumanoid(blind, {}, o);
+    for (const char* slot : { "pelvis", "head", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "upperarm_l", "upperarm_r", "lowerarm_l",
+                              "lowerarm_r", "hand_l", "hand_r" })
+        EXPECT_EQ(shaped.boneOf(slot), named.boneOf(slot)) << file << ": " << slot << " (named: " << model.bones[size_t(std::max(0, named.boneOf(slot)))].name << ")";
+}
+} // namespace
+
+TEST(BoneAutoMap, TheShapeAgreesWithTheNamesOnUal) { expectShapeAgreesWithNames("assets/animations/UAL1_Standard.fbx"); }
+TEST(BoneAutoMap, TheShapeAgreesWithTheNamesOnTheVitruvianBody) { expectShapeAgreesWithNames("assets/bodies/vitruvian_voluptuous.glb"); }
