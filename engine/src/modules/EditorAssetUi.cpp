@@ -140,6 +140,7 @@ bool EditorModule::assetStep(const std::string& step, const std::string& arg) {
         }
     };
     m_undo.push({ key + ": " + step, [apply, before] { apply(before); }, [apply, next] { apply(next); } });
+    if (step == "addGrip") frameSmallGrip(m_interShape); // a small item fills the view, so the ghost hand can be seen
     return true;
 }
 

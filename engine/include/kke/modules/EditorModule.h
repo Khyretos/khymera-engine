@@ -1004,6 +1004,8 @@ public:
     bool saveInteractions(std::string* message = nullptr);
     // Lua editor.shape(name): picks a shape of the selected model's interactions (true: it has it).
     bool pickInteractShape(const std::string& shape);
+    // A grip picked on a small item (under 60 cm): the camera frames the item so the ghost hand is big enough to see.
+    void frameSmallGrip(const std::string& shape);
 private:
     std::string m_interShape;    // the shape the gizmo moves ("" : the model)
     uint32_t m_interShapeOf = 0; // ... on this model

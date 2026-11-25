@@ -231,7 +231,22 @@ bool EditorModule::pickInteractShape(const std::string& shape) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const interact::Entry* e = scripts && m_hasSelection && m_selected.kind == Kind::Model ? scripts->interactionsOf(m_selected.id) : nullptr;
     if (const int b = blockIndexOf(shape); b >= 0) return e && size_t(b) < e->gripBlocks.size();
+    frameSmallGrip(shape);
     return e && e->find(shape) >= 0;
+}
+
+void EditorModule::frameSmallGrip(const std::string& shape) {
+    // b41 mouse test: at the default camera the ghost hand on a knife or a pistol was a few pixels.
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (shape.empty() || !scripts || !models || !m_hasSelection || m_selected.kind != Kind::Model) return;
+    const interact::Entry* e = scripts->interactionsOf(m_selected.id);
+    const int i = e ? e->find(shape) : -1;
+    if (i < 0 || e->shapes[size_t(i)].kind != interact::ShapeKind::Grab) return;
+    glm::vec3 lo(0.0f), hi(0.0f);
+    models->instanceBounds(m_selected.id, lo, hi);
+    const glm::vec3 size = hi - lo;
+    if (std::max(size.x, std::max(size.y, size.z)) < 0.6f) frameSelection();
 }
 
 bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
@@ -503,22 +518,19 @@ void EditorModule::interactInspector(const Item& item) {
         const prefab::Prefab* pf = prefabName ? scripts->prefabs().get(*prefabName) : nullptr;
         const bool weaponOrTool = cur.hasTag("weapon") || cur.hasTag("tool") || (pf && (pf->role == prefab::Role::Weapon || pf->role == prefab::Role::Tool));
         if (weaponOrTool && grip) {
-            gui::setNextItemWidth(-fs * 5.0f);
-            if (gui::beginCombo("Grip", handLabel(grip->hand))) {
-                for (interact::Hand h : { interact::Hand::Power, interact::Hand::Pinch, interact::Hand::Trigger }) {
-                    if (gui::selectable(handLabel(h), grip->hand == h))
-                        if (const int i = cur.find(grip->name); i >= 0) {
-                            interact::Entry next = cur;
-                            next.shapes[size_t(i)].hand = h;
-                            change(cur, next);
-                        }
-                    ui::tip(interact::handLook(h).about);
-                }
-                gui::endCombo();
+            // Which fingers close is set in one place: the grip's own Hand box (b41 mouse test: a Grip list here and a Hand
+            // box on the shape set the same thing). Here it shows, and Change picks the grip so its settings open with Hand first.
+            gui::textDisabled("Hand");
+            gui::sameLine();
+            gui::text("%s", handLabel(grip->hand));
+            ui::tip(interact::handLook(grip->hand).about);
+            gui::sameLine();
+            if (ui::button(tb::Pencil, "Change##hand", "Picks the grip: its settings open under Shapes with the Hand box first. Power: all four fingers, "
+                                                       "for a handle. Pinch: thumb and index finger. Trigger: the index finger stays out along the frame.")) {
+                m_interShape = grip->name;
+                m_prefabPart.clear();
+                frameSmallGrip(m_interShape);
             }
-            ui::explain("Grip", "Which fingers close round it. Power: all four, for a handle (an axe, a bat, a ball). Pinch: thumb and index finger only, "
-                                "for something small. Trigger: the index finger stays out along the frame and the other three close, for a pistol or "
-                                "a rifle. The ghost hand shows it.");
         }
         if (weaponOrTool) {
             gui::textDisabled("Grip blocks");
@@ -645,6 +657,7 @@ void EditorModule::interactInspector(const Item& item) {
         if (gui::selectable(label, picked, 0, glm::vec2(gui::contentRegionAvail().x - fs * 1.8f, 0.0f))) {
             m_interShape = picked ? std::string() : s.name;
             if (!m_interShape.empty()) m_prefabPart.clear(); // one thing on the gizmo
+            frameSmallGrip(m_interShape);
         }
         ui::explain(s.name.c_str(), kindWhy(s.kind));
         gui::sameLine();
@@ -665,18 +678,7 @@ void EditorModule::interactInspector(const Item& item) {
         gui::separatorText(s.name.c_str());
         interact::Shape edit = s;
         bool changed = false;
-        gui::setNextItemWidth(-1.0f);
-        changed |= gui::dragFloat3("##ipos", &edit.position.x, 0.005f, -100.0f, 100.0f, "%.3f m");
-        ui::explain("Place", "Its middle, in metres from the model's own origin (x right, y up, z forward). Or drag it with the gizmo.");
-        gui::setNextItemWidth(-1.0f);
-        changed |= gui::dragFloat3("##irot", &edit.rotationDegrees.x, 0.5f, -360.0f, 360.0f, "%.0f deg");
-        ui::explain("Turn", s.kind == interact::ShapeKind::Grab ? "Pitch, yaw and roll: the handle runs along the shape's y, the palm comes from its +z."
-                                                                 : "Pitch, yaw and roll: the body faces the shape's +z (the arrow).");
-        gui::setNextItemWidth(-1.0f);
-        changed |= gui::dragFloat3("##ihalf", &edit.halfSize.x, 0.002f, 0.0f, 20.0f, "%.3f m");
-        ui::explain("Half size", s.kind == interact::ShapeKind::Grab ? "x: the handle's radius (where the palm sits), y: half the handle's length, z: unused."
-                                 : s.kind == interact::ShapeKind::Sit ? "Half the seat's width, height and depth. Height 0: a plane (the seat's top)."
-                                                                      : "Half the zone's width, height and depth: where a body stands to use it.");
+        // A grip's Hand first, right under its name: below the three number rows it was out of sight in a short Inspector (b41).
         if (s.kind == interact::ShapeKind::Grab) {
             gui::setNextItemWidth(-fs * 5.0f);
             if (gui::beginCombo("Hand", handLabel(s.hand))) {
@@ -691,6 +693,18 @@ void EditorModule::interactInspector(const Item& item) {
             }
             ui::explain("Hand", interact::handLook(s.hand).about);
         }
+        gui::setNextItemWidth(-1.0f);
+        changed |= gui::dragFloat3("##ipos", &edit.position.x, 0.005f, -100.0f, 100.0f, "%.3f m");
+        ui::explain("Place", "Its middle, in metres from the model's own origin (x right, y up, z forward). Or drag it with the gizmo.");
+        gui::setNextItemWidth(-1.0f);
+        changed |= gui::dragFloat3("##irot", &edit.rotationDegrees.x, 0.5f, -360.0f, 360.0f, "%.0f deg");
+        ui::explain("Turn", s.kind == interact::ShapeKind::Grab ? "Pitch, yaw and roll: the handle runs along the shape's y, the palm comes from its +z."
+                                                                 : "Pitch, yaw and roll: the body faces the shape's +z (the arrow).");
+        gui::setNextItemWidth(-1.0f);
+        changed |= gui::dragFloat3("##ihalf", &edit.halfSize.x, 0.002f, 0.0f, 20.0f, "%.3f m");
+        ui::explain("Half size", s.kind == interact::ShapeKind::Grab ? "x: the handle's radius (where the palm sits), y: half the handle's length, z: unused."
+                                 : s.kind == interact::ShapeKind::Sit ? "Half the seat's width, height and depth. Height 0: a plane (the seat's top)."
+                                                                      : "Half the zone's width, height and depth: where a body stands to use it.");
         gui::setNextItemWidth(-fs * 5.0f);
         if (gui::beginCombo("Who", handsLabel(s.hands))) {
             for (int h = 0; h < int(interact::Hands::Count); ++h)
