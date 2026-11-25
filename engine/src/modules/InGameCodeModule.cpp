@@ -451,7 +451,7 @@ void InGameCodeModule::redraw() {
         for (const Diagnostic& d : problems()) errLines.insert(d.range.line);
         code::State state;
         std::vector<code::Span> spans;
-        char no[16];
+        char no[32];
         for (size_t i = 0; i < std::min(m_buffer.lineCount(), m_top + rows); ++i) {
             spans.clear();
             code::highlightLine(code::Lang::Lua, m_buffer.line(i), state, spans);
