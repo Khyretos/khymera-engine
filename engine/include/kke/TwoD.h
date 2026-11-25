@@ -174,7 +174,7 @@ public:
     // The pushes of the last step.
     const std::vector<Push>& pushes() const { return m_pushes; }
 
-    int add(const Body2D& body); // returns its id
+    int add(const Body2D& body); // returns its id: body.id if set (> 0) and free, else the next one
     void remove(int id);
     Body2D* find(int id);
     const std::vector<Body2D>& bodies() const { return m_bodies; }

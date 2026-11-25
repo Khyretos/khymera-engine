@@ -72,6 +72,12 @@ public:
         // Smaller bits (gravel) stay walk-through. solidAfter < 0: singles stay rubble for ever.
         float solidAfter = 0.4f;
         float solidMinSize = 0.06f;
+        // A piece that comes loose slower than solidSpeed (m/s; cracked in place, still standing in
+        // the wall) is solid from the start, if it is at least solidMinSize across: a character
+        // walks into a cracked wall, never through it (PC batch 30, 2026-11-24: half the body in a
+        // cracked panel). Rubble at rest also counts as slow below this speed (pieces pressed
+        // together in a frame jitter for ever and never got under restSpeed).
+        float solidSpeed = 1.0f;
 
         // Weight and supports (docs/BREAKABLES.md "Weight and supports").
         // On: the object carries its own weight through its bonds down to
@@ -213,6 +219,9 @@ public:
     struct Blast {
         glm::vec3 point{0.0f};
         float impulse = 0.0f, radius = 1.0f, push = 0.0f;
+        // Not zero: the way the pieces it frees go (a sledgehammer's swing), spread a little
+        // round it, instead of out of the object from the charge.
+        glm::vec3 dir{0.0f};
     };
     // Breaks things with blasts; returns how many broke.
     size_t blast(const std::vector<Blast>& blasts);
@@ -236,6 +245,37 @@ public:
     size_t fracturesLastStep() const { return m_fractures; }   // hits that cut pieces, since step() began
     size_t fracturePieces() const { return m_fracturePieces; } // pieces cut, all time
     double fractureMsLastStep() const { return m_fractureMs; }
+    // --- Flying debris (Kees 2026-11-24, Chaos Buddies: "these chunks ... fly with a certain velocity,
+    // and if they hit somebody ... make them unconscious, like a full blown slap").
+    // A loose piece (not held, not lying still) moving faster than `minSpeed` m/s now.
+    struct Flying {
+        BodyId body = RigidWorld::kNoBody;
+        ObjectId object = 0;
+        glm::vec3 point{0.0f};    // world: the middle of its pieces
+        glm::vec3 velocity{0.0f}; // m/s
+        float mass = 0.0f;        // kg
+        float radius = 0.0f;      // m: a ball of its volume
+    };
+    // The loose pieces faster than minSpeed now.
+    std::vector<Flying> flying(float minSpeed) const;
+    // A fast piece meeting a character's capsule (RigidWorld characters), found in step(): at least
+    // hitSpeed m/s against the character and hitEnergy joules (half its mass x that speed squared).
+    // The same piece and character again only after hitAgain seconds. hitSpeed 0 = not looked for.
+    // Flying pieces are on the debris layer, which characters walk through; this is how a game
+    // learns that one hit someone (ScriptModule: hook "DebrisHit").
+    struct DebrisHit {
+        RigidWorld::CharacterId character = 0;
+        BodyId body = RigidWorld::kNoBody;
+        ObjectId object = 0;
+        glm::vec3 point{0.0f};    // world: the piece's middle
+        glm::vec3 velocity{0.0f}; // m/s, against the character
+        float mass = 0.0f, energy = 0.0f;
+    };
+    float hitSpeed = 4.0f;  // m/s
+    float hitEnergy = 15.0f; // J: a 1 kg brick at 5.5 m/s; a fist in a hard punch is about 50-100
+    float hitAgain = 0.5f;  // s
+    // The hits found since the last call (and forgets them).
+    std::vector<DebrisHit> takeDebrisHits() { return std::exchange(m_debrisHits, {}); }
     // Where cuts made dust (world, since the last call), and how much in all (m^3).
     std::vector<glm::vec3> takeDust() { return std::exchange(m_dust, {}); }
     float dustVolume() const { return m_dustVolume; }
@@ -300,6 +340,17 @@ public:
     // moving as they moved. Pairs that aren't bonds are skipped.
     size_t applyBrokenBorders(uint32_t object, const std::vector<std::pair<uint32_t, uint32_t>>& borders) override;
 
+    // blast() with a push, a charge within blastContact m of a piece (stuck on, or lying against it):
+    // what it throws goes out of the object away from it, in a cone: as if from blastCone m behind the
+    // charge (a piece 1 m to the side of it leaves at about 22 degrees). 0 = straight out round the charge.
+    float blastContact = 0.6f; // m
+    float blastCone = 2.5f;    // m
+    // A blast with a direction (Blast::dir, a hammer's last hit) breaks every bond within this share
+    // of its radius: the middle of the hit goes out as a hole. 0 = only as its impulse breaks them.
+    float burstCore = 1.0f;
+    // ... and keeps what it throws going its way for this long (s), so the neighbours it leaves can't
+    // hold it by friction where it stood. 0 = only the push.
+    float burstHold = 0.2f;
     size_t maxDebris = 600;           // single pieces across all objects
     // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
     // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
@@ -406,6 +457,7 @@ private:
     void hangLaminated(Object& o, size_t firstNew); // laminated pieces stay joined where they broke
     bool split(ObjectId id, Object& o, size_t body, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed);
     void trimDebris();
+    void findDebrisHits(); // hitSpeed: fast pieces meeting characters
     RigidWorld& m_world;
     std::map<ObjectId, Object> m_objects;
     std::unordered_map<BodyId, ObjectId> m_owner;
@@ -417,6 +469,14 @@ private:
     float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)
     size_t m_forcedSettles = 0, m_restsLastStep = 0, m_removedBelow = 0;
     size_t m_fractures = 0, m_fracturePieces = 0;
+    struct Bursting { // a piece of a directed burst, kept going (burstHold)
+        BodyId body;
+        glm::vec3 dir;
+        float speed, left;
+    };
+    std::vector<Bursting> m_bursting;
+    std::vector<DebrisHit> m_debrisHits;
+    std::unordered_map<uint64_t, double> m_hitAt; // (body << 32 | character) -> when it last hit
     double m_fractureMs = 0.0;
     std::vector<glm::vec3> m_dust;
     float m_dustVolume = 0.0f;

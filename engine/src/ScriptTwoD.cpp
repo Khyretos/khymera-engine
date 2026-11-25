@@ -2322,6 +2322,10 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         m_maps.erase(std::remove_if(m_maps.begin(), m_maps.end(), [id](const MapLayer& m) { return m.id == id; }), m_maps.end());
         m_lights.erase(std::remove_if(m_lights.begin(), m_lights.end(), [id](const Light& l) { return l.id == id; }), m_lights.end());
         m_occluders.erase(std::remove_if(m_occluders.begin(), m_occluders.end(), [id](const Occluder& o) { return o.id == id; }), m_occluders.end());
+        if (m_world.find(id)) {
+            m_world.remove(id);
+            m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [id](const auto& b) { return b.first == id; }), m_bodies.end());
+        }
         if (m_rigid.exists(id)) {
             m_rigid.remove(id);
             m_rigids.erase(std::remove_if(m_rigids.begin(), m_rigids.end(), [id](const auto& r) { return r.first == id; }), m_rigids.end());
@@ -2390,6 +2394,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         b.solid = ScriptVM::fieldBool(L, 1, "solid", true);
         b.movable = !ScriptVM::fieldBool(L, 1, "static", false);
         b.snap = ScriptVM::fieldBool(L, 1, "snap", true);
+        b.id = m_next++; // one id space with sprites, maps, lights and rigid bodies (bug G19)
         const int id = m_world.add(b);
         m_bodies.emplace_back(id, src());
         lua_pushinteger(L, id);

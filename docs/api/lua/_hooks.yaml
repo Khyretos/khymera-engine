@@ -40,6 +40,26 @@
   tip: A breakable object broke into pieces; gets its id.
   doc: A breakable (breakable.*) broke. Spawn debris, play a sound or score points here.
   args: [{name: id, type: Handle, doc: "The breakable's id, as breakable.* returned it"}]
+- name: BreakableHit
+  side: both
+  tip: The hits of DebrisHit as (pos, velocity, h), for a game that wants where and how fast.
+  doc: "Called right after DebrisHit for each hit: pos is the piece's middle, velocity its velocity against the character (m/s), h the DebrisHit table."
+  args:
+    - {name: pos, type: Vec, doc: "The piece's middle"}
+    - {name: velocity, type: Vec, doc: "Its velocity against the character, m/s"}
+    - {name: h, type: table, doc: "The DebrisHit table: character, speed, mass, energy, breakable"}
+- name: DebrisHit
+  side: both
+  tip: A fast broken piece flew into a physics character; h has character, pos, speed and energy.
+  doc: "A loose piece of a rigid breakable met a character's capsule at 4 m/s or more with 15 J or more (RigidBreakables hitSpeed, hitEnergy); the same piece and character again after half a second. Knock them down, play a hit sound. For things that aren't physics characters use breakable.flying."
+  fields:
+    - {name: character, type: integer, doc: "The physics character it hit"}
+    - {name: pos, type: Vec, doc: "The piece's middle"}
+    - {name: velocity, type: Vec, doc: "Its velocity against the character, m/s"}
+    - {name: speed, type: number, doc: "m/s"}
+    - {name: mass, type: number, doc: "kg"}
+    - {name: energy, type: number, doc: "Joules: half the mass x the speed squared"}
+    - {name: breakable, type: Handle, doc: "The breakable it came from"}
 - name: AnimEvent
   side: client
   tip: An animation reached a named event; e has instance, clip and name.

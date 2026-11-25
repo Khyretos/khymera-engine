@@ -1628,6 +1628,44 @@ void ScriptModule::update(const UpdateContext& ctx) {
 #if KKE_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_rigidBreakables)
         for (uint32_t id : m_rigidBreakables->update(ctx.dt, rbm->frameContacts())) m_vm->callHook("Break", int(id));
+    // Fast broken pieces meeting a character (RigidBreakables::DebrisHit): hook "DebrisHit" (hit) with
+    // hit.character, hit.pos, hit.velocity, hit.speed, hit.mass, hit.energy (J), hit.breakable; and hook
+    // "BreakableHit" (pos, velocity, hit) with the same hit, for a game that only wants where and how fast.
+    if (m_rigidBreakables) {
+        std::vector<RigidBreakables::DebrisHit> hits = m_rigidBreakables->rigid().takeDebrisHits();
+        const bool debris = m_vm->hookCount("DebrisHit") > 0, breakableHit = m_vm->hookCount("BreakableHit") > 0;
+        for (const RigidBreakables::DebrisHit& h : hits) {
+            auto pushHit = [&h](lua_State* L) {
+                lua_createtable(L, 0, 7);
+                lua_pushinteger(L, lua_Integer(h.character));
+                lua_setfield(L, -2, "character");
+                ScriptVM::pushVec3(L, h.point);
+                lua_setfield(L, -2, "pos");
+                ScriptVM::pushVec3(L, h.velocity);
+                lua_setfield(L, -2, "velocity");
+                lua_pushnumber(L, static_cast<lua_Number>(glm::length(h.velocity)));
+                lua_setfield(L, -2, "speed");
+                lua_pushnumber(L, static_cast<lua_Number>(h.mass));
+                lua_setfield(L, -2, "mass");
+                lua_pushnumber(L, static_cast<lua_Number>(h.energy));
+                lua_setfield(L, -2, "energy");
+                lua_pushinteger(L, lua_Integer(h.object));
+                lua_setfield(L, -2, "breakable");
+            };
+            if (debris)
+                m_vm->callHookWith("DebrisHit", [&](lua_State* L) {
+                    pushHit(L);
+                    return 1;
+                });
+            if (breakableHit)
+                m_vm->callHookWith("BreakableHit", [&](lua_State* L) {
+                    ScriptVM::pushVec3(L, h.point);
+                    ScriptVM::pushVec3(L, h.velocity);
+                    pushHit(L);
+                    return 3;
+                });
+        }
+    }
     if (auto* rbm = m_app->getModule<RigidBodyModule>(); rbm && m_vm->hookCount("Contact") > 0) {
         int n = 0;
         for (const RigidWorld::Contact& c : rbm->frameContacts()) {

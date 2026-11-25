@@ -241,7 +241,10 @@ int SpriteAnim::frameAt(float time) const {
 
 int World2D::add(const Body2D& body) {
     Body2D b = body;
-    b.id = m_next++;
+    // An id given (one id space with its owner's sprites and maps: twod.remove(id) never hits the
+    // wrong kind) is kept if free; else the next one.
+    if (b.id <= 0 || find(b.id)) b.id = m_next;
+    m_next = std::max(m_next, b.id + 1);
     m_bodies.push_back(b);
     return b.id;
 }

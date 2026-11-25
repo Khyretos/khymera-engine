@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 #include <utility>
 
@@ -31,7 +32,18 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
     if (chunks.size() == 1) {
         d.shape = RigidWorld::Shape::ConvexHull;
         d.points = o.fracture.chunks[chunks[0]].hull;
+        // Falling or flying rubble (characters pass through it), unless it comes loose slowly and is
+        // bigger than gravel: then it is solid at once (solidSpeed).
         d.debris = o.options.singlesAreDebris && !fixed;
+        if (d.debris && glm::length(velocity) < o.options.solidSpeed && o.options.solidAfter >= 0.0f) {
+            glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+            for (const glm::vec3& v : d.points) {
+                lo = glm::min(lo, v);
+                hi = glm::max(hi, v);
+            }
+            const glm::vec3 size = hi - lo;
+            if (std::max({ size.x, size.y, size.z }) >= o.options.solidMinSize) d.debris = false;
+        }
     } else {
         d.shape = RigidWorld::Shape::Compound;
         for (uint32_t c : chunks) d.parts.push_back(o.fracture.chunks[c].hull);
@@ -379,6 +391,20 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
                 break;
             }
     }
+    // Burst pieces (blast() with a dir): kept going their way for burstHold s, whatever they rub on.
+    for (size_t k = 0; k < m_bursting.size();) {
+        Bursting& u = m_bursting[k];
+        u.left -= dt;
+        if (u.left <= 0.0f || m_owner.find(u.body) == m_owner.end()) {
+            m_bursting[k] = m_bursting.back();
+            m_bursting.pop_back();
+            continue;
+        }
+        const glm::vec3 v = m_world.velocity(u.body);
+        const float along = glm::dot(v, u.dir);
+        if (along < u.speed) m_world.setVelocity(u.body, v + u.dir * (u.speed - along));
+        ++k;
+    }
     for (const Through& t : through) {
         const glm::vec3 v = m_world.velocity(t.body);
         const float along = glm::dot(v, t.dir);
@@ -399,6 +425,60 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         if (o.options.structural && !o.follower && o.age >= o.options.armAfterSeconds) stepStress(id, o);
     m_stressMs = sw.ms();
     trimDebris();
+    findDebrisHits();
+}
+
+std::vector<RigidBreakables::Flying> RigidBreakables::flying(float minSpeed) const {
+    std::vector<Flying> out;
+    for (const auto& [id, o] : m_objects)
+        for (const Piece& p : o.bodies) {
+            if (p.fixed || p.still) continue;
+            const glm::vec3 v = m_world.velocity(p.body);
+            if (glm::dot(v, v) <= minSpeed * minSpeed) continue;
+            Flying f;
+            f.body = p.body;
+            f.object = id;
+            f.point = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
+            f.velocity = v;
+            f.mass = m_world.mass(p.body);
+            f.radius = std::cbrt(3.0f * o.fracture.volumeOf(p.chunks) / (4.0f * 3.14159265f));
+            out.push_back(f);
+        }
+    return out;
+}
+
+void RigidBreakables::findDebrisHits() {
+    if (!(hitSpeed > 0.0f)) return;
+    const std::vector<RigidWorld::CharacterId> people = m_world.characterIds();
+    if (people.empty()) return;
+    // Forget old hits, so the map stays small.
+    for (auto it = m_hitAt.begin(); it != m_hitAt.end();)
+        it = m_time - it->second > double(hitAgain) ? m_hitAt.erase(it) : std::next(it);
+    const std::vector<Flying> fast = flying(hitSpeed);
+    if (fast.empty()) return;
+    for (const RigidWorld::CharacterId c : people) {
+        const glm::vec3 feet = m_world.characterPosition(c);
+        const float r = m_world.characterRadius(c), h = m_world.characterHeight(c);
+        const glm::vec3 lo = feet + glm::vec3(0.0f, r, 0.0f), hi = feet + glm::vec3(0.0f, std::max(r, h - r), 0.0f);
+        const glm::vec3 cv = m_world.characterVelocity(c);
+        for (const Flying& f : fast) {
+            // Nearest point of the capsule's middle line to the piece.
+            const float t = std::clamp((f.point.y - lo.y) / std::max(hi.y - lo.y, 1e-4f), 0.0f, 1.0f);
+            const glm::vec3 axis = lo + (hi - lo) * t;
+            const glm::vec3 off = axis - f.point;
+            if (glm::dot(off, off) > (r + f.radius) * (r + f.radius)) continue;
+            const glm::vec3 rel = f.velocity - cv;
+            const float speed = glm::length(rel);
+            if (speed < hitSpeed || glm::dot(rel, off) <= 0.0f) continue; // too slow, or going away from them
+            const float energy = 0.5f * f.mass * speed * speed;
+            if (energy < hitEnergy) continue;
+            const uint64_t key = (uint64_t(f.body) << 32) | c;
+            if (m_hitAt.count(key)) continue;
+            m_hitAt[key] = m_time;
+            m_debrisHits.push_back({ c, f.body, f.object, f.point, rel, f.mass, energy });
+        }
+    }
+    if (m_debrisHits.size() > 256) m_debrisHits.erase(m_debrisHits.begin(), m_debrisHits.end() - 256); // nobody takes them
 }
 
 void RigidBreakables::settle(float dt) {
@@ -483,6 +563,9 @@ void RigidBreakables::settle(float dt) {
             for (const Piece& p : o.bodies) {
                 if (p.fixed || !m_world.isActive(p.body)) continue;
                 const glm::vec3 v = m_world.velocity(p.body);
+                // A piece really flying (thrown by a blast while the rest of the heap lies still) is not
+                // rocking: it keeps its speed (Kees 2026-11-24, C4 pieces "stay static in place").
+                if (glm::dot(v, v) > 9.0f * flying * flying) continue;
                 m_world.setVelocity(p.body, glm::vec3(v.x * keep, v.y > 0.0f ? v.y * keep : v.y, v.z * keep));
                 m_world.setAngularVelocity(p.body, m_world.angularVelocity(p.body) * keep);
             }
@@ -558,7 +641,8 @@ void RigidBreakables::solidifyRubble(float dt) {
         if (o.options.solidAfter < 0.0f) continue;
         for (Piece& p : o.bodies) {
             if (!p.rubble) continue;
-            const bool slow = p.still || (glm::length(m_world.velocity(p.body)) < restSpeed && glm::length(m_world.angularVelocity(p.body)) < 1.0f);
+            const bool slow = p.still || (glm::length(m_world.velocity(p.body)) < std::max(restSpeed, o.options.solidSpeed) &&
+                                          glm::length(m_world.angularVelocity(p.body)) < 2.0f);
             p.lain = slow ? p.lain + dt : 0.0f;
             if (p.lain < o.options.solidAfter) continue;
             p.rubble = false;
@@ -792,6 +876,8 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
     if (blasts.empty()) return 0;
     if (restAfter > 0.0f)
         for (const Blast& b : blasts) thaw(b.point, b.radius); // still pieces in reach move again
+    // The heap is thrown about again: settling (calming, sleeping) starts over, not half way through.
+    m_settled = m_calming = m_down = m_sinceBreak = 0.0f;
     for (auto& [id, o] : m_objects) {
         if (o.follower) continue; // breaks only where its host says
         // Real fracture: each charge first cuts the pieces round it.
@@ -815,7 +901,11 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
             const glm::mat4 inv = glm::inverse(m_world.transform(p.body));
             for (const Blast& b : blasts) {
                 const glm::vec3 local = glm::vec3(inv * glm::vec4(b.point, 1.0f));
-                const size_t n = o.fracture.damage(local, b.impulse, b.radius, p.chunks);
+                size_t n = o.fracture.damage(local, b.impulse, b.radius, p.chunks);
+                // A directed burst (a hammer's last hit) knocks out the whole middle of the hit: every bond
+                // within burstCore x its radius goes, so what breaks off leaves as a hole, not a piece
+                // pushed into the rim of its own socket (it stopped in one step there, 2026-11-24).
+                if (glm::dot(b.dir, b.dir) > 0.0f && burstCore > 0.0f) n += o.fracture.damage(local, 1e30f, b.radius * burstCore, p.chunks);
                 if (n && (toSplit.empty() || toSplit.back() != p.body)) {
                     toSplit.push_back(p.body);
                     splitAt.push_back(b.point);
@@ -831,14 +921,87 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 }
         for (const Blast& b : blasts) {
             if (b.push <= 0.0f) continue;
-            for (const Piece& p : o.bodies) {
+            // A charge against the object or in it (blastContact): the gas pushes the pieces out of it
+            // (blastCone), not straight out round the charge: straight out, a wall's pieces go along
+            // the wall into each other, the frame and the ground and stop where they are (Kees
+            // 2026-11-24: "the pieces break and they just stay static in place"; PC batch 30: a blast
+            // in a wall left it standing, cracked). "Out of it" is the way the pieces round the charge
+            // are thinnest: the least spread of their centres (a wall's or a floor's normal). On the
+            // charge's side they go out the far face; a charge inside throws each side out its own face.
+            glm::vec3 normal(0.0f);
+            if (blastContact > 0.0f && glm::dot(b.dir, b.dir) == 0.0f) {
+                float nearest = 1e30f, mass = 0.0f;
+                glm::vec3 mean(0.0f);
+                std::vector<std::pair<glm::vec3, float>> round;
+                for (const Piece& p : o.bodies)
+                    for (uint32_t c : p.chunks) {
+                        const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.chunks[c].centre, 1.0f));
+                        const float d = glm::length(at - b.point);
+                        if (d > b.radius) continue;
+                        nearest = std::min(nearest, d);
+                        const float w = o.fracture.chunks[c].volume;
+                        round.emplace_back(at, w);
+                        mean += at * w;
+                        mass += w;
+                    }
+                if (nearest < blastContact && round.size() >= 3 && mass > 0.0f) {
+                    mean /= mass;
+                    glm::mat3 cov(0.0f);
+                    for (const auto& [at, w] : round) {
+                        const glm::vec3 q = at - mean;
+                        cov += glm::outerProduct(q, q) * w;
+                    }
+                    cov /= mass;
+                    // The least spread: the largest of (trace - cov), by power iteration.
+                    const float tr = cov[0][0] + cov[1][1] + cov[2][2];
+                    const glm::mat3 flip = glm::mat3(tr) - cov;
+                    glm::vec3 v = glm::normalize(b.point - mean + glm::vec3(1e-3f, 2e-3f, 3e-3f));
+                    for (int k = 0; k < 24; ++k) {
+                        const glm::vec3 nv = flip * v;
+                        if (glm::length(nv) < 1e-12f) break;
+                        v = glm::normalize(nv);
+                    }
+                    // Flat enough to have a face (a wall, a slab), not a ball of rubble.
+                    const float least = glm::dot(v, cov * v);
+                    if (least < 0.35f * (tr - least) * 0.5f) normal = v;
+                }
+            }
+            const bool swing = glm::dot(b.dir, b.dir) > 0.0f;
+            const glm::vec3 swingDir = swing ? glm::normalize(b.dir) : glm::vec3(0.0f);
+            uint32_t parity = 0;
+            for (Piece& p : o.bodies) {
                 if (p.fixed) continue;
                 const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
                 const glm::vec3 d = at - b.point;
                 const float dist = glm::length(d);
                 if (dist >= b.radius) continue;
-                const glm::vec3 dir = dist > 1e-4f ? d / dist : glm::vec3(0.0f, 1.0f, 0.0f);
-                m_world.addImpulse(p.body, dir * (m_world.mass(p.body) * b.push * (1.0f - dist / b.radius)), at);
+                glm::vec3 dir = dist > 1e-4f ? d / dist : glm::vec3(0.0f, 1.0f, 0.0f);
+                if (swing) {
+                    // Along the swing, spread by where the piece is round the hit (a cone of about 30 degrees).
+                    dir = glm::normalize(swingDir * blastCone + (d - swingDir * glm::dot(d, swingDir)));
+                } else if (glm::dot(normal, normal) > 0.0f) {
+                    float side = glm::dot(d, normal);
+                    if (std::abs(side) < 0.02f) side = (parity++ & 1u) ? 1.0f : -1.0f; // in the charge's plane: half each way
+                    const glm::vec3 out = normal * (side > 0.0f ? 1.0f : -1.0f);
+                    dir = glm::normalize(out * blastCone + (d - normal * glm::dot(d, normal)));
+                }
+                // A directed burst throws its whole core at the same speed (faster ones behind ran into slower
+                // ones ahead and both stopped); elsewhere less the further from the hit.
+                const float core = swing ? burstCore * b.radius : 0.0f;
+                const float speed = dist <= core ? b.push : b.push * (1.0f - (dist - core) / std::max(b.radius - core, 1e-3f));
+                m_world.addImpulse(p.body, dir * (m_world.mass(p.body) * speed), at);
+                // A burst keeps its pieces going for burstHold s: the neighbours they leave (still in the wall,
+                // touching on every face) held them by friction where they stood (cloud frames 2026-11-25: of 7
+                // pieces round a hammer's last hit, 2 fell back on the hammer's side and 1 never moved).
+                if (swing && burstHold > 0.0f) m_bursting.push_back({ p.body, dir, speed, burstHold });
+                // Thrown fast, a single piece flies as rubble (through the loose pieces round it, which
+                // would hold it by friction where it stood: hammer bursts stopped in 0.1 s) and becomes
+                // solid again where it lands (solidAfter).
+                if (o.options.singlesAreDebris && p.chunks.size() == 1 && speed > 2.0f * o.options.solidSpeed && !p.rubble) {
+                    m_world.setDebris(p.body, true);
+                    p.rubble = true;
+                    p.lain = 0.0f;
+                }
             }
         }
     }
