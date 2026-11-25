@@ -8,6 +8,7 @@
 
 namespace kke {
 
+// A text buffer with a cursor (see the top of this file).
 class CodeBuffer {
 public:
     // Replaces everything (the cursor goes to the start, undo history is cleared, not dirty).
@@ -33,6 +34,7 @@ public:
     // Tab: spaces up to the next multiple of `indentWidth`.
     void tab();
 
+    // Moves the cursor one character, one line, to the line's ends or a page; the column up and down keep is remembered.
     void left();
     void right();
     void up();
@@ -42,8 +44,10 @@ public:
     void pageUp(size_t lines);
     void pageDown(size_t lines);
 
+    // One step back or forward through the edits (a whole insert is one step).
     void undo();
     void redo();
+    // Whether there is a step to undo or redo.
     bool canUndo() const { return !m_undo.empty(); }
     bool canRedo() const { return !m_redo.empty(); }
     // Changed since setText or markSaved.

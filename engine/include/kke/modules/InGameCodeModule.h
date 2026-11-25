@@ -26,6 +26,7 @@ namespace kke {
 
 class Application;
 
+// The in-game Lua editor (see the top of this file).
 class InGameCodeModule : public Module {
 public:
     const char* name() const override { return "InGameCode"; }
@@ -79,7 +80,8 @@ private:
     uint64_t m_saveSeq = 0;
     double m_watchRuntimeUntil = 0.0, m_clock = 0.0;
     std::string m_status;
-    unsigned m_drawnSerial = 0;
+    unsigned m_drawnSerial = 0, m_seenSerial = 0;
+    double m_lastChange = 0.0; // when the buffer last changed: the check runs a moment after typing stops
     bool m_statusChanged = true;
     // A D-pad direction held on a controller repeats.
     bool m_heldValid = false;

@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <typeindex>
 
@@ -401,14 +402,12 @@ void InGameCodeModule::frameStart(const UpdateContext& ctx) {
     }
     if (m_clock < m_watchRuntimeUntil && !m_open.empty()) collectRuntime();
     // Typing: check again a moment after the last change.
-    static double lastChangeClock = 0.0;
-    static unsigned lastSerial = 0;
-    if (m_buffer.serial() != lastSerial) {
-        lastSerial = m_buffer.serial();
-        lastChangeClock = m_clock;
+    if (m_buffer.serial() != m_seenSerial) {
+        m_seenSerial = m_buffer.serial();
+        m_lastChange = m_clock;
         m_drawnSerial = 0;
-    } else if (lastChangeClock > 0.0 && m_clock - lastChangeClock > 0.7 && !m_open.empty() && m_buffer.dirty()) {
-        lastChangeClock = 0.0;
+    } else if (m_lastChange > 0.0 && m_clock - m_lastChange > 0.7 && !m_open.empty() && m_buffer.dirty()) {
+        m_lastChange = 0.0;
         checkNow();
         m_drawnSerial = 0;
     }
