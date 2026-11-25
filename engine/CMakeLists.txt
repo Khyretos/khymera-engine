@@ -510,6 +510,7 @@ set(ENGINE_SOURCES
     src/modules/EditorZonesUi.cpp
     src/modules/EditorWiresUi.cpp
     src/modules/EditorLevelUi.cpp
+    src/modules/EditorProjectUi.cpp
     src/modules/EditorThingsUi.cpp
     src/modules/EditorLightsUi.cpp
     src/modules/EditorWatchUi.cpp

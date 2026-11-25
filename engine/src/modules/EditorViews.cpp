@@ -60,6 +60,8 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
         { kRagdoll, bit(V::Scene), false, tb::User, "Ragdolls", "Powered ragdolls: hit rules, muscle tone, joints.", &E::ragdollPanel, &E::m_showRagdolls },
         { kCloth, bit(V::Scene), false, tb::Stack2, "Cloth", "Every cloth live: how it is doing, its fabric tuned while it moves, pins, seams, clipping.", &E::clothPanel, &E::m_showCloth },
         { kThings, bit(V::Scene), false, tb::Category, "Things", "Every thing and its parts (model, light, trigger area, body, state), edited from their descriptions; find things by their parts.", &E::thingsPanel, &E::m_showThings },
+        { kHealth, bit(V::Scene), false, tb::HeartRateMonitor, "Project Health", "What the Project Analyzer found: ids, broken data files, level leaks, scripts reaching outside the project. Click a finding to open it.", &E::healthPanel, &E::m_showHealth },
+        { kHistory, bit(V::Scene), false, tb::History, "History", "Time travel for one file: the versions kept when you saved, with Restore. Git stays the real backup.", &E::historyPanel, &E::m_showHistory },
         { kLevel, bit(V::Scene), false, tb::LayoutDashboard, "Level", "A blockout level in four views: shapes on a grid, a problems list that finds leaks, TrenchBroom .map import.", &E::levelPanel, &E::m_showLevel },
         { kWires, bit(V::Scene), false, tb::Hierarchy2, "Wires", "Scene wires: when one thing fires an output, another is sent an input (a button opens a door), drawn as lines in the scene.", &E::wiresPanel, &E::m_showWires },
         { kZones, bit(V::Scene), false, tb::RulerMeasure, "Zones", "Every trigger area live: where it is, what is inside, size and place edited while it runs.", &E::zonesPanel, &E::m_showZones },

@@ -36,7 +36,7 @@ using namespace kke;
 namespace {
 
 int usage() {
-    std::fputs("usage: kke_registry <analyze|ids|find|history|versions|restore-file|point|points|diff|restore> <project> [...] [--json]\n", stderr);
+    std::fputs("usage: kke_registry <analyze|ids|find|history|versions|keep|restore-file|point|points|diff|restore> <project> [...] [--json]\n", stderr);
     return 2;
 }
 
@@ -114,6 +114,13 @@ int main(int argc, char** argv) {
             if (!asJson) std::printf("%s  %8llu bytes  %s\n", v.time.c_str(), static_cast<unsigned long long>(v.size), v.why.c_str());
         }
         if (asJson) std::cout << json{ { "ok", true }, { "path", pos[2] }, { "versions", list } }.dump(2) << "\n";
+        return 0;
+    }
+    if (cmd == "keep") {
+        if (pos.size() < 3) return usage();
+        const bool kept = project::snapshots::keep(dir, pos[2], pos.size() > 3 ? pos[3] : "kept by hand");
+        if (asJson) std::cout << json{ { "ok", true }, { "path", pos[2] }, { "kept", kept } }.dump(2) << "\n";
+        else std::printf("%s\n", kept ? "kept a version" : "nothing new to keep (same as the last kept version, or not a text file)");
         return 0;
     }
     if (cmd == "restore-file") {

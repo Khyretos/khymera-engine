@@ -10,6 +10,7 @@
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
+#include "kke/ProjectHistory.h"
 #include "kke/HeldKeys.h"
 #include "kke/HitboxView.h"
 #include "kke/Log.h"
@@ -328,6 +329,9 @@ public:
     void showWires();
     // The Level panel (task 78): a blockout level in four views.
     void showLevel();
+    // The Project Health panel and the History (time travel) panel (EditorProjectUi.cpp, task 233).
+    void showHealth();
+    void showHistory(const std::string& relative = {});
     // The Things panel (tasks 99-101): things and their parts, edited from their descriptions.
     void showThings();
     void showDocs(const std::string& name = std::string());
@@ -582,6 +586,14 @@ private:
     bool wiresDirty() const;
     bool saveWires(std::string* message = nullptr);
     void levelPanel();
+    void healthPanel();
+    // KKE_EDITOR_RUN steps of the two panels: health.open=H030, history.file=, history.restore=.
+    bool projectStep(const std::string& id);
+    void historyPanel();
+    // Puts a file back as one kept version was; one undo step. False (and why in the status) when it cannot.
+    bool restoreVersion(const project::snapshots::Version& v);
+    // The file open in the Code tab ('' when none).
+    std::string currentCodeFile();
     void levelStep(LevelViewState& v); // KKE_EDITOR_LEVEL_STEP (EditorLevelUi.cpp)
     LevelViewState& levelView() const;
     bool levelDirty() const;
@@ -1166,6 +1178,8 @@ private:
     mutable std::shared_ptr<LevelViewState> m_levelView;
     mutable std::shared_ptr<MediaState> m_media;
     bool m_showLevel = false; // the Level panel (EditorLevelUi.cpp)
+    bool m_showHealth = false;  // Project Health (EditorProjectUi.cpp)
+    bool m_showHistory = false; // History (EditorProjectUi.cpp)
     mutable std::shared_ptr<WiresViewState> m_wiresView;
     bool m_showWires = false; // the Wires panel (EditorWiresUi.cpp)
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)

@@ -450,6 +450,7 @@ bool EditorModule::runCommand(const std::string& id) {
         ui::point(arg.substr(0, bar).c_str(), bar == std::string::npos ? "" : arg.substr(bar + 1).c_str());
         return true;
     }
+    if (id.rfind("health.open=", 0) == 0 || id.rfind("history.", 0) == 0) return projectStep(id);
     // "select=crate": picks the first scene thing with those words in its name (as the live link's select).
     if (id.rfind("select=", 0) == 0) return select(id.substr(7));
     // "scene.lock" / "scene.unlock": the Scene tree's padlock on the picked thing.
@@ -832,6 +833,12 @@ void EditorModule::registerCommands() {
     add("view.level", "View", "Level", "", tb::LayoutDashboard,
         "The Level panel: build a blockout level in a top, front, side and 3D view with grid snapping, check it for leaks, import a TrenchBroom .map.",
         [this] { showLevel(); });
+    add("view.health", "View", "Project Health", "", tb::HeartRateMonitor,
+        "The Project Health panel: what the Project Analyzer found, as rows; click one to open the file on its line.",
+        [this] { showHealth(); });
+    add("view.history", "View", "History", "", tb::History,
+        "The History panel: the versions of the open file kept when you saved, with Restore (one undo step). Git stays the real backup.",
+        [this] { showHistory(); });
     add("view.wires", "View", "Wires", "", tb::Hierarchy2,
         "The Wires panel: join one thing's output to another's input (a button to a door), drawn as lines in the scene view; saved in wires.json.",
         [this] { showWires(); });

@@ -69,8 +69,20 @@ point are never deleted.
 runs), `tools/agent/kke_agent.py` (`analyze`, `ids`, `history`). The engine's name is in one
 place: `kke/EngineName.h`.
 
+## The panels
+
+- **View > Project Health** lists the analyzer's findings (errors first), a filter, **Check again** (reads only),
+  **Fix ids** and **Open report**. Click a row to open the file on its line (the Code tab).
+- **View > History** shows the versions kept of the open file (each save keeps one), **Keep a version now**, and
+  **Restore** per version. A restore is one undo step (Edit > Undo writes the newer text back) and the text the file
+  had is kept first. The panel says that git stays the real backup: `.kke/snapshots/` is not committed.
+- For pictures and tests: `KKE_EDITOR_RUN=health.open=H030` (what a click on the first H030 does),
+  `history.file=scripts/a.lua`, `history.restore=0` (0 is the newest kept version).
+- `kke_registry keep <project> <file> [why]` keeps a version from a terminal.
+
 ## Not done yet
 
-- A Project Analyzer panel with fix buttons (today: Problems rows and the Markdown report).
+- Per-finding fix buttons in the Project Health panel (today: one **Fix ids** button for H010-H014/H050 and a row click that opens the file).
+- Editing a restored file that is open in the Code tab with unsaved edits: the Code tab says the file changed on disk and asks Reload or Keep; Restore does not close it.
 - History events for every editor edit (today: saves, asset moves, scans, health runs).
 - The launcher does not show a project's health yet.

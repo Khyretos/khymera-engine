@@ -858,8 +858,10 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     showThree(std::get<glm::vec3>(now), p.kind == PropKind::Colour || p.kind == PropKind::ColourHdr);
                     ui::explain(p.name.c_str(), why.c_str());
                 } else if (!p.editable()) {
+                    const bool isId = p.name == "ID" && p.section == "Identity";
                     ui::pushFont(ui::font(ui::Font::Code));
-                    gui::pushTextWrapPos(0.0f);
+                    // The ID row keeps room on its right for the Copy button (else the button is pushed off the panel).
+                    gui::pushTextWrapPos(isId ? gui::cursorPosX() + std::max(40.0f, gui::contentRegionAvail().x - gui::frameHeight() - gui::style().itemSpacing.x) : 0.0f);
                     gui::alignTextToFramePadding();
                     gui::textColored(colourVec(ui::Colour::Muted), "%s", editor::formatValue(p, now).c_str());
                     gui::popTextWrapPos();

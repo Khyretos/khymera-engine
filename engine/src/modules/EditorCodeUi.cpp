@@ -773,6 +773,11 @@ CodeState& EditorModule::code() const {
     return *m_code;
 }
 
+std::string EditorModule::currentCodeFile() {
+    const CodeState& c = code();
+    return c.current >= 0 && c.current < int(c.files.size()) ? c.files[size_t(c.current)].path : std::string();
+}
+
 bool EditorModule::openCode(const std::string& path, std::string* error) {
     CodeState& c = code();
     std::string why;
