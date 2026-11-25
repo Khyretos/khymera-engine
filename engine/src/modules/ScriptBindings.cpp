@@ -764,6 +764,24 @@ void ScriptModule::bindModels() {
         lua_pushstring(L, models->name(inst).c_str());
         return 1;
     });
+    // models.find("UAL1") -> the instances whose model or name has that text in it (any case), oldest first: how a model's
+    // own node graph finds its model (kke/GameNodes.h node.owned).
+    vm.registerFunction("models", "find", [this, models](lua_State* L) {
+        std::string part = luaL_checkstring(L, 1);
+        for (char& c : part) c = char(std::tolower(static_cast<unsigned char>(c)));
+        auto has = [&](std::string text) {
+            for (char& c : text) c = char(std::tolower(static_cast<unsigned char>(c)));
+            return text.find(part) != std::string::npos;
+        };
+        lua_newtable(L);
+        int n = 0;
+        for (const ModelInstance& m : m_models) {
+            if (!has(models->name(m.id))) continue;
+            lua_pushinteger(L, lua_Integer(m.id));
+            lua_rawseti(L, -2, ++n);
+        }
+        return 1;
+    });
     // models.inGroup("Trees") -> every model in that group or a group inside it ("Town" holds "Town/Shop 3"), as a list
     // of instances: a group's script walks them (for _, m in ipairs(models.inGroup("Trees")) do ... end).
     vm.registerFunction("models", "inGroup", [models](lua_State* L) {

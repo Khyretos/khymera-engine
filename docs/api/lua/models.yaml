@@ -79,6 +79,12 @@ functions:
   - {name: scale, type: Vec|number, optional: true, doc: "One number or per axis (default 1)"}
   returns: []
   errors: ["not a model spawned by a script"]
+- name: find
+  tip: The instances whose name has this text in it, oldest first.
+  doc: How a model's own node graph finds its model. The match ignores case and looks at the name the editor shows for it (its file's name unless it was renamed).
+  params: [{name: part, type: string, doc: "Part of a name, e.g. \"UAL1\""}]
+  returns: [{name: instances, type: "InstanceId[]", doc: "The matching instances"}]
+  example: local man = models.find("UAL1")[1]
 - name: position
   tip: Where an instance is now, and which way it faces.
   doc: Its position and yaw now. Useful for instances something else moves (an ai.* creature walks itself).

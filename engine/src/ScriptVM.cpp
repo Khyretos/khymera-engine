@@ -1,4 +1,5 @@
 #include "kke/ScriptVM.h"
+#include "kke/GameNodes.h"
 #include "kke/Isolation.h"
 #include "kke/Text.h"
 #include "kke/DevTools.h"
@@ -411,6 +412,12 @@ ScriptVM::ScriptVM(const Limits& limits) : m_limits(limits) {
     m_unloadRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     m_timersRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
     m_runHookRef = luaL_ref(m_L, LUA_REGISTRYINDEX);
+    // The helpers behind the game nodes (`node.*`), in the VM's own globals: scripts see them read-only.
+    const char* prelude = gameNodePrelude();
+    if (luaL_loadbufferx(m_L, prelude, std::strlen(prelude), "=kke_nodes", "t") != LUA_OK || lua_pcall(m_L, 0, 0, 0) != LUA_OK) {
+        reportError("engine", lua_tostring(m_L, -1));
+        lua_pop(m_L, 1);
+    }
 }
 
 uint64_t ScriptVM::nextReseed() {

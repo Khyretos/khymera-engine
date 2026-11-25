@@ -548,6 +548,8 @@ private:
     void dispatchNet();
     bool runCallAtomically(const std::function<bool()>& run); // ScriptCalls::Link::atomically
     void scanFolder(bool reloadChanged);
+    // The game's graphs/*.graph.json run as scripts named graph:<file> (ScriptGraphs.cpp, docs/NODES.md); reloaded when saved.
+    void scanGraphs(bool reloadChanged);
     void log(const std::string& source, const std::string& text);
     Document* document(int id);
 
@@ -651,6 +653,8 @@ private:
     void saveBlueprintEdits(const BlueprintWorld& w);
     Mods m_mods;
     std::vector<ScriptFile> m_files;
+    std::vector<ScriptFile> m_graphFiles;      // graphs/*.graph.json that are running
+    std::shared_ptr<class NodeLibrary> m_graphLibrary; // what they compile against (made when the first one is found)
     std::vector<Body> m_bodies;
     std::vector<Joint> m_joints;
     std::vector<ModelInstance> m_models;

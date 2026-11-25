@@ -83,6 +83,11 @@ std::vector<NodeDef> builtinNodes() {
         d.outputs = { flowPin("each", "Each"), pin("count", Number, "Count"), flowPin("done", "Done") };
     }
     {
+        NodeDef& d = def("flow:each", "For each", "Then", K::Flow, "Does the Each way once for every item of a list, with Item as that one, then goes on Done");
+        d.inputs = { flowPin(), pin("list", "list", "List") };
+        d.outputs = { flowPin("each", "Each"), pin("item", "any", "Item"), flowPin("done", "Done") };
+    }
+    {
         NodeDef& d = def("value:me", "Me", "Values", K::Value, "The thing this graph belongs to");
         d.outputs = { pin("me", Thing, "Me") };
     }
@@ -340,7 +345,7 @@ std::string varOf(const std::string& type, bool* set = nullptr) {
 
 bool variableType(const std::string& t) {
     using namespace api_type;
-    for (const char* k : { Number, Bool, Text, Vec, Thing, Block, Sound })
+    for (const char* k : { Number, Bool, Text, Vec, Thing, Block, Sound, "model", "instance", "list" })
         if (t == k) return true;
     return false;
 }
@@ -353,7 +358,8 @@ std::string variableStartLua(const GraphVariable& v) {
     if (v.type == Number) return "0";
     if (v.type == Bool) return "false";
     if (v.type == Vec) return "Vec(0, 0, 0)";
-    if (v.type == Thing) return "nil";
+    if (v.type == Thing || v.type == "model" || v.type == "instance") return "nil";
+    if (v.type == "list") return "{}";
     return "\"\"";
 }
 
@@ -780,6 +786,7 @@ void NodeGraph::disconnect(const GraphLink& link) {
 std::string NodeGraph::toJson() const {
     nlohmann::ordered_json j;
     j["name"] = name;
+    if (!owner.empty()) j["owner"] = owner;
     j["nodes"] = nlohmann::ordered_json::array();
     for (const GraphNode& n : nodes) {
         nlohmann::ordered_json o;
@@ -825,6 +832,7 @@ NodeGraph NodeGraph::fromJson(const std::string& text, const std::string& source
     NodeGraph g;
     try {
         g.name = j.value("name", std::string());
+        g.owner = j.value("owner", std::string());
         std::set<int> ids;
         for (const nlohmann::json& o : j.value("nodes", nlohmann::json::array())) {
             GraphNode n;
@@ -963,7 +971,7 @@ bool valueToLua(const std::string& type, const std::string& text, std::string& l
         lua = "Vec(" + luaNumber(v[0]) + ", " + luaNumber(v[1]) + ", " + luaNumber(v[2]) + ")";
         return true;
     }
-    if (type == Thing) return false; // things are linked, not typed
+    if (type == Thing || type == "model" || type == "instance" || type == "list") return false; // linked, not typed
     if (type == "any") {
         // A number if it reads as one, else words.
         double d = 0.0;
@@ -1313,10 +1321,15 @@ private:
         // spawner puts a ball out every 3 seconds, each one on its own).
         const bool forEach = !m_opt.block.empty() && !m_opt.toolBlock && !m_opt.owner;
         const int body = forEach ? 2 : 1;
+        // A model's graph: `me` is that model, looked up again each time something runs.
+        auto ownerLine = [&] {
+            if (!m_g.owner.empty()) line(n.id, ind(1) + "me = node.owned(" + luaString(m_g.owner) + ")");
+        };
         if (d.type == "flow:start") {
             const std::string fn = "start" + std::to_string(n.id);
             starts.push_back(fn);
             line(n.id, "local function " + fn + "() " + tr(n.id) + title);
+            ownerLine();
             if (forEach) line(n.id, ind(1) + "for _, me in ipairs(play.all(" + luaString(m_opt.block) + ")) do");
             emitChain(n, ">", scope, body);
             if (forEach) line(n.id, ind(1) + "end");
@@ -1324,6 +1337,7 @@ private:
         } else if (d.type == "flow:every") {
             const std::string secs = input(n, *d.input("seconds"), &scope);
             line(n.id, "timer.Create(" + hookName(n.id) + ", math.max(0.1, " + secs + "), 0, function() " + tr(n.id) + title);
+            ownerLine();
             if (forEach) line(n.id, ind(1) + "for _, me in ipairs(play.all(" + luaString(m_opt.block) + ")) do");
             emitChain(n, ">", scope, body);
             if (forEach) line(n.id, ind(1) + "end");
@@ -1331,9 +1345,13 @@ private:
         } else {
             // Lit up after the filter: only when it's really this graph's event.
             const std::vector<std::string> f = filter(d, scope.eventVar);
-            line(n.id, "hook.Add(" + luaString(d.event) + ", " + hookName(n.id) + ", function(" + scope.eventVar + ") " +
+            // Think passes the seconds as a plain number, not a table: wrap it so Seconds is a pin like any event's field.
+            const bool plainNumber = d.event == "Think";
+            line(n.id, "hook.Add(" + luaString(d.event) + ", " + hookName(n.id) + ", function(" + (plainNumber ? std::string("dt") : scope.eventVar) + ") " +
+                           (plainNumber ? "local " + scope.eventVar + " = { dt = dt } " : std::string()) +
                            (f.empty() ? tr(n.id) : std::string()) + title);
             for (size_t i = 0; i < f.size(); ++i) line(n.id, ind(1) + f[i] + (i + 1 == f.size() && !tr(n.id).empty() ? " " + tr(n.id) : std::string()));
+            ownerLine();
             emitChain(n, ">", scope, 1);
             line(n.id, "end)");
         }
@@ -1386,6 +1404,16 @@ private:
         if (d.type == "flow:repeat") {
             const std::string var = "i" + std::to_string(n.id);
             line(n.id, pad + "for " + var + " = 1, math.min(1000, math.floor(" + input(n, *d.input("times"), &scope) + ")) do" + title);
+            Scope inner = scope;
+            inner.vars[n.id] = var;
+            emitChain(n, "each", inner, depth + 1);
+            line(n.id, lead + "end");
+            emitChain(n, "done", scope, depth);
+            return;
+        }
+        if (d.type == "flow:each") {
+            const std::string var = "it" + std::to_string(n.id);
+            line(n.id, pad + "for _, " + var + " in ipairs(" + input(n, *d.input("list"), &scope) + " or {}) do" + title);
             Scope inner = scope;
             inner.vars[n.id] = var;
             emitChain(n, "each", inner, depth + 1);

@@ -137,6 +137,9 @@ struct GraphLink {
 // A graph: nodes, links and the blocks that group them.
 struct NodeGraph {
     std::string name; // shown in the editor: "Bat", "Level", "Person 3"
+    // The graph of one model: a part of the name of a model in the game ("UAL1_Standard"). Inside the graph `me` is the first
+    // model whose name has that in it (found again at every event, so a model spawned later is found). "" = a level graph.
+    std::string owner;
     std::vector<GraphNode> nodes;
     std::vector<GraphLink> links;
     std::vector<GraphBlock> blocks; // your own blocks; their nodes are in `nodes` with `inside` set

@@ -1,4 +1,5 @@
 #include "kke/EditorGraph.h"
+#include "kke/GameNodes.h"
 
 #include "kke/EditorShell.h"
 #include "kke/OrderScript.h"
@@ -179,11 +180,11 @@ NodeLibrary graphLibrary(const std::vector<ApiFunction>& running, const std::vec
         haveF.insert(f.table + "." + f.name);
     for (const ApiEvent& e : events)
         haveE.insert(e.name);
-    for (auto&& list : { playApiFunctions(), ai::aiApiFunctions(), rulesApiFunctions(), orderApiFunctions() })
+    for (auto&& list : { playApiFunctions(), ai::aiApiFunctions(), rulesApiFunctions(), orderApiFunctions(), gameApiFunctions() })
         for (const ApiFunction& f : list)
             if (haveF.insert(f.table + "." + f.name).second)
                 functions.push_back(f);
-    for (auto&& list : { playApiEvents(), ai::aiApiEvents(), orderApiEvents() })
+    for (auto&& list : { playApiEvents(), ai::aiApiEvents(), orderApiEvents(), gameApiEvents() })
         for (const ApiEvent& e : list)
             if (haveE.insert(e.name).second)
                 events.push_back(e);

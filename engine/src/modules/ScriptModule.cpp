@@ -612,7 +612,10 @@ void ScriptModule::scanFolder(bool reloadChanged) {
     std::vector<std::string> found;
     for (const auto& [name, path] : byName)
         if (runsHere(path, m_authority)) found.push_back(path);
-    if (found.empty() && !std::filesystem::is_directory(m_dir, ec)) return;
+    if (found.empty() && !std::filesystem::is_directory(m_dir, ec)) {
+        scanGraphs(reloadChanged);
+        return;
+    }
     std::sort(found.begin(), found.end());
     for (const std::string& path : found) {
         const auto mtime = std::filesystem::last_write_time(path, ec);
@@ -640,6 +643,7 @@ void ScriptModule::scanFolder(bool reloadChanged) {
             ++it;
         }
     }
+    scanGraphs(reloadChanged);
 }
 
 bool ScriptModule::applyMods(std::string* error) {
