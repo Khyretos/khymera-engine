@@ -36,7 +36,11 @@ class GatherAssets(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_tool(self, *args):
-        r = subprocess.run([sys.executable, TOOL, self.proj, "--search", self.packs, *args], capture_output=True, text=True)
+        # --only: just the fake packs below, never the machine's real ones (<repo>/assets, $KKE_ASSETS_DIR), so the
+        # counts and picks are the same on every machine (the PC's packs hold SM_Prop_Crate_01 four times).
+        env = {k: v for k, v in os.environ.items() if k != "KKE_ASSETS_DIR"}
+        r = subprocess.run([sys.executable, TOOL, self.proj, "--only", "--search", self.packs, *args],
+                           capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 

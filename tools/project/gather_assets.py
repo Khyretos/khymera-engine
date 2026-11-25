@@ -220,15 +220,19 @@ def main():
     ap.add_argument("project", nargs="?")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--search", nargs="*", default=[])
+    ap.add_argument("--only", action="store_true",
+                    help="search only the --search folders and the project (not <repo>/assets or $KKE_ASSETS_DIR): tests")
     ap.add_argument("--find", nargs="+", metavar="WORD", help="list the asset files whose name has all these words (no project needed)")
     ap.add_argument("--add", nargs="+", metavar="NAME", help="copy these models or animations, by name, into the project's assets/")
     a = ap.parse_args()
     if not a.project and not a.find:
         ap.error("name a project (games/racing) or use --find WORD...")
     proj = os.path.join(ROOT, a.project or "")
-    roots = [os.path.join(ROOT, "assets"), os.path.join(ROOT, "assets", "synty"), os.path.join(ROOT, "assets", "animations")]
-    if os.environ.get("KKE_ASSETS_DIR"):
-        roots.append(os.environ["KKE_ASSETS_DIR"])
+    roots = []
+    if not a.only:
+        roots = [os.path.join(ROOT, "assets"), os.path.join(ROOT, "assets", "synty"), os.path.join(ROOT, "assets", "animations")]
+        if os.environ.get("KKE_ASSETS_DIR"):
+            roots.append(os.environ["KKE_ASSETS_DIR"])
     roots += [os.path.abspath(s) for s in a.search] + [proj]
     by_name, by_stem = index_roots(roots)
     hints = Hints(proj if a.project else None)
