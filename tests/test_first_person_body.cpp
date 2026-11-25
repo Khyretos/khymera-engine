@@ -121,3 +121,30 @@ TEST(FirstPersonBody, RigUsesTheEyesAndGivesTheNearPlaneBack) {
     rig.update(0.016f, glm::vec3(1, 0, 2), none, cam);
     EXPECT_NEAR(cam.nearPlane, 0.1f, 1e-6f);
 }
+
+// First person at -60 degrees saw no legs: the neck and the collar of a shirt hang on the neck bone, and the eyes
+// (ahead of the head) could not move back without ending up inside the collar. foldNeck folds them away too.
+TEST(FirstPersonBody, FoldNeckTakesTheNeckAndTheHeadIntoTheChestAndNothingElse) {
+    kke::FirstPersonBody fp;
+    fp.settings.headScale = 0.0f;
+    fp.settings.foldNeck = true;
+    ASSERT_TRUE(fp.attach(body()));
+    EXPECT_EQ(fp.neckBone(), 2);
+    EXPECT_EQ(fp.foldedNeckBones().size(), 4u); // neck, head, jaw, head top
+    auto bones = pose();
+    const glm::vec3 spine(bones[1][3]), neckBase(bones[2][3]);
+    fp.modify(bones, true);
+    for (int b : { 2, 3, 4, 6 }) EXPECT_LT(glm::length(glm::vec3(bones[size_t(b)][3]) - neckBase), 1e-4f) << b; // all at the neck's base
+    EXPECT_FLOAT_EQ(bones[1][3].y, spine.y); // the spine and the hand stay
+    EXPECT_FLOAT_EQ(bones[5][3].x, 0.4f);
+    // The eyes still come from the head joint as it was drawn, not from the folded one.
+    const glm::vec3 eye = fp.eye(glm::mat4(1.0f), glm::vec3(0.0f), 0.0f, 0.0f, 0.016f);
+    EXPECT_NEAR(eye.y, 1.6f + fp.settings.up, 0.01f);
+    // Off (the default): the neck bone itself is left alone.
+    kke::FirstPersonBody old;
+    old.settings.headScale = 0.0f;
+    ASSERT_TRUE(old.attach(body()));
+    auto bones2 = pose();
+    old.modify(bones2, true);
+    EXPECT_FLOAT_EQ(bones2[2][3].y, 1.5f);
+}
