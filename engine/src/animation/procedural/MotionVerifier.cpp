@@ -358,6 +358,8 @@ int MotionVerifier::feed(const Frame& fr) {
         }
     }
     const float speed = glm::length(glm::vec2(fr.velocity.x, fr.velocity.z));
+    // Time since the body last stood (a start leans into its first step: the feet are behind for a while after the pace is reached).
+    m_sinceStanding = speed < L.standSpeed ? 0.0f : m_sinceStanding + fr.dt;
     // Speeding up or slowing down along the way (m/s^2): a start leans into a fall forward (the
     // feet land behind the centre of mass), a stop plants them ahead. Both are balance, not its loss.
     float accel = 0.0f;
@@ -419,8 +421,8 @@ int MotionVerifier::feed(const Frame& fr) {
                     // behind the leaning body: a start, a sprint.)
                     if (std::min(a0, a1) > L.feetAhead && accel > -L.steadyAccel)
                         flag(Kind::Balance, "both feet ahead", std::min(a0, a1) - L.feetAhead, L.feetAhead, "m");
-                    if (std::max(a0, a1) < -L.feetBehind && accel < L.steadyAccel && speed < L.runSpeed)
-                        flag(Kind::Balance, "both feet behind", -std::max(a0, a1) - L.feetBehind, L.feetBehind, "m");
+                    if (const float behind = fr.onStairs ? L.feetBehindStairs : L.feetBehind; std::max(a0, a1) < -behind && accel < L.steadyAccel && speed < L.runSpeed && m_sinceStanding > L.startTime)
+                        flag(Kind::Balance, "both feet behind", -std::max(a0, a1) - behind, behind, "m");
                 }
             }
         }

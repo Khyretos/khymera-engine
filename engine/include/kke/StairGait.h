@@ -92,6 +92,7 @@ public:
         bool planted = true;
         float t = 0.0f;         // 0..1 through the swing
         float duration = 0.4f;  // s
+        float planSpeed = 0.5f; // m/s: the body's pace the swing time was planned for (a body that speeds up during the swing shortens it)
         glm::vec3 from{0.0f}, to{0.0f};
         float peak = 0.0f;      // world y the flight's ankle clears the edges at
         float floor = 0.0f;     // world y of the floor it stands on (planted) or will land on

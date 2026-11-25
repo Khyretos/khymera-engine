@@ -987,7 +987,15 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
                 const float rate = 1.0f / std::max(0.1f, 0.6f * f.duration);
                 v += std::clamp(to - v, -rate * dt, rate * dt);
             }
+            // A foot that stands for the gait AND the clip goes over at once with the gait's weight (2026-11-25,
+            // 218-36 stairs-5: starting to walk at the foot of a flight, the foot that did not swing first
+            // stayed on the clip, the clip lifted it into the riser (toes 10 cm in the step) while the gait
+            // thought it stood and let the other foot swing for 0.7 s: both feet in the air for 15 frames).
+            if (f.planted && m_lock[i].planted && !m_stair.fadingOut()) v = std::max(v, w);
             // (and never more than the gait's own weight: it may stop before a foot has swung)
+            // The foot the gait stands on while its other foot swings stays on the tread, also as the gait fades out
+            // (stairs-5 f266, the top landing: the clip lifted this foot as the gait swung the other: both up).
+            if (f.planted && !m_stair.foot(1 - i).planted && w > 0.0f) v = std::max(v, std::min(w, 0.6f));
             v = std::min(v, w);
             wf[i] = v;
         }

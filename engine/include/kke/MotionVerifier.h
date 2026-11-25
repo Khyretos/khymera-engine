@@ -60,6 +60,8 @@ public:
         float standSpeed = 0.3f;     // m/s: slower than this counts as standing
         float feetAhead = 0.12f;     // m: both feet further than this ahead of the centre of mass (falling back)
         float feetBehind = 0.20f;    // m: both feet further than this behind it, at a walk's pace and not speeding up (falling forward)
+        float feetBehindStairs = 0.37f; // m: the same on a flight of stairs (the trunk leans into the climb: the centre of mass goes ahead of the ankles)
+        float startTime = 0.8f;      // s after standing: the feet may still be behind the centre of mass (a start's first step)
         float steadyAccel = 2.0f;    // m/s^2: speeding up or slowing down harder than this is a start or a stop (see feed)
         float runSpeed = 2.5f;       // m/s: from here on a run's flight (both feet up) is fine
         float soleDown = 0.03f;      // m: a sole this close to the ground is down (with a ground query)
@@ -95,6 +97,7 @@ public:
         glm::vec3 velocity{0.0f};       // the body's, world
         int feetDown = -1;              // which feet stand: bit 0 left, bit 1 right (CharacterIk::footDown); -1: from `ground`
         GroundQuery ground;             // the ground under the feet (needed when feetDown is -1; with it, Footing is checked too)
+        bool onStairs = false;          // on a flight of stairs (the climb's lean: Limits::feetBehindStairs)
         bool airOk = false;             // jumping, falling, a ragdoll, a vault: both feet up is fine, no balance check
         std::vector<Target> grips;      // hands that should be on a grip
         std::vector<Target> handTargets, footTargets; // IK targets
@@ -173,7 +176,7 @@ private:
     glm::vec3 m_lastVel{0.0f};
     glm::vec3 m_lastPelvis{0.0f}, m_pelvisVel{0.0f}, m_bodyVel{0.0f};
     bool m_havePelvis = false, m_pelvisVelOk = false;
-    float m_bothDownFor = 0.0f, m_keptMin = 1.0f;
+    float m_bothDownFor = 0.0f, m_keptMin = 1.0f, m_sinceStanding = 10.0f;
     double m_keptSum = 0.0, m_clock = 0.0, m_lastLanding = -1.0, m_gapSum = 0.0, m_gapSq = 0.0;
     float m_gapMean = 0.0f;
     uint64_t m_gaps = 0;
@@ -201,5 +204,20 @@ struct LocomotionScenario {
 // CharacterIk settings to try (nullptr: the starter player's). False when the rig lacks the clips.
 bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& scenario, MotionVerifier::Report& out,
                            const CharacterIk::Settings* settings = nullptr, const MotionVerifier::Limits* limits = nullptr);
+
+// A scenario of a suite (task 218-36, Kees: "10 scenarios per layer: 5 ok, 3 hard, 2 impossible"). OK: the layer
+// must do it flawlessly. Hard: it should, and today may not (reported, not failed). Impossible: nothing a body
+// could do; handled gracefully means no glitch (no joint past its limit, no both feet up): stop, climb or step
+// over, never a pop. `film` is what the PC films to look at it; `what` says it in plain words.
+struct SuiteScenario {
+    enum class Tier { Ok, Hard, Impossible };
+    LocomotionScenario scenario;
+    Tier tier = Tier::Ok;
+    std::string what, film;
+};
+// The suite for a layer: "stairs" (more follow: kerbs, slopes, mantles). Empty for an unknown layer.
+std::vector<SuiteScenario> scenarioSuite(const std::string& layer);
+// The tier's name: "ok", "hard", "impossible".
+const char* tierName(SuiteScenario::Tier t);
 
 } // namespace kke
