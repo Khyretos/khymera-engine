@@ -101,6 +101,10 @@ PoweredRagdoll::PoweredRagdoll(const RagdollDesc& desc, const Settings& settings
     m_thigh[1] = desc.findBody("thigh_r");
     m_calf[0] = desc.findBody("calf_l");
     m_calf[1] = desc.findBody("calf_r");
+    m_upperArm[0] = desc.findBody("upperarm_l");
+    m_upperArm[1] = desc.findBody("upperarm_r");
+    m_forearm[0] = desc.findBody("lowerarm_l");
+    m_forearm[1] = desc.findBody("lowerarm_r");
     m_targets.resize(nb);
     for (size_t b = 0; b < nb; ++b) m_targets[b] = desc.bodies[b].transform;
     m_pushes.assign(nb, glm::vec3(0.0f));
@@ -417,8 +421,18 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             for (int i = 0; i < 2; ++i) leg[static_cast<size_t>(m_thigh[i])] = leg[static_cast<size_t>(m_calf[i])] = 1;
             for (size_t b = 0; b < nb; ++b) {
                 if (leg[b]) continue;
-                const glm::vec3 quadPos = pelvisQ + pitch * (posOf(animTargets[b]) - pelvisStand);
-                const glm::quat quadRot = pitch * rotOf(animTargets[b]);
+                glm::vec3 quadPos = pelvisQ + pitch * (posOf(animTargets[b]) - pelvisStand);
+                glm::quat quadRot = pitch * rotOf(animTargets[b]);
+                // The arms are not pitched with the body: they hang straight down from the pitched shoulders to the floor.
+                for (int i = 0; i < 2; ++i) {
+                    if (m_upperArm[i] < 0 || m_forearm[i] < 0) continue;
+                    const int bi = static_cast<int>(b);
+                    if (bi != m_upperArm[i] && bi != m_forearm[i]) continue;
+                    const glm::vec3 pu = posOf(animTargets[static_cast<size_t>(m_upperArm[i])]), pl = posOf(animTargets[static_cast<size_t>(m_forearm[i])]);
+                    const glm::vec3 shoulderStand = pu + (pu - 0.5f * (pu + pl));
+                    quadPos = pelvisQ + pitch * (shoulderStand - pelvisStand) + (posOf(animTargets[b]) - shoulderStand);
+                    quadRot = rotOf(animTargets[b]);
+                }
                 const bool isPelvis = static_cast<int>(b) == m_pelvis;
                 const glm::vec3 p0 = glm::mix(posOf(m_lying[b]), isPelvis ? pelvisQ : quadPos, wQ);
                 const glm::quat q0 = glm::slerp(rotOf(m_lying[b]), isPelvis ? pitch * rotOf(animTargets[b]) : quadRot, wQ);
@@ -573,6 +587,10 @@ RagdollDrive PoweredRagdoll::drive() const {
     if (m_state == State::Rising)
         for (int i = 0; i < 2; ++i)
             if (m_calf[i] >= 0) d.assistBodies.push_back(m_calf[i]);
+    // Face down, the hands carry the chest on all fours: the forearms are held where the pose puts them (on the floor).
+    if (m_state == State::Rising && !m_faceUp)
+        for (int i = 0; i < 2; ++i)
+            if (m_forearm[i] >= 0) d.assistBodies.push_back(m_forearm[i]);
     switch (m_state) {
     case State::Reacting: d.assist = std::max(m_s.assist * m_balance, m_s.recover * back); break;
     case State::Rising: d.assist = m_s.assist * m_balance; break;

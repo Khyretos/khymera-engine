@@ -521,7 +521,7 @@ void riseFrom(bool faceDownWanted) {
             if (std::getenv("KKE_RISE_REPORT") && risingFrames % 5 == 1) {
                 std::printf("rise f%d t %.2f rise %.2f:", risingFrames, double(r.rise()), double(r.rise()));
                 for (size_t b = 0; b < now.size(); ++b)
-                    if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
+                    if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "lowerarm_l" || d.bodies[b].name == "upperarm_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
                         std::printf(" %s y %.2f z %.2f |", d.bodies[b].name.c_str(), double(now[b][3].y), double(now[b][3].z));
                 std::printf("\n");
             }

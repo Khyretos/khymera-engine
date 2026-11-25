@@ -210,6 +210,8 @@ private:
     std::vector<glm::mat4> m_targets, m_lying;
     std::vector<glm::vec3> m_pushes;
     int m_pelvis = 0, m_torso = -1;
+    int m_upperArm[2] = { -1, -1 }; // upperarm_l/_r (the face-down get-up hangs the arms straight down to the floor)
+    int m_forearm[2] = { -1, -1 }; // lowerarm_l/_r: held on the floor by the assist in the face-down get-up
     int m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }; // left, right (the sit-up of the rise)
     float m_balance = 1.0f, m_time = 0.0f, m_calm = 0.0f, m_still = 0.0f, m_lean = 0.0f, m_budget = 0.0f, m_tilt = 0.0f;
     glm::vec3 m_toward{0.0f};
