@@ -124,25 +124,46 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
             // Rodrigues about the unit right axis (straight is at right angles to it)
             return glm::normalize(straight * std::cos(a) + glm::cross(straight, upAxis) * std::sin(a));
         };
-        float liftTo = 0.0f;
+        // Round you about the vertical by `degrees` (+ to the right of the view).
+        auto swung = [&](const glm::vec3& v, float degrees) {
+            const float a = glm::radians(degrees);
+            const glm::vec3 up(0.0f, 1.0f, 0.0f);
+            return glm::normalize(v * std::cos(a) + glm::cross(up, v) * std::sin(a) + up * glm::dot(up, v) * (1.0f - std::cos(a)));
+        };
+        float liftTo = 0.0f, swingTo = 0.0f;
         if (ray && settings.liftMaxDegrees > 0.0f) {
             const float enough = settings.armLength * settings.liftBelow;
             const float flat = clearArm(pivot, straight, settings.armLength, settings.probeRadius, settings.probeRays, ray);
             if (flat < enough) {
-                // A wall too tall to clear (CB PC MVP45: an outer wall 0.9 m behind you, the camera at your
-                // shoulder for five minutes): no step gives `enough`, so the arm takes the step that gives it
-                // the most room, high over you and looking down, once that is clearly more than flat.
-                float best = flat * 1.25f;
-                for (float d = 10.0f; d <= settings.liftMaxDegrees + 1e-3f; d += 10.0f) {
-                    const float len = clearArm(pivot, lifted(d), settings.armLength, settings.probeRadius, settings.probeRays, ray);
-                    if (len >= enough) { liftTo = d; break; }
-                    if (len > best) { best = len; liftTo = d; }
+                // Up first (the view stays your view, looking down), then round you to the side with room: the
+                // nearest of those that gives `enough`. A wall too tall to clear (CB PC MVP45: an outer wall
+                // 0.9 m behind you, the camera at your shoulder for five minutes) with rubble beside you (the
+                // MVP41 match at 6 and 10 minutes): none does, so the arm takes the one with the most room, once
+                // that is clearly more than flat.
+                float best = flat * 1.25f, bestCost = 1e9f;
+                bool found = false;
+                const float swingMax = std::max(0.0f, settings.swingMaxDegrees);
+                for (float sw = 0.0f; sw <= swingMax + 1e-3f && !found; sw += 35.0f) {
+                    for (float side : { 1.0f, -1.0f }) {
+                        if (sw == 0.0f && side < 0.0f) continue;
+                        for (float d = sw == 0.0f ? 10.0f : 0.0f; d <= settings.liftMaxDegrees + 1e-3f; d += 10.0f) {
+                            const float len = clearArm(pivot, swung(lifted(d), sw * side), settings.armLength, settings.probeRadius, settings.probeRays, ray);
+                            const float cost = d + sw * 1.2f; // swinging round turns the view more than lifting
+                            if (len >= enough) {
+                                if (cost < bestCost) { bestCost = cost; liftTo = d; swingTo = sw * side; found = true; }
+                                break;
+                            }
+                            if (!found && len > best) { best = len; liftTo = d; swingTo = sw * side; }
+                        }
+                    }
                 }
             }
         }
         const float step = settings.liftSpeed * dt;
         m_lift = liftTo > m_lift ? std::min(liftTo, m_lift + step) : std::max(liftTo, m_lift - step);
-        const glm::vec3 back = m_lift > 0.0f ? lifted(m_lift) : straight;
+        m_swing = swingTo > m_swing ? std::min(swingTo, m_swing + step) : std::max(swingTo, m_swing - step);
+        glm::vec3 back = m_lift > 0.0f ? lifted(m_lift) : straight;
+        if (m_swing != 0.0f) back = swung(back, m_swing);
         float wanted = settings.armLength;
         if (ray) wanted = clearArm(pivot, back, settings.armLength, settings.probeRadius, settings.probeRays, ray);
         // In instantly, out gently (UE SpringArm's behaviour).

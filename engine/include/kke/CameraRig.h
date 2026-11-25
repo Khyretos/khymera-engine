@@ -45,6 +45,10 @@ public:
         float liftBelow = 0.5f;
         float liftMaxDegrees = 70.0f;  // past it the camera would look straight down
         float liftSpeed = 120.0f;       // degrees per second the arm swings up or back down
+        // Kees 2026-11-25 22:57: "the camera should not be physical, you want to see the player at all times". When
+        // no lift gives the arm liftBelow of its length (a wall at your back and rubble beside you), it also swings
+        // round you, up to swingMaxDegrees either way, to the side that has room; 0 turns that off.
+        float swingMaxDegrees = 70.0f;
         float positionLag = 14.0f;      // 1/s; 0 = rigid
         float orbitDistance = 6.0f;
         float pitchMin = -80.0f, pitchMax = 80.0f;
@@ -93,6 +97,7 @@ public:
 private:
     float m_arm = -1.0f;
     float m_lift = 0.0f; // degrees the third person arm is swung up (Settings::liftBelow)
+    float m_swing = 0.0f; // degrees it is swung round you (Settings::swingMaxDegrees), + to the right
     float m_normalNear = -1.0f; // the camera's own near plane while firstPersonNear stands in
     glm::vec3 m_lagged{0.0f};
     bool m_hasLagged = false;

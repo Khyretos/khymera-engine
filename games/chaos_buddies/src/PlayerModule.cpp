@@ -989,8 +989,11 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // the view on a faster screen, most of all while it turns.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
     firstPersonEyes(drawFeet, dt);
+    // Only what stands still stops it (Kees 2026-11-25 22:57: "the camera should not be physical, you want to see
+    // the player at all times"): loose rubble, crates and people it passes through, and it swings round a wall
+    // (CameraRig::Settings::swingMaxDegrees).
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
-        const auto hit = world.raycast(from, dir, maxDist);
+        const auto hit = world.raycast(from, dir, maxDist, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
     // The carried crate's sides for the hands, where it is drawn this frame.

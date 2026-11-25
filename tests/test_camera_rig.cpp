@@ -159,6 +159,7 @@ TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z
     rig.settings.positionLag = 0.0f;
     rig.settings.liftMaxDegrees = 50.0f; // no step clears the wall: the best one is taken
+    rig.settings.swingMaxDegrees = 0.0f; // only up (SwingsRoundYouToTheSideWithRoom tests round)
     auto tallWall = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
         if (from.z < 0.9f && dir.z > 1e-4f) {
             const float t = (0.9f - from.z) / dir.z;
@@ -179,6 +180,35 @@ TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
     EXPECT_GT(cam.position.y, 2.5f) << "up over you";
     EXPECT_LT(cam.position.z, 0.9f) << "still in front of the wall";
     EXPECT_LT(cam.target.y, cam.position.y) << "looking down at you";
+}
+
+// Kees 2026-11-25 22:57 ("you want to see the player at all times"; the CB MVP41 match at 6 and 10 minutes:
+// an outer wall at your back, rubble beside you): a wall behind too tall to lift over, open to the right
+// past x = 1.2 m, and a slab over you: the arm swings round you to that side and gets its length back.
+TEST(CameraRig, SwingsRoundYouToTheSideWithRoom) {
+    kke::CameraRig rig;
+    rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z, right is +X
+    rig.settings.positionLag = 0.0f;
+    auto wallBehindLeft = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
+        float best = maxD;
+        if (from.z < 0.9f && dir.z > 1e-4f) { // the wall at your back
+            const float t = (0.9f - from.z) / dir.z;
+            if (t < best && from.x + dir.x * t < 1.2f) best = t;
+        }
+        if (from.y < 2.4f && dir.y > 1e-4f) { // a slab leaning over you (rubble): no room up either
+            const float t = (2.4f - from.y) / dir.y;
+            if (t < best && from.x + dir.x * t < 1.2f) best = t;
+        }
+        return best;
+    };
+    kke::Camera cam;
+    for (int i = 0; i < 180; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehindLeft, cam);
+    const glm::vec3 pivot(0.45f, 1.5f, 0.0f);
+    EXPECT_GT(glm::length(cam.position - pivot), rig.settings.armLength * rig.settings.liftBelow) << "room again";
+    EXPECT_GT(cam.position.x, 1.2f) << "round to the open side";
+    EXPECT_LT(wallBehindLeft(pivot, glm::normalize(cam.position - pivot), 10.0f), 10.0f + 1e-3f);
+    // still looks at you: the point it looks at is near the pivot's side of the camera
+    EXPECT_GT(glm::dot(glm::normalize(cam.target - cam.position), glm::normalize(pivot - cam.position)), 0.7f);
 }
 
 TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {
