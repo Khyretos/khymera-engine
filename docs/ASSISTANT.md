@@ -275,3 +275,10 @@ there; `--yes` says yes to all of them.
 - Claude: Anthropic's Messages API with tool use
   (<https://platform.claude.com/docs/en/api/messages>).
 - Skills: the SKILL.md shape of Anthropic's Agent Skills.
+
+## Speech on the home server in one step
+
+`python3 tools/agent/setup_speech.py` finds the note about Whisper on this machine, copies only its address into
+`~/.config/kke/speech-address.md`, adds the `speech:` entry to your config (the old one is kept as `assistant.yaml.bak`) and
+proves it: it speaks a sentence to the server and prints what came back. The address and the key are never printed.
+`--wav FILE` uses your own recording; `--key FILE` adds a key file if the server needs one.
