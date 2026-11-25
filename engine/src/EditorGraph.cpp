@@ -253,9 +253,11 @@ NodeLayout layoutNode(const NodeGraph& graph, const NodeLibrary& library, const 
             const std::string label = p.flow() && (p.label.empty() || p.name == ">") ? std::string() : (p.label.empty() ? p.name : p.label);
             w += pinSpace + textWidth(label);
             if (!p.flow() && !graph.linkInto(node.id, p.name)) {
+                // What the box shows when nothing was typed is the pin's own default (the same text the editor draws), so a long
+                // default makes the node wide enough instead of running over the output pin beside it (G75); very long ones stop at a cap.
                 const auto v = node.values.find(p.name);
-                const std::string shown = v != node.values.end() ? v->second : std::string();
-                w += pad + std::max(valueMin, textWidth(shown) + pad);
+                const std::string shown = v != node.values.end() && !v->second.empty() ? v->second : (!p.fallback.empty() ? p.fallback : std::string("?"));
+                w += pad + std::min(std::max(valueMin, textWidth(shown) + pad), std::round(line * 16.0f));
             }
         }
         if (r < outputs.size()) {
@@ -403,6 +405,13 @@ glm::vec2 freeSpot(const std::vector<NodeLayout>& layouts, const glm::vec2& want
     return at;
 }
 
+namespace {
+bool iequals(const std::string& a, const std::string& b)
+{
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) { return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y)); });
+}
+} // namespace
+
 std::vector<const NodeDef*> searchNodes(const NodeLibrary& library, const std::vector<NodeDef>& extra, const std::string& query, size_t limit)
 {
     std::vector<std::pair<int, const NodeDef*>> scored;
@@ -411,6 +420,9 @@ std::vector<const NodeDef*> searchNodes(const NodeLibrary& library, const std::v
         if (s >= 0)
             s += 1000; // the title matching beats the rest
         s = std::max({ s, fuzzyScore(query, d.category + " " + d.title), d.function.empty() ? -1 : fuzzyScore(query, d.function) });
+        // The title typed in full wins over a longer title that merely starts with it ("Remember" before "Remembered", G74).
+        if (s >= 0 && iequals(query, d.title))
+            s += 100000;
         if (s >= 0)
             scored.emplace_back(s, &d);
     };

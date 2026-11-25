@@ -538,6 +538,9 @@ std::vector<Diagnostic> checkCompiledGraph(const CompiledGraph& compiled, const 
     if (compiled.lua.empty()) return out;
     LuaCheckOptions o = opts;
     o.hints = false;
+    // The game nodes' helper table (kke/GameNodes.h) is made when a game loads, so the checker's list of the engine's
+    // names does not hold it: a correct graph got a warning "undefined variable 'node'" for every node-made call (G76).
+    if (std::find(o.globals.begin(), o.globals.end(), "node") == o.globals.end()) o.globals.push_back("node");
     for (Diagnostic d : defaultLuaChecker().check(compiled.lua, graphName, o)) {
         // Unused names, shadowing and unreachable code in machine-made Lua are not the creator's to fix.
         const bool tidiness = d.code.size() == 4 && d.code[0] == 'L' && d.code[1] >= '2' && d.code[1] <= '6';

@@ -5,6 +5,7 @@
 // (check_game), so a lesson can not pass on paper and fail in the game.
 
 #include "kke/EditorGraph.h"
+#include "kke/LuaCheck.h"
 #include "kke/NodeGraph.h"
 #if KKE_ENABLE_LUA
 #include "kke/ScriptVM.h"
@@ -956,6 +957,9 @@ TEST(NodeLesson, TheWalkGraphCompilesCleanAndSaysWhatTheLessonQuotes) {
     EXPECT_NE(c.lua.find("node.walkModel("), std::string::npos) << c.lua;
     EXPECT_NE(c.lua.find("hook.Add(\"Think\""), std::string::npos) << c.lua;
     EXPECT_NE(c.lua.find("node.cameraBehind("), std::string::npos) << c.lua;
+    // G76: a correct graph is not told that 'node' is undefined.
+    for (const Diagnostic& d : checkCompiledGraph(c, "walk"))
+        EXPECT_EQ(d.message.find("undefined variable 'node'"), std::string::npos) << d.message;
 
     // The mistakes the lesson makes on purpose.
     NodeGraph unwired = w.g; // 1: the wire from "Every frame" to "Walk a model on the ground" is missing

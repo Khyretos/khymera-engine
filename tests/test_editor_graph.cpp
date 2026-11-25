@@ -108,6 +108,26 @@ TEST(EditorGraph, LayoutPutsInputsLeftOutputsRightInDefinitionOrder) {
     EXPECT_GE(l.size.x, width8(def->title));
 }
 
+TEST(EditorGraph, ALongDefaultInABoxMakesTheNodeWideEnoughForTheOutputBesideIt) {
+    // G75: "Load a model" shows its default file in the box; the node was sized for an empty box, so the text ran over the Model output.
+    const NodeLibrary game = graphLibrary({}, {});
+    NodeGraph g;
+    const int id = g.add("call:node.loadModel", { 0, 0 });
+    const NodeDef* def = game.find("call:node.loadModel");
+    ASSERT_NE(def, nullptr);
+    const PinDef* file = def->input("file");
+    ASSERT_NE(file, nullptr);
+    ASSERT_GT(file->fallback.size(), 20u);
+    const NodeLayout l = layoutNode(g, game, *g.find(id), width8, 16.0f);
+    const float pad = std::round(16.0f * 0.6f), pinSpace = std::round(16.0f * 1.3f);
+    const float boxWide = std::min(width8(file->fallback) + pad, std::round(16.0f * 16.0f));
+    // Pin, label, the box, then the output beside it ("Model") and its pin.
+    EXPECT_GE(l.size.x, pinSpace + width8("File") + pad + boxWide + 2.0f * pad + width8("Model") + pinSpace);
+    // A huge typed text stops at a cap (the box shows it cut with "...") instead of making a node as wide as the text.
+    g.find(id)->values["file"] = std::string(400, 'x');
+    EXPECT_LT(layoutNode(g, game, *g.find(id), width8, 16.0f).size.x, 16.0f * 40.0f);
+}
+
 TEST(EditorGraph, TypedValuesWidenTheNodeAndShowOnTheirPin) {
     NodeGraph g = playBlockRecipe("bat");
     GraphNode* bonk = nullptr;
@@ -197,6 +217,16 @@ TEST(EditorGraph, BoundsAndFreeSpot) {
     EXPECT_FLOAT_EQ(at.x, 10.0f);
     // A clear spot stays where it was asked for.
     EXPECT_EQ(freeSpot(ls, { 600.0f, 0.0f }, { 50.0f, 50.0f }), glm::vec2(600.0f, 0.0f));
+}
+
+TEST(EditorGraph, SearchPutsAnExactTitleBeforeALongerOneThatStartsWithIt) {
+    // G74: "Remember" is a node and "Remembered" another; typing the first in full picks it.
+    const std::vector<const NodeDef*> r = searchNodes(library(), {}, "Remember", 5);
+    ASSERT_FALSE(r.empty());
+    EXPECT_EQ(r.front()->title, "Remember");
+    const std::vector<const NodeDef*> lower = searchNodes(library(), {}, "remember", 5);
+    ASSERT_FALSE(lower.empty());
+    EXPECT_EQ(lower.front()->title, "Remember");
 }
 
 TEST(EditorGraph, SearchPutsTitleMatchesFirstAndFindsFunctions) {

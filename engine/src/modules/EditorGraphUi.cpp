@@ -1378,14 +1378,23 @@ void EditorModule::graphCanvas() {
                     // In a recipe or a thing's own graph, a thing left empty is the thing itself.
                     const bool isMe = !typed && p.type == api_type::Thing && (!g.shown.block.empty() || g.shown.ownThing);
                     const std::string shown = typed ? p.value : isMe ? std::string("me") : (pd && !pd->fallback.empty() ? pd->fallback : std::string("?"));
-                    const float bwid = std::max(fs * 3.5f, textWidth(shown) + pad) * z;
+                    const float bwid = std::min(std::max(fs * 3.5f, textWidth(shown) + pad), std::round(fs * 16.0f)) * z;
+                    // A value longer than the box ends in "..." (the whole text is in the field when it is clicked).
+                    std::string fitted = shown;
+                    if (const float room = bwid / z - pad; textWidth(fitted) > room) {
+                        while (fitted.size() > 1 && textWidth(fitted + "...") > room) {
+                            fitted.pop_back();
+                            while (fitted.size() > 1 && (static_cast<unsigned char>(fitted.back()) & 0xC0) == 0x80) fitted.pop_back(); // not half a UTF-8 letter
+                        }
+                        fitted += "...";
+                    }
                     const glm::vec2 lo{ x + pad * 0.6f * z, s.y - fs * 0.62f * z }, hi{ lo.x + bwid, s.y + fs * 0.62f * z };
                     const bool needs = !typed && !isMe && (!pd || pd->fallback.empty());
                     const bool boxHot = hovered && mouse.x >= lo.x && mouse.y >= lo.y && mouse.x <= hi.x && mouse.y <= hi.y;
                     dl.addRectFilled(iv(lo), iv(hi), ui::colour(ui::Colour::Night, 0.85f), fs * 0.25f * z);
                     dl.addRect(iv(lo), iv(hi), ui::colour(boxHot ? ui::Colour::Lilac : (needs ? ui::Colour::Warn : ph), boxHot ? 1.0f : 0.45f), fs * 0.25f * z);
                     dl.addText(nullptr, text, glm::vec2(lo.x + pad * 0.4f * z, ly), ui::colour(typed ? ui::Colour::Mist : (needs ? ui::Colour::Warn : ui::Colour::Muted)),
-                                shown.c_str());
+                                fitted.c_str());
                     g.valueBoxes.push_back({ l.node, p.name, lo, hi });
                     if (boxHot) hoverKey = "value:" + std::to_string(l.node) + ":" + p.name;
                 }
@@ -1821,6 +1830,19 @@ void EditorModule::graphVariablesUi(GraphViewState& g) {
             g.inspectorError = why;
         }
     };
+    // The graph's name (G73): it names the file Save makes in graphs/ (a graph already saved keeps its file).
+    {
+        gui::textDisabled("Name");
+        gui::sameLine();
+        std::string typed;
+        if (editField(g, "graphname", graph.name, typed, fs * 12.0f) && !typed.empty() && typed != graph.name) {
+            const std::string before = graph.toJson();
+            graph.name = typed;
+            apply("Name the graph", before, true, "");
+        }
+        ui::itemTip(g.shown.ownFile ? "The graph's name. It is already saved to its own file, which keeps its name; Enter changes the name only."
+                                    : "The graph's name. Save writes it to the game's graphs/ folder as this name (spaces become underscores). Enter to change it.");
+    }
     ui::Section sec(tb::Variable, "Variables", true, "Named values the graph remembers (a score, a count). Each gets a Get and a Set node.");
     if (!sec) return;
     if (graph.variables.empty()) gui::textDisabled("None yet. Type a name below and press Add.");
@@ -1953,7 +1975,7 @@ void EditorModule::graphBlockPinsUi(GraphViewState& g) {
 }
 
 // Steps for KKE_EDITOR_RUN (pictures and tests), after "graph.new": "graph.addvar=score:number:0" adds a variable (name:type:start),
-// "graph.newblock=Bonk" makes an own block and opens it, "graph.addpin=in" or "graph.addpin=out" gives the opened block a value in or out.
+// "graph.name=My game" names the graph (the file Save makes), "graph.newblock=Bonk" makes an own block and opens it, "graph.addpin=in" or "graph.addpin=out" gives the opened block a value in or out.
 bool EditorModule::graphStep(const std::string& id) {
     GraphViewState& g = graphView();
     if (!g.has) return false;
@@ -1972,6 +1994,12 @@ bool EditorModule::graphStep(const std::string& id) {
         if (a != std::string::npos) v.type = spec.substr(a + 1, b == std::string::npos ? b : b - a - 1);
         if (b != std::string::npos) v.start = spec.substr(b + 1);
         return graph.addVariable(v) && done("Add variable");
+    }
+    if (id.rfind("graph.name=", 0) == 0) { // "graph.name=My game": the Name field typed and Enter (G73)
+        const std::string typed = id.substr(11);
+        if (typed.empty()) return false;
+        graph.name = typed;
+        return done("Name the graph");
     }
     if (id.rfind("graph.newblock=", 0) == 0) {
         g.level = graph.newBlock(id.substr(15));
