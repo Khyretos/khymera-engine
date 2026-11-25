@@ -136,7 +136,9 @@ try:
                 sys.exit("the TwoDFixtures test did not write the isometric dungeon:\n" + r.stdout[-1500:])
             shutil.copy(fx / "twod_project.json", project / "twod_project.json")
             keys, arrivals, eframe = iso_route(fx / "twod_project.json")
-            shots = [("early", 40), ("first", arrivals[0] + 6), ("mid", arrivals[2] + 6), ("won", eframe + 40)]
+            shoot = arrivals[0] + 4        # J just after the first coin: an arrow flies along the way the bean faces
+            keys += hold(13, ord("j"), shoot, shoot + 2)
+            shots = [("early", 40), ("first", arrivals[0] + 2), ("arrow", shoot + 14), ("mid", arrivals[2] + 6), ("won", eframe + 40)]
             frames = eframe + 50
             print(f"iso route: {len(keys) // 2} key holds, five coins by frame {arrivals[4]}, E at frame {eframe}", flush=True)
         if name == "side":  # the ground the 2D panel makes (Side-scroller dungeon, seed 1) and Kenney's Platformer art

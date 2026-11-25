@@ -18,6 +18,7 @@
 #include <fstream>
 #include <map>
 #include <sstream>
+#include <vector>
 
 using namespace kke;
 
@@ -543,6 +544,10 @@ Iso buildIso(const NodeLibrary& l) {
     chain(doorSheet);
     const int beanSheet = t.node(l, "Load a sprite sheet", { { "name", "bean" }, { "image", "assets/kenney/red_character.png" }, { "smooth", "yes" } }, "the red bean");
     chain(beanSheet);
+    const int swordSheet = t.node(l, "Load a sprite sheet", { { "name", "sword" }, { "image", "assets/kenney/weapon_sword.png" }, { "smooth", "yes" } }, "the sword");
+    chain(swordSheet);
+    const int arrowSheet = t.node(l, "Load a sprite sheet", { { "name", "arrow" }, { "image", "assets/kenney/weapon_arrow.png" }, { "smooth", "yes" } }, "the arrow");
+    chain(arrowSheet);
     chain(t.node(l, "Show text on screen", { { "name", "credit" }, { "text", "Art: Kenney (kenney.nl), CC0" }, { "y", "680" } }, "the credit"));
 
     t.part = "The hero, the door and the red beans";
@@ -563,6 +568,19 @@ Iso buildIso(const NodeLibrary& l) {
     const int keepSprite = t.node(l, "Remember", { { "name", "heroSprite" } }, "the bean's picture");
     chain(keepSprite);
     t.wire(l, heroSprite, "sprite", keepSprite, "value");
+    const int swordSprite = t.node(l, "Show a sprite", { { "size", "1.1 1.1 0" } }, "the sword's picture");
+    chain(swordSprite);
+    t.wire(l, swordSheet, "atlas", swordSprite, "atlas");
+    t.wire(l, startDrawn, "pos", swordSprite, "pos");
+    const int keepSword = t.node(l, "Remember", { { "name", "sword" } }, "the sword's picture");
+    chain(keepSword);
+    t.wire(l, swordSprite, "sprite", keepSword, "value");
+    const int rightPlace = t.node(l, "Place", { { "x", "1" }, { "y", "0" }, { "z", "0" } }, "facing right at the start");
+    const int keepFacing = t.node(l, "Remember", { { "name", "facing" } }, "which way the bean faces");
+    chain(keepFacing);
+    t.wire(l, rightPlace, "pos", keepFacing, "value");
+    const int keepLife = t.node(l, "Remember", { { "name", "life" }, { "value", "0" } }, "no arrow in the air");
+    chain(keepLife);
     const int exitAt = t.node(l, "Where the dungeon ends", {}, "the door's place");
     const int exitDrawn = t.node(l, "Isometric screen place", { { "lift", "18" } }, "where the door is drawn");
     t.wire(l, exitAt, "pos", exitDrawn, "ground");
@@ -643,8 +661,148 @@ Iso buildIso(const NodeLibrary& l) {
     t.wire(l, moveSprite, ">", turnSprite, ">");
     t.wire(l, heroPicture, "value", turnSprite, "sprite");
     t.wire(l, lean, "result", turnSprite, "degrees");
+    // ---- which way the bean faces: the arrows' direction when they point anywhere
+    t.part = "The sword and the arrow";
+    std::vector<std::pair<int, const char*>> tails = { { turnSprite, ">" } };
+    auto join = [&](int next) {
+        for (auto& tail : tails) t.wire(l, tail.first, tail.second, next, ">");
+    };
+    const int stickLen = t.node(l, "Length of a place", {}, "how far the arrows point");
+    t.wire(l, stick, "direction", stickLen, "v");
+    const int pointing = t.node(l, "Is more than", { { "b", "0.1" } }, "pointing anywhere");
+    t.wire(l, stickLen, "length", pointing, "a");
+    const int ifPointing = t.node(l, "If", {}, "pointing?");
+    t.wire(l, pointing, "yes", ifPointing, "yes");
+    join(ifPointing);
+    const int setFacing = t.node(l, "Remember", { { "name", "facing" } }, "face the way it walks");
+    t.wire(l, ifPointing, "then", setFacing, ">");
+    t.wire(l, stick, "direction", setFacing, "value");
+    tails = { { setFacing, ">" }, { ifPointing, "else" } };
+    // ---- the sword: held 0.6 in front of the bean, pointing the way it faces (the picture points up, so 90 less than the angle)
+    const int facingNow = t.node(l, "Remembered", { { "name", "facing" } }, "which way the bean faces");
+    const int ahead = t.node(l, "Times", { { "b", "0.6" } }, "0.6 ahead");
+    t.wire(l, facingNow, "value", ahead, "a");
+    const int swordPlace = t.node(l, "Add", {}, "the sword's place on the grid");
+    t.wire(l, herePlace, "pos", swordPlace, "a");
+    t.wire(l, ahead, "result", swordPlace, "b");
+    const int swordDrawn = t.node(l, "Isometric screen place", { { "lift", "18" } }, "where the sword is drawn");
+    t.wire(l, swordPlace, "sum", swordDrawn, "ground");
+    const int swordPicture = t.node(l, "Remembered", { { "name", "sword" } }, "the sword's picture");
+    const int moveSword = t.node(l, "Move a sprite", {}, "the sword's picture");
+    t.wire(l, swordPicture, "value", moveSword, "sprite");
+    t.wire(l, swordDrawn, "pos", moveSword, "pos");
+    join(moveSword);
+    const int swordAngle = t.node(l, "Isometric angle of a direction", {}, "the way the sword points");
+    t.wire(l, facingNow, "value", swordAngle, "direction");
+    const int swordTurn = t.node(l, "Take away", { { "b", "90" } }, "the picture points up");
+    t.wire(l, swordAngle, "degrees", swordTurn, "a");
+    const int turnSword = t.node(l, "Turn a sprite", {}, "the sword's picture");
+    t.wire(l, moveSword, ">", turnSword, ">");
+    t.wire(l, swordPicture, "value", turnSword, "sprite");
+    t.wire(l, swordTurn, "result", turnSword, "degrees");
+    tails = { { turnSword, ">" } };
+    // ---- J: shoot an arrow when none is in the air (its place, direction and life are remembered)
+    const int jPressed = t.node(l, "Key was just pressed", { { "key", "J" } });
+    const int lifeNow = t.node(l, "Remembered", { { "name", "life" }, { "otherwise", "0" } }, "the arrow's life");
+    const int noArrow = t.node(l, "Is less than", { { "b", "0.01" } }, "no arrow in the air");
+    t.wire(l, lifeNow, "value", noArrow, "a");
+    const int canShoot = t.node(l, "Both", {}, "J and no arrow");
+    t.wire(l, jPressed, "pressed", canShoot, "a");
+    t.wire(l, noArrow, "yes", canShoot, "b");
+    const int ifShoot = t.node(l, "If", {}, "shoot?");
+    t.wire(l, canShoot, "yes", ifShoot, "yes");
+    join(ifShoot);
+    const int shotPlace = t.node(l, "Remember", { { "name", "arrowPlace" } }, "the arrow starts at the bean");
+    t.wire(l, ifShoot, "then", shotPlace, ">");
+    t.wire(l, herePlace, "pos", shotPlace, "value");
+    const int shotDir = t.node(l, "Remember", { { "name", "arrowDir" } }, "the arrow goes the way the bean faces");
+    t.wire(l, shotPlace, ">", shotDir, ">");
+    t.wire(l, facingNow, "value", shotDir, "value");
+    const int shotLife = t.node(l, "Remember", { { "name", "life" }, { "value", "1" } }, "the arrow lives for a second");
+    t.wire(l, shotDir, ">", shotLife, ">");
+    const int arrowSprite = t.node(l, "Show a sprite", { { "atlas", "arrow" }, { "size", "1.1 1.1 0" } }, "the arrow's picture");  // the sheet's name typed: it was loaded when the game started
+    t.wire(l, shotLife, ">", arrowSprite, ">");
+    t.wire(l, hereDrawn, "pos", arrowSprite, "pos");
+    const int keepArrow = t.node(l, "Remember", { { "name", "arrowSprite" } }, "the arrow's picture");
+    t.wire(l, arrowSprite, ">", keepArrow, ">");
+    t.wire(l, arrowSprite, "sprite", keepArrow, "value");
+    tails = { { keepArrow, ">" }, { ifShoot, "else" } };
+    // ---- an arrow in the air: fly 12 metres a second along its direction; a wall or a second ends it
+    const int lifeFly = t.node(l, "Remembered", { { "name", "life" }, { "otherwise", "0" } }, "the arrow's life (flying)");
+    const int flying = t.node(l, "Is more than", { { "b", "0" } }, "an arrow in the air");
+    t.wire(l, lifeFly, "value", flying, "a");
+    const int ifFly = t.node(l, "If", {}, "flying?");
+    t.wire(l, flying, "yes", ifFly, "yes");
+    join(ifFly);
+    const int arrowDirNow = t.node(l, "Remembered", { { "name", "arrowDir" } }, "the arrow's direction");
+    const int arrowPlaceNow = t.node(l, "Remembered", { { "name", "arrowPlace" } }, "the arrow's place");
+    const int perStep = t.node(l, "Times", { { "b", "12" } }, "12 metres a second");
+    t.wire(l, t.think, "dt", perStep, "a");
+    const int stepVec = t.node(l, "Times", {}, "the arrow's step");
+    t.wire(l, arrowDirNow, "value", stepVec, "a");
+    t.wire(l, perStep, "result", stepVec, "b");
+    const int arrowNext = t.node(l, "Add", {}, "the arrow's next place");
+    t.wire(l, arrowPlaceNow, "value", arrowNext, "a");
+    t.wire(l, stepVec, "result", arrowNext, "b");
+    const int keepNext = t.node(l, "Remember", { { "name", "arrowPlace" } }, "the arrow's next place");
+    t.wire(l, ifFly, "then", keepNext, ">");
+    t.wire(l, arrowNext, "sum", keepNext, "value");
+    const int lessLife = t.node(l, "Take away", {}, "the arrow's life, less this frame");
+    t.wire(l, lifeFly, "value", lessLife, "a");
+    t.wire(l, t.think, "dt", lessLife, "b");
+    const int keepLess = t.node(l, "Remember", { { "name", "life" } }, "age the arrow");
+    t.wire(l, keepNext, ">", keepLess, ">");
+    t.wire(l, lessLife, "result", keepLess, "value");
+    // a wall: the dungeon's own map and wall tile say whether the cell the arrow is in is a wall
+    const int cellAcross = t.node(l, "Across of a place", {}, "the arrow's column");
+    const int cellUp = t.node(l, "Up of a place", {}, "the arrow's row");
+    t.wire(l, arrowNext, "sum", cellAcross, "v");
+    t.wire(l, arrowNext, "sum", cellUp, "v");
+    const int theMap = t.node(l, "Map of a dungeon", {}, "the dungeon's map");
+    const int theWall = t.node(l, "Wall tile of a dungeon", {}, "the dungeon's wall tile");
+    const int tileThere = t.node(l, "Tile of a map", {}, "the tile the arrow is in");
+    t.wire(l, theMap, "map", tileThere, "map");
+    t.wire(l, cellAcross, "x", tileThere, "x");
+    t.wire(l, cellUp, "y", tileThere, "y");
+    const int hitWall = t.node(l, "Is the same", {}, "a wall?");
+    t.wire(l, tileThere, "tile", hitWall, "a");
+    t.wire(l, theWall, "tile", hitWall, "b");
+    const int ifWall = t.node(l, "If", {}, "hit a wall?");
+    t.wire(l, hitWall, "yes", ifWall, "yes");
+    t.wire(l, keepLess, ">", ifWall, ">");
+    const int endLife = t.node(l, "Remember", { { "name", "life" }, { "value", "0" } }, "a wall ends the arrow");
+    t.wire(l, ifWall, "then", endLife, ">");
+    // the arrow's picture follows its place, turned the way it goes
+    const int arrowDrawn = t.node(l, "Isometric screen place", { { "lift", "18" } }, "where the arrow is drawn");
+    t.wire(l, arrowNext, "sum", arrowDrawn, "ground");
+    const int arrowPicture = t.node(l, "Remembered", { { "name", "arrowSprite" } }, "the arrow's picture");
+    const int moveArrow = t.node(l, "Move a sprite", {}, "the arrow's picture");
+    t.wire(l, endLife, ">", moveArrow, ">");
+    t.wire(l, ifWall, "else", moveArrow, ">");
+    t.wire(l, arrowPicture, "value", moveArrow, "sprite");
+    t.wire(l, arrowDrawn, "pos", moveArrow, "pos");
+    const int arrowAngle = t.node(l, "Isometric angle of a direction", {}, "the way the arrow points");
+    t.wire(l, arrowDirNow, "value", arrowAngle, "direction");
+    const int arrowTurn = t.node(l, "Take away", { { "b", "90" } }, "the arrow's picture points up");
+    t.wire(l, arrowAngle, "degrees", arrowTurn, "a");
+    const int turnArrow = t.node(l, "Turn a sprite", {}, "the arrow's picture");
+    t.wire(l, moveArrow, ">", turnArrow, ">");
+    t.wire(l, arrowPicture, "value", turnArrow, "sprite");
+    t.wire(l, arrowTurn, "result", turnArrow, "degrees");
+    // when its life is up, take its picture away
+    const int lifeAfter = t.node(l, "Remembered", { { "name", "life" }, { "otherwise", "0" } }, "the arrow's life after the step");
+    const int expired = t.node(l, "Is less than", { { "b", "0.01" } }, "the arrow's time is up");
+    t.wire(l, lifeAfter, "value", expired, "a");
+    const int ifExpired = t.node(l, "If", {}, "time up?");
+    t.wire(l, expired, "yes", ifExpired, "yes");
+    t.wire(l, turnArrow, ">", ifExpired, ">");
+    const int takeArrow = t.node(l, "Remove a 2D thing", {}, "the arrow's picture");
+    t.wire(l, ifExpired, "then", takeArrow, ">");
+    t.wire(l, arrowPicture, "value", takeArrow, "id");
+    tails = { { takeArrow, ">" }, { ifExpired, "else" }, { ifFly, "else" } };
+    t.part = "The picture, the camera and the coin line";
     const int camera = t.node(l, "2D camera looks at", { { "height", "10" } });
-    t.wire(l, turnSprite, ">", camera, ">");
+    join(camera);
     t.wire(l, hereDrawn, "pos", camera, "pos");
     const int got = t.node(l, "Remembered", { { "name", "got" }, { "otherwise", "0" } }, "coins so far");
     const int words = t.node(l, "Join words", { { "a", "Coins: " } }, "the coin line");
