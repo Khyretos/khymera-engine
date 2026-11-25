@@ -258,8 +258,8 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **G32, smooth pictures:** **Load a sprite sheet** has no `smooth` choice, so hand-drawn art is drawn with the plain (jagged) filter. **Needed:** a `Smooth` choice (default on for art that is not pixel art).
 - **G33, a picture that follows a body:** **Show a sprite** has no `body` choice (`twod.sprite{body = ...}`), so a **Move a sprite** is needed every frame.
 
-## G34 to G36: what the nodes lack for an isometric game [found 2026-11-25, series 2 lesson 4]
+## G34 to G36: what the nodes lacked for an isometric game [solved 2026-11-25, series 2 lesson 4]
 
-- **G34, walls:** no node asks the project's tile map a question (`twod.tile`: is this cell a wall?), and **Make a 2D body** always falls (G31), so a bean that walks on the dungeon's flat grid can not be stopped by walls. The lesson's bean is a remembered place and walks through walls. **Needed:** a **Tile at a place** node and a body that does not fall.
-- **G35, the diamond:** no node for `twod.isoScreen` / `twod.isoPlan`; the lesson does the sums by hand (`across = x + y`, `up = (y - x) / 2 - 18`; 18 is half the dungeon's height), which only fits the 36-tile-high dungeon. **Needed:** **Where is it drawn** and **Which grid place is this** nodes.
-- **G36, turning a picture:** **Move a sprite** and **Change sprite cell** have no rotation, so weapons and arrows can not be turned to point along a direction. **Needed:** a `Turn` choice (`twod.set{rotation = ...}`).
+- **G34, walls on the flat grid [solved, nodes-14]:** a bean that walks on the dungeon's flat grid is a **Make a 2D body** with **Gravity** 0, moved with **Move a body**; the engine stops it at the dungeon's walls and slides it along them. Proven over the real dungeon (a path-search tape through all five coins and to the door: the bean never crosses a wall). **Tile of a map** with **Map of a dungeon** / **Wall tile of a dungeon** also answer "is this cell a wall" when a graph needs to know.
+- **G35, the diamond [solved, nodes-12]:** **Isometric screen place** (across = column + row, up = (row - column) / 2 - Lift). The lesson types the Lift (18, half the dungeon's height); a node that gives the Lift of a dungeon would remove it.
+- **G36, turning a picture [solved, nodes-14]:** **Turn a sprite** turns by degrees (it took radians while labelled degrees in nodes-12: fixed). **Left (G38):** to point a weapon along a direction on the diamond a graph needs the angle of a direction as drawn; no node gives it.
