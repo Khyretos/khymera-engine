@@ -16283,7 +16283,7 @@
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:808"
      ],
-     "stability": "experimental"
+     "stability": "stable"
     },
     {
      "id": "lua:models.limit",

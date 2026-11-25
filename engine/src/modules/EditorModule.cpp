@@ -1214,6 +1214,8 @@ void EditorModule::inspectorPanel() {
         // The Graph tab shows: its picked node.
     } else if (animInspector() || machineInspector() || clipInspector()) {
         // A state picked in the Animation or State Machine panel, a bone, fix or note in the clip viewer.
+    } else if (!m_hasSelection && !m_inspectGroup.empty()) {
+        groupInspector();
     } else if (!m_hasSelection) {
         gameSettingsInspector();
     } else {

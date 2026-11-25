@@ -2,6 +2,7 @@
 
 #include "kke/ScriptTwoD.h"
 #include "kke/ScriptVM.h"
+#include "kke/modules/EditorModule.h"
 
 #include <gtest/gtest.h>
 
@@ -788,4 +789,29 @@ TEST(TwoDFixtures, WriteAProjectForThePictures) {
     d.wallTile = wallTile ? std::atoi(wallTile) : 7;
     ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
     ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+}
+
+// G78: the 2D tab's picture list is read again when the editor writes files into the project (an import, a dropped file:
+// m_projectFilesSerial goes up) and when the list is opened (a file copied in by hand), never only once.
+TEST(TwoDProject, APictureImportedLaterIsInThePictureList) {
+    Project p;
+    kke::EditorModule::ProjectPictures pics;
+    EXPECT_TRUE(pics.refresh(p.root, 0));
+    ASSERT_EQ(pics.files, (std::vector<std::string>{ "assets/tiles.bmp", "assets/tiny.bmp" }));
+    pics.pick = 1; // tiny.bmp
+    // Nothing changed: the folder is not read again.
+    EXPECT_FALSE(pics.refresh(p.root, 0));
+    // An import (or a drop) writes a picture and counts up the serial: it is in the list, and the picked one stays picked.
+    fs::create_directories(p.root / "assets" / "textures");
+    Project::writeBmp(p.root / "assets" / "textures" / "hero.bmp", 16, 16);
+    EXPECT_TRUE(pics.refresh(p.root, 1));
+    EXPECT_NE(std::find(pics.files.begin(), pics.files.end(), "assets/textures/hero.bmp"), pics.files.end());
+    ASSERT_GE(pics.pick, 0);
+    EXPECT_EQ(pics.files[size_t(pics.pick)], "assets/tiny.bmp");
+    // A file copied in by hand: the same serial, but opening the list reads the folder again.
+    Project::writeBmp(p.root / "assets" / "walls.bmp", 16, 16);
+    EXPECT_FALSE(pics.refresh(p.root, 1));
+    EXPECT_EQ(std::find(pics.files.begin(), pics.files.end(), "assets/walls.bmp"), pics.files.end());
+    EXPECT_TRUE(pics.refresh(p.root, 1, true));
+    EXPECT_NE(std::find(pics.files.begin(), pics.files.end(), "assets/walls.bmp"), pics.files.end());
 }

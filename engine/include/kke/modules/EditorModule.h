@@ -500,6 +500,17 @@ public:
     void setGameUiShown(bool shown);             // "Show game UI" (UiModule::setHidden)
     // Whether the game's own UI is shown ("Show game UI").
     bool gameUiShown() const;
+    // The pictures under a project's assets/ that the 2D tab's Tile picture offers (EditorTwoDTools.cpp). G78: read again
+    // for another project, when the editor wrote files into it (m_projectFilesSerial: import, drop, + Add, Refresh), or
+    // when asked (`again`: the list was opened, for a file copied in by hand). True when it read the folder.
+    struct ProjectPictures {
+        std::filesystem::path folder; // the project folder it last read
+        uint32_t serial = ~0u;        // m_projectFilesSerial when it last read
+        std::vector<std::string> files; // relative to the project folder, sorted
+        int pick = -1;                  // the picked one in files, -1 for none
+        // Reads assets/ again when needed (see above); the picked file stays picked by name. True when it read.
+        bool refresh(const std::filesystem::path& project, uint32_t filesSerial, bool again = false);
+    };
 private:
     void graphPage();
     void graphToolbar();
@@ -510,6 +521,7 @@ private:
     bool graphStep(const std::string& id);     // KKE_EDITOR_RUN steps for the graph view
     void graphVariablesUi(GraphViewState& g);  // the graph's variables: add, rename, retype, delete
     void graphBlockPinsUi(GraphViewState& g);  // the pins of the opened own block: add, rename, retype, delete
+    void groupInspector(); // a group of one's own picked in the Scene tree: name, icon, id, script (158-40u)
     void gameSettingsInspector(); // the inspector with nothing picked: the game and its settings (tune.*, gap G6)
     GraphViewState& graphView() const;
     void animationPanel();
@@ -982,6 +994,7 @@ private:
     uint32_t m_inspRenameOf = 0;
     int m_inspRenameWait = 0;
     char m_inspRenameBuf[128] = {};
+    std::string m_inspectGroup; // the group the Inspector shows (picked in the Scene tree); "" for none
     bool m_labelColumnDragged = false; // the Inspector's names column line is being dragged (EditorInspector.cpp)
     void prefabOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void prefabAssets();

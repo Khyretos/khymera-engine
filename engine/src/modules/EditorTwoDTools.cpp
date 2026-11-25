@@ -32,7 +32,6 @@ namespace {
 
 struct ToolsState {
     char atlasName[48] = "tiles";
-    int imagePick = -1;
     int tilePx = 64;
     int filterPick = 0; // 0 smooth, 1 pixel
     std::string atlasMsg;
@@ -48,8 +47,8 @@ struct ToolsState {
     float cell = 1.0f;
     std::string mapMsg;
     bool mapBad = false;
-    std::vector<std::string> images; // pictures under the project's assets/, relative to the project folder
-    fs::path scannedFor;
+    EditorModule::ProjectPictures pics; // the pictures under the project's assets/ (G78: read again when files change)
+    bool pictureListOpen = false;       // the Picture list was open last frame: opening it reads the folder again
 };
 
 ToolsState& state() {
@@ -57,21 +56,31 @@ ToolsState& state() {
     return s;
 }
 
-void scan(ToolsState& s, const fs::path& project) {
-    s.images.clear();
-    s.scannedFor = project;
+} // namespace
+
+bool EditorModule::ProjectPictures::refresh(const fs::path& project, uint32_t filesSerial, bool again) {
+    if (!again && project == folder && filesSerial == serial) return false;
+    const std::string picked = pick >= 0 && size_t(pick) < files.size() ? files[size_t(pick)] : std::string();
+    folder = project;
+    serial = filesSerial;
+    files.clear();
     std::error_code ec;
     for (fs::recursive_directory_iterator it(project / "assets", fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
-        if (s.images.size() >= 600) break;
+        if (files.size() >= 600) break;
         if (!it->is_regular_file(ec)) continue;
         std::string ext = it->path().extension().string();
         std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return char(std::tolower(c)); });
-        if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga") s.images.push_back(fs::relative(it->path(), project, ec).generic_string());
+        if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga") files.push_back(fs::relative(it->path(), project, ec).generic_string());
     }
-    std::sort(s.images.begin(), s.images.end());
+    std::sort(files.begin(), files.end());
+    // The picked one stays picked (by its name: a new file can come before it); one picture alone is picked already (a 2D
+    // kit's tile sheet).
+    pick = -1;
+    for (size_t i = 0; i < files.size(); ++i)
+        if (files[i] == picked) pick = int(i);
+    if (pick < 0 && files.size() == 1) pick = 0;
+    return true;
 }
-
-} // namespace
 
 bool EditorModule::twodTools() {
     ScriptTwoD* t = scriptTwoD();
@@ -80,9 +89,11 @@ bool EditorModule::twodTools() {
     ToolsState& s = state();
     const float fs = gui::fontSize();
     const fs::path project = t->projectFolder();
-    if (s.scannedFor != project) scan(s, project);
-    // One picture in the game's assets (a 2D kit's tile sheet): it is the one to pick, so it is picked already.
-    if (s.imagePick < 0 && s.images.size() == 1) s.imagePick = 0;
+    // Another game, or files the editor wrote (Assets > Import, a file dropped on the window, + Add, Refresh in the Project
+    // panel): the list is read again, so a picture imported after the tab first showed is there (G78).
+    s.pics.refresh(project, m_projectFilesSerial);
+    std::vector<std::string>& images = s.pics.files;
+    int& imagePick = s.pics.pick;
 
     // ---- Tile picture: a picture cut into equal tiles.
     if (ui::section(tb::Photo, "Tile picture", true, "A picture made of equal squares (a Kenney tile sheet). Say how many pixels one tile is and the editor cuts it up.",
@@ -91,11 +102,14 @@ bool EditorModule::twodTools() {
             ui::prop("Name", "What this tile picture is called, for example dungeon.");
             gui::inputText("##atlasName", s.atlasName, sizeof s.atlasName);
             ui::prop("Picture", "A picture file inside this game's assets folder. Put new ones there with Assets > Import.");
-            const std::string current = s.imagePick >= 0 && size_t(s.imagePick) < s.images.size() ? s.images[size_t(s.imagePick)] : std::string("Pick a picture");
-            if (gui::beginCombo("##atlasImage", current.c_str())) {
-                if (s.images.empty()) gui::textDisabled("No pictures in assets/ yet");
-                for (size_t i = 0; i < s.images.size(); ++i)
-                    if (gui::selectable(s.images[i].c_str(), int(i) == s.imagePick)) s.imagePick = int(i);
+            const std::string current = imagePick >= 0 && size_t(imagePick) < images.size() ? images[size_t(imagePick)] : std::string("Pick a picture");
+            const bool listOpen = gui::beginCombo("##atlasImage", current.c_str());
+            if (listOpen && !s.pictureListOpen) s.pics.refresh(project, m_projectFilesSerial, true); // a file copied in by hand shows too
+            s.pictureListOpen = listOpen;
+            if (listOpen) {
+                if (images.empty()) gui::textDisabled("No pictures in assets/ yet");
+                for (size_t i = 0; i < images.size(); ++i)
+                    if (gui::selectable(images[i].c_str(), int(i) == imagePick)) imagePick = int(i);
                 gui::endCombo();
             }
             ui::prop("Tile size", "How many pixels wide and tall one tile is in the picture. Kenney's sheets say it in their name (64px).");
@@ -107,10 +121,10 @@ bool EditorModule::twodTools() {
             gui::radioButton("Pixel", &s.filterPick, 1);
             ui::endProps();
         }
-        gui::beginDisabled(s.imagePick < 0 || size_t(s.imagePick) >= s.images.size());
+        gui::beginDisabled(imagePick < 0 || size_t(imagePick) >= images.size());
         if (ui::button(tb::Plus, "Add tile picture", "Cut the picture into tiles and add it to this game. One undo step.")) {
             std::string err;
-            const std::string name = s.atlasName, image = s.images[size_t(s.imagePick)];
+            const std::string name = s.atlasName, image = images[size_t(imagePick)];
             const int px = s.tilePx;
             const bool smooth = s.filterPick == 0;
             const std::vector<ScriptTwoD::ProjectAtlas> before = t->projectAtlases();
@@ -138,8 +152,8 @@ bool EditorModule::twodTools() {
         gui::endDisabled();
         if (!s.atlasMsg.empty()) ui::message(s.atlasBad ? ui::Colour::Warn : ui::Colour::Good, s.atlasMsg.c_str());
         // What the cutting gives, and the picture with its grid.
-        if (s.imagePick >= 0 && size_t(s.imagePick) < s.images.size()) {
-            const fs::path image = project / s.images[size_t(s.imagePick)];
+        if (imagePick >= 0 && size_t(imagePick) < images.size()) {
+            const fs::path image = project / images[size_t(imagePick)];
             int w = 0, h = 0, n = 0;
             if (stbi_info(image.string().c_str(), &w, &h, &n) && w >= s.tilePx && h >= s.tilePx) {
                 const int cols = w / s.tilePx, rows = h / s.tilePx;

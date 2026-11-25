@@ -334,7 +334,6 @@ functions:
     type: table
     doc: A list of instance ids
   source: engine/src/modules/ScriptBindings.cpp:787
-  stability: experimental
 - name: name
   tip: A model's name in the editor's scene tree; with a string it sets it.
   doc: |

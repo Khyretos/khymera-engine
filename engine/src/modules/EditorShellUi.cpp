@@ -2501,7 +2501,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const float x = start.x + float(std::max(0, n.depth - 1)) * indent;
         const float midY = std::round(start.y + rowH * 0.5f);
         gui::pushId(path.c_str());
-        const bool selected = item && selectable(*item);
+        const bool groupShown = !item && n.folder && !m_hasSelection && !m_inspectGroup.empty() && modelGroupOf(path) == m_inspectGroup;
+        const bool selected = (item && selectable(*item)) || groupShown;
         const bool clicked = gui::selectable("##row", selected, gui::SelectableFlags::AllowOverlap | gui::SelectableFlags::AllowDoubleClick, glm::vec2(0.0f, rowH));
         // The row's own right-click (b35 mouse test: on a model row the menu never opened, because a context menu takes the
         // last control drawn, which on such a row is its padlock or eye button, not the row).
@@ -2517,11 +2518,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                                "own settings (weapons, jump, speed...) in the Inspector.";
             if (n.folder)
                 return "A group: models the game filed together (models.group in code, or Put in group here), or copies of one model file, folded "
-                       "under its name. Click to open or close it. The grey number after the name: how many models are in it.";
+                       "under its name. Click to open or close it. The small badge after the name: how many models are in it.";
             Kind kindOfGroup = Kind::Module;
             for (int k = 0; k < int(Kind::Module); ++k)
                 if (n.label == kindGroup(Kind(k))) kindOfGroup = Kind(k);
-            return kindGroupExplain(kindOfGroup) + " The grey number after the name: how many there are.";
+            return kindGroupExplain(kindOfGroup) + " The small badge after the name: how many there are.";
         };
         if (uiprobe::active()) {
             uiprobe::noteName(n.label.c_str());
@@ -2641,7 +2642,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, renamingThis ? textX : clipRight), rowHi.y), true);
         if (i == 0) dl.addText(ui::font(ui::Font::Heading), fs, glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str()); // bold
         else dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
-        if (count[0]) dl.addText(glm::vec2(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
+        if (count[0]) { // a small badge, as the launcher's "4 games" pill (158-40n), not a bare number after the name
+            const glm::vec2 at(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.6f, midY - fs * 0.5f);
+            const float w = gui::calcTextSize(count).x, padX = fs * 0.4f;
+            dl.addRectFilled(glm::vec2(at.x - padX, midY - fs * 0.55f), glm::vec2(at.x + w + padX, midY + fs * 0.55f), ui::colour(ui::Colour::Violet, 0.35f), fs * 0.55f);
+            dl.addText(at, ui::colour(ui::Colour::Lilac), count);
+        }
         dl.popClipRect();
         // Tooltips: what it is, and how to use it.
         if (rowHovered) ui::explain(n.label.c_str(), rowWhy().c_str());
@@ -2697,6 +2703,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 startRename(nullptr, gp, gp.substr(gp.rfind('/') == std::string::npos ? 0 : gp.rfind('/') + 1));
         }
         if (clicked) {
+            m_inspectGroup.clear();
             if (item) {
                 m_selected = *item;
                 m_hasSelection = true;
@@ -2710,6 +2717,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             } else if (hasKids && i != 0) {
                 if (n.folder) {
                     if (!m_openFolders.erase(path)) m_openFolders.insert(path);
+                    if (std::string gp = modelGroupOf(path); !gp.empty()) { // a group of one's own: the Inspector shows it (158-40u)
+                        m_inspectGroup = std::move(gp);
+                        m_hasSelection = false;
+                        m_showInspector = true;
+                    }
                 } else if (m_collapsed.count(path)) m_collapsed.erase(path);
                 else m_collapsed.insert(path);
             }
@@ -2732,7 +2744,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             if (const std::string gp = !item && n.folder ? modelGroupOf(path) : std::string(); !gp.empty()) {
                 if (ui::menuItem(tb::Pencil, "Rename Group", nullptr, false, "A new name for the group: everything in it moves along (double-click does the same). One undo step."))
                     startRename(nullptr, gp, gp.substr(gp.rfind('/') == std::string::npos ? 0 : gp.rfind('/') + 1));
-                if (gui::beginMenu("Icon")) {
+                if (ui::beginMenu(tb::Photo, "Icon", "The icon the Scene tree shows for this group.")) {
                     int col = 0;
                     for (const GroupIcon& g : kGroupIcons) {
                         gui::pushId(g.name);
@@ -2792,7 +2804,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             if (item && item->kind == Kind::Model && models) {
                 gui::separator();
                 const std::string& now = models->group(item->id);
-                if (gui::beginMenu("Put in group")) {
+                if (ui::beginMenu(tb::FolderPlus, "Put in group", "File it in a group of your own (or a new one): groups fold in the tree, can have an icon and a script.")) {
                     // The groups this game has, then a new one.
                     std::vector<std::string> known;
                     for (const Item* other : rowsItems)
@@ -2949,7 +2961,7 @@ void EditorModule::filesView() {
     gui::textDisabled("%s", std::filesystem::path(root).filename().string().c_str());
     ui::explain("The game's folder", root.c_str());
     gui::sameLine(ui::contentRight() - gui::frameHeight());
-    if (ui::iconButton(tb::Refresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) fileCache().clear();
+    if (ui::iconButton(tb::Refresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) ++m_projectFilesSerial; // the 2D tab reads its pictures again too
     // G68: New script, a button a beginner sees: a name, then scripts/<name>.lua with a first hook in it, opened in the Code view.
     if (ui::button(tb::FilePlus, "New script", "Make a new Lua script in the game's scripts/ folder and open it in the Code view. "
                                                "Every script in scripts/ runs when the game starts.")) {
@@ -3674,6 +3686,77 @@ void EditorModule::palette(const std::vector<Item>& items) {
     gui::end();
     gui::popStyleVar();
     gui::popStyleColor();
+}
+
+// A group picked in the Scene tree (158-40u, Kees 2026-11-24 23:40: "groups with a name, an icon and an ID; a script on a
+// group applies to everything inside"): what the right-click menu does, in sight.
+void EditorModule::groupInspector() {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    const std::string gp = m_inspectGroup;
+    if (!scripts || !models) {
+        gui::textDisabled("No scripts module: groups need one.");
+        return;
+    }
+    const size_t count = models->inGroup(gp).size();
+    const std::string id = groupId(gp);
+    const EditorOverrides::GroupInfo info = scripts->placedGroupInfo()[gp];
+    const ui::Icon* own = groupIconByName(info.icon);
+    const size_t slash = gp.rfind('/');
+    const std::string shortName = slash == std::string::npos ? gp : gp.substr(slash + 1);
+    // The top: its icon, its name (double-click or Rename), the id small with a copy button, as a model's.
+    ui::icon(own ? *own : tb::Folder, ui::colour(ui::Colour::Orange));
+    gui::sameLine();
+    ui::pushFont(ui::font(ui::Font::Heading));
+    gui::alignTextToFramePadding();
+    gui::textUnformatted(shortName.c_str());
+    gui::popFont();
+    if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) startRename(nullptr, gp, shortName);
+    ui::explain(shortName.c_str(), "The group's name. Double-click it (or Rename below) for a new one: everything in it moves along.");
+    gui::sameLine();
+    gui::alignTextToFramePadding();
+    gui::textDisabled("%.8s...", id.c_str());
+    ui::explain("ID", ("The group's id: " + id + ". Made once, it stays when the group is renamed.").c_str());
+    gui::sameLine();
+    if (ui::iconButton(tb::Copy, "copyGroupId", "Copy the group's id (16 hex digits).")) gui::setClipboardText(id.c_str());
+    ui::hint("A group of your own: models filed together. Drag a model onto it in the Scene tree to put it in.");
+    const std::string summary = std::to_string(count) + (count == 1 ? " model" : " models");
+    if (ui::section(tb::Folder, "Group", true, "This group's name, icon and script.", summary.c_str())) {
+        ui::fieldLabel("Name");
+        if (ui::button(tb::Pencil, "Rename", "A new name for the group, typed in the Scene tree: everything in it moves along. One undo step."))
+            startRename(nullptr, gp, shortName);
+        ui::fieldLabel("Icon");
+        int col = 0;
+        for (const GroupIcon& g : kGroupIcons) {
+            gui::pushId(g.name);
+            const bool now = own ? own == &g.icon : std::string(g.name) == "folder";
+            if (now) ui::pushIconTint(ui::colour(ui::Colour::Neon));
+            if (ui::iconButton(g.icon, "##groupIcon", (std::string("Show the group with this icon (") + g.name + (now ? "): it has it now." : ").")).c_str()))
+                setGroupIcon(gp, g.name);
+            if (now) ui::popIconTint();
+            gui::popId();
+            if (++col % 8 != 0) gui::sameLine();
+            else ui::fieldLabel(" ");
+        }
+        gui::newLine();
+        ui::fieldLabel("Script");
+        if (info.script.empty()) {
+            if (ui::button(tb::FilePlus, "Add a script", "Make the group's own Lua script and open it in the Code view: it runs for everything in the "
+                                                         "group (models.inGroup lists them, groups inside included).")) {
+                if (const std::string file = attachGroupScript(gp); !file.empty()) openCode((std::filesystem::path(scripts->projectFolder()) / file).string());
+            }
+        } else if (ui::button(tb::FileCode, info.script.c_str(), "Open the group's script in the Code view. It runs for everything in the group.")) {
+            openCode((std::filesystem::path(scripts->projectFolder()) / info.script).string());
+        }
+        ui::fieldLabel("Prefab");
+        if (ui::button(tb::Packages, "Save as prefab", "One prefab of everything in this group, to place again from Assets > Prefabs.")) {
+            std::string msg;
+            makePrefabFromGroup(gp, &msg);
+            m_status = msg;
+            m_statusUntil = float(gui::time()) + 8.0f;
+        }
+        ui::endSection();
+    }
 }
 
 } // namespace kke
