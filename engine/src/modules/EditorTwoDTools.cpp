@@ -81,6 +81,8 @@ bool EditorModule::twodTools() {
     const float fs = gui::fontSize();
     const fs::path project = t->projectFolder();
     if (s.scannedFor != project) scan(s, project);
+    // One picture in the game's assets (a 2D kit's tile sheet): it is the one to pick, so it is picked already.
+    if (s.imagePick < 0 && s.images.size() == 1) s.imagePick = 0;
 
     // ---- Tile picture: a picture cut into equal tiles.
     if (ui::section(tb::Photo, "Tile picture", true, "A picture made of equal squares (a Kenney tile sheet). Say how many pixels one tile is and the editor cuts it up.",

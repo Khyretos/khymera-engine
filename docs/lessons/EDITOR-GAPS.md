@@ -177,3 +177,16 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
   another, so body 2 and sprite 2 are both "2": `twod.remove(body)` removed the green hero's sprite instead (the picture after an arrow hit
   showed the hero and the enemy gone, the bow left hanging). **Workaround in the kit:** remove the enemy sprite and park its body far away.
   **Needed:** one id space for bodies and sprites, or `twod.remove` told which kind (engine owner).
+
+## Re-check, 2026-11-25 (editor thread, on base-6e0320dc; cloud build, pictures in the editor thread's folder)
+
+- **Closed in the base:** G3/G14 (Export has "Include assets"), G4 and G5 (2D tab > Dungeon: View Top-down / Isometric /
+  Side-scroller, Enemies per room, Coins), G9 (the launcher builds a game that is not built), G11 (New project's field is
+  labelled Name), G13 (File > Projects), G15 (View > Panels > 2D), G16 (Blank / 3D base / 2D kits).
+- **2D beginner walk-through, fixed** (2D base and 2D top-down kits, clicked with the mouse in the cloud): a 2D project
+  runs no Jolt and no 3D character (the "Rigid bodies (Jolt)" tab is gone), shows no Mood or Lights in the scene tree
+  (kits' mood "none"), the scene view's hint says where the level is edited instead of "fly the camera" and sits at the
+  bottom right so the game's credits line shows, the 2D tab picks the project's only tile picture by itself, the tile
+  palette is big enough to tell tiles by their picture, and the dungeon kit's start card says the exact steps (it logged
+  "No font face defined" before). Clicked: Add tile picture, then Make dungeon: the game starts in the dungeon.
+- **Still open:** G6 (weapons and jump as editor settings), G8 (a first-run guide), G12, G18, G19 (engine owner).

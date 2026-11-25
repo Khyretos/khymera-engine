@@ -15,7 +15,9 @@
 #include "kke/modules/UiModule.h"
 
 #include "PlayerModule.h"
+#include "kke/GameManifest.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
 
@@ -29,7 +31,11 @@ int main() {
 
         app.addModule<kke::SettingsModule>("settings.json"); // graphics, audio, accessibility
         app.addModule<kke::InputModule>("input.json");       // rebindable controls
-        app.addModule<kke::RigidBodyModule>();                // Jolt physics
+        // Jolt physics, except in a 2D project (game.json tag "2d", the 2D kits): its bodies are twod.body, and a
+        // "Rigid bodies (Jolt)" panel with nothing in it only puzzled someone making a 2D game.
+        const kke::GameManifest project = kke::currentProjectManifest({});
+        const bool twoD = std::find(project.tags.begin(), project.tags.end(), "2d") != project.tags.end();
+        if (!twoD) app.addModule<kke::RigidBodyModule>();
         app.addModule<kke::ModelModule>();                    // 3D models (models.* in Lua)
         app.addModule<kke::UiModule>();                       // HUD and menus (ui.* in Lua)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
@@ -43,7 +49,7 @@ int main() {
         std::error_code ec;
         const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
-        app.addModule<starter::PlayerModule>();
+        if (!twoD) app.addModule<starter::PlayerModule>(); // the 3D character: it walks on Jolt
         app.addModule<kke::StatsModule>();
         app.run();
     } catch (const std::exception& e) {

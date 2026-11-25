@@ -1,5 +1,15 @@
 {
-  "modules": ["Settings", "Input", "UI", "Audio", "Scripts", "GameShell"],
+  "modules": [
+    "Settings",
+    "Input",
+    "UI",
+    "Audio",
+    "Scripts",
+    "GameShell"
+  ],
   "packs": [],
-  "tags": ["2d"]
+  "tags": [
+    "2d"
+  ],
+  "mood": "none"
 }

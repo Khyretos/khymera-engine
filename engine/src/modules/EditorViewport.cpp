@@ -34,6 +34,17 @@
 #include <string>
 #include <vector>
 
+namespace {
+// A 2D game (game.json tag "2d", the 2D kits): no ground grid, no camera to fly.
+bool twoDGame() {
+    static const bool flat = [] {
+        const kke::GameManifest m = kke::currentProjectManifest({});
+        return std::find(m.tags.begin(), m.tags.end(), "2d") != m.tags.end();
+    }();
+    return flat;
+}
+} // namespace
+
 namespace kke {
 
 namespace tb = ui::icons::tb;
@@ -680,11 +691,7 @@ void EditorModule::sceneOverlay() {
 
     // The grid on the ground (y = 0), over the picture: it has no depth, so it shows through hills. Not in a 2D game
     // (game.json tag "2d"): there is no ground, and the lines ran across the tile level (PC check, 2026-11-24).
-    static const bool flat = [] {
-        const GameManifest m = currentProjectManifest({});
-        return std::find(m.tags.begin(), m.tags.end(), "2d") != m.tags.end();
-    }();
-    if (m_prefs.grid && !flat) {
+    if (m_prefs.grid && !twoDGame()) {
         const float step = editor::gridStep(cam.position.y);
         constexpr int kLines = 40;
         const float cx = std::round(cam.position.x / step) * step, cz = std::round(cam.position.z / step) * step;
@@ -879,11 +886,15 @@ void EditorModule::sceneOverlay() {
         if (m_flying || m_freeCam)
             std::snprintf(text, sizeof text, "%s  Free camera %.1f m/s   Right mouse + W A S D fly   Q down  E up   Shift faster   Wheel speed   Middle drag pan   F focus",
                           ui::utf8(tb::Camera).s, double(m_fly.speed));
+        else if (twoDGame()) // a 2D game has no camera to fly: say where its level is edited instead
+            std::snprintf(text, sizeof text, "%s  Ctrl+G play   The 2D tab at the bottom paints the level (View > Panels > 2D)",
+                          ui::utf8(tb::Category).s);
         else
             std::snprintf(text, sizeof text, "%s  Hold the right mouse button and press W A S D to fly the camera   F focus   Ctrl+G play",
                           ui::utf8(tb::Camera).s);
-        const glm::vec2 at(rect.x + gui::fontSize() * 0.6f, rect.y + rect.w - gui::fontSize() * 1.8f);
+        // At the bottom right: the bottom left is where games put their credits line ("Art: Kenney ..."), which it hid.
         const glm::vec2 size = gui::calcTextSize(text);
+        const glm::vec2 at(std::max(rect.x + gui::fontSize() * 0.6f, rect.x + rect.z - size.x - gui::fontSize() * 0.6f), rect.y + rect.w - gui::fontSize() * 1.8f);
         dl.addRectFilled(glm::vec2(at.x - 6.0f, at.y - 3.0f), glm::vec2(at.x + size.x + 6.0f, at.y + size.y + 3.0f), ui::colour(ui::Colour::Night, 0.75f), 4.0f);
         dl.addText(at, ui::colour(m_flying ? ui::Colour::Cyan : ui::Colour::Mist), text);
     }

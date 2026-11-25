@@ -5,8 +5,15 @@ twod.pixelsPerUnit(64)                          -- one tile is 64 screen pixels:
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
 
 -- Until a dungeon exists (made in the 2D panel, Dungeon > Make dungeon) the screen says what to do; the game starts the moment there is one.
-local waiting = ui.open([[<rml><body><div style="position: absolute; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
-  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture and press Make dungeon.</div></body></rml>]])
+local waiting = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
+  div { display: block; }
+  #todo { position: absolute; top: 35%; left: 10%; width: 80%; font-size: 24dp; text-align: center; }
+</style></head><body>
+  <div id="todo">No dungeon yet. In the 2D tab at the bottom of the editor (or View > Panels > 2D): pick assets/kenney/tilesheet.png
+  as the tile picture, press Add tile picture, then Make dungeon.</div>
+</body></rml>]])
 
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls
 

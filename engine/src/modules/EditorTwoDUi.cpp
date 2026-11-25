@@ -598,11 +598,13 @@ void EditorModule::twodPanel() {
         // The palette: the atlas cells.
         const int cells = std::max(1, info->columns * info->rows);
         ui::inlineLabel("Tile");
+        // Big enough to tell the tiles apart by their picture (a brick from a coin), not only by their colour.
+        const float cell = std::round(fsz * 2.2f);
         for (int tile = 1; tile <= cells; ++tile) {
-            if (tile > 1) ui::sameLineIfFits(fsz * 1.6f);
+            if (tile > 1) ui::sameLineIfFits(cell + fsz * 0.2f);
             gui::pushId(tile);
             const glm::vec4 col = gui::toVec4(look(tile, 255));
-            if (gui::colorButton("##tile", col, gui::ColorEditFlags::NoTooltip | gui::ColorEditFlags::NoAlpha, glm::vec2(fsz * 1.4f, fsz * 1.4f))) m_twodTile = tile;
+            if (gui::colorButton("##tile", col, gui::ColorEditFlags::NoTooltip | gui::ColorEditFlags::NoAlpha, glm::vec2(cell, cell))) m_twodTile = tile;
             if (const ScriptTwoD::TilePicture pic = picture(tile); pic.texture)
                 gui::windowDrawList().addImage(pic.texture, gui::itemRectMin(), gui::itemRectMax(), glm::vec2(pic.uv.x, pic.uv.y), glm::vec2(pic.uv.z, pic.uv.w));
             if (m_twodTile == tile) gui::windowDrawList().addRect(gui::itemRectMin(), gui::itemRectMax(), kke::ui::rgba(255, 255, 255, 255), 0.0f, 2.0f);
