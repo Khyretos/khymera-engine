@@ -506,6 +506,7 @@ set(ENGINE_SOURCES
     src/modules/EditorCrowdUi.cpp
     src/modules/EditorDocsUi.cpp
     src/modules/EditorManualUi.cpp
+    src/modules/EditorAiUi.cpp
     src/modules/EditorZonesUi.cpp
     src/modules/EditorWiresUi.cpp
     src/modules/EditorLevelUi.cpp

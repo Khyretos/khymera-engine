@@ -14,7 +14,7 @@
 
 namespace kke::aitools {
 
-// Seconds on the clock the highlights and pulses fade by.
+// Seconds on a steady clock: what Highlight::until and Pulse::until are measured in.
 double now();
 
 // ---- Code highlights: a range the assistant wants the person to look at.
@@ -26,7 +26,7 @@ struct Highlight {
     std::string note;       // a short remark shown beside the range ("" none)
     double until = 0;       // now() when it fades; 0 = stays until cleared
 };
-// Marks a range in the Code tab with an optional note for `seconds` (0: until cleared); returns its id.
+// Marks a range of a file for the person to look at; `seconds` 0 keeps it until cleared. Returns its id.
 int highlightCode(const std::string& path, int line, int col, int endLine, int endCol, const std::string& note, double seconds = 0);
 std::vector<Highlight> highlights(const std::string& path = {}); // the live ones (all files when path is empty)
 void clearHighlights(const std::string& path = {});

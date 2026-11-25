@@ -4,6 +4,7 @@
 
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct sqlite3;
@@ -51,5 +52,15 @@ private:
 // wrong, one plain sentence each ("not a database", "integrity: ..."); empty when it is sound. `rows` gets the number of
 // entries in the engine's own kv table when the file has one (-1 when it has none).
 std::vector<std::string> checkDatabaseFile(const std::string& path, long long* rows = nullptr);
+// A syntax error in SQL text, found by SQLite's own parser (task 236: the Code view checks .sql files with nothing
+// to install). `at` is the byte where SQLite stopped reading.
+struct SqlProblem {
+    size_t at = 0;
+    std::string message;
+};
+
+// The syntax errors of SQL text, statement by statement (at most 50). Names (tables, columns) are not checked: the
+// text may be meant for a database this check does not have, so only what SQLite cannot even read is reported.
+std::vector<SqlProblem> checkSqlText(std::string_view sql);
 
 } // namespace kke::storage

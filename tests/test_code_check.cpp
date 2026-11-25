@@ -291,4 +291,33 @@ TEST(CheckFile, JsonLinesAndGameJson) {
 TEST(CheckFile, DatabasesAndMissingFiles) {
     EXPECT_TRUE(hasCode(checkFile("/no/such/file.lua"), "F001"));
     EXPECT_TRUE(hasCode(checkFile(scratch("notdb.db", "this is not a database, it is just some text long enough to be read as a header")), "D001"));
+// Task 236: C++ and SQL are checked too, with nothing to install.
+TEST(CodeCheck, CppBracketsStringsAndLibraries) {
+    const char* good = "#include \"kke/Game.h\"\n#define WRAP(x) { x\nint n = 1'000'000; char q = '}';\n"
+                       "const char* r = R\"x(a ) } \" (\n)x\"; // a } in a comment\n/* ( */ void f() { if (n) { g(\"}\"); } }\n";
+    EXPECT_TRUE(check(Lang::Cpp, good, "games/demo/src/a.cpp").empty());
+    const auto wrong = check(Lang::Cpp, "void f() {\n  g(1];\n}\n", "games/demo/src/a.cpp");
+    ASSERT_FALSE(wrong.empty());
+    EXPECT_EQ(wrong[0].code, "CPP002");
+    EXPECT_EQ(wrong[0].range.line, 2);
+    EXPECT_TRUE(hasCode(check(Lang::Cpp, "void f() {\n", "a.cpp"), "CPP001"));
+    EXPECT_TRUE(hasCode(check(Lang::Cpp, "}\n", "a.cpp"), "CPP002"));
+    EXPECT_TRUE(hasCode(check(Lang::Cpp, "/* never\n", "a.cpp"), "CPP003"));
+    EXPECT_TRUE(hasCode(check(Lang::Cpp, "auto s = \"open;\nint x;\n", "a.cpp"), "CPP004"));
+    // A game reaching past the engine to its libraries is warned; the engine itself may.
+    const auto lib = check(Lang::Cpp, "#include <SDL3/SDL.h>\n", "/home/me/kk-engine/games/demo/src/a.cpp");
+    ASSERT_TRUE(hasCode(lib, "CPP005"));
+    EXPECT_EQ(lib[0].severity, Severity::Warning);
+    EXPECT_TRUE(check(Lang::Cpp, "#include <SDL3/SDL.h>\n", "/home/me/kk-engine/engine/src/x.cpp").empty());
+}
+
+TEST(CodeCheck, SqlSyntaxBySqlite) {
+    EXPECT_TRUE(check(Lang::Plain, "CREATE TABLE t(a, b);\nSELECT a FROM t;\nSELECT x FROM not_here;\n", "q.sql").empty());
+    const auto d = check(Lang::Plain, "SELECT 1;\nSELEC a FROM t;\nSELECT 2;\n", "q.sql");
+    ASSERT_EQ(d.size(), 1u);
+    EXPECT_EQ(d[0].code, "SQL001");
+    EXPECT_EQ(d[0].range.line, 2);
+    EXPECT_NE(d[0].message.find("syntax error"), std::string::npos);
+    EXPECT_TRUE(hasCode(check(Lang::Plain, "SELECT (1;\n", "q.sql"), "SQL001"));
+    EXPECT_TRUE(check(Lang::Plain, "SELEC nothing", "notes.txt").empty()); // only .sql files
 }

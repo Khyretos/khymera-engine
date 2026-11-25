@@ -73,7 +73,12 @@ TOOLS = {
     "new": "Make a new game from the starter game.",
     "live": "Work in the editor that is open: run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, list the controls on screen (controls), take a picture, read problems.",
     "point": "Show the person where a button or field is in the editor: a glowing frame and arrow with your note, until they click it. Open its panel first if it is not on screen.",
+    "goto": "Open a file in the editor's Code view at a line, so the person sees it.",
+    "highlight": "Mark lines of a file in the Code view with a short note (it pulses for a few seconds): 'this is where the jump height is set'.",
+    "pulse": "Make a button or field in the editor pulse for 1 to 3 seconds so the person finds it; they can click it as usual.",
+    "suggest": "Propose a change to lines of a file: the person sees the diff in the Code view and presses Accept or Reject. Use it for code changes the person should check.",
 }
+EDITOR_ONLY = {"live", "point", "goto", "highlight", "pulse", "suggest"}  # need the open editor (its live link)
 WRITERS = {"write", "edit", "append", "set"}
 RESULT_CAP = 4000  # characters of one tool answer the model sees
 SYSTEM = """You are the AI assistant inside the Kreative Kompas Engine editor. You help one person make their game, \
@@ -83,7 +88,9 @@ use engine functions the docs name. Before a big change, say your plan in a few 
 say what you did. After changing a script, `run` the game and fix any error it prints. When something the game needs \
 is missing (a model, an animation, a sound), say so and offer to find one with `assets` or make one. When the person \
 should click or fill in something in the editor, show them where with `point` (open its panel first with `live` command \
-view.<panel>) and tell them what it does, one step at a time. Game work only: \
+view.<panel>) and tell them what it does, one step at a time. To show code, `goto` the file and `highlight` the lines; \
+to change code the person should check, `suggest` the new lines (they see a diff and accept or reject it). \
+Link manual pages as docs/... paths: the editor opens them in its Manual tab. Game work only: \
 never change the engine itself. The project: {project}."""
 
 
@@ -199,7 +206,7 @@ def post(url, body, key, timeout, content_type="application/json", headers=None)
 def tool_specs(extra, live=True):
     specs = []
     for name, line in TOOLS.items():
-        if name in ("live", "point") and not live:
+        if name in EDITOR_ONLY and not live:
             continue  # no editor to drive: started outside one, or the editor has no live link (KKE_LIVE)
         _, args = kke_agent.OPS[name]
         props, required = {}, []
@@ -428,7 +435,7 @@ def run_engine_tool(name, args, project, live_port, guard=None):
     if name not in TOOLS:
         raise Fail(f"no tool '{name}'")
     (guard or Guard(project, "never")).before(name, args)
-    if name in ("live", "point") and live_port and not args.get("port"):
+    if name in EDITOR_ONLY and live_port and not args.get("port"):
         args = {**args, "port": live_port}
     return kke_agent.call(name, **args)
 

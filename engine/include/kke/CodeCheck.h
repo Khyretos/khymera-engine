@@ -28,7 +28,9 @@ std::span<const ApiEntry> cppApi();
 
 // The problems in a file's text. Lua: the Lua checker (syntax, unknown engine functions, lockups ...).
 // JSON: the first parse error. YAML: tabs in the indent. RML/XML/HTML: tags that
-// don't close or close the wrong one. RCSS: unbalanced braces. Other languages: none (C++ comes from clangd).
+// don't close or close the wrong one. RCSS: unbalanced braces. C++: brackets, strings and comments that don't close,
+// and a game file that includes one of the engine's libraries (clangd, when installed, adds the compiler's view).
+// SQL (a .sql file, any `lang`): what SQLite's parser cannot read. Other languages: none.
 // Positions are 1-based (kke/Diagnostic.h). `file` is what each diagnostic names.
 std::vector<Diagnostic> check(Lang lang, std::string_view text, std::string_view file);
 

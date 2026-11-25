@@ -23,6 +23,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -86,6 +87,7 @@ struct AssistantState {
     std::unique_ptr<platform::Process> popOut; // the chat in its own window (Pop out); the panel waits while it runs
     bool alone = false;                         // this program is that window (KKE_EDITOR_PAGE=assistant)
     uint16_t editorPort = 0;                    // alone: the editor's live link, which its tools and Show me work on
+    bool focusInput = false;                    // assistantDraft: the box gets the keyboard next frame
 };
 
 AssistantState& state() {
@@ -319,6 +321,13 @@ bool EditorModule::assistantWindow() {
     return true;
 }
 
+void EditorModule::assistantDraft(const std::string& text) {
+    AssistantState& s = state();
+    std::snprintf(s.input, sizeof s.input, "%s", text.c_str());
+    s.focusInput = true;
+    showAssistant();
+}
+
 void EditorModule::showAssistant() {
     if (!m_prefs.showAssistant) {
         m_prefs.showAssistant = true;
@@ -467,7 +476,26 @@ void EditorModule::assistantPanel() {
             ui::icon(tb::Robot, ui::colour(ui::Colour::Orange));
             gui::sameLine();
             gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "Assistant");
-            gui::textUnformatted(l.text.c_str());
+            gui::textWrapped("%s", l.text.c_str());
+            // The manual pages it names (docs/....md): one click opens each in the Manual tab.
+            {
+                std::vector<std::string> pages;
+                for (size_t at = l.text.find("docs/"); at != std::string::npos; at = l.text.find("docs/", at + 5)) {
+                    size_t end = at;
+                    while (end < l.text.size() && (std::isalnum(static_cast<unsigned char>(l.text[end])) || std::strchr("/_-.#", l.text[end]))) ++end;
+                    std::string page = l.text.substr(at, end - at);
+                    while (!page.empty() && (page.back() == '.' || page.back() == '#')) page.pop_back();
+                    if (page.find(".md") != std::string::npos && std::find(pages.begin(), pages.end(), page) == pages.end()) pages.push_back(page);
+                }
+                for (size_t p = 0; p < pages.size() && !s.alone; ++p) {
+                    gui::pushId(int(p));
+                    const std::string name = fs::path(pages[p].substr(0, pages[p].find('#'))).stem().string();
+                    if (ui::button(tb::Book, name.c_str(), ("Open " + pages[p] + " in the editor's Manual tab.").c_str()) && !openManualPage(pages[p]))
+                        m_status = "No manual page " + pages[p] + " in this program's manual";
+                    gui::popId();
+                    if (p + 1 < pages.size()) gui::sameLine();
+                }
+            }
             break;
         case Line::Kind::Tool:
             if (const size_t split = l.detail.find(kPointSplit); l.text == "point" && split != std::string::npos) { // pointed: show it again
@@ -524,6 +552,10 @@ void EditorModule::assistantPanel() {
     // What you say: typed (Ctrl+Enter sends) or spoken (the microphone button: press, talk, press again).
     gui::beginDisabled(running);
     // Enter sends, Ctrl+Enter starts a new line (as chat boxes do).
+    if (s.focusInput) { // Ctrl+L put the code in: the keyboard goes to the box, to add the question
+        gui::setKeyboardFocusHere();
+        s.focusInput = false;
+    }
     const bool enter = gui::inputTextMultiline("##say", s.input, sizeof s.input, glm::vec2(-fs * 2.6f, gui::textLineHeightWithSpacing() * 3.0f),
                                                gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::CtrlEnterForNewLine);
     ui::explain("Say", "What you want, in your own words. Enter sends; Ctrl+Enter starts a new line.");

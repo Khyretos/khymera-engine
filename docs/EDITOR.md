@@ -474,7 +474,10 @@ preview beside it ("Show preview" at the end of the tabs).
   checked: Lua by the Lua checker (syntax, unknown engine functions with
   "did you mean", loops that never end, typos), JSON by its parser, YAML
   for tabs in the indent, RML/XML/HTML for tags that don't close, RCSS
-  for braces. Each problem is underlined (red error, amber warning, a
+  for braces, C++ for brackets, strings and comments that don't close
+  (and a game file that includes SDL, Jolt, ImGui and the like instead of
+  the `kke/` API), SQL (`.sql`) by SQLite's own parser. Nothing has to be
+  installed for any of these. Each problem is underlined (red error, amber warning, a
   faint line for a hint), marked with a dot in the gutter and listed in
   Problems at the bottom (click a row to go there). The status bar counts
   the open file's errors and warnings.
@@ -487,6 +490,18 @@ preview beside it ("Show preview" at the end of the tabs).
   from `tools/editor/gen_cpp_api.py`, run it after a public header
   changes) and the words in the file. Click one, or Ctrl+Space for the
   first; Esc hides the list.
+- **Ask the AI about code** (task 236, as continue.dev does it). **Ctrl+I**
+  on a line or a selection opens a bar above the code: say what should
+  change and press Enter. The assistant answers with a **suggested edit**:
+  a diff above the code (red lines go, green lines come) with **Accept**
+  (the lines change, unsaved, so Ctrl+Z and Ctrl+S work as usual),
+  **Reject** and **Show the lines**. Nothing changes before you accept.
+  **Ctrl+L** puts the selected lines in the chat's box, to ask about them.
+  When the assistant shows you code it opens the file at the line and
+  marks the lines with a band and its note (pulsing for a few seconds);
+  when it shows you a button, the button pulses for 1 to 3 seconds and
+  you can click it as usual. Agents use the same through the live link:
+  `goto`, `highlight`, `pulse`, `suggest` (docs/AGENT_TOOLS.md "AI tools").
 - **Language servers.** If `clangd` or `lua-language-server` is on PATH
   (or named by `KKE_CLANGD` / `KKE_LUA_LS`), it starts the first time a
   file of its language opens. Its errors join the underlines and

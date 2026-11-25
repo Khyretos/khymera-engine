@@ -282,6 +282,25 @@ std::string sizeWords(uintmax_t bytes) {
 
 } // namespace
 
+bool EditorModule::openManualPage(const std::string& docPath) {
+    // docs/X.md is runtime/manual/X.html (tools/docs_site/offline_manual.py); an anchor (#part) is left off.
+    ManualState& s = manual();
+    if (!s.scanned) scan(s);
+    std::string rel = docPath.substr(0, docPath.find('#'));
+    if (rel.rfind("docs/", 0) == 0) rel = rel.substr(5);
+    if (rel.size() > 3 && rel.compare(rel.size() - 3, 3, ".md") == 0) rel = rel.substr(0, rel.size() - 3) + ".html";
+    const fs::path want = s.folder / rel;
+    for (size_t i = 0; i < s.pages.size(); ++i) {
+        std::error_code ec;
+        if (s.pages[i].file == want || fs::equivalent(s.pages[i].file, want, ec)) {
+            s.picked = int(i);
+            m_tab = Tab::Manual;
+            return true;
+        }
+    }
+    return false;
+}
+
 void EditorModule::manualPage() {
     ManualState& s = manual();
     if (!s.scanned) scan(s);

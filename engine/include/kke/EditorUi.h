@@ -169,6 +169,8 @@ void explain(const char* what, const char* explanation, const char* shortcut = n
 // drawn with that name (any case, "##id" ignored) opens (a section), scrolls into view and is outlined for a couple of
 // seconds; a name no panel draws within five seconds is dropped. An empty name clears it.
 void reveal(const char* name);
+// The same, pulsing for `seconds` (1 to 3) instead of a steady outline: the AI's "here it is" (task 236, kke/AiTools.h pulse).
+void pulse(const char* name, double seconds);
 // The name ui::reveal is waiting for, or "" (tests).
 const char* revealing();
 // The assistant's pointer ("Show me"): a glowing frame, an arrow and a bubble with `note` on the control

@@ -19,6 +19,7 @@
 #include "EditorLsp.h"
 #include "../ProjectList.h"
 
+#include "kke/AiTools.h"
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
@@ -31,6 +32,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -59,6 +61,7 @@ struct CodeFile {
     std::vector<code::State> lineState;
     std::vector<size_t> lineStart;
     int cursor = 0;      // where the typing cursor is (byte offset), as of the last frame
+    int selFrom = 0, selTo = 0; // the selection (byte offsets, from <= to), as of the last frame: Ctrl+I and Ctrl+J use it
     int setCursor = -1;  // put it here next frame (after a completion)
     bool refocus = false;// give the text box the keyboard next frame
     bool changedOnDisk = false;
@@ -160,6 +163,8 @@ int editCallback(gui::TextEdit& data) {
             }
         }
         f->cursor = data.cursorPos;
+        f->selFrom = std::min(data.selectionStart, data.selectionEnd);
+        f->selTo = std::max(data.selectionStart, data.selectionEnd);
     }
     return 0;
 }
@@ -771,8 +776,14 @@ CodeState& EditorModule::code() const {
 bool EditorModule::openCode(const std::string& path, std::string* error) {
     CodeState& c = code();
     std::string why;
+    // The text box is one box for every tab: while it has the keys it keeps its own copy of the text, so a switch to
+    // another file must let go of it first, or it shows (and writes) the old file's text in the new one.
+    auto release = [&](int to) {
+        if (to != c.current) gui::releaseTextBox();
+    };
     for (size_t i = 0; i < c.files.size(); ++i)
         if (c.files[i].path == path) {
+            release(int(i));
             c.current = c.pendingFocus = int(i);
             m_tab = Tab::Code;
             return true;
@@ -791,6 +802,7 @@ bool EditorModule::openCode(const std::string& path, std::string* error) {
     f.markdown = isMarkdown(path);
     f.lang = code::langForPath(path);
     c.files.push_back(std::move(f));
+    release(int(c.files.size()) - 1);
     c.current = c.pendingFocus = int(c.files.size()) - 1;
     c.status.clear();
     m_tab = Tab::Code;
@@ -944,7 +956,7 @@ void EditorModule::codePage() {
         ui::gap();
         if (ui::section(tb::InfoCircle, "What the Code tab does", false, "Checking, completion and docs while you type.")) {
             ui::hint("Lua, C++, JSON, YAML, RML and Markdown open in colour; Markdown also shows a preview beside the text. Problems are underlined "
-                     "as you type (hover one to read it) and listed in Problems. Completion pops up under the cursor (Ctrl+Space takes the first); "
+                     "as you type (hover one to read it) and listed in Problems: Lua, JSON, YAML, RML, RCSS, C++ and SQL are checked with nothing to install. Completion pops up under the cursor (Ctrl+Space takes the first); "
                      "hovering an engine function shows its docs. Ctrl+S saves. With clangd or lua-language-server on PATH they add their own "
                      "errors and completion.");
             ui::endSection();
@@ -978,6 +990,8 @@ void EditorModule::codePage() {
         if (ui::button(tb::X, "Keep mine", "Keep the text here; Ctrl+S writes it over the file.")) f.changedOnDisk = false;
     }
 
+    codeAiStrip(f.path, f.text, f.cursor, f.selFrom, f.selTo); // task 236: the AI's suggested edits and Ctrl+I / Ctrl+J
+    const std::vector<aitools::Highlight> marks = aitools::highlights(f.path);
     const std::vector<Diagnostic> problems = fileProblems(c, f);
     const glm::vec2 avail = gui::contentRegionAvail();
     const bool both = f.markdown && f.preview;
@@ -1063,6 +1077,19 @@ void EditorModule::codePage() {
                 }
             } else if (worst[size_t(l) + 1] >= 0) {
                 page.addCircleFilled(glm::vec2(top.x + charW * 0.7f, at.y + lineH * 0.5f), charW * 0.3f, severityColour(Severity(worst[size_t(l) + 1])));
+            }
+            // The AI's highlights (task 236): a band behind the lines it points at, pulsing while it is new, and its note.
+            for (const aitools::Highlight& h : marks) {
+                if (l + 1 < h.line || l + 1 > std::max(h.line, h.endLine)) continue;
+                // A timed one (1 to 3 s) pulses until it fades; one that stays is a steady band.
+                const float pulse = h.until > 0.0 ? 0.5f + 0.5f * float(std::sin(aitools::now() * 6.0)) : 0.0f;
+                const float x0 = l + 1 == h.line ? at.x + xOf(line, size_t(std::max(h.col, 1) - 1), false) : at.x;
+                const float x1 = l + 1 == h.endLine && h.endCol > 0 ? at.x + xOf(line, size_t(h.endCol), false) : box.clipMax.x;
+                dl.addRectFilled(glm::vec2(x0, at.y), glm::vec2(std::max(x1, x0 + charW), at.y + lineH), ui::colour(ui::Colour::Neon, 0.18f + 0.22f * pulse));
+                if (l + 1 == h.line && !h.note.empty()) {
+                    const float nx = at.x + xOf(line, line.size(), false) + charW * 3.0f;
+                    dl.addText(glm::vec2(nx, at.y), ui::colour(ui::Colour::Neon, 0.9f), ("<- " + h.note).c_str());
+                }
             }
             // The text in colour, measured as the text box measures it (tabs are ImGui's tab glyph).
             code::State hs = f.lineState[size_t(l)];

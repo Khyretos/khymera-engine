@@ -208,6 +208,137 @@ void checkBraces(std::string_view text, std::string_view file, std::vector<Diagn
     for (size_t at : open) out.push_back(problem("rcss", file, text, at, 1, Severity::Error, "C001", "This '{' is never closed (add '}')"));
 }
 
+// C++ (task 236: checked with nothing to install; a compiler or clangd says more). Brackets that do not match, a string
+// or comment that never ends, and a game file that includes one of the engine's libraries instead of its kke/ API
+// (AGENTS.md rule 8: a library update would then break the game).
+void checkCpp(std::string_view text, std::string_view file, std::vector<Diagnostic>& out) {
+    struct Open {
+        char c;
+        size_t at;
+    };
+    std::vector<Open> open;
+    const std::string path = std::filesystem::path(std::string(file)).generic_string();
+    auto under = [&](const char* dir) { return path.rfind(dir, 0) == 0 || path.find(std::string("/") + dir) != std::string::npos; };
+    const bool engineFile = under("engine/") || under("tests/") || under("tools/");
+    static const std::pair<const char*, const char*> kLibs[] = {
+        {"JPH/", "Jolt"}, {"Jolt/", "Jolt"}, {"SDL3/", "SDL"}, {"SDL2/", "SDL"}, {"SDL.h", "SDL"}, {"RmlUi/", "RmlUi"},
+        {"imgui", "ImGui"}, {"vulkan/", "Vulkan"}, {"volk.h", "Vulkan"}, {"enet/", "ENet"}, {"miniaudio", "miniaudio"},
+        {"box2d/", "Box2D"}, {"sqlite3", "SQLite"},
+    };
+    auto closer = [](char c) { return c == '(' ? ')' : c == '[' ? ']' : '}'; };
+    const size_t n = text.size();
+    bool lineStart = true;
+    for (size_t i = 0; i < n; ++i) {
+        const char c = text[i];
+        if (c == '\n') {
+            lineStart = true;
+            continue;
+        }
+        if (c == ' ' || c == '\t' || c == '\r') continue;
+        const bool first = lineStart;
+        lineStart = false;
+        if (first && c == '#') { // a preprocessor line (with its \ continuations): only #include is looked at
+            size_t e = i;
+            while (e < n && !(text[e] == '\n' && (e == 0 || text[e - 1] != '\\'))) ++e;
+            const std::string_view line = text.substr(i, e - i);
+            const size_t inc = line.find("include");
+            const size_t lt = line.find('<');
+            if (!engineFile && inc != std::string_view::npos && lt != std::string_view::npos && lt > inc) {
+                const std::string_view header = line.substr(lt + 1, line.find('>', lt) == std::string_view::npos ? 0 : line.find('>', lt) - lt - 1);
+                for (const auto& [prefix, lib] : kLibs)
+                    if (header.rfind(prefix, 0) == 0) {
+                        out.push_back(problem("c++", file, text, i + lt, header.size() + 2, Severity::Warning, "CPP005",
+                                              std::string("A game uses the engine's kke/ API, not ") + lib +
+                                                  " itself: a " + lib + " update would break this file. Include the kke/ header instead."));
+                        break;
+                    }
+            }
+            i = e - 1;
+            continue;
+        }
+        if (c == '/' && i + 1 < n && text[i + 1] == '/') {
+            while (i < n && text[i] != '\n') ++i;
+            --i;
+            continue;
+        }
+        if (c == '/' && i + 1 < n && text[i + 1] == '*') {
+            const size_t e = text.find("*/", i + 2);
+            if (e == std::string_view::npos) {
+                out.push_back(problem("c++", file, text, i, 2, Severity::Error, "CPP003", "A comment that never ends (no */)"));
+                return;
+            }
+            i = e + 1;
+            continue;
+        }
+        if (c == '"') {
+            // A raw string R"x( ... )x" (also u8R, LR, uR, UR) runs to its own end and may hold new lines.
+            if (i > 0 && text[i - 1] == 'R') {
+                const size_t paren = text.find('(', i + 1);
+                if (paren != std::string_view::npos && paren - i - 1 <= 16) {
+                    const std::string endMark = ")" + std::string(text.substr(i + 1, paren - i - 1)) + "\"";
+                    const size_t e = text.find(endMark, paren + 1);
+                    if (e == std::string_view::npos) {
+                        out.push_back(problem("c++", file, text, i, 1, Severity::Error, "CPP004", "A raw string that never ends (no " + endMark + ")"));
+                        return;
+                    }
+                    i = e + endMark.size() - 1;
+                    continue;
+                }
+            }
+            size_t e = i + 1;
+            while (e < n && text[e] != '"' && text[e] != '\n') e += text[e] == '\\' ? 2 : 1;
+            if (e >= n || text[e] == '\n') {
+                out.push_back(problem("c++", file, text, i, 1, Severity::Error, "CPP004", "A string that never ends on its line (no closing \")"));
+                i = std::min(e, n) - 1;
+                continue;
+            }
+            i = e;
+            continue;
+        }
+        if (c == '\'') {
+            // 1'000'000: a digit separator, not a character.
+            size_t b = i;
+            while (b > 0 && identChar(text[b - 1])) --b;
+            if (b < i && std::isdigit(static_cast<unsigned char>(text[b]))) continue;
+            size_t e = i + 1;
+            while (e < n && text[e] != '\'' && text[e] != '\n') e += text[e] == '\\' ? 2 : 1;
+            if (e >= n || text[e] == '\n') {
+                out.push_back(problem("c++", file, text, i, 1, Severity::Error, "CPP004", "A character that never ends on its line (no closing ')"));
+                i = std::min(e, n) - 1;
+                continue;
+            }
+            i = e;
+            continue;
+        }
+        if (c == '(' || c == '[' || c == '{') {
+            open.push_back({c, i});
+        } else if (c == ')' || c == ']' || c == '}') {
+            if (open.empty()) {
+                out.push_back(problem("c++", file, text, i, 1, Severity::Error, "CPP002", std::string("A '") + c + "' with nothing open before it"));
+            } else if (closer(open.back().c) != c) {
+                int line = 0, col = 0;
+                lineColOf(text, open.back().at, line, col);
+                out.push_back(problem("c++", file, text, i, 1, Severity::Error, "CPP002",
+                                      std::string("This '") + c + "' closes the '" + open.back().c + "' of line " + std::to_string(line) +
+                                          ", which wants a '" + closer(open.back().c) + "'"));
+                open.pop_back();
+            } else {
+                open.pop_back();
+            }
+        }
+        if (out.size() >= 50) return;
+    }
+    for (const Open& o : open)
+        out.push_back(problem("c++", file, text, o.at, 1, Severity::Error, "CPP001",
+                              std::string("This '") + o.c + "' is never closed (add '" + closer(o.c) + "')"));
+}
+
+// SQL (.sql): SQLite's own parser reads it (kke/storage/SqliteStore.h); only what it cannot read is reported.
+void checkSql(std::string_view text, std::string_view file, std::vector<Diagnostic>& out) {
+    for (const storage::SqlProblem& p : storage::checkSqlText(text))
+        out.push_back(problem("sql", file, text, p.at, 1, Severity::Error, "SQL001", p.message));
+}
+
 std::string extOf(std::string_view file) {
     std::string e = std::filesystem::path(std::string(file)).extension().string();
     for (char& c : e) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -284,13 +415,16 @@ std::vector<Diagnostic> check(Lang lang, std::string_view text, std::string_view
         break;
     case Lang::Json: checkJson(text, file, out); break;
     case Lang::Yaml: checkYaml(text, file, out); break;
+    case Lang::Cpp: checkCpp(text, file, out); break;
     case Lang::Markup: {
         const std::string e = extOf(file);
         if (e == ".rcss" || e == ".css") checkBraces(text, file, out);
         else checkMarkup(text, file, e == ".html" || e == ".htm", out);
         break;
     }
-    default: break;
+    default:
+        if (extOf(file) == ".sql") checkSql(text, file, out);
+        break;
     }
     return out;
 }

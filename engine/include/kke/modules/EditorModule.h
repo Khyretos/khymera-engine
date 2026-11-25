@@ -338,6 +338,20 @@ public:
     // The AI assistant (task 227c, EditorAssistantUi.cpp, docs/ASSISTANT.md): a chat in the right side bar with your own
     // model, which makes the game with you through the engine's tools (tools/agent/kke_assistant.py, one run per turn).
     void showAssistant();
+    // Puts text in the chat's box (not sent) and shows the chat with the keyboard in the box: Ctrl+L in the Code view.
+    void assistantDraft(const std::string& text);
+    // Shows a manual page in the Manual tab by its docs path ("docs/LEVEL.md", "docs/manual/editor.md#2d"). False when the
+    // program has no such page.
+    bool openManualPage(const std::string& docPath);
+    // The AI tools in the panels (task 236, EditorAiUi.cpp): the suggested edits and the Ctrl+I / Ctrl+L asks above the
+    // Code view's text, and the pulses on controls.
+    void codeAiStrip(const std::string& path, const std::string& text, int cursor, int selFrom, int selTo);
+    void aiTick();
+    bool m_aiAskOpen = false, m_aiAskFocus = false;
+    std::string m_aiAskPath;
+    int m_aiAskLine = 1, m_aiAskEnd = 1;
+    char m_aiAskBuf[512] = {};
+    // The assistant's chat, docked lower right (or the whole window when it runs on its own).
     void assistantPanel();
     // The assistant in a window of its own (Kees 2026-11-24: "it can float as its own window"): Pop out starts this
     // program again with KKE_EDITOR_PAGE=assistant, which shows only the chat and works on this editor over its live

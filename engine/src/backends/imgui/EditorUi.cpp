@@ -515,6 +515,7 @@ namespace {
 int g_quietTips = 0; // > 0: the widget's own tip is left out (an explain() follows it)
 const char* g_tipLabel = nullptr; // the visible name of the control tip() is called for (button, menu row...), for ui::point
 void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max);
+bool revealHere(const char* name, ImVec2 min, ImVec2 max);
 } // namespace
 
 namespace {
@@ -564,6 +565,7 @@ void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
     if (text && *text) tipaudit::noteTip(), uiprobe::noteTip(text);
     pointHere(g_tipLabel, text, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+    if (g_tipLabel && *g_tipLabel) revealHere(g_tipLabel, ImGui::GetItemRectMin(), ImGui::GetItemRectMax()); // buttons and menu rows pulse too (ui::pulse)
     g_tipLabel = nullptr;
     if (g_quietTips > 0) return;
     if (text && *text && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", text); // wraps (rule 7)
@@ -587,6 +589,8 @@ namespace {
 struct Reveal {
     std::string name;
     double asked = 0.0, found = 0.0;
+    double seconds = 3.5; // how long it shows once found
+    bool pulsing = false; // ui::pulse: it beats instead of a steady outline
 } g_reveal;
 
 bool sameName(const char* a, const std::string& b) {
@@ -607,7 +611,7 @@ bool revealHere(const char* name, ImVec2 min, ImVec2 max) {
         g_reveal.name.clear();
         return false;
     }
-    if (g_reveal.found != 0.0 && now - g_reveal.found > 3.5) {
+    if (g_reveal.found != 0.0 && now - g_reveal.found > g_reveal.seconds) {
         g_reveal.name.clear();
         return false;
     }
@@ -620,7 +624,13 @@ bool revealHere(const char* name, ImVec2 min, ImVec2 max) {
     }
     const float pad = ImGui::GetFontSize() * 0.2f;
     // Fades out over the last second, so it is noticed and then gets out of the way.
-    const float a = float(std::clamp(3.5 - (now - g_reveal.found), 0.0, 1.0));
+    float a = float(std::clamp(g_reveal.seconds - (now - g_reveal.found), 0.0, 1.0));
+    if (g_reveal.pulsing) { // three beats a second, a soft glow behind the outline
+        const float beat = 0.5f + 0.5f * float(std::sin((now - g_reveal.found) * 6.2831853 * 1.5));
+        const float grow = pad * (1.0f + 2.0f * beat);
+        w->DrawList->AddRectFilled(ImVec2(min.x - grow, min.y - grow), ImVec2(max.x + grow, max.y + grow), colour(Colour::Neon, a * 0.18f * beat), grow * 2.0f);
+        a *= 0.45f + 0.55f * beat;
+    }
     w->DrawList->AddRect(ImVec2(min.x - pad, min.y - pad), ImVec2(max.x + pad, max.y + pad), colour(Colour::Orange, a), pad * 2.0f,
                          std::max(2.0f, pad));
     return true;
@@ -801,11 +811,17 @@ const std::vector<std::string>& controlsOnScreen() {
 }
 
 void reveal(const char* name) {
-    g_reveal = Reveal{};
+    g_reveal = Reveal{}; // a steady outline for 3.5 s (pulse sets its own)
     if (!name || !*name) return;
     const char* end = ImGui::FindRenderedTextEnd(name);
     g_reveal.name.assign(name, end);
     g_reveal.asked = ImGui::GetCurrentContext() ? ImGui::GetTime() : 0.0;
+}
+
+void pulse(const char* name, double seconds) {
+    reveal(name);
+    g_reveal.seconds = std::clamp(seconds, 1.0, 3.0);
+    g_reveal.pulsing = true;
 }
 
 const char* revealing() { return g_reveal.name.c_str(); }

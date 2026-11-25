@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**172 files cited, 0 still to trace** (the list is in
+**173 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2991,6 +2991,21 @@ text being composed shows in the focused text field, underlined, and the
 IME's candidate window opens at the caret (SystemInterface::ActivateKeyboard
 sets SDL's text input area). Set with Rml::SetTextInputHandler() before
 Rml::Initialise(). Adapted from RmlUi's SDL backend (MIT).
+```
+
+## `engine/src/modules/EditorAiUi.cpp`
+
+```text
+The AI tools in the editor's panels (task 236, Kees 2026-11-24): what the assistant shows lands where the person is.
+The lists are filled by the live link, the kke commands and MCP (kke/AiTools.h); here they are drawn:
+  - a suggested edit (a diff) above the Code view's text, with Accept and Reject;
+  - Ctrl+I in the Code view: ask the AI to change the selected lines (it answers with a suggested edit);
+  - Ctrl+L in the Code view: ask about the selected lines in the chat (the lines go in as the question's context);
+  - a pulse on a control (1 to 3 s) where the AI says "here it is";
+  - code highlights are drawn by the Code view itself (EditorCodeUi.cpp), under the text.
+Learned from continue.dev's editor actions (Ctrl+I edit with an accept or reject diff, Ctrl+L add the selection to
+the chat): https://docs.continue.dev (2025). Written anew for this editor.
+include "kke/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorProcessUi.cpp`

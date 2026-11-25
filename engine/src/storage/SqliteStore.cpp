@@ -274,6 +274,48 @@ std::vector<std::string> checkDatabaseFile(const std::string& path, long long* r
     }
     sqlite3_close(db);
     return problems;
+std::vector<SqlProblem> checkSqlText(std::string_view sql) {
+    std::vector<SqlProblem> out;
+    sqlite3* db = nullptr;
+    if (sqlite3_open_v2(":memory:", &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_MEMORY, nullptr) != SQLITE_OK) {
+        sqlite3_close(db);
+        return out;
+    }
+    const std::string text(sql);
+    const char* begin = text.c_str();
+    const char* end = begin + text.size();
+    const char* at = begin;
+    while (at < end && out.size() < 50) {
+        sqlite3_stmt* st = nullptr;
+        const char* tail = nullptr;
+        const int rc = sqlite3_prepare_v2(db, at, static_cast<int>(end - at), &st, &tail);
+        if (st) sqlite3_finalize(st);
+        if (rc == SQLITE_OK) {
+            if (!tail || tail <= at) break;
+            at = tail;
+            continue;
+        }
+        // Parsing comes before names are looked up, so "no such table" means the statement itself reads fine.
+        const std::string msg = sqlite3_errmsg(db);
+        const bool incomplete = msg.find("incomplete input") != std::string::npos;
+        const bool syntax = incomplete || msg.find("syntax error") != std::string::npos || msg.find("unrecognized token") != std::string::npos;
+        const int off = sqlite3_error_offset(db);
+        size_t pos = off >= 0 ? static_cast<size_t>(at - begin) + static_cast<size_t>(off) : static_cast<size_t>(at - begin);
+        if (incomplete) pos = text.size();
+        pos = std::min(pos, text.size());
+        if (syntax) out.push_back({pos, msg});
+        // Go on after this statement: from the next ';' at or after where it failed (or where it ended, when it read fine).
+        const size_t from = syntax ? pos : static_cast<size_t>((tail && tail > at ? tail : at) - begin);
+        if (!syntax && tail && tail > at) {
+            at = tail;
+            continue;
+        }
+        const size_t semi = text.find(';', from);
+        if (semi == std::string::npos) break;
+        at = begin + semi + 1;
+    }
+    sqlite3_close(db);
+    return out;
 }
 
 } // namespace kke::storage
