@@ -127,9 +127,16 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         float liftTo = 0.0f;
         if (ray && settings.liftMaxDegrees > 0.0f) {
             const float enough = settings.armLength * settings.liftBelow;
-            if (clearArm(pivot, straight, settings.armLength, settings.probeRadius, settings.probeRays, ray) < enough) {
+            const float flat = clearArm(pivot, straight, settings.armLength, settings.probeRadius, settings.probeRays, ray);
+            if (flat < enough) {
+                // A wall too tall to clear (CB PC MVP45: an outer wall 0.9 m behind you, the camera at your
+                // shoulder for five minutes): no step gives `enough`, so the arm takes the step that gives it
+                // the most room, high over you and looking down, once that is clearly more than flat.
+                float best = flat * 1.25f;
                 for (float d = 10.0f; d <= settings.liftMaxDegrees + 1e-3f; d += 10.0f) {
-                    if (clearArm(pivot, lifted(d), settings.armLength, settings.probeRadius, settings.probeRays, ray) >= enough) { liftTo = d; break; }
+                    const float len = clearArm(pivot, lifted(d), settings.armLength, settings.probeRadius, settings.probeRays, ray);
+                    if (len >= enough) { liftTo = d; break; }
+                    if (len > best) { best = len; liftTo = d; }
                 }
             }
         }

@@ -133,6 +133,54 @@ TEST(CameraRig, TheArmSwingsUpOverAWallAtYourBack) {
     EXPECT_NEAR(cam.position.z, rig.settings.armLength * std::cos(glm::radians(10.0f)), 0.05f);
 }
 
+// CB PC MVP45: standing beside a wall that runs along the camera's arm (the red house on your right),
+// the fan of rays round the arm met it a little way back and held the camera 0.9 m away for five
+// minutes, with nothing between it and the head. A wall 5 cm right of the arm: the arm stays long.
+TEST(CameraRig, AWallBesideTheArmDoesNotShortenIt) {
+    kke::CameraRig rig;
+    rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z, right is +X; the pivot is 0.45 m right of the head
+    rig.settings.positionLag = 0.0f;
+    const float wallX = 0.45f + 0.05f;
+    auto wallRight = [wallX](const glm::vec3& from, const glm::vec3& dir, float maxD) {
+        if (from.x < wallX && dir.x > 1e-4f) return std::min(maxD, (wallX - from.x) / dir.x);
+        return maxD;
+    };
+    kke::Camera cam;
+    for (int i = 0; i < 60; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallRight, cam);
+    EXPECT_GT(rig.currentArmLength(), rig.settings.armLength * 0.9f);
+    EXPECT_LT(cam.position.x, wallX) << "still on this side of the wall";
+}
+
+// CB PC MVP45: an outer wall 4.5 m tall, 0.9 m behind you: no lift clears it, and the camera sat at
+// the shoulder for five minutes. It now takes the lift with the most room: high over you, looking
+// down, further away than the wall's 0.9 m would let it be level.
+TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
+    kke::CameraRig rig;
+    rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z
+    rig.settings.positionLag = 0.0f;
+    rig.settings.liftMaxDegrees = 50.0f; // no step clears the wall: the best one is taken
+    auto tallWall = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
+        if (from.z < 0.9f && dir.z > 1e-4f) {
+            const float t = (0.9f - from.z) / dir.z;
+            if (t < maxD && from.y + dir.y * t < 4.5f) return t;
+        }
+        return maxD;
+    };
+    kke::Camera level;
+    { // what it was: the level arm, 0.9 m of room
+        kke::CameraRig flat = rig;
+        flat.settings.liftMaxDegrees = 0.0f;
+        for (int i = 0; i < 60; ++i) flat.update(1.0f / 60.0f, glm::vec3(0.0f), tallWall, level);
+    }
+    kke::Camera cam;
+    for (int i = 0; i < 120; ++i) rig.update(1.0f / 60.0f, glm::vec3(0.0f), tallWall, cam);
+    const glm::vec3 pivot(0.45f, 1.5f, 0.0f);
+    EXPECT_GT(glm::length(cam.position - pivot), glm::length(level.position - pivot) * 1.25f);
+    EXPECT_GT(cam.position.y, 2.5f) << "up over you";
+    EXPECT_LT(cam.position.z, 0.9f) << "still in front of the wall";
+    EXPECT_LT(cam.target.y, cam.position.y) << "looking down at you";
+}
+
 TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {
     kke::CameraRig rig;
     rig.addLook(90.0f, 500.0f);

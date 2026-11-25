@@ -43,7 +43,7 @@ public:
         // shorter than liftBelow of armLength, it swings up over the obstacle, up to liftMaxDegrees,
         // so you still see yourself from above instead of a close-up shoulder (CB PC MVP42). 0 = off.
         float liftBelow = 0.5f;
-        float liftMaxDegrees = 55.0f;
+        float liftMaxDegrees = 70.0f;  // past it the camera would look straight down
         float liftSpeed = 120.0f;       // degrees per second the arm swings up or back down
         float positionLag = 14.0f;      // 1/s; 0 = rigid
         float orbitDistance = 6.0f;

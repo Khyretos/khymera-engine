@@ -18,6 +18,14 @@
 --                            Run it with KKE_OPTION_RIVAL=0.
 
 local mode = kke.option and kke.option("proof")
+-- KKE_OPTION_CAMPOS=1: at 2 s you stand where the PC camera stuck at your shoulder (MVP45: an outer
+-- wall 0.9 m behind you); with KKE_OPTION_CAMLOG=1 the log says how far the camera is.
+if kke.option and kke.option("campos") then
+  local t0 = kke.time()
+  hook.Add("Tick", "cb.proof.campos", function()
+    if kke.time() - t0 > 2 then player.teleport(Vec(-37, 0, -5.2)); hook.Remove("Tick", "cb.proof.campos") end
+  end)
+end
 
 -- KKE_OPTION_CAMLOG=1 (any mode, also a plain match): every 5 s, where your
 -- camera is against your body, for the PC MVP41 frames at 360 and 600 s where
