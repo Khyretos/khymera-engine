@@ -52,7 +52,9 @@ public:
     // `mesh` is in world space (its rest shape is where it starts).
     // 0 = failed.
     virtual Handle spawn(const TetMeshData& mesh, const Material& material, const SpawnOptions& options) = 0;
+    // Removes a body and its pieces.
     virtual void remove(Handle handle) = 0;
+    // The soft-body scene the bodies live in.
     virtual SoftScene* scene() = 0;
     // Every piece of the object (one until it breaks).
     virtual void forEachPiece(Handle handle, const std::function<void(SoftMesh&)>& fn) = 0;
@@ -63,13 +65,18 @@ public:
 // (kke_physics_lab bodies) and the tests.
 class BareHost : public Host {
 public:
+    // A host on `scene` (the caller keeps it).
     explicit BareHost(SoftScene* scene) : m_scene(scene) {}
     ~BareHost() override;
     BareHost(const BareHost&) = delete;
     BareHost& operator=(const BareHost&) = delete;
+    // Adds the body to the bare scene (0 = failed: lastError() says why).
     Handle spawn(const TetMeshData& mesh, const Material& material, const SpawnOptions& options) override;
+    // Removes the body from the scene and frees it.
     void remove(Handle handle) override;
+    // The scene it was made on.
     SoftScene* scene() override { return m_scene; }
+    // Every piece of the body.
     void forEachPiece(Handle handle, const std::function<void(SoftMesh&)>& fn) override;
     // Why the last spawn() returned 0.
     const std::string& lastError() const { return m_lastError; }
@@ -87,6 +94,7 @@ enum class Case : uint8_t { ShieldBlock, SwordOnArm, Arrow, All };
 // The case's name.
 const char* caseName(Case c);
 const char* caseLabel(Case c);  // for a panel ("Sword on the shield")
+// Reads a case by its name; false for an unknown one.
 bool parseCase(const std::string& text, Case& out);
 
 // A camera position for the lab (cameraShot() below).
@@ -146,13 +154,19 @@ public:
     // more parts a frame and returns true once everyone is there. start()
     // finishes a build still going. Parts appear in the same order as build().
     void beginBuild();
+    // Spawns up to `parts` more parts; true once everyone is there.
     bool buildSome(int parts);
+    // True while a build spread over frames is not finished.
     bool building() const { return m_buildNext < m_buildJobs; }
+    // Removes every person and part, and stops the case.
     void clear();
     // Starts a case on every person (restarts it if running).
     void start(Case c);
+    // True while a case runs.
     bool running() const { return m_caseTime >= 0.0f; }
+    // Seconds since the case started (below 0: none running).
     float caseTime() const { return m_caseTime; }
+    // The case started last.
     Case currentCase() const { return m_case; }
     // Call once per FEMFX step, before it, with the step's dt.
     void step(float dt);
@@ -189,10 +203,12 @@ public:
     Shot shot(Case c, float aspect, float fovDegrees, float leftShare = 0.0f) const;
 
 private:
+    // One soft body of the lab: a flesh segment, a shield or a sword, and what drives it.
     struct Part {
         Host::Handle handle = 0;
         int body = -1;
         int segment = -1;          // humanoidSegments() index, -1 = not flesh
+        // Muscle on a bone, a shield on the forearm, or a sword in the hand.
         enum Kind : uint8_t { Flesh, Shield, Sword } kind = Flesh;
         glm::mat4 restFrame{ 1.0f };  // the part's driver at rest (bone, forearm, hand)
         glm::mat4 lastDrive{ 1.0f };
@@ -207,6 +223,7 @@ private:
         // Sword: the point's rest position (mesh space = world rest)
         glm::vec3 restTip{ 0.0f };
     };
+    // One person: where they stand, their parts, and their swing or arrow under way.
     struct Person {
         glm::vec3 base{ 0.0f };
         std::vector<int> parts;  // into m_parts
@@ -219,18 +236,31 @@ private:
     };
 
     glm::mat4 drive(const Part& p, float t) const;  // where the part's driver is at time t
+    // Moves a part's pinned vertices with its driver for this step (the rest follows by followHeld / followFlesh).
     void drivePart(Part& p, float dt);
+    // Puts a part to sleep once it has been still long enough (not a swinging sword, not with allAwake).
     void sleepCheck(Part& p, float dt);
+    // Arms a shield's fracture once it has settled (BUG-043).
     void armShield(Part& p, float dt);
+    // Moves the arrows in flight: through flesh and wood by their resistance, stuck in the wall, floor or a part.
     void flyArrows(float dt);
+    // The flesh or shield at `point`: its tet, piece and weights.
     TissueHit tissueAt(const glm::vec3& point, int* tetOut, SoftMesh** pieceOut, glm::vec4* weightsOut);
+    // Pushes the tissue at `point` by `impulse` (an arrow passing).
     void pushTissue(const glm::vec3& point, const glm::vec3& impulse, int part);
+    // Every part's box from its pieces now (for the arrows).
     void refreshBoxes();
+    // Which collision groups collide: flesh, shield, sword, debris and proxies.
     void setupGroups();
+    // The sword swing a person makes for a case: back, raised and onto the target.
     Swing swingFor(const Person& person, Case c) const;
+    // Spawns one muscle segment of a person (the cage mesh is made once and moved).
     void spawnFlesh(int person, size_t segment);
+    // Spawns a person's shield on the forearm.
     void spawnShield(int person);
+    // Spawns a person's sword in the hand.
     void spawnSword(int person);
+    // Where the sword's point is now (found by its rest position).
     glm::vec3 swordTipNow(const Part& p) const;
 
     Host& m_host;
@@ -264,6 +294,7 @@ Shot cameraShot(const LabOptions& options, Case c, float aspect, float fovDegree
                 const std::vector<glm::vec3>& extra = {});
 // What cameraShot() frames (world space, a box); for the tests.
 void shotBox(const LabOptions& options, Case c, glm::vec3& lo, glm::vec3& hi);
+// Where person `i` stands in the row (feet).
 glm::vec3 personBase(const LabOptions& options, int i);
 
 } // namespace kke::softlab

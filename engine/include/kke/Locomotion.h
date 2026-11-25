@@ -69,6 +69,7 @@ namespace kke {
 // Pure logic on RigidWorld (no GPU), unit-tested in tests/test_locomotion.cpp.
 class Locomotion {
 public:
+    // What the body is doing: on the ground, in the air, vaulting, climbing onto a top, hanging from an edge, leaping between edges, or running along a wall.
     enum class State : uint8_t { Ground, Air, Vault, Climb, Hang, Leap, WallRun };
     // How a climb onto a top moves the body: the fixed path (Classic, the
     // first one; kept for games that tuned it) or ALS's clip-matched
@@ -165,6 +166,7 @@ public:
 
     // What area awareness found in one direction.
     struct Obstacle {
+        // Nothing, something low to vault over, or a top to climb onto.
         enum class Kind : uint8_t { None, Vault, Climb };
         Kind kind = Kind::None;
         glm::vec3 face{0.0f};    // hit point on the front face
@@ -265,27 +267,39 @@ public:
     static float angleBetween(float fromYaw, float toYaw);
 
 private:
+    // On the ground: speed, turning, crouch, jump (with coyote time), a wall climb, and stepping into a traversal.
     void updateGround(const Input& in, float dt, bool grounded);
+    // In the air: steering, landing, and grabs (a vault, climb, hang or wall run).
     void updateAir(const Input& in, float dt, bool grounded);
+    // Moves a vault or climb along its checked path (or the mantle).
     void updateTraversal(float dt);
+    // Hanging: pulls in to the edge, then shimmies, turns corners, climbs up, leaps, drops or jumps back.
     void updateHang(const Input& in, float dt);
+    // Starts hanging from the edge of `o` (nothing when no hangable edge is there).
     void startHang(const Obstacle& o);
     // A mid-air grab of an edge the probe can't stand on (a thin wall's
     // top, a ledge too high to climb straight): hang from it.
     bool tryHang(const Input& in);
+    // Drops from the hang (a little push off the wall, no coyote jump).
     void letGo();
+    // Jumps back off the wall from the hang.
     void jumpBack();
     // Ledge leaps: the edge to leap to from the hang, toward `side` (unit,
     // along the wall) or straight up (side = 0). False = none in reach.
     bool findLeap(const glm::vec3& side, glm::vec3& outFeet, glm::vec3& outEdge, glm::vec3& outNormal) const;
+    // Leaps to the edge findLeap finds toward `side`, when there is room on the way.
     bool tryLeap(const glm::vec3& side);
+    // Moves a leap along its arc to the next edge.
     void updateLeap();
     // Wall climb from the ground; hang vault from a hang.
     bool tryWallClimb(const Input& in);
+    // From a hang on a thin wall with a floor beyond: over the top and down. False when it can't.
     bool tryHangVault();
     // Wall run.
     bool tryWallRun(const Input& in);
+    // Runs along the wall: a wall jump, or off it when it ends, slows or the player lets go.
     void updateWallRun(const Input& in, float dt);
+    // Off the wall into the air at `velocity`.
     void leaveWall(const glm::vec3& velocity, bool jumped);
     // At the end of the edge while shimmying toward `side` (unit, along
     // the wall): the hang spot around the corner, outside (the wall
@@ -295,13 +309,21 @@ private:
     // edge point, wall normal); false = no hangable edge there.
     bool findEdge(const glm::vec3& feet, const glm::vec3& normal, float topY, glm::vec3& outFeet, glm::vec3& outEdge,
                   glm::vec3& outNormal) const;
+    // Looks where the player steers and starts a vault, climb or hang when heading into one.
     bool tryTraversal(const Input& in, const Sensor& sensor, bool inAir);
+    // Starts a vault or climb over `o` (a climb in the ALS style mantles).
     void startTraversal(State s, const Obstacle& o);
+    // Starts the ALS-style mantle onto `o`'s top; false for a ledge moving too fast.
     bool startMantle(const Obstacle& o, bool inAir, bool fromHang);
+    // Moves the mantle on toward its target (which rides along with a moving ledge).
     void updateMantle(float dt);
+    // Where the mantle ends now: feet and facing, moved with the ledge under it.
     void mantleTarget(glm::vec3& feet, float& yaw) const;
+    // Switches to state `s` and restarts the time spent in it.
     void enter(State s);
+    // Jumps off the ground, aimed where the player steers at take-off.
     void jump(const Input& in);
+    // The speed the input asks for: crouch, sprint, walk or run.
     float targetSpeed(const Input& in) const;
 
     RigidWorld& m_world;

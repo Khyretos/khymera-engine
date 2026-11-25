@@ -82,6 +82,7 @@ public:
 
     // What a seat's cursor is on.
     struct Row {
+        // A look field, a settings option, or the Start button.
         enum class Kind : uint8_t { Look, Option, Start } kind = Kind::Look;
         int index = 0; // look field or option index
     };
@@ -96,10 +97,13 @@ public:
 
     // ---- set up by the game
     void addLookField(LookField field);
+    // The look fields, in the order added.
     const std::vector<LookField>& lookFields() const { return m_looks; }
     // Adds a row to player 1's settings, before Start. Returns its index.
     int addOption(Option option);
+    // The option with this id, or null.
     Option* option(const std::string& id);
+    // Player 1's settings rows, in order.
     const std::vector<Option>& options() const { return m_options; }
     // A row player 1 types into (an address, a join code): A on it opens
     // an on-screen keyboard; on the keyboard, just type (Enter keeps it,
@@ -107,9 +111,13 @@ public:
     // `onDone` runs when they finish typing (kept, not cancelled).
     int addTextOption(std::string id, std::string label, std::string placeholder = {},
                       std::function<void(const std::string&)> onDone = {});
+    // True when the row with this id is one players type into.
     bool isTextOption(const std::string& id) const { return m_texts.count(id) > 0; }
+    // What a text row holds now (empty for an unknown id).
     std::string text(const std::string& id) const;
+    // The grey hint a text row shows while empty.
     std::string placeholder(const std::string& id) const;
+    // Sets a text row's text (only the characters an address or code can hold).
     void setText(const std::string& id, std::string text);
 
     // ---- typing into a text row (player 1 only; the others carry on)
@@ -132,12 +140,14 @@ public:
     // Adds what was typed, keeping only what an address or a code can
     // hold (letters, digits and . : - _ @ [ ]).
     void typeText(const std::string& typed);
+    // Deletes the last letter typed.
     void backspace();
     // keep = false puts back the text from before.
     void finishEditing(bool keep);
     // The CPU players' difficulty names, easiest first (default Easy,
     // Normal, Hard, Expert). Resets every CPU to the second one.
     void setDifficulties(std::vector<std::string> names);
+    // The CPU difficulty names, easiest first.
     const std::vector<std::string>& difficulties() const { return m_difficulties; }
     // 0 hides the CPU rows (a game without CPU players).
     void setMaxCpus(int count);
@@ -147,20 +157,25 @@ public:
 
     // ---- the settings
     int cpuCount() const;
+    // Sets how many CPU players (0 to the maximum); a new one starts as hard as the one before it.
     void setCpuCount(int count);
     int cpuDifficulty(int cpu) const; // index into difficulties()
+    // Sets CPU `cpu`'s difficulty (an index into difficulties()).
     void setCpuDifficulty(int cpu, int difficulty);
 
     // ---- seats
     const Seat& seat(int i) const { return m_seats[static_cast<size_t>(i)]; }
+    // How many seats are in.
     int joinedCount() const;
     // The seats that are in, in order (player 1 first).
     std::vector<int> joinedSeats() const;
     // The seat a pad belongs to, or -1.
     int seatOfPad(uint32_t pad) const;
+    // The seat on the keyboard and mouse, or -1.
     int seatOfKeyboard() const;
     // Joins the next free seat on a device (false when full or taken).
     int join(Device device, uint32_t pad = 0);
+    // A seat leaves (never player 1's): a toast says so.
     void leave(int seat);
     // Moves a joined seat onto another device (a pause menu's "change
     // controller"): a controller (or flight stick) by its ref, or the
@@ -174,6 +189,7 @@ public:
     std::string seatName(int seat) const;
     // The rows a seat's cursor moves through.
     std::vector<Row> rows(int seat) const;
+    // Sets a seat's choice for look field `field`.
     void setLook(int seat, int field, int choice);
 
     // Which device refs each seat listens to. `pads` and `keyboardMice`
@@ -185,6 +201,7 @@ public:
     // ---- events
     // The menu is open (the lobby screen) or closed (in game: only joins).
     bool isOpen() const { return m_open; }
+    // Opens or closes the menu (every cursor goes back to the top).
     void setOpen(bool open);
     void handle(const Press& press, const std::vector<uint32_t>& connectedPads = {});
     // A tap (or a click) on a joined seat's row: on a value it steps the
@@ -194,12 +211,16 @@ public:
     void tapRow(int seat, int row, int side);
     // A tap on a key of the on-screen keyboard while typing.
     void tapKey(int keyRow, int keyCol);
+    // A controller came in: its seat's is back, or a toast says how to join (not at startup).
     void padConnected(uint32_t pad, bool atStartup = false);
+    // A seat's controller was unplugged: a toast asks to plug it back in.
     void padDisconnected(uint32_t pad);
     void update(float dt); // ages the toasts
     // True once when player 1 asked to start.
     bool takeStart();
+    // Shows a short message for `seconds`.
     void toast(const std::string& text, float seconds = 4.0f);
+    // The messages showing now.
     const std::vector<Toast>& toasts() const { return m_toasts; }
     // Bumped on every change a UI would show.
     uint64_t revision() const { return m_revision; }
@@ -230,19 +251,26 @@ public:
     // A look choice's name and swatch, for any look (a seat's or an online player's).
     std::string lookChoice(const std::vector<int>& look, int field) const;
     void setOnlinePlayers(std::vector<OnlinePlayer> players); // bumps revision() only when it changed
+    // The players on the other machines.
     const std::vector<OnlinePlayer>& onlinePlayers() const { return m_online; }
 
     // ---- saved between runs: every seat's looks and player 1's settings
     // (no devices: controllers are claimed again each time).
     nlohmann::json save() const;
+    // Reads back what save() wrote.
     void load(const nlohmann::json& j);
 
 private:
+    // Bumps revision() for the UI.
     void changed() { ++m_revision; }
+    // Shows the CPU count row (with CPU players allowed) and one difficulty row per CPU player.
     void refreshCpuRows();
+    // One seat's press: moves its cursor, steps a value, or presses a row (player 1 typing goes to editStep).
     void step(int seat, const Press& press);
+    // A press on the on-screen keyboard: the d-pad moves, A types, B deletes (or closes), Start is Done.
     void editStep(const Press& press);
 
+    // A text row's text, its placeholder, and what runs when typing is done.
     struct TextField {
         std::string text, placeholder;
         std::function<void(const std::string&)> onDone;

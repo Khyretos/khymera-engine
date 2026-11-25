@@ -71,6 +71,7 @@ public:
 // No Application needed: HotModuleHost puts it in a game, tests use it as it is.
 class HotLibrary {
 public:
+    // The library at `file` (nothing is opened until load()).
     explicit HotLibrary(std::filesystem::path file);
     ~HotLibrary();
     HotLibrary(const HotLibrary&) = delete;
@@ -85,6 +86,7 @@ public:
     bool changed(std::chrono::milliseconds settle = std::chrono::milliseconds(300));
     // The module the library made, or null before a load worked.
     Module* module() const { return m_module; }
+    // The library's path.
     const std::filesystem::path& file() const { return m_file; }
     // How many loads worked (1 after the first).
     int loads() const { return m_loads; }
@@ -93,6 +95,7 @@ public:
 
 private:
     struct Handle;
+    // Destroys the module through the library that made it.
     void destroyModule();
     std::filesystem::path m_file;
     std::shared_ptr<Handle> m_lib; // the open copy the module came from
@@ -111,37 +114,47 @@ public:
     // dependencies() can ask the module inside.
     explicit HotModuleHost(std::filesystem::path file, bool fromEnvironment = false);
     ~HotModuleHost() override;
+    // The module's name in logs.
     const char* name() const override { return "HotModule"; }
     // The library's module, or null when it failed to load.
     Module* module() const { return m_lib.module(); }
     // Loads the build on disk now (the frame start does it by itself when the file changes).
     bool reload(std::string* error = nullptr);
+    // How many loads worked (1 after the first).
     int reloads() const { return m_lib.loads(); }
+    // Why the last load failed (empty when it worked).
     const std::string& lastError() const { return m_error; }
     // Added by the engine for KKE_HOT_MODULES, not by the game.
     bool fromEnvironment() const { return m_fromEnvironment; }
 
+    // The module inside's dependencies (none when it did not load).
     std::vector<ModuleDependency> dependencies() const override;
+    // Whether the module inside draws on the GL tier (false when it did not load).
     bool drawsOnGlTier() const override;
+    // Starts the module inside.
     void init(Application& app) override;
-    void afterInit(Application& app) override;
+    void afterInit(Application& app) override; // passed on to the module inside
+    // Loads a new build when the file changed, then passes the frame start on.
     void frameStart(const UpdateContext& ctx) override;
-    void frameEnd() override;
-    void fixedUpdate(const FixedUpdateContext& ctx) override;
+    void frameEnd() override; // passed on to the module inside
+    void fixedUpdate(const FixedUpdateContext& ctx) override; // passed on to the module inside
+    // The module inside's state hash (0 when it did not load).
     uint64_t stateHash() const override;
-    void update(const UpdateContext& ctx) override;
-    void onCompute(const ComputeContext& ctx) override;
-    void computeEveryFrame(const ComputeContext& ctx) override;
-    void onInput(const InputEvent& event) override;
-    void prepass(const PrepassContext& ctx) override;
-    void render(const RenderContext& ctx) override;
-    void renderTranslucent(const RenderContext& ctx) override;
-    void renderOverlay(const RenderContext& ctx) override;
-    void renderOverDisplay(const RenderContext& ctx) override;
-    void renderShadow(const ShadowRenderContext& ctx) override;
-    void renderUi() override;
+    void update(const UpdateContext& ctx) override; // passed on to the module inside
+    void onCompute(const ComputeContext& ctx) override; // passed on to the module inside
+    void computeEveryFrame(const ComputeContext& ctx) override; // passed on to the module inside
+    void onInput(const InputEvent& event) override; // passed on to the module inside
+    void prepass(const PrepassContext& ctx) override; // passed on to the module inside
+    void render(const RenderContext& ctx) override; // passed on to the module inside
+    void renderTranslucent(const RenderContext& ctx) override; // passed on to the module inside
+    void renderOverlay(const RenderContext& ctx) override; // passed on to the module inside
+    void renderOverDisplay(const RenderContext& ctx) override; // passed on to the module inside
+    void renderShadow(const ShadowRenderContext& ctx) override; // passed on to the module inside
+    void renderUi() override; // passed on to the module inside
+    // Whether the module inside draws player UI.
     bool playerUi() const override;
-    void renderUiOverlay() override;
+    void renderUiOverlay() override; // passed on to the module inside
+    // Shuts the module inside down (when it was started).
     void shutdown() override;
 
 private:
