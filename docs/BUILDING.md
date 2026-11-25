@@ -99,15 +99,31 @@ releases sometimes ship older CMake, in which case see the manual
 build below instead).
 
 A `default` preset also exists (`cmake --workflow --preset default`) --
-matches this project's actual default option values: no FEMFX, no
-tetrahedralizer, no GPU profiler (Lua is on). Smaller and faster to build;
-only the core engine, `kke_demo`, `imgui_demo`, `rmlui_demo`, and the
-test suite.
+matches this project's actual default option values: FEMFX on (task 15j;
+off only in a browser), no tetrahedralizer, no GPU profiler (Lua is on).
+`-DKKE_ENABLE_FEMFX=OFF` gives the smallest, fastest build: the core
+engine, `kke_demo`, `imgui_demo`, `rmlui_demo` and the test suite, without
+the games and demos that need FEMFX (tennis, physics, sea, jiggle, melt).
+FEMFX costs build time: see "FEMFX is on by default" below.
 
 Hardware presets build for one kind of device: `steam-deck`,
 `handheld-pc`, `low-end-pc` and `android-arm64` (for example
 `cmake --workflow --preset steam-deck`). What each one changes, and how a
 game picks its settings per device, is in [PLATFORMS.md](PLATFORMS.md).
+
+### FEMFX is on by default
+
+`KKE_ENABLE_FEMFX` defaults to ON (task 15j), so a plain `cmake -B build` builds tennis and the deformable-physics demos
+and CI's plain Debug job (`-DKKE_WARNINGS_AS_ERRORS=ON`) compiles FEMFX on every push. It is OFF by default for the web
+export (Emscripten) only; the `low-end-pc` and `android-x86_64` presets, and the server's Docker build, set it OFF
+themselves.
+
+Build cost (2026-11-25, GCC 13, Debug, 3 jobs, a cloud sandbox with 4 CPUs and 15 GB; [theory] for other machines): switching it on
+recompiles the engine once, because the compile definition and the AVX2/FMA flags change for every file that includes FEMFX's headers. The
+FEMFX library is about 40 files; its demos (physics, sea, jiggle, melt, tennis) add their own. Everything that FEMFX turns on (the library, the
+engine, the tests and those demos) built in about 16 minutes here with no warnings. A machine that only needs the rigid-body side can
+keep the old speed with `-DKKE_ENABLE_FEMFX=OFF`. Note that `tennis` also needs voice chat (`KKE_ENABLE_VOICE`, on by default): with it
+off tennis fails to link, whatever FEMFX is set to.
 
 ### Building manually, without presets
 
@@ -194,9 +210,9 @@ cd build/bin
 ./games/kke_demo          # the walkable showcase: every system in one small level
 ./demos/imgui_demo        # every Dear ImGui widget, via its own built-in demo window
 ./demos/rmlui_demo        # real <input>/<select>/<tabset>/<progress> RmlUi elements
-./demos/physics_demo      # needs KKE_ENABLE_FEMFX=ON -- several deformable objects falling under real gravity
+./demos/physics_demo      # needs KKE_ENABLE_FEMFX=ON (the default now) -- several deformable objects falling under real gravity
 ./tests/kke_tests         # the test suite -- safe to run from anywhere, no assets needed
-./tools/kke_physics_benchmark   # needs KKE_ENABLE_FEMFX=ON -- measures the real multithreading speedup on YOUR hardware
+./tools/kke_physics_benchmark   # needs KKE_ENABLE_FEMFX=ON (the default now) -- measures the real multithreading speedup on YOUR hardware
 ```
 
 `kke_tetrahedralizer` (needs `KKE_ENABLE_TETRAHEDRALIZER=ON`) is a

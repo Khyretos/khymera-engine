@@ -137,6 +137,16 @@ set(KKE_PHYSICS_BACKEND "jolt" CACHE STRING "Physics backend a world uses unless
 set(KKE_AUDIO_BACKEND "miniaudio" CACHE STRING "Audio backend the engine uses unless KKE_AUDIO_BACKEND is set in the environment (docs/BACKEND-MODULE-GUIDE.md): miniaudio")
 option(KKE_ENABLE_FEMFX "Build the vendored, patched AMD FEMFX deformable-physics library. See docs/HISTORY.md 'Physics: AMD FEMFX integration'." OFF)
 option(KKE_UNITY_BUILD "Compile the engine library in combined units of 16 files: a clean build is faster, a one-file edit slower (the whole unit recompiles). For clean builds and CI, not for day-to-day work (docs/BUILDING.md \"Unity build\")." OFF)
+
+# On by default (task 15j): tennis' rubber ball and the physics, sea, jiggle and melt demos need it, and a default build that leaves
+# them out hides compile errors in FEMFX code until someone builds the `everything` preset. Off in a browser (the web export
+# ships the rigid-body demos only); a build that does not want it says -DKKE_ENABLE_FEMFX=OFF (the low-end-pc, android-x86_64 and server builds do).
+if(EMSCRIPTEN)
+    set(_kke_femfx_default OFF)
+else()
+    set(_kke_femfx_default ON)
+endif()
+option(KKE_ENABLE_FEMFX "Build the vendored, patched AMD FEMFX deformable-physics library (on by default except in a browser; docs/BUILDING.md \"FEMFX\"). See docs/HISTORY.md 'Physics: AMD FEMFX integration'." ${_kke_femfx_default})
 option(KKE_ENABLE_COVERAGE "Instrument builds for code coverage (gcc/clang --coverage). See docs/HISTORY.md 'Test suite & coverage'." OFF)
 set(KKE_COVERAGE_TOOL "gcov" CACHE STRING "With KKE_ENABLE_COVERAGE: gcov (gcc/clang --coverage, what CI's lcov report reads) or llvm (clang source-based coverage of this project's own code only, read by tools/coverage/report.py; docs/COVERAGE.md).")
 set_property(CACHE KKE_COVERAGE_TOOL PROPERTY STRINGS gcov llvm)

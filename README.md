@@ -144,7 +144,7 @@ folder in [games/](games/README.md) has its own README.
 | `./kke game climb_race` | Race up a generated mountain: pick each hold with the triggers and bumpers, manage stamina, IK hands and feet, loose rock falls; controllers press A to join (up to 4 players, split screen) and 0-5 CPU climbers |
 | `./kke game racing` | Oval races of up to 24 cars (a pit lane), drifting for points and drag racing on Jolt's vehicle physics; cars dent, lose power and can be totalled; split screen and online |
 | `./kke game party` | A party game of eight minigames (obstacle course, flaming jump rope, glass bridge, tug of war, red light green light, falling hex floors, sumo, hot potato) played as rounds with a podium; up to 4 on one screen, CPU beans, online, voice chat |
-| `./kke game tennis` | Singles and doubles with a FEMFX rubber ball: topspin, flat, slice and lob, real scoring; split screen, CPU players, online; a sport center of ten courts (needs the `everything` preset) |
+| `./kke game tennis` | Singles and doubles with a FEMFX rubber ball: topspin, flat, slice and lob, real scoring; split screen, CPU players, online; a sport center of ten courts (FEMFX, on in a default build) |
 | `./kke game duel` | A one-on-one fist fight in a ring, best of three: jab, uppercut, knee, block, parry, dodge; knockdowns are ragdolls. Against a bot, or F2 for two players |
 | `./kke game rollback_fight` | One on one online with rollback netcode: host, join by address or code, find a match on the relay, or watch; also against a bot, with a simulated 100 ms connection |
 | `./kke game goblin_horde` | Hold a ruined fort against waves of goblins: crowd AI that surrounds you, waits its turn and breaks and runs (needs the goblin packs) |
@@ -187,7 +187,7 @@ systems ([docs/DEMO_COVERAGE.md](docs/DEMO_COVERAGE.md)).
 | `./kke demo jiggle` | Secondary motion: jelly on a plate and soft-tissue bones on a jogging character |
 | `./kke demo melt` | Pour lava on ice, wax, chocolate and aluminium and watch them melt |
 | `./kke demo particles` | Every particle effect |
-| `./kke demo physics` | Soft and breakable objects, fracture and plasticity (AMD FEMFX; needs the `everything` preset) |
+| `./kke demo physics` | Soft and breakable objects, fracture and plasticity (AMD FEMFX, on in a default build) |
 | `./kke demo procedural` | A spider, a beetle, a dog and a person walking over hills with no animation clips: procedural gaits, look-at, FABRIK, and active ragdolls |
 | `./kke demo retarget_proof` | One clip each from UAL2, Mixamo and Mesh2Motion on the Vitruvian body and the Synty mannequin: the bone auto-mapper on real clips |
 | `./kke demo rmlui` | The game UI toolkit: menus, settings, inventory drag and drop, HUD, and a live input tester |
