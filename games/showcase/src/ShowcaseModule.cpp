@@ -189,6 +189,7 @@ void ShowcaseModule::init(kke::Application& app) {
         m_vehStatic = std::make_unique<kke::DynamicMeshRenderer>(app);
         m_vehStatic->upload(v, i);
         m_vehBatch = std::make_unique<kke::DynamicMeshRenderer>(app);
+        m_planeBatch = std::make_unique<kke::DynamicMeshRenderer>(app);
         v.clear();
         i.clear();
         buildNature(v, i);
@@ -1189,7 +1190,7 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
         { KKE_SHOWCASE_PART(m_app, "batch props"); batchProps(); }
         { KKE_SHOWCASE_PART(m_app, "batch items"); batchItems(); }
         { KKE_SHOWCASE_PART(m_app, "batch range"); batchRange(); }
-        { KKE_SHOWCASE_PART(m_app, "batch vehicles"); batchVehicles(); }
+        { KKE_SHOWCASE_PART(m_app, "batch vehicles"); batchVehicles(); batchPlane(); }
     }
     {
         KKE_SHOWCASE_PART(m_app, "nature");
@@ -1684,6 +1685,7 @@ void ShowcaseModule::render(const kke::RenderContext& ctx) {
     if (m_rangeMetalIndices) m_rangeMetal->draw(ctx, glm::mat4(1.0f), 0.8f, 0.4f);
     if (m_vehStatic) m_vehStatic->draw(ctx, glm::mat4(1.0f), 0.0f, 0.85f);
     if (m_vehBatchIndices) m_vehBatch->draw(ctx, glm::mat4(1.0f), 0.35f, 0.35f);
+    if (m_planeBatchIndices) m_planeBatch->draw(ctx, glm::mat4(1.0f), 0.35f, 0.35f);
     if (m_natureStatic) m_natureStatic->draw(ctx, glm::mat4(1.0f), 0.0f, 0.85f);
     if (m_natureBatchIndices) m_natureBatch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.8f);
     if (m_grassBatchIndices) m_grassBatch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
@@ -1720,6 +1722,7 @@ void ShowcaseModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     if (m_rangeMetalIndices) m_rangeMetal->drawShadow(ctx);
     if (m_vehStatic) m_vehStatic->drawShadow(ctx);
     if (m_vehBatchIndices) m_vehBatch->drawShadow(ctx);
+    if (m_planeBatchIndices) m_planeBatch->drawShadow(ctx);
     if (m_natureStatic) m_natureStatic->drawShadow(ctx);
     if (m_natureBatchIndices) m_natureBatch->drawShadow(ctx); // the grass casts none (too fine to show, too many)
     for (size_t k = 0; k < m_snowChunks.size(); ++k)

@@ -386,6 +386,7 @@ private:
     kke::ItemCatalog m_items;
     kke::Inventory m_inv{10, 6, 30.0f};
     std::map<std::string, ItemLook> m_looks;
+    BatchInputs m_vehInputs;  // what batchVehicles() last built from (to 0.1 mm)
     BatchInputs m_itemInputs; // what batchItems() last built from
     std::vector<WorldItem> m_worldItems;
     kke::Equipment m_equipment;
@@ -571,6 +572,7 @@ private:
     void spawnVehicles();
     void clearVehicles();
     void batchVehicles();
+    void batchPlane();
     bool useVehicle();                    // pickup pressed: in or out (false: nothing to do here)
     int carInReach() const;               // index into m_cars, -1 = none
     bool planeInReach() const;
@@ -596,8 +598,8 @@ private:
     float m_rideArm = 7.0f, m_walkArm = 3.5f;
     float m_lapAngle = 0.0f, m_lapTime = -1.0f, m_lastLap = -1.0f, m_bestLap = -1.0f, m_lapPrev = 0.0f;
     int m_laps = 0;
-    std::unique_ptr<kke::DynamicMeshRenderer> m_vehStatic, m_vehBatch;
-    size_t m_vehBatchIndices = 0;
+    std::unique_ptr<kke::DynamicMeshRenderer> m_vehStatic, m_vehBatch, m_planeBatch;
+    size_t m_vehBatchIndices = 0, m_planeBatchIndices = 0;
     kke::EngineSound m_engine;
     std::shared_ptr<kke::AudioStream> m_engineStream;
     uint32_t m_engineVoice = 0;

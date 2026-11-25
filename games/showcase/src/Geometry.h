@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
@@ -29,7 +30,7 @@ std::vector<glm::vec3> cylinderPoints(float radius, float halfHeight, int sides 
 // What a batch (one mesh of many loose things) was last built from, to
 // skip building it again while nothing it shows has moved (PF4: the
 // supply table's items cost 0.26 ms a frame lying still; the cars' mesh
-// can't use this, their wheels never quite come to rest). Add everything the mesh depends on (where each thing is, its
+// uses addNear(), because their wheels never quite come to rest). Add everything the mesh depends on (where each thing is, its
 // size and colour, which mesh it uses), then ask unchanged():
 //
 //   m_itemInputs.begin();
@@ -46,6 +47,17 @@ public:
         m_now.resize(at + sizeof(T));
         std::memcpy(m_now.data() + at, &value, sizeof(T));
     }
+    // A matrix to within `step` (0.1 mm by default, and as little for a turn at a metre's radius): a body that has settled but
+    // never quite stops (a car's wheels on their springs) counts as not having moved, so its mesh is not built again for a
+    // shift nobody can see (PF4b). A shift across one of the steps rebuilds, so the picture can only be a step off.
+    void addNear(const glm::mat4& m, float step = 1e-4f) {
+        for (int c = 0; c < 4; ++c)
+            for (int r = 0; r < 4; ++r) add(static_cast<int32_t>(std::lround(m[c][r] / step)));
+    }
+    void addNear(const glm::vec3& v, float step = 1e-4f) {
+        for (int c = 0; c < 3; ++c) add(static_cast<int32_t>(std::lround(v[c] / step)));
+    }
+    void addNear(float v, float step = 1e-4f) { add(static_cast<int32_t>(std::lround(v / step))); }
     // True when this is what the last call saw too. Remembers it either way.
     bool unchanged() {
         const bool same = m_built && m_now == m_last;

@@ -17,6 +17,7 @@
 // gets you out once you've stopped. KKE_DEMO_DRIVE=1 drives a lap, then
 // takes off, flies a circuit and crashes on purpose (checks, screenshots).
 
+#include <cstdlib>
 #include "ShowcaseModule.h"
 #include "kke/Steps.h"
 #include "Geometry.h"
@@ -294,16 +295,34 @@ void ShowcaseModule::spawnVehicles() {
     kke::log::get(name())->info("vehicles: {} cars at the race track, the plane at {:.0f} {:.0f}", m_cars.size(), kPlaneHome.x, kPlaneHome.z);
 }
 
-// The cars, the plane and the cones in one mesh.
+// The cars and the cones in one mesh; the plane has its own (batchPlane): its propeller never stops, so it changes every frame.
 void ShowcaseModule::batchVehicles() {
+    kke::RigidWorld& w = m_rigid->world();
+    // PF4b: the mesh is built again only when a car or a cone has moved by something to see (to 0.1 mm): parked cars'
+    // wheels never quite rest on their springs, so a bit-for-bit compare would rebuild every frame.
+    m_vehInputs.begin();
+    m_vehInputs.add(m_cars.size());
+    for (Car& c : m_cars) {
+        w.vehicleState(c.id, c.state);
+        m_vehInputs.addNear(w.transform(w.vehicleBody(c.id)));
+        m_vehInputs.add(c.color);
+        m_vehInputs.add(c.half);
+        for (const kke::VehicleWheelState& ws : c.state.wheels) m_vehInputs.addNear(ws.transform);
+    }
+    m_vehInputs.add(m_cones.size());
+    for (const RangeThing& c : m_cones) {
+        m_vehInputs.addNear(w.transform(c.body));
+        m_vehInputs.add(c.half);
+        m_vehInputs.add(c.color);
+    }
+    static const bool always = [] { const char* v = std::getenv("KKE_VEH_BATCH_ALWAYS"); return v && *v && *v != '0'; }(); // the old build every frame, for A/B
+    if (m_vehInputs.unchanged() && !always) return; // the mesh on the GPU is still right
     static std::vector<kke::Vertex> v;
     static std::vector<uint32_t> i;
     v.clear();
     i.clear();
-    kke::RigidWorld& w = m_rigid->world();
     const glm::vec3 tyre(0.06f), glass(0.12f, 0.16f, 0.2f), chrome(0.7f);
     for (Car& c : m_cars) {
-        w.vehicleState(c.id, c.state);
         const glm::mat4 t = w.transform(w.vehicleBody(c.id));
         const glm::vec3 h = c.half;
         appendBox(t, h, c.color, v, i);
@@ -325,8 +344,25 @@ void ShowcaseModule::batchVehicles() {
             appendCylinder(wt, r * 0.55f, 0.125f, chrome, v, i);
         }
     }
-    // The plane (forward -Z, origin 1.1 m above its wheels).
-    if (m_plane.body != kke::RigidWorld::kNoBody) {
+    for (const RangeThing& c : m_cones) {
+        const glm::mat4 t = w.transform(c.body);
+        appendCylinder(t, c.half.x, c.half.y, c.color, v, i, true);
+    }
+    m_vehBatchIndices = i.size();
+    if (!i.empty()) m_vehBatch->upload(v, i);
+}
+
+// The plane: its propeller always turns, so this mesh is built every frame (about twenty boxes).
+void ShowcaseModule::batchPlane() {
+    m_planeBatchIndices = 0;
+    if (m_plane.body == kke::RigidWorld::kNoBody) return;
+    static std::vector<kke::Vertex> v;
+    static std::vector<uint32_t> i;
+    v.clear();
+    i.clear();
+    const glm::vec3 tyre(0.06f), glass(0.12f, 0.16f, 0.2f), chrome(0.7f);
+    // Forward -Z, origin 1.1 m above its wheels.
+    {
         const float alpha = m_app->fixedAlpha();
         const glm::vec3 pos = glm::mix(m_plane.drawPos, m_plane.s.position, alpha);
         const glm::quat rot = glm::slerp(m_plane.drawRot, m_plane.s.rotation, alpha);
@@ -360,12 +396,8 @@ void ShowcaseModule::batchVehicles() {
         appendCylinder(t * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -1.0f, 2.85f)) * glm::rotate(glm::mat4(1.0f), glm::half_pi<float>(), glm::vec3(0, 0, 1)), 0.1f, 0.04f,
                        tyre, v, i);
     }
-    for (const RangeThing& c : m_cones) {
-        const glm::mat4 t = w.transform(c.body);
-        appendCylinder(t, c.half.x, c.half.y, c.color, v, i, true);
-    }
-    m_vehBatchIndices = i.size();
-    if (!i.empty()) m_vehBatch->upload(v, i);
+    m_planeBatchIndices = i.size();
+    if (!i.empty()) m_planeBatch->upload(v, i);
 }
 
 int ShowcaseModule::carInReach() const {
