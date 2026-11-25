@@ -17,6 +17,14 @@ functions:
   params: [{name: "...", type: any, doc: "Anything; tables print as their address"}]
   returns: []
   example: kke.log("score", score, "lives", lives)
+- name: gameName
+  tip: This game's own name, for headings that must say the player's game.
+  doc: |
+    The game's name: the "title" in its game.json, else the name of its folder. For help cards, headings and
+    end screens, so a copy of a starter kit says the new game's name and not the program it runs in.
+  params: []
+  returns: [{name: name, type: string, doc: "The game's name"}]
+  example: ui.text(card, "title", kke.gameName())
 - name: option
   tip: Reads a run switch KKE_OPTION_<NAME> from the environment (developer builds).
   doc: |

@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 947,
-  "documented": 946,
+  "documented": 947,
   "draft": 0,
-  "missing": 1
+  "missing": 0
  },
  "tables": [
   {
@@ -285,23 +285,29 @@
      "id": "lua:kke.gameName",
      "name": "gameName",
      "qualified": "kke.gameName",
-     "signature": "kke.gameName()",
-     "tip": "",
-     "doc": "",
+     "signature": "kke.gameName() -> name",
+     "tip": "This game's own name, for headings that must say the player's game.",
+     "doc": "The game's name: the \"title\" in its game.json, else the name of its folder. For help cards, headings and\nend screens, so a copy of a starter kit says the new game's name and not the program it runs in.\n",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The game's name"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:864"
      ],
      "stability": "stable",
+     "example": "ui.text(card, \"title\", kke.gameName())",
      "examples": [
       {
        "path": "games/template/scripts/guide.lua",
        "line": 37
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:kke.log",

@@ -10,7 +10,9 @@ kke = {}
 ---@return number dt Seconds
 function kke.dt() end
 
----
+--- The game's name: the "title" in its game.json, else the name of its folder. For help cards, headings and
+--- end screens, so a copy of a starter kit says the new game's name and not the program it runs in.
+---@return string name The game's name
 function kke.gameName() end
 
 --- Joins its arguments with spaces (each through tostring) and writes the line to the log, tagged with the script's name. Shows in the F1 console and in the log file.
