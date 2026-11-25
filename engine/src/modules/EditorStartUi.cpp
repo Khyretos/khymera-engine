@@ -218,7 +218,8 @@ bool followBuild(StartState& s) {
 
 // The first-run card (G8): what this is in one sentence, one big button that makes a game, and where the finished
 // games are. Shown on Recent until a game has been opened once.
-void firstRunCard(StartState& s) {
+bool firstRunCard(StartState& s) {
+    bool opened = false;
     const float fs = gui::fontSize();
     gui::dummy(glm::vec2(0.0f, fs * 0.6f));
     ui::beginCard("##firstRun");
@@ -235,11 +236,21 @@ void firstRunCard(StartState& s) {
     ui::popIconTint();
     gui::dummy(glm::vec2(0.0f, fs * 0.4f));
     gui::textWrapped("Or open a finished game to see how it is made:");
-    if (ui::button(tb::LayoutGrid, "Show every game", "Every demo and game the engine came with, on All projects. Double-click one to open it.")) {
+    // The Showcase first (b37 crawl: it was not visible on a first start): one tour of what the engine does.
+    auto showcase = std::find_if(s.all.begin(), s.all.end(), [](const projects::Project& p) { return p.dir.filename() == "showcase"; });
+    if (showcase != s.all.end()) {
+        if (ui::button(tb::PlayerPlay, "Open the Showcase", "Opens the Showcase game: a short tour of what the engine can do, made with the editor so you can see how.")) {
+            s.selected = showcase->dir;
+            opened = openOrBuild(s, *showcase);
+        }
+        gui::sameLine();
+    }
+    if (ui::button(tb::LayoutGrid, "Show every game", "Shows every demo and game the engine came with, on All projects. Double-click one to open it.")) {
         s.firstRun = false;
         s.place = Place::All;
     }
     ui::endCard();
+    return opened;
 }
 
 bool openFolder(StartState& s, const fs::path& folder) {
@@ -852,7 +863,7 @@ bool EditorModule::startScreen() {
     }
     if (shown.empty()) {
         if (!filter.empty()) ui::emptyState(tb::Search, "Nothing matches", "Clear the search box to see every game.");
-        else if (s.place == Place::Recent && s.firstRun) firstRunCard(s);
+        else if (s.place == Place::Recent && s.firstRun) { if (firstRunCard(s)) quit = true; }
         else if (s.place == Place::Recent) ui::emptyState(tb::History, "Nothing opened yet", "Open a game from All projects, or make one with New project.");
         else if (s.place == Place::Folder) ui::emptyState(tb::Folder, "No games in this folder yet", "New project makes one here, or copy a game's folder in and press Read again.");
         else ui::emptyState(tb::Folder, "No games yet", "Press New project to make your first game, or Add a folder... where your games are.");

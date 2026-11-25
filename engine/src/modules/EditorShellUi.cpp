@@ -207,7 +207,9 @@ bool flatButton(ui::Icon icon, const char* label, const char* what, const char* 
     const char* end = gui::renderedTextEnd(label);
     const float textW = gui::calcTextSize(label, end).x;
     const float gap = (icon.code && end != label) ? st.itemInnerSpacing.x : 0.0f;
-    gui::pushId(label);
+    // Its id from what it is, not from its text: a readout's text ("15.4 / 16.7 ms") changes every frame, and a press
+    // that starts on one id and ends on another never counts (b37 crawl: the frame time did not open Settings).
+    gui::pushId(what && *what ? what : label);
     gui::pushId(int(icon.code));
     const bool pressed = gui::button("##flat", glm::vec2(iconW + gap + textW + st.framePadding.x * 2.0f, gui::frameHeight()));
     gui::popId();
@@ -1726,7 +1728,7 @@ void EditorModule::menuBar() {
         item("editor.close");
         gui::endMenu();
     }
-    if (ui::beginMenu({}, "Edit", "Undo and redo, and cut, copy, paste, duplicate or delete the picked model.")) {
+    if (ui::beginMenu({}, "Edit", "Undo and redo, and cut, copy, paste, duplicate or delete the picked model. Each change is one undo step, so Ctrl+Z takes it back.")) {
         gui::beginDisabled(!m_undo.canUndo());
         if (ui::menuItem(tb::ArrowBackUp, ("Undo " + m_undo.undoLabel()).c_str(), "Ctrl+Z", false, "Undo the last edit.")) undo();
         gui::endDisabled();
@@ -2073,7 +2075,7 @@ void EditorModule::statusBar() {
         ui::tabTip(kAssistant, "Assistant: ask the AI helper",
                    "Type a question about your game or ask for a change; it can point at panels and open files for you. Nothing changes until you accept it.");
         ui::tabTip(kProblems, "Problems: what is wrong right now",
-                   "Errors (red) and warnings (yellow) from scripts and the engine. Click a row to jump to the line or the thing that caused it.");
+                   "Errors (red) and warnings (yellow) from scripts and the engine. Clicking a row opens the line or picks the thing that caused it.");
         ui::tabTip(kOutput, "Output: every message of this run",
                    "The full log, newest at the bottom: what loaded, what a script printed, what went wrong. Use it when Problems is not enough.");
         ui::tabTip(kDocs, "Docs: the manual and the functions",
@@ -2087,6 +2089,12 @@ void EditorModule::statusBar() {
         ui::tabTip(kLevel, "Level: block out a level",
                    "Draw a level from simple shapes in four views (top, front, side and 3D) on a grid. It finds leaks and missing things, "
                    "and saves to the game's levels folder.");
+        ui::tabTip(kHealth, "Project Health: what is wrong with the project's files",
+                   "Checks the project folder and lists each problem in plain words (an asset without an id, a missing file). Check again "
+                   "looks once more and changes nothing; Fix ids gives every asset its id. Click a row to go to the file.");
+        ui::tabTip(kHistory, "History: earlier versions of a file",
+                   "Every version of the picked file the editor kept when you saved it. Restore puts the file back as it was (Edit > Undo "
+                   "brings the newer text back). Git stays the real backup.");
         ui::tabTip("###Rigid bodies (Jolt)", "Rigid bodies: the physics",
                    "Every body the physics moves: how many there are, which are awake, and their shapes. Use it when something falls through or never stops.");
         return true;
@@ -2557,7 +2565,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::beginDisabled(!scriptPlaced);
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
             if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye",
-                               scriptPlaced ? "Show or hide this model (one undo step, kept by Save)." : "Shown or hidden by the game's code; only models a script placed can be hidden here.")) {
+                               scriptPlaced ? "Show or hide this model (one undo step, kept by Save)." : "The game's code shows or hides this one, so the eye only reads its state here; when a script placed a model, the eye hides it.")) {
                 PlacedOverride p = decomposePlacement(models->transform(item->id));
                 p.tint = models->instanceTint(item->id);
                 p.visible = !shown;
@@ -3247,7 +3255,7 @@ void EditorModule::settingsPage() {
         int face = int(m_prefs.textFace);
         static constexpr const char* faces[] = { "Inter", "Fira Code", "Noto Sans" };
         static constexpr const char* faceWhy[] = { "Easy to read: an interface font with tall lowercase letters and open shapes.",
-                                                   "A code font: every letter the same width, so values line up.",
+                                                   "Uses a code font for the editor: every letter the same width, so values line up in columns.",
                                                    "A document font, the one the game's own menus use." };
         for (int k = 0; k < 3; ++k) {
             if (k) gui::sameLine();
@@ -3341,7 +3349,7 @@ void EditorModule::settingsPage() {
                 changed = true;
             }
             gui::sameLine();
-            if (ui::iconButton(tb::ArrowBackUp, "##textZoomReset", "Text size back to 100%: the editor's letters, buttons and gaps at their normal size. Your game is not changed.") && ui::textZoom() != 1.0f) {
+            if (ui::iconButton(tb::ArrowBackUp, "##textZoomReset", "Sets the text size back to 100%: the editor's letters, buttons and gaps at their normal size. Your game stays as it is.") && ui::textZoom() != 1.0f) {
                 m_prefs.textZoom = 1.0f;
                 ui::setTextZoom(1.0f);
                 percent = 100;
@@ -3400,10 +3408,10 @@ void EditorModule::settingsPage() {
                 m_prefs.budgetMs = 1000.0f / f;
                 changed = true;
             }
-            ui::tip(f == 30.0f ? "Aim for 30 frames a second (33.3 ms each): slow phones and handhelds."
-                    : f == 60.0f ? "Aim for 60 frames a second (16.7 ms each): most screens. The default."
-                    : f == 120.0f ? "Aim for 120 frames a second (8.3 ms each): fast screens."
-                                  : "Aim for 144 frames a second (6.9 ms each): gaming monitors.");
+            ui::tip(f == 30.0f ? "Sets the budget to 30 frames a second (33.3 ms each): use it when you make a game for slow phones and handhelds."
+                    : f == 60.0f ? "Sets the budget to 60 frames a second (16.7 ms each), right for most screens. The default."
+                    : f == 120.0f ? "Sets the budget to 120 frames a second (8.3 ms each): use it when your game is for fast screens."
+                                  : "Sets the budget to 144 frames a second (6.9 ms each): use it when your game is for gaming monitors.");
         }
         row("Layout", "Where every panel sits and how big it is. The editor remembers it next to the game (imgui.ini). You can save named "
                       "layouts in View > Layout.",
