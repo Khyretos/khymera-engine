@@ -4,7 +4,7 @@
 `tiny_bvh_x86_float.h`, `tiny_bvh_x86_double.h`, `tiny_bvh_arm_float.h`,
 `tiny_bvh_arm_double.h`) and `LICENSE` are copied unchanged from
 <https://github.com/jbikker/tinybvh> at commit
-c9be3103cc9693b456b0a0353927c11cac7d710f (version 1.9.1, 2026-10-12), MIT
+58439efd892f6738f7ffc4e7fcf3cd50ecb9a3b2 (version 1.9.2, 2026-11-20), MIT
 licence. The examples, benchmarks, OpenCL kernels and build files are left
 out.
 
@@ -19,6 +19,10 @@ the same build runs on every CPU we ship to.
 The traversal in `shaders/sw_rays.glsl` is our GLSL port of tinybvh's
 `kernels/traverse_cwbvh.cl` (`isoccluded_cwbvh`, itself based on AlanWBFT's
 CUDA code), with a CPU twin in `SoftwareBvh.cpp` for the unit tests.
+
+Version 1.9.2 turned `CWBVH_COMPRESSED_TRIS` off by default; `SoftwareBvh.cpp` defines it before the include because the
+shader and its CPU twin read the compressed triangle layout (without it the SoftwareBvh tests fail with 2400 instead of 3200 triangle
+records).
 
 To update: copy the six headers and `LICENSE` from a newer commit, change
 the commit above, and run `kke_tests --gtest_filter='SoftwareBvh*'` and the

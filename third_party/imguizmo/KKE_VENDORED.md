@@ -2,7 +2,7 @@
 
 `ImGuizmo.cpp`, `ImGuizmo.h` and `LICENSE` are copied unchanged from
 <https://github.com/CedricGuillemet/ImGuizmo> (commit
-105e4fde45e4e74aae8973d98750820ef7aca7e2, 2026-10-10), MIT licence. Only the
+5b473bc30438dc128520b90b688745bca85c4a91, 2026-11-24; the sources now sit in the repository's `src/`), MIT licence. Only the
 gizmo itself: the graph editor, curve editor, sequencer and zoom slider in
 the same repository are left out.
 

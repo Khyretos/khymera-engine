@@ -7,6 +7,7 @@
 #define TINYBVH_NO_SIMD
 #define NO_THREADED_BUILDS
 #define NO_DOUBLE_PRECISION_SUPPORT
+#define CWBVH_COMPRESSED_TRIS // tinybvh 1.9.2 turned this off by default; the GPU traversal reads the compressed triangle layout
 #include "tiny_bvh.h"
 
 #include <algorithm>
