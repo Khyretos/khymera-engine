@@ -1163,7 +1163,12 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     m_models->setVisible(m_instance, visible);
     // A jump in place (a teleport, a respawn): nothing carries over.
     // (More than 0.75 m in one frame is 45 m/s: a teleport too, task 121b.)
-    if (m_haveFeet && glm::length(feet - m_lastFeet) > (m_weight.fixes ? 0.75f : 3.0f)) {
+    if (m_haveFeet && (m_teleported || glm::length(feet - m_lastFeet) > (m_weight.fixes ? 0.75f : 3.0f))) {
+        m_teleported = false;
+        ++m_resets;
+        m_verifyHavePos = false;
+        m_drawnYVel = 0.0f;
+        m_animSpeedVel = 0.0f;
         m_ik.reset();
         m_player->resetInertialization();
         m_pops.skipNext();

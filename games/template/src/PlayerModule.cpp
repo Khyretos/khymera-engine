@@ -227,8 +227,14 @@ void PlayerModule::registerLua() {
     // player.teleport(pos [, facing]): `facing` (a Vec, flat) also turns the body that way and puts
     // the camera behind it, level (task 122h: after the walk demo's Reset the camera stayed where it
     // looked from at the vases, 47 m away, and swung back to the camp through a dune).
+    // player.motionResets() -> n: how many times the body forgot its motion state (every teleport counts, however short).
+    vm.registerFunction("player", "motionResets", [this](lua_State* L) {
+        lua_pushinteger(L, m_mannequin ? m_mannequin->motionResets() : 0);
+        return 1;
+    });
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
         m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
+        if (m_mannequin) m_mannequin->noteTeleport(); // the body forgets its motion, even for a teleport of 0 m
         const glm::vec3 face = kke::ScriptVM::toVec3(L, 2, glm::vec3(NAN));
         if (std::isfinite(face.x) && std::isfinite(face.z) && face.x * face.x + face.z * face.z > 1e-6f) {
             m_loco->setFacing(face);

@@ -89,6 +89,11 @@ public:
     // found so far (kke::MotionVerifier::Report::text / json). Lua: player.verifyMotion(on),
     // player.motionReport([json]).
     void verifyMotion(bool on);
+    // The player was teleported (player.teleport): the next update() forgets all motion state (IK contacts, foot locks, smoothing, the
+    // pose history, the verifier's last position) whatever the distance. Before, only a jump over 0.75 m did: a teleport to the same
+    // spot, or a short one, carried the last scenario's stance into the next (KD B21).
+    void noteTeleport() { m_teleported = true; }
+    int motionResets() const { return m_resets; } // how many times update() forgot its motion state (a teleport or a jump over 0.75 m)
     bool verifyingMotion() const { return m_verify != nullptr; }
     std::string motionReport(bool json = false) const;
     int heldHand() const { return m_holdSide; }
@@ -341,6 +346,8 @@ private:
     // The motion verifier (KKE_VERIFY_MOTION=1, or verifyMotion(true)): every frame checked,
     // each problem logged with the body part, the report at the end (kke/MotionVerifier.h).
     std::unique_ptr<kke::MotionVerifier> m_verify;
+    bool m_teleported = false;
+    int m_resets = 0;
     glm::vec3 m_verifyLastPos{0.0f};
     bool m_verifyHavePos = false;
     double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
