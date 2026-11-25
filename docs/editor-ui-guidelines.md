@@ -236,6 +236,39 @@ their remembered state in ImGui's storage, and add no work to panels
 that are closed. The editor stays at the frame budget with every panel
 open (PERFORMANCE IS KEY).
 
+## 14. Orange means state, violet means structure
+
+**Selection, hover, focus and "on" are shades of the logo's orange;
+bands, headers, edges and tabs are violet.** (Kees 2026-11-25: "the
+purple on purple highlighting is not really doing it ... use shades of
+the logo's orange to indicate and highlight stuff".) A picked row then
+never looks like a section band, and what you are on stands out from
+everything around it.
+
+| State | Shade | Where it comes from |
+|---|---|---|
+| Under the mouse | orange at 16 % | `ImGuiCol_HeaderHovered` |
+| Picked (selected) | orange at 34 %, plus a solid orange bar on the row's left edge | `ImGuiCol_Header`, `ui::selectedMark()` |
+| Being pressed | orange at 50 % | `ImGuiCol_HeaderActive` |
+| Keyboard focus | solid orange outline | `ImGuiCol_NavCursor` |
+| On (tick box, slider grab) | solid orange | `ImGuiCol_CheckMark`, `ImGuiCol_SliderGrab` |
+| Selected text | orange at 40 % | `ImGuiCol_TextSelectedBg` |
+| Where a drag will land | solid orange | `ImGuiCol_DragDropTarget` |
+| The open tab | orange line on top | `ImGuiCol_TabSelectedOverline` |
+
+- Rows use `gui::selectable`, or `ui::selectable`, which fills the
+  whole row from edge to edge at its full height, with the text and
+  icon centred in it. Never draw a smaller highlight of your own.
+- Call `ui::selectedMark()` after a picked row. The bar shows the
+  selection without colour, so it also works in greyscale.
+- Colour-blind safe: orange and violet differ in lightness and on the
+  blue-yellow axis, which is the axis that stays with protanopia and
+  deuteranopia. The bar is the sign that needs no colour at all.
+- Orange text stays rare: the shades are for fills, bars and marks.
+  Body text stays the theme's text colour on every shade.
+- Folding arrows in trees are as big as the icons (`addArrow` at scale
+  1, one font size, centred on the row) and drawn in the text colour.
+
 ## Checking a panel
 
 For each panel, in this order (KR better-interface: foundations before

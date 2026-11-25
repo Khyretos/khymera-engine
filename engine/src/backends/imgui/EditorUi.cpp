@@ -292,15 +292,21 @@ void applyTheme() {
     c[ImGuiCol_ScrollbarGrab] = rgba(violet, 0.6f);
     c[ImGuiCol_ScrollbarGrabHovered] = rgba(violet);
     c[ImGuiCol_ScrollbarGrabActive] = rgba(lilac);
-    c[ImGuiCol_CheckMark] = rgba(lilac);
-    c[ImGuiCol_SliderGrab] = rgba(lilac, 0.85f);
-    c[ImGuiCol_SliderGrabActive] = rgba(lilac);
+    c[ImGuiCol_CheckMark] = rgba(orange); // on: the active state's colour
+    c[ImGuiCol_SliderGrab] = rgba(orange, 0.85f);
+    c[ImGuiCol_SliderGrabActive] = rgba(orange);
     c[ImGuiCol_Button] = rgba(l.button, l.buttonAlpha);
     c[ImGuiCol_ButtonHovered] = rgba(l.buttonHovered);
     c[ImGuiCol_ButtonActive] = rgba(l.buttonActive);
-    c[ImGuiCol_Header] = rgba(violet, 0.75f);
-    c[ImGuiCol_HeaderHovered] = rgba(violet, 0.45f);
-    c[ImGuiCol_HeaderActive] = rgba(violet);
+    // State is orange, structure is violet (Kees 2026-11-25: "purple on purple highlighting is not really doing it ... use
+    // shades of the logo's orange to indicate and highlight"; docs/editor-ui-guidelines.md "Orange means state"): a row
+    // under the mouse gets the faint shade, the picked row the middle one, a row being pressed the strong one. Violet
+    // stays for bands, headers and edges, so a picked row never looks like a header. Orange against violet differs in
+    // lightness and on the blue-yellow axis, which the common colour-blindnesses keep; the picked row's bar
+    // (ui::selectedMark) marks it without colour too.
+    c[ImGuiCol_Header] = rgba(orange, 0.34f);
+    c[ImGuiCol_HeaderHovered] = rgba(orange, 0.16f);
+    c[ImGuiCol_HeaderActive] = rgba(orange, 0.50f);
     c[ImGuiCol_Separator] = rgba(violet, 0.85f);
     c[ImGuiCol_SeparatorHovered] = rgba(lilac, 0.7f);
     c[ImGuiCol_SeparatorActive] = rgba(lilac);
@@ -328,9 +334,9 @@ void applyTheme() {
     c[ImGuiCol_TableRowBg] = rgba(night, 0.0f);
     c[ImGuiCol_TableRowBgAlt] = rgba(mist, l.rowAlt);
     c[ImGuiCol_TextLink] = rgba(lilac);
-    c[ImGuiCol_TextSelectedBg] = rgba(violet, 0.65f);
+    c[ImGuiCol_TextSelectedBg] = rgba(orange, 0.40f);
     c[ImGuiCol_DragDropTarget] = rgba(orange);
-    c[ImGuiCol_NavCursor] = rgba(lilac);
+    c[ImGuiCol_NavCursor] = rgba(orange); // the keyboard focus
     c[ImGuiCol_NavWindowingHighlight] = rgba(lilac, 0.7f);
     c[ImGuiCol_NavWindowingDimBg] = rgba(night, 0.5f);
     c[ImGuiCol_ModalWindowDimBg] = rgba(night, 0.6f);
@@ -1031,7 +1037,7 @@ void selectedMark() {
     const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
     const float x = std::max(lo.x, ImGui::GetWindowDrawList()->GetClipRectMin().x);
     const float w = std::max(3.0f, std::round(ImGui::GetFontSize() * 0.22f));
-    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x, lo.y + 1.0f), ImVec2(x + w, hi.y - 1.0f), colour(Colour::Neon), w * 0.5f);
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x, lo.y + 1.0f), ImVec2(x + w, hi.y - 1.0f), colour(Colour::Orange), w * 0.5f);
 }
 
 bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) {

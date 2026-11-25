@@ -2623,9 +2623,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (i == 0) dl.addRectFilled(rowLo, rowHi, ui::colour(ui::Colour::Violet, 0.22f), fs * 0.25f); // the title's band
         // The arrow, the coloured icon, the name.
         if (hasKids && i != 0) {
-            const float arrowSize = fs * 0.8f;
-            const glm::vec2 arrowAt(x + (fs * kArrowW - arrowSize) * 0.5f, midY - arrowSize * 0.5f);
-            dl.addArrow(arrowAt, ui::colour(ui::Colour::Muted), open ? gui::Dir::Down : gui::Dir::Right, 0.8f);
+            // As big as the icons and centred on the row (Kees 2026-11-25: "not aligned and it looks small").
+            dl.addArrow(glm::vec2(x + (fs * kArrowW - fs) * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Mist, 0.85f), open ? gui::Dir::Down : gui::Dir::Right, 1.0f);
         }
         ui::Icon icon = tb::DeviceGamepad2;
         uint32_t tint = ui::colour(ui::Colour::Lilac);
@@ -3047,7 +3046,13 @@ void EditorModule::filesView() {
         gui::sameLine();
         bool tiles = m_fileTilesView;
         if (ui::toggle(tb::LayoutGrid, "##filesTiles", &tiles, "Tiles", "One folder at a time as tiles: pictures and models show as "
-                                                                       "themselves. Double-click a folder to go in.")) m_fileTilesView = tiles;
+                                                                       "themselves. Double-click a folder to go in.")) {
+            m_fileTilesView = tiles;
+            // The tiles start where the tree was: the picked folder, or the picked file's folder.
+            std::error_code ec;
+            if (tiles && !m_fileSelected.empty())
+                m_fileFolder = std::filesystem::is_directory(m_fileSelected, ec) ? m_fileSelected : std::filesystem::path(m_fileSelected).parent_path().string();
+        }
         if (m_fileTilesView) {
             gui::sameLine();
             gui::setNextItemWidth(gui::fontSize() * 7.0f);
@@ -3179,9 +3184,9 @@ void EditorModule::filesView() {
             }
             gui::DrawList dl = gui::windowDrawList();
             if (f.folder) {
-                const float arrowSize = fs * 0.8f;
-                dl.addArrow(glm::vec2(x + (fs * kArrowW - arrowSize) * 0.5f, midY - arrowSize * 0.5f), ui::colour(ui::Colour::Muted),
-                            open ? gui::Dir::Down : gui::Dir::Right, 0.8f);
+                // As big as the icons and centred on the row, like the Scene tree's.
+                dl.addArrow(glm::vec2(x + (fs * kArrowW - fs) * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Mist, 0.85f),
+                            open ? gui::Dir::Down : gui::Dir::Right, 1.0f);
             }
             const ui::Icon ic = fileIcon(f, open);
             gui::Font* iconFont = ui::fontFor(ic.set);

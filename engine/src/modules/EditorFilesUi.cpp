@@ -161,7 +161,7 @@ void EditorModule::fileHoverPreview(const std::string& path) {
     if (kind == "folder") return;
     if (!gui::beginTooltip()) return;
     const float fs = gui::fontSize();
-    gui::text("%s", fs::path(path).filename().string().c_str());
+    gui::separator(); // under the name and what a click does (ui::explain's part of the same tooltip)
     if (kind == "picture" || kind == "model") {
         const glm::vec2 at = gui::cursorScreenPos();
         const float side = fs * 12.0f;
@@ -178,9 +178,6 @@ void EditorModule::fileHoverPreview(const std::string& path) {
     } else if (kind == "sound") {
         gui::textDisabled("A sound. Double-click or right-click > Play to hear it.");
     }
-    std::error_code ec;
-    const auto bytes = fs::file_size(path, ec);
-    if (!ec) gui::textDisabled("%.1f kB", double(bytes) / 1024.0);
     gui::endTooltip();
 }
 
@@ -245,7 +242,8 @@ bool EditorModule::fileInspector() {
     ui::heading(kind == "picture" ? tb::Photo : kind == "model" ? tb::Cube : kind == "sound" ? tb::Volume : kind == "script" ? tb::FileCode : tb::File,
                 fs::path(path).filename().string().c_str());
     const auto bytes = fs::file_size(path, ec);
-    gui::textDisabled("%s, %.1f kB", (ec ? fs::path(path) : rel).generic_string().c_str(), double(bytes) / 1024.0);
+    const std::string size = ec ? std::string() : bytes < 1024 ? std::to_string(bytes) + " bytes" : std::to_string((bytes + 512) / 1024) + " kB";
+    gui::textDisabled("%s, %s", rel.empty() ? path.c_str() : rel.generic_string().c_str(), size.c_str());
     ui::explain("Where it is", "Its place inside the game's folder: scripts name it so (models.load, audio.play, ...).");
     const char* what = kind == "picture"   ? "A picture: a tile sheet, a texture or a menu image."
                        : kind == "texture" ? "A texture for models, in a GPU format."
@@ -303,15 +301,16 @@ void EditorModule::fileTiles(const std::string& root, const std::vector<std::pai
         const bool picked = m_fileSelected == path;
         if (gui::selectable("##tile", picked, gui::SelectableFlags::AllowDoubleClick, glm::vec2(tileW, tileH))) {
             m_fileSelected = path;
-            if (!folder) inspectFile(path);
+            if (gui::isMouseDoubleClicked(kke::MouseButton::Left)) { // the second click of a double-click: go in, or open it
+                if (folder) enter = path;
+                else openByKind(path);
+            } else if (!folder) {
+                inspectFile(path);
+            }
         }
         const std::string name = fs::path(path).filename().string();
         if (uiprobe::active()) uiprobe::noteName(name.c_str());
         ui::explain(name.c_str(), folder ? "A folder: double-click to go in." : "Click to see it in the Inspector, double-click to open it, drag a model into the scene, right-click for more.");
-        if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
-            if (folder) enter = path;
-            else openByKind(path);
-        }
         if (!folder) {
             fileHoverPreview(path);
             fileDragSource(path);
