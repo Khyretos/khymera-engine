@@ -59,8 +59,11 @@ function editor.groupInfo() end
 ---@return string key The key the edit is saved under
 function editor.light(light, edit) end
 
----
-function editor.lock() end
+--- A locked model stays where it is and is not picked in the scene view. One undo step. A model a script or the editor placed keeps the lock in editor_placed.json ("locked"); one the game's C++ spawned is locked for this run.
+---@param inst InstanceId The model
+---@param on? boolean Lock (true) or unlock (false); left out only reads
+---@return boolean locked Locked now
+function editor.lock(inst, on) end
 
 --- Changes the current mood's values as the inspector does (with undo).
 ---@param edit {exposure?: number, sunFrom?: number, sunHeight?: number, sun?: number, fill?: number, fog?: number} What to change
@@ -168,6 +171,9 @@ function editor.texture(file, everyCopy) end
 ---@return boolean done False when there was nothing to undo
 function editor.undo() end
 
----
-function editor.visible() end
+--- One undo step. For a model a script or the editor placed the choice is the saved "visible" (Save keeps it); for one the game's C++ spawned it lasts until the game stops.
+---@param inst InstanceId The model
+---@param on? boolean Show (true) or hide (false); left out only reads
+---@return boolean shown Drawn now
+function editor.visible(inst, on) end
 
