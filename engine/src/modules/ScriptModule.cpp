@@ -1442,10 +1442,10 @@ void ScriptModule::bindAll() {
             if (mine >= maxBodiesPerScript) return luaL_error(L, "physics: this script already has %d bodies (maxBodiesPerScript)", int(maxBodiesPerScript));
             script_net::BodySpawn s;
             script_body::read(L, 1, kind, s);
-            RigidWorld::BodyDesc d = script_body::toDesc(s);
             // Collision layers by name or bit mask (game.json "collisionLayers"; physics.layer("Player") is the mask).
-            d.layers = layerMaskField(L, 1, "layers", 1u);
-            d.collidesWith = layerMaskField(L, 1, "collidesWith", ~0u);
+            s.layers = layerMaskField(L, 1, "layers", 1u);
+            s.collidesWith = layerMaskField(L, 1, "collidesWith", ~0u);
+            const RigidWorld::BodyDesc d = script_body::toDesc(s);
             const RigidWorld::BodyId id = rbm->world().add(d);
             if (id == RigidWorld::kNoBody) return luaL_error(L, "physics: body limit reached");
             m_bodies.push_back(drawnBody(id, src, s));

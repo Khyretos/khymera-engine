@@ -65,6 +65,8 @@ template <typename Stream> void serialize(Stream& s, BodySpawn& b) {
     rawFloat(s, b.rotation.y);
     rawFloat(s, b.rotation.z);
     rawFloat(s, b.rotation.w);
+    s.bits(b.layers, 32);
+    s.bits(b.collidesWith, 32);
 }
 template <typename Stream> void serialize(Stream& s, BreakableBoxSpawn& b) {
     s.integer(b.cells.x, 1, 24);

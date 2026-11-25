@@ -274,6 +274,41 @@ TEST(ServerScripts, CapsulesWedgesAndHullsCollideAsTheirShapes) {
     EXPECT_NEAR(s.position.y, 0.0f, 0.05f) << "the tetrahedron rests on its flat face (the points are around pos)";
 }
 
+// b40: collision layers reach the players. A body on layer 2 that touches only layer 2 falls through the floor (layer 1)
+// on the server and in each player's copy; one that touches every layer stays on it.
+TEST(ServerScripts, CollisionLayersAreSentToPlayers) {
+    const std::string dir = tempDir("layers");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_layers.lua", R"lua(
+        physics.box{ pos = Vec(0, -0.5, 0), size = Vec(40, 1, 40), static = true }
+        physics.box{ pos = Vec(-2, 1, 0), size = Vec(0.5, 0.5, 0.5), layers = 2, collidesWith = 2 }
+        physics.box{ pos = Vec(2, 1, 0), size = Vec(0.5, 0.5, 0.5), layers = 2 }
+    )lua");
+    Game g(c);
+    g.join("Kees");
+    g.run(1.0);
+    EXPECT_TRUE(g.warnings.empty()) << g.warnings.front();
+    uint16_t ghost = 0, solid = 0;
+    for (const auto& [id, m] : g.spawns) {
+        const auto b = kke::script_net::decodeBody(m.desc);
+        KKE_ASSERT_HAS_VALUE(b);
+        if (b->isStatic) {
+            EXPECT_EQ(b->layers, 1u);
+            EXPECT_EQ(b->collidesWith, ~0u);
+            continue;
+        }
+        EXPECT_EQ(b->layers, 2u);
+        (b->collidesWith == 2u ? ghost : solid) = id;
+    }
+    ASSERT_NE(ghost, 0);
+    ASSERT_NE(solid, 0);
+    NetBodyState s;
+    ASSERT_TRUE(g.client->body(ghost, g.now, s));
+    EXPECT_LT(s.position.y, -2.0f) << "touches only layer 2: it falls through the floor";
+    ASSERT_TRUE(g.client->body(solid, g.now, s));
+    EXPECT_NEAR(s.position.y, 0.25f, 0.05f) << "touches every layer: it rests on the floor";
+}
+
 // G13: breakable.box on the server; a player's copy breaks along its bonds.
 TEST(ServerScripts, BreakablesBreakOnTheServerAndPlayersFollow) {
     const std::string dir = tempDir("breakables");

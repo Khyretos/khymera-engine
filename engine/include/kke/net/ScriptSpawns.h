@@ -52,6 +52,9 @@ struct BodySpawn {
     uint8_t look = Solid;
     float cloudy = 0.0f; // glass: 0 clear .. 1 milky
     glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; // how it is turned (yaw, pitch and roll, or a quaternion from Lua)
+    // Collision layers as bit masks (RigidWorld::BodyDesc::layers, collidesWith; game.json "collisionLayers"):
+    // sent as bits, so every player's copy touches the same things.
+    uint32_t layers = 1u, collidesWith = ~0u;
 };
 
 // A box that breaks, from a server script.

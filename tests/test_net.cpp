@@ -387,6 +387,15 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     b = script_net::decodeBody(script_net::encode(body));
     KKE_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->halfHeight, 0.7f);
+    // Collision layers travel as bit masks (b40): every bit of both, and the defaults.
+    EXPECT_EQ(b->layers, 1u);
+    EXPECT_EQ(b->collidesWith, ~0u);
+    body.layers = 0x80000002u;
+    body.collidesWith = 0x00000006u;
+    b = script_net::decodeBody(script_net::encode(body));
+    KKE_ASSERT_HAS_VALUE(b);
+    EXPECT_EQ(b->layers, 0x80000002u);
+    EXPECT_EQ(b->collidesWith, 0x00000006u);
     body.shape = script_net::BodySpawn::Shape::Sphere;
     body.cloudy = 7.0f; // past 1: damaged
     EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));

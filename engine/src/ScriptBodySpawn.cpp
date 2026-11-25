@@ -67,6 +67,15 @@ std::vector<glm::vec3> readPoints(lua_State* L, int table, const char* what) {
     return out;
 }
 
+// A whole-number bit mask field (0 .. 2^32 - 1); anything else (nil, a name, a fraction) gives `fallback`.
+uint32_t maskField(lua_State* L, int table, const char* key, uint32_t fallback) {
+    lua_getfield(L, table, key);
+    int isInt = 0;
+    const lua_Integer v = lua_tointegerx(L, -1, &isInt);
+    lua_pop(L, 1);
+    return isInt && v >= 0 && v <= lua_Integer(0xFFFFFFFFu) ? uint32_t(v) : fallback;
+}
+
 } // namespace
 
 glm::quat fromEulerDegrees(const glm::vec3& pyr) {
@@ -135,6 +144,9 @@ void read(lua_State* L, int table, Kind kind, script_net::BodySpawn& d) {
                                                              : script_net::BodySpawn::Solid;
     d.cloudy = std::clamp(ScriptVM::fieldNumber(L, table, "cloudy", 0.0f), 0.0f, 1.0f);
     d.rotation = readRotation(L, table);
+    // Collision layers as bit masks; the game (ScriptModule) also takes names from game.json "collisionLayers".
+    d.layers = maskField(L, table, "layers", 1u);
+    d.collidesWith = maskField(L, table, "collidesWith", ~0u);
 }
 
 RigidWorld::BodyDesc toDesc(const script_net::BodySpawn& b) {
@@ -156,6 +168,8 @@ RigidWorld::BodyDesc toDesc(const script_net::BodySpawn& b) {
     d.restitution = b.restitution;
     d.material = b.material;
     d.rotation = b.rotation;
+    d.layers = b.layers;
+    d.collidesWith = b.collidesWith;
     if (b.isStatic) d.motion = RigidWorld::Motion::Static;
     return d;
 }
