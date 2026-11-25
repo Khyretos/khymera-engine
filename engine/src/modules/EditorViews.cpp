@@ -204,8 +204,8 @@ void EditorModule::viewTools() {
     for (const ViewWindow& w : viewWindows())
         if (w.middle && (w.views & bit(m_view))) ++count;
     char summary[32];
-    std::snprintf(summary, sizeof summary, "%d", count);
     const bool graph = m_view == Workspace::Graph;
+    std::snprintf(summary, sizeof summary, "%d %s", count, graph ? (count == 1 ? "diagram" : "diagrams") : (count == 1 ? "generator" : "generators"));
     if (ui::section(graph ? tb::Hierarchy2 : tb::Forms, graph ? "Diagrams" : "Generators", true,
                     graph ? "Diagrams of the game: scripts as blocks, events, puzzles, worlds. Pick one to fill the middle."
                           : "The generators: what they made and how. Pick one to fill the middle.",

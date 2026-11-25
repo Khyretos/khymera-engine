@@ -889,7 +889,7 @@ void EditorModule::gameSettingsInspector() {
     collisionLayersSettings(); // the collision layers' names (EditorAddUi.cpp)
     const size_t count = tune ? tune->list.size() : 0;
     char summary[32];
-    std::snprintf(summary, sizeof summary, "%zu", count);
+    std::snprintf(summary, sizeof summary, "%zu %s", count, count == 1 ? "setting" : "settings");
     if (!ui::section(tb::Adjustments, "Game settings", true,
                      "What the game's scripts let you change without code: weapons, jump, speed... A change is saved in the game's "
                      "tuning.json and the running game uses it at once.",

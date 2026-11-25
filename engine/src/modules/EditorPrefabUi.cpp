@@ -579,7 +579,7 @@ void EditorModule::prefabAssets() {
     if (!ui::section(tb::BoxModel2, "Prefabs", true,
                      "The game's prefabs (prefabs/*.prefab.json): a model with its lights, effects, sounds and named points. Drag one into "
                      "the scene view; every copy follows the prefab. Make one from any model's inspector.",
-                     std::to_string(names.size()).c_str()))
+                     (std::to_string(names.size()) + (names.size() == 1 ? " prefab" : " prefabs")).c_str()))
         return;
     int shown = 0;
     for (const std::string& n : names) {

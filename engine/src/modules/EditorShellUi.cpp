@@ -2517,11 +2517,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                                "own settings (weapons, jump, speed...) in the Inspector.";
             if (n.folder)
                 return "A group: models the game filed together (models.group in code, or Put in group here), or copies of one model file, folded "
-                       "under its name. Click to open or close it.";
+                       "under its name. Click to open or close it. The grey number after the name: how many models are in it.";
             Kind kindOfGroup = Kind::Module;
             for (int k = 0; k < int(Kind::Module); ++k)
                 if (n.label == kindGroup(Kind(k))) kindOfGroup = Kind(k);
-            return kindGroupExplain(kindOfGroup);
+            return kindGroupExplain(kindOfGroup) + " The grey number after the name: how many there are.";
         };
         if (uiprobe::active()) {
             uiprobe::noteName(n.label.c_str());

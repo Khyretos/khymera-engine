@@ -1464,7 +1464,7 @@ void EditorModule::clipMatchTab() {
     }
     // The closest frames of the last search.
     if (!m.lastBest().empty() &&
-        ui::section(tb::ListNumbers, "Closest frames", true, "The frames the last search found nearest, best first.", std::to_string(m.lastBest().size()).c_str())) {
+        ui::section(tb::ListNumbers, "Closest frames", true, "The frames the last search found nearest, best first.", (std::to_string(m.lastBest().size()) + " frames").c_str())) {
         if (gui::beginTable("##matchbest", 3, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
             gui::tableSetupColumn("Clip", gui::TableColumnFlags::WidthStretch, 0.6f);
             gui::tableSetupColumn("Time (s)", gui::TableColumnFlags::WidthStretch, 0.2f);

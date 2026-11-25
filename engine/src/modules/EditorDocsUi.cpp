@@ -307,7 +307,7 @@ void EditorModule::docsPanel() {
     gui::popTextWrapPos();
     auto paramTable = [&](const char* label, const std::vector<apidocs::Param>& ps) {
         if (ps.empty()) return;
-        const std::string count = std::to_string(ps.size());
+        const std::string count = std::to_string(ps.size()) + (ps.size() == 1 ? " item" : " items");
         if (!ui::section(tb::Parentheses, label, true, "", count.c_str())) return;
         if (gui::beginTable(label, 3, gui::TableFlags::RowBg | gui::TableFlags::SizingStretchProp)) {
             for (const apidocs::Param& p : ps) {
@@ -328,7 +328,7 @@ void EditorModule::docsPanel() {
     paramTable(e->kind == apidocs::Entry::Kind::Hook ? "Arguments" : "Parameters", e->params);
     paramTable("Returns", e->returns);
     if (!e->errors.empty()) {
-        const std::string n = std::to_string(e->errors.size());
+        const std::string n = std::to_string(e->errors.size()) + (e->errors.size() == 1 ? " error" : " errors");
         if (ui::section(tb::AlertTriangle, "Errors", true, "What it complains about.", n.c_str())) {
             for (const std::string& er : e->errors) gui::bulletText("%s", er.c_str());
             ui::endSection();
@@ -342,7 +342,7 @@ void EditorModule::docsPanel() {
         }
     }
     if (!e->sources.empty()) {
-        const std::string n = std::to_string(e->sources.size());
+        const std::string n = std::to_string(e->sources.size()) + (e->sources.size() == 1 ? " file" : " files");
         if (ui::section(tb::FileArrowRight, "Where it lives", true, "The source files; click one to open it in the Code view.", n.c_str())) {
             for (size_t i = 0; i < e->sources.size(); ++i) {
                 gui::pushId(int(i));
@@ -353,7 +353,7 @@ void EditorModule::docsPanel() {
         }
     }
     if (!e->examples.empty()) {
-        const std::string n = std::to_string(e->examples.size());
+        const std::string n = std::to_string(e->examples.size()) + (e->examples.size() == 1 ? " recipe" : " recipes");
         if (ui::section(tb::Book, "Recipes that use it", false, "Cookbook scripts that call it; click one to open it.", n.c_str())) {
         for (size_t i = 0; i < e->examples.size() && i < 24; ++i) {
             const apidocs::Where& w = e->examples[i];

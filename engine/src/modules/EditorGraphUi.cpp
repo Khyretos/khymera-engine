@@ -748,7 +748,7 @@ void EditorModule::graphPage() {
             openGraph("new-material");
         ui::gap();
         if (ui::section(tb::Book, "Examples", true, "Graphs of the play-to-make palette's blocks: open one to see how it is made.",
-                        std::to_string(editor::exampleGraphs().size()).c_str())) {
+                        (std::to_string(editor::exampleGraphs().size()) + (editor::exampleGraphs().size() == 1 ? " example" : " examples")).c_str())) {
             if (ui::beginTileGrid("##examples", 13.0f)) {
                 for (const editor::GraphSource& s : editor::exampleGraphs()) {
                     ui::tileGridNext();
@@ -760,7 +760,7 @@ void EditorModule::graphPage() {
             ui::endSection();
         }
         if (ui::section(tb::Files, "In this game", true, "Graph files, scenes with graphs and palette blocks in the game's folder.",
-                        std::to_string(g.files.size()).c_str())) {
+                        (std::to_string(g.files.size()) + (g.files.size() == 1 ? " file" : " files")).c_str())) {
             if (g.files.empty()) {
                 ui::emptyState(tb::Files, "No graphs in this game yet", "New graph above makes one; Save writes it to the game's graphs/ folder.");
             } else if (ui::beginTileGrid("##files", 13.0f)) {

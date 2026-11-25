@@ -948,9 +948,10 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
     if (auto* rb = app.getModule<RigidBodyModule>()) {
         std::vector<RigidWorld::BodyBox> boxes;
         rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+        size_t n = 0; // counted from 1, not the physics library's own body number (8388608 means nothing to a person)
         for (const RigidWorld::BodyBox& b : boxes) {
             const char* m = b.motion == RigidWorld::Motion::Static ? "static" : b.motion == RigidWorld::Motion::Kinematic ? "kinematic" : "dynamic";
-            out.push_back({ Item::Kind::Body, b.id, "Body " + std::to_string(b.id) + " (" + m + ")" });
+            out.push_back({ Item::Kind::Body, b.id, "Body " + std::to_string(++n) + " (" + m + ")" });
         }
     }
     if (!app.lightProbes().empty()) out.push_back({ Item::Kind::Probes, 0, "Light probes" });

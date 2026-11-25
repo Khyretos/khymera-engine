@@ -272,7 +272,7 @@ void EditorModule::componentsInspector(const Item& item) {
         int n = (p->body.motion != prefab::Motion::None) + p->collider.on + p->trigger.on + p->breakable.on + !p->script.empty() + p->player.on +
                 p->followCamera.on;
         for (const prefab::Part& part : p->parts) n += part.kind == prefab::PartKind::Sound;
-        std::snprintf(summary, sizeof summary, "%d, %s", n, prefab::roleName(p->role));
+        std::snprintf(summary, sizeof summary, "%d %s, kind %s", n, n == 1 ? "component" : "components", prefab::roleName(p->role)); // R6: no bare numbers
     }
     ui::Section sec(tb::Atom, "Components", true,
                     "What it does in the game, beside how it looks: a rigid body, a collider, a trigger area, a script, breaking, a "
@@ -783,7 +783,7 @@ void EditorModule::collisionLayersSettings() {
     if (folder.empty()) return;
     const std::vector<std::string> names = scripts->collisionLayerNames();
     char summary[24];
-    std::snprintf(summary, sizeof summary, "%zu", names.size());
+    std::snprintf(summary, sizeof summary, "%zu %s", names.size(), names.size() == 1 ? "layer" : "layers");
     if (!ui::section(tb::Stack2, "Collision layers", false,
                      "The names of the game's collision layers (up to 32), kept in its game.json as \"collisionLayers\". A collider says which "
                      "layers it is on and which it touches (Inspector > Components). The first one is where everything starts.",
