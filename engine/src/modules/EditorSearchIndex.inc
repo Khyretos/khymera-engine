@@ -186,7 +186,7 @@
 { "Details", "Every line the export printed.", "Export", "file.export" },
 { "Export", "Build every ticked target, each into its own folder. Paid art never goes out: the art check refuses it.", "Export", "file.export" },
 { "Game", "Which game or demo, its version and the folder the export goes into.", "Export", "file.export" },
-{ "Include assets", "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this game reads them, and nothing it does not use (a few hundred MB, not the whole packs). Pack art nee", "Export", "file.export" },
+{ "Include assets", "", "Export", "file.export" },
 { "Into", "Where the export goes: <Into>/<target>/<game>/ (zip that folder and send it) and its archive next to it.", "Export", "file.export" },
 { "Options", "What goes into the folders.", "Export", "file.export" },
 { "Show debug console", "Off (the default): the game opens one window and nothing else; what it does is written to the logs folder next to it. On: a black console window with the log opens next to the game every time it start", "Export", "file.export" },

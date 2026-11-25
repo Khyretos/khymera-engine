@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**525 headers, 11399 public declarations, 11394 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**525 headers, 11411 public declarations, 11406 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -302,7 +302,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `RmlTextSafety.h` | The one sanctioned way to place untrusted or user-generated text into RML markup that RmlUi will parse. | 1 | 1 |
 | `Rollback.h` | Credit: see kke/Random.h. | 41 | 41 |
 | `RoomAcoustics.h` | Ray-traced room acoustics (docs/AUDIO.md "Reverb and openings"): what the listener's surroundings sound like, measured with a few dozen ray… | 19 | 19 |
-| `RuleBook.h` | Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a level is only good when it can be finished. | 39 | 39 |
+| `RuleBook.h` | Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a level is only good when it can be finished. | 51 | 51 |
 | `RulesScript.h` | A game's rules (kke/GameRules.h, docs/ANTI_CHEAT.md "Game rules") in all three play-to-make tiers (docs/PLAY_TO_MAKE.md, issue #59): Lua sc… | 4 | 4 |
 | `RuntimeFolder.h` | Where a program's shared files are: shaders/, assets/, ui/, scenes/ and the rest that the build copies for every game (docs/WHERE_IS_WHAT.m… | 14 | 14 |
 | `SaveSlots.h` | Save slots (ENG-F53, docs/SAVING.md): the "Continue / Load game" menu's files. | 21 | 21 |
