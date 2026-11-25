@@ -18,20 +18,26 @@ moved the mouse and clicked like a person ("driver-clicked").
 
 ## Pick a project [theory]
 
-1. In the list, click **Starter Game**. On the right you see what it is made of: how many scripts, how much code,
-   and its notes (**IDEA.md**, **README.md**, **TASKS.md**).
+1. At the top of the page click **New project**. A small box opens with the kinds of project you can start from.
+2. Click **3D base**. It is a finished little 3D game: a floor, five steps and a character that walks and jumps.
+   Type a name for it (for example `my first game`) and press **Create**. Your new project appears in the list;
+   click it. On the right you see what it is made of: how many scripts, how much code, and its notes
+   (**IDEA.md**, **README.md**, **TASKS.md**).
 
-![Starter Game picked: what it is, what it is made of, its notes](lessons-media/lesson0-02-project-picked.jpg)
+![The project you made, picked: what it is, what it is made of, its notes](lessons-media/lesson0-02-project-picked.jpg)
+*(This picture still shows the old Starter Game card; it is retaken at the next click-through.)*
 
-2. Look at the yellow line **Not built yet**. A project must be built once before the editor can open it, and the
-   button **Open in editor** stays grey until then. Hover it and it says what it does. Ask whoever installed the
-   engine to build it (it is the command `./kke build starter_game`).
+3. Look at the yellow line **Not built yet**, if you see it. A project must be built once before the editor can
+   open it, and the button **Open in editor** stays grey until then. Hover it and it says what it does. Ask whoever
+   installed the engine to build it (it is the command `./kke build starter_game`).
 
 ![Open in editor is grey for a project that is not built yet](lessons-media/lesson0-03-open-in-editor.jpg)
 
 > [!NOTE]
 > Needing a command here is a known problem. It is number G9 in [the gaps list](../lessons/EDITOR-GAPS.md).
 > Once a project is built, double-click it (or press **Open in editor**) and it starts with the editor around it.
+> The words in these steps ("New project", "3D base", "Create") are [theory] until a click-through on the real
+> launcher confirms them.
 
 ## The parts of the window [theory]
 

@@ -13,7 +13,7 @@ LAVAPIPE_ICDS = ("/usr/share/vulkan/icd.d/lvp_icd.x86_64.json", "/usr/share/vulk
 
 
 class Xvfb:
-    """A 1280x720 Xvfb on the first free display from :99 up."""
+    """A 1280x720 Xvfb (KKE_XVFB_SIZE=WxH changes it) on the first free display from :99 up."""
 
     def __init__(self, first=99):
         if not shutil.which("Xvfb"):
@@ -21,7 +21,7 @@ class Xvfb:
         for n in range(first, first + 40):
             if not pathlib.Path(f"/tmp/.X11-unix/X{n}").exists() and not pathlib.Path(f"/tmp/.X{n}-lock").exists():
                 self.name = f":{n}"
-                self.proc = subprocess.Popen(["Xvfb", self.name, "-screen", "0", "1280x720x24", "-nolisten", "tcp"],
+                self.proc = subprocess.Popen(["Xvfb", self.name, "-screen", "0", os.environ.get("KKE_XVFB_SIZE", "1280x720") + "x24", "-nolisten", "tcp"],
                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 for _ in range(50):
                     if pathlib.Path(f"/tmp/.X11-unix/X{n}").exists():

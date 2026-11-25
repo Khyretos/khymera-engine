@@ -190,3 +190,20 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
   palette is big enough to tell tiles by their picture, and the dungeon kit's start card says the exact steps (it logged
   "No font face defined" before). Clicked: Add tile picture, then Make dungeon: the game starts in the dungeon.
 - **Still open:** G6 (weapons and jump as editor settings), G8 (a first-run guide), G12, G18, G19 (engine owner).
+
+## G20: the node editor can not make the 2D games (found 2026-11-25, series 2 draft)
+
+- **Wanted:** wire the series 1 games (movement, coins, enemies, the 5-coin door) in the Node Graph tab.
+- **Actual:** only `play.*` functions and six `play` events are nodes. `twod.*`, `input.*`, `ui.*`, `camera.*` have no node label; there
+  is no per-frame event (`Think`/`Tick`) and no list pin or **For each**, so "for every red bean" can not be wired. Full table in
+  [lessons-series2-nodes.md](../manual/lessons-series2-nodes.md). **Needed:** a per-frame event node, lists with a **For each** node,
+  labels for about 25 `twod`/`input`/`ui`/`camera` functions, variables and own-block pins editable in the Node Graph tab (engine and
+  editor owners).
+
+## G21: no way to run a game at another window size in `tools/check_game` (found 2026-11-25)
+
+- **Wanted:** check that a HUD label stays on its door at 1920x1080, 2560x1440 and a tall phone shape.
+- **Actual:** `check_game` runs the game at 1280x720 whatever the Xvfb size (`KKE_XVFB_SIZE` now sets the virtual screen, but the game's
+  window stays 1280x720), and the engine has no `--window WxH` option for a Lua-only game. The kits place the label in pixels from
+  `twod.pixelsPerUnit`, which is right for any window size *if* the drawing also uses fixed pixels per unit; not checked. **Needed:**
+  a window-size option on the starter program (engine owner) and one more argument on `check_game`.

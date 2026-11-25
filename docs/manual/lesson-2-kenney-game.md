@@ -24,7 +24,7 @@ file, so a friend you send the game to gets it too.
 ## Steps 1 to 3: tile picture [proven]; steps 4 to 6: tilemap and dungeon (see each)
 
 **[proven]** (steps 1 to 3) means a mouse-driven run followed these steps and took these pictures (driver-clicked, real graphics card,
-2026-11-24, `tools/editor/lessons_shots.py 2d`). The run opened Starter Game, so your game must be built (see
+2026-11-24, `tools/editor/lessons_shots.py 2d`). The run opened a project that was made with **New project** (the starter program has to be built once; see
 [Lesson 1](lesson-1-first-game.md) and gap G9).
 
 1. Press ++ctrl+shift+p++, type `2D`, press ++enter++. The **2D** tab opens at the bottom. (The **View** menu has no 2D

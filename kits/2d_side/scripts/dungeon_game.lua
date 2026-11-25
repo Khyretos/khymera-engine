@@ -60,7 +60,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   div { display: block; }
   #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; padding: 6dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
   #exit { position: absolute; left: 50%; top: 50%; width: 72px; text-align: center; font-size: 16dp; font-weight: bold; color: #2b2622; background-color: #f8f6f2ee; border-radius: 6dp; }
-  #note { position: absolute; top: 56dp; left: 28dp; font-size: 22dp; font-weight: bold; color: #b02a2a; }
+  #note { position: absolute; top: 56dp; left: 16dp; font-size: 22dp; font-weight: bold; color: #b02a2a; padding: 4dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
   #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
 </style></head><body>
   <div id="top"></div><div id="note"></div><div id="exit">Exit (E)</div>
@@ -68,7 +68,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
 </body></rml>]])
 
   local speed, jump = 5, 11
-  local facing, swing, won = 1, 0, false
+  local facing, swing, won, hint = 1, 0, false, 0
   local arrows = {}
 
   local function beat(e)                        -- a red bean is beaten: its picture goes and its body is parked far away
@@ -133,12 +133,22 @@ local function start(d)                         -- d: the dungeon: start, exit, 
       if math.abs(coins[i].pos.x - hx) < 0.6 and math.abs(coins[i].pos.y - hy) < 0.9 then twod.remove(coins[i].sprite); table.remove(coins, i); got = got + 1 end
     end
     local atDoor = math.abs(d.exit.x - hx) < 1.2 and math.abs(d.exit.y - hy) < 1.5
-    if atDoor and input.pressed("use.exit") then won = true end
 
     local left = 0
     for _, e in ipairs(enemies) do if e.alive then left = left + 1 end end
     ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, 3 spear, J attack, jump on a bean)   coins " .. got .. "/" .. totalCoins .. "   red beans left " .. left)
-    ui.text(hud, "note", won and ("Level won!  Coins " .. got .. " of " .. totalCoins) or (atDoor and "Press E to leave" or ""))
+    -- The door only opens with every coin: with fewer, the note says how many are missing and E shows a short hint.
+    local missing = totalCoins - got
+    if atDoor and input.pressed("use.exit") then
+      if missing <= 0 then won = true else hint = 2.5 end
+    end
+    if hint > 0 then hint = hint - dt end
+    local note = ""
+    if won then note = "Level won!  Coins " .. got .. " of " .. totalCoins
+    elseif hint > 0 then note = "The door is locked: collect " .. missing .. " more coin" .. (missing == 1 and "" or "s") .. " first!"
+    elseif atDoor then note = missing > 0 and ("Need " .. missing .. " more coin" .. (missing == 1 and "" or "s")) or "Press E to leave" end
+    ui.text(hud, "note", note)
+    ui.property(hud, "note", "display", note == "" and "none" or "block")
     -- The "Exit (E)" label rides above the door: 1 world unit is 64 pixels here (twod.pixelsPerUnit).
     ui.property(hud, "exit", "margin-left", string.format("%.1fpx", (d.exit.x - hx) * 64 - 36))
     ui.property(hud, "exit", "margin-top", string.format("%.1fpx", -(d.exit.y + 1.6 - (hy + 1)) * 64 - 10))

@@ -1,0 +1,507 @@
+# Lesson 4: a dungeon from the side (2D side-scroller)
+
+A game seen from the side, like Mario: the bean **falls**, **walks left and right** and **jumps**. You collect **5 coins**, beat red
+beans with the **sword**, the **bow** or the **spear**, or by **jumping on their heads**, and press ++e++ at the door once you have all 5 coins.
+The art is Kenney's *Scribble Platformer* (CC0); the credit is on the screen.
+
+You start from a **Blank** project and finish with the **2D side-scroller** kit.
+
+> [!WARNING]
+> **[theory]** Nobody has clicked through this page yet. Every step is what *should* happen, written from the kit and from
+> the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were
+> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:
+> the finished script ran headless on a side-view dungeon: the bean stands on brick, the spear reaches far, jumping on a red bean beats it (18 beans left became 17), and the 5-coin rule works at the door (pictures in the proof folder, 2026-11-25).
+
+## What the words mean
+
+| Word | What it is |
+|---|---|
+| **Project** | One folder with everything of your game: pictures, scripts, the dungeon you made. |
+| **Tile** | One small square picture. A level is made of many tiles, like a mosaic. |
+| **Tile picture** | One big picture that holds many tiles side by side (a *sheet*). The editor cuts it into tiles. |
+| **Script** | A text file of instructions the game reads while it runs. Ours is written in a language called Lua. |
+| **Sprite** | One picture that is drawn on the screen and can move: the bean, a coin, a sword. |
+| **Body** | An invisible box the game pushes around and stops at walls. A sprite follows a body. |
+| **Problems tab** | A list at the bottom of the editor. When your script has a mistake, the mistake appears here. |
+
+## Build the world (clicking)
+
+1. Open the editor and click **New project** at the top of the Projects page. Click **Blank** and give it a name
+   (for example `my dungeon from the side`). Press **Create**. **[theory]** until a click-through on the real launcher confirms the words.
+2. Click your new project in the list and press **Open in editor**. The editor opens with nothing in it. That is right.
+3. Put Kenney's pictures in your project. Click the **Assets** view (the cube icon on the left edge), then **Import** and
+   choose the Kenney files. From *Scribble Platformer* take the brick tile sheet, the bean and its hand (`character_roundGreen.png`, `character_handGreen.png`), the red bean (`character_roundRed.png`), the sword, bow, spear and arrow (`item_sword.png`, `item_bow.png`, `item_spear.png`, `item_arrow.png`), the coin (`tile_coin.png`) and the door (`tile_door.png`). Kenney's art is free for anyone (CC0); the licence file `License.txt` must come with it,
+   so import it too. **[theory]**: the import window is the computer's own file window, which the test driver can not click
+   yet (listed as a gap in [the gaps list](../lessons/EDITOR-GAPS.md)).
+4. Press Ctrl+Shift+P, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
+5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `kenney/tilesheet.png` (or the sheet you imported)
+   in the list, leave **Tile size** at 64 and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
+6. Scroll down in the 2D tab to **Dungeon**. Set **View** to **Side-scroller**. Pick the **floor** tile and the **wall** tile from the brick sheet:
+   they must look different on purpose, different in colour and in brightness. Click **Make dungeon**. A row of chambers made of bricks
+   appears, joined by tunnels, with gravity switched on for the dungeon.
+7. Click **Save**.
+
+## Type the game (the Code tab)
+
+Open the **Code** view (the `</>` icon on the left edge). Click **New script**, call it `dungeon_game.lua` and press Enter.
+Type the pieces below one after another into that one file, in this order. Type them exactly as shown, spaces and all:
+the spaces at the start of a line only make it easier to read, but keep them so your lines line up with the page.
+The pieces are parts of one script, so the game only works once the last piece is in. Press ++ctrl+s++ now and then to save.
+When you have typed them all, press **Play** (the next section). The game reloads itself when you save while it runs.
+If you would rather not type everything: the finished file is the kit's `scripts/dungeon_game.lua`, and the last section shows it whole.
+
+### Piece 1: what the file is
+
+Three lines of comment at the very top say what the file is and whose pictures it uses. A line that starts with `--` is a *comment*: words for people, the game skips it. Always keep the credit line: Kenney made these pictures.
+
+```lua
+-- dungeon_game.lua: the side-scroller Scribble Dungeon. Walk and jump through the chambers, collect the coins, beat the red beans with the
+-- sword, the bow or the spear, or by jumping on them, and press E at the door.
+-- Credit: all pictures are Kenney's Scribble Platformer (https://kenney.nl, CC0, public domain); the licence file is in scripts/kenney/.
+```
+
+### Piece 2: the settings
+
+`pixelsPerUnit(64)` makes one tile 64 dots; `background` is the paper.
+
+```lua
+twod.pixelsPerUnit(64)                          -- one tile is 64 screen pixels: the 64 pixel pictures are drawn 1 to 1
+twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
+```
+
+### Piece 3: a message while there is no dungeon
+
+It asks for the **Side-scroller** view.
+
+```lua
+-- Until a dungeon exists (made in the 2D panel, Dungeon > Side-scroller > Make dungeon) the screen says what to do.
+local waiting = ui.open([[<rml><body><div style="position: absolute; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
+  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Side-scroller and press Make dungeon.</div></body></rml>]])
+```
+
+### Piece 4: the pictures
+
+Nine pictures are loaded in one go from a list: each name in the list is also the file name inside `kenney/`.
+
+```lua
+local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls, gravity
+  local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
+  for _, name in ipairs { "character_roundGreen", "character_handGreen", "character_roundRed", "item_sword", "item_bow", "item_spear",
+                          "item_arrow", "tile_coin", "tile_door" } do
+    picture(name, "kenney/" .. name .. ".png")
+  end
+```
+
+### Piece 5: the bean, the hand and the three weapons
+
+This time the body has **no** `gravity = 0`, so gravity pulls it down and the floor tiles hold it up. The three weapons are a list; each one has a `reach` (how far it hits). The bow has no reach: it shoots arrows instead.
+
+```lua
+  -- The hero: a body that falls and walks on the tiles (gravity is on in a side view) and the bean picture that follows it.
+  local hero = twod.body { pos = d.start, size = Vec(0.7, 1.0) }
+  twod.sprite { atlas = "character_roundGreen", body = hero, size = Vec(0, 1.1), z = 3 }
+  local hand = twod.sprite { atlas = "character_handGreen", pos = d.start, size = Vec(0, 0.3), z = 5 }
+  local weapons = {
+    { name = "Sword", atlas = "item_sword", size = Vec(0, 0.7), reach = 1.2 },
+    { name = "Bow", atlas = "item_bow", size = Vec(0, 1.2), reach = 0 },
+    { name = "Spear", atlas = "item_spear", size = Vec(0, 1.8), reach = 2.0 },
+  }
+  local current = 1
+  for i, w in ipairs(weapons) do
+    w.sprite = twod.sprite { atlas = w.atlas, pos = d.start, size = w.size, z = 4 }
+    twod.set(w.sprite, { visible = i == current })
+  end
+```
+
+### Piece 6: the red beans, the coins and the door
+
+The red beans have gravity too, so they stand on the floor. Coins and the door are pictures; the door is lifted a little (`+ Vec(0, 0.4)`) so it stands on the floor.
+
+```lua
+  -- The red beans: two in every chamber but the first, from the dungeon. They stand on the floor and walk towards you when you are near.
+  local enemies = {}
+  for i, p in ipairs(d.enemies) do
+    local body = twod.body { pos = p, size = Vec(0.7, 1.0) }
+    enemies[i] = { body = body, sprite = twod.sprite { atlas = "character_roundRed", body = body, size = Vec(0, 1.1), z = 2 }, alive = true }
+  end
+
+  -- The coins: five, from the dungeon. The door: where the dungeon says the exit is.
+  local coins = {}
+  for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = twod.sprite { atlas = "tile_coin", pos = p, size = Vec(0, 0.6), z = 1 } } end
+  local totalCoins, got = #coins, 0
+  twod.sprite { atlas = "tile_door", pos = d.exit + Vec(0, 0.4), size = Vec(0, 1.5), z = 0 }
+```
+
+### Piece 7: the keys
+
+**A D** walk, **Space** jumps, **1 2 3** pick sword, bow or spear, **J** attacks, **E** uses the door.
+
+```lua
+  -- The controls: rebindable in the game's settings.
+  input.define("move.left", "Walk left", "A", "dpad_left")
+  input.define("move.right", "Walk right", "D", "dpad_right")
+  input.define("move.jump", "Jump", "Space", "a")
+  input.define("weapon.sword", "Sword", "1")
+  input.define("weapon.bow", "Bow", "2")
+  input.define("weapon.spear", "Spear", "3")
+  input.define("weapon.attack", "Attack", "J", "x")
+  input.define("use.exit", "Use the door", "E", "y")
+```
+
+### Piece 8: the words on the screen
+
+The same screen page as in the other lessons.
+
+```lua
+  local hud = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
+  div { display: block; }
+  #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; padding: 6dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
+  #exit { position: absolute; left: 50%; top: 50%; width: 72px; text-align: center; font-size: 16dp; font-weight: bold; color: #2b2622; background-color: #f8f6f2ee; border-radius: 6dp; }
+  #note { position: absolute; top: 56dp; left: 16dp; font-size: 22dp; font-weight: bold; color: #b02a2a; padding: 4dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
+  #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
+</style></head><body>
+  <div id="top"></div><div id="note"></div><div id="exit">Exit (E)</div>
+  <div id="credit">Art: Kenney (kenney.nl), CC0</div>
+</body></rml>]])
+```
+
+### Piece 9: the things we remember
+
+`speed` is the walking speed and `jump` is how hard the jump pushes upward. `facing` is now just 1 (right) or -1 (left).
+
+```lua
+  local speed, jump = 5, 11
+  local facing, swing, won, hint = 1, 0, false, 0
+  local arrows = {}
+
+  local function beat(e)                        -- a red bean is beaten: its picture goes and its body is parked far away
+    e.alive = false
+    twod.remove(e.sprite)
+    twod.position(e.body, -100, -100)
+    twod.velocity(e.body, 0, 0)
+  end
+```
+
+### Piece 10: every frame: walking and jumping
+
+Walking changes only the **sideways** speed (`want * speed`) and keeps the **up and down** speed (`vy`), because gravity owns that one. A jump is allowed only when `twod.state(hero).ground` says the bean stands on something: then we give it an upward speed.
+
+```lua
+  hook.Add("Tick", "dungeon_game", function(dt)
+    local want = 0
+    if input.held("move.left") then want = -1 end
+    if input.held("move.right") then want = want + 1 end
+    if want ~= 0 then facing = want end
+    local vx, vy = twod.velocity(hero)
+    if won then want = 0 end
+    twod.velocity(hero, want * speed, vy)
+    if twod.state(hero).ground and input.pressed("move.jump") and not won then twod.velocity(hero, want * speed, jump) end
+    if input.pressed("weapon.sword") then current = 1 elseif input.pressed("weapon.bow") then current = 2 elseif input.pressed("weapon.spear") then current = 3 end
+    for i, w in ipairs(weapons) do twod.set(w.sprite, { visible = i == current }) end
+```
+
+### Piece 11: attacking: sword, bow and spear
+
+J swings the sword, shoots an arrow, or pushes the spear out and back (`reachOut`). Each weapon is drawn in a different way so you can tell them apart: the sword is short and swings, the bow stays upright, the spear is long and flat.
+
+```lua
+    local hx, hy = twod.position(hero)
+    if input.pressed("weapon.attack") and swing <= 0 and not won then
+      swing = 0.3
+      if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "item_arrow", pos = Vec(hx, hy), size = Vec(0, 0.8), z = 4 }, x = hx + facing * 0.6, y = hy, dir = facing, life = 1.2 } end
+    end
+    local t = swing > 0 and (0.3 - swing) / 0.3 or 0
+    if swing > 0 then swing = swing - dt end
+    local w = weapons[current]
+    local reachOut = (current == 3 and swing > 0) and (0.3 + 0.9 * math.sin(t * math.pi)) or 0
+    local handPos = Vec(hx + facing * (0.5 + reachOut), hy - 0.1)
+    twod.set(hand, { pos = handPos })
+    local rot
+    if current == 1 then rot = -facing * (swing > 0 and (1.2 - 2.4 * t) or 0.6) elseif current == 2 then rot = 0 else rot = -facing * math.pi / 2 end
+    twod.set(w.sprite, { pos = Vec(handPos.x + (current == 3 and facing * 0.8 or 0), handPos.y + (current == 1 and 0.28 or 0)), rotation = rot, flip = facing < 0 and current ~= 3 })
+```
+
+### Piece 12: hitting the red beans: jump on them!
+
+The new line is the one starting `elseif vy < -0.5`: if the bean is **falling** (`vy` below zero) and is right above a red bean's head, the red bean is beaten and the bean bounces up. Sword and spear hit what is in front within `reach`; arrows hit what they fly into.
+
+```lua
+    for _, e in ipairs(enemies) do
+      if e.alive then
+        local ex, ey = twod.position(e.body)
+        -- Hit it: with the sword or the spear in front of you, with an arrow, or by landing on its head.
+        if swing > 0 and w.reach > 0 and (ex - hx) * facing > 0 and math.abs(ex - hx) < w.reach + 0.5 and math.abs(ey - hy) < 1 then beat(e)
+        elseif vy < -0.5 and math.abs(ex - hx) < 0.7 and hy > ey + 0.6 and hy < ey + 1.4 then beat(e); twod.velocity(hero, want * speed, 8)    -- jump on it: it is beaten and you bounce
+        else
+          for _, a in ipairs(arrows) do if math.abs(ex - a.x) < 0.6 and math.abs(ey - a.y) < 0.8 then beat(e); a.life = 0 end end
+        end
+        if e.alive then
+          local _, evy = twod.velocity(e.body)
+          if math.abs(ex - hx) < 6 and math.abs(ex - hx) > 0.8 then twod.velocity(e.body, (hx > ex and 1.3 or -1.3), evy) else twod.velocity(e.body, 0, evy) end
+        end
+      end
+    end
+    for i = #arrows, 1, -1 do
+      local a = arrows[i]
+      a.x = a.x + a.dir * 14 * dt
+      a.life = a.life - dt
+      if twod.tile(d.map, math.floor(a.x), math.floor(a.y)) == d.wallTile then a.life = 0 end
+      twod.set(a.sprite, { pos = Vec(a.x, a.y), flip = a.dir < 0 })
+      if a.life <= 0 then twod.remove(a.sprite); table.remove(arrows, i) end
+    end
+```
+
+### Piece 13: coins, the door and the 5-coin rule
+
+Same rule as in the other lessons. The camera sits a little above the bean (`hy + 1`), so you see more of what is ahead.
+
+```lua
+    for i = #coins, 1, -1 do
+      if math.abs(coins[i].pos.x - hx) < 0.6 and math.abs(coins[i].pos.y - hy) < 0.9 then twod.remove(coins[i].sprite); table.remove(coins, i); got = got + 1 end
+    end
+    local atDoor = math.abs(d.exit.x - hx) < 1.2 and math.abs(d.exit.y - hy) < 1.5
+
+    local left = 0
+    for _, e in ipairs(enemies) do if e.alive then left = left + 1 end end
+    ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, 3 spear, J attack, jump on a bean)   coins " .. got .. "/" .. totalCoins .. "   red beans left " .. left)
+    -- The door only opens with every coin: with fewer, the note says how many are missing and E shows a short hint.
+    local missing = totalCoins - got
+    if atDoor and input.pressed("use.exit") then
+      if missing <= 0 then won = true else hint = 2.5 end
+    end
+    if hint > 0 then hint = hint - dt end
+    local note = ""
+    if won then note = "Level won!  Coins " .. got .. " of " .. totalCoins
+    elseif hint > 0 then note = "The door is locked: collect " .. missing .. " more coin" .. (missing == 1 and "" or "s") .. " first!"
+    elseif atDoor then note = missing > 0 and ("Need " .. missing .. " more coin" .. (missing == 1 and "" or "s")) or "Press E to leave" end
+    ui.text(hud, "note", note)
+    ui.property(hud, "note", "display", note == "" and "none" or "block")
+    -- The "Exit (E)" label rides above the door: 1 world unit is 64 pixels here (twod.pixelsPerUnit).
+    ui.property(hud, "exit", "margin-left", string.format("%.1fpx", (d.exit.x - hx) * 64 - 36))
+    ui.property(hud, "exit", "margin-top", string.format("%.1fpx", -(d.exit.y + 1.6 - (hy + 1)) * 64 - 10))
+    twod.camera(hx, hy + 1, 10)
+  end)
+end
+```
+
+### Piece 14: starting the game
+
+The waiting hook, as before.
+
+```lua
+local started = false
+hook.Add("Tick", "dungeon_wait", function()
+  if started then return end
+  local d = twod.dungeon("dungeon")
+  if d then
+    started = true
+    ui.close(waiting)
+    start(d)
+  end
+end)
+```
+
+## Play it
+
+1. Press **Play**. The bean drops onto the brick floor with the sword in hand.
+2. **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce.
+3. Collect the 5 coins and go to the door. With coins missing, **E** shows a hint; with all five, "Level won!".
+
+## Make a mistake on purpose, and fix it
+
+The special mistake of this lesson is forgetting gravity.
+
+1. In the **Code** view find `local hero = twod.body { pos = d.start, size = Vec(0.7, 1.0) }`. Add `, gravity = 0` before the last `}`,
+   so it reads `{ pos = d.start, size = Vec(0.7, 1.0), gravity = 0 }`. Press ++ctrl+s++.
+2. Press **Play**. The bean **floats** in the air where it starts; **Space** does nothing (the bean is never "on the ground"). No message
+   appears in **Problems**: the script is correct, it just says "no gravity".
+3. Take `, gravity = 0` away again, save, and the bean falls to the floor.
+
+For a mistake that *does* show a message, use the one from lesson 2: change `held` into `helld`, read the red entry in **Problems**
+(`attempt to call a nil value (field 'helld')`), click it and fix it.
+
+## What you have
+
+A side-scrolling dungeon game with jumping, three weapons, jump-on-enemy and the 5-coin door. **[theory]**
+
+## What is not there yet (so you are not surprised)
+
+- You cannot yet paint platforms by hand into the generated dungeon from the editor's picture (gap in [the gaps list](../lessons/EDITOR-GAPS.md)).
+- A bean that falls into a tunnel too narrow for it simply stops; there is no way to climb out except by jumping.
+
+## The whole script
+
+This is the finished file, the same as the kit's. It is only here so you can compare yours with it.
+
+```lua
+-- dungeon_game.lua: the side-scroller Scribble Dungeon. Walk and jump through the chambers, collect the coins, beat the red beans with the
+-- sword, the bow or the spear, or by jumping on them, and press E at the door.
+-- Credit: all pictures are Kenney's Scribble Platformer (https://kenney.nl, CC0, public domain); the licence file is in scripts/kenney/.
+
+twod.pixelsPerUnit(64)                          -- one tile is 64 screen pixels: the 64 pixel pictures are drawn 1 to 1
+twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
+
+-- Until a dungeon exists (made in the 2D panel, Dungeon > Side-scroller > Make dungeon) the screen says what to do.
+local waiting = ui.open([[<rml><body><div style="position: absolute; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
+  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Side-scroller and press Make dungeon.</div></body></rml>]])
+
+local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls, gravity
+  local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
+  for _, name in ipairs { "character_roundGreen", "character_handGreen", "character_roundRed", "item_sword", "item_bow", "item_spear",
+                          "item_arrow", "tile_coin", "tile_door" } do
+    picture(name, "kenney/" .. name .. ".png")
+  end
+
+  -- The hero: a body that falls and walks on the tiles (gravity is on in a side view) and the bean picture that follows it.
+  local hero = twod.body { pos = d.start, size = Vec(0.7, 1.0) }
+  twod.sprite { atlas = "character_roundGreen", body = hero, size = Vec(0, 1.1), z = 3 }
+  local hand = twod.sprite { atlas = "character_handGreen", pos = d.start, size = Vec(0, 0.3), z = 5 }
+  local weapons = {
+    { name = "Sword", atlas = "item_sword", size = Vec(0, 0.7), reach = 1.2 },
+    { name = "Bow", atlas = "item_bow", size = Vec(0, 1.2), reach = 0 },
+    { name = "Spear", atlas = "item_spear", size = Vec(0, 1.8), reach = 2.0 },
+  }
+  local current = 1
+  for i, w in ipairs(weapons) do
+    w.sprite = twod.sprite { atlas = w.atlas, pos = d.start, size = w.size, z = 4 }
+    twod.set(w.sprite, { visible = i == current })
+  end
+
+  -- The red beans: two in every chamber but the first, from the dungeon. They stand on the floor and walk towards you when you are near.
+  local enemies = {}
+  for i, p in ipairs(d.enemies) do
+    local body = twod.body { pos = p, size = Vec(0.7, 1.0) }
+    enemies[i] = { body = body, sprite = twod.sprite { atlas = "character_roundRed", body = body, size = Vec(0, 1.1), z = 2 }, alive = true }
+  end
+
+  -- The coins: five, from the dungeon. The door: where the dungeon says the exit is.
+  local coins = {}
+  for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = twod.sprite { atlas = "tile_coin", pos = p, size = Vec(0, 0.6), z = 1 } } end
+  local totalCoins, got = #coins, 0
+  twod.sprite { atlas = "tile_door", pos = d.exit + Vec(0, 0.4), size = Vec(0, 1.5), z = 0 }
+
+  -- The controls: rebindable in the game's settings.
+  input.define("move.left", "Walk left", "A", "dpad_left")
+  input.define("move.right", "Walk right", "D", "dpad_right")
+  input.define("move.jump", "Jump", "Space", "a")
+  input.define("weapon.sword", "Sword", "1")
+  input.define("weapon.bow", "Bow", "2")
+  input.define("weapon.spear", "Spear", "3")
+  input.define("weapon.attack", "Attack", "J", "x")
+  input.define("use.exit", "Use the door", "E", "y")
+
+  local hud = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
+  div { display: block; }
+  #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; padding: 6dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
+  #exit { position: absolute; left: 50%; top: 50%; width: 72px; text-align: center; font-size: 16dp; font-weight: bold; color: #2b2622; background-color: #f8f6f2ee; border-radius: 6dp; }
+  #note { position: absolute; top: 56dp; left: 16dp; font-size: 22dp; font-weight: bold; color: #b02a2a; padding: 4dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
+  #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
+</style></head><body>
+  <div id="top"></div><div id="note"></div><div id="exit">Exit (E)</div>
+  <div id="credit">Art: Kenney (kenney.nl), CC0</div>
+</body></rml>]])
+
+  local speed, jump = 5, 11
+  local facing, swing, won, hint = 1, 0, false, 0
+  local arrows = {}
+
+  local function beat(e)                        -- a red bean is beaten: its picture goes and its body is parked far away
+    e.alive = false
+    twod.remove(e.sprite)
+    twod.position(e.body, -100, -100)
+    twod.velocity(e.body, 0, 0)
+  end
+
+  hook.Add("Tick", "dungeon_game", function(dt)
+    local want = 0
+    if input.held("move.left") then want = -1 end
+    if input.held("move.right") then want = want + 1 end
+    if want ~= 0 then facing = want end
+    local vx, vy = twod.velocity(hero)
+    if won then want = 0 end
+    twod.velocity(hero, want * speed, vy)
+    if twod.state(hero).ground and input.pressed("move.jump") and not won then twod.velocity(hero, want * speed, jump) end
+    if input.pressed("weapon.sword") then current = 1 elseif input.pressed("weapon.bow") then current = 2 elseif input.pressed("weapon.spear") then current = 3 end
+    for i, w in ipairs(weapons) do twod.set(w.sprite, { visible = i == current }) end
+
+    local hx, hy = twod.position(hero)
+    if input.pressed("weapon.attack") and swing <= 0 and not won then
+      swing = 0.3
+      if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "item_arrow", pos = Vec(hx, hy), size = Vec(0, 0.8), z = 4 }, x = hx + facing * 0.6, y = hy, dir = facing, life = 1.2 } end
+    end
+    local t = swing > 0 and (0.3 - swing) / 0.3 or 0
+    if swing > 0 then swing = swing - dt end
+    local w = weapons[current]
+    local reachOut = (current == 3 and swing > 0) and (0.3 + 0.9 * math.sin(t * math.pi)) or 0
+    local handPos = Vec(hx + facing * (0.5 + reachOut), hy - 0.1)
+    twod.set(hand, { pos = handPos })
+    local rot
+    if current == 1 then rot = -facing * (swing > 0 and (1.2 - 2.4 * t) or 0.6) elseif current == 2 then rot = 0 else rot = -facing * math.pi / 2 end
+    twod.set(w.sprite, { pos = Vec(handPos.x + (current == 3 and facing * 0.8 or 0), handPos.y + (current == 1 and 0.28 or 0)), rotation = rot, flip = facing < 0 and current ~= 3 })
+
+    for _, e in ipairs(enemies) do
+      if e.alive then
+        local ex, ey = twod.position(e.body)
+        -- Hit it: with the sword or the spear in front of you, with an arrow, or by landing on its head.
+        if swing > 0 and w.reach > 0 and (ex - hx) * facing > 0 and math.abs(ex - hx) < w.reach + 0.5 and math.abs(ey - hy) < 1 then beat(e)
+        elseif vy < -0.5 and math.abs(ex - hx) < 0.7 and hy > ey + 0.6 and hy < ey + 1.4 then beat(e); twod.velocity(hero, want * speed, 8)    -- jump on it: it is beaten and you bounce
+        else
+          for _, a in ipairs(arrows) do if math.abs(ex - a.x) < 0.6 and math.abs(ey - a.y) < 0.8 then beat(e); a.life = 0 end end
+        end
+        if e.alive then
+          local _, evy = twod.velocity(e.body)
+          if math.abs(ex - hx) < 6 and math.abs(ex - hx) > 0.8 then twod.velocity(e.body, (hx > ex and 1.3 or -1.3), evy) else twod.velocity(e.body, 0, evy) end
+        end
+      end
+    end
+    for i = #arrows, 1, -1 do
+      local a = arrows[i]
+      a.x = a.x + a.dir * 14 * dt
+      a.life = a.life - dt
+      if twod.tile(d.map, math.floor(a.x), math.floor(a.y)) == d.wallTile then a.life = 0 end
+      twod.set(a.sprite, { pos = Vec(a.x, a.y), flip = a.dir < 0 })
+      if a.life <= 0 then twod.remove(a.sprite); table.remove(arrows, i) end
+    end
+
+    for i = #coins, 1, -1 do
+      if math.abs(coins[i].pos.x - hx) < 0.6 and math.abs(coins[i].pos.y - hy) < 0.9 then twod.remove(coins[i].sprite); table.remove(coins, i); got = got + 1 end
+    end
+    local atDoor = math.abs(d.exit.x - hx) < 1.2 and math.abs(d.exit.y - hy) < 1.5
+
+    local left = 0
+    for _, e in ipairs(enemies) do if e.alive then left = left + 1 end end
+    ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, 3 spear, J attack, jump on a bean)   coins " .. got .. "/" .. totalCoins .. "   red beans left " .. left)
+    -- The door only opens with every coin: with fewer, the note says how many are missing and E shows a short hint.
+    local missing = totalCoins - got
+    if atDoor and input.pressed("use.exit") then
+      if missing <= 0 then won = true else hint = 2.5 end
+    end
+    if hint > 0 then hint = hint - dt end
+    local note = ""
+    if won then note = "Level won!  Coins " .. got .. " of " .. totalCoins
+    elseif hint > 0 then note = "The door is locked: collect " .. missing .. " more coin" .. (missing == 1 and "" or "s") .. " first!"
+    elseif atDoor then note = missing > 0 and ("Need " .. missing .. " more coin" .. (missing == 1 and "" or "s")) or "Press E to leave" end
+    ui.text(hud, "note", note)
+    ui.property(hud, "note", "display", note == "" and "none" or "block")
+    -- The "Exit (E)" label rides above the door: 1 world unit is 64 pixels here (twod.pixelsPerUnit).
+    ui.property(hud, "exit", "margin-left", string.format("%.1fpx", (d.exit.x - hx) * 64 - 36))
+    ui.property(hud, "exit", "margin-top", string.format("%.1fpx", -(d.exit.y + 1.6 - (hy + 1)) * 64 - 10))
+    twod.camera(hx, hy + 1, 10)
+  end)
+end
+
+local started = false
+hook.Add("Tick", "dungeon_wait", function()
+  if started then return end
+  local d = twod.dungeon("dungeon")
+  if d then
+    started = true
+    ui.close(waiting)
+    start(d)
+  end
+end)
+```

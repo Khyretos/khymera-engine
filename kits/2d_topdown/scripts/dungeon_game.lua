@@ -49,7 +49,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = twod.sprite { atlas = "tiles", frame = 116, pos = p, size = Vec(0.7, 0.7), z = 1 } } end
   local totalCoins, got = #coins, 0
 
-  -- The exit: the stairs, cell 51 of the sheet.
+  -- The exit: Kenney's door.
   picture("door", "kenney/tile_door.png")
   twod.sprite { atlas = "door", pos = d.exit, size = Vec(0, 1.5), z = 1 }
 
@@ -70,7 +70,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     div { display: block; }
     #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; padding: 6dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
     #exit { position: absolute; left: 50%; top: 50%; width: 72px; text-align: center; font-size: 16dp; font-weight: bold; color: #2b2622; background-color: #f8f6f2ee; border-radius: 6dp; }
-    #note { position: absolute; top: 56dp; left: 28dp; font-size: 22dp; font-weight: bold; color: #b02a2a; }
+    #note { position: absolute; top: 56dp; left: 16dp; font-size: 22dp; font-weight: bold; color: #b02a2a; padding: 4dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
     #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
   </style></head><body>
     <div id="top"></div><div id="note"></div><div id="exit">Exit (E)</div>
@@ -79,7 +79,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
 
   local speed = 4
   local facing = Vec(1, 0)                        -- which way the hero looks
-  local swing, won = 0, false
+  local swing, won, hint = 0, false, 0
   local arrows = {}
 
   local function beat(e)                          -- a red bean is beaten: its picture goes and its body is parked far away
@@ -148,13 +148,23 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     for i = #coins, 1, -1 do
       if near(hp, coins[i].pos, 0.7) then twod.remove(coins[i].sprite); table.remove(coins, i); got = got + 1 end
     end
-    -- The exit: press E there and the level is won.
-    if near(hp, d.exit, 1.2) and input.pressed("use.exit") then won = true end
+    local atExit = near(hp, d.exit, 1.2)
 
     local left = 0
     for _, e in ipairs(enemies) do if e.alive then left = left + 1 end end
     ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, J attack)   coins " .. got .. "/" .. totalCoins .. "   red beans left " .. left)
-    ui.text(hud, "note", won and ("Level won!  Coins " .. got .. " of " .. totalCoins) or (near(hp, d.exit, 1.2) and "Press E to leave" or ""))
+    -- The door only opens with every coin: with fewer, the note says how many are missing and E shows a short hint.
+    local missing = totalCoins - got
+    if atExit and input.pressed("use.exit") then
+      if missing <= 0 then won = true else hint = 2.5 end
+    end
+    if hint > 0 then hint = hint - dt end
+    local note = ""
+    if won then note = "Level won!  Coins " .. got .. " of " .. totalCoins
+    elseif hint > 0 then note = "The door is locked: collect " .. missing .. " more coin" .. (missing == 1 and "" or "s") .. " first!"
+    elseif atExit then note = missing > 0 and ("Need " .. missing .. " more coin" .. (missing == 1 and "" or "s")) or "Press E to leave" end
+    ui.text(hud, "note", note)
+    ui.property(hud, "note", "display", note == "" and "none" or "block")
     -- The "Exit (E)" label rides above the door: 1 world unit is 64 pixels here (twod.pixelsPerUnit).
     local ex = d.exit
     ui.property(hud, "exit", "margin-left", string.format("%.1fpx", (ex.x - hx) * 64 - 36))
