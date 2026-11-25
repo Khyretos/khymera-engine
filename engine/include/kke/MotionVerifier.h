@@ -68,7 +68,7 @@ public:
         float feetBehindStairs = 0.37f; // m: the same on a flight of stairs (the trunk leans into the climb: the centre of mass goes ahead of the ankles)
         float startTime = 0.8f;      // s after standing: the feet may still be behind the centre of mass (a start's first step)
         float steadyAccel = 2.0f;    // m/s^2: speeding up or slowing down harder than this is a start or a stop (see feed)
-        float runSpeed = 2.5f;       // m/s: from here on a run's flight (both feet up) is fine
+        float runSpeed = 2.2f;       // m/s: from here on a run's flight (both feet up) is fine (the walk-run change is at about 2.0-2.2 m/s; the jog clips fly from 2.4)
         float soleDown = 0.03f;      // m: a sole this close to the ground is down (with a ground query)
         float sink = 0.03f;          // m a sole (heel or ball) may be under the ground under it (with a ground query)
         float fluidSpeed = 1.0f;     // m/s: from here on the body is going somewhere and must keep going (fluidity)
