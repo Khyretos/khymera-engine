@@ -26,9 +26,9 @@ You start from a **Blank** project (or finish lesson 2 first and change its view
 
 ## Build the world (clicking)
 
-1. Open the editor and click **New project** at the top of the Projects page. Click **Blank** and give it a name
-   (for example `my dungeon on the diagonal`). Press **Create**. **[theory]** until a click-through on the real launcher confirms the words.
-2. Click your new project in the list and press **Open in editor**. The editor opens with nothing in it. That is right.
+1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+   name (for example `my dungeon on the diagonal`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
+2. **[proven]** Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
 3. Put Kenney's pictures in your project. Click the **Assets** view (the cube icon on the left edge), then **Import** and
    choose the Kenney files. The same Kenney *Scribble Dungeons* files as lesson 2: the tile sheet, the bean and hand, the red bean, the sword, the bow, the arrow and the door. Kenney's art is free for anyone (CC0); the licence file `License.txt` must come with it,
    so import it too. **[theory]**: the import window is the computer's own file window, which the test driver can not click

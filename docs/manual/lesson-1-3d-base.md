@@ -196,4 +196,4 @@ A project with one script of about 30 lines: a floor, five steps, a mannequin th
 - **The world is typed here on purpose.** The editor's **+** menu can add shapes one by one ([Lesson 0b](lesson-0b-shapes-and-physics.md)); code is how you build many with a loop.
 - **Saving this as your own starter kit** from the editor is not a button yet.
 
-Next: [Lesson 2: a 2D game with Kenney art](lesson-2-kenney-game.md).
+Next: [Lesson 2: a dungeon from above](lesson-2-top-down.md).

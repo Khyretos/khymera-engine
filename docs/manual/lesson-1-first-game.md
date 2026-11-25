@@ -1,4 +1,7 @@
-# Lesson 1: make your first game
+# Lesson 1: make your first game (old page)
+
+> [!WARNING]
+> **This page shows an older editor** (the **New game** box, 2026-11-24). Today you click **New project**, then **Make and open**: follow [Lesson 0](lesson-0-open-the-editor.md).
 
 You will: make a new game from the starter template. Time: 5 minutes.
 

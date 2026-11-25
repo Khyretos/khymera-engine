@@ -33,7 +33,6 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Lesson 0c: what is a cube made of?](lesson-0c-what-is-a-cube-made-of.md)
 - [Lesson 0d: make the cube a player](lesson-0d-make-the-cube-a-player.md)
 - [Lesson 0e: add a goal and a score](lesson-0e-goal-and-score.md)
-- [Lesson 1: your first game](lesson-1-first-game.md)
 - [Lesson 1 (coding): the 3D base from nothing](lesson-1-3d-base.md)
 - [Lesson 2 (coding): a dungeon from above](lesson-2-top-down.md)
 - [Lesson 3 (coding): the dungeon on the diagonal](lesson-3-isometric.md)
@@ -46,6 +45,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Series 2, lesson 3: a small 2D side game with nodes](lesson-n3-side-scroller-nodes.md)
 - [Series 2, lesson 4: the isometric game with nodes](lesson-n4-isometric-nodes.md)
 - [Lesson 2: a game with Kenney art](lesson-2-kenney-game.md)
+- [Lesson 1: your first game (old page)](lesson-1-first-game.md)
 - [Lesson 3: send it to a friend (old page)](lesson-3-send-to-a-friend.md)
 - [The lessons plan](lessons-plan.md)
 

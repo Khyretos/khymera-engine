@@ -3,7 +3,7 @@
 You will: start the editor, look at the projects list, and learn what the parts of the window are. No typing.
 Time: 5 minutes.
 
-Tags (docs/lessons/feel/proof-tags.md): everything here is **[theory]** until the independent mouse-test replay passes it. The pictures were taken by a mouse-driven run (`tools/editor/lessons_shots.py`, 2026-11-24) and are the proof that the screens look like this, not that every step passes.
+Tags (docs/lessons/feel/proof-tags.md): a step is **[proven]** when a mouse-driven run did it and its pictures were looked at (the New project steps: builds 43 and 44, 2026-11-25); the rest is **[theory]**. The pictures were taken by a mouse-driven run (`tools/editor/lessons_shots.py`, 2026-11-24) and are the proof that the screens look like this, not that every step passes.
 
 Every picture on this page was taken from the real editor on a real graphics card (Vulkan), by a program that
 moved the mouse and clicked like a person ("driver-clicked").
@@ -16,28 +16,34 @@ moved the mouse and clicked like a person ("driver-clicked").
 
 ![The Projects page right after start](lessons-media/lesson0-01-projects-page.jpg)
 
-## Pick a project [theory]
+## Make a project
 
-1. At the top of the page click **New project**. A small box opens with the kinds of project you can start from.
-2. Click **3D base**. It is a finished little 3D game: a floor, five steps and a character that walks and jumps.
-   Type a name for it (for example `my first game`) and press **Create**. Your new project appears in the list;
-   click it. On the right you see what it is made of: how many scripts, how much code, and its notes
-   (**IDEA.md**, **README.md**, **TASKS.md**).
+1. **[proven]** At the top of the page click **New project**. A box called **A new game** opens.
+2. **[proven]** Click the **Name** field and type a name, for example `my first game`. Under the fields the box shows the folder the game will get.
+3. Under **Start with** are tiles, two to a row; each shows its name and the start of what it holds (hover a tile to read all of it):
 
-![The project you made, picked: what it is, what it is made of, its notes](lessons-media/lesson0-02-project-picked.jpg)
-*(This picture still shows the old Starter Game card; it is retaken at the next click-through.)*
+   | Where | Tile | Picture on it |
+   |---|---|---|
+   | top row, left | **Blank** (picked already): nothing but one script | a sheet of paper |
+   | top row, right | **3D base**: a character that walks and jumps in a small world | a cube |
+   | second row | **2D base**, **2D top-down dungeon** | four small squares |
+   | third row | **2D side-scroller dungeon**, **2D isometric dungeon** | four small squares |
+   | bottom | **Scribble Dungeon in three views** | four small squares |
 
-3. Look at the yellow line **Not built yet**, if you see it. A project must be built once before the editor can
-   open it, and the button **Open in editor** stays grey until then. Hover it and it says what it does. Ask whoever
-   installed the engine to build it (it is the command `./kke build starter_game`).
+   Click **3D base**. **[theory]** for this tile; the test runs picked **Blank** and **2D top-down dungeon**.
 
-![Open in editor is grey for a project that is not built yet](lessons-media/lesson0-03-open-in-editor.jpg)
+![The New project box: Name, Folder, the Start with tiles, Make and open](lessons-media/lesson0-new-project-box.jpg)
+*The New project box (build 43). **Make and open** lights up once there is a name.*
+
+4. **[proven]** Click **Make and open**. The game's folder is made and the editor opens on your project.
+
+If you open one of the engine's own games from the list instead: click it, and on the right you see what it is made of. **[theory]** A game that is not built yet shows a yellow line **Not built yet**; then the button builds it first (**Build and open**), or, in older builds, **Open in editor** stays grey until someone has built it with the command `./kke build starter_game`.
+
+![Open in editor is grey for a project that is not built yet (an older build)](lessons-media/lesson0-03-open-in-editor.jpg)
+*Open in editor is grey for a project that is not built yet (an older build)*
 
 > [!NOTE]
-> Needing a command here is a known problem. It is number G9 in [the gaps list](../lessons/EDITOR-GAPS.md).
-> Once a project is built, double-click it (or press **Open in editor**) and it starts with the editor around it.
-> The words in these steps ("New project", "3D base", "Create") are [theory] until a click-through on the real
-> launcher confirms them.
+> Needing a command is a known problem in builds from source. It is number G9 in [the gaps list](../lessons/EDITOR-GAPS.md).
 
 ## The parts of the window [theory]
 
@@ -60,4 +66,4 @@ moved the mouse and clicked like a person ("driver-clicked").
 > Lost? Press ++ctrl+p++ and type what you want ("manual", "play", "export"). The box at the top of the window
 > does the same.
 
-Next: [Lesson 1: your first game](lesson-1-first-game.md).
+Next: [Lesson 0b: a floor, a cube and a ball](lesson-0b-shapes-and-physics.md).
