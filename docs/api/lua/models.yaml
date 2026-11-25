@@ -26,6 +26,21 @@ functions:
   - {name: reason, type: string|nil, doc: "Not found, or which packs have that name"}
   errors: ["must be an asset name or a relative path inside the game's folder"]
   example: local crate = models.load("SM_Prop_Crate_01")
+- name: icon
+  tip: "A picture of a model for the UI (an icon): a PNG file, or nil while it is drawn."
+  doc: |
+    The model drawn once in a 3/4 view on a transparent background, 128 px square, as a PNG in the
+    picture cache (kke::ThumbnailModule; never in the project: a pack's pictures stay on the player's
+    machine). Show it with <img src="..."> in a ui document. The first frames it is nil, "working": ask
+    again a little later (each call after it is there is cheap). The game needs kke::ThumbnailModule.
+  params: [{name: name, type: string, doc: "A model as models.load takes it: \"Pack/Name\" or a file in the game's folder"}]
+  returns:
+  - {name: file, type: string|nil, doc: "The PNG's path"}
+  - {name: why, type: string|nil, doc: "\"working\" while it is drawn, else why there is none"}
+  example: |
+    local file = models.icon("POLYGON_Construction/SM_Tool_Hammer_Sledge")
+    if file then ui.rml(doc, "slot1", '<img src="' .. file .. '"/>') end
+  stability: experimental
 - name: spawn
   tip: Places a copy of a loaded model in the world; returns the instance.
   doc: Places an instance of the model. Every field is optional.

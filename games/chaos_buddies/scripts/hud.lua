@@ -38,9 +38,14 @@ local hud = ui.open([[
   .slapfill { height: 8dp; width: 0%; background-color: #ffcc44; border-radius: 4dp; }
   .sweet { position: absolute; top: -2dp; height: 12dp; border-width: 2dp; border-color: #7cf08a; border-radius: 4dp; }
   .slots { margin-bottom: 8dp; }
-  .slot { display: inline-block; width: 146dp; margin-right: 8dp; padding: 6dp 10dp; background-color: #10141ec0;
-          border-radius: 9dp; border-width: 2dp; border-color: #00000000; font-size: 16dp; }
-  .slotname { font-size: 12dp; color: #9aa3b8; }
+  .slot { display: inline-block; position: relative; width: 76dp; height: 76dp; margin-right: 8dp; background-color: #10141ec0;
+          border-radius: 9dp; border-width: 2dp; border-color: #00000000; font-size: 13dp; }
+  .slotname { position: absolute; left: 6dp; top: 3dp; font-size: 10dp; color: #9aa3b8; }
+  .pic { position: absolute; left: 4dp; top: 4dp; width: 68dp; height: 68dp; text-align: center; background-color: #ffffff1c; border-radius: 34dp; }
+  .pic img { width: 68dp; height: 68dp; }
+  .pic .word { display: block; padding-top: 26dp; }
+  .pic .none { display: block; padding-top: 28dp; color: #6c7488; font-size: 11dp; }
+  .count { position: absolute; right: 6dp; bottom: 2dp; font-size: 14dp; font-weight: bold; }
   .hurt { display: none; position: absolute; top: 0; height: 100%; box-sizing: border-box; border-width: 26dp; border-color: #ff2a2a00; }
   #hurt1 { left: 0; width: 100%; }
   #hurt2 { left: 50%; width: 50%; }
@@ -52,8 +57,8 @@ local hud = ui.open([[
     <div class="team"><div id="bluetext">Blue base 0%</div><div class="bar"><div class="fill" id="bluefill"></div></div></div>
     <div id="clock"></div>
   </div>
-  <div class="me" id="me1"><div class="slots"><div class="slot" id="weap1"><div class="slotname">WEAPON</div><div id="weapname1">empty</div></div><div class="slot" id="tool1"><div class="slotname">TOOL</div><div id="toolname1">empty</div></div></div><div class="hand" id="hand1">Hands free</div><div class="health" id="health1">Health 100</div><div class="slapbar"><div class="sweet" id="sweet1"></div><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
-  <div class="me" id="me2"><div class="slots"><div class="slot" id="weap2"><div class="slotname">WEAPON</div><div id="weapname2">empty</div></div><div class="slot" id="tool2"><div class="slotname">TOOL</div><div id="toolname2">empty</div></div></div><div class="hand" id="hand2">Hands free</div><div class="health" id="health2">Health 100</div><div class="slapbar"><div class="sweet" id="sweet2"></div><div class="slapfill" id="slapfill2"></div></div><div class="protect" id="protect2"></div></div>
+  <div class="me" id="me1"><div class="slots"><div class="slot" id="weap1"><div class="pic" id="weappic1"></div><div class="slotname">WEAPON</div><div class="count" id="weapcount1"></div></div><div class="slot" id="tool1"><div class="pic" id="toolpic1"></div><div class="slotname">TOOL</div><div class="count" id="toolcount1"></div></div></div><div class="hand" id="hand1">Hands free</div><div class="health" id="health1">Health 100</div><div class="slapbar"><div class="sweet" id="sweet1"></div><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
+  <div class="me" id="me2"><div class="slots"><div class="slot" id="weap2"><div class="pic" id="weappic2"></div><div class="slotname">WEAPON</div><div class="count" id="weapcount2"></div></div><div class="slot" id="tool2"><div class="pic" id="toolpic2"></div><div class="slotname">TOOL</div><div class="count" id="toolcount2"></div></div></div><div class="hand" id="hand2">Hands free</div><div class="health" id="health2">Health 100</div><div class="slapbar"><div class="sweet" id="sweet2"></div><div class="slapfill" id="slapfill2"></div></div><div class="protect" id="protect2"></div></div>
   <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">Play again</div></div>
 </body>
 </rml>]])
@@ -93,6 +98,24 @@ local function prop(id, name, value)
   if last[k] ~= value then last[k] = value; ui.property(hud, id, name, value) end
 end
 local items = cb.data("items") or {}
+-- Each item's picture (Kees 2026-11-25 22:36: icons, not text; "a snapshot of the item itself with a
+-- transparent background"): the engine draws the model once into the picture cache (models.icon); until
+-- it is there, or without the pack, the slot shows the item's name.
+local pics, picTried = {}, {}
+local function picOf(it)
+  if not (it and models and models.icon) then return nil end
+  local name = it.model or it.standin
+  if not name then return nil end
+  if pics[name] then return pics[name] end
+  if (picTried[name] or 0) > kke.time() then return nil end
+  local file = models.icon(name)
+  if not file and it.standin and it.standin ~= name then file = models.icon(it.standin) end
+  if file then pics[name] = file else picTried[name] = kke.time() + 0.3 end
+  return file
+end
+if shared.cb then shared.cb.picOf = picOf end -- the computer menu and the wheel use the same pictures
+local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
+local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
 local KEYS = {
   p1 = { put = "E puts it down, hold E throws", use = "left mouse uses it, R swaps, G puts it away", slap = "F slaps", stow = "G" },
   p2 = { put = "Y puts it down, hold Y throws", use = "right trigger uses it, d-pad right swaps, LB puts it away", slap = "X slaps", stow = "LB" },
@@ -122,8 +145,13 @@ hook.Add("Think", "cb.hud.me", function()
     for _, slot in ipairs({ "weap", "tool" }) do
       local rec = slots[slot == "weap" and "weapon" or "tool"]
       local it = rec and items[rec.key] or nil
-      local text = it and (it.label .. (rec.left and rec.left > 1 and string.format(" x%d", rec.left) or "")) or "empty"
-      set(slot .. "name" .. n, text)
+      local file = picOf(it)
+      local inner = not it and '<span class="none">empty</span>'
+        or file and string.format('<img src="%s"/>', rmlAttr(file))
+        or '<span class="word">' .. rmlText(it.label) .. '</span>'
+      local k = slot .. "pic" .. n
+      if last[k] ~= inner then last[k] = inner; ui.rml(hud, k, inner) end
+      set(slot .. "count" .. n, rec and rec.left and rec.left > 1 and string.format("x%d", rec.left) or "")
       local active = rec and slots.active == rec.slot and not slots.stowed
       prop(slot .. n, "border-color", active and "#ffcc44" or "#00000000")
     end

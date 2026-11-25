@@ -76,6 +76,17 @@ public:
     // to load it). Call it for what's on screen each frame.
     View get(const std::string& path, const std::string& pack, const std::function<ModelLoadOptions()>& options);
 
+    // The same picture as a PNG file, for a game's UI (<img src>, CB/KD item icons, Kees 2026-11-25: "a snapshot
+    // of the item itself with a transparent background"): the model in the 3/4 view on a transparent
+    // background, kTile px square, in the thumbnail cache (never in the project: packs' renders stay on the
+    // player's machine). "" until it is on disk: it is asked for then, so call again a little later. Lua:
+    // models.icon(name).
+    std::string pictureFile(const std::string& path, const std::string& pack, const std::function<ModelLoadOptions()>& options);
+
+    // The same for a model made in code (no file: a demo's stand-in blocks), known by `key`. Its PNG
+    // (<cache>/_made/<key's hash>.png) is drawn again in each run, so a changed model shows changed.
+    std::string pictureFileOf(const std::string& key, const ModelData& model);
+
     // Why thumbnails can't be made at all (no GPU format for them), or empty.
     const std::string& unavailable() const { return m_unavailable; }
     struct Stats { size_t ready = 0, working = 0, failed = 0, rendered = 0, fromDisk = 0, written = 0; };
@@ -112,6 +123,8 @@ private:
     std::string m_unavailable;
     uint64_t m_frame = 1;
     std::unordered_map<std::string, Entry> m_entries;
+    std::unordered_map<std::string, std::string> m_files; // pictureFile: the PNGs found on disk
+    std::unordered_map<std::string, std::string> m_made;  // pictureFileOf: asked this run, key -> its PNG (not yet written)
     ThumbnailSlots m_slots{(kAtlas / kTile) * (kAtlas / kTile)};
 
     // Worker thread: loads and decodes, writes PNGs.

@@ -92,6 +92,15 @@ function models.glow(inst, material, color, texture) end
 ---@return string group Its group now ("" for none)
 function models.group(inst, name) end
 
+--- The model drawn once in a 3/4 view on a transparent background, 128 px square, as a PNG in the
+--- picture cache (kke::ThumbnailModule; never in the project: a pack's pictures stay on the player's
+--- machine). Show it with <img src="..."> in a ui document. The first frames it is nil, "working": ask
+--- again a little later (each call after it is there is cheap). The game needs kke::ThumbnailModule.
+---@param name string A model as models.load takes it: "Pack/Name" or a file in the game's folder
+---@return string|nil file The PNG's path
+---@return string|nil why "working" while it is drawn, else why there is none
+function models.icon(name) end
+
 --- "Town" holds "Town/Shop 3". A group's script walks them: for _, m in ipairs(models.inGroup("Trees")) do ... end.
 ---@param group string The group name
 ---@return table instances A list of instance ids

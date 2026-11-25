@@ -4,7 +4,7 @@
 -- buy goes in the next free slot (shared.state.hotbar, saved with the rest in M10). The slot in
 -- your hands is lit; a slot whose tool is on your back (carrying, D-44) shows it dimmed. Q / Z
 -- (d-pad right / left) step through the slots that hold a tool. A selection wheel for the pad
--- (the engine has the wheel's maths, kke::RadialMenu in kke/Orders.h, but no drawn widget yet)
+-- (the engine has the wheel, kke::ToolWheel, drawn with pictures by kke::DemoControlsModule)
 -- comes later.
 
 local B, S = shared.balance, shared.state
@@ -27,7 +27,7 @@ end
 
 local slots = {}
 for i = 1, SLOTS do
-  slots[#slots + 1] = ('<div class="slot" id="s%d"><div class="key">%d</div><div class="name" id="n%d"></div></div>'):format(i, i, i)
+  slots[#slots + 1] = ('<div class="slot" id="s%d"><div class="pic" id="p%d"></div><div class="key">%d</div><div class="name" id="n%d"></div></div>'):format(i, i, i, i)
 end
 local doc = ui.open([[
 <rml>
@@ -43,9 +43,25 @@ local doc = ui.open([[
   .key { position: absolute; left: 5dp; top: 2dp; font-size: 12dp; color: #c9cbd2; }
   .slot.on .key { color: #ffcc44; }
   .name { position: absolute; left: 3dp; right: 3dp; bottom: 5dp; font-size: 11dp; text-align: center; line-height: 1.1; }
+  .pic { position: absolute; left: 3dp; top: 3dp; width: 52dp; height: 52dp; }
+  .pic img { width: 52dp; height: 52dp; }
 </style></head>
 <body><div id="bar">]] .. table.concat(slots) .. [[</div></body>
 </rml>]])
+
+-- Each tool's picture (Kees 2026-11-25 22:36: icons, not text; "a snapshot of the item itself with a transparent
+-- background"): the engine draws the model once (models.icon); until then, or without the pack, the name shows.
+local pics, picTried = {}, {}
+local function picOf(t)
+  if not (t and t.model and models and models.icon) then return nil end
+  if pics[t.id] then return pics[t.id] end
+  if (picTried[t.id] or 0) > kke.time() then return nil end
+  local path = shared.assets and shared.assets.path(t.model)
+  local file = path and models.icon(path)
+  if file then pics[t.id] = file else picTried[t.id] = kke.time() + 0.3 end
+  return file
+end
+local function attr(text) return (tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")) end
 
 local shown = {}
 local function set(key, value, f)
@@ -58,7 +74,11 @@ local function draw()
   for i = 1, SLOTS do
     local id = S.hotbar[i]
     local t = id and T.byId[id]
-    set("n" .. i, t and t.name or "", function() ui.text(doc, "n" .. i, t and t.name or "") end)
+    local file = picOf(t)
+    local name = (t and not file) and t.name or "" -- the picture says what it is; the name only until it is there
+    set("n" .. i, name, function() ui.text(doc, "n" .. i, name) end)
+    local img = file and ('<img src="' .. attr(file) .. '"/>') or ""
+    set("p" .. i, img, function() ui.rml(doc, "p" .. i, img) end)
     set("e" .. i, t == nil, function() ui.class(doc, "s" .. i, "empty", t == nil) end)
     local on = t ~= nil and current ~= nil and t.id == current.id
     set("o" .. i, on, function() ui.class(doc, "s" .. i, "on", on) end)

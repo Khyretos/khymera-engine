@@ -66,6 +66,16 @@ const char* kBarRml = R"(
         .mid .title { font-size: 13dp; }
         .mid .pick { font-size: 18dp; }
         .mid .count { font-size: 11dp; }
+        /* With pictures (itemDetails): square slots with the item's snapshot, the one pointed at large in the middle. */
+        .slot.pic { width: 84dp; height: 84dp; margin-left: -42dp; margin-top: -42dp; padding: 0; border-radius: 42dp; }
+        .slot.pic img { position: absolute; left: 6dp; top: 6dp; width: 72dp; height: 72dp; }
+        .slot.pic .word { display: block; padding-top: 32dp; font-size: 12dp; }
+        .slot.pic { background-color: #3a4566f0; border-color: #56648c; }
+        .slot.pic.on { background-color: #4f7cff; }
+        .disc.pic { background-color: #0e1322e8; }
+        .mid.pic { left: -100dp; top: -112dp; width: 200dp; }
+        .mid .big { display: block; margin: 0 auto; width: 112dp; height: 112dp; }
+        .mid .about { font-size: 12dp; color: #cfd6e6; padding: 2dp 6dp; }
     </style>
 </head>
 <body><div id="bar"></div><div id="wheel"></div></body>
@@ -186,12 +196,18 @@ void DemoControlsModule::shutdown() {
 
 DemoControlsModule& DemoControlsModule::items(std::string title, std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set,
                                               std::function<bool()> when) {
-    m_items = { std::move(title), std::move(names), std::move(get), std::move(set), std::move(when) };
+    m_items = { std::move(title), std::move(names), std::move(get), std::move(set), std::move(when), {}, {} };
+    return *this;
+}
+
+DemoControlsModule& DemoControlsModule::itemDetails(std::function<std::string(int)> picture, std::vector<std::string> abouts) {
+    m_items.picture = std::move(picture);
+    m_items.abouts = std::move(abouts);
     return *this;
 }
 
 DemoControlsModule& DemoControlsModule::scenes(std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set) {
-    m_scenes = { "Scene", std::move(names), std::move(get), std::move(set), {} };
+    m_scenes = { "Scene", std::move(names), std::move(get), std::move(set), {}, {}, {} };
     return *this;
 }
 
@@ -432,23 +448,46 @@ std::string DemoControlsModule::wheelRml() const {
     if (!m_wheel.isOpen() || !m_items.used()) return {};
     const int n = static_cast<int>(m_items.names.size());
     const int on = m_wheel.pointed() >= 0 ? m_wheel.pointed() : m_wheel.current();
+    const int shown = std::clamp(on, 0, n - 1);
+    const bool pics = static_cast<bool>(m_items.picture);
+    auto picture = [&](int i) { return pics ? m_items.picture(i) : std::string(); };
+    auto attr = [](const std::string& t) {
+        std::string o = escapeRmlText(t);
+        for (size_t k = 0; (k = o.find('"', k)) != std::string::npos; k += 6) o.replace(k, 1, "&quot;");
+        return o;
+    };
     // The ring grows with the number of tools so no two labels overlap
-    // (9 tools put "Grenade" on ".50 rifle" at a fixed 150).
-    const float ring = ToolWheel::ringRadius(n, 130.0f, 150.0f);
-    const float disc = ring + 75.0f;
+    // (9 tools put "Grenade" on ".50 rifle" at a fixed 150); with pictures the slots are 84 dp
+    // round and the middle holds the big picture and its line, so the ring starts further out.
+    const float ring = pics ? ToolWheel::ringRadius(n, 92.0f, 175.0f) : ToolWheel::ringRadius(n, 130.0f, 150.0f);
+    const float disc = ring + (pics ? 55.0f : 75.0f);
     char at[128];
     std::snprintf(at, sizeof(at), "left: %.0fdp; top: %.0fdp; width: %.0fdp; height: %.0fdp; border-radius: %.0fdp;", double(-disc), double(-disc),
                   double(2.0f * disc), double(2.0f * disc), double(disc));
-    std::string out = std::string("<div class=\"disc\" style=\"") + at + "\"></div>";
+    std::string out = std::string("<div class=\"disc") + (pics ? " pic" : "") + "\" style=\"" + at + "\"></div>";
     for (int i = 0; i < n; ++i) {
         const glm::vec2 o = m_wheel.itemOffset(i, ring);
         std::snprintf(at, sizeof(at), "left: %.0fdp; top: %.0fdp;", double(o.x), double(o.y));
-        out += std::string("<div class=\"slot") + (i == on ? " on" : "") + (i == m_wheel.current() ? " cur" : "") + "\" style=\"" + at + "\">" +
-               escapeRmlText(m_items.names[static_cast<size_t>(i)]) + "</div>";
+        const std::string& name = m_items.names[static_cast<size_t>(i)];
+        std::string inner = escapeRmlText(name);
+        if (pics) {
+            const std::string file = picture(i);
+            inner = file.empty() ? "<span class=\"word\">" + escapeRmlText(name) + "</span>" : "<img src=\"" + attr(file) + "\"/>";
+        }
+        out += std::string("<div class=\"slot") + (pics ? " pic" : "") + (i == on ? " on" : "") + (i == m_wheel.current() ? " cur" : "") + "\" style=\"" + at + "\">" +
+               inner + "</div>";
+    }
+    const std::string hint = m_input ? m_input->promptText("let go of {item.wheel} to take it") : std::string();
+    if (pics) {
+        const std::string file = picture(shown);
+        const std::string about = static_cast<size_t>(shown) < m_items.abouts.size() ? m_items.abouts[static_cast<size_t>(shown)] : std::string();
+        out += "<div class=\"mid pic\">" + (file.empty() ? std::string() : "<img class=\"big\" src=\"" + attr(file) + "\"/>") + "<div class=\"pick\">" +
+               escapeRmlText(m_items.names[static_cast<size_t>(shown)]) + "</div><div class=\"about\">" + escapeRmlText(about) + "</div><div class=\"count\">" + hint +
+               "</div></div>";
+        return out;
     }
     out += "<div class=\"mid\"><div class=\"title\">" + escapeRmlText(m_items.title) + "</div><div class=\"pick\">" +
-           escapeRmlText(m_items.names[static_cast<size_t>(std::clamp(on, 0, n - 1))]) + "</div><div class=\"count\">" +
-           (m_input ? m_input->promptText("let go of {item.wheel} to take it") : std::string()) + "</div></div>";
+           escapeRmlText(m_items.names[static_cast<size_t>(shown)]) + "</div><div class=\"count\">" + hint + "</div></div>";
     return out;
 }
 

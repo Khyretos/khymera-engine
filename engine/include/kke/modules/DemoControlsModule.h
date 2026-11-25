@@ -85,6 +85,11 @@ public:
     // Only while `when` says so, when given (a list one scene has).
     DemoControlsModule& items(std::string title, std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set,
                               std::function<bool()> when = {});
+    // Pictures and a line on each item, for the tool wheel (Kees 2026-11-25: icons on the ring, not words; the
+    // one pointed at large in the middle with what it does). `picture(i)`: item i's PNG file (a snapshot on a
+    // transparent background, ThumbnailModule::pictureFile / pictureFileOf), "" while it is being made (its
+    // name shows meanwhile). Call after items().
+    DemoControlsModule& itemDetails(std::function<std::string(int)> picture, std::vector<std::string> abouts);
     // What LB/RB and Tab walk through.
     DemoControlsModule& scenes(std::vector<std::string> names, std::function<int()> get, std::function<void(int)> set);
     // One button on the bar: "{fire} throw". Shown while `when` says so
@@ -183,6 +188,8 @@ private:
         std::function<int()> get;
         std::function<void(int)> set;
         std::function<bool()> when;
+        std::function<std::string(int)> picture; // itemDetails
+        std::vector<std::string> abouts;
         // Whether the picker shows now.
         bool used() const { return !names.empty() && get && set && (!when || when()); }
     };

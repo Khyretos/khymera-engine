@@ -119,6 +119,48 @@ ThumbnailModule::View ThumbnailModule::get(const std::string& path, const std::s
     return v;
 }
 
+std::string ThumbnailModule::pictureFile(const std::string& path, const std::string& pack, const std::function<ModelLoadOptions()>& options) {
+    if (const auto it = m_files.find(path); it != m_files.end()) return it->second;
+    const std::string file = thumbnailCacheFile(settings.diskCache ? settings.cacheRoot : std::string(), pack, path);
+    std::error_code ec;
+    if (!file.empty() && std::filesystem::is_regular_file(file, ec) && std::filesystem::file_size(file, ec) > 0) {
+        m_files.emplace(path, file);
+        return file;
+    }
+    get(path, pack, options); // drawn (or read) and written to that file in a frame or two
+    return {};
+}
+
+std::string ThumbnailModule::pictureFileOf(const std::string& key, const ModelData& model) {
+    if (const auto it = m_files.find(key); it != m_files.end()) return it->second;
+    if (!m_unavailable.empty() || settings.cacheRoot.empty()) return {};
+    std::error_code ec;
+    const auto made = m_made.find(key);
+    if (made == m_made.end()) {
+        const std::string file =
+            (std::filesystem::path(settings.cacheRoot) / "_made" / (std::to_string(std::hash<std::string>{}(key)) + ".png")).string();
+        std::filesystem::create_directories(std::filesystem::path(file).parent_path(), ec);
+        std::filesystem::remove(file, ec); // last run's: drawn again (the model may have changed)
+        m_made.emplace(key, file);
+        Entry& e = m_entries[key];
+        e.state = State::Working;
+        e.wanted = m_frame;
+        Loaded l;
+        l.path = key;
+        l.model = std::make_unique<ModelData>(model);
+        l.cacheFile = file;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_done.push_back(std::move(l));
+        return {};
+    }
+    m_entries[key].wanted = m_frame; // still wanted: not dropped as scrolled away
+    if (std::filesystem::is_regular_file(made->second, ec) && std::filesystem::file_size(made->second, ec) > 0) {
+        m_files.emplace(key, made->second);
+        return made->second;
+    }
+    return {};
+}
+
 void ThumbnailModule::failed(const std::string& path, const std::string& why) {
     Entry& e = m_entries[path];
     e.state = State::Failed;
@@ -169,7 +211,8 @@ void ThumbnailModule::workerLoop() {
             fs::create_directories(fs::path(write.file).parent_path(), ec);
             if (ec) {
                 log::get(name())->warn("Can't create thumbnail cache folder for '{}': {}", write.file, ec.message());
-            } else if (!stbi_write_png(write.file.c_str(), kTile, kTile, 4, write.rgba.data(), kTile * 4)) {
+            } else if (const std::string part = write.file + ".part"; // renamed once whole: a game's UI never reads half a file
+                       !stbi_write_png(part.c_str(), kTile, kTile, 4, write.rgba.data(), kTile * 4) || (fs::rename(part, write.file, ec), ec)) {
                 log::get(name())->warn("Can't write thumbnail '{}'", write.file);
             } else {
                 std::lock_guard<std::mutex> lock(m_mutex);

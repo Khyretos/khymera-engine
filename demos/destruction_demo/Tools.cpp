@@ -32,6 +32,8 @@
 #include "kke/WeaponSounds.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/DemoControlsModule.h"
+#include "kke/modules/ThumbnailModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -162,6 +164,59 @@ void DestructionDemoModule::loadTools() {
         if (!lights.lights[size_t(i)].enabled) m_flashSlot = i;
     if (!m_models) return;
     m_arsenal.load(*m_models);
+    // The tool wheel's pictures and a line on each (Kees 2026-11-25: icons on the ring, not words; the one
+    // pointed at large in the middle with what it does). Each is a snapshot of the model held in the hand.
+    if (m_controls) {
+        static constexpr int kPieceOf[kToolCount] = { -1, Arsenal::Pistol, Arsenal::Rifle, Arsenal::Breaker, Arsenal::Fifty,
+                                                      Arsenal::Grenade, Arsenal::C4, Arsenal::Grenade, Arsenal::Sledge };
+        m_controls->itemDetails(
+            [this](int t) -> std::string {
+                auto* thumbs = m_app->getModule<kke::ThumbnailModule>();
+                if (!thumbs || !m_models || t < 0 || t >= kToolCount) return {};
+                if (kPieceOf[t] < 0) { // the steel ball: a sphere made here
+                    static const kke::ModelData ball = [] {
+                        kke::ModelData d;
+                        d.materials.resize(1);
+                        d.materials[0].name = "steel";
+                        d.materials[0].baseColor = glm::vec3(0.55f, 0.56f, 0.6f);
+                        d.materials[0].metallic = 0.9f;
+                        d.materials[0].roughness = 0.35f;
+                        d.meshes.resize(1);
+                        kke::ModelMesh& m = d.meshes[0];
+                        const int rings = 16, segs = 24;
+                        for (int r = 0; r <= rings; ++r)
+                            for (int k = 0; k <= segs; ++k) {
+                                const float th = glm::pi<float>() * float(r) / float(rings), ph = glm::two_pi<float>() * float(k) / float(segs);
+                                kke::ModelVertex v;
+                                v.normal = glm::vec3(std::sin(th) * std::cos(ph), std::cos(th), std::sin(th) * std::sin(ph));
+                                v.position = v.normal * 0.5f;
+                                m.vertices.push_back(v);
+                            }
+                        for (int r = 0; r < rings; ++r)
+                            for (int k = 0; k < segs; ++k) {
+                                const uint32_t a = uint32_t(r * (segs + 1) + k), b = a + uint32_t(segs + 1);
+                                m.indices.insert(m.indices.end(), { a, a + 1, b, a + 1, b + 1, b });
+                            }
+                        d.boundsMin = glm::vec3(-0.5f);
+                        d.boundsMax = glm::vec3(0.5f);
+                        return d;
+                    }();
+                    return thumbs->pictureFileOf("destruction_demo:ball", ball);
+                }
+                const Arsenal::Piece& p = m_arsenal.piece(Arsenal::Item(kPieceOf[t]));
+                const kke::ModelData* d = m_models->model(p.model);
+                return d ? thumbs->pictureFileOf("destruction_demo:" + std::to_string(kPieceOf[t]) + ":" + p.asset, *d) : std::string();
+            },
+            { "Throw a heavy steel ball: it knocks bricks loose where it lands.",
+              "One shot a press: small holes, chips fly.",
+              "Faster, harder shots: deeper holes, thin walls go through.",
+              "Hold to hammer the ground in front of you: concrete cracks and breaks up.",
+              "The big one: punches through walls and plates.",
+              "Throw it: it goes off after a few seconds and throws the pieces round it.",
+              "Stick it on (close) or throw it; the detonator sets every charge off at once.",
+              "Throw it: it goes off where it hits.",
+              "Swing it: the same spot cracks deeper each hit, then breaks out." });
+    }
     // How each is held (kke::Equippable grips, item space).
     for (int g = Arsenal::Pistol; g <= Arsenal::Fifty; ++g) {
         const kke::GunFit& f = m_arsenal.gun(Arsenal::Item(g));

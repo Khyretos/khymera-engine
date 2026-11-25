@@ -40,6 +40,7 @@
 #include "kke/ModelShape.h"
 #include "kke/UnityModelFind.h"
 #include "kke/modules/ModelModule.h"
+#include "kke/modules/ThumbnailModule.h"
 #include "kke/modules/UiModule.h"
 #if KKE_ENABLE_FEMFX
 #include "kke/FracturePattern.h"
@@ -444,6 +445,46 @@ void ScriptModule::bindModels() {
         lua_pushinteger(L, count);
         lua_pushinteger(L, match.matched);
         return 3;
+    });
+    // models.icon(name) -> file or nil, why: the model's picture (3/4 view, transparent background, 128 px PNG)
+    // for a game's UI (<img src="...">): nil, "working" the first frames while it is drawn; call again.
+    vm.registerFunction("models", "icon", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr;
+        if (!thumbs) {
+            lua_pushnil(L);
+            lua_pushstring(L, "no pictures in this game (add kke::ThumbnailModule)");
+            return 2;
+        }
+        if (!thumbs->unavailable().empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, thumbs->unavailable().c_str());
+            return 2;
+        }
+        std::string why, path, pack;
+        std::function<ModelLoadOptions()> options;
+        if (const CatalogAsset* a = catalog().findQualified(name, &why)) {
+            path = a->path;
+            pack = a->pack;
+            options = [this, a] { return packLoadOptions(catalog(), *a); };
+        } else if (why.empty() && safeRelativePath(name)) {
+            const std::vector<std::filesystem::path> files = assetFiles(name);
+            if (!files.empty()) path = files.front().string();
+        }
+        if (path.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.empty() ? ("'" + name + "' not found").c_str() : why.c_str());
+            return 2;
+        }
+        const std::string file = thumbs->pictureFile(path, pack, options);
+        if (file.empty()) {
+            const ThumbnailModule::View v = thumbs->get(path, pack, options);
+            lua_pushnil(L);
+            lua_pushstring(L, v.error ? v.error->c_str() : "working");
+            return 2;
+        }
+        lua_pushstring(L, file.c_str());
+        return 1;
     });
     // models.spawn(model, {pos, yaw, scale, tint}) -> instance id
     vm.registerFunction("models", "spawn", [this, models](lua_State* L) {

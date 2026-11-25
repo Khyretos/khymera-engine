@@ -195,7 +195,7 @@ functions:
     hud.text("base", string.format("%d%% standing", math.floor(100 * left / all)))
   stability: experimental
 - name: pin
-  tip: Sticks a point to the breakable piece under it, so it rides that piece when the wall breaks (a stuck C4).
+  tip: Sticks a point to the breakable piece under it, so it rides that piece (a stuck C4).
   doc: |
     Pins pos to the nearest breakable piece within reach (standing or loose). The pin keeps where it sits in that
     piece, so breakable.pinned gives where it is now: it falls or flies with the piece when the wall cracks, and a
