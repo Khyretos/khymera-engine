@@ -1223,7 +1223,9 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
     // Hanging, crouch means "let go" (below), not a smaller capsule.
     const bool hanging = m_loco->state() == kke::Locomotion::State::Hang;
     if (!hanging && m_wantCrouch != m_crouch && w.setCharacterHeight(m_player, m_wantCrouch ? 1.0f : 1.8f)) m_crouch = m_wantCrouch;
-    const float target = m_crouch ? 0.85f : 1.5f;
+    float target = m_crouch ? 0.85f : 1.5f;
+    if (m_demoHold) // KKE_DEMO_ITEMS=hold: KKE_DEMO_HOLD_PIVOT looks at the hands instead of the head
+        if (const char* pv = std::getenv("KKE_DEMO_HOLD_PIVOT"); pv && *pv) target = std::strtof(pv, nullptr);
     m_rig.settings.pivotHeight += (target - m_rig.settings.pivotHeight) * std::min(1.0f, 10.0f * dt);
     m_rig.settings.eyeHeight = m_rig.settings.pivotHeight + 0.15f;
 

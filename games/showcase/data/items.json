@@ -43,7 +43,7 @@
       "stack": 4,
       "color": [0.3, 0.36, 0.22],
       "equip": ["RightHand", "HipLeft", "HipRight"],
-      "hold": { "forward": "+Y", "palm": "+Z", "radius": 0.042, "length": 0.012 },
+      "hold": { "forward": "+Y", "palm": "+Z", "point": [0, 0.035, 0], "radius": 0.042, "length": 0.012 },
       "description": "In your right hand the trigger throws it; it goes off three seconds later. Four to a cell."
     },
     {

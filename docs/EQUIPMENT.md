@@ -198,3 +198,10 @@ Not given: the item's origin, `+Y` forward, `+Z` palm, as before. For a model pl
 the Inspector under **Interactions > Held in a hand** (Points to, Top, Palm at, Turn grip to match, Flip) and in the Assets view
 (**Which way it points**, **Where a hand holds it**); they live in the game's `interactions.json`.
 
+
+### Looking at the hands up close
+
+`KKE_DEMO_ITEMS=hold` takes one picture per held item (see "Holding it right"). `KKE_DEMO_HOLD_PIVOT=0.8` (metres) aims the camera at hand height
+instead of the head, with `KKE_DEMO_HOLD_ZOOM=0.9`, `KKE_DEMO_HOLD_PITCH=20` and `KKE_DEMO_HOLD_YAW=40` for a close-up. What this showed (2026-11-25, the
+mannequin): the fingers are separate and curl over a handle or grip until they touch the item's capsule. A ball sits wrong when its centre is not at the
+palm: the grenade's `"hold"` has `"point": [0, 0.035, 0]` so the fingertips rest over it, and `radius` matches the ball (0.042) with a short `length`.
