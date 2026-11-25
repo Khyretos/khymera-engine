@@ -234,18 +234,18 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **Solved:** **Remove a box or ball**, **Where is the box or ball**, **Set box or ball speed**. Series 2 lesson 2: touched coins vanish (the test counts five removals; the real run shows three of five gone).
 - **Left:** no node changes a box's colour or size after it is made, and no node puts a box at a place (only speed).
 
-## G27: the Export Game window does not list games made with New project [found 2026-11-25, read from the code]
+## G27: the Export Game window does not list games made with New project [found 2026-11-25, read from the code] [build 42: STILL THERE, seen with the mouse: 31 demos and games listed, the new project is not; the list code only reads the engine folder's demos and games]
 
 - **Repro (code):** `listProjects` in `engine/src/modules/EditorExportUi.cpp` keeps a project only when `!p.library && !p.target.empty() && p.scripts.empty()`. `ProjectList.cpp` gives a project that names a host (every Blank, 3D base and 2D kit project) `p.scripts = <project>/scripts`, so it is dropped.
 - **Expected:** File > Export Game lists the project you are in, and exports its host program with the project's own scripts and files.
 - **Needed:** list Lua-only projects; export them as the host plus the project (bake/export owner). Lesson 6 describes the window as if it did.
 
-## G28: the export leaves out a 2D kit's art and dungeon [found 2026-11-25, read from the code]
+## G28: the export leaves out a 2D kit's art and dungeon [found 2026-11-25, read from the code] [build 42: no longer happens: an export from a source build holds assets/kenney and twod_project.json]
 
 - **Repro (code):** `overlay_project_files` in `tools/packaging/export_game.py` copies only the project's *folders*, and not `assets`, `docs`, `src`, `animation`, `tools`, `build`, `tests`. A 2D kit keeps its tile sheet in `assets/kenney/` and its dungeon in the file `twod_project.json`: neither is copied. A free (CC0) picture in `assets/` is also left out although it could go in.
 - **Needed:** copy the project's own `assets/` when its art is free (a licence check, like the paid-art check) and the project's data files such as `twod_project.json`; start the exported program on the project's scripts (bake/export owner).
 
-## G29: the exported starter program crashed in a headless run [found 2026-11-25, not tried on a real screen]
+## G29: the exported starter program crashed in a headless run [found 2026-11-25, not tried on a real screen] [build 42: did not happen: the exported game started, showed its menu and played in a virtual display]
 
 - **Repro:** `python3 tools/packaging/export_game.py --game starter_game --build build-lessons --platform host --out <dir>`, then run `<dir>/this-pc/starter_game/starter_game` in a virtual display (`tools/runner/xdisplay.py` Xvfb, lavapipe) with `KKE_SKIP_INTRO=1 KKE_MAIN_MENU=0 KKE_FIXED_DT=60 KKE_QUIT_AT_FRAME=160`.
 - **Actual:** exit code -11 (segfault) right after the log line `Player: first person: eyes at bone 'Head' of the mannequin`. The same game from the build folder (`tools/check_game starter_game`) runs clean.
@@ -352,4 +352,30 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Build 42:** the source of the check is unchanged.
 - **Cause:** `ScriptModule.cpp`'s `owned` check (used by `physics.setVelocity` and `physics.impulse`) looks only in `m_bodies`, the bodies made by `physics.box` and friends; prefab bodies are kept apart (`ScriptPrefabBodies.cpp`).
 - **Needed:** let `owned` accept the body of a prefab copy. Until then lesson 0d makes its player cube with `physics.box`.
+
+## G58: the downloaded (packaged) editor can not export [found 2026-11-25, build 42]
+
+- **Repro:** run the packaged editor with the engine's source folder named by `KKE_REPO` (it has no `tools/packaging` of its own, so without it the window says the source folder was not found) > File > Export Game > any listed game > Export.
+- **Actual:** `1 target stopped`. By command: with Build it first, `Error: not a CMake build directory (missing CMakeCache.txt)`; without, `... has no bin/ folder: build the game first`.
+- **Needed:** export from a packaged build's own layout (games/, runtime/, no CMake tree), with the packaging tools shipped in it.
+
+## G59: an exported New project game is titled "Starter Game" [found 2026-11-25, build 42, headless]
+
+- **Actual:** the exported 2D project's title menu says **Starter Game**, "Your game starts here" (the host program's title), not the project's name.
+- **Needed:** the project's name (or a title in its game.json) on the menu and the window.
+
+## G60: the dungeon kits' "No dungeon yet" note shows behind the exported game's title menu [found 2026-11-25, headless; the kits' own script]
+
+- **Actual:** the kit script opens the note at load and closes it on the first game frame; the title menu holds the game, so a friend reads editor instructions behind the menu although a dungeon exists.
+- **Owner:** lessons kits (`kits/2d_*/scripts/dungeon_game.lua`): open the note only once a game frame has found no dungeon.
+
+## G61: Export Game opens taller than a 1920x1080 screen shows [found 2026-11-25, build 42]
+
+- **Actual:** Options and the Export button are below the window's bottom edge; a beginner sees only Game and Build for.
+- **Needed:** Export always visible (a footer), or the target list folded.
+
+## G62: Include assets fails when the engine has no art packs folder [found 2026-11-25, by command]
+
+- **Actual:** `--assets: the packs folder <engine>/assets/synty does not exist`, also for a game that uses no pack art.
+- **Needed:** with no packs, export the game's own files and say that nothing was cooked.
 

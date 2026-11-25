@@ -1369,7 +1369,137 @@ def lesson0d(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d}
+def lesson6(r):
+    """Lesson 6: a 2D top-down dungeon kit project, its dungeon made in the 2D panel, then File > Export Game with Include assets."""
+    import subprocess
+    import time
+    import kkui
+    lab = Lab(r)
+    ed = r.ed
+    first = ed.port
+    r.shot("launcher")
+    if not r.click("New project", step="press New project"):
+        return
+    ed.settle(20)
+    ed.click_at(1072, 104)
+    ed.type("friend_dungeon")
+    ed.settle(5)
+    if not r.click("2D top-down dungeon", exact=False, step="pick the kit 2D top-down dungeon"):
+        return
+    ed.settle(10)
+    r.shot("new-project-kit")
+    try:
+        r.click("Make and open", step="press Make and open")
+    except kkui.UiError:
+        pass
+    child = find_child(r, first, "friend_dungeon")
+    if child is None:
+        r.gap("Make and open", "the new project opens in the editor", "no editor came up in 3 minutes")
+        return
+    r.ed = child
+    child.settle(150)
+    two_d_steps(r, undo=False, final="Top-down")
+    r.ed.key("s", "ctrl")
+    r.ed.settle(30)
+    r.shot("saved")
+    if not (r.click("File", step="step 2: the File menu")):
+        return
+    r.ed.settle(10)
+    r.shot("file-menu")
+    if not r.click("Export Game", exact=False, step="step 2: Export Game"):
+        return
+    r.ed.settle(30)
+    r.shot("export-window")
+    lab.dump("export-window")
+
+    def texts():
+        return [i.text for i in lab.vis() if "export" in i.window.lower() and i.text]
+
+    lab.say("export window controls: " + str(texts()[:40]))
+    # step 3: the Game list. Is the project the editor was opened on listed, and picked?
+    r.banner("step 3: the Game list")
+    r.ed.click_at(1255, 110)
+    r.ed.settle(10)
+    r.shot("game-list")
+    rows = [i for i in lab.vis() if i.popup and i.text]
+    lab.say("step 3: Game list entries: " + str([i.text for i in rows])[:900])
+    mine = [i for i in rows if "friend" in i.text.lower()]
+    seen = [i.text for i in rows]
+    for _ in range(30):
+        if mine or not rows:
+            break
+        at = rows[len(rows) // 2].centre
+        r.ed.wheel(at[0], at[1], -4)
+        r.ed.settle(6)
+        rows = [i for i in lab.vis() if i.popup and i.text]
+        fresh = [i.text for i in rows if i.text not in seen]
+        seen += fresh
+        mine = [i for i in rows if "friend" in i.text.lower()]
+        if not fresh and not mine:
+            break
+    r.shot("game-list-end")
+    lab.say(f"step 3: {len(seen)} entries seen; last ones: {seen[-8:]}")
+    if mine:
+        lab.say("step 3: the project is listed as " + mine[0].text)
+        lab.press(mine, "step 3: pick the project", "the project in the Game list")
+        r.ed.settle(10)
+        r.shot("game-picked")
+    else:
+        r.gap("step 3: Game", "the project friend_dungeon in the Game list", "not found after scrolling the list")
+        r.ed.key("Tab")
+    for _ in range(10):
+        if [i for i in lab.vis() if i.text == "Include assets"]:
+            break
+        r.ed.wheel(960, 700, -5)
+        r.ed.settle(8)
+    r.shot("export-options")
+    lab.dump("export-options")
+    lab.say("export options controls: " + str(texts()[:40]))
+    if lab.press([i for i in lab.vis() if i.text == "Include assets"], "step 5: Include assets", "an 'Include assets' button"):
+        r.ed.settle(10)
+        r.shot("include-assets")
+    where = pathlib.Path(os.environ["LESSONS_EXPORT_REPO"])
+
+    def running():
+        out = subprocess.run(["pgrep", "-af", "export_game.py"], capture_output=True, text=True).stdout
+        return [l for l in out.splitlines() if str(where) in l]
+
+    def export(tag):
+        for _ in range(10):
+            if [i for i in lab.vis() if i.text == "Export" and "export" in i.window.lower()]:
+                break
+            r.ed.wheel(960, 700, -5)
+            r.ed.settle(8)
+        if not lab.press([i for i in lab.vis() if i.text == "Export" and "export" in i.window.lower()], f"step 6: Export ({tag})", "the Export button"):
+            return
+        r.ed.settle(20)
+        lab.say(f"{tag}: command: " + " | ".join(running())[:700])
+        r.shot(f"{tag}-exporting")
+        t = time.time()
+        while running() and time.time() - t < 420:
+            time.sleep(5)
+        r.ed.settle(60)
+        lab.say(f"{tag}: export ran {time.time() - t:.0f} s, still running: {bool(running())}")
+        r.shot(f"{tag}-result")
+        if lab.press([i for i in lab.vis() if i.text == "Details"], f"{tag}: open Details", "the Details section"):
+            r.ed.settle(10)
+            for _ in range(6):
+                r.ed.wheel(960, 700, -8)
+                r.ed.settle(6)
+            r.shot(f"{tag}-details")
+        lab.dump(f"{tag}-result")
+        got = sorted(str(p.relative_to(where)) for p in (where / "dist").rglob("*") if p.is_file()) if (where / "dist").is_dir() else []
+        lab.say(f"{tag}: files under dist/: {len(got)}; the project's: " + str([g for g in got if "twod_project" in g or "tilesheet" in g or "friend_dungeon" in g.split('/')[-1]][:20]))
+
+    export("first")
+    if not list((where / "dist").rglob("twod_project.json")) if (where / "dist").is_dir() else True:
+        if lab.press([i for i in lab.vis() if i.text == "Build it first"], "step 5: untick Build it first", "the 'Build it first' box"):
+            r.ed.settle(10)
+            export("second")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):

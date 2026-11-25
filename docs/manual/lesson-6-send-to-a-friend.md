@@ -1,19 +1,12 @@
 # Lesson 6: send your game to a friend
 
-**[theory]** Nobody has followed these steps in the editor yet; every step is read from the editor's own source
+**[theory]** The steps below can not be followed to the end yet (see "What build 42 does" at the bottom); every step is read from the editor's own source
 (`engine/src/modules/EditorExportUi.cpp`, `tools/packaging/export_game.py`) and from [EXPORT.md](../EXPORT.md). A step becomes
 **[proven]** only after a mouse-driven run did it and its pictures were looked at.
 
 > [!WARNING]
-> **Read this first, so you are not surprised.** On 2026-11-25 three things stand between a game made in these lessons and a friend's
-> computer. They are written down as gaps G27, G28 and G29 in [the gaps list](../lessons/EDITOR-GAPS.md); the steps below are the
-> plan for when they are fixed.
->
-> 1. **The Export Game window does not list games made with New project** (Blank, 3D base, the 2D kits). Those are "Lua-only"
->    projects that run inside the engine's starter program, and the window only lists projects with a program of their own (G27).
-> 2. **Even when exported by hand, the art and the dungeon of a 2D kit game are left out:** the export copies a project's folders
->    except `assets/` (where the Kenney tile sheet lives), and not the file `twod_project.json` that holds your dungeon (G28).
-> 3. **The exported starter program stopped with a crash in the one headless test I could run** (G29): see the end of this page.
+> **Read this first, so you are not surprised.** On build 42 a game made with **New project** is **not in the Export window's list** (gap G27), and the downloaded editor can not
+> export at all (G58). The steps below are the plan for when those are fixed; [What build 42 does](#what-build-42-does-2026-11-25) says what happens today.
 
 You will pack your game into one folder, with its pictures inside and every library it needs, and send it. Time: about 10 minutes,
 plus a long wait the first time you build for Windows.
@@ -76,24 +69,27 @@ plus a long wait the first time you build for Windows.
 - **Your game is not in the Game list**: it is a New project game (G27). Until that is fixed, [EXPORT.md](../EXPORT.md) shows the command
   that exports a game with a program of its own.
 
-## What I checked on 2026-11-25, and what failed
+## What build 42 does (2026-11-25)
 
-All of this was read from the code or run headless; none of it with the mouse.
+The steps above are the plan; the export fixes that make them work are expected in build 43, and this page will be redone then. What build 42 did, tried the same day:
 
-- **G27, read from the code.** The window builds its list in `EditorExportUi.cpp` (`listProjects`) with `!p.library && !p.target.empty() && p.scripts.empty()`.
-  A Lua-only project has a `scripts` folder (`ProjectList.cpp`: a project that names a host gets `p.scripts = <project>/scripts`), so it is
-  left out of the list.
-- **G28, read from the code.** `export_game.py` `overlay_project_files` copies a project's *folders* into the exported game except those
-  named `assets`, `docs`, `src`, `animation`, `tools`, `build`, `tests`: a 2D kit's `assets/kenney/tilesheet.png` stays behind. It copies
-  folders only, so `twod_project.json` (the dungeon you made in the 2D panel, beside `game.json`) stays behind too. The kit's Kenney
-  characters and weapons live in `scripts/kenney/`, which is a folder inside `scripts/`, so those do go in.
-- **What a 2D kit game needs, run headless.** The top-down kit with its dungeon, run from a folder with the Kenney art, shows the bean,
-  the red beans, the HUD and the credit line "Art: Kenney (kenney.nl), CC0" (that is the picture in [Lesson 2](lesson-2-top-down.md)'s
-  proof set). That run used the build's own program with the project beside it, which is what is *not* yet what a friend gets.
-- **G29, run headless.** I exported the starter program with `tools/packaging/export_game.py --game starter_game --platform host` (it
-  produced a 312 MB folder with the program, its libraries and `runtime/`, as the page above says), and started that folder headless in a
-  virtual display. It stopped with a crash (signal 11) right after the line "first person: eyes at bone 'Head' of the mannequin", before
-  any picture, with or without the kit's scripts and files placed in `runtime/games/starter_game/`. The same program run from the build
-  folder runs clean. I did not test it on a real screen, so this may be the virtual display only; it is passed to the export owners.
+**With the mouse** (a 2D top-down dungeon project, then **File** > **Export Game**, on a throwaway copy of the build):
 
-When G27, G28 and G29 are fixed this lesson gets its pictures, and the exported 2D kit game gets its picture too.
+![The Export Game window on build 42](lessons-media/lesson6-b42-export-window.jpg)
+*Export Game on build 42: another game is picked, and the lower sections need scrolling.*
+
+- The **Game** list holds the engine's 31 demos and games. **The project made with New project is not in it** (G27), so it can not be exported from the window.
+- **Options** (**Build it first**, **Include assets**) and **Export** are below the bottom of the window: scroll down.
+- Pressing **Export** for a listed game ends with `1 target stopped: the Details below say why.` The downloaded editor has no build folder: the same export run by command says `not a CMake build directory` with **Build it first** on, and `has no bin/ folder: build the game first` with it off (G58).
+
+**Without the mouse** (the export run by command from a source build, on a copy of the 2D kit with a dungeon, with **Include assets**):
+
+- It finished: a folder of about 250 MB and a `.tar.gz`. The kit's `assets/kenney/tilesheet.png` and the dungeon file `twod_project.json` are inside (G28 no longer happens).
+- **Include assets** needs the engine's art folder: without it the export stops with `--assets: the packs folder ... does not exist`. A game with only Kenney art does not need the box.
+- The exported game started and played in a virtual display, with no crash (G29 did not happen):
+
+![The exported game's title menu](lessons-media/lesson6-b42-export-menu.jpg)
+*The title menu: it says Starter Game, not your game's name (G59), and the kit's "No dungeon yet" note shows through behind it until you press Play (G60).*
+
+![The exported game after pressing Play](lessons-media/lesson6-b42-export-played.jpg)
+*After pressing Play: the dungeon, the bean, red beans, the coin counter and Kenney's credit.*
