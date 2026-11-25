@@ -1686,10 +1686,17 @@ void inlineLabel(const char* text) {
     ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
 }
 
+namespace {
+float g_fieldColumnFonts = 0.0f; // setFieldLabelColumn: 0 = a third of the width
+}
+
+void setFieldLabelColumn(float fonts) { g_fieldColumnFonts = fonts; }
+
 void fieldLabel(const char* text) {
     const float fs = ImGui::GetFontSize();
     const float startX = ImGui::GetCursorPosX();
-    const float column = std::clamp(ImGui::GetContentRegionAvail().x * 0.33f, fs * 6.0f, fs * 12.0f);
+    const float column = g_fieldColumnFonts > 0.0f ? g_fieldColumnFonts * fs
+                                                   : std::clamp(ImGui::GetContentRegionAvail().x * 0.33f, fs * 6.0f, fs * 12.0f);
     ImGui::AlignTextToFramePadding();
     const char* end = ImGui::FindRenderedTextEnd(text);
     ImGui::TextUnformatted(text, end);

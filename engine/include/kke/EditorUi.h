@@ -397,6 +397,9 @@ void inlineLabel(const char* text);
 // A field's name in a column of its own on the left (a third of the width, 6 to 12 font sizes, as beginProps), then
 // the next widget, given a "##" label, fills the rest of the line (rule 6: names lead, values start on one edge).
 void fieldLabel(const char* text);
+// The names column of fieldLabel in font sizes, so a panel whose own grid has a draggable column line (the Inspector)
+// lines its other fields up with it. 0 (the default) goes back to a third of the width. Set it, draw, set it back to 0.
+void setFieldLabelColumn(float fonts);
 // Keeps the next item on this line when `nextWidth` pixels are left, else starts a new line.
 void sameLineIfFits(float nextWidth);
 // Starts a grid of tiles (see tile above); at most `maxColumns` across.
