@@ -181,7 +181,10 @@ says what it is and its shortcut.
       in the inspector, with its Open button.
 
     Right-click a row for its menu: Duplicate, Drop to Surface, Delete, Put in group.
-  - **Files** shows the game's folder; double-click a text file to edit it.
+  - **Project** (its own panel, under the scene tree; View > Show Project Files) shows the game's folder, as Godot's
+    FileSystem dock; double-click a text file to edit it. Drag its tab anywhere, or out of the window. The scene tree
+    lists only what is in the scene; scripts are files, so they live here and in the Code view. In the Code and UI
+    views the side bar itself lists the folder.
   - **Search** searches scene nodes, files and commands at once.
   - **Systems** lists the game's modules. The eye toggle shows or
     hides a module's own panel, and a badge counts its problems.
@@ -593,8 +596,12 @@ level from above and the sides.
 |---|---|
 | Find a model | The **Assets** view (the box icon in the activity bar, Ctrl+Shift+A): every model of the game's `models/` folder and the installed packs, with a filter. |
 | Place it | Drag a row into the scene view: a ring shows where it lands (on the surface under the mouse, else the ground), let go to place it. Or pick a row and press **Place** (or double-click): it lands where the middle of the view looks. The model's bottom sits on the spot; the grid snap applies. |
-| Copy | **Ctrl+D** (Edit > Duplicate, or right-click in the tree): a copy one width to the side, in the same group. |
-| Delete | **Del**: a model the editor placed goes; a script's model is hidden (Save keeps that); a C++ model is hidden for now. Ctrl+Z brings it back. |
+| Rename | **F2** with the Scene tree focused, a **double-click** on the row, or right-click > **Rename**: the name is typed in place (Enter keeps it, Esc leaves it). The tree shows it instead of the file's name; Save keeps it (`"names"` in `editor_placed.json`). Scripts: `models.name(inst)`. F2 anywhere else still hides the editor. |
+| Groups | Right-click a model > **Put in group** (a new name, slashes nest: `Park/Oaks`), or drag a model onto a group's row (onto **Models** takes it out). Right-click a group: **Rename Group** (or double-click; what is in it moves along), **Icon** (22 icons: tree, home, building, wall, lamp...), **Copy Group ID** (16 hex digits made once, kept when renamed), **Group Script** (makes `scripts/group_<name>.lua` the first time and opens it: it runs for everything in the group through `models.inGroup`), **Save Group as Prefab**. Kept by Save (`"groupInfo"` in `editor_placed.json`). |
+| Hide, lock | The **eye** on a model's row hides it, the **padlock** keeps it from being clicked in the view or moved. Both one undo step, kept by Save. |
+| Duplicate | **Ctrl+D** (Edit > Duplicate, or right-click in the tree): a copy one width to the side, in the same group. The copy is picked; Ctrl+Z removes it and picks the original again. |
+| Copy, cut, paste | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** (Edit menu, or right-click in the tree or the scene view). Copy puts the picked model on the system clipboard as text (`"kke_models": 1`: its asset, place, turn, size, tint, group and name), so it pastes into another scene, another project or a running editor. Paste makes new copies with new IDs; in the same game it lands one width to the side and keeps its group. Cut is copy then delete. Each is one undo step, and undo picks what was picked before. |
+| Delete | **Del**: a model the editor placed goes; a model a script makes can't be deleted here, so it is hidden and the status bar says which script makes it (Save keeps it hidden; take it out of that script to remove it for good); a C++ model is hidden for now. Ctrl+Z brings it back and picks it. |
 | Land on the surface | **End** (Edit > Drop to Surface): the picked model drops onto what is under it. The toolbar's down-arrow button **Land on surfaces** (on by default) decides whether placed models land on what is under the mouse or on the ground plane. |
 | Plans | The toolbar's layout button **Blueprint layout** (Ctrl+Shift+4): the scene view takes the top left quarter, beside three flat plans: **Top** (x and z), **Front** (x and y) and **Side** (z and y). Each shows the grid, the axes, every model's box, the lights, the camera and the pick (orange, with guide lines to the edges and its name). Front and Side are slices: only what lies within 12 m of the pick (or the camera's target) along the view, so a town does not pile into one smear; **Shift+wheel** makes the slice deeper or thinner. Wheel zooms, right or middle drag pans, click picks the smallest box under the mouse, dragging the picked one moves it in that plan's two axes (snapped, one undo step), F frames the pick. |
 
@@ -841,6 +848,10 @@ tests: `KKE_EDITOR_SEARCH=<words>` types into the box when it opens,
 `KKE_EDITOR_SEARCH_PICK=<frames>` presses Enter that many frames later.
 
 ## Help: the manual in the editor
+
+The **book** button in the activity bar (above Home) opens the **Manual** tab inside the editor: the pages on the left
+(the manual first, then every other document, with **Find a page** and **Inside pages** to search their text), the
+page on the right as plain text, and **Open in browser** for links and pictures. It starts on the manual's front page.
 
 **Help > Manual** (Shift+F1, or "Manual" in the command palette) opens the
 whole manual in your web browser from the program's own folder:

@@ -152,7 +152,7 @@ public:
     // What the activity bar can show in the side bar.
     enum class Activity : uint8_t { Scene, Files, Search, Systems, Assets, Tools, Count };
     // What the middle of the screen shows. Scene is the running game; Tool is a view's tool (EditorViews.cpp).
-    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Ui, Tool, Projects, Count };
+    enum class Tab : uint8_t { Scene, Welcome, Settings, Code, Graph, Ui, Tool, Projects, Manual, Count };
     // The views (workspaces) on the left icon bar, one per job: each shows only its own panels (docs/manual/editor.md "Views").
     enum class Workspace : uint8_t { Scene, Code, Graph, Procedural, Animation, Assets, Ui, Count };
     Activity activity() const { return Activity(m_prefs.activity); }
@@ -381,6 +381,7 @@ private:
     void sideBar(const std::vector<Item>& items);
     void sceneTree(const std::vector<Item>& items);
     void filesView();
+    void projectPanel(); // the Project panel: filesView in its own dockable window
     void searchView(const std::vector<Item>& items);
     void systemsView();
     void centre();     // the tabs and toolbar over the scene view, and the pages
@@ -731,6 +732,20 @@ private:
     // Files a model under a group in the scene tree (ModelModule::setGroup), one
     // undo step; for a model a script placed it is kept by Save.
     void setModelGroup(uint32_t instance, const std::string& group);
+    // The Scene tree's own names and groups (Kees 2026-11-24): F2 or double-click renames, groups get an id, an icon
+    // and a script. Each is one undo step; Save keeps them in editor_placed.json for models a script or the editor placed.
+    void setModelName(uint32_t instance, const std::string& name);
+    void renameGroup(const std::string& from, const std::string& to);
+    void setGroupIcon(const std::string& path, const std::string& icon);
+    std::string groupId(const std::string& path);           // made on first use: 16 hex digits that stay when it is renamed
+    std::string attachGroupScript(const std::string& path); // makes scripts/group_<name>.lua if needed; its path in the game
+    void startRename(const Item* item, const std::string& groupPath, const std::string& now);
+    Item m_renameItem{};
+    bool m_renaming = false;
+    bool m_treeFocused = false; // the Scene tree has the keyboard: F2 renames instead of hiding the editor
+    bool m_renameFocus = false;
+    std::string m_renameGroup; // a group being renamed ("" : an item)
+    char m_renameBuf[128] = {};
     // The padlock beside the eye: a locked model or light stays where it is
     // (no pick in the view, no handles); one undo step, kept by Save.
     // lockKey is "" for what can't be locked (bodies, effects, a model no script or editor placed).
@@ -752,6 +767,13 @@ public:
     uint32_t placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees = 0.0f);
     bool duplicateSelection();
     bool deleteSelection();
+    // Copy, Cut and Paste of models (Kees 2026-11-24: "undo, redo, copy, paste and cut must be flawless"): the clipboard
+    // holds the picked model as text (JSON with "kke_models"), so a paste works in another game or another editor window
+    // too. Paste places each beside where it was copied (or at the view's centre in another game), as one undo step, and
+    // picks the first. Cut is Copy then Delete. False and m_builderNote say why when nothing happened.
+    bool copySelection();
+    bool cutSelection();
+    bool pasteClipboard();
     bool dropSelectionToSurface();
     // The surface a ray meets first: physics shapes, then models' boxes, then the ground (y = 0).
     bool surfaceHit(const glm::vec3& origin, const glm::vec3& direction, uint32_t ignoreModel, glm::vec3& hit) const;
@@ -1153,6 +1175,10 @@ private:
     void pickModelItem(uint32_t instance);
     // Undo's way back to an earlier pick: none when there was none or that model is gone.
     void restorePick(bool had, const Item& item);
+    // The manual inside the editor (Kees 2026-11-24): the Manual tab, from the left bar's book (EditorManualUi.cpp).
+    void manualPage();
+    // A small Markdown reader (EditorCodeUi.cpp): headings, bullets, code, tables. The Code view's preview and the manual.
+    static void markdownView(const std::string& text);
     double m_playHintAt = -100.0; // when the editor last said how to hand the keys to the game (claimEvent)
     std::set<unsigned> m_seenWindows; // ImGui windows looked at once: a module panel never placed before is docked with Problems
     bool m_dockNew[5] = { false, false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting, Cloth: no saved place yet

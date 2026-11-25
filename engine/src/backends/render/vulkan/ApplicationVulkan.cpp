@@ -1020,6 +1020,9 @@ void Application::writeShadowMapDescriptor() {
 
 void Application::playIntro() {
     if (dev::flag("KKE_SKIP_INTRO")) return;
+    // The editor is a tool: it opens straight away (4.5 s of logo on every start, and again for each project opened
+    // from the launcher, read as a slow or stuck start; the load screen still shows the logo while modules load).
+    if (const char* ed = dev::env("KKE_EDITOR"); !m_introOn || (ed && *ed == '1')) return;
     std::unique_ptr<LogoIntro> intro;
     try {
         intro = std::make_unique<LogoIntro>(*this);

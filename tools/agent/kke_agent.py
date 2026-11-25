@@ -1178,7 +1178,7 @@ OPS = {
                              arg("--limit", type=int, default=5, help="at most this many")]),
     "open": (op_open, [arg("name", help="the project to open in the editor"),
                        arg("--page", choices=["projects"], help="start on this editor page (projects: the project list)")]),
-    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "point", "controls", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
+    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "point", "controls", "key", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
                        arg("arg", nargs="?", help="lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); point: a control's name|what to do there; shot: the PNG path; open: a project name; log: how many lines"),
                        arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "goto": (op_goto, [arg("file", help="the file, relative to the project or absolute"), arg("line", type=int, help="1-based line"),

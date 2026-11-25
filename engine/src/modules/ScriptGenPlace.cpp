@@ -155,6 +155,7 @@ ModelModule::InstanceId ScriptModule::spawnBlueprintPiece(BlueprintWorld& w, con
         models->setVisible(inst, edit->second.visible);
     }
     if (auto g = m_placed.groups.find(placed); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+    if (auto nm = m_placed.names.find(placed); nm != m_placed.names.end()) models->setName(inst, nm->second);
     else if (!w.group.empty()) models->setGroup(inst, w.group);
     applySurface(inst, placed);
     m_models.push_back({ inst, w.source, placed });
@@ -364,6 +365,7 @@ void ScriptModule::bindGenPlace() {
                 models->setVisible(inst, edit->second.visible);
             }
             if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+    if (auto nm = m_placed.names.find(key); nm != m_placed.names.end()) models->setName(inst, nm->second);
             else if (!group.empty()) models->setGroup(inst, group);
             applySurface(inst, key);
             m_models.push_back({ inst, src, key });

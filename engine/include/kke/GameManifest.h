@@ -60,8 +60,9 @@ struct GameManifest {
 GameManifest loadGameManifest(const std::string& gameFolderPath);
 
 // The manifest of the project this program runs: KKE_PROJECT_DIR (a project opened from the launcher, which may be a
-// Lua game run by another game's program), else `fallbackFolder`. Never throws: no or a bad game.json gives an empty
-// manifest that wants every module and every pack.
+// Lua game run by another game's program), else `fallbackFolder`. Never throws: a game.json without "id" or "title"
+// still gives its modules, packs and mood (the folder's name stands in for both); no or an unreadable game.json gives an
+// empty manifest that wants every module and every pack.
 GameManifest currentProjectManifest(const std::string& fallbackFolder);
 
 } // namespace kke

@@ -185,6 +185,9 @@ void EditorModule::docsPanel() {
     if (ui::toggle(tb::Book, "Recipes", &onRecipes, "Recipes", "The cookbook's tested scripts, by chapter: pick one to read what it does and open it.")) d.recipes = true;
     gui::setNextItemWidth(-1.0f);
     gui::inputTextWithHint("##docsfilter", d.recipes ? "Filter recipes" : "Search", d.filter, sizeof d.filter);
+    ui::explain(d.recipes ? "Filter recipes" : "Search functions",
+                d.recipes ? "Shows only the cookbook recipes whose name or chapter holds these letters (any case)."
+                          : "Finds Lua functions, tables and hooks by name or by words in their docs, best match first (any case).");
     gui::beginChild("##docsrows", glm::vec2(0.0f, 0.0f));
     if (!d.recipes) {
         const std::vector<const apidocs::Entry*> rows = d.filter[0] ? apidocs::search(d.filter, 400) : [] {

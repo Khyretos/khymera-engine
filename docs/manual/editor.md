@@ -50,7 +50,7 @@ it is listed once in `engine/src/modules/EditorViews.cpp` (see "For tool authors
 
 | Area | What you do | Where it is written |
 |---|---|---|
-| **Shell** | VS Code-like layout: activity bar, side bar (Scene, Files, Search, Systems), tabs, inspector, Problems and Output, status bar with frame time | EDITOR.md "The shell" |
+| **Shell** | VS Code-like layout: activity bar, side bar (Scene, Search, Systems, Assets), the Project panel (the game's folder) under it, tabs, inspector, Problems and Output, status bar with frame time | EDITOR.md "The shell" |
 | **Commands** | Command palette (Ctrl+Shift+P), go to node (Ctrl+P), every shortcut remappable | "Commands and shortcuts" |
 | **Scene view** | Pick, move, rotate and scale with handles, snapping, grid, free camera, undo | "The scene view" |
 | **Inspector** | Every value of what you picked, with a tooltip, a unit, undo and a reset arrow | "The inspector" |

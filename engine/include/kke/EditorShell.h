@@ -41,6 +41,7 @@ struct Prefs {
     bool pauseOnError = false;  // a new error pauses the game, so it can be looked at
     float budgetMs = 1000.0f / 60.0f; // the frame time the status bar compares against (16.7 ms: 60 fps)
     bool showSideBar = true, showInspector = true, showPanel = true;
+    bool showProject = true; // the Project panel: the game's folder, under the side bar
     bool sceneView = true;      // the game draws in its own view between the panels (false: the whole window, under them)
     int activity = 0;           // the side bar's view (EditorModule's Activity)
     // The scene view (phase 2): the grid on the ground, snapping while a

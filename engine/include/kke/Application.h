@@ -373,6 +373,8 @@ public:
 
     // Runs the game: starts the modules and loops until the window closes.
     void run();
+    // The logo intro before the modules load (on by default). Tools such as the editor turn it off: they open at once.
+    void setIntro(bool on) { m_introOn = on; }
 
     // The Kreative Kompas intro (kke::LogoIntro) that run() plays before
     // any module's init(). On by default; KKE_SKIP_INTRO=1 skips it for
@@ -1039,6 +1041,7 @@ private:
     // ShadowMap::setTiles recreated it).
     void writeShadowMapDescriptor();
     void playIntro();
+    bool m_introOn = true; // setIntro
     void startLoadScreen();
     void drawLoadFrame(bool force);
     void endLoadScreen();

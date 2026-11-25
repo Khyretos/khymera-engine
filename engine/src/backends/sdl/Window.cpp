@@ -502,6 +502,7 @@ bool Window::keyHeld(Key key) const {
     int count = 0;
     const bool* state = SDL_GetKeyboardState(&count);
     const int index = static_cast<int>(key);
+    if (std::find(m_injectedHeld.begin(), m_injectedHeld.end(), index) != m_injectedHeld.end()) return true;
     return state && index > 0 && index < count && state[index];
 }
 
@@ -632,6 +633,10 @@ void Window::injectKey(Key key, bool down) {
     e.key.scancode = static_cast<SDL_Scancode>(key); // kke::Key has SDL's numbers
     e.key.key = SDL_GetKeyFromScancode(e.key.scancode, SDL_KMOD_NONE, false);
     e.key.down = down;
+    // Held for keyHeld too: a game that reads the keyboard's state (walking, holding a button) sees an injected key as a real
+    // one (live link "key", play tests).
+    std::erase(m_injectedHeld, static_cast<int>(key));
+    if (down) m_injectedHeld.push_back(static_cast<int>(key));
     if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected key lost: {}", SDL_GetError());
 }
 

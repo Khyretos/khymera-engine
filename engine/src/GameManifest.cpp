@@ -4,11 +4,15 @@
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 #include <stdexcept>
 
 namespace kke {
 
-GameManifest loadGameManifest(const std::string& gameFolderPath) {
+namespace {
+// strict: id and title must be there (the exporter, the game list). Not strict: a project the editor runs with a hand-made
+// game.json that lacks them still has its modules, packs and mood read (its folder's name stands in).
+GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
     // game.json, game.yml or game.yaml; the newest wins when they differ.
     if (!datafile::exists(gameFolderPath, "game")) {
         throw std::runtime_error("no game.json (or game.yml) found in: " + gameFolderPath);
@@ -22,15 +26,20 @@ GameManifest loadGameManifest(const std::string& gameFolderPath) {
 
     GameManifest manifest;
 
+    const std::string folderName = std::filesystem::path(gameFolderPath).filename().string();
     if (!json.contains("id") || !json["id"].is_string() || json["id"].get<std::string>().empty()) {
-        throw std::runtime_error(manifestPath + " is missing a required non-empty \"id\" field");
+        if (strict) throw std::runtime_error(manifestPath + " is missing a required non-empty \"id\" field");
+        manifest.id = folderName;
+    } else {
+        manifest.id = json["id"].get<std::string>();
     }
-    manifest.id = json["id"].get<std::string>();
 
     if (!json.contains("title") || !(json["title"].is_string() || json["title"].is_number()) || datafile::text(json, "title").empty()) {
-        throw std::runtime_error(manifestPath + " is missing a required non-empty \"title\" field");
+        if (strict) throw std::runtime_error(manifestPath + " is missing a required non-empty \"title\" field");
+        manifest.title = folderName;
+    } else {
+        manifest.title = datafile::text(json, "title");
     }
-    manifest.title = datafile::text(json, "title");
 
     manifest.description = datafile::text(json, "description");
     manifest.version = datafile::text(json, "version", "0.1.0");
@@ -85,6 +94,9 @@ GameManifest loadGameManifest(const std::string& gameFolderPath) {
     manifest.sourcePath = gameFolderPath;
     return manifest;
 }
+} // namespace
+
+GameManifest loadGameManifest(const std::string& gameFolderPath) { return readManifest(gameFolderPath, true); }
 
 bool GameManifest::wants(const std::string& name) const {
     return !modulesListed || std::find(modules.begin(), modules.end(), name) != modules.end();
@@ -94,7 +106,7 @@ GameManifest currentProjectManifest(const std::string& fallbackFolder) {
     std::string folder = fallbackFolder;
     if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) folder = project;
     try {
-        return folder.empty() ? GameManifest{} : loadGameManifest(folder);
+        return folder.empty() ? GameManifest{} : readManifest(folder, false);
     } catch (const std::exception&) {
         return GameManifest{};
     }

@@ -313,6 +313,29 @@ public:
         if (group.empty()) m_placed.groups.erase(key);
         else m_placed.groups[key] = group;
     }
+    // The editor's name for a model a script placed ("" takes it off), applied when the script places it.
+    void setPlacedName(const std::string& key, const std::string& name) {
+        if (name.empty()) m_placed.names.erase(key);
+        else m_placed.names[key] = name;
+    }
+    // A group renamed (or moved: "Trees" -> "Park/Trees"): every saved model in it or under it, and its info.
+    void renamePlacedGroup(const std::string& from, const std::string& to) {
+        auto moved = [&](const std::string& g) -> std::string {
+            if (g == from) return to;
+            if (g.size() > from.size() && g.compare(0, from.size(), from) == 0 && g[from.size()] == '/') return to + g.substr(from.size());
+            return {};
+        };
+        for (auto& [key, g] : m_placed.groups)
+            if (std::string n = moved(g); !n.empty()) g = n;
+        std::map<std::string, EditorOverrides::GroupInfo> info;
+        for (auto& [path, gi] : m_placed.groupInfo) {
+            const std::string n = moved(path);
+            info[n.empty() ? path : n] = gi;
+        }
+        m_placed.groupInfo = std::move(info);
+    }
+    // The editor's groups (their id, icon and script), by path.
+    std::map<std::string, EditorOverrides::GroupInfo>& placedGroupInfo() { return m_placed.groupInfo; }
     // The game's packs (ENG-G14): their scripts run with the game's, a
     // pack's script replacing the game's of the same name. After a change
     // to mods().list, applyMods() saves it and loads and unloads scripts.

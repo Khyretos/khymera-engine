@@ -45,6 +45,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <unordered_map>
 #include <iterator>
 #include <string>
@@ -289,6 +290,37 @@ void EditorModule::bindLua() {
         setModelGroup(inst, luaL_checkstring(L, 2));
         return 0;
     });
+    // editor.rename(instance, "Big oak"): the scene tree's Rename (F2), one undo step ("" takes the name off).
+    vm.registerFunction("editor", "rename", [this](lua_State* L) {
+        setModelName(uint32_t(luaL_checkinteger(L, 1)), luaL_checkstring(L, 2));
+        return 0;
+    });
+    // editor.renameGroup("Trees", "Park/Trees"): the group and everything in it, one undo step.
+    // editor.groupInfo("Trees"[, {icon = "tree"}]) -> {id =, icon =, script =}: the group's id (made on first use) and icon.
+    vm.registerFunction("editor", "renameGroup", [this](lua_State* L) {
+        renameGroup(luaL_checkstring(L, 1), luaL_checkstring(L, 2));
+        return 0;
+    });
+    vm.registerFunction("editor", "groupInfo", [this](lua_State* L) {
+        const std::string path = luaL_checkstring(L, 1);
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!s) return luaL_error(L, "editor.groupInfo: no scripts in this game");
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "icon");
+            if (lua_isstring(L, -1)) setGroupIcon(path, lua_tostring(L, -1));
+            lua_pop(L, 1);
+        }
+        const std::string id = groupId(path);
+        const EditorOverrides::GroupInfo& gi = s->placedGroupInfo()[path];
+        lua_createtable(L, 0, 3);
+        lua_pushstring(L, id.c_str());
+        lua_setfield(L, -2, "id");
+        lua_pushstring(L, gi.icon.c_str());
+        lua_setfield(L, -2, "icon");
+        lua_pushstring(L, gi.script.c_str());
+        lua_setfield(L, -2, "script");
+        return 1;
+    });
     // The level builder (task 158-4): editor.add(asset, pos[, yaw]) -> instance; editor.duplicate(inst) -> the copy;
     // editor.delete(inst); editor.drop(inst) -> landed. The same steps as the asset browser, Ctrl+D, Del and End.
     vm.registerFunction("editor", "add", [this](lua_State* L) {
@@ -524,6 +556,110 @@ void EditorModule::setModelGroup(uint32_t instance, const std::string& group) {
     m_undo.push({ group.empty() ? "Take out of group" : "Put in group " + group, [apply, before] { apply(before); }, [apply, group] { apply(group); } });
 }
 
+void EditorModule::setModelName(uint32_t instance, const std::string& name) {
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models || !models->instanceModel(instance)) return;
+    auto* scripts = m_app->getModule<ScriptModule>();
+    const std::string key = scripts ? scripts->placedKey(instance) : std::string();
+    const std::string before = models->name(instance);
+    if (before == name) return;
+    auto apply = [this, instance, key](const std::string& n) {
+        auto* m = m_app->getModule<ModelModule>();
+        auto* s = m_app->getModule<ScriptModule>();
+        const uint32_t inst = !key.empty() && s ? s->placedInstance(key) : instance;
+        if (m && inst) m->setName(inst, n);
+        if (s && !key.empty()) s->setPlacedName(key, n);
+        if (m_hasSelection && m_selected.kind == Item::Kind::Model && m_selected.id == inst) m_selected = modelItem(inst);
+    };
+    apply(name);
+    m_undo.push({ name.empty() ? "Take the name off" : "Rename to " + name, [apply, before] { apply(before); }, [apply, name] { apply(name); } });
+}
+
+void EditorModule::renameGroup(const std::string& from, const std::string& to) {
+    if (from.empty() || to.empty() || from == to) return;
+    auto apply = [this](const std::string& a, const std::string& b) {
+        auto* m = m_app->getModule<ModelModule>();
+        auto* s = m_app->getModule<ScriptModule>();
+        if (m)
+            for (ModelModule::InstanceId id : m->inGroup(a)) {
+                const std::string& g = m->group(id);
+                m->setGroup(id, g == a ? b : b + g.substr(a.size()));
+            }
+        if (s) s->renamePlacedGroup(a, b);
+        // The open folders follow the group, so it does not close under the mouse.
+        std::set<std::string> open;
+        for (const std::string& p : m_openFolders) {
+            const size_t at = p.find("/" + a);
+            open.insert(at != std::string::npos && (p.size() == at + 1 + a.size() || p[at + 1 + a.size()] == '/') ? p.substr(0, at + 1) + b + p.substr(at + 1 + a.size()) : p);
+        }
+        m_openFolders = std::move(open);
+    };
+    apply(from, to);
+    m_undo.push({ "Rename group " + from + " to " + to, [apply, from, to] { apply(to, from); }, [apply, from, to] { apply(from, to); } });
+}
+
+std::string EditorModule::groupId(const std::string& path) {
+    auto* s = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!s || path.empty()) return {};
+    EditorOverrides::GroupInfo& gi = s->placedGroupInfo()[path];
+    if (gi.id.empty()) {
+        std::random_device rd;
+        const uint64_t v = (uint64_t(rd()) << 32) ^ uint64_t(rd()) ^ uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
+        char hex[17];
+        std::snprintf(hex, sizeof hex, "%016llx", static_cast<unsigned long long>(v));
+        gi.id = hex;
+    }
+    return gi.id;
+}
+
+void EditorModule::setGroupIcon(const std::string& path, const std::string& icon) {
+    auto* s = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!s || path.empty()) return;
+    groupId(path);
+    const std::string before = s->placedGroupInfo()[path].icon;
+    auto apply = [this, path](const std::string& i) {
+        if (auto* sm = m_app->getModule<ScriptModule>()) sm->placedGroupInfo()[path].icon = i;
+    };
+    apply(icon);
+    m_undo.push({ "Group icon", [apply, before] { apply(before); }, [apply, icon] { apply(icon); } });
+}
+
+std::string EditorModule::attachGroupScript(const std::string& path) {
+    auto* s = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!s || path.empty()) return {};
+    const std::string id = groupId(path);
+    EditorOverrides::GroupInfo& gi = s->placedGroupInfo()[path];
+    if (gi.script.empty()) {
+        std::string stem;
+        for (char c : path) stem += std::isalnum(static_cast<unsigned char>(c)) ? char(std::tolower(static_cast<unsigned char>(c))) : '_';
+        gi.script = "scripts/group_" + stem + ".lua";
+    }
+    const std::filesystem::path file = std::filesystem::path(s->gameFolder()) / gi.script;
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) {
+        std::filesystem::create_directories(file.parent_path(), ec);
+        std::ofstream out(file, std::ios::binary);
+        out << "-- The script of the group \"" << path << "\" (id " << id << "), made by the editor's Scene tree.\n"
+            << "-- It runs for everything in the group: models.inGroup(GROUP) lists them, a group inside it included.\n"
+            << "-- Rename the group in the editor? Change GROUP here too (the editor's Scene tree shows the group's name).\n"
+            << "local GROUP = \"" << path << "\"\n\n"
+            << "hook.Add(\"Think\", \"group." << id << "\", function(dt)\n"
+            << "    for _, m in ipairs(models.inGroup(GROUP)) do\n"
+            << "        -- for example, turn each slowly: models.turn(m, 0, dt * 20, 0)\n"
+            << "    end\n"
+            << "end)\n";
+    }
+    return gi.script;
+}
+
+void EditorModule::startRename(const Item* item, const std::string& groupPath, const std::string& now) {
+    m_renaming = true;
+    m_renameFocus = true;
+    m_renameGroup = item ? std::string() : groupPath;
+    if (item) m_renameItem = *item;
+    std::snprintf(m_renameBuf, sizeof m_renameBuf, "%s", now.c_str());
+}
+
 std::string EditorModule::lockKey(const Item& item) const {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return {};
@@ -571,7 +707,7 @@ void EditorModule::setOpen(bool open) {
 
 void EditorModule::onInput(const InputEvent& e) {
     if (isExportedGame()) return;
-    if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2) setOpen(!m_open);
+    if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2 && !(m_open && m_treeFocused && m_hasSelection)) setOpen(!m_open);
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
     if (m_open && e.type == EventType::FileDropped) queueImport(e.text);
 }
@@ -606,8 +742,12 @@ void EditorModule::appendModelRows(std::vector<Item>& out) const {
             const size_t slash = path.find_last_of("/\\");
             it->second = (path.empty() ? std::string("model") : path.substr(slash == std::string::npos ? 0 : slash + 1)) + " #";
         }
-        std::string label = it->second;
-        label += std::to_string(id);
+        // A name given in the tree (F2) or by a script (models.name) is shown instead of the file's.
+        std::string label = models->name(id);
+        if (label.empty()) {
+            label = it->second;
+            label += std::to_string(id);
+        }
         out.push_back({ Item::Kind::Model, id, std::move(label) });
     }
 }
@@ -719,10 +859,13 @@ void EditorModule::defaultLayout(unsigned dockId) {
     // the inspector is a tab beside the scene tree. fitPanelsToWindow sets
     // the sizes from the shares in the next frames.
     gui::Id middle = dockId;
-    const gui::Id left = gui::dock::split(middle, gui::Dir::Left, 0.2f, &middle);
+    gui::Id left = gui::dock::split(middle, gui::Dir::Left, 0.2f, &middle);
     const gui::Id right = m_panelsTabbed ? left : gui::dock::split(middle, gui::Dir::Right, 0.3f, &middle); // room for a name and three numbers that breathe
+    // The Project panel (the game's folder) under the scene tree, as Godot's FileSystem dock: always in sight.
+    const gui::Id project = gui::dock::split(left, gui::Dir::Down, 0.4f, &left);
     const gui::Id bottom = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
     gui::dock::put(kSideBar, left);
+    gui::dock::put(kProject, project);
     gui::dock::put(kInspector, right);
     gui::dock::put(kAssistant, right);
     gui::dock::put(kProblems, bottom);
@@ -742,7 +885,7 @@ void EditorModule::defaultLayout(unsigned dockId) {
         if ((w.flags & notPanel) || (!docked && (w.flags & gui::WindowFlags::ChildWindow)) || (!w.wasActive && !docked) || w.name[0] == '#' ||
             std::strcmp(w.name, "Debug##Default") == 0 || std::strncmp(w.name, "WindowOverViewport", 18) == 0)
             continue;
-        if (std::strstr(w.name, "###SideBar") || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
+        if (std::strstr(w.name, "###SideBar") || std::strstr(w.name, kProject) || std::strstr(w.name, "###Inspector") || std::strstr(w.name, kAssistant) || std::strstr(w.name, "###Problems") ||
             std::strstr(w.name, "###Output") || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) || std::strstr(w.name, kClips) ||
             std::strstr(w.name, kLook) || std::strstr(w.name, kCloth))
             continue;
@@ -1046,6 +1189,12 @@ void EditorModule::renderUi() {
         if (!m_layoutChecked && ++m_openFrames >= 2) {
             gui::dock::Node node;
             m_resetLayout = m_resetLayout || !gui::dock::node(dock, node) || node.leaf;
+            // A layout saved before the Project panel existed: lay out afresh once, so it is docked under the side bar
+            // instead of floating over the game.
+            if (!m_resetLayout && m_prefs.showProject && !gui::dock::hasSettings(gui::hash(kProject))) {
+                log::get(name())->info("editor: the layout has no Project panel yet: the panels are put back where they start");
+                m_resetLayout = true;
+            }
             m_layoutChecked = true;
         }
         // A panel docked over the game (a layout saved before docking there
@@ -1167,6 +1316,7 @@ void EditorModule::renderUi() {
     {
         KKE_PROFILE_SCOPE("Editor.sideBar");
         sideBar(items);
+        projectPanel();
     }
     if (m_view == Workspace::Scene || m_view == Workspace::Animation || m_view == Workspace::Assets || m_view == Workspace::Ui) {
         KKE_PROFILE_SCOPE("Editor.inspector");

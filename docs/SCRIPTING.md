@@ -213,7 +213,11 @@ Groups: `models.group(inst, "Trees")` (or `models.spawn(m, { pos = p, group = "T
 that name in the editor's scene tree; slashes nest (`"Town/Shop 3"`), `""` takes it out, `models.group(inst)` returns it.
 Only a name: drawing, physics and saving are untouched. Models of the same file with no group fold under that file's name
 by themselves. In the editor, right-click a model: **Put in group** (kept by Save in `editor_placed.json` for models a
-script placed).
+script placed), or drag it onto a group in the Scene tree. `models.inGroup("Park")` lists every model in that group or a
+group inside it (`"Park/Oaks"`): a group's script walks them. `models.name(inst, "Big oak")` gives one model a name the
+Scene tree shows instead of its file's (`""` takes it off; F2 in the tree does the same). Editor side: `editor.rename(inst,
+name)`, `editor.renameGroup(from, to)` and `editor.groupInfo(path[, {icon = "tree"}])` -> `{id, icon, script}`, each one
+undo step.
 
 Prefabs (docs/EDITOR.md "Prefabs"): a model with its own lights, effects, sounds, models, named points and other
 prefabs (a `"kind": "prefab"` part: scenes in scenes), one file per prefab in the game's `prefabs/`. `prefab.spawn(name, {pos=, yaw=, scale=})` places a copy and returns its model (the parts move with

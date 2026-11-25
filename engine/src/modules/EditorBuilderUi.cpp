@@ -30,7 +30,9 @@
 #include "kke/modules/ThumbnailModule.h"
 
 #include "kke/Gui.h"
+#include "kke/Platform.h"
 #include <glm/gtc/matrix_transform.hpp>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -179,6 +181,7 @@ EditorModule::Item EditorModule::modelItem(uint32_t instance) const {
         const std::string path = models->modelPath(models->instanceModel(instance));
         const size_t slash = path.find_last_of("/\\");
         if (!path.empty()) item.label = path.substr(slash == std::string::npos ? 0 : slash + 1) + " #" + std::to_string(instance);
+        if (const std::string& name = models->name(instance); !name.empty()) item.label = name;
     }
     return item;
 }
@@ -302,6 +305,135 @@ bool EditorModule::duplicateSelection() {
     return true;
 }
 
+// ---------------------------------------------------------------- copy, cut, paste
+
+namespace {
+constexpr const char* kClipboardTag = "kke_models"; // the clipboard text is ours when it is JSON with this key
+}
+
+bool EditorModule::copySelection() {
+    m_builderNote.clear();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_hasSelection || m_selected.kind != Kind::Model || !scripts || !models) {
+        m_builderNote = "Copy works on a model (pick one in the scene or the tree).";
+        return false;
+    }
+    const uint32_t id = m_selected.id;
+    const std::string asset = scripts->assetOf(id);
+    if (asset.empty()) {
+        m_builderNote = "This model was made in code (no file to load again), so it can't be copied.";
+        return false;
+    }
+    const PlacedOverride p = decomposePlacement(models->transform(id));
+    const glm::vec3 tint = models->instanceTint(id);
+    glm::vec3 lo(0.0f), hi(0.0f);
+    models->instanceBounds(id, lo, hi);
+    nlohmann::json item = { { "asset", asset },
+                            { "position", { p.position.x, p.position.y, p.position.z } },
+                            { "yaw", p.yawDegrees },
+                            { "scale", { p.scale.x, p.scale.y, p.scale.z } },
+                            { "tint", { tint.x, tint.y, tint.z } },
+                            { "width", hi.x - lo.x },
+                            { "group", models->group(id) },
+                            { "name", m_selected.label } };
+    const nlohmann::json clip = { { kClipboardTag, 1 }, { "game", scripts->gameFolder() }, { "items", nlohmann::json::array({ item }) } };
+    platform::setClipboardText(clip.dump(2));
+    m_builderNote = "Copied " + m_selected.label + ". Ctrl+V pastes it, here or in another game.";
+    return true;
+}
+
+bool EditorModule::cutSelection() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (m_hasSelection && m_selected.kind == Kind::Model && scripts && !scripts->isEditorKey(scripts->placedKey(m_selected.id))) {
+        // A script or the game's code makes it: Cut can't take it away (the script makes it again), so it is not copied either.
+        m_builderNote = "A script or the game's code makes " + m_selected.label + ", so Cut can't remove it. Ctrl+C copies it; Delete hides it.";
+        return false;
+    }
+    if (!copySelection()) return false;
+    const std::string label = m_selected.label;
+    if (!deleteSelection()) return false;
+    if (!m_undo.canUndo()) return true;
+    m_builderNote = "Cut " + label + ". Ctrl+V puts it back, here or in another game; Ctrl+Z undoes the cut.";
+    return true;
+}
+
+bool EditorModule::pasteClipboard() {
+    m_builderNote.clear();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models) {
+        m_builderNote = "This game has no scripts module, so there is nowhere to keep what is pasted.";
+        return false;
+    }
+    nlohmann::json clip = nlohmann::json::parse(platform::clipboardText(), nullptr, false);
+    if (clip.is_discarded() || !clip.is_object() || !clip.contains(kClipboardTag) || !clip.contains("items") || !clip["items"].is_array()) {
+        m_builderNote = "Nothing to paste: copy a model first (pick it, then Ctrl+C).";
+        return false;
+    }
+    const bool sameGame = clip.value("game", std::string()) == scripts->gameFolder();
+    auto vec3 = [](const nlohmann::json& j, const char* key, glm::vec3 fallback) {
+        if (!j.contains(key) || !j[key].is_array() || j[key].size() != 3) return fallback;
+        return glm::vec3(j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>());
+    };
+    struct Made {
+        std::string key, asset, group;
+        PlacedOverride at;
+        ModelModule::ModelId model = 0;
+    };
+    std::vector<Made> made;
+    std::string why;
+    const float step = std::max(m_prefs.snapMove, 0.01f);
+    for (const nlohmann::json& item : clip["items"]) {
+        if (!item.is_object() || !item.contains("asset") || !item["asset"].is_string()) continue;
+        Made m;
+        m.asset = item["asset"].get<std::string>();
+        m.at.position = vec3(item, "position", glm::vec3(0.0f));
+        m.at.yawDegrees = item.value("yaw", 0.0f);
+        m.at.scale = vec3(item, "scale", glm::vec3(1.0f));
+        m.at.tint = vec3(item, "tint", glm::vec3(1.0f));
+        m.at.visible = true;
+        // In the game it came from: one width beside the original, as Ctrl+D. Elsewhere: where it stood there.
+        if (sameGame) m.at.position.x += std::max(step, std::ceil(item.value("width", 1.0f) / step) * step);
+        m.key = scripts->newEditorKey();
+        if (sameGame) m.group = item.value("group", std::string());
+        if (!m.group.empty()) scripts->setPlacedGroup(m.key, m.group);
+        const uint32_t inst = scripts->addEditorModel(m.key, m.asset, m.at, &why);
+        if (!inst) {
+            m_builderNote = "Could not paste " + m.asset + ": " + why;
+            continue;
+        }
+        m.model = models->instanceModel(inst);
+        made.push_back(m);
+    }
+    if (made.empty()) {
+        if (m_builderNote.empty()) m_builderNote = "Nothing to paste: the clipboard's models have no file to load.";
+        return false;
+    }
+    const bool hadPick = m_hasSelection;
+    const Item before = m_selected;
+    m_undo.push({ made.size() == 1 ? "Paste " + made.front().asset : "Paste " + std::to_string(made.size()) + " models",
+                  [this, made, hadPick, before] {
+                      if (auto* s = m_app->getModule<ScriptModule>())
+                          for (const Made& m : made) s->removeEditorModel(m.key);
+                      restorePick(hadPick, before);
+                  },
+                  [this, made] {
+                      auto* s = m_app->getModule<ScriptModule>();
+                      if (!s) return;
+                      uint32_t first = 0;
+                      for (const Made& m : made) {
+                          if (!m.group.empty()) s->setPlacedGroup(m.key, m.group);
+                          const uint32_t inst = s->addEditorModel(m.key, m.asset, m.at, nullptr, m.model);
+                          if (!first) first = inst;
+                      }
+                      if (first) pickModelItem(first);
+                  } });
+    if (const uint32_t first = scripts->placedInstance(made.front().key)) pickModelItem(first);
+    m_builderNote = "Pasted " + m_selected.label + (made.size() > 1 ? " and " + std::to_string(made.size() - 1) + " more" : std::string()) + ". Ctrl+Z takes it away.";
+    return true;
+}
+
 bool EditorModule::deleteSelection() {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -319,10 +451,11 @@ bool EditorModule::deleteSelection() {
         p.tint = models->instanceTint(id);
         p.visible = models->instanceVisible(id);
         const std::string group = models->group(id);
-        auto add = [this, key, asset, p, group] {
+        const ModelModule::ModelId model = models->instanceModel(id); // kept loaded: undo never reads its file again
+        auto add = [this, key, asset, p, group, model] { // undo: it comes back, picked as it was
             if (auto* s = m_app->getModule<ScriptModule>()) {
                 if (!group.empty()) s->setPlacedGroup(key, group);
-                s->addEditorModel(key, asset, p);
+                if (const uint32_t again = s->addEditorModel(key, asset, p, nullptr, model)) pickModelItem(again);
             }
         };
         auto remove = [this, key] {
@@ -339,7 +472,8 @@ bool EditorModule::deleteSelection() {
         p.tint = models->instanceTint(id);
         p.visible = false;
         placeModel(id, p);
-        m_builderNote = "A script makes this one, so Delete hides it (kept by Save); take it out of the script to remove it for good.";
+        m_builderNote = "A script makes " + m_selected.label + " (" + key + "), so it can't be deleted here: it is hidden instead (Ctrl+Z shows it "
+                        "again, Save keeps it hidden). To remove it for good, take it out of that script.";
         return true;
     }
     // The game's C++ made it: hidden until the game stops.

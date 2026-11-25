@@ -500,6 +500,7 @@ set(ENGINE_SOURCES
     src/modules/EditorHairUi.cpp
     src/modules/EditorCrowdUi.cpp
     src/modules/EditorDocsUi.cpp
+    src/modules/EditorManualUi.cpp
     src/modules/EditorZonesUi.cpp
     src/modules/EditorWiresUi.cpp
     src/modules/EditorLevelUi.cpp

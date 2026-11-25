@@ -294,6 +294,7 @@ private:
     std::vector<std::string> m_backendNotes;
     uint16_t m_injectedMods = 0; // SDL_Keymod bits of the modifier keys injectKey holds down (SDL does not track pushed events)
     std::deque<std::string> m_injectedText; // the text of queued injectText events (SDL keeps the pointer, not a copy)
+    std::vector<int> m_injectedHeld;        // keys injectKey holds down: keyHeld counts them (SDL's keyboard state never sees them)
     std::string m_vulkanLibrary;
     std::vector<std::string> m_vulkanLibraryNotes;
     bool m_shouldClose = false;

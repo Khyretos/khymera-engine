@@ -463,6 +463,8 @@ void drawMarkdown(const std::string& text) {
 
 } // namespace
 
+void EditorModule::markdownView(const std::string& text) { drawMarkdown(text); }
+
 namespace {
 
 // The problems of one open file: the built-in checks and its language server's.

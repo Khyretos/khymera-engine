@@ -94,6 +94,17 @@ struct EditorOverrides {
     // Locked in the editor (the lock next to the eye in the Scene tree, Kees 2026-11-24): a locked model can't be
     // picked in the scene view or moved, so it stays put while you work around it. By the keys above.
     std::set<std::string> locked;
+    // Names given in the editor (F2 or double-click in the Scene tree, Kees 2026-11-24): "level.lua#3" -> "Big oak".
+    // The tree shows the name instead of the file's; scripts find it with models.name(instance).
+    std::map<std::string, std::string> names;
+    // The groups made in the editor, by their path ("Town/Shop 3"): an id that stays when the group is renamed, the icon
+    // the tree shows for it (an editor icon name: "folder", "tree", "home", ...) and a script that runs on what is in it.
+    struct GroupInfo {
+        std::string id;     // 16 hex digits, made once
+        std::string icon;   // "" : a folder
+        std::string script; // a Lua file in the scripts folder, "" for none (scripts call models.inGroup(name))
+    };
+    std::map<std::string, GroupInfo> groupInfo;
     // The scene's wires (task 77, docs/WIRES.md): saved with the scene so a level and its wiring stay together. When
     // `hasWires` is set they are the wires of the game (they replace wires.json, which older projects keep using).
     bool hasWires = false;

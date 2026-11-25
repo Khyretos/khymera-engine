@@ -23,6 +23,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
+#include "kke/Branding.h"
 #include "kke/EditorUi.h"
 #include "kke/GameManifest.h"
 #include "kke/RuntimeFolder.h"
@@ -41,6 +42,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <set>
 #include <filesystem>
 #include <functional>
 #include <iterator>
@@ -121,6 +123,24 @@ struct Tint {
     Tint(const Tint&) = delete;
     Tint& operator=(const Tint&) = delete;
 };
+
+// The icons a group can have (the Scene tree's right-click > Icon), by the name saved in editor_placed.json.
+struct GroupIcon {
+    const char* name;
+    ui::Icon icon;
+};
+constexpr GroupIcon kGroupIcons[] = {
+    { "folder", tb::Folder }, { "home", tb::Home },   { "building", tb::Building }, { "tree", tb::Tree },   { "trees", tb::Trees },
+    { "plant", tb::Plant },   { "wall", tb::Wall },   { "door", tb::Door },         { "fence", tb::Fence }, { "lamp", tb::Lamp },
+    { "bulb", tb::Bulb },     { "car", tb::Car },     { "users", tb::Users },       { "sword", tb::Sword }, { "box", tb::Box },
+    { "star", tb::Star },     { "flag", tb::Flag },   { "heart", tb::Heart },       { "flame", tb::Flame }, { "droplet", tb::Droplet },
+    { "map", tb::Map },       { "tag", tb::Tag },
+};
+const ui::Icon* groupIconByName(const std::string& name) {
+    for (const GroupIcon& g : kGroupIcons)
+        if (name == g.name) return &g.icon;
+    return nullptr;
+}
 
 const char* kindGroup(Kind k) {
     switch (k) {
@@ -573,7 +593,18 @@ void EditorModule::registerCommands() {
             m_searchFiles.clear(); // listed again, with the files made since
         });
     add("view.scene", "View", "Show Scene Tree", "Ctrl+Shift+E", tb::ListTree, "The side bar shows the scene tree: what the game is made of right now.", view(Activity::Scene));
-    add("view.files", "View", "Show Files", "", tb::Files, "The side bar shows the game's folder: scripts, scenes, models, moods.", view(Activity::Files));
+    add("view.files", "View", "Show Project Files", "", tb::Files,
+        "The Project panel: the game's folder (scripts, scenes, models, moods, sounds). In the Code and UI views the side bar lists it.", [this] {
+            if (m_view == Workspace::Code || m_view == Workspace::Ui) {
+                m_prefs.activity = int(Activity::Files);
+                m_prefs.showSideBar = true;
+                focusWindow(kSideBar);
+            } else {
+                m_prefs.showProject = true;
+                focusWindow(kProject);
+            }
+            keepPrefs();
+        });
     add("view.search", "View", "Show Search", "Ctrl+Shift+F", tb::Search, "The side bar searches scene nodes, files and commands at once.", view(Activity::Search));
     add("view.systems", "View", "Show Systems", "", tb::Puzzle, "The side bar lists the engine's systems (modules), their panels and their problems.", view(Activity::Systems));
     add("view.sideBar", "View", "Toggle Side Bar", "Ctrl+B", tb::LayoutSidebar, "Show or hide the side bar on the left.",
@@ -609,6 +640,7 @@ void EditorModule::registerCommands() {
     add("view.zoomIn", "View", "Zoom In", "Ctrl+=", tb::ZoomIn, "Bigger text, buttons and gaps everywhere (up to 200%).", [zoomBy] { zoomBy(0.1f); });
     add("view.zoomOut", "View", "Zoom Out", "Ctrl+-", tb::ZoomOut, "Smaller text, buttons and gaps everywhere (down to 80%).", [zoomBy] { zoomBy(-0.1f); });
     add("view.zoomReset", "View", "Reset Zoom", "Ctrl+0", tb::Minimize, "Text and spacing back to 100%.", [zoomBy] { zoomBy(0.0f); });
+    add("view.manualTab", "Help", "Manual in the Editor", "", tb::Book, "The manual as a tab in the editor: every page, with a search.", tab(Tab::Manual));
     add("view.welcome", "Help", "Welcome", "", tb::Home, "The welcome page: the layout explained, shortcuts and what comes next.", tab(Tab::Welcome));
     add("view.settings", "Preferences", "Editor Settings", "Ctrl+,", tb::Settings, "The editor's own settings: font, strict mode, pause on error, frame budget.",
         tab(Tab::Settings));
@@ -836,7 +868,7 @@ void EditorModule::registerCommands() {
     add("graph.save", "Graph", "Save Graph", "Ctrl+S", tb::DeviceFloppy, "Write the shown graph to its file, or a copy to the game's graphs/ folder.",
         [this] { saveGraph(); }, [this] { return graphNodeCount() > 0 || !graphName().empty(); });
     add("layout.reset", "View", "Reset Layout", "", tb::LayoutColumns, "Put every panel back where it starts: side bar left, inspector right, panel at the bottom.", [this] {
-        m_prefs.showSideBar = m_prefs.showPanel = true;
+        m_prefs.showSideBar = m_prefs.showPanel = m_prefs.showProject = true;
         m_showInspector = m_showProblems = m_showOutput = true;
         m_resetLayout = true;
         keepPrefs();
@@ -854,6 +886,18 @@ void EditorModule::registerCommands() {
     add("edit.duplicate", "Edit", "Duplicate", "Ctrl+D", tb::Copy,
         "A copy of the picked model beside it, kept by Save (editor_placed.json). Models made in code can't be copied (no file to load).",
         [this, said] { duplicateSelection(); said(); }, modelPicked);
+    add("edit.copy", "Edit", "Copy", "Ctrl+C", tb::Clipboard,
+        "Copies the picked model (its file, place, turn, size and colour) as text, so Ctrl+V pastes it here, in another game or in another "
+        "editor window. Models made in code can't be copied (no file to load).",
+        [this, said] { copySelection(); said(); }, modelPicked);
+    add("edit.cut", "Edit", "Cut", "Ctrl+X", tb::Cut,
+        "Copies the picked model, then removes it (Ctrl+Z puts it back). Only for models placed in the editor: one a script makes stays, as "
+        "the script would make it again.",
+        [this, said] { cutSelection(); said(); }, modelPicked);
+    add("edit.paste", "Edit", "Paste", "Ctrl+V", tb::ClipboardCheck,
+        "Places the copied models: beside the original in the same game, where they stood in another one. One Ctrl+Z takes them all away; the "
+        "first is picked.",
+        [this, said] { pasteClipboard(); said(); });
     add("edit.delete", "Edit", "Delete", "Del", tb::Trash,
         "Removes a model placed in the editor; one a script or the game's code makes is hidden instead (the script would make it again).",
         [this, said] { deleteSelection(); said(); }, modelPicked);
@@ -979,7 +1023,7 @@ void EditorModule::registerCommands() {
         { "file.save", C::Info }, { "view.graph", C::Periwinkle }, { "graph.new", C::Periwinkle }, { "graph.example.bat", C::Good },
         { "graph.example.door", C::Good }, { "graph.save", C::Info }, { "run.toggle", C::Good }, { "run.step", C::Good }, { "problems.clear", C::Slate },
         { "problems.strict", C::Lilac }, { "problems.pauseOnError", C::Bad }, { "output.clear", C::Slate }, { "editor.close", C::Bad },
-        { "edit.duplicate", C::Slate }, { "edit.delete", C::Bad }, { "edit.dropToSurface", C::Slate }, { "view.assets", C::Lime }, { "scene.blueprint", C::Info },
+        { "edit.duplicate", C::Slate }, { "edit.copy", C::Slate }, { "edit.cut", C::Slate }, { "edit.paste", C::Slate }, { "edit.delete", C::Bad }, { "edit.dropToSurface", C::Slate }, { "view.assets", C::Lime }, { "scene.blueprint", C::Info },
     };
     for (const auto& [id, tint] : tints)
         if (const editor::Command* c = m_commands.find(id)) {
@@ -1028,6 +1072,9 @@ void EditorModule::shortcuts() {
         { gui::Mod::Shift, kke::Key::F1, "help.manual" },
         { gui::Mod::Ctrl | gui::Mod::Alt, kke::Key::I, "view.assistant" },
         { gui::Mod::Ctrl, kke::Key::D, "edit.duplicate" },
+        { gui::Mod::Ctrl, kke::Key::C, "edit.copy" },
+        { gui::Mod::Ctrl, kke::Key::X, "edit.cut" },
+        { gui::Mod::Ctrl, kke::Key::V, "edit.paste" },
         { 0, kke::Key::Delete, "edit.delete" },
         { 0, kke::Key::End, "edit.dropToSurface" },
         { gui::Mod::Ctrl | gui::Mod::Shift, kke::Key::A, "view.assets" },
@@ -1036,8 +1083,12 @@ void EditorModule::shortcuts() {
         { gui::Mod::Ctrl, kke::Key::Minus, "view.zoomOut" },
         { gui::Mod::Ctrl, kke::Key::Num0, "view.zoomReset" },
     };
-    for (const Key& k : keys)
+    for (const Key& k : keys) {
+        // Ctrl+C, X and V belong to a text field being typed in, and Ctrl+C to the Output panel's picked lines.
+        const bool clip = k.mods == gui::Mod::Ctrl && (k.key == kke::Key::C || k.key == kke::Key::X || k.key == kke::Key::V);
+        if (clip && (gui::wantTextInput() || (k.key == kke::Key::C && m_outputSelFrom))) continue;
         if (chord(k.mods, k.key)) runCommand(k.command);
+    }
 }
 
 // ---------------------------------------------------------------- problems
@@ -1575,13 +1626,20 @@ void EditorModule::menuBar() {
         item("editor.close");
         gui::endMenu();
     }
-    if (ui::beginMenu({}, "Edit", "Undo and redo the inspector's edits.")) {
+    if (ui::beginMenu({}, "Edit", "Undo and redo, and cut, copy, paste, duplicate or delete the picked model.")) {
         gui::beginDisabled(!m_undo.canUndo());
         if (ui::menuItem(tb::ArrowBackUp, ("Undo " + m_undo.undoLabel()).c_str(), "Ctrl+Z", false, "Undo the last edit.")) undo();
         gui::endDisabled();
         gui::beginDisabled(!m_undo.canRedo());
         if (ui::menuItem(tb::ArrowForwardUp, ("Redo " + m_undo.redoLabel()).c_str(), "Ctrl+Y", false, "Redo the edit just undone.")) redo();
         gui::endDisabled();
+        gui::separator();
+        for (const char* id : { "edit.cut", "edit.copy", "edit.paste", "edit.duplicate", "edit.delete" }) {
+            const editor::Command* c = m_commands.find(id);
+            gui::beginDisabled(c && !m_commands.isEnabled(*c));
+            item(id);
+            gui::endDisabled();
+        }
         gui::separator();
         item("palette.open");
         gui::endMenu();
@@ -1765,9 +1823,15 @@ void EditorModule::activityBar() {
                 keepPrefs();
             }
         }
-        // The welcome page and the settings at the bottom.
-        const float bottom = gui::windowHeight() - side * 2.0f;
+        // The manual, the welcome page and the settings at the bottom.
+        const float bottom = gui::windowHeight() - side * 3.0f;
         if (gui::cursorPosY() < bottom) gui::setCursorPosY(bottom);
+        if (activityButton(tb::Book, "manual", m_tab == Tab::Manual, ui::Colour::Lilac, "Manual",
+                           "The engine's manual, here in the editor: every page, with a search. Help > Manual (Shift+F1) opens it in the web browser.",
+                           nullptr, side)) {
+            if (m_tab == Tab::Manual) openView(m_view);
+            else m_tab = Tab::Manual;
+        }
         if (activityButton(tb::Home, "welcome", m_tab == Tab::Welcome, ui::Colour::Lilac, "Welcome",
                            "The layout explained, the shortcuts, and what the next phases add.", nullptr, side)) {
             if (m_tab == Tab::Welcome) openView(m_view);
@@ -1932,12 +1996,14 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
     static constexpr const char* kViewNames[] = { "Scene", "Code", "Graph", "Procedural", "Animation", "Assets", "UI" };
     std::vector<A> shown;
     switch (m_view) {
-    case Workspace::Scene: shown = { A::Scene, A::Files, A::Search, A::Systems, A::Assets }; break;
+    // The game's folder is the Project panel under the side bar (Kees: the scene tree is the scene, not the files); only
+    // the Code and UI views, which are about files, list it in the side bar itself.
+    case Workspace::Scene: shown = { A::Scene, A::Search, A::Systems, A::Assets }; break;
     case Workspace::Code: shown = { A::Files, A::Search }; break;
     case Workspace::Graph:
-    case Workspace::Procedural: shown = { A::Tools, A::Files }; break;
+    case Workspace::Procedural: shown = { A::Tools }; break;
     case Workspace::Animation: shown = { A::Scene, A::Assets }; break;
-    case Workspace::Assets: shown = { A::Assets, A::Files }; break;
+    case Workspace::Assets: shown = { A::Assets }; break;
     case Workspace::Ui: shown = { A::Files }; break;
     case Workspace::Count: return;
     }
@@ -1975,6 +2041,20 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
     gui::end();
     if (!open) {
         m_prefs.showSideBar = false;
+        keepPrefs();
+    }
+}
+
+void EditorModule::projectPanel() {
+    // The Code and UI views list the folder in the side bar: one list of files at a time.
+    if (!m_prefs.showProject || m_view == Workspace::Code || m_view == Workspace::Ui) return;
+    const std::string title = std::string(ui::utf8(tb::Files).s) + "  Project" + kProject;
+    placeNextDebugWindowHint();
+    bool open = true;
+    if (gui::begin(title.c_str(), &open)) filesView();
+    gui::end();
+    if (!open) {
+        m_prefs.showProject = false;
         keepPrefs();
     }
 }
@@ -2078,6 +2158,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     }
     if (!m_hasSelection) m_treeSeen = false;
 
+    // F2 (Godot, VS Code) renames the picked model while the tree has the keyboard; elsewhere F2 still hides the editor.
+    m_treeFocused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
+    if (m_treeFocused && !m_renaming && m_hasSelection && m_selected.kind == Kind::Model && models && gui::isKeyPressed(Key::F2, false))
+        startRename(&m_selected, {}, models->name(m_selected.id).empty() ? m_selected.label : models->name(m_selected.id));
     gui::beginChild("tree");
     gui::DrawList dl = gui::windowDrawList();
     const float indent = fs * 1.0f; // per level (Kees: the tree started too far right)
@@ -2088,6 +2172,19 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     // cube) and narrow ones line up and none reaches into the arrow.
     constexpr float kArrowW = 1.0f, kIconL = 1.1f, kIconW = 1.3f, kTextL = 2.6f;
 
+    // A folder row's group ("Town/Shop 3"), or "" for a fold of copies of one file and every other row.
+    std::set<std::string> realGroups;
+    if (models)
+        for (const Item* r : rowsItems)
+            if (r->kind == Kind::Model)
+                for (std::string g = models->group(r->id); !g.empty(); g = g.find('/') == std::string::npos ? std::string() : g.substr(0, g.rfind('/')))
+                    realGroups.insert(g);
+    const std::string groupsPrefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/";
+    auto modelGroupOf = [&](const std::string& path) -> std::string {
+        if (path.rfind(groupsPrefix, 0) != 0) return {};
+        std::string g = path.substr(groupsPrefix.size());
+        return realGroups.count(g) ? g : std::string();
+    };
     std::vector<float> iconLeft(nodes.size(), 0.0f); // where each drawn row's icon starts (its guide line ends just before)
     // Draws node `i` and its children; returns the y of its row's middle.
     std::function<float(int, const std::string&)> draw = [&](int i, const std::string& parentPath) -> float {
@@ -2118,6 +2215,26 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const bool rowHovered = gui::isItemHovered();
         ui::hasTip(); // what the row is, below once its parts are drawn
         const glm::vec2 rowLo = gui::itemRectMin(), rowHi = gui::itemRectMax();
+        // Drag a model onto a group to put it in, onto Models to take it out (Godot's and Unity's drag to re-parent).
+        if (item && item->kind == Kind::Model && models && gui::beginDragDropSource()) {
+            const uint32_t dragged = item->id;
+            gui::setDragDropPayload("KKE_TREE_MODEL", &dragged, sizeof dragged);
+            gui::text("%s", n.label.c_str());
+            gui::endDragDropSource();
+        }
+        if (!item && models && i != 0) {
+            const std::string target = n.folder ? modelGroupOf(path) : std::string();
+            const bool modelsRow = !n.folder && n.label == kindGroup(Kind::Model);
+            if ((!target.empty() || modelsRow) && gui::beginDragDropTarget()) {
+                gui::Payload p;
+                if (gui::acceptDragDropPayload("KKE_TREE_MODEL", p) && p.size == int(sizeof(uint32_t))) {
+                    uint32_t dropped = 0;
+                    std::memcpy(&dropped, p.data, sizeof dropped);
+                    if (models->group(dropped) != target) setModelGroup(dropped, target);
+                }
+                gui::endDragDropTarget();
+            }
+        }
         if (i == revealNode) {
             // In the middle of the list (Kees: "show it in the center of the list").
             gui::setScrollHereY(0.5f);
@@ -2142,6 +2259,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         } else if (n.folder) {
             icon = open ? tb::FolderOpen : tb::Folder;
             tint = ui::colour(ui::Colour::Orange);
+            if (const std::string gp = modelGroupOf(path); !gp.empty())
+                if (auto* sm = m_app->getModule<ScriptModule>())
+                    if (auto gi = sm->placedGroupInfo().find(gp); gi != sm->placedGroupInfo().end())
+                        if (const ui::Icon* own = groupIconByName(gi->second.icon)) icon = *own;
         } else if (i != 0) {
             for (int k = 0; k < int(Kind::Module); ++k)
                 if (n.label == kindGroup(Kind(k))) groupKind = Kind(k);
@@ -2176,7 +2297,34 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             std::snprintf(count, sizeof count, "%zu", shownCount);
         }
-        dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, clipRight), rowHi.y), true);
+        const std::string groupPath = !item && n.folder ? modelGroupOf(path) : std::string();
+        const bool renamingThis = m_renaming && ((item && m_renameGroup.empty() && item->kind == m_renameItem.kind && item->id == m_renameItem.id) ||
+                                                 (!groupPath.empty() && groupPath == m_renameGroup));
+        if (renamingThis) {
+            // Typed in place of the name: Enter or a click elsewhere keeps it, Esc leaves it as it was.
+            const glm::vec2 back = gui::cursorScreenPos();
+            gui::setCursorScreenPos(glm::vec2(textX, rowLo.y + (rowH - gui::frameHeight()) * 0.5f));
+            gui::setNextItemWidth(std::max(fs * 4.0f, clipRight - textX));
+            if (m_renameFocus) gui::setKeyboardFocusHere();
+            const bool enter = gui::inputText("##rename", m_renameBuf, sizeof m_renameBuf, gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::AutoSelectAll);
+            ui::explain("Rename", "Type the new name and press Enter (or click elsewhere). Esc keeps the old name. One undo step; Save keeps it.");
+            const bool started = m_renameFocus;
+            m_renameFocus = false;
+            if (gui::isKeyPressed(Key::Escape, false)) m_renaming = false;
+            else if (enter || (!started && gui::isItemDeactivated())) {
+                std::string typed = m_renameBuf;
+                while (!typed.empty() && typed.back() == ' ') typed.pop_back();
+                if (item && models) setModelName(item->id, typed == item->label ? models->name(item->id) : typed);
+                else if (!typed.empty()) {
+                    // A group keeps its parent: only the last part is its name ("Town/Shop 3" -> "Town/Bakery").
+                    const size_t slash = groupPath.rfind('/');
+                    renameGroup(groupPath, slash == std::string::npos ? typed : groupPath.substr(0, slash + 1) + typed);
+                }
+                m_renaming = false;
+            }
+            gui::setCursorScreenPos(back);
+        }
+        dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, renamingThis ? textX : clipRight), rowHi.y), true);
         if (i == 0) dl.addText(ui::font(ui::Font::Heading), fs, glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str()); // bold
         else dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
         if (count[0]) dl.addText(glm::vec2(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
@@ -2235,6 +2383,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::endDisabled();
             gui::popStyleColor();
         }
+        if (clicked && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
+            // Double-click renames a model or a group (as in Godot's tree).
+            if (item && item->kind == Kind::Model && models) startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
+            else if (const std::string gp = !item && n.folder ? modelGroupOf(path) : std::string(); !gp.empty())
+                startRename(nullptr, gp, gp.substr(gp.rfind('/') == std::string::npos ? 0 : gp.rfind('/') + 1));
+        }
         if (clicked) {
             if (item) {
                 m_selected = *item;
@@ -2255,7 +2409,35 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 m_hasSelection = true;
                 m_showInspector = true;
             }
+            if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name (double-click does the same). One undo step; Save keeps it."))
+                startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
             if (ui::menuItem(tb::Copy, "Copy Name", nullptr, false, "Copy the node's name.")) gui::setClipboardText(n.label.c_str());
+            if (const std::string gp = !item && n.folder ? modelGroupOf(path) : std::string(); !gp.empty()) {
+                if (ui::menuItem(tb::Pencil, "Rename Group", nullptr, false, "A new name for the group: everything in it moves along (double-click does the same). One undo step."))
+                    startRename(nullptr, gp, gp.substr(gp.rfind('/') == std::string::npos ? 0 : gp.rfind('/') + 1));
+                if (gui::beginMenu("Icon")) {
+                    int col = 0;
+                    for (const GroupIcon& g : kGroupIcons) {
+                        gui::pushId(g.name);
+                        if (ui::iconButton(g.icon, "##icon", (std::string("Show the group with this icon (") + g.name + ").").c_str())) {
+                            setGroupIcon(gp, g.name);
+                            gui::closeCurrentPopup();
+                        }
+                        gui::popId();
+                        if (++col % 6 != 0) gui::sameLine();
+                    }
+                    gui::newLine();
+                    gui::endMenu();
+                }
+                if (ui::menuItem(tb::Fingerprint, "Copy Group ID", nullptr, false, "Copy the group's id: 16 hex digits made once, that stay when it is renamed."))
+                    gui::setClipboardText(groupId(gp).c_str());
+                if (ui::menuItem(tb::FileCode, "Group Script", nullptr, false,
+                                 "Open the group's own Lua script in the Code view, made the first time: it runs for everything in the group "
+                                 "(models.inGroup lists them, groups inside included).")) {
+                    const std::string file = attachGroupScript(gp);
+                    if (auto* sm = m_app->getModule<ScriptModule>(); sm && !file.empty()) openCode((std::filesystem::path(sm->gameFolder()) / file).string());
+                }
+            }
             // A group of models: save it as one prefab (a scene of its own, to place again or put in other prefabs).
             if (!item && n.folder && models)
                 if (const std::string prefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/"; path.rfind(prefix, 0) == 0) {
@@ -2316,6 +2498,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             if (item && item->kind == Kind::Model) {
                 gui::separator();
+                if (ui::menuItem(tb::Cut, "Cut", "Ctrl+X", false, "Copy it, then remove it (Ctrl+Z puts it back).")) {
+                    m_selected = *item;
+                    m_hasSelection = true;
+                    runCommand("edit.cut");
+                }
+                if (ui::menuItem(tb::Clipboard, "Copy", "Ctrl+C", false, "Copy it, to paste here or in another game.")) {
+                    m_selected = *item;
+                    m_hasSelection = true;
+                    runCommand("edit.copy");
+                }
+                if (ui::menuItem(tb::ClipboardCheck, "Paste", "Ctrl+V", false, "Place the copied models.")) runCommand("edit.paste");
                 if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "A copy beside it, kept by Save.")) {
                     m_selected = *item;
                     m_hasSelection = true;
@@ -2610,12 +2803,13 @@ void EditorModule::centre() {
     const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
                                    gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoBringToFrontOnFocus;
     if (gui::begin("##EditorTabs", nullptr, flags)) {
-        if (m_tab == Tab::Welcome || m_tab == Tab::Settings || m_tab == Tab::Projects) {
+        if (m_tab == Tab::Welcome || m_tab == Tab::Settings || m_tab == Tab::Projects || m_tab == Tab::Manual) {
             if (gui::beginTabBar("##pageTab")) {
-                const bool welcome = m_tab == Tab::Welcome, projects = m_tab == Tab::Projects;
+                const bool welcome = m_tab == Tab::Welcome, projects = m_tab == Tab::Projects, manualTab = m_tab == Tab::Manual;
                 bool keep = true;
-                const char* name = welcome ? "Welcome" : projects ? "Projects" : "Settings";
-                const std::string label = std::string(ui::utf8(welcome ? tb::Home : projects ? tb::LayoutKanban : tb::Settings).s) + "  " + name;
+                const char* name = welcome ? "Welcome" : projects ? "Projects" : manualTab ? "Manual" : "Settings";
+                const std::string label =
+                    std::string(ui::utf8(welcome ? tb::Home : projects ? tb::LayoutKanban : manualTab ? tb::Book : tb::Settings).s) + "  " + name;
                 if (gui::beginTabItem(label.c_str(), &keep)) gui::endTabItem();
                 ui::explain(name, "Close it (or click its icon at the bottom left again) to go back to the view.");
                 if (!keep) openView(m_view);
@@ -2694,6 +2888,7 @@ void EditorModule::centre() {
         case Tab::Welcome: welcomePage(); break;
         case Tab::Settings: settingsPage(); break;
         case Tab::Projects: projectsPage(); break;
+        case Tab::Manual: manualPage(); break;
         case Tab::Code: codePage(); break;
         case Tab::Graph: graphPage(); break;
         default: break;
@@ -2707,13 +2902,17 @@ void EditorModule::centre() {
 void EditorModule::welcomePage() {
     const float fs = gui::fontSize();
     ui::pushFont(ui::font(ui::Font::Heading));
-    gui::textUnformatted("Kreative Kompas Editor");
+    gui::textUnformatted(branding::kEngineName);
     gui::popFont();
     ui::hintf("Opening a project is playing it; the editor sits around the running game.");
     ui::gap();
-    if (gui::beginTable("welcome", 2, gui::TableFlags::SizingStretchSame)) {
+    // Two halves, each on its own panel colour with a line between them, and each part under a title band
+    // (Kees 2026-11-24: "the halves are not divided").
+    if (gui::beginTable("welcome", 2, gui::TableFlags::SizingStretchSame | gui::TableFlags::BordersInnerV | gui::TableFlags::PadOuterX)) {
+        gui::tableNextRow();
         gui::tableNextColumn();
-        ui::heading(tb::Rocket, "Start");
+        gui::tableSetBgColor(gui::TableBgTarget::CellBg, ui::colour(ui::Colour::Panel));
+        ui::titleBand(tb::Rocket, "Start");
         // Each command on its own row, its shortcut in a column of its own on the right (VS Code's welcome page).
         if (gui::beginTable("start", 2, gui::TableFlags::SizingStretchProp)) {
             gui::tableSetupColumn("command", gui::TableColumnFlags::WidthStretch);
@@ -2731,7 +2930,7 @@ void EditorModule::welcomePage() {
             gui::endTable();
         }
         ui::gap();
-        ui::heading(tb::LayoutDashboard, "The layout");
+        ui::titleBand(tb::LayoutDashboard, "The layout");
         struct Part {
             ui::Icon icon;
             ui::Colour hue;
@@ -2757,7 +2956,8 @@ void EditorModule::welcomePage() {
             gui::unindent(fs * 1.8f);
         }
         gui::tableNextColumn();
-        ui::heading(tb::Key, "Shortcuts");
+        gui::tableSetBgColor(gui::TableBgTarget::CellBg, ui::colour(ui::Colour::Panel));
+        ui::titleBand(tb::Key, "Shortcuts");
         if (gui::beginTable("keys", 2, gui::TableFlags::SizingFixedFit | gui::TableFlags::RowBg)) {
             static constexpr const char* keys[][2] = {
                 { "F2", "Show or hide the editor" }, { "Ctrl+Shift+P", "Command palette" }, { "Ctrl+P", "Go to a scene node" },
@@ -2907,7 +3107,7 @@ void EditorModule::settingsPage() {
                 changed = true;
             }
             gui::sameLine();
-            if (ui::iconButton(tb::ArrowBackUp, "##textZoomReset", "Back to 100%.") && ui::textZoom() != 1.0f) {
+            if (ui::iconButton(tb::ArrowBackUp, "##textZoomReset", "Text size back to 100%: the editor's letters, buttons and gaps at their normal size. Your game is not changed.") && ui::textZoom() != 1.0f) {
                 m_prefs.textZoom = 1.0f;
                 ui::setTextZoom(1.0f);
                 percent = 100;
