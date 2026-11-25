@@ -135,7 +135,10 @@ end)
 -- A slap beats a gun: who is slapped can't fire for a moment (items.lua asks).
 local gunBlocked = {}
 shared.cb.gunBlocked = function(pid) return (gunBlocked[pid] or 0) > kke.time() end
-local function hurt(person, from, push)
+-- amount: health taken (design/05: a slap 2 to 8, double in the air; a
+-- blast its item's "person"). why: said in the log and to the HUD, which
+-- flashes the red edge (hud.lua, on hook CbHurt).
+local function hurt(person, from, push, amount, why)
   if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
   gunBlocked[person.id] = kke.time() + (S.gun_block_s or 0.6)
   local me = person.pos()
@@ -143,18 +146,28 @@ local function hurt(person, from, push)
   dir = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, 1)
   shared.cb.dropCarried(person.id, dir * push * 0.6 + Vec(0, 2, 0))
   if camera.shake then camera.shake(math.min(1, push / 12), 0.35) end
+  if amount and amount > 0 and shared.cb.hurt then shared.cb.hurt(person.id, math.floor(amount + 0.5), why) end
 end
-hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, _, reach, who)
+-- The team of whoever did it ("rival" is blue): explosives never hurt your
+-- own team, they only throw them (design/05 rule 3).
+local function teamOf(who)
+  if who == "rival" then return "blue" end
+  local p = shared.cb.people and shared.cb.people[who]
+  return p and p.team
+end
+hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, who)
   shared.cb.each(function(person)
     if person.id == who then return end
     local off = person.pos() + Vec(0, 1.1, 0) - from
     local flat = Vec(off.x, 0, off.z)
-    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then hurt(person, from, push) end
+    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then hurt(person, from, push, damage, "a slap") end
   end)
 end)
-hook.Add("CbBlast", "cb.slap.people", function(at, radius, push)
+hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage, who)
+  local theirs = teamOf(who)
   shared.cb.each(function(person)
     local d = (person.pos() + Vec(0, 1, 0) - at):length()
-    if d < radius then hurt(person, at, push * (1 - d / radius)) end
+    local amount = (theirs ~= person.team) and (damage or 0) * (1 - 0.5 * d / radius) or 0
+    if d < radius then hurt(person, at, push * (1 - d / radius), amount, "a blast") end
   end)
 end)

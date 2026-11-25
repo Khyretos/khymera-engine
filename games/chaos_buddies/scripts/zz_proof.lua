@@ -18,7 +18,7 @@
 --                            Run it with KKE_OPTION_RIVAL=0.
 
 local mode = kke.option and kke.option("proof")
---   KKE_OPTION_PROOF=knockout  a full slap from in front knocks you (player 1)
+--   KKE_OPTION_PROOF=knockout  a sweet-spot slap from in front knocks you (player 1)
 --                            out at 11 s (after spawn protection): the body falls as a ragdoll and gets
 --                            up by itself; the log says how long it lay.
 --   KKE_OPTION_PROOF=hammer  you (player 1) walk up to the red outer wall
@@ -209,9 +209,12 @@ if mode == "knockout" then
     end
     if not done and now >= 11 then -- after the spawn protection
       done = true
+      -- a real sweet-spot slap from 1.2 m in front (as the rival's would be):
+      -- slap.lua takes its health (the red edge flashes), knockout.lua drops you
       local me = player.position()
-      local ok = shared.cb.knockOut("p1", me + player.facing() * 1.2, 11, "a full slap (proof)")
-      print("proof knockout: knocked out " .. tostring(ok))
+      local from = me + player.facing() * 1.2 + Vec(0, 1.1, 0)
+      hook.Run("CbSlap", from, player.facing() * -1, 11, 8, 1.4, "rival", { sweet = true })
+      print("proof knockout: knocked out " .. tostring(shared.cb.isDown("p1")) .. ", health " .. tostring(shared.cb.health and shared.cb.health("p1")))
     end
   end)
   print("zz_proof.lua: knockout proof")
@@ -282,6 +285,8 @@ local BACK, UP, AHEAD = 4.5, 2.2, 3.0 -- metres behind, above, and how far ahead
 local EASE = 3.0                      -- 1/s: how fast the camera swings round after a turn
 local heading = rival().facing
 local nextLog = 0
+local lastPos, moving -- where the rival was last tick, and its way of moving
+local dist -- m from the head to the eye now (eased back out after a pull-in)
 if ui.crosshair then ui.crosshair(false) end -- the player's aim mark would sit on the rival
 
 hook.Add("Tick", "cb.proof", function(dt)
@@ -290,23 +295,29 @@ hook.Add("Tick", "cb.proof", function(dt)
   local k = math.min(1, EASE * (dt or 1 / 60))
   local h = heading + (r.facing - heading) * k
   if h:length() > 1e-3 then heading = h:normalized() end
-  -- pulled in front of a wall between it and the rival, so a wall never hides it
   local head = r.pos + Vec(0, 1.6, 0)
-  local eye = r.pos - heading * BACK + Vec(0, UP, 0)
-  -- (also the boxes of wall parts that cracked: their pieces may not stop a
-  -- ray yet, and a camera behind a cracked wall sees only shards)
-  local to = eye - head
+  local moved = r.pos - (lastPos or r.pos)
+  lastPos = r.pos
+  if moved:length() > 1e-3 then moving = Vec(moved.x, 0, moved.z):normalized() end
+  -- near a broken wall part (a hole, its shards still standing round it) the
+  -- eye trails along the way the rival really moved, so it comes through the
+  -- same hole the body fitted through, never through the shards beside it
+  -- (PC MVP14 at 170 s: the screen filled with red shards)
+  local near = shared.cb.nearBroken and shared.cb.nearBroken(head, 3)
+  local behind = (near and moving) or heading
+  local want = r.pos - behind * BACK + Vec(0, UP, 0)
+  local to = want - head
   local dir, len = to:normalized(), to:length()
+  -- pulled in front of anything between it and the rival: standing wall parts
+  -- and every physics body, the wall pieces too (solid since rubble v2)
   local hit = physics.raycast(head, dir, len)
-  local part = shared.cb.rayParts and shared.cb.rayParts(head, dir, len, true)
-  local d = math.min(hit and hit.distance or len, part and part.distance or len)
-  if part and part.inside then
-    -- going through a hole in a wall: the eye follows right behind the head,
-    -- through the same hole, not round it through the cracked stones
-    eye = head - heading * 0.8 + Vec(0, 0.2, 0)
-  elseif d < len then
-    eye = head + dir * math.max(0.6, d - 0.3)
-  end
+  local part = shared.cb.rayParts and shared.cb.rayParts(head, dir, len)
+  local d = math.min(hit and hit.distance or len, part and not part.inside and part.distance or len)
+  local target = d < len and math.max(0.6, d - 0.3) or len
+  -- in at once, back out gently to the normal distance (the list thread:
+  -- after the breach it stayed so close the rival's back filled the frame)
+  dist = math.min(target, (dist or target) + 2.5 * (dt or 1 / 60))
+  local eye = head + dir * dist
   local look = r.pos + heading * AHEAD + Vec(0, 1.0, 0)
   camera.hold(eye, look, { blend = 0 })
   if kke.time() >= nextLog then
