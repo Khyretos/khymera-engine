@@ -143,7 +143,17 @@ void ScriptModule::makePrefabParts(LivePrefab& live) {
         case prefab::PartKind::Sound:
             if (audio) {
                 VoiceDesc d;
-                if (audio->eventVoice(part.asset, 0.5f, 0, d)) {
+                // G90: a file of the game's own (assets/...), else an event of the sound library.
+                bool ready = false;
+                if (prefab::soundIsFile(part.asset)) {
+                    const std::filesystem::path file = std::filesystem::path(projectFolder()) / part.asset;
+                    d.sound = audio->cachedSound(file.string());
+                    ready = d.sound != nullptr;
+                    if (!ready) log::get(name())->warn("prefab {}: part {}: can't play {} (a .wav, .ogg, .mp3 or .flac in the game's folder)", live.name, part.name, file.string());
+                } else {
+                    ready = audio->eventVoice(part.asset, 0.5f, 0, d);
+                }
+                if (ready) {
                     d.spatial = true;
                     d.position = glm::vec3(world[3]);
                     d.loop = true;
@@ -151,7 +161,7 @@ void ScriptModule::makePrefabParts(LivePrefab& live) {
                     lp.voice = audio->play(d);
                     if (lp.voice && part.volume != 1.0f) audio->mixer().fade(lp.voice, std::clamp(part.volume, 0.0f, 4.0f), 0.0f);
                     if (lp.voice) m_sounds.push_back({ lp.voice, live.source });
-                } else {
+                } else if (!prefab::soundIsFile(part.asset)) {
                     log::get(name())->debug("prefab {}: part {}: no recording for '{}' in the sound library", live.name, part.name, part.asset);
                 }
             }

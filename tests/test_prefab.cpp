@@ -217,3 +217,21 @@ TEST(Prefab, AnOlderAddSpheresBoxBecomesASphere) {
     ASSERT_TRUE(prefab::fromJson(R"({"model":"assets/shapes/cube.obj","about":"A cube made with + Add.","shape":{"kind":"cube"},"collider":{"shape":"box","autoFit":true}})", cube, &why)) << why;
     EXPECT_EQ(cube.collider.shape, prefab::ColliderShape::Box);
 }
+
+// G90: a Sound part names a file of the game's own, or an event of the sound library (a new game has no library).
+TEST(Prefab, ASoundPartCanNameAFileOfTheGame) {
+    EXPECT_TRUE(kke::prefab::soundIsFile("assets/sounds/fire.ogg"));
+    EXPECT_TRUE(kke::prefab::soundIsFile("hum.WAV"));
+    EXPECT_TRUE(kke::prefab::soundIsFile("assets/kenney/click.mp3"));
+    EXPECT_FALSE(kke::prefab::soundIsFile("fire.torch"));
+    EXPECT_FALSE(kke::prefab::soundIsFile("machine.hum"));
+    kke::prefab::Prefab p;
+    std::string error;
+    ASSERT_TRUE(kke::prefab::fromJson(R"({ "name": "radio", "model": "assets/shapes/cube.obj", "parts": [ { "name": "sound", "kind": "sound", "asset": "assets/sounds/song.ogg", "volume": 0.5 } ] })", p, &error)) << error;
+    ASSERT_EQ(p.parts.size(), 1u);
+    EXPECT_EQ(p.parts[0].asset, "assets/sounds/song.ogg");
+    kke::prefab::Prefab back;
+    ASSERT_TRUE(kke::prefab::fromJson(kke::prefab::toJson(p), back, &error)) << error;
+    EXPECT_EQ(back.parts[0].asset, "assets/sounds/song.ogg");
+    EXPECT_FLOAT_EQ(back.parts[0].volume, 0.5f);
+}

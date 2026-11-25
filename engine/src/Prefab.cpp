@@ -5,6 +5,8 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
+#include <filesystem>
 #include <cmath>
 #include <fstream>
 #include <sstream>
@@ -35,6 +37,12 @@ nlohmann::json arrayOf(const TidyVec& v) { return nlohmann::json::array({ v.x, v
 } // namespace
 
 const char* kindName(PartKind kind) { return kind < PartKind::Count ? kKindNames[size_t(kind)] : "?"; }
+
+bool soundIsFile(const std::string& asset) {
+    std::string ext = std::filesystem::path(asset).extension().string();
+    for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+    return asset.find('/') != std::string::npos || ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac";
+}
 
 bool kindFromName(const std::string& name, PartKind& out) {
     for (size_t i = 0; i < std::size(kKindNames); ++i)

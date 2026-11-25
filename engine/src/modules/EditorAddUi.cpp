@@ -12,6 +12,7 @@
 // trigger area, a script, a breakable count or a sound. Components are the prefab's, so every copy has them; each
 // change is saved to the file at once and is one undo step.
 #include "kke/Isolation.h"
+#include "kke/modules/AudioModule.h"
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
@@ -36,6 +37,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -54,6 +56,30 @@ namespace {
 namespace tb = ui::icons::tb;
 namespace fs = std::filesystem;
 constexpr const char* kAssetPayload = "KKE_ASSET"; // the same as the Assets view's drags (EditorBuilderUi.cpp)
+
+// G90: the sound files in the project (assets/, any depth), relative to it, sorted: what the Sound component can play
+// without a sound library. Read again for another project, when the editor wrote files (serial) or when asked.
+const std::vector<std::string>& projectSounds(const std::string& project, uint32_t serial, bool again) {
+    static std::string folder;
+    static uint32_t seen = ~0u;
+    static std::vector<std::string> files;
+    if (!again && folder == project && seen == serial) return files;
+    folder = project;
+    seen = serial;
+    files.clear();
+    std::error_code ec;
+    const fs::path assets = fs::path(project) / "assets";
+    if (project.empty() || !fs::is_directory(assets, ec)) return files;
+    for (fs::recursive_directory_iterator it(assets, fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec)) {
+        if (ec) break;
+        std::string ext = it->path().extension().string();
+        for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+        if (it->is_regular_file(ec) && (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac"))
+            files.push_back(it->path().lexically_relative(project).generic_string());
+    }
+    std::sort(files.begin(), files.end());
+    return files;
+}
 
 // What "+ Add" offers, in menu order: its name in the menu, what the drag carries, its icon and what it is.
 struct AddEntry {
@@ -602,14 +628,56 @@ void EditorModule::componentsInspector(const Item& item) {
             gui::sameLine();
             if (ui::button(tb::Code, "Open", "Open the script in the Code view.")) openCode((fs::path(scripts->projectFolder()) / p->script).string());
         }
-        for (const prefab::Part& part : p->parts)
-            if (part.kind == prefab::PartKind::Sound) {
-                ui::gap();
-                ui::icon(tb::Volume, ui::colour(ui::Colour::Cyan));
-                gui::sameLine();
-                gui::text("Sound: %s", part.asset.c_str());
-                ui::explain("Sound", "A sound that plays from it, looping (its settings are under Prefab > Parts below).");
+        // Sound (G90): a sound file of the project's own (assets/), or an event of a sound library when the game has one.
+        for (size_t pi = 0; pi < p->parts.size(); ++pi) {
+            const prefab::Part& part = p->parts[pi];
+            if (part.kind != prefab::PartKind::Sound) continue;
+            gui::pushId(static_cast<int>(pi));
+            if (header(tb::Volume, "Sound", "A sound that plays from it while the game runs, over and over (a fire's crackle, a machine's hum). "
+                                            "It is loudest close by. Pick a sound file from the game's assets folder.")) {
+                next.parts.erase(next.parts.begin() + static_cast<std::ptrdiff_t>(pi));
+                mark(true, "remove sound");
+                gui::popId();
+                break;
             }
+            const std::vector<std::string>& files = projectSounds(scripts->projectFolder(), m_projectFilesSerial, false);
+            ui::fieldLabel("File");
+            gui::setNextItemWidth(fs * 14.0f);
+            const bool isFile = prefab::soundIsFile(part.asset);
+            const std::string shown = part.asset.empty() ? std::string("(none)") : isFile ? part.asset : part.asset + " (sound library)";
+            if (gui::beginCombo("##soundFile", shown.c_str())) {
+                projectSounds(scripts->projectFolder(), m_projectFilesSerial, true); // a file copied in by hand shows too
+                if (files.empty()) gui::textDisabled("No sound files in assets/ yet.");
+                for (const std::string& f : files)
+                    if (gui::selectable(f.c_str(), f == part.asset)) {
+                        next.parts[pi].asset = f;
+                        mark(true, "sound file");
+                    }
+                gui::endCombo();
+            }
+            ui::explain("File", "The sound it plays: a .wav, .ogg, .mp3 or .flac file in the game's assets folder. Assets > Import, "
+                                "or a file dropped on the window, puts one there.");
+            if (isFile) {
+                gui::sameLine();
+                if (ui::iconButton(tb::PlayerPlay, "##soundListen", "Listen: plays the file once, here in the editor."))
+                    if (auto* audio = m_app->getModule<AudioModule>())
+                        if (SoundHandle h = audio->cachedSound((fs::path(scripts->projectFolder()) / part.asset).string())) {
+                            VoiceDesc d;
+                            d.sound = h;
+                            d.spatial = false;
+                            d.category = SoundCategory::Ui;
+                            audio->play(d);
+                        }
+            }
+            if (files.empty() && !isFile)
+                ui::hint("This game has no sound files yet, so the Sound is silent. Assets > Import (or drop a .wav or .ogg on the window) "
+                         "puts one in assets/, then pick it under File.");
+            ui::fieldLabel("Volume");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##soundVol", &next.parts[pi].volume, 0.01f, 0.0f, 4.0f, "%.2f"), "sound volume");
+            ui::explain("Volume", "How loud: 1 is the file as it is, 0 is silent, 2 is twice as loud.");
+            gui::popId();
+        }
         componentEdit(*p, next, what, changed);
         p = lib.get(next.name);
     }
@@ -654,7 +722,7 @@ void EditorModule::componentsInspector(const Item& item) {
             { "Trigger area", tb::LayersIntersect, "A box that notices who walks into it, without being solid." },
             { "Script", tb::FileCode, "A Lua file for what every copy does (scripts/<prefab>.lua, made and opened for you)." },
             { "Breakable", tb::Hammer, "It breaks after a number of hits (prefab.hit in Lua)." },
-            { "Sound", tb::Volume, "A sound that plays from it, looping." },
+            { "Sound", tb::Volume, "A sound that plays from it, looping: a sound file from the game's assets folder." },
             { "Player control", tb::DeviceGamepad, "The player walks it with WASD or the arrows and jumps with Space, while the game runs. No code." },
             { "Follow camera", tb::Video, "The camera follows it from behind and above while the game runs. No code." },
         };
@@ -726,7 +794,10 @@ void EditorModule::componentsInspector(const Item& item) {
                 prefab::Part sound;
                 sound.kind = prefab::PartKind::Sound;
                 sound.name = next.uniqueName("sound");
-                sound.asset = "fire.torch";
+                // G90: the game's own first sound file; a game with none gets the library's torch (silent without a library:
+                // the Inspector says so and how to fix it).
+                const std::vector<std::string>& files = projectSounds(scripts->projectFolder(), m_projectFilesSerial, true);
+                sound.asset = files.empty() ? std::string("fire.torch") : files.front();
                 next.parts.push_back(sound);
             }
             changePrefab(*p, next, "add " + label);

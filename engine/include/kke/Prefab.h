@@ -27,7 +27,7 @@ namespace prefab {
 enum class PartKind : uint8_t {
     Light,  // a point light: colour, intensity, range, shadows
     Effect, // a particle effect by name (fx.names()), started at spawn
-    Sound,  // a sound event of the sound library, looping
+    Sound,  // a sound, looping: a file of the game's own (assets/...) or an event of the sound library
     Model,  // another model (pack asset or game path), moving with this one
     Socket, // a named place and turn to hold or attach things (a hand on a grip)
     Origin, // a named point where something starts (fire, muzzle flash, a spell)
@@ -37,6 +37,9 @@ enum class PartKind : uint8_t {
 
 const char* kindName(PartKind kind);                     // "light", "effect", ...
 bool kindFromName(const std::string& name, PartKind& out); // false: not a kind
+// A Sound part's asset names a sound file of the game's own (a path like "assets/sounds/fire.ogg", relative to the
+// game's folder: true) or an event of the sound library ("fire.torch": false). G90: a new game has no library.
+bool soundIsFile(const std::string& asset);
 
 // One part of a prefab: its name, kind and place.
 struct Part {

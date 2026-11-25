@@ -712,7 +712,7 @@ model makes it a prefab first.
   forward hints; a name that sounds like a weapon is not enough any more.
 - **Rigid body**: **Type** Static (never moves), Dynamic (falls and is pushed; **Mass** in kg) or Kinematic (moved
   by code, pushes what it meets), **Friction**, **Bounce**. A rigid body brings a collider with it.
-- **Collider**: **Shape** Box, Sphere, Capsule or Mesh (a moving body uses its box instead of the mesh), **Fit to
+- **Collider**: **Shape** Box, Sphere, Capsule or Mesh (a moving body uses the tightest lump around the mesh's corners), **Fit to
   the model** (on: it follows the model's box), or **Middle** and **Half size** / **Radius** / **Half height** by
   hand. A collider without a rigid body is a static solid. The picked copy's collider is a cyan wireframe in the
   scene view.
@@ -728,7 +728,10 @@ model makes it a prefab first.
   `physics.setVelocity` work on it whatever made it (a cube from + Add too); `physics.remove` does not, remove the copy.
   `python3 tools/editor/prefab_body_check.py <bin folder>` checks this headless.
 - **Breakable**: **Hits**; `prefab.hit(copy)` counts one, and at 0 the copy goes.
-- **Sound**: a looping Sound part (its settings are under Prefab > Parts).
+- **Sound**: a sound that plays from it, over and over, loudest close by. **File** picks a `.wav`, `.ogg`, `.mp3` or
+  `.flac` from the game's `assets/` (Assets > Import, or a file dropped on the window, puts one there; a new Sound
+  takes the first one), the play button listens to it once, **Volume** 0 to 4. While the game runs it shows under
+  **Sounds** in the scene tree. A game with a sound library can name one of its events instead (`"asset": "fire.torch"`).
 - **Player control** (no code): while the game runs, WASD or the arrow keys (the left stick) walk it and Space (pad A)
   jumps when it stands on something. **Speed** and **Jump** in metres a second. Adding it gives the prefab a dynamic
   Rigid body and a Collider (it stays upright); without a body it slides where it stands. F2 puts it back.

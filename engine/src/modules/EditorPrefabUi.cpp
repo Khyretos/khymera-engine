@@ -76,7 +76,7 @@ const char* kindWhy(prefab::PartKind k) {
     switch (k) {
     case prefab::PartKind::Light: return "A light that comes with it: a lantern's glow, a torch's fire light. Moves with every copy.";
     case prefab::PartKind::Effect: return "A particle effect by name (fx.names()): fire, smoke, sparks. Started with every copy, moves with it.";
-    case prefab::PartKind::Sound: return "A sound event of the sound library, looping where the part is: a fire's crackle, a machine's hum.";
+    case prefab::PartKind::Sound: return "A sound, looping where the part is (a fire's crackle, a machine's hum): a file of the game's (assets/...) or an event of the sound library.";
     case prefab::PartKind::Model: return "Another model that belongs to it: a candle on a table, a shade on a lamp. Moves with it.";
     case prefab::PartKind::Socket: return "A named place and turn to hold or attach things: where a hand grips, where a sword hangs. "
                                           "Lua: prefab.point(copy, \"grip\").";
@@ -314,7 +314,7 @@ void EditorModule::prefabInspector(const Item& item) {
                 remade = true;
             }
             ui::explain("What", part.kind == prefab::PartKind::Effect ? "The effect's name, as fx.start takes it (fx.names() lists them). Enter applies."
-                                : part.kind == prefab::PartKind::Sound  ? "A sound event of the sound library (assets/sounds/sound_events.yaml). Enter applies."
+                                : part.kind == prefab::PartKind::Sound  ? "A sound file of the game's (assets/sounds/fire.ogg) or an event of the sound library (fire.torch). Enter applies."
                                                                          : "A model as models.load takes it: pack/model or a path in the game's folder. Enter applies.");
             ui::fieldLabel(part.kind != prefab::PartKind::Sound ? "Scale" : "Volume");
             if (part.kind != prefab::PartKind::Sound) remade |= gui::dragFloat("##Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
