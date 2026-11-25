@@ -3,9 +3,12 @@
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <functional>
 #include <string>
 #include <vector>
@@ -185,3 +188,90 @@ void expectShapeAgreesWithNames(const char* file) {
 
 TEST(BoneAutoMap, TheShapeAgreesWithTheNamesOnUal) { expectShapeAgreesWithNames("assets/animations/UAL1_Standard.fbx"); }
 TEST(BoneAutoMap, TheShapeAgreesWithTheNamesOnTheVitruvianBody) { expectShapeAgreesWithNames("assets/bodies/vitruvian_voluptuous.glb"); }
+
+// The rig profile: the slot names as data.
+TEST(BoneAutoMap, TheProfileRoundTripsThroughJson) {
+    kke::RigProfile p = kke::defaultRigProfile();
+    p.name = "mine";
+    p.aliases["Hip_Ctrl"] = "pelvis";
+    kke::RigProfile back;
+    std::string error;
+    ASSERT_TRUE(kke::rigProfileFromJson(kke::rigProfileToJson(p), back, &error)) << error;
+    EXPECT_EQ(back.name, "mine");
+    EXPECT_EQ(back.leg, p.leg);
+    EXPECT_EQ(back.core, p.core);
+    EXPECT_EQ(back.aliases.at("Hip_Ctrl"), "pelvis");
+    EXPECT_FALSE(kke::rigProfileFromJson("not json", back, &error));
+    EXPECT_FALSE(error.empty());
+    EXPECT_FALSE(kke::rigProfileFromJson(R"({"sides": ["_l"]})", back, &error)); // two sides are needed
+    EXPECT_TRUE(kke::rigProfileFromJson("{}", back)); // every key left out keeps the built-in value
+    EXPECT_EQ(back.leg, p.leg);
+}
+
+TEST(BoneAutoMap, TheShippedProfileIsTheBuiltInOne) {
+    const std::filesystem::path path = std::filesystem::path(KKE_SOURCE_DIR) / "assets/rigs/humanoid.json";
+    if (!std::filesystem::exists(path)) GTEST_SKIP() << "assets/rigs/humanoid.json missing";
+    std::ifstream in(path);
+    std::stringstream text;
+    text << in.rdbuf();
+    kke::RigProfile file;
+    std::string error;
+    ASSERT_TRUE(kke::rigProfileFromJson(text.str(), file, &error)) << error;
+    const kke::RigProfile built = kke::defaultRigProfile();
+    EXPECT_EQ(file.pelvis, built.pelvis);
+    EXPECT_EQ(file.spine, built.spine);
+    EXPECT_EQ(file.neck, built.neck);
+    EXPECT_EQ(file.leg, built.leg);
+    EXPECT_EQ(file.armWithClavicle, built.armWithClavicle);
+    EXPECT_EQ(file.core, built.core);
+}
+
+TEST(BoneAutoMap, AProfileWithOtherSlotNamesIsWhatTheShapeStepHandsOut) {
+    const Rig r = person(blind);
+    kke::RigProfile p;
+    p.pelvis = "hips";
+    p.leg = { "upleg", "knee", "ankle", "toe" };
+    p.sides = { "_L", "_R" };
+    p.core = { "hips", "upleg_L", "upleg_R" };
+    kke::SlotMapOptions o;
+    o.profile = &p;
+    const kke::SlotMap m = kke::autoMapHumanoid(r.model, {}, o);
+    EXPECT_TRUE(m.complete());
+    EXPECT_GE(m.boneOf("hips"), 0);
+    const int l = m.boneOf("knee_L");
+    ASSERT_GE(l, 0);
+    EXPECT_EQ(r.truth[size_t(l)], "calf_l");
+    EXPECT_EQ(m.boneOf("thigh_l"), -1); // not the built-in name
+}
+
+// A clip made for a named rig plays on a rig whose bones are called nothing useful: the left upper arm turns the same way.
+TEST(BoneAutoMap, RetargetBySlotsMovesTheSameBonesWhateverTheyAreCalled) {
+    Rig source = person(honest);
+    Rig target = person(blind);
+    // The target's arms are longer; the source has a one-frame-pair clip turning its left upper arm 40 degrees about Z.
+    const int srcArm = [&] { for (size_t i = 0; i < source.truth.size(); ++i) if (source.truth[i] == "upperarm_l") return int(i); return -1; }();
+    const int dstArm = [&] { for (size_t i = 0; i < target.truth.size(); ++i) if (target.truth[i] == "upperarm_l") return int(i); return -1; }();
+    ASSERT_GE(srcArm, 0);
+    ASSERT_GE(dstArm, 0);
+    kke::ModelAnimation clip;
+    clip.name = "wave";
+    clip.sampleRate = 30.0f;
+    clip.duration = 1.0f / 30.0f;
+    for (int f = 0; f < 2; ++f) {
+        std::vector<glm::mat4> frame;
+        for (const kke::ModelBone& b : source.model.bones) frame.push_back(b.localRest);
+        if (f == 1) frame[size_t(srcArm)] = frame[size_t(srcArm)] * glm::rotate(glm::mat4(1.0f), glm::radians(40.0f), glm::vec3(0, 0, 1));
+        clip.frames.push_back(frame);
+    }
+    source.model.animations.push_back(clip);
+    kke::BoneMatch report;
+    const std::vector<kke::ModelAnimation> out = kke::retargetBySlots(source.model, target.model, &report);
+    ASSERT_EQ(out.size(), 1u);
+    EXPECT_GE(report.matched, 18);
+    ASSERT_EQ(out[0].frames.size(), 2u);
+    ASSERT_EQ(out[0].frames[1].size(), target.model.bones.size());
+    // The target's arm moved by about the same turn between the frames.
+    const glm::mat4 d = glm::inverse(out[0].frames[0][size_t(dstArm)]) * out[0].frames[1][size_t(dstArm)];
+    const glm::quat q = glm::quat_cast(glm::mat3(d));
+    EXPECT_NEAR(glm::degrees(2.0f * std::acos(std::min(1.0f, std::abs(q.w)))), 40.0f, 1.0f);
+}

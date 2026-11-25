@@ -1,5 +1,7 @@
 #include "kke/BoneAutoMap.h"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <cmath>
 
@@ -58,6 +60,65 @@ struct Tree {
 
 } // namespace
 
+RigProfile defaultRigProfile() { return RigProfile{}; }
+
+namespace {
+void readList(const nlohmann::json& j, const char* key, std::vector<std::string>& out) {
+    const auto it = j.find(key);
+    if (it == j.end() || !it->is_array()) return;
+    std::vector<std::string> v;
+    for (const auto& e : *it)
+        if (e.is_string()) v.push_back(e.get<std::string>());
+    if (!v.empty()) out = std::move(v);
+}
+} // namespace
+
+bool rigProfileFromJson(const std::string& text, RigProfile& out, std::string* error) {
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (j.is_discarded() || !j.is_object()) {
+        if (error) *error = "not a JSON object (a rig profile: name, pelvis, spine, neck, head, leg, arm, sides, core, aliases)";
+        return false;
+    }
+    RigProfile p;
+    if (j.contains("name") && j["name"].is_string()) p.name = j["name"].get<std::string>();
+    if (j.contains("pelvis") && j["pelvis"].is_string()) p.pelvis = j["pelvis"].get<std::string>();
+    if (j.contains("head") && j["head"].is_string()) p.head = j["head"].get<std::string>();
+    readList(j, "spine", p.spine);
+    readList(j, "neck", p.neck);
+    readList(j, "leg", p.leg);
+    readList(j, "arm", p.armWithClavicle);
+    readList(j, "sides", p.sides);
+    readList(j, "core", p.core);
+    if (p.sides.size() != 2) {
+        if (error) *error = "\"sides\" needs two suffixes, the left one first";
+        return false;
+    }
+    if (const auto a = j.find("aliases"); a != j.end() && a->is_object())
+        for (auto it = a->begin(); it != a->end(); ++it)
+            if (it.value().is_string()) p.aliases[it.key()] = it.value().get<std::string>();
+    out = std::move(p);
+    return true;
+}
+
+std::string rigProfileToJson(const RigProfile& p) {
+    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    j["name"] = p.name;
+    j["pelvis"] = p.pelvis;
+    j["spine"] = p.spine;
+    j["neck"] = p.neck;
+    j["head"] = p.head;
+    j["leg"] = p.leg;
+    j["arm"] = p.armWithClavicle;
+    j["sides"] = p.sides;
+    j["core"] = p.core;
+    nlohmann::ordered_json a = nlohmann::ordered_json::object();
+    std::vector<std::pair<std::string, std::string>> sorted(p.aliases.begin(), p.aliases.end());
+    std::sort(sorted.begin(), sorted.end());
+    for (const auto& [k, v] : sorted) a[k] = v;
+    j["aliases"] = std::move(a);
+    return j.dump(2) + "\n";
+}
+
 int SlotMap::boneOf(const std::string& slot) const {
     for (size_t i = 0; i < slotOf.size(); ++i)
         if (slotOf[i] == slot) return static_cast<int>(i);
@@ -66,13 +127,16 @@ int SlotMap::boneOf(const std::string& slot) const {
 
 SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, const SlotMapOptions& options) {
     const size_t n = model.bones.size();
+    const RigProfile defaults;
+    const RigProfile& profile = options.profile ? *options.profile : defaults;
     SlotMap map;
     map.slotOf.assign(n, std::string());
     map.byShape.assign(n, 0);
     // 1. By name.
     for (size_t i = 0; i < n; ++i) {
         const auto alias = aliases.find(model.bones[i].name);
-        const std::string c = canonicalBoneName(alias != aliases.end() ? alias->second : model.bones[i].name);
+        const auto own = profile.aliases.find(model.bones[i].name);
+        const std::string c = canonicalBoneName(alias != aliases.end() ? alias->second : own != profile.aliases.end() ? own->second : model.bones[i].name);
         if (!isHumanBoneName(c)) continue;
         if (c != "root" && map.boneOf(c) >= 0) continue; // one bone to a slot
         map.slotOf[i] = c;
@@ -103,7 +167,7 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
 
         // The pelvis: named, or the bone where the body splits three ways (two legs down, the spine up): the lowest such bone
         // whose children go two down and one up.
-        int pelvis = map.boneOf("pelvis");
+        int pelvis = map.boneOf(profile.pelvis);
         if (pelvis < 0) {
             for (size_t b = 0; b < n && pelvis < 0; ++b) {
                 int down = 0, up = 0;
@@ -113,7 +177,7 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
                 }
                 if (down >= 2 && up >= 1) pelvis = static_cast<int>(b);
             }
-            give(pelvis, "pelvis");
+            give(pelvis, profile.pelvis);
         }
         if (pelvis >= 0) {
             // Legs: the two children that go down. The longest line below each is thigh, calf, foot, ball.
@@ -121,8 +185,8 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
             for (int k : t.kids[size_t(pelvis)])
                 if (t.lowest(k) < t.pos[size_t(pelvis)].y - tenth && t.depth(k) >= 2) legs.push_back(k);
             for (int leg : legs) {
-                const std::string side = isLeft(leg, pelvis) ? "_l" : "_r";
-                const std::vector<std::string> slots = { "thigh", "calf", "foot", "ball" };
+                const std::string side = isLeft(leg, pelvis) ? profile.sides[0] : profile.sides[1];
+                const std::vector<std::string>& slots = profile.leg;
                 const std::vector<int> c = t.chain(leg);
                 for (size_t i = 0; i < c.size() && i < slots.size(); ++i) give(c[i], slots[i] + side);
             }
@@ -145,9 +209,9 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
                 cur = best;
             }
             if (chest >= 0) {
-                // spine_01 .. spine_0N, N at most 5, the chest the last.
-                const size_t count = std::min<size_t>(spine.size(), 5);
-                for (size_t i = 0; i < count; ++i) give(spine[i], "spine_0" + std::to_string(i + 1));
+                // The profile's spine slots from the pelvis upward, as many as the rig has bones (the chest the last).
+                const size_t count = std::min<size_t>(spine.size(), profile.spine.size());
+                for (size_t i = 0; i < count; ++i) give(spine[i], profile.spine[i]);
                 // Off the chest: the highest line is the neck and head, the two outer lines are the arms.
                 std::vector<int> lines;
                 for (int k : t.kids[size_t(chest)])
@@ -162,33 +226,46 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
                     // head is the one before it. A line of two is neck and head (UAL, UE), the head the last.
                     int headAt = c.size() >= 3 ? static_cast<int>(c.size()) - 2 : static_cast<int>(c.size()) - 1;
                     headAt = std::max(headAt, 0);
-                    give(c[size_t(headAt)], "head");
-                    for (int i = 0; i < headAt && i < 2; ++i) give(c[size_t(i)], i == 0 ? "neck_01" : "neck_02");
+                    give(c[size_t(headAt)], profile.head);
+                    for (int i = 0; i < headAt && size_t(i) < profile.neck.size(); ++i) give(c[size_t(i)], profile.neck[size_t(i)]);
                 }
                 for (int k : lines) {
                     if (k == neck) continue;
-                    const std::string side = isLeft(k, chest) ? "_l" : "_r";
+                    const std::string side = isLeft(k, chest) ? profile.sides[0] : profile.sides[1];
                     const std::vector<int> c = t.chain(k);
                     // clavicle, upperarm, lowerarm, hand when the line has four bones before the fingers; else without the clavicle.
                     // A hand has fingers (several children) or is the line's end: take the first bones up to it.
                     size_t handAt = c.size() - 1;
                     for (size_t i = 2; i < c.size(); ++i)
                         if (t.kids[size_t(c[i])].size() >= 2) { handAt = i; break; }
-                    const bool clavicle = handAt >= 3;
-                    size_t at = 0;
-                    if (clavicle) give(c[at++], "clavicle" + side);
-                    give(c[at++], "upperarm" + side);
-                    if (at < c.size()) give(c[at++], "lowerarm" + side);
-                    if (at < c.size()) give(c[at], "hand" + side);
+                    const bool clavicle = handAt >= 3 && profile.armWithClavicle.size() >= 4;
+                    const std::vector<std::string>& arm = profile.armWithClavicle;
+                    size_t slot = clavicle ? 0 : (arm.size() >= 4 ? 1 : 0); // without a clavicle, the slots after the first
+                    for (size_t at = 0; at < c.size() && slot < arm.size(); ++at, ++slot) give(c[at], arm[slot] + side);
                 }
             }
         }
     }
 
-    for (const char* core : { "pelvis", "spine_01", "head", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "upperarm_l",
-                              "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r" })
+    for (const std::string& core : profile.core)
         if (!have(core)) map.missing.push_back(core);
     return map;
+}
+
+ModelData withSlotNames(const ModelData& model, const SlotMap& map) {
+    ModelData out = model;
+    for (size_t i = 0; i < out.bones.size() && i < map.slotOf.size(); ++i)
+        if (!map.slotOf[i].empty()) out.bones[i].name = map.slotOf[i];
+    return out;
+}
+
+std::vector<ModelAnimation> retargetBySlots(const ModelData& source, const ModelData& target, BoneMatch* report, const SlotMapOptions& sourceOptions,
+                                            const SlotMapOptions& targetOptions) {
+    const ModelData a = withSlotNames(source, autoMapHumanoid(source, {}, sourceOptions));
+    const ModelData b = withSlotNames(target, autoMapHumanoid(target, {}, targetOptions));
+    const BoneMatch match = matchBones(a, b);
+    if (report) *report = match;
+    return retargetAnimations(a, b, match);
 }
 
 } // namespace kke

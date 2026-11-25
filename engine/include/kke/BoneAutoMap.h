@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace kke {
@@ -24,12 +25,41 @@ namespace kke {
 //     well as one named "upperarm_l".
 //
 // A slot is given to one bone only. A bone that fits no slot keeps "" (a twist bone, a prop socket, a finger the names did not say).
+// The slot names the shape step hands out, and the core slots a map must fill: the rig profile (assets/rigs/humanoid.json), data a
+// user or an AI can edit or copy for another naming without a rebuild. defaultRigProfile() is the same content built in.
+struct RigProfile {
+    std::string name = "humanoid";
+    std::string pelvis = "pelvis";
+    std::vector<std::string> spine = { "spine_01", "spine_02", "spine_03", "spine_04", "spine_05" }; // pelvis upward; the last given the chest's bone
+    std::vector<std::string> neck = { "neck_01", "neck_02" };
+    std::string head = "head";
+    // Per limb, from the body outward; the side suffix follows ("thigh" + "_l").
+    std::vector<std::string> leg = { "thigh", "calf", "foot", "ball" };
+    std::vector<std::string> armWithClavicle = { "clavicle", "upperarm", "lowerarm", "hand" };
+    std::vector<std::string> sides = { "_l", "_r" }; // left (the character's left) first
+    // The slots a retarget through this map cannot do without; `missing` lists those still empty.
+    std::vector<std::string> core = { "pelvis", "spine_01", "head", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r",
+                                      "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r" };
+    // This rig's own bone names that no name table knows: file name -> slot.
+    std::unordered_map<std::string, std::string> aliases;
+};
+// The built-in profile.
+RigProfile defaultRigProfile();
+// Reads a profile from JSON text ({"name", "pelvis", "spine": [...], "neck": [...], "head", "leg": [...], "arm": [...], "sides": [l, r],
+// "core": [...], "aliases": {"Hip_Ctrl": "pelvis"}}); a key left out keeps the built-in value. False with `error` on bad JSON.
+bool rigProfileFromJson(const std::string& text, RigProfile& out, std::string* error = nullptr);
+// The profile as JSON text.
+std::string rigProfileToJson(const RigProfile& profile);
+
+// What autoMapHumanoid is told: which way the rig faces, whether to skip the shape step, and the rig profile.
 struct SlotMapOptions {
     // Which way the rig faces in its own model space (its left is then at cross(up, forward)): +Z by default, as most rigs; a rig
     // whose thighs or upper arms are named is turned the right way by modelForward on its own.
     glm::vec3 forward{0.0f, 0.0f, 1.0f};
     // Leave out the step by shape: only what the names say.
     bool namesOnly = false;
+    // The slot names and core slots; null: the built-in profile.
+    const RigProfile* profile = nullptr;
 };
 
 // What autoMapHumanoid found: each bone's slot, how it was placed, and which core slots are still empty.
@@ -47,5 +77,15 @@ struct SlotMap {
 
 // Maps a skeleton's bones to the canonical slots. `aliases`: names a rig's own file gives that the names step cannot place.
 SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases = BoneAliases{}, const SlotMapOptions& options = {});
+
+// A copy of the model whose bones carry their slot names (a bone with no slot keeps its own name): the form every name-based
+// tool here (matchBones, mirrorBones, rest matching) understands, so a rig that no name table knows works with all of them.
+ModelData withSlotNames(const ModelData& model, const SlotMap& map);
+
+// Every clip of `source` as a clip for `target`, whatever the bones are called: both rigs are mapped (names, then shape), renamed to
+// the slots and retargeted (retargetAnimations: rest matching, hips scaled by leg length). `report` gets what paired up and what did not.
+// `sourceOptions` / `targetOptions`: which way each faces (shape step) and the profile.
+std::vector<ModelAnimation> retargetBySlots(const ModelData& source, const ModelData& target, BoneMatch* report = nullptr,
+                                            const SlotMapOptions& sourceOptions = {}, const SlotMapOptions& targetOptions = {});
 
 } // namespace kke
