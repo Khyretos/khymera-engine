@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**178 files cited, 0 still to trace** (the list is in
+**179 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2385,6 +2385,17 @@ Solids joined and cut with BSP trees (kke/Csg.h): Thibault and Naylor 1987, in t
 csg.js (MIT). Every operation is built from two steps: clip one solid's faces to the inside or outside of the other,
 and turn a solid inside out.
 include "kke/Csg.h"
+```
+
+## `engine/src/Dents.cpp`
+
+```text
+Folds and tears (task 220c-C). A fold moves the shape later dents measure from, so a crease stays: the plastic
+rest-shape update. A triangle whose side stretched past a share of its length tears away.
+Learned from Narain, Pfaff and O'Brien 2013, "Folding and Crumpling Adaptive Sheets" (ACM TOG 32(4)): bending
+plasticity by moving the rest shape; and Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and Cracking of
+Thin Sheets" (ACM TOG 33(4)): tearing where the sheet is strained past its limit. Ideas only, much simplified (no
+remeshing, no fracture front): written anew.
 ```
 
 ## `engine/src/DepGraph.cpp`
