@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**181 files cited, 0 still to trace** (the list is in
+**182 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -953,6 +953,35 @@ JSON (YAML through kke/DataFile.h):
                  "edges": [ [0, 1], [1, 2] ], "entry": [0], "exit": [2] } ] }
   an edge is [from, to] or { "from": 0, "to": 1, "kind": "unlocks", "tight": true }.
 Pure CPU, no GPU, no window.
+```
+
+## `engine/include/kke/MissionSpace.h`
+
+```text
+A mission in a space (task 213b, docs/DEPENDENCY_GRAPHS.md "Mission in a space"): the second half of
+Dormans 2010 ("Adventures in Level Design: Generating Missions and Spaces for Action Adventure Games"):
+the mission graph made by kke/MissionGrammar.h is laid out as rooms on a grid, written anew.
+
+  mission::Space s = mission::mapMission(m, {.seed = 7});   // m passed dep::check
+  std::cout << s.ascii();                                    // a picture of the rooms and doors
+
+How it goes, in the order of play (the dep report's order):
+  - a step becomes a room next to the room of the step it follows, in the free cell with the fewest
+    neighbours already used (so the dungeon spreads instead of curling up). Keys, items and the goal
+    sit in the room of the step they follow; a lock is not a room but a door on the way into the room
+    behind it. The start is the entrance.
+  - tight edges (kke/MissionGrammar.h): the child stands behind its parent. A room holding a key behind
+    its test is a dead end nothing else is built from, so the key is never on the way past.
+  - loose steps may go anywhere next to their parent.
+  - then loops are reconnected: two rooms side by side that are not joined yet are joined (a door
+    with no lock) when both lie in the same part of the dungeon (the same locks to cross from the
+    entrance), neither is a sealed dead end, and a coin flip says so (`loops`). So a loop never skips a
+    locked door, and the way back is short.
+  - the space is closed before the boss: the boss room has one door and no loop ever touches it.
+The result is checked in the space itself: every room reachable with the keys picked up on the way
+(a lock opens when its key's room was reached), the boss reachable, the boss room closed, each key
+room a dead end where the mission said tight, every lock's key reachable without crossing that lock.
+When a check fails the next seed is tried. Pure CPU, no GPU, no window.
 ```
 
 ## `engine/include/kke/Mocap.h`
