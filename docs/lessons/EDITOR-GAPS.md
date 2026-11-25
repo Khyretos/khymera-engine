@@ -263,3 +263,10 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **G34, walls on the flat grid [solved, nodes-14]:** a bean that walks on the dungeon's flat grid is a **Make a 2D body** with **Gravity** 0, moved with **Move a body**; the engine stops it at the dungeon's walls and slides it along them. Proven over the real dungeon (a path-search tape through all five coins and to the door: the bean never crosses a wall). **Tile of a map** with **Map of a dungeon** / **Wall tile of a dungeon** also answer "is this cell a wall" when a graph needs to know.
 - **G35, the diamond [solved, nodes-12]:** **Isometric screen place** (across = column + row, up = (row - column) / 2 - Lift). The lesson types the Lift (18, half the dungeon's height); a node that gives the Lift of a dungeon would remove it.
 - **G36, turning a picture [solved, nodes-14]:** **Turn a sprite** turns by degrees (it took radians while labelled degrees in nodes-12: fixed). **Left (G38):** to point a weapon along a direction on the diamond a graph needs the angle of a direction as drawn; no node gives it.
+
+## G39: a new Blank project does not open `main.lua` for you [found 2026-11-25, first real click-through of lesson 1]
+
+- **Repro:** launcher > New project > Blank > Make and open > the `</>` Code view.
+- **Expected:** a first-time user lands in the file they are told to write in (`scripts/main.lua`), or at least the `scripts` folder is open in the Files list.
+- **Actual:** the Code view says "No file open"; the Files list shows `scripts` as a closed folder, so `main.lua` is not even visible. Typing goes nowhere and Play shows an empty grey sky; the Scripts console line `[main.lua] An empty game. Open scripts/main.lua to start.` is the only hint. (Picture: scratchpad out_L1 `lessonL1-04-code-view.png`.)
+- **Needed (editor thread):** open `scripts/main.lua` by itself in a Blank project (or expand `scripts`).

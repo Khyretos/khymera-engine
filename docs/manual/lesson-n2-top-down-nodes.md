@@ -30,7 +30,7 @@ You start from an empty **Blank** project. Time: about 90 minutes (it is a big g
 1. **Start the editor** and look at the launcher (the page called Kreative Kompas). Click **New project**.
 2. In the box that opens, click the **Name** field and type `my_first_3d`.
 3. Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
-4. Click **Make and open**. The editor opens on your empty project. The Scene list on the left shows only a sun and a camera.
+4. Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows only what every game has: **Camera**, **Mood**, and under **Lights** the **Sun** and **Light 1**. (Seen in a real run on 2026-11-25: [theory] for the exact words of the rest of the steps.)
 
 The editor opens on your empty project. You will not use the Code view in this lesson.
 

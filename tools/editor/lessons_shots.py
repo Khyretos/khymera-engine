@@ -212,7 +212,7 @@ def lesson2d(r):
     two_d_steps(r)
 
 
-def two_d_steps(r, undo=True):
+def two_d_steps(r, undo=True, final="Top-down"):
     """The 2D panel in an open editor: palette 2D, Tile picture, New tilemap, Dungeon, Save, Undo."""
     ed = r.ed
     r.shot("opened")
@@ -295,9 +295,9 @@ def two_d_steps(r, undo=True):
                 ed.settle(60)
                 r.shot("dungeon-" + view.lower())
     # Paint by hand: choose a tile in the palette, drag across the map in the panel.
-    if r.click("Top-down", step="choose the view Top-down again"):
+    if r.click(final, step=f"choose the view {final} again"):
         ed.settle(5)
-        r.click("Make dungeon", step="press Make dungeon (Top-down) again")
+        r.click("Make dungeon", step=f"press Make dungeon ({final}) again")
         ed.settle(40)
     # Paint by hand: pick a tile in the palette (top of the panel), then drag across the map (bottom of the panel).
     for _ in range(12):
@@ -514,9 +514,29 @@ def lessonL1(r):
     ed.settle(30)
     r.shot("code-view")
     print("items in the Code view:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text})[:80], flush=True)
-    r.click("main.lua", step="double-click main.lua in the file list", double=True)
+    # the Files tree: assets, scripts (a folder, closed), game.json, README.md. Open scripts, then double-click main.lua.
+    fr = ed.frame()
+    print("left items:", sorted({(i.text, int(i.centre[0]), int(i.centre[1])) for i in fr.dedup() if i.visible and i.text and i.centre[0] < 520}), flush=True)
+    game, readme = fr.find(text="game.json"), fr.find(text="README.md")
+    if game and readme:
+        gx, gy = game[0].centre
+        sy = gy - (readme[0].centre[1] - gy)       # the scripts row sits right above game.json
+        for dx in (0, -26):
+            if ed.frame().find(text="main.lua"):
+                break
+            ed.click_at(gx + dx, sy)
+            ed.settle(10)
+    r.shot("scripts-open")
+    print("after opening scripts:", sorted({(i.text, int(i.centre[0]), int(i.centre[1])) for i in ed.frame().dedup() if i.visible and i.text and i.centre[0] < 520}), flush=True)
+    if not r.click("main.lua", step="double-click main.lua in the file list", double=True):
+        return
     ed.settle(30)
     r.shot("main-lua-open")
+    if ed.frame().find(text="No file open", exact=False):
+        r.gap("open main.lua", "the file opens in the Code view", "the Code view still says No file open")
+        return
+    ed.click_at(900, 380)         # a click in the text puts the cursor there
+    ed.settle(5)
     ed.key("a", "ctrl")
     ed.key("Delete")
     ed.settle(5)
@@ -538,7 +558,57 @@ def lessonL1(r):
     r.shot("back-in-the-editor")
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1}
+def lessonD(r, view, name):
+    """Lesson 5 in one view: New project > Scribble Dungeon in three views > Make and open > the 2D panel (Tile picture, Dungeon with this View, Save) > Play."""
+    import kkui
+    ed = r.ed
+    first = ed.port
+    r.shot("launcher")
+    if not r.click("New project", step="press New project"):
+        return
+    ed.settle(20)
+    ed.click_at(1072, 104)
+    ed.type(name)
+    ed.settle(5)
+    if not r.click("three views", exact=False, step="pick the kit Scribble Dungeon in three views"):
+        return
+    ed.settle(10)
+    r.shot("new-project-kit")
+    try:
+        r.click("Make and open", step="press Make and open")
+    except kkui.UiError:
+        pass
+    child = find_child(r, first, name)
+    if child is None:
+        r.gap("Make and open", "the new project opens in the editor", "no editor came up in 3 minutes")
+        return
+    r.ed = child
+    child.settle(150)
+    r.shot("opened")
+    two_d_steps(r, undo=False, final=view)
+    r.click("Play", step="press the green Play button")
+    r.ed.settle(120)
+    r.shot("playing")
+    r.ed.settle(120)
+    r.shot("playing-later")
+    r.ed.key("F2")
+    r.ed.settle(30)
+    r.shot("back-in-the-editor")
+
+
+def lessonD1(r):
+    lessonD(r, "Top-down", "scribble_top_down")
+
+
+def lessonD2(r):
+    lessonD(r, "Isometric", "scribble_isometric")
+
+
+def lessonD3(r):
+    lessonD(r, "Side-scroller", "scribble_side")
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3}
 
 
 def pick_port(low=7600, high=7899):

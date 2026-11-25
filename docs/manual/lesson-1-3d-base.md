@@ -26,9 +26,8 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 1. **Start the editor** and look at the launcher (the page called Kreative Kompas). Click **New project**.
 2. In the box that opens, click the **Name** field and type `my_first_3d`.
 3. Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
-4. Click **Make and open**. The editor opens on your empty project. The Scene list on the left shows only a sun and a camera.
-5. **Open the script.** Click the `</>` icon at the left edge (the Code view), find `scripts` in the file list and double-click
-   **main.lua**. It holds a few comment lines and a `hook.Add("Init"...)` that prints a hello.
+4. Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows only what every game has: **Camera**, **Mood**, and under **Lights** the **Sun** and **Light 1**. (Seen in a real run on 2026-11-25: [theory] for the exact words of the rest of the steps.)
+5. **Open the script.** Click the `</>` icon at the left edge (the Code view). The **Files** list shows `assets`, `scripts`, `game.json` and `README.md`. Click the little **arrow** beside `scripts` to open that folder, then double-click **main.lua**. It holds a few comment lines and a `hook.Add("Init"...)` that prints a hello. (Until you open a file the middle of the Code view says **No file open**: nothing you type goes anywhere.)
 
 ## Build the world
 
