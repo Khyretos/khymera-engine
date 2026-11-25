@@ -43,6 +43,11 @@ public:
         float lookDownForward = 0.06f; // extra forward when looking straight down
         float bobSmoothing = 10.0f;    // 1/s: how slowly the eye height follows the head (the gimbal); 0 = rigid
         float headScale = 0.02f;       // what is left of the head when folded (0 hides it fully)
+        // Also fold the neck (the bone the head hangs on, when it is called a neck) into its base, with the
+        // head: the collar of a shirt and the neck skin go with it, so the eyes may sit further back (small
+        // `forward`) without the camera ending up inside a collar, and a steep look down sees past the chest
+        // to the legs and feet. Only the drawn copy changes. Off: the neck stays (older games).
+        bool foldNeck = false;
     };
     Settings settings;
 
@@ -54,6 +59,9 @@ public:
     int headBone() const { return m_head; }
     // Bones folded with the head: the head and everything under it.
     const std::vector<int>& foldedBones() const { return m_under; }
+    // The neck bone found by attach() (-1: none) and, with Settings::foldNeck, the bones folded into its base.
+    int neckBone() const { return m_neck; }
+    const std::vector<int>& foldedNeckBones() const { return m_neckUnder; }
 
     // In a ModelModule pose modifier, with the frame's model-space bones:
     // remembers where the head is, then, when `fold` is true, squeezes the
@@ -72,7 +80,9 @@ public:
 
 private:
     int m_head = -1;
+    int m_neck = -1;                // the head's parent when it is called a neck (else -1)
     std::vector<int> m_under;
+    std::vector<int> m_neckUnder;   // the neck and everything under it (the head included)
     glm::vec3 m_headModel{ 0.0f };
     bool m_seen = false;
     float m_height = 0.0f; // smoothed head height above the feet
