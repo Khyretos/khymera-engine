@@ -222,6 +222,19 @@ function node.twodTouching(a, b)
   end
   return false
 end
+-- Tile maps: rows of text, one character a tile, rows told apart by | (the top row first). Characters in `legend` are the sheet's cells in order.
+function node.twodTileMap(atlas, rows, legend, size, origin)
+  local list = {}
+  for row in (tostring(rows) .. "|"):gmatch("([^|]*)|") do list[#list + 1] = row end
+  return twod.tilemap { atlas = atlas, rows = list, legend = tostring(legend), tile = size or 1, origin = Vec(origin and origin.x or 0, origin and origin.y or 0) }
+end
+function node.twodLoadTiled(file, size, origin)
+  local level, why = twod.tiled(tostring(file), { tile = size or 1, origin = Vec(origin and origin.x or 0, origin and origin.y or 0) })
+  if not level then print("Load a Tiled level: " .. tostring(why)) end
+end
+function node.twodTile(map, x, y) return map and twod.tile(map, math.floor(x), math.floor(y)) or 0 end
+function node.twodSetTile(map, x, y, tile) if map then twod.tile(map, math.floor(x), math.floor(y), math.floor(tile)) end end
+
 function node.twodCamera(pos, height) twod.camera(pos.x, pos.y, height or 12) end
 
 -- Text on the screen (ui.*): one small document per name, made the first time.
@@ -245,6 +258,80 @@ function node.hudShow(name)
   local h = hud[tostring(name)]
   if h then ui.show(h, true) end
 end
+
+-- Things for play.* in a game with no palette (ScriptPlay.cpp): a person (the mannequin) and three props made of boxes and balls.
+local things, nextThing = {}, 1
+local PROPS = {
+  crate = { size = Vec(1, 1, 1), color = Vec(0.62, 0.42, 0.22) },
+  barrel = { size = Vec(0.7, 1, 0.7), color = Vec(0.55, 0.2, 0.18) },
+  ball = { ball = true, radius = 0.4, color = Vec(0.85, 0.3, 0.25) },
+}
+local function makeProp(def, pos)
+  if def.ball then return physics.sphere { pos = pos + Vec(0, def.radius, 0), radius = def.radius, color = def.color }, def.radius end
+  return physics.box { pos = pos + Vec(0, def.size.y / 2, 0), size = def.size, color = def.color }, def.size.y / 2
+end
+function node.thingBlocks()
+  return { { id = "person", label = "Person", kind = "character" }, { id = "crate", label = "Crate", kind = "prop" },
+           { id = "barrel", label = "Barrel", kind = "prop" }, { id = "ball", label = "Ball", kind = "prop" } }
+end
+function node.thingSpawn(block, pos, yaw)
+  local thing
+  if block == "person" then
+    local model = node.loadModel("assets/animations/UAL1_Standard.fbx")
+    local inst = node.showModel(model, pos, yaw or 0)
+    if not inst then return nil end
+    node.playClip(inst, "Idle_Loop", true)
+    thing = { block = block, inst = inst }
+  elseif PROPS[block] then
+    local body, half = makeProp(PROPS[block], pos)
+    thing = { block = block, body = body, half = half }
+  else
+    return nil
+  end
+  local id = nextThing
+  nextThing = nextThing + 1
+  things[id] = thing
+  return id
+end
+function node.thingRemove(id)
+  local t = things[id]
+  if not t then return false end
+  if t.inst then models.remove(t.inst) else physics.remove(t.body) end
+  things[id] = nil
+  return true
+end
+function node.thingMoveTo(id, pos)
+  local t = things[id]
+  if not t then return false end
+  if t.inst then
+    node.moveModel(t.inst, pos, nil)
+  else
+    physics.remove(t.body)
+    t.body, t.half = makeProp(PROPS[t.block], pos)
+  end
+  return true
+end
+function node.thingPosition(id)
+  local t = things[id]
+  if not t then return Vec(0, 0, 0) end
+  if t.inst then return node.modelPosition(t.inst) end
+  return physics.position(t.body) - Vec(0, t.half, 0)
+end
+function node.thingPush(id, v)
+  local t = things[id]
+  if not t or t.inst then return false end
+  physics.setVelocity(t.body, physics.velocity(t.body) + v)
+  return true
+end
+function node.thingAll(block)
+  local list = {}
+  for id = 1, nextThing - 1 do
+    if things[id] and things[id].block == block then list[#list + 1] = id end
+  end
+  return list
+end
+function node.thingBlock(id) return things[id] and things[id].block or nil end
+function node.thingExists(id) return things[id] ~= nil end
 
 function node.newList() return {} end
 function node.listAdd(list, item)
@@ -301,6 +388,15 @@ std::vector<ApiFunction> gameApiFunctions() {
         fn("twodOnGround", "Body is on the ground", "2D", "Yes while a body stands on the ground", { param("body", Number, "Body") }, param("ground", Bool, "On ground"), true),
         fn("twodTouching", "Two bodies touch", "2D", "Yes when a body that is not solid (a coin) overlaps another body this step", { param("a", Number, "First body"), param("b", Number, "Second body") },
            param("touching", Bool, "Touching"), true),
+        fn("twodTileMap", "Paint a tile map", "2D", "Makes a level from rows of text: one character is one tile of a sheet (the Legend lists the characters, the first is cell 0), a dot is empty, rows are told apart by | and the top row comes first; tiles are solid, bodies stand on them",
+           { param("atlas", Text, "Sheet", "\"tiles\""), param("rows", Text, "Rows", "\"....|....|####\""), param("legend", Text, "Legend", "\"#\""), param("size", Number, "Tile size", "1"),
+             param("origin", Vec, "Bottom left at", "Vec(0, 0, 0)") }, param("map", Number, "Tile map")),
+        fn("twodLoadTiled", "Load a Tiled level", "2D", "Loads a level made in the Tiled editor (a .tmx or .tmj file in the game's folder) with its layers and walls; a problem is written to the log",
+           { param("file", Text, "File", "\"levels/level1.tmx\""), param("size", Number, "Tile size", "1"), param("origin", Vec, "Bottom left at", "Vec(0, 0, 0)") }),
+        fn("twodTile", "Tile of a map", "2D", "Which tile is at this column and row of a map (0 is empty); the first column and row are 0",
+           { param("map", Number, "Tile map"), param("x", Number, "Column", "0"), param("y", Number, "Row", "0") }, param("tile", Number, "Tile"), true),
+        fn("twodSetTile", "Change a tile", "2D", "Puts another tile at this column and row of a map (0 empties it: a block broken, a coin taken)",
+           { param("map", Number, "Tile map"), param("x", Number, "Column", "0"), param("y", Number, "Row", "0"), param("tile", Number, "Tile", "0") }),
         fn("twodCamera", "2D camera looks at", "2D", "Points the 2D view at a place (across, up), showing this many units from top to bottom",
            { param("pos", Vec, "At", "Vec(0, 5, 0)"), param("height", Number, "Height", "12") }),
         fn("hudText", "Show text on screen", "Screen", "Shows a line of text in the screen's corner; the same Name changes the same line (a score)",

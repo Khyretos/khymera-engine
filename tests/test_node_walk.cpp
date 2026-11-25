@@ -298,7 +298,7 @@ TEST(NodeWalk, AGraphThatBelongsToAModelFindsItAtEveryEvent) {
 TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
     for (const char* title : { "Action is held", "Action was just pressed", "Stick or arrows of an action", "2D background colour", "Load a sprite sheet",
-                               "Show a sprite", "Move a sprite", "Change sprite cell", "Play sprite animation", "Remove a 2D thing", "Make a 2D body",
+                               "Show a sprite", "Move a sprite", "Change sprite cell", "Play sprite animation", "Remove a 2D thing", "Make a 2D body", "Paint a tile map", "Load a Tiled level", "Tile of a map", "Change a tile",
                                "Run with a body", "Jump with a body", "Speed of a body", "Where is the body", "Put a body at", "Body is on the ground",
                                "Two bodies touch", "2D camera looks at", "Show text on screen", "Hide text", "Show text again" }) {
         bool have = false;
@@ -364,6 +364,15 @@ TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     wire(g, lib, sheet, "atlas", show, "atlas");
     wire(g, lib, show, ">", setPic, ">");
     wire(g, lib, show, "sprite", setPic, "value");
+    // The floor, painted by a node: a second sheet (the same picture, one cell) and six rows, the last one solid.
+    const int tileSheet = add(g, lib, "Load a sprite sheet");
+    g.find(tileSheet)->values = { { "name", "tiles" }, { "image", "assets/hero.png" }, { "columns", "1" }, { "rows", "1" } };
+    const int paint = add(g, lib, "Paint a tile map");
+    g.find(paint)->values = { { "rows", "..........................|..........................|..........................|..........................|..........................|##########################" },
+                              { "legend", "#" }, { "origin", "-6 -1 0" } };
+    wire(g, lib, setPic, ">", tileSheet, ">");
+    wire(g, lib, tileSheet, ">", paint, ">");
+    wire(g, lib, tileSheet, "atlas", paint, "atlas");
     const int moveSprite = add(g, lib, "Move a sprite");
     const int getPic = g.add("var:get:pic", { 0, 0 });
     const int pos2 = add(g, lib, "Where is the body");
@@ -380,12 +389,20 @@ TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
 
     if (const char* out = std::getenv("KKE_WRITE_HERO_GRAPH"); out && *out) std::ofstream(out, std::ios::binary) << g.toJson();
     ScriptVM vm;
+    int mapRows = 0;
     vm.registerFunction("twod", "background", [](lua_State*) { return 0; });
     vm.registerFunction("input", "pressed", [](lua_State* L) { lua_pushboolean(L, 0); return 1; });
     vm.registerFunction("twod", "state", [](lua_State* L) { lua_newtable(L); return 1; });
     vm.registerFunction("twod", "atlas", [](lua_State* L) { lua_pushvalue(L, 1); return 1; });
     vm.registerFunction("twod", "sprite", [](lua_State* L) { lua_pushinteger(L, 9); return 1; });
     vm.registerFunction("twod", "set", [](lua_State*) { return 0; });
+    vm.registerFunction("twod", "tilemap", [&mapRows](lua_State* L) {
+        lua_getfield(L, 1, "rows");
+        mapRows = int(lua_rawlen(L, -1));
+        lua_pop(L, 1);
+        lua_pushinteger(L, 4);
+        return 1;
+    });
     vm.registerFunction("ui", "open", [](lua_State* L) { lua_pushinteger(L, 3); return 1; });
     vm.registerFunction("ui", "text", [](lua_State*) { return 0; });
     double stickX = 0.0, runX = -99.0, camX = -99.0, camH = -99.0;
@@ -418,6 +435,7 @@ TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     });
     ASSERT_TRUE(vm.reloadString(c.lua, "graph:Hero")) << (vm.errors().empty() ? "" : vm.errors().back().message) << "\n" << c.lua;
     EXPECT_EQ(bodies, 1);
+    EXPECT_EQ(mapRows, 6) << "the painted floor has the six rows typed in the node";
     stickX = 1.0;
     vm.callHook("Think", 0.016);
     EXPECT_NEAR(runX, 5.0, 1e-9) << "the stick times five runs the body";
@@ -520,5 +538,31 @@ TEST(NodeWalk, AWalkedModelClimbsStepsAndStopsAtWalls) {
     EXPECT_GT(minZ, -2.0 + 0.3) << "the tall block stopped it, a body's width away";
     EXPECT_LT(minZ, -1.5) << "and it did get there";
     EXPECT_NEAR(r.ys.back(), 0.0, 0.02) << "it came down off the step and stands on the floor";
+}
+
+// ---- things for play.* in a game with no palette: props are boxes and balls, people are the mannequin.
+TEST(NodeWalk, ThingsCanBeSpawnedFoundAndRemovedWithoutAPalette) {
+    ScriptVM vm;
+    int boxes = 0, removed = 0;
+    vm.registerFunction("physics", "box", [&boxes](lua_State* L) { ++boxes; lua_pushinteger(L, 100 + boxes); return 1; });
+    vm.registerFunction("physics", "sphere", [&boxes](lua_State* L) { ++boxes; lua_pushinteger(L, 100 + boxes); return 1; });
+    vm.registerFunction("physics", "remove", [&removed](lua_State*) { ++removed; return 0; });
+    vm.registerFunction("physics", "position", [](lua_State* L) {
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, 1);
+        lua_pushnumber(L, 3);
+        lua_pushnumber(L, 2);
+        lua_call(L, 3, 1);
+        return 1;
+    });
+    ASSERT_TRUE(vm.reloadString(R"LUA(
+      local a = node.thingSpawn("crate", Vec(0, 0, 0), 0)
+      local b = node.thingSpawn("ball", Vec(1, 0, 0), 0)
+      local none = node.thingSpawn("dragon", Vec(0, 0, 0), 0)
+      RESULT = { a = a, b = b, none = none, crates = #node.thingAll("crate"), kind = node.thingBlock(b), blocks = #node.thingBlocks(),
+                 gone = node.thingRemove(a), again = node.thingRemove(a), left = #node.thingAll("crate"), y = node.thingPosition(b).y }
+    )LUA", "things")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_EQ(boxes, 2);
+    EXPECT_EQ(removed, 1);
 }
 #endif

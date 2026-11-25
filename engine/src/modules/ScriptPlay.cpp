@@ -16,6 +16,7 @@
 #endif
 
 #include <string>
+#include <utility>
 
 namespace kke {
 
@@ -63,6 +64,22 @@ void ScriptModule::bindBasicPlay() {
         lua_pop(L, 1);
         return 0;
     });
+    // People and props: the game's play world has none, so these run on the node helpers (models and physics).
+    static const std::pair<const char*, const char*> kThings[] = { { "spawn", "thingSpawn" }, { "remove", "thingRemove" }, { "moveTo", "thingMoveTo" },
+                                                                   { "position", "thingPosition" }, { "push", "thingPush" }, { "all", "thingAll" },
+                                                                   { "blockOf", "thingBlock" }, { "blocks", "thingBlocks" } };
+    for (const auto& [playName, helper] : kThings) {
+        const std::string h = helper;
+        m_vm->registerFunction("play", playName, [h](lua_State* L) {
+            const int args = lua_gettop(L);
+            lua_getglobal(L, "node");
+            lua_getfield(L, -1, h.c_str());
+            lua_remove(L, -2);
+            lua_insert(L, 1);
+            lua_call(L, args, LUA_MULTRET);
+            return lua_gettop(L);
+        });
+    }
     m_vm->registerFunction("play", "sound", [](lua_State* L) {
         const char* name = luaL_optstring(L, 1, "");
         lua_getglobal(L, "audio");

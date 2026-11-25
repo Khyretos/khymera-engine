@@ -4,8 +4,8 @@ tip: Play-to-make blocks - spawn people, props and doors, knock over, push, scor
 doc: |
   The building blocks of play-to-make (docs/PLAY_TO_MAKE.md), bound wherever a game gives them a
   world (the sandbox today, where the node graph runs on them). Every other game has a basic one: the score works,
-  play.say shows a line of text on the screen and play.sound plays the sound; there are no people or props in it, so
-  play.spawn gives back nothing and the functions that take a thing answer false. Things are ids; blocks are palette
+  play.say shows a line of text on the screen and play.sound plays the sound; it has a person (the mannequin) and a crate, a barrel and a ball to bring out, and
+  they can be removed, moved, pushed and listed; ragdoll, bat and door functions answer false. Things are ids; blocks are palette
   ids ("person", "bat", "box", ...); sounds are bonk, wood, stone, metal, glass, rubber, dirt and
   plastic. Every function here is also a node in the node graph. Things a script spawns belong to
   it and go when it unloads (200 per script).

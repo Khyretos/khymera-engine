@@ -1720,6 +1720,9 @@ void EditorModule::menuBar() {
         item("view.output");
         item("view.console");
         item("view.modulePanels");
+        gui::separator();
+        item("view.health");
+        item("view.history");
         // Every other panel (Level, Timeline, Lighting...): each View command has a row, so all are reachable by mouse
         // (Chaos Buddies gap 2: the Level panel was only in the palette).
         if (ui::beginMenu(tb::LayoutGrid, "Panels", "Every panel and tool window of the editor, A to Z.")) {

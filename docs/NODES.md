@@ -37,6 +37,7 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | Keys | Action is held / Action was just pressed / Stick or arrows of an action | The game's own named controls (move, jump...), 2D or 3D |
 | 2D | 2D background colour, Load a sprite sheet, Show a sprite, Move a sprite, Change sprite cell, Play sprite animation, Remove a 2D thing | Pictures on a 2D screen (across, up) |
 | 2D | Make a 2D body, Run with a body, Jump with a body, Speed of a body, Where is the body, Put a body at, Body is on the ground, Two bodies touch | Platformer bodies that fall and slide along tiles |
+| 2D | Paint a tile map, Load a Tiled level, Tile of a map, Change a tile | A level from rows of text (one character a tile, rows told apart by \|, top row first) or from a Tiled file; solid tiles hold bodies |
 | 2D | 2D camera looks at | Points the 2D view at a place |
 | Screen | Show text on screen, Hide text, Show text again | A line of text in the corner; the same Name changes the same line |
 
@@ -48,7 +49,9 @@ Variable types now include model, instance (a shown copy) and list.
 ## play.* in a Blank game
 
 Every game has a basic play world (`ScriptPlay.cpp`): the score nodes work, Say shows a line of text on the screen, Sound plays the
-sound. There are no people or props in it, so Bring out (`play.spawn`) gives back nothing.
+sound. Bring out (`play.spawn`) makes a person (the mannequin, standing idle) or a crate, barrel or ball; Remove, Put at, Push,
+Where is it and the lists (`play.all`, `play.blockOf`, `play.blocks`) work on them. Things in a Blank game have no hit reactions
+(ragdoll, bat, doors answer false). Put at a prop makes it again at the new place.
 
 ## Variables and block pins
 
