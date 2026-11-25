@@ -247,7 +247,7 @@ private:
     void destroyPostPass();
     void drawPostPass(VkCommandBuffer cmd);
     void ensureSceneTarget(uint32_t frame);
-    void destroySceneTarget(uint32_t frame);
+    void destroySceneTarget(uint32_t frame, bool later = false); // later: hand it to the device's deferred list (a resize)
 
     Window& m_window;
     std::unique_ptr<VulkanDevice> m_device;

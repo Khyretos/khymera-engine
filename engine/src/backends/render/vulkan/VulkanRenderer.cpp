@@ -639,36 +639,41 @@ void VulkanRenderer::createScenePass() {
     for (uint32_t i = 0; i < kMaxFramesInFlight; ++i) m_sceneTargets[i].extent = {};
 }
 
-void VulkanRenderer::destroySceneTarget(uint32_t frame) {
+void VulkanRenderer::destroySceneTarget(uint32_t frame, bool later) {
     if (m_lastDepthFrame == static_cast<int>(frame)) m_lastDepthFrame = -1; // its depth goes with it
     if (m_lastColorFrame == static_cast<int>(frame)) m_lastColorFrame = -1;
     SceneTarget& t = m_sceneTargets[frame];
     VkDevice dev = m_device->device();
-    if (t.framebuffer) vkDestroyFramebuffer(dev, t.framebuffer, nullptr);
-    if (t.colorView) vkDestroyImageView(dev, t.colorView, nullptr);
-    if (t.depthView) vkDestroyImageView(dev, t.depthView, nullptr);
-    if (t.msaaColorView) vkDestroyImageView(dev, t.msaaColorView, nullptr);
-    if (t.depthSampleView) vkDestroyImageView(dev, t.depthSampleView, nullptr);
-    if (t.color) vmaDestroyImage(m_device->allocator(), t.color, t.colorAlloc);
-    if (t.msaaColor) vmaDestroyImage(m_device->allocator(), t.msaaColor, t.msaaColorAlloc);
-    if (t.depth) vmaDestroyImage(m_device->allocator(), t.depth, t.depthAlloc);
+    VmaAllocator allocator = m_device->allocator();
+    auto destroy = [dev, allocator, old = t] {
+        if (old.framebuffer) vkDestroyFramebuffer(dev, old.framebuffer, nullptr);
+        if (old.colorView) vkDestroyImageView(dev, old.colorView, nullptr);
+        if (old.depthView) vkDestroyImageView(dev, old.depthView, nullptr);
+        if (old.msaaColorView) vkDestroyImageView(dev, old.msaaColorView, nullptr);
+        if (old.depthSampleView) vkDestroyImageView(dev, old.depthSampleView, nullptr);
+        if (old.color) vmaDestroyImage(allocator, old.color, old.colorAlloc);
+        if (old.msaaColor) vmaDestroyImage(allocator, old.msaaColor, old.msaaColorAlloc);
+        if (old.depth) vmaDestroyImage(allocator, old.depth, old.depthAlloc);
+    };
+    // A resize hands the old target to the device's deferred list: the other frame slot's command buffer may still read it.
+    if (later) m_device->deferDestroy(destroy);
+    else destroy();
     t = SceneTarget{};
 }
 
 // Only this frame slot's target is touched, and beginFrame() already
 // waited on its fence, so this slot's own frame is finished. The other slot's frame may not be: it read this
 // slot's picture as "last frame" (shading rate, upscaler history) through descriptor sets that still name its views.
-// So a target that changes size is replaced only with the GPU idle (G51: the editor's layout reset resizes the
-// viewport in the first frames; the validation layer named the view, the descriptor set and the other slot's
-// command buffer). A resize is rare, so the wait costs nothing that shows.
+// So a target that changes size is kept alive on the device's deferred list for a few frames instead of being
+// destroyed at once (G51: the editor's layout reset resizes the viewport in the first frames; the validation layer
+// named the view, the descriptor set and the other slot's command buffer). Task 123: that no longer stops the GPU.
 void VulkanRenderer::ensureSceneTarget(uint32_t frame) {
     createScenePass();
     VkExtent2D e = renderExtent();
     SceneTarget& t = m_sceneTargets[frame];
     if (t.framebuffer && t.extent.width == e.width && t.extent.height == e.height && (t.depthSampleView != VK_NULL_HANDLE) == m_depthReadable)
         return;
-    if (t.framebuffer) waitDeviceIdle(m_device->device());
-    destroySceneTarget(frame);
+    destroySceneTarget(frame, true);
     t.extent = e;
 
     auto makeImage = [&](VkFormat format, VkImageUsageFlags usage, VkImageAspectFlags aspect, VkSampleCountFlagBits samples,

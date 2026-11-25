@@ -143,9 +143,16 @@ void ShadowRayPass::destroyImage() {
 
 void ShadowRayPass::prepare(VkExtent2D sceneExtent) {
     if (m_image.image && sceneExtent.width == m_extent.width && sceneExtent.height == m_extent.height) return;
-    // A resize: the frame in flight may still read the old image.
-    waitDeviceIdle(m_device.device());
-    destroyImage();
+    // A resize: the frame in flight may still read the old image, so it goes to the device's deferred list.
+    if (m_image.image) {
+        VkDevice dev = m_device.device();
+        VmaAllocator allocator = m_device.allocator();
+        m_device.deferDestroy([dev, allocator, old = m_image] {
+            if (old.view) vkDestroyImageView(dev, old.view, nullptr);
+            if (old.image) vmaDestroyImage(allocator, old.image, old.alloc);
+        });
+        m_image = Image{};
+    }
     m_extent = sceneExtent;
     VkImageCreateInfo ii{};
     ii.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
