@@ -91,6 +91,46 @@ WindowPin windowPinFrom(const char* text) {
     return { *w, *h };
 }
 
+WindowPin windowPinFromArguments(const std::vector<std::string>& args) {
+    for (size_t i = 0; i < args.size(); ++i) {
+        const std::string& a = args[i];
+        if (a == "--size") return i + 1 < args.size() ? windowPinFrom(args[i + 1].c_str()) : WindowPin{};
+        if (a.rfind("--size=", 0) == 0) return windowPinFrom(a.c_str() + 7);
+    }
+    return {};
+}
+
+std::vector<std::string> processArguments() {
+    std::vector<std::string> out;
+#ifdef __linux__
+    if (FILE* f = std::fopen("/proc/self/cmdline", "rb")) {
+        std::string all;
+        char buf[512];
+        size_t n;
+        while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) all.append(buf, n);
+        std::fclose(f);
+        size_t start = 0;
+        while (start < all.size()) {
+            const size_t end = all.find('\0', start);
+            out.push_back(all.substr(start, end == std::string::npos ? std::string::npos : end - start));
+            if (end == std::string::npos) break;
+            start = end + 1;
+        }
+        if (!out.empty()) out.erase(out.begin());
+    }
+#endif
+    return out;
+}
+
+WindowPin defaultWindowSize(int gameWidth, int gameHeight, int screenWidth, int screenHeight) {
+    if (gameWidth <= 0 || gameHeight <= 0 || screenWidth <= 0 || screenHeight <= 0) return {};
+    const double fit = 0.8 * std::min(double(screenWidth) / gameWidth, double(screenHeight) / gameHeight);
+    const double scale = std::clamp(fit, 0.5, 2.0);
+    const int w = std::max(64, int(gameWidth * scale) & ~1);
+    const int h = std::max(64, int(gameHeight * scale) & ~1);
+    return { w, h };
+}
+
 WindowMode windowModeFor(const WindowPin& pin, const WindowMode& asked) {
     if (!pin.pinned()) return asked;
     return { false, false, pin.width, pin.height };
@@ -113,6 +153,7 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     SDL_SetHint(SDL_HINT_AUTO_UPDATE_JOYSTICKS, "0");
     // KKE_WINDOW opens the window at the pinned size instead of the game's own (WindowPin).
     m_pin = windowPinFrom(std::getenv("KKE_WINDOW"));
+    if (const WindowPin flag = windowPinFromArguments(processArguments()); flag.pinned()) m_pin = flag; // --size wins
     if (m_pin.pinned()) {
         width = static_cast<uint32_t>(m_pin.width);
         height = static_cast<uint32_t>(m_pin.height);
@@ -129,6 +170,20 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
         throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
     }
     m_title = title;
+    // Nothing pins the size: open at the game's size scaled to the screen
+    // (defaultWindowSize), not always at the size the game was written for.
+    // A size saved in settings.json is applied afterwards and wins.
+    if (!m_pin.pinned()) {
+        SDL_Rect area{};
+        const SDL_DisplayID display = SDL_GetPrimaryDisplay();
+        if (display && SDL_GetDisplayUsableBounds(display, &area)) {
+            const WindowPin fit = defaultWindowSize(static_cast<int>(width), static_cast<int>(height), area.w, area.h);
+            if (fit.pinned()) {
+                width = static_cast<uint32_t>(fit.width);
+                height = static_cast<uint32_t>(fit.height);
+            }
+        }
+    }
     m_width = width;
     m_height = height;
     // Vulkan, or the GL tier (kke/GlFrame.h) in a GL window: KKE_RENDERER,

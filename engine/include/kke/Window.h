@@ -30,6 +30,20 @@ struct WindowPin {
 };
 // "1280x720" -> 1280 x 720. Unset, unreadable or under 64 a side: not pinned.
 WindowPin windowPinFrom(const char* text);
+// `--size 1280x720` (or `--size=1280x720`) on the command line pins the size
+// exactly like KKE_WINDOW; the flag wins when both are given. Anything
+// that is not a size after --size: not pinned.
+WindowPin windowPinFromArguments(const std::vector<std::string>& args);
+// The arguments this program was started with, without the program name
+// (Linux: /proc/self/cmdline, Windows: the command line). Empty when the
+// platform does not say.
+std::vector<std::string> processArguments();
+// The size a window opens at when nothing pins it and the settings have no
+// size yet: the game's own size (its aspect ratio) scaled to 80% of what the
+// screen offers, never above 2x or below 0.5x the game's size, even numbers,
+// so a 4K screen gets a window that is not tiny and a small screen one that
+// fits. Unknown screen (0 x 0): the game's own size.
+WindowPin defaultWindowSize(int gameWidth, int gameHeight, int screenWidth, int screenHeight);
 // The mode the window takes when a game asks for this one: the ask itself,
 // or windowed at the pinned size while a size is pinned.
 struct WindowMode {

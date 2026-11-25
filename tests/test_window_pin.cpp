@@ -54,3 +54,23 @@ TEST(WindowPin, SavedModeInWordsNeverSaysZeroByZero) {
     EXPECT_EQ(windowModeText(WindowMode{ false, false, 0, 0 }), "window at the game's own size");
     EXPECT_EQ(windowModeText(WindowMode{ true, false, 0, 0 }).find("0 x 0"), std::string::npos);
 }
+
+TEST(WindowSize, TheSizeFlagPinsLikeTheEnvironment) {
+    EXPECT_EQ(windowPinFromArguments({ "--size", "800x600" }).width, 800);
+    EXPECT_EQ(windowPinFromArguments({ "--foo", "--size=640x480" }).height, 480);
+    EXPECT_FALSE(windowPinFromArguments({ "--size" }).pinned());
+    EXPECT_FALSE(windowPinFromArguments({ "--size", "big" }).pinned());
+    EXPECT_FALSE(windowPinFromArguments({ "run" }).pinned());
+}
+
+TEST(WindowSize, TheDefaultFollowsTheScreen) {
+    const WindowPin hd = defaultWindowSize(1280, 720, 1920, 1080);
+    EXPECT_EQ(hd.width, 1536);
+    EXPECT_EQ(hd.height, 864);
+    const WindowPin uhd = defaultWindowSize(1280, 720, 3840, 2160);
+    EXPECT_EQ(uhd.width, 2560); // capped at 2x
+    const WindowPin small = defaultWindowSize(1280, 720, 1280, 720);
+    EXPECT_EQ(small.width, 1024);
+    EXPECT_EQ(small.height, 576);
+    EXPECT_FALSE(defaultWindowSize(1280, 720, 0, 0).pinned()); // unknown screen: the game's own size
+}
