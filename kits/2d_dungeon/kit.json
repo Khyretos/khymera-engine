@@ -1,0 +1,6 @@
+{
+  "title": "Scribble Dungeon in three views",
+  "description": "One game for a top-down, an isometric or a side-scroller dungeon, with Kenney's Scribble art: a green bean with a sword, a bow and a spear, red beans, five coins and a door that needs them all. Make the dungeon in the 2D panel, choose its View, then play.",
+  "order": 6,
+  "include": ["scripts/dungeon_game.lua", "scripts/kenney/green_character.png", "scripts/kenney/green_hand.png", "scripts/kenney/red_character.png", "scripts/kenney/weapon_sword.png", "scripts/kenney/weapon_bow.png", "scripts/kenney/weapon_spear.png", "scripts/kenney/weapon_arrow.png", "scripts/kenney/tile_coin.png", "scripts/kenney/tile_door.png", "scripts/kenney/License.txt", "scripts/kenney/License-Platformer.txt", "assets/kenney/tilesheet.png", "assets/kenney/License.txt", "CREDITS.md"]
+}

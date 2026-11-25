@@ -70,7 +70,12 @@ def page(spec):
         n += 1
         title, words, start, end, extra = part
         out += [f"### Piece {n}: {title}", "", words, "", "```lua", cut(kit, start, end, extra), "```", ""]
-    out += ["## Play it", "", spec["play"], "", "## Make a mistake on purpose, and fix it", "", spec["mistake"], ""]
+    out += ["## Play it", "", spec["play"], ""]
+    if spec.get("pictures"):
+        out += ["## What it looks like (headless, frame-locked)", "", spec["proof"], ""]
+        for pic, text in spec["pictures"]:
+            out += [f"![{text}](lessons-media/{pic}.jpg)", f"*{text}*", ""]
+    out += ["## Make a mistake on purpose, and fix it", "", spec["mistake"], ""]
     out += ["## What you have", "", spec["have"], ""]
     out += ["## What is not there yet (so you are not surprised)", "", spec["gaps"], ""]
     out += ["## The whole script", "", "This is the finished file, the same as the kit's. It is only here so you can compare yours with it.", "",
@@ -276,7 +281,84 @@ For a mistake that *does* show a message, use the one from lesson 2: change `hel
 - A bean that falls into a tunnel too narrow for it simply stops; there is no way to climb out except by jumping.""",
 )
 
-PAGES = {"lesson-2-top-down.md": TOPDOWN, "lesson-3-isometric.md": ISO, "lesson-4-side-scroller.md": SIDE}
+
+DUNGEON = dict(
+    kit="2d_dungeon",
+    name="my scribble dungeon",
+    title="Lesson 5: Scribble Dungeon in three views (the whole game)",
+    intro="""This is the game from lessons 2, 3 and 4 as **one script for all three views**. You make the dungeon once in the 2D panel, choose how it is drawn (**Top-down**, **Isometric** or
+**Side-scroller**), and the same script plays it: a green bean with a **sword**, a **bow** and a **spear**, **two red beans in every room**, **five coins**, and a door at the exit that opens
+only when you have **all five** and press ++e++. In the side view you can also beat a red bean by **jumping on its head**. The art is Kenney's *Scribble Dungeons* and *Scribble Platformer* (CC0); the
+credit is on the screen.
+
+To change the view later: 2D panel > Dungeon > **View** > pick another > **Make dungeon** > **Save**. The script does not change; it reads the view from the dungeon.
+
+You start from a **Blank** project and finish with the **Scribble Dungeon** kit.""",
+    proven="the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).",
+    files="From *Scribble Dungeons* take the tile sheet (`tilesheet.png`), the bean and its hand (`green_character.png`, `green_hand.png`), the red bean (`red_character.png`), and the sword, the bow and the arrow (`weapon_sword.png`, `weapon_bow.png`, `weapon_arrow.png`); from *Scribble Platformer* the spear (`item_spear.png`, call it `weapon_spear.png`), the coin (`tile_coin.png`) and the door (`tile_door.png`).",
+    world="""6. Scroll down in the 2D tab to **Dungeon**. Pick the **View** you want to start with: **Top-down**, **Isometric** or **Side-scroller**. Set **Enemies per room** to 2 and **Coins** to 5. Click the plain floor tile and **Floor = picked tile**, click the brown plank tile and **Wall = picked tile**: floor and walls must differ in colour and brightness on purpose. Click **Make dungeon**. The editor says how many rooms, enemies and coins it made, and where you start and where the exit is.
+7. Click **Save**. The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.""",
+    parts=[
+        ("what the file is", "Four lines of comment say what the file is and whose pictures it uses. The words after `--` are comments. Always keep the credit line: Kenney made these pictures.",
+         "-- dungeon_game.lua", "-- Credit:", 0),
+        ("the paper and a message while there is no dungeon", "`twod.background(...)` paints the paper colour behind everything (red, green, blue, each from 0 to 1). `ui.open` puts a little page on the screen: this one says what to do if you forgot to make a dungeon.",
+         "twod.background(", "</div></body></rml>]])", 0),
+        ("one script, three views", "`start(d)` runs once the dungeon exists; `d` is the dungeon, and `d.view` says how it is drawn. Three yes/no answers, `iso` and `side`, decide everything that differs: the size of a world unit on the screen (`ppu`, 32 dots on a diamond, 64 otherwise), how big the pictures are (`k`), and **`screen`**: where a point of the dungeon's flat grid is drawn. In the isometric view `screen` turns it into a place on the diamond; in the other two it is just the point itself.",
+         "local function start(d)", "local function screen(p)", 0),
+        ("the pictures", "`picture` loads one Kenney picture under a name. `smooth = true` blends its dots, right for hand-drawn art.",
+         "-- Pictures: each one", 'picture("door"', 0),
+        ("the bean, the hand and the three weapons", "The hero is a **body** that cannot walk through walls. `gravity = side and 1 or 0`: gravity only in the side view; from above or on the diamond nothing falls. The picture is placed with `screen(...)`. The three weapons are a list; each has a `reach` (how far it hits) and a `width` (how wide). The bow has no reach: it shoots arrows.",
+         "-- The hero: a body", "twod.set(w.sprite, { visible = i == current })", 1),
+        ("the red beans", "A `for` loop does the same for every red bean the dungeon placed: two in every room.",
+         "-- The red beans: two", "enemies[i] = {", 1),
+        ("the coins and the door", "Five coins and the door at the exit. In the side view the door is lifted a little so it stands on the floor.",
+         "-- The coins: five", 'twod.sprite { atlas = "door"', 0),
+        ("the keys", "**A D W S** walk (in the side view only **A** and **D**), **Space** jumps in the side view, **1 2 3** pick the sword, the bow or the spear, **J** attacks, **E** uses the door. The last words (`dpad_left`...) are the same actions on a game controller.",
+         "-- The controls", 'input.define("use.exit"', 0),
+        ("the words on the screen", "A second little page: the top line (weapon, coins, red beans left), a red note line, the label above the door and Kenney's credit.",
+         "-- The words on screen", "</body></rml>]])", 0),
+        ("the things we remember", "`speed` is how fast the bean walks and `jump` how hard it jumps. `facing` is which way it looks. `swing` times the sword. `won` becomes true at the end. `beat(e)`: a beaten red bean loses its picture and its body is parked far away. `near(a, b, r)` asks whether two points are closer than `r`. `drawnAngle` turns a direction of the flat grid into the angle a picture must turn to point that way *as drawn*: on the diamond the same direction looks different.",
+         "local speed, jump", "return -math.atan(s.x, s.y)", 1),
+        ("every frame: walking, jumping and choosing a weapon", "`hook.Add(\"Tick\", ...)` runs again and again; `dt` is the tiny time since the last time. The keys make `want`, a little arrow of where the player wants to go. In the side view the sideways speed is set and the up and down speed is left to gravity, and a jump is allowed only when `twod.state(hero).ground` says the bean stands on something. Everywhere else both speeds are set. Keys 1, 2 and 3 swap the weapon.",
+         'hook.Add("Tick", "dungeon_game"', "for i, w in ipairs(weapons) do twod.set(w.sprite, { visible = i == current }) end", 0),
+        ("attacking: the sword, the bow and the spear", "J starts a swing that lasts 0.3 seconds. The bow also lets an arrow go. The spear's hand reaches out and back (`thrust`). Then the hand and the weapon are put in front of the bean, turned the way it looks; the sword's angle sweeps across during the swing. The side view draws them its own way: the sword and bow flip to face left, the spear lies flat.",
+         "local hx, hy", "twod.set(w.sprite, { pos = screen(handPos + facing * (current == 3", 1),
+        ("hitting the red beans, and the arrows", "For every red bean still alive: the sword or the spear hits it if it is *ahead* of the bean (`along`, how far in front) and not too far to the side (`across`); in the side view landing on its head beats it too (`vy` below zero: falling) and you bounce. An arrow hits what it flies into and stops at a wall. A red bean that sees the hero (closer than 5.5) walks towards him; in the side view only sideways.",
+         "for _, e in ipairs(enemies) do", "if a.life <= 0 then twod.remove(a.sprite)", 1),
+        ("coins, the door and the 5-coin rule, and the camera", "Walking into a coin removes it and adds one to `got`. The door only opens with every coin: `missing` is how many are left; E with some missing shows a hint for 2.5 seconds, with none missing it sets `won`. The note says \"Need 2 more coins\", \"The door is locked...\" or \"Level won!\". The last lines put the camera on the bean (a little above it in the side view) and the \"Exit (E)\" label above the door.",
+         "-- Coins: walk into one.", "twod.camera(cam.x, cam.y, 10)", 2),
+        ("starting the game", "A last little hook waits every frame until the dungeon exists, then closes the waiting message and calls `start(d)` once.",
+         "local started = false", "end)", 0),
+    ],
+    play="""1. Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
+2. Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
+3. Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
+4. Try the other views: change **View** in the Dungeon section, **Make dungeon**, **Save**, **Play** again.""",
+    proof="`tools/lessons/check_dungeon_game.py` runs the kit in all three views, headless, with input tapes (keys played in game frames, so a busy computer changes nothing), and fails when a run reports an error. The door and jump pictures start the bean beside the door or above a red bean (one line of the script is changed in the temporary copy; the kit is not changed) so a tape can reach them. Looked at on 2026-11-25:",
+    pictures=[
+        ("lesson5-topdown-1", "top-down: the green bean in a cream room with the sword in hand, red beans in the next rooms; `Sword in hand` and `coins 0/5` on the top line, Kenney's credit bottom left"),
+        ("lesson5-topdown-2", "top-down, spear in hand (3, then J): the spear lies long and thin in front of the bean, thrust out"),
+        ("lesson5-topdown-3", "top-down, bean beside the door, no coins, E: the red note says `The door is locked: collect 5 more coins first!` and the door's label reads `Exit (E)`"),
+        ("lesson5-topdown-4", "top-down, bean beside the door, all five coins counted, E: `Level won! Coins 5 of 5`"),
+        ("lesson5-iso-1", "isometric: the same game on diamonds; the bean in a diamond room with a sword, red beans in the others"),
+        ("lesson5-iso-2", "isometric, spear thrust along the diagonal"),
+        ("lesson5-iso-3", "isometric, the door locked: the same red note with the door on its diamond"),
+        ("lesson5-iso-4", "isometric, `Level won! Coins 5 of 5`"),
+        ("lesson5-side-1", "side-scroller: the bean stands on the floor of the first chamber with the sword, a coin floats above, and the top line adds `Space jump, land on a bean`"),
+        ("lesson5-side-2", "side-scroller, bow in hand and J: an arrow flies ahead of the bean"),
+        ("lesson5-side-3", "side-scroller, spear thrust flat in front of the bean"),
+        ("lesson5-side-4", "side-scroller jump-kill, before: the bean is in the air above the red beans; `red beans left 18`"),
+        ("lesson5-side-5", "side-scroller jump-kill, after: the bean has landed on a red bean's head; `red beans left 17`"),
+        ("lesson5-side-6", "side-scroller, at the door with all five coins, E: `Level won! Coins 5 of 5`"),
+    ],
+    mistake=MISTAKE,
+    have="The whole game as one script of about 210 lines and a dungeon made in the 2D panel, playable in three views. Save it as a kit with **File > Export as starter kit**. **[theory]** for the clicks; proven for the script.",
+    gaps="""- The view is chosen when the dungeon is made (the panel's **View**), not in the game: switching means **Make dungeon** again. A key that changes the view while you play would need the three dungeons side by side in the project (not built).
+- The red beans only chase and never hurt you, and there is no health: a game with damage is a later lesson.
+- Painting walls by hand into the generated dungeon from the editor is still missing (gap in [the gaps list](../lessons/EDITOR-GAPS.md)).""",
+)
+
+PAGES = {"lesson-2-top-down.md": TOPDOWN, "lesson-3-isometric.md": ISO, "lesson-4-side-scroller.md": SIDE, "lesson-5-scribble-dungeon.md": DUNGEON}
 
 bad = 0
 for fname, spec in PAGES.items():
