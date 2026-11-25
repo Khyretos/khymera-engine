@@ -431,6 +431,12 @@ void InGameCodeModule::frameStart(const UpdateContext& ctx) {
             m_statusChanged = true;
         }
     }
+    // The game's own pages (a HUD hint that shows again) must not cover the editor: keep it on top, the keyboard over it.
+    if (m_doc && m_clock >= m_nextRaise) {
+        m_nextRaise = m_clock + 0.25;
+        m_doc.toFront();
+        if (auto* v = m_app->getModule<VirtualInputModule>()) v->raise();
+    }
     if (!m_pendingOpen.empty()) {
         const std::string file = std::move(m_pendingOpen);
         m_pendingOpen.clear();
