@@ -30,6 +30,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Questions answered here](faq.md)
 - [Lesson 0: open the editor](lesson-0-open-the-editor.md)
 - [Lesson 0b: a cube, a ball and physics, no code](lesson-0b-shapes-and-physics.md)
+- [Lesson 0c: what is a cube made of?](lesson-0c-what-is-a-cube-made-of.md)
 - [Lesson 1: your first game](lesson-1-first-game.md)
 - [Lesson 1 (coding): the 3D base from nothing](lesson-1-3d-base.md)
 - [Lesson 2 (coding): a dungeon from above](lesson-2-top-down.md)
