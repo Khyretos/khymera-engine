@@ -87,6 +87,9 @@ function models.glow(inst, material, color, texture) end
 ---@return string group Its group now ("" for none)
 function models.group(inst, name) end
 
+---
+function models.inGroup() end
+
 --- Each script may own maxModelsPerScript models (2000), so a runaway spawn loop can't take the game
 --- down. A script that places a generated town, forest or level may need more: models.limit(8000)
 --- lets it own 8000 (at most 50000). Copies of the same model are drawn instanced, so many copies are
@@ -144,6 +147,9 @@ function models.mirror(model, clip, name) end
 ---@param yaw? number Degrees (default 0)
 ---@param scale? Vec|number One number or per axis (default 1)
 function models.move(inst, pos, yaw, scale) end
+
+---
+function models.name() end
 
 --- Plays one of the model's clips (models.clips lists them; numbers start at 1). For blending,
 --- layers and events, see anim.* (docs/ANIMATION.md).

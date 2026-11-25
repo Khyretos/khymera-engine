@@ -92,7 +92,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | anim_demo | 7 of 40 | 0 | 0 | 33 | AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | audio_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls |
 | biomes | 15 of 40 | 1 | 0 | 24 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
-| chaos_buddies | 17 of 40 | 0 | 0 | 23 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus |
+| chaos_buddies | 18 of 40 | 0 | 0 | 22 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus |
 | character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
@@ -161,7 +161,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Wind on plants (`wind`) | 9 of 42 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
 | Lamps (`lights`) | 10 of 42 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
 | Bounce light (`gi`) | 4 of 42 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
-| Decals and dents (`decals`) | 7 of 42 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
+| Decals and dents (`decals`) | 8 of 42 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
 | Vehicles (`vehicles`) | 3 of 42 | cars with tyres, engines and gears (kke::Vehicle) |
 | Combat (`combat`) | 5 of 42 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles) |
 | Items in hand (`items`) | 19 of 42 | things a character holds or carries (Equipment, Inventory) |
@@ -281,7 +281,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | anim_demo | no | no | no | no | no | no |
 | audio_demo | no | no | yes | no | no | no |
 | biomes | no | no | yes | no | no | no |
-| chaos_buddies | yes | yes | yes | no | no | no |
+| chaos_buddies | yes | yes | yes | no | yes | no |
 | character_creator | no | no | no | no | no | no |
 | climb_race | no | no | yes | no | no | no |
 | cloth_demo | no | no | no | no | no | no |
@@ -533,7 +533,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### chaos_buddies
 
-- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Soft bodies, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Combat, Voice chat, Rumble, Save game, Online play.
+- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Soft bodies, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Combat, Voice chat, Rumble, Save game, Online play.
 
 ### character_creator
 

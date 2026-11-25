@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <system_error>
 #include <filesystem>
 #include <fstream>
 #include <iterator>

@@ -193,6 +193,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 
 - [Agents, CLI and MCP](agents.md)
 - [Driving the engine: commands, MCP, live link](../AGENT_TOOLS.md)
+- [The built-in file checker (kke check FILE)](../CODE_CHECK.md)
 - [The AI assistant in the editor](../ASSISTANT.md)
 - [The kke_ tools](../TOOLS.md)
 - [Skills for AI assistants](../skills/make-a-game/SKILL.md)

@@ -50,6 +50,9 @@ function editor.faces(on) end
 ---@param name string The group; slashes nest
 function editor.group(inst, name) end
 
+---
+function editor.groupInfo() end
+
 --- Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
 ---@param light Handle From light.point
 ---@param edit {pos?: Vec, color?: Color, intensity?: number, range?: number} What to change
@@ -105,6 +108,12 @@ function editor.placeHere(asset) end
 --- Redoes the last undone edit.
 ---@return boolean done False when there was nothing to redo
 function editor.redo() end
+
+---
+function editor.rename() end
+
+---
+function editor.renameGroup() end
 
 --- The ids are the palette's (Ctrl+Shift+P shows them in its tooltips, docs/EDITOR.md "Commands and shortcuts"), e.g. scene.frame flies the camera to the selection. False when there is no such command or it is disabled now.
 ---@param command string "scene.frame", "view.assets", "ui.toggle"...
