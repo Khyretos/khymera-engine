@@ -66,7 +66,7 @@ public:
         float stepCrouch = 0.12f; // m the hips may go down for a step (more is a lunge: a nearer tread instead)
         bool cadenceFromClip = false; // CharacterIk: the steps a second are the clip's own (its foot landings), not `cadence`
         float maxCadence = 3.2f;  // the most steps a second a person takes on stairs (speedLimit)
-        float maxCadenceDown = 3.4f; // the most steps a second a person runs down stairs, a tread a step
+        float maxCadenceDown = 2.5f; // the most steps a second the legs follow down stairs, a tread a step (PC film 2026-11-25: at 3.4 on 40 cm treads (1.36 m/s, past runBody) the feet fell 0.5 m behind the body and the trailing foot flicked up; measured 280 hard-break frames, 0 at 2.5)
         float cadence = 2.6f;     // steps a second up or down stairs: a step covers as many treads as that pace needs (1 or 2)
         float stepToSpeed = 0.35f; // m/s: under it both feet stand on each tread
         float swingShare = 0.8f;  // the swing lasts this share of the body's time over the step

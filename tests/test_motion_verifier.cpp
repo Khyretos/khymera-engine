@@ -313,3 +313,29 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
         }
     }
 }
+
+// The walk demo's stairs (riser 20 cm, tread 40 cm) and four other flights, going down at the speed the gait lets (maxCadenceDown x tread): the PC film of
+// 2026-11-25 (walk16 stairs-walk-down) showed the trailing foot flicking to hip height behind the body.
+TEST(MotionSuite, TheWalkDemoStairsDownKeepEachFootNearItsTread) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    const float shapes[][2] = {{0.17f, 0.30f}, {0.20f, 0.40f}, {0.18f, 0.35f}, {0.15f, 0.28f}, {0.22f, 0.25f}};
+    for (const auto& sh : shapes) {
+        kke::LocomotionScenario sc;
+        char name[64];
+        std::snprintf(name, sizeof(name), "walkdemo-down-r%.0f-t%.0f", double(sh[0] * 100), double(sh[1] * 100));
+        sc.name = name;
+        sc.stepHeight = -sh[0];
+        sc.tread = sh[1];
+        sc.stairs = 8;
+        sc.speed = 3.0f; // (the runner holds it to the gait's limit)
+        sc.seconds = 5.0f;
+        kke::MotionVerifier::Report r;
+        ASSERT_TRUE(kke::runLocomotionScenario(ual(), sc, r));
+        uint64_t hard = 0;
+        for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch) hard += v.frames;
+        std::printf("[ walkdemo ] %s hard %llu twitch %llu even %.0f%% kept %.0f%%\n", name, (unsigned long long)hard, (unsigned long long)r.count(kke::MotionVerifier::Kind::Twitch), r.stepEvenness * 100.0, r.speedKept * 100.0);
+        // Before: 3.4 steps/s, 221 hard-break frames on the 20/40 flight, evenness 62%. Now the legs keep up.
+        EXPECT_LE(hard, 70u) << name;
+        EXPECT_GE(r.stepEvenness, 0.9) << name;
+    }
+}
