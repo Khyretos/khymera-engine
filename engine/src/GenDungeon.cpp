@@ -431,6 +431,13 @@ bool placeFromMission(Context& ctx) {
     l.stats["mission-steps"] = static_cast<double>(mission.graph.size());
     l.stats["mission-acts"] = mission.levels;
     l.stats["mission-locks"] = static_cast<double>(lockOrder.size());
+    // Task 172c: the side rooms the mission hangs off its acts are where the way forks (the rules stage adds them to "forks").
+    int sideRoomsMade = 0;
+    for (int i = 0; i < static_cast<int>(mission.graph.size()); ++i) {
+        const std::vector<std::string>& tags = mission.graph.node(i).tags;
+        sideRoomsMade += std::find(tags.begin(), tags.end(), "side") != tags.end() ? 1 : 0;
+    }
+    l.stats["side-rooms"] = sideRoomsMade;
     l.notes.push_back("mission grammar: " + std::to_string(mission.graph.size()) + " steps in " + std::to_string(mission.levels) + " acts, laid out in " + std::to_string(space->attempts) + " try(s)");
     return true;
 }

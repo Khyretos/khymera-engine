@@ -541,6 +541,17 @@ TEST(DungeonRules, HardAndEpicMissionsForkAndLoop) {
     EXPECT_GE(loops, spaces / 2) << "loops back";
 }
 
+// Task 172c (PC, ./kke gen dungeon --tier hard --mission grammar, seeds 7 and 42): the side rooms were on the map but the
+// stats said "forks 0": the counter only knew the rule book's sections. A mission's side rooms count as forks now.
+TEST(DungeonRules, AHardGrammarDungeonCountsItsSideRoomsAsForks) {
+    for (const int seed : { 7, 42 }) {
+        const gen::Result r = make({ {"tier", "hard"}, {"mission", "grammar"}, {"seed", std::to_string(seed)} });
+        ASSERT_TRUE(r.ok) << "seed " << seed << ": " << r.error;
+        EXPECT_GE(stat(r.layout, "side-rooms"), 1) << "seed " << seed;
+        EXPECT_GE(stat(r.layout, "forks"), stat(r.layout, "side-rooms")) << "seed " << seed;
+    }
+}
+
 // Task 172: one-way doors reach the layout as links that keep their direction, and the linearity is reported.
 TEST(DungeonRules, TheMissionsOneWayDoorsAndLinearityReachTheLayout) {
     int oneWays = 0;

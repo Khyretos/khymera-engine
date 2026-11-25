@@ -337,7 +337,9 @@ void runMission(Context& ctx) {
         ctx.note("fork " + std::to_string(f + 1) + ": the ways part at room " + std::to_string(top) + " and meet again between rooms " + std::to_string(bu) + " and " +
                  std::to_string(bv) + (fromLoop ? " (a loop it had)" : " (a link added)") + "; each holds half the seal");
     }
-    l.stats["forks"] = forks;
+    // A mission's side rooms fork the way too (task 172c: the PC's hard grammar dungeons had side rooms and said "forks 0").
+    const auto side = l.stats.find("side-rooms");
+    l.stats["forks"] = forks + (side != l.stats.end() ? static_cast<int>(side->second) : 0);
     // A fortress's floors: each room one up, the same, or one down from the room it opens from.
     if (w.floors > 1) {
         Rng rng = ctx.rng();
