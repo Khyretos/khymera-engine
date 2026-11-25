@@ -5,6 +5,7 @@
 #include "kke/RmlTextSafety.h"
 #include "kke/modules/UiModule.h"
 #include "RmlBackend.h"
+#include "RmlAccess.h"
 
 #include <cmath>
 #include <RmlUi/Core/Context.h>
@@ -30,6 +31,18 @@
 #include <vector>
 
 namespace kke::ui {
+
+bool g_countMutations = false;
+std::unordered_map<const Rml::ElementDocument*, MutationTally>& mutationTally() {
+    static std::unordered_map<const Rml::ElementDocument*, MutationTally> t;
+    return t;
+}
+namespace {
+inline void noted(Rml::Element* e, uint32_t MutationTally::*field) {
+    if (g_countMutations && e) ++(mutationTally()[e->GetOwnerDocument()].*field);
+}
+} // namespace
+
 
 namespace {
 
@@ -169,13 +182,16 @@ float Element::attributeFloat(const std::string& name, float fallback) const {
 }
 bool Element::hasAttribute(const std::string& name) const { return m_e && el(m_e)->HasAttribute(name); }
 void Element::setAttribute(const std::string& name, const std::string& value) const {
-    if (m_e) el(m_e)->SetAttribute(name, value);
+    if (m_e) { noted(el(m_e), &MutationTally::attr); el(m_e)->SetAttribute(name, value); }
 }
 void Element::removeAttribute(const std::string& name) const {
     if (m_e) el(m_e)->RemoveAttribute(name);
 }
 
-bool Element::setProperty(const std::string& name, const std::string& value) const { return m_e && el(m_e)->SetProperty(name, value); }
+bool Element::setProperty(const std::string& name, const std::string& value) const {
+    if (m_e) noted(el(m_e), &MutationTally::property);
+    return m_e && el(m_e)->SetProperty(name, value);
+}
 void Element::removeProperty(const std::string& name) const {
     if (m_e) el(m_e)->RemoveProperty(name);
 }
@@ -191,11 +207,11 @@ std::string Element::localProperty(const std::string& name) const {
 }
 
 void Element::setMarkup(const std::string& markup) const {
-    if (m_e) el(m_e)->SetInnerRML(markup);
+    if (m_e) { noted(el(m_e), &MutationTally::markup); el(m_e)->SetInnerRML(markup); }
 }
 std::string Element::markup() const { return m_e ? el(m_e)->GetInnerRML() : std::string(); }
 void Element::setText(const std::string& text) const {
-    if (m_e) el(m_e)->SetInnerRML(escapeRmlText(text));
+    if (m_e) { noted(el(m_e), &MutationTally::text); el(m_e)->SetInnerRML(escapeRmlText(text)); }
 }
 std::string Element::text() const {
     auto* t = m_e ? dynamic_cast<Rml::ElementText*>(el(m_e)) : nullptr;
@@ -203,7 +219,7 @@ std::string Element::text() const {
 }
 
 void Element::setClass(const std::string& name, bool on) const {
-    if (m_e) el(m_e)->SetClass(name, on);
+    if (m_e) { noted(el(m_e), &MutationTally::cls); el(m_e)->SetClass(name, on); }
 }
 bool Element::hasClass(const std::string& name) const { return m_e && el(m_e)->IsClassSet(name); }
 std::string Element::classes() const { return m_e ? el(m_e)->GetClassNames() : std::string(); }
@@ -230,10 +246,11 @@ Element Element::add(const std::string& tag) const {
     if (!m_e) return {};
     Rml::ElementDocument* d = el(m_e)->GetOwnerDocument();
     if (!d) return {};
+    noted(el(m_e), &MutationTally::add);
     return fromNative(el(m_e)->AppendChild(d->CreateElement(tag)));
 }
 void Element::remove(Element child) const {
-    if (m_e && child.m_e) el(m_e)->RemoveChild(el(child.m_e));
+    if (m_e && child.m_e) { noted(el(m_e), &MutationTally::remove); el(m_e)->RemoveChild(el(child.m_e)); }
 }
 Document Element::document() const { return Document::fromNative(m_e ? el(m_e)->GetOwnerDocument() : nullptr); }
 

@@ -2,6 +2,7 @@
 #include "kke/modules/UiModule.h"
 #include "kke/Text.h"
 #include "RmlAccess.h"
+#include <unordered_map>
 #include "kke/Parse.h"
 #include "kke/InputKeys.h"
 #include "kke/ui/Page.h"
@@ -734,6 +735,9 @@ void UiModule::renderUi() {
         if (m_beforeLayout[i].second) m_beforeLayout[i].second();
     const uint64_t a2 = counting ? alloc::thisThread().count : 0;
     const auto t2 = Clock::now();
+    ui::g_countMutations = counting;
+    std::unordered_map<const Rml::ElementDocument*, ui::MutationTally> changed;
+    if (counting) changed.swap(ui::mutationTally()); // what the game changed since the last Update, by document
     m_state->context->Update();
     if (counting) {
         const auto t3 = Clock::now();
@@ -752,6 +756,17 @@ void UiModule::renderUi() {
             };
             for (int d = 0; d < m_state->context->GetNumDocuments(); ++d) walk(m_state->context->GetDocument(d));
             log::get(name())->info("UI slow RmlUi Update: {:.1f} ms (frame {} of this report window, {} elements in all documents)", upd, m_allocFrames, total);
+            for (const auto& [doc, t] : changed) { // a change dirties the whole document it is in: which document, and what changed
+                size_t n = 0;
+                std::function<void(Rml::Element*)> w = [&](Rml::Element* e) {
+                    ++n;
+                    for (int k = 0; k < e->GetNumChildren(true); ++k) w(e->GetChild(k));
+                };
+                if (doc) w(const_cast<Rml::ElementDocument*>(doc));
+                log::get(name())->info("UI slow frame: changed in {} ({} elements): markup {}, text {}, property {}, class {}, attribute {}, added {}, removed {}", doc ? doc->GetSourceURL() : std::string("?"), n,
+                                       t.markup, t.text, t.property, t.cls, t.attr, t.add, t.remove);
+            }
+            if (changed.empty()) log::get(name())->info("UI slow frame: nothing was changed through the UI facade before this Update (a first layout, new glyphs or an RmlUi-internal change)");
         }
         m_updateOver1 += upd > 1.0;
         m_updateOver2 += upd > 2.0;
