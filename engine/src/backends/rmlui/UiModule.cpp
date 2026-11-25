@@ -744,6 +744,15 @@ void UiModule::renderUi() {
         const double upd = ms(t2, t3);
         m_msUpdate += upd;
         m_msUpdateMax = std::max(m_msUpdateMax, upd);
+        if (upd > 6.0) { // a slow one: when, and what the panel did around it (DemoPanel logs its builds and culling the same way)
+            size_t total = 0;
+            std::function<void(Rml::Element*)> walk = [&](Rml::Element* e) {
+                ++total;
+                for (int k = 0; k < e->GetNumChildren(true); ++k) walk(e->GetChild(k));
+            };
+            for (int d = 0; d < m_state->context->GetNumDocuments(); ++d) walk(m_state->context->GetDocument(d));
+            log::get(name())->info("UI slow RmlUi Update: {:.1f} ms (frame {} of this report window, {} elements in all documents)", upd, m_allocFrames, total);
+        }
         m_updateOver1 += upd > 1.0;
         m_updateOver2 += upd > 2.0;
         const uint64_t a3 = alloc::thisThread().count;

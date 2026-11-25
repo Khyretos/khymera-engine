@@ -395,6 +395,7 @@ std::string DemoPanelModule::prompts(const std::string& text) const {
 
 void DemoPanelModule::build() {
     m_dirty = false;
+    if (alloc::tracking()) log::get(name())->info("Panel built again ({} rows)", m_rows.size()); // KKE_ALLOC_STATS: a build costs a whole layout
     if (!m_rowsEl) return;
     for (Row& r : m_rows) {
         r.el = r.value = r.fill = r.countEl = nullptr;
@@ -877,6 +878,7 @@ void DemoPanelModule::refresh() {
         static const size_t minRows = [] { const char* v = std::getenv("KKE_PANEL_CULL_ROWS"); return v && *v ? size_t(std::max(0, std::atoi(v))) : size_t(24); }();
         cull = page > 1.0f && m_rows.size() > minRows; // short panels are cheap whole (KKE_PANEL_CULL_ROWS=<n> to try it on a short one)
     }
+    size_t culledNow = 0, broughtBack = 0;
     for (size_t i = 0; i < m_rows.size(); ++i) {
         Row& r = m_rows[i];
         if (!r.el) continue;
@@ -893,11 +895,13 @@ void DemoPanelModule::refresh() {
             if (!r.culled && rb.height > 0.0f) r.measured = r.el.height(ui::Area::Content);
             if (far && !r.culled && r.measured > 0.0f) {
                 r.culled = true;
+                ++culledNow;
                 r.shown.clear();
                 r.el.setProperty("height", std::to_string(r.measured) + "px");
                 r.el.setClass("culled", true);
             } else if (!far && r.culled) {
                 r.culled = false;
+                ++broughtBack;
                 r.el.setProperty("height", "auto");
                 r.el.setClass("culled", false);
             }
@@ -962,6 +966,7 @@ void DemoPanelModule::refresh() {
             r.fill.setProperty("width", pct);
         }
     }
+    if ((culledNow || broughtBack) && alloc::tracking()) log::get(name())->info("Panel rows held empty {}, brought back {}", culledNow, broughtBack);
     // KKE_ALLOC_STATS=1: how many rows the panel rewrote (each rewrite makes RmlUi lay the panel out again), logged every 300 frames.
     if (alloc::tracking() && ++m_refreshFrames >= 300) {
         size_t visible = 0, culled = 0;
