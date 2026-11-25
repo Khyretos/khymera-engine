@@ -22,7 +22,7 @@ functions:
     kke-materials.json gives and Unity's import scale. Loading the same model twice gives the same id.
   params: [{name: name, type: string, doc: "Asset name or relative path"}]
   returns:
-  - {name: model, type: ModelId|nil, doc: "For spawn, clips, bounds..."}
+  - {name: model, type: ModelId, doc: "For spawn, clips, bounds... (nil when not found: the reason, the second value, also goes to Problems)"}
   - {name: reason, type: string|nil, doc: "Not found, or which packs have that name"}
   errors: ["must be an asset name or a relative path inside the game's folder"]
   example: local crate = models.load("SM_Prop_Crate_01")

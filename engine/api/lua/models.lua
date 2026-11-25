@@ -115,7 +115,7 @@ function models.limit(n) end
 --- ("unity:Low Poly Medieval Weapons/PT_Longsword" finds PT_Longsword_01.fbx), with the textures its
 --- kke-materials.json gives and Unity's import scale. Loading the same model twice gives the same id.
 ---@param name string Asset name or relative path
----@return ModelId|nil model For spawn, clips, bounds...
+---@return ModelId model For spawn, clips, bounds... (nil when not found: the reason, the second value, also goes to Problems)
 ---@return string|nil reason Not found, or which packs have that name
 function models.load(name) end
 
