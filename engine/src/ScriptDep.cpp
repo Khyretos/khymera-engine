@@ -165,6 +165,7 @@ void bindLua(ScriptVM& vm) {
             withSpace = o.value("space", false);
             spaceOpt.seed = o.value("seed", static_cast<uint64_t>(1));
             spaceOpt.loops = o.value("loops", 0.5f);
+            spaceOpt.oneWays = o.value("oneWays", 0.0f);
             if (o.contains("grammar")) {
                 nlohmann::json data = o["grammar"];
                 if (data.is_string()) {

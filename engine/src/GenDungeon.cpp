@@ -371,6 +371,7 @@ bool placeFromMission(Context& ctx) {
     dep::mission::SpaceOptions so;
     so.seed = mo.seed;
     so.loops = static_cast<float>(p.real("loops") == 0.25 ? 0.5 : p.real("loops"));
+    so.oneWays = static_cast<float>(p.real("oneWays"));
     auto space = std::make_shared<dep::mission::Space>(dep::mission::mapMission(mission, so));
     if (!space->ok) { ctx.fail("the mission could not be laid out: " + space->error); return false; }
     // The locks get key levels 1..9 in the order of play (more than nine share levels: a key then opens more than one door).
@@ -499,11 +500,13 @@ void linkRooms(Context& ctx) {
     best[0] = 0;
     std::vector<std::vector<int>> adj(static_cast<size_t>(n));
     auto linked = [&](int a, int b) { return std::find(adj[static_cast<size_t>(a)].begin(), adj[static_cast<size_t>(a)].end(), b) != adj[static_cast<size_t>(a)].end(); };
-    auto link = [&](int a, int b, bool loop) {
+    auto link = [&](int a, int b, bool loop, bool oneWay = false) {
         Link k;
-        k.a = std::min(a, b);
-        k.b = std::max(a, b);
+        // A one-way door keeps its direction (a to b); the rest are kept with the lower room first.
+        k.a = oneWay ? a : std::min(a, b);
+        k.b = oneWay ? b : std::max(a, b);
         k.loop = loop;
+        k.oneWay = oneWay;
         l.links.push_back(k);
         adj[static_cast<size_t>(a)].push_back(b);
         adj[static_cast<size_t>(b)].push_back(a);
@@ -527,7 +530,7 @@ void linkRooms(Context& ctx) {
     if (fromMission) {
         // Task 213c: the doors are the mission space's (its loops included); the entrance and the closed boss room are its.
         for (const dep::mission::Door& d : rs.space->doors) {
-            link(d.a, d.b, d.loop);
+            link(d.a, d.b, d.loop, d.oneWay);
             if (!d.lock.empty()) l.links.back().lock = rs.lockLevel[d.lock]; // the mission's lock: the rules stage puts the door on its corridor
         }
     }
@@ -598,6 +601,10 @@ void linkRooms(Context& ctx) {
     l.startCell = rs.rooms[static_cast<size_t>(rs.entrance)].mid();
     l.endCell = rs.rooms[static_cast<size_t>(rs.boss)].mid();
     l.stats["links"] = static_cast<double>(l.links.size());
+    if (fromMission) {
+        l.stats["linearity"] = rs.space->linearity;
+        l.stats["oneWayDoors"] = static_cast<double>(std::count_if(l.links.begin(), l.links.end(), [](const Link& k) { return k.oneWay; }));
+    }
     l.stats["loops"] = static_cast<double>(std::count_if(l.links.begin(), l.links.end(), [](const Link& k) { return k.loop; }));
     l.stats["depth"] = maxDepth;
 }
@@ -905,6 +912,7 @@ Generator dungeonGenerator() {
         Param::integer("rooms", 10, 2, 80, "rooms wanted (fewer when they don't fit)"),
         Param::integer("roomMin", 4, 2, 30, "smallest room side, cells"),
         Param::integer("roomMax", 8, 2, 30, "largest room side, cells"),
+        Param::real("oneWays", 0.0, 0.0, 1.0, "with the mission grammar: chance a loop door is one-way, a drop back towards the entrance (task 172)"),
         Param::real("loops", 0.25, 0.0, 1.0, "chance a room also joins a near room: 0 a tree, 1 many ways round"),
         Param::integer("torchEvery", 6, 0, 64, "a torch every this many corridor cells (0 none)"),
     };

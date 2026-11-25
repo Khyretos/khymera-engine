@@ -47,6 +47,7 @@ struct Door {
     int a = 0, b = 0;
     std::string lock;               // the lock node's id, "" for an open door
     bool loop = false;
+    bool oneWay = false;            // only from a to b (task 172): a loop door that drops back towards the entrance, never a way forward
 };
 
 // One thing the space is checked for.
@@ -60,6 +61,7 @@ struct SpaceFinding {
 struct SpaceOptions {
     uint64_t seed = 1;
     float loops = 0.5f;             // chance each possible loop is joined
+    float oneWays = 0.0f;           // chance each loop door is one-way, from the deeper room back to the shallower (0-1; the main ways never are)
     int tries = 200;                // seeds tried before giving up
 };
 
@@ -69,6 +71,10 @@ struct Space {
     std::vector<Room> rooms;        // rooms[0] is the entrance
     std::vector<Door> doors;
     int boss = -1;                  // the room of the goal
+    // How straight the dungeon is (task 172, after Metazelda): the rooms on the shortest way from the entrance to the boss divided by all rooms.
+    // 1 is a corridor of rooms; low is a maze of side rooms.
+    float linearity = 0.0f;
+    int shortestWay = 0;            // rooms on that shortest way, entrance and boss included
     std::vector<SpaceFinding> findings;
     int attempts = 0;
     std::string error;

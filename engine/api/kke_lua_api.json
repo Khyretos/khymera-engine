@@ -9102,7 +9102,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptDep.cpp:196"
+      "engine/src/ScriptDep.cpp:197"
      ],
      "stability": "stable",
      "example": "for _, k in ipairs(dep.kinds().nodes) do print(k) end\n"
@@ -9176,6 +9176,13 @@
          "optional": true,
          "default": "0.5",
          "doc": "With space: how many loops are joined (0-1)"
+        },
+        {
+         "name": "oneWays",
+         "type": "number",
+         "optional": true,
+         "default": "0",
+         "doc": "With space: chance a loop door is one-way, back towards the entrance (0-1)"
         }
        ]
       }

@@ -234,6 +234,25 @@ struct Builder {
         }
     }
 
+    // Task 172: some loop doors become one-way, from the deeper room back to the shallower one.
+    void makeOneWays(float chance) {
+        if (chance <= 0.0f) return;
+        std::vector<int> depth(s.rooms.size(), -1);
+        depth[0] = 0;
+        std::vector<int> todo = {0};
+        for (size_t i = 0; i < todo.size(); ++i)
+            for (const Door& d : s.doors) {
+                if (d.a == todo[i] && depth[static_cast<size_t>(d.b)] < 0) { depth[static_cast<size_t>(d.b)] = depth[static_cast<size_t>(d.a)] + 1; todo.push_back(d.b); }
+                if (d.b == todo[i] && depth[static_cast<size_t>(d.a)] < 0) { depth[static_cast<size_t>(d.a)] = depth[static_cast<size_t>(d.b)] + 1; todo.push_back(d.a); }
+            }
+        for (Door& d : s.doors) {
+            if (!d.loop || depth[static_cast<size_t>(d.a)] == depth[static_cast<size_t>(d.b)]) continue;
+            if (static_cast<float>(rng.below(1000)) / 1000.0f >= chance) continue;
+            if (depth[static_cast<size_t>(d.a)] < depth[static_cast<size_t>(d.b)]) std::swap(d.a, d.b);
+            d.oneWay = true;
+        }
+    }
+
     // Rooms reached from the entrance with the keys met on the way; `banned` is a lock that may not be opened.
     std::set<int> reach(const std::string& banned) const {
         std::set<int> seen = {0};
@@ -267,6 +286,20 @@ struct Builder {
         return seen;
     }
 
+    // Task 172: the linearity, from the shortest way entrance to boss (breadth first over every door).
+    void measure() {
+        std::vector<int> dist(s.rooms.size(), -1);
+        dist[0] = 0;
+        std::vector<int> todo = {0};
+        for (size_t i = 0; i < todo.size(); ++i)
+            for (const Door& d : s.doors) {
+                if (d.a == todo[i] && dist[static_cast<size_t>(d.b)] < 0) { dist[static_cast<size_t>(d.b)] = dist[static_cast<size_t>(d.a)] + 1; todo.push_back(d.b); }
+                if (d.b == todo[i] && dist[static_cast<size_t>(d.a)] < 0) { dist[static_cast<size_t>(d.a)] = dist[static_cast<size_t>(d.b)] + 1; todo.push_back(d.a); }
+            }
+        s.shortestWay = s.boss >= 0 && dist[static_cast<size_t>(s.boss)] >= 0 ? dist[static_cast<size_t>(s.boss)] + 1 : 0;
+        s.linearity = s.rooms.empty() ? 0.0f : static_cast<float>(s.shortestWay) / static_cast<float>(s.rooms.size());
+    }
+
     void check() {
         auto add = [&](const char* rule, bool ok, const std::string& why) { s.findings.push_back({rule, ok, why}); };
         const std::set<int> all = reach("");
@@ -285,6 +318,24 @@ struct Builder {
             int deg = 0;
             for (const Door& d : s.doors) if (d.a == it->second || d.b == it->second) ++deg;
             if (deg != 1) { deadEnds = false; which = from; }
+        }
+        // Task 172: one-way doors never trap anyone: walking only the allowed ways (locks ignored) every room is still reached from the entrance
+        // and the entrance from every room.
+        {
+            auto walk = [&](bool forward) {
+                std::set<int> seen = {0};
+                std::vector<int> todo = {0};
+                for (size_t i = 0; i < todo.size(); ++i)
+                    for (const Door& d : s.doors)
+                        for (int dir = 0; dir < 2; ++dir) {
+                            if (d.oneWay && dir == (forward ? 1 : 0)) continue;
+                            const int from = dir ? d.b : d.a, to = dir ? d.a : d.b;
+                            if (from == todo[i] && !seen.count(to)) { seen.insert(to); todo.push_back(to); }
+                        }
+                return seen.size();
+            };
+            const bool fine = walk(true) == s.rooms.size() && walk(false) == s.rooms.size();
+            add("one-way-no-trap", fine, fine ? "with the one-way doors, every room is still reached and left" : "a one-way door traps someone");
         }
         add("key-dead-end", deadEnds, deadEnds ? "every key behind its test sits in a dead end" : "the room of '" + which + "' is not a dead end");
         bool before = true;
@@ -349,11 +400,13 @@ nlohmann::json Space::toJson() const {
     j["ok"] = ok;
     j["boss"] = boss;
     j["attempts"] = attempts;
+    j["linearity"] = linearity;
+    j["shortestWay"] = shortestWay;
     nlohmann::json rs = nlohmann::json::array();
     for (const Room& r : rooms) rs.push_back({{"x", r.x}, {"y", r.y}, {"nodes", r.nodes}, {"locks", r.locks}, {"sealed", r.sealed}});
     j["rooms"] = rs;
     nlohmann::json ds = nlohmann::json::array();
-    for (const Door& d : doors) ds.push_back({{"a", d.a}, {"b", d.b}, {"lock", d.lock}, {"loop", d.loop}});
+    for (const Door& d : doors) ds.push_back({{"a", d.a}, {"b", d.b}, {"lock", d.lock}, {"loop", d.loop}, {"oneWay", d.oneWay}});
     j["doors"] = ds;
     nlohmann::json fs = nlohmann::json::array();
     for (const SpaceFinding& f : findings) fs.push_back({{"rule", f.rule}, {"ok", f.ok}, {"why", f.why}});
@@ -372,6 +425,8 @@ Space mapMission(const Mission& mission, const SpaceOptions& options) {
         b.s.attempts = attempt + 1;
         if (!b.build()) { last = b.s; continue; }
         b.reconnectLoops();
+        b.makeOneWays(options.oneWays);
+        b.measure();
         b.check();
         last = b.s;
         if (last.ok) return last;

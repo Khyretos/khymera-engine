@@ -168,6 +168,15 @@ entrance. `Space::ascii()` draws it (`E` entrance, `B` boss, `k` a sealed dead e
 - **Checks in the space.** Every room reachable with the keys picked up on the way, the boss reachable, the boss room
   closed, each key room a dead end, each lock's key reachable without crossing that lock. When one fails the next seed is tried.
 
+- **One-way doors (task 172).** With `oneWays` (0-1) each loop door may become one-way: it drops from the deeper room back
+  towards the entrance, so it is a shortcut home and never a way forward. Only loop doors qualify (never a locked door or
+  the boss room's), so the main ways stay two-way, and a check (`one-way-no-trap`) walks only the allowed ways to prove every
+  room is still reached and left. In the dungeon generator the link keeps its direction (`Link::oneWay`, from `a` to `b`).
+- **Linearity (task 172, after Metazelda).** `Space::linearity` is the rooms on the shortest way from the entrance to the boss
+  divided by all rooms: 1 is a corridor of rooms, low is a maze of side rooms. It counts every door, so it ignores the detours
+  the keys force; the dungeon generator reports it as the stat `linearity`, with `oneWayDoors`. Measured (20 spaces a tier, 1
+  player): easy 0.86, medium 0.89, hard 0.85, epic 0.79.
+
 Measured on this build: 240 of 240 missions (4 tiers, 1 and 3 players, 30 seeds) got a space that passes; on average 1.7
 seeds were needed, at most 26. [theory]: nothing here has been played.
 

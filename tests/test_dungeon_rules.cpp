@@ -518,6 +518,27 @@ TEST(DungeonRules, TheMissionGrammarShapesTheRoomsAndDoors) {
     EXPECT_EQ(stat(make({ {"tier", "easy"}, {"seed", "3"} }).layout, "mission-steps"), 0);
 }
 
+// Task 172: one-way doors reach the layout as links that keep their direction, and the linearity is reported.
+TEST(DungeonRules, TheMissionsOneWayDoorsAndLinearityReachTheLayout) {
+    int oneWays = 0;
+    for (const char* tier : {"hard", "epic"}) {
+        for (int seed = 1; seed <= 12; ++seed) {
+            const gen::Result r = make({ {"tier", tier}, {"mission", "grammar"}, {"oneWays", "1"}, {"loops", "1"}, {"seed", std::to_string(seed)} });
+            ASSERT_TRUE(r.ok) << tier << " seed " << seed << ": " << r.error;
+            const double lin = stat(r.layout, "linearity");
+            EXPECT_GT(lin, 0.0);
+            EXPECT_LE(lin, 1.0);
+            int counted = 0;
+            for (const gen::Link& k : r.layout.links) counted += k.oneWay ? 1 : 0;
+            EXPECT_EQ(counted, static_cast<int>(stat(r.layout, "oneWayDoors")));
+            oneWays += counted;
+            std::string why;
+            EXPECT_TRUE(allRulesPass(r.layout, &why)) << tier << " seed " << seed << ": " << why;
+        }
+    }
+    EXPECT_GT(oneWays, 0);
+}
+
 // Task 213c, the rest: the mission's own locks, keys and challenges drive the layout.
 TEST(DungeonRules, TheMissionsKeysLocksAndChallengesBecomeTheLayouts) {
     int locksSeen = 0, keysSeen = 0, slaySeen = 0;
