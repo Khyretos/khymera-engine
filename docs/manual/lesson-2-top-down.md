@@ -338,6 +338,13 @@ end)
 3. Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
    With 5 of 5, **E** shows "Level won!".
 
+## What it looks like (headless, frame-locked)
+
+**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.
+
+![The finished top-down game: the bean, a sword, red beans, the coin counter and the credit](lessons-media/lesson2-headless.jpg)
+*The finished top-down game: the bean, a sword, red beans, the coin counter and the credit*
+
 ## Make a mistake on purpose, and fix it
 
 Programmers make small mistakes all the time. Reading the message is a skill, so let us make one on purpose.

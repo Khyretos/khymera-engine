@@ -1256,8 +1256,8 @@ def lesson1_full(r):
 
 
 def lesson0d(r):
-    """Lesson 0d: the floor and cube of 0b, delete the cube, type the player script, Play with held arrows and Space, the mistake and the fix.
-    The cube's place is read from the camera, which the script keeps at the cube + (0, 6, 9)."""
+    """Lesson 0d: the floor and cube of 0b, Add component > Script on the cube, the player lines typed into the editor's frame, Play with held
+    arrows and Space, the mistake and the fix. The cube's place is read from the camera, which the script keeps at the cube + (0, 6, 9)."""
     import re
     lab = Lab(r)
     if not new_blank(r, "lesson_0d_player"):
@@ -1265,55 +1265,74 @@ def lesson0d(r):
     if not lab.add("Plane", "setup: the floor of lesson 0b"):
         return
     cube = lab.add("Cube", "setup: the cube of lesson 0b")
-    if cube:
-        lab.rigid_body("setup: Rigid body")
+    if not cube:
+        return
+    three = lab.triple(None)
+    if three:
+        lab.number(three[1], "3", "setup: the cube at height 3")
+    lab.rigid_body("setup: Rigid body")
     pick_row(lab, "Cube", "step 1: click Cube")
     r.ed.settle(20)
     r.shot("cube-picked")
-    r.ed.key("Delete")
-    r.ed.settle(30)
-    r.shot("cube-deleted")
-    lab.say("after Delete, Cube rows: " + str(len(lab.row(text="Cube"))))
-    r.ed.key("s", "ctrl")
-    r.ed.settle(20)
-    if not r.click("Code", step="step 3: the Code view"):
+    lab.scroll_to("Add component", "step 2")
+    if not lab.press(lab.named("Add component", popup=False), "step 2: Add component", "'Add component' in the Inspector"):
         return
-    r.ed.settle(30)
-    r.shot("code-view")
-    script = re.findall(r"```lua\n(.*?)\n```", (pathlib.Path(__file__).resolve().parents[2] / "docs" / "manual" / "lesson-0d-make-the-cube-a-player.md").read_text(), re.S)[0]
+    r.ed.settle(12)
+    r.shot("component-menu-script")
+    if not lab.press(lab.named("Script", popup=True), "step 2: Script", "'Script' in the Add component menu"):
+        return
+    r.ed.settle(60)
+    r.shot("script-opened")
+    blocks = re.findall(r"```lua\n(.*?)\n```", (pathlib.Path(__file__).resolve().parents[2] / "docs" / "manual" / "lesson-0d-make-the-cube-a-player.md").read_text(), re.S)
+    keys, update = blocks[0], blocks[1]
 
     def saved():
-        return lab.project_file("scripts", "main.lua").read_text()
+        return lab.project_file("scripts", "cube.lua").read_text()
 
-    def end_of_text():
+    lab.say("cube.lua as the editor made it: " + saved().replace("\n", " / ")[:700])
+
+    def end_of_line(index):
         r.ed.click_at(900, 600)
         r.ed.settle(8)
-        r.ed.key("End", "ctrl")
+        r.ed.key("Home", "ctrl")
+        for _ in range(index):
+            r.ed.key("Down")
+        r.ed.key("End")
         r.ed.settle(5)
+
+    def insert(block, after, tag):
+        at = next((i for i, l in enumerate(saved().split("\n")) if l.strip().startswith(after)), None)
+        if at is None:
+            r.gap(tag, f"a line starting '{after}'", "not in cube.lua")
+            return False
+        end_of_line(at)
+        for line in block.split("\n"):
+            r.ed.key("Return")
+            r.ed.type(line)
+        r.ed.settle(20)
+        r.shot(tag)
+        r.ed.key("s", "ctrl")
+        r.ed.settle(90)
+        want = [l.strip() for l in block.split("\n") if l.strip()]
+        have = [l.strip() for l in saved().split("\n") if l.strip()]
+        ok = any(have[i:i + len(want)] == want for i in range(len(have)))
+        lab.say(f"{tag}: the block on disk as typed: {ok}; problems {r.ed.problems()[:2]}")
+        if not ok:
+            (r.out / f"cube-after-{tag}.lua").write_text(saved())
+        return ok
+
+    if not (insert(keys, "-- copy is", "typed-keys") and insert(update, "update = function(copy, dt)", "typed-update")):
+        (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+        return
+    (r.out / "cube-final.lua").write_text(saved())
+
+    def hold(key, frames):
+        r.ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 3}], timeout=120.0)
 
     def place():
         out = lab.lua("local p = camera.position(); print('UT', p.x, p.y, p.z)")
         m = re.search(r"UT[\s,]+(-?[\d.e+-]+)[\s,]+(-?[\d.e+-]+)[\s,]+(-?[\d.e+-]+)", out)
         return (round(float(m.group(1)), 2), round(float(m.group(2)) - 6, 2), round(float(m.group(3)) - 9, 2)) if m else out[:100]
-
-    end_of_text()
-    r.ed.key("Return")
-    r.ed.key("Return")
-    for line in script.split("\n"):
-        if line:
-            r.ed.type(line)
-        r.ed.key("Return")
-    r.ed.settle(20)
-    r.shot("typed")
-    r.ed.key("s", "ctrl")
-    r.ed.settle(90)
-    want = [l.strip() for l in script.split("\n") if l.strip()]
-    have = [l.strip() for l in saved().split("\n") if l.strip()]
-    lab.say(f"script on disk exactly as typed: {any(have[i:i + len(want)] == want for i in range(len(have)))}; problems {r.ed.problems()[:2]}")
-    r.shot("saved")
-
-    def hold(key, frames):
-        r.ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 3}], timeout=120.0)
 
     def play_run(tag, step):
         got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
@@ -1340,17 +1359,14 @@ def lesson0d(r):
     play_run("play", "step 5: Play")
 
     def change(old, new, tag):
-        r.click("Code", step="the Code view")
+        r.click("Code", step="the Code view") if not r.ed.frame().find(text="cube.lua") else None
         r.ed.settle(30)
         lines = saved().split("\n")
         at = next((i for i, l in enumerate(lines) if l.strip() == old), None)
         if at is None:
-            r.gap(tag, f"the line {old}", "not in main.lua")
+            r.gap(tag, f"the line {old}", "not in cube.lua")
             return False
-        end_of_text()
-        for _ in range(len(lines) - 1 - at):
-            r.ed.key("Up")
-        r.ed.key("End")
+        end_of_line(at)
         keep = "local up = "
         for _ in range(len(old) - len(keep)):
             r.ed.key("Backspace")
@@ -1411,6 +1427,7 @@ def lesson6(r):
     r.ed.settle(30)
     r.shot("export-window")
     lab.dump("export-window")
+    lab.say(f"as it opens: Export button on screen {bool([i for i in lab.vis() if i.text == 'Export' and 'export' in i.window.lower()])}")
 
     def texts():
         return [i.text for i in lab.vis() if "export" in i.window.lower() and i.text]
@@ -1458,7 +1475,14 @@ def lesson6(r):
     if lab.press([i for i in lab.vis() if i.text == "Include assets"], "step 5: Include assets", "an 'Include assets' button"):
         r.ed.settle(10)
         r.shot("include-assets")
-    where = pathlib.Path(os.environ["LESSONS_EXPORT_REPO"])
+    # where an export lands: a source checkout's dist/ (LESSONS_EXPORT_REPO), else the person's own "Kreative Kompas Projects/exports"
+    if os.environ.get("LESSONS_EXPORT_REPO"):
+        where = pathlib.Path(os.environ["LESSONS_EXPORT_REPO"])
+        dist = where / "dist"
+    else:
+        env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+        dist = pathlib.Path(env.split("\0HOME=", 1)[1].split("\0", 1)[0]) / "Kreative Kompas Projects" / "exports"
+        where = pathlib.Path(r.bin)
 
     def running():
         out = subprocess.run(["pgrep", "-af", "export_game.py"], capture_output=True, text=True).stdout
@@ -1488,11 +1512,15 @@ def lesson6(r):
                 r.ed.settle(6)
             r.shot(f"{tag}-details")
         lab.dump(f"{tag}-result")
-        got = sorted(str(p.relative_to(where)) for p in (where / "dist").rglob("*") if p.is_file()) if (where / "dist").is_dir() else []
-        lab.say(f"{tag}: files under dist/: {len(got)}; the project's: " + str([g for g in got if "twod_project" in g or "tilesheet" in g or "friend_dungeon" in g.split('/')[-1]][:20]))
+        got = sorted(str(p.relative_to(dist)) for p in dist.rglob("*") if p.is_file()) if dist.is_dir() else []
+        lab.say(f"{tag}: {len(got)} files under {dist}; the project's: " + str([g for g in got if "twod_project" in g or "tilesheet" in g or "friend_dungeon" in g.split('/')[-1]][:20]))
+        keep = os.environ.get("LESSONS_KEEP")
+        if keep and got:   # the test's home folder goes away with the run: keep the export for the check of the exported game
+            shutil.copytree(dist, keep, dirs_exist_ok=True, symlinks=True)
+            lab.say(f"{tag}: export copied to {keep}")
 
     export("first")
-    if not list((where / "dist").rglob("twod_project.json")) if (where / "dist").is_dir() else True:
+    if not (dist.is_dir() and list(dist.rglob("twod_project.json"))):
         if lab.press([i for i in lab.vis() if i.text == "Build it first"], "step 5: untick Build it first", "the 'Build it first' box"):
             r.ed.settle(10)
             export("second")
@@ -1537,7 +1565,7 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     a.bin = a.bin or os.path.join(a.root, "build-release", "bin")
-    if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/":
+    if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
         sys.exit("refusing to run from the shared builds folder: the programs write into it. Copy the build to a throwaway folder first.")
     a.__dict__["out"] = str(out)
     shared = getattr(driver.kkui, "acquire", None)  # the shared mouse protocol (queue, owner file, 30 s pause): kkui.acquire / release
@@ -1566,6 +1594,7 @@ def main():
                 raise
             ed.settle(60)
         r = Run(ed, out, a.lesson)
+        r.bin = os.path.realpath(a.bin)
         LESSONS[a.lesson](r)
         (out / f"gaps-lesson{a.lesson}.json").write_text(json.dumps(r.gaps, indent=1))
     finally:

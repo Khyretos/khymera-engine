@@ -112,6 +112,8 @@ You start from a **Blank** project and finish with the same thing as the **2D to
    them apart at a glance, even if you cannot see colours well. Click **Make dungeon**. The editor says how many rooms, enemies and
    coins it made, and where you start and where the exit is. The same **seed** always makes the same dungeon; **New seed** makes another.
 7. Click **Save** in the 2D tab. The dungeon is kept in your project (`twod_project.json`); the script below reads it.""",
+    pictures=[("lesson2-headless", "The finished top-down game: the bean, a sword, red beans, the coin counter and the credit")],
+    proof="**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.",
     parts=[
         ("what the file is", "Three lines of comment at the very top say what the file is and whose pictures it uses. A line that starts with `--` is a *comment*: words for people, the game skips it. Always keep the credit line: Kenney made these pictures.",
          "-- dungeon_game.lua", "-- Credit:", 0),
@@ -171,6 +173,8 @@ You start from a **Blank** project (or finish lesson 2 first and change its view
    (brown plank): they are drawn as diamonds, and must differ clearly in colour and brightness. Click **Make dungeon**. The rooms
    appear as a diamond. The walls still block on a hidden flat grid.
 7. Click **Save**. The dungeon is kept in the project.""",
+    pictures=[("lesson3-headless", "The finished isometric game on the diamond")],
+    proof="**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.",
     parts=[
         ("what the file is", "Three lines of comment at the very top say what the file is and whose pictures it uses. A line that starts with `--` is a *comment*: words for people, the game skips it. Always keep the credit line: Kenney made these pictures.",
          "-- dungeon_game.lua", "-- Credit:", 0),
@@ -233,6 +237,8 @@ You start from a **Blank** project and finish with the **2D side-scroller** kit.
    they must look different on purpose, different in colour and in brightness. Click **Make dungeon**. A row of chambers made of bricks
    appears, joined by tunnels, with gravity switched on for the dungeon.
 7. Click **Save**.""",
+    pictures=[("lesson4-headless", "The finished side-scroller game: the bean on the brick floor")],
+    proof="**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.",
     parts=[
         ("what the file is", "Three lines of comment at the very top say what the file is and whose pictures it uses. A line that starts with `--` is a *comment*: words for people, the game skips it. Always keep the credit line: Kenney made these pictures.",
          "-- dungeon_game.lua", "-- Credit:", 0),

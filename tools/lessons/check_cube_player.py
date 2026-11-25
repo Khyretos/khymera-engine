@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Runs the player script of docs/manual/lesson-0d-make-the-cube-a-player.md with recorded key presses and checks where the cube goes.
+"""Runs the player script of docs/manual/lesson-0d-make-the-cube-a-player.md (the cube from + Add with a Script component) with
+recorded key presses and checks where the cube goes.
 
     python3 tools/lessons/check_cube_player.py [--bin BUILD_BIN] [--out DIR]
 
 BUILD_BIN is your own build folder, or a throwaway copy of a shared build: never the shared one itself.
 
-The script is cut from the page (first ```lua block), so the page and the check can not drift apart. The scene is what Lesson 0b leaves
+The file is built from the editor's own starter script plus the page's ```lua blocks, so page and check can not drift apart. The scene is what Lesson 0b leaves
 behind (a 10 x 10 floor, a dynamic cube 3 metres up), as prefab files in tools/lessons/cube_player/, spawned by a small main.lua that
 also prints the cube's place every frame. Runs, each on a frame-locked input tape (docs/TEST_HARNESS.md):
 
@@ -28,11 +29,22 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--bin", default=str(ROOT / "build-lessons" / "bin"))
 ap.add_argument("--out", default=None)
 a = ap.parse_args()
-if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/":
+if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
 page = (ROOT / "docs" / "manual" / "lesson-0d-make-the-cube-a-player.md").read_text()
 blocks = re.findall(r"```lua\n(.*?)\n```", page, re.S)
-script, mistake_line = blocks[0], blocks[1].strip()
+keys, update, mistake_line = blocks[0], blocks[1], blocks[2].strip()
+# the file Add component > Script writes for a prefab called "cube", read from the editor's own source so it can not drift
+src = (ROOT / "engine" / "src" / "modules" / "EditorAddUi.cpp").read_text()
+chunk = src[src.index('out << "-- " << next.name'):]
+chunk = chunk[:chunk.index("}\n")]
+starter = "".join(re.findall(r'"((?:[^"\\\n]|\\.)*)"', chunk.replace("<< next.name <<", '<< "cube" <<'))).encode().decode("unicode_escape")
+lines = starter.rstrip("\n").split("\n")
+at_key = next(i for i, l in enumerate(lines) if l.startswith("-- copy is")) + 1
+lines[at_key:at_key] = keys.split("\n")
+at_up = next(i for i, l in enumerate(lines) if l.strip().startswith("update = function(copy, dt)")) + 1
+lines[at_up:at_up] = update.split("\n")
+script = "\n".join(lines)
 GOOD = "local up = speed.y"
 if GOOD not in script or mistake_line == GOOD:
     sys.exit("the page's script no longer has the line its mistake changes: " + GOOD)
@@ -49,15 +61,19 @@ def run(name, text, wall=False):
     project = tmp / name
     shutil.copytree(ROOT / "kits" / "blank", project, ignore=shutil.ignore_patterns("kit.json"))
     shutil.copytree(ROOT / "tools" / "lessons" / "cube_player", project, dirs_exist_ok=True)
-    # lesson 0b's floor (as a prefab file, the way + Add writes it), then the page's script, then lines that print where the cube is
-    (project / "scripts" / "main.lua").write_text("prefab.spawn(\"plane\", { pos = Vec(0, 0, 0) })\n"
-        + ("prefab.spawn(\"cube2\", { pos = Vec(3, 0, 0) })\n" if wall else "") + text + """
-
+    # lesson 0b's floor and cube (as prefab files, the way + Add writes them), the cube's script as the page builds it, and a
+    # main.lua that places them and prints where the cube is
+    (project / "scripts" / "cube.lua").write_text(text + "\n")
+    (project / "scripts" / "main.lua").write_text(f"""prefab.spawn("plane", {{ pos = Vec(0, 0, 0) }})
+local cube = prefab.spawn("cube", {{ pos = Vec(0, 3, 0) }})
+{'prefab.spawn("cube2", { pos = Vec(3, 0, 0) })' if wall else ''}
 local frame = 0
 hook.Add("Tick", "check_0d", function()
   frame = frame + 1
-  local p = physics.position(cube)
-  if frame == 1 or frame == 30 or frame == 60 or frame == 80 or frame == 89 or frame == 120 or frame == 150 or frame == 155
+  local body = prefab.body(cube)          -- made on the first game frame
+  if not body then return end
+  local p = physics.position(body)
+  if frame == 2 or frame == 30 or frame == 60 or frame == 80 or frame == 89 or frame == 120 or frame == 150 or frame == 155
      or frame == 179 or (frame >= 182 and frame <= 262 and frame % 4 == 2) or frame == 270 then
     print(string.format("AT %d %.3f %.3f %.3f", frame, p.x, p.y, p.z))
   end
@@ -90,13 +106,13 @@ def need(ok, why):
 
 
 def show(name, at):
-    print(name, " | ".join(f"{f}: x {at[f][0]:.2f} y {at[f][1]:.2f}" for f in (1, 30, 60, 89, 120, 150, 179, 186, 194, 202, 210, 230, 262, 270) if f in at))
+    print(name, " | ".join(f"{f}: x {at[f][0]:.2f} y {at[f][1]:.2f}" for f in (2, 30, 60, 89, 120, 150, 179, 186, 194, 202, 210, 230, 262, 270) if f in at))
 
 
 move = run("move", script)
 show("move", move)
 ground = move[89][1]
-need(move[1][1] > ground + 2.0 and abs(move[80][1] - ground) < 0.02, f"the cube falls from {move[1][1]:.2f} and rests at {ground:.2f}")
+need(move[2][1] > ground + 2.0 and abs(move[80][1] - ground) < 0.02, f"the cube falls from {move[2][1]:.2f} and rests at {ground:.2f}")
 need(move[150][0] - move[89][0] > 2.5, f"60 frames of Right move it from x {move[89][0]:.2f} to {move[150][0]:.2f}")
 need(abs(move[179][0] - move[155][0]) < 0.3, f"it stops when the key is let go (x {move[155][0]:.2f} at 155, {move[179][0]:.2f} at 179)")
 top = max(move[f][1] for f in range(180, 271) if f in move)

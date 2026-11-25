@@ -343,6 +343,13 @@ end)
 4. **Try the settings** **[theory]**: press **F2**, click the game's row at the top of the scene tree, and in the Inspector move
    **Jump strength** to 18, then untick **Spear**. Press **Play**: you jump much higher and key **3** does nothing.
 
+## What it looks like (headless, frame-locked)
+
+**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.
+
+![The finished side-scroller game: the bean on the brick floor](lessons-media/lesson4-headless.jpg)
+*The finished side-scroller game: the bean on the brick floor*
+
 ## Make a mistake on purpose, and fix it
 
 The special mistake of this lesson is forgetting gravity.

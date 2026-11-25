@@ -309,6 +309,13 @@ end)
 2. Walk with **A D W S** (on the flat grid, so "up" goes up-right on the screen). Press **2** for the bow and **J**: an arrow flies along the grid.
 3. Collect the 5 coins, go to the door, press **E**. With coins missing: a hint. With all five: "Level won!".
 
+## What it looks like (headless, frame-locked)
+
+**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.
+
+![The finished isometric game on the diamond](lessons-media/lesson3-headless.jpg)
+*The finished isometric game on the diamond*
+
 ## Make a mistake on purpose, and fix it
 
 The special mistake of this lesson is putting a picture at the **flat** place instead of the **drawn** place.

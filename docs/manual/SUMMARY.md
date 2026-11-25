@@ -29,7 +29,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Make games with an AI assistant](../AI_ASSISTANTS.md)
 - [Questions answered here](faq.md)
 - [Lesson 0: open the editor](lesson-0-open-the-editor.md)
-- [Lesson 0b: a floor, a cube and a ball with nodes, no code](lesson-0b-shapes-and-physics.md)
+- [Lesson 0b: a floor, a cube and a ball, no code](lesson-0b-shapes-and-physics.md)
 - [Lesson 0c: what is a cube made of?](lesson-0c-what-is-a-cube-made-of.md)
 - [Lesson 0d: make the cube a player](lesson-0d-make-the-cube-a-player.md)
 - [Lesson 1: your first game](lesson-1-first-game.md)
@@ -38,6 +38,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Lesson 3 (coding): the dungeon on the diagonal](lesson-3-isometric.md)
 - [Lesson 4 (coding): a dungeon from the side](lesson-4-side-scroller.md)
 - [Lesson 5 (coding): Scribble Dungeon in three views](lesson-5-scribble-dungeon.md)
+- [Lesson 6: send your game to a friend](lesson-6-send-to-a-friend.md)
 - [Series 2: the same games with nodes (draft)](lessons-series2-nodes.md)
 - [Series 2, lesson 1: the 3D base with nodes](lesson-n1-3d-base-nodes.md)
 - [Series 2, lesson 2: a dungeon room from above, with nodes](lesson-n2-top-down-nodes.md)
@@ -45,7 +46,6 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Series 2, lesson 4: the isometric game with nodes](lesson-n4-isometric-nodes.md)
 - [Lesson 2: a game with Kenney art](lesson-2-kenney-game.md)
 - [Lesson 3: send it to a friend (old page)](lesson-3-send-to-a-friend.md)
-- [Lesson 6: send your game to a friend](lesson-6-send-to-a-friend.md)
 - [The lessons plan](lessons-plan.md)
 
 ## Your first game {icon=device-gamepad-2}
