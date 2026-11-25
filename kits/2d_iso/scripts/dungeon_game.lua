@@ -1,0 +1,153 @@
+-- dungeon_game.lua: the isometric Scribble Dungeon. Collect the coins, beat the red beans with the sword or the bow, press E at the stairs.
+-- Everything moves on the dungeon's flat top-down grid (where the walls stop you); each picture is drawn at twod.isoScreen of its place on it.
+-- Credit: all pictures are Kenney's Scribble Dungeons (https://kenney.nl, CC0, public domain); the licence file is in scripts/kenney/.
+
+twod.pixelsPerUnit(32)                          -- a tile's diamond is 64 screen pixels wide: Kenney's 64 pixel tiles are drawn 1 to 1 across
+twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
+
+local waiting = ui.open([[<rml><body><div style="position: absolute; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
+  No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Isometric and press Make dungeon.</div></body></rml>]])
+
+local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls (all on the flat grid)
+  local function screen(p) return twod.isoScreen("dungeon", p) end   -- where a point of the grid is drawn
+  local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
+  picture("hero", "kenney/green_character.png")
+  picture("hand", "kenney/green_hand.png")
+  picture("enemy", "kenney/red_character.png")
+  picture("sword", "kenney/weapon_sword.png")
+  picture("bow", "kenney/weapon_bow.png")
+  picture("arrow", "kenney/weapon_arrow.png")
+
+  -- The hero: a body on the flat grid (no gravity); its picture is drawn where the grid point shows.
+  local hero = twod.body { pos = d.start, size = Vec(0.7, 0.7), gravity = 0 }
+  local heroSprite = twod.sprite { atlas = "hero", pos = screen(d.start), size = Vec(0, 1.5), z = 3 }
+  local hand = twod.sprite { atlas = "hand", pos = screen(d.start), size = Vec(0, 0.45), z = 5 }
+  local weapons = { { name = "Sword", atlas = "sword", size = Vec(0, 1.1) }, { name = "Bow", atlas = "bow", size = Vec(0, 1.5) } }
+  for i, w in ipairs(weapons) do
+    w.sprite = twod.sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
+    twod.set(w.sprite, { visible = i == 1 })
+  end
+  local current = 1
+
+  local enemies = {}
+  for i, p in ipairs(d.enemies) do
+    local body = twod.body { pos = p, size = Vec(0.7, 0.7), gravity = 0 }
+    enemies[i] = { body = body, sprite = twod.sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.5), z = 2 }, alive = true }
+  end
+  local coins = {}
+  for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = twod.sprite { atlas = "tiles", frame = 116, pos = screen(p), size = Vec(0, 1.0), z = 1 } } end
+  local totalCoins, got = #coins, 0
+  twod.sprite { atlas = "tiles", frame = 51, pos = screen(d.exit), size = Vec(0, 2.0), z = 1 }
+
+  input.define("move.left", "Walk left", "A", "dpad_left")
+  input.define("move.right", "Walk right", "D", "dpad_right")
+  input.define("move.up", "Walk up", "W", "dpad_up")
+  input.define("move.down", "Walk down", "S", "dpad_down")
+  input.define("weapon.sword", "Sword", "1")
+  input.define("weapon.bow", "Bow", "2")
+  input.define("weapon.attack", "Attack", "J", "x")
+  input.define("use.exit", "Use the exit", "E", "y")
+
+  local hud = ui.open([[
+<rml><head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #2b2622; }
+  div { display: block; }
+  #top { position: absolute; top: 12dp; left: 16dp; font-size: 20dp; padding: 6dp 12dp; background-color: #f8f6f2ee; border-radius: 8dp; }
+  #note { position: absolute; top: 56dp; left: 28dp; font-size: 22dp; font-weight: bold; color: #b02a2a; }
+  #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
+</style></head><body>
+  <div id="top"></div><div id="note"></div>
+  <div id="credit">Art: Kenney (kenney.nl), CC0</div>
+</body></rml>]])
+
+  local speed = 4
+  local facing = Vec(1, 0)                      -- which way the hero looks, on the flat grid
+  local swing, won = 0, false
+  local arrows = {}
+
+  local function beat(e)
+    e.alive = false
+    twod.remove(e.sprite)
+    twod.position(e.body, -100, -100)
+  end
+  local function near(a, b, r) return (a - b):length() < r end
+  -- The angle a picture turns to point along a grid direction as drawn.
+  local function drawnAngle(at, dir)
+    local s = screen(at + dir) - screen(at)
+    return -math.atan(s.x, s.y)
+  end
+
+  hook.Add("Tick", "dungeon_game", function(dt)
+    local want = Vec(0, 0)
+    if input.held("move.left") then want.x = want.x - 1 end
+    if input.held("move.right") then want.x = want.x + 1 end
+    if input.held("move.down") then want.y = want.y - 1 end
+    if input.held("move.up") then want.y = want.y + 1 end
+    if want:length() > 0 then want = want:normalized(); facing = want end
+    if not won then twod.velocity(hero, want.x * speed, want.y * speed) else twod.velocity(hero, 0, 0) end
+    if input.pressed("weapon.sword") then current = 1 elseif input.pressed("weapon.bow") then current = 2 end
+    for i, w in ipairs(weapons) do twod.set(w.sprite, { visible = i == current }) end
+
+    local hx, hy = twod.position(hero)
+    local hp = Vec(hx, hy)
+    twod.set(heroSprite, { pos = screen(hp) })
+    if input.pressed("weapon.attack") and swing <= 0 and not won then
+      swing = 0.3
+      if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 1.1), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.0 } end
+    end
+    local t = swing > 0 and (0.3 - swing) / 0.3 or 0
+    if swing > 0 then swing = swing - dt end
+    local handAt = hp + facing * 0.6
+    twod.set(hand, { pos = screen(handAt) })
+    local w = weapons[current]
+    local swingAngle = (current == 1 and swing > 0) and (1.2 - 2.4 * t) or 0
+    twod.set(w.sprite, { pos = screen(hp + facing * 0.95), rotation = drawnAngle(hp, facing) + swingAngle })
+
+    for _, e in ipairs(enemies) do
+      if e.alive then
+        local ex, ey = twod.position(e.body)
+        local ep = Vec(ex, ey)
+        twod.set(e.sprite, { pos = screen(ep) })
+        if swing > 0 and current == 1 and near(hp + facing * 0.9, ep, 0.9) then beat(e) end
+        for _, a in ipairs(arrows) do if near(a.pos, ep, 0.55) then beat(e); a.life = 0 end end
+        if e.alive and near(hp, ep, 5) and not near(hp, ep, 0.8) then
+          local to = (hp - ep):normalized()
+          twod.velocity(e.body, to.x * 1.4, to.y * 1.4)
+        else
+          twod.velocity(e.body, 0, 0)
+        end
+      end
+    end
+    for i = #arrows, 1, -1 do
+      local a = arrows[i]
+      a.pos = a.pos + a.dir * 12 * dt
+      a.life = a.life - dt
+      if twod.tile(d.map, math.floor(a.pos.x), math.floor(a.pos.y)) == d.wallTile then a.life = 0 end
+      twod.set(a.sprite, { pos = screen(a.pos), rotation = drawnAngle(a.pos, a.dir) })
+      if a.life <= 0 then twod.remove(a.sprite); table.remove(arrows, i) end
+    end
+    for i = #coins, 1, -1 do
+      if near(hp, coins[i].pos, 0.7) then twod.remove(coins[i].sprite); table.remove(coins, i); got = got + 1 end
+    end
+    local atExit = near(hp, d.exit, 1.2)
+    if atExit and input.pressed("use.exit") then won = true end
+
+    local left = 0
+    for _, e in ipairs(enemies) do if e.alive then left = left + 1 end end
+    ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, J attack)   coins " .. got .. "/" .. totalCoins .. "   red beans left " .. left)
+    ui.text(hud, "note", won and ("Level won!  Coins " .. got .. " of " .. totalCoins) or (atExit and "Press E to leave" or ""))
+    local cam = screen(hp)
+    twod.camera(cam.x, cam.y, 10)
+  end)
+end
+
+local started = false
+hook.Add("Tick", "dungeon_wait", function()
+  if started then return end
+  local d = twod.dungeon("dungeon")
+  if d and d.view == "isometric" then
+    started = true
+    ui.close(waiting)
+    start(d)
+  end
+end)

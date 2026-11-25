@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -750,4 +751,25 @@ TEST(TwoDProjectScripts, TheDungeonAndTheTilePictureAreThereWhenTheScriptStarts)
         twod.sprite{atlas = "tiles", frame = 1, pos = d.start}   -- the tile picture of the project, named at once
         assert(twod.atlas("pic", "tiles.bmp", 4, 2))             -- found in the project's assets/ folder
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+}
+
+// A helper, not a test: with KKE_WRITE_FIXTURE_DIR set it writes a project (a tile picture and a dungeon of KKE_FIXTURE_VIEW) so the kit scripts can be
+// run headless on a real dungeon (tools/check_game with KKE_PROJECT_DIR). Skipped otherwise.
+TEST(TwoDFixtures, WriteAProjectForThePictures) {
+    const char* dir = std::getenv("KKE_WRITE_FIXTURE_DIR");
+    if (!dir || !*dir) GTEST_SKIP() << "KKE_WRITE_FIXTURE_DIR is not set";
+    const char* view = std::getenv("KKE_FIXTURE_VIEW");
+    const char* image = std::getenv("KKE_FIXTURE_IMAGE");
+    const char* floorTile = std::getenv("KKE_FIXTURE_FLOOR");
+    const char* wallTile = std::getenv("KKE_FIXTURE_WALL");
+    kke::ScriptTwoD t(nullptr);
+    t.searchDirs = { fs::path(dir) / "scripts" };
+    std::string err;
+    ASSERT_TRUE(t.addProjectAtlas("tiles", image ? image : "assets/kenney/tilesheet.png", 64, &err)) << err;
+    kke::ScriptTwoD::ProjectDungeon d;
+    d.view = view ? view : "top-down";
+    d.floorTile = floorTile ? std::atoi(floorTile) : 1;
+    d.wallTile = wallTile ? std::atoi(wallTile) : 7;
+    ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
+    ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
 }

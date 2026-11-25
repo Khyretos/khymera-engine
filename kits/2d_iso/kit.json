@@ -1,0 +1,6 @@
+{
+  "title": "2D isometric dungeon",
+  "description": "Kenney's Scribble Dungeons art for an isometric dungeon: the same dungeon drawn as a diamond picture over a flat grid that the walls stop you on. A green bean with a sword and a bow, red beans, coins and stairs. Make the dungeon in the 2D panel (View: Isometric), then play.",
+  "order": 5,
+  "include": ["scripts/dungeon_game.lua", "scripts/kenney/green_character.png", "scripts/kenney/green_hand.png", "scripts/kenney/red_character.png", "scripts/kenney/weapon_sword.png", "scripts/kenney/weapon_bow.png", "scripts/kenney/weapon_arrow.png", "scripts/kenney/License.txt", "assets/kenney/tilesheet.png", "assets/kenney/License.txt", "CREDITS.md"]
+}

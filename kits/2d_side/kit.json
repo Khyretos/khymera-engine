@@ -1,0 +1,6 @@
+{
+  "title": "2D side-scroller dungeon",
+  "description": "Kenney's Scribble Platformer art for a side-scrolling dungeon: a row of chambers to walk and jump through, a green bean with a sword, a bow and a spear, red beans you can also jump on, coins and a door. Make the dungeon in the 2D panel (View: Side-scroller), then play.",
+  "order": 4,
+  "include": ["scripts/dungeon_game.lua", "scripts/kenney/character_roundGreen.png", "scripts/kenney/character_handGreen.png", "scripts/kenney/character_roundRed.png", "scripts/kenney/item_sword.png", "scripts/kenney/item_bow.png", "scripts/kenney/item_spear.png", "scripts/kenney/item_arrow.png", "scripts/kenney/tile_coin.png", "scripts/kenney/tile_door.png", "scripts/kenney/License.txt", "assets/kenney/tiles.png", "assets/kenney/License.txt", "CREDITS.md"]
+}
