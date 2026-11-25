@@ -11,6 +11,7 @@ the numbers under it. If a step does not do what the guide says, that is a bug i
 | see what is wrong with my scripts before I run them, and fix it in one click | [Check your code (validation)](code-validation.md) | 5 minutes |
 | find a command, a setting, a file, a function or a manual page | [Find anything: Search Everything](search-everything.md) | 1 minute |
 | give my game to someone on Windows, Linux or Android | [Export a game](export-a-game.md) | 5 minutes, more the first time |
+| let people play my game in a web browser, or put it on itch.io | [Export a game to the web](export-to-web.md) | 5 minutes, more the first time (Emscripten) |
 | find answers in this manual, from the editor, the command line or an AI | [Use the manual and the API reference](use-the-manual.md) | 2 minutes |
 
 > [!TIP]

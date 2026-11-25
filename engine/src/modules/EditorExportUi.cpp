@@ -106,8 +106,9 @@ std::vector<Target> makeTargets() {
         { "Android APK", "android", "A phone app (arm64) of this one game, made in the Android container: install the .apk and it starts.", "",
           tb::DeviceMobile },
         { "Web (browser)", emscripten ? "web" : "", "A folder and a .zip that play in a browser (WebGL2): upload the zip to itch.io as an HTML game, or copy the folder to any web host. "
-                                                   "Built with Emscripten; the first build takes a while.",
-          "Emscripten (emsdk) is not installed on this PC: install it once (docs/WEB.md \"Build and export\"), then this row works.", tb::Globe },
+                                                   "On itch.io tick \"SharedArrayBuffer support\". Try it first with tools/packaging/web/serve.py. Built with Emscripten; the first build takes a while "
+                                                   "(manual: Export a game to the web).",
+          "Emscripten (emsdk) is not installed on this PC: install it once (manual: Export a game to the web, step 1), then this row works.", tb::Globe },
         { "macOS app", "", "A Mac application.", "Apple's licence only lets a Mac build for a Mac: not supported yet.", tb::DeviceDesktop },
         { "iOS app", "", "An iPhone or iPad app.", "Apple's licence only lets a Mac build for iOS: not supported yet.", tb::DeviceMobile },
         { "Nintendo Switch", "", "A Switch game.", "Needs Nintendo's SDK, which is under NDA: Nintendo gives it only to registered developers, so it cannot be shipped or tested here.",

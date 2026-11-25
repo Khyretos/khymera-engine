@@ -60,4 +60,5 @@ pictures and tests (`export.go`, `KKE_EDITOR_EXPORT_SHOT`, `KKE_EDITOR_EXPORT_FO
 ## Read more
 
 - [Downloadable builds](../../RELEASES.md): what goes in a release, and why.
+- [Export a game to the web](export-to-web.md): a browser version, for itch.io or your own site.
 - [Android](../../ANDROID.md), [Platforms](../../PLATFORMS.md).
