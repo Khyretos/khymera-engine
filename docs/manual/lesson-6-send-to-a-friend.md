@@ -2,6 +2,7 @@
 
 **Needs build b43 or newer.** **[proven]** on a step means: on 2026-11-25 a test with the real mouse did it in the build 43 and build 44 editors, exactly as someone who only downloaded it would (no engine source), and its pictures were looked at.
 **[theory]** means nobody has done it that way.
+**[refactor]** means it was proven that way, and the Export window has changed since: the step is written for the new window (builds after b46) and waits for a new mouse test. Its pictures come from a test that drove the new window with editor commands, not the mouse.
 
 You will pack your game into one folder, with its pictures inside and every library it needs, and send it. Time: about 10 minutes.
 
@@ -20,30 +21,28 @@ Start with your game open in the editor, for example the 2D dungeon of [Lesson 2
 1. **[proven]** **Save.** Press **Ctrl+S**.
 2. **[proven]** **Open the Export window.** Click **File** at the top, then **Export Game**. A window called **Export Game** opens.
 
-![Export Game: your project is already picked](lessons-media/lesson6-b44-window.jpg)
-*Export Game: your project is already picked*
+![Export Game: your project is already picked, and Export is at the bottom](lessons-media/lesson6-b46-window.jpg)
+*Export Game: your project is already picked, and Export is at the bottom (newer window, a 2D game called My Flat Game)*
 
-3. **[proven]** **Section Game.**
+3. **[refactor]** **Section Game.**
    - **Game** already shows the project you have open. The list also holds the engine's demos.
    - **Version**: leave it (`v0.1`) or type a name such as `1.0`. <!-- the box itself: [theory] -->
-   - **Into**: the folder the export goes into: `exports` inside your **Kreative Kompas Projects** folder. **Browse...** chooses another one **[theory]**.
+   - **Into**: the folder the export goes into: `exports` inside your **Kreative Kompas Projects** folder. A long path is shortened with `...`; point at it to read all of it **[theory]**. **Browse...** chooses another one **[theory]**.
 
 ![The Game list: your project comes first](lessons-media/lesson6-b44-game-list.jpg)
-*The Game list: your project comes first*
+*The Game list: your project comes first (build 44's window)*
 
-4. **[proven]** **Section Build for.** **This PC** is ticked. That makes a folder for the same kind of computer as yours.
-   **[theory]** The other tiles (**Linux binary**, **Windows .exe**, **Android APK**, **Web**) make folders for other computers; greyed tiles say why they can not be made yet.
-5. **[proven]** **Scroll down** inside the window to **Options**. The **Export** button stays at the bottom of the window. (In build 43 it was below what you first saw.)
+4. **[refactor]** **Section Build for.** **This PC** is ticked. That makes a folder for the same kind of computer as yours.
+   In a download the other rows are greyed and say **(needs the source)** or **(not yet)**; point at one to read why **[theory]**.
+5. **[refactor]** **Section Options.** You see it without scrolling, and you change nothing:
    - **Build it first** is greyed out in a download: "Nothing to build here: this download or install packs the programs it came with."
-   - **Include assets** is for games that use the engine's bought art packs. A Kenney dungeon does not need it; the test ticked it and the export still worked.
+   - **Include assets** is greyed out in a download too: "This install can't pack art: the game will include only its own files." A Kenney dungeon needs nothing else: its pictures are in your project's folder.
+   - A line starting **Sound:** may say that the game will be silent and why. Sound files in your game's folder always go with it.
 
-![Options: Build it first greyed, Include assets ticked](lessons-media/lesson6-b44-options.jpg)
-*Options: Build it first greyed, Include assets ticked*
+6. **[refactor]** **Press Export** and wait (10 to 20 seconds in the tests). The line beside the button says which step it is on.
+7. **[refactor]** A green line at the bottom says **Ready**; above it, **This PC** shows the packed file's place and a **Show it** button.
 
-6. **[proven]** **Press Export** and wait (10 to 20 seconds in the tests).
-7. **[proven]** A green line says **Ready**, and under it **This PC** with the packed file's place and a **Show it** button.
-
-![Ready: the export is made](lessons-media/lesson6-b44-ready.jpg)
+![Ready: the export is made](lessons-media/lesson6-b46-ready.jpg)
 *Ready: the export is made*
 
 8. **[theory]** Press **Show it**: the folder opens.
@@ -63,6 +62,7 @@ Start with your game open in the editor, for example the 2D dungeon of [Lesson 2
 *The exported game running on its own*
 
 - The line under the name (**A new game.**) is the description in your project's `game.json`. **[theory]** for changing it.
+- Newer builds put a dark panel behind the title menu so it reads on light levels **[theory]** for the dungeon.
 - In build 44 an editor note (**No dungeon yet...**) shows faintly behind the title menu although your dungeon is there; it is gone once you press **Play** (gap G60, fixed in newer kits). In build 43 the window and menu said **Starter Game** instead of your game's name.
 - The game never opens the editor: F2 does nothing and the developer panels are off. **[theory]**
 - A game made only from Kenney's CC0 art may be shared freely; keep the credit (the kits show "Art: Kenney (kenney.nl), CC0" and carry the licence file).
@@ -71,9 +71,10 @@ Start with your game open in the editor, for example the 2D dungeon of [Lesson 2
 ## If something fails
 
 - **Your game is not in the Game list**: you have an editor older than build 43. Get the newer one.
-- **A red line says a target stopped**: open **Details** at the bottom: it holds every line the export printed.
+- **A red line says a target stopped, or that nothing was exported**: the line says why in plain words. **Details**, above the Export button, holds every line the export printed.
 
 ## What was checked, and what is left
 
 Checked on 2026-11-25 on builds 43 and 44: the steps marked [proven]; the exported folder held the dungeon (`twod_project.json`) and the Kenney tile sheet; the exported game ran in a virtual display.
-Left: Windows, Android and Web exports, **Browse...**, **Show it**, and running the folder on a second real computer.
+Since then the Export window changed (steps marked [refactor]).
+Left: a mouse test of the new window, Windows, Android and Web exports, **Browse...**, **Show it**, and running the folder on a second real computer.
