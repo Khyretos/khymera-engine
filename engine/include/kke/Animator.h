@@ -39,6 +39,7 @@ struct AnimCompressionOptions;
 struct AnimCompressionStats;
 
 void blendPoses(const Pose& a, const Pose& b, float weight, Pose& out); // weight 0 = a, 1 = b
+// A pose's bones as local matrices (translate * rotate * scale), resized to fit.
 void poseToLocals(const Pose& pose, std::vector<glm::mat4>& locals);
 
 // A model's clips converted once to TRS frames (decomposing matrices every
@@ -46,6 +47,7 @@ void poseToLocals(const Pose& pose, std::vector<glm::mat4>& locals);
 class AnimationSet {
 public:
     AnimationSet() = default;
+    // Reads the model's rest pose and turns each of its clips into TRS frames.
     explicit AnimationSet(const ModelData& model);
 
     // How many bones there are.
@@ -54,8 +56,11 @@ public:
     size_t clipCount() const { return m_clips.size(); }
     // First clip whose name contains `part` (e.g. "Walk_Loop"), or -1.
     int find(const std::string& part) const;
+    // A clip's name (as exported, e.g. "Walk_Loop").
     const std::string& clipName(int clip) const { return m_clips[static_cast<size_t>(clip)].name; }
+    // A clip's length in seconds (trimmed, when a clip layer trims it).
     float duration(int clip) const { return m_clips[static_cast<size_t>(clip)].duration; }
+    // The bones at rest, as TRS.
     const Pose& restPose() const { return m_rest; }
     // Pose at `time` seconds (wrapped when looping, clamped otherwise).
     void sample(int clip, float time, bool loop, Pose& out) const;
@@ -65,15 +70,20 @@ public:
     // over every clip. sample() lays them on; duration() is then the
     // trimmed length, and sample's time runs from the trim's start.
     void setClipLayer(int clip, std::shared_ptr<const ClipLayer> layer);
+    // The layer laid over `clip`, or null.
     const ClipLayer* clipLayer(int clip) const;
+    // The joint limits held over every clip (null takes them off).
     void setLimitLayer(std::shared_ptr<const LimitLayer> layer) { m_limits = std::move(layer); }
+    // Those limits, or null.
     const LimitLayer* limitLayer() const { return m_limits.get(); }
+    // A clip's frames per second (30 when the file gives none).
     float sampleRate(int clip) const { return m_clips[toIndex(clip)].sampleRate; }
     float fullDuration(int clip) const { return m_clips[toIndex(clip)].fullDuration; } // as authored, before a trim
     // Which of them sample() lays on: All (as the game plays it), NoLimits
     // (the trim and fixes: what the checker measures), None (the clip as
     // authored: no trim either, `time` on its own timeline).
     enum class Layers { All, NoLimits, None };
+    // sample() with only `layers` laid on.
     void sample(int clip, float time, bool loop, Pose& out, Layers layers) const;
 
     // Root motion (Unreal's "root motion from animation", as data): the
@@ -103,6 +113,7 @@ public:
     // Model-space position of `bone` through `clip` at `samples` evenly
     // spaced times (the first at 0, the last at the end), parents posed.
     std::vector<glm::vec3> boneTrack(const ModelData& model, int bone, int clip, int samples) const;
+    // Whether extractRootMotion() set a root bone.
     bool hasRootMotion() const { return m_rootBone >= 0; }
     // Adds `model`'s clips from index `first` on (ModelModule::addAnimations:
     // a retargeted library, mirrored clips) to this set, so players already
@@ -116,12 +127,14 @@ public:
     // motion and lift removal still work: they unpack the clips they edit.
     // Returns how many clips were packed; `stats` adds up their sizes.
     size_t compress(const AnimCompressionOptions& options, AnimCompressionStats* stats = nullptr);
+    // Whether compress() packed `clip` (false for a clip that isn't there).
     bool isPacked(int clip) const { return clip >= 0 && clip < static_cast<int>(m_clips.size()) && m_clips[static_cast<size_t>(clip)].packed != nullptr; }
     // Model-space travel between two clip times (seconds, unwrapped:
     // a looping clip adds a whole cycle's travel per wrap).
     glm::vec3 rootTravel(int clip, float from, float to, bool loop) const;
 
 private:
+    // One clip: its frames (or packed tracks), lengths, layer and root travel.
     struct Clip {
         std::string name;
         float duration = 0.0f, sampleRate = 30.0f; // duration: trimmed by the layer, if it has one
@@ -133,6 +146,7 @@ private:
     };
     static void unpack(Clip& c); // back to frames, to edit them
     static void sampleFrames(const Clip& c, float time, bool loop, Pose& out); // as authored
+    // A clip from the file's animation: frames decomposed to TRS, 30 per second when it gives no rate.
     static Clip makeClip(const ModelAnimation& a);
     void takeRootMotion(const ModelData& model, Clip& c) const; // m_rootBone's travel into c.root
     glm::vec3 rootAt(const Clip& c, float time) const; // time within [0, duration]
@@ -163,6 +177,7 @@ float rateToReachAt(float clipAt, float at, float fallback);
 // run at a shared *phase* so feet land together (no foot sliding when
 // walk and jog have different lengths).
 struct BlendSpace1D {
+    // One clip at its place on the line.
     struct Point { int clip; float value; };
     std::vector<Point> points; // sorted by value
 };
@@ -177,6 +192,7 @@ struct BlendSpace1D {
 // full-speed diagonal blends forward and right only, never idle. All
 // weighted clips play at one shared phase, like BlendSpace1D.
 struct BlendSpace2D {
+    // One clip at its place on the plane.
     struct Point { int clip; glm::vec2 at; };
     std::vector<Point> points;
     bool polar = true;
@@ -187,6 +203,7 @@ void blendSpace2DWeights(const BlendSpace2D& space, glm::vec2 at, std::vector<fl
 // Plays clips on a character: states, blends and cross-fades between them.
 class Animator {
 public:
+    // Plays from `set`, which must outlive the animator; starts in the rest pose with no states.
     explicit Animator(const AnimationSet& set);
 
     // Adds a state that plays one clip; returns its number.
@@ -200,20 +217,28 @@ public:
     // What tools show (the editor's inspector): the states by index, their
     // clip (-1 for a blend space) and the set they play from.
     int stateCount() const { return static_cast<int>(m_states.size()); }
+    // A state's name.
     const std::string& stateName(int state) const { return m_states[static_cast<size_t>(state)].name; }
+    // A state's clip, -1 for a blend space.
     int stateClip(int state) const { return m_states[static_cast<size_t>(state)].clip; }
+    // Whether a state loops.
     bool stateLoops(int state) const { return m_states[static_cast<size_t>(state)].loop; }
+    // The set it plays from.
     const AnimationSet& clips() const { return *m_set; }
+    // The blend-space parameter, as setParameter() left it.
     float parameter() const { return m_param; }
+    // The 2D blend space's parameters, as setParameter2() left it.
     glm::vec2 parameter2() const { return m_param2; }
 
     // Switch state, crossfading over `fade` seconds. Re-playing the current
     // state does nothing unless `restart`.
     void play(int state, float fade = 0.2f, bool restart = false);
+    // The state playing now, -1 before the first play().
     int current() const { return m_current; }
     // Seconds spent in the current state, and whether a non-looping
     // state has reached its end (e.g. "Jump_Land" done -> back to move).
     float stateTime() const { return m_time; }
+    // Whether a non-looping state has played to its end (true with no state).
     bool finished() const;
     // Moves the controller times (a vault or climb lasts as long as the
     // obstacle needs): pose the current clip state at `fraction` (0..1) of
@@ -243,9 +268,11 @@ public:
     // update after play(). setProgress() forward reports what it skips
     // over; backward reports nothing.
     struct FiredEvent { int state; std::string name; };
+    // The events the last update() passed (see above).
     const std::vector<FiredEvent>& events() const { return m_fired; }
 
 private:
+    // One state: a clip or a blend space, how it plays, and its events.
     struct State {
         std::string name;
         int clip = -1;
@@ -255,7 +282,9 @@ private:
         float speed = 1.0f;
         std::vector<AnimEvent> events; // at = fraction of the cycle
     };
+    // A state's pose at `time`: its clip, or its blend space at shared `phase`.
     void evaluate(const State& s, float time, float& phase, Pose& out) const;
+    // A state's length in seconds: its clip's over its speed, or the blend's weighted mean.
     float stateDuration(const State& s) const;
 
     const AnimationSet* m_set;

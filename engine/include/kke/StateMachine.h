@@ -358,29 +358,50 @@ public:
 private:
     // What waits in the queue: an event, or a go / push / pop asked for from a hook.
     struct Item {
+        // An event to offer, a go to a state, a push of one, or a pop back.
         enum Kind : uint8_t { Event, Go, Push, Pop } kind = Event;
         int value = 0; // the event id, or the target state
     };
+    // Queues an item and runs the queue unless a hook is running; false when the queue is full.
     bool enqueue(Item item);
+    // Does one queued item: offers the event, or goes, pushes or pops.
     void apply(const Item& item);
+    // Runs the queue: automatic transitions until none fires (at most kMaxChain in a row), then the next queued item, and so on.
     void process();
+    // Makes `s` active, restarts its time and calls its enter hook.
     void enterState(StateId s);
+    // Leaves `s` and its children (children first), calls its exit hook, and notes it as its parent's history.
     void exitState(StateId s);
+    // Enters `s`, then its children by default or history (`deep`: history all the way down).
     void enterDefault(StateId s, bool deep);
+    // Enters `s`'s children: a compound's remembered or initial child, or every child of a parallel state.
     void enterChildren(StateId s, bool deep);
+    // Leaves `s`'s active children (a parallel state's in reverse order).
     void exitChildren(StateId s);
+    // Enters the states of `path` from `i` down to the target, then the target's default children.
     void enterPath(const StateId* path, int count, int i);
+    // Enters `s` and its children as saved (current children and times), for a pop or a snapshot.
     void enterRestored(StateId s, const StateId* current, const float* time);
+    // Moves from what is active to the saved states: what matches stays, the rest is left and entered as saved.
     void reconcile(StateId s, const StateId* current, const float* time);
+    // Works out which states are active from the current children (the root, and down from there).
     void rebuildActive();
+    // Takes transition `index`: its hook, then the change of state.
     void take(int index);
+    // Leaves up to the common parent of `source` and `target` and enters down to `target` (an internal one does not leave `source`).
     void changeTo(StateId source, StateId target, bool internal);
+    // True when a transition's guard holds: its time in the state and its blackboard test.
     bool guardHolds(const Transition& t) const;
     bool offer(int event); // true when a transition fired
+    // Goes back to the last pushed place; false when nothing was pushed.
     bool doPop();
+    // Saves where the machine is for a later pop (the oldest goes when the stack is full).
     void savePush();
+    // Calls the enter hook for `s` (with `s` as the hook's state).
     void callEnter(StateId s);
+    // Calls the exit hook for `s`.
     void callExit(StateId s);
+    // Clears every state's current child, active flag, history and time, the stack and the queue.
     void resetArrays();
 
     std::shared_ptr<const Definition> m_def;
@@ -419,6 +440,7 @@ private:
 // one lookup. The owner field links a machine to an entity / thing id.
 class MachineSet {
 public:
+    // A machine in the set: its slot and the slot's generation (an old handle reads as gone).
     struct Handle {
         uint32_t index = 0xffffffffu, generation = 0;
         // True when the handle points at a live machine.
@@ -459,6 +481,7 @@ public:
     Hooks& hooks() { return m_hooks; }
 
 private:
+    // One place in the set: its machine and how many times it was reused.
     struct Slot {
         std::unique_ptr<StateMachine> machine;
         uint32_t generation = 0;

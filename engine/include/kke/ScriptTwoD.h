@@ -32,6 +32,7 @@ struct RenderContext;
 // nothing is drawn.
 class ScriptTwoD {
 public:
+    // The twod.* library for `app` (null: no drawing, for tests).
     explicit ScriptTwoD(Application* app);
     ~ScriptTwoD();
     ScriptTwoD(const ScriptTwoD&) = delete;
@@ -41,8 +42,10 @@ public:
     void bind(ScriptVM& vm);
     void fixedUpdate(float dt); // physics
     void update(float dt);      // animations
+    // Draws the 2D layer (maps and sprites, lit by the 2D lights) through the camera.
     void render(const RenderContext& ctx);
     void release(const std::string& source); // what a script made goes when it reloads
+    // Forgets every map, sprite, light, atlas and project dungeon (a fresh start).
     void clear();
 
     std::vector<std::filesystem::path> searchDirs; // where atlas images are looked up (the game's folders)
@@ -139,7 +142,9 @@ public:
     // Every shape drawn in the editor, deleted ones included (their `deleted` flag set).
     const std::vector<ShapeMark>& shapes() const;
     int addShape(const ShapeMark& shape); // its index, or -1 (a polygon needs 3 to 8 points that are not in a line)
+    // Moves editor shape `index` (and its body); false when it is not there or did not move.
     bool moveShape(size_t index, const glm::vec2& position);
+    // Deletes (or brings back) editor shape `index` and its body; false when nothing changed.
     bool deleteShape(size_t index, bool deleted);
     // Where the tile edits are written, beside the scripts: tilemap_edits.json.
     std::filesystem::path mapEditsFile() const;
@@ -195,6 +200,7 @@ public:
     // Makes the dungeon and fills (or makes) the project tilemap of that name: walls get wallTile (solid), floor floorTile (not solid). Fills the result
     // fields of `d`. False with `error` set (no tile picture yet, a size the map cannot be, the generator's own reason).
     bool makeProjectDungeon(ProjectDungeon& d, std::string* error = nullptr);
+    // The project's dungeons, as made.
     const std::vector<ProjectDungeon>& projectDungeons() const { return m_projectDungeons; }
     // For undo: everything about a dungeon and its tilemap before Make dungeon, and putting it back (a dungeon that did not exist is removed).
     struct DungeonSnapshot {
@@ -220,15 +226,18 @@ public:
     // The part of the window the 2D layer's view is (fractions, top-left origin): the editor sets it to its scene view so the layer is centred and sized there instead of
     // behind the panels. A game never calls it; the whole window by default.
     struct ViewRect { float x = 0.0f, y = 0.0f, w = 1.0f, h = 1.0f; };
+    // Sets the part of the window the game is seen in (the editor's scene view).
     void setViewRect(const ViewRect& r) { m_viewRect = r; }
     // Pixels a world unit is drawn as (0 = the camera's height decides): whole-number zoom, the camera on whole pixels. Kept in twod_project.json.
     void setPixelsPerUnit(float ppu) { m_pixelsPerUnit = std::max(0.0f, ppu); }
+    // Pixels a world unit is drawn as (0: the camera's height decides).
     float pixelsPerUnit() const { return m_pixelsPerUnit; }
     // The frame's height in pixels (the draw sets it; a test may).
     void setFramePixels(float h) { m_framePx = h; }
 
     // The 2D camera now (what twod.camera returns): where it looks and how many world units tall the view is.
     glm::vec2 cameraCentre() const { return m_camera; }
+    // How many world units tall the camera's view is.
     float cameraHeight() const { return m_viewHeight; }
 
     // The 2D world.
@@ -239,6 +248,7 @@ public:
     uint64_t stateHash() const;
 
 private:
+    // A picture cut into cells: its name, file, grid, pixel look, sizes and normal map.
     struct Atlas {
         std::string name, path, source;
         int columns = 1, rows = 1;
@@ -248,8 +258,10 @@ private:
         std::string normal; // a normal map laid out as the image (bumps the 2D lights pick out), or none
         // Pixels made in memory (an Aseprite sheet) instead of read from `path`; width * height RGBA.
         std::shared_ptr<const std::vector<uint8_t>> pixels, normalPixels;
+        // Cell `cell`'s rectangle in the picture (u0, v0, u1, v1).
         glm::vec4 cellUv(int cell) const;
     };
+    // One tilemap layer: its map, atlas, depth, parallax, tint and (an isometric view) the layer it copies.
     struct MapLayer {
         int id = 0;
         std::string source;
@@ -271,6 +283,7 @@ private:
         bool isoWarp = false; // draw each cell's picture warped onto its diamond (a top-down picture seen isometrically), not as a tall sprite on it
         uint32_t isoSeen = 0xFFFFFFFFu;
     };
+    // A sprite: its picture cell, place, size, animation and look.
     struct Sprite {
         int id = 0;
         std::string source;
@@ -289,6 +302,7 @@ private:
         glm::vec2 home{0.0f};
         bool edited = false;
     };
+    // A 2D light a script placed, and where it was put.
     struct Light {
         int id = 0;
         std::string source;
@@ -296,6 +310,7 @@ private:
         glm::vec2 home{0.0f};
         bool edited = false; // the editor moved it (a light the script moves itself is not saved)
     };
+    // A shape that casts 2D shadows: its points and whether it is closed.
     struct Occluder {
         int id = 0;
         std::string source;
@@ -303,23 +318,34 @@ private:
         bool closed = true;
     };
     std::vector<ProjectAtlas> m_projectAtlases;
+    // A tilemap the project file made: its layer id, name and atlas.
     struct ProjectMap { int id = 0; std::string name, atlas; };
     std::vector<ProjectMap> m_projectMaps;
     std::vector<ProjectDungeon> m_projectDungeons;
+    // A tile's own colour on top of its layer's tint (white where none was set).
     static glm::vec4 tileTint(const MapLayer& m, uint16_t tile);
+    // Gives a project dungeon's map its floor and wall colours.
     void applyDungeonColours(const ProjectDungeon& d);
     ViewRect m_viewRect;
     float m_pixelsPerUnit = 0.0f; // 0: the camera's height decides the zoom
     float m_framePx = 0.0f;       // the frame's height in pixels, from the last draw
+    // Width over height of one cell of atlas `atlas` (1 when unknown).
     float cellAspect(int atlas) const;
+    // The camera moved so the view rectangle shows what the camera looks at (snapped to whole pixels with pixelsPerUnit).
     glm::vec2 effectiveCamera(float aspect) const;
+    // The window's height in world units (by pixelsPerUnit, else the camera's height over the view's share).
     float effectiveHeight() const;
     bool m_cameraSet = false, m_backgroundSet = false; // a script chose the camera or the background: the project dungeon leaves them alone
     void fitProjectView(const ProjectDungeon& d);       // camera on the whole dungeon and a paper background, unless a script chose its own
+    // Makes the isometric layer that draws top-down layer `planId`.
     void makeIsoView(int planId);
+    // Removes it.
     void dropIsoView(int planId);
+    // Copies each top-down layer's tiles into its isometric view.
     void syncIsoViews();
+    // Fills (or makes anew at a new size) the dungeon's tilemap from `open` (true: floor), with its colours, view and camera; false with why.
     bool applyDungeon(ProjectDungeon& d, int w, int h, const std::function<bool(int, int)>& open, std::string* error);
+    // A side-view dungeon: chambers in a row with tunnels and platforms, all from the seed.
     bool buildSideDungeon(ProjectDungeon& d, const std::vector<int>& roomWidths, std::string* error);
     bool m_projectLoaded = false;
     struct Gpu;
@@ -338,6 +364,7 @@ private:
     std::vector<std::pair<int, glm::vec4>> m_rigidColors; // rigid bodies drawn as flat shapes
     std::vector<Occluder> m_occluders;
     std::vector<ObjectMark> m_objects;
+    // A shape the editor added to a map, and its static body (0 when deleted).
     struct EditorShape {
         ShapeMark mark;
         int rigid = 0; // the static body, 0 when deleted
@@ -345,7 +372,9 @@ private:
     std::vector<EditorShape> m_editorShapes;
     mutable std::vector<ShapeMark> m_shapeView;
     std::set<std::string> m_shapesLoaded; // scripts whose saved shapes were made
+    // Makes the static 2D body for an editor shape.
     bool makeShapeBody(EditorShape& e);
+    // Makes the editor's saved shapes for a script's maps (once per script).
     void loadSavedShapes(const std::string& source);
     // A saved position for the Nth light or sprite a script made (tilemap_edits.json "marks"), or none.
     bool savedMarkPosition(const std::string& kind, const std::string& source, size_t index, glm::vec2& out) const;
@@ -364,13 +393,16 @@ private:
     bool m_active = false;      // anything to draw
     std::unique_ptr<Gpu> m_gpu;
 
+    // The sprite with this id, or null.
     Sprite* sprite(int id);
+    // The map layer with this id, or null.
     MapLayer* layer(int id);
     std::vector<const Tilemap*> collisionMaps() const; // every tilemap that collides
     int tiled(lua_State* L, const std::string& source); // twod.tiled
     int ldtk(lua_State* L, const std::string& source);  // twod.ldtk
     int aseprite(lua_State* L, const std::string& source); // twod.aseprite
     int addAtlas(Atlas a); // by name: replaces one of the same name; its index
+    // True when `p` is inside one of the game's own folders (R7: nothing outside is read).
     bool inGameFolder(const std::filesystem::path& p) const;
 };
 

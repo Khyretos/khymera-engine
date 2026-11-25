@@ -32,6 +32,7 @@ using SoundHandle = std::shared_ptr<const SoundBuffer>;
 // reads it when ready() says so. A null result means it would not load.
 class LoadingSound {
 public:
+    // Hands over the decoded sound (null: it would not load); call once, from the worker.
     void publish(SoundHandle sound) {
         m_sound = std::move(sound);
         m_ready.store(true, std::memory_order_release);
@@ -54,13 +55,17 @@ using LoadingHandle = std::shared_ptr<LoadingSound>;
 // Thread-safe; a voice playing it ends once close() is called and it is empty.
 class AudioStream {
 public:
+    // An empty stream holding at most `capacity` samples.
     explicit AudioStream(size_t capacity = 48000) : m_capacity(capacity) {}
     // Adds samples to the stream.
     void push(const float* samples, size_t count);
     size_t read(float* out, size_t count); // fills all `count`; returns how many were real samples
+    // How many samples wait to be read.
     size_t buffered() const;
+    // No more samples will come: a voice playing it ends once it is read empty.
     void close();
     bool finished() const; // closed and empty
+    // How many reads ran dry before close() (more samples were wanted than had come).
     uint64_t underruns() const;
 
 private:
@@ -75,6 +80,7 @@ using AudioStreamHandle = std::shared_ptr<AudioStream>;
 // What a sound *is*, for the accessibility visualizer and captions, and
 // for per-category volume. Every sound carries one (docs/AUDIO.md).
 enum class SoundCategory : uint8_t { Impact, Footstep, Voice, Ambient, Ui, Music, Alert, Count };
+// The category's name, for the editor and captions.
 const char* soundCategoryName(SoundCategory c);
 
 // How spatial sounds reach the two ears (docs/AUDIO.md "Binaural"):
@@ -85,13 +91,14 @@ const char* soundCategoryName(SoundCategory c);
 // Hrtf: a measured-HRTF backend (AudioMixer::setSpatializer, e.g.
 // kke::SteamAudioSpatializer) places each sound, elevation included.
 enum class SpatialMode : uint8_t { Stereo, Binaural, Hrtf };
+// The mode's name, for the editor and settings.
 const char* spatialModeName(SpatialMode m);
 
-// What to play: a sound, where, how loud, how fast and whether it loops.
 // The playback speeds a voice accepts (the editor's sound player goes up to 10 and takes typed values).
 constexpr float kMinPitch = 0.05f;
 constexpr float kMaxPitch = 16.0f;
 
+// What to play: a sound, where, how loud, how fast and whether it loops.
 struct VoiceDesc {
     SoundHandle sound;
     glm::vec3 position{0.0f};
@@ -209,6 +216,7 @@ public:
 // in a profile (docs/AUDIO.md).
 class AudioMixer {
 public:
+    // A mixer at `sampleRate` Hz (8000 at least) with up to `maxVoices` voices (1 at least).
     explicit AudioMixer(int sampleRate = 48000, int maxVoices = 32);
     ~AudioMixer();
 
@@ -243,9 +251,13 @@ public:
     double voiceSeconds(uint32_t id) const;
     // The length of a voice's sound, in seconds; 0 for a streamed or unknown voice.
     double voiceLength(uint32_t id) const;
+    // Ends the voice at once (no fade).
     void stop(uint32_t id);
+    // Ends every voice at once.
     void stopAll();
+    // Whether the voice still plays (or waits to start, or for its sound to load).
     bool isPlaying(uint32_t id) const;
+    // Moves a spatial voice.
     void setPosition(uint32_t id, const glm::vec3& position);
     // The voice's own volume (its VoiceDesc::gain, 1 = the file as it is), at once; a fade multiplies it.
     void setGain(uint32_t id, float gain);
@@ -257,6 +269,7 @@ public:
     // The sound goes around a wall: it is heard from the direction of `via`
     // (a door, a window), as far away as the path `pathLength` through it.
     void setVia(uint32_t id, const glm::vec3& via, float pathLength);
+    // Back to straight through the wall (see setVia).
     void clearVia(uint32_t id);
 
     // The room the listener is in (kke::probeRoom): the reverb every
@@ -274,8 +287,11 @@ public:
     // How much the air muffles a sound at a distance: the low-pass cutoff.
     static float airCutoff(float distance) { return 22000.0f / (1.0f + std::max(0.0f, distance) / 15.0f); }
     void setSpatialMode(SpatialMode m);   // Hrtf without a spatializer set plays Binaural
+    // Which way spatial sounds reach the ears.
     SpatialMode spatialMode() const;
+    // The measured-HRTF backend SpatialMode::Hrtf uses (null takes it off).
     void setSpatializer(std::shared_ptr<Spatializer> s);
+    // Whether a spatializer is set.
     bool hasSpatializer() const;
 
     // Sets where the listener is.
@@ -297,7 +313,9 @@ public:
     // pair (adding a pair again replaces it), up to 32. A target ducked by
     // two rules at once takes the lower gain.
     void addDuck(const DuckRule& rule);
+    // Takes every ducking rule off.
     void clearDucks();
+    // How many ducking rules there are.
     size_t duckCount() const;
     float duckGain(SoundCategory c) const;         // 1 = not ducked now
 
@@ -310,6 +328,7 @@ public:
     void startCapture(size_t reserveFrames);
     // Stops capturing and hands over what was captured (interleaved stereo).
     std::vector<float> stopCapture();
+    // Whether startCapture() is recording.
     bool capturing() const;
     // Everything mix() writes from now on, mono (left + right halved), is
     // pushed to `tap` too (null: none): what the speakers play, for voice
@@ -329,6 +348,7 @@ public:
     // gain from distance, pan -1 (left)..1 (right), azimuth, and whether
     // the source is behind the listener.
     struct Spatial { float gain = 1.0f, pan = 0.0f, azimuth = 0.0f, distance = 0.0f; bool behind = false; };
+    // The spatial part of a voice at `pos` as `l` hears it (see above).
     static Spatial spatialize(const Listener& l, const glm::vec3& pos, float minDistance, float maxDistance);
 
     // Binaural pieces, public for tests. Interaural time difference
@@ -339,12 +359,14 @@ public:
     // lifts highs up to +6 dB facing the sound and cuts them ~-20 dB behind
     // the head. y = b0 x + b1 x[-1] - a1 y[-1].
     struct Shelf { float b0 = 1.0f, b1 = 0.0f, a1 = 0.0f; };
+    // The shelf for an ear `angle` radians from the source (see above).
     static Shelf headShadow(float angle, int sampleRate, float headRadius = kHeadRadius);
     static constexpr float kHeadRadius = 0.0875f;  // m, an average adult head
     static constexpr int kItdSamples = 64;         // delay line per voice: > 0.66 ms at 96 kHz (a power of two)
     static constexpr int kItdMask = kItdSamples - 1;
 
 private:
+    // One playing sound: what it plays, where it is in it, and its filter, pan, fade and wait state.
     struct Voice {
         uint32_t id = 0;
         VoiceDesc desc;
@@ -374,6 +396,7 @@ private:
         float waitFadeSeconds = 0.05f;
         int delayFrames = 0;
     };
+    // How loud a sound would be before it is mixed (gain, volumes, priority, distance): which voice to steal.
     float estimate(const VoiceDesc& d) const;
     void mixEchoes(float* out, int frames);    // under m_mutex, after the voices filled m_send
     glm::vec3 heardAt(const Voice& v) const;   // where the ears place it (the opening it comes through)
@@ -388,6 +411,7 @@ private:
     SpatialMode m_mode = SpatialMode::Stereo;
     std::unique_ptr<Reverb> m_reverb;
     std::vector<float> m_send;                    // this block's reverb send (mono)
+    // One early reflection: its direction, delay and gain, gliding to new ones.
     struct Echo {
         glm::vec3 dir{0.0f};
         float delay = 0.0f, targetDelay = 0.0f; // samples
@@ -404,6 +428,7 @@ private:
     std::vector<float> m_streamBlock;             // this block of a streamed voice
     std::shared_ptr<Spatializer> m_spatializer;
     std::vector<float> m_hrtfBlock;               // one voice's filtered mono block, for the spatializer
+    // One category's game gain, gliding to `target` at `rate` per second.
     struct Bus { float gain = 1.0f, target = 1.0f, rate = 0.0f; };
     Bus m_bus[size_t(SoundCategory::Count)];
     std::vector<DuckRule> m_ducks;

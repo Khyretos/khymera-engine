@@ -51,6 +51,7 @@ std::string keyLayoutName(Key key);
 Key keyFromName(const std::string& name);
 // A pad button's or axis's own short name ("a", "leftx", "lefttrigger"); "" when it has none.
 std::string padButtonName(PadButton button);
+// A pad axis's own short name ("leftx", "lefttrigger"); "" when it has none.
 std::string padAxisName(PadAxis axis);
 // The pad axis for such a name ("leftx", "righttrigger"); -1 when it is none.
 int padAxisFromName(const std::string& name);
@@ -122,8 +123,11 @@ public:
 
     // Identity for keying: pure, so HOSAS numbering is unit-tested.
     struct Identity { std::string name, serial, port, path; uint16_t vendor = 0, product = 0; };
+    // A device's stable key, its ref from the key, and its number among identical twins.
     struct Keyed { std::string stableKey; uint32_t ref = 0; int duplicateIndex = 0, duplicateCount = 1; };
+    // Keys every device and numbers identical twins (by port, then path, then serial) so each keeps its key across runs.
     static std::vector<Keyed> keyDevices(const std::vector<Identity>& ids);
+    // A device ref from a stable key (FNV-1a, never 0).
     static uint32_t hashKey(const std::string& key);
     // Linux: /dev/input/eventN or /dev/hidrawN -> "usb-1-2:1.0"-style port; "" elsewhere.
     static std::string portFromPath(const std::string& path);
@@ -151,17 +155,22 @@ public:
     // #50). finishEarly() waits for it: call it before using SDL's joystick
     // functions directly (virtual pads). KKE_INPUT_EARLY=0 turns it off.
     static void startEarly(const Options& options);
+    // The same with the default options.
     static void startEarly() { startEarly(Options{}); }
+    // Waits for the early start to finish.
     static void finishEarly();
     // The early start is still running.
     static bool earlyPending();
+    // Closes every pad and stops the pad thread and subsystems.
     void shutdown();
     ~InputDevices() override;
 
     // Call for every SDL event, then poll() once per frame before reading,
     // then endFrame() after everything read this frame's deltas.
     void handleEvent(const SDL_Event& e);
+    // Reads the pads for this frame (the tape sets them instead while it plays).
     void poll();
+    // Clears this frame's mouse motion and wheel.
     void endFrame();
 
     // All the devices, plugged in or known.
@@ -173,14 +182,18 @@ public:
     // The device touched most recently (buttons/axes past 0.5): for "press
     // a button on the stick you want to name".
     const Device* lastActive() const;
+    // Names a device (empty: back to its own name); kept by its stable key.
     void setAlias(uint32_t ref, const std::string& alias);
     // Swaps two identical devices' identities (plugged into each other's ports).
     void swapIdentities(uint32_t a, uint32_t b);
+    // Rumbles a device's low and high motors (0..1) for `ms`; false when it can't.
     bool rumble(uint32_t ref, float low, float high, uint32_t ms);
     bool rumbleTriggers(uint32_t ref, float left, float right, uint32_t ms); // the trigger motors (Xbox One and later)
+    // Sets a device's light colour; false when it has none.
     bool setLed(uint32_t ref, glm::vec3 rgb);
     void identify(uint32_t ref); // rumble + LED flash where supported
 
+    // `source`'s value: on its own device when it names one, else the strongest over the matching devices (`allowed` refs only, when given; relative ones such as mouse motion add up).
     float value(const InputSource& source, const std::vector<uint32_t>* allowed) const override;
     // Controllers muted (the editor on a controller, task 79): bindings read 0 from pads and joysticks, so the game doesn't
     // hear them; the devices' own state (Device::padButtonDown) still reads them.
@@ -217,33 +230,48 @@ public:
     void takeTapeEvents(std::vector<SDL_Event>& out);
     // Hands this frame's pad changes to the app's input tape while it records.
     void recordTapeChanges(Application& app);
+    // Lets a tape play the pads (real pads then read zero).
     void setTapePlayback(bool on);
+    // True while a tape plays the pads.
     bool tapePlayback() const { return m_tapePlayback; }
 
     // Aliases and swapped identities, as JSON (lives next to the bindings).
     nlohmann::json saveDevices() const;
+    // Reads back what saveDevices() wrote.
     void loadDevices(const nlohmann::json& j);
 
 private:
+    // Adds a device, or puts it back in its old disconnected entry (keeping its alias).
     Device& addOrReconnect(Device&& d);
+    // Starts the joystick and gamepad subsystems (from the early start when it ran) and opens every pad plugged in.
     void startPads(const Options& options);
+    // Opens a joystick or gamepad SDL reported (once).
     void openJoystick(uint32_t id);
     void pollDirect(Device& d, bool& active);   // the controls from SDL (main thread)
     void pollThreaded(Device& d, bool& active); // the controls from PadReader's copy
+    // Closes it and marks it disconnected.
     void closeJoystick(uint32_t id);
+    // Recomputes keys and twin numbering for the connected pads.
     void refreshKeying();
+    // The keyboard device for an SDL keyboard id (added on first sight).
     Device& keyboardFor(uint32_t id);
+    // The mouse device for an SDL mouse id (added on first sight).
     Device& mouseFor(uint32_t id);
+    // While capturing a binding: notes which control moved away from rest this tick.
     void captureTick();
+    // True when device `d` can give source `s` (the right kind, connected, allowed).
     bool deviceMatches(const Device& d, const InputSource& s, const std::vector<uint32_t>* allowed) const;
+    // Source `s`'s value on device `d`.
     float deviceValue(const Device& d, const InputSource& s) const;
 
     std::vector<Device> m_devices;
+    // What the tape last recorded of a device: its buttons, hats, axes and pad buttons.
     struct TapeSeen { std::vector<uint8_t> buttons, hats; std::vector<float> axes; std::array<uint8_t, kPadButtons> padButtons{};
                       std::array<float, kPadAxes> padAxes{}; };
     std::unordered_map<uint32_t, TapeSeen> m_tapeSeen;
     bool m_tapePlayback = false;
     bool m_padsMuted = false;
+    // Plays one tape event onto its device (a stand-in when this machine lacks it).
     void applyTapeChange(const SDL_Event& e);
     std::map<std::string, std::string> m_aliases;  // stableKey -> alias
     std::map<std::string, std::string> m_swapped;  // stableKey -> the key it answers to
