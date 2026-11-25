@@ -16,7 +16,7 @@ pictures already). The finished game is the same as the **2D isometric dungeon**
 > the finished script ran headless on an isometric dungeon: diamond rooms, the bean, red beans, coins, sword and bow with a readable arrow, the door with "Exit (E)", and the 5-coin rule (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.
 
 > [!NOTE]
-> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on build 48
+> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on builds 48 and 49
 > with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
 
 ## What the words mean
@@ -124,7 +124,7 @@ local function waitingNote() return ui.open([[<rml><head><style>body { width: 10
 
 ```lua
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls (all on the flat grid)
-  local function screen(p) return twod.isoScreen("dungeon", p) end   -- where a point of the grid is drawn
+  local function screen(p) return twod.isoScreen("dungeon", p) or p end   -- where a point of the grid is drawn
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
   picture("hero", "green_character.png")
   picture("hand", "green_hand.png")
@@ -153,10 +153,10 @@ The body lives on the flat grid (`pos = d.start`); the picture lives on the diam
 
 ### Piece 7: the red beans, coins and door
 
-Same idea: the bodies of the red beans are flat, their pictures are placed with `screen`. The coins use cell 116 of the tile sheet. The door sits at `screen(d.exit)`.
+Same idea: the bodies of the red beans are flat, their pictures are placed with `screen`. The coins use cell 116 of the tile sheet. The door sits at `screen(d.exit)`. The line ending in `---@type integer?` carries a note for the editor's checker: `current` holds a whole number, or nothing (`nil`).
 
 ```lua
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
 
   local enemies = {}
   for i, p in ipairs(d.enemies) do
@@ -416,7 +416,7 @@ local function waitingNote() return ui.open([[<rml><head><style>body { width: 10
   No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Isometric and press Make dungeon.</div></body></rml>]]) end
 
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls (all on the flat grid)
-  local function screen(p) return twod.isoScreen("dungeon", p) end   -- where a point of the grid is drawn
+  local function screen(p) return twod.isoScreen("dungeon", p) or p end   -- where a point of the grid is drawn
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
   picture("hero", "green_character.png")
   picture("hand", "green_hand.png")
@@ -435,7 +435,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     w.sprite = twod.sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == 1 })
   end
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
 
   local enemies = {}
   for i, p in ipairs(d.enemies) do

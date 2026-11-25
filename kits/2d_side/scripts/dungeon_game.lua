@@ -40,7 +40,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     { name = "Bow", atlas = "item_bow", size = Vec(0, 1.2), reach = 0, setting = "bow", key = "2" },
     { name = "Spear", atlas = "item_spear", size = Vec(0, 1.8), reach = 2.0, setting = "spear", key = "3" },
   }
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
   for i, w in ipairs(weapons) do
     w.sprite = twod.sprite { atlas = w.atlas, pos = d.start, size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == current })

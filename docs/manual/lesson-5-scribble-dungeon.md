@@ -19,7 +19,7 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
 > the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).
 
 > [!NOTE]
-> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on build 48
+> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on builds 48 and 49
 > with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
 
 ## What the words mean
@@ -150,7 +150,7 @@ The game notes every picture (`sprite`) and every body (`body`) it makes in the 
   local alive = true                            -- false once taken away: a hook that is still running this frame stops at once
 
   -- Where a point of the dungeon's flat grid is drawn: in the isometric view on the diamond, in the others where it is.
-  local function screen(p) if iso then return twod.isoScreen("dungeon", p) end return p end
+  local function screen(p) if iso then return twod.isoScreen("dungeon", p) or p end return p end
 ```
 
 ### Piece 7: the pictures
@@ -173,7 +173,7 @@ The game notes every picture (`sprite`) and every body (`body`) it makes in the 
 
 ### Piece 8: the bean, the hand and the three weapons
 
-The hero is a **body** that cannot walk through walls. `gravity = side and 1 or 0`: gravity only in the side view; from above or on the diamond nothing falls. The picture is placed with `screen(...)`. The three weapons are a list; each has a `reach` (how far it hits) and a `width` (how wide). The bow has no reach: it shoots arrows.
+The hero is a **body** that cannot walk through walls. `gravity = side and 1 or 0`: gravity only in the side view; from above or on the diamond nothing falls. The picture is placed with `screen(...)`. The three weapons are a list; each has a `reach` (how far it hits) and a `width` (how wide). The bow has no reach: it shoots arrows. The line ending in `---@type integer?` carries a note for the editor's checker: `current` holds a whole number, or nothing (`nil`).
 
 ```lua
   -- The hero: a body that cannot walk through walls (gravity only in the side view) and the bean picture that follows it.
@@ -186,7 +186,7 @@ The hero is a **body** that cannot walk through walls. `gravity = side and 1 or 
     { name = "Bow", atlas = "bow", size = Vec(0, 1.1 * k), reach = 0, setting = "bow", key = "2" },
     { name = "Spear", atlas = "spear", size = Vec(0, 1.6 * k), reach = 2.0, width = 0.6, setting = "spear", key = "3" },
   }
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
   for i, w in ipairs(weapons) do
     w.sprite = sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == current })      -- only the weapon in hand shows
@@ -513,11 +513,11 @@ Programmers make small mistakes all the time. Reading the message is a skill, so
 
 1. In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
    Press ++ctrl+s++ to save.
-2. Press **Play**. The bean no longer answers to the keys.
-3. Click the **Problems** tab at the bottom. (If the **Scripts (Lua)** panel covers it, which build 44 can do after **F2**, click the **`</>`** icon at the left edge once: the Files list folds away and the tab shows. Build 45 puts the panel back by itself.) A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
-   `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing."
-   (This is the real message from a run on 2026-11-25; the red entry's exact look in the editor is [theory] until clicked.)
-4. **Click the red entry.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
+2. Press **Play**. The bean no longer answers to the keys. (The view stops following it too, so it may even be off the screen.)
+3. Click the **Problems** tab at the bottom. A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
+   `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing." Above it, a
+   yellow row from the editor's checker says the same, more kindly: `input.helld is not an engine function; did you mean input.held?`
+4. **Click the yellow row.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
    you typed, `helld`. Take the extra *l* away so it reads `held`, press ++ctrl+s++. No new red entry appears and the bean walks again (the old entry can stay in the list).
 
 The same message shape (`attempt to call a nil value (field 'xxx')`) always means: *the name xxx is spelled wrong or does not exist.*
@@ -578,7 +578,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
   local alive = true                            -- false once taken away: a hook that is still running this frame stops at once
 
   -- Where a point of the dungeon's flat grid is drawn: in the isometric view on the diamond, in the others where it is.
-  local function screen(p) if iso then return twod.isoScreen("dungeon", p) end return p end
+  local function screen(p) if iso then return twod.isoScreen("dungeon", p) or p end return p end
 
   -- Pictures: each one a 64 pixel picture. smooth = true blends its pixels, right for hand-drawn art.
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
@@ -602,7 +602,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
     { name = "Bow", atlas = "bow", size = Vec(0, 1.1 * k), reach = 0, setting = "bow", key = "2" },
     { name = "Spear", atlas = "spear", size = Vec(0, 1.6 * k), reach = 2.0, width = 0.6, setting = "spear", key = "3" },
   }
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
   for i, w in ipairs(weapons) do
     w.sprite = sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == current })      -- only the weapon in hand shows

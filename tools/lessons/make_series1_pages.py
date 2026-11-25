@@ -67,9 +67,9 @@ def table(rows):
     return "\n".join(f"   | {pack} | `{folder}` | " + ", ".join(f"`{f}`" for f in files) + " |" for pack, folder, files in rows)
 
 
-IMPORT_START = """1. Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+IMPORT_START = """1. {p}Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `{name}`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
-2. Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
+2. {p}Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
 3. **Get Kenney's pictures** (once; keep the folders for later lessons). In your web browser open
    [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file. Do the same with
    [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain).
@@ -79,14 +79,14 @@ IMPORT_START = """1. Open the editor and click **New project** at the top of the
    |---|---|---|
 {files}
 
-4. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
+4. {drop}**Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
    folder, select its files (hold ++ctrl++ and click each) and click **Open**. A small **Import** window lists them; click its **Import**
    button. Do this once for each folder of the table. (Or drag the files from your file manager onto the editor window: they are copied
    at once.) The line at the bottom of the editor says **Imported ... as assets/textures/...**. Keep the names as they are: the script
    asks for them by name.
-5. Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
+5. {p}Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
    list of pictures once, gap G78. If a picture is missing from the list, close the project and open it again.)
-6. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/{sheet}` in the list, leave **Tile size** at 64
+6. {p}In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/{sheet}` in the list, leave **Tile size** at 64
    and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
 """
 
@@ -105,11 +105,12 @@ def page(spec):
                 "> the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were",
                 "> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:",
                 f"> {spec['proven']}", ""]
-    out += ["> [!NOTE]", "> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on build 48",
+    out += ["> [!NOTE]", "> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on builds 48 and 49",
             "> with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).", ""]
     out += [GLOSSARY, "## Build the world (clicking)", ""]
     mark = "**[proven]** " if spec.get("clicked") else ""
-    out.append(IMPORT_START.format(name=spec["name"], files=table(spec["files"]), sheet=spec["files"][0][2][0]).rstrip("\n"))
+    drop = "**[proven]** by dragging the files onto the window; the **Import** button's file window is **[theory]**. " if spec.get("clicked") else ""
+    out.append(IMPORT_START.format(name=spec["name"], files=table(spec["files"]), sheet=spec["files"][0][2][0], p=mark, drop=drop).rstrip("\n"))
     out.append(spec["world"])
     opening = [f"1. {mark}Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the",
                "   **Script name** box and click **Make**. The file `scripts/dungeon_game.lua` opens, with a few starting lines in it.",
@@ -123,7 +124,10 @@ def page(spec):
     for part in spec["parts"]:
         n += 1
         title, words, start, end, extra = part
-        out += [f"### Piece {n}: {title}", "", words, "", "```lua", cut(kit, start, end, extra), "```", ""]
+        block = cut(kit, start, end, extra)
+        if "---@type" in block:
+            words += " The line ending in `---@type integer?` carries a note for the editor's checker: `current` holds a whole number, or nothing (`nil`)."
+        out += [f"### Piece {n}: {title}", "", words, "", "```lua", block, "```", ""]
     if spec.get("typed_pictures"):
         out += [spec["typed_pictures"], ""]
     out += ["## Play it", "", spec["play"], ""]
@@ -144,17 +148,18 @@ MISTAKE = """Programmers make small mistakes all the time. Reading the message i
 
 1. In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
    Press ++ctrl+s++ to save.
-2. Press **Play**. The bean no longer answers to the keys.
-3. Click the **Problems** tab at the bottom. (If the **Scripts (Lua)** panel covers it, which build 44 can do after **F2**, click the **`</>`** icon at the left edge once: the Files list folds away and the tab shows. Build 45 puts the panel back by itself.) A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
-   `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing."
-   (This is the real message from a run on 2026-11-25; the red entry's exact look in the editor is [theory] until clicked.)
-4. **Click the red entry.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
+2. Press **Play**. The bean no longer answers to the keys. (The view stops following it too, so it may even be off the screen.)
+3. Click the **Problems** tab at the bottom. A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
+   `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing." Above it, a
+   yellow row from the editor's checker says the same, more kindly: `input.helld is not an engine function; did you mean input.held?`
+4. **Click the yellow row.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
    you typed, `helld`. Take the extra *l* away so it reads `held`, press ++ctrl+s++. No new red entry appears and the bean walks again (the old entry can stay in the list).
 
 The same message shape (`attempt to call a nil value (field 'xxx')`) always means: *the name xxx is spelled wrong or does not exist.*"""
 
 TOPDOWN = dict(
     kit="2d_topdown",
+    clicked="Clicked with the real mouse and keyboard on build 48 on 2026-11-25: every typed line matched the page, the hero was walked through all five coins (a program held the keys, steering by where the hero stood), the locked door and \"Level won!\" were seen, and a click on the Problems row jumped to the line with the mistake. One line changed after that run: `local current = 1` got its checker note (the run showed a yellow warning there); checked with lua-language-server 3.19 (no warnings) and headless, not retyped by mouse.",
     files=DUNGEON_ROWS + [("Scribble Platformer", "PNG/Default", ["tile_door.png"])],
     name="my dungeon from above",
     title="Lesson 2: a dungeon seen from above (2D top-down)",
@@ -165,11 +170,25 @@ The art is Kenney's *Scribble Dungeons* (CC0). The game shows the credit on scre
 You start from a **Blank** project, import Kenney's pictures and type the whole script yourself. The finished game is the same as the
 **2D top-down dungeon** kit in **New project**.""",
     proven="the finished script ran headless on a made dungeon: the bean walks, the sword and bow differ, E at the door with fewer coins shows \"The door is locked\", with 5 of 5 it shows \"Level won!\" (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.",
-    world="""7. Scroll down in the 2D tab to **Dungeon**. **View** is already **Top-down**, and **Floor tile** `1` and **Wall tile** `7` are already
+    world="""7. **[proven]** Scroll down in the 2D tab to **Dungeon**. **View** is already **Top-down**, and **Floor tile** `1` and **Wall tile** `7` are already
    the pale cream floor and the brown plank wall (the two colour boxes under them show the colours): leave them as they are. Walls and floor
    differ on purpose, in colour and in brightness. Click **Make dungeon**. The dungeon appears in the game view at once. The same **Seed**
    always makes the same dungeon; **New seed** makes another.
-8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.""",
+8. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.
+
+![Step 4: the pictures dropped on the window; the bottom line says where they went](lessons-media/lesson2-b48-dropped.jpg)
+*Step 4: the pictures dropped on the window; the bottom line says where they went*
+
+![Step 6: the picture list](lessons-media/lesson2-b48-picture-list.jpg)
+*Step 6: the picture list*
+
+![Step 7: Make dungeon, the dungeon in the game view](lessons-media/lesson2-b48-made.jpg)
+*Step 7: Make dungeon, the dungeon in the game view*""",
+    typed_pictures="""![New script: the name typed, Make](lessons-media/lesson2-b48-new-script.jpg)
+*New script: the name typed, then Make*
+
+![All sixteen pieces typed and saved](lessons-media/lesson2-b48-typed.jpg)
+*All sixteen pieces typed and saved*""",
     pictures=[("lesson2-headless", "The finished top-down game: the bean with the bow (after pressing 2), red beans, the coin counter and the credit")],
     proof="**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.",
     parts=[
@@ -206,12 +225,21 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
         ("starting the game", "A last little hook looks every frame: with no dungeon yet it puts the waiting message on screen; the moment there is one it closes the message and calls `start(d)` once.",
          "local started = false", "end)", 0),
     ],
-    play="""1. Press **Play** (the triangle at the top). The bean appears in the first room on a paper background, with the top line and the
+    play="""1. **[proven]** Press **Play** (the triangle at the top), from the Code view is fine. The bean appears in the first room on a paper background, with the top line and the
    credit visible.
-2. Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins.
-3. Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
-   With 5 of 5, **E** shows "Level won!".""",
-    mistake=MISTAKE,
+2. **[proven]** Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins.
+3. **[proven]** Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
+   With 5 of 5, **E** shows "Level won!".
+
+![In Play: the bean in the first room, the words on screen](lessons-media/lesson2-b48-play.jpg)
+*In Play: the bean in the first room, the words on screen*
+
+![E at the door without the coins](lessons-media/lesson2-b48-locked.jpg)
+*E at the door without the coins*
+
+![All five coins, E at the door](lessons-media/lesson2-b48-won.jpg)
+*All five coins, E at the door*""",
+    mistake=MISTAKE.replace("1. In the **Code**", "1. **[proven]** In the **Code**").replace("2. Press **Play**. The bean", "2. **[proven]** Press **Play**. The bean").replace("3. Click the **Problems** tab", "3. **[proven]** Click the **Problems** tab").replace("4. **Click the yellow row.**", "4. **[proven]** **Click the yellow row.**") + "\n\n![The click on the yellow row put the cursor on line 99, before helld](lessons-media/lesson2-b48-jumped.jpg)\n*The click on the yellow row put the cursor on line 99, at helld*",
     have="A top-down dungeon game of about 200 lines you typed yourself, with Kenney's art and credit on screen. Keep this project: you can go on from it in the next lesson. (The editor can not save a project as a starter kit yet.)",
     gaps="""- The editor does not yet let you paint solid walls by hand in this view the way the lesson on tile pictures describes; the dungeon panel makes the walls.
 - Enemies are simple: they walk towards you and never hurt you. A game with health is a later lesson.""",

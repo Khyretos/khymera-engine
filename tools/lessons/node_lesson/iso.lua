@@ -11,7 +11,7 @@ local function start1() -- When the game starts
   local n6 = node.twodAtlas("bean", "red_character.png", 1, 1, true) -- Load a sprite sheet
   local n7 = node.twodAtlas("sword", "weapon_sword.png", 1, 1, true) -- Load a sprite sheet
   local n8 = node.twodAtlas("arrow", "weapon_arrow.png", 1, 1, true) -- Load a sprite sheet
-  node.hudText("credit", "Art: Kenney (kenney.nl), CC0", 20, 680) -- Show text on screen
+  node.hudText("credit", "Art: Kenney (kenney.nl), CC0", 20, 680, Vec(1, 1, 1)) -- Show text on screen
   local n11 = node.twodBody(node.dungeonStart("dungeon"), Vec(0.7, 0.7, 0), true, false, 0) -- Make a 2D body
   remember(me, "hero", n11) -- Remember
   local n14 = node.twodSprite(n3, 0, node.isoScreen(node.dungeonStart("dungeon"), 18), Vec(1.5, 1.5, 0), nil) -- Show a sprite
@@ -55,7 +55,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           if (recall(me, "life", 0) < 0.01) then -- If
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -66,15 +66,15 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -85,9 +85,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
@@ -98,7 +98,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           if (recall(me, "life", 0) < 0.01) then -- If
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -109,15 +109,15 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -128,9 +128,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
@@ -138,7 +138,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
         end
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-        node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+        node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
         for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
           if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
             remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -149,9 +149,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
         end
         if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
           if (recall(me, "got", 0) > 4.5) then -- If
-            node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+            node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
           else
-            node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+            node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
           end
         else
         end
@@ -167,7 +167,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           if (recall(me, "life", 0) < 0.01) then -- If
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -178,15 +178,15 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -197,9 +197,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
@@ -210,7 +210,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           if (recall(me, "life", 0) < 0.01) then -- If
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -221,15 +221,15 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -240,9 +240,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
@@ -250,7 +250,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
         end
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-        node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+        node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
         for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
           if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
             remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -261,9 +261,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
         end
         if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
           if (recall(me, "got", 0) > 4.5) then -- If
-            node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+            node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
           else
-            node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+            node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
           end
         else
         end
@@ -288,7 +288,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           if (recall(me, "life", 0) < 0.01) then -- If
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -299,15 +299,15 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -318,9 +318,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
@@ -331,7 +331,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           if (recall(me, "life", 0) < 0.01) then -- If
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -342,15 +342,15 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -361,9 +361,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
@@ -371,7 +371,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
         end
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-        node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+        node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
         for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
           if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
             remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -382,9 +382,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
         end
         if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
           if (recall(me, "got", 0) > 4.5) then -- If
-            node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+            node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
           else
-            node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+            node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
           end
         else
         end
@@ -400,7 +400,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           if (recall(me, "life", 0) < 0.01) then -- If
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -411,15 +411,15 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -430,9 +430,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
@@ -443,7 +443,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           if (recall(me, "life", 0) < 0.01) then -- If
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -454,15 +454,15 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+            node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
             for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
               if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
                 remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -473,9 +473,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             end
             if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
               if (recall(me, "got", 0) > 4.5) then -- If
-                node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+                node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               else
-                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+                node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
               end
             else
             end
@@ -483,7 +483,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
         end
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
-        node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+        node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
         for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
           if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
             remember(me, ("c" .. tostring(i110)), 1) -- Remember
@@ -494,9 +494,9 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
         end
         if (node.keyPressed("E") and ((node.dungeonExit("dungeon") - node.twodBodyPosition(recall(me, "hero", 0))):length() < 2)) then -- If
           if (recall(me, "got", 0) > 4.5) then -- If
-            node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+            node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
           else
-            node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+            node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
           end
         else
         end

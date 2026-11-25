@@ -408,13 +408,13 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the component's help ("The player walks it with WASD or the arrow keys") and docs/EDITOR.md; a new Blank project with the component: 45 frames of **Right** moved the cube 0.00; **D** walks it. The "move" action binds W, A, S, D and the left stick (`InputModule.cpp` defineCharacterActions).
 - **Needed:** bind the arrow keys to "move" too, or change the help.
 
-## G68: the editor can not make a new, empty script file [found 2026-11-25, source] [solved in build 48, commit f29cdb79d: New script; not clicked yet]
+## G68: the editor can not make a new, empty script file [found 2026-11-25, source] [solved in build 48, commit f29cdb79d: New script; proven 2026-11-25: lesson 2 mouse run, picture looked at]
 
 - **Step:** lessons 2 to 5 said "Code view, New script, call it dungeon_game.lua".
 - **Actual:** no such button in the Code view or the Files list (the right-click menu offers Copy Path and Open). A script file appears only through **Add component > Script**, or in the computer's own file manager.
 - **Needed:** "New script" in the Files list. The lessons now start from the kit and empty its script.
 
-## G69: Import cannot put pictures where a script expects them [found 2026-11-25, source] [solved in build 48, commit c839adbcf: found by bare name in assets/textures; headless, the lessons' typed scripts run on build 48; lesson 4 imports Kenney's own sheet (brick = tile 61) instead of the kit's two-brick tiles.png, a pixel copy of his tile_brick.png and tile_stone.png]
+## G69: Import cannot put pictures where a script expects them [found 2026-11-25, source] [solved in build 48, commit c839adbcf: found by bare name in assets/textures; proven by the lesson 2 mouse run on build 48; headless, the lessons' typed scripts run on build 48; lesson 4 imports Kenney's own sheet (brick = tile 61) instead of the kit's two-brick tiles.png, a pixel copy of his tile_brick.png and tile_stone.png]
 
 - **Step:** lessons 2 to 5 from a Blank project: **Assets > Import** the Kenney pictures, then the lesson's script loads `kenney/green_character.png`.
 - **Actual:** Import copies a picture to `assets/textures/<name>` (no folder to pick); `twod.atlas` looks in the script folders, the project folder and `assets/`, so `kenney/...` is not found.
@@ -425,7 +425,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** a cube with Rigid body, Collider, Player control and Follow camera says "Components 2" (`EditorAddUi.cpp` counts body, collider, trigger, breakable and script only).
 - **Needed:** count the two new ones.
 
-## G71: Play from the Code view hides the game's on-screen words [found 2026-11-25, build 46, mouse run and diagnosis] [solved in build 48, commit 5b1c40397: not clicked yet]
+## G71: Play from the Code view hides the game's on-screen words [found 2026-11-25, build 46, mouse run and diagnosis] [solved in build 48, commit 5b1c40397; proven 2026-11-25: lesson 2 mouse run, Play from the Code view shows the words]
 
 - **Step:** lesson 2: type in the Code view, press **Play**.
 - **Actual:** the game fills the window but the script's `ui.open` page (the coin counter line, Kenney's credit) is missing. From the **Scene** view the same game shows them (build 46 and 45).
@@ -468,14 +468,14 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Needed:** `hold` called while already holding only changes the target (blend restarts only when taking over from another shot), or the
   **Camera follows** / **Camera looks from** nodes hold with `blend = 0`. Lesson 1 and 0d use `{ blend = 0 }`.
 
-## G78: the 2D tab's picture list is made once per project [theory: source read, 2026-11-25, build 48]
+## G78: the 2D tab's picture list is made once per project [theory: source read, 2026-11-25, build 48] [fixed in build 50 (editor -11: the 2D picture list refreshes): not seen yet]
 
 - **Step:** open the **2D** tab, then import a picture, then look for it in **Tile picture > Picture**.
 - **Actual (read in `EditorTwoDTools.cpp`):** `scan` runs only when the project folder differs from the last one scanned, so a picture imported
   after the tab was first drawn is not listed until the project is opened again.
 - **Needed:** rescan after an import (`m_projectFilesSerial`). Lessons 2, 3 and 5 import before they open the tab.
 
-## G79: "Show text on screen" is white with no shadow or box [found 2026-11-25, build 48, headless pictures]
+## G79: "Show text on screen" is white with no shadow or box [found 2026-11-25, build 48, headless pictures] [fixed in build 50 (a dark edge and a Colour pin on Show text on screen): not seen yet]
 
 - **Actual:** node lesson n4's `Coins: 3` (`node.hudText`, `GameNodes.cpp`: `color: white`, 26 px, nothing behind it) is nearly invisible over the
   cream dungeon floor.

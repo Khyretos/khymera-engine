@@ -9,14 +9,13 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
 
 **Needs build b48 or newer** (older builds have no **New script** button and do not find imported pictures).
 
-> [!WARNING]
-> **[theory]** Nobody has clicked through this page yet. Every step is what *should* happen, written from the kit and from
-> the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were
-> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:
+> [!NOTE]
+> Clicked with the real mouse and keyboard on build 48 on 2026-11-25: every typed line matched the page, the hero was walked through all five coins (a program held the keys, steering by where the hero stood), the locked door and "Level won!" were seen, and a click on the Problems row jumped to the line with the mistake. One line changed after that run: `local current = 1` got its checker note (the run showed a yellow warning there); checked with lua-language-server 3.19 (no warnings) and headless, not retyped by mouse. Steps marked **[proven]** were done by that run and its pictures were looked at; the rest is **[theory]**
+> (see [proof tags](../lessons/feel/proof-tags.md)). The game was also run and looked at without the editor:
 > the finished script ran headless on a made dungeon: the bean walks, the sword and bow differ, E at the door with fewer coins shows "The door is locked", with 5 of 5 it shows "Level won!" (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.
 
 > [!NOTE]
-> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on build 48
+> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on builds 48 and 49
 > with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
 
 ## What the words mean
@@ -33,9 +32,9 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
 
 ## Build the world (clicking)
 
-1. Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `my dungeon from above`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
-2. Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
+2. **[proven]** Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
 3. **Get Kenney's pictures** (once; keep the folders for later lessons). In your web browser open
    [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file. Do the same with
    [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain).
@@ -48,27 +47,36 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
    | Scribble Dungeons | `PNG/Default (64px)/Items` | `weapon_sword.png`, `weapon_bow.png`, `weapon_arrow.png` |
    | Scribble Platformer | `PNG/Default` | `tile_door.png` |
 
-4. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
+4. **[proven]** by dragging the files onto the window; the **Import** button's file window is **[theory]**. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
    folder, select its files (hold ++ctrl++ and click each) and click **Open**. A small **Import** window lists them; click its **Import**
    button. Do this once for each folder of the table. (Or drag the files from your file manager onto the editor window: they are copied
    at once.) The line at the bottom of the editor says **Imported ... as assets/textures/...**. Keep the names as they are: the script
    asks for them by name.
-5. Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
+5. **[proven]** Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
    list of pictures once, gap G78. If a picture is missing from the list, close the project and open it again.)
-6. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/tilesheet.png` in the list, leave **Tile size** at 64
+6. **[proven]** In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/tilesheet.png` in the list, leave **Tile size** at 64
    and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
-7. Scroll down in the 2D tab to **Dungeon**. **View** is already **Top-down**, and **Floor tile** `1` and **Wall tile** `7` are already
+7. **[proven]** Scroll down in the 2D tab to **Dungeon**. **View** is already **Top-down**, and **Floor tile** `1` and **Wall tile** `7` are already
    the pale cream floor and the brown plank wall (the two colour boxes under them show the colours): leave them as they are. Walls and floor
    differ on purpose, in colour and in brightness. Click **Make dungeon**. The dungeon appears in the game view at once. The same **Seed**
    always makes the same dungeon; **New seed** makes another.
-8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.
+8. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.
+
+![Step 4: the pictures dropped on the window; the bottom line says where they went](lessons-media/lesson2-b48-dropped.jpg)
+*Step 4: the pictures dropped on the window; the bottom line says where they went*
+
+![Step 6: the picture list](lessons-media/lesson2-b48-picture-list.jpg)
+*Step 6: the picture list*
+
+![Step 7: Make dungeon, the dungeon in the game view](lessons-media/lesson2-b48-made.jpg)
+*Step 7: Make dungeon, the dungeon in the game view*
 
 ## Type the game (the Code tab)
 
-1. Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the
+1. **[proven]** Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the
    **Script name** box and click **Make**. The file `scripts/dungeon_game.lua` opens, with a few starting lines in it.
-2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back.
-3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
+2. **[proven]** Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back.
+3. **[proven]** Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
    last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
 
@@ -145,7 +153,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
 
 ### Piece 6: the bean, the hand and the weapons
 
-A **body** is the invisible box that cannot walk through walls. `gravity = 0` because we look from above, so nothing falls. A **sprite** is the picture; `body = hero` glues it to the body. The hand and the weapons are separate pictures we move ourselves. `visible = i == 1` hides every weapon except the first.
+A **body** is the invisible box that cannot walk through walls. `gravity = 0` because we look from above, so nothing falls. A **sprite** is the picture; `body = hero` glues it to the body. The hand and the weapons are separate pictures we move ourselves. `visible = i == 1` hides every weapon except the first. The line ending in `---@type integer?` carries a note for the editor's checker: `current` holds a whole number, or nothing (`nil`).
 
 ```lua
   -- The hero: a body that cannot walk through walls (no gravity: we look from above) and the bean picture that follows it.
@@ -158,7 +166,7 @@ A **body** is the invisible box that cannot walk through walls. `gravity = 0` be
     w.sprite = twod.sprite { atlas = w.atlas, pos = d.start, size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == 1 })      -- only the weapon in hand shows
   end
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
 ```
 
 ### Piece 7: the red beans
@@ -378,17 +386,32 @@ hook.Add("Tick", "dungeon_wait", function()
 end)
 ```
 
+![New script: the name typed, Make](lessons-media/lesson2-b48-new-script.jpg)
+*New script: the name typed, then Make*
+
+![All sixteen pieces typed and saved](lessons-media/lesson2-b48-typed.jpg)
+*All sixteen pieces typed and saved*
+
 ## Play it
 
-1. Press **Play** (the triangle at the top). The bean appears in the first room on a paper background, with the top line and the
+1. **[proven]** Press **Play** (the triangle at the top), from the Code view is fine. The bean appears in the first room on a paper background, with the top line and the
    credit visible.
-2. Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins.
-3. Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
+2. **[proven]** Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins.
+3. **[proven]** Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
    With 5 of 5, **E** shows "Level won!".
+
+![In Play: the bean in the first room, the words on screen](lessons-media/lesson2-b48-play.jpg)
+*In Play: the bean in the first room, the words on screen*
+
+![E at the door without the coins](lessons-media/lesson2-b48-locked.jpg)
+*E at the door without the coins*
+
+![All five coins, E at the door](lessons-media/lesson2-b48-won.jpg)
+*All five coins, E at the door*
 
 ## What it looks like (headless, frame-locked)
 
-**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.
+**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at.
 
 ![The finished top-down game: the bean with the bow (after pressing 2), red beans, the coin counter and the credit](lessons-media/lesson2-headless.jpg)
 *The finished top-down game: the bean with the bow (after pressing 2), red beans, the coin counter and the credit*
@@ -397,16 +420,19 @@ end)
 
 Programmers make small mistakes all the time. Reading the message is a skill, so let us make one on purpose.
 
-1. In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
+1. **[proven]** In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
    Press ++ctrl+s++ to save.
-2. Press **Play**. The bean no longer answers to the keys.
-3. Click the **Problems** tab at the bottom. (If the **Scripts (Lua)** panel covers it, which build 44 can do after **F2**, click the **`</>`** icon at the left edge once: the Files list folds away and the tab shows. Build 45 puts the panel back by itself.) A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
-   `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing."
-   (This is the real message from a run on 2026-11-25; the red entry's exact look in the editor is [theory] until clicked.)
-4. **Click the red entry.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
+2. **[proven]** Press **Play**. The bean no longer answers to the keys. (The view stops following it too, so it may even be off the screen.)
+3. **[proven]** Click the **Problems** tab at the bottom. A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
+   `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing." Above it, a
+   yellow row from the editor's checker says the same, more kindly: `input.helld is not an engine function; did you mean input.held?`
+4. **[proven]** **Click the yellow row.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
    you typed, `helld`. Take the extra *l* away so it reads `held`, press ++ctrl+s++. No new red entry appears and the bean walks again (the old entry can stay in the list).
 
 The same message shape (`attempt to call a nil value (field 'xxx')`) always means: *the name xxx is spelled wrong or does not exist.*
+
+![The click on the yellow row put the cursor on line 99, before helld](lessons-media/lesson2-b48-jumped.jpg)
+*The click on the yellow row put the cursor on line 99, at helld*
 
 ## What you have
 
@@ -473,7 +499,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     w.sprite = twod.sprite { atlas = w.atlas, pos = d.start, size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == 1 })      -- only the weapon in hand shows
   end
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
 
   -- The red beans: two in every room, from the dungeon. Each is a body with a picture that follows it.
   local enemies = {}

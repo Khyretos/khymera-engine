@@ -17,7 +17,7 @@ kit's two-brick picture.
 > the finished script ran headless on a side-view dungeon: the bean stands on brick, the spear reaches far, jumping on a red bean beats it (18 beans left became 17), and the 5-coin rule works at the door (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error (the bean walks right and picks up a coin, 1 of 5). Moving the sliders and boxes has not been tried.
 
 > [!NOTE]
-> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on build 48
+> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on builds 48 and 49
 > with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
 
 ## What the words mean
@@ -135,7 +135,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
 
 ### Piece 6: the bean, the hand and the three weapons
 
-This time the body has **no** `gravity = 0`, so gravity pulls it down and the floor tiles hold it up. The three weapons are a list; each one has a `reach` (how far it hits). The bow has no reach: it shoots arrows instead.
+This time the body has **no** `gravity = 0`, so gravity pulls it down and the floor tiles hold it up. The three weapons are a list; each one has a `reach` (how far it hits). The bow has no reach: it shoots arrows instead. The line ending in `---@type integer?` carries a note for the editor's checker: `current` holds a whole number, or nothing (`nil`).
 
 ```lua
   -- The hero: a body that falls and walks on the tiles (gravity is on in a side view) and the bean picture that follows it.
@@ -147,7 +147,7 @@ This time the body has **no** `gravity = 0`, so gravity pulls it down and the fl
     { name = "Bow", atlas = "item_bow", size = Vec(0, 1.2), reach = 0, setting = "bow", key = "2" },
     { name = "Spear", atlas = "item_spear", size = Vec(0, 1.8), reach = 2.0, setting = "spear", key = "3" },
   }
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
   for i, w in ipairs(weapons) do
     w.sprite = twod.sprite { atlas = w.atlas, pos = d.start, size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == current })
@@ -439,7 +439,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     { name = "Bow", atlas = "item_bow", size = Vec(0, 1.2), reach = 0, setting = "bow", key = "2" },
     { name = "Spear", atlas = "item_spear", size = Vec(0, 1.8), reach = 2.0, setting = "spear", key = "3" },
   }
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
   for i, w in ipairs(weapons) do
     w.sprite = twod.sprite { atlas = w.atlas, pos = d.start, size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == current })

@@ -315,7 +315,7 @@ The words in the third column are the node's own tooltip in the editor.
 | **When the game starts** (event) | When | Runs once when the game starts (and again when you change this graph) | in: none; out: **flow out** |
 | **2D background colour** (step) | 2D | Fills the screen with a colour first (for a 2D game with no 3D world); each part is between 0 and 1 | in: **flow in**, **Colour**; out: **flow out** |
 | **Load a sprite sheet** (step) | 2D | Names a picture cut into columns and rows of cells, so cells can be drawn as sprites | in: **flow in**, **Name**, **Picture file**, **Columns**, **Rows**, **Smooth**; out: **flow out**, **Sheet** |
-| **Show text on screen** (step) | Screen | Shows a line of text in the screen's corner; the same Name changes the same line (a score) | in: **flow in**, **Name**, **Text**, **Left (pixels)**, **Top (pixels)**; out: **flow out** |
+| **Show text on screen** (step) | Screen | Shows a line of text in the screen's corner with a dark edge, so it reads on any floor; the same Name changes the same line (a score); Colour is red, green, blue between 0 and 1 | in: **flow in**, **Name**, **Text**, **Left (pixels)**, **Top (pixels)**, **Colour**; out: **flow out** |
 | **Make a 2D body** (step) | 2D | A box that falls, slides along the tiles and never goes through walls; a body that is not solid only senses touching (coins, doors) | in: **flow in**, **Where**, **Size**, **Solid**, **Stays put**, **Gravity**; out: **flow out**, **Body** |
 | **Remember** (step) | Remember | Keeps a value under a name until it changes (for each thing on its own) | in: **flow in**, **Name**, **Value**; out: **flow out** |
 | **Place** (value) | Values | A place: across, up, along | in: **Across**, **Up**, **Along**; out: **Place** |
@@ -360,7 +360,7 @@ local function start1() -- When the game starts
   local n3 = node.twodAtlas("hero", "character_roundGreen.png", 1, 1, false) -- Load a sprite sheet
   local n4 = node.twodAtlas("coin", "tile_coin.png", 1, 1, false) -- Load a sprite sheet
   local n5 = node.twodAtlas("bean", "character_roundRed.png", 1, 1, false) -- Load a sprite sheet
-  node.hudText("credit", "Art: Kenney (kenney.nl), CC0", 20, 680) -- Show text on screen
+  node.hudText("credit", "Art: Kenney (kenney.nl), CC0", 20, 680, Vec(1, 1, 1)) -- Show text on screen
   local n7 = node.twodBody(Vec(3.5, 2.5, 0), Vec(0.7, 1, 0), true, false, 1) -- Make a 2D body
   remember(me, "hero", n7) -- Remember
   local n10 = node.twodSprite(n3, 0, Vec(3.5, 2.5, 0), Vec(1.1, 1.1, 0), nil) -- Show a sprite
@@ -389,7 +389,7 @@ hook.Add("Think", "graph:Side#40", function(dt) local e40 = { dt = dt } -- Every
     node.twodJump(recall(me, "hero", 0), 9) -- Jump with a body
     node.twodSpriteAt(recall(me, "heroSprite", 0), node.twodBodyPosition(recall(me, "hero", 0))) -- Move a sprite
     node.twodCamera(node.twodBodyPosition(recall(me, "hero", 0)), 10) -- 2D camera looks at
-    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
     for i56 = 1, math.min(1000, math.floor(5)) do -- Do it again
       if (node.twodTouching(recall(me, "hero", 0), node.listGet(recall(me, "coinBodies", 0), i56)) and (recall(me, ("c" .. tostring(i56)), 0) == 0)) then -- If
         remember(me, ("c" .. tostring(i56)), 1) -- Remember
@@ -406,7 +406,7 @@ hook.Add("Think", "graph:Side#40", function(dt) local e40 = { dt = dt } -- Every
   else
     node.twodSpriteAt(recall(me, "heroSprite", 0), node.twodBodyPosition(recall(me, "hero", 0))) -- Move a sprite
     node.twodCamera(node.twodBodyPosition(recall(me, "hero", 0)), 10) -- 2D camera looks at
-    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
     for i56 = 1, math.min(1000, math.floor(5)) do -- Do it again
       if (node.twodTouching(recall(me, "hero", 0), node.listGet(recall(me, "coinBodies", 0), i56)) and (recall(me, ("c" .. tostring(i56)), 0) == 0)) then -- If
         remember(me, ("c" .. tostring(i56)), 1) -- Remember

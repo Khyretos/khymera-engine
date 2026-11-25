@@ -22,7 +22,7 @@ local function waitingNote() return ui.open([[<rml><head><style>body { width: 10
   No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Isometric and press Make dungeon.</div></body></rml>]]) end
 
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls (all on the flat grid)
-  local function screen(p) return twod.isoScreen("dungeon", p) end   -- where a point of the grid is drawn
+  local function screen(p) return twod.isoScreen("dungeon", p) or p end   -- where a point of the grid is drawn
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
   picture("hero", "kenney/green_character.png")
   picture("hand", "kenney/green_hand.png")
@@ -41,7 +41,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     w.sprite = twod.sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == 1 })
   end
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
 
   local enemies = {}
   for i, p in ipairs(d.enemies) do

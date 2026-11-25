@@ -49,7 +49,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     w.sprite = twod.sprite { atlas = w.atlas, pos = d.start, size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == 1 })      -- only the weapon in hand shows
   end
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
 
   -- The red beans: two in every room, from the dungeon. Each is a body with a picture that follows it.
   local enemies = {}

@@ -30,7 +30,7 @@ hook.Add("Think", "graph:Dungeon#30", function(dt) local e30 = { dt = dt } -- Ev
   if (node.length(node.walkDirection()) > 0.1) then -- If
     node.playClip(recall(me, "man", 0), "Walk_Loop", true) -- Play animation
     node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
-    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
     for i46 = 1, math.min(1000, math.floor(5)) do -- Do it again
       if (((node.listGet(recall(me, "coins", 0), i46) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i46)), 0) == 0)) then -- If
         remember(me, ("c" .. tostring(i46)), 1) -- Remember
@@ -41,16 +41,16 @@ hook.Add("Think", "graph:Dungeon#30", function(dt) local e30 = { dt = dt } -- Ev
     end
     if (node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) then -- If
       if (recall(me, "got", 0) > 4.5) then -- If
-        node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+        node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
       else
-        node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+        node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
       end
     else
     end
   else
     node.playClip(recall(me, "man", 0), "Idle_Loop", true) -- Play animation
     node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
-    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20, Vec(1, 1, 1)) -- Show text on screen
     for i46 = 1, math.min(1000, math.floor(5)) do -- Do it again
       if (((node.listGet(recall(me, "coins", 0), i46) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i46)), 0) == 0)) then -- If
         remember(me, ("c" .. tostring(i46)), 1) -- Remember
@@ -61,9 +61,9 @@ hook.Add("Think", "graph:Dungeon#30", function(dt) local e30 = { dt = dt } -- Ev
     end
     if (node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) then -- If
       if (recall(me, "got", 0) > 4.5) then -- If
-        node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+        node.hudText("status", "Level won!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
       else
-        node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+        node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60, Vec(1, 1, 1)) -- Show text on screen
       end
     else
     end

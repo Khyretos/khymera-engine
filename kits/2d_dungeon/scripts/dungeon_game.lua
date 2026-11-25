@@ -39,7 +39,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
   local alive = true                            -- false once taken away: a hook that is still running this frame stops at once
 
   -- Where a point of the dungeon's flat grid is drawn: in the isometric view on the diamond, in the others where it is.
-  local function screen(p) if iso then return twod.isoScreen("dungeon", p) end return p end
+  local function screen(p) if iso then return twod.isoScreen("dungeon", p) or p end return p end
 
   -- Pictures: each one a 64 pixel picture. smooth = true blends its pixels, right for hand-drawn art.
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
@@ -63,7 +63,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
     { name = "Bow", atlas = "bow", size = Vec(0, 1.1 * k), reach = 0, setting = "bow", key = "2" },
     { name = "Spear", atlas = "spear", size = Vec(0, 1.6 * k), reach = 2.0, width = 0.6, setting = "spear", key = "3" },
   }
-  local current = 1
+  local current = 1 ---@type integer?   -- the weapon in hand (nil: none)
   for i, w in ipairs(weapons) do
     w.sprite = sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == current })      -- only the weapon in hand shows
