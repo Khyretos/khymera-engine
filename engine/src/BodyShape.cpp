@@ -445,6 +445,7 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
     // 2./3. The elbow round to where the arm is clear; the hand out if
     // nowhere is.
     const float range = limits.swivel * 2.0f;
+    const float swivelStep = 20.0f;
     auto depthAt = [&](const glm::vec3& hand, float offset, glm::vec3* push, float* deepest) {
         ArmGoal g = goal;
         g.hand = hand;
@@ -469,10 +470,15 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
                 offset = o;
             }
         };
+        // The swivel moves at most `swivelStep` degrees a frame: the scan used to land on a far swivel a few mm
+        // clearer and flip the elbow 9 cm in one frame in a swing's wind-up (B23). A cap, not a price: a price
+        // made the swivel stick to an earlier swing's value.
+        auto near = [&](float o) { return std::abs(o - prev) <= swivelStep + 1e-3f; };
         consider(prev);
-        if (bestDepth > 0.0f) consider(0.0f);
+        if (bestDepth > 0.0f && near(0.0f)) consider(0.0f);
         if (bestDepth > 0.0f)
-            for (const float o : kke::steps<float>(-range, range + 1e-3f, 10.0f)) consider(o);
+            for (const float o : kke::steps<float>(-range, range + 1e-3f, 10.0f))
+                if (near(o)) consider(o);
         return bestDepth;
     };
     const ArmGoal aimed = goal; // after step 1
