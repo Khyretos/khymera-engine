@@ -413,9 +413,10 @@ public:
     // bursts it, its core round the wall's nearest piece, shrinking to half at the edge of the reach.
     // Blast::reach sets it per charge in metres. Never less than blastContact.
     float chargeReach = 0.65f;
-    // A charge against an object breaks bonds only within chargeRim x its core (the hole and a ragged rim round it),
-    // not its whole blast radius; 0: the whole radius (before 2026-11-25). Its push still reaches the whole radius.
-    float chargeRim = 1.3f;
+    // A charge against an object breaks bonds only within chargeRim x its radius round its core (at least the core),
+    // plus how far it stands off the object (up to blastContact), not its whole blast radius; 0: the whole radius
+    // (before 2026-11-25). Its push still reaches the whole radius.
+    float chargeRim = 0.6f;
     float chargeLift = 0.35f;
     // ... and keeps what it throws going its way for this long (s), so the neighbours it leaves can't
     // hold it by friction where it stood. 0 = only the push.

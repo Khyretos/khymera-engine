@@ -780,16 +780,20 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
 // Coordinator 2026-11-25 (CB b36 film): a C4 stuck on a wall left a hole centred well above the charge, up to the top of the wall.
 // Cause: every bond within the charge's whole radius (2.4 m) broke, so a 3 m wall was freed from the ground to the
 // beam; freed pieces below lay where they were, those above fell. Now a charge against the wall breaks bonds within
-// chargeRim x its core. The hole is round the charge: what left the wall is centred within 0.35 m of its height.
-// (Before: 1.54 m for a charge at 0.9 m, top 2.77 m; after: 1.02 m, top 1.94 m.)
+// chargeRim x its radius, and the ground lets go of the foot pieces in the core (CB's walls stand on the ground). The
+// hole is round the charge: what left the wall is centred within 0.25 m of a ball round the charge cut by the ground.
+// (Before: 1.54 m for a charge at 0.9 m, top 2.77 m; after: 1.13 m, top 2.18 m.)
 TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
-    for (const float height : { 0.9f, 1.3f }) {
+    for (const float height : { 0.5f, 0.9f, 1.3f }) {
         kke::RigidWorld w(single());
         ground(w);
         kke::ScriptBreakables sb(w);
         kke::ScriptVM vm;
         sb.bind(vm);
-        ASSERT_TRUE(vm.runString(kWideWall, "level.lua"));
+        // Standing on the ground (CB's walls): the bottom row is held by the ground (anchor).
+        std::string level = kWideWall;
+        level.replace(level.find("ground = false"), 14, "ground = true");
+        ASSERT_TRUE(vm.runString(level.c_str(), "level.lua"));
         auto step = [&](int n) {
             for (int i = 0; i < n; ++i) {
                 w.step(1.0f / 60.0f);
@@ -822,8 +826,17 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
         for (int k = 0; k < 10; ++k) std::printf("  %.1f-%.1f m: %3.0f%% gone\n", k * 0.3, k * 0.3 + 0.3, all[k] > 0 ? 100.0 * band[k] / all[k] : 0.0);
         std::printf("[ c4 hole ] charge at %.1f m: the hole is centred at %.2f m, its top %.2f m, %.2f m^3 gone (%zu pieces at the start)\n",
                     double(height), y, top, vol, n0);
-        EXPECT_NEAR(y, height, 0.35) << "the hole is round the charge, not above it";
-        EXPECT_LT(top, height + 1.3) << "the wall above the hole stays (charge at " << height << " m)";
+        // A ball of the charge's rim round it, cut off by the ground: its centre of volume.
+        const double r = std::max(sb.rigid().chargeCore, sb.rigid().chargeRim) * 2.4;
+        double bv = 0.0, by = 0.0;
+        for (double q = std::max(-r, -double(height)); q < r; q += 0.001) {
+            const double a = r * r - q * q;
+            bv += a;
+            by += a * (height + q);
+        }
+        std::printf("[ c4 hole ]   a ball round the charge cut off by the ground is centred at %.2f m\n", by / bv);
+        EXPECT_NEAR(y, by / bv, 0.25) << "the hole is round the charge, not above it";
+        EXPECT_LT(top, height + r + 0.35) << "the wall above the hole stays (charge at " << height << " m)";
     }
 }
 

@@ -318,7 +318,9 @@ wall) still counts while one of the wall's pieces is within `chargeReach`
 1.4 m. Its core is then round the wall's nearest piece and shrinks to half
 at the edge of the reach. Per charge: `breakable.blast(pos, radius,
 impulse, push, {reach = m})`; `{reach = 0}` only cracks. Against the wall, a charge breaks
-bonds only within `chargeRim` (1.3) x its core, round the core: the hole is
+bonds only within `chargeRim` (0.6) x its radius (at least its core) plus
+how far it stands off, round the core, and the ground lets go of the foot
+pieces in the core: the hole is
 round the charge. Before, every bond within its whole radius broke and a
 C4 1 m up a 3 m wall freed it from the ground to the beam (the hole looked
 centred far above the charge); its push still reaches the whole radius.

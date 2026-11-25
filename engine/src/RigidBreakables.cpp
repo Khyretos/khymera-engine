@@ -911,7 +911,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
         // half at the edge of the reach.
         std::vector<char> contact(blasts.size(), 0);
         std::vector<glm::vec3> coreAt(blasts.size(), glm::vec3(0.0f));
-        std::vector<float> coreR(blasts.size(), 0.0f);
+        std::vector<float> coreR(blasts.size(), 0.0f), standOff(blasts.size(), 0.0f);
         if (chargeCore > 0.0f)
             for (size_t i = 0; i < blasts.size(); ++i) {
                 const Blast& b = blasts[i];
@@ -932,6 +932,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 }
                 if (nearest >= reach) continue;
                 contact[i] = 1;
+                standOff[i] = std::min(nearest, blastContact);
                 const float off = std::clamp((nearest - blastContact) / std::max(reach - blastContact, 1e-3f), 0.0f, 1.0f);
                 coreAt[i] = off > 0.0f ? nearestAt : b.point;
                 coreR[i] = chargeCore * b.radius * (1.0f - 0.5f * off);
@@ -941,17 +942,29 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
             for (size_t bi = 0; bi < blasts.size(); ++bi) {
                 const Blast& b = blasts[bi];
                 const glm::vec3 local = glm::vec3(inv * glm::vec4(b.point, 1.0f));
-                // A charge against the object breaks it out round itself: its core and a rim (chargeRim x the
-                // core), not every bond within its whole radius. With the whole radius a CB C4 (2.4 m) freed a
+                // A charge against the object breaks it out round its core: bonds within chargeRim x its radius
+                // (at least the core) plus how far it stands off the object, not every bond within its whole radius. With the whole radius a CB C4 (2.4 m) freed a
                 // 3 m wall from the ground to the beam; the freed pieces below lay where they were, those above
                 // fell, and the hole looked centred well above the charge (coordinator 2026-11-25, b36 film).
-                const float reachOf = contact[bi] && chargeRim > 0.0f ? std::min(b.radius, coreR[bi] * chargeRim) : b.radius;
+                const float reachOf = contact[bi] && chargeRim > 0.0f ? std::min(b.radius, std::max(coreR[bi], chargeRim * b.radius) + standOff[bi]) : b.radius;
                 size_t n = o.fracture.damage(contact[bi] ? glm::vec3(inv * glm::vec4(coreAt[bi], 1.0f)) : local, b.impulse, reachOf, p.chunks);
                 // A directed burst (a hammer's last hit) knocks out the whole middle of the hit: every bond
                 // within burstCore x its radius goes, so what breaks off leaves as a hole, not a piece
                 // pushed into the rim of its own socket (it stopped in one step there, 2026-11-24).
                 if (glm::dot(b.dir, b.dir) > 0.0f && burstCore > 0.0f) n += o.fracture.damage(local, 1e30f, b.radius * burstCore, p.chunks);
-                else if (contact[bi]) n += o.fracture.damage(glm::vec3(inv * glm::vec4(coreAt[bi], 1.0f)), 1e30f, coreR[bi], p.chunks);
+                else if (contact[bi]) {
+                    const glm::vec3 core = glm::vec3(inv * glm::vec4(coreAt[bi], 1.0f));
+                    n += o.fracture.damage(core, 1e30f, coreR[bi], p.chunks);
+                    // The ground no longer holds the foot pieces inside the core: a charge at the foot of a wall blows
+                    // its foot out too. Held (anchor) they stayed, and the hole opened only above them (CB b36: a C4
+                    // at knee height left the bottom row standing and the hole looked high).
+                    for (uint32_t c : p.chunks) {
+                        RigidFracture::Chunk& ch = o.fracture.chunks[c];
+                        if (!ch.anchor || glm::length(ch.centre - core) > coreR[bi]) continue;
+                        ch.anchor = false;
+                        ++n;
+                    }
+                }
                 if (n && (toSplit.empty() || toSplit.back() != p.body)) {
                     toSplit.push_back(p.body);
                     splitAt.push_back(b.point);
