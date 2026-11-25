@@ -348,6 +348,11 @@ public:
     // A blast with a direction (Blast::dir, a hammer's last hit) breaks every bond within this share
     // of its radius: the middle of the hit goes out as a hole. 0 = only as its impulse breaks them.
     float burstCore = 1.0f;
+    // A charge with a push against an object (within blastContact m of a piece, a C4 stuck on a wall)
+    // breaks every bond within this share of its radius and throws all of that at its full push, so the
+    // middle bursts out as pieces instead of a puncture of the few its impulse broke (PC batch 34: at most
+    // 5 flew). 0 = only as its impulse breaks them, slower the further out.
+    float chargeCore = 0.6f;
     // ... and keeps what it throws going its way for this long (s), so the neighbours it leaves can't
     // hold it by friction where it stood. 0 = only the push.
     float burstHold = 0.2f;

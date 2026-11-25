@@ -653,6 +653,52 @@ TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
     EXPECT_GT(moved, near / 2) << "and are not left where they were";
 }
 
+// PC batch 34 (2026-11-25, CB): the C4 on a wall was "more of a puncture than a burst": at most 5 pieces flew, the
+// rest of its reach cracked and stayed. A charge against the object clears and throws its core (chargeCore x radius)
+// at the full push: every piece within 1.4 m of it flies, far more than with only its impulse breaking bonds.
+TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
+    auto flyingNear = [](float chargeCore) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::ScriptBreakables sb(w);
+        kke::ScriptVM vm;
+        sb.bind(vm);
+        EXPECT_TRUE(vm.runString(kCbWall, "level.lua"));
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+            }
+        };
+        step(90);
+        sb.rigid().chargeCore = chargeCore;
+        const uint32_t id = 1;
+        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        std::vector<glm::vec3> before;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c)
+            before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
+        const glm::vec3 charge(0.0f, 1.3f, -0.2f);
+        EXPECT_TRUE(vm.runString("breakable.blast(Vec(0, 1.3, -0.2), 2.4, 3000000, 9)", "level.lua"));
+        step(6);
+        std::pair<int, int> r{ 0, 0 }; // near, flying
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            if (glm::length(before[c] - charge) > 1.4f) continue;
+            ++r.first;
+            const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);
+            if (b == kke::RigidWorld::kNoBody) continue;
+            const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            r.second += glm::length(w.pointVelocity(b, at)) > 3.0f;
+        }
+        return r;
+    };
+    const auto [near, burst] = flyingNear(0.6f);
+    const auto [near0, puncture] = flyingNear(0.0f);
+    std::printf("[ c4 core ] within 1.4 m: %d of %d faster than 3 m/s with the core, %d of %d without\n", burst, near, puncture, near0);
+    ASSERT_GT(near, 6);
+    EXPECT_GE(burst, near * 8 / 10) << "the whole core flies";
+    EXPECT_GT(burst, puncture) << "more than the impulse alone throws";
+}
+
 // PC batch 30 (2026-11-24, CB): a blast inside a wall panel (zz_rubble.lua: at the panel's middle,
 // radius 1.6 m, 4e6, push 8) left the cracked pieces standing, and the player walked half into them:
 // pieces that came loose in place were on the debris layer, and pressed together in the frame they
