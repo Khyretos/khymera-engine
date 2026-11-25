@@ -6,6 +6,7 @@
 #include "kke/UiAccess.h"
 #include "kke/ui/Element.h"
 
+#include <map>
 #include <glm/glm.hpp>
 #include <cstdint>
 #include <functional>
