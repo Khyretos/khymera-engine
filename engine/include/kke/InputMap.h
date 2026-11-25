@@ -128,6 +128,10 @@ struct ActionState {
     float value = 0.0f;       // Button: 0/1; Axis1D: summed value
     glm::vec2 value2{0.0f};   // Axis2D
     double heldFor = 0.0;     // seconds active
+    // pressed / released seen since the last endTick(): what a fixed-rate tick reads (InputMap::pressedInTick), so a press that
+    // came and went between two ticks is still there for the next one, and one press is read by one tick only (G63).
+    bool pressedSinceTick = false;
+    bool releasedSinceTick = false;
 };
 
 // The actions and bindings of a game, and what the player is doing with them.
@@ -175,6 +179,12 @@ public:
     bool pressed(std::string_view a) const { return state(a).pressed; }
     // Whether it came up this update.
     bool released(std::string_view a) const { return state(a).released; }
+    // Whether it went down since the last endTick(): for code that runs at a fixed rate, which can miss a frame's pressed().
+    bool pressedInTick(std::string_view a) const { return state(a).pressedSinceTick; }
+    // Whether it came up since the last endTick().
+    bool releasedInTick(std::string_view a) const { return state(a).releasedSinceTick; }
+    // A fixed tick has read its input: the presses and releases it saw are spent (the next tick sees only newer ones).
+    void endTick();
     // Its value now (an axis, or 0/1 for a button).
     float axis(std::string_view a) const { return state(a).value; }
     // Its 2D value now (a stick).

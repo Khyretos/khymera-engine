@@ -594,7 +594,13 @@ void InputDevices::handleEvent(const SDL_Event& e) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP: {
         Device& d = keyboardFor(e.key.which);
-        if (e.key.scancode < d.keys.size()) d.keys[e.key.scancode] = e.key.down ? 1 : 0;
+        if (e.key.scancode < d.keys.size()) {
+            d.keys[e.key.scancode] = e.key.down ? 1 : 0;
+            if (e.key.down) {
+                if (d.keysTapped.size() < d.keys.size()) d.keysTapped.resize(d.keys.size(), 0);
+                d.keysTapped[e.key.scancode] = 1;
+            }
+        }
         d.lastActivity = t;
         if (listening && !e.key.repeat) {
             InputSource s{ SourceKind::Key, 0, static_cast<int32_t>(e.key.scancode), 0 };
@@ -611,7 +617,10 @@ void InputDevices::handleEvent(const SDL_Event& e) {
     case SDL_EVENT_MOUSE_BUTTON_UP: {
         if (e.button.which == kke::kTouchMouseId || e.button.which == kke::kPenMouseId) break;
         Device& d = mouseFor(e.button.which);
-        if (e.button.button < d.mouseButtons.size()) d.mouseButtons[e.button.button] = e.button.down ? 1 : 0;
+        if (e.button.button < d.mouseButtons.size()) {
+            d.mouseButtons[e.button.button] = e.button.down ? 1 : 0;
+            if (e.button.down) d.mouseTapped[e.button.button] = 1;
+        }
         d.lastActivity = t;
         if (listening) {
             InputSource s{ SourceKind::MouseButton, 0, e.button.button, 0 };
@@ -841,6 +850,8 @@ void InputDevices::endFrame() {
     for (Device& d : m_devices) {
         d.motion = glm::vec2(0.0f);
         d.wheel = glm::vec2(0.0f);
+        std::fill(d.keysTapped.begin(), d.keysTapped.end(), uint8_t(0));
+        d.mouseTapped.fill(0);
     }
 }
 
@@ -939,8 +950,12 @@ bool InputDevices::deviceMatches(const Device& d, const InputSource& s, const st
 float InputDevices::deviceValue(const Device& d, const InputSource& s) const {
     const int c = s.code;
     switch (s.kind) {
-    case SourceKind::Key: return c >= 0 && c < static_cast<int>(d.keys.size()) ? static_cast<float>(d.keys[static_cast<size_t>(c)]) : 0.0f;
-    case SourceKind::MouseButton: return c >= 0 && c < static_cast<int>(d.mouseButtons.size()) ? static_cast<float>(d.mouseButtons[static_cast<size_t>(c)]) : 0.0f;
+    case SourceKind::Key:
+        if (c < 0 || c >= static_cast<int>(d.keys.size())) return 0.0f;
+        return d.keys[static_cast<size_t>(c)] || (static_cast<size_t>(c) < d.keysTapped.size() && d.keysTapped[static_cast<size_t>(c)]) ? 1.0f : 0.0f;
+    case SourceKind::MouseButton:
+        if (c < 0 || c >= static_cast<int>(d.mouseButtons.size())) return 0.0f;
+        return d.mouseButtons[static_cast<size_t>(c)] || d.mouseTapped[static_cast<size_t>(c)] ? 1.0f : 0.0f;
     case SourceKind::MouseWheel: return c == 0 ? d.wheel.y : d.wheel.x;
     case SourceKind::MouseMotion: return c == 0 ? d.motion.x : d.motion.y;
     case SourceKind::GamepadButton: return c >= 0 && c < SDL_GAMEPAD_BUTTON_COUNT ? static_cast<float>(d.padButtons[static_cast<size_t>(c)]) : 0.0f;

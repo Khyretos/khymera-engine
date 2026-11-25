@@ -467,3 +467,38 @@ TEST(InputMapLookup, FindsAnActionByAStringViewOfLongerText) {
     EXPECT_EQ(&map.state(text.substr(0, 4)), &map.state("jump")) << "a view and a literal reach the same state";
     EXPECT_FALSE(map.held(text));
 }
+
+// G63: a fixed-rate tick (60 Hz) reading pressed() missed a short press, because pressed() is true for one frame only and a frame
+// can fall between two ticks. pressedInTick() holds a press until a tick has read it.
+namespace {
+// Presses `code` for `frames` frames at `fps`, runs ticks at 60 Hz as the game loop does, and counts the ticks that saw a press.
+int ticksThatSawThePress(int frames, double fps, bool inTickReader) {
+    Rig r;
+    r.map.defineAction({ "jump", "Jump", "Movement" });
+    r.map.addBinding(bind("jump", key(44)));
+    const double dt = 1.0 / fps, tick = 1.0 / 60.0;
+    double owed = 0.0;
+    int seen = 0;
+    for (int f = 0; f < int(fps); ++f) { // one second
+        r.state.set(SourceKind::Key, 44, f >= 5 && f < 5 + frames ? 1.0f : 0.0f);
+        r.step(dt);
+        for (owed += dt; owed >= tick; owed -= tick) {
+            seen += inTickReader ? r.map.pressedInTick("jump") : r.map.pressed("jump");
+            r.map.endTick();
+        }
+    }
+    return seen;
+}
+} // namespace
+
+TEST(InputMap, AFixedTickSeesAShortPressOnceAtAnyFrameRate) {
+    for (const double fps : { 30.0, 60.0, 144.0, 240.0, 500.0 })
+        for (const int frames : { 1, 3, 10 })
+            EXPECT_EQ(ticksThatSawThePress(frames, fps, true), 1) << frames << " frame press at " << fps << " fps";
+}
+
+TEST(InputMap, ReadingPressedFromATickMissesOrRepeatsAShortPress) {
+    // The old way: at 240 fps a 1-frame press (4 ms) is in a frame no tick looks at; at 30 fps a 1-frame press is seen by two ticks.
+    EXPECT_EQ(ticksThatSawThePress(1, 240.0, false), 0);
+    EXPECT_EQ(ticksThatSawThePress(1, 30.0, false), 2);
+}

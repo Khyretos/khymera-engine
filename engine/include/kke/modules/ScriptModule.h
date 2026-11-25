@@ -674,6 +674,8 @@ private:
     std::unique_ptr<ScriptCalls> m_calls;   // net.call / net.handle (after m_vm: they go first)
     std::unique_ptr<ScriptTables> m_tables; // net.table / net.watch
     // Inside a net.call handler: the net.sends that wait for it to succeed.
+    std::set<std::string> m_warnedActions; // actions input.pressed and friends already warned about
+    bool m_inTick = false;                 // the Tick hook is running: input.pressed reads the presses since the last tick
     bool m_inCall = false;
     std::vector<std::vector<uint8_t>> m_heldSends;
     bool m_callsOnline = false; // a client connected, last we looked

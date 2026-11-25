@@ -536,3 +536,7 @@ it; see [DATA_FILES.md](DATA_FILES.md)). Written atomically (temp file +
 rename). Unknown actions and malformed entries are skipped, never fatal;
 actions a file doesn't mention keep their defaults (so a game update can
 add actions without resetting anyone's bindings).
+
+## Short presses and fixed ticks (G63)
+
+`pressed(action)` is true for one frame. Lua's `Tick` runs at a fixed 60 Hz, so a frame between two ticks (a high frame rate, a quick tap) used to be missed, and a low frame rate gave two ticks the same press. `input.pressed` inside `Tick` now reads `InputMap::pressedInTick`: a press is held until a tick has read it, and read once. Keys and mouse buttons that go down and up before a frame is read (`InputDevices::Device::keysTapped`) still count as held for that frame. C++ code that polls `pressed` from `fixedUpdate` should use `pressedInTick` and call `InputMap::endTick()` after the tick. `input.pressed`, `held`, `value` and `axis` on an action nobody defined warn once in Problems with the `input.define` line to add.

@@ -309,6 +309,8 @@ void InputMap::update(const InputState& state, double now) {
         s.pressed = anyFired || (s.held && !p.held);
         s.released = p.held && !s.held;
         s.heldFor = s.held ? (p.held ? p.heldFor + dt : 0.0) : 0.0;
+        s.pressedSinceTick = p.pressedSinceTick || s.pressed;
+        s.releasedSinceTick = p.releasedSinceTick || s.released;
         m_states[a] = s;
     }
     // Toggles that let go once their axis rests (setToggleRelease): seen
@@ -364,6 +366,10 @@ void InputMap::setScreenAxis(const std::string& action, const glm::vec2& value) 
 const ActionState& InputMap::state(std::string_view action) const {
     auto it = m_actionIndex.find(action);
     return it == m_actionIndex.end() ? m_none : m_states[it->second];
+}
+
+void InputMap::endTick() {
+    for (ActionState& s : m_states) s.pressedSinceTick = s.releasedSinceTick = false;
 }
 
 void InputMap::resetStates() {

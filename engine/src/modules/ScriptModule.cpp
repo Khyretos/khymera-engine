@@ -1290,13 +1290,30 @@ void ScriptModule::bindAll() {
             }
             return 0;
         });
-        vm.registerFunction("input", "pressed", [in](lua_State* L) { lua_pushboolean(L, in->map(0).pressed(luaL_checkstring(L, 1))); return 1; });
-        vm.registerFunction("input", "held", [in](lua_State* L) { lua_pushboolean(L, in->map(0).held(luaL_checkstring(L, 1))); return 1; });
-        vm.registerFunction("input", "value", [in](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(in->map(0).state(luaL_checkstring(L, 1)).value)); return 1; });
+        // Asking about an action nobody defined never fires: say so once in Problems, with the input.define line to add.
+        auto askedAbout = [this, in](lua_State* L, const char* function) {
+            const std::string id = luaL_checkstring(L, 1);
+            if (in->map(0).action(id) || !m_warnedActions.insert(id).second) return id;
+            luaL_where(L, 1);
+            const std::string where = lua_tostring(L, -1);
+            lua_pop(L, 1);
+            log::get(name())->warn("{}input.{}('{}'): no action '{}' is defined, so it never fires. Add input.define(\"{}\", \"{}\", \"Space\") to your script (the action, its label, a key name, and optionally a controller button).",
+                                   where, function, id, id, id, id);
+            return id;
+        };
+        // In a fixed tick (Tick), pressed is "went down since the last tick", not "went down this frame": a tick that runs less often
+        // than the frames never misses a short press, and one that runs twice in a frame sees it once (G63).
+        vm.registerFunction("input", "pressed", [this, in, askedAbout](lua_State* L) {
+            const std::string id = askedAbout(L, "pressed");
+            lua_pushboolean(L, m_inTick ? in->map(0).pressedInTick(id) : in->map(0).pressed(id));
+            return 1;
+        });
+        vm.registerFunction("input", "held", [in, askedAbout](lua_State* L) { lua_pushboolean(L, in->map(0).held(askedAbout(L, "held"))); return 1; });
+        vm.registerFunction("input", "value", [in, askedAbout](lua_State* L) { lua_pushnumber(L, static_cast<lua_Number>(in->map(0).state(askedAbout(L, "value")).value)); return 1; });
         // input.axis(id) -> x, y: a two-way action (a stick: "move", "look") for player 1 (task 210: a door
         // held and pushed or pulled with the stick).
-        vm.registerFunction("input", "axis", [in](lua_State* L) {
-            const glm::vec2 v = in->map(0).axis2(luaL_checkstring(L, 1));
+        vm.registerFunction("input", "axis", [in, askedAbout](lua_State* L) {
+            const glm::vec2 v = in->map(0).axis2(askedAbout(L, "axis"));
             lua_pushnumber(L, static_cast<lua_Number>(v.x));
             lua_pushnumber(L, static_cast<lua_Number>(v.y));
             return 2;
@@ -1755,7 +1772,11 @@ void ScriptModule::bindStore() {
 
 void ScriptModule::fixedUpdate(const FixedUpdateContext& ctx) {
     if (m_twod) m_twod->fixedUpdate(ctx.fixedDt); // 2D bodies move before the scripts' Tick sees them
+    m_inTick = true;
     m_vm->callHook("Tick", ctx.fixedDt, ctx.tickIndex);
+    m_inTick = false;
+    if (auto* in = m_app->getModule<InputModule>())
+        for (int p = 0; p < in->players(); ++p) in->map(p).endTick(); // the presses this tick read are spent
 }
 
 uint64_t ScriptModule::stateHash() const { return m_twod ? m_twod->stateHash() : 0; }

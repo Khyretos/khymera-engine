@@ -111,6 +111,22 @@ void pump(InputDevices& d) {
 
 } // namespace
 
+// G63: a key that goes down and up before the frame is read (a fast tap, a hitch, a scripted tap) is still seen once.
+TEST(InputDevices, ATapDownAndUpInOneFrameIsStillSeen) {
+    InputDevices d;
+    const InputSource space{ SourceKind::Key, 0, SDL_SCANCODE_SPACE, 0 };
+    const InputSource left{ SourceKind::MouseButton, 0, SDL_BUTTON_LEFT, 0 };
+    d.handleEvent(keyEvent(SDL_SCANCODE_SPACE, true));
+    d.handleEvent(keyEvent(SDL_SCANCODE_SPACE, false));
+    d.handleEvent(mouseButton(SDL_BUTTON_LEFT, true));
+    d.handleEvent(mouseButton(SDL_BUTTON_LEFT, false));
+    EXPECT_EQ(d.value(space, nullptr), 1.0f);
+    EXPECT_EQ(d.value(left, nullptr), 1.0f);
+    d.endFrame();
+    EXPECT_EQ(d.value(space, nullptr), 0.0f); // the next frame sees it up
+    EXPECT_EQ(d.value(left, nullptr), 0.0f);
+}
+
 TEST(InputDevices, KeysMiceAndWheelsFromEvents) {
     InputDevices d;
     d.init();

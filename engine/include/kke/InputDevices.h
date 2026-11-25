@@ -96,6 +96,10 @@ public:
         // State (keyboards/mice).
         std::vector<uint8_t> keys;
         std::array<uint8_t, 32> mouseButtons{};
+        // Keys and mouse buttons that went down since the last endFrame(), even if they came up again before it: a tap that is down
+        // and up inside one frame is still seen as held for that frame (G63), so a pressed() edge is never lost.
+        std::vector<uint8_t> keysTapped;
+        std::array<uint8_t, 32> mouseTapped{};
         glm::vec2 motion{0.0f}, wheel{0.0f}; // this frame
         double lastActivity = -1.0;          // seconds (SDL ticks), for "which one did I just touch"
         SDL_Gamepad* gamepad = nullptr; // engine internal
