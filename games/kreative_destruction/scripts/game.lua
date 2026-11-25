@@ -13,8 +13,11 @@
 --   a box (brush)        the ground: its Material says which (grass, asphalt, paving, kerb, dirt,
 --                        concrete); the one named "plot" is the earth inside the fence
 --   Player start         where you start, facing its Turn
---   site_spot            a place the other scripts use, by its `name` prop: hut (and `size`, the
---                        footprint "x 0 z"), base, ute, skip, foreman
+--   site_spot            a place the other scripts use, by its `name` prop: base, ute, skip, foreman
+--   wood_hut             the breakable wooden hut (scripts/hut.lua): its place is the middle of its
+--                        floor; its props are its sizes in metres (width, depth, height, door_width...)
+--   structure_box        one more breakable box in a structure (scripts/hut.lua): `structure` (hut),
+--                        `size` "x y z", `material` (wood, steel, brick...), `grain` (x, y or z)
 --   prop                 a Synty model: `model` (its name in docs/ASSETS.md), the Turn (0, 90, 180,
 --                        270), `stand` "x y z" and `color` "r g b" for the box that stands in without
 --                        the pack, `material` (Wood, Metal...), `solid` false to walk through,
@@ -58,6 +61,9 @@ for _, e in ipairs(lv.entities) do
   elseif e.class == "site_spot" and e.props.name then
     SITE[e.props.name] = e.pos
     if e.props.name == "hut" then SITE.hutSize = vecOf(e.props.size, SITE.hutSize) end
+  elseif e.class == "wood_hut" then
+    SITE.hut = e.pos
+    SITE.hutSize = Vec(tonumber(e.props.width) or SITE.hutSize.x, 0, tonumber(e.props.depth) or SITE.hutSize.z)
   elseif e.class == "fence_line" and tonumber(e.props.gap) then
     SITE.gate = tonumber(e.props.gap)
   end
@@ -68,6 +74,8 @@ for _, b in ipairs(lv.brushes) do
   end
 end
 shared.site = SITE -- the other scripts (hut, foreman, skip) read the layout from here
+shared.level = lv  -- the level as read (hut.lua takes the hut's sizes and extra boxes from it)
+shared.vecOf = vecOf
 
 local missing = {}
 

@@ -104,7 +104,7 @@
       "yaw": 0.0
     },
     {
-      "class": "site_spot",
+      "class": "wood_hut",
       "pos": [
         0.0,
         0.0,
@@ -113,7 +113,24 @@
       "yaw": 0.0,
       "props": {
         "name": "hut",
-        "size": "4 0 3"
+        "width": "4.0",
+        "depth": "3.0",
+        "height": "2.4",
+        "wall": "0.1",
+        "post": "0.12",
+        "plank": "0.3",
+        "door_width": "0.9",
+        "door_height": "2.0",
+        "door_x": "0.4",
+        "window_width": "0.9",
+        "window_height": "0.8",
+        "window_sill": "1.0",
+        "windows": "left right",
+        "roof_overhang": "0.25",
+        "roof_thick": "0.06",
+        "roof_beam": "0.12",
+        "ridge": "steel",
+        "lamp": "true"
       }
     },
     {
