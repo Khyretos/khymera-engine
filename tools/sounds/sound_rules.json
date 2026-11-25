@@ -94,6 +94,8 @@
 
     { "event": "tool.jackhammer", "all": [["jackhammer", "jack hammer", "pneumatic", "breaker", "demolition hammer", "rotary hammer", "hammer drill", "rivet gun"]], "not": ["ui", "music", "circuit", "wave"], "maxSeconds": 4.0, "prefer": ["concrete", "single", "hit"],
       "fallback": ["impact.stone"], "//": "the destruction demo's breaker, a blow at a time (task 132c); stone impacts until a breaker recording is in the library" },
+    { "event": "money.coin",    "all": [["coin", "coins", "money", "cash"]], "not": ["music", "slot machine", "arcade", "8bit", "8-bit", "retro"], "maxSeconds": 3.0, "prefer": ["drop", "dropped", "wood", "sack"],
+      "fallback": ["ui.activate"], "//": "Kreative Destruction's skip paying out (D-49); Shapeforms' The Mint coin drops on the PC" },
     { "event": "tree.chop",     "all": [["chop", "axe", "hatchet", "wood cut", "woodcut", "lumber"]], "not": ["cutting", "board", "kitchen"], "inName": true, "maxSeconds": 2.0 },
     { "event": "tree.fall",     "all": [["tree", "timber", "wood"], ["fall", "falling", "crash", "collapse", "creak"]], "not": ["door", "house", "body"], "minSeconds": 1.5, "maxSeconds": 10.0, "max": 3,
       "fallback": ["break.wood"], "//": "no file says tree: a big wooden piece falling is the nearest" },

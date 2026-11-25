@@ -17,6 +17,7 @@
 #include "kke/modules/ScriptModule.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include "kke/LuaAux.h"
 
 #include <algorithm>
@@ -49,6 +50,37 @@ bool gripFromInteractions(kke::Application* app, kke::ModelModule::ModelId model
     if (g->halfSize.x > 0.0f) radius = g->halfSize.x;
     if (frame) *frame = g->local();
     return true;
+}
+
+// D-51: a two-handed tool's grips in the game's interactions.json, by name (each may be missing).
+struct ToolGrips {
+    const kke::interact::Shape* top = nullptr;
+    const kke::interact::Shape* bottom = nullptr;
+    const kke::interact::Shape* face = nullptr;
+};
+ToolGrips toolGrips(kke::Application* app, kke::ModelModule::ModelId model) {
+    auto* scripts = app ? app->getModule<kke::ScriptModule>() : nullptr;
+    const kke::interact::Entry* e = scripts ? scripts->interactionsOfModel(model) : nullptr;
+    ToolGrips out;
+    if (!e) return out;
+    auto named = [&](const char* n, kke::interact::ShapeKind kind) -> const kke::interact::Shape* {
+        const int i = e->find(n);
+        return i >= 0 && e->shapes[static_cast<size_t>(i)].kind == kind ? &e->shapes[static_cast<size_t>(i)] : nullptr;
+    };
+    out.top = named("top", kke::interact::ShapeKind::Grab);
+    out.bottom = named("bottom", kke::interact::ShapeKind::Grab);
+    out.face = named("face", kke::interact::ShapeKind::Use);
+    if (!out.top || !out.bottom) { // not named: the first two grips the editor gave it (Add grip), the top hand first
+        const kke::interact::Shape* grabs[2] = { nullptr, nullptr };
+        int n = 0;
+        for (const kke::interact::Shape& sh : e->shapes)
+            if (sh.kind == kke::interact::ShapeKind::Grab && n < 2) grabs[n++] = &sh;
+        if (n == 2) {
+            out.top = grabs[0];
+            out.bottom = grabs[1];
+        }
+    }
+    return out;
 }
 
 // One box as 24 vertices (flat-shaded faces), for the player's body.
@@ -253,6 +285,58 @@ void PlayerModule::park() {
         models->setVisible(m_mannequin->instance(), false);
 }
 
+// D-46/D-51: a two-handed swing whose face meets `target` (world) looking `face`. The stance is square to the
+// way the face looks, the hands (the contact pose's grip) stanceReach in front of the feet at the hit. A short
+// step (0.2 to 0.5 m) is taken in the wind-up; further (`walk`, up to 3 m) the body walks there first and swings
+// on arriving (the motion verifier: a 1.3 m step in the wind-up was clamped to 1 m, the head fell short and the
+// body was still moving, off balance, at the hit). Under 0.2 m the arms take it up (aim() fits the reach).
+bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk) {
+    if (!m_mannequin || !m_loco || !m_rigid) return false;
+    const glm::vec3 feet = m_rigid->world().characterPosition(m_player);
+    if (!(std::isfinite(face.x) && glm::dot(face, face) > 1e-6f)) face = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
+    face = glm::normalize(face);
+    glm::vec3 flat(face.x, 0.0f, face.z);
+    if (glm::dot(flat, flat) < 0.04f) flat = m_loco->facing();
+    flat.y = 0.0f;
+    flat = glm::normalize(flat);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const TwoHandSwing& swing = m_mannequin->twoHandSwing();
+    // Where the feet stand for facing `fb`: the contact pose's grip stanceReach in front of them.
+    auto standFor = [&](const glm::vec3& fb) {
+        const glm::vec3 rb = glm::cross(fb, up);
+        const glm::vec3 g = -swing.handleFor(glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb))) * m_mannequin->twoHandLength(); // grip relative to the target, body axes
+        // Less the face's own offset ahead of the handle (TwoHandSwing::aim does the same), else the
+        // feet stood that much too near and the hands met the target 0.11 m in front of the belly.
+        const glm::vec3 gripWorld = target + rb * g.x + up * g.y + fb * g.z - face * m_mannequin->twoHandFaceOffset();
+        glm::vec3 at = gripWorld - fb * swing.stanceReach;
+        at.y = feet.y;
+        return at;
+    };
+    // Square to the way the face looks (D-51). Tried (2026-11-24): turning up to 40 degrees to walk less put
+    // the wind-up's head through the swinger's own head (the swing plane tilts with the turn); square it is.
+    const glm::vec3 fb = flat;
+    glm::vec3 stand = standFor(flat);
+    const glm::vec3 rb = glm::cross(fb, up);
+    glm::vec3 step = stand - feet;
+    step.y = 0.0f;
+    const float d = glm::length(step);
+    kke::log::get("Player")->info("aimed swing: the stance {:.2f} m from the feet ({})", d,
+                                  walk && d > 0.5f && d < 3.0f ? "walks there first" : d > 0.2f ? "steps in the wind-up" : "stays");
+    if (walk && d > 0.5f && d < 3.0f) {
+        if (!m_mannequin->twoHands()) return false;
+        m_stance = SwingStance{ fb, stand, 0.0f, PendingSwing{ seconds, hitAt, target, face, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f } };
+        return true;
+    }
+    if (d > 0.5f) step *= 0.5f / d;            // one step at most
+    else if (d < 0.2f) step = glm::vec3(0.0f); // a shuffle this small is the arms' to take up
+    stand = feet + step;
+    const glm::vec3 rel = target - stand;
+    const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, glm::vec3(glm::dot(rel, rb), rel.y, glm::dot(rel, fb)),
+                                               glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb)));
+    if (ok) m_stance = SwingStance{ fb, stand, std::max(0.1f, hitAt * 0.6f), std::nullopt };
+    return ok;
+}
+
 bool PlayerModule::strike(const std::vector<std::string>& clips, float rate, bool mirror, float hitAt) {
     if (!m_mannequin || !m_mannequin->loaded()) return false;
     for (const std::string& n : clips)
@@ -297,7 +381,7 @@ void PlayerModule::registerLua() {
         }
         return 0;
     });
-    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false}]) -> true, or false + reason;
+    // player.hold(model [, {grip = 0.25, radius = 0.02, low = false, hand = "right", grab = false, kg = 1.5}]) -> true, or false + reason;
     // player.hold(nil) puts it away. hand = "left" (task 175b): carried in the left hand (a left-handed fighter's sword).
     // Without grip, the model's first grab point in interactions.json (task 158-6) is where the hand holds it (its
     // place and turn, task 202b) and its radius; grab = true prefers that grab point to a given grip.
@@ -326,6 +410,7 @@ void PlayerModule::registerLua() {
                 radius = kke::ScriptVM::fieldNumber(L, 2, "radius", radius);
             }
             low = kke::ScriptVM::fieldBool(L, 2, "low", false);
+            if (m_mannequin) m_mannequin->setHeldWeight(kke::ScriptVM::fieldNumber(L, 2, "kg", 1.5f)); // bug 218-34: the body leans against it
             const std::string hand = kke::ScriptVM::fieldString(L, 2, "hand", "right");
             if (hand != "left" && hand != "right") return luaL_error(L, "player.hold: hand must be \"left\" or \"right\"");
             if (m_mannequin) m_mannequin->holdHand(hand == "left" ? 0 : 1);
@@ -333,15 +418,40 @@ void PlayerModule::registerLua() {
             m_mannequin->holdHand(1);
         }
         if (!std::isfinite(grip) || !std::isfinite(radius)) return luaL_error(L, "player.hold: grip and radius must be numbers");
+        // D-51 (Kees 18:46: "I would like to know if I can manually adjust that"): a two-handed tool's
+        // grips come from the game's interactions.json when its entry has them: grab shapes "top" (the
+        // upper hand, its `hands` says which: right or left) and "bottom", and a use shape "face" (the
+        // striking face, looking along the shape's +z). Moved in the editor's Assets view, or by hand.
+        const bool twoHands = lua_istable(L, 2) && kke::ScriptVM::fieldBool(L, 2, "twoHands", false);
+        const ToolGrips tg = twoHands ? toolGrips(m_app, model) : ToolGrips{};
+        if (tg.top) {
+            grabFrame = tg.top->local();
+            if (tg.top->halfSize.x > 0.0f) radius = tg.top->halfSize.x;
+            if (m_mannequin) m_mannequin->holdHand(tg.top->hands == kke::interact::Hands::Left ? 0 : 1);
+        }
         m_grabFrame = grabFrame;
         const bool ok = hold(model, grip, radius, std::nullopt, low);
         // twoHands = true (Kreative Destruction D-43): both hands on the handle, the held hand at
         // grip (the upper one), the other at `support` of the length (the end of the handle).
-        if (ok && lua_istable(L, 2) && kke::ScriptVM::fieldBool(L, 2, "twoHands", false) && m_mannequin) {
+        if (ok && twoHands && m_mannequin) {
             const float support = kke::ScriptVM::fieldNumber(L, 2, "support", 0.06f);
             if (!std::isfinite(support)) return luaL_error(L, "player.hold: support must be a number");
             auto* mm = m_app->getModule<kke::ModelModule>();
-            if (const kke::ModelData* d = mm ? mm->model(carriedModel(model)) : nullptr) {
+            const kke::ModelData* dm = mm ? mm->model(carriedModel(model)) : nullptr;
+            m_gripSource = tg.top && tg.bottom ? (tg.face ? "interactions.json" : "interactions.json (head from the model)") : "the model's shape";
+            if (tg.top && tg.bottom && (tg.face || dm)) {
+                const glm::mat4 top = tg.top->local();
+                const glm::vec3 along = glm::normalize(glm::vec3(top[1])); // the handle, toward the head
+                if (tg.face) {
+                    const glm::mat4 face = tg.face->local();
+                    const glm::vec3 looks = glm::normalize(glm::vec3(face[2])); // the face looks this way
+                    const glm::vec3 off = glm::vec3(face[3]) - glm::vec3(top[3]);
+                    m_mannequin->holdTwoHands(tg.bottom->local(), radius, looks, glm::dot(off, along), glm::dot(off, looks));
+                } else { // no face shape: the head found from the model's shape (D-43)
+                    const HeadInfo head = headOf(*dm, top);
+                    m_mannequin->holdTwoHands(tg.bottom->local(), radius, head.face, head.length);
+                }
+            } else if (const kke::ModelData* d = mm ? mm->model(carriedModel(model)) : nullptr) {
                 const glm::mat4 sg = kke::bladeFacedGrip(*d, gripOf(*d, std::clamp(support, 0.0f, 1.0f)));
                 // The length is measured from the upper grip (the held hand's), where the swing turns the tool.
                 const HeadInfo head = headOf(*d, gripOf(*d, grip));
@@ -357,7 +467,7 @@ void PlayerModule::registerLua() {
     // hands hold (Kreative Destruction D-43, D-46); false when nothing is held in two hands. With
     // `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into
     // the surface; default: from the player to the target): the body turns to its stance and, in the
-    // wind-up, steps there (up to 0.8 m) so the head reaches.
+    // wind-up, steps there (up to 1 m) so the head reaches.
     vm.registerFunction("player", "swing", [this](lua_State* L) {
         float seconds = 1.2f, hitAt = 0.6f;
         glm::vec3 target(NAN), face(NAN);
@@ -374,40 +484,66 @@ void PlayerModule::registerLua() {
             return 1;
         }
         bool ok = false;
-        if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) {
-            const glm::vec3 feet = m_rigid->world().characterPosition(m_player);
-            if (!(std::isfinite(face.x) && glm::dot(face, face) > 1e-6f)) face = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
-            face = glm::normalize(face);
-            glm::vec3 flat(face.x, 0.0f, face.z);
-            if (glm::dot(flat, flat) < 0.04f) flat = m_loco->facing();
-            flat.y = 0.0f;
-            flat = glm::normalize(flat);
-            // The stance (D-46): the body a little side-on, turned 20 degrees right of the way the face
-            // looks; the hands (the contact pose's grip) 0.45 m in front of the chest. The feet step
-            // there in the wind-up.
-            const glm::vec3 up(0.0f, 1.0f, 0.0f);
-            const glm::vec3 r = glm::cross(flat, up);
-            const float turn = glm::radians(20.0f);
-            const glm::vec3 fb = glm::normalize(flat * std::cos(turn) + r * std::sin(turn));
-            const glm::vec3 rb = glm::cross(fb, up);
-            const TwoHandSwing& swing = m_mannequin->twoHandSwing();
-            const glm::vec3 g = -swing.handleFor(glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb))) * m_mannequin->twoHandLength(); // grip relative to the target, body axes
-            const glm::vec3 gripWorld = target + rb * g.x + up * g.y + fb * g.z;
-            glm::vec3 stand = gripWorld - fb * (swing.chest.z + 0.45f) - rb * swing.chest.x;
-            stand.y = feet.y;
-            glm::vec3 step = stand - feet;
-            step.y = 0.0f;
-            if (const float d = glm::length(step); d > 0.8f) step *= 0.8f / d;
-            stand = feet + step;
-            const glm::vec3 rel = target - stand;
-            const glm::vec3 tb(glm::dot(rel, rb), rel.y, glm::dot(rel, fb));
-            ok = m_mannequin->swingTwoHands(seconds, hitAt, tb, glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb)));
-            if (ok) m_stance = SwingStance{ fb, stand, std::max(0.1f, hitAt * 0.5f) };
-        } else {
-            ok = m_mannequin->swingTwoHands(seconds, hitAt);
-        }
+        if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) ok = aimedSwing(seconds, hitAt, target, face, true);
+        else ok = m_mannequin->swingTwoHands(seconds, hitAt);
         lua_pushboolean(L, ok ? 1 : 0);
         return 1;
+    });
+    // player.poseCheck(true) starts the pose check on the two-handed hold and swing (D-51,
+    // animation/PoseCheck.h); player.poseCheck() -> { frames = n, bad = frames with a fault, report =
+    // "rule part amount at t s" lines, worst first }. A test fails the swing when bad > 0.
+    vm.registerFunction("player", "poseCheck", [this](lua_State* L) {
+        if (!m_mannequin) return 0;
+        PoseCheck& pc = m_mannequin->poseCheck();
+        if (lua_isboolean(L, 1)) {
+            if (lua_toboolean(L, 1)) pc.start();
+            else pc.on = false;
+            return 0;
+        }
+        lua_createtable(L, 0, 3);
+        lua_pushinteger(L, pc.frames);
+        lua_setfield(L, -2, "frames");
+        lua_pushinteger(L, pc.badFrames);
+        lua_setfield(L, -2, "bad");
+        const std::string r = pc.report();
+        lua_pushlstring(L, r.data(), r.size());
+        lua_setfield(L, -2, "report");
+        const std::string now = pc.report(true);
+        lua_pushlstring(L, now.data(), now.size());
+        lua_setfield(L, -2, "now");
+        return 1;
+    });
+    // player.verifyMotion(on): the engine's motion verifier on or off (kke/MotionVerifier.h; KKE_VERIFY_MOTION=1
+    // turns it on at the start). player.motionReport([json]) -> what it found so far ("PASS: ..." / "FAIL: ..."
+    // and a line a problem with the setting to tune). Bug 218-34; D-51 adds the sledgehammer's grips and the tool.
+    vm.registerFunction("player", "verifyMotion", [this](lua_State* L) {
+        if (m_mannequin) m_mannequin->verifyMotion(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    vm.registerFunction("player", "motionReport", [this](lua_State* L) {
+        const std::string r = m_mannequin ? m_mannequin->motionReport(lua_toboolean(L, 1) != 0) : std::string("no animated body");
+        lua_pushlstring(L, r.data(), r.size());
+        return 1;
+    });
+    // player.grips() -> where the two-handed tool's grips came from: "interactions.json" (the editor's grips,
+    // D-51) or "the model's shape" (the old shares of its length). For tests.
+    vm.registerFunction("player", "grips", [this](lua_State* L) {
+        lua_pushstring(L, m_gripSource.c_str());
+        return 1;
+    });
+    // player.speedScale(x): walking, running and sprinting x times their usual speed (Kreative Destruction's
+    // speed stat, D-50); 1 = as made.
+    vm.registerFunction("player", "speedScale", [this](lua_State* L) {
+        const float k = static_cast<float>(luaL_checknumber(L, 1));
+        if (!std::isfinite(k) || k <= 0.0f) return luaL_error(L, "player.speedScale: needs a number above 0");
+        if (!m_loco) return 0;
+        kke::Locomotion::Settings& st = m_loco->settings();
+        if (!m_baseSpeeds) m_baseSpeeds = glm::vec4(st.walkSpeed, st.runSpeed, st.sprintSpeed, st.crouchSpeed);
+        st.walkSpeed = m_baseSpeeds->x * k;
+        st.runSpeed = m_baseSpeeds->y * k;
+        st.sprintSpeed = m_baseSpeeds->z * k;
+        st.crouchSpeed = m_baseSpeeds->w * k;
+        return 0;
     });
     // player.stow(true): the held tool goes on the back, the hands free (to carry); player.stow(false)
     // takes it back into the hands. player.stowed() -> true while it is on the back. D-44.
@@ -703,28 +839,68 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // something low the body crouches or crawls by itself (updatePosture).
     if (m_loco->state() == kke::Locomotion::State::Hang) li.crouch = in.pressed("crouch");
     else {
-        if (in.pressed("crouch")) m_crouchToggle = !m_crouchToggle;
+        // One press crouches, the next stands (Kees 2026-11-24). The engine's crouch binding is a
+        // Toggle trigger, whose "pressed" fires only on every other press (when it turns on), so
+        // each change of its held state counts as one press.
+        if (const bool c = in.held("crouch"); c != m_crouchHeld) {
+            m_crouchHeld = c;
+            m_crouchToggle = !m_crouchToggle;
+        }
         updatePosture(li, dt);
     }
     if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
     // D-46: an aimed swing: the feet step to the stance in the wind-up, the body faces its way until the swing ends.
-    if (m_stance && !(m_mannequin && m_mannequin->swinging())) m_stance.reset();
-    if (m_stance) {
+    if (m_stance && m_stance->pending) { // D-51: walking up to the stance; the swing starts on arriving
+        glm::vec3 to = m_stance->feet - world.characterPosition(m_player);
+        to.y = 0.0f;
+        const float d = glm::length(to);
+        m_stance->pending->walkLeft -= dt;
+        // Arrived and stopped (the verifier: starting the wind-up while still slowing put the centre of mass 12 cm off the feet).
+        if ((d < 0.08f && m_loco->groundSpeed() < 0.25f) || m_stance->pending->walkLeft <= 0.0f || !(m_mannequin && m_mannequin->twoHands())) {
+            const PendingSwing p = *m_stance->pending;
+            m_stance.reset();
+            li.move = glm::vec3(0.0f);
+            aimedSwing(p.seconds, p.hitAt, p.target, p.face, false);
+        } else {
+            li.move = to / d * std::min(1.0f, d / 0.35f); // a walk, easing to a stop on the spot
+            li.slow = true;
+            li.fast = false;
+            li.goUp = false;
+        }
+    } else if (m_stance && !(m_mannequin && m_mannequin->swinging())) m_stance.reset();
+    if (m_stance && !m_stance->pending) {
         glm::vec3 to = m_stance->feet - world.characterPosition(m_player);
         to.y = 0.0f;
         const float d = glm::length(to);
         li.move = glm::vec3(0.0f);
         if (m_stance->stepLeft > 0.0f && d > 0.03f) {
+            // D-51 (the motion verifier: both feet up for 13 frames as the stance stepped in at a run's
+            // pace): a walking step, the feet down in turn.
             const float speed = d / m_stance->stepLeft; // m/s to get there in time
-            li.move = to / d * std::min(1.0f, speed / m_loco->settings().runSpeed);
+            li.move = to / d * std::min(1.0f, speed / m_loco->settings().walkSpeed);
         }
         m_stance->stepLeft -= dt;
         li.fast = false;
-        li.slow = false;
+        li.slow = true;
         li.goUp = false;
     }
     m_loco->update(li, dt);
-    if (m_stance) m_loco->setFacing(m_stance->facing);
+    if (m_stance) {
+        // D-51 (the motion verifier: hands 10 cm off the handle on the first frame of a swing at a wall 35
+        // degrees off): the body turns to the stance at most 240 degrees a second, not in one frame.
+        glm::vec3 now = m_loco->facing();
+        now.y = 0.0f;
+        const glm::vec3 want = m_stance->facing;
+        if (glm::dot(now, now) > 1e-6f) {
+            now = glm::normalize(now);
+            const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
+            const float stepMax = glm::radians(240.0f) * dt;
+            const float turn = std::clamp(angle, -stepMax, stepMax);
+            m_loco->setFacing(glm::angleAxis(turn, glm::vec3(0, 1, 0)) * now);
+        } else {
+            m_loco->setFacing(want);
+        }
+    }
 
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world
@@ -734,11 +910,13 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // physics steps): the raw position moves in 60 Hz jumps, which shakes
     // the view on a faster screen, most of all while it turns.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
+    firstPersonEyes(drawFeet, dt);
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
-    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, m_rig.mode != kke::CameraRig::Mode::FirstPerson, dt);
+    // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).
+    if (m_mannequin) m_mannequin->update(*m_loco, world, m_player, drawFeet, true, dt);
     updateSkin();
     playSteps(dt);
     if (onHeldCpp && m_heldModel && m_mannequin) {
@@ -823,12 +1001,44 @@ void PlayerModule::renderShadow(const kke::ShadowRenderContext& ctx) {
     m_body->drawShadow(ctx, glm::rotate(glm::translate(glm::mat4(1.0f), feet), glm::radians(-m_loco->facingYaw()), glm::vec3(0, 1, 0)));
 }
 
+// Full-body first person (Kees 2026-11-24): the camera at the eyes of the body you see, the
+// head folded into the neck so it doesn't fill the view, the eye height steadied against the
+// step bob (kke/FirstPersonBody.h). The drawn copy is the skin when there is one, else the mannequin.
+void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
+    m_rig.eyePoint.reset();
+    auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
+    if (!models || !m_mannequin || !m_mannequin->loaded()) return;
+    const bool skinned = m_skin && m_skin->instance && m_skin->rig;
+    const kke::ModelModule::InstanceId drawn = skinned ? m_skin->instance : m_mannequin->instance();
+    if (!drawn) return;
+    if (drawn != m_fpOn) {
+        if (m_fpOn) models->setPoseModifier(m_fpOn, nullptr);
+        m_fpOn = drawn;
+        const kke::ModelData& drawnRig = skinned ? *m_skin->rig : m_mannequin->rig();
+        const bool found = m_fp.attach(drawnRig);
+        kke::log::get("Player")->info("first person: eyes at bone '{}' of the {}", found ? drawnRig.bones[size_t(m_fp.headBone())].name : std::string("(no head bone)"),
+                                      skinned ? "skin" : "mannequin");
+        if (found)
+            models->setPoseModifier(drawn, [this](std::vector<glm::mat4>& bones, float) {
+                m_fp.modify(bones, m_rig.mode == kke::CameraRig::Mode::FirstPerson);
+            });
+    }
+    if (m_rig.mode != kke::CameraRig::Mode::FirstPerson || !m_fp.attached()) {
+        m_fp.reset();
+        return;
+    }
+    m_rig.eyePoint = m_fp.eye(models->transform(drawn), drawFeet, m_rig.yaw, m_rig.pitch, dt);
+}
+
 // ---------------------------------------------------------------- task 122: skin and gestures
 
 bool PlayerModule::skin(kke::ModelModule::ModelId model) {
     auto* models = m_app ? m_app->getModule<kke::ModelModule>() : nullptr;
     if (!models || !m_mannequin || !m_mannequin->loaded()) return false;
-    if (m_skin && m_skin->instance) models->remove(m_skin->instance);
+    if (m_skin && m_skin->instance) {
+        if (m_fpOn == m_skin->instance) m_fpOn = 0; // firstPersonEyes moves to the new drawn copy
+        models->remove(m_skin->instance);
+    }
     m_skin.reset();
     if (!model) return true;
     const kke::ModelData* d = models->model(model);
@@ -889,7 +1099,7 @@ void PlayerModule::updateSkin() {
     // the mannequin holds still slid on the character, a hand on a handle
     // went into the lantern (task 122b). The ends go where the mannequin's are.
     if (m_skin->pins.valid() && m_skin->rig) m_skin->pins.apply(m_mannequin->rig(), *from, *m_skin->rig, *to);
-    const bool shown = m_rig.mode != kke::CameraRig::Mode::FirstPerson;
+    const bool shown = true; // first person too (firstPersonEyes folds the head away)
     models->setTransform(m_skin->instance, models->transform(body) * m_skin->retarget.placement());
     models->setVisible(m_skin->instance, shown);
     models->setVisible(body, false);
@@ -915,6 +1125,19 @@ void PlayerModule::registerGesturesLua() {
             return 1;
         }
         kke::ScriptVM::pushVec3(L, *at);
+        return 1;
+    });
+    // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
+    // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see
+    // your body. `pitch` (degrees, minus = down) turns the view up or down too.
+    vm.registerFunction("player", "view", [this](lua_State* L) {
+        if (lua_isstring(L, 1)) {
+            const std::string v = lua_tostring(L, 1);
+            if (v != "first" && v != "third") return luaL_error(L, "player.view: \"first\" or \"third\", not '%s'", v.c_str());
+            m_rig.mode = v == "first" ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
+        }
+        if (lua_isnumber(L, 2)) m_rig.pitch = std::clamp(float(lua_tonumber(L, 2)), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
+        lua_pushstring(L, m_rig.mode == kke::CameraRig::Mode::FirstPerson ? "first" : "third");
         return 1;
     });
     // player.looking() -> seconds since the player last turned the camera (mouse or stick; huge before the first turn).

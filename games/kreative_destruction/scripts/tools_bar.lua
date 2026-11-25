@@ -70,8 +70,9 @@ end
 shared.hotbar = { slotOf = function(id) for i = 1, SLOTS do if S.hotbar[i] == id then return i end end end }
 
 hook.Add("Think", "hotbar", function()
+  local busy = shared.levelPanelOpen and shared.levelPanelOpen() -- 1-3 spend points while the level panel is open (hud.lua)
   for i = 1, SLOTS do
-    if input.pressed("tool." .. i) and S.hotbar[i] then T.equip(S.hotbar[i]) end
+    if not busy and input.pressed("tool." .. i) and S.hotbar[i] then T.equip(S.hotbar[i]) end
   end
   draw()
 end)

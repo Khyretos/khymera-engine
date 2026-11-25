@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+
 #include "kke/AnimPlayer.h"
 #include "kke/CharacterIk.h"
 #include "kke/Equipment.h"
@@ -7,6 +9,7 @@
 #include "kke/Locomotion.h"
 #include "kke/Mantle.h"
 #include "kke/MotionLimits.h"
+#include "kke/MotionVerifier.h"
 #include "kke/PosePops.h"
 #include "kke/ProceduralAnim.h"
 #include "kke/RigidWorld.h"
@@ -14,6 +17,7 @@
 
 #include "PlayerCrawl.h"
 #include "PlayerGestures.h"
+#include "PoseCheck.h"
 #include "TwoHandSwing.h"
 
 #include <cstdint>
@@ -80,6 +84,15 @@ public:
     // Task 175b: the hand hold() carries in, 0 left or 1 right (default). A left-handed fighter
     // carries its sword left; changed while holding, the item moves over. Lua: player.hold{hand}.
     void holdHand(int side);
+    // Bug 218-34: what the held item weighs, kg (Lua: player.hold{kg}): the body shifts its weight
+    // against it (CharacterIk::holdSteady). Default 1.5 kg; the sledgehammer is 5.5.
+    void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
+    // The engine's motion verifier (kke/MotionVerifier.h) on or off (KKE_VERIFY_MOTION=1 at the start), and
+    // what it found (text or JSON). Lua: player.verifyMotion(on), player.motionReport([json]). D-51: during a
+    // two-handed hold and swing it also checks both hands on the tool's grips and the tool out of the body.
+    void verifyMotion(bool on);
+    bool verifyingMotion() const { return m_verify != nullptr; }
+    std::string motionReport(bool json = false) const;
     int heldHand() const { return m_holdSide; }
     // The held item's ModelModule instance (0 = none): combat.wield reads its blade from it.
     kke::ModelModule::InstanceId heldInstance() const;
@@ -91,7 +104,7 @@ public:
     // `support` is the lower hand's grip frame in the model (the end of the handle), the
     // held hand's grip is the upper one; `face` (model space, across the handle) the way
     // the head's striking face looks. Carried across the body, swung with swingTwoHands().
-    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length = 0.7f);
+    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length = 0.7f, float faceOffset = 0.0f);
     bool twoHands() const;
     // A two-handed swing (TwoHandSwing): `seconds` the whole of it, the head meets the target
     // `hitAt` seconds in. With `target` (body space: x right, y up, z forward from where the feet
@@ -101,9 +114,12 @@ public:
                        const glm::vec3& face = glm::vec3(0.0f, 0.0f, 1.0f));
     // Grip -> the middle of the head (m), for aiming a swing; 0 when nothing is held in two hands.
     float twoHandLength() const;
+    float twoHandFaceOffset() const; // D-51: the striking face ahead of the handle (m)
     // The contact pose's handle direction for a face (body space): where the hands go relative
     // to the target (TwoHandSwing::aim), so the player can step to the right spot.
     const TwoHandSwing& twoHandSwing() const { return m_twoHand; }
+    // D-51: the pose check on the two-handed hold and swing (animation/PoseCheck.h); start() it, read it after.
+    PoseCheck& poseCheck() { return m_poseCheck; }
     bool swinging() const { return m_twoHand.active(); }
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.
@@ -346,6 +362,12 @@ private:
     kke::AnimState *m_vaultStandIn = nullptr, *m_climbStandIn = nullptr, *m_vault = nullptr;
     kke::AnimState* m_vaultMirror = nullptr; // the vault on the other lead foot
     kke::AnimState* m_strike = nullptr;      // task 175: the swing playing on the arms' layer
+    std::unique_ptr<kke::MotionVerifier> m_verify; // bug 218-34 (verifyMotion)
+    glm::vec3 m_verifyLastPos{0.0f};
+    bool m_verifyHavePos = false;
+    double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
+    void verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt);
+    float m_heldKg = 1.5f;                   // bug 218-34: the held item's weight (setHeldWeight)
     int m_holdSide = 1;                      // task 175b: the hand hold() carries in (0 left, 1 right)
     kke::EquipSlot holdSlot() const { return m_holdSide == 0 ? kke::EquipSlot::LeftHand : kke::EquipSlot::RightHand; }
     std::shared_ptr<const kke::WarpTrack> m_vaultWarp;
@@ -437,6 +459,16 @@ private:
     int m_handBone[2] = { -1, -1 };
     std::optional<kke::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
     TwoHandSwing m_twoHand;                     // D-43: the two-handed carry and swing
+    PoseCheck m_poseCheck;                      // D-51
+    glm::vec3 m_shoulderWorld[2]{};             // D-51: the shoulders as drawn last frame (the reach guard)
+    float m_armReach[2] = { 0.0f, 0.0f };       // and how far each arm reaches, m
+    int m_armBones[2][2] = { { -2, -2 }, { -2, -2 } }; // upper arm, forearm per side (-2: not looked up yet)
+    std::optional<kke::MotionVerifier::Limits> m_verifyLimits; // D-51: the verifier's own limits (a swing widens its twitch limits to its plan)
+    std::vector<int> m_fingerBones[2]; // D-51: each hand's finger and thumb bones (openFingers)
+    PoseCheck::Wanted m_wanted;                 // D-51: what poseTwoHands asked for this frame
+    bool m_poseCheckFitted = false;
+    void checkTwoHandPose(const kke::Pose& pose);
+    void openFingers(kke::Pose& pose, int side);
     void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
     void twistSpine(kke::Pose& pose);
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust

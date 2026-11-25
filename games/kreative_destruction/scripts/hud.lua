@@ -1,0 +1,130 @@
+-- hud.lua: the HUD and levelling up (docs/SPEC.md M6, D-50).
+--
+-- Top left: money, level and the XP bar, the stamina bar and, while you carry, the piece's weight
+-- against your limit. XP comes from delivered kilos (skip.lua) and broken bonds (1 per 10). A new
+-- level gives 3 points: L opens the level panel, where 1 / 2 / 3 put a point into strength, speed
+-- or stamina (the tool bar's keys are off while it is open). Every number is in 00_balance.lua.
+
+local B, S = shared.balance, shared.state
+S.points = S.points or 0
+
+local doc = ui.open([[
+<rml>
+<head><style>
+  body { width: 100%; height: 100%; font-family: Noto Sans; color: #f4f2ee; pointer-events: none; }
+  div { display: block; }
+  #panel { position: absolute; top: 16dp; left: 16dp; width: 260dp; padding: 10dp 12dp; border-radius: 10dp; background-color: #10141ec0; }
+  #money { font-size: 26dp; font-weight: bold; color: #ffd84a; }
+  #level { font-size: 14dp; margin-top: 2dp; }
+  .bar { height: 8dp; margin-top: 4dp; border-radius: 4dp; background-color: #00000080; }
+  .fill { height: 8dp; border-radius: 4dp; width: 0%; }
+  #xpfill { background-color: #7fd0ff; }
+  #enfill { background-color: #6fe39a; }
+  .label { font-size: 11dp; color: #c9cbd2; margin-top: 6dp; }
+  #carry { display: none; font-size: 13dp; margin-top: 6dp; }
+  #points { display: none; font-size: 13dp; color: #ffcc44; margin-top: 6dp; }
+  #lvl { display: none; position: absolute; top: 30%; left: 50%; width: 360dp; margin-left: -180dp; padding: 18dp 22dp;
+         border-radius: 14dp; background-color: #141a24ee; }
+  #lvl .title { font-size: 26dp; font-weight: bold; text-align: center; }
+  #lvl .left { font-size: 14dp; color: #ffcc44; text-align: center; margin: 4dp 0 12dp 0; }
+  #lvl .row { font-size: 17dp; padding: 6dp 0; }
+  #lvl .key { display: inline-block; width: 26dp; color: #ffcc44; font-weight: bold; }
+  #lvl .what { font-size: 12dp; color: #c9cbd2; margin-left: 26dp; }
+  #lvl .close { font-size: 12dp; color: #c9cbd2; text-align: center; margin-top: 10dp; }
+</style></head>
+<body>
+  <div id="panel">
+    <div id="money">$0.00</div>
+    <div id="level">Level 1</div>
+    <div class="bar"><div class="fill" id="xpfill"></div></div>
+    <div class="label">Stamina</div>
+    <div class="bar"><div class="fill" id="enfill"></div></div>
+    <div id="carry"></div>
+    <div id="points"></div>
+  </div>
+  <div id="lvl">
+    <div class="title">Level up</div>
+    <div class="left" id="left"></div>
+    <div class="row"><span class="key">1</span><span id="str">Strength</span><div class="what">Harder swings, heavier pieces to carry</div></div>
+    <div class="row"><span class="key">2</span><span id="spd">Speed</span><div class="what">Walk, run and swing faster</div></div>
+    <div class="row"><span class="key">3</span><span id="sta">Stamina</span><div class="what">More swings before you rest</div></div>
+    <div class="close">L closes</div>
+  </div>
+</body>
+</rml>]])
+
+-- The engine's crosshair (B4): its look (cross or dot, pixels wide, thickness) is the player's, in
+-- Settings > Controls > CROSSHAIR (Kees 2026-11-24). The same as in Chaos Buddies.
+if ui.crosshair then ui.crosshair(true) end
+-- Proof switch (B3): KKE_OPTION_VIEW=first (KKE_OPTION_PITCH=-60 looks down) starts in first person.
+if kke.option("view") and player.view then player.view(kke.option("view"), tonumber(kke.option("pitch") or "")) end
+
+input.define("hud.levels", "Level-up points", "L", "back")
+
+local shown = {}
+local function text(id, v) if shown[id] ~= v then shown[id] = v; ui.text(doc, id, v) end end
+local function prop(id, name, v) local k = id .. name; if shown[k] ~= v then shown[k] = v; ui.property(doc, id, name, v) end end
+
+-- XP and levels.
+local function gain(xp)
+  if S.level >= B.maxLevel then return end
+  S.xp = S.xp + xp
+  while S.level < B.maxLevel and S.xp >= B.xpForLevel(S.level) do
+    S.xp = S.xp - B.xpForLevel(S.level)
+    S.level = S.level + 1
+    S.points = S.points + B.pointsPerLevel
+    hook.Run("LevelUp", S.level)
+    audio.event("ui.toggle_on", {})
+    print(("Level %d! %d points to spend (L)"):format(S.level, S.points))
+  end
+end
+shared.levels = { gain = gain }
+-- skip.lua adds the kilos' XP to S.xp itself; levels are checked here every frame, so both work.
+hook.Add("ToolHit", "hud.xp", function(_, _, broken) gain((broken or 0) * B.xpPerBonds) end)
+
+local function applyStats()
+  if player.speedScale then player.speedScale(B.walkBonus(S.speed)) end
+end
+
+local open = false
+shared.levelPanelOpen = function() return open end
+local STATS = { "strength", "speed", "stamina" }
+
+hook.Add("Init", "hud.stats", applyStats)
+hook.Add("Think", "hud", function()
+  gain(0) -- XP added elsewhere (the skip) levels up here
+  text("money", ("$%.2f"):format(S.money))
+  local need = B.xpForLevel(S.level)
+  text("level", S.level >= B.maxLevel and ("Level %d (max)"):format(S.level)
+    or ("Level %d  %d / %d XP"):format(S.level, math.floor(S.xp), need))
+  prop("xpfill", "width", ("%d%%"):format(math.floor(math.min(1, S.xp / need) * 100)))
+  local maxE = B.staminaMax(S.stamina)
+  prop("enfill", "width", ("%d%%"):format(math.floor(math.min(1, S.energy / maxE) * 100)))
+  local held = carry and shared.carrying and shared.carrying() and carry.held()
+  prop("carry", "display", held and "block" or "none")
+  if held then
+    local limit = (B.carryLimit and B.carryLimit(S.strength)) or (15 + 4 * S.strength)
+    text("carry", ("Carrying %s %.0f / %.0f kg"):format(held.material, held.mass, limit))
+  end
+  prop("points", "display", (S.points > 0 and not open) and "block" or "none")
+  if S.points > 0 then text("points", ("%d points to spend: press L"):format(S.points)) end
+
+  if input.pressed("hud.levels") and (open or S.points > 0) then open = not open end
+  if open and S.points <= 0 then open = false end
+  prop("lvl", "display", open and "block" or "none")
+  if open then
+    text("left", ("%d point%s left"):format(S.points, S.points == 1 and "" or "s"))
+    text("str", ("Strength %d"):format(S.strength))
+    text("spd", ("Speed %d"):format(S.speed))
+    text("sta", ("Stamina %d"):format(S.stamina))
+    for i, stat in ipairs(STATS) do
+      if input.pressed("tool." .. i) and S.points > 0 then
+        S[stat] = S[stat] + 1
+        S.points = S.points - 1
+        applyStats()
+        audio.event("ui.activate", {})
+        hook.Run("StatUp", stat, S[stat])
+      end
+    end
+  end
+end)
