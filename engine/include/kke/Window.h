@@ -248,6 +248,8 @@ public:
     void injectKey(Key key, bool down);
     // Typed text, as the keyboard's text input sends it (a text field takes it when it has the focus).
     void injectText(const std::string& text);
+    // A file dropped on the window from the file manager (the editor's import; the live link's ui_input {"drop": path}).
+    void injectFileDrop(const std::string& path);
     // type: TouchDown, TouchUp or TouchMove; x, y 0..1 of the window.
     void injectTouch(EventType type, uint64_t finger, float x, float y);
     bool isFullscreen() const;

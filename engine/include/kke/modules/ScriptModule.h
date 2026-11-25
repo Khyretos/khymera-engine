@@ -706,6 +706,18 @@ private:
     void dropPrefabBody(LivePrefab& live); // removes a copy's physics body
     void makePrefabBody(LivePrefab& live, const prefab::Prefab& p); // builds a copy's body from its prefab's components
     void bindPrefabComponents(); // the Lua side of prefab components (ScriptPrefabBodies.cpp)
+    // A game that never sets its camera (a Blank project): the camera looks through a + Add Camera (its "view" part),
+    // or else frames everything in the scene, so Play shows what was made (ScriptPrefabBodies.cpp).
+    void autoFrameCamera();
+    // A game with no light at all (mood "none", no lamps) that has 3D shapes from + Add or physics.box: a sun with
+    // shadows stands in, so a cube on a plane is shaded and casts a shadow. It goes as soon as the game has a light.
+    void autoSun();
+    bool m_autoSunOn = false;
+    Light m_autoSunLight{};
+    glm::vec3 m_ambientBeforeSun{ 0.0f };
+    bool m_autoCameraSet = false;
+    Camera m_autoCamera{};
+    int m_autoCameraWait = -1; // how many things it framed
     bool m_editing = false;
     std::vector<std::string> m_layerNames;
     bool m_layerNamesRead = false;

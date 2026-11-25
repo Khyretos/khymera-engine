@@ -695,6 +695,18 @@ void Window::injectKey(Key key, bool down) {
     if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected key lost: {}", SDL_GetError());
 }
 
+void Window::injectFileDrop(const std::string& path) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_DROP_FILE;
+    e.drop.timestamp = SDL_GetTicksNS();
+    e.drop.windowID = m_window ? SDL_GetWindowID(m_window) : 0;
+    m_injectedText.push_back(path); // SDL queues the pointer: kept here as the injected text is
+    if (m_injectedText.size() > 32) m_injectedText.pop_front();
+    e.drop.data = m_injectedText.back().c_str();
+    if (!SDL_PushEvent(&e)) log::get("Window")->warn("injected file drop lost: {}", SDL_GetError());
+}
+
 void Window::injectText(const std::string& text) {
     SDL_Event e;
     SDL_zero(e);

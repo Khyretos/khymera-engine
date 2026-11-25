@@ -43,9 +43,9 @@ std::string EditorModule::importFolder() {
     return scripts ? scripts->gameFolder() : std::string();
 }
 
-void EditorModule::queueImport(const std::string& path) {
+void EditorModule::queueImport(const std::string& path, bool dropped) {
     std::lock_guard<std::mutex> lock(m_importMutex);
-    m_importInbox.push_back(path);
+    (dropped ? m_dropInbox : m_importInbox).push_back(path);
 }
 
 bool EditorModule::importNow(const std::string& path, const std::string& name, bool overwrite, std::string* message) {
@@ -75,6 +75,7 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
                   p.copies.size() > 1 ? (" with " + std::to_string(p.copies.size() - 1) + " file(s) it needs").c_str() : "", p.replaces ? " (replaced)" : "",
                   idText.c_str());
     if (message) *message = text;
+    ++m_projectFilesSerial;
     log::get(this->name())->info("{}", text);
     if (p.kind == assetimport::Kind::Model && scripts) {
         scripts->rescanCatalog(); // the asset browser lists it now
@@ -97,6 +98,27 @@ void EditorModule::importButton() {
 void EditorModule::importWindow() {
     {
         std::lock_guard<std::mutex> lock(m_importMutex);
+        // Dropped from the file manager: copied into assets/ now, with its id, and the status bar says where (Kees
+        // 2026-11-25: drop a file, it is in the project). Only one with a problem (its name taken, a kind the engine
+        // can't read) waits in the Import window, where it can be renamed or replaced.
+        if (!m_dropInbox.empty()) {
+            int done = 0;
+            std::string last;
+            for (const std::string& path : m_dropInbox) {
+                std::string msg;
+                if (importNow(path, fs::path(path).stem().string(), false, &msg)) {
+                    ++done;
+                    last = msg;
+                } else {
+                    m_importInbox.push_back(path);
+                }
+            }
+            m_dropInbox.clear();
+            if (done) {
+                m_status = done > 1 ? "Imported " + std::to_string(done) + " files into assets/ (the Project panel shows them). Last: " + last : last;
+                m_statusUntil = float(gui::time()) + 8.0f;
+            }
+        }
         for (const std::string& path : m_importInbox) {
             ImportRow row;
             row.source = path;

@@ -193,7 +193,7 @@ bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::
     try {
         list = json::parse(arg);
     } catch (const json::exception&) {
-        *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"text\":\"abc\"},{\"wait\":3}]";
+        *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"text\":\"abc\"},{\"drop\":\"/path/file.png\"},{\"wait\":3}]";
         return false;
     }
     if (!list.is_array()) {
@@ -213,6 +213,7 @@ bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::
         else if (j.contains("keyup")) a.kind = "keyup", a.text = j["keyup"].get<std::string>();
         else if (j.contains("text")) a.kind = "text", a.text = j["text"].get<std::string>();
         else if (j.contains("wait")) a.kind = "wait", a.button = j["wait"].get<int>();
+        else if (j.contains("drop")) a.kind = "drop", a.text = j["drop"].get<std::string>(); // a file from the file manager
         else {
             *error = "unknown action " + j.dump();
             return false;
@@ -253,6 +254,7 @@ void LiveLinkModule::stepUiInput() {
         else if (a.kind == "keydown") w.injectKey(keyFromName(a.text), true);
         else if (a.kind == "keyup") w.injectKey(keyFromName(a.text), false);
         else if (a.kind == "text") w.injectText(a.text);
+        else if (a.kind == "drop") w.injectFileDrop(a.text);
         return; // one action a frame
     }
     answer(r.client, json{ { "ok", true } }.dump());

@@ -313,6 +313,8 @@ void ScriptModule::updatePrefabs(float dt) {
     if (!models) return;
     reapPrefabs();
     updatePrefabBodies(dt); // bodies, trigger areas and Script components first: a falling copy's parts follow it below
+    autoFrameCamera();
+    autoSun();
     for (auto it = m_livePrefabs.begin(); it != m_livePrefabs.end();) {
         LivePrefab& live = *it;
         const glm::mat4 at = models->transform(live.instance);

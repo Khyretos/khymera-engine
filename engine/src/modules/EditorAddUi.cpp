@@ -145,6 +145,7 @@ std::string EditorModule::makeAddPrefab(const std::string& what, std::string* wh
     // Its UUID beside the file too (task 234), so the asset registry and the file say the same id.
     assetids::write(lib.fileOf(name), *Uuid::parse(p.id));
     lib.refresh();
+    ++m_projectFilesSerial;
     log::get(this->name())->info("+ Add: made {} ({}) and its mesh {}", lib.fileOf(name).string(), p.shape.kind, p.model);
     return "prefab:" + name;
 }
@@ -906,6 +907,7 @@ bool EditorModule::prefabFromBody(uint32_t body, std::string* message) {
     std::string err;
     if (!scripts->writeShapeModel(p, &err) || !lib.save(p, &err)) return say("Could not save it: " + err);
     lib.refresh();
+    ++m_projectFilesSerial;
     if (message) *message = "Saved " + lib.fileOf(name).filename().string() + ": place copies with + Add > Model... or drag it from the Project panel.";
     return true;
 }

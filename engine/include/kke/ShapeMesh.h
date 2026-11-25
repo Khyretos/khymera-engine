@@ -42,8 +42,15 @@ struct Mesh {
 // segments: how many steps round a curve (8..96; 24 looks round at arm's length).
 Mesh make(Kind kind, const glm::vec3& size, int segments = 24);
 
-// The mesh as Wavefront .obj text (v, vt, vn and f lines), with `header` as a comment on top.
-std::string toObj(const Mesh& mesh, const std::string& header);
+// The colour a new one gets (linear RGB 0..1), one per kind so a cube on a plane stands out: an orange cube, a blue
+// ball, a green capsule, a yellow cylinder, a grey-blue floor.
+glm::vec3 defaultColour(Kind kind);
+
+// The mesh as Wavefront .obj text (v, vt, vn and f lines), with `header` as a comment on top. With `mtlFile` (a file
+// name beside it) the faces use its material "shape" (mtlText writes that file).
+std::string toObj(const Mesh& mesh, const std::string& header, const std::string& mtlFile = {});
+// The .mtl text for that material: its colour (Kd), a little shine. Edit Kd to change the colour.
+std::string mtlText(const glm::vec3& colour, const std::string& header);
 
 // Where the code that makes the shapes lives, for the editor's "Open source" (read-only there).
 const char* sourceFile();

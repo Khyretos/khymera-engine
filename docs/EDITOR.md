@@ -662,6 +662,21 @@ Every added thing is a **prefab of its own** in the project, so you can see and 
 In the Inspector, **Open source** opens the prefab's file in the Code view, and **Shape code (C++)** opens the
 engine's generator there, read only. Every shape stands on its origin (its bottom is at y = 0).
 
+### What Play shows
+
+A shape's colour is in the `.mtl` file beside its mesh (`assets/shapes/cube.mtl`, `Kd` red green blue, 0 to 1): an
+orange cube, a blue sphere, a green capsule, a yellow cylinder, a grey-blue plane. Edit it there.
+
+A game that never sets its camera (a new Blank project) looks through a **+ Add > Camera** when there is one, or else
+frames everything in the scene, so **Play** shows what you made. A game with no light at all (mood "none", no lamps)
+that has shapes gets a stand-in sun with shadows; it goes away as soon as the game has a light or a mood of its own.
+
+### Dropping files on the editor
+
+Drag files from the file manager onto the editor window: each is copied into `assets/` (models, textures, sounds in
+their folders), gets its id (`.meta` beside it), and the status bar says where it went. A file whose name is already
+taken waits in the **Import** window, where you rename it or tick **Replace**.
+
 ## Components (+ Add component)
 
 The Inspector's **Components** section says what a thing does in the game. They belong to its prefab, so every

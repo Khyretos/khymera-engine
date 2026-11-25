@@ -860,7 +860,7 @@ void EditorModule::onInput(const InputEvent& e) {
     if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2 && !(m_open && (m_treeFocused || m_inspectorFocused) && m_hasSelection))
         setOpen(!m_open);
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
-    if (m_open && e.type == EventType::FileDropped) queueImport(e.text);
+    if (m_open && e.type == EventType::FileDropped) queueImport(e.text, true);
 }
 
 std::string EditorModule::rowTitle(const Item& item, const Mood& mood) {

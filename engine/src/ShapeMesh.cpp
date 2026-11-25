@@ -185,10 +185,33 @@ Mesh make(Kind kind, const glm::vec3& sizeIn, int segments) {
     return std::move(b.m);
 }
 
-std::string toObj(const Mesh& mesh, const std::string& header) {
+glm::vec3 defaultColour(Kind kind) {
+    switch (kind) {
+    case Kind::Cube: return { 0.90f, 0.42f, 0.16f };
+    case Kind::Sphere: return { 0.20f, 0.50f, 0.90f };
+    case Kind::Capsule: return { 0.35f, 0.75f, 0.30f };
+    case Kind::Cylinder: return { 0.90f, 0.72f, 0.18f };
+    case Kind::Plane: return { 0.42f, 0.46f, 0.52f };
+    case Kind::Marker: return { 0.85f, 0.30f, 0.85f };
+    default: return glm::vec3(0.7f);
+    }
+}
+
+std::string mtlText(const glm::vec3& c, const std::string& header) {
     std::ostringstream out;
     std::istringstream lines(header);
     for (std::string line; std::getline(lines, line);) out << "# " << line << "\n";
+    char buf[160];
+    std::snprintf(buf, sizeof buf, "newmtl shape\nKd %.3f %.3f %.3f\nKs 0.1 0.1 0.1\nNs 32\n", double(c.x), double(c.y), double(c.z));
+    out << buf;
+    return out.str();
+}
+
+std::string toObj(const Mesh& mesh, const std::string& header, const std::string& mtlFile) {
+    std::ostringstream out;
+    std::istringstream lines(header);
+    for (std::string line; std::getline(lines, line);) out << "# " << line << "\n";
+    if (!mtlFile.empty()) out << "mtllib " << mtlFile << "\nusemtl shape\n";
     char buf[128];
     for (const glm::vec3& p : mesh.positions) {
         std::snprintf(buf, sizeof buf, "v %.5f %.5f %.5f\n", double(p.x), double(p.y), double(p.z));

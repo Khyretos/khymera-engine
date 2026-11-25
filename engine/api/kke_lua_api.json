@@ -21300,7 +21300,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:510"
+      "engine/src/modules/ScriptPrefabBodies.cpp:624"
      ],
      "stability": "stable"
     },
@@ -21321,7 +21321,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:515"
+      "engine/src/modules/ScriptPrefabBodies.cpp:629"
      ],
      "stability": "stable"
     },
@@ -24448,7 +24448,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:489"
+      "engine/src/modules/ScriptPrefabBodies.cpp:603"
      ],
      "stability": "stable"
     },
@@ -24475,7 +24475,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:436"
+      "engine/src/modules/ScriptPrefabBodies.cpp:550"
      ],
      "stability": "stable",
      "errors": [
@@ -24510,7 +24510,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:457"
+      "engine/src/modules/ScriptPrefabBodies.cpp:571"
      ],
      "stability": "stable",
      "errors": [
@@ -24540,7 +24540,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:443"
+      "engine/src/modules/ScriptPrefabBodies.cpp:557"
      ],
      "stability": "stable",
      "errors": [
@@ -24564,7 +24564,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:452"
+      "engine/src/modules/ScriptPrefabs.cpp:454"
      ],
      "stability": "stable"
     },
@@ -24591,7 +24591,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:469"
+      "engine/src/modules/ScriptPrefabs.cpp:471"
      ],
      "stability": "stable"
     },
@@ -24618,7 +24618,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:429"
+      "engine/src/modules/ScriptPrefabs.cpp:431"
      ],
      "stability": "stable",
      "errors": [
@@ -24659,7 +24659,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:414"
+      "engine/src/modules/ScriptPrefabs.cpp:416"
      ],
      "stability": "stable",
      "errors": [
@@ -24696,7 +24696,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:473"
+      "engine/src/modules/ScriptPrefabBodies.cpp:587"
      ],
      "stability": "stable",
      "errors": [
@@ -24761,7 +24761,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:385"
+      "engine/src/modules/ScriptPrefabs.cpp:387"
      ],
      "stability": "stable",
      "examples": [
@@ -24794,7 +24794,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:462"
+      "engine/src/modules/ScriptPrefabs.cpp:464"
      ],
      "stability": "stable"
     }

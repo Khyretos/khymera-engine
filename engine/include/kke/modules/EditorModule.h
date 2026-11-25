@@ -202,7 +202,8 @@ public:
     // Replaces an open file's text (left unsaved); false when it is not open.
     bool setCodeText(const std::string& path, const std::string& text);
     // Import a file into the game's assets/ (task 66): it joins the Import window's list (EditorImportUi.cpp). Any thread.
-    void queueImport(const std::string& path);
+    // dropped: a file dropped on the window from the file manager is copied at once (the Import window only when it can't).
+    void queueImport(const std::string& path, bool dropped = false);
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
     const editor::Commands& commands() const { return m_commands; }
     // Runs a shell command by its id (as the palette does); false for an unknown id.
@@ -1049,6 +1050,8 @@ private:
     struct ImportRow { std::string source; char name[96] = {}; bool overwrite = false; };
     std::vector<ImportRow> m_importRows;
     std::vector<std::string> m_importInbox;
+    uint32_t m_projectFilesSerial = 0;    // + 1 when the editor writes files into the project: the Project panel reads them again
+    std::vector<std::string> m_dropInbox; // files dropped from the file manager: imported straight away
     std::mutex m_importMutex;
     bool m_importOpen = false;
     // Export (task 66, EditorExportUi.cpp): File > Export Game runs tools/packaging/export_game.py for one project and

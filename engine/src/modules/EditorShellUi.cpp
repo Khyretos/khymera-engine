@@ -2826,6 +2826,12 @@ void EditorModule::filesView() {
     ui::explain("The game's folder", root.c_str());
     gui::sameLine(ui::contentRight() - gui::frameHeight());
     if (ui::iconButton(tb::Refresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) fileCache().clear();
+    // Files the editor itself wrote (an import, a dropped file, + Add, Save as prefab) show without Refresh.
+    static uint32_t filesSeen = 0;
+    if (filesSeen != m_projectFilesSerial) {
+        filesSeen = m_projectFilesSerial;
+        fileCache().clear();
+    }
     gui::separator();
     gui::beginChild("files");
     std::function<void(const std::string&, int)> folder = [&](const std::string& dir, int depth) {

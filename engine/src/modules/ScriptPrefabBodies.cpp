@@ -11,6 +11,7 @@
 #include "kke/Application.h"
 #include "kke/GameManifest.h"
 #include "kke/Log.h"
+#include "kke/Mood.h"
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 #include "kke/ShapeMesh.h"
@@ -346,7 +347,13 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
                   "Change its size in the editor's Inspector (Shape) and this file is made again.\n"
                   "To shape it by hand instead, set the prefab's \"shape\" aside first, or your change is written over.",
                   p.shape.kind.c_str(), double(p.shape.size.x), double(p.shape.size.y), double(p.shape.size.z), shapes::sourceFile(), p.name.c_str());
-    const std::string text = shapes::toObj(shapes::make(kind, p.shape.size, p.shape.segments), header);
+    // Its colour in a .mtl beside it, written once (a colour changed there by hand stays when the size changes).
+    const std::filesystem::path mtl = std::filesystem::path(file).replace_extension(".mtl");
+    if (!std::filesystem::exists(mtl, ec)) {
+        std::ofstream out(mtl, std::ios::binary | std::ios::trunc);
+        out << shapes::mtlText(shapes::defaultColour(kind), "The colour of " + file.filename().string() + " (Kd: red, green, blue, 0 to 1).");
+    }
+    const std::string text = shapes::toObj(shapes::make(kind, p.shape.size, p.shape.segments), header, mtl.filename().string());
     const std::filesystem::path temp = file.string() + ".new";
     {
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
@@ -407,6 +414,113 @@ void ScriptModule::remakePrefabModel(const std::string& prefabName) {
             }
     }
     spawnNestedPrefabs();
+}
+
+namespace {
+// Where it stands and looks: the field of view is the player's setting (Settings makes it 60), not a sign a game moved it.
+bool sameCamera(const Camera& a, const Camera& b) { return a.position == b.position && a.target == b.target && a.up == b.up; }
+} // namespace
+
+void ScriptModule::autoFrameCamera() {
+    if (!m_app) return;
+    Camera& cam = m_app->camera();
+    // Only while nobody else has moved it: the engine's starting camera, or the one this put there last.
+    const bool untouched = sameCamera(cam, Camera{}) || (m_autoCameraSet && sameCamera(cam, m_autoCamera));
+    if (!untouched) {
+        m_autoCameraSet = false;
+        return;
+    }
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models) return;
+    // Framed again only when things come or go (+ Add, a script spawning), not as they move: a falling cube does not
+    // drag the camera along.
+    const int count = int(models->instanceIds().size() + m_bodies.size());
+    if (m_autoCameraSet && count == m_autoCameraWait) return;
+    m_autoCameraWait = count;
+    Camera next = cam;
+    bool found = false;
+    // A + Add Camera (a copy with a "view" part): look through it.
+    for (const LivePrefab& live : m_livePrefabs) {
+        glm::mat4 world;
+        if (live.depth == 0 && prefabPartWorld(live.instance, "view", world)) {
+            const glm::vec3 at(world[3]);
+            glm::vec3 f(world[2]);
+            f = glm::dot(f, f) > 1e-8f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, 1.0f);
+            next.position = at;
+            next.target = at + f;
+            found = true;
+            break;
+        }
+    }
+    if (!found) { // else everything in the scene, seen from the front and above (where the engine's own camera looks from)
+        glm::vec3 lo(1e30f), hi(-1e30f);
+        for (const ModelModule::InstanceId id : models->instanceIds()) {
+            glm::vec3 a, b;
+            if (!models->instanceBounds(id, a, b)) continue;
+            lo = glm::min(lo, a);
+            hi = glm::max(hi, b);
+            found = true;
+        }
+        if (auto* rbm = m_app->getModule<RigidBodyModule>())
+            for (const Body& b : m_bodies) {
+                const glm::vec3 c = rbm->world().position(b.id);
+                lo = glm::min(lo, c - b.half);
+                hi = glm::max(hi, c + b.half);
+                found = true;
+            }
+        if (!found) return;
+        const glm::vec3 centre = (lo + hi) * 0.5f;
+        const float radius = std::max(1.0f, glm::length(hi - lo) * 0.5f);
+        const float distance = radius / std::sin(glm::radians(std::clamp(cam.fovDegrees, 20.0f, 120.0f) * 0.5f)) * 1.05f;
+        next.target = centre;
+        next.position = centre + glm::normalize(Camera{}.position - Camera{}.target) * distance;
+        next.farPlane = std::max(cam.farPlane, distance + radius * 2.0f);
+    }
+    cam = next;
+    m_autoCamera = next;
+    m_autoCameraSet = true;
+}
+
+void ScriptModule::autoSun() {
+    if (!m_app) return;
+    Lighting& l = m_app->lighting();
+    Light& slot = l.lights[0];
+    const bool stillOurs = m_autoSunOn && slot.enabled && slot.direction == m_autoSunLight.direction && slot.color == m_autoSunLight.color &&
+                           slot.intensity == m_autoSunLight.intensity;
+    bool other = false;
+    for (int i = 0; i < Lighting::kMaxLights; ++i)
+        if (l.lights[size_t(i)].enabled && !(i == 0 && stillOurs)) other = true;
+    for (const Light& m : l.manyLights) other = other || m.enabled;
+    if (m_autoSunOn) {
+        if (!stillOurs || other) { // the game lit itself (a mood, a lamp, its own sun): ours steps back
+            if (stillOurs) {
+                slot.enabled = false;
+                l.ambientColor = m_ambientBeforeSun;
+            }
+            m_autoSunOn = false;
+        }
+        return;
+    }
+    if (other || m_app->mood().name != "") return; // only the plain "none" look, which has no sun of its own
+    // Only for 3D things: a + Add shape or a script's box (a 2D kit on mood "none" keeps its even light).
+    bool shapes = !m_bodies.empty();
+    for (const LivePrefab& live : m_livePrefabs) {
+        if (shapes) break;
+        const prefab::Prefab* p = m_prefabLib.get(live.name);
+        shapes = p && !p->shape.empty() && p->shape.kind != "marker";
+    }
+    if (!shapes) return;
+    Light sun;
+    sun.enabled = true;
+    sun.isDirectional = true;
+    sun.direction = glm::normalize(glm::vec3(0.8f, -0.9f, -0.15f)); // from the left of the default view, mid-afternoon: the shadow falls beside a thing, not hidden behind it
+    sun.color = glm::vec3(1.0f, 0.95f, 0.88f);
+    sun.intensity = 2.4f; // as the "playful" mood's sun
+    slot = sun;
+    m_autoSunLight = sun;
+    m_ambientBeforeSun = l.ambientColor;
+    l.ambientColor = glm::vec3(0.25f); // the even 0.55 would wash the shading out
+    m_autoSunOn = true;
 }
 
 bool ScriptModule::scriptBody(uint32_t body, ScriptBodyInfo& out) const {
