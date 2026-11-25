@@ -4,6 +4,8 @@
 #include "kke/CharacterIk.h"
 
 #include "Balance.h"
+#include "kke/AnimEdits.h"
+#include "kke/AnimRig.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -1129,6 +1131,9 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
         const int fp = rig.bones[end].parent;
         const glm::quat parentModel = fp >= 0 ? rotationOf(world[static_cast<size_t>(fp)]) : glm::quat(1, 0, 0, 0);
         pose[end].r = glm::normalize(glm::inverse(parentModel) * footModel[i]);
+        // The ankle never past its range (stairs-6 jog, f134: the sole matched to the tread / the clip's turn
+        // 20-25 degrees past it while the foot flew up the flight).
+        pose[end].r = clampJoint(rotationOf(rig.bones[end].localRest), pose[end].r, boneAxis(rig, leg.end), defaultJointLimit(canonicalBoneName(rig.bones[end].name)));
         // The toes stay flat on the tread while the heel is up: the ball bends back by as much as
         // the foot rolled forward (it pushes off on its ball, the toes never dip into the step), and
         // straightens with the foot as it unrolls in the air (no snap as the foot lifts).
