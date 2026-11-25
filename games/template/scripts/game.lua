@@ -1,4 +1,4 @@
-q-- game.lua: the starter game's level and rules. Edit and save this file
+-- game.lua: the starter game's level and rules. Edit and save this file
 -- while the game runs: it reloads by itself, and everything it built is
 -- replaced, not duplicated.
 --
