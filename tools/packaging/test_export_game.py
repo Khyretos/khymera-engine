@@ -188,6 +188,19 @@ class ExportGame(unittest.TestCase):
             export_game.shutil.which = real
         self.assertIn("Emscripten", str(e.exception))
 
+    def test_game_warnings_leave_out_the_machines_and_the_guards_own_notices(self):
+        log = "\n".join([
+            "[t][engine][Application][G][warning]: Renderer: OpenGL draws on the CPU too (llvmpipe)",
+            "[kke][warning]: quitting took longer than 8 s, stuck",
+            "[t][engine][Isolation][G][warning]: /tmp/c/kk-engine/pipelines/x.kkp is outside this project's own folder",
+            "[t][engine][Scripts][G][warning]: this project has no assets/synty of its own, so it has no packs",
+            "[t][engine][Scripts][G][error]: hud.lua:94: attempt to call a nil value",
+            "[t][engine][Isolation][G][warning]: /media/x/assets/synty/Pack/a.png is outside this project's own folder"])
+        got = export_game.game_warnings(log, "/tmp/c")
+        self.assertEqual(len(got), 2, got)
+        self.assertIn("hud.lua", got[0])
+        self.assertIn("/media/x/assets", got[1])
+
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"
         touch(win / "bin" / "games" / "kke_demo.exe")

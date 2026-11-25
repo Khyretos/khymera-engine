@@ -759,7 +759,7 @@ def appimage_check(image, game, say, frames=150):
     data = str(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / game)
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
                if not ("/appimage_extracted" in t or t.startswith(data) or t.startswith(cache_dir))]
-    bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l and "quitting took longer" not in l]
+    bad = game_warnings(log, cache_dir)
     off = "the editor is not available in an exported game" in log
     if r.returncode != 0 or outside or bad or not off:
         raise ExportError(f"the AppImage of {game} is not clean (exit {r.returncode}; editor off: {off}; outside itself: {outside[:3]}; warnings: {bad[:3]})")
@@ -871,6 +871,22 @@ def run_group(cmd, env, seconds, what, cwd="/"):
     return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
+def game_warnings(log, cache_dir=""):
+    """The warning and error lines of a run's log that are the game's: not the software GPU's, not its quit watchdog, not the isolation guard
+    naming the engine's own cache folder (which the guard cannot tell from the project's files), and not its notice that a project made no
+    asset packs of its own (a game without art packs has none to copy)."""
+    out = []
+    for l in log.splitlines():
+        if not re.search(r"\]\[(warning|error|critical)\]", l):
+            continue
+        if "llvmpipe" in l or "quitting took longer" in l or "has no assets/synty of its own" in l:
+            continue
+        if "[Isolation]" in l and ("/kk-engine/" in l or (cache_dir and cache_dir in l)):
+            continue
+        out.append(l)
+    return out
+
+
 def run_timed(cmd, env, seconds, what):
     """A check run in a hidden display, ended (the whole process group) and reported when it takes longer than `seconds`: the game it
     belongs to fails, the export of the others goes on."""
@@ -925,7 +941,7 @@ def isolation_check(folder, game, say, frames=240):
     cache_dir = env["XDG_CACHE_HOME"]
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (isolation check)")
     log = r.stdout + r.stderr
-    bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l and "quitting took longer" not in l]
+    bad = game_warnings(log, cache_dir)
     inside = str(folder.resolve())
     # The engine's own texture cache (~/.cache/kk-engine/textures) is something the game writes and reads back, not a file from elsewhere.
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
