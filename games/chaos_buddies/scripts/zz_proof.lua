@@ -129,6 +129,45 @@ if mode == "stones" then
   print("zz_proof.lua: stones proof")
   return
 end
+--   KKE_OPTION_PROOF=slap    Kees's slap rules on the parked rival: a light
+--                            slap (a shove), a sweet-spot slap (stunned), then
+--                            a slap at nobody (a miss: you stumble and slow).
+--                            Each is a real slap (slap.lua) with a set charge.
+if mode == "slap" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.slapAs and shared.cb.rivalPark) then
+    print("zz_proof.lua: slap proof needs slap.lua and the rival")
+    return
+  end
+  local at, face = Vec(-6, 0, 12), Vec(1, 0, 0)
+  local plan = {
+    { t = 10.5, f = function()
+      player.teleport(at, face)
+      shared.cb.rivalPark(at + face * 1.3, face * -1, 20)
+      camera.hold(at + face * 0.65 + Vec(0, 1.8, 4.5), at + face * 0.65 + Vec(0, 1, 0), { blend = 0.3 })
+    end },
+    { t = 11.5, f = function() shared.cb.slapAs("p1", 0.3) end },   -- light: a shove
+    { t = 13.5, f = function() shared.cb.rivalPark(at + face * 1.3, face * -1, 20) end },
+    { t = 14.0, f = function() shared.cb.slapAs("p1", 1.05) end },  -- on the sweet spot
+    { t = 17.0, f = function() shared.cb.rivalPark(at + face * 8, face * -1, 20) end },
+    { t = 17.5, f = function() shared.cb.slapAs("p1", 0.6) end },   -- at nobody: a miss
+  }
+  local t0, step, nextLog = kke.time(), 0, 0
+  hook.Add("Tick", "cb.proof.slap", function()
+    local now = kke.time() - t0
+    local nxt = plan[step + 1]
+    if nxt and now >= nxt.t then step = step + 1; nxt.f() end
+    if step >= 2 and kke.time() >= nextLog then
+      nextLog = kke.time() + 0.5
+      local r = shared.cb.rival()
+      local p = player.position()
+      print(string.format("proof slap: t %.1f rival %s at %.2f %.2f, you at %.2f %.2f speed %.2f", now, r.state, r.pos.x, r.pos.z, p.x, p.z,
+        player.speedScale and player.speedScale() or 1))
+    end
+  end)
+  print("zz_proof.lua: slap proof")
+  return
+end
 if mode == "knockout" then
   local t0, done, moved = kke.time(), false, false
   hook.Add("Tick", "cb.proof.knockout", function()

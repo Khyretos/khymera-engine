@@ -349,8 +349,13 @@ shared.cb.stow = function(pid, on)
 end
 input.define("cb_stow", "Put your item away / take it out", "G", "lb")
 
-local function boom(pos, it, who)
-  breakable.blast(pos, it.blast_radius, it.blast_impulse, it.blast_push)
+-- dir (optional): which way the pieces burst out (a hammer's swing; the
+-- engine's rubble bundle takes it, older engines ignore it). Without it (C4,
+-- grenade) they blow out from the blast.
+local function boom(pos, it, who, dir)
+  -- (unpacked: until the base has the rubble bundle, the API index knows 4 arguments)
+  local args = { pos, it.blast_radius, it.blast_impulse, it.blast_push, dir }
+  breakable.blast(table.unpack(args, 1, dir and 5 or 4))
   if fx then fx.play(it.fx or (it.blast_impulse >= 1e6 and "explosion" or "shockwave"), pos) end
   if audio then audio.impact(pos, "Stone", math.min(1, it.blast_impulse / 1e6)) end
   if camera.shake then camera.shake(math.min(1, it.blast_impulse / 2e6), 0.5) end
@@ -369,7 +374,7 @@ local use = {}
 -- its crack grows; the last one bursts it, the pieces flying out away from
 -- the hammer. Anything else (a crate, the ground) takes the hit at once.
 local hammered = {} -- wall part -> {hits, cracks = {decal ids}}
-local function hammerWall(at, normal, part, it, who)
+local function hammerWall(at, normal, part, it, who, swing)
   local h = hammered[part] or { hits = 0, cracks = {} }
   hammered[part] = h
   h.hits = h.hits + 1
@@ -379,6 +384,10 @@ local function hammerWall(at, normal, part, it, who)
     fx.play("dust", at, { normal = normal, scale = 0.5 + 0.1 * h.hits })
   end
   if h.hits < need then
+    -- the wall really cracks a little further each hit: bonds break round the
+    -- spot, nothing is thrown (crack_* in items.json; from the engine
+    -- thread's hammer patch 2026-11-25)
+    breakable.blast(at - normal * 0.05, (it.crack_m or 0.3) + (it.crack_grow_m or 0.08) * h.hits, it.crack_impulse or 1.5e5, 0)
     if decal then
       local id = decal.place("crack", at, { normal = normal, size = 0.8 + 0.4 * h.hits, angle = h.hits * 1.3, color = Vec(0.25, 0.2, 0.18) })
       if id then h.cracks[#h.cracks + 1] = id end
@@ -396,7 +405,7 @@ local function hammerWall(at, normal, part, it, who)
   -- and round the hammer; dust and stone, no fireball
   if fx then fx.play("stone_chips", at, { normal = normal * -1, scale = 2.2 }) end
   boom(at - normal * 0.08, { blast_impulse = it.burst_impulse or 2e6, blast_radius = it.burst_radius or 1.0,
-    blast_push = it.burst_push or 7, radius_m = it.reach_m, person = it.person, fx = "dust" }, who)
+    blast_push = it.burst_push or 7, radius_m = it.reach_m, person = it.person, fx = "dust" }, who, swing or normal * -1)
 end
 use.sledgehammer = function(person, it)
   local from = person.pos() + Vec(0, 1.2, 0)
@@ -408,7 +417,7 @@ use.sledgehammer = function(person, it)
   person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1 })
   -- the head lands a beat after the swing starts
   if wall then
-    timer.Simple(0.25, function() hammerWall(wall.pos, wall.normal, wall.part, it, person.id) end)
+    timer.Simple(0.25, function() hammerWall(wall.pos, wall.normal, wall.part, it, person.id, dir) end)
   elseif hit then
     timer.Simple(0.25, function() boom(hit.pos, it, person.id) end)
   end
@@ -646,7 +655,8 @@ hook.Add("Think", "cb.items.use", function()
     local stowed = b and b.stowed
     if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, not stowed) end
     if b and not stowed and person.pressed("cb_swap") and not open[person.id] then swap(person) end
-    if not stowed and person.pressed("fire") then shared.cb.useHeld(person.id) end
+    -- a slap beats a gun: just slapped, you can't fire (slap.lua)
+    if not stowed and person.pressed("fire") and not (shared.cb.gunBlocked and shared.cb.gunBlocked(person.id)) then shared.cb.useHeld(person.id) end
     if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end
   end)
 end)

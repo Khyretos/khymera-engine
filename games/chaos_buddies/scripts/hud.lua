@@ -34,7 +34,9 @@ local hud = ui.open([[
   .health { margin-top: 6dp; font-size: 16dp; color: #e8e4dc; }
   .protect { display: none; margin-top: 8dp; padding: 6dp 12dp; background-color: #2d6a3cd0; border-radius: 9dp; }
   .slapbar { height: 8dp; margin-top: 8dp; background-color: #00000080; border-radius: 4dp; }
+  .slapbar { position: relative; }
   .slapfill { height: 8dp; width: 0%; background-color: #ffcc44; border-radius: 4dp; }
+  .sweet { position: absolute; top: -2dp; height: 12dp; border-width: 2dp; border-color: #7cf08a; border-radius: 4dp; }
   .slots { margin-bottom: 8dp; }
   .slot { display: inline-block; width: 146dp; margin-right: 8dp; padding: 6dp 10dp; background-color: #10141ec0;
           border-radius: 9dp; border-width: 2dp; border-color: #00000000; font-size: 16dp; }
@@ -50,8 +52,8 @@ local hud = ui.open([[
     <div class="team"><div id="bluetext">Blue base 0%</div><div class="bar"><div class="fill" id="bluefill"></div></div></div>
     <div id="clock"></div>
   </div>
-  <div class="me" id="me1"><div class="slots"><div class="slot" id="weap1"><div class="slotname">WEAPON</div><div id="weapname1">empty</div></div><div class="slot" id="tool1"><div class="slotname">TOOL</div><div id="toolname1">empty</div></div></div><div class="hand" id="hand1">Hands free</div><div class="health" id="health1">Health 100</div><div class="slapbar"><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
-  <div class="me" id="me2"><div class="slots"><div class="slot" id="weap2"><div class="slotname">WEAPON</div><div id="weapname2">empty</div></div><div class="slot" id="tool2"><div class="slotname">TOOL</div><div id="toolname2">empty</div></div></div><div class="hand" id="hand2">Hands free</div><div class="health" id="health2">Health 100</div><div class="slapbar"><div class="slapfill" id="slapfill2"></div></div><div class="protect" id="protect2"></div></div>
+  <div class="me" id="me1"><div class="slots"><div class="slot" id="weap1"><div class="slotname">WEAPON</div><div id="weapname1">empty</div></div><div class="slot" id="tool1"><div class="slotname">TOOL</div><div id="toolname1">empty</div></div></div><div class="hand" id="hand1">Hands free</div><div class="health" id="health1">Health 100</div><div class="slapbar"><div class="sweet" id="sweet1"></div><div class="slapfill" id="slapfill1"></div></div><div class="protect" id="protect1"></div></div>
+  <div class="me" id="me2"><div class="slots"><div class="slot" id="weap2"><div class="slotname">WEAPON</div><div id="weapname2">empty</div></div><div class="slot" id="tool2"><div class="slotname">TOOL</div><div id="toolname2">empty</div></div></div><div class="hand" id="hand2">Hands free</div><div class="health" id="health2">Health 100</div><div class="slapbar"><div class="sweet" id="sweet2"></div><div class="slapfill" id="slapfill2"></div></div><div class="protect" id="protect2"></div></div>
   <div id="win"><div id="wintitle"></div><div id="winline"></div><div id="again">Play again</div></div>
 </body>
 </rml>]])
@@ -125,7 +127,15 @@ hook.Add("Think", "cb.hud.me", function()
       local active = rec and slots.active == rec.slot and not slots.stowed
       prop(slot .. n, "border-color", active and "#ffcc44" or "#00000000")
     end
-    prop("slapfill" .. n, "width", string.format("%d%%", math.floor((cbs.slapCharge and cbs.slapCharge(person.id) or 0) * 100)))
+    local charge = cbs.slapCharge and cbs.slapCharge(person.id) or 0
+    prop("slapfill" .. n, "width", string.format("%d%%", math.floor(charge * 100)))
+    -- the sweet spot (slap.lua): a green band on the bar; the fill goes green inside it
+    if cbs.slapSweet then
+      local lo, hi = cbs.slapSweet()
+      prop("sweet" .. n, "left", string.format("%d%%", math.floor(lo * 100)))
+      prop("sweet" .. n, "width", string.format("%d%%", math.floor((hi - lo) * 100)))
+      prop("slapfill" .. n, "background-color", charge >= lo and "#7cf08a" or "#ffcc44")
+    end
     if cbs.health then
       local h = cbs.health(person.id)
       set("health" .. n, string.format("Health %d", math.ceil(h)))

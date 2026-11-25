@@ -8,6 +8,17 @@
 -- other player react). After a
 -- slap you can't slap again for recover_s: a slap is a gamble.
 -- All numbers: data/items.json "slap".
+--
+-- Kees's slap rules (voice notes 2026-11-24, TASKS 1.33, design/05):
+--   - the sweet spot: let go while the charge is in sweet_spot (a band near
+--     the top, shown on the charge bar) and the target is knocked out
+--     (knockout.lua) and drops what it holds. Held on past it, the slap is
+--     only strong.
+--   - an air slap (you are off the ground) does double damage and knocks out.
+--   - a miss (nobody and no crate in reach) throws you off balance: slowed
+--     for miss_slow_s and a stumble to the side.
+--   - a slap beats a gun: a slapped person can't fire for gun_block_s.
+-- hook "CbSlap" gets a 7th argument {sweet, air} so the others can react.
 
 local items = assert(cb.data("items"))
 local S = items.slap
@@ -16,13 +27,49 @@ shared.cb = shared.cb or {}
 input.define("cb_slap", "Slap (hold to charge)", "F", "x")
 
 local state = {} -- person id -> {charging, start, ready}
+local SWEET = S.sweet_spot or { 0.78, 1.0 }   -- share of the charge
+local OVER = S.sweet_over_s or 0.25           -- held this long at full: past the sweet spot
+
+-- How far the charge is (0..1) and whether letting go now hits the sweet spot.
+local function chargeOf(held_s)
+  local k = math.min(1, held_s / S.charge_max_s)
+  local sweet = k >= SWEET[1] and held_s <= S.charge_max_s + OVER
+  return k, sweet
+end
+shared.cb.slapSweet = function() return SWEET[1], SWEET[2] end
+
+local function airborne(person)
+  local p = person.pos()
+  local g = physics.raycast(p + Vec(0, 0.1, 0), Vec(0, -1, 0), 1.0)
+  return not g or g.distance > 0.45
+end
+
+-- Anyone or any crate in reach in front?
+local function anyoneThere(person, from, dir)
+  local found = false
+  local function check(p)
+    local off = p - from
+    local flat = Vec(off.x, 0, off.z)
+    if flat:length() < S.reach_m + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then found = true end
+  end
+  shared.cb.each(function(other) if other.id ~= person.id then check(other.pos() + Vec(0, 1.1, 0)) end end)
+  local r = shared.cb.rival and shared.cb.rival()
+  if r then check(r.pos + Vec(0, 1.1, 0)) end
+  for _, c in ipairs(shared.cb.cratesNear(from, S.reach_m + 0.8)) do check(c.pos) end
+  return found
+end
 
 local function slap(person, charge)
-  local k = math.min(1, charge / S.charge_max_s)
+  local k, sweet = chargeOf(charge)
   local push = S.push_min + (S.push_max - S.push_min) * k
   local damage = S.person[1] + (S.person[2] - S.person[1]) * k
   local from = person.pos() + Vec(0, 1.1, 0)
   local dir = person.facing()
+  local air = airborne(person)
+  if air then damage = damage * 2 end
+  local hitSomeone = anyoneThere(person, from, dir)
+  print(string.format("slap: %s, charge %.2f%s%s%s", person.id, k, sweet and ", sweet spot" or "", air and ", in the air" or "",
+    hitSomeone and "" or ", a miss"))
   person.strike({ "Punch_Jab", "Melee_Hook", "Punch_Cross" }, { rate = 1.4 })
   -- loose crates in front fly (build crates take the hit instead, crates.lua)
   for _, c in ipairs(shared.cb.cratesNear(from, S.reach_m + 0.8)) do
@@ -32,9 +79,23 @@ local function slap(person, charge)
       shared.cb.push(c, (dir + Vec(0, 0.45, 0)):normalized() * push)
     end
   end
-  hook.Run("CbSlap", from, dir, push, damage, S.reach_m, person.id)
+  hook.Run("CbSlap", from, dir, push, damage, S.reach_m, person.id, { sweet = sweet, air = air })
   if shared.cb.attack then shared.cb.attack(person.id) end -- a slap ends your spawn protection too
+  if not hitSomeone then
+    -- a miss: off balance, slowed and a stumble to the side the swing went
+    local st = state[person.id]
+    st.missUntil = kke.time() + (S.miss_slow_s or 0.5)
+    st.stumble = Vec(dir.z, 0, -dir.x) * (k > 0.5 and 1 or -1)
+    person.speed(0.5)
+  end
   state[person.id].ready = kke.time() + S.recover_s
+end
+
+-- For filmed proofs (zz_proof.lua): a slap as if the button was held `held_s`.
+shared.cb.slapAs = function(pid, held_s)
+  local person = shared.cb.people[pid]
+  state[pid] = state[pid] or { charging = false, start = 0, ready = 0 }
+  if person then slap(person, held_s) end
 end
 
 shared.cb.slapCharge = function(pid)
@@ -47,6 +108,15 @@ hook.Add("Think", "cb.slap", function()
   shared.cb.each(function(person)
     local st = state[person.id] or { charging = false, start = 0, ready = 0 }
     state[person.id] = st
+    if st.missUntil then
+      if kke.time() >= st.missUntil then
+        st.missUntil = nil
+        person.speed(1)
+        if person.id == "p1" and player.steer then player.steer(nil) end
+      elseif person.id == "p1" and player.steer and kke.time() < st.missUntil - 0.25 then
+        player.steer(st.stumble, { slow = true }) -- the stumble (player 1; player 2 is only slowed)
+      end
+    end
     if shared.cb.isDown and shared.cb.isDown(person.id) then st.charging = false; return end -- knocked out
     if person.pressed("cb_slap") and kke.time() >= st.ready and not shared.cb.carriedBy(person.id) then
       st.charging, st.start = true, kke.time()
@@ -62,8 +132,12 @@ end)
 -- can't push a player's body yet (DECISIONS D20), so a hit makes you drop
 -- your crate, shakes the camera and the crate flies. Spawn protection keeps
 -- you safe.
+-- A slap beats a gun: who is slapped can't fire for a moment (items.lua asks).
+local gunBlocked = {}
+shared.cb.gunBlocked = function(pid) return (gunBlocked[pid] or 0) > kke.time() end
 local function hurt(person, from, push)
   if shared.cb.protectedFor and shared.cb.protectedFor(person.id) > 0 then return end
+  gunBlocked[person.id] = kke.time() + (S.gun_block_s or 0.6)
   local me = person.pos()
   local dir = Vec(me.x - from.x, 0, me.z - from.z)
   dir = dir:length() > 0.01 and dir:normalized() or Vec(0, 0, 1)

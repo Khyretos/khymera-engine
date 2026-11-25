@@ -32,6 +32,7 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=hammer` | You walk up to the red wall with a sledgehammer and swing: 4 hits crack it, the 5th bursts it (with `RIVAL=0`) |
 | `PROOF=knockout` | At 11 s a full slap knocks you out: the body falls as a ragdoll and gets up by itself (with `RIVAL=0`) |
 | `PROOF=stones` | C4 on the blue wall with the rival just inside: flying stones knock it out (needs the engine's flying stones) |
+| `PROOF=slap` | Slaps on the parked rival: a light one (a shove), one on the sweet spot (stunned), one at nobody (a miss: you stumble) |
 | `PROOF=jump` | You jump on the open field (the jump pose) (with `RIVAL=0`) |
 | `RIVAL_DEBUG=1` | The rival logs its path and the wall boxes near it |
 

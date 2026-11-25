@@ -21,9 +21,8 @@
     "piece_m": 2.0,
     "material": "aluminium"
   },
-  "// knockout": "Knocked out (Kees 2026-11-24, design/05): a full charged slap (slap at least full_slap of its charge) or a wall stone flying at least stone_mps drops you as a ragdoll; no health lost. You are down about a second (Kees 2026-11-25; ragdoll/knockout.ragdoll.json riseDelay + riseSeconds) and get up by yourself, at most max_s later; get-up protection for protect_s after.",
+  "// knockout": "Knocked out (Kees 2026-11-24, design/05): a slap let go on the sweet spot (items.json slap.sweet_spot) or from the air or a wall stone flying at least stone_mps drops you as a ragdoll; no health lost. You are down about a second (Kees 2026-11-25; ragdoll/knockout.ragdoll.json riseDelay + riseSeconds) and get up by yourself, at most max_s later; get-up protection for protect_s after.",
   "knockout": {
-    "full_slap": 0.95,
     "stone_mps": 6.0,
     "max_s": 2.0,
     "protect_s": 1.5

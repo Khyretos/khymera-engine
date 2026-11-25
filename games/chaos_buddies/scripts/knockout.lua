@@ -1,6 +1,6 @@
 -- luacheck: read globals cb
 -- knockout.lua: knocked out (Kees 2026-11-24 22:05, design/05 "Slaps and
--- ragdolls" and "Flying wall stones"). A full charged slap or a wall stone
+-- ragdolls" and "Flying wall stones"). A sweet-spot or air slap or a wall stone
 -- flying fast drops a person as a ragdoll: they let go of what they carry,
 -- lie a moment and get up by themselves. It takes no health.
 --
@@ -14,7 +14,7 @@
 -- fell. Numbers: data/match.json "knockout".
 
 local match = cb.data("match") or {}
-local K = match.knockout or { full_slap = 0.95, stone_mps = 6, max_s = 6, protect_s = 1.5 }
+local K = match.knockout or { stone_mps = 6, max_s = 2, protect_s = 1.5 }
 shared.cb = shared.cb or {}
 
 local DEBUG = kke.option and kke.option("proof") == "knockout"
@@ -100,17 +100,16 @@ hook.Add("Think", "cb.knockout", function()
   end
 end)
 
--- A full charged slap knocks you out (slap.lua runs CbSlap with the push).
-local slapItem = (cb.data("items") or {}).slap or {}
-hook.Add("CbSlap", "cb.knockout.slap", function(from, dir, push, _, reach, who)
-  local full = (slapItem.push_max or 11) * K.full_slap
-  if push < full then return end
+-- A slap released on the sweet spot, or any slap from the air, knocks you
+-- out (slap.lua passes {sweet, air}; Kees's voice notes, TASKS 1.33).
+hook.Add("CbSlap", "cb.knockout.slap", function(from, dir, push, _, reach, who, how)
+  if not (how and (how.sweet or how.air)) then return end
   shared.cb.each(function(person)
     if person.id == who then return end
     local off = person.pos() + Vec(0, 1.1, 0) - from
     local flat = Vec(off.x, 0, off.z)
     if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then
-      shared.cb.knockOut(person.id, from, push, "a full slap")
+      shared.cb.knockOut(person.id, from, push, how.sweet and "a sweet-spot slap" or "an air slap")
     end
   end)
 end)
