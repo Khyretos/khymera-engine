@@ -211,6 +211,11 @@ times out it can say where the program was. Every other request waits for the ma
 note), each `{"text", "serial", "showing"}` (`serial` goes up with every new note, so a repeated text is still seen), and
 `notes`, the last dozen of both, oldest first. [theory]
 
+**First question:** with `KKE_LIVE=<port>` the control list runs from the first frame. Without it, the first `ui_items`
+starts the list and says `"fresh": "..."`: ask again a frame later for the whole page. Controls that draw their own
+words (the launcher's project cards, the Code view's text) carry them in `shown`, and every tooltip comes whole
+(title and explanation) in `tip`.
+
 ### Doing in the editor what Kees does by hand
 
 The editor's views (the left icon bar: Scene, Code, Graph, Procedural,

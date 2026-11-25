@@ -25,6 +25,7 @@
 #include "kke/EditorShell.h"
 #include "kke/Branding.h"
 #include "kke/EditorUi.h"
+#include "kke/UiProbe.h"
 #include "kke/GameManifest.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/Log.h"
@@ -2183,12 +2184,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
     ui::explain("Filter nodes", "Show only the nodes whose name has this text in it (any case). Groups with a match stay open.");
     gui::sameLine();
-    if (ui::iconButton(tb::ArrowsMinimize, "collapse", "Closes every group in the scene tree so only the top rows show, which makes a long tree short enough to scan; Expand opens them all again.")) {
+    if (ui::iconButton(tb::ArrowsMinimize, "collapse", "Collapse every group: the tree shows only the kinds (Lights, Models...), each folded shut.")) {
         for (int k = 0; k < int(Kind::Module); ++k) m_collapsed.insert("/" + gameName(app) + "/" + kindGroup(Kind(k)));
         m_openFolders.clear();
     }
     gui::sameLine();
-    if (ui::iconButton(tb::ArrowsMaximize, "expand", "Opens every group in the scene tree so every row shows, which helps when you search for one thing by eye; Collapse closes them all again.")) m_collapsed.clear();
+    if (ui::iconButton(tb::ArrowsMaximize, "expand", "Expand every group: every kind and folder opens, so every row of the scene shows.")) m_collapsed.clear();
     gui::separator();
 
     // Rows: the things in the scene. Not the modules (those are in Systems) and not the
@@ -2330,6 +2331,24 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const bool clicked = gui::selectable("##row", selected, gui::SelectableFlags::AllowOverlap | gui::SelectableFlags::AllowDoubleClick, glm::vec2(0.0f, rowH));
         const bool rowHovered = gui::isItemHovered();
         ui::hasTip(); // what the row is, below once its parts are drawn
+        // The row draws its words itself: its name and tooltip go to the mouse tests here, on the row's own item
+        // (they read no names and no tooltips on the scene tree's rows, mouse tests b34).
+        auto rowWhy = [&]() -> const char* {
+            if (item) return kindExplain(item->kind);
+            if (i == 0) return "The running game. Its parts are grouped by kind below, live: they change as the game runs.";
+            if (n.folder)
+                return "A group: models the game filed together (models.group in code, or Put in group here), or copies of one model file, folded "
+                       "under its name. Click to open or close it.";
+            Kind kindOfGroup = Kind::Module;
+            for (int k = 0; k < int(Kind::Module); ++k)
+                if (n.label == kindGroup(Kind(k))) kindOfGroup = Kind(k);
+            return kindExplain(kindOfGroup);
+        };
+        if (uiprobe::active()) {
+            uiprobe::noteName(n.label.c_str());
+            const std::string whole = n.label + ". " + rowWhy();
+            uiprobe::noteTip(whole.c_str());
+        }
         const glm::vec2 rowLo = gui::itemRectMin(), rowHi = gui::itemRectMax();
         // Drag a model onto a group to put it in, onto Models to take it out (Godot's and Unity's drag to re-parent).
         if (item && item->kind == Kind::Model && models && gui::beginDragDropSource()) {
@@ -2446,14 +2465,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (count[0]) dl.addText(glm::vec2(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
         dl.popClipRect();
         // Tooltips: what it is, and how to use it.
-        if (rowHovered) {
-            if (item) ui::explain(n.label.c_str(), kindExplain(item->kind));
-            else if (i == 0) ui::explain(n.label.c_str(), "The running game. Its parts are grouped by kind below, live: they change as the game runs.");
-            else if (n.folder)
-                ui::explain(n.label.c_str(), "A group: models the game filed together (models.group in code, or Put in group here), or copies of one model file, folded "
-                                             "under its name. Click to open or close it.");
-            else ui::explain(n.label.c_str(), kindExplain(groupKind));
-        }
+        if (rowHovered) ui::explain(n.label.c_str(), rowWhy());
         // Godot's script mark: code runs this model; a click shows that script.
         if (scripted) {
             const float side = gui::frameHeight();

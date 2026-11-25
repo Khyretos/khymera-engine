@@ -21,6 +21,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/EditorView.h"
+#include "kke/GameManifest.h"
 #include "kke/Log.h"
 #include "kke/Picking.h"
 #include "kke/SceneLoader.h"
@@ -40,6 +41,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -569,7 +572,25 @@ void EditorModule::assetsView() {
     if (!ui::section(tb::Package, "Models", true, "The game's models/ folder and the installed asset packs, a pack's name over its models.", modelCount))
         return;
     if (cat.assets.empty()) {
-        ui::emptyState(tb::Package, "No models found", "The game's models/ folder is empty and no asset packs are installed (docs/ASSETS.md, kke_assets).");
+        // Say which of the two it is, and what to do (mouse tests b34: "no asset packs are installed" on a game that has
+        // packs, which under project isolation (R7, docs/ISOLATION.md) come only from the project's own assets/synty).
+        std::string folder = scripts->gameFolder();
+        if (const char* dir = std::getenv("KKE_PROJECT_DIR"); dir && *dir) folder = dir;
+        const GameManifest manifest = currentProjectManifest(folder);
+        std::error_code ec;
+        const bool ownPacks = !folder.empty() && std::filesystem::is_directory(std::filesystem::path(folder) / "assets" / "synty", ec);
+        const std::string name = std::filesystem::path(folder).filename().string();
+        const std::string why =
+            manifest.packsListed && manifest.packs.empty()
+                ? "This game lists no asset packs (game.json \"packs\": []), so only its own models count, and its assets/ folder has none yet. "
+                  "Press Import to copy a model in, or name the packs it may use in game.json."
+                : !ownPacks
+                      ? "Each project reads only its own folder (docs/ISOLATION.md), and " + (name.empty() ? std::string("this one") : name) +
+                            " has no assets/synty of its own yet. Copy in the packs it uses with python3 tools/project/isolate.py " +
+                            (name.empty() ? std::string("NAME") : name) + ", or press Import to copy a model in."
+                      : "Its assets/synty holds none of the packs game.json lists, and its assets/ has no models of its own. "
+                        "Run python3 tools/project/isolate.py " + name + " again, or press Import to copy a model in.";
+        ui::emptyState(tb::Package, "No models found", why.c_str());
         ui::endSection();
         return;
     }
