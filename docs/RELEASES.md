@@ -87,17 +87,29 @@ sort and leaves nothing for the compiler to doubt.
 
 Everything CMake puts in `bin/` (the program folders, `runtime/` with the
 compiled shaders, fonts, branding and game manifests, the `kke` launcher)
-except `tests/`, saves, logs, `imgui.ini`, the art cooker and link by-products, plus `README.txt`, `LICENSE.txt` and
+except `tests/`, saves, logs, `imgui.ini`, benchmark results (they name the PC), ghosts and renders a run wrote,
+the art cooker and link by-products, plus `README.txt`, `LICENSE.txt` and
 `THIRD_PARTY_LICENSES.txt` (the licence of every bundled library, collected
 by `tools/packaging/third_party_licenses.sh` from the build's `_deps/`,
 `third_party/FEMFX`, the fonts, `third_party/LICENSES/` and, on Windows, the MinGW-w64
 runtime; the full list is [DEPENDENCIES.md](DEPENDENCIES.md)).
 
 **Paid art packs are never shipped.** Synty packs are found at run time from
-`assets/synty/` or `KKE_ASSETS_DIR` and are never copied into `bin/`;
-`package.sh` also refuses to package if any FBX, Unity file or Synty/Polygon
-folder is found in `bin/`. The asset-pack demo (`sandbox`)
-shows its "assets not found" screen in a download.
+`assets/synty/` or `KKE_ASSETS_DIR` and are never copied into `bin/`. The
+installer's payload (`install/`) takes only the repository's own files, never
+what a checkout holds beside them, such as art filled into a project's
+`assets/`. Last, `package.sh` refuses to pack if any FBX, Unity file or
+Synty/Polygon folder is anywhere in what it made, `install/` included. The
+asset-pack demo (`sandbox`) shows its "assets not found" screen in a download.
+
+### The editor on its own
+
+`package.sh ... --editor-only` makes the editor's download without the example
+games, demos, benchmark and the engine developers' own tools. It keeps the
+editor, `games/starter_game` (it runs every game made from the starter kits),
+`runtime/` (fonts, skies, the CC0 ambience loops, the offline manual), the
+helper tools a game maker uses, and the starter template. Each game and demo
+is a download of its own: `tools/packaging/export_game.py --game all`.
 
 ## One game (export)
 

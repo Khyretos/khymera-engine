@@ -69,6 +69,17 @@ class ExportGame(unittest.TestCase):
         self.assertEqual(export_game.record_env("crowd_demo"), {"KKE_WILD_SOURCE": "shipped"})
         self.assertEqual(export_game.record_env("anim_demo"), {})
 
+    def test_library_lists_are_read_from_the_files_themselves(self):
+        junk = Path(self.tmp.name) / "junk.exe"
+        junk.write_bytes(b"not a program at all" * 8)
+        with self.assertRaises(export_game.ExportError):
+            export_game.pe_imports(junk)
+        self.assertEqual(export_game.elf_needed(junk), [])
+        junk.write_bytes(b"")
+        self.assertEqual(export_game.elf_needed(junk), [])
+        if sys.platform.startswith("linux"):  # a real program of this PC: it needs the C library
+            self.assertTrue(any(n.startswith("libc.so") or n.startswith("libpython") for n in export_game.elf_needed(os.path.realpath(sys.executable))))
+
     def test_a_game_that_only_shows_paid_packs_says_so(self):
         proj = Path(self.tmp.name) / "window"
         touch(proj / "game.json", '{"needsPacks": "Unity Asset Store packs"}')

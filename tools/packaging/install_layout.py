@@ -2,7 +2,7 @@
 """Writes the folder an installed Kreative Kompas lives in (task 158-40j, docs/INSTALL.md): the built programs plus
 everything the editor's AI assistant, the agent tools and a person need, laid out so that each part is easy to find.
 
-    python3 tools/packaging/install_layout.py BIN OUT [--no-manual] [--no-demos]
+    python3 tools/packaging/install_layout.py BIN OUT [--no-manual] [--no-demos] [--editor-only]
     python3 tools/packaging/install_layout.py --payload BIN BIN/install     # the installer's payload, next to the programs
 
 BIN is a built bin/ folder (build/bin, or a download's folder); OUT the install folder. Run again over an existing
@@ -29,6 +29,7 @@ import os
 import pathlib
 import shutil
 import stat
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -39,6 +40,9 @@ DOCS_LEFT_OUT = {"website", "qwen-log", "qwen-situations"}
 TOOLS = ["agent", "lessons", "runner", "check_game", "new_game.cmake", "launcher/kke.sh",
          "packaging/export_game.py", "packaging/art_guard.sh"]  # File > Export Game works in an install: it packs the programs that came
 BIN_LEFT_OUT = {"tests"}
+# Folders under a project's assets/ that hold art or sounds from packs on this PC (licensed, or filled in by
+# tools/project/isolate.py): never part of an install, whatever a checkout holds.
+PACK_FOLDERS = {"synty", "animations", "sounds", "unity-store", "mixamo", "zips", "incoming"}
 
 LAUNCHER = """#!/usr/bin/env bash
 # Kreative Kompas, installed (docs/INSTALL.md): ./kke editor opens the editor on its project list; ./kke shows the rest.
@@ -106,11 +110,33 @@ DOCS_INDEX = """<!doctype html><meta charset="utf-8"><title>Kreative Kompas manu
 """
 
 
-def copy_tree(src, dst, skip=(), keep_existing=False):
-    """Copies src into dst. keep_existing: files already in dst stay as they are (the person's own)."""
+def tracked_files(folder):
+    """The files git knows under `folder` (a source checkout), or None when it is not one (an installed engine)."""
+    try:
+        r = subprocess.run(["git", "-C", str(folder), "ls-files", "-z", "--", "."], capture_output=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return {folder / f for f in r.stdout.decode("utf-8", "surrogateescape").split("\0") if f}
+
+
+def from_a_pack(rel):
+    parts = rel.parts
+    return any(a == "assets" and b in PACK_FOLDERS for a, b in zip(parts, parts[1:]))
+
+
+def copy_tree(src, dst, skip=(), keep_existing=False, sources=False):
+    """Copies src into dst. keep_existing: files already in dst stay as they are (the person's own). sources: src is part of
+    the engine's source: only the repository's own files go (never what this PC added beside them: pack art, saves), and
+    no pack folder under assets/."""
+    known = tracked_files(src) if sources else None
+    folders = {p for f in known for p in f.parents} if known is not None else set()
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src)
         if rel.parts and rel.parts[0] in skip or "__pycache__" in rel.parts or rel.name.startswith(".kke"):
+            continue
+        if sources and from_a_pack(rel):
+            continue
+        if known is not None and path not in (folders if path.is_dir() and not path.is_symlink() else known):
             continue
         out = dst / rel
         if path.is_symlink() and path.resolve().is_relative_to(src.resolve()):
@@ -138,9 +164,11 @@ def write(path, text, mode=None, keep_existing=False):
         path.chmod(path.stat().st_mode | mode)
 
 
-def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False):
+def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False, editor_only=False):
     """payload: write everything but bin/ (the installer's bin/install/ folder: the editor's installer screen copies
-    the programs from its own folder and the rest from there, engine/src/Installer.cpp)."""
+    the programs from its own folder and the rest from there, engine/src/Installer.cpp).
+    editor_only: no example games or demos (they are downloads of their own): games/ holds the starter template only."""
+    demos = demos and not editor_only
     out = pathlib.Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     if not payload:
@@ -154,23 +182,27 @@ def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False):
         copy_tree(bin_dir, out / "bin", skip=skip)
         if not manual and (out / "bin" / "runtime" / "manual").exists():
             shutil.rmtree(out / "bin" / "runtime" / "manual")
-    log("games -> games/ (yours are kept)")
-    copy_tree(ROOT / "games", out / "games", keep_existing=True)
+    if editor_only:
+        log("starter template -> games/template/ (the example games are separate downloads)")
+        copy_tree(ROOT / "games" / "template", out / "games" / "template", keep_existing=True, sources=True)
+    else:
+        log("games -> games/ (yours are kept)")
+        copy_tree(ROOT / "games", out / "games", keep_existing=True, sources=True)
     log("starter kits -> kits/")
     if (out / "kits").exists():
         shutil.rmtree(out / "kits")  # the engine's own: replaced on update
-    copy_tree(ROOT / "kits", out / "kits")
+    copy_tree(ROOT / "kits", out / "kits", sources=True)
     if demos:
         log("demos -> demos/")
-        copy_tree(ROOT / "demos", out / "demos", keep_existing=True)
+        copy_tree(ROOT / "demos", out / "demos", keep_existing=True, sources=True)
     log("manual -> docs/")
     if (out / "docs").exists():
         shutil.rmtree(out / "docs")
-    copy_tree(ROOT / "docs", out / "docs", skip=DOCS_LEFT_OUT)
+    copy_tree(ROOT / "docs", out / "docs", skip=DOCS_LEFT_OUT, sources=True)
     if manual:
         write(out / "docs" / "index.html", DOCS_INDEX)
     log("skills -> skills/ (yours are kept)")
-    copy_tree(ROOT / "docs" / "skills", out / "skills", keep_existing=True)
+    copy_tree(ROOT / "docs" / "skills", out / "skills", keep_existing=True, sources=True)
     log("assistant config -> config/assistant.yaml (yours is kept)")
     write(out / "config" / "assistant.yaml", (ROOT / "tools" / "agent" / "assistant.example.yaml").read_text(encoding="utf-8"),
           keep_existing=True)
@@ -181,7 +213,7 @@ def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False):
         if src.is_dir():
             if dst.exists():
                 shutil.rmtree(dst)
-            copy_tree(src, dst)
+            copy_tree(src, dst, sources=True)
         else:
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
@@ -202,9 +234,10 @@ def main(argv=None):
     ap.add_argument("out", help="the install folder")
     ap.add_argument("--no-manual", action="store_true", help="leave the offline manual out (the Markdown pages stay)")
     ap.add_argument("--no-demos", action="store_true", help="leave the feature demos out")
+    ap.add_argument("--editor-only", action="store_true", help="no example games or demos: games/ holds the starter template")
     ap.add_argument("--payload", action="store_true", help="write everything but bin/: the installer's payload (BIN/install)")
     a = ap.parse_args(argv)
-    layout(a.bin, a.out, manual=not a.no_manual, demos=not a.no_demos, payload=a.payload)
+    layout(a.bin, a.out, manual=not a.no_manual, demos=not a.no_demos, payload=a.payload, editor_only=a.editor_only)
     return 0
 
 

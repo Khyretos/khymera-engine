@@ -3,7 +3,11 @@
 #
 #   tools/packaging/package.sh --bin build/bin --platform linux|windows|macos \
 #       --version v0.1.0-alpha --out dist [--deps build/_deps] [--strip <strip tool>] [--cooked DIR] \
-#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib]
+#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib] [--editor-only]
+#
+# --editor-only: the editor's download without the example games, demos and the benchmark (each game and demo is a
+# download of its own: tools/packaging/export_game.py --game all). It keeps the editor, the starter kits' program
+# (games/starter_game), the tools, runtime/ and the installer's payload with the starter template.
 #
 # --arch: the CPU the build is for (x86_64 unless said; arm64 for Apple
 # Silicon). macOS packages carry MoltenVK, so no Vulkan SDK is needed to
@@ -29,7 +33,7 @@ die() {
 	exit 1
 }
 
-bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk=""
+bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk="" editor_only=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--bin)
@@ -68,6 +72,10 @@ while [ $# -gt 0 ]; do
 		moltenvk="$2"
 		shift 2
 		;;
+	--editor-only)
+		editor_only=1
+		shift
+		;;
 	*) die "unknown argument '$1'" ;;
 	esac
 done
@@ -82,6 +90,7 @@ esac
 [[ "$version" =~ ^[A-Za-z0-9._-]+$ ]] || die "version '$version' may only hold letters, digits, '.', '_' and '-'"
 case "$arch" in x86_64 | arm64) ;; *) die "arch must be x86_64 or arm64, got '$arch'" ;; esac
 
+[ -z "$editor_only" ] || [ "$platform" != macos ] || die "--editor-only is for Linux and Windows (the macOS app opens kke_demo)"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 name="kk-engine-$version-$platform-$arch"
 mkdir -p "$out"
@@ -93,19 +102,50 @@ mkdir -p "$stage"
 trap 'rm -rf "$stage"' EXIT
 
 # --- Copy bin/, minus what only a developer's build tree needs. ----------
-# Unit tests (tests/), run logs, local saves, ImGui layout files and link
-# by-products stay out.
+# Unit tests (tests/), run logs, local saves, benchmark results (they name the
+# PC), ghosts and renders a run wrote, ImGui layout files and link by-products
+# stay out.
 # Symlinks are copied as links: a shared library's soname
 # (libspdlog.so.1.14 -> libspdlog.so.1.14.1) is what the games ask for.
 (cd "$bin" && find . \( -type f -o -type l \) \
 	! -path "./tests/*" \
 	! -name '*.log' ! -name 'imgui.ini' ! -path './runtime/save/*' \
+	! -path './runtime/benchmark/*' ! -path './runtime/renders/*' ! -path './runtime/climb_race_ghosts/*' \
 	! -name '*.a' ! -name '*.lib' ! -name '*.exp' ! -name '*.ilk' ! -name '*.pdb' \
 	! -name '*.dll.a' ! -name 'CTestTestfile.cmake' ! -name '*_tests.cmake' \
 	-print0) | while IFS= read -r -d '' f; do
 	mkdir -p "$stage/$(dirname "$f")"
 	cp -P -p "$bin/$f" "$stage/$f"
 done
+
+# --- Editor only: the example games and demos are downloads of their own. --
+# Kept: games/starter_game (every starter kit's program) and the data of the
+# programs that stay (kke_demo's is the editor's).
+if [ -n "$editor_only" ]; then
+	left=()
+	for p in "$stage"/games/*"$exe" "$stage"/demos/*"$exe"; do
+		[ -f "$p" ] || continue
+		base="$(basename "$p")"
+		base="${base%"$exe"}"
+		case "$base" in *.* | starter_game) continue ;; esac # libraries beside the programs stay
+		rm -f "$p"
+		left+=("$base")
+	done
+	rm -rf "$stage/demos" "$stage/benchmark"
+	# Helper programs: the ones the editor, ./kke and a game maker use stay. The engine developers' own test,
+	# benchmark and hosting tools (the dedicated server among them) are in the full download.
+	for p in "$stage"/tools/kke_*"$exe"; do
+		[ -f "$p" ] || continue
+		base="$(basename "$p")"
+		case "${base%"$exe"}" in
+		kke_assets | kke_bakedata | kke_check | kke_dep | kke_gen | kke_imgdiff | kke_impostor | kke_kit | kke_model_info | kke_registry | kke_seal | kke_texcook) ;;
+		*) rm -f "$p" ;;
+		esac
+	done
+	for base in ${left[@]+"${left[@]}"}; do
+		[ "$base" = kke_demo ] || rm -rf "$stage/runtime/games/$base" "$stage/runtime/marketplace/$base"
+	done
+fi
 
 # --- Refuse to ship paid art packs. ------------------------------------
 # Synty packs arrive as FBX/Unity files under a synty/ or Polygon folder;
@@ -128,12 +168,6 @@ if [ -n "$cooked" ]; then
 		die "the cooked sound library has no SOUND_CREDITS.txt (kke_cook --sounds writes it)"
 	fi
 fi
-# Paid or third-party art must not be in the package (tools/packaging/art_guard.sh
-# says what is let through: cooked files, the CC0 animation set, kit tag files).
-leak="$("$repo/tools/packaging/art_guard.sh" "$stage")" || [ -n "$leak" ] || die "the art check could not run on $stage"
-[ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
-$leak"
-
 # --- macOS: MoltenVK next to the demos (engine/src/VulkanLibrary.cpp finds
 # it there), and kke_demo as an .app to double-click. ----------------------
 if [ "$platform" = macos ]; then
@@ -154,26 +188,37 @@ for d in games/kke_demo games/sandbox demos/physics_demo demos/melt_demo demos/j
 	demos/cloth_demo demos/farm_demo games/pet_companion games/platoon games/duel games/goblin_horde games/cookbook; do
 	if [ -f "$stage/$d$exe" ]; then demos+=("$d"); fi
 done
-[ -f "$stage/games/kke_demo$exe" ] || die "games/kke_demo$exe is missing from $bin"
+if [ -n "$editor_only" ]; then
+	[ -f "$stage/games/starter_game$exe" ] || die "games/starter_game$exe is missing from $bin"
+	demos=(games/starter_game)
+else
+	[ -f "$stage/games/kke_demo$exe" ] || die "games/kke_demo$exe is missing from $bin"
+fi
 [ -e "$stage/editor/kke_editor$exe" ] || die "editor/kke_editor$exe is missing from $bin"
 # The benchmark has its own folder (benchmark/), next to the demos it runs.
-[ -f "$stage/benchmark/kke_benchmark$exe" ] || die "benchmark/kke_benchmark$exe is missing from $bin (KKE_ENABLE_BENCHMARKS=OFF?)"
-[ -f "$stage/benchmark/benchmark_suite.yaml" ] || die "benchmark/benchmark_suite.yaml is missing from $bin"
+if [ -z "$editor_only" ]; then
+	[ -f "$stage/benchmark/kke_benchmark$exe" ] || die "benchmark/kke_benchmark$exe is missing from $bin (KKE_ENABLE_BENCHMARKS=OFF?)"
+	[ -f "$stage/benchmark/benchmark_suite.yaml" ] || die "benchmark/benchmark_suite.yaml is missing from $bin"
+fi
 rm -rf "$stage/benchmark/results" # a local run's results never ship
 rm -f "$stage/tools/kke_cook$exe" # the art cooker is a tool for whoever bakes, not for players
 
 # --- Strip symbols (optional). -----------------------------------------
 if [ -n "$strip_tool" ]; then
 	command -v "$strip_tool" >/dev/null || die "strip tool '$strip_tool' not found"
+	folders=("$stage"/editor "$stage"/games "$stage"/tools)
+	[ -n "$editor_only" ] || folders+=("$stage"/demos "$stage"/benchmark)
 	while IFS= read -r -d '' f; do
 		"$strip_tool" --strip-unneeded "$f" || die "'$strip_tool' failed on $f"
-	done < <(find "$stage"/editor "$stage"/games "$stage"/demos "$stage"/tools "$stage"/benchmark -maxdepth 1 -type f \( -name "*$exe" -o -name '*.dll' \) $([ -z "$exe" ] && echo "-perm -u+x") -print0)
+	done < <(find "${folders[@]}" -maxdepth 1 -type f \( -name "*$exe" -o -name '*.dll' \) $([ -z "$exe" ] && echo "-perm -u+x") -print0)
 fi
 
 # --- Linux: every shared library the demos need must exist on the build
 # machine (a "not found" here means a user's machine would fail too). ---
 if [ "$platform" = linux ] && command -v ldd >/dev/null; then
-	for d in "${demos[@]}" benchmark/kke_benchmark; do
+	programs=("${demos[@]}")
+	[ -n "$editor_only" ] || programs+=(benchmark/kke_benchmark)
+	for d in "${programs[@]}"; do
 		missing="$(ldd "$stage/$d" | grep 'not found' || true)"
 		[ -z "$missing" ] || die "$d links against libraries that are not installed: $missing"
 	done
@@ -187,7 +232,7 @@ cp "$repo/LICENSE" "$stage/LICENSE.txt"
 # --- The installer's payload (docs/INSTALL.md): games, demos, docs, skills, the assistant's
 # config and the agent tools, in install/ next to the programs. The editor's installer screen
 # copies the programs and this into the folder the person picks. -------------
-python3 "$repo/tools/packaging/install_layout.py" --payload "$stage" "$stage/install" >/dev/null ||
+python3 "$repo/tools/packaging/install_layout.py" --payload ${editor_only:+--editor-only} "$stage" "$stage/install" >/dev/null ||
 	die "install_layout.py --payload failed"
 if [ "$platform" = windows ]; then
 	# Double-click to install (the editor opens on its installer screen). A setup .exe that
@@ -196,6 +241,13 @@ if [ "$platform" = windows ]; then
 		>"$stage/Install Kreative Kompas.cmd"
 fi
 
+# Paid or third-party art must not be in the package (checked last, on everything
+# that goes in, install/ included) (tools/packaging/art_guard.sh
+# says what is let through: cooked files, the CC0 animation set, kit tag files).
+leak="$("$repo/tools/packaging/art_guard.sh" "$stage")" || [ -n "$leak" ] || die "the art check could not run on $stage"
+[ -z "$leak" ] || die "refusing to package paid/third-party art found in $bin:
+$leak"
+
 # --- README. -------------------------------------------------------------
 {
 	echo "Kreative Kompas Engine $version ($platform, $arch)"
@@ -203,16 +255,33 @@ fi
 	echo
 	echo "In this folder:"
 	echo "  editor/     the editor (kke_editor$exe: the showcase with the editor open)"
-	echo "  games/      the games (kke_demo$exe is the main one, the walkable showcase)"
-	echo "  demos/      one demo per engine feature"
-	echo "  benchmark/  plays every demo by itself and writes a report (below)"
+	if [ -n "$editor_only" ]; then
+		echo "  games/      starter_game$exe, which runs the games you make from the starter kits"
+		echo "              (the example games and demos are separate downloads)"
+	else
+		echo "  games/      the games (kke_demo$exe is the main one, the walkable showcase)"
+		echo "  demos/      one demo per engine feature"
+		echo "  benchmark/  plays every demo by itself and writes a report (below)"
+	fi
 	echo "  tools/      helper programs (the server, asset checks)"
 	echo "  runtime/    the files every program shares; leave it next to the others"
 	echo
-	echo "Demos:"
-	for d in "${demos[@]}"; do echo "  $d$exe"; done
-	echo
-	if [ "$platform" = windows ]; then
+	if [ -z "$editor_only" ]; then
+		echo "Demos:"
+		for d in "${demos[@]}"; do echo "  $d$exe"; done
+		echo
+	fi
+	if [ -n "$editor_only" ]; then
+		if [ "$platform" = windows ]; then
+			echo "Double-click editor\\kke_editor.exe to start the editor. Windows SmartScreen may"
+			echo "warn that it is unrecognised (not code-signed yet): 'More info', then 'Run anyway'."
+		else
+			echo "Start the editor: ./kke editor, or double-click editor/kke_editor."
+			echo "./kke install-icon puts the Kreative Kompas icon on the taskbar and in the menu."
+			echo "Built on Ubuntu 24.04: needs glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+,"
+			echo "Fedora 40+) and FreeType, X11 or Wayland."
+		fi
+	elif [ "$platform" = windows ]; then
 		echo "Double-click a program to start it (games\\kke_demo.exe is the main one)."
 		echo "Windows SmartScreen may warn that the app is unrecognised: it is"
 		echo "not code-signed yet. Choose 'More info' then 'Run anyway'."
@@ -243,29 +312,31 @@ fi
 	if [ -n "$cooked" ]; then
 		echo "This is a PRIVATE build with the demos' art baked in. Please don't"
 		echo "share it further or upload it anywhere."
-	else
+	elif [ -z "$editor_only" ]; then
 		echo "The sandbox demo, built on paid art packs, shows an 'assets not"
 		echo "found' screen: those packs are not redistributable. Point KKE_ASSETS_DIR"
 		echo "at your own copy of the packs to use them (docs/SCENES.md)."
 	fi
 	echo
-	echo "BENCHMARK: how well does it run on this computer?"
-	echo "  1. Close other programs (and plug a laptop in)."
-	if [ "$platform" = windows ]; then
-		echo "  2. Open the benchmark folder and double-click kke_benchmark.exe."
-		echo "     A black window shows the progress."
-	else
-		echo "  2. Run ./benchmark/kke_benchmark from a terminal in this folder."
+	if [ -z "$editor_only" ]; then
+		echo "BENCHMARK: how well does it run on this computer?"
+		echo "  1. Close other programs (and plug a laptop in)."
+		if [ "$platform" = windows ]; then
+			echo "  2. Open the benchmark folder and double-click kke_benchmark.exe."
+			echo "     A black window shows the progress."
+		else
+			echo "  2. Run ./benchmark/kke_benchmark from a terminal in this folder."
+		fi
+		echo "  3. The demos open one after another and play by themselves, about"
+		echo "     10 minutes in all (kke_benchmark --quick: about 4). Don't touch"
+		echo "     the mouse or keyboard meanwhile."
+		echo "  4. At the end benchmark/results opens. Send the files"
+		echo "     kke-benchmark-<date>_<time>.json and kke-benchmark-<date>_<time>-shots.zip"
+		echo "     from it back (the .txt next to them is the same result for you to"
+		echo "     read). They hold your CPU, GPU, driver, OS, RAM and computer name,"
+		echo "     and pictures of the demos' own windows, nothing else about you."
+		echo
 	fi
-	echo "  3. The demos open one after another and play by themselves, about"
-	echo "     10 minutes in all (kke_benchmark --quick: about 4). Don't touch"
-	echo "     the mouse or keyboard meanwhile."
-	echo "  4. At the end benchmark/results opens. Send the files"
-	echo "     kke-benchmark-<date>_<time>.json and kke-benchmark-<date>_<time>-shots.zip"
-	echo "     from it back (the .txt next to them is the same result for you to"
-	echo "     read). They hold your CPU, GPU, driver, OS, RAM and computer name,"
-	echo "     and pictures of the demos' own windows, nothing else about you."
-	echo
 	echo "Licence: MIT (LICENSE.txt). Bundled libraries: THIRD_PARTY_LICENSES.txt."
 	[ ! -f "$stage/SOUND_CREDITS.txt" ] || echo "Sound effects: SOUND_CREDITS.txt."
 } >"$stage/README.txt"

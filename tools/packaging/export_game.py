@@ -35,6 +35,7 @@ prints a JSON line at the end ({"ok", "folder", "archive", "files", "bytes"} or 
 import argparse
 import contextlib
 import json
+import mmap
 import os
 import platform as host
 import re
@@ -120,17 +121,110 @@ def cmake_tree(build):
 
 # ------------------------------------------------------------------ libraries
 
+def _read_name(m, at):
+    end = m.find(b"\0", at)
+    if at < 0 or end < 0:
+        raise ValueError("a name outside the file")
+    return m[at:end].decode("ascii", "replace")
+
+
+def _pe_dll_names(m):
+    if m[:2] != b"MZ":
+        raise ValueError("not a Windows program")
+    pe = struct.unpack_from("<I", m, 0x3C)[0]
+    if m[pe:pe + 4] != b"PE\0\0":
+        raise ValueError("no PE header")
+    sections_count, optional_size = struct.unpack_from("<H12xH", m, pe + 6)
+    optional = pe + 24
+    plus = struct.unpack_from("<H", m, optional)[0] == 0x20B  # PE32+ (64-bit)
+    directories = optional + (112 if plus else 96)
+    count = struct.unpack_from("<I", m, directories - 4)[0]
+    base = struct.unpack_from("<Q" if plus else "<I", m, optional + (24 if plus else 28))[0]
+    sections = [struct.unpack_from("<8xIIII", m, optional + optional_size + 40 * i) for i in range(sections_count)]
+
+    def offset(rva):
+        for virtual_size, address, raw_size, raw in sections:
+            if address <= rva < address + max(virtual_size, raw_size):
+                return raw + rva - address
+        raise ValueError(f"address {rva:#x} is in no section")
+
+    names = set()
+    # Directory 1: the import table (20-byte rows, the name at +12). Directory 13: delay-loaded imports (32-byte rows, +4).
+    for index, size, name_at in ((1, 20, 12), (13, 32, 4)):
+        if index >= count:
+            continue
+        rva = struct.unpack_from("<I", m, directories + 8 * index)[0]
+        if not rva:
+            continue
+        at = offset(rva)
+        while True:
+            name = struct.unpack_from("<I", m, at + name_at)[0]
+            if not name:
+                break
+            if index == 13 and not struct.unpack_from("<I", m, at)[0] & 1:
+                name -= base  # an old delay table holds full addresses
+            names.add(_read_name(m, offset(name)))
+            at += size
+    return sorted(names)
+
+
+def _elf_needed_names(m):
+    if m[:4] != b"\x7fELF":
+        return []
+    wide, order = m[4] == 2, "<" if m[5] == 1 else ">"
+    if wide:
+        table = struct.unpack_from(order + "Q", m, 0x20)[0]
+        size, count = struct.unpack_from(order + "HH", m, 0x36)
+    else:
+        table = struct.unpack_from(order + "I", m, 0x1C)[0]
+        size, count = struct.unpack_from(order + "HH", m, 0x2A)
+    loads, dynamic = [], None
+    for i in range(count):
+        at = table + size * i
+        if wide:
+            kind, _, off, address, _, filesize = struct.unpack_from(order + "IIQQQQ", m, at)
+        else:
+            kind, off, address, _, filesize = struct.unpack_from(order + "IIIII", m, at)
+        if kind == 1:  # PT_LOAD
+            loads.append((address, off, filesize))
+        elif kind == 2:  # PT_DYNAMIC
+            dynamic = (off, filesize)
+    if not dynamic:
+        return []
+    entry = order + ("qQ" if wide else "iI")
+    needed, strings = [], None
+    for at in range(dynamic[0], dynamic[0] + dynamic[1], struct.calcsize(entry)):
+        tag, value = struct.unpack_from(entry, m, at)
+        if tag == 0:  # DT_NULL
+            break
+        if tag == 1:  # DT_NEEDED
+            needed.append(value)
+        elif tag == 5:  # DT_STRTAB, an address
+            strings = next((off + value - address for address, off, n in loads if address <= value < address + n), None)
+    if strings is None:
+        return []
+    return [_read_name(m, strings + n) for n in needed]
+
+
 def pe_imports(exe):
-    """The DLL names a Windows program or DLL imports (objdump reads PE files on any PC)."""
-    r = subprocess.run(["objdump", "-p", str(exe)], capture_output=True, text=True)
-    if r.returncode != 0:
-        raise ExportError(f"objdump could not read {exe}: {r.stderr.strip()[:200]}")
-    return sorted({m.group(1) for m in re.finditer(r"DLL Name:\s*(\S+)", r.stdout)})
+    """The DLL names a Windows program or DLL imports, read from the file itself: no tool of the PC's is needed."""
+    try:
+        with open(exe, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+            return _pe_dll_names(m)
+    except (OSError, ValueError, struct.error) as e:
+        raise ExportError(f"could not read the libraries {exe} needs: {e}") from e
 
 
 def elf_needed(path):
-    r = subprocess.run(["readelf", "-d", str(path)], capture_output=True, text=True)
-    return [m.group(1) for m in re.finditer(r"\(NEEDED\)\s+Shared library: \[([^\]]+)\]", r.stdout)]
+    """The libraries a Linux program or library needs (its DT_NEEDED entries), read from the file itself; [] for another
+    kind of file."""
+    try:
+        with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+            return _elf_needed_names(m)
+    except (ValueError, struct.error):  # an empty file, or one cut short
+        return []
+    except OSError as e:
+        raise ExportError(f"could not read {path}: {e}") from e
 
 
 def find_libraries(exe, search, plat):

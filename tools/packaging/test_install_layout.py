@@ -71,6 +71,49 @@ class Layout(unittest.TestCase):
         self.assertTrue((self.out / "games" / "my_game" / "game.json").exists())
         self.assertFalse((self.out / "bin" / "stale").exists())  # the programs are replaced as a whole
 
+    def fake_source(self, git):
+        """A source checkout with a project that holds its own files and what this PC added: pack art and a save."""
+        src = pathlib.Path(self.tmp.name) / "source"
+        for rel, text in (("games/template/game.json", "{}"), ("games/mine/README.md", "mine"), ("kits/blank/kit.json", "{}"),
+                          ("demos/one/game.json", "{}"), ("docs/index.md", "# docs"), ("docs/skills/s/SKILL.md", "skill"),
+                          ("tools/agent/kke_agent.py", ""), ("tools/agent/assistant.example.yaml", "models: []\n"),
+                          ("tools/lessons/x.py", ""), ("tools/runner/x.py", ""), ("tools/check_game", ""),
+                          ("tools/new_game.cmake", ""), ("tools/launcher/kke.sh", ""), ("tools/packaging/export_game.py", ""),
+                          ("tools/packaging/art_guard.sh", "")):
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / rel).write_text(text)
+        if git:
+            subprocess.run(["git", "init", "-q", str(src)], check=True)
+            subprocess.run(["git", "-C", str(src), "add", "-A"], check=True)
+        for rel in ("games/template/assets/synty/Pack/wall.fbx", "games/template/assets/animations/UAL2.fbx",
+                    "demos/one/assets/unity-store/animal.fbx", "games/mine/assets/sounds/a.wav", "games/mine/notes-of-this-pc.txt"):
+            (src / rel).parent.mkdir(parents=True, exist_ok=True)
+            (src / rel).write_text("not for anyone else")
+        return src
+
+    def with_source(self, src, **kw):
+        before, install_layout.ROOT = install_layout.ROOT, src
+        try:
+            self.install(**kw)
+        finally:
+            install_layout.ROOT = before
+        return sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob("*") if p.is_file() or p.is_symlink())
+
+    def test_only_the_repositorys_own_files_go_in(self):
+        got = self.with_source(self.fake_source(git=True), payload=True)
+        self.assertIn("games/mine/README.md", got)
+        self.assertEqual([f for f in got if "assets/" in f or "notes-of-this-pc" in f], [])
+
+    def test_without_git_the_pack_folders_still_stay_out(self):
+        got = self.with_source(self.fake_source(git=False), payload=True)
+        self.assertIn("games/mine/notes-of-this-pc.txt", got)  # no list of the repository's files to go by
+        self.assertEqual([f for f in got if "assets/" in f], [])
+
+    def test_the_editors_own_download_has_no_games_or_demos(self):
+        got = self.with_source(self.fake_source(git=True), payload=True, editor_only=True)
+        self.assertEqual([f for f in got if f.startswith(("games/", "demos/"))], ["games/template/game.json"])
+        self.assertIn("kits/blank/kit.json", got)
+
     def test_a_new_game_in_an_install_is_lua_only(self):
         self.install(demos=False)
         env = {**os.environ, "KKE_REPO": str(self.out)}

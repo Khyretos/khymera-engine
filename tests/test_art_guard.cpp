@@ -82,6 +82,22 @@ TEST(ArtGuard, ManualPagesNamedAfterAPackPass) {
     fs::remove_all(s.dir.parent_path(), ec);
 }
 
+TEST(ArtGuard, NotesInTheInstallersPayloadPassButNotArt) {
+    if (!fs::exists(fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
+    Stage s("payload");
+    write(s.dir / "install/docs/lessons/assets/synty-material-names-pick-their-texture.md", "# a lesson");
+    write(s.dir / "install/games/chaos_buddies/docs/pack/POLYGON_Town.files.txt", "SM_Env_Wall_01.fbx\n");
+    std::string out;
+    EXPECT_EQ(guard(s.dir, &out), 0) << out;
+    // A pack's model in a project of the payload is refused, as is a binary file wearing a note's name.
+    write(s.dir / "install/games/showcase/assets/synty/POLYGON_Dungeon/FBX/SM_Prop_TorchStick_01.fbx", "Kaydara FBX Binary");
+    write(s.dir / "install/docs/synty-texture.md", std::string("PNG\0\0\0", 6));
+    EXPECT_EQ(guard(s.dir, &out), 1) << out;
+    EXPECT_EQ(std::count(out.begin(), out.end(), '\n'), 2) << out;
+    std::error_code ec;
+    fs::remove_all(s.dir.parent_path(), ec);
+}
+
 TEST(ArtGuard, RealArtNextToTheKitsIsStillRefused) {
     if (!fs::exists(fs::path(KKE_SOURCE_DIR) / "tools/packaging/art_guard.sh")) GTEST_SKIP() << "no source tree";
     // Each of these alone must stop the package.

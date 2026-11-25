@@ -236,6 +236,14 @@ bool firstRunCard(StartState& s) {
     gui::popFont();
     ui::popIconTint();
     gui::dummy(glm::vec2(0.0f, fs * 0.4f));
+    // The editor's own download has no finished games, only the starter template: say where they are instead.
+    const bool examples = std::any_of(s.all.begin(), s.all.end(),
+                                      [](const projects::Project& p) { return p.kind == "demo" || p.dir.filename() == "showcase"; });
+    if (!examples) {
+        gui::textWrapped("The finished games and demos are separate downloads: unpack one, then Open folder shows you how it is made.");
+        ui::endCard();
+        return opened;
+    }
     gui::textWrapped("Or open a finished game to see how it is made:");
     // The Showcase first (b37 crawl: it was not visible on a first start): one tour of what the engine does.
     auto showcase = std::find_if(s.all.begin(), s.all.end(), [](const projects::Project& p) { return p.dir.filename() == "showcase"; });
@@ -413,8 +421,13 @@ void folderList(EditorModule& editorModule, Application* app, StartState& s) {
         const fs::path& folder = s.prefs.folders[f];
         std::error_code ec;
         const bool there = fs::is_directory(folder, ec);
+        const bool engines = !s.repo.empty() && (folder == s.repo / "games" || folder == s.repo / "demos");
+        if (engines && !there) { // the editor's own download comes without the demos: no empty folder for them
+            gui::popId();
+            continue;
+        }
         std::string name = folder.filename().string();
-        if (!s.repo.empty() && (folder == s.repo / "games" || folder == s.repo / "demos")) name = "Engine " + name;
+        if (engines) name = "Engine " + name;
         const std::string tip = folder.string() + (there ? "" : "\nNot made yet: New project makes it.");
         if (row(there ? tb::Folder : tb::FolderQuestion, name, s.inFolder[f].size(), s.place == Place::Folder && s.folder == int(f), tip.c_str())) {
             s.place = Place::Folder;

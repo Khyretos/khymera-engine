@@ -18,15 +18,20 @@
 #     ("format": "kke.kit" at its top), so a mesh renamed .kit.json is still
 #     refused;
 #   - the offline manual's pages, runtime/manual/**.md and .html: text about
-#     the packs (a lesson named "synty-material-names-..."), never the art.
+#     the packs (a lesson named "synty-material-names-..."), never the art;
+#   - the same pages and project notes in the installer's payload
+#     (install/docs, install/<games|demos>/<name>/docs): .md, .html and .txt
+#     files that really are text.
 set -euo pipefail
 stage="${1:?usage: art_guard.sh STAGE_DIR}"
 [ -d "$stage" ] || { echo "art_guard.sh: '$stage' is not a folder" >&2; exit 2; }
 
+is_text() { LC_ALL=C grep -Iq . "$1"; } # a binary file (a model renamed .md) is not
+
 is_kit_tags() { # $1 = path relative to the stage, starting with ./
 	case "$1" in
 	./runtime/assets/kits/*/*) return 1 ;;
-	./runtime/assets/kits/*.kit.json) head -c 256 "$2" | tr -d ' \n\r\t' | grep -q '"format":"kke.kit"' ;;
+	./runtime/assets/kits/*.kit.json) head -c 256 "$2" | tr -d ' \0\n\r\t' | grep -q '"format":"kke.kit"' ;;
 	*) return 1 ;;
 	esac
 }
@@ -38,8 +43,12 @@ leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*poly
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
 	! -path './runtime/assets/animations/UAL1_Standard.fbx' -print |
 	while IFS= read -r f; do
-		case "$f" in ./runtime/manual/*.md | ./runtime/manual/*.html) continue ;; esac
-		[ "$(head -c 8 "$f")" = KKECOOK2 ] && continue
+		case "$f" in
+		./runtime/manual/*.md | ./runtime/manual/*.html) continue ;;
+		./install/docs/*.md | ./install/docs/*.html | ./install/games/*/docs/*.md | ./install/games/*/docs/*.txt | ./install/demos/*/docs/*.md | ./install/demos/*/docs/*.txt)
+			is_text "$f" && continue ;;
+		esac
+		[ "$(head -c 8 "$f" | tr -d '\0')" = KKECOOK2 ] && continue
 		is_kit_tags "$f" "$f" && continue
 		echo "$f"
 	done)"
