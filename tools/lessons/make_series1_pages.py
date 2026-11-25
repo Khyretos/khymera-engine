@@ -336,6 +336,7 @@ read the rows in **Problems** and click the yellow one: the editor jumps to that
 
 SIDE = dict(
     kit="2d_side",
+    clicked="Clicked with the real mouse and keyboard on build 51 on 2026-11-25: Wall tile 61 typed and saved, every typed line matched the page with no errors and no warnings, the bean walked, jumped and attacked, both mistakes behaved as written and a click on the Problems row jumped to the mistake. The way through to the door (all five coins) was not walked in this run.",
     files=[("Scribble Platformer", "Spritesheet", ["spritesheet_default.png"]),
            ("Scribble Platformer", "PNG/Default", ["character_roundGreen.png", "character_handGreen.png", "character_roundRed.png", "item_sword.png",
                                                     "item_bow.png", "item_spear.png", "item_arrow.png", "tile_coin.png", "tile_door.png"])],
@@ -349,10 +350,18 @@ You start from a **Blank** project, import Kenney's pictures (all from his *Scri
 finished game is the same as the **2D side-scroller dungeon** kit in **New project**; only the bricks come from Kenney's own sheet instead of the
 kit's two-brick picture.""",
     proven="the finished script ran headless on a side-view dungeon: the bean stands on brick, the spear reaches far, jumping on a red bean beats it (18 beans left became 17), and the 5-coin rule works at the door (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error (the bean walks right and picks up a coin, 1 of 5). Moving the sliders and boxes has not been tried.",
-    world="""7. Scroll down in the 2D tab to **Dungeon**. Click the round button **Side-scroller** beside **View**. Click in the **Wall tile** box, press
+    world="""7. **[proven]** Scroll down in the 2D tab to **Dungeon**. Click the round button **Side-scroller** beside **View**. Click in the **Wall tile** box, press
    ++ctrl+a++ and type `61`: that is the brick in Kenney's sheet (sixth row, sixth picture). Leave **Floor tile** at `1` (from the side, the open
    places are left empty, so it is not drawn). Click **Make dungeon**. A row of brick chambers appears, joined by tunnels, with gravity on.
-8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.""",
+8. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.
+
+![Step 7: 61 typed into Wall tile](lessons-media/lesson4-b51-wall.jpg)
+*Step 7: 61 typed into Wall tile*
+
+![Step 7: Make dungeon, brick chambers in the game view](lessons-media/lesson4-b51-made.jpg)
+*Step 7: Make dungeon, brick chambers in the game view*""",
+    typed_pictures="""![All fifteen pieces typed and saved](lessons-media/lesson4-b51-typed.jpg)
+*All fifteen pieces typed and saved*""",
     pictures=[("lesson4-headless", "The finished side-scroller game, typed as on this page: the bean with the bow on Kenney's brick (tile 61)")],
     proof="**[proven]** for the finished script only: it ran without the editor on build 48 on a made side-view dungeon with Kenney's sheet (2026-11-25), with no script error, and this picture was looked at. The clicks above are **[theory]**.",
     parts=[
@@ -387,22 +396,33 @@ kit's two-brick picture.""",
         ("starting the game", "The waiting hook, as before: the message while there is no dungeon, then the game.",
          "local started = false", "end)", 0),
     ],
-    play="""1. Press **Play**. The bean drops onto the brick floor with the sword in hand.
-2. **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce.
+    play="""1. **[proven]** Press **Play**. The bean drops onto the brick floor with the sword in hand.
+2. **[proven]** **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce (**[theory]** for the head landing).
 3. Collect the 5 coins and go to the door. With coins missing, **E** shows a hint; with all five, \"Level won!\".
 4. **Try the settings** **[theory]**: press **F2**, click the game's row at the top of the scene tree, and in the Inspector move
-   **Jump strength** to 18, then untick **Spear**. Press **Play**: you jump much higher and key **3** does nothing.""",
+   **Jump strength** to 18, then untick **Spear**. Press **Play**: you jump much higher and key **3** does nothing.
+
+![In Play: the bean on the brick floor with the sword](lessons-media/lesson4-b51-play.jpg)
+*In Play: the bean on the brick floor with the sword*
+
+![3, then J: the spear thrust, 17 red beans left](lessons-media/lesson4-b51-spear.jpg)
+*3, then J: the spear thrust, 17 red beans left*""",
     mistake="""The special mistake of this lesson is forgetting gravity.
 
-1. In the **Code** view find `local hero = twod.body { pos = d.start, size = Vec(0.7, 1.0) }`. Add `, gravity = 0` before the last `}`,
+1. **[proven]** In the **Code** view find `local hero = twod.body { pos = d.start, size = Vec(0.7, 1.0) }`. Add `, gravity = 0` before the last `}`,
    so it reads `{ pos = d.start, size = Vec(0.7, 1.0), gravity = 0 }`. Press ++ctrl+s++.
-2. Press **Play**. The bean **floats** in the air where it starts; **Space** does nothing (the bean is never "on the ground"). No message
-   appears in **Problems**: the script is correct, it just says "no gravity".
-3. Take `, gravity = 0` away again, save, and the bean falls to the floor.
+2. **[proven]** Press **Play**. The bean still walks, but **Space** does nothing: without gravity it never rests on the ground, so the game
+   thinks it is in the air (and walking off a ledge, it would stay up there). No message appears in **Problems**: the script is correct, it
+   just says "no gravity".
+3. **[proven]** Take `, gravity = 0` away again, save, and **Space** jumps again.
 
-For a mistake that *does* show a message, use the one from lesson 2: change `held` into `helld`, read the red entry in **Problems**
-(`attempt to call a nil value (field 'helld')`), click it and fix it.""",
-    have="A side-scrolling dungeon game with jumping, three weapons, jump-on-enemy and the 5-coin door. **[theory]**",
+For a mistake that *does* show a message, use the one from lesson 2: change `held` into `helld` on the line `if input.held("move.left") then`,
+read the rows in **Problems** (a red `attempt to call a nil value (field 'helld')` and a yellow one from the checker) and click the yellow
+one: the editor jumps to that line. Fix it and save. **[proven]**
+
+![The click on the yellow row put the cursor on the mistake](lessons-media/lesson4-b51-jumped.jpg)
+*The click on the yellow row put the cursor on the mistake*""",
+    have="A side-scrolling dungeon game with jumping, three weapons, jump-on-enemy and the 5-coin door.",
     gaps="""- You cannot yet paint platforms by hand into the generated dungeon from the editor's picture (gap in [the gaps list](../lessons/EDITOR-GAPS.md)).
 - A bean that falls into a tunnel too narrow for it simply stops; there is no way to climb out except by jumping.""",
 )

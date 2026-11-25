@@ -1587,6 +1587,16 @@ def walk_dungeon(lab, project, tag):
         ed.input([{"keydown": "E"}, {"wait": 3}, {"keyup": "E"}, {"wait": 10}])
         r.shot(shot)
 
+    go_once = go
+
+    def go(goal):
+        for attempt in range(4):
+            if go_once(goal):
+                return True
+            ed.input([{"keydown": "J"}, {"wait": 3}, {"keyup": "J"}, {"wait": 20}])
+            lab.say(f"{tag}: planning again towards {goal} from {cell_of(pos())} (try {attempt + 2})")
+        return False
+
     exit_cell = tuple(d["exit"])
     ok = go(exit_cell)
     lab.say(f"{tag}: walked to the door with no coins collected on purpose: arrived {ok}, hero at {pos()}, door cell {exit_cell}")
@@ -1698,15 +1708,18 @@ def make_dungeon(r, lab, project, view, wall=None):
         ed.settle(10)
         r.shot("step7-view-chosen")
     if wall:   # the page: click in the Wall tile box, Ctrl+A, type the number
-        rows = []
-        for _ in range(8):   # below View in the same section: scroll down to it
-            rows = [i for i in lab.vis() if i.text.strip() == "Wall tile" and 480 < i.centre[1] < 1040]
-            if rows:
+        # the probe does not list the rows' words (G11): at the bottom of the section the rows with - and + buttons end with
+        # Floor tile, Wall tile, Pixels per tile
+        for _ in range(10):
+            if ed.frame().find(text="Make dungeon"):
                 break
-            ed.wheel(940, 800, -2)
+            ed.wheel(940, 800, -3)
             ed.settle(10)
-        if rows:
-            ed.click_at(1000, rows[0].centre[1])
+        plus = sorted((i for i in lab.vis() if (i.text or "").strip() == "+" and 480 < i.centre[1] < 1050 and i.centre[0] > 1380),
+                      key=lambda i: i.centre[1])
+        lab.say(f"step 7: rows with + on screen at {[round(i.centre[1]) for i in plus]}")
+        if len(plus) >= 2:
+            ed.click_at(1000, plus[-2].centre[1])
             ed.settle(5)
             ed.key("a", "ctrl")
             ed.type(str(wall))
@@ -1714,7 +1727,7 @@ def make_dungeon(r, lab, project, view, wall=None):
             ed.settle(10)
             r.shot("step7-wall-typed")
         else:
-            r.gap("step 7", "the Wall tile box", "no 'Wall tile' row on screen")
+            r.gap("step 7", "the Wall tile box", "fewer than two + rows on screen")
     for _ in range(12):
         if ed.frame().find(text="Make dungeon"):
             break
@@ -1730,7 +1743,7 @@ def make_dungeon(r, lab, project, view, wall=None):
     r.shot("step7-made")
     saves = []
     for _ in range(12):
-        saves = [i for i in lab.vis() if i.text == "Save" and i.centre[1] > 740]
+        saves = [i for i in lab.vis() if i.text == "Save" and i.centre[1] > 440 and 430 < i.centre[0] < 1470]
         if saves:
             break
         ed.wheel(940, 800, 8)
@@ -1913,9 +1926,12 @@ def series1_import(r, page, name, view, files, mistakes, wall=None, more_views=(
         save_all()
 
     def edit(contains, old, new, tag):
-        if not ed.frame().find(text="dungeon_game.lua"):
-            r.click("Code", step=f"{tag}: the Code view")
+        r.click("Code", step=f"{tag}: the Code view")
         ed.settle(20)
+        rows = sorted([i for i in lab.vis() if (i.text or "").strip() == "dungeon_game.lua" and i.centre[0] < 430], key=lambda i: -(i.rect[2] - i.rect[0]))
+        if rows:
+            ed.click(rows[0], double=True)
+            ed.settle(25)
         lines = script.read_text().split("\n")
         at = next((i for i, l in enumerate(lines) if contains in l and old in l), None)
         if at is None:
@@ -2135,7 +2151,7 @@ def lessonHUD(r):
     r.shot("made")
     lab.say(f"after Make dungeon: problems {ed.problems()[:2]}")
     for n in range(1, 13):
-        saves = [i for i in lab.vis() if i.text == "Save" and i.centre[1] > 740]
+        saves = [i for i in lab.vis() if i.text == "Save" and i.centre[1] > 440 and 430 < i.centre[0] < 1470]
         if saves:
             break
         ed.wheel(940, 800, 8)
@@ -2189,7 +2205,7 @@ def lessonHUD(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None):
+def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, mistakes=False):
     """A series 2 node lesson by mouse, from the page's own words: every "Add" step (Space, type the node's name, Enter), every typed value
     (click the box beside the pin), every "Drag from ... to ..." step, Ctrl+S, then Play. The saved graph is compared with the page's graph."""
     import math
@@ -2457,11 +2473,339 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None):
         ed.key("F2")
         ed.settle(40)
         r.shot("back")
+    if not mistakes:
+        (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+        return
+
+    def resolve(label):
+        if label in by_name:
+            return label
+        got = [k for k in by_name if by_name[k]["title"] == label]
+        if len(got) != 1:
+            raise ValueError(f"{label}: {len(got)} nodes of that name")
+        return got[0]
+
+    def pin_at(node, side, word=None):
+        pins = by_name[node][side]
+        k = next(i for i, q in enumerate(pins) if (q["type"] == "flow" if word is None else (q["label"] or q["name"]) == word))
+        x = spot[node][0] if side == "inputs" else spot[node][0] + node_width(node) * z
+        return (int(x), int(row_y(node, k))), k
+
+    def findings(tag):
+        rows = sorted({i.text or i.label for i in lab.vis() if re.search(r"G0\d\d|not a number|Not connected|No problems|\d+ errors?\b|\bhints?\b", (i.text or "") + (i.label or ""))})
+        e, w, probs = ed.problems()
+        lab.say(f"{tag}: graph panel texts {rows[:14]}; editor problems {e} errors, {w} warnings")
+
+    def play_check(tag):
+        play = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if lab.press(play, tag, "the green Play button"):
+            ed.settle(120)
+            r.shot(f"{tag}-play-start")
+            before = lab.lua("local p = camera.position(); print('UT', p.x, p.y, p.z)")[:80]
+            for key, frames in play_keys[:2]:
+                ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 20}], timeout=120.0)
+            r.shot(f"{tag}-play-keys")
+            lab.say(f"{tag}: camera before {before} after the keys {lab.lua("local p = camera.position(); print('UT', p.x, p.y, p.z)")[:80]}")
+            ed.key("F2")
+            ed.settle(40)
+
+    part = text[text.index("## Make a mistake on purpose"):]
+    m1 = re.search(r"Take off the wire between \*\*(.+?)\*\* and \*\*(.+?)\*\*", part)
+    a, b = resolve(m1[1]), resolve(m1[2])
+    (start, _), (end, into) = pin_at(a, "outputs"), pin_at(b, "inputs")
+    mid = (int((start[0] + end[0]) / 2), int((start[1] + end[1]) / 2))
+    ed.move(*mid)
+    ed.settle(10)
+    r.shot("mistake1-on-wire")
+    ed.input([{"keydown": "Left Alt"}, {"wait": 2}, {"move": list(mid)}, {"wait": 3}, {"down": 1}, {"wait": 2}, {"up": 1}, {"wait": 3}, {"keyup": "Left Alt"}, {"wait": 6}])
+    ed.settle(20)
+    r.shot("mistake1-wire-off")
+    findings("mistake 1, wire off")
+    play_check("mistake1")
+    ed.settle(20)
+    r.shot("mistake1-after-play")
+    ed.drag(start[0], start[1], end[0], end[1])
+    ed.settle(20)
+    r.shot("mistake1-fixed")
+    findings("mistake 1, fixed")
+
+    m2 = re.search(r"Click the box next to \*\*(.+?)\*\* on \*\*(.+?)\*\* and type `(.+?)` instead of `(.+?)`", part)
+    node = resolve(m2[2])
+    i = next(k for k, q in enumerate(by_name[node]["inputs"]) if (q["label"] or q["name"]) == m2[1])
+    bx = int(spot[node][0] + (fs * 0.75 + font.getlength(m2[1]) + geom()[0] * 0.6) * z + 9)
+    by = int(row_y(node, i))
+    for value, tag in ((m2[3], "mistake2-wrong"), (m2[4], "mistake2-fixed")):
+        ed.move(bx, by)
+        ed.settle(15)
+        ed.click_at(bx, by)
+        ed.settle(8)
+        ed.key("a", "ctrl")
+        ed.type(value)
+        r.shot(tag + "-typing")
+        press_key("Return")
+        ed.settle(20)
+        r.shot(tag)
+        findings(tag)
+
+    m3 = re.search(r"Drag from the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*.*? to the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*", part)
+    (start, _), (end, _) = pin_at(resolve(m3[2]), "outputs", m3[1]), pin_at(resolve(m3[4]), "inputs", m3[3])
+    acts = [{"move": list(start)}, {"wait": 3}, {"down": 1}, {"wait": 3}]
+    for k in range(1, 15):
+        acts += [{"move": [start[0] + (end[0] - start[0]) * k / 14, start[1] + (end[1] - start[1]) * k / 14]}, {"wait": 1}]
+    ed.input(acts + [{"wait": 5}])
+    r.shot("mistake3-dragging")
+    findings("mistake 3, while dragging")
+    ed.input([{"up": 1}, {"wait": 8}])
+    r.shot("mistake3-released")
+    findings("mistake 3, released")
+    ed.key("s", "ctrl")
+    ed.settle(60)
+    r.shot("mistakes-saved")
+    if saved:
+        got = json.loads(sorted(project.glob("graphs/*.graph.json"))[-1].read_text())
+        want = json.loads((snap / graph_file).read_text())
+        lab.say(f"after the three mistakes: {len(got['nodes'])} nodes, {len(got['links'])} links (the page's graph {len(want['links'])}); "
+                f"values changed: {sum(x.get('values', {}) != y.get('values', {}) for x, y in zip(sorted(got['nodes'], key=lambda n: n['id']), sorted(want['nodes'], key=lambda n: n['id'])))}")
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
 def lessonN1(r):
-    node_lesson(r, "lesson-n1-3d-base-nodes.md", "nodes.json", "walk.graph.json", "my_first_3d", [("W", 60), ("W", 90), ("D", 45)])
+    node_lesson(r, "lesson-n1-3d-base-nodes.md", "nodes.json", "walk.graph.json", "my_first_3d", [("W", 60), ("W", 90), ("D", 45)], mistakes=bool(os.environ.get("LESSONS_MISTAKES")))
+
+
+def lesson0e(r):
+    """Lesson 0e: from the cube of 0d (its floor, cube and typed script made first, the same way), five coins, their trigger areas and
+    script, a goal, the counter in main.lua, Play with held arrows to every coin and the goal, R, and the page's mistake."""
+    import re
+    lab = Lab(r)
+    root = pathlib.Path(__file__).resolve().parents[2]
+    blocks = lambda n: re.findall(r"```lua\n(.*?)\n```", (root / "docs" / "manual" / n).read_text(), re.S)
+    keys, update = blocks("lesson-0d-make-the-cube-a-player.md")[:2]
+    coin_top, coin_update, goal_update, main_lines = blocks("lesson-0e-goal-and-score.md")[:4]
+    if not new_blank(r, "lesson_0e_score"):
+        return
+    ed = r.ed
+
+    def save_facts():
+        (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+    def problems(tag):
+        e, w, rows = ed.problems()
+        lab.say(f"{tag}: problems {e} errors, {w} warnings: " + " | ".join(str(q.get("text"))[:220] for q in rows[:4]))
+
+    def script(name):
+        return lab.project_file("scripts", name)
+
+    def insert(name, block, after, tag):
+        lines = script(name).read_text().split("\n")
+        if after is None:
+            at = max(i for i, l in enumerate(lines) if l.strip())
+        else:
+            at = next((i for i, l in enumerate(lines) if l.strip().startswith(after)), None)
+        if at is None:
+            r.gap(tag, f"a line starting '{after}'", f"not in {name}")
+            return False
+        ed.click_at(900, 600)
+        ed.settle(8)
+        ed.key("Home", "ctrl")
+        for _ in range(at):
+            ed.key("Down")
+        ed.key("End")
+        ed.settle(5)
+        if after is None:
+            ed.key("Return")
+        for line in block.split("\n"):
+            ed.key("Return")
+            ed.type(line)
+        ed.settle(20)
+        r.shot(tag)
+        ed.key("s", "ctrl")
+        ed.settle(90)
+        want = [l.strip() for l in block.split("\n") if l.strip()]
+        have = [l.strip() for l in script(name).read_text().split("\n") if l.strip()]
+        ok = any(have[i:i + len(want)] == want for i in range(len(have)))
+        lab.say(f"{tag}: the block in {name} as typed: {ok}")
+        if not ok:
+            (r.out / f"{tag}-{name}").write_text(script(name).read_text())
+        return ok
+
+    def add_component(word, step):
+        lab.scroll_to("Add component", step)
+        if not lab.press(lab.named("Add component", popup=False), step, "'Add component' in the Inspector"):
+            return False
+        ed.settle(12)
+        if not lab.press(lab.named(word, popup=True), step, f"'{word}' in the Add component menu"):
+            return False
+        ed.settle(50)
+        r.shot(f"component-{step.split(':')[0].replace(' ', '-')}-{word.split()[0].lower()}")
+        return True
+
+    def position(x, y, z, step, row="Position"):
+        got = lab.scroll_field(row) if row == "Scale" else None
+        for _ in range(2):
+            three = lab.triple(row)
+            if len(three) == 3:
+                break
+            insp = [i for i in lab.vis() if "inspector" in i.window.lower()]
+            if insp:
+                ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 500, 40)
+                ed.settle(10)
+        if len(three) != 3:
+            r.gap(step, f"the three {row} boxes", "not found")
+            return False
+        for n, v in enumerate((x, y, z)):
+            three = lab.triple(row)
+            lab.number(three[n], v, step)
+        return True
+
+    def remove_collider(step):
+        lab.scroll_to("Collider", step)
+        for _ in range(8):
+            bins = [i for i in lab.vis() if "inspector" in i.window.lower() and "ollider" in i.tip and i.tip.startswith("Take")]
+            if bins:
+                break
+            insp = [i for i in lab.vis() if "inspector" in i.window.lower()]
+            ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 500, -3)
+            ed.settle(10)
+        lab.press(bins, step, "the bin button beside Collider")
+        ed.settle(30)
+
+    # setup: lesson 0b's floor and cube, lesson 0d's script on the cube
+    if not lab.add("Plane", "setup: floor") or not lab.add("Cube", "setup: cube"):
+        return
+    three = lab.triple(None)
+    if three:
+        lab.number(three[1], "3", "setup: cube at height 3")
+    lab.rigid_body("setup: Rigid body")
+    pick_row(lab, "Cube", "setup: click Cube")
+    ed.settle(20)
+    if not add_component("Script", "setup: cube Script"):
+        return
+    ed.settle(30)
+    if not (insert("cube.lua", keys, "-- copy is", "setup-keys") and insert("cube.lua", update, "update = function(copy, dt)", "setup-update")):
+        save_facts()
+        return
+    r.click("Scene", step="back to the Scene view")
+    ed.settle(30)
+    # one coin
+    if not lab.add("Sphere", "step 2: + Sphere"):
+        return
+    position("2", "0.2", "0", "step 2: Position")
+    position("0.6", "0.6", "0.6", "step 2: Scale", row="Scale")
+    lab.tint(("1", "0.85", "0.1"), "step 2: Tint")
+    r.shot("step2-coin")
+    remove_collider("step 3: remove the Collider")
+    add_component("Trigger area", "step 4: Trigger area")
+    kinds = sorted(lab.field("Kind") or lab.scroll_field("Kind"), key=lambda i: -i.centre[1])
+    if kinds:
+        ed.click_at(*kinds[0].centre)
+        ed.settle(12)
+        r.shot("step5-kind-list")
+        lab.press(lab.named("Pickup", popup=True), "step 5: Pickup", "'Pickup' in the Kind list")
+        ed.settle(20)
+    else:
+        r.gap("step 5", "the trigger area's Kind list", "no Kind box found")
+    r.shot("step5-pickup")
+    add_component("Script", "step 6: Script")
+    r.shot("step6-script")
+    name = "sphere.lua" if script("sphere.lua").exists() else "sphere2.lua"
+    lab.say(f"step 6: the coin's file: {name} exists {script(name).exists()}")
+    insert(name, coin_top, "-- copy is", "step7-coin-top")
+    insert(name, coin_update, "update = function(copy, dt)", "step8-coin-update")
+    problems("step 8")
+    # four more coins
+    r.click("Scene", step="step 9: Scene")
+    ed.settle(30)
+    last = "Sphere"
+    for n, (x, z) in enumerate((("4", "0"), ("4", "-2"), ("4", "-4"), ("2", "-4"))):
+        if n == 0:
+            pick_row(lab, "Sphere", "step 9: click the coin")
+            ed.settle(10)
+        ed.key("d", "ctrl")
+        ed.settle(30)
+        position(x, "0.2", z, f"step 9: coin {n + 2}")
+    r.shot("step10-five-coins")
+    lab.say("step 10: scene rows " + str([i.text for i in lab.vis() if i.window.lower().find("scene") >= 0 and i.centre[0] < 360 and i.text][:30]))
+    # the goal
+    if not lab.add("Cylinder", "step 11: + Cylinder"):
+        return
+    position("-1", "0", "-4", "step 11: Position")
+    lab.tint(("0.1", "0.8", "0.2"), "step 11: Tint")
+    remove_collider("step 12: remove the Collider")
+    add_component("Trigger area", "step 12: Trigger area")
+    add_component("Script", "step 12: Script")
+    insert("cylinder.lua", goal_update, "update = function(copy, dt)", "step13-goal")
+    # the counter
+    r.click("Code", step="step 14: Code view")
+    ed.settle(20)
+    rows = sorted([i for i in lab.vis() if (i.text or "").strip() == "main.lua" and i.centre[0] < 430], key=lambda i: -(i.rect[2] - i.rect[0]))
+    lab.press(rows, "step 14: open scripts/main.lua", "main.lua in the Files list", double=True)
+    ed.settle(30)
+    insert("main.lua", main_lines, None, "step14-main")
+    problems("step 14")
+
+    def play(tag, route):
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if not lab.press(got, tag, "the green Play button"):
+            return False
+        ed.settle(90)
+        r.shot(f"{tag}-start")
+        for i, (key, frames) in enumerate(route):
+            ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 30}], timeout=120.0)
+            r.shot(f"{tag}-after-{i + 1}-{key}")
+        return True
+
+    if play("play", [("Right", 60), ("Up", 60), ("Left", 75)]):
+        problems("play")
+        ed.input([{"keydown": "R"}, {"wait": 3}, {"keyup": "R"}, {"wait": 30}])
+        r.shot("play-new-round")
+        ed.key("F2")
+        ed.settle(40)
+        r.shot("play-back")
+    # the mistake: the line taken[copy] = true out of the coin's script
+    r.click("Code", step="mistake: Code view")
+    ed.settle(20)
+    rows = sorted([i for i in lab.vis() if (i.text or "").strip() == name and i.centre[0] < 430], key=lambda i: -(i.rect[2] - i.rect[0]))
+    lab.press(rows, f"mistake: open {name}", f"{name} in the Files list", double=True)
+    ed.settle(30)
+    lines = script(name).read_text().split("\n")
+    at = next((i for i, l in enumerate(lines) if l.strip() == "taken[copy] = true"), None)
+    if at is None:
+        r.gap("mistake 1", "the line taken[copy] = true", f"not in {name}")
+    else:
+        ed.click_at(900, 400)
+        ed.settle(5)
+        ed.key("Home", "ctrl")
+        for _ in range(at):
+            ed.key("Down")
+        ed.key("End")
+        ed.key("Home", "shift")
+        ed.key("Home", "shift")   # the whole line, its indent too
+        ed.key("Delete")
+        ed.key("Backspace")       # the empty line goes
+        ed.settle(10)
+        r.shot("mistake-deleted")
+        ed.key("s", "ctrl")
+        ed.settle(90)
+        lab.say(f"mistake: the line is gone from {name}: {'taken[copy] = true' not in script(name).read_text()}")
+        if play("mistake", [("Right", 60)]):
+            ed.key("F2")
+            ed.settle(40)
+        ed.click_at(900, 400)
+        ed.settle(5)
+        ed.key("Home", "ctrl")
+        for _ in range(at - 1):
+            ed.key("Down")
+        ed.key("End")
+        ed.key("Return")
+        ed.type(lines[at].strip())
+        ed.key("s", "ctrl")
+        ed.settle(90)
+        lab.say(f"mistake fixed: the file is as before (ignoring indent): {[l.strip() for l in script(name).read_text().split(chr(10)) if l.strip()] == [l.strip() for l in lines if l.strip()]}")
+        if play("fixed", [("Right", 60)]):
+            problems("fixed")
+            ed.key("F2")
+    save_facts()
 
 
 def lessonN2(r):
@@ -2478,7 +2822,7 @@ def lessonN4(r):
 
 def lessonN3(r):
     node_lesson(r, "lesson-n3-side-scroller-nodes.md", "side.nodes.json", "side.graph.json", "my_side_game", [("D", 60), ("Space", 5), ("A", 30)],
-                ground=("Side-scroller", [f"{PLATFORM_PACK}/{n}.png" for n in ("character_roundGreen", "character_roundRed", "tile_coin")]
+                mistakes=bool(os.environ.get("LESSONS_MISTAKES")), ground=("Side-scroller", [f"{PLATFORM_PACK}/{n}.png" for n in ("character_roundGreen", "character_roundRed", "tile_coin")]
                         + [f"{DUNGEON_PACK}/Tilesheet/tilesheet.png"]))
 
 
@@ -2624,7 +2968,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):

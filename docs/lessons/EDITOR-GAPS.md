@@ -481,7 +481,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   cream dungeon floor.
 - **Needed:** a dark outline, shadow or box behind the line (or a colour pin), so it reads on any background.
 
-## G83 (provisional): the graph picker still says "New graph" after the graph is named and saved [proven 2026-11-25, build 49, mouse-run picture]
+## G83: the graph picker still says "New graph" after the graph is named and saved [proven 2026-11-25, build 49, mouse-run picture] [solved in build 51, commit 4012a3dce; proven 2026-11-25: mouse run, the picker says walk after Name and Ctrl+S, picture looked at]
 
 - **Step:** node lesson n1: Name `walk`, Enter, build, **Ctrl+S**.
 - **Actual:** the Inspector's heading says **walk** and the status line says it saved `graphs/walk.graph.json`, but the picker at the top left of the

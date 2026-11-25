@@ -10,10 +10,9 @@ kit's two-brick picture.
 
 **Needs build b48 or newer** (older builds have no **New script** button and do not find imported pictures).
 
-> [!WARNING]
-> **[theory]** Nobody has clicked through this page yet. Every step is what *should* happen, written from the kit and from
-> the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were
-> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:
+> [!NOTE]
+> Clicked with the real mouse and keyboard on build 51 on 2026-11-25: Wall tile 61 typed and saved, every typed line matched the page with no errors and no warnings, the bean walked, jumped and attacked, both mistakes behaved as written and a click on the Problems row jumped to the mistake. The way through to the door (all five coins) was not walked in this run. Steps marked **[proven]** were done by that run and its pictures were looked at; the rest is **[theory]**
+> (see [proof tags](../lessons/feel/proof-tags.md)). The game was also run and looked at without the editor:
 > the finished script ran headless on a side-view dungeon: the bean stands on brick, the spear reaches far, jumping on a red bean beats it (18 beans left became 17), and the 5-coin rule works at the door (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error (the bean walks right and picks up a coin, 1 of 5). Moving the sliders and boxes has not been tried.
 
 > [!NOTE]
@@ -34,9 +33,9 @@ kit's two-brick picture.
 
 ## Build the world (clicking)
 
-1. Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `my dungeon from the side`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
-2. Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
+2. **[proven]** Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
 3. **Get Kenney's pictures** (once; keep the folders for later lessons). In your web browser open
    [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file. Do the same with
    [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain).
@@ -47,26 +46,32 @@ kit's two-brick picture.
    | Scribble Platformer | `Spritesheet` | `spritesheet_default.png` |
    | Scribble Platformer | `PNG/Default` | `character_roundGreen.png`, `character_handGreen.png`, `character_roundRed.png`, `item_sword.png`, `item_bow.png`, `item_spear.png`, `item_arrow.png`, `tile_coin.png`, `tile_door.png` |
 
-4. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
+4. **[proven]** by dragging the files onto the window; the **Import** button's file window is **[theory]**. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
    folder, select its files (hold ++ctrl++ and click each) and click **Open**. A small **Import** window lists them; click its **Import**
    button. Do this once for each folder of the table. (Or drag the files from your file manager onto the editor window: they are copied
    at once.) The line at the bottom of the editor says **Imported ... as assets/textures/...**. Keep the names as they are: the script
    asks for them by name.
-5. Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
+5. **[proven]** Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
    list of pictures once, gap G78. If a picture is missing from the list, close the project and open it again.)
-6. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/spritesheet_default.png` in the list, leave **Tile size** at 64
+6. **[proven]** In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/spritesheet_default.png` in the list, leave **Tile size** at 64
    and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
-7. Scroll down in the 2D tab to **Dungeon**. Click the round button **Side-scroller** beside **View**. Click in the **Wall tile** box, press
+7. **[proven]** Scroll down in the 2D tab to **Dungeon**. Click the round button **Side-scroller** beside **View**. Click in the **Wall tile** box, press
    ++ctrl+a++ and type `61`: that is the brick in Kenney's sheet (sixth row, sixth picture). Leave **Floor tile** at `1` (from the side, the open
    places are left empty, so it is not drawn). Click **Make dungeon**. A row of brick chambers appears, joined by tunnels, with gravity on.
-8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.
+8. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.
+
+![Step 7: 61 typed into Wall tile](lessons-media/lesson4-b51-wall.jpg)
+*Step 7: 61 typed into Wall tile*
+
+![Step 7: Make dungeon, brick chambers in the game view](lessons-media/lesson4-b51-made.jpg)
+*Step 7: Make dungeon, brick chambers in the game view*
 
 ## Type the game (the Code tab)
 
-1. Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the
+1. **[proven]** Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the
    **Script name** box and click **Make**. The file `scripts/dungeon_game.lua` opens, with a few starting lines in it.
-2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back.
-3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
+2. **[proven]** Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back.
+3. **[proven]** Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
    last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
 
@@ -355,17 +360,26 @@ hook.Add("Tick", "dungeon_wait", function()
 end)
 ```
 
+![All fifteen pieces typed and saved](lessons-media/lesson4-b51-typed.jpg)
+*All fifteen pieces typed and saved*
+
 ## Play it
 
-1. Press **Play**. The bean drops onto the brick floor with the sword in hand.
-2. **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce.
+1. **[proven]** Press **Play**. The bean drops onto the brick floor with the sword in hand.
+2. **[proven]** **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce (**[theory]** for the head landing).
 3. Collect the 5 coins and go to the door. With coins missing, **E** shows a hint; with all five, "Level won!".
 4. **Try the settings** **[theory]**: press **F2**, click the game's row at the top of the scene tree, and in the Inspector move
    **Jump strength** to 18, then untick **Spear**. Press **Play**: you jump much higher and key **3** does nothing.
 
+![In Play: the bean on the brick floor with the sword](lessons-media/lesson4-b51-play.jpg)
+*In Play: the bean on the brick floor with the sword*
+
+![3, then J: the spear thrust, 17 red beans left](lessons-media/lesson4-b51-spear.jpg)
+*3, then J: the spear thrust, 17 red beans left*
+
 ## What it looks like (headless, frame-locked)
 
-**[proven]** for the finished script only: it ran without the editor on build 48 on a made side-view dungeon with Kenney's sheet (2026-11-25), with no script error, and this picture was looked at. The clicks above are **[theory]**.
+**[proven]** for the finished script only: it ran without the editor on build 48 on a made side-view dungeon with Kenney's sheet (2026-11-25), with no script error, and this picture was looked at.
 
 ![The finished side-scroller game, typed as on this page: the bean with the bow on Kenney's brick (tile 61)](lessons-media/lesson4-headless.jpg)
 *The finished side-scroller game, typed as on this page: the bean with the bow on Kenney's brick (tile 61)*
@@ -374,18 +388,23 @@ end)
 
 The special mistake of this lesson is forgetting gravity.
 
-1. In the **Code** view find `local hero = twod.body { pos = d.start, size = Vec(0.7, 1.0) }`. Add `, gravity = 0` before the last `}`,
+1. **[proven]** In the **Code** view find `local hero = twod.body { pos = d.start, size = Vec(0.7, 1.0) }`. Add `, gravity = 0` before the last `}`,
    so it reads `{ pos = d.start, size = Vec(0.7, 1.0), gravity = 0 }`. Press ++ctrl+s++.
-2. Press **Play**. The bean **floats** in the air where it starts; **Space** does nothing (the bean is never "on the ground"). No message
-   appears in **Problems**: the script is correct, it just says "no gravity".
-3. Take `, gravity = 0` away again, save, and the bean falls to the floor.
+2. **[proven]** Press **Play**. The bean still walks, but **Space** does nothing: without gravity it never rests on the ground, so the game
+   thinks it is in the air (and walking off a ledge, it would stay up there). No message appears in **Problems**: the script is correct, it
+   just says "no gravity".
+3. **[proven]** Take `, gravity = 0` away again, save, and **Space** jumps again.
 
-For a mistake that *does* show a message, use the one from lesson 2: change `held` into `helld`, read the red entry in **Problems**
-(`attempt to call a nil value (field 'helld')`), click it and fix it.
+For a mistake that *does* show a message, use the one from lesson 2: change `held` into `helld` on the line `if input.held("move.left") then`,
+read the rows in **Problems** (a red `attempt to call a nil value (field 'helld')` and a yellow one from the checker) and click the yellow
+one: the editor jumps to that line. Fix it and save. **[proven]**
+
+![The click on the yellow row put the cursor on the mistake](lessons-media/lesson4-b51-jumped.jpg)
+*The click on the yellow row put the cursor on the mistake*
 
 ## What you have
 
-A side-scrolling dungeon game with jumping, three weapons, jump-on-enemy and the 5-coin door. **[theory]**
+A side-scrolling dungeon game with jumping, three weapons, jump-on-enemy and the 5-coin door.
 
 ## What is not there yet (so you are not surprised)
 
