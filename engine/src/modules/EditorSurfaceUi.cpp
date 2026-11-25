@@ -295,7 +295,7 @@ void EditorModule::surfaceAssets() {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!scripts || !models) return;
     std::vector<std::string> folders;
-    if (const std::string game = scripts->gameFolder(); !game.empty())
+    if (const std::string game = scripts->projectFolder(); !game.empty())
         for (const char* sub : { "textures", "models" }) {
             std::error_code ec;
             const std::filesystem::path f = std::filesystem::path(game) / sub;

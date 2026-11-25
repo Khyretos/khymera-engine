@@ -69,7 +69,7 @@ json* nodeById(json& g, const std::string& id) {
 
 fs::path soundFolder(Application* app) {
     auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
-    const std::string folder = scripts ? scripts->gameFolder() : std::string();
+    const std::string folder = scripts ? scripts->projectFolder() : std::string();
     return folder.empty() ? fs::path() : fs::path(folder) / "sounds";
 }
 

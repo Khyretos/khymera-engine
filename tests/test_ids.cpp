@@ -16,6 +16,7 @@
 
 #include <cctype>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -478,4 +479,52 @@ TEST(ProjectHealthIsolation, ALinkOutOfTheProjectAndAManifestPointingOutAreFound
     const project::HealthReport r = project::analyze(t.dir, o);
     EXPECT_EQ(count(r, "H032"), 1);
     EXPECT_EQ(count(r, "H033"), 1) << "packs[0] points out; the title with a slash does not";
+}
+
+namespace {
+// KKE_PROJECT_DIR for one test (setenv/unsetenv are POSIX; Windows has _putenv_s, "" removes it).
+struct ProjectDirEnv {
+    explicit ProjectDirEnv(const std::string& value) { set(value); }
+    ~ProjectDirEnv() { set(""); }
+    static void set(const std::string& value) {
+#ifdef _WIN32
+        _putenv_s("KKE_PROJECT_DIR", value.c_str());
+#else
+        if (value.empty()) unsetenv("KKE_PROJECT_DIR");
+        else setenv("KKE_PROJECT_DIR", value.c_str(), 1);
+#endif
+    }
+};
+} // namespace
+
+// R7 (coordinator 2026-11-25): the Showcase, opened from the launcher, runs its scripts from the build's
+// runtime/scripts copy. Ctrl+S said "Saved to scripts/editor_placed.json" but the file and .kke/ landed in runtime/.
+// What the editor saves and the project registry belong in the open project's folder.
+TEST(ScriptIds, ACompiledGameSavesIntoItsProjectNotTheRuntimeCopy) {
+    TempProject runtime("runtime_copy");
+    TempProject project("open_project");
+    put(runtime.dir / "scripts/game.lua", "");
+    put(project.dir / "game.json", "{\"title\": \"Showcase\"}");
+    put(project.dir / "scripts/game.lua", "");
+    ProjectDirEnv env(project.dir.string());
+    ScriptModule scripts((runtime.dir / "scripts").string());
+    EXPECT_EQ(scripts.gameFolder(), runtime.dir.string()) << "the scripts still run from the copy";
+    EXPECT_EQ(scripts.projectFolder(), project.dir.string());
+    EXPECT_EQ(scripts.editsDir(), project.dir / "scripts");
+    std::string where, why;
+    ASSERT_TRUE(scripts.savePlacedOverrides(&where, &why)) << why;
+    EXPECT_EQ(fs::path(where), EditorOverrides::fileIn(project.dir / "scripts"));
+    EXPECT_FALSE(scripts.projectId().isNil());
+    EXPECT_TRUE(fs::exists(project.dir / ".kke/project.json"));
+    EXPECT_FALSE(fs::exists(runtime.dir / ".kke")) << "nothing written next to the runtime copy";
+    EXPECT_FALSE(fs::exists(runtime.dir / "scripts/editor_placed.json"));
+}
+
+TEST(ScriptIds, ALuaProjectKeepsItsOwnScriptsFolder) {
+    TempProject p("lua_project");
+    put(p.dir / "scripts/game.lua", "");
+    ProjectDirEnv env(p.dir.string());
+    ScriptModule scripts((p.dir / "scripts").string());
+    EXPECT_EQ(scripts.projectFolder(), p.dir.string());
+    EXPECT_EQ(scripts.editsDir(), p.dir / "scripts");
 }

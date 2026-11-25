@@ -431,7 +431,7 @@ void EditorModule::clipFrame() {
         if (auto* scripts = m_app->getModule<ScriptModule>()) {
             c.folders.emplace_back(scripts->scriptsDir());
             // The game's own folder (games/<game>: its C++ too) when it is one: a game.json or CMakeLists.txt in it.
-            const std::filesystem::path game = scripts->gameFolder();
+            const std::filesystem::path game = scripts->projectFolder();
             std::error_code ec;
             if (!game.empty() && (std::filesystem::exists(game / "game.json", ec) || std::filesystem::exists(game / "CMakeLists.txt", ec))) c.folders.push_back(game);
         }

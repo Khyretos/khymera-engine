@@ -40,7 +40,7 @@ std::string EditorModule::importFolder() {
     // Opened as a project (the Projects page, ./kke open): its folder, as Files shows; else the game's scripts' folder.
     if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) return project;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    return scripts ? scripts->gameFolder() : std::string();
+    return scripts ? scripts->projectFolder() : std::string();
 }
 
 void EditorModule::queueImport(const std::string& path, bool dropped) {

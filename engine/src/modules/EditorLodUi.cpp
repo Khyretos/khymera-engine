@@ -400,7 +400,7 @@ bool EditorModule::lodBakePickedCard() {
         return false;
     }
     const auto t0 = std::chrono::steady_clock::now();
-    const std::filesystem::path folder = std::filesystem::path(scripts->gameFolder()) / "impostors";
+    const std::filesystem::path folder = std::filesystem::path(scripts->projectFolder()) / "impostors";
     std::error_code ec;
     std::filesystem::create_directories(folder, ec);
     std::string error;

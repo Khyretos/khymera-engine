@@ -169,6 +169,25 @@ std::string ScriptModule::gameFolder() const {
     return dir.parent_path().string();
 }
 
+std::string ScriptModule::projectFolder() const {
+    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) {
+        std::error_code ec;
+        if (std::filesystem::is_directory(project, ec)) return project;
+    }
+    return gameFolder();
+}
+
+std::filesystem::path ScriptModule::editsDir() const {
+    const std::filesystem::path project = projectFolder();
+    const std::filesystem::path game = gameFolder();
+    std::error_code ec;
+    if (project.empty() || std::filesystem::equivalent(project, game, ec)) return m_dir;
+    // Scripts run from a copy (bin/runtime/scripts of a compiled game): its edits live in the project's scripts folder.
+    std::filesystem::path dir(m_dir);
+    if (!dir.has_filename()) dir = dir.parent_path();
+    return project / dir.filename();
+}
+
 std::filesystem::path ScriptModule::gameFile(const std::string& dataPath, const std::filesystem::path& own) const {
     if (std::filesystem::path p = m_mods.packFile(dataPath); !p.empty()) return p;
     return own;
@@ -3166,14 +3185,27 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
         return 0;
     }
     std::string err;
-    if (const CatalogAsset* a = catalog().findQualified(name, &err)) return models->load(a->path, packLoadOptions(catalog(), *a));
+    // Found but nothing to draw (b40 mouse tests: a Mixamo clip dragged in placed nothing, with an empty reason).
+    const auto noMesh = [&](const std::filesystem::path& file) {
+        if (why) *why = file.filename().string() + " has no mesh to draw: it could not be read, or it holds only bones and moves "
+                        "(an animation file, like a Mixamo clip). Pick a model, or give the animation to a character.";
+    };
+    if (const CatalogAsset* a = catalog().findQualified(name, &err)) {
+        const ModelModule::ModelId id = models->load(a->path, packLoadOptions(catalog(), *a));
+        if (!id) noMesh(a->path);
+        return id;
+    }
     if (!err.empty()) {
         if (why) *why = err;
         return 0;
     }
-    for (const std::filesystem::path& file : assetFiles(name))
+    std::filesystem::path tried;
+    for (const std::filesystem::path& file : assetFiles(name)) {
         if (const ModelModule::ModelId id = models->load(file.string())) return id;
-    if (why) *why = "'" + name + "' not found (not in any installed pack or the game's folder)";
+        tried = file;
+    }
+    if (!tried.empty()) noMesh(tried);
+    else if (why) *why = "'" + name + "' not found (not in any installed pack or the game's folder)";
     return 0;
 }
 
@@ -3300,13 +3332,15 @@ std::string ScriptModule::findAssetKey(const std::string& path) {
 }
 
 bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
-    const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(editsDir());
     if (where) *where = file.string();
     std::error_code ec;
     if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
     // History (task 233): the file as it is now is kept first, so a bad edit can be taken back (kke history).
-    const std::filesystem::path game = gameFolder();
+    const std::filesystem::path game = projectFolder();
+    std::filesystem::create_directories(file.parent_path(), ec);
+    ec.clear();
     const std::string rel = std::filesystem::relative(file, game, ec).generic_string();
     if (!ec) project::snapshots::keep(game, rel, "before save");
     const bool ok = m_placed.save(file, error);

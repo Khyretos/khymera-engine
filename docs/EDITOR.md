@@ -640,6 +640,13 @@ Placed models are kept by Save in `editor_placed.json` under `added`
 same with `editor.add(asset, pos[, yaw])`, `editor.duplicate(inst)`,
 `editor.delete(inst)` and `editor.drop(inst)`.
 
+Save always writes into the **open project's folder**: its `scripts/editor_placed.json`,
+its `prefabs/`, its `.kke/` (ids and history). A compiled game such as the Showcase runs its
+scripts from the build's `runtime/scripts` copy, but what the editor saves for it goes to
+`games/showcase/`, and the next run reads it from there (`ScriptModule::projectFolder()`,
+`editsDir()`). Project Health's **Fix ids** is one undo step: Ctrl+Z puts every id file
+back as it was.
+
 ## Adding things (+ Add)
 
 The **+** button at the top of the scene tree (or right-click a row, or the tree's empty space, > **Add**) puts

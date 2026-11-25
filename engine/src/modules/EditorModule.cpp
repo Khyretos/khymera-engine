@@ -633,6 +633,7 @@ void EditorModule::setModelName(uint32_t instance, const std::string& name) {
         if (m && inst) m->setName(inst, n);
         if (s && !key.empty()) s->setPlacedName(key, n);
         if (m_hasSelection && m_selected.kind == Item::Kind::Model && m_selected.id == inst) m_selected = modelItem(inst);
+        m_modelRows.age = 1000; // the scene tree shows the new name now, not at its next refresh
     };
     apply(name);
     m_undo.push({ name.empty() ? "Take the name off" : "Rename to " + name, [apply, before] { apply(before); }, [apply, name] { apply(name); } });
@@ -698,7 +699,7 @@ std::string EditorModule::attachGroupScript(const std::string& path) {
         for (char c : path) stem += std::isalnum(static_cast<unsigned char>(c)) ? char(std::tolower(static_cast<unsigned char>(c))) : '_';
         gi.script = "scripts/group_" + stem + ".lua";
     }
-    const std::filesystem::path file = std::filesystem::path(s->gameFolder()) / gi.script;
+    const std::filesystem::path file = std::filesystem::path(s->projectFolder()) / gi.script;
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) {
         std::filesystem::create_directories(file.parent_path(), ec);

@@ -265,14 +265,14 @@ void ScriptModule::init(Application& app) {
     // The game's baked impostors (kke_impostor, docs/LOD.md "Impostors"): found by model file name.
     if (auto* models = app.getModule<ModelModule>()) models->addImpostorFolder(std::filesystem::path(gameFolder()) / "impostors");
     // The live editor's saved edits to placed models (developer builds; a shipped game has them baked in its scripts' files).
-    if (std::string why; !m_placed.load(EditorOverrides::fileIn(m_dir), &why)) log::get(name())->warn("editor edits not used: {}", why);
+    if (std::string why; !m_placed.load(EditorOverrides::fileIn(editsDir()), &why)) log::get(name())->warn("editor edits not used: {}", why);
     else if (!m_placed.models.empty() || !m_placed.lights.empty())
-        log::get(name())->info("editor edits from {}: {} placed model(s), {} light(s)", EditorOverrides::fileIn(m_dir).string(), m_placed.models.size(), m_placed.lights.size());
+        log::get(name())->info("editor edits from {}: {} placed model(s), {} light(s)", EditorOverrides::fileIn(editsDir()).string(), m_placed.models.size(), m_placed.lights.size());
     // The clip viewer's edits (kke/AnimEdits.h): trims, bone fixes and held joint limits, on every
     // player a game names with its clips (kke/LiveWatch.h) and every model's clips (ModelModule).
     {
         auto edits = std::make_shared<AnimEdits>();
-        const std::filesystem::path file = AnimEdits::fileIn(m_dir);
+        const std::filesystem::path file = AnimEdits::fileIn(editsDir());
         if (std::string why; !edits->load(file, &why))
             log::get(name())->warn("clip edits not used: {}", why);
         else if (!edits->clips.empty() || !edits->limits.empty()) {
@@ -292,7 +292,7 @@ void ScriptModule::init(Application& app) {
     }
     // The Cloth panel's edits (kke/ClothEdits.h): every cloth added with an edited name gets its tune.
     {
-        const std::filesystem::path file = ClothEdits::fileIn(m_dir);
+        const std::filesystem::path file = ClothEdits::fileIn(editsDir());
         if (std::string why; !watch::loadClothEdits(file.string(), &why))
             log::get(name())->warn("cloth edits not used: {}", why);
         else if (const auto& e = watch::clothEdits(); e && !e->cloths.empty())
@@ -310,7 +310,7 @@ void ScriptModule::init(Application& app) {
     }
     // The Hair panel's edits (kke/HairEdits.h): every hair added with an edited name gets its tune.
     {
-        const std::filesystem::path file = HairEdits::fileIn(m_dir);
+        const std::filesystem::path file = HairEdits::fileIn(editsDir());
         if (std::string why; !watch::loadHairEdits(file.string(), &why))
             log::get(name())->warn("hair edits not used: {}", why);
         else if (const auto& e = watch::hairEdits(); e && !e->hairs.empty())
@@ -659,7 +659,7 @@ void ScriptModule::afterInit(Application& /*app*/) {
 
 void ScriptModule::noteDataFiles() {
     std::error_code ec;
-    m_placedMtime = std::filesystem::last_write_time(EditorOverrides::fileIn(m_dir), ec);
+    m_placedMtime = std::filesystem::last_write_time(EditorOverrides::fileIn(editsDir()), ec);
     m_thingsMtime = std::filesystem::last_write_time(m_dir + "/things.json", ec);
 }
 
@@ -679,12 +679,12 @@ void ScriptModule::reloadChangedData() {
         if (m_things.reloadFile(m_dir + "/things.json", &why)) log::get(name())->info("things.json reloaded: {} thing(s)", m_things.store().size());
         else log::get(name())->warn("things.json changed but not used: {}", why);
     }
-    const auto placed = std::filesystem::last_write_time(EditorOverrides::fileIn(m_dir), ec);
+    const auto placed = std::filesystem::last_write_time(EditorOverrides::fileIn(editsDir()), ec);
     if (!ec && placed != m_placedMtime) {
         m_placedMtime = placed;
         EditorOverrides fresh;
         std::string why;
-        if (!fresh.load(EditorOverrides::fileIn(m_dir), &why)) {
+        if (!fresh.load(EditorOverrides::fileIn(editsDir()), &why)) {
             log::get(name())->warn("scene file changed but not used: {}", why);
             return;
         }

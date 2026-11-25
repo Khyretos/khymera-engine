@@ -434,6 +434,13 @@ public:
     // Its models/ folder joins the asset catalog and its assets/scenes/ folder is
     // searched first by scene.list and scene.load.
     std::string gameFolder() const;
+    // The open project's folder, where the editor's saves and the project registry (.kke/) go: KKE_PROJECT_DIR when the
+    // launcher or the editor opened a project, else gameFolder(). A compiled game (the Showcase) runs its scripts from
+    // the build's runtime/scripts copy, but what the editor saves belongs in the project (R7 isolation).
+    std::string projectFolder() const;
+    // The scripts folder the editor's edit files (editor_placed.json, editor_anim.json, ...) are read from and saved to:
+    // the project's own when the scripts run from a copy outside it, else scriptsDir().
+    std::filesystem::path editsDir() const;
     // Where scene.load looks, in order: <game folder>/scenes, then the shared
     // assets/scenes/ folder (KKE_SCENES_DIR). Only folders that exist.
     std::vector<std::string> sceneFolders() const;

@@ -612,7 +612,7 @@ bool EditorModule::saveGraph(std::string* message) {
             to = g.shown.file;
         } else {
             auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-            const std::string root = scripts ? scripts->gameFolder() : std::string();
+            const std::string root = scripts ? scripts->projectFolder() : std::string();
             if (root.empty()) {
                 msg = g.material ? "Not saved: this game has no folder of its own to put materials/ in."
                                  : "Not saved: this game has no folder of its own to put graphs/ in.";
@@ -814,9 +814,9 @@ void EditorModule::graphToolbar() {
     if (gui::time() - g.filesAt > 3.0) {
         g.filesAt = gui::time();
         g.files.clear();
-        if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) {
+        if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->projectFolder().empty()) {
             std::error_code ec;
-            auto it = std::filesystem::recursive_directory_iterator(scripts->gameFolder(), std::filesystem::directory_options::skip_permission_denied, ec);
+            auto it = std::filesystem::recursive_directory_iterator(scripts->projectFolder(), std::filesystem::directory_options::skip_permission_denied, ec);
             for (; !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
                 if (it.depth() > 3) {
                     it.disable_recursion_pending();

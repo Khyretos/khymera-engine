@@ -39,7 +39,7 @@ glm::vec3 unit(const glm::vec3& v, const glm::vec3& fallback) {
 } // namespace
 
 interact::Table& ScriptModule::interactions() {
-    const std::string folder = gameFolder();
+    const std::string folder = projectFolder(); // the open project (KKE_PROJECT_DIR), where the editor saves
     m_interactions.setFile(folder.empty() ? std::filesystem::path() : std::filesystem::path(folder) / "interactions.json");
     if (m_interactions.all().empty() && m_interactions.problem().empty() && m_interactScan <= 0.0) {
         m_interactions.refresh();

@@ -333,7 +333,7 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
         if (why) *why = "\"" + p.shape.kind + "\" is not a built-in shape (cube, sphere, capsule, plane, cylinder, marker)";
         return false;
     }
-    const std::string folder = gameFolder();
+    const std::string folder = projectFolder(); // the open project (KKE_PROJECT_DIR), where the editor saves
     if (folder.empty() || p.model.empty() || !insideProject(p.model)) {
         if (why) *why = folder.empty() ? "no project is open" : "the prefab's model is not a path inside the project";
         return false;

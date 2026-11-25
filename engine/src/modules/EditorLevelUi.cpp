@@ -95,7 +95,7 @@ namespace {
 std::string gameFolderOf(const EditorModule& e, Application* app) {
     (void)e;
     auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
-    return scripts ? scripts->gameFolder() : std::string(".");
+    return scripts ? scripts->projectFolder() : std::string(".");
 }
 
 const char* kTools[] = { "Box", "Wedge", "Cylinder", "Stairs", "Player start", "Light" };

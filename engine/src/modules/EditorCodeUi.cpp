@@ -967,14 +967,14 @@ void EditorModule::codePage() {
     const float fs = gui::fontSize();
     {
         auto* scripts = m_app->getModule<ScriptModule>();
-        codeTick(c, scripts ? scripts->gameFolder() : std::string());
+        codeTick(c, scripts ? scripts->projectFolder() : std::string());
     }
     // The first time the Code view opens on a game, its main.lua is open in it (lesson 1 click-through: a beginner found
     // an empty page and a folded scripts folder). Once: after the person closes it, the page stays as they left it.
     if (c.files.empty() && !m_codeFirstOpenDone) {
         m_codeFirstOpenDone = true;
         auto* scripts = m_app->getModule<ScriptModule>();
-        std::string folder = scripts ? scripts->gameFolder() : std::string();
+        std::string folder = scripts ? scripts->projectFolder() : std::string();
         if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) folder = project;
         std::error_code ec;
         if (const std::filesystem::path main = std::filesystem::path(folder) / "scripts" / "main.lua"; !folder.empty() && std::filesystem::is_regular_file(main, ec))

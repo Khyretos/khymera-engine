@@ -243,7 +243,9 @@ uint32_t EditorModule::placeAsset(const std::string& assetIn, const glm::vec3& a
     if (!addName.empty()) scripts->setPlacedName(key, addName);
     const uint32_t inst = scripts->addEditorModel(key, asset, p, &why);
     if (!inst) {
-        m_builderNote = "Could not place " + asset + ": " + why;
+        m_builderNote = "Could not place " + asset + ": " + (why.empty() ? std::string("it could not be loaded.") : why);
+        m_status = m_builderNote; // in the status bar too: a drag that places nothing must say why
+        m_statusUntil = float(gui::time()) + 8.0f;
         log::get(name())->warn("{}", m_builderNote);
         return 0;
     }
@@ -363,7 +365,7 @@ bool EditorModule::copySelection() {
                             { "width", hi.x - lo.x },
                             { "group", models->group(id) },
                             { "name", m_selected.label } };
-    const nlohmann::json clip = { { kClipboardTag, 1 }, { "game", scripts->gameFolder() }, { "items", nlohmann::json::array({ item }) } };
+    const nlohmann::json clip = { { kClipboardTag, 1 }, { "game", scripts->projectFolder() }, { "items", nlohmann::json::array({ item }) } };
     platform::setClipboardText(clip.dump(2));
     m_builderNote = "Copied " + m_selected.label + ". Ctrl+V pastes it, here or in another game.";
     return true;
@@ -395,7 +397,7 @@ bool EditorModule::pasteClipboard() {
         m_builderNote = "Nothing to paste: copy a model first (pick it, then Ctrl+C).";
         return false;
     }
-    const bool sameGame = clip.value("game", std::string()) == scripts->gameFolder();
+    const bool sameGame = clip.value("game", std::string()) == scripts->projectFolder();
     auto vec3 = [](const nlohmann::json& j, const char* key, glm::vec3 fallback) {
         if (!j.contains(key) || !j[key].is_array() || j[key].size() != 3) return fallback;
         return glm::vec3(j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>());
@@ -628,7 +630,7 @@ void EditorModule::assetsView() {
     if (cat.assets.empty()) {
         // Say which of the two it is, and what to do (mouse tests b34: "no asset packs are installed" on a game that has
         // packs, which under project isolation (R7, docs/ISOLATION.md) come only from the project's own assets/synty).
-        std::string folder = scripts->gameFolder();
+        std::string folder = scripts->projectFolder();
         if (const char* dir = std::getenv("KKE_PROJECT_DIR"); dir && *dir) folder = dir;
         const GameManifest manifest = currentProjectManifest(folder);
         std::error_code ec;

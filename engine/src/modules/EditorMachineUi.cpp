@@ -169,7 +169,7 @@ static std::vector<MachineSource> machineSources(Application* app) {
 // The folder saved machines live in: <game>/animation, or "" when no game is open.
 static std::filesystem::path machineFolder(Application* app) {
     auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
-    const std::string game = scripts ? scripts->gameFolder() : std::string();
+    const std::string game = scripts ? scripts->projectFolder() : std::string();
     return game.empty() ? std::filesystem::path() : std::filesystem::path(game) / "animation";
 }
 

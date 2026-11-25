@@ -96,7 +96,7 @@ PendingComponentEdit g_compEdit;
 
 std::string EditorModule::makeAddPrefab(const std::string& what, std::string* why) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    const std::string folder = scripts ? scripts->gameFolder() : std::string();
+    const std::string folder = scripts ? scripts->projectFolder() : std::string();
     if (folder.empty()) {
         if (why) *why = "open a project first (File > Open Project): the new thing is kept in its folder";
         return {};
@@ -550,7 +550,7 @@ void EditorModule::componentsInspector(const Item& item) {
             }
             gui::textUnformatted(p->script.c_str());
             gui::sameLine();
-            if (ui::button(tb::Code, "Open", "Open the script in the Code view.")) openCode((fs::path(scripts->gameFolder()) / p->script).string());
+            if (ui::button(tb::Code, "Open", "Open the script in the Code view.")) openCode((fs::path(scripts->projectFolder()) / p->script).string());
         }
         for (const prefab::Part& part : p->parts)
             if (part.kind == prefab::PartKind::Sound) {
@@ -569,7 +569,7 @@ void EditorModule::componentsInspector(const Item& item) {
         ui::gap();
         ui::hint("This game runs without physics (its game.json \"modules\" has no RigidBodies), so its rigid bodies and colliders do nothing yet.");
         if (ui::button(tb::Bolt, "Turn on physics", "Adds RigidBodies to game.json \"modules\". Then close the game and open it again (physics starts with the game).")) {
-            const fs::path file = fs::path(scripts->gameFolder()) / "game.json";
+            const fs::path file = fs::path(scripts->projectFolder()) / "game.json";
             nlohmann::ordered_json j = nlohmann::ordered_json::object();
             if (std::ifstream in(file); in) {
                 std::stringstream ss;
@@ -643,7 +643,7 @@ void EditorModule::componentsInspector(const Item& item) {
                 }
             } else if (label == "Script") {
                 next.script = "scripts/" + next.name + ".lua";
-                const fs::path file = fs::path(scripts->gameFolder()) / next.script;
+                const fs::path file = fs::path(scripts->projectFolder()) / next.script;
                 std::error_code ec;
                 if (!fs::exists(file, ec)) {
                     fs::create_directories(file.parent_path(), ec);
@@ -746,7 +746,7 @@ void EditorModule::componentOverlay(gui::DrawList dl, const glm::mat4& viewProj,
 
 void EditorModule::collisionLayersSettings() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    const std::string folder = scripts ? scripts->gameFolder() : std::string();
+    const std::string folder = scripts ? scripts->projectFolder() : std::string();
     if (folder.empty()) return;
     const std::vector<std::string> names = scripts->collisionLayerNames();
     char summary[24];

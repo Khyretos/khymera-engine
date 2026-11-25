@@ -30,7 +30,7 @@ namespace kke {
 Uuid ScriptModule::projectId() {
     if (!m_projectId) {
         // Made on first use in a folder that can be written (a developer's); a shipped game reads the one it shipped with.
-        const std::filesystem::path dir = gameFolder();
+        const std::filesystem::path dir = projectFolder(); // the open project's .kke/, not the runtime copy's
         Uuid id = project::idOf(dir, true);
         m_projectId = id; // nil when there is no .kke and none can be made: ids are then derived from the keys alone
     }
@@ -40,9 +40,9 @@ Uuid ScriptModule::projectId() {
 AssetRegistry& ScriptModule::assetIds() {
     if (!m_assetIds) {
         m_assetIds = std::make_unique<AssetRegistry>();
-        const AssetScanReport r = m_assetIds->scan(gameFolder(), true);
+        const AssetScanReport r = m_assetIds->scan(projectFolder(), true);
         auto log = log::get(name());
-        if (r.created) log->info("asset ids: {} new, {} assets in {}", r.created, r.files, gameFolder());
+        if (r.created) log->info("asset ids: {} new, {} assets in {}", r.created, r.files, projectFolder());
         for (const auto& d : r.duplicates)
             log->warn("asset id {} was shared by {} files (a copy made outside the engine); {} got new ids", d.id, d.reissued.size() + 1, d.reissued.size());
     }

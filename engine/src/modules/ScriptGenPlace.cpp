@@ -91,15 +91,15 @@ void ScriptModule::saveBlueprintEdits(const BlueprintWorld& w) {
 
 blueprint::Edits ScriptModule::blueprintEditsOnDisk(const std::string& generator, uint64_t seed) const {
     blueprint::Edits edits;
-    if (gameFolder().empty()) return edits;
+    if (projectFolder().empty()) return edits;
     std::string text;
-    if (datafile::readText(std::filesystem::path(gameFolder()) / blueprint::editsFile(generator, seed), text)) blueprint::editsFromJson(text, edits);
+    if (datafile::readText(std::filesystem::path(projectFolder()) / blueprint::editsFile(generator, seed), text)) blueprint::editsFromJson(text, edits);
     return edits;
 }
 
 bool ScriptModule::saveBlueprintEditsOnDisk(const std::string& generator, uint64_t seed, const blueprint::Edits& edits) {
-    if (gameFolder().empty()) return false;
-    const std::filesystem::path path = std::filesystem::path(gameFolder()) / blueprint::editsFile(generator, seed);
+    if (projectFolder().empty()) return false;
+    const std::filesystem::path path = std::filesystem::path(projectFolder()) / blueprint::editsFile(generator, seed);
     std::error_code ec;
     if (edits.empty()) { // nothing by hand: no file, the generator's world as made
         std::filesystem::remove(path, ec);
@@ -285,9 +285,9 @@ void ScriptModule::bindGenPlace() {
                 w.group = group;
                 w.fallback = fallback;
                 w.file = blueprint::editsFile(world.generator, world.seed);
-                const std::filesystem::path path = std::filesystem::path(gameFolder()) / w.file;
+                const std::filesystem::path path = std::filesystem::path(projectFolder()) / w.file;
                 std::error_code ec;
-                if (!gameFolder().empty() && std::filesystem::exists(path, ec)) {
+                if (!projectFolder().empty() && std::filesystem::exists(path, ec)) {
                     std::string edits;
                     if (datafile::readText(path, edits) && !blueprint::editsFromJson(edits, w.edits, &error)) log(src, "gen.place: " + path.string() + ": " + error + " (hand edits left out)");
                 }

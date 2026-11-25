@@ -172,9 +172,9 @@ std::vector<EditorModule::SearchHit> EditorModule::searchEverything(const std::s
     flush("Scene");
     // Every file of the game's folder: scripts, scenes, models, sounds, UI.
     if (m_searchFiles.empty()) {
-        if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr; scripts && !scripts->gameFolder().empty()) {
+        if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr; scripts && !scripts->projectFolder().empty()) {
             std::error_code ec;
-            for (fs::recursive_directory_iterator d(scripts->gameFolder(), fs::directory_options::skip_permission_denied, ec), end;
+            for (fs::recursive_directory_iterator d(scripts->projectFolder(), fs::directory_options::skip_permission_denied, ec), end;
                  !ec && d != end && m_searchFiles.size() < 20000; d.increment(ec)) {
                 const std::string name = d->path().filename().string();
                 if (!name.empty() && name[0] == '.') {

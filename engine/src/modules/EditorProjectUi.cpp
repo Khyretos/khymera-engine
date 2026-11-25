@@ -29,6 +29,9 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
+#include <optional>
+#include <sstream>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -44,7 +47,7 @@ std::string folderOf(Application* app) {
     // The open project first (the editor may have no game scripts module of its own), else the running game's folder.
     if (const fs::path open = currentProjectFolder(); !open.empty()) return open.string();
     auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
-    return scripts ? scripts->gameFolder() : std::string();
+    return scripts ? scripts->projectFolder() : std::string();
 }
 
 bool readText(const fs::path& p, std::string& out) {
@@ -125,6 +128,66 @@ HistoryState& history() {
 
 ui::Colour severityColour(Severity s) {
     return s == Severity::Error ? ui::Colour::Bad : s == Severity::Warning ? ui::Colour::Warn : ui::Colour::Info;
+}
+
+// What Fix ids may write: every asset's .meta and the project's .kke/ files (its id, registry, history), as text, so
+// Fix ids is one undo step (b40 mouse tests: Ctrl+Z after Fix ids changed nothing on disk). The report health.md is
+// left out (health.md, health.json and the .jsonl logs: every Check again writes them); a .kke/ that Fix ids made goes
+// away whole on undo.
+using IdFiles = std::map<std::string, std::string>;
+
+IdFiles idFiles(const fs::path& dir) {
+    IdFiles out;
+    std::error_code ec;
+    const fs::path kke = project::kkeDir(dir);
+    for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        const fs::path& p = it->path();
+        if (it->is_directory(ec)) {
+            if (p.filename() == ".git") it.disable_recursion_pending();
+            continue;
+        }
+        const bool inKke = p.string().rfind(kke.string(), 0) == 0;
+        const bool report = p.filename() == "health.md" || p.filename() == "health.json" || p.extension() == ".jsonl";
+        if (!(p.extension() == ".meta" || (inKke && !report))) continue;
+        if (it->file_size(ec) > (4u << 20)) continue;
+        std::ifstream in(p, std::ios::binary);
+        std::ostringstream text;
+        text << in.rdbuf();
+        out[p.string()] = text.str();
+    }
+    return out;
+}
+
+struct IdFileChange {
+    std::string path;
+    std::optional<std::string> before, after; // nullopt: the file is not there
+};
+
+std::vector<IdFileChange> idFileChanges(const IdFiles& before, const IdFiles& after) {
+    std::vector<IdFileChange> out;
+    for (const auto& [path, text] : before) {
+        auto it = after.find(path);
+        if (it == after.end()) out.push_back({ path, text, std::nullopt });
+        else if (it->second != text) out.push_back({ path, text, it->second });
+    }
+    for (const auto& [path, text] : after)
+        if (!before.count(path)) out.push_back({ path, std::nullopt, text });
+    return out;
+}
+
+// Puts each file back as it was before (or after) Fix ids; a file that was not there is removed.
+void applyIdFiles(const std::vector<IdFileChange>& changes, bool after) {
+    std::error_code ec;
+    for (const IdFileChange& c : changes) {
+        const std::optional<std::string>& want = after ? c.after : c.before;
+        const fs::path p(c.path);
+        if (!want) {
+            fs::remove(p, ec);
+            continue;
+        }
+        fs::create_directories(p.parent_path(), ec);
+        std::ofstream(p, std::ios::binary | std::ios::trunc) << *want;
+    }
 }
 
 } // namespace

@@ -46,7 +46,7 @@ ParticleLibrary::Spot spotOf(const glm::mat4& world, float scale) {
 } // namespace
 
 prefab::Library& ScriptModule::prefabs() {
-    const std::string folder = gameFolder();
+    const std::string folder = projectFolder(); // the open project (KKE_PROJECT_DIR), where the editor saves
     m_prefabLib.setFolder(folder.empty() ? std::filesystem::path() : std::filesystem::path(folder) / "prefabs");
     if (m_prefabLib.names().empty() && m_prefabLib.problems().empty()) m_prefabLib.refresh();
     return m_prefabLib;

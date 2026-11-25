@@ -347,12 +347,12 @@ std::string gameName(Application& app) {
         if (const GameManifest m = currentProjectManifest(project); !m.title.empty()) return m.title;
     // A project opened from the launcher in the same program: its game.json's title (R9: a Blank project's root read
     // "Kreative Kompas Engine", the launcher's window title).
-    if (auto* scripts = app.getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) {
+    if (auto* scripts = app.getModule<ScriptModule>(); scripts && !scripts->projectFolder().empty()) {
         // Read once per folder (this runs every frame), again when game.json changes (a rename in Project settings).
         static std::string folder, title;
         static std::filesystem::file_time_type stamp;
         std::error_code ec;
-        const std::string now = scripts->gameFolder();
+        const std::string now = scripts->projectFolder();
         const auto changed = std::filesystem::last_write_time(std::filesystem::path(now) / "game.json", ec);
         if (now != folder || (!ec && changed != stamp)) {
             folder = now;
@@ -369,7 +369,7 @@ std::string gameName(Application& app) {
         return title;
     }
     if (auto* scripts = app.getModule<ScriptModule>()) {
-        const std::string n = std::filesystem::path(scripts->gameFolder()).filename().string();
+        const std::string n = std::filesystem::path(scripts->projectFolder()).filename().string();
         if (!n.empty() && n != "." && n != "..") return n;
     }
     return "game";
@@ -978,7 +978,7 @@ void EditorModule::registerCommands() {
     });
     add("problems.checkScripts", "Problems", "Check All Scripts", "", tb::ListCheck, "Check every Lua script of the game with the Lua checker and list the problems.", [this] {
         auto* scripts = m_app->getModule<ScriptModule>();
-        const std::string root = scripts ? scripts->gameFolder() : std::string();
+        const std::string root = scripts ? scripts->projectFolder() : std::string();
         const int files = root.empty() ? 0 : codeCheckFolder(code(), root);
         const DiagnosticCounts n = countDiagnostics(codeProblems(code()));
         m_status = "Checked " + std::to_string(files) + " script" + (files == 1 ? "" : "s") + ": " + std::to_string(n.errors) + " errors, " +
@@ -1079,7 +1079,7 @@ void EditorModule::registerCommands() {
             }
             project::HealthOptions options;
             options.fix = true; // the editor owns the folder: missing ids are made, as opening it does
-            const std::filesystem::path folder = scripts->gameFolder();
+            const std::filesystem::path folder = scripts->projectFolder();
             const project::HealthReport report = project::analyze(folder, options);
             auto log = log::get("ProjectHealth");
             for (const Diagnostic& d : report.findings) {
@@ -1203,7 +1203,7 @@ void EditorModule::problemsPanel() {
     // The Code tab's problems (open files and "Check scripts") come first: they are what a game maker fixes.
     {
         auto* scripts = m_app->getModule<ScriptModule>();
-        codeTick(code(), scripts ? scripts->gameFolder() : std::string());
+        codeTick(code(), scripts ? scripts->projectFolder() : std::string());
     }
     const std::vector<Diagnostic> codeRows = codeProblems(code());
     const DiagnosticCounts codeCounts = countDiagnostics(codeRows);
@@ -2636,7 +2636,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                                  "Open the group's own Lua script in the Code view, made the first time: it runs for everything in the group "
                                  "(models.inGroup lists them, groups inside included).")) {
                     const std::string file = attachGroupScript(gp);
-                    if (auto* sm = m_app->getModule<ScriptModule>(); sm && !file.empty()) openCode((std::filesystem::path(sm->gameFolder()) / file).string());
+                    if (auto* sm = m_app->getModule<ScriptModule>(); sm && !file.empty()) openCode((std::filesystem::path(sm->projectFolder()) / file).string());
                 }
             }
             // A group of models: save it as one prefab (a scene of its own, to place again or put in other prefabs).
@@ -2810,7 +2810,7 @@ bool EditorModule::openByKind(const std::string& path, std::string* error) {
 
 void EditorModule::filesView() {
     auto* scripts = m_app->getModule<ScriptModule>();
-    std::string root = scripts ? scripts->gameFolder() : std::string();
+    std::string root = scripts ? scripts->projectFolder() : std::string();
     // Opened from the Projects page or ./kke open: the project's own folder, scripts or not (task 227).
     if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) root = project;
     if (root.empty()) {
