@@ -1315,7 +1315,7 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     { // the hold for the pace (Kees 2026-11-25), eased so the hands don't jump between holds
         const float v = loco.groundSpeed(), walk = std::max(0.1f, m_holdWalk), run = std::max(walk + 0.1f, m_holdRun);
         const float want = v <= walk ? v / walk : 1.0f + std::min(1.0f, (v - walk) / (run - walk));
-        m_holdPace += glm::clamp(want - m_holdPace, -2.5f * dt, 2.5f * dt);
+        m_holdPace += glm::clamp(want - m_holdPace, -8.0f * dt, 8.0f * dt);
         m_twoHand.setHold(m_holdPace, m_holdFirstPerson);
     }
     carryClearOfWalls(loco, world, feet, dt);
