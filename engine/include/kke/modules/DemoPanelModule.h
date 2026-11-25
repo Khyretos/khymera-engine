@@ -291,6 +291,7 @@ private:
     bool m_crosshair = false, m_crosshairShown = false;
     bool m_dirty = true;
     std::chrono::steady_clock::time_point m_liveAt{}; // when the live text rows were last read (refresh)
+    uint64_t m_rowsWritten = 0, m_refreshFrames = 0; // KKE_ALLOC_STATS: rows rewritten since the last log line
     int m_fpsShown = 0; // pixels the panel was moved down for the frame-rate readout (0: not)
     size_t m_focus = SIZE_MAX; // none yet: the first time Active, the first row that does something
     ui::Document m_doc = nullptr;

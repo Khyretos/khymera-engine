@@ -7,6 +7,7 @@
 #include "DebugUi.h"
 #include "kke/DevTools.h"
 #include "kke/Log.h"
+#include "kke/Profiler.h"
 #include "kke/RmlTextSafety.h"
 #include "kke/UiPages.h"
 #include "kke/UiProfile.h"
@@ -917,6 +918,7 @@ void DemoPanelModule::refresh() {
             continue;
         }
         if (r.value && shown != r.shown) {
+            ++m_rowsWritten;
             r.shown = shown;
             if (r.kind == Row::Kind::Toggle) r.value.setClass("on", shown == "on");
             else r.value.setMarkup(shown);
@@ -927,6 +929,14 @@ void DemoPanelModule::refresh() {
             std::snprintf(pct, sizeof(pct), "%.2f%%", static_cast<double>(std::clamp(fill, 0.0f, 1.0f) * 100.0f));
             r.fill.setProperty("width", pct);
         }
+    }
+    // KKE_ALLOC_STATS=1: how many rows the panel rewrote (each rewrite makes RmlUi lay the panel out again), logged every 300 frames.
+    if (alloc::tracking() && ++m_refreshFrames >= 300) {
+        size_t visible = 0;
+        for (size_t i = 0; i < m_rows.size(); ++i) visible += m_rows[i].el && rowVisible(i);
+        log::get(name())->info("Panel rows rewritten a frame: {:.2f} ({} rows shown of {})", double(m_rowsWritten) / double(m_refreshFrames), visible, m_rows.size());
+        m_rowsWritten = 0;
+        m_refreshFrames = 0;
     }
     if (focusLost && m_state == State::Active) move(1);
 }

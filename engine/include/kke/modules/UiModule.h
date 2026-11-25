@@ -243,7 +243,8 @@ private:
     float m_navHeld[4] = {}, m_navRepeat[4] = {};
     float m_dpRatio = 1.0f;
     uint64_t m_allocPrompts = 0, m_allocHooks = 0, m_allocUpdate = 0; // KKE_ALLOC_STATS: where renderUi allocates
-    double m_msClasses = 0.0, m_msPrompts = 0.0, m_msHooks = 0.0, m_msUpdate = 0.0, m_msRender = 0.0; // KKE_ALLOC_STATS: where renderUi and renderOverlay spend their time (summed, ms)
+    double m_msClasses = 0.0, m_msPrompts = 0.0, m_msHooks = 0.0, m_msUpdate = 0.0, m_msRender = 0.0, m_msUpdateMax = 0.0;
+    uint32_t m_updateOver1 = 0, m_updateOver2 = 0; // frames whose RmlUi Update took over 1 ms and over 2 ms // KKE_ALLOC_STATS: where renderUi and renderOverlay spend their time (summed, ms)
     uint32_t m_allocFrames = 0;
     std::vector<std::pair<int, std::function<void()>>> m_beforeLayout; // addBeforeLayout
     int m_nextBeforeLayout = 1;

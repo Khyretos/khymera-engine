@@ -43,6 +43,7 @@
 #include <RmlUi/Core/Factory.h>
 
 #include <chrono>
+#include <functional>
 #include <filesystem>
 #include <system_error>
 #include <iostream>
@@ -739,7 +740,11 @@ void UiModule::renderUi() {
         m_msClasses += ms(tStart, t0);
         m_msPrompts += ms(t0, t1);
         m_msHooks += ms(t1, t2);
-        m_msUpdate += ms(t2, t3);
+        const double upd = ms(t2, t3);
+        m_msUpdate += upd;
+        m_msUpdateMax = std::max(m_msUpdateMax, upd);
+        m_updateOver1 += upd > 1.0;
+        m_updateOver2 += upd > 2.0;
         const uint64_t a3 = alloc::thisThread().count;
         m_allocPrompts += a1 - a0;
         m_allocHooks += a2 - a1;
@@ -750,6 +755,16 @@ void UiModule::renderUi() {
             const double n = double(m_allocFrames);
             log::get(name())->info("UI ms a frame: classes and sizes {:.3f}, prompts and touch {:.3f}, before-layout hooks {:.3f}, RmlUi Update (style, layout, text) {:.3f}, RmlUi Render {:.3f}",
                                    m_msClasses / n, m_msPrompts / n, m_msHooks / n, m_msUpdate / n, m_msRender / n);
+            log::get(name())->info("UI RmlUi Update: slowest {:.2f} ms, {} frames over 1 ms, {} over 2 ms (of {})", m_msUpdateMax, m_updateOver1, m_updateOver2, m_allocFrames);
+            size_t elements = 0; // RmlUi walks every element in every document each Update, shown or not
+            std::function<void(Rml::Element*)> count = [&](Rml::Element* e) {
+                ++elements;
+                for (int c = 0; c < e->GetNumChildren(true); ++c) count(e->GetChild(c));
+            };
+            for (int d = 0; d < m_state->context->GetNumDocuments(); ++d) count(m_state->context->GetDocument(d));
+            log::get(name())->info("UI elements in all documents: {} ({} documents)", elements, m_state->context->GetNumDocuments());
+            m_msUpdateMax = 0.0;
+            m_updateOver1 = m_updateOver2 = 0;
             m_msClasses = m_msPrompts = m_msHooks = m_msUpdate = m_msRender = 0.0;
             m_allocPrompts = m_allocHooks = m_allocUpdate = 0;
             m_allocFrames = 0;
