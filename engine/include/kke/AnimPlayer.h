@@ -82,6 +82,7 @@ struct AnimFade {
 // the state (destroy(), or a FromStart copy that has faded out).
 class AnimState {
 public:
+    // What makes the pose: one clip, a mixer of child states (by one parameter, by two, or by weights set by hand), or a custom PoseSource.
     enum class Kind : uint8_t { Clip, LinearMixer, Mixer2D, ManualMixer, Custom };
     // A custom state's pose: called once per update with the state's own
     // dt (already times its speed) while the state has weight. A whole
@@ -139,7 +140,9 @@ public:
     float targetWeight() const { return m_fade.to; }
     // True while a fade is under way.
     bool isFading() const { return m_fade.active(); }
+    // Sets the weight at once (stops a fade).
     void setWeight(float w) { m_fade.set(w); }
+    // Fades the weight to `w` over `seconds`, shaped by `curve`.
     void fadeTo(float w, float seconds, FadeCurve curve = FadeCurve::Linear) { m_fade.start(w, seconds, curve); }
 
     // ---- events: `name` when the normalized time passes `at` (0..1),
@@ -242,7 +245,9 @@ public:
     // The layer's own weight (fades like a state's). Playing on a layer
     // whose weight is 0 sets it to 1 (Animancer does the same).
     float weight() const { return m_fade.weight; }
+    // Sets the layer's weight at once (stops a fade).
     void setWeight(float w) { m_fade.set(w); }
+    // Fades the layer's weight to `w` over `seconds`, shaped by `curve`.
     void fadeTo(float w, float seconds, FadeCurve curve = FadeCurve::Linear) { m_fade.start(w, seconds, curve); }
     // Per-bone weights (kke::boneMask; empty = every bone). Layer 0 ignores it.
     std::vector<float> mask;
@@ -442,17 +447,29 @@ public:
     uint64_t updates() const { return m_updates; }
 
 private:
+    // A new state of `kind` (reusing a destroyed one's id); a non-empty `key` finds it later.
     AnimState* make(AnimState::Kind kind, const std::string& key);
+    // A keyless copy of `s` and its children at the same time and weight: the FromStart copy that fades out, reporting no events.
     AnimState* copyOf(const AnimState& s);
+    // Moves `s` onto layer `layer` (out of its old layer or mixer first).
     void attach(AnimState& s, int layer);
+    // Takes `s` out of its layer or its mixer.
     void detach(AnimState& s);
+    // Moves `s` (and its children) on by dt x its speed; fires the events it passes when `fireEvents`.
     void advance(AnimState& s, float dt, bool fireEvents);
+    // A mixer's child weights from its parameter(s), read from the bound player parameters first.
     void computeMix(AnimState& s);
+    // The pose of `s` into `out`; `reference` gives the pose an additive layer subtracts (frame 0, or the rest pose). `depth` picks the scratch poses.
     void evaluate(AnimState& s, Pose& out, int depth, bool reference);
+    // The root motion `s` made in the last update: a clip's own, a custom state's TravelSource, a mixer's weighted sum.
     glm::vec3 travel(const AnimState& s) const;
+    // Puts `s` and its synced children at normalized time `normalized`.
     void syncTo(AnimState& s, float normalized, bool fireEvents);
+    // Records the events (and the end event of a top-level state) passed between normalized times `before` and `after`.
     void fireEvents(AnimState& s, float before, float after);
+    // The fade time in seconds for playing `to`: `how.fade`, times the clip's length at its speed in a normalized mode.
     float fadeFor(const AnimState& to, const AnimPlay& how) const;
+    // Working pose number `i` (made on first use).
     Pose& scratch(size_t i);
 
     const AnimationSet* m_set;
@@ -461,6 +478,7 @@ private:
     std::unordered_map<std::string, int> m_keys;
     std::vector<std::unique_ptr<AnimLayer>> m_layers;
     std::unordered_map<std::string, float> m_params;
+    // A parameter easing toward `target` (smoothParameter): a bigger `rate` gets there faster.
     struct Smooth { float target, rate; };
     std::unordered_map<std::string, Smooth> m_smooth;
     std::vector<AnimTransition> m_transitions;

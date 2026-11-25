@@ -214,8 +214,8 @@ struct HitEvent {
 
 // One fighter: its health, stamina, and which phase of an attack or defence it is in.
 class Combatant {
-// What a fighter is doing: idle, winding up, striking, recovering, stunned, dodging, knocked down or dead.
 public:
+    // What a fighter is doing: idle, winding up, striking, recovering, stunned, dodging, knocked down or dead.
     enum class State : uint8_t { Idle, Windup, Active, Recovery, Stunned, Dodging, Knockdown, Dead };
 
     Combatant(CombatantId id, int team, const CombatStats& stats);
@@ -260,7 +260,9 @@ public:
     float strikeScale() const { return m_strikeScale; }
     // True when strike volumes are set.
     bool hasStrikeVolumes() const { return !m_volumes.empty(); }
+    // The strike volumes set for this step (empty = the strike sphere is used).
     const std::vector<Capsule>& strikeVolumes() const { return m_volumes; }
+    // Where the same volumes were last step: the start of this step's sweep (equal to strikeVolumes() after a change of count).
     const std::vector<Capsule>& strikeVolumesBefore() const { return m_volumesBefore; }
 
     // ---- actions (false = not now: busy, stunned, down or tired)
@@ -360,7 +362,9 @@ public:
     void markHit(CombatantId target) { m_hitThisSwing.push_back(target); }
 
 private:
+    // Switches to state `s` and restarts the time spent in it.
     void enter(State s);
+    // Takes `stamina` (never below 0) and restarts the wait before it refills.
     void spend(float stamina);
 
     CombatantId m_id;
@@ -463,12 +467,15 @@ public:
     const std::vector<Recoil>& recoilsLastStep() const { return m_recoils; }
 
 private:
+    // Re-sorts the living fighters into the grid by the cell their feet stand in.
     void rebuildGrid();
+    // One number for grid cell (x, z): x in the high 32 bits, z in the low.
     long long cellKey(int x, int z) const { return (static_cast<long long>(x) << 32) ^ static_cast<unsigned int>(z); }
 
     float m_cell;
     std::vector<std::unique_ptr<Combatant>> m_all; // index = id - 1 (null = removed)
     std::vector<HitEvent> m_events;
+    // A fighter in the grid: its cell's key and its id.
     struct Cell { long long key; CombatantId id; };
     std::vector<Cell> m_grid; // sorted by key
     bool m_friendlyFire = false;
@@ -476,6 +483,7 @@ private:
     std::vector<Sweep> m_sweeps;
     WorldCheck m_worldCheck;
     std::vector<Recoil> m_recoils;
+    // A fighter a swing touched this step: when in the sweep (0..1), how far from the attacker, where, and which box.
     struct Candidate {
         CombatantId target = 0;
         float when = 0.0f, distance = 0.0f;
