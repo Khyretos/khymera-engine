@@ -10,6 +10,7 @@ tools/check_game runs it headless with a tape (keys play in the game frame writt
   weapons   keys 2 and 3 with J: the bow lets an arrow go, the spear thrusts (pictures at the start, the arrow, the thrust)
   locked    the hero starts beside the door with no coins, E: "The door is locked"
   won       the same with all five coins counted: E: "Level won!"
+  restart   the dungeon changes while the game runs: the game takes itself away and starts again, no error
   jumpkill  (side-scroller) the hero starts above a red bean and lands on it: red beans left 18 -> 17
 
 `locked`, `won` and `jumpkill` change the copy of the script in the temp folder by one line each (the hero's start, the coins already
@@ -86,8 +87,8 @@ def run(view, name, events, frames, shots, edit=None):
     print(f"{view} {name}: clean", flush=True)
 
 
-HERO = "local hero = twod.body { pos = d.start,"
-NEAR_DOOR = "local hero = twod.body { pos = d.exit + Vec(-0.8, 0),"
+HERO = "local hero = body { pos = d.start,"
+NEAR_DOOR = "local hero = body { pos = d.exit + Vec(-0.8, 0),"
 ALL_COINS = "local totalCoins, got = #coins, 0"
 try:
     views = a.views.split(",")
@@ -96,8 +97,10 @@ try:
         run(v, "weapons", [(40, "2", 2), (60, "j", 2), (90, "3", 2), (105, "j", 2)], 130, [("start", 30), ("arrow", 70), ("thrust", 112)])
         run(v, "locked", [(40, "e", 2)], 70, [("note", 60)], [(HERO, NEAR_DOOR)])
         run(v, "won", [(40, "e", 2)], 70, [("note", 60)], [(HERO, NEAR_DOOR), (ALL_COINS, "local totalCoins, got = #coins, #coins")])
+        # restart: the dungeon "changes" at frame 60 (the signature is made to differ in the temporary copy): the game must take itself away and build again, no error
+        run(v, "restart", [], 150, [("after", 140)], [("local function sign(d) return d.view", "local ticks = 0\nlocal function sign(d) ticks = ticks + 1; return (ticks > 120 and \"b\" or \"a\") .. d.view")])
         if v == "side-scroller":
-            run(v, "jumpkill", [], 120, [("before", 3), ("after", 100)], [(HERO, "local hero = twod.body { pos = d.enemies[1] + Vec(0, 4),")])
+            run(v, "jumpkill", [], 120, [("before", 3), ("after", 100)], [(HERO, "local hero = body { pos = d.enemies[1] + Vec(0, 4),")])
     print(f"lesson 5: all three views ran clean; pictures in {out}")
 finally:
     shutil.rmtree(tmp / "unused", ignore_errors=True)

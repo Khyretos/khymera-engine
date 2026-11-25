@@ -5,7 +5,7 @@ This is the game from lessons 2, 3 and 4 as **one script for all three views**. 
 only when you have **all five** and press ++e++. In the side view you can also beat a red bean by **jumping on its head**. The art is Kenney's *Scribble Dungeons* and *Scribble Platformer* (CC0); the
 credit is on the screen.
 
-To change the view later: 2D panel > Dungeon > **View** > pick another > **Make dungeon** > **Save**. The script does not change; it reads the view from the dungeon.
+To change the view later: 2D panel > Dungeon > **View** > pick another > **Make dungeon** > **Save**. The script does not change; it reads the view from the dungeon, and when the dungeon changes the game rebuilds itself.
 
 You start from a **Blank** project and finish with the **Scribble Dungeon** kit.
 
@@ -85,12 +85,24 @@ local function start(d)                         -- d: the dungeon: view, start, 
   local ppu = iso and 32 or 64                  -- screen pixels in one world unit: the 64 pixel pictures are drawn 1 to 1
   twod.pixelsPerUnit(ppu)
   local k = iso and 1.4 or 1.0                  -- pictures are a little bigger on the diamond
+```
+
+### Piece 4: keeping track of what the game makes
+
+The game notes every picture (`sprite`) and every body (`body`) it makes in the list `made`. The last line, `screen`, says where a point of the dungeon is drawn: on the diamond in the isometric view, as it is in the others. When you make the dungeon again with another view or seed, the game takes all of them away and builds itself again for the new dungeon; without the list the old bean would stay where the old dungeon put it.
+
+```lua
+  -- Everything this game makes is noted, so it can all be taken away when the dungeon is made again (a new view, a new seed).
+  local made = { sprites = {}, bodies = {} }
+  local function sprite(o) local id = twod.sprite(o); made.sprites[#made.sprites + 1] = id; return id end
+  local function body(o) local id = twod.body(o); made.bodies[#made.bodies + 1] = id; return id end
+  local alive = true                            -- false once taken away: a hook that is still running this frame stops at once
 
   -- Where a point of the dungeon's flat grid is drawn: in the isometric view on the diamond, in the others where it is.
   local function screen(p) if iso then return twod.isoScreen("dungeon", p) end return p end
 ```
 
-### Piece 4: the pictures
+### Piece 5: the pictures
 
 `picture` loads one Kenney picture under a name. `smooth = true` blends its dots, right for hand-drawn art.
 
@@ -108,16 +120,16 @@ local function start(d)                         -- d: the dungeon: view, start, 
   picture("door", "kenney/tile_door.png")
 ```
 
-### Piece 5: the bean, the hand and the three weapons
+### Piece 6: the bean, the hand and the three weapons
 
 The hero is a **body** that cannot walk through walls. `gravity = side and 1 or 0`: gravity only in the side view; from above or on the diamond nothing falls. The picture is placed with `screen(...)`. The three weapons are a list; each has a `reach` (how far it hits) and a `width` (how wide). The bow has no reach: it shoots arrows.
 
 ```lua
   -- The hero: a body that cannot walk through walls (gravity only in the side view) and the bean picture that follows it.
   local size = side and Vec(0.7, 1.0) or Vec(0.7, 0.7)
-  local hero = twod.body { pos = d.start, size = size, gravity = side and 1 or 0 }
-  local heroSprite = twod.sprite { atlas = "hero", pos = screen(d.start), size = Vec(0, 1.0 * k), z = 3 }
-  local hand = twod.sprite { atlas = "hand", pos = screen(d.start), size = Vec(0, 0.3 * k), z = 5 }
+  local hero = body { pos = d.start, size = size, gravity = side and 1 or 0 }
+  local heroSprite = sprite { atlas = "hero", pos = screen(d.start), size = Vec(0, 1.0 * k), z = 3 }
+  local hand = sprite { atlas = "hand", pos = screen(d.start), size = Vec(0, 0.3 * k), z = 5 }
   local weapons = {
     { name = "Sword", atlas = "sword", size = Vec(0, 0.8 * k), reach = 1.2, width = 0.8 },
     { name = "Bow", atlas = "bow", size = Vec(0, 1.1 * k), reach = 0 },
@@ -125,12 +137,12 @@ The hero is a **body** that cannot walk through walls. `gravity = side and 1 or 
   }
   local current = 1
   for i, w in ipairs(weapons) do
-    w.sprite = twod.sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
+    w.sprite = sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == current })      -- only the weapon in hand shows
   end
 ```
 
-### Piece 6: the red beans
+### Piece 7: the red beans
 
 A `for` loop does the same for every red bean the dungeon placed: two in every room.
 
@@ -138,24 +150,24 @@ A `for` loop does the same for every red bean the dungeon placed: two in every r
   -- The red beans: two in every room, from the dungeon. Each is a body with a picture that follows it.
   local enemies = {}
   for i, p in ipairs(d.enemies) do
-    local body = twod.body { pos = p, size = size, gravity = side and 1 or 0 }
-    enemies[i] = { body = body, sprite = twod.sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
+    local body = body { pos = p, size = size, gravity = side and 1 or 0 }
+    enemies[i] = { body = body, sprite = sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
   end
 ```
 
-### Piece 7: the coins and the door
+### Piece 8: the coins and the door
 
 Five coins and the door at the exit. In the side view the door is lifted a little so it stands on the floor.
 
 ```lua
   -- The coins: five, from the dungeon. The door: where the dungeon says the exit is.
   local coins = {}
-  for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = twod.sprite { atlas = "coin", pos = screen(p), size = Vec(0, 0.6 * k), z = 1 } } end
+  for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = sprite { atlas = "coin", pos = screen(p), size = Vec(0, 0.6 * k), z = 1 } } end
   local totalCoins, got = #coins, 0
-  twod.sprite { atlas = "door", pos = screen(d.exit) + Vec(0, side and 0.4 or (iso and 0.5 or 0)), size = Vec(0, 1.5 * k), z = 0 }
+  sprite { atlas = "door", pos = screen(d.exit) + Vec(0, side and 0.4 or (iso and 0.5 or 0)), size = Vec(0, 1.5 * k), z = 0 }
 ```
 
-### Piece 8: the keys
+### Piece 9: the keys
 
 **A D W S** walk (in the side view only **A** and **D**), **Space** jumps in the side view, **1 2 3** pick the sword, the bow or the spear, **J** attacks, **E** uses the door. The last words (`dpad_left`...) are the same actions on a game controller.
 
@@ -173,7 +185,7 @@ Five coins and the door at the exit. In the side view the door is lifted a littl
   input.define("use.exit", "Use the door", "E", "y")
 ```
 
-### Piece 9: the words on the screen
+### Piece 10: the words on the screen
 
 A second little page: the top line (weapon, coins, red beans left), a red note line, the label above the door and Kenney's credit.
 
@@ -193,7 +205,7 @@ A second little page: the top line (weapon, coins, red beans left), a red note l
   </body></rml>]])
 ```
 
-### Piece 10: the things we remember
+### Piece 11: the things we remember
 
 `speed` is how fast the bean walks and `jump` how hard it jumps. `facing` is which way it looks. `swing` times the sword. `won` becomes true at the end. `beat(e)`: a beaten red bean loses its picture and its body is parked far away. `near(a, b, r)` asks whether two points are closer than `r`. `drawnAngle` turns a direction of the flat grid into the angle a picture must turn to point that way *as drawn*: on the diamond the same direction looks different.
 
@@ -219,12 +231,13 @@ A second little page: the top line (weapon, coins, red beans left), a red note l
   end
 ```
 
-### Piece 11: every frame: walking, jumping and choosing a weapon
+### Piece 12: every frame: walking, jumping and choosing a weapon
 
 `hook.Add("Tick", ...)` runs again and again; `dt` is the tiny time since the last time. The keys make `want`, a little arrow of where the player wants to go. In the side view the sideways speed is set and the up and down speed is left to gravity, and a jump is allowed only when `twod.state(hero).ground` says the bean stands on something. Everywhere else both speeds are set. Keys 1, 2 and 3 swap the weapon.
 
 ```lua
   hook.Add("Tick", "dungeon_game", function(dt)
+    if not alive then return end
     -- Walking: the arrow keys the player holds make a little arrow, `want`; the side view only walks left and right.
     local want = Vec(0, 0)
     if input.held("move.left") then want.x = want.x - 1 end
@@ -246,7 +259,7 @@ A second little page: the top line (weapon, coins, red beans left), a red note l
     for i, w in ipairs(weapons) do twod.set(w.sprite, { visible = i == current }) end
 ```
 
-### Piece 12: attacking: the sword, the bow and the spear
+### Piece 13: attacking: the sword, the bow and the spear
 
 J starts a swing that lasts 0.3 seconds. The bow also lets an arrow go. The spear's hand reaches out and back (`thrust`). Then the hand and the weapon are put in front of the bean, turned the way it looks; the sword's angle sweeps across during the swing. The side view draws them its own way: the sword and bow flip to face left, the spear lies flat.
 
@@ -257,7 +270,7 @@ J starts a swing that lasts 0.3 seconds. The bow also lets an arrow go. The spea
     -- Attack: the sword swings and the spear thrusts in front of the hero; the bow lets an arrow fly the way he looks.
     if input.pressed("weapon.attack") and swing <= 0 and not won then
       swing = 0.3
-      if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 0.8 * k), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.2 } end
+      if current == 2 then arrows[#arrows + 1] = { sprite = sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 0.8 * k), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.2 } end
     end
     local t = swing > 0 and (0.3 - swing) / 0.3 or 0
     if swing > 0 then swing = swing - dt end
@@ -276,7 +289,7 @@ J starts a swing that lasts 0.3 seconds. The bow also lets an arrow go. The spea
     end
 ```
 
-### Piece 13: hitting the red beans, and the arrows
+### Piece 14: hitting the red beans, and the arrows
 
 For every red bean still alive: the sword or the spear hits it if it is *ahead* of the bean (`along`, how far in front) and not too far to the side (`across`); in the side view landing on its head beats it too (`vy` below zero: falling) and you bounce. An arrow hits what it flies into and stops at a wall. A red bean that sees the hero (closer than 5.5) walks towards him; in the side view only sideways.
 
@@ -317,9 +330,9 @@ For every red bean still alive: the sword or the spear hits it if it is *ahead* 
     end
 ```
 
-### Piece 14: coins, the door and the 5-coin rule, and the camera
+### Piece 15: coins, the door and the 5-coin rule, and the camera
 
-Walking into a coin removes it and adds one to `got`. The door only opens with every coin: `missing` is how many are left; E with some missing shows a hint for 2.5 seconds, with none missing it sets `won`. The note says "Need 2 more coins", "The door is locked..." or "Level won!". The last lines put the camera on the bean (a little above it in the side view) and the "Exit (E)" label above the door.
+Walking into a coin removes it and adds one to `got`. The door only opens with every coin: `missing` is how many are left; E with some missing shows a hint for 2.5 seconds, with none missing it sets `won`. The note says "Need 2 more coins", "The door is locked..." or "Level won!". The camera goes on the bean (a little above it in the side view) and the "Exit (E)" label above the door. The last lines are what `start` hands back: a little function that takes everything away again (pictures removed, bodies parked far away, the screen page closed) when the dungeon is made again.
 
 ```lua
     -- Coins: walk into one.
@@ -350,23 +363,32 @@ Walking into a coin removes it and adds one to `got`. The door only opens with e
     ui.property(hud, "exit", "margin-top", string.format("%.1fpx", -(door.y + (side and 1.6 or (iso and 1.9 or 1.0)) - cam.y) * ppu - 10))
     twod.camera(cam.x, cam.y, 10)
   end)
+
+  return function()                              -- take everything away: the dungeon was made again
+    alive = false
+    hook.Remove("Tick", "dungeon_game")
+    for _, id in ipairs(made.sprites) do twod.remove(id) end
+    for _, id in ipairs(made.bodies) do twod.position(id, -1000, -1000); twod.velocity(id, 0, 0) end   -- twod.remove can not take a body away
+    ui.close(hud)
+  end
 end
 ```
 
-### Piece 15: starting the game
+### Piece 16: starting the game, and starting it again
 
-A last little hook waits every frame until the dungeon exists, then closes the waiting message and calls `start(d)` once.
+A last little hook looks at the dungeon every frame. The moment there is one it closes the waiting message and calls `start(d)`. It remembers a `signature` (the view, where you start and where the door is, how many coins); when you make the dungeon again and the signature changes, it calls the old game's clean-up function and starts a new game for the new dungeon.
 
 ```lua
-local started = false
+-- The game starts the moment a dungeon exists, and starts again whenever the dungeon changes (the 2D panel's Make dungeon with another View).
+local cleanup, signature
+local function sign(d) return d.view .. ":" .. d.start.x .. "," .. d.start.y .. ":" .. d.exit.x .. "," .. d.exit.y .. ":" .. #d.coins end
 hook.Add("Tick", "dungeon_wait", function()
-  if started then return end
   local d = twod.dungeon("dungeon")
-  if d then
-    started = true
-    ui.close(waiting)
-    start(d)
-  end
+  if not d or sign(d) == signature then return end
+  if cleanup then cleanup() end
+  if waiting then ui.close(waiting); waiting = nil end
+  signature = sign(d)
+  cleanup = start(d)
 end)
 ```
 
@@ -440,7 +462,7 @@ The same message shape (`attempt to call a nil value (field 'xxx')`) always mean
 
 ## What you have
 
-The whole game as one script of about 210 lines and a dungeon made in the 2D panel, playable in three views. Save it as a kit with **File > Export as starter kit**. **[theory]** for the clicks; proven for the script.
+The whole game as one script of about 220 lines and a dungeon made in the 2D panel, playable in three views. Save it as a kit with **File > Export as starter kit**. **[theory]** for the clicks; proven for the script.
 
 ## What is not there yet (so you are not surprised)
 
@@ -471,6 +493,12 @@ local function start(d)                         -- d: the dungeon: view, start, 
   twod.pixelsPerUnit(ppu)
   local k = iso and 1.4 or 1.0                  -- pictures are a little bigger on the diamond
 
+  -- Everything this game makes is noted, so it can all be taken away when the dungeon is made again (a new view, a new seed).
+  local made = { sprites = {}, bodies = {} }
+  local function sprite(o) local id = twod.sprite(o); made.sprites[#made.sprites + 1] = id; return id end
+  local function body(o) local id = twod.body(o); made.bodies[#made.bodies + 1] = id; return id end
+  local alive = true                            -- false once taken away: a hook that is still running this frame stops at once
+
   -- Where a point of the dungeon's flat grid is drawn: in the isometric view on the diamond, in the others where it is.
   local function screen(p) if iso then return twod.isoScreen("dungeon", p) end return p end
 
@@ -488,9 +516,9 @@ local function start(d)                         -- d: the dungeon: view, start, 
 
   -- The hero: a body that cannot walk through walls (gravity only in the side view) and the bean picture that follows it.
   local size = side and Vec(0.7, 1.0) or Vec(0.7, 0.7)
-  local hero = twod.body { pos = d.start, size = size, gravity = side and 1 or 0 }
-  local heroSprite = twod.sprite { atlas = "hero", pos = screen(d.start), size = Vec(0, 1.0 * k), z = 3 }
-  local hand = twod.sprite { atlas = "hand", pos = screen(d.start), size = Vec(0, 0.3 * k), z = 5 }
+  local hero = body { pos = d.start, size = size, gravity = side and 1 or 0 }
+  local heroSprite = sprite { atlas = "hero", pos = screen(d.start), size = Vec(0, 1.0 * k), z = 3 }
+  local hand = sprite { atlas = "hand", pos = screen(d.start), size = Vec(0, 0.3 * k), z = 5 }
   local weapons = {
     { name = "Sword", atlas = "sword", size = Vec(0, 0.8 * k), reach = 1.2, width = 0.8 },
     { name = "Bow", atlas = "bow", size = Vec(0, 1.1 * k), reach = 0 },
@@ -498,22 +526,22 @@ local function start(d)                         -- d: the dungeon: view, start, 
   }
   local current = 1
   for i, w in ipairs(weapons) do
-    w.sprite = twod.sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
+    w.sprite = sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == current })      -- only the weapon in hand shows
   end
 
   -- The red beans: two in every room, from the dungeon. Each is a body with a picture that follows it.
   local enemies = {}
   for i, p in ipairs(d.enemies) do
-    local body = twod.body { pos = p, size = size, gravity = side and 1 or 0 }
-    enemies[i] = { body = body, sprite = twod.sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
+    local body = body { pos = p, size = size, gravity = side and 1 or 0 }
+    enemies[i] = { body = body, sprite = sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
   end
 
   -- The coins: five, from the dungeon. The door: where the dungeon says the exit is.
   local coins = {}
-  for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = twod.sprite { atlas = "coin", pos = screen(p), size = Vec(0, 0.6 * k), z = 1 } } end
+  for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = sprite { atlas = "coin", pos = screen(p), size = Vec(0, 0.6 * k), z = 1 } } end
   local totalCoins, got = #coins, 0
-  twod.sprite { atlas = "door", pos = screen(d.exit) + Vec(0, side and 0.4 or (iso and 0.5 or 0)), size = Vec(0, 1.5 * k), z = 0 }
+  sprite { atlas = "door", pos = screen(d.exit) + Vec(0, side and 0.4 or (iso and 0.5 or 0)), size = Vec(0, 1.5 * k), z = 0 }
 
   -- The controls: rebindable in the game's settings.
   input.define("move.left", "Walk left", "A", "dpad_left")
@@ -562,6 +590,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
   end
 
   hook.Add("Tick", "dungeon_game", function(dt)
+    if not alive then return end
     -- Walking: the arrow keys the player holds make a little arrow, `want`; the side view only walks left and right.
     local want = Vec(0, 0)
     if input.held("move.left") then want.x = want.x - 1 end
@@ -588,7 +617,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
     -- Attack: the sword swings and the spear thrusts in front of the hero; the bow lets an arrow fly the way he looks.
     if input.pressed("weapon.attack") and swing <= 0 and not won then
       swing = 0.3
-      if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 0.8 * k), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.2 } end
+      if current == 2 then arrows[#arrows + 1] = { sprite = sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 0.8 * k), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.2 } end
     end
     local t = swing > 0 and (0.3 - swing) / 0.3 or 0
     if swing > 0 then swing = swing - dt end
@@ -669,16 +698,25 @@ local function start(d)                         -- d: the dungeon: view, start, 
     ui.property(hud, "exit", "margin-top", string.format("%.1fpx", -(door.y + (side and 1.6 or (iso and 1.9 or 1.0)) - cam.y) * ppu - 10))
     twod.camera(cam.x, cam.y, 10)
   end)
+
+  return function()                              -- take everything away: the dungeon was made again
+    alive = false
+    hook.Remove("Tick", "dungeon_game")
+    for _, id in ipairs(made.sprites) do twod.remove(id) end
+    for _, id in ipairs(made.bodies) do twod.position(id, -1000, -1000); twod.velocity(id, 0, 0) end   -- twod.remove can not take a body away
+    ui.close(hud)
+  end
 end
 
-local started = false
+-- The game starts the moment a dungeon exists, and starts again whenever the dungeon changes (the 2D panel's Make dungeon with another View).
+local cleanup, signature
+local function sign(d) return d.view .. ":" .. d.start.x .. "," .. d.start.y .. ":" .. d.exit.x .. "," .. d.exit.y .. ":" .. #d.coins end
 hook.Add("Tick", "dungeon_wait", function()
-  if started then return end
   local d = twod.dungeon("dungeon")
-  if d then
-    started = true
-    ui.close(waiting)
-    start(d)
-  end
+  if not d or sign(d) == signature then return end
+  if cleanup then cleanup() end
+  if waiting then ui.close(waiting); waiting = nil end
+  signature = sign(d)
+  cleanup = start(d)
 end)
 ```
