@@ -535,6 +535,11 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f) {
                 for (size_t b = 0; b < now.size(); ++b)
                     if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "lowerarm_l" || d.bodies[b].name == "upperarm_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
                         std::printf(" %s y %.2f z %.2f |", d.bodies[b].name.c_str(), double(now[b][3].y), double(now[b][3].z));
+                {
+                    const auto dr = r.drive();
+                    const size_t pb = static_cast<size_t>(d.findBody("pelvis")), cb = static_cast<size_t>(d.findBody("calf_l"));
+                    if (dr.targets.size() > cb) std::printf(" | target pelvis y %.2f z %.2f calf y %.2f z %.2f assist %.2f", double(dr.targets[pb][3].y), double(dr.targets[pb][3].z), double(dr.targets[cb][3].y), double(dr.targets[cb][3].z), double(dr.assist));
+                }
                 std::printf("\n");
             }
         }
