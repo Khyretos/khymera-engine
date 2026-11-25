@@ -183,6 +183,7 @@ set(ENGINE_SOURCES
     src/WorldStream.cpp
     src/Weather.cpp
     src/AnimRig.cpp
+    src/BoneAutoMap.cpp
     src/animation/procedural/FootPlacer.cpp
     src/BodyShape.cpp
     src/BodyMeasure.cpp

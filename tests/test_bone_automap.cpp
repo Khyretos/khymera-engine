@@ -1,0 +1,161 @@
+#include "kke/BoneAutoMap.h"
+
+#include <gtest/gtest.h>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <functional>
+#include <string>
+#include <vector>
+
+using kke::ModelData;
+
+namespace {
+
+glm::mat4 at(float x, float y, float z) { return glm::translate(glm::mat4(1.0f), glm::vec3(x, y, z)); }
+
+struct Rig {
+    ModelData model;
+    std::vector<std::string> truth; // per bone: the slot it should get ("" = none)
+    // Adds a bone named by `name(slot)`; `slot` is what it really is.
+    int add(const std::string& slot, int parent, const glm::mat4& local, const std::function<std::string(const std::string&, int)>& name) {
+        kke::ModelBone b;
+        b.parent = parent;
+        b.localRest = local;
+        b.name = name(slot, int(model.bones.size()));
+        model.bones.push_back(b);
+        truth.push_back(slot);
+        return int(model.bones.size()) - 1;
+    }
+};
+
+// A T-pose person facing +Z (left at +X): root, pelvis 0.95 m up, legs, three spine bones, neck, head, arms with or without
+// clavicles, a fan of three finger bones on each hand and a "leaf" marker on each foot. `facing` -1 turns it to face -Z.
+Rig person(const std::function<std::string(const std::string&, int)>& name, bool clavicles = true, float facing = 1.0f) {
+    Rig r;
+    const int root = r.add("root", -1, glm::mat4(1.0f), name);
+    const int pelvis = r.add("pelvis", root, at(0, 0.95f, 0), name);
+    for (float side : { 1.0f, -1.0f }) {
+        const std::string s = side > 0 ? "_l" : "_r";
+        const float x = 0.09f * side * facing;
+        const int thigh = r.add("thigh" + s, pelvis, at(x, -0.05f, 0), name);
+        const int calf = r.add("calf" + s, thigh, at(0, -0.44f, 0), name);
+        const int foot = r.add("foot" + s, calf, at(0, -0.42f, 0), name);
+        const int ball = r.add("ball" + s, foot, at(0, -0.04f, 0.12f * facing), name);
+        r.add("", ball, at(0, 0, 0.06f * facing), name); // an end marker
+    }
+    const int s1 = r.add("spine_01", pelvis, at(0, 0.1f, 0), name);
+    const int s2 = r.add("spine_02", s1, at(0, 0.12f, 0), name);
+    const int s3 = r.add("spine_03", s2, at(0, 0.14f, 0), name);
+    const int neck = r.add("neck_01", s3, at(0, 0.2f, 0), name);
+    const int head = r.add("head", neck, at(0, 0.1f, 0), name);
+    r.add("", head, at(0, 0.18f, 0), name); // the top of the head
+    for (float side : { 1.0f, -1.0f }) {
+        const std::string s = side > 0 ? "_l" : "_r";
+        const float x = side * facing;
+        int parent = s3;
+        if (clavicles) parent = r.add("clavicle" + s, s3, at(0.04f * x, 0.17f, 0), name);
+        const int upper = r.add("upperarm" + s, parent, at(0.14f * x, clavicles ? 0.0f : 0.17f, 0), name);
+        const int lower = r.add("lowerarm" + s, upper, at(0.3f * x, 0, 0), name);
+        const int hand = r.add("hand" + s, lower, at(0.26f * x, 0, 0), name);
+        for (int f = 0; f < 3; ++f) r.add("", hand, at(0.07f * x, 0, 0.02f * float(f - 1)), name); // fingers
+    }
+    return r;
+}
+
+std::string honest(const std::string& slot, int) { return slot; }
+std::string blind(const std::string&, int index) { return "Bone" + std::to_string(index); }
+
+} // namespace
+
+TEST(BoneAutoMap, NamesAloneMapARigWhoseNamesSayWhatTheyAre) {
+    const Rig r = person(honest);
+    const kke::SlotMap m = kke::autoMapHumanoid(r.model);
+    EXPECT_TRUE(m.complete());
+    EXPECT_EQ(m.shaped, 0);
+    EXPECT_GE(m.named, 20);
+}
+
+TEST(BoneAutoMap, TheShapeMapsARigWithNoUsefulNames) {
+    const Rig r = person(blind);
+    const kke::SlotMap m = kke::autoMapHumanoid(r.model);
+    EXPECT_TRUE(m.complete()) << m.missing.size() << " core slots missing";
+    EXPECT_EQ(m.named, 0);
+    EXPECT_GE(m.shaped, 20);
+    // The same slots the names would give, apart from "root", the pelvis' parent, and the end markers and fingers.
+    for (size_t i = 0; i < r.truth.size(); ++i) {
+        const std::string& want = r.truth[i];
+        if (want.empty() || want == "root" || want.rfind("ball", 0) == 0 || want.rfind("spine_0", 0) == 0) continue;
+        EXPECT_EQ(m.slotOf[i], want) << "bone " << i;
+    }
+    EXPECT_GE(m.boneOf("spine_01"), 0);
+    EXPECT_EQ(m.byShape[size_t(m.boneOf("hand_l"))], 1);
+}
+
+TEST(BoneAutoMap, LeftAndRightFollowWhichWayTheRigFaces) {
+    const Rig r = person(blind, true, -1.0f); // faces -Z (UAL's mannequin), its left at -X
+    kke::SlotMapOptions o;
+    o.forward = glm::vec3(0, 0, -1);
+    const kke::SlotMap m = kke::autoMapHumanoid(r.model, {}, o);
+    EXPECT_TRUE(m.complete());
+    const int l = m.boneOf("hand_l");
+    ASSERT_GE(l, 0);
+    EXPECT_EQ(r.truth[size_t(l)], "hand_l"); // the bone really on the character's left
+    // Told it faces +Z, the same rig comes out mirrored: the other bone is "left".
+    const kke::SlotMap wrong = kke::autoMapHumanoid(r.model);
+    EXPECT_NE(wrong.boneOf("hand_l"), l);
+}
+
+TEST(BoneAutoMap, ArmsWithoutAClavicleStartAtTheUpperArm) {
+    const Rig r = person(blind, false);
+    const kke::SlotMap m = kke::autoMapHumanoid(r.model);
+    EXPECT_TRUE(m.complete());
+    EXPECT_EQ(m.boneOf("clavicle_l"), -1);
+    const int upper = m.boneOf("upperarm_l");
+    ASSERT_GE(upper, 0);
+    EXPECT_EQ(r.truth[size_t(upper)], "upperarm_l");
+}
+
+TEST(BoneAutoMap, ANamedBoneKeepsItsNameAndTheShapeFillsTheRest) {
+    // Only the hands carry their names; everything else is blind.
+    const Rig r = person([](const std::string& slot, int index) { return slot.rfind("hand", 0) == 0 ? slot : "Bone" + std::to_string(index); });
+    const kke::SlotMap m = kke::autoMapHumanoid(r.model);
+    EXPECT_TRUE(m.complete());
+    EXPECT_EQ(m.named, 2);
+    EXPECT_EQ(m.byShape[size_t(m.boneOf("hand_l"))], 0);
+    EXPECT_EQ(m.byShape[size_t(m.boneOf("thigh_l"))], 1);
+}
+
+TEST(BoneAutoMap, NamesOnlyDoesNotGuess) {
+    const Rig r = person(blind);
+    kke::SlotMapOptions o;
+    o.namesOnly = true;
+    const kke::SlotMap m = kke::autoMapHumanoid(r.model, {}, o);
+    EXPECT_FALSE(m.complete());
+    EXPECT_EQ(m.shaped, 0);
+}
+
+TEST(BoneAutoMap, AFourLeggedRigIsNotMadeIntoAPerson) {
+    // A spine along Z with a leg pair at each end and a head: no pelvis with legs down and a spine up.
+    ModelData model;
+    auto add = [&](const std::string& name, int parent, const glm::mat4& local) {
+        kke::ModelBone b;
+        b.name = name;
+        b.parent = parent;
+        b.localRest = local;
+        model.bones.push_back(b);
+        return int(model.bones.size()) - 1;
+    };
+    const int root = add("root", -1, at(0, 0.6f, 0));
+    const int back = add("b0", root, at(0, 0, -0.4f));
+    const int front = add("b1", root, at(0, 0, 0.4f));
+    for (int end : { back, front })
+        for (float side : { 0.12f, -0.12f }) {
+            const int u = add("u", end, at(side, 0, 0));
+            const int l = add("l", u, at(0, -0.3f, 0));
+            add("f", l, at(0, -0.3f, 0));
+        }
+    add("head", front, at(0, 0.1f, 0.3f));
+    const kke::SlotMap m = kke::autoMapHumanoid(model);
+    EXPECT_FALSE(m.complete());
+    EXPECT_EQ(m.boneOf("pelvis"), -1);
+}

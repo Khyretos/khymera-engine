@@ -403,6 +403,10 @@ pointed 5 to 6.2 degrees away from the clip without matching (the
 werewolf's arms rest 30 degrees off UAL's), 0.0 with it, and no foot
 moved. `PoseRetarget::restDifferenceDegrees()` says how much was matched.
 
+## Mapping a rig by shape: `kke/BoneAutoMap.h` (task 46d-0, part A)
+
+`matchBones` pairs bones by canonical name. For a rig whose names say nothing (an export that calls its bones `Bone12`, a rig from a tool the name tables do not know), `kke::autoMapHumanoid(model)` gives each bone a canonical slot (`pelvis`, `spine_01..05`, `neck_01`, `head`, and per side `clavicle`, `upperarm`, `lowerarm`, `hand`, `thigh`, `calf`, `foot`, `ball`) in two steps: by name first (`canonicalBoneName`, with aliases), then by the skeleton's shape: the pelvis is where the two legs and the spine split, the spine climbs to the chest, where the neck and an arm to each side leave, and which side is left comes from where the rig faces (`SlotMapOptions::forward`, +Z by default). The result says which bones the shape placed (`byShape`), and which core slots stay empty (`missing`): a four-legged rig is not forced into a person's slots. Tested on made-up skeletons (`tests/test_bone_automap.cpp`: names only, shape only, a mix, a rig facing -Z, arms without a clavicle, a four-legged rig). Not yet run on a real Mixamo, UAL or Synty file: the real-rig proof and the chain retargeter (part B) come next. Idea learned from Mesh2Motion's bone auto-map (MIT, github.com/Mesh2Motion/mesh2motion-app); no code copied.
+
 ## Motion capture: `kke/Mocap.h`
 
 Mocap libraries (CMU, Mixamo exports, Rokoko, Perception Neuron, Blender) ship
