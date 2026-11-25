@@ -646,13 +646,18 @@ void VulkanRenderer::destroySceneTarget(uint32_t frame) {
 }
 
 // Only this frame slot's target is touched, and beginFrame() already
-// waited on its fence, so nothing on the GPU still uses it.
+// waited on its fence, so this slot's own frame is finished. The other slot's frame may not be: it read this
+// slot's picture as "last frame" (shading rate, upscaler history) through descriptor sets that still name its views.
+// So a target that changes size is replaced only with the GPU idle (G51: the editor's layout reset resizes the
+// viewport in the first frames; the validation layer named the view, the descriptor set and the other slot's
+// command buffer). A resize is rare, so the wait costs nothing that shows.
 void VulkanRenderer::ensureSceneTarget(uint32_t frame) {
     createScenePass();
     VkExtent2D e = renderExtent();
     SceneTarget& t = m_sceneTargets[frame];
     if (t.framebuffer && t.extent.width == e.width && t.extent.height == e.height && (t.depthSampleView != VK_NULL_HANDLE) == m_depthReadable)
         return;
+    if (t.framebuffer) waitDeviceIdle(m_device->device());
     destroySceneTarget(frame);
     t.extent = e;
 
