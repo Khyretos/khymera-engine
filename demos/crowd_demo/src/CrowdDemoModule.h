@@ -107,6 +107,7 @@ private:
     void buildPanel();
     bool directCamera(kke::Camera& camera, float dt);
     void setView(View view);
+    const char* freeViewName() const; // the Free view's row in the camera lists
     void stepTown(float dt);
     // The living town (kke::LifeSim, docs/LIVING_TOWN.md): homes, jobs and days for the town's people.
     void startLife();

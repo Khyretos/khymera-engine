@@ -144,7 +144,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/C
 | Row | What |
 | --- | --- |
 | Scene | Town or Plane |
-| Camera | Fly over (round the town, dipping between the roofs), Street level (down a street at eye height), Plaza (town) / in the crowd (plane), Free (the engine's drone camera, also F4 or a controller's Share button: WASD or the left stick to fly level, Space/E and C/Q or the triggers up and down, Shift faster, right-drag or the right stick to turn, middle-drag to slide, wheel or d-pad up/down closer; it eases up to speed and glides to a stop, docs/INPUT.md "Drone camera"), Drone (the plane), Follow someone (the town) |
+| Camera | Fly over (round the town, dipping between the roofs), Street level (down a street at eye height), Plaza (town) / in the crowd (plane), Free (the engine's drone camera, also F4 or a controller's Share button: WASD or the left stick to fly level, Space/E and C/Q or the triggers up and down, Shift faster, right-drag or the right stick to turn, middle-drag to slide, wheel or d-pad up/down closer; it eases up to speed and glides to a stop, docs/INPUT.md "Drone camera". An exported game has no drone camera: the row reads Free camera and is an orbit camera, without F4), Drone (the plane), Follow someone (the town) |
 | FPS on screen | the big frame-rate number top left: off, frames a second, with frame time |
 | Frame | average and 95th percentile frame time against the 16.7 ms a 60 fps frame has, GPU time, the town's tick |
 | People | how many are in view at each level of detail, triangles, draw calls |

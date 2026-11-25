@@ -1505,7 +1505,7 @@ void CrowdDemoModule::init(kke::Application& app) {
     // switch town and plane, the d-pad or the number keys pick the camera.
     if (auto* c = app.getModule<kke::DemoControlsModule>()) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
-        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)", "A suburb block from above (town)" },
+        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", freeViewName(), "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)", "A suburb block from above (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick), or press {camera.drone}, and the drone camera takes over.", [this] { return m_drone && !m_drone->flying(); }); // no drone camera in an exported game: no hint
         // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
@@ -1870,6 +1870,11 @@ bool CrowdDemoModule::insideCamera(kke::Camera& camera) {
     }
     camera.target = camera.position + glm::normalize(look) * 3.0f;
     return true;
+}
+
+const char* CrowdDemoModule::freeViewName() const {
+    // An exported game carries no drone camera: Free is the orbit camera there, flown with the same keys.
+    return m_drone ? "Free: drone camera (F4)" : "Free camera";
 }
 
 void CrowdDemoModule::setView(View view) {
@@ -2653,7 +2658,7 @@ void CrowdDemoModule::buildPanel() {
     m_sceneChoice = static_cast<int>(m_scene);
     m_viewChoice = static_cast<int>(m_view);
     top.choice("Scene", &m_sceneChoice, { "Town", "Plane (stress)" }, [this] { setScene(static_cast<Scene>(m_sceneChoice)); });
-    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)",
+    top.choice("Camera", &m_viewChoice, { "Fly over", "Street level", "Plaza (town) / in the crowd", freeViewName(), "Drone (plane)", "Follow someone (town)",
                                                  "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)", "A suburb block from above (town)" },
                [this] { setView(static_cast<View>(m_viewChoice)); });
     top.choice("FPS on screen", &m_fpsMode, { "Off", "Frames a second", "With frame time" }, [this] { m_app->setFpsCounter(m_fpsMode); });
