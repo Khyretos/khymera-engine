@@ -273,6 +273,11 @@ void VulkanDevice::deferDestroy(std::function<void()> destroy) {
     m_deferred.push_back({ m_deferFrame, std::move(destroy) });
 }
 
+size_t VulkanDevice::deferredCount() const {
+    std::lock_guard<std::mutex> lock(m_deferMutex);
+    return m_deferred.size();
+}
+
 void VulkanDevice::sweepDeferred() {
     std::vector<Deferred> due;
     {

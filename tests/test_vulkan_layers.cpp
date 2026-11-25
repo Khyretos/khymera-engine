@@ -5,6 +5,8 @@
 
 #include "kke/Log.h"
 #include "VulkanDevice.h"
+#include "VulkanGpuDevice.h"
+#include "kke/Window.h"
 
 #include <gtest/gtest.h>
 
@@ -157,4 +159,27 @@ TEST(VulkanLayers, ASkippedLayerIsOneInfoLineAndNoProblem) {
         EXPECT_NE(e.text.find("VkResult -6"), std::string::npos) << e.text;
     }
     EXPECT_EQ(log::problemCounts().warnings, warningsBefore) << "the Problems panel stays as it was";
+}
+
+// G72: a swapchain resize no longer waits for the GPU, so a pipeline dropped while a frame may still have it bound must wait on the
+// device's deferred list (b46 showed "vkDestroyPipeline ... in use" the moment a 2D project opened).
+TEST(VulkanPipelines, ADroppedPipelineWaitsOnTheDeferredListUntilTheFramesAreDone) {
+    std::unique_ptr<kke::Window> window;
+    std::unique_ptr<kke::VulkanDevice> device;
+    try {
+        window = std::make_unique<kke::Window>("kke pipeline defer test", 64, 64);
+        device = std::make_unique<kke::VulkanDevice>(*window, false);
+    } catch (const std::exception& e) {
+        GTEST_SKIP() << "no Vulkan device: " << e.what();
+    }
+    const size_t before = device->deferredCount();
+    { kke::rhi::VulkanComputePipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE, device.get()); } // null handles: nothing real to destroy
+    { kke::rhi::VulkanGraphicsPipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE, device.get()); }
+    EXPECT_EQ(device->deferredCount(), before + 2) << "both went to the deferred list, not destroyed on the spot";
+    { kke::rhi::VulkanGraphicsPipeline p(device->device(), VK_NULL_HANDLE, VK_NULL_HANDLE); } // no owner: destroyed at once
+    EXPECT_EQ(device->deferredCount(), before + 2);
+    for (uint64_t i = 0; i + 1 < kke::VulkanDevice::deferFrames(); ++i) device->sweepDeferred();
+    EXPECT_EQ(device->deferredCount(), before + 2) << "still waiting while a frame in flight may use them";
+    device->sweepDeferred();
+    EXPECT_EQ(device->deferredCount(), before) << "gone once the frames in flight are done";
 }

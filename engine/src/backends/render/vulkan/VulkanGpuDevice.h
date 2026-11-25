@@ -88,7 +88,8 @@ private:
 // A graphics pipeline on Vulkan: a VkPipeline with its VkPipelineLayout.
 class VulkanGraphicsPipeline final : public GraphicsPipeline {
 public:
-    VulkanGraphicsPipeline(VkDevice device, VkPipeline pipeline, VkPipelineLayout layout) : m_device(device), m_pipeline(pipeline), m_layout(layout) {}
+    VulkanGraphicsPipeline(VkDevice device, VkPipeline pipeline, VkPipelineLayout layout, VulkanDevice* owner = nullptr)
+        : m_device(device), m_pipeline(pipeline), m_layout(layout), m_owner(owner) {}
     ~VulkanGraphicsPipeline() override;
     VulkanGraphicsPipeline(const VulkanGraphicsPipeline&) = delete;
     VulkanGraphicsPipeline& operator=(const VulkanGraphicsPipeline&) = delete;
@@ -101,6 +102,7 @@ private:
     VkDevice m_device;
     VkPipeline m_pipeline;
     VkPipelineLayout m_layout;
+    VulkanDevice* m_owner; // when set, the pipeline goes to its deferred list instead of being destroyed under a frame in flight (G72)
 };
 
 // A Device texture on Vulkan: an image with its view and sampler.
@@ -138,7 +140,8 @@ private:
 // A compute pipeline on Vulkan: a VkPipeline with its VkPipelineLayout.
 class VulkanComputePipeline final : public ComputePipeline {
 public:
-    VulkanComputePipeline(VkDevice device, VkPipeline pipeline, VkPipelineLayout layout) : m_device(device), m_pipeline(pipeline), m_layout(layout) {}
+    VulkanComputePipeline(VkDevice device, VkPipeline pipeline, VkPipelineLayout layout, VulkanDevice* owner = nullptr)
+        : m_device(device), m_pipeline(pipeline), m_layout(layout), m_owner(owner) {}
     ~VulkanComputePipeline() override;
     VulkanComputePipeline(const VulkanComputePipeline&) = delete;
     VulkanComputePipeline& operator=(const VulkanComputePipeline&) = delete;
@@ -150,6 +153,7 @@ private:
     VkDevice m_device;
     VkPipeline m_pipeline;
     VkPipelineLayout m_layout;
+    VulkanDevice* m_owner; // as for the graphics pipeline
 };
 
 // A job on Vulkan: its own command pool, command buffer and fence on one queue.

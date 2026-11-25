@@ -9,10 +9,20 @@
 
 namespace kke::rhi {
 
-VulkanGraphicsPipeline::~VulkanGraphicsPipeline() {
-    if (m_pipeline) vkDestroyPipeline(m_device, m_pipeline, nullptr);
-    if (m_layout) vkDestroyPipelineLayout(m_device, m_layout, nullptr);
+namespace {
+// A pipeline a frame in flight may still have bound goes to the device's deferred list (G72: a swapchain resize no longer waits for the
+// GPU, so a pass that is rebuilt for the new pass used to destroy its old pipeline under the frame before).
+void retirePipeline(VulkanDevice* owner, VkDevice device, VkPipeline pipeline, VkPipelineLayout layout) {
+    auto destroy = [device, pipeline, layout] {
+        if (pipeline) vkDestroyPipeline(device, pipeline, nullptr);
+        if (layout) vkDestroyPipelineLayout(device, layout, nullptr);
+    };
+    if (owner) owner->deferDestroy(destroy);
+    else destroy();
 }
+} // namespace
+
+VulkanGraphicsPipeline::~VulkanGraphicsPipeline() { retirePipeline(m_owner, m_device, m_pipeline, m_layout); }
 
 namespace {
 class VulkanSampler final : public Sampler {
@@ -194,13 +204,10 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     VkPipeline pipeline = VK_NULL_HANDLE;
     VK_CHECK(pipelinecache::createGraphics(m_device.device(), &pipelineInfo, &pipeline));
 
-    return std::make_unique<VulkanGraphicsPipeline>(m_device.device(), pipeline, pipelineLayout);
+    return std::make_unique<VulkanGraphicsPipeline>(m_device.device(), pipeline, pipelineLayout, &m_device);
 }
 
-VulkanComputePipeline::~VulkanComputePipeline() {
-    if (m_pipeline) vkDestroyPipeline(m_device, m_pipeline, nullptr);
-    if (m_layout) vkDestroyPipelineLayout(m_device, m_layout, nullptr);
-}
+VulkanComputePipeline::~VulkanComputePipeline() { retirePipeline(m_owner, m_device, m_pipeline, m_layout); }
 
 std::unique_ptr<ComputePipeline> VulkanGpuDevice::createComputePipeline(const ComputePipelineDesc& desc) {
     if (!desc.shader) return nullptr;
@@ -231,7 +238,7 @@ std::unique_ptr<ComputePipeline> VulkanGpuDevice::createComputePipeline(const Co
     info.layout = layout;
     VkPipeline pipeline = VK_NULL_HANDLE;
     VK_CHECK(pipelinecache::createCompute(dev, &info, &pipeline));
-    return std::make_unique<VulkanComputePipeline>(dev, pipeline, layout);
+    return std::make_unique<VulkanComputePipeline>(dev, pipeline, layout, &m_device);
 }
 
 } // namespace kke::rhi

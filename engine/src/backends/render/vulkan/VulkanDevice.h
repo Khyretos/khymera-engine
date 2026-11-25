@@ -113,6 +113,10 @@ public:
     void deferDestroy(std::function<void()> destroy);
     // Called once per frame after its fence wait: runs what has waited long enough.
     void sweepDeferred();
+    // How many objects wait on the deferred list (tests).
+    size_t deferredCount() const;
+    // How many sweeps an object waits before it is destroyed.
+    static constexpr uint64_t deferFrames() { return kDeferFrames; }
 
     // The graphics queue.
     VkQueue graphicsQueue() const { return m_graphicsQueue; }
@@ -245,7 +249,7 @@ private:
     VkCommandPool m_commandPool = VK_NULL_HANDLE;
     std::unique_ptr<UploadQueue> m_uploads;
     struct Deferred { uint64_t frame; std::function<void()> destroy; };
-    std::mutex m_deferMutex;
+    mutable std::mutex m_deferMutex;
     std::vector<Deferred> m_deferred;
     uint64_t m_deferFrame = 0;
     static constexpr uint64_t kDeferFrames = 4; // frames in flight (2) plus a margin
