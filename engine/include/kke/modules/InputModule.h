@@ -38,6 +38,7 @@ class Application;
 // them); remap them like any other action. See docs/INPUT.md.
 class InputModule : public Module {
 public:
+    // Reads and saves the players' bindings in `path` (the game folder's input.json); `players` 1..8.
     explicit InputModule(std::string path = "input.json", int players = 1);
     ~InputModule() override;
     const char* name() const override { return "Input"; }
@@ -54,7 +55,9 @@ public:
     // itself (a pad as a pointer); actions and bindings (map()) are the usual way.
     int padCount() const;
     float padAxisValue(PadAxis axis, int pad = 0) const; // -1..1 (triggers 0..1); 0 if there is no such pad
+    // The pad's name as the system gives it ("Xbox Wireless Controller"); "" if there is no such pad.
     std::string padName(int pad = 0) const;
+    // Player `player`'s actions and bindings (0 is player 1).
     InputMap& map(int player = 0) { return *m_maps[static_cast<size_t>(player)]; }
     // Haptics (ENG-F48, kke/Haptics.h): what player `p`'s controllers feel.
     // Mixed and sent every frame to the pads the player uses (the assigned
@@ -62,7 +65,9 @@ public:
     HapticMixer& haptics(int player = 0);
     // The last mix sent to player `p` (tests, debug panels).
     HapticMix hapticOutput(int player = 0) const;
+    // How many players have their own bindings.
     int players() const { return static_cast<int>(m_maps.size()); }
+    // 1..8 players; a new one starts with player 1's actions and bindings.
     void setPlayers(int count);
     // The player's feel from Settings > Controls (InputMap::PlayerFeel) on every player's map, and on
     // players added later.
@@ -88,6 +93,7 @@ public:
     // grabbing the mouse itself takes it back. The click that takes it back
     // is not a shot.
     bool cursorFree() const { return m_cursorFree; }
+    // Frees the mouse (true) or gives it back to the game (false), as F6 does.
     void setCursorFree(bool free);
     static constexpr const char* kCursorFree = "cursor.free";
     // A number that changes when the button prompts change.
@@ -104,6 +110,7 @@ public:
     // Markup for an action as player `p` sees it right now (see
     // ButtonPrompts::rml / format).
     std::string promptRml(const std::string& action, const std::string& label = {}, int player = 0) const;
+    // Plain text with the actions' keys or buttons filled in (ButtonPrompts::format).
     std::string promptText(const std::string& text, int player = 0) const;
 
     // On-screen buttons (touch-style prompts, ButtonPrompts::touchButton):
@@ -124,7 +131,9 @@ public:
     // with touch().setDefaults(). Players' edits are saved in the input
     // file.
     TouchControls& touch() { return m_touch; }
+    // The touch controls, to read.
     const TouchControls& touch() const { return m_touch; }
+    // Steers the guessed layout of the touch controls (kke/TouchControls.h TouchLayoutOptions).
     void setTouchLayout(const TouchLayoutOptions& options);
     // Something that has the screen (a lobby, a menu) hides the controls
     // while `hides` says so.
@@ -141,8 +150,11 @@ public:
     // actions bound to them: bindGesture("swipe_up", "jump") presses jump
     // for one frame per swipe (and the touch prompts show the swipe).
     const std::vector<TouchGesture>& gestures() const { return m_gestureEvents; }
+    // Binds a gesture by name ("tap", "swipe_up", ...; kke/TouchGestures.h) to an action; false for an unknown name or an empty action.
     bool bindGesture(const std::string& gesture, const std::string& action);
+    // Takes every gesture off the action.
     void unbindGestures(const std::string& action);
+    // What turns fingers into gestures, to tune (kke/TouchGestures.h).
     GestureRecognizer& gestureRecognizer() { return m_gestures; }
     // Editing the layout: drag to move; the overlay's bar does the rest.
     // Leaving saves the input file.
@@ -158,18 +170,25 @@ public:
     // player's file is loaded over them. Safe to call again after more
     // actions are defined: actions committed before keep their defaults.
     void commitDefaults();
+    // Writes every player's bindings, the devices and the touch layout to path(); false when the file can't be written.
     bool save() const;
+    // Reads path() over the defaults; false when there is no file or it can't be read (the defaults stay).
     bool load();
+    // The input file.
     const std::string& path() const { return m_path; }
 
     // Convenience for defaults: bind(action, source, trigger).
     static Binding bind(const std::string& action, InputSource s, Trigger t = Trigger::Press);
     static InputSource key(int scancode) { return { SourceKind::Key, 0, scancode, 0 }; } // a kke::Key number (SDL's scancodes)
+    // A mouse button by number (a kke::MouseButton number).
     static InputSource mouse(int button) { return { SourceKind::MouseButton, 0, button, 0 }; }
     // The engine's own names (kke/InputKeys.h): what games use, so a game never includes SDL (task 158-20).
     static InputSource key(Key k) { return { SourceKind::Key, 0, static_cast<int32_t>(k), 0 }; }
+    // A mouse button.
     static InputSource mouse(MouseButton b) { return { SourceKind::MouseButton, 0, static_cast<int32_t>(b), 0 }; }
+    // A controller button.
     static InputSource pad(PadButton b) { return { SourceKind::GamepadButton, 0, static_cast<int32_t>(b), 0 }; }
+    // A stick or trigger axis; half +1 or -1 uses one direction only.
     static InputSource padAxis(PadAxis a, int8_t half = 0) { return { SourceKind::GamepadAxis, 0, static_cast<int32_t>(a), half }; }
     static InputSource pad(int button) { return { SourceKind::GamepadButton, 0, button, 0 }; } // a kke::PadButton number
     static InputSource padAxis(int axis, int8_t half = 0) { return { SourceKind::GamepadAxis, 0, axis, half }; } // a kke::PadAxis number
@@ -184,6 +203,7 @@ public:
     // with left/right axis directions swapped back so "left" stays left.
     // Mouse and controller bindings are untouched.
     static void mirrorKeyboard(InputMap& m);
+    // The key across the keyboard from this one (W gives O); any other key gives itself.
     static int mirrorScancode(int scancode);
 
     // How long a scripted button tap holds the button (s). Short on purpose: interact on pad Y is a Tap (under 0.35 s), and a

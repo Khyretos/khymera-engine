@@ -32,6 +32,7 @@ enum class Area : uint8_t { Content, Padding, Border, Margin };
 
 // The curve of an animation (Element::animate). In, Out, InOut say which end is eased.
 enum class Curve : uint8_t { Linear, Quadratic, Cubic, Quartic, Quintic, Sine, Circular, Exponential, Back, Elastic, Bounce };
+// Which end of the curve is eased: the start (In), the end (Out) or both (InOut).
 enum class Ease : uint8_t { In, Out, InOut };
 
 // Where an element is, in the UI's pixels (the same space as ElementEvent::x, y).
@@ -73,6 +74,7 @@ using ElementHandler = std::function<void(const ElementEvent&)>;
 // Triangles an element draws itself (Element::onDraw): curves, dotted grids, what markup can't. Points are the element's own pixels
 // (0, 0 is its top left); colours are 0..1, not premultiplied.
 struct Mesh {
+    // One corner: where (the element's pixels) and its colour.
     struct Vertex {
         glm::vec2 at;
         glm::vec4 colour;
@@ -94,6 +96,7 @@ class Element {
 public:
     Element() = default;
     Element(std::nullptr_t) {} // "no element", so `e = nullptr` and `e == nullptr` read as they do for a pointer
+    // True when it is an element (a lookup found one).
     explicit operator bool() const { return m_e != nullptr; }
     bool operator==(const Element& o) const { return m_e == o.m_e; }
     bool operator!=(const Element& o) const { return m_e != o.m_e; }
@@ -110,14 +113,20 @@ public:
     std::string attribute(const std::string& name, const std::string& fallback = {}) const;
     // An attribute as a number (data-row="3"), or the fallback when it is missing or not a number.
     int attributeInt(const std::string& name, int fallback = 0) const;
+    // The same as a decimal number.
     float attributeFloat(const std::string& name, float fallback = 0.0f) const;
+    // True when the attribute is set.
     bool hasAttribute(const std::string& name) const;
+    // Sets an attribute's text.
     void setAttribute(const std::string& name, const std::string& value) const;
+    // Takes the attribute off.
     void removeAttribute(const std::string& name) const;
 
     // A style property (RCSS): setProperty("width", "40%"), false when it isn't one. property() reads the value in effect, as text.
     bool setProperty(const std::string& name, const std::string& value) const;
+    // Takes off a property setProperty set; the style sheet's value applies again.
     void removeProperty(const std::string& name) const;
+    // The value of the property in effect now, as text.
     std::string property(const std::string& name) const;
     // The value set for this element itself: its style="", setProperty, or a style sheet rule that matches it. Empty when it only
     // inherits the value or has the default.
@@ -125,7 +134,9 @@ public:
 
     // Markup inside the element ("<b>4</b> left"). setText escapes, so a player's name never becomes markup.
     void setMarkup(const std::string& markup) const;
+    // The markup inside the element.
     std::string markup() const;
+    // Puts plain text inside (escaped: < and & show as themselves).
     void setText(const std::string& text) const;
     // The plain text of a text node (what a player reads), empty for other elements.
     std::string text() const;
@@ -141,7 +152,9 @@ public:
     Element parent() const;
     // The element its position is measured from (the nearest positioned one it is inside).
     Element offsetParent() const;
+    // How many elements are directly inside it.
     size_t childCount() const;
+    // The child at `index` (from 0), or empty.
     Element child(size_t index) const;
     // Another element of the same page by its id.
     Element find(const std::string& id) const;
@@ -151,6 +164,7 @@ public:
     Element add(const std::string& tag) const;
     // Removes a child of this element (and everything inside it).
     void remove(Element child) const;
+    // The page it is on.
     Document document() const;
 
     // Shown, counting its parents (false inside a hidden panel).
@@ -159,24 +173,31 @@ public:
     Box box(Area area = Area::Border) const;
     // Its size alone, measured to the given edge.
     float width(Area area = Area::Border) const { return box(area).width; }
+    // Its height alone, measured to the given edge.
     float height(Area area = Area::Border) const { return box(area).height; }
+    // The widths of one area's four edges (padding, border or margin), UI pixels.
     Edges edges(Area area) const;
     // The width of the text with this element's font, in UI pixels.
     float textWidth(const std::string& text) const;
 
     // Form fields (<input>, <select>, <textarea>): whether it is one, and what is in it.
     bool isField() const;
+    // What is in the field now ("" for other elements).
     std::string value() const;
+    // Puts a value in the field.
     void setValue(const std::string& value) const;
 
     // Scrolls its containers so it is in view.
     void scrollIntoView() const;
     // How far its content is scrolled down, in UI pixels.
     float scrollTop() const;
+    // Scrolls its content to that many UI pixels down.
     void setScrollTop(float pixels) const;
+    // Gives it keyboard and pad focus.
     void focus() const;
     // Takes keyboard and pad focus away from it.
     void blur() const;
+    // Clicks it, as a player would (its click listeners run).
     void click() const;
     // Animates a style property from its value now to `to` over `seconds`. False if the property can't animate.
     bool animate(const std::string& property, const std::string& to, float seconds, Curve curve = Curve::Linear,
@@ -190,10 +211,12 @@ public:
     // document closes, or with unlisten(the number this returns).
     // capture: hear it on the way in, before the element it is for (for events that don't bubble up, such as blur).
     int listen(const std::string& event, ElementHandler fn, bool capture = false) const;
+    // Stops the listener listen() returned that number for.
     static void unlisten(int id);
 
     // The library's own element, for engine/src/backends only.
     void* native() const { return m_e; }
+    // A handle on the library's own element (backends only).
     static Element fromNative(void* e) { Element out; out.m_e = e; return out; }
 
 private:
@@ -205,6 +228,7 @@ class Document {
 public:
     Document() = default;
     Document(std::nullptr_t) {}
+    // True when it is a page (loading worked).
     explicit operator bool() const { return m_d != nullptr; }
     bool operator==(const Document& o) const { return m_d == o.m_d; }
     bool operator!=(const Document& o) const { return m_d != o.m_d; }
@@ -216,10 +240,13 @@ public:
 
     // Shows it (focus: true moves keyboard and pad focus onto it, for menus).
     void show(bool focus = false) const;
+    // Hides it; it stays loaded.
     void hide() const;
+    // Shown now.
     bool visible() const;
-    // Draws it over / under the other pages.
+    // Draws it over the other pages.
     void toFront() const;
+    // Draws it under the other pages.
     void toBack() const;
     // Closes it for good: its elements and listeners go, every handle to it is empty from now on.
     void close();
@@ -232,14 +259,19 @@ public:
     Element find(const std::string& id) const { return root().find(id); }
     // The same as on root(): the page's own style and classes.
     bool setProperty(const std::string& name, const std::string& value) const { return root().setProperty(name, value); }
+    // Adds (`on`) or removes a class on the page's root.
     void setClass(const std::string& name, bool on) const { root().setClass(name, on); }
+    // Is the class set on the page's root?
     bool hasClass(const std::string& name) const { return root().hasClass(name); }
+    // Elements of the page with the class.
     std::vector<Element> findByClass(const std::string& name) const { return root().findByClass(name); }
     // The UI it is in: its size in pixels, and how many pixels a dp is.
     glm::vec2 viewSize() const;
+    // How many pixels one dp is.
     float dpRatio() const;
     // The file it came from (or the name loadText gave).
     std::string source() const;
+    // Its <title> ("" when it has none).
     std::string title() const;
 
     // The backend's own document pointer (backends only).

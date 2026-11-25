@@ -58,7 +58,9 @@ enum class Font : uint8_t {
 // keep the choice (kke/EditorShell.h). Noto Sans fills the letters the
 // chosen face lacks.
 enum class TextFace : uint8_t { Inter, FiraCode, NotoSans };
+// Picks the panels' text face (before setup()).
 void setTextFace(TextFace face);
+// The panels' text face in use.
 TextFace textFace();
 
 // The editor's colours and shape. Kreative Kompas is the engine's own look
@@ -70,7 +72,9 @@ TextFace textFace();
 // applies at once when the editor is running; the editor's settings keep the
 // choice (kke/EditorShell.h) and KKE_EDITOR_THEME=<id> overrides it for a run.
 enum class Theme : uint8_t { KreativeKompas, KreativeKompasLight, StandardLight, StandardDark, Retro, Count };
+// Switches the editor's theme, at once when it is running.
 void setTheme(Theme which);
+// The theme in use.
 Theme theme();
 const char* themeName(Theme which); // "Standard Dark"
 const char* themeId(Theme which);   // "kk", "kk-light", "light", "dark", "retro"
@@ -84,11 +88,14 @@ uint32_t themeHex(Theme which, Colour token);
 // converted to linear (see DebugUi.cpp). A missing font file falls back
 // to ImGui's built-in font with a warning, and its icons draw as '?'.
 void setup(float scale, bool linear);
+// One of the loaded fonts (after setup()).
 gui::Font* font(Font f);
+// The font that holds that icon set's icons.
 gui::Font* fontFor(IconSet set);
 // ImGui::PushFont at the size the font was loaded for (pair with ImGui::PopFont).
 // Since ImGui 1.92 a font has no size of its own and PushFont asks for one.
 void pushFont(gui::Font* f);
+// The same by Font.
 inline void pushFont(Font f) { pushFont(font(f)); }
 // The right edge of the space widgets fill, in the units gui::sameLine(x)
 // takes: SameLine(contentRight() - w) puts a w-wide item against that edge.
@@ -131,6 +138,7 @@ uint32_t srgb(float r, float g, float b, float alpha = 1.0f);
 
 // An icon as UTF-8 (for labels in the icon's own font; at most 4 bytes + 0).
 struct Utf8 { char s[5]; };
+// The icon's character as UTF-8.
 Utf8 utf8(Icon icon);
 // A Tabler outline icon's filled twin (icons::tbf, the same shape solid), or the icon itself when it has none: how a
 // control shows that it is on (toggle() does it by itself).
@@ -144,6 +152,7 @@ std::string title(Icon icon, const char* name);
 // The colour the widgets below draw their icon in until popIconTint()
 // (orange when none is pushed): a status or kind colour, ui::colour(...).
 void pushIconTint(uint32_t tint);
+// Goes back to the icon colour pushed before (orange when none).
 void popIconTint();
 
 // The icon alone, inline, in its font and orange (or `tint`).
@@ -157,9 +166,11 @@ void tip(const char* text);
 // with no alpha (a light's colour: its strength is the intensity); colourEdit4 has a real alpha (A, or the last two hex
 // digits). Set the width first (gui::setNextItemWidth) as for any field. True when it changed.
 bool colourEdit3(const char* id, float* rgb, int extraFlags = 0);
+// The same with alpha.
 bool colourEdit4(const char* id, float* rgba, int extraFlags = 0);
 void colourChip(bool alpha);     // the chip alone, on the same line after a colour field (colourEdit3/4 draw it themselves)
 int colourNotation();            // 0: 0-1, 1: 0-255, 2: hex
+// Sets how every colour field shows its numbers (0: 0-1, 1: 0-255, 2: hex); the editor keeps it.
 void setColourNotation(int mode);
 
 // A longer tooltip for the last item: what it is (one line, white) and an
@@ -168,6 +179,7 @@ void explain(const char* what, const char* explanation, const char* shortcut = n
 // The tooltip of a docked panel's tab ("###Output" or a whole window name): what the panel is and what it is for.
 // ImGui draws the tabs itself, so they are kept here and shown by tabTips(), which the editor calls once a frame.
 void tabTip(const char* windowId, const char* what, const char* explanation);
+// Shows the tooltip of the panel tab under the mouse (the editor calls it once a frame).
 void tabTips();
 // Search Everything (158-40i): point at one named part of a panel. The next ui::section, ui::explain or ui::fieldLabel
 // drawn with that name (any case, "##id" ignored) opens (a section), scrolls into view and is outlined for a couple of
@@ -182,11 +194,14 @@ const char* revealing();
 // control or the bubble, presses Escape, or two minutes pass. Only what is drawn can be pointed at: a
 // control in a closed panel or menu is NotFound after five seconds (open its panel first).
 enum class PointState { None, Waiting, Shown, NotFound, Done };
+// Points at the control that best fits `name`, with `note` in the bubble.
 void point(const char* name, const char* note = nullptr);
+// Where the last point() is: waiting for the control, shown, not found or done.
 PointState pointState();
 const std::string& pointedAt(); // the name of the control it found
 // The names of the controls drawn last frame (what can be pointed at now); starts listing after the first call.
 void watchControls();
+// The names of the controls drawn last frame (after watchControls()).
 const std::vector<std::string>& controlsOnScreen();
 // ImGui::SetItemTooltip with a format, counted by the tooltip audit.
 #if defined(__GNUC__) || defined(__clang__)
@@ -211,13 +226,16 @@ bool iconButton(Icon icon, const char* id, const char* tooltip); // square, icon
 bool toggle(Icon icon, const char* label, bool* value, const char* tooltip); // lit when on
 // The same with the longer tooltip of explain() instead of the one-line one.
 bool toggle(Icon icon, const char* label, bool* value, const char* what, const char* why, const char* shortcut = nullptr);
+// The icon-only button with the longer tooltip of explain().
 bool iconButton(Icon icon, const char* id, const char* what, const char* why, const char* shortcut = nullptr);
+// A row to pick, lit when `selected`; true when clicked.
 bool selectable(Icon icon, const char* label, bool selected, const char* tooltip);
 // The picked row's mark: a bright bar down the left edge of the last item (ui::selectable draws it itself).
 void selectedMark();
 // An edge round every docked panel (call after the panels of the frame): brighter round the one with the focus.
 void panelEdges();
 bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* tooltip); // TreePop() when true
+// A menu entry with its shortcut text on the right; true when chosen.
 bool menuItem(Icon icon, const char* label, const char* shortcut, bool selected, const char* tooltip);
 bool beginMenu(Icon icon, const char* label, const char* tooltip); // EndMenu() when true
 void heading(Icon icon, const char* text); // a section title in the heading font
@@ -228,6 +246,7 @@ void titleBand(Icon icon, const char* text);
 // box on its own background, a little in from the edges, so one part of a page reads apart from the next. Use it under
 // a titleBand. `id` names the card on its window (its height is kept from the frame before, to draw the box first).
 void beginCard(const char* id);
+// Ends the card beginCard started.
 void endCard();
 // A "name: value" row of the inspector: the name dimmed with its tooltip.
 void field(const char* name, const char* value, const char* tooltip);
@@ -243,6 +262,7 @@ std::string tabTitle(const char* title, const char* id, int errors, int warnings
 // A count as a clickable filled badge on the line (the status bar's errors and warnings): the icon and the number on
 // `colour`, muted and outlined when it is 0. True when clicked.
 bool countButton(Icon icon, int count, Colour colour, const char* id, const char* tooltip);
+// Draws the error and warning badges on the tab of the window begun last (see tabTitle).
 void tabBadges(int errors, int warnings);
 // An (i) after a readout or setting: hover it for what the value means and how to change it (Kees 2026-11-24:
 // "every number gets a plain label and an explanation, no magic numbers").
@@ -260,7 +280,9 @@ void info(const char* what, const char* how = nullptr);
 // (KKE_SHOTS) is always Monochrome. prefs.json can recolour icons too, see
 // setIconOverrides below.
 enum class IconTheme : uint8_t { Monochrome, Colourful, Count };
+// Switches the icon theme.
 void setIconTheme(IconTheme which);
+// The icon theme in use.
 IconTheme iconTheme();
 const char* iconThemeName(IconTheme which); // "Monochrome"
 const char* iconThemeId(IconTheme which);   // "colour", "mono"
@@ -271,6 +293,7 @@ IconTheme iconThemeFromId(std::string_view id); // an unknown id is Monochrome
 uint32_t iconColour(uint32_t tint = 0);
 // A theme colour's name as data uses it ("Orange", "Cyan"); false for an unknown name.
 const char* colourName(Colour c);
+// The theme colour of that name into `out`; false for an unknown name.
 bool colourFromName(std::string_view name, Colour* out);
 // Icon colours from data (prefs.json "iconColours", docs/EDITOR.md): `mono` is
 // Monochrome's one colour (0: the text colour); `tints` recolours, in
@@ -291,12 +314,15 @@ bool parseHexColour(std::string_view text, uint32_t* out);
 // more on screen (smaller paddings, spacing, indent and gaps between the big
 // areas; nothing moves). density in prefs.json, KKE_EDITOR_DENSITY=normal|compact.
 enum class Density : uint8_t { Normal, Compact, Count };
+// Switches the density.
 void setDensity(Density which);
 // Text size (Settings > Text size): 1 is normal, 0.8 to 2 allowed. Scales every font and spacing at once, live,
 // so a panel looks the same, only bigger (Kees 2026-11-23: graphs and text that can be made bigger).
 void setTextZoom(float zoom);
+// The text size in use (1 is normal).
 float textZoom();
 float clampTextZoom(float zoom); // 0.8..2, NaN gives 1
+// The density in use.
 Density density();
 const char* densityName(Density which); // "Compact"
 const char* densityId(Density which);   // "normal", "compact"
@@ -317,6 +343,7 @@ void gap();
 // True when open: draw the content, then endSection() (which indents and
 // leaves the gap after it).
 bool section(Icon icon, const char* title, bool defaultOpen, const char* tooltip, const char* summary = nullptr);
+// Ends an open section: call it only when section() returned true.
 void endSection();
 // A section that closes itself at the end of the scope, for a panel body with
 // early returns: `ui::Section sec(icon, "Prefab", true, tip); if (!sec) return;`.
@@ -329,6 +356,7 @@ public:
     }
     Section(const Section&) = delete;
     Section& operator=(const Section&) = delete;
+    // True while the section is open (draw its content).
     explicit operator bool() const { return m_open; }
 
 private:
@@ -340,7 +368,9 @@ private:
 // and makes the next widget fill its cell. False from beginProps: don't
 // call prop() or endProps().
 bool beginProps(const char* id);
+// Starts a row: its name with the tooltip in the label column; the next widget fills the value cell.
 void prop(const char* name, const char* tooltip);
+// Ends the rows beginProps started.
 void endProps();
 
 // Two columns when the panel is wide enough for two of `minColumnFonts`
@@ -349,6 +379,7 @@ void endProps();
 // start; the line between them can be dragged. Always pair with endSplit().
 void beginSplit(const char* id, float minColumnFonts = 24.0f, float firstShare = 0.4f);
 void splitNext(); // to the second column (or a gap, when stacked)
+// Ends beginSplit's columns.
 void endSplit();
 bool splitIsWide(); // inside beginSplit: two columns now
 
@@ -366,9 +397,13 @@ void inlineLabel(const char* text);
 // A field's name in a column of its own on the left (a third of the width, 6 to 12 font sizes, as beginProps), then
 // the next widget, given a "##" label, fills the rest of the line (rule 6: names lead, values start on one edge).
 void fieldLabel(const char* text);
+// Keeps the next item on this line when `nextWidth` pixels are left, else starts a new line.
 void sameLineIfFits(float nextWidth);
+// Starts a grid of tiles (see tile above); at most `maxColumns` across.
 bool beginTileGrid(const char* id, float minTileFonts = 14.0f, int maxColumns = 4);
+// Moves to the next cell of the grid, before each tile.
 void tileGridNext();
+// Ends the grid (only when beginTileGrid returned true).
 void endTileGrid();
 
 // A message that wraps (rule 7): an icon for its kind, the text wrapped to
