@@ -16,6 +16,7 @@ Standard library plus PyYAML (already needed by tools/api_index). Run from anywh
 import argparse
 import json
 import os
+import subprocess
 import re
 import sys
 
@@ -303,6 +304,20 @@ def project_dir(r):
     return os.path.join(ROOT, "demos" if r["kind"] == "demo" else "games", r["id"])
 
 
+def project_files(d):
+    """The files of a game's folder as paths relative to it, without the git-ignored ones (copies that isolate.py
+    makes differ from machine to machine, and so would the manual page that counts them)."""
+    try:
+        out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z", "--", "."], cwd=d, capture_output=True, check=True).stdout
+        return sorted(p for p in out.decode("utf-8", "replace").split("\0") if p and os.path.isfile(os.path.join(d, p)))
+    except (OSError, subprocess.CalledProcessError):
+        found = []
+        for base, _dirs, files in os.walk(d):
+            for f in files:
+                found.append(os.path.relpath(os.path.join(base, f), d).replace(os.sep, "/"))
+        return sorted(found)
+
+
 def project_facts(r):
     d = project_dir(r)
     facts = {"modules": [], "scripts": [], "files": 0, "title": r["id"], "has_cpp": False, "ui": []}
@@ -314,10 +329,10 @@ def project_facts(r):
             facts["title"] = j["title"]
     except (OSError, ValueError):
         pass
-    for base, _dirs, files in os.walk(d):
-        for f in files:
+    for rel in project_files(d):
+        f = rel.rsplit("/", 1)[-1]
+        if True:
             facts["files"] += 1
-            rel = os.path.relpath(os.path.join(base, f), d).replace(os.sep, "/")
             if rel.startswith("scripts/") and f.endswith(".lua"):
                 facts["scripts"].append(rel)
             elif f.endswith((".rml", ".rcss")):

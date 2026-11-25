@@ -17,6 +17,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdlib>
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <map>
 #include <string>
@@ -31,6 +33,7 @@ struct Recorder {
     std::vector<std::string> calls;
     std::vector<std::string> clips;
     std::vector<std::pair<double, double>> moves; // x, z of each models.move
+    std::vector<double> ys;                       // y of each models.move
     std::vector<std::string> boxes;
     std::vector<std::string> cameras;
     double axisX = 0.0, axisY = 0.0;
@@ -90,10 +93,13 @@ void bindStandIns(ScriptVM& vm, Recorder& r) {
     vm.registerFunction("models", "move", [&r](lua_State* L) {
         lua_getfield(L, 2, "x");
         lua_getfield(L, 2, "z");
-        r.moves.push_back({ lua_tonumber(L, -2), lua_tonumber(L, -1) });
-        lua_pop(L, 2);
+        lua_getfield(L, 2, "y");
+        r.moves.push_back({ lua_tonumber(L, -3), lua_tonumber(L, -2) });
+        r.ys.push_back(lua_tonumber(L, -1));
+        lua_pop(L, 3);
         return 0;
     });
+    vm.registerFunction("physics", "raycast", [](lua_State* L) { lua_pushnil(L); return 1; });
     vm.registerFunction("camera", "hold", [&r](lua_State*) { r.cameras.push_back("hold"); return 0; });
     vm.registerFunction("camera", "release", [](lua_State*) { return 0; });
 }
@@ -135,22 +141,12 @@ NodeGraph walkGraph(const NodeLibrary& lib) {
     const int think = add(g, lib, "Every frame");
     const int getMan = g.add("var:get:man", { 0, 0 });
     const int walk = add(g, lib, "Walk direction (W A S D)");
-    const int stepLen = add(g, lib, "Times");
-    g.find(stepLen)->values = { { "b", "3" } };
-    const int step = add(g, lib, "Times");
-    const int where = add(g, lib, "Where is the model");
-    const int next = add(g, lib, "Add");
-    const int move = add(g, lib, "Move a model");
-    wire(g, lib, think, "dt", stepLen, "a");
-    wire(g, lib, walk, "direction", step, "a");
-    wire(g, lib, stepLen, "result", step, "b");
-    wire(g, lib, getMan, "value", where, "instance");
-    wire(g, lib, where, "pos", next, "a");
-    wire(g, lib, step, "result", next, "b");
+    const int move = add(g, lib, "Walk a model on the ground");
+    g.find(move)->values = { { "speed", "3" } };
+    wire(g, lib, think, "dt", move, "dt");
     wire(g, lib, think, ">", move, ">");
     wire(g, lib, getMan, "value", move, "instance");
-    wire(g, lib, next, "sum", move, "pos");
-    wire(g, lib, walk, "direction", move, "facing");
+    wire(g, lib, walk, "direction", move, "dir");
     const int len = add(g, lib, "Length of a place");
     const int moving = add(g, lib, "Is more than");
     g.find(moving)->values = { { "b", "0.1" } };
@@ -178,7 +174,7 @@ NodeGraph walkGraph(const NodeLibrary& lib) {
 
 TEST(NodeWalk, TheLibraryHasTheNodesTheLessonNeeds) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
-    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Load a model", "Show a model",
+    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Load a model", "Show a model",
                                "Play animation", "Move a model", "Camera follows", "Camera looks from", "Camera back to the player", "Every frame",
                                "A new empty list", "Add to a list", "Item of a list", "How many in a list", "For each" }) {
         bool have = false;
@@ -414,5 +410,99 @@ TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     stickX = -1.0;
     vm.callHook("Think", 0.016);
     EXPECT_NEAR(runX, -1.0, 1e-9);
+}
+
+// ---- the walking body: stairs are climbed, walls stop, the floor holds (rays against boxes, in stand-in bindings).
+namespace {
+struct Aabb { double lo[3], hi[3]; };
+}
+
+TEST(NodeWalk, AWalkedModelClimbsStepsAndStopsAtWalls) {
+    const NodeLibrary lib = editor::graphLibrary({}, {});
+    NodeGraph g = walkGraph(lib);
+    CompileOptions opts;
+    opts.source = "graph:Walk";
+    const CompiledGraph c = compileGraph(g, lib, opts);
+    ASSERT_TRUE(c.ok()) << c.lua;
+    ScriptVM vm;
+    Recorder r;
+    bindStandIns(vm, r);
+    // The world: floor (top 0), a low step (top 0.3, z 0 to 1), a tall block (z -3 to -2).
+    const std::vector<Aabb> world = { { { -50, -1, -50 }, { 50, 0, 50 } }, { { -5, 0, 0 }, { 5, 0.3, 1 } }, { { -5, 0, -3 }, { 5, 3, -2 } } };
+    vm.registerFunction("physics", "raycast", [world](lua_State* L) {
+        auto vec = [L](int i, double out[3]) {
+            lua_getfield(L, i, "x");
+            lua_getfield(L, i, "y");
+            lua_getfield(L, i, "z");
+            out[0] = lua_tonumber(L, -3);
+            out[1] = lua_tonumber(L, -2);
+            out[2] = lua_tonumber(L, -1);
+            lua_pop(L, 3);
+        };
+        double from[3], dir[3];
+        vec(1, from);
+        vec(2, dir);
+        const double maxDist = lua_isnumber(L, 3) ? lua_tonumber(L, 3) : 100.0;
+        double best = maxDist, bestN[3] = {};
+        bool any = false;
+        for (const Aabb& b : world) {
+            double t0 = 0.0, t1 = best, n[3] = {};
+            bool ok = true;
+            for (int a = 0; a < 3 && ok; ++a) {
+                if (std::abs(dir[a]) < 1e-12) {
+                    ok = from[a] >= b.lo[a] && from[a] <= b.hi[a];
+                    continue;
+                }
+                double ta = (b.lo[a] - from[a]) / dir[a], tb = (b.hi[a] - from[a]) / dir[a];
+                double sign = dir[a] > 0 ? -1.0 : 1.0;
+                if (ta > tb) std::swap(ta, tb);
+                if (ta > t0) {
+                    t0 = ta;
+                    n[0] = n[1] = n[2] = 0.0;
+                    n[a] = sign;
+                }
+                t1 = std::min(t1, tb);
+                ok = t0 <= t1;
+            }
+            if (ok && t0 < best && t0 >= 0.0) {
+                best = t0;
+                any = true;
+                for (int a = 0; a < 3; ++a) bestN[a] = n[a];
+            }
+        }
+        if (!any) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_newtable(L);
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, from[0] + dir[0] * best);
+        lua_pushnumber(L, from[1] + dir[1] * best);
+        lua_pushnumber(L, from[2] + dir[2] * best);
+        lua_call(L, 3, 1);
+        lua_setfield(L, -2, "pos");
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, bestN[0]);
+        lua_pushnumber(L, bestN[1]);
+        lua_pushnumber(L, bestN[2]);
+        lua_call(L, 3, 1);
+        lua_setfield(L, -2, "normal");
+        lua_pushnumber(L, best);
+        lua_setfield(L, -2, "distance");
+        return 1;
+    });
+    ASSERT_TRUE(vm.reloadString(c.lua, "graph:Walk")) << c.lua;
+    r.axisX = 0.0;
+    r.axisY = 1.0; // W: forward is along minus z
+    double maxY = 0.0, minZ = 99.0;
+    for (int i = 0; i < 120; ++i) {
+        vm.callHook("Think", 1.0 / 30.0);
+        maxY = std::max(maxY, r.ys.back());
+        minZ = std::min(minZ, r.moves.back().second);
+    }
+    EXPECT_NEAR(maxY, 0.3, 0.02) << "it climbed onto the step";
+    EXPECT_GT(minZ, -2.0 + 0.3) << "the tall block stopped it, a body's width away";
+    EXPECT_LT(minZ, -1.5) << "and it did get there";
+    EXPECT_NEAR(r.ys.back(), 0.0, 0.02) << "it came down off the step and stands on the floor";
 }
 #endif

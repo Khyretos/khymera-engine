@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./kke game character_creator`. The page that describes 
 ## What it is made of
 
 - Engine modules (from its `game.json`): `Input`, `Models`, `UI`, `OrbitCamera`, `CharacterCreator`, `Stats`.
-- 12 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
+- 10 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - C++ headers worth reading: `kke/Hair.h`, `kke/Garment.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [HUMANS.md](../../HUMANS.md), [HAIR.md](../../HAIR.md), [ANIME.md](../../ANIME.md), [OUTFITS.md](../../OUTFITS.md).
 

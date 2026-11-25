@@ -28,6 +28,8 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | Keys | Walk direction (W A S D) | A place: across, up, along (keys or left stick) |
 | Values | Across / Up / Along of a place, Length of a place, Turn towards | Split a place into numbers |
 | Make | Make a box / Make a ball | Solid shapes with place, size, colour |
+| Models | Walk a model on the ground | A character controller made of rays: floor, walls (slides along them), steps up to 0.5 m, gravity |
+| Make | Remove a box or ball, Where is the box or ball, Set box or ball speed | Undo, find and push what Make made |
 | Models | Load a model, Show a model, Play animation, Where is the model, Move a model | Model use |
 | Camera | Camera looks from, Camera follows, Camera back to the player | Camera control |
 | Lists | A new empty list, Add to a list, Item of a list, How many in a list | List type |

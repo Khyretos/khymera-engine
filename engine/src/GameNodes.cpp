@@ -62,6 +62,10 @@ function node.makeBall(pos, radius, color, fixed)
   return physics.sphere { pos = pos, radius = radius, color = color, static = fixed and true or false }
 end
 
+function node.removeBody(body) if body then physics.remove(body) end end
+function node.bodyPosition(body) return body and physics.position(body) or Vec(0, 0, 0) end
+function node.setBodySpeed(body, v) if body then physics.setVelocity(body, v) end end
+
 function node.loadModel(file)
   local m = models.load(file)
   if m then
@@ -95,6 +99,53 @@ function node.moveModel(inst, pos, facing)
   if facing and (facing.x ~= 0 or facing.z ~= 0) then face = facing:normalized() faceOf[inst] = face end
   models.move(inst, pos, node.heading(face) + (frontOf[inst] or 0))
 end
+-- A walking body for a model: the ground under it, walls that stop it and stairs it climbs, made of rays (no physics body of its own).
+local walker = {}
+local STEP, RADIUS, GRAVITY = 0.5, 0.35, 9.8
+local function groundBelow(x, y, z, reach)
+  local hit = physics.raycast(Vec(x, y, z), Vec(0, -1, 0), reach)
+  return hit and hit.pos.y or nil
+end
+function node.walkModel(inst, dir, speed, dt)
+  if not inst then return end
+  local state = walker[inst]
+  local pos = models.position(inst)
+  if not state then state = { vy = 0 } walker[inst] = state end
+  dt = dt or 0.016
+  local dx, dz = (dir and dir.x or 0) * (speed or 3) * dt, (dir and dir.z or 0) * (speed or 3) * dt
+  local dist = math.sqrt(dx * dx + dz * dz)
+  local x, y, z = pos.x, pos.y, pos.z
+  if dist > 1e-6 then
+    local fwd = Vec(dx / dist, 0, dz / dist)
+    local reach = RADIUS + dist
+    local low = physics.raycast(Vec(x, y + 0.2, z), fwd, reach)
+    if low and low.distance < reach then
+      local high = physics.raycast(Vec(x, y + STEP + 0.05, z), fwd, reach)
+      if high and high.distance < reach then
+        -- a wall: keep only the part of the move that runs along it
+        local n = low.normal
+        local along = dx * n.x + dz * n.z
+        if along < 0 then dx, dz = dx - n.x * along, dz - n.z * along end
+      end
+    end
+  end
+  x, z = x + dx, z + dz
+  local top = groundBelow(x, y + STEP + 0.05, z, STEP + 0.05 + math.max(0, -state.vy * dt) + 0.05)
+  if top and top <= y + STEP + 0.02 then
+    if y - top <= 0.06 or state.vy >= 0 and top > y then
+      y, state.vy = top, 0
+    else
+      state.vy = state.vy - GRAVITY * dt
+      y = math.max(top, y + state.vy * dt)
+      if y <= top then y, state.vy = top, 0 end
+    end
+  else
+    state.vy = state.vy - GRAVITY * dt
+    y = y + state.vy * dt
+  end
+  node.moveModel(inst, Vec(x, y, z), (dx ~= 0 or dz ~= 0) and Vec(dx, 0, dz) or nil)
+end
+
 function node.owned(part)
   if not models.find then return nil end
   return models.find(part)[1]
@@ -271,6 +322,10 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("pos", Vec, "Where", "Vec(0, 1, 0)"), param("radius", Number, "Radius", "0.5"), param("color", Vec, "Colour", "Vec(0.8, 0.3, 0.3)"),
              param("fixed", Bool, "Stays put", "false") },
            param("body", "body", "Ball")),
+        fn("removeBody", "Remove a box or ball", "Make", "Takes a box or ball you made out of the world", { param("body", "body", "Box or ball") }),
+        fn("bodyPosition", "Where is the box or ball", "Make", "Where the middle of a box or ball is now", { param("body", "body", "Box or ball") }, param("pos", Vec, "Where"), true),
+        fn("setBodySpeed", "Set box or ball speed", "Make", "Sets how fast and which way a box or ball you made moves, in metres a second (a ball that is not fixed)",
+           { param("body", "body", "Box or ball"), param("v", Vec, "Speed", "Vec(0, 3, 0)") }),
         fn("loadModel", "Load a model", "Models", "Reads a model file (a path in the game or an asset name) so it can be shown; makes nothing appear yet",
            { param("file", Text, "File", "\"assets/animations/UAL1_Standard.fbx\"") }, param("model", "model", "Model")),
         fn("showModel", "Show a model", "Models", "Puts one copy of a loaded model in the world at a place, turned by Turn degrees",
@@ -280,6 +335,9 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("instance", "instance", "Copy"), param("clip", Text, "Animation", "\"Idle_Loop\""), param("loop", Bool, "Again and again", "true") }),
         fn("modelPosition", "Where is the model", "Models", "Where a shown model stands now", { param("instance", "instance", "Copy") },
            param("pos", Vec, "Where"), true),
+        fn("walkModel", "Walk a model on the ground", "Models",
+           "A character controller made of rays: the model stands on the floor, is stopped by walls, slides along them and climbs steps up to half a metre; give it a direction (Walk direction), a speed in metres a second and Seconds",
+           { param("instance", "instance", "Copy"), param("dir", Vec, "Direction"), param("speed", Number, "Speed", "3"), param("dt", Number, "Seconds", "0.016") }),
         fn("moveModel", "Move a model", "Models", "Puts a shown model at a place and turns it to face a direction (a zero direction keeps the way it faces)",
            { param("instance", "instance", "Copy"), param("pos", Vec, "Where"), param("facing", Vec, "Facing", "Vec(0, 0, 0)") }),
         fn("cameraLook", "Camera looks from", "Camera", "Holds the camera at a place looking at another place until Camera back to the player",
