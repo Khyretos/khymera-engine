@@ -1,6 +1,7 @@
 // Credit: see kke/VoronoiFracture.h.
 #include "FemfxTypes.h"
 #include "kke/Parse.h"
+#include "kke/Text.h"
 
 #if KKE_ENABLE_FEMFX
 
@@ -2306,7 +2307,7 @@ void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t tota
         { "hardware_concurrency", std::to_string(m_hardwareThreads) },
         { "KKE_PHYSICS_THREADS", env("KKE_PHYSICS_THREADS").empty() ? "(unset)" : env("KKE_PHYSICS_THREADS") },
         { "max_fixed_steps_per_frame", std::to_string(m_app->maxFixedStepsPerFrame()) },
-        { "render_scale", std::to_string(m_renderScale) },
+        { "render_scale", kke::floatText(m_renderScale) },
     };
     r.sampleColumns = { "t_s", "fps", "ticks_per_s", "step_avg_ms", "step_max_ms", "render_prep_ms", "pieces", "awake_pieces" };
     r.samples = m_benchWindows;

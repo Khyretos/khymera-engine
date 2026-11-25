@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include "kke/SoftBodyLab.h"
+#include "kke/Text.h"
 #include "FemfxHandles.h"
 #include "kke/SoftBodyLabScene.h"
 
@@ -410,7 +411,7 @@ TEST(SoftBodyLabScene, EveryCaseShotFramesItsPeopleAndFillsTheFrame) {
                     slo = glm::min(slo, ndc);
                     shi = glm::max(shi, ndc);
                 }
-                SCOPED_TRACE(std::string(caseName(c)) + " with " + std::to_string(bodies) + " people, aspect " + std::to_string(aspect) +
+                SCOPED_TRACE(std::string(caseName(c)) + " with " + std::to_string(bodies) + " people, aspect " + kke::floatText(aspect) +
                              ", panel " + std::to_string(share));
                 EXPECT_GE(slo.x, -1.0f + 2.0f * share - 1e-3f) << "not behind the panel";
                 EXPECT_GE(slo.y, -1.0f);

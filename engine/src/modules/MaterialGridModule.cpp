@@ -1,4 +1,5 @@
 #include "kke/modules/MaterialGridModule.h"
+#include "kke/Text.h"
 
 #if KKE_ENABLE_FEMFX
 
@@ -217,7 +218,7 @@ void MaterialGridModule::init(Application& app) {
     // size, so this now genuinely scales with whatever the window
     // actually is.
     if (ui::Element panel = m_document.find("material-grid-panel")) {
-        panel.setProperty("left", std::to_string(m_left / 1600.0f * 100.0f) + "%");
+        panel.setProperty("left", kke::floatText(m_left / 1600.0f * 100.0f) + "%");
         panel.setProperty("top", std::to_string(m_top / 900.0f * 100.0f) + "%");
         kke::log::get(name())->info("MaterialGrid panel repositioned to left={} top={}", m_left, m_top);
     } else {

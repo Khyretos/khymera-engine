@@ -1,4 +1,5 @@
 #include "kke/SoundGraph.h"
+#include "kke/Text.h"
 
 #include <algorithm>
 #include <cmath>
@@ -311,7 +312,7 @@ std::string check(const json& graph) {
             if (const NodeParam* p = paramOf(*t, k)) {
                 const json& v = it.value();
                 if (v.is_number()) {
-                    if (v.get<float>() < p->min || v.get<float>() > p->max) return "node '" + id + "': " + k + " is " + std::to_string(p->min) + " to " + std::to_string(p->max);
+                    if (v.get<float>() < p->min || v.get<float>() > p->max) return "node '" + id + "': " + k + " is " + kke::floatText(p->min) + " to " + kke::floatText(p->max);
                 } else if (p->signal && v.is_object() && v.size() == 1 && v.contains("from") && v["from"].is_string()) {
                     // a link: checked below
                 } else {

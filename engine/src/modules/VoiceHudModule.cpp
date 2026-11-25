@@ -1,4 +1,5 @@
 #include "kke/modules/VoiceHudModule.h"
+#include "kke/Text.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -302,7 +303,7 @@ void VoiceHudModule::draw() {
                 m.setClass("hidden", false);
                 m.setProperty("left", px(at.x));
                 m.setProperty("top", px(at.y));
-                m.setProperty("opacity", std::to_string(fade));
+                m.setProperty("opacity", kke::floatText(fade));
                 ui::Element ring = m.child(0);
                 ring.setProperty("left", px(-r));
                 ring.setProperty("top", px(-r));
@@ -322,7 +323,7 @@ void VoiceHudModule::draw() {
                 a.setClass("hidden", false);
                 a.setProperty("left", px(p.x));
                 a.setProperty("top", px(p.y));
-                a.setProperty("opacity", std::to_string(fade * (0.6f + 0.4f * t.level)));
+                a.setProperty("opacity", kke::floatText(fade * (0.6f + 0.4f * t.level)));
                 a.child(0).setProperty("transform", deg(angle - glm::quarter_pi<float>()));
                 ui::Element nm = a.child(1);
                 // The name on the inside of the arrow, so it stays on screen.

@@ -14,6 +14,7 @@
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
 #include "kke/GameManifest.h"
+#include "kke/Text.h"
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
 #include "kke/MaterialGraph.h"
@@ -559,7 +560,7 @@ void ScriptModule::bindModels() {
                     std::string value;
                     if (lua_istable(L, -1)) {
                         const glm::vec3 v = ScriptVM::toVec3(L, lua_gettop(L));
-                        value = std::to_string(v.x) + " " + std::to_string(v.y) + " " + std::to_string(v.z);
+                        value = kke::floatText(v.x) + " " + kke::floatText(v.y) + " " + kke::floatText(v.z);
                     } else if (lua_type(L, -1) == LUA_TNUMBER || lua_type(L, -1) == LUA_TSTRING) {
                         lua_pushvalue(L, -1);
                         value = lua_tostring(L, -1);

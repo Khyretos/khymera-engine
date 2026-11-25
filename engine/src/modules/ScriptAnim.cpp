@@ -5,6 +5,7 @@
 // script with fades, layers, masks, mixers, parameters and events.
 
 #include "kke/LuaAux.h"
+#include "kke/Text.h"
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/AnimPlayer.h"
@@ -515,7 +516,7 @@ void ScriptModule::bindAnim() {
             const char* names[] = { "feet", "footSpeed", "hipSpeed", "path", "facing" };
             for (int g = 0; g < int(mm::Group::Count); ++g) {
                 if (auto w = optNumber(L, lua_gettop(L), names[g])) opt.weights[size_t(g)] = std::max(0.0f, *w);
-                key += ":" + std::to_string(opt.weights[size_t(g)]);
+                key += ":" + kke::floatText(opt.weights[size_t(g)]);
             }
         }
         lua_pop(L, 1);

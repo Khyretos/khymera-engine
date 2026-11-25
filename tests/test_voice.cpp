@@ -2,6 +2,7 @@
 // gate, streamed mixer voices, the server's routing, and Opus end to end.
 
 #include "kke/AudioMixer.h"
+#include "kke/Text.h"
 #include "kke/Steps.h"
 #include "kke/net/NetSession.h"
 #include "kke/net/Transport.h"
@@ -331,7 +332,7 @@ TEST(VoiceCleaner, TakesOutSteadyNoise) {
                 out += rmsDb(frame.data(), frame.size());
             }
         }
-        RecordProperty("noise_reduction_db_seed" + std::to_string(seed), std::to_string(in / 50 - out / 50));
+        RecordProperty("noise_reduction_db_seed" + std::to_string(seed), kke::floatText(in / 50 - out / 50));
         EXPECT_LT(out / 50 - in / 50, -20.0) << "seed " << seed << ": noise only " << (out - in) / 50 << " dB quieter";
         EXPECT_LT(voice, 0.5f) << "seed " << seed; // and it knows it isn't speech
     }
@@ -358,7 +359,7 @@ TEST(VoiceCleaner, CancelsTheSpeakersEcho) {
             out += rmsDb(mic.data(), mic.size());
         }
     }
-    RecordProperty("echo_reduction_db", std::to_string(in / 50 - out / 50));
+    RecordProperty("echo_reduction_db", kke::floatText(in / 50 - out / 50));
     EXPECT_LT(out / 50 - in / 50, -15.0) << "echo only " << (out - in) / 50 << " dB quieter";
     EXPECT_GT(c.echoReductionDb(), 10.0f);
 }

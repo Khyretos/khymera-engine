@@ -9,7 +9,10 @@ The check compiles (syntax only) every file that mentions to_string, with a
 header that turns std::to_string(x) into a call that refuses a floating x.
 It needs a configured build with compile_commands.json:
 
-    python3 tools/ci/check_float_to_string.py [build-dir]     # default: build
+    python3 tools/ci/check_float_to_string.py [build-dir]
+
+With no build-dir it takes the first of build/, build-release/ and ../build that
+has compile_commands.json, and says so when there is none.
 
 Exit 0 when there is none. Calls inside the nlohmann/json headers (its
 `.items()` loops) are not ours and are skipped.
@@ -51,8 +54,21 @@ template <class T> inline string kke_checked_to_string(T v) {
 """
 
 
+def find_build():
+    for d in ("build", "build-release", os.path.join("..", "build")):
+        d = os.path.abspath(os.path.join(ROOT, d))
+        if os.path.isfile(os.path.join(d, "compile_commands.json")):
+            return d
+    return None
+
+
 def main():
-    build = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "build"))
+    build = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else find_build()
+    if not build or not os.path.isfile(os.path.join(build, "compile_commands.json")):
+        print("check_float_to_string: no compile_commands.json; configure a build first, or name its folder:",
+              "python3 tools/ci/check_float_to_string.py BUILD_DIR", file=sys.stderr)
+        return 2
+    print("check_float_to_string: build", build)
     commands = json.load(open(os.path.join(build, "compile_commands.json")))
     mentions = subprocess.run(["grep", "-rl", "to_string", "engine", "games", "demos", "tests", "tools", "--include=*.cpp", "--include=*.h"],
                               cwd=ROOT, capture_output=True, text=True).stdout.split()
