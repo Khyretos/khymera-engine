@@ -10,6 +10,7 @@ add_executable(kke_tests
     test_transport_registry.cpp
     test_ai_tools.cpp
     test_virtual_keyboard.cpp
+    test_code_buffer.cpp
     test_code_check.cpp
     test_game_manifest.cpp
     test_tet_mesh_asset.cpp

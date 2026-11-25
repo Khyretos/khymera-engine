@@ -326,6 +326,7 @@ set(ENGINE_SOURCES
     src/CodeApiNames.cpp
     src/AiTools.cpp
     src/VirtualKeyboard.cpp
+    src/CodeBuffer.cpp
     src/CodeCheck.cpp
     src/CodeCppApi.cpp
     src/backends/webaudio/WebAudioBackend.cpp
@@ -546,6 +547,7 @@ set(ENGINE_SOURCES
     src/modules/LoadingBarModule.cpp
     src/modules/DemoControlsModule.cpp
     src/modules/VirtualInputModule.cpp
+    src/modules/InGameCodeModule.cpp
     src/backends/rmlui/UiModule.cpp
     src/modules/MarketplaceUiModule.cpp
     src/modules/LightingControlsModule.cpp
@@ -664,6 +666,7 @@ set(ENGINE_HEADERS
     include/kke/modules/DemoPanelModule.h
     include/kke/modules/DemoControlsModule.h
     include/kke/modules/VirtualInputModule.h
+    include/kke/modules/InGameCodeModule.h
     include/kke/modules/GameShellModule.h
     include/kke/modules/MaterialGridModule.h
     include/kke/modules/DebugControlModule.h
