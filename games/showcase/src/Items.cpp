@@ -23,6 +23,8 @@
 #include "kke/Log.h"
 #include "kke/modules/RigidBodyModule.h"
 
+#include <iterator>
+#include <string_view>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
@@ -170,6 +172,12 @@ void ShowcaseModule::buildLooks() {
         kke::Equippable& e = l.equip;
         e.name = def.name;
         e.slots = def.equipSlots;
+        // items.json "hold" says how a hand holds it (the Items panel of the editor writes it); else the origin, +Y forward.
+        if (def.hold.set) {
+            grip.frame = def.hold.frame();
+            grip.radius = def.hold.radius;
+            grip.halfLength = def.hold.length;
+        }
         e.grips = { grip };
         const glm::vec3 centre = (l.lo + l.hi) * 0.5f;
         // Long things across the back, the working end up and to the right;
@@ -438,6 +446,42 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
         for (const kke::InventoryItem& it : m_inv.items()) list += fmt::format("{}{} x{} at {},{}{}", list.empty() ? "" : ", ", it.id, it.count, it.x, it.y, it.rotated ? " turned" : "");
         log->info("items demo: bag {:.1f} kg: {}", m_inv.weight(m_items), list);
         openInventory(true);
+    }
+    if (m_demoHold) {
+        // One held item at a time, a close picture of each (KKE_DEMO_ITEMS=hold, KKE_DEMO_HOLD_DIR for the PNG files).
+        static const std::pair<const char*, kke::EquipSlot> kHeld[] = {
+            { "axe", kke::EquipSlot::RightHand }, { "rifle", kke::EquipSlot::RightHand }, { "pistol", kke::EquipSlot::RightHand },
+            { "grenade", kke::EquipSlot::RightHand }, { "lantern", kke::EquipSlot::LeftHand }
+        };
+        constexpr float kStart = 6.0f, kEach = 4.0f;
+        for (size_t k = 0; k < std::size(kHeld); ++k) {
+            const float t0 = kStart + kEach * static_cast<float>(k);
+            if (at(t0)) {
+                for (const auto& h : kHeld) m_inv.unequip(m_items, h.second);
+                uint32_t uid = 0;
+                for (const kke::InventoryItem& it : m_inv.items())
+                    if (it.id == kHeld[k].first) uid = it.uid;
+                const bool ok = uid && m_inv.equip(m_items, uid, kHeld[k].second);
+                log->info("items demo: hold {} in {}: {}", kHeld[k].first, kke::equipSlotName(kHeld[k].second), ok ? "yes" : "no");
+                syncEquipment();
+                openInventory(false);
+                m_rig.settings.armLength = 1.7f;
+                m_rig.pitch = -8.0f;
+                m_rig.yaw = m_demoHoldYaw;
+            }
+            if (at(t0 + 2.5f)) {
+                const char* dir = std::getenv("KKE_DEMO_HOLD_DIR");
+                if (dir && *dir) {
+                    const std::string path = std::string(dir) + "/hold_" + kHeld[k].first + ".png";
+                    m_app->saveScreenshot(path, [path, log](bool ok, const std::string& why) {
+                        if (ok) log->info("items demo: picture {}", path);
+                        else log->warn("items demo: picture {} not saved: {}", path, why);
+                    });
+                }
+            }
+        }
+        if (t > kStart + kEach * static_cast<float>(std::size(kHeld)) + 1.0f) m_app->window().requestClose();
+        return;
     }
     if (at(6.0f)) {
         for (const auto& [id, slot] : { std::pair<const char*, kke::EquipSlot>{ "axe", kke::EquipSlot::RightHand }, { "rifle", kke::EquipSlot::Back },

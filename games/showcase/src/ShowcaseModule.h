@@ -394,6 +394,8 @@ private:
     size_t m_itemBatchIndices = 0, m_equipBatchIndices = 0;
     float m_demoItems = -1.0f;      // KKE_DEMO_ITEMS: seconds into the script, -1 = off
     bool m_demoItemsKeepOpen = false; // KKE_DEMO_ITEMS=2: the bag stays open
+    bool m_demoHold = false;          // KKE_DEMO_ITEMS=hold: one held item at a time, a picture of each
+    float m_demoHoldYaw = 60.0f;      // KKE_DEMO_HOLD_YAW: where the camera stands (degrees)
     void updateItemsDemo(float dt, glm::vec3& move);
 
     // The open world round the yard (World.cpp): terrain 1.4 km across,

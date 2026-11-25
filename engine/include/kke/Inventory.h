@@ -26,6 +26,26 @@ namespace kke {
 // is an RmlUi one) and saves it with save() / load().
 
 // A kind of item: its id, name, size on the grid, weight and more.
+// How a hand holds an item, in the item's own space (items.json "hold", docs/INVENTORY.md "Holding it"):
+//   "hold": { "point": [0, 0.2, 0], "forward": "+Y", "palm": "+Z", "radius": 0.017, "length": 0.06 }
+// point: where the middle of the palm goes (on the handle); forward: the way the working end points (a sword's blade
+// tip, a rifle's muzzle, an axe's head); palm: the way the palm faces through the handle (an axe's flat side).
+// Not given (set false): the item's own origin, +Y forward, +Z palm, as before.
+struct ItemHold {
+    bool set = false;
+    glm::vec3 point{ 0.0f };
+    glm::vec3 forward{ 0.0f, 1.0f, 0.0f };
+    glm::vec3 palm{ 0.0f, 0.0f, 1.0f };
+    float radius = 0.016f; // m: the handle's
+    float length = 0.06f;  // m of handle either side of the palm
+    // The grip frame Equipment wants: origin at point, +Y along forward, +Z along palm (made square to forward).
+    glm::mat4 frame() const;
+};
+// "+X", "-y", "z" -> the unit axis; false when it is none of them.
+bool axisFromName(const std::string& name, glm::vec3& out);
+// The unit axis's name ("+X"), or "" when the vector is not along one.
+std::string axisName(const glm::vec3& v);
+
 struct ItemDef {
     std::string id;           // "rifle", "axe", "flower_red"
     std::string name;         // "Hunting rifle"
@@ -37,6 +57,7 @@ struct ItemDef {
     float weight = 0.0f;      // kg, one of it
     int maxStack = 1;         // how many share one place in the grid
     uint32_t equipSlots = 0;  // slotBit(EquipSlot::...) where it may be equipped; 0 = it can't
+    ItemHold hold;            // how a hand holds it (set when items.json says)
 };
 
 // Every kind of item a game has, by id. Loads from a data file (JSON or

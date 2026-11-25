@@ -280,6 +280,8 @@ void ShowcaseModule::init(kke::Application& app) {
     if (const char* it = std::getenv("KKE_DEMO_ITEMS"); it && *it && *it != '0') {
         m_demoItems = 0.0f;
         m_demoItemsKeepOpen = *it == '2';
+        m_demoHold = std::string_view(it) == "hold";
+        if (const char* y = std::getenv("KKE_DEMO_HOLD_YAW"); y && *y) m_demoHoldYaw = std::strtof(y, nullptr);
     }
     if (const char* sp = std::getenv("KKE_SPLIT"); sp && *sp) setLocalPlayers(kke::toInt(sp));
     if (const char* pip = std::getenv("KKE_OVERHEAD"); pip && *pip && *pip != '0') m_overhead = true;

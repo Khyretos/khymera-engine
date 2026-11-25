@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 namespace kke {
@@ -35,6 +36,47 @@ const ItemDef* ItemCatalog::find(const std::string& id) const {
     for (const ItemDef& d : m_items)
         if (d.id == id) return &d;
     return nullptr;
+}
+
+glm::mat4 ItemHold::frame() const {
+    const glm::vec3 y = glm::length(forward) > 1e-4f ? glm::normalize(forward) : glm::vec3(0, 1, 0);
+    glm::vec3 z = palm - y * glm::dot(palm, y); // square to forward
+    if (glm::length(z) < 1e-4f) z = std::abs(y.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0), z -= y * glm::dot(z, y);
+    z = glm::normalize(z);
+    const glm::vec3 x = glm::cross(y, z);
+    glm::mat4 m(1.0f);
+    m[0] = glm::vec4(x, 0.0f);
+    m[1] = glm::vec4(y, 0.0f);
+    m[2] = glm::vec4(z, 0.0f);
+    m[3] = glm::vec4(point, 1.0f);
+    return m;
+}
+
+bool axisFromName(const std::string& name, glm::vec3& out) {
+    if (name.empty() || name.size() > 2) return false;
+    float sign = 1.0f;
+    size_t i = 0;
+    if (name[0] == '+' || name[0] == '-') {
+        sign = name[0] == '-' ? -1.0f : 1.0f;
+        i = 1;
+    }
+    if (i + 1 != name.size()) return false;
+    const char c = static_cast<char>(std::tolower(static_cast<unsigned char>(name[i])));
+    out = glm::vec3(0.0f);
+    if (c == 'x') out.x = sign;
+    else if (c == 'y') out.y = sign;
+    else if (c == 'z') out.z = sign;
+    else return false;
+    return true;
+}
+
+std::string axisName(const glm::vec3& v) {
+    const glm::vec3 a = glm::abs(v);
+    const float m = std::max({ a.x, a.y, a.z });
+    if (m < 0.99f || glm::length(v) > 1.01f) return "";
+    if (a.x == m) return v.x > 0 ? "+X" : "-X";
+    if (a.y == m) return v.y > 0 ? "+Y" : "-Y";
+    return v.z > 0 ? "+Z" : "-Z";
 }
 
 bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
@@ -83,6 +125,31 @@ bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
                 if (k < 0) return fail(d.id + ": no equipment slot called \"" + name + "\" (LeftHand, RightHand, Back, HipLeft, HipRight, Head)");
                 d.equipSlots |= slotBit(static_cast<EquipSlot>(k));
             }
+        }
+        if (j.contains("hold")) {
+            const nlohmann::json& h = j["hold"];
+            if (!h.is_object()) return fail(d.id + ": \"hold\" must be { \"point\", \"forward\", \"palm\", \"radius\", \"length\" }");
+            auto vec = [&](const char* key, glm::vec3& out) {
+                if (!h.contains(key)) return true;
+                const nlohmann::json& v = h[key];
+                if (v.is_string()) return axisFromName(v.get<std::string>(), out);
+                if (!v.is_array() || v.size() != 3) return false;
+                for (size_t k = 0; k < 3; ++k) {
+                    if (!datafile::isNumber(v[k])) return false;
+                    out[static_cast<int>(k)] = datafile::as<float>(v[k]);
+                }
+                return true;
+            };
+            if (!vec("point", d.hold.point)) return fail(d.id + ": hold \"point\" must be [x, y, z] metres");
+            if (!vec("forward", d.hold.forward)) return fail(d.id + ": hold \"forward\" must be an axis (\"+Y\", \"-X\" ...) or [x, y, z]");
+            if (!vec("palm", d.hold.palm)) return fail(d.id + ": hold \"palm\" must be an axis (\"+Z\" ...) or [x, y, z]");
+            try {
+                d.hold.radius = datafile::number<float>(h, "radius", d.hold.radius);
+                d.hold.length = datafile::number<float>(h, "length", d.hold.length);
+            } catch (const datafile::BadValue& bad) {
+                return fail(datafile::describe(bad, data));
+            }
+            d.hold.set = true;
         }
         const std::string id = d.id;
         if (!add(std::move(d))) return fail("the id \"" + id + "\" is there twice");
