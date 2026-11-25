@@ -350,7 +350,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_items.size()));
         return 1;
     });
-    // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed}...}, ground = true, arm = 1, sturdiness = 1, grip = 1.5} -> id
+    // breakable.structure{pos, parts = {{pos, size, material, chunk, anchor, seed}...}, ground = true, arm = 1, sturdiness = 1, grip = 1.5,
+    //                    fracture = false, smallest = 0.04, growth = 0.45} -> id
     vm.registerFunction("breakable", "structure", [this, &vm](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
         const std::string& src = vm.currentSource();
@@ -406,6 +407,10 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         ro.structural = true;
         // fracture: a hard hit or blast cuts the pieces round it by the material (splinters in wood, shards in glass).
         ro.fracture.enabled = ScriptVM::fieldBool(L, 1, "fracture", false);
+        // smallest / growth: the pieces a hit cuts are `smallest` m at the hit and `growth` m bigger per m away
+        // from it (KD B20: concrete slab chunks, not gravel). The defaults are RigidBreakables::Options::Fracture's.
+        ro.fracture.smallest = std::clamp(ScriptVM::fieldNumber(L, 1, "smallest", ro.fracture.smallest), 0.01f, 1.0f);
+        ro.fracture.growth = std::clamp(ScriptVM::fieldNumber(L, 1, "growth", ro.fracture.growth), 0.0f, 3.0f);
         ro.anchorBottom = ScriptVM::fieldBool(L, 1, "ground", true) ? 0.05f : -1.0f;
         ro.armAfterSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 1.0f), 0.0f, 600.0f);
         ro.strengthScale = std::clamp(ScriptVM::fieldNumber(L, 1, "sturdiness", 1.0f), 1e-3f, 1e3f);

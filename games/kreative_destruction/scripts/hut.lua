@@ -67,19 +67,21 @@ end
 
 -- The concrete slab the hut stands on (Kees 2026-11-25: "the wooden houses should stand on a concrete slab
 -- that can be broken as well for some money"; the overhead swing, alt fire, breaks it into chunks). It is
--- the level's `concrete_slab` entity: its place is the middle of its underside, on the ground; props `size` "x y z" (metres; y is the thickness), `chunk` (the size it breaks into), `material`. Its own
+-- the level's `concrete_slab` entity: its place is the middle of its underside, on the ground; props `size` "x y z" (metres; y is the thickness), `chunk` (the size it breaks into), `material`, `smallest` / `growth` (a hit's pieces: m at the hit, m bigger per m away; B20). Its own
 -- breakable structure, so it can go after the hut is down (or before: the hut keeps standing on the ground).
 local slab
 for _, e in ipairs(level.entities or {}) do
   if e.class == "concrete_slab" then
     local pr = e.props or {}
     slab = { pos = e.pos, size = (shared.vecOf and shared.vecOf(pr.size, nil)) or Vec(4.6, 0.15, 3.6),
-      chunk = tonumber(pr.chunk) or 0.35, material = pr.material or "concrete", name = pr.name or "hut" }
+      chunk = tonumber(pr.chunk) or 0.35, material = pr.material or "concrete", name = pr.name or "hut",
+      smallest = tonumber(pr.smallest) or 0.12, growth = tonumber(pr.growth) or 0.6 }
   end
 end
 if slab and (slab.name == "hut") then
   local part = { pos = Vec(0, slab.size.y / 2, 0), size = slab.size, material = slab.material, chunk = slab.chunk, grain = "y" }
-  local slabId, whyNot = breakable.structure { pos = slab.pos, parts = { part }, exact = true, fracture = true, cell = 0.08 }
+  local slabId, whyNot = breakable.structure { pos = slab.pos, parts = { part }, exact = true, fracture = true, cell = 0.08,
+    smallest = slab.smallest, growth = slab.growth } -- B20: chunks, not gravel
   if slabId then
     shared.structures = shared.structures or {}
     shared.structures.slab = { id = slabId, origin = slab.pos, parts = { part } }

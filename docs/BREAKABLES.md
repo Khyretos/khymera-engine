@@ -199,7 +199,7 @@ from, nothing copied):
   breaks bonds, and loose bricks in a frame just stay stacked where they
   were (they do stand on each other); a wall needs a real push for a hole.
 
-Lua: `breakable.structure{parts = {...}}` (per part `grain = "x"|"y"|"z"`; `exact = true` and `fracture = true` for wood that splinters along its grain, games/kreative_destruction/scripts/hut.lua), `breakable.sturdiness(id, x)`,
+Lua: `breakable.structure{parts = {...}}` (per part `grain = "x"|"y"|"z"`; `exact = true` and `fracture = true` for wood that splinters along its grain, games/kreative_destruction/scripts/hut.lua; with `fracture`, `smallest` (m, the pieces at the hit, default 0.04) and `growth` (m bigger per m away, default 0.45) set how coarse a hit cuts: KD's concrete slab uses bigger ones for chunks), `breakable.sturdiness(id, x)`,
 `breakable.stress(id)`, `breakable.standing(id)` (volume still held up and volume made with) (docs/api/lua/breakable.yaml; recipe
 docs/cookbook/recipes/collapse.lua). Rigid kind only, and local for now
 (not replicated).
