@@ -1045,7 +1045,7 @@ def op_ids(a):
 
 
 def op_history(a):
-    """What happened in a project (.kke/history.jsonl), and time travel: --versions FILE lists a text file's kept versions, --restore-file FILE --at TIME puts one back, --point [LABEL] keeps every text file now, --points lists them, --diff POINT shows what restoring would change, --restore POINT puts the changed and missing files back. Git stays the real backup."""
+    """What happened in a project (.kke/history.jsonl), and time travel: --versions FILE lists a text file's kept versions, --restore-file FILE --at TIME puts one back, --lost FILE lists things (a placed model, a light) the file had and has no more, --restore-part FILE --pointer /added/NAME brings one back, --point [LABEL] keeps every text file now, --points lists them, --diff POINT shows what restoring would change, --restore POINT puts the changed and missing files back. Git stays the real backup."""
     folder = str(_registry_folder(a.name))
     if a.versions:
         return _registry(["versions", folder, a.versions], "history")
@@ -1053,6 +1053,12 @@ def op_history(a):
         if not a.at:
             raise Fail("--restore-file needs --at TIME (the time column of --versions)")
         return _registry(["restore-file", folder, a.restore_file, a.at], "history")
+    if a.lost:
+        return _registry(["lost", folder, a.lost], "history")
+    if a.restore_part:
+        if not a.pointer:
+            raise Fail("--restore-part needs --pointer /section/name (--lost lists them)")
+        return _registry(["restore-part", folder, a.restore_part, a.pointer], "history")
     if a.point is not None:
         return _registry(["point", folder] + ([a.point] if a.point else []), "history")
     if a.points:
@@ -1259,6 +1265,9 @@ OPS = {
                              arg("--versions", help="kept versions of this file, relative to the project"),
                              arg("--restore-file", help="put this file back (needs --at)"),
                              arg("--at", help="the time of the version, as --versions prints it"),
+                             arg("--lost", help="things this JSON file had in a kept version and has no more"),
+                             arg("--restore-part", help="bring one lost thing back into this file (needs --pointer)"),
+                             arg("--pointer", help="the thing, as --lost prints it, e.g. /added/Crate_3"),
                              arg("--point", nargs="?", const="", help="keep every text file now, with an optional label"),
                              arg("--points", action="store_true", help="list the kept points"),
                              arg("--diff", help="what restoring this point would change"),

@@ -27,6 +27,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -79,7 +80,10 @@ struct HistoryState {
     std::string folder;
     std::string file;                       // the file whose versions show ("" = the project's event list)
     std::vector<project::snapshots::Version> versions;
+    std::vector<project::snapshots::LostPart> lost;       // things the picked JSON file had and has no more
+    std::vector<project::snapshots::Point> points;        // restore points, newest first
     std::vector<nlohmann::json> events;
+    char pointLabel[96] = {};
     std::string note;
     int shownFor = -1;
     bool dirtyList = true;
@@ -259,6 +263,9 @@ void EditorModule::historyPanel() {
     if (s.dirtyList) {
         s.versions = s.file.empty() ? std::vector<project::snapshots::Version>{} : project::snapshots::versions(folder, s.file);
         std::reverse(s.versions.begin(), s.versions.end()); // newest first
+        s.lost = s.file.empty() ? std::vector<project::snapshots::LostPart>{} : project::snapshots::lostParts(folder, s.file);
+        s.points = project::snapshots::points(folder);
+        std::reverse(s.points.begin(), s.points.end());
         s.events = project::readHistory(folder, 200);
         std::reverse(s.events.begin(), s.events.end());
         s.selected = -1;
@@ -287,6 +294,52 @@ void EditorModule::historyPanel() {
     }
     ui::explain("File", "The file whose kept versions are listed: its path inside the project. It follows the file open in the Code tab.");
 
+    if (!s.lost.empty() && ui::section(tb::ArrowBackUp, "Things this file lost", true, "Things (a placed model, a light) the file had in a kept version and has no more. Bring back puts just that one thing back; the rest of the file stays.")) {
+        for (size_t i = 0; i < s.lost.size(); ++i) {
+            gui::pushId(int(i) + 5000);
+            gui::textUnformatted(s.lost[i].pointer.c_str());
+            gui::sameLine();
+            gui::textDisabled(("last seen " + niceTime(s.lost[i].time)).c_str());
+            gui::sameLine();
+            if (ui::button(tb::ArrowBackUp, "Bring back", "Put this one thing back into the file. Edit > Undo takes it out again.")) {
+                restoreThing(s.file, s.lost[i].pointer);
+                s.dirtyList = true;
+            }
+            gui::popId();
+        }
+        ui::endSection();
+    }
+    ui::gap();
+    if (ui::section(tb::Camera, "Restore points", true, "A restore point keeps every text file of the project as it is now. Putting the project back to one restores the files that changed or went missing; files made since stay.")) {
+        ui::fillNext();
+        gui::inputTextWithHint("##pointlabel", "name it, e.g. before the big change", s.pointLabel, sizeof s.pointLabel);
+        ui::explain("Name", "What this restore point is for. Optional.");
+        if (ui::button(tb::Camera, "Save a restore point", "Keep every text file of the project now, under this name.")) {
+            const std::string id = project::snapshots::takePoint(folder, s.pointLabel);
+            m_status = id.empty() ? "Could not keep a restore point (is the folder writable?)." : "Saved restore point " + id + ".";
+            s.pointLabel[0] = 0;
+            s.dirtyList = true;
+        }
+        if (s.points.empty()) ui::hint("No restore points yet.");
+        for (size_t i = 0; i < s.points.size(); ++i) {
+            const project::snapshots::Point& p = s.points[i];
+            gui::pushId(int(i) + 9000);
+            project::snapshots::PointDiff d;
+            const bool ok = project::snapshots::diffPoint(folder, p.id, d);
+            const std::string line = niceTime(p.time) + "  " + (p.label.empty() ? std::string("(no name)") : p.label) + "  -  " + std::to_string(p.files) + " files";
+            gui::textUnformatted(line.c_str());
+            gui::sameLine();
+            gui::textDisabled(ok ? (std::to_string(d.changed.size()) + " changed, " + std::to_string(d.missing.size()) + " missing since").c_str() : "cannot read");
+            gui::sameLine();
+            if (ui::button(tb::ArrowBackUp, "Put the project back", "Restore the files that changed or went missing since this point. Each file is kept first, and Edit > Undo puts them all back as they are now.")) {
+                restoreProjectPoint(p.id);
+                s.dirtyList = true;
+            }
+            gui::popId();
+        }
+        ui::endSection();
+    }
+    ui::gap();
     if (s.file.empty()) {
         ui::emptyState(tb::History, "No file picked", "Open a script in the Code tab, or type its path above, to see the versions kept of it.");
     } else if (s.versions.empty()) {
@@ -337,7 +390,9 @@ void EditorModule::historyPanel() {
 }
 
 // Steps for KKE_EDITOR_RUN (pictures and tests): "health.open=H030" does what a click on the first finding with that code does;
-// "history.file=scripts/main.lua" picks the file; "history.restore=1" restores its second newest kept version (0 = newest).
+// "history.file=scripts/main.lua" picks the file; "history.restore=1" restores its second newest kept version (0 = newest);
+// "history.point=name" saves a restore point, "history.restorepoint=0" puts the project back to the newest one, "history.bringback=0" brings the
+// first thing the picked file lost back.
 bool EditorModule::projectStep(const std::string& id) {
     const std::string folder = folderOf(m_app);
     if (folder.empty()) return false;
@@ -360,6 +415,24 @@ bool EditorModule::projectStep(const std::string& id) {
     if (id.rfind("history.file=", 0) == 0) {
         showHistory(id.substr(13));
         return true;
+    }
+    if (id.rfind("history.point=", 0) == 0) {
+        const bool ok = !project::snapshots::takePoint(folder, id.substr(14)).empty();
+        history().dirtyList = true;
+        return ok;
+    }
+    if (id.rfind("history.restorepoint=", 0) == 0) { // 0 = the newest point
+        std::vector<project::snapshots::Point> p = project::snapshots::points(folder);
+        std::reverse(p.begin(), p.end());
+        const size_t n = size_t(std::atoi(id.c_str() + 21));
+        history().dirtyList = true;
+        return n < p.size() && restoreProjectPoint(p[n].id);
+    }
+    if (id.rfind("history.bringback=", 0) == 0) { // 0 = the first thing the picked file lost
+        const std::vector<project::snapshots::LostPart> l = project::snapshots::lostParts(folder, history().file);
+        const size_t n = size_t(std::atoi(id.c_str() + 18));
+        history().dirtyList = true;
+        return n < l.size() && restoreThing(history().file, l[n].pointer);
     }
     if (id.rfind("history.restore=", 0) == 0) {
         std::vector<project::snapshots::Version> v = project::snapshots::versions(folder, history().file);
@@ -395,6 +468,73 @@ bool EditorModule::restoreVersion(const project::snapshots::Version& v) {
     };
     m_undo.push({ "Restore " + rel, [put, before] { put(before, "before undo restore"); }, [put, after] { put(after, "before redo restore"); } });
     m_status = "Restored " + rel + " to the version of " + niceTime(v.time) + ". Edit > Undo puts the newer text back.";
+    return true;
+}
+
+
+// One thing back into a JSON file = one undo step.
+bool EditorModule::restoreThing(const std::string& relative, const std::string& pointer) {
+    const std::string folder = folderOf(m_app);
+    if (folder.empty()) return false;
+    const fs::path file = fs::path(folder) / relative;
+    std::string before, after, why;
+    readText(file, before);
+    if (!project::snapshots::restorePart(folder, relative, pointer, &why)) {
+        m_status = "Not brought back: " + why;
+        return false;
+    }
+    readText(file, after);
+    auto put = [folder, relative](const std::string& text, const char* why2) {
+        project::snapshots::keep(folder, relative, why2);
+        writeText(fs::path(folder) / relative, text);
+    };
+    m_undo.push({ "Bring back " + pointer, [put, before] { put(before, "before undo bring back"); }, [put, after] { put(after, "before redo bring back"); } });
+    m_status = "Brought " + pointer + " back into " + relative + ". Edit > Undo takes it out again.";
+    return true;
+}
+
+// The project's text files back to a point = one undo step for all of them.
+bool EditorModule::restoreProjectPoint(const std::string& pointId) {
+    const std::string folder = folderOf(m_app);
+    if (folder.empty()) return false;
+    project::snapshots::PointDiff d;
+    std::string why;
+    if (!project::snapshots::diffPoint(folder, pointId, d, &why)) {
+        m_status = "Not restored: " + why;
+        return false;
+    }
+    std::vector<std::string> files = d.changed;
+    files.insert(files.end(), d.missing.begin(), d.missing.end());
+    std::map<std::string, std::string> before; // "" and absent: the file did not exist
+    for (const std::string& f : files) {
+        std::string text;
+        if (readText(fs::path(folder) / f, text)) before[f] = text;
+    }
+    const int n = project::snapshots::restorePoint(folder, pointId, &why);
+    if (n < 0) {
+        m_status = "Not restored: " + why;
+        return false;
+    }
+    std::map<std::string, std::string> after;
+    for (const std::string& f : files) {
+        std::string text;
+        if (readText(fs::path(folder) / f, text)) after[f] = text;
+    }
+    auto apply = [folder, files](const std::map<std::string, std::string>& state) {
+        for (const std::string& f : files) {
+            const fs::path p = fs::path(folder) / f;
+            const auto it = state.find(f);
+            if (it == state.end()) {
+                std::error_code ec;
+                fs::remove(p, ec);
+            } else {
+                project::snapshots::keep(folder, f, "before undo or redo of a restore point");
+                writeText(p, it->second);
+            }
+        }
+    };
+    m_undo.push({ "Restore point", [apply, before] { apply(before); }, [apply, after] { apply(after); } });
+    m_status = "Put " + std::to_string(n) + " file(s) back to the restore point. Edit > Undo puts them back as they were.";
     return true;
 }
 

@@ -619,6 +619,10 @@ private:
     void historyPanel();
     // Puts a file back as one kept version was; one undo step. False (and why in the status) when it cannot.
     bool restoreVersion(const project::snapshots::Version& v);
+    /// Brings one thing the file had (a placed model, a light) back into it; one undo step (History panel, task 233).
+    bool restoreThing(const std::string& relative, const std::string& pointer);
+    /// Puts the project's text files back to a saved restore point; one undo step.
+    bool restoreProjectPoint(const std::string& pointId);
     // The file open in the Code tab ('' when none).
     std::string currentCodeFile();
     void levelStep(LevelViewState& v); // KKE_EDITOR_LEVEL_STEP (EditorLevelUi.cpp)

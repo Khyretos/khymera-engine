@@ -35,8 +35,10 @@ Asks "is this project in good shape?" in plain words.
 | H012 / H013 / H014 | a `.meta` of a file that is gone / a damaged `.meta` replaced / a `.meta` that cannot be written |
 | H020 | a data file (JSON, YAML, level, scene, `editor_placed.json`) does not parse |
 | H021 | a level problem: leak, no player start, a start inside a wall ... |
-| H030 | a script names a file (`"models/axe.glb"`) that is not in the project |
-| H031 | a script reaches outside the project (an absolute path or `..`) |
+| H030 | a script, data file or UI file names a file (`"models/axe.glb"`) that is not in the project |
+| H031 | it reaches outside the project (an absolute path or `..`) (R7) |
+| H032 | a link (symlink) inside the project leads outside it (R7) |
+| H033 | game.json names a place outside the project (R7) |
 | H040 | an asset nothing in the project mentions (information, never a failure) |
 | H050 | the project has no id yet |
 
@@ -53,6 +55,8 @@ each). Models, pictures and sounds are not copied: use git for those.
 ./kke history <project>                          the last events
 ./kke history <project> --versions scripts/editor_placed.json
 ./kke history <project> --restore-file scripts/editor_placed.json --at 2026-11-25T00:12:03Z
+./kke history <project> --lost scripts/editor_placed.json  things the file had and has no more
+./kke history <project> --restore-part scripts/editor_placed.json --pointer /added/Crate_1   bring one back
 ./kke history <project> --point "before the big change"    keep every text file now
 ./kke history <project> --points                           the kept points
 ./kke history <project> --diff 20261125T001203Z            what restoring would change
@@ -76,8 +80,13 @@ place: `kke/EngineName.h`.
 - **View > History** shows the versions kept of the open file (each save keeps one), **Keep a version now**, and
   **Restore** per version. A restore is one undo step (Edit > Undo writes the newer text back) and the text the file
   had is kept first. The panel says that git stays the real backup: `.kke/snapshots/` is not committed.
+- The History panel also has **Things this file lost** (a placed model or light the JSON file had in a kept version:
+  **Bring back** puts just that one thing back, one undo step) and **Restore points** (**Save a restore point** keeps every
+  text file; **Put the project back** restores the files that changed or went missing, one undo step for all of them;
+  files made since stay).
 - For pictures and tests: `KKE_EDITOR_RUN=health.open=H030` (what a click on the first H030 does),
-  `history.file=scripts/a.lua`, `history.restore=0` (0 is the newest kept version).
+  `history.file=scripts/a.lua`, `history.restore=0` (0 is the newest kept version), `history.point=name`,
+  `history.restorepoint=0` (0 is the newest point), `history.bringback=0` (the first thing the picked file lost).
 - `kke_registry keep <project> <file> [why]` keeps a version from a terminal.
 
 ## Not done yet

@@ -52,6 +52,18 @@ bool contentOf(const std::filesystem::path& projectDir, const Version& v, std::s
 // Puts a file back as it was in `v`: its current content is kept first ("before restore"). False and why on failure.
 bool restore(const std::filesystem::path& projectDir, const Version& v, std::string* error = nullptr);
 
+// One thing that was inside a JSON file (a placed model under "added", a light, a brush) and is gone from it now.
+struct LostPart {
+    std::string pointer; // JSON pointer inside the file: "/added/Crate_3"
+    std::string time;    // the kept version it was last seen in
+};
+// What the file had in some kept version, one level down inside its top-level objects, and has no longer. Newest version
+// wins per thing; at most `limit`. Empty for a file that is not JSON.
+std::vector<LostPart> lostParts(const std::filesystem::path& projectDir, const std::string& relative, size_t limit = 200);
+// Puts one such thing back into the current file, leaving the rest of the file as it is (the file is kept first, "before restore").
+// False and why when no kept version has it or the file cannot be read or written.
+bool restorePart(const std::filesystem::path& projectDir, const std::string& relative, const std::string& pointer, std::string* error = nullptr);
+
 // A named point in time for the whole project: every wanted file, by hash.
 struct Point {
     std::string id;     // "20261125T001203Z"

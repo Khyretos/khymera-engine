@@ -204,6 +204,73 @@ bool restore(const fs::path& dir, const Version& v, std::string* error) {
     return true;
 }
 
+namespace {
+bool readJsonFile(const fs::path& path, nlohmann::json& out) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return false;
+    out = nlohmann::json::parse(in, nullptr, false);
+    return !out.is_discarded();
+}
+} // namespace
+
+std::vector<LostPart> lostParts(const fs::path& dir, const std::string& relative, size_t limit) {
+    std::vector<LostPart> out;
+    nlohmann::json now;
+    if (!readJsonFile(dir / relative, now) || !now.is_object()) return out;
+    std::set<std::string> seen;
+    const std::vector<Version> all = versions(dir, relative);
+    for (auto it = all.rbegin(); it != all.rend() && out.size() < limit; ++it) { // newest first
+        std::string text;
+        if (!contentOf(dir, *it, text)) continue;
+        const nlohmann::json then = nlohmann::json::parse(text, nullptr, false);
+        if (then.is_discarded() || !then.is_object()) continue;
+        for (const auto& [section, body] : then.items()) {
+            if (!body.is_object()) continue;
+            for (const auto& [key, part] : body.items()) {
+                if (!part.is_object()) continue;
+                const std::string pointer = "/" + section + "/" + key;
+                if (seen.count(pointer)) continue;
+                const bool there = now.contains(section) && now[section].is_object() && now[section].contains(key);
+                if (there) continue;
+                seen.insert(pointer);
+                out.push_back({ pointer, it->time });
+                if (out.size() >= limit) break;
+            }
+            if (out.size() >= limit) break;
+        }
+    }
+    return out;
+}
+
+bool restorePart(const fs::path& dir, const std::string& relative, const std::string& pointer, std::string* error) {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (!wanted(relative)) return fail(relative + " is not a file history keeps");
+    // "/section/key": the key may hold a slash itself, so split on the first two only
+    if (pointer.size() < 4 || pointer[0] != '/') return fail("the pointer must look like /section/key");
+    const size_t mid = pointer.find('/', 1);
+    if (mid == std::string::npos || mid + 1 >= pointer.size()) return fail("the pointer must look like /section/key");
+    const std::string section = pointer.substr(1, mid - 1), key = pointer.substr(mid + 1);
+    nlohmann::json now;
+    if (!readJsonFile(dir / relative, now) || !now.is_object()) return fail(relative + " is missing or not JSON");
+    const std::vector<Version> all = versions(dir, relative);
+    for (auto it = all.rbegin(); it != all.rend(); ++it) { // newest first
+        std::string text;
+        if (!contentOf(dir, *it, text)) continue;
+        const nlohmann::json then = nlohmann::json::parse(text, nullptr, false);
+        if (then.is_discarded() || !then.is_object() || !then.contains(section) || !then[section].is_object() || !then[section].contains(key)) continue;
+        keep(dir, relative, "before restore");
+        if (!now.contains(section) || !now[section].is_object()) now[section] = nlohmann::json::object();
+        now[section][key] = then[section][key];
+        if (!writeAtomic(dir / relative, now.dump(2) + "\n")) return fail("cannot write " + relative);
+        logEvent(dir, "part.restored", { { "path", relative }, { "pointer", pointer }, { "from", it->time } });
+        return true;
+    }
+    return fail("no kept version of " + relative + " has " + pointer);
+}
+
 std::string takePoint(const fs::path& dir, const std::string& label) {
     if (!ensureInfo(dir)) return {};
     json files = json::object();

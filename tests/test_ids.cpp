@@ -8,12 +8,15 @@
 #include "kke/Uuid.h"
 #include "kke/modules/ScriptModule.h"
 
+#include <nlohmann/json.hpp>
+
 #include <gtest/gtest.h>
 
 #include <cctype>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <set>
 
 namespace fs = std::filesystem;
@@ -324,4 +327,115 @@ TEST(SceneIds, ObjectsKeepTheirIdsThroughTextAndBakedFiles) {
     EXPECT_EQ(baked.objects[1].id, scene.objects[1].id);
     ASSERT_NE(baked.findObject(scene.objects[0].id), nullptr);
     EXPECT_EQ(baked.findObject("nope"), nullptr);
+}
+
+// ---- time travel beside git (task 233): files, restore points, and single things inside a JSON file.
+#include "kke/ProjectHistory.h"
+
+TEST(ProjectHistory, AFileComesBackAsItWas) {
+    TempProject t("hist_file");
+    put(t.dir / "scripts/main.lua", "print('one')\n");
+    ASSERT_TRUE(project::snapshots::keep(t.dir, "scripts/main.lua", "test"));
+    put(t.dir / "scripts/main.lua", "print('two')\n");
+    const auto versions = project::snapshots::versions(t.dir, "scripts/main.lua");
+    ASSERT_EQ(versions.size(), 1u);
+    std::string why;
+    ASSERT_TRUE(project::snapshots::restore(t.dir, versions.front(), &why)) << why;
+    std::ifstream in(t.dir / "scripts/main.lua");
+    std::string text((std::istreambuf_iterator<char>(in)), {});
+    EXPECT_EQ(text, "print('one')\n");
+    EXPECT_EQ(project::snapshots::versions(t.dir, "scripts/main.lua").size(), 2u) << "the text it had before the restore is kept too";
+}
+
+TEST(ProjectHistory, APointPutsBackChangedAndMissingFiles) {
+    TempProject t("hist_point");
+    put(t.dir / "a.lua", "a1");
+    put(t.dir / "b.lua", "b1");
+    const std::string id = project::snapshots::takePoint(t.dir, "start");
+    ASSERT_FALSE(id.empty());
+    put(t.dir / "a.lua", "a2");
+    fs::remove(t.dir / "b.lua");
+    put(t.dir / "c.lua", "c1");
+    project::snapshots::PointDiff d;
+    ASSERT_TRUE(project::snapshots::diffPoint(t.dir, id, d));
+    EXPECT_EQ(d.changed.size(), 1u);
+    EXPECT_EQ(d.missing.size(), 1u);
+    EXPECT_EQ(d.added.size(), 1u);
+    EXPECT_EQ(project::snapshots::restorePoint(t.dir, id), 2);
+    EXPECT_TRUE(fs::exists(t.dir / "b.lua"));
+    EXPECT_TRUE(fs::exists(t.dir / "c.lua")) << "files made since stay";
+}
+
+TEST(ProjectHistory, OneDeletedThingComesBackAndTheRestStays) {
+    TempProject t("hist_part");
+    const fs::path file = t.dir / "scripts/editor_placed.json";
+    put(file, R"({"added":{"Crate_1":{"asset":"crate","pos":[1,0,2]},"Tree_2":{"asset":"tree","pos":[4,0,4]}},"lights":{}})");
+    ASSERT_TRUE(project::snapshots::keep(t.dir, "scripts/editor_placed.json", "before save"));
+    // the crate is deleted and a new barrel is placed after that
+    put(file, R"({"added":{"Tree_2":{"asset":"tree","pos":[9,0,9]},"Barrel_3":{"asset":"barrel","pos":[0,0,0]}},"lights":{}})");
+    const auto lost = project::snapshots::lostParts(t.dir, "scripts/editor_placed.json");
+    ASSERT_EQ(lost.size(), 1u);
+    EXPECT_EQ(lost.front().pointer, "/added/Crate_1");
+    std::string why;
+    ASSERT_TRUE(project::snapshots::restorePart(t.dir, "scripts/editor_placed.json", "/added/Crate_1", &why)) << why;
+    std::ifstream in(file);
+    const nlohmann::json now = nlohmann::json::parse(in);
+    EXPECT_EQ(now["added"]["Crate_1"]["asset"], "crate");
+    EXPECT_EQ(now["added"]["Tree_2"]["pos"][0], 9) << "what was moved since stays where it is now";
+    EXPECT_TRUE(now["added"].contains("Barrel_3"));
+    EXPECT_TRUE(project::snapshots::lostParts(t.dir, "scripts/editor_placed.json").empty());
+    EXPECT_FALSE(project::snapshots::restorePart(t.dir, "scripts/editor_placed.json", "/added/Nothing", &why));
+    EXPECT_FALSE(why.empty());
+}
+
+// ---- the analyzer's isolation rules (R7): a project reads only its own folder.
+#include "kke/ProjectHealth.h"
+
+namespace {
+int count(const project::HealthReport& r, const std::string& code) {
+    int n = 0;
+    for (const auto& d : r.findings)
+        if (d.code == code) ++n;
+    return n;
+}
+} // namespace
+
+TEST(ProjectHealthIsolation, ACleanProjectHasNoOutsideFindings) {
+    TempProject t("r7_clean");
+    put(t.dir / "game.json", R"({"name":"clean","entry":"scripts/main.lua"})");
+    put(t.dir / "assets/hero.png");
+    put(t.dir / "scripts/main.lua", "local h = models.load(\"assets/hero.png\")\n");
+    put(t.dir / "data/items.json", R"({"icon":"assets/hero.png"})");
+    project::HealthOptions o;
+    o.writeReport = false;
+    const project::HealthReport r = project::analyze(t.dir, o);
+    for (const char* c : { "H030", "H031", "H032", "H033" }) EXPECT_EQ(count(r, c), 0) << c;
+}
+
+TEST(ProjectHealthIsolation, ScriptsAndDataFilesThatReachOutAreFound) {
+    TempProject t("r7_out");
+    put(t.dir / "game.json", R"({"name":"out"})");
+    put(t.dir / "scripts/main.lua", "local a = models.load(\"../../assets/synty/Tree.fbx\")\n");
+    put(t.dir / "data/items.json", "{\"icon\": \"/usr/share/pics/a.png\", \"gone\": \"assets/not_here.png\"}\n");
+    put(t.dir / "ui/menu.rml", "<img src=\"../shared/logo.png\"/>\n");
+    project::HealthOptions o;
+    o.writeReport = false;
+    const project::HealthReport r = project::analyze(t.dir, o);
+    EXPECT_EQ(count(r, "H031"), 3) << "the script, the data file and the UI file each name a place outside";
+    EXPECT_EQ(count(r, "H030"), 1) << "a file the project does not have";
+}
+
+TEST(ProjectHealthIsolation, ALinkOutOfTheProjectAndAManifestPointingOutAreFound) {
+    TempProject t("r7_link");
+    TempProject outside("r7_link_outside");
+    put(outside.dir / "big.png");
+    put(t.dir / "game.json", R"({"name":"link","packs":["../packs/synty"],"title":"A / B"})");
+    std::error_code ec;
+    fs::create_directory_symlink(outside.dir, t.dir / "assets", ec);
+    if (ec) GTEST_SKIP() << "no symbolic links here: " << ec.message();
+    project::HealthOptions o;
+    o.writeReport = false;
+    const project::HealthReport r = project::analyze(t.dir, o);
+    EXPECT_EQ(count(r, "H032"), 1);
+    EXPECT_EQ(count(r, "H033"), 1) << "packs[0] points out; the title with a slash does not";
 }

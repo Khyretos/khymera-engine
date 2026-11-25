@@ -14,6 +14,7 @@
 #include <cctype>
 #include <algorithm>
 #include <fstream>
+#include <functional>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -102,6 +103,8 @@ const char* codeTip(const std::string& code) {
         { "H021", "The level has a problem (see the message)." },
         { "H030", "A script names a file that is not in this project. Copy it into the project." },
         { "H031", "A script reaches outside the project folder; a project must be able to run from its own folder." },
+        { "H032", "A link inside the project leads outside it. Copy the files in instead, so a bake carries them." },
+        { "H033", "game.json names a place outside the project. Copy what it needs into the project." },
         { "H040", "Nothing in the project seems to use this asset. Remove it, or ignore this note." },
         { "H050", "The project has no id yet. kke analyze --fix (or the editor) makes it." },
     };
@@ -166,6 +169,27 @@ std::string HealthReport::toMarkdown() const {
         o << "\n";
     }
     return o.str();
+}
+
+// Links (symbolic) inside the project whose target lies outside it.
+std::vector<std::string> linksLeavingTheProject(const fs::path& dir) {
+    std::vector<std::string> out;
+    std::error_code ec;
+    const fs::path root = fs::weakly_canonical(dir, ec);
+    for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        const fs::path& path = it->path();
+        std::error_code e;
+        if (it->is_symlink(e)) {
+            const fs::path target = fs::weakly_canonical(path, e);
+            const std::string rel = fs::relative(target, root, e).generic_string();
+            if (e || rel.rfind("..", 0) == 0 || target.is_relative()) out.push_back(fs::relative(path, dir, e).generic_string());
+            it.disable_recursion_pending(); // what it leads to is not walked
+            continue;
+        }
+        if (it->is_directory(e) && assetids::skipFolder(path.filename().string())) it.disable_recursion_pending();
+    }
+    std::sort(out.begin(), out.end());
+    return out;
 }
 
 HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
@@ -267,7 +291,10 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
             json j;
             std::string why;
             if (!datafile::parseAny(text, j, &why)) sink.add(Severity::Error, "H020", rel, "not valid YAML" + (why.empty() ? std::string() : ": " + why));
-        } else if (endsWith(name, ".lua")) {
+        }
+        // R7: a script, a data file or a UI file may only name files inside the project.
+        if (endsWith(name, ".lua") || endsWith(name, ".json") || endsWith(name, ".yml") || endsWith(name, ".yaml") || endsWith(name, ".rml") || endsWith(name, ".rcss")) {
+            const bool lua = endsWith(name, ".lua");
             const fs::path luaDir = (dir / rel).parent_path();
             int lineNo = 0;
             std::istringstream lines(text);
@@ -275,7 +302,7 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
             while (std::getline(lines, line)) {
                 ++lineNo;
                 const size_t first = line.find_first_not_of(" \t");
-                if (first == std::string::npos || line.compare(first, 2, "--") == 0) continue;
+                if (first == std::string::npos || (lua && line.compare(first, 2, "--") == 0)) continue;
                 for (std::sregex_iterator it(line.begin(), line.end(), literal), stop; it != stop; ++it) {
                     const std::string path = (*it)[1].str();
                     if (path.find('/') == std::string::npos && path.find('\\') == std::string::npos) continue; // a bare name is the catalog's
@@ -288,6 +315,30 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
                     if (fs::exists(dir / path, e) || fs::exists(luaDir / path, e) || fs::exists(dir / "scripts" / path, e) || fs::exists(dir / "assets" / path, e)) continue;
                     sink.add(Severity::Warning, "H030", rel, "\"" + path + "\" is not in the project", lineNo);
                 }
+            }
+        }
+    }
+
+    // R7: a link inside the project that leads out of it, and a game.json that points out of it.
+    for (const std::string& link : linksLeavingTheProject(dir)) sink.add(Severity::Warning, "H032", link, "this link leads outside the project, so the game would read files that a bake does not carry");
+    if (report.isProject) {
+        std::string text;
+        if (readText(manifest, text)) {
+            const json j = json::parse(text, nullptr, false);
+            if (!j.is_discarded()) {
+                std::function<void(const json&, const std::string&)> walk = [&](const json& v, const std::string& where) {
+                    if (v.is_string()) {
+                        const std::string t = v.get<std::string>();
+                        const bool drive = t.size() > 2 && std::isalpha(static_cast<unsigned char>(t[0])) && t[1] == ':' && (t[2] == '/' || t[2] == '\\');
+                        if (t.rfind("../", 0) == 0 || t.find("/../") != std::string::npos || (t.size() > 1 && t[0] == '/' && t.find(' ') == std::string::npos) || drive)
+                            sink.add(Severity::Warning, "H033", "game.json", where + " is \"" + t + "\", a place outside the project");
+                    } else if (v.is_array()) {
+                        for (size_t i = 0; i < v.size(); ++i) walk(v[i], where + "[" + std::to_string(i) + "]");
+                    } else if (v.is_object()) {
+                        for (const auto& [k, child] : v.items()) walk(child, where.empty() ? k : where + "." + k);
+                    }
+                };
+                walk(j, "");
             }
         }
     }

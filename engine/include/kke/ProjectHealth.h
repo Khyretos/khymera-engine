@@ -59,7 +59,8 @@ struct HealthReport {
 //   H010 asset id shared by copies (reissued)         H011 assets without an id yet          H012 .meta of a file that is gone
 //   H013 asset id file damaged (replaced)             H014 a .meta that cannot be written
 //   H020 data file does not parse                     H021 level problem (leak, no start...)
-//   H030 script names a file that is not there        H031 script reaches outside the project
+//   H030 a script or data file names a file that is not there   H031 it reaches outside the project (R7)
+//   H032 a link in the project leads outside it (R7)            H033 game.json names a place outside the project (R7)
 //   H040 asset nothing seems to use
 //   H050 project has no id yet
 HealthReport analyze(const std::filesystem::path& projectDir, const HealthOptions& options = {});

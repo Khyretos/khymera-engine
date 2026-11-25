@@ -6,6 +6,8 @@
 //   kke_registry history <project> [--last N]                        what happened, newest last
 //   kke_registry versions <project> <file>                           kept versions of one file
 //   kke_registry restore-file <project> <file> <time>                put a file back (time from `versions`)
+//   kke_registry lost <project> <file>                               things (a placed model, a light) the file had and has no more
+//   kke_registry restore-part <project> <file> <pointer>             bring one of them back, e.g. /added/Crate_3
 //   kke_registry point <project> [label]                             keep every text file now
 //   kke_registry points <project>                                    the kept points
 //   kke_registry diff <project> <point>                              what restoring a point would change
@@ -36,7 +38,7 @@ using namespace kke;
 namespace {
 
 int usage() {
-    std::fputs("usage: kke_registry <analyze|ids|find|history|versions|keep|restore-file|point|points|diff|restore> <project> [...] [--json]\n", stderr);
+    std::fputs("usage: kke_registry <analyze|ids|find|history|versions|keep|restore-file|lost|restore-part|point|points|diff|restore> <project> [...] [--json]\n", stderr);
     return 2;
 }
 
@@ -134,6 +136,24 @@ int main(int argc, char** argv) {
             return 0;
         }
         return fail(asJson, "no kept version of " + pos[2] + " at " + pos[3] + " (kke_registry versions lists them)");
+    }
+    if (cmd == "lost") {
+        if (pos.size() < 3) return usage();
+        json list = json::array();
+        for (const auto& l : project::snapshots::lostParts(dir, pos[2])) {
+            list.push_back({ { "pointer", l.pointer }, { "lastSeen", l.time } });
+            if (!asJson) std::printf("%s  last seen %s\n", l.pointer.c_str(), l.time.c_str());
+        }
+        if (asJson) std::cout << json{ { "ok", true }, { "path", pos[2] }, { "lost", list } }.dump(2) << "\n";
+        return 0;
+    }
+    if (cmd == "restore-part") {
+        if (pos.size() < 4) return usage();
+        std::string why;
+        if (!project::snapshots::restorePart(dir, pos[2], pos[3], &why)) return fail(asJson, why);
+        if (asJson) std::cout << json{ { "ok", true }, { "restored", pos[3] }, { "in", pos[2] } }.dump(2) << "\n";
+        else std::printf("put %s back into %s (the file as it was is kept too)\n", pos[3].c_str(), pos[2].c_str());
+        return 0;
     }
     if (cmd == "point") {
         const std::string id = project::snapshots::takePoint(dir, pos.size() > 2 ? pos[2] : "");
