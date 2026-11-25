@@ -259,6 +259,7 @@ public:
     prefab::Library& prefabs();
     // A copy standing at `at`, owned by `source` (a script, or "editor"). 0 (and why) when it can't be made.
     ModelModule::InstanceId spawnPrefab(const std::string& name, const glm::mat4& at, const std::string& source, std::string* why = nullptr);
+    void reapPrefabs(); // copies whose model is gone drop their parts now (ScriptPrefabs.cpp)
     const std::string* prefabOf(ModelModule::InstanceId instance) const; // its prefab's name; null: not a prefab copy
     // The prefab changed in memory (the editor): every copy makes its parts again.
     void prefabChanged(const std::string& name);

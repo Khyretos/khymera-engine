@@ -3160,6 +3160,7 @@ ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, con
     m_models.push_back({ inst, "editor", key });
     m_placed.added[key] = asset;
     m_placed.models[key] = at;
+    syncAssetBodies(); // its colliders stand now, not at the next update (the game may be paused: undo and redo must give back the same scene)
     return inst;
 }
 
@@ -3171,6 +3172,10 @@ void ScriptModule::removeEditorModel(const std::string& key) {
     m_placed.added.erase(key);
     m_placed.models.erase(key);
     m_placed.groups.erase(key);
+    // What hung on the copy goes now, not at the next update: a paused game never gets there, and an undo that leaves a
+    // collider or a prefab's parts behind is a scene with one thing more than before (undo test, seed 561314).
+    reapPrefabs();
+    syncAssetBodies();
 }
 
 std::string ScriptModule::newEditorKey() const {
