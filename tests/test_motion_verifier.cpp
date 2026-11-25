@@ -302,7 +302,9 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
         md += "";
         // No speed lost on stairs (Kees's rule), measured against the pace asked for, not a controller's cap: a jog up or down is
         // carried by the clip's legs (StairGait jog latch), so nothing caps it.
-        if (s.tier != kke::SuiteScenario::Tier::Impossible) EXPECT_GE(r.speedOfAsked, 0.97) << s.scenario.name << ": the pace asked for was not kept";
+        if (s.tier != kke::SuiteScenario::Tier::Impossible) {
+            EXPECT_GE(r.speedOfAsked, 0.97) << s.scenario.name << ": the pace asked for was not kept";
+        }
         if (s.tier == kke::SuiteScenario::Tier::Ok) {
             // Down at a walk past what the gait follows (stairs-4) the clip's legs carry the flight: a foot half over an edge
             // (footing) is still open there (12 frames with the lock's edge fix, 54 before); anything else hard is a failure.
