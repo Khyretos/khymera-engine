@@ -754,6 +754,23 @@ size_t makeTwoSided(ModelMesh& mesh) {
     return tris;
 }
 
+size_t makeThinSheetsTwoSided(ModelData& model, float thickness, float minSpan) {
+    size_t added = 0;
+    for (ModelMesh& m : model.meshes) {
+        if (m.skinned || !m.morphs.empty() || m.vertices.empty()) continue;
+        glm::vec3 lo(1e30f), hi(-1e30f);
+        for (const ModelVertex& v : m.vertices) {
+            lo = glm::min(lo, v.position);
+            hi = glm::max(hi, v.position);
+        }
+        const glm::vec3 size = hi - lo;
+        const float smallest = std::min({ size.x, size.y, size.z });
+        const float biggest = std::max({ size.x, size.y, size.z });
+        if (smallest < thickness && biggest > minSpan) added += makeTwoSided(m);
+    }
+    return added;
+}
+
 size_t keepFinestAuthoredLods(ModelData& model) {
     std::unordered_map<std::string, int> finest; // base name -> lowest level in the file
     for (const ModelMesh& m : model.meshes) {

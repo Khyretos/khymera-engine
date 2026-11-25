@@ -218,6 +218,30 @@ TEST(ModelAsset, TwoSidedAddsBacksOnlyWhereMissing) {
     EXPECT_EQ(card.indices.size(), 6u);
 }
 
+TEST(ModelAsset, ThinSheetsGetTheirBacksWhateverTheyAreCalledAndSolidThingsDoNot) {
+    auto quad = [](glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d, kke::ModelMesh& m) {
+        const uint32_t base = static_cast<uint32_t>(m.vertices.size());
+        for (glm::vec3 p : { a, b, c, d }) {
+            kke::ModelVertex v;
+            v.position = p;
+            v.normal = { 0, 0, 1 };
+            m.vertices.push_back(v);
+        }
+        m.indices.insert(m.indices.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
+    };
+    kke::ModelData wall; // 3 m x 2.5 m plane, one sided
+    wall.meshes.resize(1);
+    quad({ 0, 0, 0 }, { 3, 0, 0 }, { 3, 2.5f, 0 }, { 0, 2.5f, 0 }, wall.meshes[0]);
+    EXPECT_EQ(kke::makeThinSheetsTwoSided(wall), 2u);
+    EXPECT_EQ(wall.meshes[0].indices.size(), 12u) << "the triangle count doubled";
+    kke::ModelData block; // a 1 m cube face is not a sheet
+    block.meshes.resize(1);
+    quad({ 0, 0, 0 }, { 1, 0, 0 }, { 1, 1, 0 }, { 0, 1, 0 }, block.meshes[0]);
+    quad({ 0, 0, 1 }, { 1, 0, 1 }, { 1, 1, 1 }, { 0, 1, 1 }, block.meshes[0]);
+    EXPECT_EQ(kke::makeThinSheetsTwoSided(block), 0u);
+    EXPECT_EQ(block.meshes[0].indices.size(), 12u);
+}
+
 TEST(AssetCatalog, MaterialListGivesEachMeshPartItsImage) {
     const fs::path root = tempDir("kke_catalog_material_list");
     const fs::path pack = root / "POLYGON_NatureBiomes_Test";

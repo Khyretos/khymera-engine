@@ -250,6 +250,11 @@ std::string authoredLodBase(const std::string& meshName, int* level = nullptr);
 // from both sides with back faces culled. Returns the triangles added.
 size_t makeTwoSided(ModelMesh& mesh);
 
+// makeTwoSided for every static mesh of `model` that is a thin sheet: its smallest extent is under `thickness` metres
+// and its biggest over `minSpan` (a wall or partition drawn as a plane, which is not drawn at all from its back).
+// Any name qualifies; a model that is not thin keeps its meshes. Returns the triangles added.
+size_t makeThinSheetsTwoSided(ModelData& model, float thickness = 0.12f, float minSpan = 0.5f);
+
 // Drops every authored LOD part but the finest of each (finestAuthoredLod).
 // Returns how many parts went.
 size_t keepFinestAuthoredLods(ModelData& model);

@@ -29,6 +29,7 @@
 #include "kke/Terrain.h"
 #include "kke/storage/SqliteStore.h"
 
+#include <cctype>
 #include <sstream>
 #include <memory>
 #include <fstream>
@@ -320,10 +321,19 @@ void CrowdDemoModule::bakeAnimals() {
 // Synty's wall pieces are one-sided sheets facing out: from inside a room the wall is not drawn (culled) and you
 // see straight out (Kees 2026-11-21, task 218-13). Each wall mesh gets its triangles again facing the other way
 // (kke::makeTwoSided leaves a mesh that already has its backs alone).
+// The wall pieces by name (any case: "Wall", "InteriorWall", "partition") and any thin sheet whatever it is called: a
+// partition or a wall panel that does not say "wall" was left one-sided before (218-13 again, the first fix matched
+// the word "Wall" only). The result is logged once per piece, so a run's log shows which pieces got their backs.
 static void wallsBothSides(kke::ModelData& d, const std::string& assetName) {
-    if (assetName.find("Wall") == std::string::npos) return;
-    for (kke::ModelMesh& m : d.meshes)
-        if (!m.skinned && m.morphs.empty()) kke::makeTwoSided(m);
+    std::string lower;
+    for (char c : assetName) lower += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    size_t before = 0, added = 0;
+    for (const kke::ModelMesh& m : d.meshes) before += m.indices.size() / 3;
+    if (lower.find("wall") != std::string::npos || lower.find("partition") != std::string::npos || lower.find("divider") != std::string::npos)
+        for (kke::ModelMesh& m : d.meshes)
+            if (!m.skinned && m.morphs.empty()) added += kke::makeTwoSided(m);
+    added += kke::makeThinSheetsTwoSided(d);
+    if (added) kke::log::get("CrowdDemo")->info("walls both sides: {} {} -> {} triangles", assetName, before, before + added);
 }
 
 kke::ModelModule::ModelId CrowdDemoModule::modelFor(const std::string& model, bool optional) {
