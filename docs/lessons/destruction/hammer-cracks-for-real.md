@@ -12,10 +12,10 @@ why: "Kees 2026-11-25: 'Is it not possible to actually fracture? Instead of a cr
 how: "RigidBreakables::crackHit (Lua breakable.hit): each hit cuts the pieces round it (fractureBody, forced on), then every held piece inside a cylinder along the blow (width, widened per hit, 1/hits of the thickness deeper per hit) is drawn moved in and tipped (chunkTransform x a per-piece crackMove) and its broken faces are drawn (ScriptBreakables opens crack faces of cracked pieces). Once the depth reaches the thickness, the next hit on the spot breaks every bond of the cracked pieces, splits the body and throws them along the blow (burst, burstHold)."
 purpose: "Sledgehammers, pickaxes, rams; any tool that should wear a spot down over several blows."
 kees: "real fracture, not a crack sticker"
-source: "Test ScriptBreakables.HammerHitsFractureTheSpotDeeperUntilItBreaksOut (CB wall panel): hits 1-4 crack 25/50/75/100% through with 9/24/55/82 pieces in the crack, opened 8-14 mm, 0 loose; hit 5 throws 82 along the swing."
+source: "Test ScriptBreakables.HammerHitsFractureTheSpotDeeperUntilItBreaksOut (CB wall panel): hits 1-4 crack 25/50/75/100% through with 9/24/55/82 pieces in the crack, opened 17-29 mm, 0 loose; hit 5 throws 82 along the swing and 98% of the panel still stands (a burst piece rubbing its hole no longer breaks the rim: before, half the panel fell)."
 settings:
   - name: RigidBreakables::crack (spot / width / widen / hits / open / tilt / burst / cut / maxThrough)
-    default: "0.35 m / 0.16 m / 0.3 / 4 / 0.012 m / 4 deg / 7 m/s / 0.1 m / 0.6 m"
+    default: "0.35 m / 0.16 m / 0.3 / 4 / 0.025 m / 7 deg / 7 m/s / 0.1 m / 0.6 m"
     range: "RigidBreakables::crackFields() (labels and tooltips for panels; Lua breakable.crack())"
     does: which hits count as the same spot, how wide and how fast the crack grows, how far its pieces open, how fast they fly once through, the cut's smallest piece, the thickest it goes through
 related: [destruction/hammer-cracks-then-bursts, destruction/c4-bursts-its-whole-core]

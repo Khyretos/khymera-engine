@@ -483,7 +483,7 @@ another. The settings are engine-wide (`RigidBreakables::crack`; Lua `breakable.
 `RigidBreakables::crackFields()` gives each a label, a tooltip text and its range for a panel (the destruction
 demo's Sledgehammer settings show them). Test `ScriptBreakables.HammerHitsFractureTheSpotDeeperUntilItBreaksOut`:
 a Chaos Buddies wall panel, 4 hits crack 25, 50, 75 and 100% through with 9, 24, 55 and 82 pieces in the crack
-and none loose; the 5th throws 82 out along the swing.
+and none loose; the 5th throws 82 out along the swing, and 98% of the panel still stands. Pieces of a burst (burstHold) rubbing the rim of the hole they leave are not counted as blows on it (they broke the rim and half the panel fell).
 
 ## Fracture modes: where a thing gives (task 220c, kke/FractureModes.h)
 A thing does not always break where it is hit. A pillar with a thin waist, hit high on its column, snaps at the waist;

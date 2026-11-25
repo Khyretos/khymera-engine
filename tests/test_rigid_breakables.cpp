@@ -1033,6 +1033,15 @@ TEST(ScriptBreakables, HammerHitsFractureTheSpotDeeperUntilItBreaksOut) {
         }
         step(40);
     }
+    // A hole, not a fallen wall: most of the panel still stands.
+    double held = 0.0, all = 0.0;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        if (sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) continue;
+        all += double(f->chunks[c].volume);
+        if (sb.rigid().chunkHeld(id, c)) held += double(f->chunks[c].volume);
+    }
+    std::printf("[ crack ] after the break-out %.0f%% of the wall still stands\n", 100.0 * held / std::max(all, 1e-9));
+    EXPECT_GT(held, 0.85 * all) << "a hole round the crack, the rest of the wall stands";
     EXPECT_GT(f->chunks.size(), piecesBefore) << "the hits cut the brick into real pieces";
     EXPECT_TRUE(throughAt4) << "4 hits (CrackSettings::hits) take it through";
     EXPECT_GE(flew, 4) << "the 5th breaks the crack's pieces out";

@@ -626,7 +626,11 @@ RigidBreakables::CrackHit RigidBreakables::crackHit(const glm::vec3& worldPoint,
     if (canGoThrough && spot->depth >= thick - 1e-4f) {
         std::vector<uint32_t> loose;
         for (uint32_t c : o.bodies[index].chunks)
-            if (c < o.cracked.size() && o.cracked[c] && across(o.fracture.chunks[c].centre) <= radius + 0.05f) loose.push_back(c);
+            // The crack's own pieces: inside it and no bigger than it (a big piece it only reaches into stays in
+            // the wall; cloud film 2026-11-25: those came out too and the wall above fell in).
+            if (c < o.cracked.size() && o.cracked[c] && across(o.fracture.chunks[c].centre) <= radius &&
+                std::cbrt(std::max(o.fracture.chunks[c].volume, 0.0f)) <= radius)
+                loose.push_back(c);
         if (loose.empty()) return out;
         std::vector<uint8_t> isLoose(o.fracture.chunks.size(), 0);
         for (uint32_t c : loose) isLoose[c] = 1;

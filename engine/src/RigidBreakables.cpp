@@ -337,6 +337,12 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             const ObjectId ownId = own->second; // m_owner changes when a hit cuts the body (fractureBody)
             Object& o = m_objects.at(ownId);
             if (o.age < o.options.armAfterSeconds || o.follower) continue;
+            // A piece of its own leaving in a burst (burstHold: a hammer's break-out, a charge's core) rubs the rim
+            // of the hole it leaves, kept going: that is not a blow. Counted as one, it broke the rim's bonds and
+            // half a wall panel fell out round a 0.6 m hole (2026-11-25, crackHit).
+            if (other != RigidWorld::kNoBody && m_owner.count(other) && m_owner.at(other) == ownId &&
+                std::any_of(m_bursting.begin(), m_bursting.end(), [other](const Bursting& u) { return u.body == other; }))
+                continue;
             const float m1 = m_world.mass(mine);
             const float m2 = other == RigidWorld::kNoBody ? 0.0f : m_world.mass(other);
             // The impulse it took: approach speed times the reduced mass (static = immovable;

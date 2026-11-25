@@ -242,8 +242,8 @@ public:
         float width = 0.16f;  // m: the crack's radius round the first hit
         float widen = 0.3f;   // each further hit on the spot makes it this share of `width` wider
         float hits = 4.0f;    // hits it takes for a crack to go all the way through (the next one breaks it out)
-        float open = 0.012f;  // m: how far the cracked pieces are pushed in at the middle of the crack
-        float tilt = 4.0f;    // degrees: how far they are tipped, so the splits between them catch the light
+        float open = 0.025f;  // m: how far the cracked pieces are pushed in at the middle of the crack
+        float tilt = 7.0f;    // degrees: how far they are tipped, so the splits between them catch the light
         float burst = 7.0f;   // m/s: how fast the pieces fly once the crack is through and it is hit again
         float cut = 0.1f;     // m: the smallest pieces a hit cuts at its middle (0: no cutting, the pieces it has)
         float maxThrough = 0.6f; // m: thicker than this, a crack never goes through (a dam, a bunker)
