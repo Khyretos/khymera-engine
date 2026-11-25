@@ -853,6 +853,13 @@ void EditorModule::setOpen(bool open) {
             if (w.dockId != 0 && w.name[0] != '#') m_dockedBeforePlay[w.id] = w.dockId;
     }
     if (open && !wasOpen) m_redockAfterPlay = 4;
+    // The modules a view hid (syncView: the Code view hides all but the Lua console) are the game's again in Play, the
+    // game's own UI among them: Play from the Code view showed no coin line and no credit (G71). Opening the editor
+    // again hides them as the view wants.
+    if (!open && wasOpen) {
+        for (Module* m : m_viewHidden) m->setUiVisible(true);
+        m_viewHidden.clear();
+    }
     m_open = open;
     if (!open && wasOpen && m_app) m_app->debugUi().setVisible(m_debugWasVisible);
     if (!open && m_app) {
