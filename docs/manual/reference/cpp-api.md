@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**518 headers, 11226 public declarations, 11217 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**518 headers, 11230 public declarations, 11221 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -278,7 +278,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ProcessRun.h` | Runs a GPMN diagram (docs/plans/gpmn.md section 5): the player's progress is tokens that move along the edges. | 20 | 20 |
 | `Profiler.h` | A runtime CPU/GPU/memory profiler with capture files (docs/PROFILING.md). | 53 | 52 |
 | `ProjectHealth.h` | ProjectHealth: the Project Analyzer (task 233, docs/PROJECT_REGISTRY.md). | 9 | 9 |
-| `ProjectHistory.h` | ProjectHistory: what happened in a project, and best-effort time travel (task 233, docs/PROJECT_REGISTRY.md). | 14 | 14 |
+| `ProjectHistory.h` | ProjectHistory: what happened in a project, and best-effort time travel (task 233, docs/PROJECT_REGISTRY.md). | 17 | 17 |
 | `ProjectRegistry.h` | ProjectRegistry: the hidden `.kke/` folder every project keeps (tasks 234 and 233, docs/PROJECT_REGISTRY.md). | 6 | 6 |
 | `Projectiles.h` | Projectiles: bullets that fly, drop, hit, push, go through or bounce off. | 25 | 25 |
 | `Ragdoll.h` | A ragdoll as plain data: boxes and the joints between them, in world space. | 16 | 16 |
@@ -349,7 +349,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `SoundLibrary.h` | Recorded sounds for the engine's sound events (task 145, docs/AUDIO.md "Sound library"): an impact on metal, a footstep on dirt, a menu cli… | 21 | 21 |
 | `SphereImpostors.h` | Draws many lit spheres cheaply: one camera-facing quad each, shaded in impostor.frag as a real sphere (normal, lighting, shadow, correct de… | 21 | 21 |
 | `SpriteCatalog.h` | 2D images for menus and HUDs (Synty INTERFACE packs, icon packs, your own), found in the sprite folder: KKE_SPRITES_DIR, else assets/sprite… | 7 | 7 |
-| `StairGait.h` | Stair gait (task 122i): on stairs the feet are stepped tread by tread, not where a flat-ground walk clip happens to put them. | 23 | 23 |
+| `StairGait.h` | Stair gait (task 122i): on stairs the feet are stepped tread by tread, not where a flat-ground walk clip happens to put them. | 24 | 24 |
 | `StateMachine.h` | State machines (docs/STATE_MACHINES.md): one data-driven runtime that covers every kind games use. | 99 | 99 |
 | `SteamAudioSpatializer.h` | Learned from, uses as a library: Steam Audio (Valve, https://github.com/ValveSoftware/steam-audio, Apache-2.0): HRTF rendering, loaded at r… | 6 | 6 |
 | `Steps.h` | A loop over evenly spaced float values, without a float loop counter: `for (float x : kke::steps(0.0f, 1.0f, 0.25f))` gives 0, 0.25, 0.5, 0… | 6 | 6 |

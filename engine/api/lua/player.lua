@@ -33,6 +33,10 @@ function player.endStrike() end
 ---@return Vec dir Facing direction
 function player.facing() end
 
+--- true frees the pointer so a menu's cards take clicks; false gives the mouse back to the camera if it had it before.
+---@param on boolean Free the pointer (true) or give it back (false)
+function player.freeMouse(on) end
+
 --- For debugging and tests of the gestures set by player.gestures. Gives nil without a body.
 ---@return table state {squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight}: 0 to 1, lean in degrees
 function player.gesture() end

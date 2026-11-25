@@ -92,7 +92,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | anim_demo | 7 of 40 | 0 | 0 | 33 | AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | audio_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls |
 | biomes | 15 of 40 | 1 | 0 | 24 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
-| chaos_buddies | 18 of 40 | 0 | 0 | 22 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus |
+| chaos_buddies | 19 of 40 | 0 | 0 | 21 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus |
 | character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
@@ -143,7 +143,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Music (`music`) | 5 of 42 | a music track or adaptive music (AudioModule::playMusic, MusicDirector, the Lua music table) |
 | Weather (`weather`) | 9 of 42 | rain, snow, storms, wet ground (ScriptWeather, the Lua weather table) |
 | Sky and mood (`sky`) | 40 of 42 | a mood: sky picture, sun, haze, colour look (Application::setMood, mood.set) |
-| Day and night (`clock`) | 4 of 42 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
+| Day and night (`clock`) | 5 of 42 | a clock that moves the sun and the stars (ScriptClock, the Lua clock table) |
 | Cloth (`cloth`) | 1 of 42 | cloth on soft bodies: capes, flags, clothes (kke::Cloth, Garment) |
 | Hair (`hair`) | 2 of 42 | strand hair (HairRenderer, HairStrands, HumanHair) |
 | Water (`water`) | 8 of 42 | an ocean, a lake, a fluid or floating things (Ocean, FluidSurface, MpmWater, ParticleFluid, Buoyancy, the Lua water table) |
@@ -233,7 +233,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | anim_demo | no | no | yes | no | no | no | no | no |
 | audio_demo | no | no | yes | no | no | no | no | no |
 | biomes | stand-in | yes | yes | yes | yes | yes | no | yes |
-| chaos_buddies | no | no | yes | no | no | no | no | no |
+| chaos_buddies | no | no | yes | yes | no | no | no | no |
 | character_creator | no | no | yes | no | no | no | no | no |
 | climb_race | no | no | yes | no | no | no | no | no |
 | cloth_demo | no | no | yes | no | no | no | no | yes |
@@ -533,7 +533,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### chaos_buddies
 
-- Missing: Volumetric clouds, Music, Weather, Day and night, Cloth, Hair, Water, Soft bodies, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Combat, Voice chat, Rumble, Save game, Online play.
+- Missing: Volumetric clouds, Music, Weather, Cloth, Hair, Water, Soft bodies, Crowds, Ragdolls, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Combat, Voice chat, Rumble, Save game, Online play.
 
 ### character_creator
 

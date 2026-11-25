@@ -86,6 +86,11 @@ functions:
     doc: Facing direction
   source: games/chaos_buddies/src/PlayerModule.cpp:441
   stability: experimental
+- name: freeMouse
+  tip: Shows the mouse pointer for a menu and stops mouse look, or gives the mouse back (Chaos Buddies).
+  doc: true frees the pointer so a menu's cards take clicks; false gives the mouse back to the camera if it had it before.
+  params: [{name: on, type: boolean, doc: "Free the pointer (true) or give it back (false)"}]
+  returns: []
 - name: gesture
   tip: How strongly each body gesture is on right now.
   doc: |
