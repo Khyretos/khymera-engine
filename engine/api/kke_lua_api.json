@@ -20720,7 +20720,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 498
+       "line": 504
       }
      ]
     }
@@ -23533,7 +23533,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 617
+       "line": 623
       }
      ]
     },
@@ -24193,7 +24193,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 542
+       "line": 548
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
