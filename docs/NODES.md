@@ -38,9 +38,11 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | 2D | 2D background colour, Load a sprite sheet, Show a sprite, Move a sprite, Change sprite cell, Play sprite animation, Remove a 2D thing | Pictures on a 2D screen (across, up) |
 | 2D | Make a 2D body, Run with a body, Jump with a body, Speed of a body, Where is the body, Put a body at, Body is on the ground, Two bodies touch | Platformer bodies that fall and slide along tiles |
 | 2D | Paint a tile map, Load a Tiled level, Tile of a map, Change a tile | A level from rows of text (one character a tile, rows told apart by \|, top row first) or from a Tiled file; solid tiles hold bodies |
+| 2D | Where the dungeon starts / ends, Enemy places of a dungeon, Coin places of a dungeon | A dungeon made in the 2D panel and saved: its places (lists for For each) |
 | 2D | 2D camera looks at | Points the 2D view at a place |
 | Screen | Show text on screen, Hide text, Show text again | A line of text in the corner; the same Name changes the same line |
 
+Show a sprite can follow a body (Follows body); Make a 2D body can stay put (a platform or wall); Load a sprite sheet has Smooth for painted pictures.
 Sprites and bodies are numbers: keep one in a number variable to use it in a later event.
 Text pins are typed without quotes (`move`, not `"move"`).
 

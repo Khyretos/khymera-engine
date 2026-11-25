@@ -170,9 +170,11 @@ end
 
 -- 2D: sprites, bodies and the camera (twod.*). Numbers stand for the sprite or body made.
 function node.twodBackground(color) twod.background(color.x, color.y, color.z) end
-function node.twodAtlas(name, image, columns, rows) return twod.atlas(name, image, math.floor(columns), math.floor(rows)) end
-function node.twodSprite(atlas, frame, pos, size)
-  return twod.sprite { atlas = atlas, frame = math.floor(frame or 0), pos = Vec(pos.x, pos.y), size = Vec(size.x, size.y) }
+function node.twodAtlas(name, image, columns, rows, smooth)
+  return twod.atlas(name, image, math.floor(columns), math.floor(rows), { smooth = smooth and true or false })
+end
+function node.twodSprite(atlas, frame, pos, size, body)
+  return twod.sprite { atlas = atlas, frame = math.floor(frame or 0), pos = Vec(pos.x, pos.y), size = Vec(size.x, size.y), body = body }
 end
 function node.twodSpriteAt(sprite, pos) if sprite then twod.set(sprite, { pos = Vec(pos.x, pos.y) }) end end
 function node.twodSpriteFrame(sprite, frame, flip)
@@ -185,8 +187,8 @@ function node.twodPlay(sprite, frames, fps)
   twod.animate(sprite, { frames = list, fps = fps or 8, loop = true })
 end
 function node.twodRemove(id) if id then twod.remove(id) end end
-function node.twodBody(pos, size, solid)
-  return twod.body { pos = Vec(pos.x, pos.y), size = Vec(size.x, size.y), solid = solid ~= false }
+function node.twodBody(pos, size, solid, fixed)
+  return twod.body { pos = Vec(pos.x, pos.y), size = Vec(size.x, size.y), solid = solid ~= false, static = fixed and true or false }
 end
 function node.twodRun(body, vx)
   if not body then return end
@@ -234,6 +236,25 @@ function node.twodLoadTiled(file, size, origin)
 end
 function node.twodTile(map, x, y) return map and twod.tile(map, math.floor(x), math.floor(y)) or 0 end
 function node.twodSetTile(map, x, y, tile) if map then twod.tile(map, math.floor(x), math.floor(y), math.floor(tile)) end end
+
+-- A dungeon made in the 2D panel (twod.dungeon): its places, as points (across, up) and lists of points.
+local function dungeon(name)
+  local d = twod.dungeon(tostring(name))
+  if not d then print("Dungeon \"" .. tostring(name) .. "\" is not in this game (make it in the 2D panel and save it)") end
+  return d
+end
+function node.dungeonStart(name) local d = dungeon(name) return d and d.start or Vec(0, 0, 0) end
+function node.dungeonExit(name) local d = dungeon(name) return d and d.exit or Vec(0, 0, 0) end
+function node.dungeonEnemies(name)
+  local d, list = dungeon(name), {}
+  for _, p in ipairs(d and d.enemies or {}) do list[#list + 1] = p end
+  return list
+end
+function node.dungeonCoins(name)
+  local d, list = dungeon(name), {}
+  for _, p in ipairs(d and d.coins or {}) do list[#list + 1] = p end
+  return list
+end
 
 function node.twodCamera(pos, height) twod.camera(pos.x, pos.y, height or 12) end
 
@@ -367,9 +388,10 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("color", Vec, "Colour", "Vec(0.2, 0.3, 0.4)") }),
         fn("twodAtlas", "Load a sprite sheet", "2D", "Names a picture cut into columns and rows of cells, so cells can be drawn as sprites",
            { param("name", Text, "Name", "\"hero\""), param("image", Text, "Picture file", "\"assets/sprites/hero.png\""), param("columns", Number, "Columns", "1"),
-             param("rows", Number, "Rows", "1") }, param("atlas", Text, "Sheet")),
+             param("rows", Number, "Rows", "1"), param("smooth", Bool, "Smooth", "false") }, param("atlas", Text, "Sheet")),
         fn("twodSprite", "Show a sprite", "2D", "Draws one cell of a sheet at a place (across, up) with a size, and gives back the sprite to change later",
-           { param("atlas", Text, "Sheet", "\"hero\""), param("frame", Number, "Cell", "0"), param("pos", Vec, "Where", "Vec(0, 0, 0)"), param("size", Vec, "Size", "Vec(1, 1, 0)") },
+           { param("atlas", Text, "Sheet", "\"hero\""), param("frame", Number, "Cell", "0"), param("pos", Vec, "Where", "Vec(0, 0, 0)"), param("size", Vec, "Size", "Vec(1, 1, 0)"),
+             param("body", Number, "Follows body", "nil") },
            param("sprite", Number, "Sprite")),
         fn("twodSpriteAt", "Move a sprite", "2D", "Puts a sprite at a place (across, up)", { param("sprite", Number, "Sprite"), param("pos", Vec, "Where") }),
         fn("twodSpriteFrame", "Change sprite cell", "2D", "Shows another cell of the sheet, turned the other way round if Mirror is yes",
@@ -378,7 +400,7 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("sprite", Number, "Sprite"), param("frames", Text, "Cells", "\"0 1 2 3\""), param("fps", Number, "Per second", "8") }),
         fn("twodRemove", "Remove a 2D thing", "2D", "Takes a sprite or a body away", { param("id", Number, "Sprite or body") }),
         fn("twodBody", "Make a 2D body", "2D", "A box that falls, slides along the tiles and never goes through walls; a body that is not solid only senses touching (coins, doors)",
-           { param("pos", Vec, "Where", "Vec(0, 3, 0)"), param("size", Vec, "Size", "Vec(0.8, 0.9, 0)"), param("solid", Bool, "Solid", "true") }, param("body", Number, "Body")),
+           { param("pos", Vec, "Where", "Vec(0, 3, 0)"), param("size", Vec, "Size", "Vec(0.8, 0.9, 0)"), param("solid", Bool, "Solid", "true"), param("fixed", Bool, "Stays put", "false") }, param("body", Number, "Body")),
         fn("twodRun", "Run with a body", "2D", "Sets how fast a body goes across, in units a second (negative is left); falling and jumping are left alone",
            { param("body", Number, "Body"), param("vx", Number, "Across", "0") }),
         fn("twodJump", "Jump with a body", "2D", "Throws a body upwards when it stands on the ground; does nothing in the air", { param("body", Number, "Body"), param("speed", Number, "Speed", "8") }),
@@ -397,6 +419,14 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("map", Number, "Tile map"), param("x", Number, "Column", "0"), param("y", Number, "Row", "0") }, param("tile", Number, "Tile"), true),
         fn("twodSetTile", "Change a tile", "2D", "Puts another tile at this column and row of a map (0 empties it: a block broken, a coin taken)",
            { param("map", Number, "Tile map"), param("x", Number, "Column", "0"), param("y", Number, "Row", "0"), param("tile", Number, "Tile", "0") }),
+        fn("dungeonStart", "Where the dungeon starts", "2D", "The start place of a dungeon made in the 2D panel (across, up)", { param("name", Text, "Dungeon", "\"dungeon\"") },
+           param("pos", Vec, "Where"), true),
+        fn("dungeonExit", "Where the dungeon ends", "2D", "The exit place of a dungeon made in the 2D panel (across, up)", { param("name", Text, "Dungeon", "\"dungeon\"") },
+           param("pos", Vec, "Where"), true),
+        fn("dungeonEnemies", "Enemy places of a dungeon", "2D", "A list of the places where a dungeon made in the 2D panel has enemies (use For each)",
+           { param("name", Text, "Dungeon", "\"dungeon\"") }, param("places", "list", "Places"), true),
+        fn("dungeonCoins", "Coin places of a dungeon", "2D", "A list of the places where a dungeon made in the 2D panel has coins (use For each)",
+           { param("name", Text, "Dungeon", "\"dungeon\"") }, param("places", "list", "Places"), true),
         fn("twodCamera", "2D camera looks at", "2D", "Points the 2D view at a place (across, up), showing this many units from top to bottom",
            { param("pos", Vec, "At", "Vec(0, 5, 0)"), param("height", Number, "Height", "12") }),
         fn("hudText", "Show text on screen", "Screen", "Shows a line of text in the screen's corner; the same Name changes the same line (a score)",

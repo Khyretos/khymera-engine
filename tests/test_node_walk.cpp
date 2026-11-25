@@ -298,7 +298,7 @@ TEST(NodeWalk, AGraphThatBelongsToAModelFindsItAtEveryEvent) {
 TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
     for (const char* title : { "Action is held", "Action was just pressed", "Stick or arrows of an action", "2D background colour", "Load a sprite sheet",
-                               "Show a sprite", "Move a sprite", "Change sprite cell", "Play sprite animation", "Remove a 2D thing", "Make a 2D body", "Paint a tile map", "Load a Tiled level", "Tile of a map", "Change a tile",
+                               "Show a sprite", "Move a sprite", "Change sprite cell", "Play sprite animation", "Remove a 2D thing", "Make a 2D body", "Paint a tile map", "Where the dungeon starts", "Where the dungeon ends", "Enemy places of a dungeon", "Coin places of a dungeon", "Load a Tiled level", "Tile of a map", "Change a tile",
                                "Run with a body", "Jump with a body", "Speed of a body", "Where is the body", "Put a body at", "Body is on the ground",
                                "Two bodies touch", "2D camera looks at", "Show text on screen", "Hide text", "Show text again" }) {
         bool have = false;
@@ -538,6 +538,65 @@ TEST(NodeWalk, AWalkedModelClimbsStepsAndStopsAtWalls) {
     EXPECT_GT(minZ, -2.0 + 0.3) << "the tall block stopped it, a body's width away";
     EXPECT_LT(minZ, -1.5) << "and it did get there";
     EXPECT_NEAR(r.ys.back(), 0.0, 0.02) << "it came down off the step and stands on the floor";
+}
+
+// ---- the 2D nodes' new pins: a body that stays put, a sprite that follows a body, smooth pictures, dungeon places.
+TEST(NodeWalk, TheTwoDHelpersPassTheirOptionsOn) {
+    ScriptVM vm;
+    bool fixed = false, smooth = false;
+    int follows = -1;
+    vm.registerFunction("twod", "body", [&fixed](lua_State* L) {
+        lua_getfield(L, 1, "static");
+        fixed = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        lua_pushinteger(L, 3);
+        return 1;
+    });
+    vm.registerFunction("twod", "atlas", [&smooth](lua_State* L) {
+        lua_getfield(L, 5, "smooth");
+        smooth = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        lua_pushvalue(L, 1);
+        return 1;
+    });
+    vm.registerFunction("twod", "sprite", [&follows](lua_State* L) {
+        lua_getfield(L, 1, "body");
+        follows = lua_isnil(L, -1) ? 0 : int(lua_tointeger(L, -1));
+        lua_pop(L, 1);
+        lua_pushinteger(L, 9);
+        return 1;
+    });
+    vm.registerFunction("twod", "dungeon", [](lua_State* L) {
+        lua_newtable(L);
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, 2);
+        lua_pushnumber(L, 3);
+        lua_pushnumber(L, 0);
+        lua_call(L, 3, 1);
+        lua_setfield(L, -2, "start");
+        lua_newtable(L);
+        for (int i = 1; i <= 2; ++i) {
+            lua_getglobal(L, "Vec");
+            lua_pushnumber(L, i);
+            lua_pushnumber(L, 0);
+            lua_pushnumber(L, 0);
+            lua_call(L, 3, 1);
+            lua_rawseti(L, -2, i);
+        }
+        lua_setfield(L, -2, "enemies");
+        return 1;
+    });
+    ASSERT_TRUE(vm.reloadString(R"LUA(
+      node.twodBody(Vec(0, 0, 0), Vec(1, 1, 0), true, true)
+      node.twodAtlas("t", "x.png", 1, 1, true)
+      node.twodSprite("t", 0, Vec(0, 0, 0), Vec(1, 1, 0), 3)
+      assert(node.dungeonStart("d").x == 2)
+      assert(#node.dungeonEnemies("d") == 2)
+      assert(#node.dungeonCoins("d") == 0)
+    )LUA", "pins")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_TRUE(fixed);
+    EXPECT_TRUE(smooth);
+    EXPECT_EQ(follows, 3);
 }
 
 // ---- things for play.* in a game with no palette: props are boxes and balls, people are the mannequin.
