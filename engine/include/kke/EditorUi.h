@@ -216,6 +216,11 @@ void heading(Icon icon, const char* text); // a section title in the heading fon
 // A title over a list or a group (Kees 2026-11-24: "everything that is a title should be distinguishable"): the
 // heading font, bold, on a tinted band the width of the column, so it never reads as one of the items under it.
 void titleBand(Icon icon, const char* text);
+// A card (R6, Kees 2026-11-25: "sections clearly separated"): what is drawn between beginCard and endCard sits in a framed
+// box on its own background, a little in from the edges, so one part of a page reads apart from the next. Use it under
+// a titleBand. `id` names the card on its window (its height is kept from the frame before, to draw the box first).
+void beginCard(const char* id);
+void endCard();
 // A "name: value" row of the inspector: the name dimmed with its tooltip.
 void field(const char* name, const char* value, const char* tooltip);
 // A small coloured label (a pill) on the line: "Game", "Not built", "3 errors". The colour backs up the text, never

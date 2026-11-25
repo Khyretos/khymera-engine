@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <system_error>
 #include <utility>
 
@@ -1023,6 +1024,51 @@ void titleBand(Icon ic, const char* text) {
     dl->PopClipRect();
     ImGui::Dummy(ImVec2(w, h + fs * 0.15f));
     ImGui::PopFont();
+}
+
+namespace {
+struct Card {
+    ImGuiID id;
+    ImVec2 at;
+    float width;
+};
+std::vector<Card> g_cards;
+std::unordered_map<ImGuiID, float>& cardHeights() {
+    static std::unordered_map<ImGuiID, float> h;
+    return h;
+}
+} // namespace
+
+void beginCard(const char* id) {
+    const float fs = ImGui::GetFontSize();
+    const ImGuiID key = ImGui::GetID(id);
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float w = std::max(ImGui::GetContentRegionAvail().x, fs);
+    // The box first (its height from the last frame), then the content over it.
+    const auto it = cardHeights().find(key);
+    if (it != cardHeights().end()) {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const float r = fs * 0.3f;
+        dl->AddRectFilled(at, ImVec2(at.x + w, at.y + it->second), colour(Colour::Night, 0.55f), r);
+        dl->AddRect(at, ImVec2(at.x + w, at.y + it->second), colour(Colour::Slate, 0.9f), r, 1.0f);
+    }
+    g_cards.push_back({ key, at, w });
+    const float pad = std::round(fs * 0.5f);
+    ImGui::Dummy(ImVec2(0.0f, pad * 0.6f));
+    ImGui::Indent(pad);
+    ImGui::PushTextWrapPos(at.x + w - pad - ImGui::GetWindowPos().x + ImGui::GetScrollX());
+}
+
+void endCard() {
+    if (g_cards.empty()) return;
+    const Card c = g_cards.back();
+    g_cards.pop_back();
+    const float pad = std::round(ImGui::GetFontSize() * 0.5f);
+    ImGui::PopTextWrapPos();
+    ImGui::Unindent(pad);
+    ImGui::Dummy(ImVec2(0.0f, pad * 0.6f));
+    cardHeights()[c.id] = ImGui::GetCursorScreenPos().y - c.at.y - ImGui::GetStyle().ItemSpacing.y;
+    ImGui::Dummy(ImVec2(0.0f, pad * 0.4f));
 }
 
 namespace {

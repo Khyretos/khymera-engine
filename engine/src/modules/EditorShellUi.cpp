@@ -2971,6 +2971,7 @@ void EditorModule::welcomePage() {
         gui::tableNextColumn();
         gui::tableSetBgColor(gui::TableBgTarget::CellBg, ui::colour(ui::Colour::Panel));
         ui::titleBand(tb::Rocket, "Start");
+        ui::beginCard("startCard"); // each part in a framed box of its own (Kees 2026-11-25: sections clearly separated)
         // Each command on its own row, its shortcut in a column of its own on the right (VS Code's welcome page).
         if (gui::beginTable("start", 2, gui::TableFlags::SizingStretchProp)) {
             gui::tableSetupColumn("command", gui::TableColumnFlags::WidthStretch);
@@ -2987,8 +2988,10 @@ void EditorModule::welcomePage() {
             }
             gui::endTable();
         }
+        ui::endCard();
         ui::gap();
         ui::titleBand(tb::LayoutDashboard, "The layout");
+        ui::beginCard("layoutCard");
         struct Part {
             ui::Icon icon;
             ui::Colour hue;
@@ -3003,20 +3006,26 @@ void EditorModule::welcomePage() {
             { tb::LayoutBottombar, ui::Colour::Warn, "Bottom panel", "Problems (every warning and error, counted), Output (every message, by module) and the modules' own panels, the Lua console among them." },
             { tb::LayoutNavbarInactive, ui::Colour::Lilac, "Status bar", "Errors and warnings, strict mode, play state, the selection, and the frame time against its budget." },
         };
+        bool firstPart = true;
         for (const Part& p : parts) {
+            if (!firstPart) gui::separator(); // a line between the parts, so one's text never runs into the next's name
+            firstPart = false;
             ui::icon(p.icon, ui::colour(p.hue));
             gui::sameLine();
             gui::textUnformatted(p.name);
             gui::indent(fs * 1.8f);
-            gui::pushTextWrapPos(0.0f);
-            gui::textDisabled("%s", p.text);
-            gui::popTextWrapPos();
+            gui::textDisabled("%s", p.text); // wrapped at the card's edge (beginCard)
             gui::unindent(fs * 1.8f);
         }
+        ui::endCard();
         gui::tableNextColumn();
         gui::tableSetBgColor(gui::TableBgTarget::CellBg, ui::colour(ui::Colour::Panel));
         ui::titleBand(tb::Key, "Shortcuts");
-        if (gui::beginTable("keys", 2, gui::TableFlags::SizingFixedFit | gui::TableFlags::RowBg)) {
+        ui::beginCard("keysCard");
+        // The keys in a column as wide as the longest; what they do takes the rest and wraps (it was cut at the edge).
+        if (gui::beginTable("keys", 2, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
+            gui::tableSetupColumn("key", gui::TableColumnFlags::WidthFixed);
+            gui::tableSetupColumn("does", gui::TableColumnFlags::WidthStretch);
             static constexpr const char* keys[][2] = {
                 { "F2", "Show or hide the editor" }, { "Ctrl+Shift+P", "Command palette" }, { "Ctrl+P", "Go to a scene node" },
                 { "Ctrl+B", "Side bar" }, { "Ctrl+Alt+B", "Inspector" }, { "Ctrl+J", "Bottom panel" },
@@ -3034,10 +3043,11 @@ void EditorModule::welcomePage() {
                 gui::textColored(colourVec(ui::Colour::Lilac), "%s", k[0]);
                 gui::popFont();
                 gui::tableNextColumn();
-                gui::textUnformatted(k[1]);
+                gui::textWrapped("%s", k[1]);
             }
             gui::endTable();
         }
+        ui::endCard();
         gui::endTable();
     }
 }
