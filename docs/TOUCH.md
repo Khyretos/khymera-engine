@@ -126,6 +126,14 @@ pause menu's Controls page edits them with the mouse. A touch screen on
 Linux or Windows sends real fingers. The log names the guessed layout:
 `touch controls: stick left, look look.rate, button jump, ...`.
 
-The logic is tested in `tests/test_touch_controls.cpp` (sticks, buttons,
+## Reading a phone's multitouch limit
+
+`KKE_TOUCH_COUNT=1` (or `KKE_TOUCH_TRACE=1`) shows a small readout at the top right of the game: **Fingers down** now and **Most
+at once** since the start. It counts every finger, whoever takes it, and shows even while a menu hides the controls. Put fingers
+down one by one and read the second number: when a new finger no longer raises it, that is the phone's own limit (many phones stop at
+5 or 10 points). On an Android debug build, pass it as `--esa env KKE_TOUCH_COUNT=1` on `am start`. Run on a PC with
+`KKE_VIRTUAL_TOUCH_SCRIPT` (frames looked at: six scripted fingers down and two up read `Fingers down: 4  Most at once: 6`).
+
+The logic is tested in `tests/test_touch_controls.cpp` (sticks, buttons, ten fingers at once,
 quick taps, toggles, the look drag, editing, saving) and the start
 menu's taps in `tests/test_lobby.cpp`.

@@ -48,6 +48,9 @@ private:
     Rml::Element* m_bar = nullptr;
     Rml::Element* m_info = nullptr;
     Rml::Element* m_lookHint = nullptr;
+    Rml::Element* m_count = nullptr;
+    std::string m_countShown_text;
+    bool m_countShown = false;
     std::unique_ptr<Listener> m_listener;
     std::vector<TouchControl> m_built; // the layout the elements show
     std::vector<std::string> m_builtLabels;

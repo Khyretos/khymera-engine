@@ -555,7 +555,25 @@ void InputModule::updateTouch(double now) {
     if (!m_maps.empty()) m_touch.apply(*m_maps[0], dt);
 }
 
+bool InputModule::touchCountShown() {
+    static const bool on = [] {
+        for (const char* name : { "KKE_TOUCH_COUNT", "KKE_TOUCH_TRACE" }) {
+            const char* v = dev::env(name);
+            if (v && *v && std::string_view(v) != "0") return true;
+        }
+        return false;
+    }();
+    return on;
+}
+
 bool InputModule::claimTouch(const kke::InputEvent& e) {
+    // Every finger, claimed or not: how many are down, and the most at once (218-6a).
+    if (e.type == kke::EventType::TouchDown) {
+        if (std::find(m_touchIds.begin(), m_touchIds.end(), e.finger) == m_touchIds.end()) m_touchIds.push_back(e.finger);
+        m_touchMost = std::max(m_touchMost, static_cast<int>(m_touchIds.size()));
+    } else if (e.type == kke::EventType::TouchUp) {
+        m_touchIds.erase(std::remove(m_touchIds.begin(), m_touchIds.end(), static_cast<uint64_t>(e.finger)), m_touchIds.end());
+    }
     // A finger the look drag took (anywhere free, not a stick or button)
     // is a gesture too: a tap on the world while looking around is still
     // a tap. Fingers on the sticks and buttons never are.

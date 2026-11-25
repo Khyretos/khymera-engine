@@ -40,6 +40,8 @@ const char* kOverlayRml = R"(
         .tc .label { width: 88%; }
         .c0 { border-bottom-color: #2e9e5b; } .c1 { border-bottom-color: #c9405a; } .c2 { border-bottom-color: #2f6fd6; }
         .c3 { border-bottom-color: #d9a52b; } .c4 { border-bottom-color: #8a4fd0; } .c5 { border-bottom-color: #d9772b; }
+        #count { position: absolute; right: 2%; top: 1%; padding: 4dp 10dp; border-radius: 8dp; font-size: 17dp; font-weight: bold;
+                 background-color: #0b0f1ce0; color: #ffe27a; display: none; }
         #look { position: absolute; right: 4%; top: 40%; width: 36%; text-align: center; font-size: 16dp; color: #ffffffd0;
                 padding: 10dp; border-radius: 10dp; background-color: #0b0f1c90; display: none; }
         #bar { position: absolute; left: 4%; right: 12%; top: 1%; padding: 8dp 10dp; border-radius: 12dp;
@@ -59,6 +61,7 @@ const char* kOverlayRml = R"(
         <div id="controls"></div>
         <div id="look">Look: drag anywhere free</div>
     </div>
+    <div id="count"></div>
     <div id="bar">
         <div id="info"></div>
         <div id="buttons">
@@ -113,6 +116,7 @@ TouchOverlay::TouchOverlay(Rml::Context* context, InputModule* input) : m_contex
     m_bar = m_doc->GetElementById("bar");
     m_info = m_doc->GetElementById("info");
     m_lookHint = m_doc->GetElementById("look");
+    m_count = m_doc->GetElementById("count");
     m_listener = std::make_unique<Listener>(*this);
     m_bar->AddEventListener("click", m_listener.get());
     m_doc->Show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -184,10 +188,23 @@ void TouchOverlay::rebuild() {
 void TouchOverlay::update(float originX, float originY) {
     if (!m_doc || !m_input) return;
     const bool shown = m_input->touchShown();
-    if (shown != m_shown) {
+    const bool countOn = InputModule::touchCountShown();
+    if (shown != m_shown || countOn != m_countShown) {
         m_shown = shown;
-        m_doc->SetProperty("visibility", shown ? "visible" : "hidden");
+        m_countShown = countOn;
+        m_doc->SetProperty("visibility", shown || countOn ? "visible" : "hidden");
+        m_root->SetProperty("visibility", shown ? "visible" : "hidden");
+        m_count->SetProperty("display", countOn ? "block" : "none");
     }
+    if (countOn && m_count) {
+        // A phone's own multitouch limit: put fingers down one by one and read the most seen (218-6a).
+        const std::string text = "Fingers down: " + std::to_string(m_input->touchDownCount()) + "   Most at once: " + std::to_string(m_input->touchMostSeen());
+        if (text != m_countShown_text) {
+            m_countShown_text = text;
+            m_count->SetInnerRML(escapeRmlText(text));
+        }
+    }
+    if (countOn) m_doc->PullToFront();
     if (!shown) return;
     // Over the game's HUD: what a finger sees is what it presses (menus
     // hide the controls while they have the screen).
