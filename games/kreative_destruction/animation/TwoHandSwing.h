@@ -49,7 +49,7 @@ struct TwoHandSwing {
     // through low in front of the other side. Mirrored for a left hand on top.
     glm::vec3 windupGrip{ 0.1f, 1.4f, 0.28f };
     glm::vec3 followGrip{ -0.1f, 1.18f, 0.33f };
-    float stanceReach = 0.5f;   // m the hands are in front of the feet at the hit (the stance steps so); arms reaching out, not folded (B11)
+    float stanceReach = 0.46f;  // m the hands are in front of the feet at the hit (the stance steps so); arms reaching out, not folded, short of full reach (B11)
     // Which hand is on top (nearer the head): +1 right, -1 left (D-51). The whole swing mirrors.
     float side = 1.0f;
     // B9: the carry as designed; `carry` is it lifted toward upright by carryLift (a wall in the head's way).
