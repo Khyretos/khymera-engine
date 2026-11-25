@@ -209,6 +209,7 @@ what is picked (`"view"`, `"selected"`), so the agent always knows where it is:
 ./kke live command asset.addGrip           # a grip where a hand holds it
 ./kke live command scene.click=0.5:0.5     # a click in the scene view (share of width:height) picks what is there
 ./kke live command scene.lock              # the Scene tree's padlock on the picked thing (scene.unlock opens it)
+./kke live command scene.hide              # the Scene tree's eye on the picked model (scene.show brings it back); Lua: editor.visible(inst[, on]), editor.lock(inst[, on]) [theory]
 ./kke live controls                        # the names of the buttons, fields and menu rows on screen now
 ./kke live key "J 300"                     # press J for the game, held 300 ms (hands the editor's Game input to the game first)
 ./kke live point "Play|Press this to try your game"   # show the person a control: glowing frame, arrow, note

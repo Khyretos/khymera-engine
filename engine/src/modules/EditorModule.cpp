@@ -244,6 +244,25 @@ void EditorModule::bindLua() {
         lua_pushstring(L, key.c_str());
         return 1;
     });
+    // editor.lock(instance[, on]) -> locked: the Scene tree's padlock (stays put, is not picked); one undo step
+    vm.registerFunction("editor", "lock", [this](lua_State* L) {
+        const auto inst = uint32_t(luaL_checkinteger(L, 1));
+        auto* models = m_app->getModule<ModelModule>();
+        if (!models || models->instanceModel(inst) == 0)
+            return luaL_error(L, "editor.lock: %d is not a model", int(inst));
+        const Item it{ Item::Kind::Model, inst, std::string() };
+        if (!lua_isnoneornil(L, 2)) setItemLocked(it, lua_toboolean(L, 2));
+        lua_pushboolean(L, itemLocked(it));
+        return 1;
+    });
+    // editor.visible(instance[, on]) -> shown: the Scene tree's eye; kept by Save for a model a script or the editor placed
+    vm.registerFunction("editor", "visible", [this](lua_State* L) {
+        const auto inst = uint32_t(luaL_checkinteger(L, 1));
+        const Item it{ Item::Kind::Model, inst, std::string() };
+        if (!lua_isnoneornil(L, 2) && !setItemHidden(it, !lua_toboolean(L, 2))) return luaL_error(L, "editor.visible: %s", m_builderNote.c_str());
+        lua_pushboolean(L, !itemHidden(it));
+        return 1;
+    });
     // editor.look{exposure=, sunFrom=, sunHeight=, sun=, fill=, fog=}: the mood's values, as the inspector edits them
     vm.registerFunction("editor", "look", [this](lua_State* L) {
         luaL_checktype(L, 1, LUA_TTABLE);
@@ -670,17 +689,58 @@ std::string EditorModule::lockKey(const Item& item) const {
 
 bool EditorModule::itemLocked(const Item& item) const {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    return scripts && scripts->placedLocked(lockKey(item));
+    if (scripts && scripts->placedLocked(lockKey(item))) return true;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    return item.kind == Item::Kind::Model && models && models->locked(item.id); // a model the game's C++ spawned: by instance
 }
 
 void EditorModule::setItemLocked(const Item& item, bool on) {
+    if (itemLocked(item) == on) return;
     const std::string key = lockKey(item);
-    if (key.empty() || itemLocked(item) == on) return;
+    if (key.empty()) { // no saved key (the game's C++ made it): locked for this run
+        auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+        if (item.kind != Item::Kind::Model || !models) return;
+        const uint32_t id = item.id;
+        models->setLocked(id, on);
+        m_undo.push({ on ? "Lock model" : "Unlock model", [this, id, on] { if (auto* m = m_app->getModule<ModelModule>()) m->setLocked(id, !on); },
+                      [this, id, on] { if (auto* m = m_app->getModule<ModelModule>()) m->setLocked(id, on); } });
+        return;
+    }
     auto apply = [this, key](bool lock) {
         if (auto* s = m_app->getModule<ScriptModule>()) s->setPlacedLocked(key, lock);
     };
     apply(on);
     m_undo.push({ (on ? "Lock " : "Unlock ") + key, [apply, on] { apply(!on); }, [apply, on] { apply(on); } });
+}
+
+bool EditorModule::itemHidden(const Item& item) const {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    return item.kind == Item::Kind::Model && models && !models->instanceVisible(item.id);
+}
+
+bool EditorModule::setItemHidden(const Item& item, bool hidden) {
+    m_builderNote.clear();
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (item.kind != Item::Kind::Model || !models) {
+        m_builderNote = "Only models can be hidden for now (lights, effects and sounds have no eye yet).";
+        return false;
+    }
+    if (itemHidden(item) == hidden) return true;
+    const uint32_t id = item.id;
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (scripts && !scripts->placedKey(id).empty()) {
+        // The same path as the tree's eye: the saved "visible" is the one truth (a locked model's eye still works).
+        PlacedOverride p = decomposePlacement(models->transform(id));
+        p.tint = models->instanceTint(id);
+        p.visible = !hidden;
+        return !placeModel(id, p).empty();
+    }
+    // The game's C++ made it: hidden for this run only, as Delete does.
+    models->setVisible(id, !hidden);
+    m_undo.push({ hidden ? "Hide model" : "Show model", [this, id, hidden] { if (auto* m = m_app->getModule<ModelModule>()) m->setVisible(id, hidden); },
+                  [this, id, hidden] { if (auto* m = m_app->getModule<ModelModule>()) m->setVisible(id, !hidden); } });
+    m_builderNote = "The game's C++ code makes this model, so it is hidden until the game stops.";
+    return true;
 }
 
 void EditorModule::setOpen(bool open) {

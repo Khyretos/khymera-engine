@@ -629,6 +629,12 @@ glm::vec3 ModelModule::instanceTint(InstanceId instance) const {
     return it != m_instances.end() ? it->second.tint : glm::vec3(1.0f);
 }
 
+void ModelModule::setLocked(InstanceId instance, bool locked) {
+    if (!m_instances.count(instance)) return;
+    if (locked) m_locked.insert(instance);
+    else m_locked.erase(instance);
+}
+
 void ModelModule::setGroup(InstanceId instance, std::string group) {
     if (!m_instances.count(instance)) return;
     if (group.empty()) m_groups.erase(instance);

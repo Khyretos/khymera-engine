@@ -752,6 +752,11 @@ private:
     std::string lockKey(const Item& item) const;
     bool itemLocked(const Item& item) const;
     void setItemLocked(const Item& item, bool on);
+    // The eye (task 40t): a hidden model is not drawn and not picked. One undo step; for a model a script or the editor placed it
+    // is the saved PlacedOverride::visible (Save keeps it), for one the game's C++ spawned it lasts until the game stops.
+    // False (m_builderNote says why) for what has no eye yet (lights, effects, sounds).
+    bool itemHidden(const Item& item) const;
+    bool setItemHidden(const Item& item, bool hidden);
     // The script that runs a model (placed it and hooks events, or drives it with a state machine),
     // for the scene tree's script mark: false when no script code runs it (EditorWatchUi.cpp).
     bool modelScript(uint32_t id, Item& script, std::string& tip) const;
