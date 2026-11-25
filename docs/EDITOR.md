@@ -1193,7 +1193,10 @@ mouse on a problem to light its nodes. Ctrl+Z takes any change back.
 
 Editing: click a node to pick it and change it on the right; drag from one node to another to
 link them (the kind under **New links**); **Add** makes a node linked after the picked one;
-Delete removes it. **Save** writes kke::dep's JSON (`./kke dep check` reads it). **Generated
+Delete removes it. **Save** writes kke::dep's JSON (`./kke dep check` reads it) into the open
+project only: the path box is a path in the project (`dependencies/<name>.json`). A sample from
+the program's own `samples/` folder stays as it is; Save keeps your copy in the project's
+`dependencies/` folder. A path outside the project is refused, and the line under the graph says why. **Generated
 dungeon** makes a dungeon (rule book zelda, the seed beside it) and opens its rooms, locked
 doors and keys (`dep::fromLayout`).
 

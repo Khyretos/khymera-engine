@@ -20,6 +20,7 @@
 #include "kke/Gen.h"
 #include "kke/DepScene.h"
 #include "kke/Interactables.h"
+#include "kke/Isolation.h"
 #include "kke/modules/InteractionModule.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/Log.h"
@@ -89,6 +90,7 @@ struct DepView {
     bool wantScene = false;          // asked for before the scene had scripts: read it as soon as it has
     int sceneWait = 0;               // frames since the scene was read again
     WireBus* watched = nullptr;      // the bus the observer is on
+    std::string project;             // the open project's folder: Save writes only inside it (R7)
 };
 DepView& state() {
     static DepView v;
@@ -135,6 +137,19 @@ void take(DepView& v, dep::Graph g, std::string source) {
     v.fromScene = false;
 }
 
+// The open project's folder, kept on the view so Save knows where it may write.
+void knowProject(DepView& v, Application* app) {
+    auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
+    v.project = scripts ? scripts->projectFolder() : std::string();
+}
+
+// A path from the path box: relative ones are in the project (not in the folder the program runs in).
+std::string inProject(const DepView& v, const std::string& file) {
+    const fs::path p(file);
+    if (p.is_absolute() || v.project.empty()) return file;
+    return (fs::path(v.project) / p).string();
+}
+
 bool openFile(DepView& v, const std::string& file) {
     dep::Graph g;
     std::string error;
@@ -144,8 +159,12 @@ bool openFile(DepView& v, const std::string& file) {
         return false;
     }
     take(v, std::move(g), fs::path(file).filename().string());
-    std::snprintf(v.path, sizeof v.path, "%s", file.c_str());
-    v.note = "Opened " + file;
+    // Save never writes back into a file outside the project (a shipped sample): it keeps a copy in <project>/dependencies/.
+    const fs::path keep = isolation::saveCopyIn(v.project, "dependencies", file);
+    const bool copy = !keep.empty() && !isolation::inside(file, { v.project });
+    const std::string shown = keep.empty() ? file : fs::path(keep).lexically_relative(v.project).generic_string();
+    std::snprintf(v.path, sizeof v.path, "%s", shown.c_str());
+    v.note = copy ? "Opened " + file + ". It stays as it is: Save keeps your copy in the project, " + shown + "." : "Opened " + file;
     return true;
 }
 
@@ -255,9 +274,14 @@ bool restore(DepView& v, std::vector<std::string>& from, std::vector<std::string
 }
 
 bool depSaveFile(DepView& v) {
-    if (!v.path[0]) return false;
+    std::string why;
+    const fs::path p = isolation::saveTarget(v.project, v.path, &why);
+    if (p.empty()) {
+        v.note = "Not saved. " + why;
+        log::get("editor")->info("Dependencies: {}", v.note);
+        return false;
+    }
     std::error_code ec;
-    const fs::path p(v.path);
     if (p.has_parent_path()) fs::create_directories(p.parent_path(), ec);
     std::ofstream out(p);
     out << dep::toJson(v.graph).dump(2) << "\n";
@@ -848,6 +872,7 @@ bool EditorModule::showDependencies() {
     m_dependenciesPlace = true;
     focusWindow(editor_windows::kDependencies);
     DepView& v = state();
+    knowProject(v, m_app);
     if (!v.loaded) {
         if (const char* file = dev::env("KKE_DEP_FILE"); file && *file) openFile(v, file);
         else openSample(v, "dungeon-broken.json");
@@ -857,6 +882,7 @@ bool EditorModule::showDependencies() {
 
 bool EditorModule::dependenciesAction(const char* action) {
     DepView& v = state();
+    knowProject(v, m_app);
     const std::string a = action;
     if (a != "kids" && a != "tryLoop") showDependencies();
     if (a == "openBroken") return openSample(v, "dungeon-broken.json");
@@ -918,6 +944,7 @@ void EditorModule::dependenciesPanel() {
         gui::end();
         return;
     }
+    knowProject(v, m_app);
     if (v.wantScene && openScene(v, m_app)) v.wantScene = false;
     if (!v.loaded && !v.wantScene) openSample(v, "dungeon-broken.json");
     if (v.dirty) recheck(v);
@@ -975,9 +1002,9 @@ void EditorModule::dependenciesPanel() {
             gui::sameLine();
             gui::setNextItemWidth(fs * 14.0f);
             gui::inputText("##depPath", v.path, sizeof v.path);
-            ui::tip("The file Save writes (and Open file reads): a path from the folder the program runs in, or a full path.");
+            ui::tip("The file Save writes (and Open file reads): a path inside the project (dependencies/name.json), or a full path. Save only writes inside the open project; a sample stays as it is.");
             gui::sameLine();
-            if (ui::iconButton(tb::FolderOpen, "##depOpenFile", "Open the file in the path box.")) openFile(v, v.path);
+            if (ui::iconButton(tb::FolderOpen, "##depOpenFile", "Open the file in the path box.")) openFile(v, inProject(v, v.path));
         }
         gui::sameLine();
         if (ui::iconButton(tb::DeviceFloppy, "##depSave", "Save the graph as JSON to the path box (kke::dep's format: ./kke dep check reads it).")) depSaveFile(v);
@@ -1012,6 +1039,11 @@ void EditorModule::dependenciesPanel() {
         gui::sameLine();
         if (ui::iconButton(tb::Maximize, "##depFit", "Fit the whole graph in the view.")) v.fit = true;
     }
+
+    // The bar above can swap the graph (a sample, the dungeon, From this scene): lay the new one out before anything
+    // draws it, or the views read the old drawing's nodes and wires in the new graph (the b47 crash).
+    if (v.dirty || !dep::fits(v.graph, v.drawing)) recheck(v);
+    if (v.fromScene) v.tokens = dep::tokenView(v.graph, v.done);
 
     // ---- the check: one line, green or red
     {

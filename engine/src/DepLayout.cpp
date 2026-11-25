@@ -107,6 +107,15 @@ void sortLayer(Proper& p, int l, const std::vector<int>& pos, bool fromUp) {
 
 } // namespace
 
+bool fits(const Graph& graph, const Drawing& drawing) {
+    const size_t n = graph.size();
+    if (drawing.layer.size() != n || drawing.row.size() != n) return false;
+    if (!drawing.laneOf.empty() && drawing.laneOf.size() != n) return false;
+    for (const Wire& w : drawing.wires)
+        if (w.edge < 0 || static_cast<size_t>(w.edge) >= graph.edges().size()) return false;
+    return true;
+}
+
 int countCrossings(const Graph& graph, const Drawing& d) {
     // Straight segments between neighbouring layers, compared by their rows.
     struct Seg { int l; float a, b; };

@@ -122,3 +122,34 @@ TEST(Isolation, TheEnginesOwnPipelineCacheIsNotAProjectLeak) {
     EXPECT_TRUE(isolation::check((f.outside / "shared.png").string()));
     EXPECT_EQ(isolation::offenders().size(), 1u) << "anything else outside is still caught";
 }
+
+// R7: the editor writes only into the open project. The b47 sweep found the Dependencies window saving into the
+// program's own samples/dungeon-broken.json; its Save now goes through saveTarget, which refuses every path outside.
+TEST(IsolationWrites, SaveTargetRefusesEveryPathOutsideTheProject) {
+    const fs::path root = fs::temp_directory_path() / "kke_iso_writes";
+    const fs::path project = root / "my_game";
+    const fs::path program = root / "bin";
+    std::string why;
+    EXPECT_EQ(isolation::saveTarget(project, "dependencies/dungeon-7.json"), (project / "dependencies" / "dungeon-7.json").lexically_normal());
+    EXPECT_EQ(isolation::saveTarget(project, (project / "a" / "b.json").string()), (project / "a" / "b.json").lexically_normal());
+    for (const std::string& outside : { (program / "samples" / "dungeon-broken.json").string(), std::string("../bin/samples/x.json"),
+                                        std::string("dependencies/../../elsewhere.json"), project.string(), (root / "elsewhere.json").string() }) {
+        why.clear();
+        EXPECT_TRUE(isolation::saveTarget(project, outside, &why).empty()) << outside;
+        EXPECT_NE(why.find("outside the project"), std::string::npos) << outside << ": " << why;
+    }
+    why.clear();
+    EXPECT_TRUE(isolation::saveTarget({}, "dependencies/x.json", &why).empty());
+    EXPECT_NE(why.find("No project is open"), std::string::npos);
+}
+
+TEST(IsolationWrites, ASampleOpenedFromOutsideIsSavedAsACopyInTheProject) {
+    const fs::path root = fs::temp_directory_path() / "kke_iso_writes";
+    const fs::path project = root / "my_game";
+    const fs::path sample = root / "bin" / "samples" / "dungeon-broken.json";
+    const fs::path copy = isolation::saveCopyIn(project, "dependencies", sample);
+    EXPECT_EQ(copy, (project / "dependencies" / "dungeon-broken.json").lexically_normal());
+    EXPECT_FALSE(isolation::saveTarget(project, copy.string()).empty()) << "the copy's place is one Save may write";
+    // A file already in the project is saved where it is.
+    EXPECT_EQ(isolation::saveCopyIn(project, "dependencies", project / "levels" / "a.json"), (project / "levels" / "a.json").lexically_normal());
+}

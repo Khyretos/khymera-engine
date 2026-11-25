@@ -2,6 +2,7 @@
 // the matrix, the time view, the kids-mode loop guard, the one-click fixes and a generated
 // dungeon as a dependency graph.
 #include "kke/DepLayout.h"
+#include "kke/DepScene.h"
 #include "kke/Gen.h"
 
 #include <gtest/gtest.h>
@@ -314,4 +315,26 @@ TEST(DepLayout, ADoorOnASecondWayToTheGoalHelps) {
     g.addEdge("goalroom", "end", EdgeKind::Needs);
     const Report r = check(g);
     for (const Problem& p : r.problems) EXPECT_NE(p.code, "no-use") << r.text(g);
+}
+
+// The b47 crash (U3 sweep): the Dependencies window showed the generated dungeon, then "From this scene" swapped in
+// the scene's graph (a Blank project: almost nothing) and the same frame drew the dungeon's drawing over it, reading
+// wires and places of nodes the new graph does not have. The window now asks fits() before it draws.
+TEST(DepLayout, TheDungeonsDrawingDoesNotFitTheScenesGraph) {
+    const kke::gen::Generator* dungeon = kke::gen::registry().find("dungeon");
+    ASSERT_NE(dungeon, nullptr);
+    const kke::gen::Result res = kke::gen::run(*dungeon, { { "seed", "7" }, { "rules", "zelda" } });
+    ASSERT_TRUE(res.ok) << res.error;
+    const Graph big = fromLayout(res.layout);
+    const Drawing old = layOut(big);
+    EXPECT_TRUE(fits(big, old));
+    const Graph blank = fromScene(SceneFacts{}).graph; // what From this scene reads out of a Blank project
+    EXPECT_FALSE(fits(blank, old)) << "the old drawing has " << old.wires.size() << " wires and " << old.layer.size() << " places";
+    EXPECT_TRUE(fits(blank, layOut(blank)));
+    // A wire to an edge that is gone does not fit either (the same nodes, no edges).
+    Graph bare;
+    for (const Node& n : big.nodes()) bare.addNode(n);
+    ASSERT_EQ(bare.size(), big.size());
+    ASSERT_FALSE(old.wires.empty());
+    EXPECT_FALSE(fits(bare, old));
 }

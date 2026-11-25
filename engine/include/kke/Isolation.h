@@ -38,6 +38,16 @@ Mode mode();
 // Asked by cooked::readAssetFile before it opens a file. False (and `why`) only in Strict mode for an offender.
 bool check(const std::string& path, std::string* why = nullptr);
 
+// Where an editor Save may write (R7: the editor writes only into the open project). `asked` is what the person typed
+// or a panel chose: a path relative to the project, or a full path. Returns the full path inside `project`, or an
+// empty path (and `why`, in plain words) when there is no project or the path leads outside it, for example into the
+// program's own samples/ folder. A file opened from outside the project is saved as a copy with saveCopyIn().
+std::filesystem::path saveTarget(const std::filesystem::path& project, const std::string& asked, std::string* why = nullptr);
+
+// The place inside `project` where a file opened from outside it (a shipped sample) is kept when it is saved:
+// <project>/<folder>/<its file name>. Opening a sample never changes the sample.
+std::filesystem::path saveCopyIn(const std::filesystem::path& project, const std::string& folder, const std::filesystem::path& opened);
+
 // Every offender seen so far (each path once), in the order they were read.
 std::vector<std::string> offenders();
 

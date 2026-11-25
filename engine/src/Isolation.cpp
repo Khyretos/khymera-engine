@@ -78,6 +78,27 @@ bool inside(const fs::path& path, const std::vector<fs::path>& allowed) {
     return false;
 }
 
+fs::path saveTarget(const fs::path& project, const std::string& asked, std::string* why) {
+    auto refuse = [&](std::string text) {
+        if (why) *why = std::move(text);
+        return fs::path();
+    };
+    if (project.empty()) return refuse("No project is open: open or make one first, the file is saved into it.");
+    if (asked.empty()) return refuse("No file name to save to.");
+    const fs::path a(asked);
+    const fs::path full = normal(a.is_absolute() ? a : project / a);
+    if (!inside(full, { project }) || normal(full) == normal(project))
+        return refuse("\"" + asked + "\" is outside the project " + normal(project).string() +
+                      ". The editor only writes into the open project: give a path inside it (for example dependencies/" + a.filename().string() + ").");
+    return full;
+}
+
+fs::path saveCopyIn(const fs::path& project, const std::string& folder, const fs::path& opened) {
+    if (project.empty()) return {};
+    if (inside(opened, { project })) return normal(opened);
+    return normal(project / folder / opened.filename());
+}
+
 std::vector<fs::path> engineFolders() {
     // The engine's own cache (compiled pipelines): the engine writes it, not the game, so it is not a project leak.
     std::vector<fs::path> out;

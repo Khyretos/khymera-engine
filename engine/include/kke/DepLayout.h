@@ -83,6 +83,9 @@ struct Drawing {
 
 // Lays a graph out in columns and rows.
 Drawing layOut(const Graph& graph, const LayoutOptions& options = {}, const Report* report = nullptr);
+// True when `drawing` was laid out for a graph of this shape: a place for every node and a wire for no edge that is
+// not there. A panel that swaps its graph checks this before it draws, so it never reads the old drawing in the new graph.
+bool fits(const Graph& graph, const Drawing& drawing);
 // Wires crossing between neighbouring layers in this drawing (the number the sweeps lower).
 int countCrossings(const Graph& graph, const Drawing& drawing);
 // The lane name a node goes in ("" for no lanes): its room (an area is its own room), its
