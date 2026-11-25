@@ -45,6 +45,7 @@
 -- braced block leans into the blow and slides back. Every weapon strikes with its edge, face or point
 -- (assets/combat/*.combo.json "strike"): the hand rolls it so that side leads, a flat lands softer, and
 -- a blade stops at the skin of what it hits. Health bars (RmlUi) over both fighters and on the HUD.
+--   SPAR_KERB=<cm>      a raised floor in front of the partner (hand IK of a face-down get-up, with FALL=facedown)
 --   RAGDOLL=0       the 175b clip falls instead of the ragdoll (the before)
 --
 -- Not yet (later list items): blades that slow in what they cut and limbs that come off (177),
@@ -249,6 +250,20 @@ local function begin()
   end
   if w and wn == "torch" then kke.log("spar: no model for " .. mine.weapon .. " (" .. tostring(w.model) .. "): the plain stick stands in")
   elseif wn then say("your " .. mine.weapon .. ": " .. wn) end
+  -- KERB=<cm> (films the face-down get-up's hand IK, with SPAR_FALL=facedown): a raised floor in front of the partner, where a face-down
+  -- fall puts its hands (its edge 0.5 m ahead of the partner, 1.5 m deep, 2.4 m wide). Off by default.
+  local kerbCm = tonumber(opt("spar_kerb") or "") or 0
+  if kerbCm > 0 and physics and physics.box then
+    local toMe = Vec(pos.x - foePos.x, 0, pos.z - foePos.z)
+    if toMe:length() > 0.01 then
+      toMe = toMe:normalized()
+      local h = kerbCm / 100
+      local c = foePos + toMe * (0.5 + 0.75)
+      local side = math.abs(toMe.x) > math.abs(toMe.z)
+      physics.box { pos = Vec(c.x, h / 2, c.z), size = side and Vec(1.5, h, 2.4) or Vec(2.4, h, 1.5), static = true, color = Vec(0.55, 0.52, 0.5) }
+      say(string.format("a %.0f cm kerb ahead of the partner", kerbCm))
+    end
+  end
   -- The partner, with its weapon.
   if man then
     body = models.spawn(man, { pos = foePos, yaw = foeYaw, tint = Vec(0.35, 0.45, 0.85) })
