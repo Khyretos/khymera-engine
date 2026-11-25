@@ -23,6 +23,10 @@ struct Item {
     bool enabled = true;
     std::string shown; // the words drawn on it, when the editor helpers say them (ui::button, tile, section...)
     std::string tip; // its tooltip ("" when it has none): the only name an icon-only button has
+    // A drop-down list (kind "combo"): the value it shows, and its choices when the editor gave them as a list (while it
+    // is open, its choices are items of their own in the "##Combo_.." popup too).
+    std::string value;
+    std::vector<std::string> options;
 };
 
 // What the mouse is over now and what ImGui wants the mouse and keyboard for.
@@ -53,6 +57,8 @@ struct TextRun {
 void start();  // forget what was seen, start listening
 void stop();
 bool active();
+// The next control is a drop-down list (gui::beginCombo, gui::combo): its label, the value it shows, its choices.
+void nextCombo(const char* label, const char* value, std::vector<std::string> options = {});
 void noteName(const char* text); // the last item shows this text (ui::button and friends call it)
 void noteTip(const char* text); // the last item drawn has this tooltip (ui::tip and friends call it)
 void noteTipFor(unsigned id, const char* text); // the item with this ImGui id has this tooltip (a docked panel's tab, ui::tabTips)

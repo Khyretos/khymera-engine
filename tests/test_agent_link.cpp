@@ -15,6 +15,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
+#include <optional>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -375,4 +376,47 @@ TEST(LiveLink, BadRequestsGetAReasonNotACrash) {
     EXPECT_NE(link.handle(1, "not json").find("not JSON"), std::string::npos);
     EXPECT_NE(link.handle(1, "{\"arg\":1}").find("give \\\"what\\\""), std::string::npos);
     EXPECT_EQ(link.port(), 0);
+}
+
+// Coordinator 2026-11-25 (R7): a game that came with the engine (the Showcase from the launcher) is the engine's own
+// files; the editor offers "Make my own copy" before saving. The copy runs in the game's program with its own scripts.
+TEST(Projects, AGameThatCameWithTheEngineCanBeCopiedToYourOwn) {
+    TempRepo repo;
+    const fs::path bin = repo.root / "bin";
+    EXPECT_TRUE(projects::shippedProject(repo.root / "games" / "my_game", bin));
+    EXPECT_TRUE(projects::shippedProject(repo.root / "demos" / "cloth_demo", bin));
+    EXPECT_FALSE(projects::shippedProject(repo.root / "mine" / "space_game", bin));
+    EXPECT_FALSE(projects::shippedProject(repo.root / "games", bin)) << "the games folder itself is no game";
+
+    // The running game reads a runtime copy of its scripts, with one script more than its source folder.
+    const fs::path runtime = bin / "runtime" / "scripts";
+    write(runtime / "main.lua", "print('hi')\n");
+    write(runtime / "shared.lua", "print('from another game')\n");
+    std::optional<projects::Project> from = projects::projectAt(repo.root / "games" / "my_game", bin);
+    ASSERT_TRUE(from);
+    const fs::path mine = repo.root / "mine";
+    std::string error;
+    std::optional<fs::path> copy = projects::makeOwnCopy(*from, runtime, mine, &error);
+    ASSERT_TRUE(copy) << error;
+    EXPECT_EQ(*copy, mine / "my_game_copy");
+    EXPECT_TRUE(fs::exists(*copy / "scripts" / "shared.lua")) << "every script the game runs";
+    EXPECT_TRUE(fs::exists(*copy / "models" / "Knight.fbx"));
+    EXPECT_FALSE(fs::exists(*copy / "CMakeLists.txt")) << "the engine's C++ side stays behind";
+    EXPECT_FALSE(projects::shippedProject(*copy, bin));
+    std::optional<projects::Project> mineProject = projects::projectAt(*copy, bin);
+    ASSERT_TRUE(mineProject);
+    EXPECT_EQ(mineProject->title, "my_game (my copy)");
+    std::optional<projects::Project> luaGame = projects::projectAt(repo.root / "games" / "lua_game", bin);
+    ASSERT_TRUE(luaGame);
+    std::optional<fs::path> luaCopy = projects::makeOwnCopy(*luaGame, {}, mine, &error);
+    ASSERT_TRUE(luaCopy) << error;
+    std::ifstream manifest(*luaCopy / "game.json");
+    const std::string text((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
+    EXPECT_NE(text.find("\"id\": \"l.lua_game_copy\""), std::string::npos) << "its own id: " << text;
+    EXPECT_NE(text.find("\"host\": \"my_game\""), std::string::npos) << "keeps the program it runs in";
+    EXPECT_EQ(mineProject->target, "my_game") << "runs in the game's own program";
+    EXPECT_EQ(mineProject->scripts, *copy / "scripts");
+    std::optional<fs::path> again = projects::makeOwnCopy(*from, runtime, mine, &error);
+    ASSERT_TRUE(again) << error;
+    EXPECT_EQ(*again, mine / "my_game_copy_2") << "a second copy never overwrites the first";
 }

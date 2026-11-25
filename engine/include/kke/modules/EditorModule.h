@@ -1067,6 +1067,14 @@ private:
     size_t m_importRowsSized = 0;            // how many files the window was last sized for
     void importButton();                     // the asset browser's Import button
     void importWindow();
+    // A game that came with the engine (the Showcase, a demo): the first change or Save offers "Make my own copy"
+    // (EditorOwnCopyUi.cpp), so saves never go into the engine's own files by surprise.
+    void ownCopyWindow();
+    bool shippedGame();                          // a game that came with the engine, and "Save into the engine's files" not picked
+    bool askOwnCopyFirst(std::string* message);  // true (and the question shown) when a save must wait for the answer
+    bool m_shippedKnown = false, m_shipped = false;
+    bool m_saveIntoEngine = false;               // the person picked "Save into the engine's files"
+    bool m_ownCopyAsked = false, m_askOwnCopy = false;
     // Sound preview and the .csv table (EditorMediaUi.cpp): the Files list opens them by what a file is.
     bool previewSound(const std::string& path, std::string* error = nullptr);
     bool openTable(const std::string& path, std::string* error = nullptr);

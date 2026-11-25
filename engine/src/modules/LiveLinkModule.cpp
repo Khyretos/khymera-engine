@@ -604,9 +604,14 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         if (fresh) uiprobe::start();
         const auto items = uiprobe::items();
         json list = json::array();
-        for (const uiprobe::Item& it : items)
+        for (const uiprobe::Item& it : items) {
             list.push_back({ { "id", it.id }, { "window", it.window }, { "label", it.label }, { "kind", it.kind }, { "rect", { it.x0, it.y0, it.x1, it.y1 } },
                              { "visible", it.visible }, { "popup", it.popup }, { "enabled", it.enabled }, { "tip", it.tip }, { "shown", it.shown } });
+            if (it.kind == "combo") { // a drop-down: what it shows and its choices (empty when the editor fills it as it opens)
+                list.back()["value"] = it.value;
+                list.back()["options"] = it.options;
+            }
+        }
         const uiprobe::Hover h = uiprobe::hover();
         json popups = json::array();
         for (const std::string& n : uiprobe::openPopups()) popups.push_back(n);

@@ -196,6 +196,10 @@ picture to the model.
 **Tabs:** ImGui lays a docked tab bar out one frame late, so a tab that just appeared or moved has the wrong
 rectangle for a frame. `ui_items` says `"tabsSettled": false` then; ask again (the Python driver does, up to 8 times).
 
+**Drop-down lists:** a combo is an item of `"kind": "combo"` with `"value"` (what it shows now) and `"options"` (its
+choices, when the editor gives them as a list; empty when it fills the list as it opens). Click its rectangle, then the
+choice: while open, each choice is an item of its own in a `##Combo_..` popup.
+
 **While the program is starting or busy.** The link listens as soon as the program starts, before the window's GPU
 and the modules are made, and a small thread of its own answers `ping` when the main thread is not looking (not yet, or for
 more than half a second):

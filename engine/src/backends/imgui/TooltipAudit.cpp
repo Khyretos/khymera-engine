@@ -141,6 +141,13 @@ struct Probe {
     std::vector<std::pair<ImGuiID, ImRect>> tabsNow, tabsBefore;
     bool tabMoved = false;
     std::pair<ImGuiID, size_t> pendingTab{ 0, 0 }; // the tab named last, waiting for ImGui to place it (placed())
+    // A drop-down list about to be drawn (nextCombo): ImGui's BeginCombo reports no item of its own, so it is noted
+    // when ImGui places it (placed()), with what it shows and its choices (mouse tests: click combos by name).
+    struct PendingCombo {
+        ImGuiID id = 0;
+        std::string label, value;
+        std::vector<std::string> options;
+    } pendingCombo;
 };
 Probe& probe() {
     static Probe p;
@@ -199,6 +206,18 @@ void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags f
 
 void placed(ImGuiContext& g, ImGuiID id, const ImRect& r) {
     Probe& p = probe();
+    if (p.on && id != 0 && p.pendingCombo.id == id) {
+        Probe::PendingCombo c = std::move(p.pendingCombo);
+        p.pendingCombo = {};
+        note(g, id, c.label.c_str(), 0);
+        if (!p.cur.empty() && p.cur.back().id == id) {
+            Item& it = p.cur.back();
+            it.kind = "combo";
+            it.value = std::move(c.value);
+            it.options = std::move(c.options);
+            it.shown = it.value;
+        }
+    }
     if (!p.on || id == 0 || p.pendingTab.first != id || g.FrameCount != p.frame || p.pendingTab.second >= p.cur.size()) return;
     Item& it = p.cur[p.pendingTab.second];
     if (it.id != id) return;
@@ -223,6 +242,12 @@ void placed(ImGuiContext& g, ImGuiID id, const ImRect& r) {
 }
 
 bool tabsSettled() { return !probe().tabMoved; }
+
+void nextCombo(const char* label, const char* value, std::vector<std::string> options) {
+    Probe& p = probe();
+    if (!p.on || !label || !ImGui::GetCurrentContext()) return;
+    p.pendingCombo = { ImGui::GetID(label), label, value ? value : "", std::move(options) };
+}
 
 void noteName(const char* text) {
     Probe& p = probe();

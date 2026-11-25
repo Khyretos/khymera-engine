@@ -601,6 +601,7 @@ bool EditorModule::openGraph(const std::string& what, std::string* error) {
 }
 
 bool EditorModule::saveGraph(std::string* message) {
+    if (askOwnCopyFirst(message)) return false;
     GraphViewState& g = graphView();
     std::string msg;
     bool ok = false;

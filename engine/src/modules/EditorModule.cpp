@@ -1268,6 +1268,7 @@ void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
 }
 
 bool EditorModule::save(std::string* message) {
+    if (askOwnCopyFirst(message)) return false;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     std::string where, error, msg;
     bool ok = false;
@@ -1559,6 +1560,7 @@ void EditorModule::renderUi() {
     mediaWindows(); // the sound preview and the table view (EditorMediaUi.cpp)
     importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
     exportWindow(); // File > Export Game (EditorExportUi.cpp)
+    ownCopyWindow(); // a game that came with the engine: "Make my own copy" (EditorOwnCopyUi.cpp)
     assistantPanel(); // the AI assistant at the lower right (EditorAssistantUi.cpp)
     aiTick();         // the AI's pulses on controls (EditorAiUi.cpp)
     {

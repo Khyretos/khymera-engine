@@ -708,6 +708,73 @@ bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& fold
     return true;
 }
 
+bool shippedProject(const fs::path& folder, const fs::path& programs) {
+    std::error_code ec;
+    if (folder.empty()) return false;
+    const fs::path f = fs::weakly_canonical(folder, ec);
+    auto inside = [&](const fs::path& root) {
+        if (root.empty()) return false;
+        std::error_code e;
+        const fs::path rel = f.lexically_relative(fs::weakly_canonical(root, e));
+        return !rel.empty() && *rel.begin() != ".." && rel != ".";
+    };
+    const fs::path repo = findRepo(programs);
+    return inside(programs) || (!repo.empty() && (inside(repo / "games") || inside(repo / "demos")));
+}
+
+std::optional<fs::path> makeOwnCopy(const Project& from, const fs::path& scriptsNow, const fs::path& intoFolder, std::string* error) {
+    std::error_code ec;
+    const fs::path src = from.dir;
+    if (!fs::is_directory(src, ec)) {
+        if (error) *error = src.string() + " is not a folder";
+        return std::nullopt;
+    }
+    fs::create_directories(intoFolder, ec);
+    const std::string base = (from.name.empty() ? src.filename().string() : from.name) + "_copy";
+    fs::path dest = intoFolder / base;
+    for (int n = 2; fs::exists(dest, ec); ++n) dest = intoFolder / (base + "_" + std::to_string(n));
+    fs::create_directories(dest, ec);
+    if (ec) {
+        if (error) *error = "couldn't make " + dest.string() + ": " + ec.message();
+        return std::nullopt;
+    }
+    const bool ownScripts = !scriptsNow.empty() && fs::is_directory(scriptsNow, ec);
+    for (const fs::directory_entry& e : fs::directory_iterator(src, fs::directory_options::skip_permission_denied, ec)) {
+        const std::string n = e.path().filename().string();
+        // The engine's side of the game stays behind: its C++, its build, its notes about the original.
+        if (n == "src" || n == "CMakeLists.txt" || n == ".kke" || n == ".git" || n.rfind("build", 0) == 0) continue;
+        if (n == "scripts" && ownScripts) continue;
+        std::error_code e2;
+        fs::copy(e.path(), dest / n, fs::copy_options::recursive | fs::copy_options::skip_existing, e2);
+        if (e2) {
+            if (error) *error = "couldn't copy " + e.path().string() + ": " + e2.message();
+            return std::nullopt;
+        }
+    }
+    if (ownScripts) {
+        fs::copy(scriptsNow, dest / "scripts", fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
+        if (ec) {
+            if (error) *error = "couldn't copy the scripts from " + scriptsNow.string() + ": " + ec.message();
+            return std::nullopt;
+        }
+    }
+    // A compiled game's copy runs in the game's own program, with the copy's scripts (KKE_SCRIPTS_DIR).
+    nlohmann::ordered_json j = nlohmann::ordered_json::parse(readText(dest / "game.json"), nullptr, false);
+    if (!j.is_object()) j = nlohmann::ordered_json::object();
+    if (!j.contains("host") && !from.target.empty()) j["host"] = from.target;
+    const std::string title = j.contains("title") && j["title"].is_string() ? j["title"].get<std::string>() : (from.title.empty() ? from.name : from.title);
+    j["title"] = title + " (my copy)";
+    // Its own id, so its saves and settings never mix with the original's.
+    if (j.contains("id") && j["id"].is_string()) j["id"] = j["id"].get<std::string>() + "." + dest.filename().string();
+    std::ofstream out(dest / "game.json");
+    out << j.dump(2) << "\n";
+    if (!out) {
+        if (error) *error = "couldn't write " + (dest / "game.json").string();
+        return std::nullopt;
+    }
+    return dest;
+}
+
 bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error) {
     nlohmann::ordered_json j = nlohmann::ordered_json::parse(readText(dir / "game.json"), nullptr, false);
     if (!j.is_object()) j = nlohmann::ordered_json::object(); // a folder with only a CMakeLists.txt gets one

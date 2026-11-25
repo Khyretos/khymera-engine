@@ -118,6 +118,18 @@ bool applyKit(const std::filesystem::path& repo, const std::string& kit, const s
 bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& folder, const std::string& name, const std::string& title,
             const std::string& kit, std::string* error);
 
+// A game that came with the engine (the Showcase, the demos): inside the engine's games/ or demos/ (its source folder
+// or its download's payload, findRepo(programs)), or inside the program's own folder. Saving there changes the
+// engine's own files, so the editor offers "Make my own copy" first.
+bool shippedProject(const std::filesystem::path& folder, const std::filesystem::path& programs);
+// Copies a game that came with the engine into `intoFolder` (myProjectsFolder() for a beginner) as "<name>_copy"
+// (then _copy_2, ...), so it can be changed and saved. Its C++ (src/, CMakeLists.txt) and the engine's notes
+// (.kke/, build folders) stay behind; its scripts come from `scriptsNow` (the folder the running game reads, which
+// for a compiled game holds every script it uses) when given. A game with a program of its own then runs in that
+// program (game.json "host"), and its title says "(my copy)". The copy's folder, or nullopt and why.
+std::optional<std::filesystem::path> makeOwnCopy(const Project& from, const std::filesystem::path& scriptsNow,
+                                                 const std::filesystem::path& intoFolder, std::string* error);
+
 // Changes one text value of a project's game.json ("title", "description"), keeping the rest as it was.
 bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error);
 // Copies a picture into the project as icon.<ext> and names it in game.json's "icon": the launcher's card, the

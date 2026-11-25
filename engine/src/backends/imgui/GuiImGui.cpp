@@ -4,6 +4,7 @@
 
 #include "kke/Gui.h"
 #include "kke/EditorUi.h"
+#include "kke/UiProbe.h"
 
 #include "ImGuiTypes.h"
 
@@ -282,11 +283,41 @@ void image(TextureId t, Vec2 s, Vec2 ua, Vec2 ub, uint32_t tint) {
     }
     ImGui::ImageWithBg(ImTextureRef(ImTextureID(t)), iv(s), iv(ua), iv(ub), ImVec4(0, 0, 0, 0), ImGui::ColorConvertU32ToFloat4(tint));
 }
-bool beginCombo(const char* l, const char* p, int f) { return ImGui::BeginCombo(l, p, f); }
+// Drop-down lists tell the UI probe what they show and offer (ImGui reports no item for them): tests click them by name.
+bool beginCombo(const char* l, const char* p, int f) {
+    if (uiprobe::active()) uiprobe::nextCombo(l, p);
+    return ImGui::BeginCombo(l, p, f);
+}
 void endCombo() { ImGui::EndCombo(); }
-bool combo(const char* l, int* c, const char* const items[], int n, int h) { return ImGui::Combo(l, c, items, n, h); }
-bool combo(const char* l, int* c, const char* z, int h) { return ImGui::Combo(l, c, z, h); }
-bool combo(const char* l, int* c, const char* (*g)(void*, int), void* u, int n, int h) { return ImGui::Combo(l, c, g, u, n, h); }
+bool combo(const char* l, int* c, const char* const items[], int n, int h) {
+    if (uiprobe::active()) {
+        std::vector<std::string> options;
+        for (int i = 0; i < n; ++i) options.emplace_back(items[i] ? items[i] : "");
+        uiprobe::nextCombo(l, c && *c >= 0 && *c < n && items[*c] ? items[*c] : "", std::move(options));
+    }
+    return ImGui::Combo(l, c, items, n, h);
+}
+bool combo(const char* l, int* c, const char* z, int h) {
+    if (uiprobe::active() && z) {
+        std::vector<std::string> options;
+        for (const char* s = z; *s; s += std::strlen(s) + 1) options.emplace_back(s);
+        const std::string value = c && *c >= 0 && *c < int(options.size()) ? options[size_t(*c)] : std::string();
+        uiprobe::nextCombo(l, value.c_str(), std::move(options));
+    }
+    return ImGui::Combo(l, c, z, h);
+}
+bool combo(const char* l, int* c, const char* (*g)(void*, int), void* u, int n, int h) {
+    if (uiprobe::active() && g) {
+        std::vector<std::string> options;
+        for (int i = 0; i < n; ++i) {
+            const char* s = g(u, i);
+            options.emplace_back(s ? s : "");
+        }
+        const std::string value = c && *c >= 0 && *c < n ? options[size_t(*c)] : std::string();
+        uiprobe::nextCombo(l, value.c_str(), std::move(options));
+    }
+    return ImGui::Combo(l, c, g, u, n, h);
+}
 bool dragFloat(const char* l, float* v, float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat(l, v, s, a, b, f, fl); }
 bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat2(l, v, s, a, b, f, fl); }
 bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char* f, int fl) { return ImGui::DragFloat3(l, v, s, a, b, f, fl); }

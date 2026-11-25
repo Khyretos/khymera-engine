@@ -394,6 +394,7 @@ void EditorModule::uiToolbar() {
 // ---------------------------------------------------------------- save
 
 bool EditorModule::saveUi(std::string* message) {
+    if (askOwnCopyFirst(message)) return false;
     if (!m_uiTab || m_uiTab->pending.empty()) {
         if (message) *message = "No UI changes to save.";
         return true;

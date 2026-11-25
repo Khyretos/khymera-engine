@@ -115,6 +115,14 @@ std::string EditorModule::makeAddPrefab(const std::string& what, std::string* wh
     p.model = "assets/shapes/" + (kind == shapes::Kind::Marker ? std::string("marker") : name) + ".obj";
     if (kind != shapes::Kind::Marker) {
         p.collider.on = true; // a shape is solid from the start, as in other editors; + Add component > Rigid body makes it fall
+        // The collider's shape follows the mesh (G50: a sphere got a box, so a ball would not roll); it fits the model's size.
+        if (kind == shapes::Kind::Sphere) p.collider.shape = prefab::ColliderShape::Sphere;
+        else if (kind == shapes::Kind::Capsule) p.collider.shape = prefab::ColliderShape::Capsule;
+        else p.collider.shape = prefab::ColliderShape::Box;
+        p.collider.halfSize = glm::max(p.shape.size * 0.5f, glm::vec3(0.005f));
+        p.collider.radius = std::max(p.collider.halfSize.x, p.collider.halfSize.z);
+        p.collider.halfHeight = std::max(0.0f, p.collider.halfSize.y - p.collider.radius);
+        p.collider.center = glm::vec3(0.0f, p.collider.halfSize.y, 0.0f);
         p.about = std::string("A ") + what + " made with + Add. Its mesh (" + p.model + ") is made by the engine from \"shape\"; "
                   "the collider follows it. + Add component in the Inspector gives it a rigid body, a trigger area, a script...";
     } else if (what == "light") {

@@ -8,6 +8,8 @@
 // `e:as("model")` is the thing for models.move, `e:as("script")` the script that placed it, `a:as("script")` a
 // script asset, `a:as("model")` a model asset for models.spawn. A cast to something it is not gives nil and why.
 #include "kke/modules/ScriptModule.h"
+#include "../ProjectList.h"
+#include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
 #include "kke/Log.h"
@@ -31,7 +33,9 @@ Uuid ScriptModule::projectId() {
     if (!m_projectId) {
         // Made on first use in a folder that can be written (a developer's); a shipped game reads the one it shipped with.
         const std::filesystem::path dir = projectFolder(); // the open project's .kke/, not the runtime copy's
-        Uuid id = project::idOf(dir, true);
+        // A game that came with the engine keeps no .kke/ of its own in the engine's files: its ids are derived instead
+        // (the editor's "Make my own copy" makes a project that has one).
+        Uuid id = project::idOf(dir, !projects::shippedProject(dir, programsRoot()));
         m_projectId = id; // nil when there is no .kke and none can be made: ids are then derived from the keys alone
     }
     return *m_projectId;
@@ -40,7 +44,7 @@ Uuid ScriptModule::projectId() {
 AssetRegistry& ScriptModule::assetIds() {
     if (!m_assetIds) {
         m_assetIds = std::make_unique<AssetRegistry>();
-        const AssetScanReport r = m_assetIds->scan(projectFolder(), true);
+        const AssetScanReport r = m_assetIds->scan(projectFolder(), !projects::shippedProject(projectFolder(), programsRoot())); // no .meta files written into the engine's own games
         auto log = log::get(name());
         if (r.created) log->info("asset ids: {} new, {} assets in {}", r.created, r.files, projectFolder());
         for (const auto& d : r.duplicates)

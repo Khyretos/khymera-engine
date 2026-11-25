@@ -840,6 +840,7 @@ bool EditorModule::codeText(const std::string& path, std::string* text) const { 
 bool EditorModule::setCodeText(const std::string& path, const std::string& text) { return codeSetFileText(code(), path, text); }
 
 bool EditorModule::saveCode(std::string* message) {
+    if (askOwnCopyFirst(message)) return false;
     CodeState& c = code();
     if (c.current < 0 || c.current >= int(c.files.size())) return false;
     CodeFile& f = c.files[size_t(c.current)];
@@ -1036,7 +1037,7 @@ void EditorModule::codePage() {
     ensureLines(f);
     ui::pushFont(ui::font(ui::Font::Code));
     const float charW = gui::calcTextSize("M").x;
-    const int count = int(f.lineStart.size());
+    int count = int(f.lineStart.size()); // counted again after the frame's typing (below)
     const float gutter = charW * float(std::to_string(count).size() + 3);
     const glm::vec2 top = gui::cursorScreenPos();
     // One text box that is always editable. ImGui draws its text see-through; the colours are drawn over it
@@ -1068,6 +1069,9 @@ void EditorModule::codePage() {
     const bool textHovered = gui::isItemHovered(gui::HoveredFlags::ForTooltip);
     const bool textActive = gui::isItemActive();
     ensureLines(f); // the frame's typing changed the lines
+    // G49 (lessons click-through): Ctrl+A then Delete left `count` at the old line count, and drawing line 2 of an empty
+    // text threw out of renderUi, so the editor page and the panels went and the text stayed unsaved.
+    count = int(f.lineStart.size());
     size_t hoverAt = std::string::npos;
     glm::vec2 heldPos(-1.0f, -1.0f); // where the held tooltip's word is drawn
     glm::vec2 cursorPos(-1.0f, -1.0f); // under the typing cursor: the completion list goes there
