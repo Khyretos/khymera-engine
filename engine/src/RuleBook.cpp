@@ -132,10 +132,15 @@ void builtinRules(std::map<std::string, Rule>& r) {
             finding(f, !full.canFinish.empty() && full.canFinish[0], "no way from " + m.placeName(m.start) + " to " + m.placeName(m.end));
         } };
     r["never-stuck"] = { "never-stuck", "whatever you do (a bomb on the wrong wall, a one-way drop), you can still finish",
-        [](const Map& m, const Book&, const Analysis& full, const Analysis&, Finding& f) {
+        [](const Map& m, const Book& book, const Analysis& full, const Analysis&, Finding& f) {
             if (!full.complete) return finding(f, false, "too many states to prove it");
             for (size_t i = 0; i < full.states.size(); ++i)
-                if (!full.canFinish[i]) return finding(f, false, "stuck " + stateText(m, full, full.states[i]));
+                if (!full.canFinish[i]) {
+                    std::string why = "stuck " + stateText(m, full, full.states[i]);
+                    const std::vector<SoftLock> locks = softLocks(m, book, full, 1);
+                    if (!locks.empty()) why += ".\n" + locks[0].text();
+                    return finding(f, false, why);
+                }
             finding(f, true, "");
         } };
     r["can-leave"] = { "can-leave", "you can always walk back out the entrance, or finish (with or without outside items)",
@@ -226,7 +231,9 @@ std::string Map::placeName(int place) const {
     return "area " + std::to_string(place);
 }
 
-Analysis analyse(const Map& map, const Book& book, const std::vector<std::string>& loadout, size_t maxStates) {
+namespace {
+// analyse(), from the start or (`from`) from any state: the walk that finds every state that follows.
+Analysis search(const Map& map, const Book& book, const std::vector<std::string>& loadout, size_t maxStates, const Analysis::State* from) {
     Analysis a;
     a.loadout = loadout;
     if (map.start < 0 || map.start >= map.places) return a;
@@ -252,7 +259,12 @@ Analysis analyse(const Map& map, const Book& book, const std::vector<std::string
     first.place = map.start;
     Analysis::Step none;
     none.place = map.start;
-    none.picked = s.arrive(first);
+    if (from) {
+        first = *from;
+        none.place = first.place;
+    } else {
+        none.picked = s.arrive(first);
+    }
     add(first, -1, none);
     for (size_t i = 0; i < a.states.size(); ++i) {
         if (a.states.size() > maxStates) {
@@ -323,7 +335,184 @@ Analysis analyse(const Map& map, const Book& book, const std::vector<std::string
         a.solution = std::move(steps);
         break;
     }
+    a.parent = std::move(parent);
+    a.via = std::move(via);
     return a;
+}
+} // namespace
+
+Analysis analyse(const Map& map, const Book& book, const std::vector<std::string>& loadout, size_t maxStates) {
+    return search(map, book, loadout, maxStates, nullptr);
+}
+
+// ---------------------------------------------------------------- the shortest ways to get stuck (task 212)
+
+namespace {
+
+std::string wayText(const Map& m, const Way& w) {
+    std::string what = w.kind.empty() ? "way" : w.kind;
+    if (w.lock > 0) what = "level " + std::to_string(w.lock) + " " + what;
+    return "the " + what + " between " + m.placeName(w.a) + " and " + m.placeName(w.b);
+}
+
+std::string countText(int n, const std::string& item) { return std::to_string(n) + " " + item + (n == 1 ? "" : "s"); }
+
+// "the level 2 key and 2 bombs", for what a step picked up.
+std::string thingsText(const Map& m, uint64_t picked) {
+    std::vector<std::string> parts;
+    for (size_t t = 0; t < m.things.size() && t < 64; ++t) {
+        if (!(picked >> t & 1u)) continue;
+        const Thing& th = m.things[t];
+        if (th.kind == ThingKind::Key) parts.push_back("the level " + std::to_string(th.level) + " key");
+        else if (th.kind == ThingKind::Pickup) parts.push_back(countText(th.count, th.item));
+        else parts.push_back("a " + th.item + " refill");
+    }
+    std::string out;
+    for (size_t i = 0; i < parts.size(); ++i) out += (i ? (i + 1 == parts.size() ? " and " : ", ") : "") + parts[i];
+    return out;
+}
+
+std::string listText(const std::vector<std::string>& names, size_t most = 3) {
+    std::string out;
+    for (size_t i = 0; i < names.size() && i < most; ++i) out += (i ? (i + 1 == std::min(names.size(), most) && names.size() <= most ? " and " : ", ") : "") + names[i];
+    if (names.size() > most) out += " and " + std::to_string(names.size() - most) + " more";
+    return out;
+}
+
+// True when the end can be walked to from `from` through the map's ways, whatever they need (a plain picture of the map).
+bool leadsToEnd(const Map& m, int from) {
+    std::vector<uint8_t> seen(static_cast<size_t>(std::max(m.places, 0)), 0);
+    std::deque<int> queue{ from };
+    seen[static_cast<size_t>(from)] = 1;
+    while (!queue.empty()) {
+        const int u = queue.front();
+        queue.pop_front();
+        if (u == m.end) return true;
+        for (const Way& w : m.ways) {
+            int q = -1;
+            if (w.a == u) q = w.b;
+            else if (w.b == u && !w.oneWay) q = w.a;
+            if (q >= 0 && q < m.places && !seen[static_cast<size_t>(q)]) {
+                seen[static_cast<size_t>(q)] = 1;
+                queue.push_back(q);
+            }
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+std::string SoftLock::text() const {
+    std::string out = "The shortest way to get stuck:\n" + trace + cause + "\n";
+    if (!fixes.empty()) {
+        out += "To fix it:\n";
+        for (const std::string& f : fixes) out += "  - " + f + "\n";
+    }
+    return out;
+}
+
+std::vector<SoftLock> softLocks(const Map& map, const Book& book, const Analysis& a, size_t most) {
+    std::vector<SoftLock> out;
+    if (!a.complete || a.canFinish.size() != a.states.size() || a.parent.size() != a.states.size() || map.end < 0) return out;
+    Searcher searcher(map, book, a.loadout);
+    std::vector<std::pair<int, int>> seenMoves; // (kind, way) of the last move: one trace for each
+    for (size_t i = 0; i < a.states.size() && out.size() < most; ++i) {
+        if (a.canFinish[i]) continue;
+        const int parentIndex = a.parent[i];
+        if (parentIndex < 0 || !a.canFinish[static_cast<size_t>(parentIndex)]) continue; // the move that did it, not the ones after
+        const Analysis::Step& last = a.via[i];
+        const std::pair<int, int> move{ static_cast<int>(last.kind), last.way };
+        if (std::find(seenMoves.begin(), seenMoves.end(), move) != seenMoves.end()) continue;
+        seenMoves.push_back(move);
+
+        SoftLock lock;
+        lock.state = static_cast<int>(i);
+        std::vector<int> chain;
+        for (int k = static_cast<int>(i); a.parent[static_cast<size_t>(k)] >= 0; k = a.parent[static_cast<size_t>(k)]) chain.push_back(k);
+        std::reverse(chain.begin(), chain.end());
+        int number = 0;
+        for (int k : chain) {
+            const Analysis::Step& st = a.via[static_cast<size_t>(k)];
+            const int from = a.states[static_cast<size_t>(a.parent[static_cast<size_t>(k)])].place;
+            lock.steps.push_back(st);
+            std::string line;
+            if (st.kind == Analysis::StepKind::Open) {
+                const Way& w = map.ways[static_cast<size_t>(st.way)];
+                line = "Use " + (a.usedUpItem.empty() ? std::string("an item") : "a " + a.usedUpItem) + " on " + wayText(map, w);
+            } else if (st.way < 0) {
+                line = "Dig from " + map.placeName(from) + " to " + map.placeName(st.place);
+            } else {
+                const Way& w = map.ways[static_cast<size_t>(st.way)];
+                line = "Walk from " + map.placeName(from) + " to " + map.placeName(st.place);
+                if (w.lock > 0 || !w.needs.empty()) line += " through " + wayText(map, w);
+                if (w.oneWay) line += " (a one-way way: you can't come back through it)";
+            }
+            if (st.picked) line += ", and pick up " + thingsText(map, st.picked);
+            lock.trace += "  " + std::to_string(++number) + ". " + line + ".\n";
+        }
+
+        // Where you can still get to from there, and what keeps you from the end.
+        const Analysis region = search(map, book, a.loadout, 200000, &a.states[i]);
+        std::vector<uint8_t> inRegion(static_cast<size_t>(map.places), 0);
+        int bombsLeft = 0;
+        for (const Analysis::State& s : region.states) {
+            if (s.place >= 0 && s.place < map.places) inRegion[static_cast<size_t>(s.place)] = 1;
+            bombsLeft = std::max(bombsLeft, static_cast<int>(s.count));
+        }
+        std::vector<std::string> names;
+        for (int p = 0; p < map.places; ++p)
+            if (inRegion[static_cast<size_t>(p)]) names.push_back(map.placeName(p));
+        const std::string where = listText(names);
+        const std::string item = a.usedUpItem.empty() ? "item" : a.usedUpItem;
+
+        std::vector<std::string> blocked, fixKey, fixItem, fixBomb, fixBack;
+        for (size_t wi = 0; wi < map.ways.size(); ++wi) {
+            const Way& w = map.ways[wi];
+            const bool aIn = w.a >= 0 && w.a < map.places && inRegion[static_cast<size_t>(w.a)];
+            const bool bIn = w.b >= 0 && w.b < map.places && inRegion[static_cast<size_t>(w.b)];
+            if (aIn == bIn) continue;
+            if (w.oneWay && bIn) { // a way that led in and does not lead back
+                const bool thisOne = last.way == static_cast<int>(wi);
+                const std::string back = "Make " + wayText(map, w) + " work both ways, or add a way from " + where + " back to " + map.placeName(w.a) + ".";
+                if (thisOne) fixBack.insert(fixBack.begin(), back);
+                else fixBack.push_back(back);
+                continue;
+            }
+            const int outside = aIn ? w.b : w.a;
+            if (!leadsToEnd(map, outside)) continue;
+            std::string needs;
+            if (searcher.usedUpBit[wi] >= 0 || w.usesUp) {
+                needs = "a " + item;
+                fixBomb.push_back("Put more " + item + "s where you can still get them, in " + where + " (a pickup, or a refill that gives them again each visit), so " +
+                                  wayText(map, w) + " can still be opened, or give the way on a second route.");
+            } else if (w.lock > 0) {
+                needs = "a level " + std::to_string(w.lock) + " key";
+                fixKey.push_back("Put a level " + std::to_string(w.lock) + " key in " + where + ", or take the lock off " + wayText(map, w) + ".");
+            } else if (!w.needs.empty()) {
+                needs = "the " + w.needs;
+                fixItem.push_back("Put the " + w.needs + " in " + where + ", or let " + wayText(map, w) + " open without it.");
+            } else {
+                continue;
+            }
+            blocked.push_back(wayText(map, w) + " needs " + needs);
+        }
+        lock.cause = "From " + where + " (" + std::to_string(names.size()) + (names.size() == 1 ? " area" : " areas") + ") the way on to " + map.placeName(map.end) + " is shut";
+        if (!blocked.empty()) {
+            lock.cause += ": " + listText(blocked, 2);
+            if (!a.usedUpItem.empty() && bombsLeft == 0 && !fixBomb.empty()) lock.cause += ", and you have no " + item + "s left and none lie here";
+            else if (!fixKey.empty()) lock.cause += ", and that key is not in reach";
+        } else if (!fixBack.empty()) {
+            lock.cause += ": you can't get back the way you came";
+        }
+        lock.cause += ".";
+        const bool bombMove = last.kind == Analysis::StepKind::Open;
+        for (auto* group : bombMove ? std::vector<std::vector<std::string>*>{ &fixBomb, &fixBack, &fixKey, &fixItem }
+                                    : std::vector<std::vector<std::string>*>{ &fixBack, &fixKey, &fixItem, &fixBomb })
+            for (const std::string& f : *group) lock.fixes.push_back(f);
+        out.push_back(std::move(lock));
+    }
+    return out;
 }
 
 std::string Report::text() const {

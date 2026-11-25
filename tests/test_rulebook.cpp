@@ -352,3 +352,79 @@ TEST(RuleBook, ABrokenLayoutIsMadeAgain) {
     EXPECT_FALSE(once.ok);
     EXPECT_NE(once.error.find("sealed"), std::string::npos) << once.error;
 }
+
+// Task 212: the shortest way to get stuck, in plain words, with what to change.
+namespace {
+// Area 0 (start) with 1 bomb and a cracked wall to area 1 (the way on), another cracked wall to area 2 (a shortcut that goes nowhere
+// the end is). Spending the bomb on the wrong wall is the way to get stuck.
+Map oneBombTwoWalls() {
+    Map m;
+    m.places = 4;
+    m.start = 0;
+    m.end = 3;
+    m.names = { "the entrance", "the hall", "the closet", "the boss room" };
+    Way onWay = way(0, 1);
+    onWay.needs = "bomb";
+    onWay.usesUp = true;
+    onWay.kind = "cracked wall";
+    Way closet = onWay;
+    closet.b = 2;
+    m.ways = { onWay, closet, way(1, 3) };
+    Thing bombs;
+    bombs.kind = ThingKind::Pickup;
+    bombs.item = "bomb";
+    bombs.count = 1;
+    bombs.place = 0;
+    m.things = { bombs };
+    return m;
+}
+} // namespace
+
+TEST(RuleBook, TheShortestWayToGetStuckIsToldInPlainWords) {
+    const Map m = oneBombTwoWalls();
+    const Analysis a = analyse(m, book("static"), {});
+    const std::vector<SoftLock> locks = softLocks(m, book("static"), a);
+    ASSERT_EQ(locks.size(), 1u); // one last move: the bomb on the closet wall
+    const SoftLock& l = locks[0];
+    EXPECT_EQ(l.steps.size(), 1u);
+    EXPECT_NE(l.trace.find("1. Use a bomb on the cracked wall between the entrance and the closet"), std::string::npos) << l.trace;
+    EXPECT_NE(l.cause.find("the boss room"), std::string::npos) << l.cause;
+    EXPECT_NE(l.cause.find("no bombs left"), std::string::npos) << l.cause;
+    ASSERT_FALSE(l.fixes.empty());
+    EXPECT_NE(l.fixes[0].find("Put more bombs"), std::string::npos) << l.fixes[0];
+    // The rule's message carries it too.
+    const Report r = check(m, book("static"));
+    EXPECT_NE(findingOf(r, "never-stuck")->why.find("To fix it"), std::string::npos) << r.text();
+}
+
+TEST(RuleBook, ADropIntoARoomYouCannotLeaveGetsAWayBackAsTheFix) {
+    // Area 0 (start): a one-way drop to area 1; the end is in area 2 behind a door from area 0 whose key is in area 0.
+    Map m;
+    m.places = 3;
+    m.start = 0;
+    m.end = 2;
+    m.names = { "the gate", "the pit", "the vault" };
+    Way drop = way(0, 1);
+    drop.oneWay = true;
+    drop.kind = "drop";
+    Way door = way(0, 2);
+    door.lock = 1;
+    door.kind = "door";
+    m.ways = { drop, door };
+    m.things = { key(0, 1) };
+    const Analysis a = analyse(m, book("static"), {});
+    const std::vector<SoftLock> locks = softLocks(m, book("static"), a);
+    ASSERT_EQ(locks.size(), 1u);
+    EXPECT_NE(locks[0].trace.find("one-way"), std::string::npos) << locks[0].trace;
+    EXPECT_NE(locks[0].fixes[0].find("work both ways"), std::string::npos) << locks[0].fixes[0];
+}
+
+TEST(RuleBook, AFinishableMapHasNoWayToGetStuck) {
+    Map m;
+    m.places = 2;
+    m.start = 0;
+    m.end = 1;
+    m.ways = { way(0, 1) };
+    const Analysis a = analyse(m, book("static"), {});
+    EXPECT_TRUE(softLocks(m, book("static"), a).empty());
+}

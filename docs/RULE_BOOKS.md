@@ -78,3 +78,21 @@ Learned from, written anew: Joris Dormans 2010, "Adventures in level design: gen
 spaces for action adventure games" (lock-and-key missions); tcoxon/metazelda (key levels, a key in the
 stage before its lock); the reachability "logic" checkers of game randomizers (walk the states a
 player can be in). Task 172 builds the full lock-and-key graph on this; task 204 the buildings.
+
+## The shortest way to get stuck (task 212)
+
+When the rule `never-stuck` fails, the message now says how: `softLocks(map, book, analysis)` (kke/RuleBook.h) takes the states
+`analyse()` found, shortest first, and for each different last move that makes the end unreachable it returns a `SoftLock`:
+
+- `trace`: the steps from the start, numbered, in plain words ("1. Use a bomb on the cracked wall between the entrance and the closet").
+- `cause`: why the end is out of reach from there ("From the entrance and the closet (2 areas) the way on to the boss room is shut: the
+  cracked wall between the entrance and the hall needs a bomb, and you have no bombs left and none lie here.").
+- `fixes`: what to change, most useful first: put more of the used-up item in reach (a pickup, or a refill such as a bomb flower), put the
+  key or item where it can be reached, make a one-way drop work both ways, or take the lock off. The fix for the move that was made comes
+  first (a wasted bomb: more bombs; a drop: a way back).
+
+`SoftLock::text()` joins the three; `never-stuck` appends it to its message, so the editor's Problems list and `kke_gen` show it. A map
+that cannot be finished at all has no soft lock (nothing was lost): `end-reachable` reports that. The search is the same state walk as
+before (`Analysis::parent` and `via` now keep how each state was reached), so a level the check passes costs nothing more. Plan:
+research/puzzle-dependency-graphs.md section 5; the idea (the fewest moves to a dead end, from the reachability search) is the soft-lock
+check speedrun and randomizer logic checkers run, written anew.

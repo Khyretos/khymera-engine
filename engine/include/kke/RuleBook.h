@@ -124,12 +124,29 @@ struct Analysis {
     std::vector<uint8_t> canFinish;   // a state from which the end can still be reached
     std::vector<uint8_t> canLeave;    // ... from which the exit can still be reached
     std::vector<Step> solution;       // the shortest way to finish (empty: none)
+    std::vector<int> parent;          // per state: the state it was reached from (-1 for the first): the way back to the start
+    std::vector<Step> via;            // per state: the step that reached it
     bool complete = true;             // false: more states than maxStates (nothing proved)
     std::string usedUpItem;           // "bomb" (or "" when no way uses anything up)
 };
 
 // Walks every way a player could go and reports what is reachable.
 Analysis analyse(const Map& map, const Book& book, const std::vector<std::string>& loadout, size_t maxStates = 2000000);
+
+// A way to get stuck (task 212): the fewest moves after which the end can no longer be reached, told in plain words with what to change.
+struct SoftLock {
+    int state = -1;                    // the stuck state (an index into the analysis it came from)
+    std::vector<Analysis::Step> steps; // from the start to it, one step each
+    std::string trace;                 // the steps, numbered, in plain words
+    std::string cause;                 // why the end is out of reach from there
+    std::vector<std::string> fixes;    // what to change, in plain words, most useful first
+    std::string text() const;          // trace, cause and fixes as one message
+};
+
+// The fewest-move ways to get stuck, shortest first, at most `most`, each a different last move (one bomb on the wrong wall, one
+// drop taken): traced from the analysis's states, which are found shortest first. Empty when nothing can get stuck, or when the
+// analysis stopped at its limit (nothing is proved then).
+std::vector<SoftLock> softLocks(const Map& map, const Book& book, const Analysis& analysis, size_t most = 3);
 
 // One result of a rule: its name, whether it holds and why not.
 struct Finding {
