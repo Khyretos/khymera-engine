@@ -21334,7 +21334,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:725"
+      "engine/src/modules/ScriptPrefabBodies.cpp:823"
      ],
      "stability": "stable"
     },
@@ -21355,7 +21355,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:764"
+      "engine/src/modules/ScriptPrefabBodies.cpp:862"
      ],
      "stability": "stable"
     },
@@ -21387,7 +21387,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:754"
+      "engine/src/modules/ScriptPrefabBodies.cpp:852"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -21694,7 +21694,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:731"
+      "engine/src/modules/ScriptPrefabBodies.cpp:829"
      ],
      "stability": "stable",
      "example": "physics.setLayer(gate, \"Door\", { \"Enemy\", \"Default\" }) -- players walk through the gate, enemies don't\n",
@@ -24592,7 +24592,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:704"
+      "engine/src/modules/ScriptPrefabBodies.cpp:802"
      ],
      "stability": "stable"
     },
@@ -24619,7 +24619,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:651"
+      "engine/src/modules/ScriptPrefabBodies.cpp:749"
      ],
      "stability": "stable",
      "errors": [
@@ -24654,7 +24654,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:672"
+      "engine/src/modules/ScriptPrefabBodies.cpp:770"
      ],
      "stability": "stable",
      "errors": [
@@ -24684,7 +24684,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:658"
+      "engine/src/modules/ScriptPrefabBodies.cpp:756"
      ],
      "stability": "stable",
      "errors": [
@@ -24708,7 +24708,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:454"
+      "engine/src/modules/ScriptPrefabs.cpp:455"
      ],
      "stability": "stable"
     },
@@ -24735,7 +24735,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:471"
+      "engine/src/modules/ScriptPrefabs.cpp:472"
      ],
      "stability": "stable"
     },
@@ -24762,7 +24762,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:431"
+      "engine/src/modules/ScriptPrefabs.cpp:432"
      ],
      "stability": "stable",
      "errors": [
@@ -24803,7 +24803,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:416"
+      "engine/src/modules/ScriptPrefabs.cpp:417"
      ],
      "stability": "stable",
      "errors": [
@@ -24840,7 +24840,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:688"
+      "engine/src/modules/ScriptPrefabBodies.cpp:786"
      ],
      "stability": "stable",
      "errors": [
@@ -24905,7 +24905,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:387"
+      "engine/src/modules/ScriptPrefabs.cpp:388"
      ],
      "stability": "stable",
      "examples": [
@@ -24938,7 +24938,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:464"
+      "engine/src/modules/ScriptPrefabs.cpp:465"
      ],
      "stability": "stable"
     }
