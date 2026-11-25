@@ -54,6 +54,7 @@ std::vector<glm::vec3> skyDomeLight(const Sky& sky, const SkyImage* image, float
 // height `y` (per metre), and how much of what lies `distance` metres away
 // along `dir` from `from` it hides, 0..maxOpacity (distance < 0: the sky).
 float fogDensityAt(const Fog& fog, float y);
+// How much of what lies `distance` m along `dir` from `from` the fog hides, 0..maxOpacity (see above).
 float fogAmount(const Fog& fog, const glm::vec3& from, const glm::vec3& dir, float distance);
 // How far one can see through it looking level from height `y`: the
 // distance at which it hides `share` of what is there; < 0 when it never does.
@@ -78,15 +79,21 @@ std::vector<DayHour> dayHours(const DayNight& clock, int count);
 // last sample, so no strike falls between two of them.
 class WeatherHistory {
 public:
+    // What a graph shows; Count is how many there are.
     enum Channel : uint8_t { Clouds, Rain, Snow, Visibility, Wind, Temperature, Wetness, SnowCover, Flash, Sunlight, Count };
+    // A sample every `every` seconds (at least 1 ms), at most `most` (at least 2).
     explicit WeatherHistory(float every = 0.2f, size_t most = 600);
     // `time`: Weather::time(). The first call takes a sample; a time that goes back (a new weather) starts again.
     void add(float time, const WeatherState& state);
+    // Forgets every sample.
     void clear();
+    // How many samples there are.
     size_t size() const { return m_samples.size(); }
     // Sample `i`, 0 the oldest.
     float at(Channel c, size_t i) const { return m_samples[i][c]; }
+    // The newest sample of a channel (0 with none).
     float latest(Channel c) const { return m_samples.empty() ? 0.0f : m_samples.back()[c]; }
+    // Seconds between samples.
     float every() const { return m_every; }
     // How many seconds the graphs can hold.
     float span() const { return m_every * float(m_most); }
@@ -106,18 +113,25 @@ private:
 // paused), at most `most` of them.
 class ChannelHistory {
 public:
+    // A sample every `every` seconds (at least 1 ms), at most `most` (at least 2).
     explicit ChannelHistory(float every = 0.25f, size_t most = 240);
     // The channels' names; clears the samples.
     void setChannels(std::vector<std::string> names);
     // `values`: one per channel. The first call takes a sample; a time that goes back starts again.
     void add(float time, const std::vector<float>& values);
+    // Forgets every sample.
     void clear();
+    // How many samples there are.
     size_t size() const { return m_samples.size(); }
+    // How many channels there are.
     size_t channels() const { return m_names.size(); }
+    // A channel's name.
     const std::string& name(size_t channel) const { return m_names[channel]; }
     // Sample `i` of a channel, 0 the oldest.
     float at(size_t channel, size_t i) const { return m_samples[i][channel]; }
+    // The newest sample of a channel (0 with none).
     float latest(size_t channel) const { return m_samples.empty() ? 0.0f : m_samples.back()[channel]; }
+    // Seconds between samples.
     float every() const { return m_every; }
     // How many seconds the graphs can hold.
     float span() const { return m_every * float(m_most); }

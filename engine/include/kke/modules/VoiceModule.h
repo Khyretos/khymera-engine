@@ -80,15 +80,24 @@ public:
         bool onlyWhenHeard = true;    // clean and code only while someone can hear; false: always (the old way)
     };
 
+    // With the default settings.
     VoiceModule();
+    // With `s`.
     explicit VoiceModule(const Settings& s);
+    // Stops the voice thread and the microphone.
     ~VoiceModule() override;
 
+    // "Voice".
     const char* name() const override { return "Voice"; }
+    // Network (required: sends and receives the voice) and audio (plays the others).
     std::vector<ModuleDependency> dependencies() const override;
+    // Makes the Opus encoder, opens the microphone (unless listen-only) and listens for voices on the network.
     void init(Application& app) override;
+    // Sends what the microphone gave (cleaned and coded when someone can hear), decodes and places the others' voices, drops those who left.
     void update(const UpdateContext& ctx) override;
+    // The Voice panel: microphone, talk mode, levels and the people heard.
     void renderUi() override;
+    // Logs the counts and stops the voice thread and the microphone.
     void shutdown() override;
 
     Settings settings;
@@ -101,17 +110,23 @@ public:
     const std::string& microphoneName() const { return m_captureName; }
     bool talking() const { return m_talking; }         // sending this frame
     bool speaking(uint8_t playerId) const;             // heard in the last 0.3 s
+    // Mutes or unmutes one player for you.
     void mute(uint8_t playerId, bool muted);
     // Voice chat off for this player: nothing is sent (the microphone's
     // sound is dropped) and nobody is heard, until it's turned back on.
     void setEnabled(bool on);
+    // Whether voice chat is on for this player.
     bool enabled() const { return m_enabled; }
+    // Whether you muted a player.
     bool muted(uint8_t playerId) const { return m_muted.count(playerId) != 0; }
+    // A player's voice volume for you (0..4).
     void setVolume(uint8_t playerId, float gain);
+    // The microphone's level now (dB).
     float inputLevelDb() const { return m_levelDb; }
     // The cleaner's view of the last microphone frame: speech probability
     // (-1: noise suppression off) and how much echo it took out (dB).
     float voiceProbability() const { return m_voiceProbability; }
+    // That echo reduction (dB).
     float echoReductionDb() const { return m_echoReductionDb; }
     // True while the microphone is cleaned and coded: voice chat on and
     // someone to hear it (online with another player, or "Hear myself"),
@@ -124,7 +139,9 @@ public:
     void feedCapture(const float* samples, size_t count);
     // What was sent / played so far.
     uint64_t framesSent() const { return m_framesSent; }
+    // Frames decoded and played so far.
     uint64_t framesPlayed() const { return m_framesPlayed; }
+    // Frames made up for lost packets so far.
     uint64_t framesConcealed() const { return m_framesConcealed; }
     // A speaker's stream (tests read what would be heard).
     AudioStreamHandle streamOf(uint8_t playerId) const;
@@ -181,6 +198,7 @@ private:
         bool talking = false; // the last frame was sent
         float levelDb = -100.0f, voiceProbability = -1.0f, echoReductionDb = 0.0f;
     };
+    // One voice heard: its jitter buffer, decoder, the stream the mixer plays, channel, gain and level.
     struct Speaker {
         voice::JitterBuffer jitter;
         std::unique_ptr<voice::VoiceDecoder> decoder = std::make_unique<voice::VoiceDecoder>();
@@ -191,8 +209,10 @@ private:
         float gain = 1.0f;
         float level = 0.0f; // 0..1, smoothed
     };
+    // A voice frame from the network into its speaker's jitter buffer (not while voice chat is off).
     void onVoice(const net::VoiceMsg& m);
     bool startCapture(); // the microphone (miniaudio; the browser's own in a web build)
+    // Closes the microphone.
     void stopCapture();
     // The game thread's part: decide (Plan), hand over or run the pass,
     // send what was coded.
@@ -202,11 +222,17 @@ private:
     void cleanAndCode(const Plan& plan, Pass& out);
     // Nobody to hear: drop the microphone's sound, keep only the meter.
     void dropCaptured();
+    // Whether anyone can hear the microphone now (online with others, hear myself, or alone while talking).
     bool someoneCanHear(bool held) const;
+    // Stops and joins the voice thread.
     void stopWorker();
+    // Decodes each speaker's frames until their stream holds enough for the next frame and then some.
     void playOut(float dt);
+    // Starts the speaker's voice in the mixer, or moves it to their mouth (proximity voices only).
     void place(uint8_t id, Speaker& s);
+    // Where a player's voice comes from: speakerPosition, else their state plus mouthHeight; false when unknown.
     bool mouthOf(uint8_t id, glm::vec3& mouth) const;
+    // Ends every speaker's stream and mixer voice and forgets them.
     void clearSpeakers();
     static constexpr uint8_t kSelf = 255; // "hear myself"
 

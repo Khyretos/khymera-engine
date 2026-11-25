@@ -154,6 +154,7 @@ glm::vec3 crowdSkinPosition(const CrowdBodyBake& bake, const glm::vec4* frame, c
 
 // The 16-bit UV pair a card texel stores, and back.
 void crowdPackUv(const glm::vec2& uv, uint8_t out[4]);
+// The UV pair back from a card texel's 4 bytes.
 glm::vec2 crowdUnpackUv(const uint8_t in[4]);
 
 // One person, as the GPU reads them (32 bytes; engine/shaders/crowd_common.glsl).
@@ -167,6 +168,7 @@ struct CrowdAgentGpu {
 static_assert(sizeof(CrowdAgentGpu) == 32, "shaders/crowd_common.glsl's Agent");
 // CrowdAgentGpu::spare for a body drawn `scale` times its baked size (0..2: a young animal).
 inline float crowdSpareScale(float scale) { return 2.0f + (scale < 0.0f ? 0.0f : scale > 1.999f ? 1.999f : scale); }
+// CrowdAgentGpu::look from its parts (blend 0..1 to 0..255).
 uint32_t crowdPackLook(uint32_t body, uint32_t layer, CrowdAction action, CrowdAction from, float blend);
 
 // ---------------------------------------------------------------- the town's walkers
@@ -174,6 +176,7 @@ uint32_t crowdPackLook(uint32_t body, uint32_t layer, CrowdAction action, CrowdA
 // Where a town's people can walk: points on the pavement joined by links.
 // A link over a road is a crossing: it opens when its light is green.
 struct CrowdWalkMap {
+    // A walkway point and how wide the walkway is there.
     struct Node {
         glm::vec3 pos{ 0.0f };
         float width = 2.0f; // of the walkway here: walkers spread over it
@@ -237,6 +240,7 @@ struct CrowdTownSettings {
 // are. Same seed, same map, same ticks: the same town (docs/DETERMINISM.md).
 class CrowdTown {
 public:
+    // One walker's state: where, how fast, its body and look, where it is going, what it is doing.
     struct Walker {
         glm::vec3 pos{ 0.0f }, prevPos{ 0.0f };
         glm::vec2 vel{ 0.0f };
@@ -269,12 +273,17 @@ public:
     // cottage): true and its height at (x, z), or false to keep the height they have. Called
     // from step's worker threads: it must be safe to call from several at once.
     void setGround(std::function<bool(float x, float z, float& y)> ground) { m_ground = std::move(ground); }
+    // The walkways.
     const CrowdWalkMap& map() const { return m_map; }
+    // The places people stop at; each is joined to its nearest pavement node.
     void setSpots(std::vector<CrowdSpot> spots);
+    // Those places.
     const std::vector<CrowdSpot>& spots() const { return m_spots; }
     // Moves a spot (a cottage's bed once the cottage stands on the island), and whoever is at it.
     void moveSpot(int spot, const glm::vec3& pos);
+    // How they walk, to change.
     CrowdTownSettings& settings() { return m_settings; }
+    // How they walk.
     const CrowdTownSettings& settings() const { return m_settings; }
     // Per body, per action: its clip's (seconds long, metres per second its
     // feet move at): walks play at the speed the walker goes, so feet don't slide.
@@ -287,8 +296,11 @@ public:
     // `count` walkers with bodies 0..bodies-1 and their `layers` colour
     // variants (per body), placed along the pavements.
     void populate(uint32_t count, const std::vector<uint32_t>& layersPerBody, uint64_t seed);
+    // Removes every walker.
     void clear() { m_walkers.clear(); }
+    // How many walkers there are.
     size_t size() const { return m_walkers.size(); }
+    // The walkers.
     const std::vector<Walker>& walkers() const { return m_walkers; }
 
     // One tick. `pool` may be null (one thread).
@@ -297,6 +309,7 @@ public:
     void write(std::vector<CrowdAgentGpu>& out, float alpha) const;
     // The light of crossing group 0 is green (group 1 is green when it isn't).
     bool lightGreen(int group) const;
+    // Ticks run so far.
     uint64_t ticks() const { return m_ticks; }
     // A hash of every walker's state (determinism tests).
     uint64_t stateHash() const;
@@ -308,9 +321,11 @@ public:
     // Arrived), or take a place at a spot until released. A walker nobody
     // directs wanders as before. Call these between steps.
     bool hidden(size_t i) const { return i < m_walkers.size() && m_walkers[i].hidden; }
+    // Into a building: off its spot or chat, not moved, not drawn, nobody's avoidance (see above).
     void hide(size_t i);
     // Out at `node` (its door), standing; the next sendTo or release says where to.
     void show(size_t i, uint32_t node);
+    // Walks to `node` by the shortest way and stands there (Arrived); a hidden walker comes out at its nearest node first.
     void sendTo(size_t i, uint32_t node);
     // Walks to a free place at `spot` and stays until released; false when the spot is full.
     bool claimSpot(size_t i, int spot);
@@ -320,25 +335,35 @@ public:
     static glm::vec3 seatPoint(const CrowdSpot& sp, int seat, int seats);
     // Lets go of a directed walker: it leaves its spot and wanders on.
     void release(size_t i);
+    // Whether a walker sent somewhere has arrived.
     bool arrived(size_t i) const { return i < m_walkers.size() && m_walkers[i].state == Arrived; }
     // Whether someone has a place at `spot` now (taken or on the way).
     bool spotTaken(int spot) const;
     // Metres along the walkways from one node to another (the way walkers take; 0 when there is none),
     // and how many crossings with lights it takes.
     float routeLength(uint32_t from, uint32_t to, int* crossings = nullptr) const;
+    // The node nearest `pos` on the ground plane.
     uint32_t nearestNode(const glm::vec3& pos) const;
 
     // What a walker is doing: walking, waiting, going to a spot, at a spot, chatting or arrived.
     enum State : uint8_t { Walking, Waiting, ToSpot, AtSpot, Chatting, Arrived };
 
 private:
+    // For every goal, the next node on the shortest way from each node (Dijkstra over the links).
     void route();
+    // The walker's target: `node`, in its lane across the walkway.
     void aimAtNode(Walker& w) const;
+    // The walker's body's clip length for `a`, seconds (1 without clips).
     float clipDuration(const Walker& w, CrowdAction a) const;
+    // The node after `from` on the shortest way to `goal` (`from` when there is none).
     uint32_t nextHop(uint32_t from, uint32_t goal) const;
+    // A reachable node at random as the walker's goal (its own node after 8 misses).
     void pickGoal(Walker& w, uint64_t& rng);
+    // Starts action `a`, fading from the last; walks start at a lane-based point of their loop.
     void setAction(Walker& w, CrowdAction a);
+    // Sorts the shown walkers into grid cells for the neighbour search.
     void buildGrid();
+    // Calls `f` with each shown walker in the grid cells within `radius` of `p`.
     template <class F> void forNeighbours(const glm::vec3& p, float radius, F&& f) const;
 
     CrowdWalkMap m_map;

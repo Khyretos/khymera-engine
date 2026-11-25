@@ -141,6 +141,7 @@ public:
     bool bound(uint16_t port) const;
 
 private:
+    // When a packet sent now arrives: latency plus jitter; a reliable one never before the last on its link.
     double deliveryTime(bool reliable, uint64_t linkKey);
     double m_now = 0.0;
     std::mt19937 m_random;
@@ -159,20 +160,32 @@ public:
     explicit LoopbackTransport(LoopbackNetwork& network) : m_net(network) {}
     ~LoopbackTransport() override { close(); }
 
+    // Claims `port` on the network (0: a free one).
     bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override;
+    // Connects to `port` on the network (the address is ignored: every port is reachable), from a free port of its own.
     PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override;
+    // Posts the data to the peer (dropped while not connected).
     void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
+    // Tells the peer and forgets it.
     void disconnect(PeerId peer) override;
+    // Takes the packets due at this port: connects, data and disconnects.
     void poll(std::vector<NetEvent>& out) override;
+    // Bytes sent and received, with the network's latency and loss.
     PeerStats stats(PeerId peer) const override;
+    // "loopback:<port>" ("" for an unknown peer).
     std::string address(PeerId peer) const override;
+    // The port it has (0 before host or connect).
     uint16_t port() const override { return m_port; }
+    // Disconnects every peer and gives the port back.
     void close() override;
+    // "loopback".
     const char* backendName() const override { return "loopback"; }
     using ITransport::send;
 
 private:
+    // One connection: the other side's port, the connection number, stats, and whether it is up.
     struct Peer { uint16_t port; uint32_t connection; PeerStats stats; bool connected; };
+    // The peer with that port and connection, or kNoPeer.
     PeerId peerFor(uint16_t port, uint32_t connection) const;
     LoopbackNetwork& m_net;
     uint16_t m_port = 0;
@@ -194,21 +207,32 @@ public:
     // The transport it wraps.
     ITransport& inner() { return *m_inner; }
 
+    // The inner transport's host().
     bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override { return m_inner->host(port, maxPeers, error); }
+    // The inner transport's connect().
     PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override {
         return m_inner->connect(address, port, error);
     }
+    // Sends through the conditions: an unreliable packet may be lost, every packet delayed by latency and jitter (a reliable one in order).
     void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
+    // The inner transport's disconnect().
     void disconnect(PeerId peer) override { m_inner->disconnect(peer); }
+    // Sends the delayed packets now due, then polls the inner transport.
     void poll(std::vector<NetEvent>& out) override;
+    // The inner transport's stats, the added latency both ways on the round trip.
     PeerStats stats(PeerId peer) const override;
+    // The inner transport's address().
     std::string address(PeerId peer) const override { return m_inner->address(peer); }
+    // The inner transport's port().
     uint16_t port() const override { return m_inner->port(); }
+    // Drops the delayed packets and closes the inner transport.
     void close() override;
+    // The inner transport's name.
     const char* backendName() const override { return m_inner->backendName(); }
     using ITransport::send;
 
 private:
+    // A packet held back until `at` (steady seconds); `order` keeps sends in order at the same time.
     struct Delayed { double at; uint64_t order; PeerId peer; Channel channel; std::vector<uint8_t> data; };
     std::unique_ptr<ITransport> m_inner;
     std::mt19937 m_random;

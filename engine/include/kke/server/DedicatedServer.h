@@ -62,13 +62,16 @@ public:
     // false: it can't run; `errors` says why. Problems it can run with
     // (a damaged ban entry) are logged as warnings.
     bool start(std::vector<std::string>& errors);
+    // One pass at `now` (seconds): script ticks, the game, the link, relay and directory, then position tracking, autosave and backups when due.
     void update(double now);
     // Tells the players, saves, closes. Safe to call twice.
     void stop(const std::string& reason = "the server is stopping");
+    // Whether the console asked to stop (stop, quit, exit).
     bool stopRequested() const { return m_stopRequested; }
 
     // One console line ("help" lists them); what to print back.
     std::string command(const std::string& line);
+    // Saves access, leaderboards, players and the world now; false with `error`.
     bool save(std::string* error = nullptr);
     // A copy of the store in <saveDir>/backups now, keeping the newest
     // config().backups; the file's path, or "" with `error`.
@@ -99,7 +102,9 @@ public:
     // The leaderboards.
     Leaderboard& leaderboards() { return m_leaderboards; }
     RunVerifier* verifier() { return m_verifier.get(); } // verified boards (config.verify), else null
+    // The directory role (null without it).
     const DirectoryService* directory() const { return m_directory.get(); }
+    // How many collision bodies the scene loaded (for move checks).
     size_t collisionBodies() const { return m_collisionBodies; }
 #if KKE_ENABLE_LUA
     ServerScripts* scripts() { return m_scripts.get(); } // the scripts role (null without it)
@@ -118,28 +123,46 @@ public:
     const RelayService* relay() const { return m_relayService.get(); } // the relay role
 
 private:
+    // A game event from a player: services, crash uploads (kept here), leaderboards and runs.
     void onEvent(const net::GameEventMsg& e);
+    // A part of a run sent for verifying; refused runs get one answer.
     void onRunUpload(const net::GameEventMsg& e);
+    // Answers runs whose parts stopped coming (30 s) and collects verified ones.
     void collectVerifiedRuns();
+    // A part of a crash report sent to this server.
     void onCrashUpload(const net::GameEventMsg& e);
+    // Drops crash uploads whose parts stopped coming (30 s), telling the player.
     void dropStalledCrashUploads();
+    // A connected player's name by id ("" when not there).
     std::string playerName(int id) const;
+    // <saveDir>/access.json.
     std::string accessPath() const;
+    // <saveDir>/leaderboards.json.
     std::string leaderboardPath() const;
+    // <saveDir>/backups.
     std::string backupDir() const;
+    // Deletes the oldest backups past config().backups (at least one kept).
     void pruneBackups();
     void seePlayer(uint8_t id);                // joined: counts the visit
+    // Saves what the scripts spawned (worldSave); true when there was nothing to save.
     bool saveWorld();
+    // Puts a returning player where they left (returnPlayers, from their second visit).
     void returnPlayer(uint8_t id);
     void updateLink(double now);              // game server: the shared leaderboard link
+    // Game server: ends the leaderboard link (warning once why) and tries again in `retryIn` seconds.
     void dropLink(double retryIn, const std::string& why);
+    // Game server: sends to the leaderboard server while linked.
     void sendLink(uint16_t kind, const std::vector<uint8_t>& payload);
+    // Game server: the leaderboard server's answers (welcome, results).
     void onLinkEvent(const net::GameEventMsg& e);
     bool onServiceEvent(const net::GameEventMsg& e); // leaderboard server: from game servers; true = handled
     void savePlayer(uint8_t id, bool leaving); // play time and position so far
+    // Notes each present player's position (once a second).
     void trackPositions();
     int findPlayer(const std::string& idOrName) const; // -1: none
+    // Logs `s` as info.
     void info(const std::string& s) const { if (log) log(s); }
+    // Logs `s` as a warning (info when there is no warn).
     void warning(const std::string& s) const { if (warn) warn(s); else info(s); }
 
     ServerConfig m_config;
@@ -188,6 +211,7 @@ private:
     std::map<int, CrashInboxFile> m_crashInbox;
     std::map<int, uint32_t> m_crashRefused;
     size_t m_collisionBodies = 0;
+    // A player here now: name, since when play time is counted, and last position.
     struct Present {
         std::string name;
         double since = 0; // play time counted up to here
