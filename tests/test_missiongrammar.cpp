@@ -49,6 +49,7 @@ TEST(MissionGrammar, EveryTierAndPlayerCountMakesAMissionThatPassesTheCheck) {
                 o.players = players;
                 o.seed = seed;
                 const Mission m = generate(defaultGrammar(), o);
+                EXPECT_EQ(m.attempts, 1) << tier << " players " << players << " seed " << seed << " needed more than one try";
                 ASSERT_TRUE(m.ok) << tier << " players " << players << " seed " << seed << ": " << m.error;
                 EXPECT_TRUE(check(m.graph).ok);
                 EXPECT_GE(m.graph.goal(), 0);
