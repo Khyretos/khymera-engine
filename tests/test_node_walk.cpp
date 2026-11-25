@@ -601,6 +601,29 @@ TEST(NodeWalk, TheTwoDHelpersPassTheirOptionsOn) {
     EXPECT_EQ(follows, 3);
 }
 
+TEST(NodeWalk, IsometricPlacesAndSpriteTurnsNeedNoSums) {
+    ScriptVM vm;
+    double turned = -1.0;
+    vm.registerFunction("twod", "set", [&turned](lua_State* L) {
+        lua_getfield(L, 2, "rotation");
+        turned = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        return 0;
+    });
+    ASSERT_TRUE(vm.reloadString(R"LUA(
+      local p = node.isoScreen(Vec(4, 2, 0), 18)
+      assert(p.x == 6 and p.y == -1 - 18, p.x .. "," .. p.y)
+      local q = node.isoScreen(Vec(2, 4, 0))
+      assert(q.x == 6 and q.y == 1)
+      node.twodSpriteTurn(5, 45)
+    )LUA", "iso")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_DOUBLE_EQ(turned, 45.0);
+    const NodeLibrary lib = editor::graphLibrary({}, {});
+    NodeGraph g;
+    EXPECT_NE(add(g, lib, "Isometric screen place"), 0);
+    EXPECT_NE(add(g, lib, "Turn a sprite"), 0);
+}
+
 // ---- things for play.* in a game with no palette: props are boxes and balls, people are the mannequin.
 TEST(NodeWalk, ThingsCanBeSpawnedFoundAndRemovedWithoutAPalette) {
     ScriptVM vm;

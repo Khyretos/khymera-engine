@@ -35,7 +35,7 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | Lists | A new empty list, Add to a list, Item of a list, How many in a list | List type |
 | Flow | For each | Runs its chain once per item of a list |
 | Keys | Action is held / Action was just pressed / Stick or arrows of an action | The game's own named controls (move, jump...), 2D or 3D |
-| 2D | 2D background colour, Load a sprite sheet, Show a sprite, Move a sprite, Change sprite cell, Play sprite animation, Remove a 2D thing | Pictures on a 2D screen (across, up) |
+| 2D | 2D background colour, Load a sprite sheet, Show a sprite, Move a sprite, Change sprite cell, Turn a sprite, Isometric screen place, Play sprite animation, Remove a 2D thing | Pictures on a 2D screen (across, up) |
 | 2D | Make a 2D body, Run with a body, Jump with a body, Speed of a body, Where is the body, Put a body at, Body is on the ground, Two bodies touch | Platformer bodies that fall and slide along tiles |
 | 2D | Paint a tile map, Load a Tiled level, Tile of a map, Change a tile | A level from rows of text (one character a tile, rows told apart by \|, top row first) or from a Tiled file; solid tiles hold bodies |
 | 2D | Where the dungeon starts / ends, Enemy places of a dungeon, Coin places of a dungeon | A dungeon made in the 2D panel and saved: its places (lists for For each) |

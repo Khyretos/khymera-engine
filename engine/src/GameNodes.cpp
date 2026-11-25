@@ -180,6 +180,8 @@ function node.twodSpriteAt(sprite, pos) if sprite then twod.set(sprite, { pos = 
 function node.twodSpriteFrame(sprite, frame, flip)
   if sprite then twod.set(sprite, { frame = math.floor(frame or 0), flip = flip and true or false }) end
 end
+function node.twodSpriteTurn(sprite, degrees) if sprite then twod.set(sprite, { rotation = degrees or 0 }) end end
+function node.isoScreen(g, lift) return Vec(g.x + g.y, (g.y - g.x) / 2 - (lift or 0)) end
 function node.twodPlay(sprite, frames, fps)
   if not sprite then return end
   local list = {}
@@ -396,6 +398,10 @@ std::vector<ApiFunction> gameApiFunctions() {
         fn("twodSpriteAt", "Move a sprite", "2D", "Puts a sprite at a place (across, up)", { param("sprite", Number, "Sprite"), param("pos", Vec, "Where") }),
         fn("twodSpriteFrame", "Change sprite cell", "2D", "Shows another cell of the sheet, turned the other way round if Mirror is yes",
            { param("sprite", Number, "Sprite"), param("frame", Number, "Cell", "0"), param("flip", Bool, "Mirror", "false") }),
+        fn("twodSpriteTurn", "Turn a sprite", "2D", "Turns a sprite to this many degrees (0 is upright; a sword swung, a coin spun, a body fallen over)",
+           { param("sprite", Number, "Sprite"), param("degrees", Number, "Degrees", "0") }),
+        fn("isoScreen", "Isometric screen place", "2D", "Where a ground place (column, row) is drawn in an isometric view: across = column + row, up = (row - column) / 2 - Lift; give the result to Show a sprite or Move a sprite",
+           { param("ground", Vec, "Ground place"), param("lift", Number, "Lift", "0") }, param("pos", Vec, "Screen place"), true),
         fn("twodPlay", "Play sprite animation", "2D", "Shows these cells one after the other, again and again (cells written like 0 1 2 3)",
            { param("sprite", Number, "Sprite"), param("frames", Text, "Cells", "\"0 1 2 3\""), param("fps", Number, "Per second", "8") }),
         fn("twodRemove", "Remove a 2D thing", "2D", "Takes a sprite or a body away", { param("id", Number, "Sprite or body") }),
