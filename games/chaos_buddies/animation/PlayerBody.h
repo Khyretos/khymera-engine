@@ -111,6 +111,9 @@ public:
     const kke::TwoHandSwing& twoHandSwing() const { return m_twoHand; }
     float twoHandLength() const;     // the upper grip -> the head's middle, m (0: not two-handed)
     float twoHandFaceOffset() const; // the striking face ahead of the handle's axis, m
+    // TASKS 1.21: a two-handed tool on the back (true), the hands free, or back in the hands (false). Lua: player.stow.
+    void stow(bool on);
+    bool stowed() const;
     float swingTime() const { return m_twoHand.t; } // seconds into the swing, -1 = none
     void setSwingStyle(kke::TwoHandSwing::Style st) { if (!m_twoHand.active()) m_twoHand.setStyle(st); }
     // The carry for the pace (stand, walk, run) and the view: the game's walk and run speeds.

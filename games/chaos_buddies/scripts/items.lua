@@ -354,11 +354,17 @@ local function twoHanded(person, it)
 end
 local function showHand(person)
   local h, b = held[person.id], bag[person.id]
+  local it = h and items[h.key]
+  if h and b and b.stowed and person.stow and person.stowed and twoHanded(person, it) then
+    -- a two-handed tool goes on the back (TASKS 1.21), the hands free; taken out, it comes back round
+    person.stow(true)
+    return
+  end
   if not h or (b and b.stowed) then
     person.hold(nil)
     return
   end
-  local it = items[h.key]
+  if person.stow and person.stowed and person.stowed() then person.stow(false) end -- off the back, then held as usual
   -- our own plain stand-in (models/, CC0) when the pack's model is not installed
   local m = model(it.model) or (it.standin and model(it.standin))
   local opts = { low = it.hold_low or false, kg = it.kg or 1.5 }
@@ -422,8 +428,8 @@ input.define("cb_swap", "Swap weapon / tool", "R", "dpad_right")
 
 -- Stowing (Kees 2026-11-23, D31): picking up a crate puts your item away and
 -- letting go of the crate brings it back; G (pad left bumper) puts it away
--- or takes it out by hand. A stowed item is hidden for now; on the back or
--- hip once the engine has stow sockets (asked for).
+-- or takes it out by hand. A two-handed tool (the sledgehammer) goes on the
+-- back (TASKS 1.21, the engine's Back slot); anything else is hidden for now.
 shared.cb.stow = function(pid, on)
   local b, person = bag[pid], shared.cb.people[pid]
   if not b or not held[pid] or not person or (b.stowed or false) == on then return end

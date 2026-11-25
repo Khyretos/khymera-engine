@@ -37,6 +37,8 @@ local p1 = {
   -- nil until the engine's module is in this game (items.lua then keeps the old swing)
   swing = player and player.swing and function(o) return player.swing(o) end or nil,
   swinging = function() if player.swinging then return player.swinging() end end,
+  stow = player.stow and function(on) player.stow(on) end or nil, -- a two-handed tool on the back (TASKS 1.21)
+  stowed = player.stowed and function() return player.stowed() end or nil,
   eye = function() return camera.position(), camera.forward() end,
   teleport = function(at, face) if player.teleport then player.teleport(at, face) end end,
   grip = function() if player.grip then return player.grip() end end,

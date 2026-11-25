@@ -144,6 +144,7 @@ struct PlayerBody::Held {
     float faceOffset = 0.0f;      // the striking face ahead of the handle's axis (m)
     glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // model space, the way the head's face looks
     std::optional<glm::mat4> posed; // where poseTwoHands put the tool this frame (world): drawn there
+    bool stowed = false;          // on the back, the hands free (stow)
 };
 
 PlayerBody::PlayerBody() : m_fingers(std::make_unique<Fingers>()), m_held(std::make_unique<Held>()) {}
@@ -1545,6 +1546,7 @@ void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, fl
     m_held->item.slots = kke::slotBit(holdSlot());
     m_held->item.grips = { g };
     m_held->support = -1;
+    m_held->stowed = false;
     m_twoHand.t = -1.0f;
     m_held->equip.unequip(kke::EquipSlot::LeftHand);
     m_held->equip.unequip(kke::EquipSlot::RightHand);
@@ -1564,13 +1566,28 @@ void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm:
     g.halfLength = 0.05f;
     if (m_held->item.grips.size() > 1) m_held->item.grips.resize(1);
     m_held->item.grips.push_back(g);
-    m_held->item.slots = kke::kBothHands;
+    m_held->item.slots = kke::kBothHands | kke::slotBit(kke::EquipSlot::Back);
     m_held->support = 1;
     m_held->face = glm::length(face) > 1e-5f ? glm::normalize(face) : glm::vec3(0, 0, 1);
     m_held->length = std::max(0.2f, length);
     m_held->faceOffset = std::clamp(faceOffset, 0.0f, 0.3f);
     m_twoHand.setSide(m_holdSide == 0 ? -1.0f : 1.0f); // the swing comes from the top hand's side
     if (!m_twoHand.active()) m_twoHand.setStyle(m_twoHand.style);
+    // On the back (TASKS 1.21, as Kreative Destruction D-44): the handle across it, the head up over the
+    // right shoulder, the middle of the handle on the spine a few cm out (socket frame: y up, z out of the back).
+    const glm::mat4& main = m_held->item.grips[0].frame;
+    glm::vec3 lo(0.0f), hi(0.0f);
+    if (const kke::ModelData* d = m_models ? m_models->model(m_held->model) : nullptr) {
+        lo = d->boundsMin;
+        hi = d->boundsMax;
+    }
+    glm::mat4 centre = main;
+    for (int k = 0; k < 3; ++k) centre[k] = glm::vec4(glm::normalize(glm::vec3(main[k])), 0.0f);
+    centre[3] = glm::vec4((lo + hi) * 0.5f, 1.0f);
+    m_held->item.worn[static_cast<size_t>(kke::EquipSlot::Back)] =
+        glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.07f)) *
+        glm::rotate(glm::mat4(1.0f), glm::radians(-35.0f), glm::vec3(0, 0, 1)) * glm::inverse(centre);
+    m_held->equip.unequip(kke::EquipSlot::Back);
     m_held->equip.unequip(kke::EquipSlot::LeftHand);
     m_held->equip.unequip(kke::EquipSlot::RightHand);
     m_held->equip.equip(holdSlot(), m_held->item, 0);
@@ -1579,6 +1596,24 @@ void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm:
 bool PlayerBody::twoHands() const { return m_held->model && m_held->support >= 0; }
 float PlayerBody::twoHandLength() const { return twoHands() ? m_held->length : 0.0f; }
 float PlayerBody::twoHandFaceOffset() const { return twoHands() ? m_held->faceOffset : 0.0f; }
+
+bool PlayerBody::stowed() const { return m_held->model && m_held->stowed; }
+
+// TASKS 1.21: a two-handed tool goes on the back (the hands free) and comes back round into them.
+void PlayerBody::stow(bool on) {
+    if (!m_held->model || !twoHands() || on == m_held->stowed) return;
+    m_held->stowed = on;
+    m_twoHand.t = -1.0f;
+    m_held->equip.unequip(kke::EquipSlot::LeftHand);
+    m_held->equip.unequip(kke::EquipSlot::RightHand);
+    m_held->equip.unequip(kke::EquipSlot::Back);
+    if (on) {
+        m_held->equip.equip(kke::EquipSlot::Back, m_held->item, 0);
+    } else {
+        m_held->equip.equip(holdSlot(), m_held->item, 0);
+        m_held->raise = 0.3f; // brought round from the back, not snapped into the hands
+    }
+}
 
 void PlayerBody::applyEditorGrip(const kke::interact::Entry& entry) {
     if (!m_held->model || m_held->item.grips.empty()) return;
@@ -1591,7 +1626,7 @@ void PlayerBody::applyEditorGrip(const kke::interact::Entry& entry) {
 }
 
 bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
-    if (!twoHands() || m_held->lowering) return false;
+    if (!twoHands() || m_held->stowed || m_held->lowering) return false;
     // The top hand slides toward the lower one in an overhead swing: the head is that much further from it at the hit.
     m_twoHand.gripGap = glm::length(glm::vec3(m_held->item.grips[0].frame[3]) - glm::vec3(m_held->item.grips[static_cast<size_t>(m_held->support)].frame[3]));
     m_twoHand.aim(target ? *target : glm::vec3(0.35f * m_twoHand.side, 1.25f, 0.9f), face, m_held->length, m_held->faceOffset);
@@ -1664,6 +1699,7 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     const State st = loco.state();
     if (st != State::Ground && st != State::Air) return;
     const glm::mat4 toWorld = m_models->transform(m_instance);
+    if (m_held->stowed) return; // on the back, the hands free (placeHeld puts it there)
     if (m_held->support >= 0) { // in both hands (the shared two-handed tool)
         poseTwoHands(loco, pose, toWorld);
         return;
@@ -1796,6 +1832,15 @@ void PlayerBody::placeHeld(const kke::Pose& pose) {
             m_shoulderWorld[s] = sh;
             m_armReach[s] = 0.95f * (glm::length(el - sh) + glm::length(ha - el));
         }
+    }
+    if (m_held->stowed) { // on the back
+        m_held->world = m_models->transform(m_instance) * m_held->equip.itemTransform(kke::EquipSlot::Back, world);
+        m_heldCapsule.reset();
+        m_ik.settings().avoid.held.clear();
+        m_held->placed = true;
+        m_models->setTransform(m_held->instance, m_held->world);
+        m_models->setVisible(m_held->instance, m_visible);
+        return;
     }
     if (m_held->support >= 0 && m_held->posed) { // in both hands, as posed
         m_held->world = *m_held->posed;

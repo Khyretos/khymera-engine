@@ -155,6 +155,27 @@ if mode == "menu" then
   print("zz_proof.lua: menu proof")
   return
 end
+--   KKE_OPTION_PROOF=stow     you take a sledgehammer, put it on your back (G),
+--                            walk with it there, and take it out again (TASKS 1.21).
+if mode == "stow" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.equip and shared.cb.stow) then print("zz_proof.lua: stow proof needs items.lua"); return end
+  local t0, step = kke.time(), 0
+  hook.Add("Tick", "cb.proof.stow", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1; shared.cb.equip(me, "sledgehammer"); print("proof stow: the sledgehammer in both hands")
+    elseif step == 1 and now >= 3 then
+      step = 2; shared.cb.stow("p1", true); print("proof stow: on the back")
+    elseif step == 2 and now >= 4 then
+      step = 3; player.steer(player.facing and player.facing() or Vec(0, 0, -1))
+    elseif step == 3 and now >= 6 then
+      step = 4; player.steer(nil); shared.cb.stow("p1", false); print("proof stow: taken out again")
+    end
+  end)
+  print("zz_proof.lua: stow proof")
+  return
+end
 --   KKE_OPTION_PROOF=c4throw you (player 1) throw a C4 at the foot of the red
 --                            wall from 6 m and set it off: it goes on the wall,
 --                            not the grass, and bursts it. Run with RIVAL=0.

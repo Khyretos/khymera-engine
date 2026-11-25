@@ -453,6 +453,16 @@ void PlayerModule::registerLua() {
         else lua_pushnumber(L, static_cast<lua_Number>(m_mannequin->swingTime()));
         return 1;
     });
+    // player.stow(true | false): a two-handed tool on the back, the hands free, or back in them (TASKS 1.21);
+    // player.stowed() -> true while it is on the back.
+    vm.registerFunction("player", "stow", [this](lua_State* L) {
+        if (m_mannequin) m_mannequin->stow(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
+    vm.registerFunction("player", "stowed", [this](lua_State* L) {
+        lua_pushboolean(L, m_mannequin && m_mannequin->stowed() ? 1 : 0);
+        return 1;
+    });
     // player.body() -> the mannequin's model instance (models.*, combat.body: its hurt boxes), or nil.
     // player.heldItem() -> the held item's model instance (combat.wield {placed = true}: its blade), or nil. Task 175b.
     vm.registerFunction("player", "body", [this](lua_State* L) {
