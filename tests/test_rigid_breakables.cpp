@@ -655,9 +655,12 @@ TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
 
 // PC batch 34 (2026-11-25, CB): the C4 on a wall was "more of a puncture than a burst": at most 5 pieces flew, the
 // rest of its reach cracked and stayed. A charge against the object clears and throws its core (chargeCore x radius)
-// at the full push: every piece within 1.4 m of it flies, far more than with only its impulse breaking bonds.
+// at the full push: every piece within 1.4 m of it flies, far more than with only its impulse breaking bonds. And
+// "C4 should throw pieces everywhere" (Kees, b34): out both faces (chargeBack) and lifted (chargeLift), metres out.
 TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
-    auto flyingNear = [](float chargeCore) {
+    std::pair<int, int> far{ 0, 0 }; // pieces landed over 1.5 m out on the charge's side, the far side
+    float furthest = 0.0f;
+    auto flyingNear = [&](float chargeCore) {
         kke::RigidWorld w(single());
         ground(w);
         kke::ScriptBreakables sb(w);
@@ -689,14 +692,34 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
             const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
             r.second += glm::length(w.pointVelocity(b, at)) > 3.0f;
         }
+        // 1.5 s on: where the pieces from round the charge landed, each side of the wall (the charge's side is -z).
+        step(84);
+        far = { 0, 0 };
+        furthest = 0.0f;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            if (glm::length(before[c] - charge) > 1.4f || sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) continue;
+            const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            if (at.z < -1.5f) ++far.first;
+            if (at.z > 1.5f) ++far.second;
+            furthest = std::max(furthest, glm::length(glm::vec2(at.x, at.z)));
+        }
         return r;
     };
-    const auto [near, burst] = flyingNear(0.6f);
+    std::pair<int, int> far0;
+    float furthest0 = 0.0f;
     const auto [near0, puncture] = flyingNear(0.0f);
+    far0 = far;
+    furthest0 = furthest;
+    const auto [near, burst] = flyingNear(0.6f);
     std::printf("[ c4 core ] within 1.4 m: %d of %d faster than 3 m/s with the core, %d of %d without\n", burst, near, puncture, near0);
+    std::printf("[ c4 core ] landed over 1.5 m out: %d on the charge's side, %d the far side, furthest %.1f m (without the core: %d, %d, %.1f m)\n",
+                far.first, far.second, double(furthest), far0.first, far0.second, double(furthest0));
     ASSERT_GT(near, 6);
     EXPECT_GE(burst, near * 8 / 10) << "the whole core flies";
     EXPECT_GT(burst, puncture) << "more than the impulse alone throws";
+    EXPECT_GE(far.first, 3) << "pieces everywhere: back out of the charge's own face too";
+    EXPECT_GE(far.second, 5) << "and through the wall";
+    EXPECT_GE(furthest, 5.0f) << "far out";
 }
 
 // PC batch 30 (2026-11-24, CB): a blast inside a wall panel (zz_rubble.lua: at the panel's middle,
@@ -730,7 +753,7 @@ TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
         char lua[160];
         std::snprintf(lua, sizeof(lua), "assert(breakable.blast(Vec(0, 1.5, 0), 1.6, 4000000, %g) > 0)", double(push));
         ASSERT_TRUE(vm.runString(lua, "level.lua")) << err();
-        step(180); // landed (the far ones after about 1.6 s), and lain long enough to be solid (solidAfter)
+        step(240); // landed (the far ones, lifted by chargeLift, after about 2.2 s), and lain long enough to be solid (solidAfter)
         int near = 0, out = 0, walkThrough = 0, bothSides[2] = { 0, 0 };
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
             const kke::RigidWorld::BodyId b = sb.rigid().bodyOf(id, c);

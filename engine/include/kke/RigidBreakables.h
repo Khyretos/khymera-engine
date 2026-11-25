@@ -353,6 +353,10 @@ public:
     // middle bursts out as pieces instead of a puncture of the few its impulse broke (PC batch 34: at most
     // 5 flew). 0 = only as its impulse breaks them, slower the further out.
     float chargeCore = 0.6f;
+    // ... and of that core this share goes back out of the charge's own face (toward whoever set it), the rest
+    // out the far face, all of it lifted by chargeLift (up, per unit out) so it flies further: pieces everywhere.
+    float chargeBack = 0.4f;
+    float chargeLift = 0.35f;
     // ... and keeps what it throws going its way for this long (s), so the neighbours it leaves can't
     // hold it by friction where it stood. 0 = only the push.
     float burstHold = 0.2f;

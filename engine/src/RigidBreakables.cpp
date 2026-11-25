@@ -990,6 +990,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
             const bool swing = glm::dot(b.dir, b.dir) > 0.0f;
             const glm::vec3 swingDir = swing ? glm::normalize(b.dir) : glm::vec3(0.0f);
             uint32_t parity = 0;
+            float backDebt = 0.0f;
             for (Piece& p : o.bodies) {
                 if (p.fixed) continue;
                 const glm::vec3 at = glm::vec3(m_world.transform(p.body) * glm::vec4(o.fracture.centreOf(p.chunks), 1.0f));
@@ -1003,8 +1004,20 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 } else if (glm::dot(normal, normal) > 0.0f) {
                     float side = glm::dot(d, normal);
                     if (std::abs(side) < 0.02f) side = (parity++ & 1u) ? 1.0f : -1.0f; // in the charge's plane: half each way
+                    // A charge stuck on the object throws its core both ways (Kees 2026-11-25, b34: "C4 should throw
+                    // pieces everywhere"; they all went out the far face, unseen from where it was thrown):
+                    // every chargeBack-th share back out of the charge's own face, and all of it up a little
+                    // (chargeLift) so it flies further before it lands.
+                    else if (contact[bi] && dist <= chargeCore * b.radius && chargeBack > 0.0f) {
+                        backDebt += chargeBack;
+                        if (backDebt >= 1.0f) {
+                            backDebt -= 1.0f;
+                            side = -side;
+                        }
+                    }
                     const glm::vec3 out = normal * (side > 0.0f ? 1.0f : -1.0f);
                     dir = glm::normalize(out * blastCone + (d - normal * glm::dot(d, normal)));
+                    if (contact[bi] && chargeLift > 0.0f) dir = glm::normalize(dir + glm::vec3(0.0f, chargeLift, 0.0f));
                 }
                 // A directed burst, and a charge against the object, throw their whole core at the same speed
                 // (faster ones behind ran into slower ones ahead and both stopped); elsewhere less the further
@@ -1015,7 +1028,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 // A burst keeps its pieces going for burstHold s: the neighbours they leave (still in the wall,
                 // touching on every face) held them by friction where they stood (cloud frames 2026-11-25: of 7
                 // pieces round a hammer's last hit, 2 fell back on the hammer's side and 1 never moved).
-                if (swing && burstHold > 0.0f) m_bursting.push_back({ p.body, dir, speed, burstHold });
+                if ((swing || (contact[bi] && dist <= core)) && burstHold > 0.0f) m_bursting.push_back({ p.body, dir, speed, burstHold });
                 // Thrown fast, a single piece flies as rubble (through the loose pieces round it, which
                 // would hold it by friction where it stood: hammer bursts stopped in 0.1 s) and becomes
                 // solid again where it lands (solidAfter).
