@@ -19,8 +19,8 @@ You start from an empty **Blank** project. Time: about 60 minutes (it is a lot o
 | **Event** | A green node that starts a chain: *When the game starts*, *Every frame*. |
 | **Step** | A blue node that does something: *Make a box*, *Play animation*. |
 | **Value** | A grey node that only works something out: *Times*, *Place*, *Length of a place*. |
-| **Place** | Three numbers together: across, up, along. *Place* (0, 1, 0) is one metre up. |
-| **Remember** | A step that keeps something under a name (here the mannequin, under the name `man`) so later chains can use it. |
+| **Place** | Three numbers together: across, up, along (a 2D game uses the first two). *Place* (0, 1, 0) is one metre up. |
+| **Remember** | A step that keeps something under a name (the hero, a list of coins) so later chains can use it. |
 
 ## Start
 

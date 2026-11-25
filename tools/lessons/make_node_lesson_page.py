@@ -41,8 +41,8 @@ WORDS = """| Word | Plain meaning |
 | **Event** | A green node that starts a chain: *When the game starts*, *Every frame*. |
 | **Step** | A blue node that does something: *Make a box*, *Play animation*. |
 | **Value** | A grey node that only works something out: *Times*, *Place*, *Length of a place*. |
-| **Place** | Three numbers together: across, up, along. *Place* (0, 1, 0) is one metre up. |
-| **Remember** | A step that keeps something under a name (here the mannequin, under the name `man`) so later chains can use it. |"""
+| **Place** | Three numbers together: across, up, along (a 2D game uses the first two). *Place* (0, 1, 0) is one metre up. |
+| **Remember** | A step that keeps something under a name (the hero, a list of coins) so later chains can use it. |"""
 
 
 def page(cfg):
@@ -86,13 +86,23 @@ def page(cfg):
     w("## Start")
     w("")
     first_steps = lines_of("lesson-1-3d-base.md", "## Steps", "## Build the world")
-    w("\n".join(l for l in first_steps.split("\n") if not l.startswith("5. ") and not l.startswith("   **main.lua**")))
+    w("\n".join(l for l in first_steps.split("\n") if not l.startswith("5. ") and not l.startswith("   **main.lua**")).replace("my_first_3d", cfg.get("name", "my_first_3d")))
     w("")
     w("The editor opens on your empty project. You will not use the Code view in this lesson.")
     w("")
+    step = 5
+    if cfg.get("world"):
+        w("## Make the ground (clicking)")
+        w("")
+        for line in cfg["world"]:
+            if line.startswith("-"):
+                w(line)
+            else:
+                w(f"{step}. {line}")
+                step += 1
+        w("")
     w("## Build the graph")
     w("")
-    step = 5
     w(f"{step}. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.")
     step += 1
     w("")
@@ -312,11 +322,76 @@ N2 = dict(
         "| Red beans that chase, sword, bow | not made | possible with lists of models and **For each** (the pieces exist: **For each**, **Walk a model on the ground**, **How far**), but it would double this lesson |",
         "| Words with the number of coins missing (\"Need 2 more coins\") | only `Coins: n` and the locked/won line | it would take another **If** with **Take away** and **Join words**; left out to keep the graph readable |",
         "",
-        "Gaps G24, G25 and G26 from the first version of this lesson are solved by nodes bundle 2 (see [the gaps list](../lessons/EDITOR-GAPS.md)).",
+        "Gaps G25 and G26 from the first version of this lesson are solved by nodes bundle 2, and G24 by bundle 3 (see [the gaps list](../lessons/EDITOR-GAPS.md)).",
     ],
 )
 
-PAGES = [N1, N2]
+N3 = dict(
+    prefix="side", nodes="side.nodes.json", mistake_prefix="side.", file="side", page="lesson-n3-side-scroller-nodes.md", name="my_side_game",
+    title="Series 2, lesson 3: a small 2D side game with nodes",
+    intro=[
+        "This is the node-editor twin of [Lesson 4](lesson-4-side-scroller.md), cut down to what the 2D nodes can do today: a green bean that **runs** and **jumps**,",
+        "five coins that vanish and are **counted**, a red bean that sends you back to the start if you touch it, a camera that **follows** the bean, and Kenney's",
+        "credit on the screen. Everything is nodes, no typed code.",
+        "",
+        "The ground is made by clicking in the 2D panel (the same **Make dungeon** as Lesson 4, in **Side-scroller** view). A node for tile maps is coming from the",
+        "node builders and will replace the typed positions in this lesson; until then the bean's start, the coins and the red bean are typed places.",
+        "",
+        "You start from an empty **Blank** project. Time: about 90 minutes (it is a big graph). No terminal.",
+    ],
+    world=[
+        "**Put Kenney's pictures in your project.** Click the **Assets** view (the cube icon on the left edge), then **Import** and choose, from Kenney's *Scribble Platformer*, `tiles.png` (the brick sheet), `character_roundGreen.png` (the bean), `character_roundRed.png` (the red bean), `tile_coin.png` (the coin) and `License.txt`. They land in your project's `assets/kenney/` folder. **[theory]**: the import window is the computer's own file window, which the test driver can not click yet.",
+        "Press **Ctrl+Shift+P**, type `2D` and press **Enter**. The **2D** tab opens at the bottom.",
+        "In **Tile picture**, click the **Picture** box, pick `kenney/tiles.png`, leave **Tile size** at 64 and click **Add tile picture**.",
+        "Scroll to **Dungeon**. Set **View** to **Side-scroller**. Click the **wall** tile (the dark brick) and **Wall = picked tile**; click the **floor** tile (the light brick) and **Floor = picked tile**. Leave **Seed** at 1. Click **Make dungeon**: a row of brick chambers appears, with gravity on.",
+        "Click **Save**. The ground is kept in `twod_project.json`. The first chamber has a flat floor at height 2 and the bean will start at 3.5 across.",
+    ],
+    groups={
+        "The look": "The first chain runs once, when the game starts: the background colour, three sprite sheets (each picture is a sheet of one cell: 1 column, 1 row) and the Kenney credit as a line of text at the bottom of the screen.",
+        "The hero and the red bean": "Still the start chain: a 2D body for the bean (a box that falls and slides along the brick), remembered under the name `hero`; its picture, remembered as `heroSprite`; the same for the red bean, but as a body that is *not solid*: it only senses touching.",
+        "The coins": "Still the start chain: a list of five coin places, and two empty lists for the coins' bodies and pictures. **For each** coin place: make a body that is not solid, make its picture, and keep both numbers in their lists.",
+        "Running and jumping": "The every-frame chain begins. **Run with a body** gives the bean the sideways speed the **move** controls ask for (A and D, the arrows or the stick), times 5. If **jump** (the space bar) was just pressed, **Jump with a body** throws the bean up, but only when it stands on the ground.",
+        "The picture, the camera and the coin line": "Still every frame: the bean's picture is put where its body is (a picture does not follow a body by itself), the camera looks at the bean, and the line `Coins: n` is shown.",
+        "Touching": "Still every frame, **Do it again** five times, once per coin. If the bean touches the coin and the coin is not taken yet: mark it taken, park the coin's body far away, take its picture away, add one to the coins so far.",
+        "The red bean": "Last: if the bean touches the red bean, **Put a body at** sends it back to the start.",
+    },
+    play="The brick chamber appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.",
+    run="`tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with **D** held and **Space** pressed twice, and fails on an error or when the pictures do not change. Looked at on 2026-11-25:",
+    pictures=[],
+    read=[
+        "- `node.twodAtlas(...)` is **Load a sprite sheet**, `node.twodBody(pos, size, solid)` is **Make a 2D body**, `node.twodSprite(...)` is **Show a sprite**; they give back numbers that the graph remembers.",
+        "- `node.twodRun(body, speed)` is **Run with a body**: it only sets the sideways speed and leaves falling alone. `node.twodJump(body, 9)` is **Jump with a body**: it does nothing in the air.",
+        "- `node.actionPressed(\"jump\")` is **Action was just pressed**; `node.stick(\"move\")` is **Stick or arrows of an action**: `move` and `jump` are controls every game already has.",
+        "- `node.twodSpriteAt(...)` is **Move a sprite**; `node.twodCamera(position, 10)` is **2D camera looks at** (10 is how many units fit top to bottom).",
+        "- `node.twodTouching(a, b)` is **Two bodies touch**: yes when the bean overlaps a body that is not solid, such as a coin.",
+        "- `node.twodMoveBody(hero, Vec(3.5, 2.5, 0))` is **Put a body at**. A taken coin's body is put at `-100, -100` instead of being removed, because removing a body is not possible yet (gap G19).",
+        "- The same `if ... else ... end` appears twice in the every-frame part: the editor repeats what comes after a fork in both of its ways. That is normal.",
+    ],
+    m1_take="Take off the wire between **Every frame** and **Run with a body**: **Alt+click** it (or right-click it).",
+    m1_who="all of the every-frame chain: the jump, the picture, the camera, the coin line, the coins and the red bean",
+    m1_effect="Press **Play**: the chamber, the bean and the coins are there, but **A**, **D** and **Space** do nothing, nothing counts and the red bean does nothing.",
+    m1_fix="Drag a wire from **Every frame** to **Run with a body** again. The bulbs go out.",
+    m2_do="Click the box next to **Speed** on **Jump with a body** and type `high` instead of `9`.",
+    m2_plain="*Speed wants a number, and `high` is words.*",
+    m2_fix="Type `9` again. The red goes away.",
+    m3_do="Drag from the **Touching** pin of **Two bodies touch (hero and this coin)** (a yes/no) to the **Across** pin of **Run with a body** (a number).",
+    m3_why="The editor does not let a yes/no into a number slot.",
+    have="A Blank project with the ground from the 2D panel and one graph, `graphs/side.graph.json`: a bean that runs and jumps with the Kenney art, five coins that vanish and count, a red bean that sends you home, a following camera and the credit on screen. **[theory]** for the clicks, proven for the graph.",
+    missing=[
+        "What Lesson 4 (typed) does that this one can not, and the gap each one is (all for the node builders; see [the gaps list](../lessons/EDITOR-GAPS.md)):",
+        "",
+        "| Lesson 4 has | Here | Why |",
+        "|---|---|---|",
+        "| The dungeon's start, coins and enemies come from `twod.dungeon` | typed places | no node gives the dungeon (G30); the tile map node that is coming is the first step |",
+        "| Platforms and a floor from tiles | the ground comes from the 2D panel | **Make a 2D body** always falls: no `stays put` choice, so a floor can not be made from bodies (G31) |",
+        "| Smooth, un-jagged pictures | the pictures are drawn with the plain filter | **Load a sprite sheet** has no `smooth` choice (G32) |",
+        "| Sword, bow, spear; jump on the red bean to beat it; red beans that chase | not made | pieces exist (**For each**, **Run with a body**, **Speed of a body**), but it would double this lesson |",
+        "| A body goes away when beaten | the body is parked far away | `twod.remove` can not take a body away, and a body and a sprite can share one number (G19) |",
+        "| A picture that follows its body | **Move a sprite** every frame | **Show a sprite** has no `follow this body` choice (G33) |",
+    ],
+)
+
+PAGES = [N1, N2, N3]
 bad = 0
 for cfg in PAGES:
     text = page(cfg)

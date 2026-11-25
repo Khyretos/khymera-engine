@@ -22,8 +22,8 @@ You start from an empty **Blank** project. Time: about 90 minutes (it is a big g
 | **Event** | A green node that starts a chain: *When the game starts*, *Every frame*. |
 | **Step** | A blue node that does something: *Make a box*, *Play animation*. |
 | **Value** | A grey node that only works something out: *Times*, *Place*, *Length of a place*. |
-| **Place** | Three numbers together: across, up, along. *Place* (0, 1, 0) is one metre up. |
-| **Remember** | A step that keeps something under a name (here the mannequin, under the name `man`) so later chains can use it. |
+| **Place** | Three numbers together: across, up, along (a 2D game uses the first two). *Place* (0, 1, 0) is one metre up. |
+| **Remember** | A step that keeps something under a name (the hero, a list of coins) so later chains can use it. |
 
 ## Start
 
@@ -431,4 +431,4 @@ What Lesson 2 (typed) does that this one can not, and the gap each one is:
 | Red beans that chase, sword, bow | not made | possible with lists of models and **For each** (the pieces exist: **For each**, **Walk a model on the ground**, **How far**), but it would double this lesson |
 | Words with the number of coins missing ("Need 2 more coins") | only `Coins: n` and the locked/won line | it would take another **If** with **Take away** and **Join words**; left out to keep the graph readable |
 
-Gaps G24, G25 and G26 from the first version of this lesson are solved by nodes bundle 2 (see [the gaps list](../lessons/EDITOR-GAPS.md)).
+Gaps G25 and G26 from the first version of this lesson are solved by nodes bundle 2, and G24 by bundle 3 (see [the gaps list](../lessons/EDITOR-GAPS.md)).

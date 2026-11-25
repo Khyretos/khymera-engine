@@ -33,16 +33,32 @@ try:
     written.mkdir()
     env = dict(os.environ, KKE_WRITE_LESSON_DIR=str(written))
     r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=NodeLesson.*"], env=env, capture_output=True, text=True)
-    if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists():
+    if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists() or not (written / "side.graph.json").exists():
         sys.exit("the NodeLesson test failed:\n" + r.stdout[-2000:])
     runs = [
         ("walk", ["w"] * 45, [("early", 100), ("mid", 1000), ("steps", 1900)], 2000, True),
         ("dungeon", ["w"] * 10 + ["e"] * 2, [("early", 600), ("settled", 1400)], 1500, False),
+        ("side", ["d"] * 12 + ["space"] + ["d"] * 12 + ["space"] + ["d"] * 12, [("early", 120), ("mid", 500), ("late", 880)], 900, True),
     ]
     for name, keys, shots, frames, must_move in runs:
         project = tmp / f"project-{name}"
         shutil.copytree(ROOT / "kits" / "blank", project)
         (project / "graphs").mkdir()
+        if name == "side":  # the ground the 2D panel makes (Side-scroller dungeon, seed 1) and Kenney's Platformer art
+            art = project / "assets" / "kenney"
+            art.mkdir(parents=True)
+            for png in (ROOT / "kits" / "2d_side" / "scripts" / "kenney").glob("*.png"):
+                shutil.copy(png, art / png.name)
+            shutil.copy(ROOT / "kits" / "2d_side" / "assets" / "kenney" / "tiles.png", art / "tiles.png")
+            fx = tmp / "fixture"
+            (fx / "assets" / "kenney").mkdir(parents=True)
+            shutil.copy(art / "tiles.png", fx / "assets" / "kenney" / "tiles.png")
+            r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=TwoDFixtures.*"],
+                               env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW="side-scroller", KKE_FIXTURE_IMAGE="assets/kenney/tiles.png",
+                                        KKE_FIXTURE_FLOOR="2", KKE_FIXTURE_WALL="1"), capture_output=True, text=True)
+            if not (fx / "twod_project.json").exists():
+                sys.exit("the TwoDFixtures test did not write the dungeon:\n" + r.stdout[-1500:])
+            shutil.copy(fx / "twod_project.json", project / "twod_project.json")
         shutil.copy(written / f"{name}.graph.json", project / "graphs" / f"{name}.graph.json")
         pics = {label: out / f"{name}-{label}.png" for label, _ in shots}
         cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", str(build / "bin"), "--scripts", str(project / "scripts"),

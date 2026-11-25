@@ -471,7 +471,74 @@ def lessonT(r):
     import shutil
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3}
+def lesson_code_blocks():
+    """The Lua blocks of docs/manual/lesson-1-3d-base.md in order, up to (not including) the one that makes the deliberate mistake."""
+    import re
+    text = (pathlib.Path(__file__).resolve().parents[2] / "docs" / "manual" / "lesson-1-3d-base.md").read_text()
+    blocks = [re.sub(r"^   ", "", b, flags=re.M) for b in re.findall(r"^ *```lua\n(.*?)\n *```", text, flags=re.S | re.M)]
+    return blocks
+
+
+def lessonL1(r):
+    """Lesson 1 (coding), as a beginner does it: New project > Blank > Make and open > Code view > main.lua > type the lesson's code
+    > Ctrl+S > Play > walk. Prints what it finds on screen at each stage (the lesson's names are [theory] until this run)."""
+    import kkui
+    ed = r.ed
+    first = ed.port
+    r.shot("launcher")
+    if not r.click("New project", step="press New project"):
+        return
+    ed.settle(20)
+    ed.click_at(1072, 104)
+    ed.type("my_first_3d")
+    ed.settle(5)
+    if not r.click("Blank", exact=False, step="pick the kit Blank"):
+        return
+    ed.settle(10)
+    r.shot("new-project-blank")
+    try:
+        r.click("Make and open", step="press Make and open")
+    except kkui.UiError:
+        pass
+    child = find_child(r, first, "my_first_3d")
+    if child is None:
+        r.gap("Make and open", "the new project opens in the editor", "no editor came up in 3 minutes")
+        return
+    r.ed = ed = child
+    ed.settle(150)
+    r.shot("opened")
+    print("items after open:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text})[:80], flush=True)
+    # the Code view: the </> icon on the left edge
+    if not (r.click("Code", step="click the Code view (the </> icon)") or r.click("</>", step="click the </> icon", exact=False)):
+        return
+    ed.settle(30)
+    r.shot("code-view")
+    print("items in the Code view:", sorted({i.text for i in ed.frame().dedup() if i.visible and i.text})[:80], flush=True)
+    r.click("main.lua", step="double-click main.lua in the file list", double=True)
+    ed.settle(30)
+    r.shot("main-lua-open")
+    ed.key("a", "ctrl")
+    ed.key("Delete")
+    ed.settle(5)
+    for n, block in enumerate(lesson_code_blocks()[:4]):
+        ed.type(block + "\n\n")
+        ed.settle(10)
+        ed.key("s", "ctrl")
+        ed.settle(30)
+        r.shot(f"typed-{n + 1}")
+    r.click("Play", step="press the green Play button")
+    ed.settle(90)
+    r.shot("playing")
+    for _ in range(6):
+        ed.key("w")
+        ed.settle(20)
+    r.shot("walked")
+    ed.key("F2")
+    ed.settle(30)
+    r.shot("back-in-the-editor")
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1}
 
 
 def pick_port(low=7600, high=7899):

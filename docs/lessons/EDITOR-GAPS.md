@@ -218,12 +218,11 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **Solved:** a graph saved as `graphs/<name>.graph.json` in the project is compiled and run with the scripts (`ScriptModule::scanGraphs`, docs/NODES.md); a graph file's `owner` names the model that owns it. Proven by running it in a Blank project (check_node_lessons.py).
 - **Left (editor, [theory]):** whether the Node Graph tab's **Save** offers `graphs/` for a new graph, and whether an edited graph reloads in the running game; both are checked in the first click-through.
 
-## G24: the `play.*` nodes need the sandbox's world, which a Blank project does not have [partly solved 2026-11-25]
+## G24: the `play.*` nodes need the sandbox's world, which a Blank project does not have [solved 2026-11-25, nodes bundle 3]
 
-- **Repro:** a Blank project (or `starter_game`) with `scripts/main.lua` = `hook.Add("Init", "t", function() play.say("hello") end)`, run with `tools/check_game starter_game --scripts <dir>`.
-- **Actual:** `attempt to index a nil value (global 'play')`. `bindPlayBlocks` is called only by `games/sandbox/PlayScripting.cpp`; `docs/api/lua/play.yaml`: "bound wherever a game gives them a world".
-- **Solved for the lessons:** the new nodes (nodes bundle 2) are the `node.*` table, plain Lua over `input`, `physics`, `models`, `camera`, `twod`, `ui`, always bound. Words on the screen are **Show text on screen**, not **Say**; series 2 lesson 2 uses it, in a real Blank run.
-- **Left:** the old `play.*` nodes (**Say**, **Add points**, **Score**, **Push**, **Knock over**...) still compile clean and fail at run time in a Blank project. **Needed:** hide them in projects that have no play world, or bind a small one in the starter host (node/engine thread).
+- **Was:** `play.say(...)` in a Blank project stopped with `attempt to index a nil value (global 'play')`: `bindPlayBlocks` was only called by `games/sandbox`.
+- **Now:** every game has a basic play world (`ScriptPlay.cpp`): the score nodes work, **Say** shows a line of text on the screen, **Play sound** plays the sound. There are no people or props in it, so **Bring out** gives back nothing and the people nodes (**Knock over**, **Shove**...) have nothing to act on.
+- **Left:** in a game without people the people and prop nodes are still in the node list although they can not do anything. **Needed:** hide them there, or say so on the node (node thread).
 
 ## G25: a model moved by nodes has no body: no steps, no jump [steps and walls solved 2026-11-25, jump left]
 
@@ -251,3 +250,10 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **Repro:** `python3 tools/packaging/export_game.py --game starter_game --build build-lessons --platform host --out <dir>`, then run `<dir>/this-pc/starter_game/starter_game` in a virtual display (`tools/runner/xdisplay.py` Xvfb, lavapipe) with `KKE_SKIP_INTRO=1 KKE_MAIN_MENU=0 KKE_FIXED_DT=60 KKE_QUIT_AT_FRAME=160`.
 - **Actual:** exit code -11 (segfault) right after the log line `Player: first person: eyes at bone 'Head' of the mannequin`. The same game from the build folder (`tools/check_game starter_game`) runs clean.
 - **Needed:** try it on a real screen; if it also stops there, find the crash (bake/export owner).
+
+## G30 to G33: what the 2D nodes lack for a side game from nodes [found 2026-11-25, series 2 lesson 3]
+
+- **G30, the dungeon:** no node gives `twod.dungeon` (start, exit, coins, enemies, the map's name and wall tile), so the bean's start, the coins and the red bean are typed places taken from a fixture's numbers. (A tile map node is announced.)
+- **G31, bodies that stay put:** **Make a 2D body** takes `pos`, `size`, `solid` only; `twod.body` also takes `gravity` and `static`. A platform or floor made of bodies falls. **Needed:** `Stays put` and `Gravity` choices on the node (also needed for a top-down 2D game, whose body must not fall).
+- **G32, smooth pictures:** **Load a sprite sheet** has no `smooth` choice, so hand-drawn art is drawn with the plain (jagged) filter. **Needed:** a `Smooth` choice (default on for art that is not pixel art).
+- **G33, a picture that follows a body:** **Show a sprite** has no `body` choice (`twod.sprite{body = ...}`), so a **Move a sprite** is needed every frame.
