@@ -36,6 +36,8 @@
         /* After .row.choice: both have two classes, so the later rule wins. Before it, a hidden
            choice row stayed display: flex (the crowd demo's Plane-only rows showed in Town). */
         .row.hidden { display: none; }
+        /* Far outside the scrolled view: the height is set by the module, the inside is not laid out or drawn (PF6c). */
+        .row.culled > * { display: none; }
         .stepper { display: flex; flex: 0 1 auto; align-items: center; margin-left: auto; max-width: 100%; }
         .step { display: block; flex: 0 0 auto; width: 20dp; height: 20dp; border-radius: 4dp; cursor: pointer;
                 background-color: #28314f; border: 1dp #4a5888; }

@@ -246,6 +246,8 @@ private:
         ui::Element labelEl = nullptr;
         ui::Element countEl = nullptr; // a choice's "2/4"
         std::string shown, shownLabel, shownCount;
+        float measured = 0.0f; // its height (pixels) while it was last drawn in full
+        bool culled = false;   // far outside the scrolled view: held at `measured` high with nothing inside (RmlUi lays a whole document out again on any change)
         float shownFill = -1.0f;
         bool hidden = false;
         bool focusable() const { return kind >= Kind::SliderF; }

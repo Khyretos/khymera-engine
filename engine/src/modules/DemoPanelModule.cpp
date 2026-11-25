@@ -400,6 +400,8 @@ void DemoPanelModule::build() {
         r.el = r.value = r.fill = r.countEl = nullptr;
         r.shown.clear();
         r.shownFill = -1.0f;
+        r.measured = 0.0f;
+        r.culled = false;
     }
     std::string rml;
     auto open = [&](size_t i, const char* cls) {
@@ -862,6 +864,19 @@ void DemoPanelModule::refresh() {
     const auto now = std::chrono::steady_clock::now();
     const bool liveDue = now - m_liveAt >= std::chrono::milliseconds(200);
     if (liveDue) m_liveAt = now;
+    // Rows far outside the scrolled view are held at their height with nothing inside (.row.culled in demo_panel.rml): RmlUi
+    // lays the whole document out again whenever anything in it changes, so a long panel is as dear as its drawn rows (PF6c).
+    // Hysteresis (a page to cull, half a page to bring back) keeps a row from flipping while it is scrolled by.
+    float viewTop = 0.0f, viewBottom = 0.0f, page = 0.0f;
+    bool cull = false;
+    if (ui::Element panel = m_doc.find("panel"); panel && m_state != State::Collapsed) {
+        const ui::Box pb = panel.box(ui::Area::Content);
+        page = pb.height;
+        viewTop = pb.y;
+        viewBottom = pb.y + pb.height;
+        static const size_t minRows = [] { const char* v = std::getenv("KKE_PANEL_CULL_ROWS"); return v && *v ? size_t(std::max(0, std::atoi(v))) : size_t(24); }();
+        cull = page > 1.0f && m_rows.size() > minRows; // short panels are cheap whole (KKE_PANEL_CULL_ROWS=<n> to try it on a short one)
+    }
     for (size_t i = 0; i < m_rows.size(); ++i) {
         Row& r = m_rows[i];
         if (!r.el) continue;
@@ -870,6 +885,23 @@ void DemoPanelModule::refresh() {
         if (!vis) {
             focusLost |= i == m_focus;
             continue;
+        }
+        if (cull) {
+            const ui::Box rb = r.el.box(ui::Area::Border);
+            const float margin = r.culled ? 0.5f * page : page;
+            const bool far = rb.y + rb.height < viewTop - margin || rb.y > viewBottom + margin;
+            if (!r.culled && rb.height > 0.0f) r.measured = r.el.height(ui::Area::Content);
+            if (far && !r.culled && r.measured > 0.0f) {
+                r.culled = true;
+                r.shown.clear();
+                r.el.setProperty("height", std::to_string(r.measured) + "px");
+                r.el.setClass("culled", true);
+            } else if (!far && r.culled) {
+                r.culled = false;
+                r.el.setProperty("height", "auto");
+                r.el.setClass("culled", false);
+            }
+            if (r.culled) continue; // nothing of it is drawn: its live text waits until it is scrolled near
         }
         if (r.liveLabel && r.labelEl) {
             std::string label = r.liveLabel();
@@ -932,9 +964,12 @@ void DemoPanelModule::refresh() {
     }
     // KKE_ALLOC_STATS=1: how many rows the panel rewrote (each rewrite makes RmlUi lay the panel out again), logged every 300 frames.
     if (alloc::tracking() && ++m_refreshFrames >= 300) {
-        size_t visible = 0;
-        for (size_t i = 0; i < m_rows.size(); ++i) visible += m_rows[i].el && rowVisible(i);
-        log::get(name())->info("Panel rows rewritten a frame: {:.2f} ({} rows shown of {})", double(m_rowsWritten) / double(m_refreshFrames), visible, m_rows.size());
+        size_t visible = 0, culled = 0;
+        for (size_t i = 0; i < m_rows.size(); ++i) {
+            visible += m_rows[i].el && rowVisible(i);
+            culled += m_rows[i].culled;
+        }
+        log::get(name())->info("Panel rows rewritten a frame: {:.2f} ({} rows shown of {}, {} of them held empty far out of view)", double(m_rowsWritten) / double(m_refreshFrames), visible, m_rows.size(), culled);
         m_rowsWritten = 0;
         m_refreshFrames = 0;
     }
