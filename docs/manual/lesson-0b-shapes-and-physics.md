@@ -31,6 +31,8 @@ You will make a floor, a cube that falls and lands on it, and a ball that bounce
 3. **[proven]** **That is the whole floor.** A new Plane already has a **Collider**, so things can land on it, and it never moves. Look at the **Inspector** on the right: **Placement** (**Position**, **Turn**, **Scale**, **Tint**, **Shown**), then **Components** (**Kind**, the shape's **Size** of 10 x 10 metres, and its **Collider**). <!-- source: EditorInspector.cpp; EditorAddUi.cpp -->
 4. **[proven]** **Give the floor a colour.** Everything you add starts in the same flat grey, so a cube on a grey floor **cannot be seen** (this is a gap, G48). In **Placement** find **Tint**: three number boxes (red, green, blue, each from 0 to 1). Double-click the first one, type `0.2`, press **Enter**; then `0.3` in the second and `0.25` in the third. The floor turns dark green.
 
+> From build 41 new shapes have their own colours and **Play** frames the scene (**[theory]**, from the source's description, not yet clicked). On build 40 the colour steps are needed to see anything; on a newer build you may skip them.
+
 ![Tint 0.2, 0.3, 0.25: a dark green floor](lessons-media/lesson0b-floor-coloured.jpg)
 *Tint 0.2, 0.3, 0.25: a dark green floor*
 

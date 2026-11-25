@@ -288,7 +288,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Cause:** `node.dungeonMap`, `node.dungeonWallTile` and `node.dungeonFloorTile` in `engine/src/GameNodes.cpp` are defined (about line 204) before `local function dungeon(name)` (about line 250), so `dungeon` is a nil global inside them.
 - **Fix:** move them below the helper, or forward-declare `local dungeon`. Until then lesson 4 types map 1 and wall tile 7 (`Tile of a map` with `1`, `Is the same` with `7`).
 
-## G48: a shape added with + Add is the same flat grey as everything else [found 2026-11-25, mouse run of lesson 0b, build 40]
+## G48: a shape added with + Add is the same flat grey as everything else [found 2026-11-25, mouse run of lesson 0b, build 40; commit cb9a3b2c3 (Batch 41) says new shapes have their own colours and a stand-in sun: not yet checked in a build]
 
 - **Repro:** Blank project > + Add > Plane > + Add > Cube > Play (F5).
 - **Expected:** the cube can be seen on the floor.
