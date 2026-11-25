@@ -13,6 +13,16 @@
 
 namespace kke::interact {
 
+glm::vec3 turnOfFrame(glm::mat4 m) {
+    for (int c = 0; c < 3; ++c) {
+        const float len = glm::length(glm::vec3(m[c]));
+        if (len > 1e-6f) m[c] = glm::vec4(glm::vec3(m[c]) / len, 0.0f);
+    }
+    const glm::vec3 fwd(m[2]);
+    return glm::degrees(glm::vec3(std::asin(std::clamp(-fwd.y, -1.0f, 1.0f)), std::atan2(fwd.x, fwd.z), std::atan2(m[0].y, m[1].y)));
+}
+
+
 namespace {
 constexpr const char* kKindNames[] = { "grab", "sit", "use", "body" };
 constexpr const char* kHandNames[] = { "power", "pinch", "two_hands", "by_leg", "by_handle" };

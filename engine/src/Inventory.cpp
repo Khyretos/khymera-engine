@@ -52,7 +52,7 @@ glm::mat4 ItemHold::frame() const {
     return m;
 }
 
-bool axisFromName(const std::string& name, glm::vec3& out) {
+bool holdAxisFromName(const std::string& name, glm::vec3& out) {
     if (name.empty() || name.size() > 2) return false;
     float sign = 1.0f;
     size_t i = 0;
@@ -70,7 +70,7 @@ bool axisFromName(const std::string& name, glm::vec3& out) {
     return true;
 }
 
-std::string axisName(const glm::vec3& v) {
+std::string holdAxisName(const glm::vec3& v) {
     const glm::vec3 a = glm::abs(v);
     const float m = std::max({ a.x, a.y, a.z });
     if (m < 0.99f || glm::length(v) > 1.01f) return "";
@@ -132,7 +132,7 @@ bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
             auto vec = [&](const char* key, glm::vec3& out) {
                 if (!h.contains(key)) return true;
                 const nlohmann::json& v = h[key];
-                if (v.is_string()) return axisFromName(v.get<std::string>(), out);
+                if (v.is_string()) return holdAxisFromName(v.get<std::string>(), out);
                 if (!v.is_array() || v.size() != 3) return false;
                 for (size_t k = 0; k < 3; ++k) {
                     if (!datafile::isNumber(v[k])) return false;

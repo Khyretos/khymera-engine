@@ -42,9 +42,9 @@ struct ItemHold {
     glm::mat4 frame() const;
 };
 // "+X", "-y", "z" -> the unit axis; false when it is none of them.
-bool axisFromName(const std::string& name, glm::vec3& out);
+bool holdAxisFromName(const std::string& name, glm::vec3& out);
 // The unit axis's name ("+X"), or "" when the vector is not along one.
-std::string axisName(const glm::vec3& v);
+std::string holdAxisName(const glm::vec3& v);
 
 struct ItemDef {
     std::string id;           // "rifle", "axe", "flower_red"

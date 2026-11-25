@@ -383,6 +383,88 @@ void EditorModule::interactInspector(const Item& item) {
                       } });
     };
 
+    // Held in a hand: the three things a weapon or tool needs to sit right in a hand, all in one place. The same data
+    // as the Assets view's "Which way it points" and "Where a hand holds it", and the shapes below.
+    {
+        struct HeldAxis {
+            glm::vec3 dir;
+            const char* name;
+        };
+        static constexpr HeldAxis kHeldAxes[] = { { { 1, 0, 0 }, "+X" }, { { -1, 0, 0 }, "-X" }, { { 0, 1, 0 }, "+Y" },
+                                                  { { 0, -1, 0 }, "-Y" }, { { 0, 0, 1 }, "+Z" }, { { 0, 0, -1 }, "-Z" } };
+        gui::spacing();
+        gui::textDisabled("Held in a hand");
+        ui::explain("Held in a hand", "For a weapon, a tool or a torch: which way its working end points, which side is its top, and where the palm goes. "
+                                      "A hand that holds it back to front, or by the wrong end, is fixed here: set Points to (the blade tip, the muzzle, "
+                                      "the axe head), then click Turn grip to match. The same settings are in the Assets view.");
+        auto axisButtons = [&](const char* label, const glm::vec3& now, bool forward, const char* why) {
+            gui::textDisabled("%s", label);
+            ui::tip(why);
+            for (const HeldAxis& a : kHeldAxes) {
+                gui::sameLine();
+                gui::pushId(a.name);
+                gui::pushId(forward ? 1 : 2);
+                const bool on = glm::length(now - a.dir) < 1e-3f;
+                const uint32_t hue = ui::colour(std::abs(a.dir.x) > 0.5f ? ui::Colour::Bad : std::abs(a.dir.y) > 0.5f ? ui::Colour::Good : ui::Colour::Info);
+                gui::pushStyleColor(gui::StyleColor::Text, on ? gui::colorU32(gui::StyleColor::Text) : hue);
+                if (gui::selectable(a.name, on, 0, glm::vec2(fs * 1.8f, 0.0f))) {
+                    interact::Entry next = cur;
+                    (forward ? next.forward : next.up) = on ? glm::vec3(0.0f) : a.dir; // again: not set
+                    change(cur, next);
+                }
+                gui::popStyleColor();
+                gui::popId();
+                gui::popId();
+                ui::tip(why);
+            }
+        };
+        axisButtons("Points to", cur.forward, true,
+                    "The way it points in its own axes: a sword's blade tip, a gun's muzzle, an axe's head. Pick the arrow (X red, Y green, Z blue "
+                    "in the scene) that runs along the working end. Click it again to clear.");
+        axisButtons("Top", cur.up, false, "Its top in its own axes: the sights of a gun, the edge of a blade that faces up. Usually +Y.");
+        const interact::Shape* grip = cur.firstOf(interact::ShapeKind::Grab);
+        if (grip) {
+            gui::textDisabled("Palm at");
+            gui::sameLine();
+            gui::text("%.2f %.2f %.2f m", double(grip->position.x), double(grip->position.y), double(grip->position.z));
+            ui::tip("Where the middle of the palm goes: the first grab point. Pick it in the Shapes list below to move it with the gizmo; "
+                    "the ghost hand shows how it holds.");
+            const bool haveForward = cur.forward != glm::vec3(0.0f);
+            gui::beginDisabled(!haveForward);
+            if (ui::button(tb::ArrowsExchange, "Turn grip to match",
+                           "Turns the first grab point so the hand's handle axis runs along Points to (the palm side comes from Top when it is set): "
+                           "a weapon held back to front points the right way. Greyed out until Points to is set.")) {
+                interact::Entry next = cur;
+                const int i = next.find(grip->name);
+                if (i >= 0) {
+                    const glm::vec3 y = glm::normalize(cur.forward);
+                    glm::vec3 z = cur.up != glm::vec3(0.0f) ? cur.up : (std::abs(y.y) > 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0));
+                    z -= y * glm::dot(z, y);
+                    if (glm::length(z) < 1e-3f) z = std::abs(y.y) > 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(0, 1, 0);
+                    z = glm::normalize(z);
+                    const glm::vec3 x = glm::normalize(glm::cross(y, z));
+                    glm::mat4 frame(1.0f);
+                    frame[0] = glm::vec4(x, 0.0f);
+                    frame[1] = glm::vec4(y, 0.0f);
+                    frame[2] = glm::vec4(glm::cross(x, y), 0.0f);
+                    next.shapes[size_t(i)].rotationDegrees = interact::turnOfFrame(frame);
+                    change(cur, next);
+                }
+            }
+            gui::endDisabled();
+            gui::sameLine();
+            if (ui::button(tb::Refresh, "Flip", "Turns the hand round 180 degrees along the palm: held by the other side, the working end pointing the other way."))
+                if (const int i = cur.find(grip->name); i >= 0) {
+                    interact::Entry next = cur;
+                    interact::Shape& sh = next.shapes[size_t(i)];
+                    sh.rotationDegrees = interact::turnOfFrame(sh.local() * glm::rotate(glm::mat4(1.0f), kPi, glm::vec3(0, 0, 1)));
+                    change(cur, next);
+                }
+        } else {
+            ui::hintf("No grab point yet: a hand would hold it by its middle. Add one under Shapes below.");
+        }
+    }
+
     // Tags: the usual ones to click on and off, then any others it has, then a box for a new word. Every copy of the asset
     // shares them, or (Only this copy, task 158-10) this copy keeps its own list under "copy:<key>".
     gui::spacing();

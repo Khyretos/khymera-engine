@@ -92,6 +92,10 @@ struct Shape {
     // Sit: y is up, the sitter faces +z. Use: the user stands in it facing +z.
 };
 
+// A shape's turn (pitch, yaw, roll in degrees, as Shape::rotationDegrees keeps it) from a frame's axes
+// (scale ignored): the inverse of the turn local() makes.
+glm::vec3 turnOfFrame(glm::mat4 frame);
+
 // A new shape's usual name: "grip", "seat", "front", "body".
 const char* defaultName(ShapeKind kind);
 // Put a new shape where it usually goes on a thing whose model-space box is lo..hi: a grip a third of the way up,
