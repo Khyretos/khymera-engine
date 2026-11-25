@@ -43,6 +43,11 @@ public:
         float orbitDistance = 6.0f;
         float pitchMin = -80.0f, pitchMax = 80.0f;
         float fovDegrees = 60.0f;
+        // First person only: extra field of view (degrees, 0 = off) when looking down, so the legs and feet that sit under the chest show
+        // before the pitch limit: 0 at lookDownFovFrom (pitch, degrees, negative) rising smoothly to all of it at pitchMin. At -60 with 60
+        // degrees only a foot tip shows (looked at in task 'FP legs', 2026-11-25); how much it should widen is for the player's eye to say.
+        float lookDownFov = 0.0f;
+        float lookDownFovFrom = -40.0f;
     };
 
     // Distance along `dir` (unit) from `from` to the first hit, or

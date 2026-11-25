@@ -65,6 +65,11 @@ float CameraRig::clearArm(const glm::vec3& pivot, const glm::vec3& back, float l
 
 void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camera& out) {
     out.fovDegrees = settings.fovDegrees;
+    if (mode == Mode::FirstPerson && settings.lookDownFov > 0.0f && pitch < settings.lookDownFovFrom) {
+        const float span = std::max(1.0f, settings.lookDownFovFrom - settings.pitchMin);
+        const float k = std::clamp((settings.lookDownFovFrom - pitch) / span, 0.0f, 1.0f);
+        out.fovDegrees += settings.lookDownFov * k * k * (3.0f - 2.0f * k);
+    }
     // Lagged focus: the camera trails the character slightly (1st-order
     // exponential smoothing, frame-rate independent).
     if (!m_hasLagged || settings.positionLag <= 0.0f) {

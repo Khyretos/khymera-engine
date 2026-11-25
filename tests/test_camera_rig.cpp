@@ -128,3 +128,26 @@ TEST(CameraRig, CinematicPathPassesThroughKeyframes) {
     EXPECT_NEAR(cam.position.x, 8.0f, 1e-3f);
     EXPECT_NEAR(cam.position.y, 3.0f, 1e-3f);
 }
+
+TEST(CameraRig, LookDownFovIsOffByDefaultAndWidensOnlyInFirstPersonLookingDown) {
+    kke::CameraRig rig;
+    rig.mode = kke::CameraRig::Mode::FirstPerson;
+    kke::Camera cam;
+    rig.pitch = -80.0f;
+    rig.update(0.016f, glm::vec3(0), nothing, cam);
+    EXPECT_NEAR(cam.fovDegrees, rig.settings.fovDegrees, 1e-4f); // off by default
+    rig.settings.lookDownFov = 12.0f;
+    rig.pitch = -30.0f;
+    rig.update(0.016f, glm::vec3(0), nothing, cam);
+    EXPECT_NEAR(cam.fovDegrees, rig.settings.fovDegrees, 1e-4f); // above the start pitch
+    rig.pitch = -60.0f;
+    rig.update(0.016f, glm::vec3(0), nothing, cam);
+    EXPECT_GT(cam.fovDegrees, rig.settings.fovDegrees + 1.0f);
+    EXPECT_LT(cam.fovDegrees, rig.settings.fovDegrees + 12.0f);
+    rig.pitch = rig.settings.pitchMin;
+    rig.update(0.016f, glm::vec3(0), nothing, cam);
+    EXPECT_NEAR(cam.fovDegrees, rig.settings.fovDegrees + 12.0f, 1e-3f); // all of it at the limit
+    rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    rig.update(0.016f, glm::vec3(0), nothing, cam);
+    EXPECT_NEAR(cam.fovDegrees, rig.settings.fovDegrees, 1e-4f);
+}
