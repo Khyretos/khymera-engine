@@ -320,20 +320,25 @@ TEST(ScriptBreakables, ABoxWithAModelIsDrawnAsItWhileWholeAndAsPiecesOnceBroken)
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
     EXPECT_FALSE(vm.runString("breakable.box{ model = 7 }", "level.lua")) << "no resolver, no model";
     auto vase = std::make_shared<kke::BreakableLook>();
-    for (glm::vec3 p : { glm::vec3(-0.2f, -0.35f, 0), glm::vec3(0.2f, -0.35f, 0), glm::vec3(0, 0.35f, 0) }) {
-        kke::Vertex x{};
-        x.position = p;
-        x.normal = { 0, 0, 1 };
-        x.color = { 0.9f, 0.2f, 0.1f };
-        vase->corners.push_back(x);
+    {
+        // A closed pyramid (four triangles), red: its pieces are bits of the pyramid, red, not bits of the box.
+        const glm::vec3 a(-0.2f, -0.35f, -0.2f), b(0.2f, -0.35f, -0.2f), c(0.0f, -0.35f, 0.2f), top(0.0f, 0.35f, 0.0f);
+        const glm::vec3 tri[12] = { a, c, b, a, b, top, b, c, top, c, a, top };
+        for (const glm::vec3& p : tri) {
+            kke::Vertex x{};
+            x.position = p;
+            x.normal = { 0, 1, 0 };
+            x.color = { 0.9f, 0.2f, 0.1f };
+            vase->corners.push_back(x);
+        }
     }
-    vase->size = { 0.4f, 0.7f, 0.0001f };
+    vase->size = { 0.4f, 0.7f, 0.4f };
     sb.modelLook = [vase](long long id) { return id == 7 ? vase : nullptr; };
     ASSERT_TRUE(vm.runString("v = breakable.box{ pos = Vec(0, 0.35, 0), size = Vec(0.4, 0.7, 0.4), material = 'stone', arm = 0.2, model = 7 }", "level.lua")) << err();
     std::vector<kke::Vertex> v, gv;
     std::vector<uint32_t> idx, gidx;
     sb.appendMeshes(v, idx, gv, gidx);
-    ASSERT_EQ(idx.size(), 3u) << "the model's one triangle, not the box's faces";
+    ASSERT_EQ(idx.size(), 12u) << "the model's four triangles, not the box's faces";
     EXPECT_FLOAT_EQ(v.front().color.x, 0.9f);
     // The ball arrives once the vase is armed; it breaks, and the box's pieces are drawn in the model's place.
     ball(w, glm::vec3(0.0f, 0.4f, -8.0f), glm::vec3(0.0f, 0.0f, 25.0f), 20.0f);
@@ -345,8 +350,9 @@ TEST(ScriptBreakables, ABoxWithAModelIsDrawnAsItWhileWholeAndAsPiecesOnceBroken)
     v.clear();
     idx.clear();
     sb.appendMeshes(v, idx, gv, gidx);
-    EXPECT_GT(idx.size(), 3u);
-    for (const kke::Vertex& x : v) EXPECT_NE(x.color.x, 0.9f) << "the model is gone once the vase has broken";
+    EXPECT_GT(idx.size(), 12u);
+    for (const kke::Vertex& x : v) // the outside has the vase's colour, a broken inside a shade darker (x 0.78)
+        EXPECT_TRUE(std::abs(x.color.x - 0.9f) < 0.01f || std::abs(x.color.x - 0.9f * 0.78f) < 0.01f) << "the pieces carry the vase's colour: " << x.color.x;
 }
 
 TEST(ScriptBreakables, LuaWallsBreakAndDrawTheirInsides) {

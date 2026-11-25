@@ -604,6 +604,14 @@ TEST(NodeWalk, TheTwoDHelpersPassTheirOptionsOn) {
 TEST(NodeWalk, IsometricPlacesAndSpriteTurnsNeedNoSums) {
     ScriptVM vm;
     double turned = -1.0;
+    vm.registerFunction("twod", "velocity", [](lua_State*) { return 0; });
+    vm.registerFunction("twod", "body", [](lua_State* L) {
+        lua_getfield(L, 1, "gravity");
+        EXPECT_EQ(lua_tonumber(L, -1), 0.0) << "the Gravity pin reaches the body";
+        lua_pop(L, 1);
+        lua_pushinteger(L, 1);
+        return 1;
+    });
     vm.registerFunction("twod", "set", [&turned](lua_State* L) {
         lua_getfield(L, 2, "rotation");
         turned = lua_tonumber(L, -1);
@@ -616,12 +624,17 @@ TEST(NodeWalk, IsometricPlacesAndSpriteTurnsNeedNoSums) {
       local q = node.isoScreen(Vec(2, 4, 0))
       assert(q.x == 6 and q.y == 1)
       node.twodSpriteTurn(5, 45)
+      node.twodMove(5, 2, 3)
+      node.twodBody(Vec(0, 0, 0), Vec(1, 1, 0), true, false, 0)
     )LUA", "iso")) << (vm.errors().empty() ? "" : vm.errors().back().message);
-    EXPECT_DOUBLE_EQ(turned, 45.0);
+    EXPECT_NEAR(turned, 45.0 * 3.14159265358979 / 180.0, 1e-9) << "degrees in, radians to the sprite";
     const NodeLibrary lib = editor::graphLibrary({}, {});
     NodeGraph g;
     EXPECT_NE(add(g, lib, "Isometric screen place"), 0);
     EXPECT_NE(add(g, lib, "Turn a sprite"), 0);
+    EXPECT_NE(add(g, lib, "Map of a dungeon"), 0);
+    EXPECT_NE(add(g, lib, "Wall tile of a dungeon"), 0);
+    EXPECT_NE(add(g, lib, "Move a body"), 0);
 }
 
 // ---- things for play.* in a game with no palette: props are boxes and balls, people are the mannequin.

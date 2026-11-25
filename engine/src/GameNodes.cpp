@@ -180,7 +180,7 @@ function node.twodSpriteAt(sprite, pos) if sprite then twod.set(sprite, { pos = 
 function node.twodSpriteFrame(sprite, frame, flip)
   if sprite then twod.set(sprite, { frame = math.floor(frame or 0), flip = flip and true or false }) end
 end
-function node.twodSpriteTurn(sprite, degrees) if sprite then twod.set(sprite, { rotation = degrees or 0 }) end end
+function node.twodSpriteTurn(sprite, degrees) if sprite then twod.set(sprite, { rotation = math.rad(degrees or 0) }) end end
 function node.isoScreen(g, lift) return Vec(g.x + g.y, (g.y - g.x) / 2 - (lift or 0)) end
 function node.twodPlay(sprite, frames, fps)
   if not sprite then return end
@@ -189,14 +189,20 @@ function node.twodPlay(sprite, frames, fps)
   twod.animate(sprite, { frames = list, fps = fps or 8, loop = true })
 end
 function node.twodRemove(id) if id then twod.remove(id) end end
-function node.twodBody(pos, size, solid, fixed)
-  return twod.body { pos = Vec(pos.x, pos.y), size = Vec(size.x, size.y), solid = solid ~= false, static = fixed and true or false }
+function node.twodBody(pos, size, solid, fixed, gravity)
+  return twod.body { pos = Vec(pos.x, pos.y), size = Vec(size.x, size.y), solid = solid ~= false, static = fixed and true or false, gravity = gravity or 1 }
 end
 function node.twodRun(body, vx)
   if not body then return end
   local _, cy = twod.velocity(body)
   twod.velocity(body, vx or 0, cy)
 end
+function node.twodMove(body, vx, vy)
+  if body then twod.velocity(body, vx or 0, vy or 0) end
+end
+function node.dungeonMap(name) local d = dungeon(name) return d and d.map or 0 end
+function node.dungeonWallTile(name) local d = dungeon(name) return d and d.wallTile or 0 end
+function node.dungeonFloorTile(name) local d = dungeon(name) return d and d.floorTile or 0 end
 function node.twodJump(body, speed)
   if not body then return end
   local state = twod.state(body)
@@ -406,9 +412,15 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("sprite", Number, "Sprite"), param("frames", Text, "Cells", "\"0 1 2 3\""), param("fps", Number, "Per second", "8") }),
         fn("twodRemove", "Remove a 2D thing", "2D", "Takes a sprite or a body away", { param("id", Number, "Sprite or body") }),
         fn("twodBody", "Make a 2D body", "2D", "A box that falls, slides along the tiles and never goes through walls; a body that is not solid only senses touching (coins, doors)",
-           { param("pos", Vec, "Where", "Vec(0, 3, 0)"), param("size", Vec, "Size", "Vec(0.8, 0.9, 0)"), param("solid", Bool, "Solid", "true"), param("fixed", Bool, "Stays put", "false") }, param("body", Number, "Body")),
+           { param("pos", Vec, "Where", "Vec(0, 3, 0)"), param("size", Vec, "Size", "Vec(0.8, 0.9, 0)"), param("solid", Bool, "Solid", "true"), param("fixed", Bool, "Stays put", "false"),
+             param("gravity", Number, "Gravity", "1") }, param("body", Number, "Body")),
         fn("twodRun", "Run with a body", "2D", "Sets how fast a body goes across, in units a second (negative is left); falling and jumping are left alone",
            { param("body", Number, "Body"), param("vx", Number, "Across", "0") }),
+        fn("twodMove", "Move a body", "2D", "Sets how fast a body goes both ways: across and up (a top-down or isometric hero: give it Gravity 0 when you make it)",
+           { param("body", Number, "Body"), param("vx", Number, "Across", "0"), param("vy", Number, "Up", "0") }),
+        fn("dungeonMap", "Map of a dungeon", "2D", "The tile map of a dungeon made in the 2D panel: give it to Tile of a map", { param("name", Text, "Dungeon", "\"dungeon\"") }, param("map", Number, "Map"), true),
+        fn("dungeonWallTile", "Wall tile of a dungeon", "2D", "The tile number the dungeon uses for its walls (what Tile of a map says where there is a wall)", { param("name", Text, "Dungeon", "\"dungeon\"") }, param("tile", Number, "Wall tile"), true),
+        fn("dungeonFloorTile", "Floor tile of a dungeon", "2D", "The tile number the dungeon uses for its floor", { param("name", Text, "Dungeon", "\"dungeon\"") }, param("tile", Number, "Floor tile"), true),
         fn("twodJump", "Jump with a body", "2D", "Throws a body upwards when it stands on the ground; does nothing in the air", { param("body", Number, "Body"), param("speed", Number, "Speed", "8") }),
         fn("twodVelocity", "Speed of a body", "2D", "How fast a body goes now: across and up", { param("body", Number, "Body") }, param("speed", Vec, "Speed"), true),
         fn("twodBodyPosition", "Where is the body", "2D", "Where a body stands now (across, up)", { param("body", Number, "Body") }, param("pos", Vec, "Where"), true),

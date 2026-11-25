@@ -6671,7 +6671,6 @@ constexpr ApiEntry kEntries[] = {
     { "make", "AnimState* make(AnimState::Kind kind, const std::string& key)", "", "kke/AnimPlayer.h" },
     { "make", "static Uuid make()", "A new random id (version 4).", "kke/Uuid.h" },
     { "make", "uint32_t make(ModelModule::InstanceId instance, const glm::mat4& transform, const Options& options, std::string* stats = nullptr)", "Turns a placed, non-skinned instance into a breakable at `transform` (where it stands now).", "kke/Breakables.h" },
-    { "make", "uint32_t make(const script_net::RigidBoxSpawn& desc, const std::string& source, bool standing = false)", "A box from its description, owned by `source`.", "kke/ScriptBreakables.h" },
     { "make", "void make()", "", "kke/KidsMenu.h" },
     { "makeAudioInput", "std::unique_ptr<AudioInput> makeAudioInput()", "Makes the audio input of the chosen backend (null: none).", "kke/AudioBackend.h" },
     { "makeAudioOutput", "std::unique_ptr<AudioOutput> makeAudioOutput()", "Makes the audio output of the chosen backend (null: none, the game runs silent).", "kke/AudioBackend.h" },

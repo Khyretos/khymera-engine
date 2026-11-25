@@ -310,7 +310,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             if (!model) return luaL_error(L, "breakable.box: model %d is not a loaded model", int(lua_tointeger(L, -1)));
         }
         lua_pop(L, 1);
-        const uint32_t id = make(d, src);
+        const uint32_t id = make(d, src, false, model);
         if (!id) {
             lua_pushnil(L);
             lua_pushstring(L, "the physics world is full");
@@ -490,10 +490,26 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     });
 }
 
-uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::string& source, bool standing) {
+uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::string& source, bool standing, const std::shared_ptr<const BreakableLook>& model) {
     const Look& look = kLooks[std::min<size_t>(d.look, std::size(kLooks) - 1)];
     const auto pattern = FracturePattern(std::min(d.pattern, int(FracturePattern::Solid)));
-    const TetMeshData tets = boxTets(d.size);
+    // A model's own shape when there is one (its triangles voxelized, so the pieces are bits of the vase), else the box.
+    const glm::vec3 fit = model ? d.size / glm::max(model->size, glm::vec3(1e-4f)) : glm::vec3(1.0f);
+    TetMeshData tets;
+    if (model) {
+        std::vector<glm::vec3> p;
+        std::vector<uint32_t> idx;
+        p.reserve(model->corners.size());
+        for (const Vertex& v : model->corners) {
+            idx.push_back(uint32_t(p.size()));
+            p.push_back(v.position * fit);
+        }
+        const float longest = std::max({ d.size.x, d.size.y, d.size.z });
+        tets = voxelizeToTets(p, idx, std::max(0.03f, std::min(0.12f, longest / 10.0f)), 4000).mesh;
+        if (tets.tets.empty()) tets = boxTets(d.size); // an open or empty mesh: the box after all
+    } else {
+        tets = boxTets(d.size);
+    }
     RigidFracture fracture;
     if (pattern == FracturePattern::Solid) {
         fracture = makeRigidFracture(tets, std::vector<uint32_t>(tets.tets.size(), 0u), look.strength);
@@ -521,6 +537,26 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     if (!id) return 0;
     // A standing one isn't offered to the network (the description doesn't carry it).
     m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {}, false, look.name, nullptr, glm::vec3(1.0f) });
+    if (model) {
+        // Each piece takes the colour of the model's surface nearest its middle (mean of the few nearest corners).
+        Item& made = m_items.back();
+        made.model = model;
+        made.modelScale = fit;
+        if (const RigidFracture* f = m_rigid.fracture(id)) {
+            made.chunkColors.reserve(f->chunks.size());
+            for (const RigidFracture::Chunk& chunk : f->chunks) {
+                float best[4] = { 1e30f, 1e30f, 1e30f, 1e30f };
+                glm::vec3 col[4] = { made.color, made.color, made.color, made.color };
+                for (const Vertex& v : model->corners) {
+                    const float dist = glm::dot(v.position * fit - chunk.centre, v.position * fit - chunk.centre);
+                    int worst = 0;
+                    for (int k = 1; k < 4; ++k) if (best[k] > best[worst]) worst = k;
+                    if (dist < best[worst]) { best[worst] = dist; col[worst] = v.color; }
+                }
+                made.chunkColors.push_back((col[0] + col[1] + col[2] + col[3]) * 0.25f);
+            }
+        }
+    }
     offer(m_items.back());
     return id;
 }
