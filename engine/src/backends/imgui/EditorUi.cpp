@@ -537,6 +537,7 @@ int notationFlags() {
     default: return F::Float | F::DisplayRGB;
     }
 }
+
 } // namespace
 
 void colourChip(bool alpha) {
@@ -989,6 +990,10 @@ bool beginMenu(Icon ic, const char* label, const char* tooltip) {
 
 void heading(Icon ic, const char* text) {
     pushFont(font(Font::Heading));
+    // R6 (Kees 2026-11-25: distinct headers): a thin violet rule under the title, the width of the panel, so a heading
+    // reads as the start of a part and not as one more line of it.
+    const ImVec2 start = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
     if (ic.code) {
         // The heading font has the Tabler outline icons in it at its own size.
         if (ic.set == IconSet::Tabler) {
@@ -1001,6 +1006,9 @@ void heading(Icon ic, const char* text) {
         ImGui::SameLine();
     }
     ImGui::TextUnformatted(text);
+    const float y = ImGui::GetItemRectMax().y + 1.0f;
+    ImGui::GetWindowDrawList()->AddLine(ImVec2(start.x, y), ImVec2(start.x + width, y), colour(Colour::Violet, 0.55f), 1.0f);
+    ImGui::Dummy(ImVec2(0.0f, 2.0f));
     ImGui::PopFont();
 }
 

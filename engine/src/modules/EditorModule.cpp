@@ -1078,7 +1078,6 @@ void EditorModule::inspectorPanel() {
     } else {
         const std::string title = selectedTitle(); // the mood row follows a mood switch
         ui::heading(iconOf(m_selected), title.c_str());
-        gui::separator();
         hintsBar(m_selected); // what it is missing ("This character has no collider"), each with a button that adds it
         const std::vector<editor::Prop> list = props(m_selected);
         if (list.empty()) gui::textDisabled("Nothing to show for this one (it may have just gone).");

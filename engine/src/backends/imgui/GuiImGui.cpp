@@ -11,6 +11,8 @@
 #include <imgui_internal.h>
 #include <ImGuizmo.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -454,27 +456,43 @@ bool treeNodeEx(const void* id, int f, const char* fmt, ...) {
 }
 void treePop() { ImGui::TreePop(); }
 void setNextItemOpen(bool o, int c) { ImGui::SetNextItemOpen(o, c); }
-// Every folding header looks like ui::section (docs/editor-ui-guidelines.md rule 3): a quiet fill a step up from
-// the panel, lighter under the mouse, instead of the selected-row violet.
+// Every folding header looks like ui::section (docs/editor-ui-guidelines.md rule 3; R6, Kees 2026-11-25: "distinct
+// headers: size, bold, band"): the heading font on a violet band, lighter under the mouse, with a lilac bar at its
+// leading edge, instead of the selected-row violet.
 namespace {
 struct HeaderLook {
     HeaderLook() {
-        ImGui::PushStyleColor(ImGuiCol_Header, ui::colour(ui::Colour::Panel));
+        ImGui::PushStyleColor(ImGuiCol_Header, ui::colour(ui::Colour::Violet, 0.22f));
         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ui::colour(ui::Colour::Violet, 0.45f));
         ImGui::PushStyleColor(ImGuiCol_HeaderActive, ui::colour(ui::Colour::Violet, 0.7f));
+        ui::pushFont(ui::Font::Heading);
     }
-    ~HeaderLook() { ImGui::PopStyleColor(3); }
+    ~HeaderLook() {
+        gui::popFont();
+        ImGui::PopStyleColor(3);
+    }
     HeaderLook(const HeaderLook&) = delete;
     HeaderLook& operator=(const HeaderLook&) = delete;
+    // The accent bar on the header just drawn (drawn after it, so it sits on the band).
+    static void accent() {
+        const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
+        const float bar = std::max(3.0f, std::round(ImGui::GetFontSize() * 0.15f));
+        ImGui::GetWindowDrawList()->AddRectFilled(mn, ImVec2(mn.x + bar, mx.y), ui::colour(ui::Colour::Lilac), ImGui::GetStyle().FrameRounding,
+                                                  ImDrawFlags_RoundTopLeft | ImDrawFlags_RoundBottomLeft);
+    }
 };
 } // namespace
 bool collapsingHeader(const char* l, int f) {
     const HeaderLook look;
-    return ImGui::CollapsingHeader(l, f);
+    const bool open = ImGui::CollapsingHeader(l, f);
+    HeaderLook::accent();
+    return open;
 }
 bool collapsingHeader(const char* l, bool* v, int f) {
     const HeaderLook look;
-    return ImGui::CollapsingHeader(l, v, f);
+    const bool open = ImGui::CollapsingHeader(l, v, f);
+    HeaderLook::accent();
+    return open;
 }
 bool selectable(const char* l, bool s, int f, Vec2 sz) { return ImGui::Selectable(l, s, f, iv(sz)); }
 bool selectable(const char* l, bool* s, int f, Vec2 sz) { return ImGui::Selectable(l, s, f, iv(sz)); }

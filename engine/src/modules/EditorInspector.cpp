@@ -184,8 +184,11 @@ constexpr ui::Colour kChannel[] = { ui::Colour::Bad, ui::Colour::Good, ui::Colou
 constexpr const char* kAxisNames[] = { "x", "y", "z" };
 constexpr const char* kColourNames[] = { "Red", "Green", "Blue" };
 
-void channelBar(const glm::vec2& at, float h, int k) {
-    gui::windowDrawList().addRectFilled(at, glm::vec2(at.x + 3.0f, at.y + h), ui::colour(kChannel[k]), 2.0f);
+// Along the field's bottom edge, not at its left: a narrow field (a colour's three numbers beside its swatch and chip)
+// centres its number over the whole width, and a mark at the left covered the first digit ("1.00" read ".00").
+void channelBar(const glm::vec2& at, const glm::vec2& size, int k) {
+    const float h = std::max(2.0f, std::round(gui::fontSize() * 0.15f));
+    gui::windowDrawList().addRectFilled(glm::vec2(at.x, at.y + size.y - h), at + size, ui::colour(kChannel[k]), 2.0f);
 }
 
 // Three numbers side by side, each marked with its channel's colour, in `width`.
@@ -200,7 +203,7 @@ bool dragThree(glm::vec3& v, float width, float speed, float lo, float hi, const
         const glm::vec2 at = gui::cursorScreenPos();
         changed |= gui::dragFloat("##c", &v[k], speed, lo, hi, format);
         grab.note(k, names[k]);
-        channelBar(at, gui::itemRectSize().y, k);
+        channelBar(at, gui::itemRectSize(), k);
         gui::popId();
     }
     return changed;
@@ -256,7 +259,7 @@ void showThree(const glm::vec3& v, bool colour) {
         const glm::vec2 at = gui::cursorScreenPos();
         gui::dummy(glm::vec2(w, h));
         dl.addRect(at, glm::vec2(at.x + w, at.y + h), ui::colour(ui::Colour::Slate, 0.6f), gui::style().frameRounding);
-        channelBar(at, h, k);
+        channelBar(at, glm::vec2(w, h), k);
         char text[32];
         std::snprintf(text, sizeof text, std::abs(v[k]) < 0.01f && v[k] != 0.0f ? "%.4f" : "%.2f", double(v[k]));
         const glm::vec2 sz = gui::calcTextSize(text);

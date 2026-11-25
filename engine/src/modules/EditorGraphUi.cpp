@@ -1799,7 +1799,6 @@ bool EditorModule::graphInspector() {
     if (g.selected.size() != 1) {
         // The graph as a whole.
         ui::heading(tb::GitFork, graph.name.c_str());
-        gui::separator();
         if (table("##graph")) {
             row("From", "Where the graph is kept.");
             gui::textWrapped("%s", g.shown.file.empty() ? "not saved yet" : g.shown.file.c_str());

@@ -1155,7 +1155,6 @@ bool EditorModule::machineInspector() {
         ui::pushIconTint(ui::colour(arrowColour(t)));
         ui::heading(tb::ArrowRight, editor::transitionLabel(def, t).c_str());
         ui::popIconTint();
-        gui::separator();
         if (table("##transition")) {
             row("From", "Where it leaves from (any state: it is checked whatever the machine is in).");
             gui::textUnformatted(t.from == fsm::kRoot ? "any state" : def.state(t.from).path.c_str());
