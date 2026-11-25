@@ -1820,12 +1820,14 @@ def series1_import(r, page, name, view, files, mistakes, wall=None):
         r.shot(f"{tag}-start")
         return True
 
-    walk = [("D", 40), ("W", 30), ("2", 3), ("J", 3)]
+    side = view == "Side-scroller"
+    walk = [("D", 40), ("Space", 4), ("2", 3), ("J", 3), ("3", 3), ("J", 3), ("A", 25)] if side else [("D", 40), ("W", 30), ("2", 3), ("J", 3)]
     if play_button("play"):   # from the Code view, as the page now says (G71 fixed in b48)
         for i, (key, frames) in enumerate(walk):
             ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 12}], timeout=120.0)
             r.shot(f"play-after-{i + 1}-{key}")
-        walk_dungeon(lab, project(), "win")
+        if not side:   # walking to every coin by steering only works where both axes walk (no gravity)
+            walk_dungeon(lab, project(), "win")
         problems("play and win")
         ed.key("F2")
         ed.settle(40)
@@ -1950,7 +1952,7 @@ def lessonS2(r):
 
 
 def lessonS3(r):
-    series1_import(r, "lesson-3-isometric.md", "my dungeon on the diagonal", "Isometric", LESSON2_FILES, [("local heroSprite", "screen(d.start)", "d.start"), HELD])
+    series1_import(r, "lesson-3-isometric.md", "my dungeon on the diagonal", "Isometric", LESSON2_FILES, [("twod.set(heroSprite", "screen(hp)", "hp"), HELD])
 
 
 def lessonS4(r):

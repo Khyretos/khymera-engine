@@ -118,7 +118,7 @@ def page(cfg):
     w(f"{step}. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `{cfg['file']}` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)")
     step += 1
     if len(nodes) > 40:
-        w(f"{step}. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets taller. The same buttons bring them back. (The **Project** and **Assistant** panels stay where they are, gap G84; closing them with their **x** to make the canvas wider too is **[theory]**.)")
+        w(f"{step}. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets taller. The same buttons bring them back. (The **Project** and **Assistant** panels stay where they are, gap G88; closing them with their **x** to make the canvas wider too is **[theory]**.)")
         step += 1
     w("")
     w("Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.")

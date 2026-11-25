@@ -247,6 +247,7 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
 
 ISO = dict(
     kit="2d_iso",
+    clicked="Clicked with the real mouse and keyboard on build 50 on 2026-11-25: every typed line matched the page with no errors and no warnings, the hero was walked through all five coins (a program held the keys, steering by where the hero stood), the locked door and \"Level won!\" were seen, and a click on the Problems row jumped to the mistake. The first mistake below was rewritten after that run (the old one changed nothing you could see); it was checked without the editor.",
     files=DUNGEON_ROWS + [("Scribble Platformer", "PNG/Default", ["tile_door.png"])],
     name="my dungeon on the diagonal",
     title="Lesson 3: the same dungeon drawn on the diagonal (2D isometric)",
@@ -257,10 +258,15 @@ the game still thinks on a flat, top-down grid (that is where the walls stop you
 You start from a **Blank** project, import Kenney's pictures and type the whole script yourself (if you did lesson 2, you have the
 pictures already). The finished game is the same as the **2D isometric dungeon** kit in **New project**.""",
     proven="the finished script ran headless on an isometric dungeon: diamond rooms, the bean, red beans, coins, sword and bow with a readable arrow, the door with \"Exit (E)\", and the 5-coin rule (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.",
-    world="""7. Scroll down in the 2D tab to **Dungeon**. Click the round button **Isometric** beside **View**. **Floor tile** `1` and **Wall tile** `7` are
+    world="""7. **[proven]** Scroll down in the 2D tab to **Dungeon**. Click the round button **Isometric** beside **View**. **Floor tile** `1` and **Wall tile** `7` are
    already the pale cream floor and the brown plank wall: leave them (they differ on purpose, in colour and in brightness). Click **Make dungeon**.
    The rooms appear as a diamond in the game view. The walls still block on a hidden flat grid.
-8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in the project.""",
+8. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in the project.
+
+![Step 7: Make dungeon with Isometric picked](lessons-media/lesson3-b50-made.jpg)
+*Step 7: Make dungeon with Isometric picked*""",
+    typed_pictures="""![All fourteen pieces typed and saved](lessons-media/lesson3-b50-typed.jpg)
+*All fourteen pieces typed and saved*""",
     pictures=[("lesson3-headless", "The finished isometric game on the diamond")],
     proof="**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.",
     parts=[
@@ -293,21 +299,37 @@ pictures already). The finished game is the same as the **2D isometric dungeon**
         ("starting the game", "The waiting hook, now checking that the dungeon is an isometric one (`d.view == \"isometric\"`). Until it is, the waiting message is on screen.",
          "local started = false", "end)", 0),
     ],
-    play="""1. Press **Play**. Diamond rooms with cream floors and brown walls appear; the bean stands in the first one, holding a sword.
-2. Walk with **A D W S** (on the flat grid, so \"up\" goes up-right on the screen). Press **2** for the bow and **J**: an arrow flies along the grid.
-3. Collect the 5 coins, go to the door, press **E**. With coins missing: a hint. With all five: \"Level won!\".""",
+    play="""1. **[proven]** Press **Play**. Diamond rooms with cream floors and brown walls appear; the bean stands in the first one, holding a sword.
+2. **[proven]** Walk with **A D W S** (on the flat grid, so \"up\" goes up-right on the screen). Press **2** for the bow and **J**: an arrow flies along the grid.
+3. **[proven]** Collect the 5 coins, go to the door, press **E**. With coins missing: a hint. With all five: \"Level won!\".
+
+![In Play: the bean on the diamond](lessons-media/lesson3-b50-play.jpg)
+*In Play: the bean on the diamond*
+
+![E at the door without the coins](lessons-media/lesson3-b50-locked.jpg)
+*E at the door without the coins*
+
+![All five coins, E at the door](lessons-media/lesson3-b50-won.jpg)
+*All five coins, E at the door*""",
     mistake="""The special mistake of this lesson is putting a picture at the **flat** place instead of the **drawn** place.
 
-1. In the **Code** view find `local heroSprite = twod.sprite { atlas = "hero", pos = screen(d.start), ...`. Change `screen(d.start)` into `d.start`.
-   Press ++ctrl+s++.
-2. Press **Play**. The bean's picture sits near the top-left of the dungeon, far from the diamond: the picture is where the *flat* grid says,
-   but the walls are on the diamond. **No message** appears in the Problems tab: the script is correct Lua, only wrong in meaning.
+1. In the **Code** view find the line `twod.set(heroSprite, { pos = screen(hp) })` (in the piece that runs every frame). Change `screen(hp)`
+   into `hp`. Press ++ctrl+s++.
+2. Press **Play**. The bean is gone from its room; only its sword is left, and the sword moves when you walk. The picture is now put where the
+   *flat* grid says, which is somewhere else on the screen. **No message** appears in the Problems tab: the script is correct Lua, only wrong in
+   meaning. (Checked without the editor.)
 3. That is the lesson: when a picture is not where it should be, look for the line that places it and ask: did I use `screen(...)`?
-   Put `screen(d.start)` back, save, and the bean returns to the room.
+   Put `screen(hp)` back, save, and the bean returns to the room.
 
-For a mistake that *does* show a message, use the one from lesson 2: change `held` into `helld`, read the red entry in **Problems**
-(`attempt to call a nil value (field 'helld')`), click it and fix it.""",
-    have="An isometric dungeon game made from the same rules as lesson 2, with one new idea: think flat, draw on the diamond. **[theory]**",
+![The mistake, run without the editor: the sword alone in the room](lessons-media/lesson3-mistake-flat.jpg)
+*The mistake, run without the editor: only the sword is in the room*
+
+For a mistake that *does* show a message, use the one from lesson 2: change `held` into `helld` on the line `if input.held("move.left") then`,
+read the rows in **Problems** and click the yellow one: the editor jumps to that line. Fix it and save. **[proven]**
+
+![The click on the yellow row put the cursor on the mistake](lessons-media/lesson3-b50-jumped.jpg)
+*The click on the yellow row put the cursor on the mistake*""",
+    have="An isometric dungeon game made from the same rules as lesson 2, with one new idea: think flat, draw on the diamond.",
     gaps="""- The diamond's walls are made of a hidden flat grid; you cannot yet paint solid walls on the diamond itself (gap in [the gaps list](../lessons/EDITOR-GAPS.md)).
 - Pictures are drawn in order of their `z` number, not of how far down the diamond they are, so a bean standing behind a tall thing may be drawn in front.""",
 )
