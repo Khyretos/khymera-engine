@@ -3154,6 +3154,7 @@ What changes on the way:
 - `engine/include/kke/FracturePattern.h`: see `kke/VoronoiFracture.h`
 - `engine/include/kke/Gen.h`: see `kke/Wfc.h`
 - `engine/include/kke/Hearing.h`: see `kke/ai/Perception.h`
+- `engine/include/kke/InputDevices.h`: see `kke/Random.h`
 - `engine/include/kke/Material.h`: see `pbr_common.glsl`
 - `engine/include/kke/Renderer.h`: see `kke/Smaa.h`
 - `engine/include/kke/Rollback.h`: see `kke/Random.h`

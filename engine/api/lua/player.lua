@@ -105,6 +105,9 @@ function player.loseGrip() end
 ---@return string report The report
 function player.motionReport(json) end
 
+---
+function player.motionResets() end
+
 --- A flame moved from an update lags a frame behind the torch; this does not.
 ---@param fn function fn(top, head, raise); nil to stop
 function player.onHeld(fn) end
