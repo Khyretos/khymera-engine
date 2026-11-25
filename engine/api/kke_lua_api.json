@@ -16284,8 +16284,8 @@
      "returns": [
       {
        "name": "model",
-       "type": "ModelId|nil",
-       "doc": "For spawn, clips, bounds..."
+       "type": "ModelId",
+       "doc": "For spawn, clips, bounds... (nil when not found: the reason, the second value, also goes to Problems)"
       },
       {
        "name": "reason",
@@ -21306,7 +21306,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:631"
+      "engine/src/modules/ScriptPrefabBodies.cpp:696"
      ],
      "stability": "stable"
     },
@@ -21327,7 +21327,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:636"
+      "engine/src/modules/ScriptPrefabBodies.cpp:701"
      ],
      "stability": "stable"
     },
@@ -24489,7 +24489,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:610"
+      "engine/src/modules/ScriptPrefabBodies.cpp:675"
      ],
      "stability": "stable"
     },
@@ -24516,7 +24516,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:557"
+      "engine/src/modules/ScriptPrefabBodies.cpp:622"
      ],
      "stability": "stable",
      "errors": [
@@ -24551,7 +24551,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:578"
+      "engine/src/modules/ScriptPrefabBodies.cpp:643"
      ],
      "stability": "stable",
      "errors": [
@@ -24581,7 +24581,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:564"
+      "engine/src/modules/ScriptPrefabBodies.cpp:629"
      ],
      "stability": "stable",
      "errors": [
@@ -24737,7 +24737,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:594"
+      "engine/src/modules/ScriptPrefabBodies.cpp:659"
      ],
      "stability": "stable",
      "errors": [
