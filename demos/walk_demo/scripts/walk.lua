@@ -288,7 +288,7 @@ local function makeVases()
   for _, id in ipairs(vases) do pcall(breakable.remove, id) end
   vases, vasesBroken = {}, {}
   for i, v in ipairs({ { 1.6, -24.5 }, { 2.2, -25.2 }, { 1.9, -26.0 } }) do
-    local id = breakable.box { pos = Vec(v[1], TOP + 0.35, v[2]), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 1, arm = 1, seed = i }
+    local id = breakable.box { pos = Vec(v[1], TOP + 0.35, v[2]), size = Vec(0.4, 0.7, 0.4), material = "stone", chunk = 0.14, strength = 1, arm = 1, seed = i, model = P.vase }
     vases[#vases + 1] = id
   end
 end

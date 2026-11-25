@@ -259,6 +259,7 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "src"));
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "CMakeLists.txt"));
+    EXPECT_TRUE(fs::exists(mine / "my_space_game" / ".kke" / "project.json")) << "New project makes .kke at once";
     {
         const kke::GameManifest m = kke::loadGameManifest((mine / "my_space_game").string());
         EXPECT_FALSE(m.wants("Player"));

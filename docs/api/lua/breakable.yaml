@@ -64,6 +64,7 @@ functions:
     fields:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "Where"}
     - {name: size, type: Vec, optional: true, default: "Vec(1, 1, 1)", doc: "Metres, each 0.02..20"}
+    - {name: model, type: integer, optional: true, doc: "An id from models.load: drawn as that model (fitted to size) while whole, as its pieces once broken; other players see the box"}
     - {name: material, type: string, optional: true, default: "\"stone\"", doc: "glass, stone, wood, ice or iron"}
     - {name: pattern, type: string, optional: true, doc: "How it cracks: shards, voronoi, splinters, radial or solid (default: the material's)"}
     - {name: chunk, type: number, optional: true, doc: "Piece size, metres (default: the material's)"}

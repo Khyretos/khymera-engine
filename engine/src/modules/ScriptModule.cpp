@@ -35,6 +35,7 @@
 #include "kke/ScriptClock.h"
 #include "kke/Hearing.h"
 #include "kke/ScriptBreakables.h"
+#include <stb_image.h>
 #include "kke/ScriptLevel.h"
 #include "kke/ScriptTerrain.h"
 #include "kke/ScriptVoxels.h"
@@ -354,6 +355,51 @@ void ScriptModule::init(Application& app) {
     if (world && !femfx) {
         m_rigidBreakables = std::make_unique<ScriptBreakables>(*world);
         m_rigidBreakables->bind(*m_vm);
+        // breakable.box{model=}: the model's triangles with the colour of its picture at each corner (a flat colour
+        // where it has no picture), centred on its bounds. Made once for each model.
+        m_rigidBreakables->modelLook = [this, models = app.getModule<ModelModule>(), cache = std::unordered_map<long long, std::shared_ptr<const BreakableLook>>()](long long id) mutable {
+            if (auto it = cache.find(id); it != cache.end()) return it->second;
+            const ModelData* data = models ? models->model(static_cast<ModelModule::ModelId>(id)) : nullptr;
+            if (!data) return std::shared_ptr<const BreakableLook>();
+            auto look = std::make_shared<BreakableLook>();
+            const glm::vec3 centre = (data->boundsMin + data->boundsMax) * 0.5f;
+            look->size = data->boundsMax - data->boundsMin;
+            std::unordered_map<uint32_t, std::vector<uint8_t>> pictures; // material -> RGBA
+            std::unordered_map<uint32_t, glm::ivec2> sizes;
+            for (const ModelMesh& m : data->meshes) {
+                if (m.skinned || m.indices.size() < 3) continue;
+                const uint32_t mat = std::min<uint32_t>(m.material, uint32_t(data->materials.size() ? data->materials.size() - 1 : 0));
+                const ModelMaterial* material = data->materials.empty() ? nullptr : &data->materials[mat];
+                if (material && !pictures.count(mat) && !material->albedoTexture.empty()) {
+                    int w = 0, h = 0, n = 0;
+                    if (stbi_uc* px = stbi_load(material->albedoTexture.c_str(), &w, &h, &n, 4)) {
+                        pictures[mat].assign(px, px + size_t(w) * size_t(h) * 4);
+                        sizes[mat] = { w, h };
+                        stbi_image_free(px);
+                    }
+                }
+                const glm::vec3 base = material ? material->baseColor : glm::vec3(0.6f);
+                for (uint32_t i : m.indices) {
+                    const ModelVertex& v = m.vertices[i];
+                    Vertex x{};
+                    x.position = v.position - centre;
+                    x.normal = v.normal;
+                    x.color = base;
+                    if (auto pic = pictures.find(mat); pic != pictures.end()) {
+                        const glm::ivec2 sz = sizes[mat];
+                        const float u = v.uv.x - std::floor(v.uv.x), t = v.uv.y - std::floor(v.uv.y);
+                        const int px = std::clamp(int(u * float(sz.x)), 0, sz.x - 1), py = std::clamp(int(t * float(sz.y)), 0, sz.y - 1);
+                        const uint8_t* c = &pic->second[(size_t(py) * size_t(sz.x) + size_t(px)) * 4];
+                        // sRGB bytes to the linear colour the soup draws with
+                        x.color = base * glm::vec3(std::pow(c[0] / 255.0f, 2.2f), std::pow(c[1] / 255.0f, 2.2f), std::pow(c[2] / 255.0f, 2.2f));
+                    }
+                    look->corners.push_back(x);
+                }
+            }
+            if (look->corners.empty()) return std::shared_ptr<const BreakableLook>();
+            cache[id] = look;
+            return std::shared_ptr<const BreakableLook>(look);
+        };
         bindRigidReplication();
     }
     // twod.* (ENG-F19): atlas images next to the scripts, then in the game's folder.

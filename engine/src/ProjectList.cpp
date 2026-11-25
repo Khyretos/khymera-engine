@@ -2,6 +2,7 @@
 #include "ProjectList.h"
 #include "kke/Platform.h"
 #include "kke/ProjectRegistry.h"
+#include "kke/ProjectHealth.h"
 
 #include "kke/RuntimeFolder.h"
 
@@ -700,6 +701,10 @@ bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& fold
         if (error) *error = "couldn't make " + (dir / ".kke").string() + ": " + why;
         return false;
     }
+    // .kke/ (the project's id, and an id for each of its files) exists from the first moment, not on first use.
+    project::HealthOptions ids;
+    ids.fix = true;
+    project::analyze(dir, ids);
     return true;
 }
 

@@ -300,11 +300,26 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         d.armSeconds = std::clamp(ScriptVM::fieldNumber(L, 1, "arm", 3.0f), 0.0f, 600.0f);
         d.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 1, 0));
         d.velocity = ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f));
+        // model = the id models.load gave: drawn instead of the box while it is whole, fitted to the box (the pieces
+        // are still the box's, once it breaks). Not sent to other players: they see the box.
+        std::shared_ptr<const BreakableLook> model;
+        lua_getfield(L, 1, "model");
+        if (!lua_isnil(L, -1)) {
+            if (!lua_isnumber(L, -1)) return luaL_error(L, "breakable.box: model must be the id models.load gave");
+            if (modelLook) model = modelLook(static_cast<long long>(lua_tointeger(L, -1)));
+            if (!model) return luaL_error(L, "breakable.box: model %d is not a loaded model", int(lua_tointeger(L, -1)));
+        }
+        lua_pop(L, 1);
         const uint32_t id = make(d, src);
         if (!id) {
             lua_pushnil(L);
             lua_pushstring(L, "the physics world is full");
             return 2;
+        }
+        if (model) {
+            Item& made = m_items.back();
+            made.model = model;
+            made.modelScale = d.size / glm::max(model->size, glm::vec3(1e-4f));
         }
         lua_pushinteger(L, lua_Integer(id));
         return 1;
@@ -505,7 +520,7 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     const uint32_t id = m_rigid.add(std::move(fracture), d.position, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), ro, standing ? glm::vec3(0.0f) : d.velocity);
     if (!id) return 0;
     // A standing one isn't offered to the network (the description doesn't carry it).
-    m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {}, false, look.name });
+    m_items.push_back({ id, source, look.color, look.glass, false, standing ? std::vector<uint8_t>{} : script_net::encode(d), 0, {}, false, look.name, nullptr, glm::vec3(1.0f) });
     offer(m_items.back());
     return id;
 }
@@ -834,11 +849,18 @@ unsigned ScriptBreakables::refreshMeshes() const {
         // pieces along it: the rest of a house keeps what it had.
         const bool split = im.version != version;
         im.version = version;
+        // A box with a model is its model while it is whole (one body), its pieces once it breaks.
+        const bool asModel = item.model && m_rigid.bodyCount(item.id) <= 1;
+        if (asModel != im.wasModel) {
+            im.wasModel = asModel;
+            std::fill(im.at.begin(), im.at.end(), glm::mat4(0.0f)); // everything drawn again
+            dirty = kAllLists;
+        }
         std::vector<uint8_t> openNow;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
             // Which list it is in now (none once it has gone).
             const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
-            const uint8_t list = bodyNow == RigidWorld::kNoBody ? kNoList
+            const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) ? kNoList
                                  : item.glass                  ? kGlassList
                                  : m_rigid.anchored(item.id, c) ? kHeldList
                                  : m_rigid.world().isActive(bodyNow) ? kLooseList
@@ -875,6 +897,16 @@ unsigned ScriptBreakables::refreshMeshes() const {
             const glm::vec3 color = from < item.chunkColors.size() ? item.chunkColors[from] : item.color;
             // Insides a little deeper than the outside, like a broken stone or plank.
             const glm::vec3 inside = color * 0.78f;
+            if (asModel) {
+                const glm::mat3 r(m);
+                for (const Vertex& k : item.model->corners) {
+                    Vertex x = k;
+                    x.position = glm::vec3(m * glm::vec4(k.position * item.modelScale, 1.0f));
+                    x.normal = glm::normalize(r * k.normal);
+                    mine.push_back(x);
+                }
+                continue;
+            }
             appendFaces(f->chunks[c].outerFaces, m, color, mine, scratch);
             const std::vector<glm::vec3>& cf = f->chunks[c].crackFaces;
             std::vector<glm::vec3> open;

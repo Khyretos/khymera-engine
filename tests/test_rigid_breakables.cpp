@@ -311,6 +311,44 @@ TEST(RigidBreakables, ABlastBreaksAndTheDebrisBudgetHolds) {
     EXPECT_EQ(br.debrisCount(), 0u);
 }
 
+TEST(ScriptBreakables, ABoxWithAModelIsDrawnAsItWhileWholeAndAsPiecesOnceBroken) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    kke::ScriptVM vm;
+    sb.bind(vm);
+    auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
+    EXPECT_FALSE(vm.runString("breakable.box{ model = 7 }", "level.lua")) << "no resolver, no model";
+    auto vase = std::make_shared<kke::BreakableLook>();
+    for (glm::vec3 p : { glm::vec3(-0.2f, -0.35f, 0), glm::vec3(0.2f, -0.35f, 0), glm::vec3(0, 0.35f, 0) }) {
+        kke::Vertex x{};
+        x.position = p;
+        x.normal = { 0, 0, 1 };
+        x.color = { 0.9f, 0.2f, 0.1f };
+        vase->corners.push_back(x);
+    }
+    vase->size = { 0.4f, 0.7f, 0.0001f };
+    sb.modelLook = [vase](long long id) { return id == 7 ? vase : nullptr; };
+    ASSERT_TRUE(vm.runString("v = breakable.box{ pos = Vec(0, 0.35, 0), size = Vec(0.4, 0.7, 0.4), material = 'stone', arm = 0.2, model = 7 }", "level.lua")) << err();
+    std::vector<kke::Vertex> v, gv;
+    std::vector<uint32_t> idx, gidx;
+    sb.appendMeshes(v, idx, gv, gidx);
+    ASSERT_EQ(idx.size(), 3u) << "the model's one triangle, not the box's faces";
+    EXPECT_FLOAT_EQ(v.front().color.x, 0.9f);
+    // The ball arrives once the vase is armed; it breaks, and the box's pieces are drawn in the model's place.
+    ball(w, glm::vec3(0.0f, 0.4f, -8.0f), glm::vec3(0.0f, 0.0f, 25.0f), 20.0f);
+    for (int i = 0; i < 120; ++i) {
+        w.step(1.0f / 60.0f);
+        sb.update(1.0f / 60.0f, w.takeContacts());
+    }
+    ASSERT_TRUE(vm.runString("assert(breakable.broken(v))", "level.lua")) << err();
+    v.clear();
+    idx.clear();
+    sb.appendMeshes(v, idx, gv, gidx);
+    EXPECT_GT(idx.size(), 3u);
+    for (const kke::Vertex& x : v) EXPECT_NE(x.color.x, 0.9f) << "the model is gone once the vase has broken";
+}
+
 TEST(ScriptBreakables, LuaWallsBreakAndDrawTheirInsides) {
     kke::RigidWorld w(single());
     ground(w);

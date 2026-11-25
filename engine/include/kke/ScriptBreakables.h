@@ -29,8 +29,18 @@ class ScriptVM;
 // is described (script_net::RigidBoxSpawn) and onMade is asked for its
 // network id; a client builds the host's with make(), and NetModule keeps
 // the pieces the same (rigid() is a net::BreakableLink).
+// What breakable.box{ model = id } draws while the box is whole: the model's triangles (one entry per corner, three to a
+// triangle) in model space, centred on the middle of its bounds, with the colour of its picture at each corner.
+struct BreakableLook {
+    std::vector<Vertex> corners;
+    glm::vec3 size{1.0f}; // the model's bounds
+};
+
+// breakable.* on Jolt: the boxes, their pieces and how they are drawn (see the notes above BreakableLook).
 class ScriptBreakables {
 public:
+    // Set by ScriptModule: the look of a model by the id models.load gave (null when there is no such model).
+    std::function<std::shared_ptr<const BreakableLook>(long long)> modelLook;
     explicit ScriptBreakables(RigidWorld& world);
     ~ScriptBreakables();
     ScriptBreakables(const ScriptBreakables&) = delete;
@@ -134,6 +144,8 @@ private:
         std::vector<glm::vec3> chunkColors; // breakable.structure: per piece (its material's)
         bool crumbs = false;                 // made by crumble(): goes when its last piece has
         std::string material;                // breakable.box's look name (materialOf)
+        std::shared_ptr<const BreakableLook> model; // drawn instead of the box while it is whole (breakable.box{model=})
+        glm::vec3 modelScale{1.0f};                // fits the model's bounds to the box
     };
     void offer(Item& item);
     RigidBreakables m_rigid;
@@ -149,6 +161,7 @@ private:
         std::vector<std::vector<Vertex>> verts;
         std::vector<uint64_t> open; // per piece: hash of which crack faces were open
         std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
+        bool wasModel = false;      // the whole box was drawn as its model last time
     };
     mutable std::unordered_map<uint32_t, ItemMesh> m_meshes;
     struct Drawn {
