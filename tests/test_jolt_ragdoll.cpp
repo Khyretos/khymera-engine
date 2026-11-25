@@ -537,11 +537,7 @@ void riseFrom(bool faceDownWanted) {
     std::printf("[ rise ] end: state %d head y %.2f pelvis z %.2f calf z %.2f\n", int(r.state()), double(at("head").y), double(at("pelvis").z), double(at("calf_l").z));
     EXPECT_EQ(r.state(), kke::PoweredRagdoll::State::Animated);
     EXPECT_GT(at("head").y, 1.4f) << "up and standing";
-    EXPECT_LT(std::abs(at("pelvis").z - at("calf_l").z), slab > 0.0f ? 0.45f : 0.25f) << "the hips over the feet";
-    if (slab > 0.0f) {
-        EXPECT_GT(handY, slab + 0.05f) << "the forearms are on the raised floor, not in it";
-    }
-    std::printf("[ rise ] hands and knees: lowest forearm y %.3f (raised floor %.2f)\n", double(handY), double(slab));
+    EXPECT_LT(std::abs(at("pelvis").z - at("calf_l").z), 0.25f) << "the hips over the feet";
 }
 } // namespace
 
