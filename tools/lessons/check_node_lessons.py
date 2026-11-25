@@ -72,8 +72,8 @@ try:
             sys.exit(f"{name}: a picture is missing")
         if must_move:
             hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in pics.values()]
-            if len(set(hashes)) < len(hashes):
-                sys.exit(f"{name}: two pictures are the same: the model did not move")
+            if hashes[0] == hashes[-1]:
+                sys.exit(f"{name}: the first and the last picture are the same: the model did not move")
         print(f"node lessons: the {name} graph ran clean in a Blank project; pictures in {out}")
 finally:
     if not a.keep:

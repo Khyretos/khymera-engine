@@ -292,6 +292,15 @@ Now the wires for **the red bean**. Drag from a pin to another pin. A pin that c
 
 `tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with **D** held and **Space** pressed twice, and fails on an error or when the pictures do not change. Looked at on 2026-11-25:
 
+![frame 120: a brick floor on a slate-blue background; the green bean runs towards the red bean, `Coins: 3` in the top left, two coin discs still ahead; Kenney's credit at the bottom left](lessons-media/lesson-n3-side-1.jpg)
+*frame 120: a brick floor on a slate-blue background; the green bean runs towards the red bean, `Coins: 3` in the top left, two coin discs still ahead; Kenney's credit at the bottom left*
+
+![frame 500: `Coins: 5`, all five coins taken; the camera has followed the bean along the floor to the red bean at the far end](lessons-media/lesson-n3-side-2.jpg)
+*frame 500: `Coins: 5`, all five coins taken; the camera has followed the bean along the floor to the red bean at the far end*
+
+![frame 880: the bean stands next to the red bean at the end of the chamber, `Coins: 5`; nothing moves because the key presses ended](lessons-media/lesson-n3-side-3.jpg)
+*frame 880: the bean stands next to the red bean at the end of the chamber, `Coins: 5`; nothing moves because the key presses ended*
+
 ## What each node does, in plain words
 
 The words in the third column are the node's own tooltip in the editor.

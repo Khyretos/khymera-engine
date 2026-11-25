@@ -251,11 +251,11 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 
 `tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The headless key presses move the hero only a little each, so the pictures show the hero part way along the coin line, not the door; **the rules themselves (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:
 
-![frame 600: the room seen from above while the camera settles; the dark door at the top, the mannequin among the yellow coins](lessons-media/lesson-n2-room-1.jpg)
-*frame 600: the room seen from above while the camera settles; the dark door at the top, the mannequin among the yellow coins*
+![frame 600: the room seen from above while the camera is still swinging round; `Coins: 2` in the top left on one line, the dark door at the top, two coins gone and three left, the mannequin beside them](lessons-media/lesson-n2-room-1.jpg)
+*frame 600: the room seen from above while the camera is still swinging round; `Coins: 2` in the top left on one line, the dark door at the top, two coins gone and three left, the mannequin beside them*
 
-![frame 1400: the camera 8 metres above the hero; `Coins: 3` in the top left, three of the five coin balls gone, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor](lessons-media/lesson-n2-room-2.jpg)
-*frame 1400: the camera 8 metres above the hero; `Coins: 3` in the top left, three of the five coin balls gone, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor*
+![frame 1400: the camera 8 metres above the hero; `Coins: 2` in the top left, two of the five coin balls gone and three left, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor](lessons-media/lesson-n2-room-2.jpg)
+*frame 1400: the camera 8 metres above the hero; `Coins: 2` in the top left, two of the five coin balls gone and three left, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor*
 
 ## What each node does, in plain words
 

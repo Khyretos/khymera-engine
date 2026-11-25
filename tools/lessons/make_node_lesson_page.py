@@ -292,8 +292,8 @@ N2 = dict(
     play="A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.",
     run="`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The headless key presses move the hero only a little each, so the pictures show the hero part way along the coin line, not the door; **the rules themselves (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:",
     pictures=[
-        ("lesson-n2-room-1", "frame 600: the room seen from above while the camera settles; the dark door at the top, the mannequin among the yellow coins"),
-        ("lesson-n2-room-2", "frame 1400: the camera 8 metres above the hero; `Coins: 3` in the top left, three of the five coin balls gone, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor"),
+        ("lesson-n2-room-1", "frame 600: the room seen from above while the camera is still swinging round; `Coins: 2` in the top left on one line, the dark door at the top, two coins gone and three left, the mannequin beside them"),
+        ("lesson-n2-room-2", "frame 1400: the camera 8 metres above the hero; `Coins: 2` in the top left, two of the five coin balls gone and three left, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor"),
     ],
     read=[
         "- The first chain is `start1()`: `node.makeBox(...)` for the floor, the walls and the door; `node.listAdd(node.newList(), ...)` builds the coin list one place at a time; `remember(me, \"coins\", ...)` keeps it; the `for _, it21 in ipairs(...)` loop is **For each**.",
@@ -357,7 +357,11 @@ N3 = dict(
     },
     play="The brick chamber appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.",
     run="`tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with **D** held and **Space** pressed twice, and fails on an error or when the pictures do not change. Looked at on 2026-11-25:",
-    pictures=[],
+    pictures=[
+        ("lesson-n3-side-1", "frame 120: a brick floor on a slate-blue background; the green bean runs towards the red bean, `Coins: 3` in the top left, two coin discs still ahead; Kenney's credit at the bottom left"),
+        ("lesson-n3-side-2", "frame 500: `Coins: 5`, all five coins taken; the camera has followed the bean along the floor to the red bean at the far end"),
+        ("lesson-n3-side-3", "frame 880: the bean stands next to the red bean at the end of the chamber, `Coins: 5`; nothing moves because the key presses ended"),
+    ],
     read=[
         "- `node.twodAtlas(...)` is **Load a sprite sheet**, `node.twodBody(pos, size, solid)` is **Make a 2D body**, `node.twodSprite(...)` is **Show a sprite**; they give back numbers that the graph remembers.",
         "- `node.twodRun(body, speed)` is **Run with a body**: it only sets the sideways speed and leaves falling alone. `node.twodJump(body, 9)` is **Jump with a body**: it does nothing in the air.",
