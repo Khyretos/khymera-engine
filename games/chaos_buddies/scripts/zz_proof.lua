@@ -45,7 +45,7 @@ if mode == "hammer" then
   local out = base.gate.out
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 1.5
-  local t0, step, nextSwing = kke.time(), 0, 0
+  local t0, step, nextSwing, swings = kke.time(), 0, 0, 0
   -- the hole is open: stop swinging (PC MVP26: it kept swinging at the hole)
   hook.Add("CbWallBurst", "cb.proof.hammer", function() step = 9; print("proof hammer: the wall burst, done") end)
   -- a work lamp over the spot (PC MVP26: under the PC's sky even the sunniest
@@ -67,8 +67,12 @@ if mode == "hammer" then
         step, nextSwing = 2, kke.time() + 0.6
       end
     elseif step == 2 and kke.time() >= nextSwing then
-      shared.cb.useHeld("p1")
-      nextSwing = kke.time() + 1.4
+      -- KKE_OPTION_SWING=overhead: every swing is the alt fire's overhead one; =both: they take turns
+      local how = kke.option and kke.option("swing") or nil
+      swings = swings + 1
+      local over = how == "overhead" or (how == "both" and swings % 2 == 0)
+      if not (over and shared.cb.altFire and shared.cb.altFire("p1")) then shared.cb.useHeld("p1") end
+      nextSwing = kke.time() + 1.6
     end
   end)
   print("zz_proof.lua: hammer proof")
