@@ -5,6 +5,18 @@
 twod.pixelsPerUnit(32)                          -- a tile's diamond is 64 screen pixels wide: Kenney's 64 pixel tiles are drawn 1 to 1 across
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
 
+-- The game's settings: tick boxes and sliders in the editor (click the game's row at the top of the scene tree; the
+-- Inspector shows them). Each is read where it is used, so a change shows at once; tuning.json keeps them.
+local function settings()
+  return {
+    sword = tune.flag("weapons.sword", true, "Sword", "The hero can carry and swing the sword (key 1)."),
+    bow = tune.flag("weapons.bow", true, "Bow", "The hero can shoot arrows with the bow (key 2)."),
+    speed = tune.number("speed", 4, 1, 12, "Walk speed", "How many tiles a second the hero walks."),
+    chase = tune.number("enemies.speed", 1.4, 0, 5, "Red bean speed", "How many tiles a second a red bean walks towards the hero (0: they stand still)."),
+  }
+end
+settings()                                      -- declared now, so the editor lists them before a dungeon is made
+
 local waiting                                   -- the note, once it is on screen; a title menu never shows it (it is opened by a game frame)
 local function waitingNote() return ui.open([[<rml><head><style>body { width: 100%; height: 100%; font-family: Noto Sans; }</style></head><body><div style="position: absolute; display: block; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
   No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Isometric and press Make dungeon.</div></body></rml>]]) end
@@ -23,7 +35,8 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   local hero = twod.body { pos = d.start, size = Vec(0.7, 0.7), gravity = 0 }
   local heroSprite = twod.sprite { atlas = "hero", pos = screen(d.start), size = Vec(0, 1.5), z = 3 }
   local hand = twod.sprite { atlas = "hand", pos = screen(d.start), size = Vec(0, 0.45), z = 5 }
-  local weapons = { { name = "Sword", atlas = "sword", size = Vec(0, 1.1) }, { name = "Bow", atlas = "bow", size = Vec(0, 1.5) } }
+  local weapons = { { name = "Sword", atlas = "sword", size = Vec(0, 1.1), setting = "sword", key = "1" },
+                   { name = "Bow", atlas = "bow", size = Vec(0, 1.5), setting = "bow", key = "2" } }
   for i, w in ipairs(weapons) do
     w.sprite = twod.sprite { atlas = w.atlas, pos = screen(d.start), size = w.size, z = 4 }
     twod.set(w.sprite, { visible = i == 1 })
@@ -63,7 +76,6 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   <div id="credit">Art: Kenney (kenney.nl), CC0</div>
 </body></rml>]])
 
-  local speed = 4
   local facing = Vec(1, 0)                      -- which way the hero looks, on the flat grid
   local swing, won, hint = 0, false, 0
   local arrows = {}
@@ -81,6 +93,8 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   end
 
   hook.Add("Tick", "dungeon_game", function(dt)
+    local s = settings()                        -- the editor's tick boxes and sliders, as they are now
+    local speed = s.speed
     local want = Vec(0, 0)
     if input.held("move.left") then want.x = want.x - 1 end
     if input.held("move.right") then want.x = want.x + 1 end
@@ -88,13 +102,16 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     if input.held("move.up") then want.y = want.y + 1 end
     if want:length() > 0 then want = want:normalized(); facing = want end
     if not won then twod.velocity(hero, want.x * speed, want.y * speed) else twod.velocity(hero, 0, 0) end
-    if input.pressed("weapon.sword") then current = 1 elseif input.pressed("weapon.bow") then current = 2 end
-    for i, w in ipairs(weapons) do twod.set(w.sprite, { visible = i == current }) end
+    if input.pressed("weapon.sword") and s.sword then current = 1 elseif input.pressed("weapon.bow") and s.bow then current = 2 end
+    -- A weapon switched off in the settings can't be in hand: the next one that is on, or none.
+    if current and not s[weapons[current].setting] then current = nil end
+    if not current then for i, x in ipairs(weapons) do if s[x.setting] then current = i; break end end end
+    for i, x in ipairs(weapons) do twod.set(x.sprite, { visible = i == current }) end
 
     local hx, hy = twod.position(hero)
     local hp = Vec(hx, hy)
     twod.set(heroSprite, { pos = screen(hp) })
-    if input.pressed("weapon.attack") and swing <= 0 and not won then
+    if current and input.pressed("weapon.attack") and swing <= 0 and not won then
       swing = 0.3
       if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 2.2), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.0 } end
     end
@@ -102,9 +119,9 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     if swing > 0 then swing = swing - dt end
     local handAt = hp + facing * 0.6
     twod.set(hand, { pos = screen(handAt) })
-    local w = weapons[current]
+    local w = current and weapons[current]
     local swingAngle = (current == 1 and swing > 0) and (1.2 - 2.4 * t) or 0
-    twod.set(w.sprite, { pos = screen(hp + facing * 0.95), rotation = drawnAngle(hp, facing) + swingAngle })
+    if w then twod.set(w.sprite, { pos = screen(hp + facing * 0.95), rotation = drawnAngle(hp, facing) + swingAngle }) end
 
     for _, e in ipairs(enemies) do
       if e.alive then
@@ -115,7 +132,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
         for _, a in ipairs(arrows) do if near(a.pos, ep, 0.55) then beat(e); a.life = 0 end end
         if e.alive and near(hp, ep, 5) and not near(hp, ep, 0.8) then
           local to = (hp - ep):normalized()
-          twod.velocity(e.body, to.x * 1.4, to.y * 1.4)
+          twod.velocity(e.body, to.x * s.chase, to.y * s.chase)
         else
           twod.velocity(e.body, 0, 0)
         end
@@ -136,7 +153,11 @@ local function start(d)                         -- d: the dungeon: start, exit, 
 
     local left = 0
     for _, e in ipairs(enemies) do if e.alive then left = left + 1 end end
-    ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, J attack)   coins " .. got .. "/" .. totalCoins .. "   red beans left " .. left)
+    local keys = {}
+    for _, x in ipairs(weapons) do if s[x.setting] then keys[#keys + 1] = x.key .. " " .. x.name:lower() end end
+    if w then keys[#keys + 1] = "J attack" end
+    ui.text(hud, "top", (w and (w.name .. " in hand") or "No weapon") .. (#keys > 0 and (" (" .. table.concat(keys, ", ") .. ")") or "")
+      .. "   coins " .. got .. "/" .. totalCoins .. "   red beans left " .. left)
     -- The door only opens with every coin: with fewer, the note says how many are missing and E shows a short hint.
     local missing = totalCoins - got
     if atExit and input.pressed("use.exit") then
