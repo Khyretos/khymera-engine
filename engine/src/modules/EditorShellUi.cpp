@@ -443,16 +443,21 @@ bool EditorModule::runCommand(const std::string& id) {
         return true;
     }
     // "project.makekit=my_game:2d_base": the Start screen's New project with that starter kit ("blank", "3d_base", "2d_base" ...): the same
-    // projects::makeIn the dialog calls, into the repository's games/ (tests and pictures; an empty kit is "blank").
+    // projects::makeIn the dialog calls, into the same folder the dialog offers first (the launcher's first project folder, else My projects;
+    // never the program's own files), (tests and pictures; an empty kit is "blank").
     if (id.rfind("project.makekit=", 0) == 0) {
         const std::string arg = id.substr(16);
         const size_t colon = arg.find(':');
         const std::string slug = arg.substr(0, colon), kit = colon == std::string::npos ? std::string() : arg.substr(colon + 1);
         const std::filesystem::path repo = projects::findRepo(programsRoot());
+        const projects::LauncherPrefs prefs = projects::readLauncher(editor::prefsPath().parent_path() / "launcher.json", repo);
+        const std::filesystem::path where = prefs.folders.empty() ? projects::myProjectsFolder() : prefs.folders.front();
         std::string why;
-        if (repo.empty() || !projects::makeIn(repo, repo / "games", slug, std::string(), kit, &why))
-            log::get("Editor")->error("project.makekit={}: {}", arg, repo.empty() ? std::string("no source folder next to this program") : why);
-        else log::get("Editor")->info("project.makekit: made games/{} from the {} kit", slug, kit.empty() ? "blank" : kit);
+        std::error_code ec;
+        std::filesystem::create_directories(where, ec);
+        if (!projects::makeIn(repo, where, slug, std::string(), kit, &why))
+            log::get("Editor")->error("project.makekit={}: {}", arg, why);
+        else log::get("Editor")->info("project.makekit: made {} from the {} kit", (where / slug).string(), kit.empty() ? "blank" : kit);
         return true;
     }
     // "export.open": File > Export Game, left open to look at (tests and pictures, EditorExportUi.cpp).
