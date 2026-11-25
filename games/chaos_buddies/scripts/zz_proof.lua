@@ -226,12 +226,15 @@ if mode == "c4throw" then
     elseif step == 2 and now >= 7 then
       step = 3; shared.cb.detonate("p1")
     elseif step == 3 and now >= 10 and kke.option and kke.option("walk") == "1" then
-      -- KKE_OPTION_WALK=1 (TASKS 1.36): walk through the hole over the broken pieces; the feet's
-      -- height is logged (they rise on a piece when the debris is solid to people)
-      if now < 16 then
-        local to = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 - player.position()
-        to = Vec(to.x, 0, to.z)
-        player.steer(to:length() > 0.3 and to:normalized() or out * -1)
+      -- KKE_OPTION_WALK=1 (TASKS 1.36): walk through the hole over the broken pieces and on 4 m out
+      -- the other side (the rubble thread: stopping in the hole and turning on the spot swung the
+      -- legs through the pieces); the feet's height is logged (they rise on a piece when the
+      -- debris is solid to people)
+      local past = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 - out * 4
+      local to = past - player.position()
+      to = Vec(to.x, 0, to.z)
+      if now < 20 and to:length() > 0.3 then
+        player.steer(to:normalized())
         if math.floor(now * 4) ~= math.floor((now - 1 / 60) * 4) then
           local p = player.position()
           print(string.format("proof c4throw: walking over the rubble, feet at %.2f %.2f %.2f", p.x, p.y, p.z))
