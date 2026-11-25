@@ -292,6 +292,9 @@ void InputModule::init(Application& app) {
     }
     m_animateVirtual = dev::flag("KKE_VIRTUAL_INPUT_ANIMATE");
     if (const char* v = dev::env("KKE_VIRTUAL_PAD_SCRIPT"); v && *v) {
+        // A script needs a pad to play on: with none attached, attach one rather than silently doing nothing.
+        const bool havePad = std::any_of(m_virtual.begin(), m_virtual.end(), [](const Virtual& d) { return d.pad; });
+        if (!havePad && dev::env("KKE_VIRTUAL_INPUT_LATE") == nullptr) attachVirtualDevices("pad");
         std::string spec = v;
         size_t start = 0;
         while (start <= spec.size()) {
@@ -397,7 +400,13 @@ void InputModule::playPadScript(double now) {
     VirtualPad* pad = nullptr;
     for (const Virtual& v : m_virtual)
         if (v.pad && v.device) { pad = v.device.get(); break; }
-    if (!pad) return;
+    if (!pad) {
+        if (!m_padScriptWarned && now > 1.0) {
+            m_padScriptWarned = true;
+            log::get(name())->warn("KKE_VIRTUAL_PAD_SCRIPT: no virtual gamepad is attached (it needs /dev/uinput), so the script does nothing");
+        }
+        return;
+    }
     for (auto it = m_padReleases.begin(); it != m_padReleases.end();) {
         if (now >= it->first) {
             pad->setButton(static_cast<kke::PadButton>(it->second), false);

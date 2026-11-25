@@ -186,6 +186,10 @@ public:
     static void mirrorKeyboard(InputMap& m);
     static int mirrorScancode(int scancode);
 
+    // How long a scripted button tap holds the button (s). Short on purpose: interact on pad Y is a Tap (under 0.35 s), and a
+    // slow frame (a scene loading) lengthens the hold by one frame.
+    static constexpr double kScriptTapSeconds = 0.1;
+
     // Virtual devices (SDL virtual joysticks) for testing without
     // hardware: KKE_VIRTUAL_INPUT=hosas,pad attaches two identical flight
     // sticks and a gamepad with gyro (pad,pad,pad: three gamepads, for
@@ -194,7 +198,7 @@ public:
     // (hot-plugging: "controller connected" prompts);
     // KKE_VIRTUAL_PAD_SCRIPT="3:back,3.6:dpad_down,4:leftx=1,5:leftx=0"
     // plays presses on the first virtual pad (<seconds>:<button> taps it
-    // for 0.3 s, <seconds>:<button>*<hold> holds it that long;
+    // for 0.1 s, <seconds>:<button>*<hold> holds it that long;
     // <seconds>:<axis>=<value> sets leftx, lefty, rightx,
     // righty, lt or rt until
     // the next change): driving a game's menus and controls headless.
@@ -221,7 +225,8 @@ private:
     void defineUiActions(InputMap& m);
     void animateVirtualDevices(float t);
     void playPadScript(double now);
-    struct PadStep { double at = 0.0; int button = -1, axis = -1; float value = 0.0f, hold = 0.3f; };
+    struct PadStep { double at = 0.0; int button = -1, axis = -1; float value = 0.0f, hold = float(kScriptTapSeconds); };
+    bool m_padScriptWarned = false;
     std::vector<PadStep> m_padScript; // KKE_VIRTUAL_PAD_SCRIPT, in time order
     std::vector<std::pair<double, int>> m_padReleases; // (time, button) of scripted taps
     // KKE_VIRTUAL_TOUCH_SCRIPT: fingers pushed as SDL events.

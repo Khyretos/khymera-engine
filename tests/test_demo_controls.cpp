@@ -294,6 +294,30 @@ TEST(DemoControls, AuditFindsTwoActionsOnOneButton) {
     EXPECT_TRUE(dc::audit(r.m).empty());
 }
 
+// KKE_VIRTUAL_PAD_SCRIPT taps Y for kScriptTap seconds. Interact on Y is a tap (a hold of a second resets), so
+// a scripted tap must still be one when the game runs at 10 frames a second (a scene loading, a busy PC).
+TEST(DemoControls, ScriptedYTapInteractsOnSlowFrames) {
+    for (double dt : { 1.0 / 60.0, 1.0 / 20.0, 1.0 / 10.0, 1.0 / 5.0 }) {
+        Rig r;
+        bool fired = false, released = false;
+        double release = 0.0;
+        for (int i = 0; i < 40; ++i) {
+            // As InputModule::playPadScript: the press at the start of a frame, the release on the first frame at or after the hold.
+            if (i == 0) {
+                r.pad(SDL_GAMEPAD_BUTTON_NORTH, true);
+                release = r.t + dt + kke::InputModule::kScriptTapSeconds;
+            } else if (!released && r.t + dt >= release) {
+                r.pad(SDL_GAMEPAD_BUTTON_NORTH, false);
+                released = true;
+            }
+            r.t += dt;
+            r.m.update(r.st, r.t);
+            fired = fired || r.m.pressed("interact");
+        }
+        EXPECT_TRUE(fired) << "frame time " << dt;
+    }
+}
+
 TEST(DemoControls, AuditFindsAChordOnTheSprintKey) {
     Rig r;
     r.m.defineAction({ "water.back", "Back", "Water" });
