@@ -1,1 +1,1 @@
-error G004: "fast" is not a number (B)
+error G004: "fast" is not a number (Speed)

@@ -16,41 +16,55 @@ local function start1() -- When the game starts
   local n16 = node.listAdd(n14, Vec(0, 0.4, 0)) -- Add to a list
   local n18 = node.listAdd(n16, Vec(0, 0.4, -0.6)) -- Add to a list
   remember(me, "coins", n18) -- Remember
-  for _, it21 in ipairs(recall(me, "coins", 0) or {}) do -- For each
-    local n22 = node.makeBall(it21, 0.25, Vec(1, 0.8, 0.1), true) -- Make a ball
+  remember(me, "balls", node.newList()) -- Remember
+  for _, it24 in ipairs(recall(me, "coins", 0) or {}) do -- For each
+    local n25 = node.makeBall(it24, 0.25, Vec(1, 0.8, 0.1), true) -- Make a ball
+    local n26 = node.listAdd(recall(me, "balls", 0), n25) -- Add to a list
   end
-  local n23 = node.loadModel("assets/animations/UAL1_Standard.fbx") -- Load a model
-  local n24 = node.showModel(n23, Vec(0, 0, 2.5), 0) -- Show a model
-  remember(me, "man", n24) -- Remember
+  local n27 = node.loadModel("assets/animations/UAL1_Standard.fbx") -- Load a model
+  local n28 = node.showModel(n27, Vec(0, 0, 2.5), 0) -- Show a model
+  remember(me, "man", n28) -- Remember
 end
-hook.Add("Think", "graph:Dungeon#26", function(dt) local e26 = { dt = dt } -- Every frame
-  node.moveModel(recall(me, "man", 0), (node.modelPosition(recall(me, "man", 0)) + (node.walkDirection() * (e26.dt * 3))), node.walkDirection()) -- Move a model
+hook.Add("Think", "graph:Dungeon#30", function(dt) local e30 = { dt = dt } -- Every frame
+  node.walkModel(recall(me, "man", 0), node.walkDirection(), 3, e30.dt) -- Walk a model on the ground
   if (node.length(node.walkDirection()) > 0.1) then -- If
     node.playClip(recall(me, "man", 0), "Walk_Loop", true) -- Play animation
     node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
-    for i42 = 1, math.min(1000, math.floor(5)) do -- Do it again
-      if (((node.listGet(recall(me, "coins", 0), i42) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i42)), 0) == 0)) then -- If
-        remember(me, ("c" .. tostring(i42)), 1) -- Remember
+    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+    for i46 = 1, math.min(1000, math.floor(5)) do -- Do it again
+      if (((node.listGet(recall(me, "coins", 0), i46) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i46)), 0) == 0)) then -- If
+        remember(me, ("c" .. tostring(i46)), 1) -- Remember
+        node.removeBody(node.listGet(recall(me, "balls", 0), i46)) -- Remove a box or ball
         remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
       else
       end
     end
-    if ((node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) and (recall(me, "got", 0) > 4.5)) then -- If
-      local n64 = node.makeBall(Vec(0, 2.2, -2.6), 1, Vec(0.2, 0.9, 0.3), false) -- Make a ball
+    if (node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) then -- If
+      if (recall(me, "got", 0) > 4.5) then -- If
+        node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+      else
+        node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+      end
     else
     end
   else
     node.playClip(recall(me, "man", 0), "Idle_Loop", true) -- Play animation
     node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
-    for i42 = 1, math.min(1000, math.floor(5)) do -- Do it again
-      if (((node.listGet(recall(me, "coins", 0), i42) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i42)), 0) == 0)) then -- If
-        remember(me, ("c" .. tostring(i42)), 1) -- Remember
+    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+    for i46 = 1, math.min(1000, math.floor(5)) do -- Do it again
+      if (((node.listGet(recall(me, "coins", 0), i46) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i46)), 0) == 0)) then -- If
+        remember(me, ("c" .. tostring(i46)), 1) -- Remember
+        node.removeBody(node.listGet(recall(me, "balls", 0), i46)) -- Remove a box or ball
         remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
       else
       end
     end
-    if ((node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) and (recall(me, "got", 0) > 4.5)) then -- If
-      local n64 = node.makeBall(Vec(0, 2.2, -2.6), 1, Vec(0.2, 0.9, 0.3), false) -- Make a ball
+    if (node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) then -- If
+      if (recall(me, "got", 0) > 4.5) then -- If
+        node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+      else
+        node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+      end
     else
     end
   end

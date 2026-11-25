@@ -63,7 +63,7 @@ struct Lesson {
 // the every-frame chain.
 struct Walk : Lesson {
     int start = 0, floor = 0, again = 0, step = 0, load = 0, show = 0, remember = 0;
-    int think = 0, man = 0, walk = 0, stepLen = 0, stepVec = 0, where = 0, next = 0, move = 0;
+    int think = 0, man = 0, walk = 0, move = 0;
     int len = 0, moving = 0, branch = 0, playWalk = 0, playIdle = 0, follow = 0;
 };
 
@@ -108,21 +108,11 @@ Walk build(const NodeLibrary& l) {
     w.think = w.node(l, "Every frame");
     w.man = w.node(l, "Remembered", { { "name", "man" } }, "the model");
     w.walk = w.node(l, "Walk direction (W A S D)");
-    w.stepLen = w.node(l, "Times", { { "b", "3" } }, "metres this frame");
-    w.stepVec = w.node(l, "Times", {}, "the step to take");
-    w.where = w.node(l, "Where is the model");
-    w.next = w.node(l, "Add");
-    w.move = w.node(l, "Move a model");
-    w.wire(l, w.think, "dt", w.stepLen, "a");
-    w.wire(l, w.walk, "direction", w.stepVec, "a");
-    w.wire(l, w.stepLen, "result", w.stepVec, "b");
-    w.wire(l, w.man, "value", w.where, "instance");
-    w.wire(l, w.where, "pos", w.next, "a");
-    w.wire(l, w.stepVec, "result", w.next, "b");
+    w.move = w.node(l, "Walk a model on the ground", { { "speed", "3" } }, "the mannequin");
     w.wire(l, w.think, ">", w.move, ">");
     w.wire(l, w.man, "value", w.move, "instance");
-    w.wire(l, w.next, "sum", w.move, "pos");
-    w.wire(l, w.walk, "direction", w.move, "facing");
+    w.wire(l, w.walk, "direction", w.move, "dir");
+    w.wire(l, w.think, "dt", w.move, "dt");
 
     w.part = "Animation and camera";
     w.len = w.node(l, "Length of a place");
@@ -149,7 +139,7 @@ Walk build(const NodeLibrary& l) {
 // touched, a door that needs all five and the key E. What the nodes can not do yet is said on the page (no 2D, no text on screen,
 // no way to remove a coin or stop at a wall).
 struct TopDown : Lesson {
-    int start = 0, think = 0, cam = 0, again = 0, both2 = 0, signal = 0;
+    int start = 0, think = 0, cam = 0, hud = 0, again = 0, both1 = 0, won = 0;
 };
 
 TopDown buildTopDown(const NodeLibrary& l) {
@@ -185,12 +175,21 @@ TopDown buildTopDown(const NodeLibrary& l) {
     chain(keepCoins);
     t.wire(l, last, "list", keepCoins, "value");
     const int coinList = t.node(l, "Remembered", { { "name", "coins" } }, "the coin list");
+    const int ballList = t.node(l, "A new empty list", {}, "the coin balls");
+    const int keepBalls = t.node(l, "Remember", { { "name", "balls" } }, "the coin balls");
+    chain(keepBalls);
+    t.wire(l, ballList, "list", keepBalls, "value");
+    const int ballsHere = t.node(l, "Remembered", { { "name", "balls" } }, "the coin balls");
     const int each = t.node(l, "For each", {}, "every coin");
     t.wire(l, coinList, "value", each, "list");
     chain(each);
     const int ball = t.node(l, "Make a ball", { { "radius", "0.25" }, { "color", "1 0.8 0.1" }, { "fixed", "yes" } }, "a coin");
     t.wire(l, each, "each", ball, ">");
     t.wire(l, each, "item", ball, "pos");
+    const int keepBall = t.node(l, "Add to a list", {}, "keep the ball");
+    t.wire(l, ballsHere, "value", keepBall, "list");
+    t.wire(l, ball, "body", keepBall, "item");
+    t.wire(l, ball, ">", keepBall, ">");
     // The hero.
     const int load = t.node(l, "Load a model");
     t.wire(l, each, "done", load, ">");
@@ -205,21 +204,13 @@ TopDown buildTopDown(const NodeLibrary& l) {
     t.think = t.node(l, "Every frame");
     const int man = t.node(l, "Remembered", { { "name", "man" } }, "the hero");
     const int walk = t.node(l, "Walk direction (W A S D)");
-    const int metres = t.node(l, "Times", { { "b", "3" } }, "metres this frame");
-    t.wire(l, t.think, "dt", metres, "a");
-    const int stepVec = t.node(l, "Times", {}, "the step to take");
-    t.wire(l, walk, "direction", stepVec, "a");
-    t.wire(l, metres, "result", stepVec, "b");
-    const int where = t.node(l, "Where is the model", {}, "the hero");
-    t.wire(l, man, "value", where, "instance");
-    const int next = t.node(l, "Add", {}, "the next place");
-    t.wire(l, where, "pos", next, "a");
-    t.wire(l, stepVec, "result", next, "b");
-    const int move = t.node(l, "Move a model", {}, "the hero");
+    const int move = t.node(l, "Walk a model on the ground", { { "speed", "3" } }, "the hero");
     t.wire(l, t.think, ">", move, ">");
     t.wire(l, man, "value", move, "instance");
-    t.wire(l, next, "sum", move, "pos");
-    t.wire(l, walk, "direction", move, "facing");
+    t.wire(l, walk, "direction", move, "dir");
+    t.wire(l, t.think, "dt", move, "dt");
+    const int where = t.node(l, "Where is the model", {}, "the hero");
+    t.wire(l, man, "value", where, "instance");
 
     t.part = "Animation and the camera from above";
     const int len = t.node(l, "Length of a place");
@@ -245,11 +236,18 @@ TopDown buildTopDown(const NodeLibrary& l) {
     t.wire(l, where, "pos", cam, "look");
     t.wire(l, playWalk, ">", cam, ">");
     t.wire(l, playIdle, ">", cam, ">");
+    const int got = t.node(l, "Remembered", { { "name", "got" }, { "otherwise", "0" } }, "coins so far");
+    const int coinsWords = t.node(l, "Join words", { { "a", "Coins: " } }, "the coin line");
+    t.wire(l, got, "value", coinsWords, "b");
+    const int coinsText = t.node(l, "Show text on screen", { { "name", "coins" } }, "coins so far");
+    t.hud = coinsText;
+    t.wire(l, cam, ">", coinsText, ">");
+    t.wire(l, coinsWords, "text", coinsText, "text");
 
     t.part = "Coins";
     const int again = t.node(l, "Do it again", { { "times", "5" } }, "once per coin");
     t.again = again;
-    t.wire(l, cam, ">", again, ">");
+    t.wire(l, coinsText, ">", again, ">");
     const int coins = t.node(l, "Remembered", { { "name", "coins" } }, "the coin list");
     const int item = t.node(l, "Item of a list", {}, "this coin");
     t.wire(l, coins, "value", item, "list");
@@ -274,11 +272,17 @@ TopDown buildTopDown(const NodeLibrary& l) {
     const int markTaken = t.node(l, "Remember", { { "value", "1" } }, "mark it taken");
     t.wire(l, key, "text", markTaken, "name");
     t.wire(l, ifPick, "then", markTaken, ">");
-    const int got = t.node(l, "Remembered", { { "name", "got" }, { "otherwise", "0" } }, "coins so far");
+    const int ballsNow = t.node(l, "Remembered", { { "name", "balls" } }, "the coin balls");
+    const int thisBall = t.node(l, "Item of a list", {}, "this coin's ball");
+    t.wire(l, ballsNow, "value", thisBall, "list");
+    t.wire(l, again, "count", thisBall, "index");
+    const int takeBall = t.node(l, "Remove a box or ball", {}, "take the coin away");
+    t.wire(l, thisBall, "item", takeBall, "body");
+    t.wire(l, markTaken, ">", takeBall, ">");
     const int plusOne = t.node(l, "Add", { { "b", "1" } }, "one more");
     t.wire(l, got, "value", plusOne, "a");
     const int count = t.node(l, "Remember", { { "name", "got" } }, "count it");
-    t.wire(l, markTaken, ">", count, ">");
+    t.wire(l, takeBall, ">", count, ">");
     t.wire(l, plusOne, "sum", count, "value");
 
     t.part = "The door";
@@ -292,18 +296,20 @@ TopDown buildTopDown(const NodeLibrary& l) {
     const int enough = t.node(l, "Is more than", { { "b", "4.5" } }, "all five coins");
     t.wire(l, got, "value", enough, "a");
     const int both1 = t.node(l, "Both", {}, "E at the door");
+    t.both1 = both1;
     t.wire(l, pressed, "pressed", both1, "a");
     t.wire(l, atDoor, "yes", both1, "b");
-    const int both2 = t.node(l, "Both", {}, "and all five coins");
-    t.both2 = both2;
-    t.wire(l, both1, "yes", both2, "a");
-    t.wire(l, enough, "yes", both2, "b");
-    const int win = t.node(l, "If", {}, "open the door?");
-    t.wire(l, again, "done", win, ">");
-    t.wire(l, both2, "yes", win, "yes");
-    const int signal = t.node(l, "Make a ball", { { "pos", "0 2.2 -2.6" }, { "radius", "1" }, { "color", "0.2 0.9 0.3" } }, "the win signal");
-    t.signal = signal;
-    t.wire(l, win, "then", signal, ">");
+    const int knock = t.node(l, "If", {}, "knock on the door?");
+    t.wire(l, again, "done", knock, ">");
+    t.wire(l, both1, "yes", knock, "yes");
+    const int allFive = t.node(l, "If", {}, "all five coins?");
+    t.wire(l, knock, "then", allFive, ">");
+    t.wire(l, enough, "yes", allFive, "yes");
+    const int wonText = t.node(l, "Show text on screen", { { "name", "status" }, { "text", "Level won!" }, { "y", "60" } }, "won");
+    t.won = wonText;
+    t.wire(l, allFive, "then", wonText, ">");
+    const int lockedText = t.node(l, "Show text on screen", { { "name", "status" }, { "text", "The door is locked: collect all 5 coins first!" }, { "y", "60" } }, "locked");
+    t.wire(l, allFive, "else", lockedText, ">");
     return t;
 }
 
@@ -373,20 +379,21 @@ TEST(NodeLesson, TheWalkGraphCompilesCleanAndSaysWhatTheLessonQuotes) {
     ASSERT_TRUE(c.ok()) << issues(c) << c.lua;
     EXPECT_TRUE(c.issues.empty()) << issues(c);
     EXPECT_NE(c.lua.find("node.makeBox("), std::string::npos) << c.lua;
+    EXPECT_NE(c.lua.find("node.walkModel("), std::string::npos) << c.lua;
     EXPECT_NE(c.lua.find("hook.Add(\"Think\""), std::string::npos) << c.lua;
     EXPECT_NE(c.lua.find("node.cameraBehind("), std::string::npos) << c.lua;
 
     // The mistakes the lesson makes on purpose.
-    NodeGraph unwired = w.g; // 1: the wire from "Every frame" to "Move a model" is missing
+    NodeGraph unwired = w.g; // 1: the wire from "Every frame" to "Walk a model on the ground" is missing
     unwired.disconnect({ w.think, ">", w.move, ">" });
     const CompiledGraph cu = compileGraph(unwired, l, level());
     EXPECT_FALSE(cu.issues.empty());
     NodeGraph typed = w.g; // 2: words typed into a number box
-    typed.find(w.stepLen)->values["b"] = "fast";
+    typed.find(w.move)->values["speed"] = "fast";
     const CompiledGraph ct = compileGraph(typed, l, level());
     EXPECT_FALSE(ct.ok());
     NodeGraph refused = w.g; // 3: a yes/no dragged into a place pin
-    const bool wired = refused.connect(l, { w.moving, "yes", w.move, "pos" });
+    const bool wired = refused.connect(l, { w.moving, "yes", w.move, "dir" });
     EXPECT_FALSE(wired);
 
     const char* dir = std::getenv("KKE_WRITE_LESSON_DIR");
@@ -408,17 +415,19 @@ TEST(NodeLesson, TheDungeonGraphCompilesClean) {
     ASSERT_TRUE(c.ok()) << issues(c) << c.lua;
     EXPECT_TRUE(c.issues.empty()) << issues(c);
     EXPECT_NE(c.lua.find("node.keyPressed(\"E\")"), std::string::npos) << c.lua;
+    EXPECT_NE(c.lua.find("node.removeBody("), std::string::npos) << c.lua;
+    EXPECT_NE(c.lua.find("node.hudText("), std::string::npos) << c.lua;
     // The mistakes the lesson makes on purpose.
-    NodeGraph unwired = t.g; // 1: the wire from "Camera looks from" to "Do it again" is missing
-    unwired.disconnect({ t.cam, ">", t.again, ">" });
+    NodeGraph unwired = t.g; // 1: the wire from "Show text on screen" (the coin line) to "Do it again" is missing
+    unwired.disconnect({ t.hud, ">", t.again, ">" });
     const CompiledGraph cu = compileGraph(unwired, l, o);
     EXPECT_FALSE(cu.issues.empty());
     NodeGraph typed = t.g; // 2: words typed into a number box
     typed.find(t.again)->values["times"] = "many";
     const CompiledGraph ct = compileGraph(typed, l, o);
     EXPECT_FALSE(ct.ok());
-    NodeGraph refused = t.g; // 3: a yes/no dragged into a radius
-    const bool wired = refused.connect(l, { t.both2, "yes", t.signal, "radius" });
+    NodeGraph refused = t.g; // 3: a yes/no dragged into the Left (pixels) pin of a text
+    const bool wired = refused.connect(l, { t.both1, "yes", t.won, "x" });
     EXPECT_FALSE(wired);
     const char* dir = std::getenv("KKE_WRITE_LESSON_DIR");
     if (!dir) return;
@@ -438,7 +447,8 @@ namespace {
 struct Stage {
     double x = 0, z = 0, axisX = 0, axisY = 0;
     bool pressE = false;
-    std::vector<double> spheres; // the radius of every ball made
+    int removed = 0;                // balls taken away
+    std::vector<std::string> texts; // every line of text put on the screen
 };
 
 void bind(ScriptVM& vm, Stage& st) {
@@ -447,13 +457,47 @@ void bind(ScriptVM& vm, Stage& st) {
     vm.registerFunction("input", "pressed", [&st](lua_State* L) { lua_pushboolean(L, st.pressE ? 1 : 0); return 1; });
     vm.registerFunction("input", "axis", [&st](lua_State* L) { lua_pushnumber(L, st.axisX); lua_pushnumber(L, st.axisY); return 2; });
     vm.registerFunction("physics", "box", [](lua_State* L) { lua_pushinteger(L, 1); return 1; });
-    vm.registerFunction("physics", "sphere", [&st](lua_State* L) {
-        lua_getfield(L, 1, "radius");
-        st.spheres.push_back(lua_tonumber(L, -1));
+    vm.registerFunction("physics", "sphere", [](lua_State* L) { lua_pushinteger(L, 2); return 1; });
+    vm.registerFunction("physics", "remove", [&st](lua_State*) { ++st.removed; return 0; });
+    // A flat floor at height 0 and no walls: what "Walk a model on the ground" needs to stand and walk.
+    vm.registerFunction("physics", "raycast", [](lua_State* L) {
+        lua_getfield(L, 1, "x");
+        lua_getfield(L, 1, "y");
+        lua_getfield(L, 1, "z");
+        const double ox = lua_tonumber(L, -3), oy = lua_tonumber(L, -2), oz = lua_tonumber(L, -1);
+        lua_pop(L, 3);
+        lua_getfield(L, 2, "y");
+        const double dy = lua_tonumber(L, -1);
         lua_pop(L, 1);
-        lua_pushinteger(L, 2);
+        const double reach = lua_tonumber(L, 3);
+        if (dy > -0.5 || oy > reach || oy < 0) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_newtable(L);
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, ox);
+        lua_pushnumber(L, 0);
+        lua_pushnumber(L, oz);
+        lua_call(L, 3, 1);
+        lua_setfield(L, -2, "pos");
+        lua_pushnumber(L, oy);
+        lua_setfield(L, -2, "distance");
+        lua_getglobal(L, "Vec");
+        lua_pushnumber(L, 0);
+        lua_pushnumber(L, 1);
+        lua_pushnumber(L, 0);
+        lua_call(L, 3, 1);
+        lua_setfield(L, -2, "normal");
         return 1;
     });
+    vm.registerFunction("ui", "open", [](lua_State* L) { lua_pushinteger(L, 1); return 1; });
+    vm.registerFunction("ui", "text", [&st](lua_State* L) {
+        const char* t = lua_tostring(L, 3);
+        st.texts.push_back(t ? t : "");
+        return 0;
+    });
+    vm.registerFunction("ui", "show", [](lua_State*) { return 0; });
     vm.registerFunction("models", "load", [](lua_State* L) { lua_pushinteger(L, 1); return 1; });
     vm.registerFunction("models", "clips", [](lua_State* L) { lua_newtable(L); return 1; });
     vm.registerFunction("models", "front", [](lua_State* L) { lua_pushnumber(L, 0); return 1; });
@@ -489,11 +533,10 @@ void bind(ScriptVM& vm, Stage& st) {
     vm.registerFunction("camera", "release", [](lua_State*) { return 0; });
 }
 
-size_t winBalls(const Stage& st) {
-    size_t n = 0;
-    for (double r : st.spheres)
-        if (r > 0.9) ++n;
-    return n;
+bool said(const Stage& st, const std::string& part) {
+    for (const std::string& t : st.texts)
+        if (t.find(part) != std::string::npos) return true;
+    return false;
 }
 
 } // namespace
@@ -512,7 +555,6 @@ TEST(NodeLesson, TheDungeonRulesWorkInTheLuaItBecomes) {
         Stage st;
         bind(vm, st);
         EXPECT_TRUE(vm.reloadString(c.lua, "graph:Dungeon")) << (vm.errors().empty() ? "" : vm.errors().back().message);
-        EXPECT_EQ(st.spheres.size(), 5u) << "five coin balls were made at the start";
         EXPECT_NEAR(st.z, 2.5, 1e-9) << "the hero starts at the near end";
         st.x = sideways; // stand to one side of the line of coins, or on it
         st.axisY = 1.0;  // W held: forward is along minus, 3 metres a second
@@ -520,11 +562,32 @@ TEST(NodeLesson, TheDungeonRulesWorkInTheLuaItBecomes) {
         st.axisY = 0.0;
         st.pressE = pressE;
         vm.callHook("Think", 0.05);
-        return winBalls(st);
+        return st;
     };
-    EXPECT_EQ(run(0.0, 1.3, true), 1u) << "on the line of coins, all five touched, near the door: E opens it";
-    EXPECT_EQ(run(0.0, 1.3, false), 0u) << "all five coins but no E: nothing";
-    EXPECT_EQ(run(0.0, 0.5, true), 0u) << "E too early, far from the door";
-    EXPECT_EQ(run(1.5, 1.3, true), 0u) << "next to the door but no coin touched: the door stays shut";
+    {
+        const Stage st = run(0.0, 1.3, true);
+        EXPECT_EQ(st.removed, 5) << "on the line of coins, every coin touched is taken away";
+        EXPECT_TRUE(said(st, "Coins: 5")) << "the coin line counts up to 5";
+        EXPECT_TRUE(said(st, "Level won!")) << "all five coins, near the door, E: the door opens";
+        EXPECT_FALSE(said(st, "locked"));
+    }
+    {
+        const Stage st = run(0.0, 1.3, false);
+        EXPECT_EQ(st.removed, 5);
+        EXPECT_FALSE(said(st, "Level won!")) << "all five coins but no E: nothing";
+        EXPECT_FALSE(said(st, "locked"));
+    }
+    {
+        const Stage st = run(0.0, 0.5, true);
+        EXPECT_FALSE(said(st, "Level won!")) << "E too early, far from the door";
+        EXPECT_FALSE(said(st, "locked"));
+    }
+    {
+        const Stage st = run(1.5, 1.3, true);
+        EXPECT_EQ(st.removed, 0) << "beside the line of coins: none touched";
+        EXPECT_TRUE(said(st, "Coins: 0"));
+        EXPECT_TRUE(said(st, "locked")) << "next to the door with no coin: E says the door is locked";
+        EXPECT_FALSE(said(st, "Level won!"));
+    }
 }
 #endif

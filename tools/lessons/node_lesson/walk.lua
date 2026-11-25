@@ -13,7 +13,7 @@ local function start1() -- When the game starts
   remember(me, "man", n12) -- Remember
 end
 hook.Add("Think", "graph:Walk#14", function(dt) local e14 = { dt = dt } -- Every frame
-  node.moveModel(recall(me, "man", 0), (node.modelPosition(recall(me, "man", 0)) + (node.walkDirection() * (e14.dt * 3))), node.walkDirection()) -- Move a model
+  node.walkModel(recall(me, "man", 0), node.walkDirection(), 3, e14.dt) -- Walk a model on the ground
   if (node.length(node.walkDirection()) > 0.1) then -- If
     node.playClip(recall(me, "man", 0), "Walk_Loop", true) -- Play animation
     node.cameraBehind(recall(me, "man", 0), 4, 2) -- Camera follows

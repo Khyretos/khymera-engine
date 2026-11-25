@@ -196,8 +196,9 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 ## G20: the node editor can make the 3D walk, but not the 2D games [partly solved 2026-11-25]
 
 - **Solved (nodes bundle f574743c8, docs/NODES.md):** the event **Every frame**; **Key is held down**, **Key was just pressed**, **Walk direction (W A S D)**; **A new empty list**, **Add to a list**, **Item of a list**, **How many in a list** and **For each**; **Make a box**, **Make a ball**; the model, animation and camera nodes. [lesson-n1-3d-base-nodes.md](../manual/lesson-n1-3d-base-nodes.md) builds the 3D base from them, and `tools/lessons/check_node_lessons.py` runs that graph in a real Blank project.
-- **Still missing for the 2D games** (series 1 lessons 2 to 4, [plan](../manual/lessons-series2-nodes.md)): nodes for `twod.*` (load a picture, make a body, make a picture, set a body's speed, where is a body, the dungeon with its lists of enemies and coins, camera), for `ui.*` (a page with text that changes, moving an element) and `input.pressed`/`held` of *named* actions with several keys; the nodes' **Key** pin takes one key name. **Variables** and **own-block pins** still can not be made in the Node Graph tab (this is why the lesson uses **Remember** / **Remembered**).
-- **Needed:** those nodes (node thread), and a way to make a variable in the tab (editor owner).
+- **Solved by nodes bundle 2:** **Action is held / was just pressed / Stick**, **Show text on screen**, the 2D nodes (**2D background colour**, **Load a sprite sheet**, **Show a sprite**, **Make a 2D body**, **Run with a body**, **Jump with a body**, **2D camera looks at**...), and the Node Graph inspector edits variables and block pins.
+- **Still missing for the 2D dungeon games** (series 1 lessons 2 to 4, [plan](../manual/lessons-series2-nodes.md)): a node for the dungeon itself (`twod.dungeon`: its rooms, start, exit, coins and enemies as lists, and the tilemap it made); a 2D body that does not fall (**Make a 2D body** "falls and slides along the tiles": no gravity setting), so top-down (and isometric) can not be wired in 2D; nodes for tile pictures and the view modes. The side-scroller (lesson 4) is the closest: body, run, jump and ground nodes exist.
+- **Needed:** those nodes (node thread).
 
 ## G21: no way to run a game at another window size in `tools/check_game` (found 2026-11-25)
 
@@ -217,22 +218,19 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **Solved:** a graph saved as `graphs/<name>.graph.json` in the project is compiled and run with the scripts (`ScriptModule::scanGraphs`, docs/NODES.md); a graph file's `owner` names the model that owns it. Proven by running it in a Blank project (check_node_lessons.py).
 - **Left (editor, [theory]):** whether the Node Graph tab's **Save** offers `graphs/` for a new graph, and whether an edited graph reloads in the running game; both are checked in the first click-through.
 
-## G24: the `play.*` nodes need the sandbox's world, which a Blank project does not have [found 2026-11-25]
+## G24: the `play.*` nodes need the sandbox's world, which a Blank project does not have [partly solved 2026-11-25]
 
 - **Repro:** a Blank project (or `starter_game`) with `scripts/main.lua` = `hook.Add("Init", "t", function() play.say("hello") end)`, run with `tools/check_game starter_game --scripts <dir>`.
-- **Expected:** "hello" on screen (the nodes **Say**, **Add points**, **Score**, **Push** ... are `play.*` functions).
 - **Actual:** `attempt to index a nil value (global 'play')`. `bindPlayBlocks` is called only by `games/sandbox/PlayScripting.cpp`; `docs/api/lua/play.yaml`: "bound wherever a game gives them a world".
-- **So:** every `play.*` node compiles clean but fails at run time in a Blank project. The series 2 lessons use only the `node.*` nodes (which are plain Lua over `input`, `physics`, `models`, `camera`, always bound). **Needed:** either bind a small play world in the starter host, or hide the `play.*` nodes in projects that do not have one (node/engine thread).
+- **Solved for the lessons:** the new nodes (nodes bundle 2) are the `node.*` table, plain Lua over `input`, `physics`, `models`, `camera`, `twod`, `ui`, always bound. Words on the screen are **Show text on screen**, not **Say**; series 2 lesson 2 uses it, in a real Blank run.
+- **Left:** the old `play.*` nodes (**Say**, **Add points**, **Score**, **Push**, **Knock over**...) still compile clean and fail at run time in a Blank project. **Needed:** hide them in projects that have no play world, or bind a small one in the starter host (node/engine thread).
 
-## G25: a model moved by nodes has no body: no steps, no jump [found 2026-11-25]
+## G25: a model moved by nodes has no body: no steps, no jump [steps and walls solved 2026-11-25, jump left]
 
-- **Repro:** series 2 lesson 1's graph: hold **W** until the mannequin reaches the five steps.
-- **Expected:** it steps up them (like Lesson 1's typed script, which steers an invisible ball).
-- **Actual:** **Move a model** puts the model at a place; nothing stops or lifts it, and no node gives it gravity, a body or a jump (**Make a ball** makes a physics ball but there are no nodes to push it or read where it is). **Needed:** body nodes (set speed, where is the body, is it on the ground) so a graph can steer a ball and put a model on it (node thread).
+- **Solved:** **Walk a model on the ground** stands the model on the floor, stops it at walls and lifts it up steps up to half a metre. Series 2 lesson 1: in a real Blank run the mannequin walks up all five steps (pictures in the lesson).
+- **Left:** no node jumps a 3D model or gives it gravity you can steer beyond that; a ledge higher than half a metre can not be climbed.
 
+## G26: no node removes, moves or recolours a ball or box after it is made [remove, find and push solved 2026-11-25, recolour left]
 
-## G26: no node removes, moves or recolours a ball or box after it is made [found 2026-11-25, series 2 lesson 2]
-
-- **Repro:** series 2 lesson 2's graph: touch a coin.
-- **Expected:** the coin disappears (Lesson 2's typed script removes its sprite).
-- **Actual:** **Make a ball** gives back a body (`physics.sphere`), but no node takes a body: no *remove*, *move*, *where is it* or *change colour*. The lesson counts a touched coin once (a remembered `c1`...), but the yellow ball stays. **Needed:** body nodes (remove, put at, where is it, colour), together with the speed/ground nodes of G25 (node thread).
+- **Solved:** **Remove a box or ball**, **Where is the box or ball**, **Set box or ball speed**. Series 2 lesson 2: touched coins vanish (the test counts five removals; the real run shows three of five gone).
+- **Left:** no node changes a box's colour or size after it is made, and no node puts a box at a place (only speed).

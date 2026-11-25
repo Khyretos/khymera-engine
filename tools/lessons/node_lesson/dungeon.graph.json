@@ -224,7 +224,7 @@
     },
     {
       "id": 21,
-      "type": "flow:each",
+      "type": "call:node.newList",
       "pos": [
         0.0,
         0.0
@@ -232,6 +232,36 @@
     },
     {
       "id": 22,
+      "type": "flow:remember",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "name": "balls"
+      }
+    },
+    {
+      "id": 23,
+      "type": "value:recall",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "name": "balls"
+      }
+    },
+    {
+      "id": 24,
+      "type": "flow:each",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 25,
       "type": "call:node.makeBall",
       "pos": [
         0.0,
@@ -244,7 +274,15 @@
       }
     },
     {
-      "id": 23,
+      "id": 26,
+      "type": "call:node.listAdd",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 27,
       "type": "call:node.loadModel",
       "pos": [
         0.0,
@@ -252,7 +290,7 @@
       ]
     },
     {
-      "id": 24,
+      "id": 28,
       "type": "call:node.showModel",
       "pos": [
         0.0,
@@ -263,7 +301,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 29,
       "type": "flow:remember",
       "pos": [
         0.0,
@@ -274,7 +312,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 30,
       "type": "event:Think",
       "pos": [
         0.0,
@@ -282,7 +320,7 @@
       ]
     },
     {
-      "id": 27,
+      "id": 31,
       "type": "value:recall",
       "pos": [
         0.0,
@@ -293,7 +331,7 @@
       }
     },
     {
-      "id": 28,
+      "id": 32,
       "type": "call:node.walkDirection",
       "pos": [
         0.0,
@@ -301,26 +339,18 @@
       ]
     },
     {
-      "id": 29,
-      "type": "value:multiply",
+      "id": 33,
+      "type": "call:node.walkModel",
       "pos": [
         0.0,
         0.0
       ],
       "values": {
-        "b": "3"
+        "speed": "3"
       }
     },
     {
-      "id": 30,
-      "type": "value:multiply",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 31,
+      "id": 34,
       "type": "call:node.modelPosition",
       "pos": [
         0.0,
@@ -328,23 +358,7 @@
       ]
     },
     {
-      "id": 32,
-      "type": "value:add",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 33,
-      "type": "call:node.moveModel",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 34,
+      "id": 35,
       "type": "call:node.length",
       "pos": [
         0.0,
@@ -352,7 +366,7 @@
       ]
     },
     {
-      "id": 35,
+      "id": 36,
       "type": "value:more",
       "pos": [
         0.0,
@@ -363,7 +377,7 @@
       }
     },
     {
-      "id": 36,
+      "id": 37,
       "type": "flow:if",
       "pos": [
         0.0,
@@ -371,7 +385,7 @@
       ]
     },
     {
-      "id": 37,
+      "id": 38,
       "type": "call:node.playClip",
       "pos": [
         0.0,
@@ -382,7 +396,7 @@
       }
     },
     {
-      "id": 38,
+      "id": 39,
       "type": "call:node.playClip",
       "pos": [
         0.0,
@@ -393,7 +407,7 @@
       }
     },
     {
-      "id": 39,
+      "id": 40,
       "type": "value:place",
       "pos": [
         0.0,
@@ -406,7 +420,7 @@
       }
     },
     {
-      "id": 40,
+      "id": 41,
       "type": "value:add",
       "pos": [
         0.0,
@@ -414,7 +428,7 @@
       ]
     },
     {
-      "id": 41,
+      "id": 42,
       "type": "call:node.cameraLook",
       "pos": [
         0.0,
@@ -422,116 +436,7 @@
       ]
     },
     {
-      "id": 42,
-      "type": "flow:repeat",
-      "pos": [
-        0.0,
-        0.0
-      ],
-      "values": {
-        "times": "5"
-      }
-    },
-    {
       "id": 43,
-      "type": "value:recall",
-      "pos": [
-        0.0,
-        0.0
-      ],
-      "values": {
-        "name": "coins"
-      }
-    },
-    {
-      "id": 44,
-      "type": "call:node.listGet",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 45,
-      "type": "value:distance",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 46,
-      "type": "value:less",
-      "pos": [
-        0.0,
-        0.0
-      ],
-      "values": {
-        "b": "0.8"
-      }
-    },
-    {
-      "id": 47,
-      "type": "value:join",
-      "pos": [
-        0.0,
-        0.0
-      ],
-      "values": {
-        "a": "c"
-      }
-    },
-    {
-      "id": 48,
-      "type": "value:recall",
-      "pos": [
-        0.0,
-        0.0
-      ],
-      "values": {
-        "otherwise": "0"
-      }
-    },
-    {
-      "id": 49,
-      "type": "value:same",
-      "pos": [
-        0.0,
-        0.0
-      ],
-      "values": {
-        "b": "0"
-      }
-    },
-    {
-      "id": 50,
-      "type": "value:and",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 51,
-      "type": "flow:if",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 52,
-      "type": "flow:remember",
-      "pos": [
-        0.0,
-        0.0
-      ],
-      "values": {
-        "value": "1"
-      }
-    },
-    {
-      "id": 53,
       "type": "value:recall",
       "pos": [
         0.0,
@@ -543,7 +448,165 @@
       }
     },
     {
+      "id": 44,
+      "type": "value:join",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "a": "Coins: "
+      }
+    },
+    {
+      "id": 45,
+      "type": "call:node.hudText",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "name": "coins"
+      }
+    },
+    {
+      "id": 46,
+      "type": "flow:repeat",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "times": "5"
+      }
+    },
+    {
+      "id": 47,
+      "type": "value:recall",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "name": "coins"
+      }
+    },
+    {
+      "id": 48,
+      "type": "call:node.listGet",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 49,
+      "type": "value:distance",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 50,
+      "type": "value:less",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "b": "0.8"
+      }
+    },
+    {
+      "id": 51,
+      "type": "value:join",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "a": "c"
+      }
+    },
+    {
+      "id": 52,
+      "type": "value:recall",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "otherwise": "0"
+      }
+    },
+    {
+      "id": 53,
+      "type": "value:same",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "b": "0"
+      }
+    },
+    {
       "id": 54,
+      "type": "value:and",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 55,
+      "type": "flow:if",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 56,
+      "type": "flow:remember",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "value": "1"
+      }
+    },
+    {
+      "id": 57,
+      "type": "value:recall",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "name": "balls"
+      }
+    },
+    {
+      "id": 58,
+      "type": "call:node.listGet",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 59,
+      "type": "call:node.removeBody",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 60,
       "type": "value:add",
       "pos": [
         0.0,
@@ -554,7 +617,7 @@
       }
     },
     {
-      "id": 55,
+      "id": 61,
       "type": "flow:remember",
       "pos": [
         0.0,
@@ -565,7 +628,7 @@
       }
     },
     {
-      "id": 56,
+      "id": 62,
       "type": "call:node.keyPressed",
       "pos": [
         0.0,
@@ -576,7 +639,7 @@
       }
     },
     {
-      "id": 57,
+      "id": 63,
       "type": "value:place",
       "pos": [
         0.0,
@@ -589,7 +652,7 @@
       }
     },
     {
-      "id": 58,
+      "id": 64,
       "type": "value:distance",
       "pos": [
         0.0,
@@ -597,7 +660,7 @@
       ]
     },
     {
-      "id": 59,
+      "id": 65,
       "type": "value:less",
       "pos": [
         0.0,
@@ -608,7 +671,7 @@
       }
     },
     {
-      "id": 60,
+      "id": 66,
       "type": "value:more",
       "pos": [
         0.0,
@@ -619,7 +682,7 @@
       }
     },
     {
-      "id": 61,
+      "id": 67,
       "type": "value:and",
       "pos": [
         0.0,
@@ -627,15 +690,7 @@
       ]
     },
     {
-      "id": 62,
-      "type": "value:and",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 63,
+      "id": 68,
       "type": "flow:if",
       "pos": [
         0.0,
@@ -643,16 +698,37 @@
       ]
     },
     {
-      "id": 64,
-      "type": "call:node.makeBall",
+      "id": 69,
+      "type": "flow:if",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": 70,
+      "type": "call:node.hudText",
       "pos": [
         0.0,
         0.0
       ],
       "values": {
-        "color": "0.2 0.9 0.3",
-        "pos": "0 2.2 -2.6",
-        "radius": "1"
+        "name": "status",
+        "text": "Level won!",
+        "y": "60"
+      }
+    },
+    {
+      "id": 71,
+      "type": "call:node.hudText",
+      "pos": [
+        0.0,
+        0.0
+      ],
+      "values": {
+        "name": "status",
+        "text": "The door is locked: collect all 5 coins first!",
+        "y": "60"
       }
     }
   ],
@@ -889,211 +965,211 @@
     },
     {
       "from": [
+        19,
+        ">"
+      ],
+      "to": [
+        22,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        21,
+        "list"
+      ],
+      "to": [
+        22,
+        "value"
+      ]
+    },
+    {
+      "from": [
         20,
         "value"
       ],
       "to": [
-        21,
+        24,
         "list"
       ]
     },
     {
       "from": [
-        19,
+        22,
         ">"
       ],
       "to": [
-        21,
+        24,
         ">"
       ]
     },
     {
       "from": [
-        21,
+        24,
         "each"
       ],
       "to": [
-        22,
+        25,
         ">"
       ]
     },
     {
       "from": [
-        21,
+        24,
         "item"
       ],
       "to": [
-        22,
+        25,
         "pos"
       ]
     },
     {
       "from": [
-        21,
+        23,
+        "value"
+      ],
+      "to": [
+        26,
+        "list"
+      ]
+    },
+    {
+      "from": [
+        25,
+        "body"
+      ],
+      "to": [
+        26,
+        "item"
+      ]
+    },
+    {
+      "from": [
+        25,
+        ">"
+      ],
+      "to": [
+        26,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        24,
         "done"
       ],
       "to": [
-        23,
+        27,
         ">"
       ]
     },
     {
       "from": [
-        23,
+        27,
         ">"
       ],
       "to": [
-        24,
+        28,
         ">"
       ]
     },
     {
       "from": [
-        23,
+        27,
         "model"
       ],
       "to": [
-        24,
+        28,
         "model"
       ]
     },
     {
       "from": [
-        24,
+        28,
         ">"
       ],
       "to": [
-        25,
+        29,
         ">"
       ]
     },
     {
       "from": [
-        24,
+        28,
         "instance"
       ],
       "to": [
-        25,
+        29,
         "value"
       ]
     },
     {
       "from": [
-        26,
+        30,
+        ">"
+      ],
+      "to": [
+        33,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        31,
+        "value"
+      ],
+      "to": [
+        33,
+        "instance"
+      ]
+    },
+    {
+      "from": [
+        32,
+        "direction"
+      ],
+      "to": [
+        33,
+        "dir"
+      ]
+    },
+    {
+      "from": [
+        30,
         "dt"
       ],
       "to": [
-        29,
-        "a"
-      ]
-    },
-    {
-      "from": [
-        28,
-        "direction"
-      ],
-      "to": [
-        30,
-        "a"
-      ]
-    },
-    {
-      "from": [
-        29,
-        "result"
-      ],
-      "to": [
-        30,
-        "b"
-      ]
-    },
-    {
-      "from": [
-        27,
-        "value"
-      ],
-      "to": [
-        31,
-        "instance"
+        33,
+        "dt"
       ]
     },
     {
       "from": [
         31,
-        "pos"
-      ],
-      "to": [
-        32,
-        "a"
-      ]
-    },
-    {
-      "from": [
-        30,
-        "result"
-      ],
-      "to": [
-        32,
-        "b"
-      ]
-    },
-    {
-      "from": [
-        26,
-        ">"
-      ],
-      "to": [
-        33,
-        ">"
-      ]
-    },
-    {
-      "from": [
-        27,
         "value"
-      ],
-      "to": [
-        33,
-        "instance"
-      ]
-    },
-    {
-      "from": [
-        32,
-        "sum"
-      ],
-      "to": [
-        33,
-        "pos"
-      ]
-    },
-    {
-      "from": [
-        28,
-        "direction"
-      ],
-      "to": [
-        33,
-        "facing"
-      ]
-    },
-    {
-      "from": [
-        28,
-        "direction"
       ],
       "to": [
         34,
+        "instance"
+      ]
+    },
+    {
+      "from": [
+        32,
+        "direction"
+      ],
+      "to": [
+        35,
         "v"
       ]
     },
     {
       "from": [
-        34,
+        35,
         "length"
       ],
       "to": [
-        35,
+        36,
         "a"
       ]
     },
@@ -1103,26 +1179,6 @@
         ">"
       ],
       "to": [
-        36,
-        ">"
-      ]
-    },
-    {
-      "from": [
-        35,
-        "yes"
-      ],
-      "to": [
-        36,
-        "yes"
-      ]
-    },
-    {
-      "from": [
-        36,
-        "then"
-      ],
-      "to": [
         37,
         ">"
       ]
@@ -1130,7 +1186,17 @@
     {
       "from": [
         36,
-        "else"
+        "yes"
+      ],
+      "to": [
+        37,
+        "yes"
+      ]
+    },
+    {
+      "from": [
+        37,
+        "then"
       ],
       "to": [
         38,
@@ -1139,17 +1205,17 @@
     },
     {
       "from": [
-        27,
-        "value"
+        37,
+        "else"
       ],
       "to": [
-        37,
-        "instance"
+        39,
+        ">"
       ]
     },
     {
       "from": [
-        27,
+        31,
         "value"
       ],
       "to": [
@@ -1160,51 +1226,51 @@
     {
       "from": [
         31,
+        "value"
+      ],
+      "to": [
+        39,
+        "instance"
+      ]
+    },
+    {
+      "from": [
+        34,
         "pos"
       ],
       "to": [
-        40,
+        41,
         "a"
       ]
     },
     {
       "from": [
-        39,
+        40,
         "pos"
       ],
       "to": [
-        40,
+        41,
         "b"
       ]
     },
     {
       "from": [
-        40,
+        41,
         "sum"
       ],
       "to": [
-        41,
+        42,
         "pos"
       ]
     },
     {
       "from": [
-        31,
+        34,
         "pos"
       ],
       "to": [
-        41,
+        42,
         "look"
-      ]
-    },
-    {
-      "from": [
-        37,
-        ">"
-      ],
-      "to": [
-        41,
-        ">"
       ]
     },
     {
@@ -1213,13 +1279,13 @@
         ">"
       ],
       "to": [
-        41,
+        42,
         ">"
       ]
     },
     {
       "from": [
-        41,
+        39,
         ">"
       ],
       "to": [
@@ -1234,153 +1300,143 @@
       ],
       "to": [
         44,
+        "b"
+      ]
+    },
+    {
+      "from": [
+        42,
+        ">"
+      ],
+      "to": [
+        45,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        44,
+        "text"
+      ],
+      "to": [
+        45,
+        "text"
+      ]
+    },
+    {
+      "from": [
+        45,
+        ">"
+      ],
+      "to": [
+        46,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        47,
+        "value"
+      ],
+      "to": [
+        48,
         "list"
       ]
     },
     {
       "from": [
-        42,
+        46,
         "count"
       ],
       "to": [
-        44,
+        48,
         "index"
       ]
     },
     {
       "from": [
-        31,
+        34,
         "pos"
       ],
       "to": [
-        45,
+        49,
         "a"
       ]
     },
     {
       "from": [
-        44,
+        48,
         "item"
       ],
       "to": [
-        45,
+        49,
         "b"
       ]
     },
     {
       "from": [
-        45,
+        49,
         "metres"
       ],
       "to": [
-        46,
+        50,
         "a"
       ]
     },
     {
       "from": [
-        42,
+        46,
         "count"
       ],
       "to": [
-        47,
+        51,
         "b"
       ]
     },
     {
       "from": [
-        47,
+        51,
         "text"
       ],
       "to": [
-        48,
+        52,
         "name"
       ]
     },
     {
       "from": [
-        48,
+        52,
         "value"
       ],
       "to": [
-        49,
+        53,
         "a"
       ]
     },
     {
       "from": [
-        46,
+        50,
         "yes"
       ],
       "to": [
-        50,
+        54,
         "a"
-      ]
-    },
-    {
-      "from": [
-        49,
-        "yes"
-      ],
-      "to": [
-        50,
-        "b"
-      ]
-    },
-    {
-      "from": [
-        42,
-        "each"
-      ],
-      "to": [
-        51,
-        ">"
-      ]
-    },
-    {
-      "from": [
-        50,
-        "yes"
-      ],
-      "to": [
-        51,
-        "yes"
-      ]
-    },
-    {
-      "from": [
-        47,
-        "text"
-      ],
-      "to": [
-        52,
-        "name"
-      ]
-    },
-    {
-      "from": [
-        51,
-        "then"
-      ],
-      "to": [
-        52,
-        ">"
       ]
     },
     {
       "from": [
         53,
-        "value"
+        "yes"
       ],
       "to": [
         54,
-        "a"
+        "b"
       ]
     },
     {
       "from": [
-        52,
-        ">"
+        46,
+        "each"
       ],
       "to": [
         55,
@@ -1390,46 +1446,76 @@
     {
       "from": [
         54,
-        "sum"
+        "yes"
       ],
       "to": [
         55,
-        "value"
+        "yes"
       ]
     },
     {
       "from": [
-        31,
-        "pos"
+        51,
+        "text"
       ],
       "to": [
-        58,
-        "a"
+        56,
+        "name"
+      ]
+    },
+    {
+      "from": [
+        55,
+        "then"
+      ],
+      "to": [
+        56,
+        ">"
       ]
     },
     {
       "from": [
         57,
-        "pos"
+        "value"
       ],
       "to": [
         58,
-        "b"
+        "list"
+      ]
+    },
+    {
+      "from": [
+        46,
+        "count"
+      ],
+      "to": [
+        58,
+        "index"
       ]
     },
     {
       "from": [
         58,
-        "metres"
+        "item"
       ],
       "to": [
         59,
-        "a"
+        "body"
       ]
     },
     {
       "from": [
-        53,
+        56,
+        ">"
+      ],
+      "to": [
+        59,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        43,
         "value"
       ],
       "to": [
@@ -1439,71 +1525,141 @@
     },
     {
       "from": [
-        56,
-        "pressed"
-      ],
-      "to": [
-        61,
-        "a"
-      ]
-    },
-    {
-      "from": [
         59,
-        "yes"
+        ">"
       ],
       "to": [
         61,
-        "b"
-      ]
-    },
-    {
-      "from": [
-        61,
-        "yes"
-      ],
-      "to": [
-        62,
-        "a"
-      ]
-    },
-    {
-      "from": [
-        60,
-        "yes"
-      ],
-      "to": [
-        62,
-        "b"
-      ]
-    },
-    {
-      "from": [
-        42,
-        "done"
-      ],
-      "to": [
-        63,
         ">"
       ]
     },
     {
       "from": [
-        62,
-        "yes"
+        60,
+        "sum"
       ],
       "to": [
-        63,
-        "yes"
+        61,
+        "value"
+      ]
+    },
+    {
+      "from": [
+        34,
+        "pos"
+      ],
+      "to": [
+        64,
+        "a"
       ]
     },
     {
       "from": [
         63,
-        "then"
+        "pos"
       ],
       "to": [
         64,
+        "b"
+      ]
+    },
+    {
+      "from": [
+        64,
+        "metres"
+      ],
+      "to": [
+        65,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        43,
+        "value"
+      ],
+      "to": [
+        66,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        62,
+        "pressed"
+      ],
+      "to": [
+        67,
+        "a"
+      ]
+    },
+    {
+      "from": [
+        65,
+        "yes"
+      ],
+      "to": [
+        67,
+        "b"
+      ]
+    },
+    {
+      "from": [
+        46,
+        "done"
+      ],
+      "to": [
+        68,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        67,
+        "yes"
+      ],
+      "to": [
+        68,
+        "yes"
+      ]
+    },
+    {
+      "from": [
+        68,
+        "then"
+      ],
+      "to": [
+        69,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        66,
+        "yes"
+      ],
+      "to": [
+        69,
+        "yes"
+      ]
+    },
+    {
+      "from": [
+        69,
+        "then"
+      ],
+      "to": [
+        70,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        69,
+        "else"
+      ],
+      "to": [
+        71,
         ">"
       ]
     }

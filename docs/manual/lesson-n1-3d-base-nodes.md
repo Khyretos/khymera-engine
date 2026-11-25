@@ -77,70 +77,60 @@ Now the wires for **the world**. Drag from a pin to another pin. A pin that cann
 
 ### Walking
 
-The second chain runs every frame (about 60 times a second). It asks the keys which way you point, works out the next place the mannequin should stand, and moves it there.
+The second chain runs every frame (about 60 times a second). **Walk a model on the ground** does the whole walk: you give it the mannequin, the way the keys point, a speed and the time the last frame took, and it stands the mannequin on the floor, stops it at walls and lifts it up steps (as high as half a metre).
 
 36. **Add Every frame** (section **When**).
 37. **Add Remembered (the model)** (section **Remember**). Type: **Name** `man`.
 38. **Add Walk direction (W A S D)** (section **Keys**).
-39. **Add Times (metres this frame)** (section **Values**). Type: **B** `3`.
-40. **Add Times (the step to take)** (section **Values**).
-41. **Add Where is the model** (section **Models**).
-42. **Add Add** (section **Values**).
-43. **Add Move a model** (section **Models**).
+39. **Add Walk a model on the ground (the mannequin)** (section **Models**). Type: **Speed** `3`.
 
 Now the wires for **walking**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-44. Drag from the **Seconds** pin of **Every frame** to the **A** pin of **Times (metres this frame)**.
-45. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **A** pin of **Times (the step to take)**.
-46. Drag from the **Result** pin of **Times (metres this frame)** to the **B** pin of **Times (the step to take)**.
-47. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Where is the model**.
-48. Drag from the **Where** pin of **Where is the model** to the **A** pin of **Add**.
-49. Drag from the **Result** pin of **Times (the step to take)** to the **B** pin of **Add**.
-50. Drag from the white pin of **Every frame** to the white pin of **Move a model**.
-51. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Move a model**.
-52. Drag from the **Sum** pin of **Add** to the **Where** pin of **Move a model**.
-53. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Facing** pin of **Move a model**.
+40. Drag from the white pin of **Every frame** to the white pin of **Walk a model on the ground (the mannequin)**.
+41. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Walk a model on the ground (the mannequin)**.
+42. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Direction** pin of **Walk a model on the ground (the mannequin)**.
+43. Drag from the **Seconds** pin of **Every frame** to the **Seconds** pin of **Walk a model on the ground (the mannequin)**.
 
 ### Animation and camera
 
 The same every-frame chain goes on: if you are pointing anywhere (the length of the direction is more than 0.1) play the walk animation, otherwise the idle one, then the camera follows the mannequin.
 
-54. **Add Length of a place** (section **Values**).
-55. **Add Is more than** (section **Values**). Type: **B** `0.1`.
-56. **Add If** (section **Then**).
-57. **Add Play animation (walking)** (section **Models**). Type: **Animation** `Walk_Loop`.
-58. **Add Play animation (standing)** (section **Models**). Type: **Animation** `Idle_Loop`.
-59. **Add Camera follows** (section **Camera**).
+44. **Add Length of a place** (section **Values**).
+45. **Add Is more than** (section **Values**). Type: **B** `0.1`.
+46. **Add If** (section **Then**).
+47. **Add Play animation (walking)** (section **Models**). Type: **Animation** `Walk_Loop`.
+48. **Add Play animation (standing)** (section **Models**). Type: **Animation** `Idle_Loop`.
+49. **Add Camera follows** (section **Camera**).
 
 Now the wires for **animation and camera**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-60. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Place** pin of **Length of a place**.
-61. Drag from the **Length** pin of **Length of a place** to the **A** pin of **Is more than**.
-62. Drag from the white pin of **Move a model** to the white pin of **If**.
-63. Drag from the **More?** pin of **Is more than** to the **Is it so?** pin of **If**.
-64. Drag from the white pin of **If** to the white pin of **Play animation (walking)**.
-65. Drag from the white pin of **If** to the white pin of **Play animation (standing)**.
-66. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (walking)**.
-67. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (standing)**.
-68. Drag from the white pin of **Play animation (walking)** to the white pin of **Camera follows**.
-69. Drag from the white pin of **Play animation (standing)** to the white pin of **Camera follows**.
-70. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Camera follows**.
+50. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Place** pin of **Length of a place**.
+51. Drag from the **Length** pin of **Length of a place** to the **A** pin of **Is more than**.
+52. Drag from the white pin of **Walk a model on the ground (the mannequin)** to the white pin of **If**.
+53. Drag from the **More?** pin of **Is more than** to the **Is it so?** pin of **If**.
+54. Drag from the white pin of **If** to the white pin of **Play animation (walking)**.
+55. Drag from the white pin of **If** to the white pin of **Play animation (standing)**.
+56. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (walking)**.
+57. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (standing)**.
+58. Drag from the white pin of **Play animation (walking)** to the white pin of **Camera follows**.
+59. Drag from the white pin of **Play animation (standing)** to the white pin of **Camera follows**.
+60. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Camera follows**.
 
-71. Press **Ctrl+S**. Name the graph `walk`: it is saved as `graphs/walk.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
-72. Press **Play** (**F5**). A green floor, five orange steps and the mannequin appear. Hold **W**: the mannequin walks forward, its legs move, and the camera follows. Let go: it stands still, breathing. **[theory]** for the clicks; the game itself is proven below.
+61. Press **Ctrl+S**. Name the graph `walk`: it is saved as `graphs/walk.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
+62. Press **Play** (**F5**). A green floor, five orange steps and the mannequin appear. Hold **W**: the mannequin walks forward, its legs move, and the camera follows. Let go: it stands still, breathing. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project
 
 `tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless with **W** held (`tools/check_game`, software graphics) and takes pictures. It fails if the run reports an error or the pictures are the same. Looked at on 2026-11-25:
 
-![frame 100: a green floor, five orange steps at the top right, and the orange-and-purple mannequin large at the left in a mid-stride pose: the camera is still settling behind it](lessons-media/lesson-n1-walk-1.jpg)
-*frame 100: a green floor, five orange steps at the top right, and the orange-and-purple mannequin large at the left in a mid-stride pose: the camera is still settling behind it*
+![frame 100: the orange-and-purple mannequin walks away from the camera across the green floor towards five orange steps, mid-stride](lessons-media/lesson-n1-walk-1.jpg)
+*frame 100: the orange-and-purple mannequin walks away from the camera across the green floor towards five orange steps, mid-stride*
 
-![frame 330: the camera has settled behind the mannequin, which walks away from it towards the five steps, mid-stride, on the green floor](lessons-media/lesson-n1-walk-2.jpg)
-*frame 330: the camera has settled behind the mannequin, which walks away from it towards the five steps, mid-stride, on the green floor*
+![frame 1000: the mannequin has reached the steps and is on the fourth one, its feet on the step top, the camera behind it](lessons-media/lesson-n1-walk-2.jpg)
+*frame 1000: the mannequin has reached the steps and is on the fourth one, its feet on the step top, the camera behind it*
 
-![frame 1300, W held in many short presses: the mannequin has walked into the front of the steps; it still stands at floor height and the steps neither stop nor lift it (gap G25)](lessons-media/lesson-n1-walk-3.jpg)
-*frame 1300, W held in many short presses: the mannequin has walked into the front of the steps; it still stands at floor height and the steps neither stop nor lift it (gap G25)*
+![frame 1900: the mannequin stands on the top steps, climbed all the way up: the steps lifted it, nothing stopped it](lessons-media/lesson-n1-walk-3.jpg)
+*frame 1900: the mannequin stands on the top steps, climbed all the way up: the steps lifted it, nothing stopped it*
 
 ## What each node does, in plain words
 
@@ -160,9 +150,7 @@ The words in the third column are the node's own tooltip in the editor.
 | **Every frame** (event) | When | Runs once for every picture the game draws (about 60 times a second); Seconds is how long the last one took | in: none; out: **flow out**, **Seconds** |
 | **Remembered** (value) | Remember | What was remembered under this name (for this thing), or Else when nothing was | in: **Name**, **Else**; out: **Value** |
 | **Walk direction (W A S D)** (value) | Keys | Where the walking keys or the left stick point: a place with across (right is plus) and along (forward is minus), up is 0 | in: none; out: **Direction** |
-| **Where is the model** (value) | Models | Where a shown model stands now | in: **Copy**; out: **Where** |
-| **Add** (value) | Values | Adds two numbers, or moves a place by another | in: **A**, **B**; out: **Sum** |
-| **Move a model** (step) | Models | Puts a shown model at a place and turns it to face a direction (a zero direction keeps the way it faces) | in: **flow in**, **Copy**, **Where**, **Facing**; out: **flow out** |
+| **Walk a model on the ground** (step) | Models | A character controller made of rays: the model stands on the floor, is stopped by walls, slides along them and climbs steps up to half a metre; give it a direction (Walk direction), a speed in metres a second and Seconds | in: **flow in**, **Copy**, **Direction**, **Speed**, **Seconds**; out: **flow out** |
 | **Length of a place** (value) | Values | How long a place's arrow is (0 when it points nowhere) | in: **Place**; out: **Length** |
 | **Is more than** (value) | Values | Yes if A is bigger than B | in: **A**, **B**; out: **More?** |
 | **If** (flow) | Then | Goes one way if the answer is yes, the other way if not | in: **flow in**, **Is it so?**; out: **Yes**, **No** |
@@ -189,7 +177,7 @@ local function start1() -- When the game starts
   remember(me, "man", n12) -- Remember
 end
 hook.Add("Think", "graph:Walk#14", function(dt) local e14 = { dt = dt } -- Every frame
-  node.moveModel(recall(me, "man", 0), (node.modelPosition(recall(me, "man", 0)) + (node.walkDirection() * (e14.dt * 3))), node.walkDirection()) -- Move a model
+  node.walkModel(recall(me, "man", 0), node.walkDirection(), 3, e14.dt) -- Walk a model on the ground
   if (node.length(node.walkDirection()) > 0.1) then -- If
     node.playClip(recall(me, "man", 0), "Walk_Loop", true) -- Play animation
     node.cameraBehind(recall(me, "man", 0), 4, 2) -- Camera follows
@@ -207,7 +195,7 @@ How to read it:
 - `for i3 = 1, ... do ... end` is **Do it again**: `i3` is its **Count**. Each step's height is `i3 * 0.2`, how far up it sits `i3 * 0.1`, how far along `-3 - (i3 * 0.8)`: the same numbers as Lesson 1's typed `for` loop.
 - `remember(me, "man", n12)` is **Remember**; `recall(me, "man", 0)` is **Remembered** (the `0` is its *Else*, used before anything was remembered).
 - `hook.Add("Think", ..., function(dt) ... end)` is **Every frame**; `dt` is its **Seconds**.
-- `node.walkDirection()` is **Walk direction (W A S D)**; `node.moveModel(...)` is **Move a model**; `node.playClip(..., "Walk_Loop", true)` is **Play animation**; `node.cameraBehind(...)` is **Camera follows**.
+- `node.walkDirection()` is **Walk direction (W A S D)**; `node.walkModel(model, direction, 3, dt)` is **Walk a model on the ground** (the `3` is its **Speed**); `node.playClip(..., "Walk_Loop", true)` is **Play animation**; `node.cameraBehind(...)` is **Camera follows**.
 - The `-- Make a box`, `-- If` comments name the node each line came from. Change the graph, not this text: it is made again every time.
 
 ## Make a mistake on purpose, and fix it
@@ -216,40 +204,40 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 
 **Mistake 1: a missing wire.**
 
-1. Take off the wire between **Every frame** and **Move a model**: **Alt+click** it (or right-click it).
-2. The 5 nodes that used to hang on it (**Move a model**, **If**, both **Play animation** nodes and **Camera follows**) now show a faded light bulb: a hint, not an error. The list under the canvas says, for each of them:
+1. Take off the wire between **Every frame** and **Walk a model on the ground**: **Alt+click** it (or right-click it).
+2. The 5 nodes that used to hang on it (**Walk a model on the ground**, **If**, both **Play animation** nodes and **Camera follows**) now show a faded light bulb: a hint, not an error. The list under the canvas says, for each of them:
 
    ```
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
    In plain words: *this node is not joined to a green node, so it never runs.* Press **Play**: you can still see the world, but **W** does nothing and the mannequin never moves.
-3. Drag a wire from **Every frame** to **Move a model** again. The bulbs go out.
+3. Drag a wire from **Every frame** to **Walk a model on the ground** again. The bulbs go out.
 
 **Mistake 2: words in a number box.**
 
-1. Click the box next to **B** on the **Times** node labelled *metres this frame* and type `fast` instead of `3`.
+1. Click the box next to **Speed** on **Walk a model on the ground** and type `fast` instead of `3`.
 2. The node's border turns red and its icon lists the problem; the list under the canvas, and the top right ("1 error"), say:
 
    ```
-   error G004: "fast" is not a number (B)
+   error G004: "fast" is not a number (Speed)
    ```
 
-   In plain words: *B wants a number, and `fast` is words.* Click the problem to jump to the node.
+   In plain words: *Speed wants a number, and `fast` is words.* Click the problem to jump to the node.
 3. Type `3` again. The red goes away.
 
 **Mistake 3: a wire that does not fit.**
 
-1. Drag from the **More?** pin of **Is more than** (a yes/no) to the **Where** pin of **Move a model** (a place).
+1. Drag from the **More?** pin of **Is more than** (a yes/no) to the **Direction** pin of **Walk a model on the ground** (a place).
 2. Nothing happens: the pin faded while you dragged and the wire refused to stay. The editor does not let a yes/no into a place slot.
    (This is what the test checked: the connection is refused.) Nothing needs fixing; you learned what a faded pin means.
 
 ## What you have
 
-A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a mannequin that walks, animates and is followed by the camera, with no typed code. **[theory]** for the clicks, proven for the graph.
+A Blank project with one graph, `graphs/walk.graph.json`: a floor, five steps, a mannequin that walks, climbs the steps, animates and is followed by the camera, with no typed code. **[theory]** for the clicks, proven for the graph.
 
 ## What is not there yet (so you are not surprised)
 
-- **The mannequin does not climb the steps or stop at them** (the last picture above shows it standing in them). **Move a model** puts it where you say; nothing gives it a body that the boxes can stop, and there is no node for jumping or gravity. Lesson 1 (typed) steers an invisible ball for that reason. Gap G25 in [the gaps list](../lessons/EDITOR-GAPS.md).
-- **Remember instead of a variable.** A graph variable would be neater, but the Node Graph tab can not create variables yet (gap G20), so this lesson uses **Remember** / **Remembered**.
-- **2D is not covered:** no `twod` or `ui` nodes yet. [Lesson 2](lesson-n2-top-down-nodes.md) shows how far the nodes get towards a dungeon game, in 3D seen from above.
+- **No jumping, no gravity you can steer.** The mannequin climbs steps up to half a metre and stops at walls, but there is no jump node for a 3D model.
+- **Remember instead of a variable.** The Node Graph tab's inspector can now make variables (nodes bundle 2), but this lesson keeps **Remember** / **Remembered**: one name, no setting up.
+- **2D** is partly there (sprites, bodies, 2D camera), but not the dungeon: [Lesson 2](lesson-n2-top-down-nodes.md) shows how far the nodes get towards a dungeon game, in 3D seen from above.

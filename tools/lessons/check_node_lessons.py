@@ -36,7 +36,7 @@ try:
     if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists():
         sys.exit("the NodeLesson test failed:\n" + r.stdout[-2000:])
     runs = [
-        ("walk", ["w"], [("early", 100), ("late", 330)], 400, True),
+        ("walk", ["w"] * 45, [("early", 100), ("mid", 1000), ("steps", 1900)], 2000, True),
         ("dungeon", ["w"] * 10 + ["e"] * 2, [("early", 600), ("settled", 1400)], 1500, False),
     ]
     for name, keys, shots, frames, must_move in runs:

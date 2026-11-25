@@ -170,49 +170,17 @@
     },
     {
       "id": 17,
-      "type": "value:multiply",
+      "type": "call:node.walkModel",
       "pos": [
         0.0,
         0.0
       ],
       "values": {
-        "b": "3"
+        "speed": "3"
       }
     },
     {
       "id": 18,
-      "type": "value:multiply",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 19,
-      "type": "call:node.modelPosition",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 20,
-      "type": "value:add",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 21,
-      "type": "call:node.moveModel",
-      "pos": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "id": 22,
       "type": "call:node.length",
       "pos": [
         0.0,
@@ -220,7 +188,7 @@
       ]
     },
     {
-      "id": 23,
+      "id": 19,
       "type": "value:more",
       "pos": [
         0.0,
@@ -231,7 +199,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 20,
       "type": "flow:if",
       "pos": [
         0.0,
@@ -239,7 +207,7 @@
       ]
     },
     {
-      "id": 25,
+      "id": 21,
       "type": "call:node.playClip",
       "pos": [
         0.0,
@@ -250,7 +218,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 22,
       "type": "call:node.playClip",
       "pos": [
         0.0,
@@ -261,7 +229,7 @@
       }
     },
     {
-      "id": 27,
+      "id": 23,
       "type": "call:node.cameraBehind",
       "pos": [
         0.0,
@@ -443,31 +411,11 @@
     {
       "from": [
         14,
-        "dt"
+        ">"
       ],
       "to": [
         17,
-        "a"
-      ]
-    },
-    {
-      "from": [
-        16,
-        "direction"
-      ],
-      "to": [
-        18,
-        "a"
-      ]
-    },
-    {
-      "from": [
-        17,
-        "result"
-      ],
-      "to": [
-        18,
-        "b"
+        ">"
       ]
     },
     {
@@ -476,58 +424,28 @@
         "value"
       ],
       "to": [
-        19,
+        17,
         "instance"
       ]
     },
     {
       "from": [
-        19,
-        "pos"
+        16,
+        "direction"
       ],
       "to": [
-        20,
-        "a"
-      ]
-    },
-    {
-      "from": [
-        18,
-        "result"
-      ],
-      "to": [
-        20,
-        "b"
+        17,
+        "dir"
       ]
     },
     {
       "from": [
         14,
-        ">"
+        "dt"
       ],
       "to": [
-        21,
-        ">"
-      ]
-    },
-    {
-      "from": [
-        15,
-        "value"
-      ],
-      "to": [
-        21,
-        "instance"
-      ]
-    },
-    {
-      "from": [
-        20,
-        "sum"
-      ],
-      "to": [
-        21,
-        "pos"
+        17,
+        "dt"
       ]
     },
     {
@@ -536,28 +454,78 @@
         "direction"
       ],
       "to": [
-        21,
-        "facing"
-      ]
-    },
-    {
-      "from": [
-        16,
-        "direction"
-      ],
-      "to": [
-        22,
+        18,
         "v"
       ]
     },
     {
       "from": [
-        22,
+        18,
         "length"
       ],
       "to": [
-        23,
+        19,
         "a"
+      ]
+    },
+    {
+      "from": [
+        17,
+        ">"
+      ],
+      "to": [
+        20,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        19,
+        "yes"
+      ],
+      "to": [
+        20,
+        "yes"
+      ]
+    },
+    {
+      "from": [
+        20,
+        "then"
+      ],
+      "to": [
+        21,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        20,
+        "else"
+      ],
+      "to": [
+        22,
+        ">"
+      ]
+    },
+    {
+      "from": [
+        15,
+        "value"
+      ],
+      "to": [
+        21,
+        "instance"
+      ]
+    },
+    {
+      "from": [
+        15,
+        "value"
+      ],
+      "to": [
+        22,
+        "instance"
       ]
     },
     {
@@ -566,37 +534,17 @@
         ">"
       ],
       "to": [
-        24,
-        ">"
-      ]
-    },
-    {
-      "from": [
         23,
-        "yes"
-      ],
-      "to": [
-        24,
-        "yes"
-      ]
-    },
-    {
-      "from": [
-        24,
-        "then"
-      ],
-      "to": [
-        25,
         ">"
       ]
     },
     {
       "from": [
-        24,
-        "else"
+        22,
+        ">"
       ],
       "to": [
-        26,
+        23,
         ">"
       ]
     },
@@ -606,47 +554,7 @@
         "value"
       ],
       "to": [
-        25,
-        "instance"
-      ]
-    },
-    {
-      "from": [
-        15,
-        "value"
-      ],
-      "to": [
-        26,
-        "instance"
-      ]
-    },
-    {
-      "from": [
-        25,
-        ">"
-      ],
-      "to": [
-        27,
-        ">"
-      ]
-    },
-    {
-      "from": [
-        26,
-        ">"
-      ],
-      "to": [
-        27,
-        ">"
-      ]
-    },
-    {
-      "from": [
-        15,
-        "value"
-      ],
-      "to": [
-        27,
+        23,
         "instance"
       ]
     }

@@ -4,9 +4,10 @@
 its pictures were looked at. What *is* proven is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
 and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
-This is the node-editor twin of [Lesson 2](lesson-2-top-down.md), **with a big honest difference**: the editor has no nodes for the 2D tile
-world (`twod`) or for words on the screen (`ui`) yet (gap G20). So this lesson builds the *same game idea* in 3D, **seen from above**: a room with
-walls, a door and five coins; a hero you walk with **W A S D**; each coin counts when you touch it; and the door only opens when you have all five and press **E**.
+This is the node-editor twin of [Lesson 2](lesson-2-top-down.md), **with an honest difference**: the editor now has 2D sprite and body nodes, but no node
+for the dungeon itself (`twod.dungeon`: its rooms, coins and enemies) and its 2D bodies always fall, so a top-down game can not be wired in 2D yet (gap G20).
+So this lesson builds the *same game idea* in 3D, **seen from above**: a room with walls, a door and five coins; a hero you walk with **W A S D** (the walls stop it);
+each coin disappears when you touch it and a line in the corner counts them; and the door only opens when you have all five and press **E**.
 Everything is nodes, no typed code. What the nodes can not do is listed at the end, so you know exactly where they stop.
 
 You start from an empty **Blank** project. Time: about 90 minutes (it is a big graph). No terminal.
@@ -41,7 +42,7 @@ Add a node: press **Space** (or Tab, or right-click on empty canvas). A search b
 
 ### The room
 
-The first chain runs once. It makes the floor, four walls and a door (boxes), builds a list of five coin places and remembers it, makes a yellow ball at every place in the list (**For each**), then loads the mannequin, shows it at the near end of the room and remembers it.
+The first chain runs once. It makes the floor, four walls and a door (boxes), builds a list of five coin places and remembers it, makes an empty list for the coin balls and remembers that too, makes a yellow ball at every coin place (**For each**) and keeps each ball in the balls list, then loads the mannequin, shows it at the near end of the room and remembers it.
 
 6. **Add When the game starts** (section **When**).
 7. **Add Make a box (the floor)** (section **Make**). Type: **Where** `0 -0.2 0`; **Size** `10 0.4 10`; **Colour** `0.8 0.74 0.6`.
@@ -63,183 +64,198 @@ The first chain runs once. It makes the floor, four walls and a door (boxes), bu
 23. **Add Add to a list (coin 5)** (section **Lists**).
 24. **Add Remember (the coin list)** (section **Remember**). Type: **Name** `coins`.
 25. **Add Remembered (the coin list)** (section **Remember**). Type: **Name** `coins`.
-26. **Add For each (every coin)** (section **Then**).
-27. **Add Make a ball (a coin)** (section **Make**). Type: **Radius** `0.25`; **Colour** `1 0.8 0.1`; **Stays put** `yes`.
-28. **Add Load a model** (section **Models**).
-29. **Add Show a model** (section **Models**). Type: **Where** `0 0 2.5`.
-30. **Add Remember (the hero)** (section **Remember**). Type: **Name** `man`.
+26. **Add A new empty list (the coin balls)** (section **Lists**).
+27. **Add Remember (the coin balls)** (section **Remember**). Type: **Name** `balls`.
+28. **Add Remembered (the coin balls)** (section **Remember**). Type: **Name** `balls`.
+29. **Add For each (every coin)** (section **Then**).
+30. **Add Make a ball (a coin)** (section **Make**). Type: **Radius** `0.25`; **Colour** `1 0.8 0.1`; **Stays put** `yes`.
+31. **Add Add to a list (keep the ball)** (section **Lists**).
+32. **Add Load a model** (section **Models**).
+33. **Add Show a model** (section **Models**). Type: **Where** `0 0 2.5`.
+34. **Add Remember (the hero)** (section **Remember**). Type: **Name** `man`.
 
 Now the wires for **the room**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-31. Drag from the white pin of **When the game starts** to the white pin of **Make a box (the floor)**.
-32. Drag from the white pin of **Make a box (the floor)** to the white pin of **Make a box (the far wall)**.
-33. Drag from the white pin of **Make a box (the far wall)** to the white pin of **Make a box (the near wall)**.
-34. Drag from the white pin of **Make a box (the near wall)** to the white pin of **Make a box (the left wall)**.
-35. Drag from the white pin of **Make a box (the left wall)** to the white pin of **Make a box (the right wall)**.
-36. Drag from the white pin of **Make a box (the right wall)** to the white pin of **Make a box (the door)**.
-37. Drag from the **List** pin of **A new empty list** to the **List** pin of **Add to a list (coin 1)**.
-38. Drag from the **Place** pin of **Place (coin 1)** to the **Item** pin of **Add to a list (coin 1)**.
-39. Drag from the white pin of **Make a box (the door)** to the white pin of **Add to a list (coin 1)**.
-40. Drag from the **List** pin of **Add to a list (coin 1)** to the **List** pin of **Add to a list (coin 2)**.
-41. Drag from the **Place** pin of **Place (coin 2)** to the **Item** pin of **Add to a list (coin 2)**.
-42. Drag from the white pin of **Add to a list (coin 1)** to the white pin of **Add to a list (coin 2)**.
-43. Drag from the **List** pin of **Add to a list (coin 2)** to the **List** pin of **Add to a list (coin 3)**.
-44. Drag from the **Place** pin of **Place (coin 3)** to the **Item** pin of **Add to a list (coin 3)**.
-45. Drag from the white pin of **Add to a list (coin 2)** to the white pin of **Add to a list (coin 3)**.
-46. Drag from the **List** pin of **Add to a list (coin 3)** to the **List** pin of **Add to a list (coin 4)**.
-47. Drag from the **Place** pin of **Place (coin 4)** to the **Item** pin of **Add to a list (coin 4)**.
-48. Drag from the white pin of **Add to a list (coin 3)** to the white pin of **Add to a list (coin 4)**.
-49. Drag from the **List** pin of **Add to a list (coin 4)** to the **List** pin of **Add to a list (coin 5)**.
-50. Drag from the **Place** pin of **Place (coin 5)** to the **Item** pin of **Add to a list (coin 5)**.
-51. Drag from the white pin of **Add to a list (coin 4)** to the white pin of **Add to a list (coin 5)**.
-52. Drag from the white pin of **Add to a list (coin 5)** to the white pin of **Remember (the coin list)**.
-53. Drag from the **List** pin of **Add to a list (coin 5)** to the **Value** pin of **Remember (the coin list)**.
-54. Drag from the **Value** pin of **Remembered (the coin list)** to the **List** pin of **For each (every coin)**.
-55. Drag from the white pin of **Remember (the coin list)** to the white pin of **For each (every coin)**.
-56. Drag from the white pin of **For each (every coin)** to the white pin of **Make a ball (a coin)**.
-57. Drag from the **Item** pin of **For each (every coin)** to the **Where** pin of **Make a ball (a coin)**.
-58. Drag from the white pin of **For each (every coin)** to the white pin of **Load a model**.
-59. Drag from the white pin of **Load a model** to the white pin of **Show a model**.
-60. Drag from the **Model** pin of **Load a model** to the **Model** pin of **Show a model**.
-61. Drag from the white pin of **Show a model** to the white pin of **Remember (the hero)**.
-62. Drag from the **Copy** pin of **Show a model** to the **Value** pin of **Remember (the hero)**.
+35. Drag from the white pin of **When the game starts** to the white pin of **Make a box (the floor)**.
+36. Drag from the white pin of **Make a box (the floor)** to the white pin of **Make a box (the far wall)**.
+37. Drag from the white pin of **Make a box (the far wall)** to the white pin of **Make a box (the near wall)**.
+38. Drag from the white pin of **Make a box (the near wall)** to the white pin of **Make a box (the left wall)**.
+39. Drag from the white pin of **Make a box (the left wall)** to the white pin of **Make a box (the right wall)**.
+40. Drag from the white pin of **Make a box (the right wall)** to the white pin of **Make a box (the door)**.
+41. Drag from the **List** pin of **A new empty list** to the **List** pin of **Add to a list (coin 1)**.
+42. Drag from the **Place** pin of **Place (coin 1)** to the **Item** pin of **Add to a list (coin 1)**.
+43. Drag from the white pin of **Make a box (the door)** to the white pin of **Add to a list (coin 1)**.
+44. Drag from the **List** pin of **Add to a list (coin 1)** to the **List** pin of **Add to a list (coin 2)**.
+45. Drag from the **Place** pin of **Place (coin 2)** to the **Item** pin of **Add to a list (coin 2)**.
+46. Drag from the white pin of **Add to a list (coin 1)** to the white pin of **Add to a list (coin 2)**.
+47. Drag from the **List** pin of **Add to a list (coin 2)** to the **List** pin of **Add to a list (coin 3)**.
+48. Drag from the **Place** pin of **Place (coin 3)** to the **Item** pin of **Add to a list (coin 3)**.
+49. Drag from the white pin of **Add to a list (coin 2)** to the white pin of **Add to a list (coin 3)**.
+50. Drag from the **List** pin of **Add to a list (coin 3)** to the **List** pin of **Add to a list (coin 4)**.
+51. Drag from the **Place** pin of **Place (coin 4)** to the **Item** pin of **Add to a list (coin 4)**.
+52. Drag from the white pin of **Add to a list (coin 3)** to the white pin of **Add to a list (coin 4)**.
+53. Drag from the **List** pin of **Add to a list (coin 4)** to the **List** pin of **Add to a list (coin 5)**.
+54. Drag from the **Place** pin of **Place (coin 5)** to the **Item** pin of **Add to a list (coin 5)**.
+55. Drag from the white pin of **Add to a list (coin 4)** to the white pin of **Add to a list (coin 5)**.
+56. Drag from the white pin of **Add to a list (coin 5)** to the white pin of **Remember (the coin list)**.
+57. Drag from the **List** pin of **Add to a list (coin 5)** to the **Value** pin of **Remember (the coin list)**.
+58. Drag from the white pin of **Remember (the coin list)** to the white pin of **Remember (the coin balls)**.
+59. Drag from the **List** pin of **A new empty list (the coin balls)** to the **Value** pin of **Remember (the coin balls)**.
+60. Drag from the **Value** pin of **Remembered (the coin list)** to the **List** pin of **For each (every coin)**.
+61. Drag from the white pin of **Remember (the coin balls)** to the white pin of **For each (every coin)**.
+62. Drag from the white pin of **For each (every coin)** to the white pin of **Make a ball (a coin)**.
+63. Drag from the **Item** pin of **For each (every coin)** to the **Where** pin of **Make a ball (a coin)**.
+64. Drag from the **Value** pin of **Remembered (the coin balls)** to the **List** pin of **Add to a list (keep the ball)**.
+65. Drag from the **Ball** pin of **Make a ball (a coin)** to the **Item** pin of **Add to a list (keep the ball)**.
+66. Drag from the white pin of **Make a ball (a coin)** to the white pin of **Add to a list (keep the ball)**.
+67. Drag from the white pin of **For each (every coin)** to the white pin of **Load a model**.
+68. Drag from the white pin of **Load a model** to the white pin of **Show a model**.
+69. Drag from the **Model** pin of **Load a model** to the **Model** pin of **Show a model**.
+70. Drag from the white pin of **Show a model** to the white pin of **Remember (the hero)**.
+71. Drag from the **Copy** pin of **Show a model** to the **Value** pin of **Remember (the hero)**.
 
 ### Walking
 
-The every-frame chain: ask the keys which way you point, work out the next place the hero stands, move it there.
+The every-frame chain: **Walk a model on the ground** walks the hero the way the keys point, on the floor, and the walls stop it.
 
-63. **Add Every frame** (section **When**).
-64. **Add Remembered (the hero)** (section **Remember**). Type: **Name** `man`.
-65. **Add Walk direction (W A S D)** (section **Keys**).
-66. **Add Times (metres this frame)** (section **Values**). Type: **B** `3`.
-67. **Add Times (the step to take)** (section **Values**).
-68. **Add Where is the model (the hero)** (section **Models**).
-69. **Add Add (the next place)** (section **Values**).
-70. **Add Move a model (the hero)** (section **Models**).
+72. **Add Every frame** (section **When**).
+73. **Add Remembered (the hero)** (section **Remember**). Type: **Name** `man`.
+74. **Add Walk direction (W A S D)** (section **Keys**).
+75. **Add Walk a model on the ground (the hero)** (section **Models**). Type: **Speed** `3`.
+76. **Add Where is the model (the hero)** (section **Models**).
 
 Now the wires for **walking**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-71. Drag from the **Seconds** pin of **Every frame** to the **A** pin of **Times (metres this frame)**.
-72. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **A** pin of **Times (the step to take)**.
-73. Drag from the **Result** pin of **Times (metres this frame)** to the **B** pin of **Times (the step to take)**.
-74. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Where is the model (the hero)**.
-75. Drag from the **Where** pin of **Where is the model (the hero)** to the **A** pin of **Add (the next place)**.
-76. Drag from the **Result** pin of **Times (the step to take)** to the **B** pin of **Add (the next place)**.
-77. Drag from the white pin of **Every frame** to the white pin of **Move a model (the hero)**.
-78. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Move a model (the hero)**.
-79. Drag from the **Sum** pin of **Add (the next place)** to the **Where** pin of **Move a model (the hero)**.
-80. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Facing** pin of **Move a model (the hero)**.
+77. Drag from the white pin of **Every frame** to the white pin of **Walk a model on the ground (the hero)**.
+78. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Walk a model on the ground (the hero)**.
+79. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Direction** pin of **Walk a model on the ground (the hero)**.
+80. Drag from the **Seconds** pin of **Every frame** to the **Seconds** pin of **Walk a model on the ground (the hero)**.
+81. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Where is the model (the hero)**.
 
 ### Animation and the camera from above
 
-Still every frame: play the walk or idle animation, and hold the camera 8 metres above the hero looking down at them. That is what makes it a top-down game.
+Still every frame: play the walk or idle animation, hold the camera 8 metres above the hero looking down at them (that is what makes it a top-down game), and show the line `Coins: 0` in the corner of the screen, which changes as you pick them up.
 
-81. **Add Length of a place** (section **Values**).
-82. **Add Is more than** (section **Values**). Type: **B** `0.1`.
-83. **Add If (walking?)** (section **Then**).
-84. **Add Play animation (walking)** (section **Models**). Type: **Animation** `Walk_Loop`.
-85. **Add Play animation (standing)** (section **Models**). Type: **Animation** `Idle_Loop`.
-86. **Add Place (8 metres up)** (section **Values**). Type: **Across** `0`; **Up** `8`; **Along** `0.5`.
-87. **Add Add (the camera place)** (section **Values**).
-88. **Add Camera looks from** (section **Camera**).
+82. **Add Length of a place** (section **Values**).
+83. **Add Is more than** (section **Values**). Type: **B** `0.1`.
+84. **Add If (walking?)** (section **Then**).
+85. **Add Play animation (walking)** (section **Models**). Type: **Animation** `Walk_Loop`.
+86. **Add Play animation (standing)** (section **Models**). Type: **Animation** `Idle_Loop`.
+87. **Add Place (8 metres up)** (section **Values**). Type: **Across** `0`; **Up** `8`; **Along** `0.5`.
+88. **Add Add (the camera place)** (section **Values**).
+89. **Add Camera looks from** (section **Camera**).
+90. **Add Remembered (coins so far)** (section **Remember**). Type: **Name** `got`; **Else** `0`.
+91. **Add Join words (the coin line)** (section **Values**). Type: **A** `Coins: `.
+92. **Add Show text on screen (coins so far)** (section **Screen**). Type: **Name** `coins`.
 
 Now the wires for **animation and the camera from above**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-89. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Place** pin of **Length of a place**.
-90. Drag from the **Length** pin of **Length of a place** to the **A** pin of **Is more than**.
-91. Drag from the white pin of **Move a model (the hero)** to the white pin of **If (walking?)**.
-92. Drag from the **More?** pin of **Is more than** to the **Is it so?** pin of **If (walking?)**.
-93. Drag from the white pin of **If (walking?)** to the white pin of **Play animation (walking)**.
-94. Drag from the white pin of **If (walking?)** to the white pin of **Play animation (standing)**.
-95. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Play animation (walking)**.
-96. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Play animation (standing)**.
-97. Drag from the **Where** pin of **Where is the model (the hero)** to the **A** pin of **Add (the camera place)**.
-98. Drag from the **Place** pin of **Place (8 metres up)** to the **B** pin of **Add (the camera place)**.
-99. Drag from the **Sum** pin of **Add (the camera place)** to the **From** pin of **Camera looks from**.
-100. Drag from the **Where** pin of **Where is the model (the hero)** to the **At** pin of **Camera looks from**.
-101. Drag from the white pin of **Play animation (walking)** to the white pin of **Camera looks from**.
-102. Drag from the white pin of **Play animation (standing)** to the white pin of **Camera looks from**.
+93. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Place** pin of **Length of a place**.
+94. Drag from the **Length** pin of **Length of a place** to the **A** pin of **Is more than**.
+95. Drag from the white pin of **Walk a model on the ground (the hero)** to the white pin of **If (walking?)**.
+96. Drag from the **More?** pin of **Is more than** to the **Is it so?** pin of **If (walking?)**.
+97. Drag from the white pin of **If (walking?)** to the white pin of **Play animation (walking)**.
+98. Drag from the white pin of **If (walking?)** to the white pin of **Play animation (standing)**.
+99. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Play animation (walking)**.
+100. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Play animation (standing)**.
+101. Drag from the **Where** pin of **Where is the model (the hero)** to the **A** pin of **Add (the camera place)**.
+102. Drag from the **Place** pin of **Place (8 metres up)** to the **B** pin of **Add (the camera place)**.
+103. Drag from the **Sum** pin of **Add (the camera place)** to the **From** pin of **Camera looks from**.
+104. Drag from the **Where** pin of **Where is the model (the hero)** to the **At** pin of **Camera looks from**.
+105. Drag from the white pin of **Play animation (walking)** to the white pin of **Camera looks from**.
+106. Drag from the white pin of **Play animation (standing)** to the white pin of **Camera looks from**.
+107. Drag from the **Value** pin of **Remembered (coins so far)** to the **B** pin of **Join words (the coin line)**.
+108. Drag from the white pin of **Camera looks from** to the white pin of **Show text on screen (coins so far)**.
+109. Drag from the **Words** pin of **Join words (the coin line)** to the **Text** pin of **Show text on screen (coins so far)**.
 
 ### Coins
 
-Still every frame, **Do it again** five times, once per coin. For each coin: if the hero is closer than 0.8 metres and that coin has not been taken yet, mark it taken (a remembered `c1`, `c2`...) and add one to the coins so far (a remembered `got`).
+Still every frame, **Do it again** five times, once per coin. For each coin: if the hero is closer than 0.8 metres and that coin has not been taken yet, mark it taken (a remembered `c1`, `c2`...), take its ball away so it vanishes, and add one to the coins so far (a remembered `got`).
 
-103. **Add Do it again (once per coin)** (section **Then**). Type: **Times** `5`.
-104. **Add Remembered (the coin list)** (section **Remember**). Type: **Name** `coins`.
-105. **Add Item of a list (this coin)** (section **Lists**).
-106. **Add How far (hero to this coin)** (section **Values**).
-107. **Add Is less than (close to the coin)** (section **Values**). Type: **B** `0.8`.
-108. **Add Join words (this coin's name)** (section **Values**). Type: **A** `c`.
-109. **Add Remembered (is it taken?)** (section **Remember**). Type: **Else** `0`.
-110. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
-111. **Add Both (close and not taken)** (section **Values**).
-112. **Add If (pick it up?)** (section **Then**).
-113. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
-114. **Add Remembered (coins so far)** (section **Remember**). Type: **Name** `got`; **Else** `0`.
-115. **Add Add (one more)** (section **Values**). Type: **B** `1`.
-116. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`.
+110. **Add Do it again (once per coin)** (section **Then**). Type: **Times** `5`.
+111. **Add Remembered (the coin list)** (section **Remember**). Type: **Name** `coins`.
+112. **Add Item of a list (this coin)** (section **Lists**).
+113. **Add How far (hero to this coin)** (section **Values**).
+114. **Add Is less than (close to the coin)** (section **Values**). Type: **B** `0.8`.
+115. **Add Join words (this coin's name)** (section **Values**). Type: **A** `c`.
+116. **Add Remembered (is it taken?)** (section **Remember**). Type: **Else** `0`.
+117. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
+118. **Add Both (close and not taken)** (section **Values**).
+119. **Add If (pick it up?)** (section **Then**).
+120. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
+121. **Add Remembered (the coin balls)** (section **Remember**). Type: **Name** `balls`.
+122. **Add Item of a list (this coin's ball)** (section **Lists**).
+123. **Add Remove a box or ball (take the coin away)** (section **Make**).
+124. **Add Add (one more)** (section **Values**). Type: **B** `1`.
+125. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`.
 
 Now the wires for **coins**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-117. Drag from the white pin of **Camera looks from** to the white pin of **Do it again (once per coin)**.
-118. Drag from the **Value** pin of **Remembered (the coin list)** to the **List** pin of **Item of a list (this coin)**.
-119. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin)**.
-120. Drag from the **Where** pin of **Where is the model (the hero)** to the **From** pin of **How far (hero to this coin)**.
-121. Drag from the **Item** pin of **Item of a list (this coin)** to the **To** pin of **How far (hero to this coin)**.
-122. Drag from the **Metres** pin of **How far (hero to this coin)** to the **A** pin of **Is less than (close to the coin)**.
-123. Drag from the **Count** pin of **Do it again (once per coin)** to the **B** pin of **Join words (this coin's name)**.
-124. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remembered (is it taken?)**.
-125. Drag from the **Value** pin of **Remembered (is it taken?)** to the **A** pin of **Is the same (not taken yet)**.
-126. Drag from the **Less?** pin of **Is less than (close to the coin)** to the **A** pin of **Both (close and not taken)**.
-127. Drag from the **Same?** pin of **Is the same (not taken yet)** to the **B** pin of **Both (close and not taken)**.
-128. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
-129. Drag from the **Both?** pin of **Both (close and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
-130. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
-131. Drag from the white pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
-132. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Add (one more)**.
-133. Drag from the white pin of **Remember (mark it taken)** to the white pin of **Remember (count it)**.
-134. Drag from the **Sum** pin of **Add (one more)** to the **Value** pin of **Remember (count it)**.
+126. Drag from the white pin of **Show text on screen (coins so far)** to the white pin of **Do it again (once per coin)**.
+127. Drag from the **Value** pin of **Remembered (the coin list)** to the **List** pin of **Item of a list (this coin)**.
+128. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin)**.
+129. Drag from the **Where** pin of **Where is the model (the hero)** to the **From** pin of **How far (hero to this coin)**.
+130. Drag from the **Item** pin of **Item of a list (this coin)** to the **To** pin of **How far (hero to this coin)**.
+131. Drag from the **Metres** pin of **How far (hero to this coin)** to the **A** pin of **Is less than (close to the coin)**.
+132. Drag from the **Count** pin of **Do it again (once per coin)** to the **B** pin of **Join words (this coin's name)**.
+133. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remembered (is it taken?)**.
+134. Drag from the **Value** pin of **Remembered (is it taken?)** to the **A** pin of **Is the same (not taken yet)**.
+135. Drag from the **Less?** pin of **Is less than (close to the coin)** to the **A** pin of **Both (close and not taken)**.
+136. Drag from the **Same?** pin of **Is the same (not taken yet)** to the **B** pin of **Both (close and not taken)**.
+137. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
+138. Drag from the **Both?** pin of **Both (close and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
+139. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
+140. Drag from the white pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
+141. Drag from the **Value** pin of **Remembered (the coin balls)** to the **List** pin of **Item of a list (this coin's ball)**.
+142. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's ball)**.
+143. Drag from the **Item** pin of **Item of a list (this coin's ball)** to the **Box or ball** pin of **Remove a box or ball (take the coin away)**.
+144. Drag from the white pin of **Remember (mark it taken)** to the white pin of **Remove a box or ball (take the coin away)**.
+145. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Add (one more)**.
+146. Drag from the white pin of **Remove a box or ball (take the coin away)** to the white pin of **Remember (count it)**.
+147. Drag from the **Sum** pin of **Add (one more)** to the **Value** pin of **Remember (count it)**.
 
 ### The door
 
-Last, once per frame: if **E** was just pressed, the hero is within 2 metres of the door and the coins so far are more than 4.5 (all five), make a big green ball above the door as the win signal.
+Last, once per frame: if **E** was just pressed and the hero is within 2 metres of the door, check the coins: more than 4.5 (all five) shows `Level won!`; fewer shows `The door is locked: collect all 5 coins first!`. Both go to the same line of text, called `status`.
 
-135. **Add Key was just pressed** (section **Keys**). Type: **Key** `E`.
-136. **Add Place (the door)** (section **Values**). Type: **Across** `0`; **Up** `0`; **Along** `-2.6`.
-137. **Add How far (hero to the door)** (section **Values**).
-138. **Add Is less than (at the door)** (section **Values**). Type: **B** `2`.
-139. **Add Is more than (all five coins)** (section **Values**). Type: **B** `4.5`.
-140. **Add Both (E at the door)** (section **Values**).
-141. **Add Both (and all five coins)** (section **Values**).
-142. **Add If (open the door?)** (section **Then**).
-143. **Add Make a ball (the win signal)** (section **Make**). Type: **Where** `0 2.2 -2.6`; **Radius** `1`; **Colour** `0.2 0.9 0.3`.
+148. **Add Key was just pressed** (section **Keys**). Type: **Key** `E`.
+149. **Add Place (the door)** (section **Values**). Type: **Across** `0`; **Up** `0`; **Along** `-2.6`.
+150. **Add How far (hero to the door)** (section **Values**).
+151. **Add Is less than (at the door)** (section **Values**). Type: **B** `2`.
+152. **Add Is more than (all five coins)** (section **Values**). Type: **B** `4.5`.
+153. **Add Both (E at the door)** (section **Values**).
+154. **Add If (knock on the door?)** (section **Then**).
+155. **Add If (all five coins?)** (section **Then**).
+156. **Add Show text on screen (won)** (section **Screen**). Type: **Name** `status`; **Text** `Level won!`; **Top (pixels)** `60`.
+157. **Add Show text on screen (locked)** (section **Screen**). Type: **Name** `status`; **Text** `The door is locked: collect all 5 coins first!`; **Top (pixels)** `60`.
 
 Now the wires for **the door**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-144. Drag from the **Where** pin of **Where is the model (the hero)** to the **From** pin of **How far (hero to the door)**.
-145. Drag from the **Place** pin of **Place (the door)** to the **To** pin of **How far (hero to the door)**.
-146. Drag from the **Metres** pin of **How far (hero to the door)** to the **A** pin of **Is less than (at the door)**.
-147. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Is more than (all five coins)**.
-148. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (E at the door)**.
-149. Drag from the **Less?** pin of **Is less than (at the door)** to the **B** pin of **Both (E at the door)**.
-150. Drag from the **Both?** pin of **Both (E at the door)** to the **A** pin of **Both (and all five coins)**.
-151. Drag from the **More?** pin of **Is more than (all five coins)** to the **B** pin of **Both (and all five coins)**.
-152. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (open the door?)**.
-153. Drag from the **Both?** pin of **Both (and all five coins)** to the **Is it so?** pin of **If (open the door?)**.
-154. Drag from the white pin of **If (open the door?)** to the white pin of **Make a ball (the win signal)**.
+158. Drag from the **Where** pin of **Where is the model (the hero)** to the **From** pin of **How far (hero to the door)**.
+159. Drag from the **Place** pin of **Place (the door)** to the **To** pin of **How far (hero to the door)**.
+160. Drag from the **Metres** pin of **How far (hero to the door)** to the **A** pin of **Is less than (at the door)**.
+161. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Is more than (all five coins)**.
+162. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (E at the door)**.
+163. Drag from the **Less?** pin of **Is less than (at the door)** to the **B** pin of **Both (E at the door)**.
+164. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (knock on the door?)**.
+165. Drag from the **Both?** pin of **Both (E at the door)** to the **Is it so?** pin of **If (knock on the door?)**.
+166. Drag from the white pin of **If (knock on the door?)** to the white pin of **If (all five coins?)**.
+167. Drag from the **More?** pin of **Is more than (all five coins)** to the **Is it so?** pin of **If (all five coins?)**.
+168. Drag from the white pin of **If (all five coins?)** to the white pin of **Show text on screen (won)**.
+169. Drag from the white pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
 
-155. Press **Ctrl+S**. Name the graph `dungeon`: it is saved as `graphs/dungeon.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
-156. Press **Play** (**F5**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above. **W** walks the hero along the line of coins; **E** at the door with all five coins makes a green ball appear. **[theory]** for the clicks; the game itself is proven below.
+170. Press **Ctrl+S**. Name the graph `dungeon`: it is saved as `graphs/dungeon.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
+171. Press **Play** (**F5**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project
 
-`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The headless key presses move the hero only a little each, so the pictures show the room and the hero on the line of coins, not the door opening; **the rules themselves (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`**, which plays the Lua the graph becomes. Looked at on 2026-11-25:
+`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The headless key presses move the hero only a little each, so the pictures show the hero part way along the coin line, not the door; **the rules themselves (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:
 
-![frame 600: the room seen from above while the camera is still settling: cream floor, brown walls, five yellow balls in a line and the orange mannequin among them](lessons-media/lesson-n2-room-1.jpg)
-*frame 600: the room seen from above while the camera is still settling: cream floor, brown walls, five yellow balls in a line and the orange mannequin among them*
+![frame 600: the room seen from above while the camera settles; the dark door at the top, the mannequin among the yellow coins](lessons-media/lesson-n2-room-1.jpg)
+*frame 600: the room seen from above while the camera settles; the dark door at the top, the mannequin among the yellow coins*
 
-![frame 1400: the camera has settled 8 metres above the hero: the dark door at the top, five yellow coins in a line, and the mannequin (head, shoulders and arms) standing among them; the brown walls frame the room](lessons-media/lesson-n2-room-2.jpg)
-*frame 1400: the camera has settled 8 metres above the hero: the dark door at the top, five yellow coins in a line, and the mannequin (head, shoulders and arms) standing among them; the brown walls frame the room*
+![frame 1400: the camera 8 metres above the hero; `Coins: 3` in the top left, three of the five coin balls gone, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor](lessons-media/lesson-n2-room-2.jpg)
+*frame 1400: the camera 8 metres above the hero; `Coins: 3` in the top left, three of the five coin balls gone, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor*
 
 ## What each node does, in plain words
 
@@ -260,22 +276,23 @@ The words in the third column are the node's own tooltip in the editor.
 | **Show a model** (step) | Models | Puts one copy of a loaded model in the world at a place, turned by Turn degrees | in: **flow in**, **Model**, **Where**, **Turn**; out: **flow out**, **Copy** |
 | **Every frame** (event) | When | Runs once for every picture the game draws (about 60 times a second); Seconds is how long the last one took | in: none; out: **flow out**, **Seconds** |
 | **Walk direction (W A S D)** (value) | Keys | Where the walking keys or the left stick point: a place with across (right is plus) and along (forward is minus), up is 0 | in: none; out: **Direction** |
-| **Times** (value) | Values | A times B (a place times a number makes it longer) | in: **A**, **B**; out: **Result** |
+| **Walk a model on the ground** (step) | Models | A character controller made of rays: the model stands on the floor, is stopped by walls, slides along them and climbs steps up to half a metre; give it a direction (Walk direction), a speed in metres a second and Seconds | in: **flow in**, **Copy**, **Direction**, **Speed**, **Seconds**; out: **flow out** |
 | **Where is the model** (value) | Models | Where a shown model stands now | in: **Copy**; out: **Where** |
-| **Add** (value) | Values | Adds two numbers, or moves a place by another | in: **A**, **B**; out: **Sum** |
-| **Move a model** (step) | Models | Puts a shown model at a place and turns it to face a direction (a zero direction keeps the way it faces) | in: **flow in**, **Copy**, **Where**, **Facing**; out: **flow out** |
 | **Length of a place** (value) | Values | How long a place's arrow is (0 when it points nowhere) | in: **Place**; out: **Length** |
 | **Is more than** (value) | Values | Yes if A is bigger than B | in: **A**, **B**; out: **More?** |
 | **If** (flow) | Then | Goes one way if the answer is yes, the other way if not | in: **flow in**, **Is it so?**; out: **Yes**, **No** |
 | **Play animation** (step) | Models | Plays an animation of the model by its short name (Idle_Loop, Walk_Loop); asking again for the one already playing does nothing | in: **flow in**, **Copy**, **Animation**, **Again and again**; out: **flow out** |
+| **Add** (value) | Values | Adds two numbers, or moves a place by another | in: **A**, **B**; out: **Sum** |
 | **Camera looks from** (step) | Camera | Holds the camera at a place looking at another place until Camera back to the player | in: **flow in**, **From**, **At**; out: **flow out** |
+| **Join words** (value) | Values | Puts B's words after A's: "Score: " and 3 make "Score: 3" | in: **A**, **B**; out: **Words** |
+| **Show text on screen** (step) | Screen | Shows a line of text in the screen's corner; the same Name changes the same line (a score) | in: **flow in**, **Name**, **Text**, **Left (pixels)**, **Top (pixels)**; out: **flow out** |
 | **Do it again** (flow) | Then | Does the Each way this many times, then goes on Done | in: **flow in**, **Times**; out: **Each**, **Count**, **Done** |
 | **Item of a list** (value) | Lists | The item at this place in the list (the first is 1) | in: **List**, **Number**; out: **Item** |
 | **How far** (value) | Values | How many metres from one place to another | in: **From**, **To**; out: **Metres** |
 | **Is less than** (value) | Values | Yes if A is smaller than B | in: **A**, **B**; out: **Less?** |
-| **Join words** (value) | Values | Puts B's words after A's: "Score: " and 3 make "Score: 3" | in: **A**, **B**; out: **Words** |
 | **Is the same** (value) | Values | Yes if A and B are the same | in: **A**, **B**; out: **Same?** |
 | **Both** (value) | Values | Yes if A and B are both yes | in: **A**, **B**; out: **Both?** |
+| **Remove a box or ball** (step) | Make | Takes a box or ball you made out of the world | in: **flow in**, **Box or ball**; out: **flow out** |
 | **Key was just pressed** (value) | Keys | Yes on the one frame a key goes down | in: **Key**; out: **Pressed** |
 
 ## The Lua your graph became
@@ -301,41 +318,55 @@ local function start1() -- When the game starts
   local n16 = node.listAdd(n14, Vec(0, 0.4, 0)) -- Add to a list
   local n18 = node.listAdd(n16, Vec(0, 0.4, -0.6)) -- Add to a list
   remember(me, "coins", n18) -- Remember
-  for _, it21 in ipairs(recall(me, "coins", 0) or {}) do -- For each
-    local n22 = node.makeBall(it21, 0.25, Vec(1, 0.8, 0.1), true) -- Make a ball
+  remember(me, "balls", node.newList()) -- Remember
+  for _, it24 in ipairs(recall(me, "coins", 0) or {}) do -- For each
+    local n25 = node.makeBall(it24, 0.25, Vec(1, 0.8, 0.1), true) -- Make a ball
+    local n26 = node.listAdd(recall(me, "balls", 0), n25) -- Add to a list
   end
-  local n23 = node.loadModel("assets/animations/UAL1_Standard.fbx") -- Load a model
-  local n24 = node.showModel(n23, Vec(0, 0, 2.5), 0) -- Show a model
-  remember(me, "man", n24) -- Remember
+  local n27 = node.loadModel("assets/animations/UAL1_Standard.fbx") -- Load a model
+  local n28 = node.showModel(n27, Vec(0, 0, 2.5), 0) -- Show a model
+  remember(me, "man", n28) -- Remember
 end
-hook.Add("Think", "graph:Dungeon#26", function(dt) local e26 = { dt = dt } -- Every frame
-  node.moveModel(recall(me, "man", 0), (node.modelPosition(recall(me, "man", 0)) + (node.walkDirection() * (e26.dt * 3))), node.walkDirection()) -- Move a model
+hook.Add("Think", "graph:Dungeon#30", function(dt) local e30 = { dt = dt } -- Every frame
+  node.walkModel(recall(me, "man", 0), node.walkDirection(), 3, e30.dt) -- Walk a model on the ground
   if (node.length(node.walkDirection()) > 0.1) then -- If
     node.playClip(recall(me, "man", 0), "Walk_Loop", true) -- Play animation
     node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
-    for i42 = 1, math.min(1000, math.floor(5)) do -- Do it again
-      if (((node.listGet(recall(me, "coins", 0), i42) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i42)), 0) == 0)) then -- If
-        remember(me, ("c" .. tostring(i42)), 1) -- Remember
+    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+    for i46 = 1, math.min(1000, math.floor(5)) do -- Do it again
+      if (((node.listGet(recall(me, "coins", 0), i46) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i46)), 0) == 0)) then -- If
+        remember(me, ("c" .. tostring(i46)), 1) -- Remember
+        node.removeBody(node.listGet(recall(me, "balls", 0), i46)) -- Remove a box or ball
         remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
       else
       end
     end
-    if ((node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) and (recall(me, "got", 0) > 4.5)) then -- If
-      local n64 = node.makeBall(Vec(0, 2.2, -2.6), 1, Vec(0.2, 0.9, 0.3), false) -- Make a ball
+    if (node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) then -- If
+      if (recall(me, "got", 0) > 4.5) then -- If
+        node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+      else
+        node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+      end
     else
     end
   else
     node.playClip(recall(me, "man", 0), "Idle_Loop", true) -- Play animation
     node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
-    for i42 = 1, math.min(1000, math.floor(5)) do -- Do it again
-      if (((node.listGet(recall(me, "coins", 0), i42) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i42)), 0) == 0)) then -- If
-        remember(me, ("c" .. tostring(i42)), 1) -- Remember
+    node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
+    for i46 = 1, math.min(1000, math.floor(5)) do -- Do it again
+      if (((node.listGet(recall(me, "coins", 0), i46) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i46)), 0) == 0)) then -- If
+        remember(me, ("c" .. tostring(i46)), 1) -- Remember
+        node.removeBody(node.listGet(recall(me, "balls", 0), i46)) -- Remove a box or ball
         remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
       else
       end
     end
-    if ((node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) and (recall(me, "got", 0) > 4.5)) then -- If
-      local n64 = node.makeBall(Vec(0, 2.2, -2.6), 1, Vec(0.2, 0.9, 0.3), false) -- Make a ball
+    if (node.keyPressed("E") and ((Vec(0, 0, -2.6) - node.modelPosition(recall(me, "man", 0))):length() < 2)) then -- If
+      if (recall(me, "got", 0) > 4.5) then -- If
+        node.hudText("status", "Level won!", 20, 60) -- Show text on screen
+      else
+        node.hudText("status", "The door is locked: collect all 5 coins first!", 20, 60) -- Show text on screen
+      end
     else
     end
   end
@@ -348,6 +379,7 @@ How to read it:
 - The first chain is `start1()`: `node.makeBox(...)` for the floor, the walls and the door; `node.listAdd(node.newList(), ...)` builds the coin list one place at a time; `remember(me, "coins", ...)` keeps it; the `for _, it21 in ipairs(...)` loop is **For each**.
 - `hook.Add("Think", ...)` is **Every frame**. `node.cameraLook(modelPosition + Vec(0, 8, 0.5), modelPosition)` is **Camera looks from**: 8 metres up, half a metre back, looking at the hero.
 - `for i42 = 1, 5 do ... end` is **Do it again**, and `i42` is the number of the coin. `("c" .. tostring(i42))` is **Join words**: the name `c1`, `c2`... under which each taken coin is remembered.
+- `node.walkModel(...)` is **Walk a model on the ground**; `node.removeBody(...)` is **Remove a box or ball** (it takes the coin's ball away); `node.hudText("coins", ...)` is **Show text on screen**: the same name changes the same line.
 - `recall(me, "got", 0) > 4.5` is **Is more than** on the coins so far: more than 4.5 means all five. `node.keyPressed("E")` is **Key was just pressed**.
 - You will see the same `if ... then ... else ... end` appear twice in the every-frame part: the editor repeats what comes after a fork in both of its ways. That is normal.
 
@@ -357,15 +389,15 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 
 **Mistake 1: a missing wire.**
 
-1. Take off the wire between **Camera looks from** and **Do it again**: **Alt+click** it (or right-click it).
-2. The 6 nodes that used to hang on it (**Do it again**, its **If**, both **Remember** nodes and the door's **If** and **Make a ball**) now show a faded light bulb: a hint, not an error. The list under the canvas says, for each of them:
+1. Take off the wire between **Show text on screen (coins so far)** and **Do it again**: **Alt+click** it (or right-click it).
+2. The 9 nodes that used to hang on it (**Do it again**, the coin **If**, **Remove a box or ball**, both **Remember** nodes, the door's two **If** nodes and both **Show text on screen** nodes) now show a faded light bulb: a hint, not an error. The list under the canvas says, for each of them:
 
    ```
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
-   In plain words: *this node is not joined to a green node, so it never runs.* Press **Play**: the room and the hero are there and **W** works, but no coin ever counts and the door never opens.
-3. Drag a wire from **Camera looks from** to **Do it again** again. The bulbs go out.
+   In plain words: *this node is not joined to a green node, so it never runs.* Press **Play**: the room and the hero are there and **W** works, but no coin ever vanishes and the door never answers.
+3. Drag a wire from **Show text on screen (coins so far)** to **Do it again** again. The bulbs go out.
 
 **Mistake 2: words in a number box.**
 
@@ -387,7 +419,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 
 ## What you have
 
-A Blank project with one graph, `graphs/dungeon.graph.json`, that plays the idea of Lesson 2 in 3D: a room, a door, five coins you touch, and a door that opens only with all five. **[theory]** for the clicks, proven for the graph.
+A Blank project with one graph, `graphs/dungeon.graph.json`, that plays the idea of Lesson 2 in 3D: a room with walls that stop you, five coins that vanish when touched and are counted on screen, and a door that opens only with all five. **[theory]** for the clicks, proven for the graph.
 
 ## What is not there yet (so you are not surprised)
 
@@ -395,11 +427,8 @@ What Lesson 2 (typed) does that this one can not, and the gap each one is:
 
 | Lesson 2 has | Here | Why |
 |---|---|---|
-| The Kenney 2D art, tile pictures, **Make dungeon** | a 3D room of boxes | no `twod` nodes (G20) |
-| Words on the screen (coins 0/5, "Need 2 more coins", "Level won!") | a green ball | no node shows words in a project without the sandbox's world (G24: the `Say` and score nodes need it) |
-| A coin disappears when taken | it stays; it is only counted once | no node removes or moves a ball (G26) |
-| Walls stop the hero | the hero walks through them | a model moved by nodes has no body (G25) |
-| Red beans that chase, sword, bow | not made | possible with lists of models and **For each**, but it would double this lesson; the pieces exist (**For each**, **Move a model**, **How far**) |
-| The door locked with a hint | the door simply does nothing | no words; the same G24 |
+| The Kenney 2D art, tile pictures, **Make dungeon** | a 3D room of boxes | there are 2D nodes now (**Load a sprite sheet**, **Show a sprite**, **Make a 2D body**, **2D camera looks at**), but none gives the dungeon's rooms, coins and enemies, and a 2D body always falls, so it can not walk top-down (G20) |
+| Red beans that chase, sword, bow | not made | possible with lists of models and **For each** (the pieces exist: **For each**, **Walk a model on the ground**, **How far**), but it would double this lesson |
+| Words with the number of coins missing ("Need 2 more coins") | only `Coins: n` and the locked/won line | it would take another **If** with **Take away** and **Join words**; left out to keep the graph readable |
 
-Gap G26 is new: **Make a ball** gives back a ball, but no node can remove it, move it or change its colour, so a coin can not vanish. See [the gaps list](../lessons/EDITOR-GAPS.md).
+Gaps G24, G25 and G26 from the first version of this lesson are solved by nodes bundle 2 (see [the gaps list](../lessons/EDITOR-GAPS.md)).
