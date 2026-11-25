@@ -392,7 +392,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** **Pickup** is only a label (`prefab.role`); a trigger area only calls a script; the Inspector has nothing that happens when something enters it, and there is no on-screen counter without `ui.open`.
 - **Needed:** components such as a "Collectable" (counts and disappears), a "Goal" (win when all are collected) and a counter that shows without code.
 
-## G65: the Export Game window is see-through [found 2026-11-25, builds 43 and 44, mouse run pictures]
+## G65: the Export Game window is see-through [found 2026-11-25, builds 43 and 44, mouse run pictures] [fixed after build 46: the window is solid; picture over a 2D game]
 
 - **Actual:** the panels behind the Export window (the 2D tile pictures) show through its lower half, behind the target list and options; greyed entries become hard to read.
 - **Needed:** a solid window background.

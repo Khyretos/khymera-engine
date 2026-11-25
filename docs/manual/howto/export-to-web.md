@@ -22,19 +22,21 @@ The full list of steps is in [Web export](../../WEB.md) "Build and export".
 
 1. Pick **File > Export Game**.
 2. Pick your **Game** and a **Version**.
-3. Under **Build for**, tick **Web (browser)**. It sits below Android in the list.
+3. Under **Build for**, tick **Web (browser)**, in the left column. You need an engine built from its source for this row:
+   in a download it is greyed and says so.
    You can tick it together with other targets (Windows, Linux, Android): one press of **Export** makes them all.
 4. Press **Export**.
 
 ```figure
 src: ../media/howto/export-window-targets.jpg
-caption: The Export Game window with Web (browser) ticked. Every "Build for" row is visible: the ones you can make, and the greyed ones with the reason they are not available.
-alt: The Export Game window: Game, Version and Into at the top, then the Build for list from This PC down to Xbox. The Web (browser) row is ticked; macOS, iOS, Nintendo Switch, PlayStation and Xbox are greyed out with a reason.
-1 @ 66,7.2: **Game** and **Version**.
-2 @ 89,12.4: **Into**: the folder the export is made in. **Browse** picks another.
-3 @ 6,17.7: **Build for**: tick one or more rows. The count on the right says how many.
-4 @ 6,60.5: **Web (browser)**: ticked here. The text says what you get and the itch.io tick.
-5 @ 6,69: Greyed rows say why they are not available (Apple's licence, the console makers' NDAs).
+caption: The Export Game window (engine built from source) with Web (browser) ticked. Point at a row to read what it makes, or why it can't.
+alt: The Export Game window: Game, Version and Into at the top, the Build for list in two columns with Web (browser) ticked and macOS, iOS, Nintendo Switch, PlayStation and Xbox greyed as not yet, then Options and the Export button.
+1 @ 19,7: **Game** and **Version**.
+2 @ 13,22: **Into**: the folder the export is made in. **Browse** picks another.
+3 @ 27,31: **Build for**: tick one or more rows. The count on the right says how many.
+4 @ 27,50: **Web (browser)**: ticked here. Point at it to read what you get and the itch.io tick.
+5 @ 81,50: Greyed rows: point at one to read why (Apple's licence, the console makers' NDAs).
+6 @ 19,96: **Export**.
 ```
 
 The first web export compiles the whole engine to WebAssembly, which takes a long time (tens of minutes). Later exports

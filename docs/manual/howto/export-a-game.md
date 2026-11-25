@@ -18,9 +18,9 @@ differs:
 src: ../media/howto/export-download.jpg
 caption: The Export Game window in a downloaded engine. Your open game is picked; the rows this engine can't make are greyed and say why; Export stays at the bottom.
 alt: The Export Game window: Game, Version and Into at the top, the Build for list with This PC ticked and other rows greyed, and the Export button at the bottom.
-1 @ 50,10: **Game**: the game you have open is picked and heads the list.
-2 @ 50,30: **Build for**: tick the rows you want. Greyed rows say why.
-3 @ 50,93: **Export**, always at the bottom. The line under it says what is happening.
+1 @ 22,12: **Game**: the game you have open is picked and heads the list.
+2 @ 31,31: **Build for**: tick the rows you want. Greyed rows say why.
+3 @ 19,96: **Export**, always at the bottom. The line under it says what is happening.
 ```
 
 ## 2. Fill it in and press Export
