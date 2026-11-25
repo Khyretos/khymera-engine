@@ -52,7 +52,7 @@ The editor opens on your empty project. You will not use the Code view in this l
 
 11. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
 12. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `iso` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)
-13. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets taller. The same buttons bring them back. (The **Project** and **Assistant** panels stay where they are, gap G88; closing them with their **x** to make the canvas wider too is **[theory]**.)
+13. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets the whole window (**[proven]** in batch 54; in batches 49 to 51 the **Project** and **Assistant** panels stayed, gap G88). The same buttons bring them back.
 
 Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the nodes do not fit, move the canvas by dragging with the right mouse button (**[theory]**). Roll the mouse wheel to zoom, but keep the number above the canvas at **57%** or more while you type and wire: below that the nodes hide their pin names and value boxes, and nothing says so (**[proven]** at 50%, gap G95). Zoomed too far? Roll the wheel the other way and they come back. You can also click a node and type its values in the **Inspector** on the right (bring it back with its button at the top right if you hid it) (**[theory]**).
 
@@ -216,155 +216,155 @@ Now the wires for **the picture, the camera and the coin line**. Drag from a pin
 132. Drag from the white pin of **Move a sprite (the bean's picture)** to the white pin of **Turn a sprite (the bean's picture)**.
 133. Drag from the **Value** pin of **Remembered (the bean's picture)** to the **Sprite** pin of **Turn a sprite (the bean's picture)**.
 134. Drag from the **Result** pin of **Times (lean with the walk)** to the **Degrees** pin of **Turn a sprite (the bean's picture)**.
-135. Drag from the white pin of **Remove a 2D thing (the arrow's picture)** to the white pin of **2D camera looks at**.
-136. Drag from the white **No** pin of **If (time up?)** to the white pin of **2D camera looks at**.
-137. Drag from the white **No** pin of **If (flying?)** to the white pin of **2D camera looks at**.
-138. Drag from the **Screen place** pin of **Isometric screen place (where the bean is drawn)** to the **At** pin of **2D camera looks at**.
-139. Drag from the **Value** pin of **Remembered (coins so far)** to the **B** pin of **Join words (the coin line)**.
-140. Drag from the white pin of **2D camera looks at** to the white pin of **Show text on screen (coins so far)**.
-141. Drag from the **Words** pin of **Join words (the coin line)** to the **Text** pin of **Show text on screen (coins so far)**.
+135. Drag from the **Screen place** pin of **Isometric screen place (where the bean is drawn)** to the **At** pin of **2D camera looks at**.
+136. Drag from the **Value** pin of **Remembered (coins so far)** to the **B** pin of **Join words (the coin line)**.
+137. Drag from the white pin of **2D camera looks at** to the white pin of **Show text on screen (coins so far)**.
+138. Drag from the **Words** pin of **Join words (the coin line)** to the **Text** pin of **Show text on screen (coins so far)**.
 
 ### The sword and the arrow
 
 Still every frame. First **which way the bean faces** is remembered whenever the arrows point anywhere. The **sword** is put 0.6 in front of the bean (at the screen place of that grid place) and turned with **Isometric angle of a direction**: that node says how a direction on the grid looks on the diamond, in degrees (0 right, 90 up); Kenney's sword points up, so 90 is taken away. **J** shoots an arrow when none is in the air: its place and direction are remembered, its picture is made (the sheet's name is typed: it was loaded when the game started) and its life is set to 1 second. While the arrow lives it flies 12 metres a second along its direction on the grid, is drawn at the screen place, turned the same way as the sword, ages, ends when the cell it is in is a wall (**Tile of a map** says so) and has its picture taken away when its time is up.
 
-142. **Add Length of a place (how far the arrows point)** (section **Values**).
-143. **Add Is more than (pointing anywhere)** (section **Values**). Type: **B** `0.1`.
-144. **Add If (pointing?)** (section **Then**).
-145. **Add Remember (face the way it walks)** (section **Remember**). Type: **Name** `facing`.
-146. **Add Remembered (which way the bean faces)** (section **Remember**). Type: **Name** `facing`.
-147. **Add Times (0.6 ahead)** (section **Values**). Type: **B** `0.6`.
-148. **Add Add (the sword's place on the grid)** (section **Values**).
-149. **Add Isometric screen place (where the sword is drawn)** (section **2D**). Type: **Lift** `18`.
-150. **Add Remembered (the sword's picture)** (section **Remember**). Type: **Name** `sword`.
-151. **Add Move a sprite (the sword's picture)** (section **2D**).
-152. **Add Isometric angle of a direction (the way the sword points)** (section **2D**).
-153. **Add Take away (the picture points up)** (section **Values**). Type: **B** `90`.
-154. **Add Turn a sprite (the sword's picture)** (section **2D**).
-155. **Add Key was just pressed** (section **Keys**). Type: **Key** `J`.
-156. **Add Remembered (the arrow's life)** (section **Remember**). Type: **Name** `life`; **Else** `0`.
-157. **Add Is less than (no arrow in the air)** (section **Values**). Type: **B** `0.01`.
-158. **Add Both (J and no arrow)** (section **Values**).
-159. **Add If (shoot?)** (section **Then**).
-160. **Add Remember (the arrow starts at the bean)** (section **Remember**). Type: **Name** `arrowPlace`.
-161. **Add Remember (the arrow goes the way the bean faces)** (section **Remember**). Type: **Name** `arrowDir`.
-162. **Add Remember (the arrow lives for a second)** (section **Remember**). Type: **Name** `life`; **Value** `1`.
-163. **Add Show a sprite (the arrow's picture)** (section **2D**). Type: **Sheet** `arrow`; **Size** `1.1 1.1 0`.
-164. **Add Remember (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`.
-165. **Add Remembered (the arrow's life (flying))** (section **Remember**). Type: **Name** `life`; **Else** `0`.
-166. **Add Is more than (an arrow in the air)** (section **Values**). Type: **B** `0`.
-167. **Add If (flying?)** (section **Then**).
-168. **Add Remembered (the arrow's direction)** (section **Remember**). Type: **Name** `arrowDir`.
-169. **Add Remembered (the arrow's place)** (section **Remember**). Type: **Name** `arrowPlace`.
-170. **Add Times (12 metres a second)** (section **Values**). Type: **B** `12`.
-171. **Add Times (the arrow's step)** (section **Values**).
-172. **Add Add (the arrow's next place)** (section **Values**).
-173. **Add Remember (the arrow's next place)** (section **Remember**). Type: **Name** `arrowPlace`.
-174. **Add Take away (the arrow's life, less this frame)** (section **Values**).
-175. **Add Remember (age the arrow)** (section **Remember**). Type: **Name** `life`.
-176. **Add Across of a place (the arrow's column)** (section **Values**).
-177. **Add Up of a place (the arrow's row)** (section **Values**).
-178. **Add Map of a dungeon (the dungeon's map)** (section **2D**).
-179. **Add Wall tile of a dungeon (the dungeon's wall tile)** (section **2D**).
-180. **Add Tile of a map (the tile the arrow is in)** (section **2D**).
-181. **Add Is the same (a wall?)** (section **Values**).
-182. **Add If (hit a wall?)** (section **Then**).
-183. **Add Remember (a wall ends the arrow)** (section **Remember**). Type: **Name** `life`; **Value** `0`.
-184. **Add Isometric screen place (where the arrow is drawn)** (section **2D**). Type: **Lift** `18`.
-185. **Add Remembered (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`.
-186. **Add Move a sprite (the arrow's picture)** (section **2D**).
-187. **Add Isometric angle of a direction (the way the arrow points)** (section **2D**).
-188. **Add Take away (the arrow's picture points up)** (section **Values**). Type: **B** `90`.
-189. **Add Turn a sprite (the arrow's picture)** (section **2D**).
-190. **Add Remembered (the arrow's life after the step)** (section **Remember**). Type: **Name** `life`; **Else** `0`.
-191. **Add Is less than (the arrow's time is up)** (section **Values**). Type: **B** `0.01`.
-192. **Add If (time up?)** (section **Then**).
-193. **Add Remove a 2D thing (the arrow's picture)** (section **2D**).
+139. **Add Length of a place (how far the arrows point)** (section **Values**).
+140. **Add Is more than (pointing anywhere)** (section **Values**). Type: **B** `0.1`.
+141. **Add If (pointing?)** (section **Then**).
+142. **Add Remember (face the way it walks)** (section **Remember**). Type: **Name** `facing`.
+143. **Add Remembered (which way the bean faces)** (section **Remember**). Type: **Name** `facing`.
+144. **Add Times (0.6 ahead)** (section **Values**). Type: **B** `0.6`.
+145. **Add Add (the sword's place on the grid)** (section **Values**).
+146. **Add Isometric screen place (where the sword is drawn)** (section **2D**). Type: **Lift** `18`.
+147. **Add Remembered (the sword's picture)** (section **Remember**). Type: **Name** `sword`.
+148. **Add Move a sprite (the sword's picture)** (section **2D**).
+149. **Add Isometric angle of a direction (the way the sword points)** (section **2D**).
+150. **Add Take away (the picture points up)** (section **Values**). Type: **B** `90`.
+151. **Add Turn a sprite (the sword's picture)** (section **2D**).
+152. **Add Key was just pressed** (section **Keys**). Type: **Key** `J`.
+153. **Add Remembered (the arrow's life)** (section **Remember**). Type: **Name** `life`; **Else** `0`.
+154. **Add Is less than (no arrow in the air)** (section **Values**). Type: **B** `0.01`.
+155. **Add Both (J and no arrow)** (section **Values**).
+156. **Add If (shoot?)** (section **Then**).
+157. **Add Remember (the arrow starts at the bean)** (section **Remember**). Type: **Name** `arrowPlace`.
+158. **Add Remember (the arrow goes the way the bean faces)** (section **Remember**). Type: **Name** `arrowDir`.
+159. **Add Remember (the arrow lives for a second)** (section **Remember**). Type: **Name** `life`; **Value** `1`.
+160. **Add Show a sprite (the arrow's picture)** (section **2D**). Type: **Sheet** `arrow`; **Size** `1.1 1.1 0`.
+161. **Add Remember (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`.
+162. **Add Remembered (the arrow's life (flying))** (section **Remember**). Type: **Name** `life`; **Else** `0`.
+163. **Add Is more than (an arrow in the air)** (section **Values**). Type: **B** `0`.
+164. **Add If (flying?)** (section **Then**).
+165. **Add Remembered (the arrow's direction)** (section **Remember**). Type: **Name** `arrowDir`.
+166. **Add Remembered (the arrow's place)** (section **Remember**). Type: **Name** `arrowPlace`.
+167. **Add Times (12 metres a second)** (section **Values**). Type: **B** `12`.
+168. **Add Times (the arrow's step)** (section **Values**).
+169. **Add Add (the arrow's next place)** (section **Values**).
+170. **Add Remember (the arrow's next place)** (section **Remember**). Type: **Name** `arrowPlace`.
+171. **Add Take away (the arrow's life, less this frame)** (section **Values**).
+172. **Add Remember (age the arrow)** (section **Remember**). Type: **Name** `life`.
+173. **Add Across of a place (the arrow's column)** (section **Values**).
+174. **Add Up of a place (the arrow's row)** (section **Values**).
+175. **Add Map of a dungeon (the dungeon's map)** (section **2D**).
+176. **Add Wall tile of a dungeon (the dungeon's wall tile)** (section **2D**).
+177. **Add Tile of a map (the tile the arrow is in)** (section **2D**).
+178. **Add Is the same (a wall?)** (section **Values**).
+179. **Add If (hit a wall?)** (section **Then**).
+180. **Add Remember (a wall ends the arrow)** (section **Remember**). Type: **Name** `life`; **Value** `0`.
+181. **Add Isometric screen place (where the arrow is drawn)** (section **2D**). Type: **Lift** `18`.
+182. **Add Remembered (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`.
+183. **Add Move a sprite (the arrow's picture)** (section **2D**).
+184. **Add Isometric angle of a direction (the way the arrow points)** (section **2D**).
+185. **Add Take away (the arrow's picture points up)** (section **Values**). Type: **B** `90`.
+186. **Add Turn a sprite (the arrow's picture)** (section **2D**).
+187. **Add Remembered (the arrow's life after the step)** (section **Remember**). Type: **Name** `life`; **Else** `0`.
+188. **Add Is less than (the arrow's time is up)** (section **Values**). Type: **B** `0.01`.
+189. **Add If (time up?)** (section **Then**).
+190. **Add Remove a 2D thing (the arrow's picture)** (section **2D**).
 
 Now the wires for **the sword and the arrow**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-194. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Place** pin of **Length of a place (how far the arrows point)**.
-195. Drag from the **Length** pin of **Length of a place (how far the arrows point)** to the **A** pin of **Is more than (pointing anywhere)**.
-196. Drag from the **More?** pin of **Is more than (pointing anywhere)** to the **Is it so?** pin of **If (pointing?)**.
-197. Drag from the white pin of **Turn a sprite (the bean's picture)** to the white pin of **If (pointing?)**.
-198. Drag from the white **Yes** pin of **If (pointing?)** to the white pin of **Remember (face the way it walks)**.
-199. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Value** pin of **Remember (face the way it walks)**.
-200. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **A** pin of **Times (0.6 ahead)**.
-201. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **A** pin of **Add (the sword's place on the grid)**.
-202. Drag from the **Result** pin of **Times (0.6 ahead)** to the **B** pin of **Add (the sword's place on the grid)**.
-203. Drag from the **Sum** pin of **Add (the sword's place on the grid)** to the **Ground place** pin of **Isometric screen place (where the sword is drawn)**.
-204. Drag from the **Value** pin of **Remembered (the sword's picture)** to the **Sprite** pin of **Move a sprite (the sword's picture)**.
-205. Drag from the **Screen place** pin of **Isometric screen place (where the sword is drawn)** to the **Where** pin of **Move a sprite (the sword's picture)**.
-206. Drag from the white pin of **Remember (face the way it walks)** to the white pin of **Move a sprite (the sword's picture)**.
-207. Drag from the white **No** pin of **If (pointing?)** to the white pin of **Move a sprite (the sword's picture)**.
-208. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **Ground direction** pin of **Isometric angle of a direction (the way the sword points)**.
-209. Drag from the **Degrees** pin of **Isometric angle of a direction (the way the sword points)** to the **A** pin of **Take away (the picture points up)**.
-210. Drag from the white pin of **Move a sprite (the sword's picture)** to the white pin of **Turn a sprite (the sword's picture)**.
-211. Drag from the **Value** pin of **Remembered (the sword's picture)** to the **Sprite** pin of **Turn a sprite (the sword's picture)**.
-212. Drag from the **Left** pin of **Take away (the picture points up)** to the **Degrees** pin of **Turn a sprite (the sword's picture)**.
-213. Drag from the **Value** pin of **Remembered (the arrow's life)** to the **A** pin of **Is less than (no arrow in the air)**.
-214. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (J and no arrow)**.
-215. Drag from the **Less?** pin of **Is less than (no arrow in the air)** to the **B** pin of **Both (J and no arrow)**.
-216. Drag from the **Both?** pin of **Both (J and no arrow)** to the **Is it so?** pin of **If (shoot?)**.
-217. Drag from the white pin of **Turn a sprite (the sword's picture)** to the white pin of **If (shoot?)**.
-218. Drag from the white **Yes** pin of **If (shoot?)** to the white pin of **Remember (the arrow starts at the bean)**.
-219. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **Value** pin of **Remember (the arrow starts at the bean)**.
-220. Drag from the white pin of **Remember (the arrow starts at the bean)** to the white pin of **Remember (the arrow goes the way the bean faces)**.
-221. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **Value** pin of **Remember (the arrow goes the way the bean faces)**.
-222. Drag from the white pin of **Remember (the arrow goes the way the bean faces)** to the white pin of **Remember (the arrow lives for a second)**.
-223. Drag from the white pin of **Remember (the arrow lives for a second)** to the white pin of **Show a sprite (the arrow's picture)**.
-224. Drag from the **Screen place** pin of **Isometric screen place (where the bean is drawn)** to the **Where** pin of **Show a sprite (the arrow's picture)**.
-225. Drag from the white pin of **Show a sprite (the arrow's picture)** to the white pin of **Remember (the arrow's picture)**.
-226. Drag from the **Sprite** pin of **Show a sprite (the arrow's picture)** to the **Value** pin of **Remember (the arrow's picture)**.
-227. Drag from the **Value** pin of **Remembered (the arrow's life (flying))** to the **A** pin of **Is more than (an arrow in the air)**.
-228. Drag from the **More?** pin of **Is more than (an arrow in the air)** to the **Is it so?** pin of **If (flying?)**.
-229. Drag from the white pin of **Remember (the arrow's picture)** to the white pin of **If (flying?)**.
-230. Drag from the white **No** pin of **If (shoot?)** to the white pin of **If (flying?)**.
-231. Drag from the **Seconds** pin of **Every frame** to the **A** pin of **Times (12 metres a second)**.
-232. Drag from the **Value** pin of **Remembered (the arrow's direction)** to the **A** pin of **Times (the arrow's step)**.
-233. Drag from the **Result** pin of **Times (12 metres a second)** to the **B** pin of **Times (the arrow's step)**.
-234. Drag from the **Value** pin of **Remembered (the arrow's place)** to the **A** pin of **Add (the arrow's next place)**.
-235. Drag from the **Result** pin of **Times (the arrow's step)** to the **B** pin of **Add (the arrow's next place)**.
-236. Drag from the white **Yes** pin of **If (flying?)** to the white pin of **Remember (the arrow's next place)**.
-237. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Value** pin of **Remember (the arrow's next place)**.
-238. Drag from the **Value** pin of **Remembered (the arrow's life (flying))** to the **A** pin of **Take away (the arrow's life, less this frame)**.
-239. Drag from the **Seconds** pin of **Every frame** to the **B** pin of **Take away (the arrow's life, less this frame)**.
-240. Drag from the white pin of **Remember (the arrow's next place)** to the white pin of **Remember (age the arrow)**.
-241. Drag from the **Left** pin of **Take away (the arrow's life, less this frame)** to the **Value** pin of **Remember (age the arrow)**.
-242. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Place** pin of **Across of a place (the arrow's column)**.
-243. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Place** pin of **Up of a place (the arrow's row)**.
-244. Drag from the **Map** pin of **Map of a dungeon (the dungeon's map)** to the **Tile map** pin of **Tile of a map (the tile the arrow is in)**.
-245. Drag from the **Across** pin of **Across of a place (the arrow's column)** to the **Column** pin of **Tile of a map (the tile the arrow is in)**.
-246. Drag from the **Up** pin of **Up of a place (the arrow's row)** to the **Row** pin of **Tile of a map (the tile the arrow is in)**.
-247. Drag from the **Tile** pin of **Tile of a map (the tile the arrow is in)** to the **A** pin of **Is the same (a wall?)**.
-248. Drag from the **Wall tile** pin of **Wall tile of a dungeon (the dungeon's wall tile)** to the **B** pin of **Is the same (a wall?)**.
-249. Drag from the **Same?** pin of **Is the same (a wall?)** to the **Is it so?** pin of **If (hit a wall?)**.
-250. Drag from the white pin of **Remember (age the arrow)** to the white pin of **If (hit a wall?)**.
-251. Drag from the white **Yes** pin of **If (hit a wall?)** to the white pin of **Remember (a wall ends the arrow)**.
-252. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Ground place** pin of **Isometric screen place (where the arrow is drawn)**.
-253. Drag from the white pin of **Remember (a wall ends the arrow)** to the white pin of **Move a sprite (the arrow's picture)**.
-254. Drag from the white **No** pin of **If (hit a wall?)** to the white pin of **Move a sprite (the arrow's picture)**.
-255. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite** pin of **Move a sprite (the arrow's picture)**.
-256. Drag from the **Screen place** pin of **Isometric screen place (where the arrow is drawn)** to the **Where** pin of **Move a sprite (the arrow's picture)**.
-257. Drag from the **Value** pin of **Remembered (the arrow's direction)** to the **Ground direction** pin of **Isometric angle of a direction (the way the arrow points)**.
-258. Drag from the **Degrees** pin of **Isometric angle of a direction (the way the arrow points)** to the **A** pin of **Take away (the arrow's picture points up)**.
-259. Drag from the white pin of **Move a sprite (the arrow's picture)** to the white pin of **Turn a sprite (the arrow's picture)**.
-260. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite** pin of **Turn a sprite (the arrow's picture)**.
-261. Drag from the **Left** pin of **Take away (the arrow's picture points up)** to the **Degrees** pin of **Turn a sprite (the arrow's picture)**.
-262. Drag from the **Value** pin of **Remembered (the arrow's life after the step)** to the **A** pin of **Is less than (the arrow's time is up)**.
-263. Drag from the **Less?** pin of **Is less than (the arrow's time is up)** to the **Is it so?** pin of **If (time up?)**.
-264. Drag from the white pin of **Turn a sprite (the arrow's picture)** to the white pin of **If (time up?)**.
-265. Drag from the white **Yes** pin of **If (time up?)** to the white pin of **Remove a 2D thing (the arrow's picture)**.
-266. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the arrow's picture)**.
+191. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Place** pin of **Length of a place (how far the arrows point)**.
+192. Drag from the **Length** pin of **Length of a place (how far the arrows point)** to the **A** pin of **Is more than (pointing anywhere)**.
+193. Drag from the **More?** pin of **Is more than (pointing anywhere)** to the **Is it so?** pin of **If (pointing?)**.
+194. Drag from the white pin of **Turn a sprite (the bean's picture)** to the white pin of **If (pointing?)**.
+195. Drag from the white **Yes** pin of **If (pointing?)** to the white pin of **Remember (face the way it walks)**.
+196. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Value** pin of **Remember (face the way it walks)**.
+197. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **A** pin of **Times (0.6 ahead)**.
+198. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **A** pin of **Add (the sword's place on the grid)**.
+199. Drag from the **Result** pin of **Times (0.6 ahead)** to the **B** pin of **Add (the sword's place on the grid)**.
+200. Drag from the **Sum** pin of **Add (the sword's place on the grid)** to the **Ground place** pin of **Isometric screen place (where the sword is drawn)**.
+201. Drag from the **Value** pin of **Remembered (the sword's picture)** to the **Sprite** pin of **Move a sprite (the sword's picture)**.
+202. Drag from the **Screen place** pin of **Isometric screen place (where the sword is drawn)** to the **Where** pin of **Move a sprite (the sword's picture)**.
+203. Drag from the white pin of **Remember (face the way it walks)** to the white pin of **Move a sprite (the sword's picture)**.
+204. Drag from the white **No** pin of **If (pointing?)** to the white pin of **Move a sprite (the sword's picture)**.
+205. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **Ground direction** pin of **Isometric angle of a direction (the way the sword points)**.
+206. Drag from the **Degrees** pin of **Isometric angle of a direction (the way the sword points)** to the **A** pin of **Take away (the picture points up)**.
+207. Drag from the white pin of **Move a sprite (the sword's picture)** to the white pin of **Turn a sprite (the sword's picture)**.
+208. Drag from the **Value** pin of **Remembered (the sword's picture)** to the **Sprite** pin of **Turn a sprite (the sword's picture)**.
+209. Drag from the **Left** pin of **Take away (the picture points up)** to the **Degrees** pin of **Turn a sprite (the sword's picture)**.
+210. Drag from the **Value** pin of **Remembered (the arrow's life)** to the **A** pin of **Is less than (no arrow in the air)**.
+211. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (J and no arrow)**.
+212. Drag from the **Less?** pin of **Is less than (no arrow in the air)** to the **B** pin of **Both (J and no arrow)**.
+213. Drag from the **Both?** pin of **Both (J and no arrow)** to the **Is it so?** pin of **If (shoot?)**.
+214. Drag from the white pin of **Turn a sprite (the sword's picture)** to the white pin of **If (shoot?)**.
+215. Drag from the white **Yes** pin of **If (shoot?)** to the white pin of **Remember (the arrow starts at the bean)**.
+216. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **Value** pin of **Remember (the arrow starts at the bean)**.
+217. Drag from the white pin of **Remember (the arrow starts at the bean)** to the white pin of **Remember (the arrow goes the way the bean faces)**.
+218. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **Value** pin of **Remember (the arrow goes the way the bean faces)**.
+219. Drag from the white pin of **Remember (the arrow goes the way the bean faces)** to the white pin of **Remember (the arrow lives for a second)**.
+220. Drag from the white pin of **Remember (the arrow lives for a second)** to the white pin of **Show a sprite (the arrow's picture)**.
+221. Drag from the **Screen place** pin of **Isometric screen place (where the bean is drawn)** to the **Where** pin of **Show a sprite (the arrow's picture)**.
+222. Drag from the white pin of **Show a sprite (the arrow's picture)** to the white pin of **Remember (the arrow's picture)**.
+223. Drag from the **Sprite** pin of **Show a sprite (the arrow's picture)** to the **Value** pin of **Remember (the arrow's picture)**.
+224. Drag from the **Value** pin of **Remembered (the arrow's life (flying))** to the **A** pin of **Is more than (an arrow in the air)**.
+225. Drag from the **More?** pin of **Is more than (an arrow in the air)** to the **Is it so?** pin of **If (flying?)**.
+226. Drag from the white pin of **Remember (the arrow's picture)** to the white pin of **If (flying?)**.
+227. Drag from the white **No** pin of **If (shoot?)** to the white pin of **If (flying?)**.
+228. Drag from the **Seconds** pin of **Every frame** to the **A** pin of **Times (12 metres a second)**.
+229. Drag from the **Value** pin of **Remembered (the arrow's direction)** to the **A** pin of **Times (the arrow's step)**.
+230. Drag from the **Result** pin of **Times (12 metres a second)** to the **B** pin of **Times (the arrow's step)**.
+231. Drag from the **Value** pin of **Remembered (the arrow's place)** to the **A** pin of **Add (the arrow's next place)**.
+232. Drag from the **Result** pin of **Times (the arrow's step)** to the **B** pin of **Add (the arrow's next place)**.
+233. Drag from the white **Yes** pin of **If (flying?)** to the white pin of **Remember (the arrow's next place)**.
+234. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Value** pin of **Remember (the arrow's next place)**.
+235. Drag from the **Value** pin of **Remembered (the arrow's life (flying))** to the **A** pin of **Take away (the arrow's life, less this frame)**.
+236. Drag from the **Seconds** pin of **Every frame** to the **B** pin of **Take away (the arrow's life, less this frame)**.
+237. Drag from the white pin of **Remember (the arrow's next place)** to the white pin of **Remember (age the arrow)**.
+238. Drag from the **Left** pin of **Take away (the arrow's life, less this frame)** to the **Value** pin of **Remember (age the arrow)**.
+239. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Place** pin of **Across of a place (the arrow's column)**.
+240. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Place** pin of **Up of a place (the arrow's row)**.
+241. Drag from the **Map** pin of **Map of a dungeon (the dungeon's map)** to the **Tile map** pin of **Tile of a map (the tile the arrow is in)**.
+242. Drag from the **Across** pin of **Across of a place (the arrow's column)** to the **Column** pin of **Tile of a map (the tile the arrow is in)**.
+243. Drag from the **Up** pin of **Up of a place (the arrow's row)** to the **Row** pin of **Tile of a map (the tile the arrow is in)**.
+244. Drag from the **Tile** pin of **Tile of a map (the tile the arrow is in)** to the **A** pin of **Is the same (a wall?)**.
+245. Drag from the **Wall tile** pin of **Wall tile of a dungeon (the dungeon's wall tile)** to the **B** pin of **Is the same (a wall?)**.
+246. Drag from the **Same?** pin of **Is the same (a wall?)** to the **Is it so?** pin of **If (hit a wall?)**.
+247. Drag from the white pin of **Remember (age the arrow)** to the white pin of **If (hit a wall?)**.
+248. Drag from the white **Yes** pin of **If (hit a wall?)** to the white pin of **Remember (a wall ends the arrow)**.
+249. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Ground place** pin of **Isometric screen place (where the arrow is drawn)**.
+250. Drag from the white pin of **Remember (a wall ends the arrow)** to the white pin of **Move a sprite (the arrow's picture)**.
+251. Drag from the white **No** pin of **If (hit a wall?)** to the white pin of **Move a sprite (the arrow's picture)**.
+252. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite** pin of **Move a sprite (the arrow's picture)**.
+253. Drag from the **Screen place** pin of **Isometric screen place (where the arrow is drawn)** to the **Where** pin of **Move a sprite (the arrow's picture)**.
+254. Drag from the **Value** pin of **Remembered (the arrow's direction)** to the **Ground direction** pin of **Isometric angle of a direction (the way the arrow points)**.
+255. Drag from the **Degrees** pin of **Isometric angle of a direction (the way the arrow points)** to the **A** pin of **Take away (the arrow's picture points up)**.
+256. Drag from the white pin of **Move a sprite (the arrow's picture)** to the white pin of **Turn a sprite (the arrow's picture)**.
+257. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite** pin of **Turn a sprite (the arrow's picture)**.
+258. Drag from the **Left** pin of **Take away (the arrow's picture points up)** to the **Degrees** pin of **Turn a sprite (the arrow's picture)**.
+259. Drag from the **Value** pin of **Remembered (the arrow's life after the step)** to the **A** pin of **Is less than (the arrow's time is up)**.
+260. Drag from the **Less?** pin of **Is less than (the arrow's time is up)** to the **Is it so?** pin of **If (time up?)**.
+261. Drag from the white pin of **Turn a sprite (the arrow's picture)** to the white pin of **If (time up?)**.
+262. Drag from the white **Yes** pin of **If (time up?)** to the white pin of **Remove a 2D thing (the arrow's picture)**.
+263. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the arrow's picture)**.
+264. Drag from the white pin of **Remove a 2D thing (the arrow's picture)** to the white pin of **2D camera looks at**.
+265. Drag from the white **No** pin of **If (time up?)** to the white pin of **2D camera looks at**.
+266. Drag from the white **No** pin of **If (flying?)** to the white pin of **2D camera looks at**.
 
 ### Touching
 
 Still every frame, **Do it again** once per coin (how many coins there are is **How many in a list**): if the bean is closer than 0.8 metres to the coin's place on the grid and the coin is not taken yet, mark it taken, take its picture away and add one to the coins so far.
 
 267. **Add How many in a list (how many coins)** (section **Lists**).
-268. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
+268. **Add Remembered (the coin places, copy 2)** (section **Remember**). Type: **Name** `places`.
 269. **Add Do it again (once per coin)** (section **Then**).
-270. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
+270. **Add Remembered (the coin places, copy 3)** (section **Remember**). Type: **Name** `places`.
 271. **Add Item of a list (this coin's place)** (section **Lists**).
 272. **Add How far (bean to this coin)** (section **Values**).
 273. **Add Is less than (close to the coin)** (section **Values**). Type: **B** `0.8`.
@@ -374,7 +374,7 @@ Still every frame, **Do it again** once per coin (how many coins there are is **
 277. **Add Both (close and not taken)** (section **Values**).
 278. **Add If (pick it up?)** (section **Then**).
 279. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
-280. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
+280. **Add Remembered (the coin pictures, copy 2)** (section **Remember**). Type: **Name** `coinPictures`.
 281. **Add Item of a list (this coin's picture)** (section **Lists**).
 282. **Add Remove a 2D thing (the coin picture)** (section **2D**).
 283. **Add Add (one more)** (section **Values**). Type: **B** `1`.
@@ -382,10 +382,10 @@ Still every frame, **Do it again** once per coin (how many coins there are is **
 
 Now the wires for **touching**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-285. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **How many in a list (how many coins)**.
+285. Drag from the **Value** pin of **Remembered (the coin places, copy 2)** to the **List** pin of **How many in a list (how many coins)**.
 286. Drag from the **Count** pin of **How many in a list (how many coins)** to the **Times** pin of **Do it again (once per coin)**.
 287. Drag from the white pin of **Show text on screen (coins so far)** to the white pin of **Do it again (once per coin)**.
-288. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **Item of a list (this coin's place)**.
+288. Drag from the **Value** pin of **Remembered (the coin places, copy 3)** to the **List** pin of **Item of a list (this coin's place)**.
 289. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's place)**.
 290. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **From** pin of **How far (bean to this coin)**.
 291. Drag from the **Item** pin of **Item of a list (this coin's place)** to the **To** pin of **How far (bean to this coin)**.
@@ -399,7 +399,7 @@ Now the wires for **touching**. Drag from a pin to another pin. A pin that canno
 299. Drag from the **Both?** pin of **Both (close and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
 300. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
 301. Drag from the white **Yes** pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
-302. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Item of a list (this coin's picture)**.
+302. Drag from the **Value** pin of **Remembered (the coin pictures, copy 2)** to the **List** pin of **Item of a list (this coin's picture)**.
 303. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's picture)**.
 304. Drag from the **Item** pin of **Item of a list (this coin's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the coin picture)**.
 305. Drag from the white pin of **Remember (mark it taken)** to the white pin of **Remove a 2D thing (the coin picture)**.
@@ -411,7 +411,7 @@ Now the wires for **touching**. Drag from a pin to another pin. A pin that canno
 
 Last: if **E** was just pressed and the bean is within 2 metres of the door on the grid, check the coins: more than 4.5 shows `Level won!`, fewer shows `The door is locked: collect all 5 coins first!`.
 
-309. **Add Key was just pressed** (section **Keys**). Type: **Key** `E`.
+309. **Add Key was just pressed (copy 2)** (section **Keys**). Type: **Key** `E`.
 310. **Add Where the dungeon ends (the door on the grid)** (section **2D**).
 311. **Add How far (bean to the door)** (section **Values**).
 312. **Add Is less than (at the door)** (section **Values**). Type: **B** `2`.
@@ -428,7 +428,7 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 320. Drag from the **Where** pin of **Where the dungeon ends (the door on the grid)** to the **To** pin of **How far (bean to the door)**.
 321. Drag from the **Metres** pin of **How far (bean to the door)** to the **A** pin of **Is less than (at the door)**.
 322. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Is more than (all five coins)**.
-323. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (E at the door)**.
+323. Drag from the **Pressed** pin of **Key was just pressed (copy 2)** to the **A** pin of **Both (E at the door)**.
 324. Drag from the **Less?** pin of **Is less than (at the door)** to the **B** pin of **Both (E at the door)**.
 325. Drag from the white **Done** pin of **Do it again (once per coin)** to the white pin of **If (knock on the door?)**.
 326. Drag from the **Both?** pin of **Both (E at the door)** to the **Is it so?** pin of **If (knock on the door?)**.

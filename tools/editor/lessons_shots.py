@@ -2227,6 +2227,8 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
         if m:
             steps.append((int(m[1]), "drag", m[2], m[3], m[5], m[6], bool(m[4])))
     adds = [t for t in steps if t[1] == "add"]
+    for t in adds:   # "(the coin places, copy 2)": the same kind of node as the first one of that name
+        by_name.setdefault(t[2], by_name[re.sub(r" \(copy \d+\)$", "", re.sub(r", copy \d+\)$", ")", t[2]))])
     lab.say(f"the page has {len(adds)} Add steps and {len(steps) - len(adds)} Drag steps")
     if not new_blank(r, name):
         return
@@ -2277,12 +2279,6 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
             lab.press([i for i in lab.vis() if i.tip.startswith(tip) and i.centre[1] < 30], f"Make room: {tip}", f"the {tip} button at the top right")
             ed.settle(15)
         r.shot("made-room")
-        if len(adds) > 100:   # the page's optional part: close the Project and Assistant panels with their x as well
-            for x, what in ((407, "Project"), (1903, "Assistant")):
-                lab.say(f"make room: closing {what} at {x},34")
-                ed.click_at(x, 34)
-                ed.settle(15)
-            r.shot("made-room-wider")
         area = [i for i in lab.vis() if "##area" in i.label]
         if area:
             ax0, ay0, ax1, ay1 = area[0].rect
@@ -2337,7 +2333,11 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     def press_key(key):
         ed.input([{"keydown": key}, {"wait": 2}, {"keyup": key}, {"wait": 6}])
 
-    # Where each node goes: rows of nodes packed by their real sizes, at the largest zoom (wheel notches) at which all of them fit.
+    # Where each node goes, as a reader does it: the nodes are added and typed in at 57% (four wheel notches out), where the nodes still
+    # show their pin names and value boxes (below 50% they do not, gap G95). A graph too big for one screen goes on further down, and the
+    # canvas is moved with a right drag. The wheel goes further out only for a wire too long to see both of its ends.
+    ADD = 4
+
     def full_size(t):
         nm, values = t[2], dict(t[3])
         for q in by_name[nm]["inputs"]:
@@ -2350,31 +2350,78 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     sizes = [full_size(t) for t in adds]
     typed.clear()
     bottom = ay1 - 135 if "**Make room.**" in text else min(ay1, 615)   # the checker's hint list under the canvas takes its bottom
-    plan = None
-    for notches in range(2, 10):
-        z = 1.15 ** -notches
-        room_w, room_h = (ax1 - ax0 - 30) / z, (bottom - ay0 - 10) / z
-        places, x, y, tall = [], 0.0, 0.0, 0.0
-        for w, h in sizes:
-            if x + w > room_w:
-                x, y, tall = 0.0, y + tall + 26, 0.0
-            places.append((x, y))
-            x, tall = x + w + 36, max(tall, h)
-        if y + tall <= room_h:
-            plan = places
-            break
-    if plan is None:
-        r.gap("the canvas", f"room for {len(adds)} nodes", f"they do not fit at {z:.2f}")
-        plan = places
-    lab.say(f"layout: {len(adds)} nodes at {notches} wheel notches out (zoom {z:.2f}) on a canvas {[round(v) for v in (ax0, ay0, ax1, bottom)]}")
-    ed.wheel(int((ax0 + ax1) / 2), int((ay0 + ay1) / 2), -notches)
-    ed.settle(15)
-    n_add = 0
+    left, top = ax0 + 14, ay0 + 10
+    vis_w, vis_h = ax1 - 16 - left, bottom - top
+    rows, row, x = [], [], 0.0
+    for w, h in sizes:
+        if row and x + w > vis_w / 1.15 ** -ADD:
+            rows.append(row)
+            row, x = [], 0.0
+        row.append((x, h))
+        x += w + 36
+    rows.append(row)
+    plan, page_tops, y = [], [0.0], 0.0   # plan: (canvas x, canvas y, screen number)
+    for row in rows:
+        tall = max(h for _, h in row)
+        if y + tall - page_tops[-1] > vis_h / 1.15 ** -ADD and y > page_tops[-1]:
+            page_tops.append(y)
+        plan += [(x, y, len(page_tops) - 1) for x, _ in row]
+        y += tall + 26
+    notches, z = 0, 1.0
+    org = [float(left), float(top)]   # where the layout's (0, 0) is on screen now
+    lab.say(f"layout: {len(adds)} nodes, {len(rows)} rows on {len(page_tops)} screen(s) at {ADD} wheel notches out (zoom {1.15 ** -ADD:.3f}), "
+            f"canvas {[round(v) for v in (ax0, ay0, ax1, bottom)]}")
+
+    def zoom_to(n):
+        nonlocal notches, z
+        if n == notches:
+            return
+        mx, my = int(left + vis_w / 2), int(top + vis_h / 2)
+        ed.wheel(mx, my, notches - n)
+        ed.settle(10)
+        f = 1.15 ** (notches - n)   # the point under the pointer stays where it is
+        for k, (sx, sy) in spot.items():
+            spot[k] = (mx + (sx - mx) * f, my + (sy - my) * f)
+        org[0], org[1] = mx + (org[0] - mx) * f, my + (org[1] - my) * f
+        notches, z = n, 1.15 ** -n
+
+    def pan_by(dx, dy):
+        while max(abs(dx), abs(dy)) > 6:   # a right press that does not move would open the node search
+            cx, cy = (int(max(-(m - 40), min(m - 40, d))) for d, m in ((dx, vis_w), (dy, vis_h)))
+            sx = int(left + 20 if cx >= 0 else left + vis_w - 20)
+            sy = int(top + 20 if cy >= 0 else top + vis_h - 20)
+            ed.drag(sx, sy, sx + cx, sy + cy, button=3)
+            ed.settle(8)
+            for k, (px, py) in spot.items():
+                spot[k] = (px + cx, py + cy)
+            org[0] += cx
+            org[1] += cy
+            dx -= cx
+            dy -= cy
+
+    def show_page(k):
+        zoom_to(ADD)
+        pan_by(left - org[0], top - page_tops[k] * z - org[1])
+
+    def show(ends):
+        """Both ends of a wire (or one pin twice) on screen: at 57% when they fit, further out only when they do not."""
+        for n in range(ADD, 10):
+            zoom_to(n)
+            a, b = ends()
+            if abs(a[0] - b[0]) <= vis_w - 60 and abs(a[1] - b[1]) <= vis_h - 40:
+                break
+        a, b = ends()
+        if not all(left + 10 <= q[0] <= left + vis_w - 10 and top + 5 <= q[1] <= top + vis_h - 5 for q in (a, b)):
+            pan_by(left + vis_w / 2 - (a[0] + b[0]) / 2, top + vis_h / 2 - (a[1] + b[1]) / 2)
+        return ends()
+
+    n_add, far = 0, []
     for t in steps:
         num = t[0]
         if t[1] == "add":
             nm, values = t[2], t[3]
-            x, y = int(ax0 + 14 + plan[n_add][0] * z), int(ay0 + 10 + plan[n_add][1] * z)
+            show_page(plan[n_add][2])
+            x, y = int(org[0] + plan[n_add][0] * z), int(org[1] + plan[n_add][1] * z)
             n_add += 1
             spot[nm] = (x, y)
             ed.move(x, y)
@@ -2382,9 +2429,9 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
             press_key("Space")
             if n_add == 1:
                 r.shot(f"step{num}-search")
-            ed.type(re.sub(r" \(.*\)$", "", nm) if by_name.get(nm, {}).get("role") else nm)
+            ed.type(by_name[nm]["title"])
             ed.settle(8)
-            if re.sub(r" \(.*\)$", "", nm) == "Remember":
+            if by_name[nm]["title"] == "Remember":
                 r.shot(f"step{num}-search-remember")   # batch 49: the exact title comes first (G74)
             if n_add in (1, 4, 6):
                 r.shot(f"step{num}-search-typed")
@@ -2420,18 +2467,21 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
                     return (int(x), int(row_y(node, k))), pins[k]["name"]
                 return (int(x + node_width(node) * z), int(row_y(node, k))), pins[k]["name"]
 
+            sides = ("inputs", "outputs") if back else ("outputs", "inputs")   # "back": the page starts at the input end
             try:
-                if back:   # the page starts at the input end
-                    (start, into), (end, _out) = pin(a, pa, "inputs"), pin(b, pb, "outputs")
-                else:
-                    (start, _out), (end, into) = pin(a, pa, "outputs"), pin(b, pb, "inputs")
-            except (StopIteration, ValueError) as why:
+                into = pin(a, pa, "inputs")[1] if back else pin(b, pb, "inputs")[1]
+                start, end = show(lambda: (pin(a, pa, sides[0])[0], pin(b, pb, sides[1])[0]))
+            except (StopIteration, ValueError, KeyError) as why:
                 r.gap(f"step {num}", f"the pins {pa} of {a} and {pb} of {b}", f"not found: {why!r}")
                 continue
+            if notches != ADD:
+                far.append((num, round(z * 100)))
             ed.drag(start[0], start[1], end[0], end[1])
             ed.settle(8)
             wired.add((a if back else b, into))
             r.shot(f"step{num}-wired")
+    lab.say(f"wires that needed the wheel further out than 57% (step, percent): {far or 'none'}")
+    zoom_to(ADD)
     ed.key("s", "ctrl")
     ed.settle(60)
     r.shot("saved")
@@ -2512,7 +2562,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     part = text[text.index("## Make a mistake on purpose"):]
     m1 = re.search(r"Take off the wire between \*\*(.+?)\*\* and \*\*(.+?)\*\*", part)
     a, b = resolve(m1[1]), resolve(m1[2])
-    (start, _), (end, into) = pin_at(a, "outputs"), pin_at(b, "inputs")
+    start, end = show(lambda: (pin_at(a, "outputs")[0], pin_at(b, "inputs")[0]))
     mid = (int((start[0] + end[0]) / 2), int((start[1] + end[1]) / 2))
     ed.move(*mid)
     ed.settle(10)
@@ -2532,6 +2582,9 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     m2 = re.search(r"Click the box next to \*\*(.+?)\*\* on \*\*(.+?)\*\* and type `(.+?)` instead of `(.+?)`", part)
     node = resolve(m2[2])
     i = next(k for k, q in enumerate(by_name[node]["inputs"]) if (q["label"] or q["name"]) == m2[1])
+    show(lambda: (pin_at(node, "inputs", m2[1])[0],) * 2)
+    zoom_to(ADD)
+    pan_by(left + vis_w / 3 - spot[node][0], top + vis_h / 2 - row_y(node, i))   # the box is right of the pin: keep it well on screen
     bx = int(spot[node][0] + (fs * 0.75 + font.getlength(m2[1]) + geom()[0] * 0.6) * z + 9)
     by = int(row_y(node, i))
     for value, tag in ((m2[3], "mistake2-wrong"), (m2[4], "mistake2-fixed")):
@@ -2548,7 +2601,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
         findings(tag)
 
     m3 = re.search(r"Drag from the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*.*? to the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*", part)
-    (start, _), (end, _) = pin_at(resolve(m3[2]), "outputs", m3[1]), pin_at(resolve(m3[4]), "inputs", m3[3])
+    start, end = show(lambda: (pin_at(resolve(m3[2]), "outputs", m3[1])[0], pin_at(resolve(m3[4]), "inputs", m3[3])[0]))
     acts = [{"move": list(start)}, {"wait": 3}, {"down": 1}, {"wait": 3}]
     for k in range(1, 15):
         acts += [{"move": [start[0] + (end[0] - start[0]) * k / 14, start[1] + (end[1] - start[1]) * k / 14]}, {"wait": 1}]

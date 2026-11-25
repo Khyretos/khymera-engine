@@ -488,7 +488,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   Node Graph tab still shows **New graph**.
 - **Needed:** the picker shows the graph's name (or its file).
 
-## G88 (provisional): hiding the side bar and the inspector does not make the node canvas wider [proven 2026-11-25, build 50, mouse-run picture]
+## G88 (provisional): hiding the side bar and the inspector does not make the node canvas wider [proven 2026-11-25, build 50, mouse-run picture] [solved: seen in build 54, mouse-run picture, 2026-11-25]
 
 - **Step:** node lessons n2 to n4, **Make room** for a big graph: click **Side bar**, **Bottom panel** and **Inspector** at the top right.
 - **Actual:** the canvas gets taller (the bottom panel goes), but the **Project** panel keeps the left column and the **Assistant** panel the right

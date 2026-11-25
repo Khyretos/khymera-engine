@@ -67,9 +67,23 @@ def page(cfg):
                 return (q["label"] or q["name"]) + "\x00" if q["label"] and sum(o["type"] == "flow" for o in n[side]) > 1 else None
         raise SystemExit(f"{n['title']} has no {side[:-1]} pin {pin}")
 
+    def plain_name(n):
+        return f"{n['title']} ({n['role']})" if n["role"] else n["title"]
+
+    # two nodes may be called the same: the later ones get "copy 2", "copy 3" in the order the page adds them, so a step means one node
+    copies, count = {}, {}
+    for gr in dict.fromkeys(n["group"] for n in nodes):
+        for n in nodes:
+            if n["group"] == gr:
+                count[plain_name(n)] = count.get(plain_name(n), 0) + 1
+                copies[n["id"]] = count[plain_name(n)]
+
     def name(node_id):
         n = by_id[node_id]
-        return f"{n['title']} ({n['role']})" if n["role"] else n["title"]
+        base, k = plain_name(n), copies[node_id]
+        if k == 1:
+            return base
+        return f"{base[:-1]}, copy {k})" if n["role"] else f"{base} (copy {k})"
 
     out = []
     w = out.append
@@ -118,7 +132,7 @@ def page(cfg):
     w(f"{step}. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `{cfg['file']}` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)")
     step += 1
     if len(nodes) > 40:
-        w(f"{step}. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets taller. The same buttons bring them back. (The **Project** and **Assistant** panels stay where they are, gap G88; closing them with their **x** to make the canvas wider too is **[theory]**.)")
+        w(f"{step}. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets the whole window (**[proven]** in batch 54; in batches 49 to 51 the **Project** and **Assistant** panels stayed, gap G88). The same buttons bring them back.")
         step += 1
     w("")
     w("Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the nodes do not fit, move the canvas by dragging with the right mouse button (**[theory]**). Roll the mouse wheel to zoom, but keep the number above the canvas at **57%** or more while you type and wire: below that the nodes hide their pin names and value boxes, and nothing says so (**[proven]** at 50%, gap G95). Zoomed too far? Roll the wheel the other way and they come back. You can also click a node and type its values in the **Inspector** on the right (bring it back with its button at the top right if you hid it) (**[theory]**).")
@@ -127,6 +141,7 @@ def page(cfg):
     for n in nodes:
         if n["group"] not in groups:
             groups.append(n["group"])
+    added = set()
     for g in groups:
         w(f"### {g}")
         w("")
@@ -143,9 +158,11 @@ def page(cfg):
         w(f"Now the wires for **{g.lower()}**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.")
         w("")
         ids = {n["id"] for n in nodes if n["group"] == g}
+        added |= ids
         for l in graph["links"]:
             f, t = l["from"], l["to"]
-            if t[0] not in ids:
+            # a wire is made as soon as both of its nodes are on the canvas, never before (some run back into an earlier group)
+            if not (f[0] in added and t[0] in added) or not (f[0] in ids or t[0] in ids):
                 continue
             a, b = label(f[0], f[1], "outputs"), label(t[0], t[1], "inputs")
             def pin(x):

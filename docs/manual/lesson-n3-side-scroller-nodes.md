@@ -50,7 +50,7 @@ The editor opens on your empty project. You will not use the Code view in this l
 
 11. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas.
 12. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `side` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)
-13. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets taller. The same buttons bring them back. (The **Project** and **Assistant** panels stay where they are, gap G88; closing them with their **x** to make the canvas wider too is **[theory]**.)
+13. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets the whole window (**[proven]** in batch 54; in batches 49 to 51 the **Project** and **Assistant** panels stayed, gap G88). The same buttons bring them back.
 
 Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the nodes do not fit, move the canvas by dragging with the right mouse button (**[theory]**). Roll the mouse wheel to zoom, but keep the number above the canvas at **57%** or more while you type and wire: below that the nodes hide their pin names and value boxes, and nothing says so (**[proven]** at 50%, gap G95). Zoomed too far? Roll the wheel the other way and they come back. You can also click a node and type its values in the **Inspector** on the right (bring it back with its button at the top right if you hid it) (**[theory]**).
 
@@ -226,7 +226,7 @@ Now the wires for **the picture, the camera and the coin line**. Drag from a pin
 Still every frame, **Do it again** five times, once per coin. If the bean touches the coin and the coin is not taken yet: mark it taken, park the coin's body far away, take its picture away, add one to the coins so far.
 
 141. **Add Do it again (once per coin)** (section **Then**). Type: **Times** `5`.
-142. **Add Remembered (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`.
+142. **Add Remembered (the coin bodies, copy 2)** (section **Remember**). Type: **Name** `coinBodies`.
 143. **Add Item of a list (this coin's body)** (section **Lists**).
 144. **Add Two bodies touch (hero and this coin)** (section **2D**).
 145. **Add Join words (this coin's name)** (section **Values**). Type: **A** `c`.
@@ -235,7 +235,7 @@ Still every frame, **Do it again** five times, once per coin. If the bean touche
 148. **Add Both (touching and not taken)** (section **Values**).
 149. **Add If (pick it up?)** (section **Then**).
 150. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
-151. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
+151. **Add Remembered (the coin pictures, copy 2)** (section **Remember**). Type: **Name** `coinPictures`.
 152. **Add Item of a list (this coin's picture)** (section **Lists**).
 153. **Add Place (far away)** (section **Values**). Type: **Across** `-100`; **Up** `-100`; **Along** `0`.
 154. **Add Put a body at (park the coin body)** (section **2D**).
@@ -246,7 +246,7 @@ Still every frame, **Do it again** five times, once per coin. If the bean touche
 Now the wires for **touching**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
 158. Drag from the white pin of **Show text on screen (coins so far)** to the white pin of **Do it again (once per coin)**.
-159. Drag from the **Value** pin of **Remembered (the coin bodies)** to the **List** pin of **Item of a list (this coin's body)**.
+159. Drag from the **Value** pin of **Remembered (the coin bodies, copy 2)** to the **List** pin of **Item of a list (this coin's body)**.
 160. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's body)**.
 161. Drag from the **Value** pin of **Remembered (the hero body)** to the **First body** pin of **Two bodies touch (hero and this coin)**.
 162. Drag from the **Item** pin of **Item of a list (this coin's body)** to the **Second body** pin of **Two bodies touch (hero and this coin)**.
@@ -259,7 +259,7 @@ Now the wires for **touching**. Drag from a pin to another pin. A pin that canno
 169. Drag from the **Both?** pin of **Both (touching and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
 170. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
 171. Drag from the white **Yes** pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
-172. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Item of a list (this coin's picture)**.
+172. Drag from the **Value** pin of **Remembered (the coin pictures, copy 2)** to the **List** pin of **Item of a list (this coin's picture)**.
 173. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's picture)**.
 174. Drag from the **Item** pin of **Item of a list (this coin's body)** to the **Body** pin of **Put a body at (park the coin body)**.
 175. Drag from the **Place** pin of **Place (far away)** to the **Where** pin of **Put a body at (park the coin body)**.
