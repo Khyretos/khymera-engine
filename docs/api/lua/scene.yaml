@@ -8,7 +8,7 @@ doc: |
 page: docs/SCENES.md
 functions:
 - name: byId
-  tip: The placed thing with this UUID (a model or a light), or nil - the id survives renames and edits.
+  tip: The placed model or light with this UUID, or nil; the id survives renames and edits.
   doc: |
     Finds a placed model or light by its UUID (docs/UUIDS.md). The id of a thing a script placed comes from the project's id and the
     script's key, so it is the same on every run and every machine; a thing placed in the editor keeps the id it was given for good.
@@ -20,7 +20,7 @@ functions:
     local e = scene.byId(id)               -- later, even after a restart
     if e then models.move(e:as("model"), Vec(0, 2, 0)) end
 - name: idOf
-  tip: The UUID of a placed model (or of a light, with "light") - or nil when there is no such thing.
+  tip: The UUID of a placed model (or a light, with "light"), or nil when there is none.
   doc: The UUID of the model instance `thing` (models.spawn's number), or of the light in slot `thing` with kind "light" (docs/UUIDS.md).
   params:
   - {name: thing, type: integer, doc: "A model instance, or a light's slot"}

@@ -4,9 +4,9 @@
  "counts": {
   "examples": 73,
   "functions_shown": 262,
-  "functions": 803,
+  "functions": 808,
   "tables_shown": 59,
-  "tables": 74
+  "tables": 75
  },
  "chapters": [
   {
@@ -2542,6 +2542,7 @@
    "example:cookbook/recipes/anim_player",
    "example:cookbook/recipes/motion_matching"
   ],
+  "asset": [],
   "audio": [
    "example:cookbook/recipes/explosion",
    "example:cookbook/recipes/sounds"
@@ -4173,6 +4174,7 @@
   ]
  },
  "tablesWithoutExamples": [
+  "asset",
   "button",
   "combat",
   "controls",

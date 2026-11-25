@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-73 examples call 262 of the engine's 803 Lua functions, from 59 of its 74 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+73 examples call 262 of the engine's 808 Lua functions, from 59 of its 75 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -199,6 +199,7 @@ so the gaps are plain to see.
 | `accessibility` | [accessibility.lua](cookbook/recipes/accessibility.lua) |
 | `ai` | [villagers.lua](cookbook/recipes/villagers.lua) |
 | `anim` | [levels_of_detail.lua](cookbook/recipes/levels_of_detail.lua), [anim_player.lua](cookbook/recipes/anim_player.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua) |
+| `asset` | none yet: see its functions in the Lua API reference |
 | `audio` | [explosion.lua](cookbook/recipes/explosion.lua), [sounds.lua](cookbook/recipes/sounds.lua) |
 | `blockout` | [level_play.lua](cookbook/recipes/level_play.lua) |
 | `breakable` | [collapse.lua](cookbook/recipes/collapse.lua), [glass.lua](cookbook/recipes/glass.lua) |

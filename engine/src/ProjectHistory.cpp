@@ -6,6 +6,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cctype>
 #include <algorithm>
 #include <cstdio>
 #include <fstream>

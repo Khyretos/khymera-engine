@@ -21,6 +21,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <system_error>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

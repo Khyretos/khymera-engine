@@ -10,6 +10,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include <system_error>
+#include <cctype>
 #include <algorithm>
 #include <fstream>
 #include <regex>
