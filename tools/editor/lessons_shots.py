@@ -20,6 +20,7 @@ import json
 import os
 import pathlib
 import shutil
+import subprocess
 import signal
 import sys
 
@@ -1595,8 +1596,13 @@ def series1(r, page, kit, name, mistakes):
     r.shot("step6-dungeon-section")
     lab.say("step 6: controls: " + str([t for t in texts() if t in ("Make dungeon", "Floor = picked tile", "Wall = picked tile", "Top-down", "Isometric", "Side-scroller", "New seed", "Floor tile", "Wall tile", "Enemies per room", "Coins")]))
     view = "Isometric" if "isometric" in kit else "Side-scroller" if "side" in kit else "Top-down"
-    r.click(view, step=f"step 6: View {view}")
-    ed.settle(10)
+    lab.dump("step6-items")
+    if view != "Top-down":   # Top-down is already chosen; the round buttons carry their words in the label or as a text beside them
+        found = [i for i in lab.vis() if view in (i.text or "") or view in (i.label or "")]
+        lab.say(f"step 6: controls for {view}: {[(i.kind, i.label, [round(v) for v in i.rect]) for i in found]}")
+        lab.press(found, f"step 6: View {view}", f"the {view} round button")
+        ed.settle(10)
+        r.shot("step6-view-chosen")
     r.click("Make dungeon", step="step 6: Make dungeon")
     ed.settle(60)
     r.shot("step6-made")
@@ -1713,9 +1719,9 @@ def series1(r, page, kit, name, mistakes):
         if lab.press(tab, f"mistake{k + 1}: the Problems tab", "a Problems tab at the bottom"):
             ed.settle(30)
             r.shot(f"mistake{k + 1}-problems")
-            rows = [i for i in lab.vis() if "Click to" in i.tip and i.centre[1] > 500]
-            lab.say(f"mistake{k + 1}: Problems rows: " + str([i.tip[:140] for i in rows[:6]]))
-            named = [i for i in rows if new.split()[-1].strip(",") in i.tip]
+            word = new.split()[-1].strip(",")
+            named = [i for i in lab.vis() if i.centre[1] > 700 and (word in (i.text or "") or word in (i.tip or "") or word in (i.label or ""))]
+            lab.say(f"mistake{k + 1}: Problems rows naming {word}: " + str([(i.text or i.tip)[:140] for i in named[:3]]))
             if named:
                 ed.click_at(named[0].rect[0] + 60, named[0].centre[1])
                 ed.settle(40)
@@ -1739,6 +1745,110 @@ def lessonS3(r):
 def lessonS4(r):
     series1(r, "lesson-4-side-scroller.md", "2D side-scroller dungeon", "my dungeon from the side",
             [("local hero = twod.body", "Vec(0.7, 1.0)", "Vec(0.7, 1.0), gravity = 0"), HELD])
+
+
+def lessonHUD(r):
+    """Diagnosis for lesson 2: in a 2D kit project with its dungeon made, are the script's words on screen in the editor and in Play;
+    where is the 2D tab's Save after Make dungeon."""
+    import kkui
+    lab = Lab(r)
+    ed = r.ed
+    first = ed.port
+    r.click("New project", step="New project")
+    ed.settle(20)
+    ed.click_at(1072, 104)
+    ed.type("hud check")
+    ed.settle(5)
+    r.click("2D top-down dungeon", exact=False, step="the kit tile")
+    ed.settle(10)
+    try:
+        r.click("Make and open", step="Make and open")
+    except kkui.UiError:
+        pass
+    child = find_child(r, first, "hud_check")
+    if child is None:
+        return
+    r.ed = child
+    ed = child
+    ed.settle(150)
+    r.shot("opened")
+    lab.say(f"after opening: problems {ed.problems()[:2]}")
+    ed.key("p", "ctrl", "shift")
+    ed.settle(10)
+    ed.type("2D")
+    ed.settle(10)
+    ed.key("Return")
+    ed.settle(30)
+    smooth = ed.frame().find(text="Smooth")
+    if smooth:
+        ed.click_at(1000, smooth[0].centre[1] - 58)
+        ed.settle(10)
+        r.click("assets/kenney/tilesheet.png", step="the sheet")
+        ed.settle(10)
+    r.click("Add tile picture", step="Add tile picture")
+    ed.settle(30)
+    for _ in range(10):
+        if ed.frame().find(text="Make dungeon"):
+            break
+        ed.wheel(940, 900, -6)
+        ed.settle(10)
+    r.click("Make dungeon", step="Make dungeon")
+    ed.settle(60)
+    r.shot("made")
+    lab.say(f"after Make dungeon: problems {ed.problems()[:2]}")
+    for n in range(1, 13):
+        saves = [i for i in lab.vis() if i.text == "Save" and i.centre[1] > 740]
+        if saves:
+            break
+        ed.wheel(940, 800, 8)
+        ed.settle(8)
+    r.shot("scrolled-up")
+    lab.say(f"Save after {n} scroll steps up: {[(i.window[-30:], [round(v) for v in i.rect]) for i in saves]}")
+    if saves:
+        lab.press(saves, "Save in the 2D tab", "Save")
+        ed.settle(40)
+        r.shot("saved")
+    got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+    lab.press(got, "Play", "the green Play button")
+    ed.settle(120)
+    r.shot("play-engine")
+    clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True).stdout)
+    mine = [c for c in clients if c.get("pid") == OPENED[-1]]
+    lab.say(f"the opened editor's window(s) on screen: {[(c['at'], c['size']) for c in mine]}")
+    if mine:   # a picture of this window only, as the compositor shows it
+        (x, y), (w, h) = mine[0]["at"], mine[0]["size"]
+        subprocess.run(["grim", "-g", f"{x},{y} {w}x{h}", str(r.out / "play-screen.png")])
+    lab.say(f"in Play: problems {ed.problems()[:2]}; lua sees: " + lab.lua("print('UT', window and window.size and window.size() or 'no window.size')"))
+    ed.key("F2")
+    ed.settle(40)
+    r.shot("back")
+    env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+    project = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+    got_file = sorted(f.name for f in project.rglob("twod_project.json"))
+    lab.say(f"twod_project.json after the 2D tab's Save: {got_file}")
+    script = project / "scripts" / "dungeon_game.lua"   # diagnosis only: change the file so the script reloads, as a save in the Code view does
+    script.write_text(script.read_text() + "\n")
+    ed.settle(180)
+    r.shot("reloaded")
+    got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+    lab.press(got, "Play after a reload", "the green Play button")
+    ed.settle(120)
+    r.shot("play-after-reload")
+    lab.say(f"after the reload, in Play: problems {ed.problems()[:2]}")
+    ed.key("F2")
+    ed.settle(40)
+    r.shot("back-after-reload")
+    r.click("Code", step="the Code view")
+    ed.settle(40)
+    r.shot("code-view")
+    got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+    lab.press(got, "Play from the Code view", "the green Play button")
+    ed.settle(150)
+    r.shot("play-from-code")
+    ed.key("F2")
+    ed.settle(40)
+    r.shot("back-from-code")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
 def lesson6(r):
@@ -1883,7 +1993,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "HUD": lessonHUD, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):

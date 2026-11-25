@@ -29,16 +29,16 @@ You start from the **2D isometric dungeon** kit in **New project** (it brings th
 1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `my dungeon on the diagonal`).
 2. Under **Start with**, click the **2D isometric dungeon** tile (third row, right), then **Make and open**. The editor opens on your project and the game
-   view says **No dungeon yet**. That is right: you make the dungeon below. **[theory]** for this lesson's tile.
+   view says **No dungeon yet**. That is right: you make the dungeon below.
 3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
    so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
 4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
 5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/kenney/tilesheet.png` in the list, leave **Tile size** at 64 and
    click **Add tile picture**. The editor says how many tiles it cut the sheet into.
-6. Scroll down in the 2D tab to **Dungeon**. Set **View** to **Isometric**. Pick the **floor** tile (plain cream) and the **wall** tile
-   (brown plank): they are drawn as diamonds, and must differ clearly in colour and brightness. Click **Make dungeon**. The rooms
-   appear as a diamond. The walls still block on a hidden flat grid.
-7. Click **Save**. The dungeon is kept in the project.
+6. Scroll down in the 2D tab to **Dungeon**. Click the round button **Isometric** beside **View**. **Floor tile** `1` and **Wall tile** `7` are
+   already the pale cream floor and the brown plank wall: leave them (they differ on purpose, in colour and in brightness). Click **Make dungeon**.
+   The rooms appear as a diamond in the game view. The walls still block on a hidden flat grid.
+7. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in the project.
 
 ## Type the game (the Code tab)
 
@@ -49,7 +49,7 @@ The kit already holds the finished script, `scripts/dungeon_game.lua`. You will 
 2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)
 3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
-   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, press **Play** (the next section).
+   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
 
 The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.
 
@@ -334,6 +334,9 @@ end)
 ```
 
 ## Play it
+
+Click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from the **Code** view, the words
+on screen (the coin counter, the credit) do not show (gap G71, builds 46 and older).
 
 1. Press **Play**. Diamond rooms with cream floors and brown walls appear; the bean stands in the first one, holding a sword.
 2. Walk with **A D W S** (on the flat grid, so "up" goes up-right on the screen). Press **2** for the bow and **J**: an arrow flies along the grid.

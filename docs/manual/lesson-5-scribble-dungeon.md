@@ -32,14 +32,16 @@ You start from the **Scribble Dungeon in three views** kit in **New project** (i
 1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `my scribble dungeon`).
 2. Under **Start with**, click the **Scribble Dungeon in three views** tile (bottom row), then **Make and open**. The editor opens on your project and the game
-   view says **No dungeon yet**. That is right: you make the dungeon below. **[theory]** for this lesson's tile.
+   view says **No dungeon yet**. That is right: you make the dungeon below.
 3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
    so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
 4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
 5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/kenney/tilesheet.png` in the list, leave **Tile size** at 64 and
    click **Add tile picture**. The editor says how many tiles it cut the sheet into.
-6. Scroll down in the 2D tab to **Dungeon**. Pick the **View** you want to start with: **Top-down**, **Isometric** or **Side-scroller**. Set **Enemies per room** to 2 and **Coins** to 5. Click the plain floor tile and **Floor = picked tile**, click the brown plank tile and **Wall = picked tile**: floor and walls must differ in colour and brightness on purpose. Click **Make dungeon**. The editor says how many rooms, enemies and coins it made, and where you start and where the exit is.
-7. Click **Save**. The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.
+6. Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
+   chosen), **Isometric** or **Side-scroller**. **Enemies per room** `2`, **Coins** `5`, **Floor tile** `1` and **Wall tile** `7` are already right
+   (the cream floor and brown walls differ on purpose, in colour and in brightness). Click **Make dungeon**: the dungeon appears in the game view.
+7. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.
 
 ## Type the game (the Code tab)
 
@@ -50,7 +52,7 @@ The kit already holds the finished script, `scripts/dungeon_game.lua`. You will 
 2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)
 3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
-   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, press **Play** (the next section).
+   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
 
 The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.
 
@@ -436,6 +438,9 @@ end)
 
 ## Play it
 
+Click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from the **Code** view, the words
+on screen (the coin counter, the credit) do not show (gap G71, builds 46 and older).
+
 1. Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
 2. Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
 3. Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
@@ -498,7 +503,7 @@ Programmers make small mistakes all the time. Reading the message is a skill, so
    `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing."
    (This is the real message from a run on 2026-11-25; the red entry's exact look in the editor is [theory] until clicked.)
 4. **Click the red entry.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
-   you typed, `helld`. Take the extra *l* away so it reads `held`, press ++ctrl+s++. The Problems tab empties and the bean walks again.
+   you typed, `helld`. Take the extra *l* away so it reads `held`, press ++ctrl+s++. No new red entry appears and the bean walks again (the old entry can stay in the list).
 
 The same message shape (`attempt to call a nil value (field 'xxx')`) always means: *the name xxx is spelled wrong or does not exist.*
 

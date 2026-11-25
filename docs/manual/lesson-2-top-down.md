@@ -6,10 +6,9 @@ The art is Kenney's *Scribble Dungeons* (CC0). The game shows the credit on scre
 
 You start from the **2D top-down dungeon** kit in **New project** (it brings the pictures), empty its script and type it yourself.
 
-> [!WARNING]
-> **[theory]** Nobody has clicked through this page yet. Every step is what *should* happen, written from the kit and from
-> the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were
-> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:
+> [!NOTE]
+> Clicked with the real mouse on build 46 on 2026-11-25 (the typed script also matched the page line for line). Steps marked **[proven]** were done by that run and its pictures were looked at; the rest is **[theory]**
+> (see [proof tags](../lessons/feel/proof-tags.md)). The game was also run and looked at without the editor:
 > the finished script ran headless on a made dungeon: the bean walks, the sword and bow differ, E at the door with fewer coins shows "The door is locked", with 5 of 5 it shows "Level won!" (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.
 
 ## What the words mean
@@ -28,29 +27,41 @@ You start from the **2D top-down dungeon** kit in **New project** (it brings the
 
 1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `my dungeon from above`).
-2. Under **Start with**, click the **2D top-down dungeon** tile (second row, right), then **Make and open**. The editor opens on your project and the game
-   view says **No dungeon yet**. That is right: you make the dungeon below. **[theory]** for this lesson's tile.
-3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
+2. **[proven]** Under **Start with**, click the **2D top-down dungeon** tile (second row, right), then **Make and open**. The editor opens on your project and the game
+   view says **No dungeon yet**. That is right: you make the dungeon below.
+3. **[proven]** Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
    so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
-4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
-5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/kenney/tilesheet.png` in the list, leave **Tile size** at 64 and
+4. **[proven]** Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
+5. **[proven]** In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/kenney/tilesheet.png` in the list, leave **Tile size** at 64 and
    click **Add tile picture**. The editor says how many tiles it cut the sheet into.
-6. Scroll down in the 2D tab to **Dungeon**. Set **View** to **Top-down**. Pick the **floor** tile (the plain cream one) and the **wall** tile
-   (the brown plank one). The walls and the floor must look different on purpose: one dark brown, one pale cream, so you can tell
-   them apart at a glance, even if you cannot see colours well. Click **Make dungeon**. The editor says how many rooms, enemies and
-   coins it made, and where you start and where the exit is. The same **seed** always makes the same dungeon; **New seed** makes another.
-7. Click **Save** in the 2D tab. The dungeon is kept in your project (`twod_project.json`); the script below reads it.
+6. **[proven]** Scroll down in the 2D tab to **Dungeon**. **View** is already **Top-down**, and **Floor tile** `1` and **Wall tile** `7` are already
+   the pale cream floor and the brown plank wall (the two colour boxes under them show the colours): leave them as they are. Walls and floor
+   differ on purpose, in colour and in brightness. Click **Make dungeon**. The dungeon appears in the game view at once, with the kit's game
+   running in it. The same **Seed** always makes the same dungeon; **New seed** makes another.
+7. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.
+
+![Step 2: the 2D top-down dungeon tile](lessons-media/lesson2-b46-kit.jpg)
+*Step 2: the 2D top-down dungeon tile*
+
+![Step 5: the tile picture added](lessons-media/lesson2-b46-tile-added.jpg)
+*Step 5: the tile picture added*
+
+![Step 6: Make dungeon, the dungeon in the game view](lessons-media/lesson2-b46-made.jpg)
+*Step 6: Make dungeon, the dungeon in the game view*
+
+![Step 7: Save at the top of the 2D tab](lessons-media/lesson2-b46-saved.jpg)
+*Step 7: Save at the top of the 2D tab*
 
 ## Type the game (the Code tab)
 
 The kit already holds the finished script, `scripts/dungeon_game.lua`. You will empty it and type it yourself, piece by piece.
 (Rather not type? Leave the file as it is, skip to **Play it**, and read the pieces as the explanation of what you have.)
 
-1. Open the **Code** view (the `</>` icon on the left edge). In the **Files** list open the **scripts** folder and double-click **dungeon_game.lua**.
-2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)
-3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
+1. **[proven]** Open the **Code** view (the `</>` icon on the left edge). In the **Files** list open the **scripts** folder and double-click **dungeon_game.lua**.
+2. **[proven]** Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)
+3. **[proven]** Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
-   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, press **Play** (the next section).
+   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
 
 The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.
 
@@ -360,17 +371,26 @@ hook.Add("Tick", "dungeon_wait", function()
 end)
 ```
 
+![The script emptied](lessons-media/lesson2-b46-emptied.jpg)
+*The script emptied*
+
+![All sixteen pieces typed and saved](lessons-media/lesson2-b46-typed.jpg)
+*All sixteen pieces typed and saved*
+
 ## Play it
 
-1. Press **Play** (the triangle at the top). The bean appears in the first room on a paper background, with the top line and the
+Click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from the **Code** view, the words
+on screen (the coin counter, the credit) do not show (gap G71, builds 46 and older).
+
+1. **[proven]** Press **Play** (the triangle at the top). The bean appears in the first room on a paper background, with the top line and the
    credit visible.
-2. Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins.
+2. Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins. (**[proven]**: walking, **2** and **J**.)
 3. Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
    With 5 of 5, **E** shows "Level won!".
 
 ## What it looks like (headless, frame-locked)
 
-**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.
+**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at.
 
 ![The finished top-down game: the bean with the bow (after pressing 2), red beans, the coin counter and the credit](lessons-media/lesson2-headless.jpg)
 *The finished top-down game: the bean with the bow (after pressing 2), red beans, the coin counter and the credit*
@@ -379,16 +399,22 @@ end)
 
 Programmers make small mistakes all the time. Reading the message is a skill, so let us make one on purpose.
 
-1. In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
+1. **[proven]** In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
    Press ++ctrl+s++ to save.
-2. Press **Play**. The bean no longer answers to the keys.
-3. Click the **Problems** tab at the bottom. (If the **Scripts (Lua)** panel covers it, which build 44 can do after **F2**, click the **`</>`** icon at the left edge once: the Files list folds away and the tab shows. Build 45 puts the panel back by itself.) A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
+2. **[proven]** Press **Play**. The bean no longer answers to the keys.
+3. **[proven]** Click the **Problems** tab at the bottom. (If the **Scripts (Lua)** panel covers it, which build 44 can do after **F2**, click the **`</>`** icon at the left edge once: the Files list folds away and the tab shows. Build 45 puts the panel back by itself.) A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
    `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing."
-   (This is the real message from a run on 2026-11-25; the red entry's exact look in the editor is [theory] until clicked.)
-4. **Click the red entry.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
-   you typed, `helld`. Take the extra *l* away so it reads `held`, press ++ctrl+s++. The Problems tab empties and the bean walks again.
+   (The mouse run saw this entry.)
+4. **[theory]** **Click the red entry.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
+   you typed, `helld`. Take the extra *l* away so it reads `held`, press ++ctrl+s++. No new red entry appears and the bean walks again (the old entry can stay in the list).
 
 The same message shape (`attempt to call a nil value (field 'xxx')`) always means: *the name xxx is spelled wrong or does not exist.*
+
+![In Play from the Scene view: the words on screen](lessons-media/lesson2-b46-play.jpg)
+*In Play from the Scene view: the words on screen*
+
+![The Problems tab naming helld on line 99](lessons-media/lesson2-b46-problems.jpg)
+*The Problems tab naming helld on line 99*
 
 ## What you have
 
@@ -397,7 +423,6 @@ A top-down dungeon game of about 200 lines you typed yourself, with Kenney's art
 ## What is not there yet (so you are not surprised)
 
 - The editor does not yet let you paint solid walls by hand in this view the way the lesson on tile pictures describes; the dungeon panel makes the walls.
-- Typing into the Code tab is done by hand here; a pasted script works the same. The test driver typing it is not built yet.
 - Enemies are simple: they walk towards you and never hurt you. A game with health is a later lesson.
 
 ## The whole script

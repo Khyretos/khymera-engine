@@ -29,7 +29,7 @@ You start from the **2D side-scroller dungeon** kit in **New project** (it bring
 1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `my dungeon from the side`).
 2. Under **Start with**, click the **2D side-scroller dungeon** tile (third row, left), then **Make and open**. The editor opens on your project and the game
-   view says **No dungeon yet**. That is right: you make the dungeon below. **[theory]** for this lesson's tile.
+   view says **No dungeon yet**. That is right: you make the dungeon below.
 3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
    so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
 4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
@@ -49,7 +49,7 @@ The kit already holds the finished script, `scripts/dungeon_game.lua`. You will 
 2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)
 3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
-   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, press **Play** (the next section).
+   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
 
 The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.
 
@@ -339,6 +339,9 @@ end)
 ```
 
 ## Play it
+
+Click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from the **Code** view, the words
+on screen (the coin counter, the credit) do not show (gap G71, builds 46 and older).
 
 1. Press **Play**. The bean drops onto the brick floor with the sword in hand.
 2. **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce.
