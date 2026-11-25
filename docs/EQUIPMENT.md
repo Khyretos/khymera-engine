@@ -179,3 +179,22 @@ an item goes where the hand holds it.
 `tests/test_edge_fingers.cpp`: fingers curl onto a top, open out of the
 block, keep the clip far from it, stay under the joint speed limits
 catching and letting go, and get the clip's fingers back after.
+
+## Holding it right: items.json "hold" and the Inspector
+
+An item that is held in a hand says how in its `items.json` entry, in the item's own space (the mesh the game draws):
+
+```json
+{ "id": "rifle", "equip": ["RightHand", "Back"],
+  "hold": { "point": [0.02, 0.07, 0], "forward": "+X", "palm": "+Z", "radius": 0.016, "length": 0.06 } }
+```
+
+- `point`: where the middle of the palm goes, on the handle (metres from the item's origin).
+- `forward`: the way the working end points (a rifle's muzzle, an axe's head, a blade's tip): `"+X"`, `"-Y"` ... or `[x, y, z]`.
+- `palm`: the way the palm faces through the handle (an axe's flat side). It is made square to `forward`.
+- `radius` and `length`: the handle's radius and half length; the fingers close round them.
+
+Not given: the item's origin, `+Y` forward, `+Z` palm, as before. For a model placed in the editor the same three things are in
+the Inspector under **Interactions > Held in a hand** (Points to, Top, Palm at, Turn grip to match, Flip) and in the Assets view
+(**Which way it points**, **Where a hand holds it**); they live in the game's `interactions.json`.
+

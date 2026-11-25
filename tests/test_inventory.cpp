@@ -147,3 +147,39 @@ TEST(Inventory, HeavyLoadsSlowYouDown) {
 }
 
 } // namespace
+
+// items.json "hold": where the palm goes, which way the working end points and which way the palm faces.
+TEST(Inventory, HoldSaysHowAHandHoldsAnItem) {
+    ItemCatalog c;
+    std::string error;
+    ASSERT_TRUE(c.load(nlohmann::json::parse(R"({ "items": [
+        { "id": "rifle", "equip": ["RightHand"], "hold": { "point": [0.02, 0.07, 0], "forward": "+X", "palm": "+Z", "radius": 0.02, "length": 0.05 } },
+        { "id": "axe", "equip": ["RightHand"] }
+    ] })"), &error)) << error;
+    const kke::ItemDef* rifle = c.find("rifle");
+    ASSERT_NE(rifle, nullptr);
+    EXPECT_TRUE(rifle->hold.set);
+    EXPECT_FLOAT_EQ(rifle->hold.point.y, 0.07f);
+    const glm::mat4 f = rifle->hold.frame();
+    EXPECT_NEAR(f[1].x, 1.0f, 1e-5f); // +Y of the grip runs along the barrel (+X of the item)
+    EXPECT_NEAR(f[2].z, 1.0f, 1e-5f); // the palm faces +Z
+    EXPECT_NEAR(f[3].y, 0.07f, 1e-5f);
+    EXPECT_FALSE(c.find("axe")->hold.set); // not said: the old default (origin, +Y, +Z)
+    EXPECT_EQ(kke::holdAxisName(glm::vec3(-1, 0, 0)), "-X");
+    EXPECT_EQ(kke::holdAxisName(glm::vec3(0.5f, 0.5f, 0)), "");
+}
+
+TEST(Inventory, HoldRefusesWhatItCannotRead) {
+    ItemCatalog c;
+    std::string error;
+    EXPECT_FALSE(c.load(nlohmann::json::parse(R"({ "items": [ { "id": "a", "hold": { "forward": "up" } } ] })"), &error));
+    EXPECT_NE(error.find("forward"), std::string::npos);
+    EXPECT_FALSE(c.load(nlohmann::json::parse(R"({ "items": [ { "id": "b", "hold": { "point": [1, 2] } } ] })"), &error));
+    EXPECT_NE(error.find("point"), std::string::npos);
+    // The palm may be given along the handle: it is made square to forward, never a flat frame.
+    kke::ItemHold h;
+    h.forward = glm::vec3(0, 1, 0);
+    h.palm = glm::vec3(0, 1, 0);
+    const glm::mat4 f = h.frame();
+    EXPECT_NEAR(glm::dot(glm::vec3(f[1]), glm::vec3(f[2])), 0.0f, 1e-5f);
+}
