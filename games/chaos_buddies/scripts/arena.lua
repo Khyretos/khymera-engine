@@ -147,7 +147,9 @@ local function wallParts(b, parts, cols, wire)
   local fixed = alongX and b.pos.z or b.pos.x
   local function at(a, y) return alongX and Vec(a, y, fixed) or Vec(fixed, y, a) end
   local function size(l, h) return alongX and Vec(l, h, thick) or Vec(thick, h, l) end
-  local function add(kind, pos, s, material) parts[#parts + 1] = { kind = kind, pos = pos, size = s, material = material } end
+  local function add(kind, pos, s, material, under)
+    parts[#parts + 1] = { kind = kind, pos = pos, size = s, material = material, under = under }
+  end
   -- the gaps: cuts that touch this box, as stretches along it
   local gaps = {}
   for _, c in ipairs(cuts) do
@@ -215,12 +217,12 @@ local function wallParts(b, parts, cols, wire)
     local function wsize(l, hh, t) return alongX and Vec(l, hh, t) or Vec(t, hh, l) end
     for k = 1, n do
       local s0 = a0 + piece * (k - 1)
-      add("wire", at(s0 + POST / 2, top + h / 2), wsize(POST, h, POST), metal)
+      add("wire", at(s0 + POST / 2, top + h / 2), wsize(POST, h, POST), metal, top - BEAM / 2)
       for _, y in ipairs({ h * 0.4, h - STRAND / 2 }) do
-        add("wire", at(s0 + POST + (piece - POST) / 2, top + y), wsize(piece - POST - 0.02, STRAND, STRAND), metal)
+        add("wire", at(s0 + POST + (piece - POST) / 2, top + y), wsize(piece - POST - 0.02, STRAND, STRAND), metal, top - BEAM / 2)
       end
     end
-    add("wire", at(a1 - POST / 2, top + h / 2), wsize(POST, h, POST), metal)
+    add("wire", at(a1 - POST / 2, top + h / 2), wsize(POST, h, POST), metal, top - BEAM / 2)
   end
 end
 
@@ -430,7 +432,10 @@ timer.Create("cb.arena.gone", 2, 0, function()
       local sz = s.size
       local across = sz.x < sz.z and Vec(1, 0, 0) or Vec(0, 0, 1)
       local half = (sz.x < sz.z and sz.x or sz.z) * 0.5 + 0.3
-      local y = math.min(s.hi.y - 0.1, math.max(s.lo.y + 0.1, 1.0))
+      -- 1 m up, kept 0.1 m inside the part. Wire goes with the beam under it
+      -- (part.under): a ray at its own height missed the thin strands, so
+      -- the wire counted as gone after 2 s (no more hurt, no coils)
+      local y = s.part.under or math.min(s.hi.y - 0.1, math.max(s.lo.y + 0.1, 1.0))
       if not physics.raycast(Vec(s.at.x, y, s.at.z) - across * half, across, half * 2) then s.gone = true end
     end
   end

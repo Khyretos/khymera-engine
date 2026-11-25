@@ -90,6 +90,28 @@ if mode == "bazooka" then
 end
 --   KKE_OPTION_PROOF=menu    you (player 1) stand at the red computer, so a
 --                            mouse/key test can press E and pick with Up/Down.
+--   KKE_OPTION_PROOF=wire     the camera looks along the red base's outer
+--                            wall top from just above: the barbed wire coils.
+if mode == "wire" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.red
+  local w = shared.cb and shared.cb.wires and shared.cb.wires[1]
+  if not (base and w) then print("zz_proof.lua: wire proof needs the red base's wire"); return end
+  local t0 = kke.time()
+  hook.Add("Tick", "cb.proof.wire", function()
+    if kke.time() - t0 < 1 then return end
+    local out = base.gate.out
+    local side = Vec(-out.z, 0, out.x)
+    local top = Vec(base.gate.pos.x, w.hi.y, base.gate.pos.z)
+    local t = kke.time() - t0
+    if t < 6 then -- close, from outside and a little above
+      camera.hold(top + out * 3.5 + side * -4 + Vec(0, 1.2, 0), top + side * -9, { blend = 0 })
+    else          -- from the ground, 12 m out, as a player sees it
+      camera.hold(top + out * 12 + side * -6 + Vec(0, -w.hi.y + 1.7, 0), top + side * -6, { blend = 0 })
+    end
+  end)
+  print("zz_proof.lua: wire proof")
+  return
+end
 if mode == "menu" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   if not base then print("zz_proof.lua: menu proof needs the red base"); return end
@@ -328,6 +350,40 @@ end
 --                            slap (a shove), a sweet-spot slap (stunned), then
 --                            a slap at nobody (a miss: you stumble and slow).
 --                            Each is a real slap (slap.lua) with a set charge.
+-- KKE_OPTION_PROOF=shot KKE_OPTION_COOP=2: player 1 shoots player 2 three
+-- times across the open field (6 m), player 2's spawn protection ended; the
+-- log prints each hit and the health left (100 -> 88 -> 76 -> 64).
+if mode == "shot" then
+  local P = shared.cb and shared.cb.people
+  if not (P and P.p1 and P.p2 and shared.cb.equip and shared.cb.useHeld) then
+    print("zz_proof.lua: shot proof needs two players (KKE_OPTION_COOP=2) and items.lua")
+    return
+  end
+  local at, face = Vec(-6, 0, 12), Vec(1, 0, 0)
+  local t0, shots, nextShot = kke.time(), 0, 0
+  hook.Add("CbHurt", "cb.proof.shot", function(who, amount, why, left)
+    print(string.format("proof shot: %s took %d (%s), health %d", who, amount, tostring(why), left))
+  end)
+  hook.Add("Tick", "cb.proof.shot", function()
+    local now = kke.time() - t0
+    if now < 3 then return end
+    if shots == 0 and nextShot == 0 then
+      P.p1.teleport(at, face)
+      P.p2.teleport(at + face * 6, face * -1)
+      shared.cb.equip(P.p1, "pistol")
+      if shared.cb.attack then shared.cb.attack("p2") end -- joined late: its spawn protection would block the hits
+      nextShot = kke.time() + 1
+    elseif shots < 3 and kke.time() >= nextShot then
+      shots = shots + 1
+      P.p2.teleport(at + face * 6, face * -1)
+      player.view("first", 0) -- level, as a player aims at a chest (the chase camera aimed at the feet)
+      shared.cb.useHeld("p1")
+      nextShot = kke.time() + 1
+    end
+  end)
+  print("zz_proof.lua: shot proof")
+  return
+end
 if mode == "slap" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.slapAs and shared.cb.rivalPark) then

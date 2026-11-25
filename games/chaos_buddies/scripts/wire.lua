@@ -53,4 +53,54 @@ hook.Add("Tick", "cb.wire", function()
   end)
 end)
 
-print(string.format("wire: %d pieces on the outer walls, %g damage a touch", #wires, DAMAGE))
+-- What you see (Kees 2026-11-25: "I'm missing the barbed wire"): coils of
+-- wire with barbs on every wall top, models/barbed_wire_coil.obj (our own
+-- mesh, tools/make_wire_coil.py), 1 m each, laid end to end along each
+-- wire piece's top strand. A coil goes when its piece is gone (arena.lua
+-- checks every 2 s), so a breach has no wire floating over it.
+local coilModel = models and models.load("models/barbed_wire_coil.obj") or nil
+local coils = {} -- {w, insts}
+if coilModel then
+  for _, w in ipairs(wires) do
+    local size = w.hi - w.lo
+    local along = math.max(size.x, size.z)
+    -- the long strands only, the upper one of each pair (one row of coils)
+    if along > 0.5 and math.min(size.x, size.z) < 0.1 and w.hi.y > w.lo.y + 0.01 then
+      local top = true
+      for _, o in ipairs(wires) do
+        local os = o.hi - o.lo
+        if o ~= w and math.max(os.x, os.z) > 0.5 and o.lo.y > w.lo.y + 0.05
+          and math.abs((o.lo.x + o.hi.x) - (w.lo.x + w.hi.x)) < 0.05
+          and math.abs((o.lo.z + o.hi.z) - (w.lo.z + w.hi.z)) < 0.05 then top = false end
+      end
+      if top then
+        local alongX = size.x >= size.z
+        local n = math.max(1, math.floor(along + 0.5))
+        local scaleLen = along / n
+        local c = { w = w, insts = {} }
+        local floor = w.lo.y - (WIRE.height_m or 0.35) + 0.02 -- the wall's top, under the strands
+        for k = 1, n do
+          local t = (k - 0.5) / n
+          local pos = alongX and Vec(w.lo.x + size.x * t, floor, (w.lo.z + w.hi.z) / 2)
+            or Vec((w.lo.x + w.hi.x) / 2, floor, w.lo.z + size.z * t)
+          -- the coil model runs along x; turned 90 degrees for a wall along z
+          local inst = models.spawn(coilModel, { pos = pos, yaw = alongX and 0 or 90, scale = scaleLen })
+          if inst then c.insts[#c.insts + 1] = inst end
+        end
+        coils[#coils + 1] = c
+      end
+    end
+  end
+  timer.Create("cb.wire.coils", 2, 0, function()
+    for _, c in ipairs(coils) do
+      if c.w.gone and #c.insts > 0 then
+        for _, inst in ipairs(c.insts) do models.remove(inst) end
+        c.insts = {}
+      end
+    end
+  end)
+else
+  print("wire.lua: models/barbed_wire_coil.obj did not load; the wire shows as posts and strands only")
+end
+
+print(string.format("wire: %d pieces on the outer walls (%d rows of coils), %g damage a touch", #wires, #coils, DAMAGE))

@@ -188,6 +188,8 @@ private:
     std::vector<glm::mat4> m_stepBones;
     bool m_steerSlow = false;
     bool m_captured = false;
+    bool m_mouseFreed = false;         // player.freeMouse: a menu has the pointer
+    bool m_recaptureAfterMenu = false; // the camera had the mouse before the menu
     bool m_parked = false; // park(): out of the world until start()
     uint64_t m_warpEditsSeen = 0; // watch::animEditsGeneration() the warp tracks were last taken at
     bool m_jumpQueued = false;

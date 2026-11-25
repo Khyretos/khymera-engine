@@ -523,11 +523,13 @@ hook.Add("CbBlast", "cb.rival", function(at, radius, push)
   local d = (pos + Vec(0, 1, 0) - at):length()
   if d < radius then hit(push * (1 - d / radius), at, true) end
 end)
-hook.Add("CbShot", "cb.rival", function(at, dir)
+hook.Add("CbShot", "cb.rival", function(at, dir, _, who, from)
   -- the shot's ray ended at `at`; the rival is hit if it stood on the ray before that
+  -- (and after where it started: not behind the shooter)
+  if who == "rival" then return end
   local chest = pos + Vec(0, 1.2, 0)
   local t = (chest - at):dot(dir)
-  if t > 0 then return end
+  if t > 0 or (from and t < (from - at):dot(dir)) then return end
   local closest = at + dir * t
   if (chest - closest):length() < 0.45 then hit(3, at - dir * 2, false) end
 end)

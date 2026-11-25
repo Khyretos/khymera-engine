@@ -1,0 +1,5 @@
+# Chaos Buddies barbed wire (made by tools/make_wire_coil.py)
+newmtl wire_steel
+Kd 0.62 0.63 0.66
+Ks 0.5 0.5 0.5
+Ns 60

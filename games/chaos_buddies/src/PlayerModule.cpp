@@ -413,6 +413,21 @@ void PlayerModule::registerLua() {
         else carry(float(luaL_checknumber(L, 1)), kke::ScriptVM::toVec3(L, 2, glm::vec3(0.78f, 0.3f, 0.22f)), lua_isnoneornil(L, 3) || lua_toboolean(L, 3));
         return 0;
     });
+    // player.freeMouse(on): true shows the mouse pointer for a menu (the computer's cards take
+    // clicks) and stops mouse look; false gives the mouse back to the camera if it had it before.
+    vm.registerFunction("player", "freeMouse", [this](lua_State* L) {
+        const bool on = lua_toboolean(L, 1) != 0;
+        if (on && !m_mouseFreed) {
+            m_mouseFreed = true;
+            m_recaptureAfterMenu = m_captured;
+            if (m_captured) setCaptured(false);
+        } else if (!on && m_mouseFreed) {
+            m_mouseFreed = false;
+            if (m_recaptureAfterMenu) setCaptured(true);
+            m_recaptureAfterMenu = false;
+        }
+        return 0;
+    });
     vm.registerFunction("player", "speedScale", [this](lua_State* L) {
         if (lua_gettop(L) >= 1) m_speedScale = std::clamp(float(luaL_checknumber(L, 1)), 0.1f, 1.0f);
         lua_pushnumber(L, lua_Number(m_speedScale));
@@ -580,7 +595,7 @@ void PlayerModule::setCaptured(bool on) {
 // it go.
 void PlayerModule::onInput(const kke::InputEvent& e) {
     if (inputPlayer != 0) return; // the mouse is player 1's to grab and let go
-    if (e.type == kke::EventType::MouseDown && !m_captured && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left)
+    if (e.type == kke::EventType::MouseDown && !m_captured && !m_mouseFreed && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == kke::MouseButton::Left)
         setCaptured(true);
     if (e.type == kke::EventType::KeyDown && !e.repeat && e.key == kke::Key::Escape) setCaptured(false);
 }

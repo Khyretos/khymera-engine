@@ -22,7 +22,8 @@ if not bases then
 end
 
 local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer", "morning_star", "drone" } -- menu order, keys 1 to 8
--- Keyboard: 1 to 8 order an item. Pad: up and down pick a card, right orders it (any number of items).
+-- Keyboard: 1 to 8 order an item. Pad: up and down pick a card, right orders it. Mouse: the
+-- pointer shows while the menu is open; hover lights a card, a click orders it (Kees 2026-11-25).
 
 -- The Synty model for an item (data/items.json "model"); said once in the
 -- log when it isn't installed, and the coloured stand-in is used.
@@ -77,43 +78,59 @@ local menu = ui.open([[
 <head><style>
   body { width: 100%; height: 100%; font-family: Noto Sans; color: #f2f4f8; }
   div { display: block; }
-  .panel { display: none; position: absolute; top: 22%; right: 40dp; width: 380dp; padding: 18dp 22dp;
+  .panel { display: none; position: absolute; top: 6%; right: 40dp; width: 62%; padding: 14dp 20dp;
            background-color: #10141ee8; border-radius: 14dp; }
   .title { font-size: 24dp; font-weight: bold; }
-  .pad { font-size: 17dp; color: #ffd36b; margin: 4dp 0 12dp 0; }
-  .card { padding: 9dp 12dp; margin-bottom: 7dp; border-radius: 9dp; background-color: #232b3d; font-size: 18dp; }
-  .card.off { color: #7d8496; background-color: #1a1f2b; }
-  .card.sel { border-width: 2dp; border-color: #ffd36b; }
+  .pad { font-size: 17dp; color: #ffd36b; margin: 4dp 0 2dp 0; }
+  .how { font-size: 14dp; color: #c9d0de; margin-bottom: 8dp; }
+  .cards { display: block; overflow: hidden; }
+  .card { float: left; box-sizing: border-box; width: 48.5%; height: 70dp; padding: 6dp 10dp; margin: 0 1.5% 6dp 0; border-radius: 9dp;
+          background-color: #232b3d; font-size: 17dp; border-width: 2dp; border-color: #232b3d; }
+  .card.off { color: #7d8496; background-color: #1a1f2b; border-color: #1a1f2b; }
+  .card.sel, .card.off.sel { border-color: #ffd36b; background-color: #3a3a24; }
+  .card:hover, .card.off:hover { border-color: #9fb4ff; background-color: #2c3650; }
+  .hint { clear: both; }
+  .about { font-size: 13dp; color: #b9c1d3; }
+  .card.off .about { color: #6d7486; }
+  .cost { font-size: 14dp; color: #ffd36b; }
   .key { color: #ffd36b; font-weight: bold; }
   .cls { float: right; font-size: 14dp; color: #9fb4ff; }
   .why { font-size: 14dp; color: #e08a7a; }
   .hint { font-size: 15dp; color: #9aa3b8; margin-top: 8dp; }
 </style></head>
 <body>
-<div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div id="cards1"></div>
-<div class="hint">1 to 8 orders (pad: up/down, right), E closes</div></div>
-<div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div id="cards2"></div>
-<div class="hint">D-pad up/down picks, right orders, Y closes</div></div>
+<div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="cards" id="cards1"></div>
+<div class="hint">Click an item, or Up/Down then Enter, or press 1 to 8. E closes.</div></div>
+<div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="cards" id="cards2"></div>
+<div class="hint">D-pad up/down picks, D-pad right orders. Y closes.</div></div>
 </body>
 </rml>]])
 
 local open = {} -- person id -> true while their menu is open
+local openedAt = {} -- person id -> when it opened (the opening E is not also a closing one)
+local computerSpot = {} -- team -> its computer's spot
 
 local picked = {} -- person id -> the card picked with the pad (up/down)
-local function drawMenu(person)
-  local n = person.n
-  local have = #shared.cb.padCrates(person.team)
-  ui.text(menu, "pad" .. n, string.format("Crates on your pad: %d", have))
+local function drawCards(n, have, sel)
   local rows = {}
   for i, key in ipairs(ORDER) do
     local it = items[key]
     local short = it.cost - have
-    local sel = i == (picked[person.id] or 1) and " sel" or ""
-    rows[#rows + 1] = string.format('<div class="card%s%s"><span class="key">%d</span> %s, %d crate%s<span class="cls">%s</span>%s</div>',
-      short > 0 and " off" or "", sel, i, it.label, it.cost, it.cost == 1 and "" or "s", it.class,
-      short > 0 and string.format('<div class="why">needs %d more crate%s</div>', short, short == 1 and "" or "s") or "")
+    rows[#rows + 1] = string.format('<div class="card%s%s" id="card%d_%d"><span class="key">%d</span> %s'
+      .. '<span class="cls">%s</span><div class="about">%s</div><div class="cost">costs %d crate%s%s</div></div>',
+      short > 0 and " off" or "", i == sel and " sel" or "", n, i, i, it.label, it.slot == "tool" and "tool" or "weapon", it.about or "",
+      it.cost, it.cost == 1 and "" or "s",
+      short > 0 and string.format(', you need %d more', short) or ", you can buy it")
   end
   ui.rml(menu, "cards" .. n, table.concat(rows))
+end
+local function drawMenu(person)
+  local n = person.n
+  local have = #shared.cb.padCrates(person.team)
+  ui.text(menu, "pad" .. n, string.format("You have %d crate%s on your pad", have, have == 1 and "" or "s"))
+  ui.text(menu, "how" .. n, "Crates are money. An item costs 1 to 3 crates: order it and that many crates on your pad turn "
+    .. "yellow. Break them (slap, hit or shoot) and the item is inside.")
+  drawCards(n, have, picked[person.id] or 1)
 end
 
 -- Player 1's panel: the right of the whole window alone, the right of the
@@ -124,12 +141,23 @@ local function placePanels()
   if split == lastSplit then return end
   lastSplit = split
   ui.property(menu, "panel1", "right", split and "52%" or "40dp")
+  -- two columns of cards; in split screen each panel fits its own half
+  ui.property(menu, "panel1", "width", split and "44%" or "62%")
+  ui.property(menu, "panel2", "width", split and "44%" or "62%")
 end
 
 local function setOpen(person, on)
   open[person.id] = on or nil
   placePanels()
   ui.property(menu, "panel" .. person.n, "display", on and "block" or "none")
+  openedAt[person.id] = on and kke.time() or nil
+  -- player 1 clicks the cards: the mouse pointer shows while the menu is open,
+  -- and the "Use computer" prompt steps aside (it sat over the cards; E still closes)
+  if person.id == "p1" then
+    if player.freeMouse then player.freeMouse(on and true or false) end
+    local spot = computerSpot[person.team]
+    if spot and spot.button and button.enabled then button.enabled(spot.button, not on) end
+  end
   if on then drawMenu(person) end
 end
 
@@ -230,9 +258,22 @@ shared.cb.order = function(team, key)
   return shared.cb.startBuild(team, it.cost, function(at) placePickup(team, key, at) end)
 end
 
+-- A click on a card picks and orders it (the cards are drawn again every
+-- half second, with the same ids; a click finds its handler by the id).
+for n = 1, 2 do
+  drawCards(n, 0, 1) -- the cards exist before their handlers are set
+  for i = 1, #ORDER do
+    ui.onClick(menu, string.format("card%d_%d", n, i), function()
+      shared.cb.each(function(person)
+        if person.n == n and open[person.id] then picked[person.id] = i; order(person, i) end
+      end)
+    end)
+  end
+end
+
 -- Each team's computer opens that team's menu.
 for team, base in pairs(bases) do
-  addSpot { team = team, pos = base.computer + Vec(0, 0.9, 0), label = "Use computer", reach = 2.2,
+  computerSpot[team] = addSpot { team = team, pos = base.computer + Vec(0, 0.9, 0), label = "Use computer", reach = 2.2,
     use = function(person) setOpen(person, not open[person.id]) end }
 end
 
@@ -245,6 +286,10 @@ hook.Add("Think", "cb.items.menu", function()
     end
     if not open[person.id] then return end
     if (bases[person.team].computer - person.pos()):length() > 3.2 then return setOpen(person, false) end
+    -- player 1's E closes it here while its prompt is off
+    if person.id == "p1" and person.pressed("interact") and kke.time() - (openedAt[person.id] or 0) > 0.25 then
+      return setOpen(person, false)
+    end
     for i = 1, #ORDER do
       if person.pressed("cb_order" .. i) then order(person, i) end
     end
@@ -469,13 +514,17 @@ use.sledgehammer = function(person, it)
 end
 use.pistol = function(person, it)
   local from, dir = person.eye()
-  local hit = physics.raycast(from + dir * 1.0, dir, it.range_m)
+  local start = from + dir * 1.0
+  local hit = physics.raycast(start, dir, it.range_m)
   if fx then fx.play("muzzle_flash", person.pos() + person.facing() * 0.6 + Vec(0, 1.3, 0), { normal = dir }) end
   if hit then
     breakable.blast(hit.pos, it.blast_radius, it.blast_impulse, it.blast_push)
     if fx then fx.play("sparks", hit.pos, { normal = hit.normal }) end
-    hook.Run("CbShot", hit.pos, dir, it.person, person.id)
   end
+  -- CbShot(at, dir, damage, who, from): the shot's line from `from` to `at`
+  -- (where it hit, or its range's end on a miss); people, the rival and the
+  -- drone on that line are hit (slap.lua, rival.lua, drone.lua)
+  hook.Run("CbShot", hit and hit.pos or start + dir * it.range_m, dir, it.person, person.id, start)
   if shared.cb.attack then shared.cb.attack(person.id) end
 end
 -- The impact grenade (Kees 2026-11-23, D41): it goes off where it first

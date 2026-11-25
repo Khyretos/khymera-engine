@@ -163,6 +163,29 @@ hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, wh
     if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then hurt(person, from, push, damage, "a slap") end
   end)
 end)
+-- A shot (items.lua, pistol): a person whose body (shins to head) is within 0.4 m of the
+-- shot's line, between where it started and where it hit, takes the item's
+-- "person" damage (design/05: pistol 12) and a small push; never the shooter's
+-- own team, never through spawn protection (hurt()).
+hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from)
+  if not from or not damage or damage <= 0 then return end
+  local theirs = teamOf(who)
+  local len = (at - from):length()
+  shared.cb.each(function(person)
+    if person.id == who or person.team == theirs then return end
+    -- the body as points from the shins to the head, each 0.4 m round
+    local feet, hitBody = person.pos(), false
+    for y = 0.3, 1.81, 0.3 do
+      local c = feet + Vec(0, y, 0)
+      local t = (c - from):dot(dir)
+      if t >= 0 and t <= len + 0.3 and (c - (from + dir * t)):length() < 0.4 then hitBody = true end
+    end
+    if hitBody then
+      print(string.format("slap: %s shot by %s (%d)", person.id, tostring(who), damage))
+      hurt(person, from, 1.5, damage, "a shot")
+    end
+  end)
+end)
 hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage, who)
   local theirs = teamOf(who)
   shared.cb.each(function(person)
