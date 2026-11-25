@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**177 files cited, 0 still to trace** (the list is in
+**178 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1755,6 +1755,12 @@ and the constraints beyond neighbour pairs.
 All learned from mxgmn/WaveFunctionCollapse and BorisTheBrave/DeBroglie
 (both MIT) and written anew; the side-matching idea (a side fits the
 other's side read backwards) is the usual one for kit pieces.
+```
+
+## `engine/include/kke/WorldStream.h`
+
+```text
+Non-positive threshold or step falls back to the defaults (2000 and 1000).
 ```
 
 ## `engine/include/kke/ai/Emotion.h`
