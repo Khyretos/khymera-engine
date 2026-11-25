@@ -780,8 +780,8 @@ private:
     struct PrefabBehaviour { std::string source; int start = 0, update = 0, entered = 0; };
     std::map<std::string, PrefabBehaviour> m_prefabBehaviours;
     uint32_t layerMaskField(lua_State* L, int table, const char* key, uint32_t fallback); // a table field as a layer mask: a name, a list of names or a number
-    // Removes those parts again (and their wire things).
     uint32_t layerMaskAt(lua_State* L, int index, const char* fn); // the same at a stack index; an unknown name is an error
+    // Removes those parts again (and their wire things).
     void dropPrefabParts(LivePrefab& live);
     void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)
     // Takes the copy and its parts off the wire bus.

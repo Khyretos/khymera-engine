@@ -4,7 +4,7 @@
  "counts": {
   "examples": 73,
   "functions_shown": 266,
-  "functions": 941,
+  "functions": 943,
   "tables_shown": 60,
   "tables": 88
  },
@@ -667,7 +667,7 @@
    "chapter": "Gameplay",
    "page": "docs/cookbook/gameplay.md",
    "picture": "",
-   "lines": 40,
+   "lines": 42,
    "functions": [
     "Vec",
     "blockout.boxes",
@@ -683,7 +683,7 @@
     "player"
    ],
    "hooks": [],
-   "level": "first steps"
+   "level": "intermediate"
   },
   {
    "id": "example:cookbook/recipes/levels_of_detail",
