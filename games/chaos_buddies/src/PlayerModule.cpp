@@ -311,6 +311,7 @@ void PlayerModule::face(const glm::vec3& dir) {
 
 void PlayerModule::teleport(const glm::vec3& at) {
     if (m_loco) m_loco->teleport(at);
+    if (m_mannequin) m_mannequin->noteTeleport(); // a respawn: the body starts afresh
 }
 
 // Your own Lua bindings: a table name, a function name and a C++ lambda.
@@ -328,6 +329,7 @@ void PlayerModule::registerLua() {
     // looked from at the vases, 47 m away, and swung back to the camp through a dune).
     vm.registerFunction("player", "teleport", [this](lua_State* L) {
         m_loco->teleport(kke::ScriptVM::toVec3(L, 1, spawn));
+        if (m_mannequin) m_mannequin->noteTeleport(); // the body starts afresh, even at the same spot
         this->face(kke::ScriptVM::toVec3(L, 2, glm::vec3(NAN)));
         return 0;
     });

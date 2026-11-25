@@ -99,6 +99,9 @@ public:
     // TASKS 1.42: the motion verifier on or off (KKE_VERIFY_MOTION=1 turns it on at the start), and what it
     // found so far (kke::MotionVerifier::Report::text / json). Lua: player.verifyMotion(on), player.motionReport([json]).
     void verifyMotion(bool on);
+    // player.teleport: the next update resets the IK, foot locks, limiter and gaze as after any jump in place,
+    // even a teleport to where the body already stands.
+    void noteTeleport() { m_teleported = true; }
     bool verifyingMotion() const { return m_verify != nullptr; }
     std::string motionReport(bool json = false) const;
     int heldHand() const { return m_holdSide; }
@@ -472,6 +475,7 @@ private:
     std::optional<kke::MotionVerifier::Limits> m_verifyLimits; // the limits as set, before a swing widens them
     glm::vec3 m_verifyLastPos{0.0f};
     bool m_verifyHavePos = false;
+    bool m_teleported = false; // noteTeleport()
     double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
     uint64_t m_verifyFrames = 0, m_verifyLines = 0;
     void verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt);
