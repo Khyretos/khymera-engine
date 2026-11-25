@@ -236,7 +236,9 @@ void applyTheme() {
     s.WindowBorderSize = 1;
     s.ChildBorderSize = 1;
     s.PopupBorderSize = 1;
-    s.FrameBorderSize = 0;
+    // Every frame (buttons, fields, combos) has a thin edge: what can be pressed or typed in has a shape of its own and
+    // never reads as text beside it (R6, Kees 2026-11-25: "clickables look clickable"; rule book 4).
+    s.FrameBorderSize = 1;
     s.TabBorderSize = 0;
     s.WindowRounding = 6;
     s.ChildRounding = 4;
@@ -1325,10 +1327,23 @@ void fillNext(float reserve) { ImGui::SetNextItemWidth(std::max(1.0f, ImGui::Get
 
 void gap() { ImGui::Dummy(ImVec2(0.0f, ImGui::GetStyle().ItemSpacing.y)); }
 
+namespace {
+// Open sections' bodies: where each began and how far in, for the guide line endSection draws down its left side.
+struct OpenSection {
+    ImVec2 top;
+    float x;
+    int frame; // a body left without endSection (an early return) is dropped on a later frame
+};
+std::vector<OpenSection> g_sections;
+} // namespace
+
 bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, const char* summary) {
     ImGuiWindow* w = ImGui::GetCurrentWindow();
     if (w->SkipItems) return false;
     const ImGuiStyle& st = ImGui::GetStyle();
+    // The header in the heading font (larger and heavier than the items under it) on a band with an accent bar at its
+    // leading edge (R6, Kees 2026-11-25: "distinct headers: size, bold, band").
+    pushFont(font(Font::Heading));
     const float fs = ImGui::GetFontSize();
     const ImGuiID id = w->GetID(title);
     ImGuiStorage* store = ImGui::GetStateStorage();
@@ -1353,8 +1368,9 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
     const ImVec2 mn = pos, mx(pos.x + width, pos.y + height);
     // A quiet fill a step up from the panel, lighter under the mouse (U-FO: the
     // background changes only to hint that it can be pressed).
-    dl->AddRectFilled(mn, mx, hovered ? colour(Colour::Violet, 0.45f) : colour(Colour::Panel), st.FrameRounding);
-    float x = mn.x + st.FramePadding.x;
+    dl->AddRectFilled(mn, mx, hovered ? colour(Colour::Violet, 0.45f) : colour(Colour::Violet, 0.22f), st.FrameRounding);
+    dl->AddRectFilled(mn, ImVec2(mn.x + std::max(3.0f, std::round(fs * 0.15f)), mx.y), colour(Colour::Lilac), st.FrameRounding, ImDrawFlags_RoundTopLeft | ImDrawFlags_RoundBottomLeft);
+    float x = mn.x + st.FramePadding.x + std::round(fs * 0.15f);
     const float y = std::round(mn.y + (height - fs) * 0.5f);
     ImGui::RenderArrow(dl, ImVec2(x, y), ImGui::GetColorU32(ImGuiCol_TextDisabled), open ? ImGuiDir_Down : ImGuiDir_Right, 0.7f);
     x += fs * 0.9f + st.ItemInnerSpacing.x;
@@ -1377,14 +1393,28 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
     uiprobe::noteName(title);
     // The tooltip of the header row (the last item is the invisible button).
     tipaudit::noteTip();
+    ImGui::PopFont();
     if (tooltip && *tooltip && hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", tooltip);
-    if (open) ImGui::Indent();
-    else gap();
+    if (open) {
+        std::erase_if(g_sections, [](const OpenSection& o) { return o.frame != ImGui::GetFrameCount(); });
+        g_sections.push_back({ ImGui::GetCursorScreenPos(), pos.x + std::round(fs * 0.3f), ImGui::GetFrameCount() });
+        ImGui::Indent();
+    } else {
+        gap();
+    }
     return open;
 }
 
 void endSection() {
     ImGui::Unindent();
+    // A faint line down the left of the body: what belongs to the section reads as one indented group.
+    if (!g_sections.empty()) {
+        const OpenSection o = g_sections.back();
+        g_sections.pop_back();
+        if (o.frame == ImGui::GetFrameCount())
+            if (const float bottom = ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y * 0.5f; bottom > o.top.y)
+                ImGui::GetWindowDrawList()->AddLine(ImVec2(o.x, o.top.y), ImVec2(o.x, bottom), colour(Colour::Violet, 0.55f), 1.0f);
+    }
     gap();
 }
 

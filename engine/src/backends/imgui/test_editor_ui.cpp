@@ -181,7 +181,7 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
     ui::setup(1.5f, false);
     const ImGuiStyle first = ImGui::GetStyle();
     EXPECT_GT(first.FrameRounding, 0.0f);
-    EXPECT_FLOAT_EQ(first.FrameBorderSize, 0.0f);
+    EXPECT_FLOAT_EQ(first.FrameBorderSize, 1.0f); // R6: buttons and fields carry a thin edge so they read as clickable
     const uint32_t kkText = ui::colour(ui::Colour::Mist);
 
     for (int k = 0; k < int(ui::Theme::Count); ++k) {
