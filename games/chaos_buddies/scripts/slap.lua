@@ -167,14 +167,20 @@ hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, wh
 end)
 -- A shot (items.lua, pistol): a person whose body (shins to head) is within 0.4 m of the
 -- shot's line, between where it started and where it hit, takes the item's
--- "person" damage (design/05: pistol 12) and a small push; never the shooter's
--- own team, never through spawn protection (hurt()).
+-- "person" damage (design/05: pistol 12) and a small push; never the shooter,
+-- never through spawn protection (hurt()). Friendly fire (data/match.json
+-- friendly_fire, on by default, D49; KKE_OPTION_FRIENDLY_FIRE=0 turns it
+-- off for a run): with it off, the shooter's own team is spared too.
+local matchData = cb.data("match") or {}
+local friendlyFire = matchData.friendly_fire ~= false
+if kke.option and kke.option("friendly_fire") then friendlyFire = kke.option("friendly_fire") ~= "0" end
+print("slap: friendly fire for shots " .. (friendlyFire and "on" or "off") .. " (data/match.json friendly_fire)")
 hook.Add("CbShot", "cb.slap.people", function(at, dir, damage, who, from)
   if not from or not damage or damage <= 0 then return end
   local theirs = teamOf(who)
   local len = (at - from):length()
   shared.cb.each(function(person)
-    if person.id == who or person.team == theirs then return end
+    if person.id == who or (not friendlyFire and person.team == theirs) then return end
     -- the body as points from the shins to the head, each 0.4 m round
     local feet, hitBody = person.pos(), false
     for y = 0.3, 1.81, 0.3 do

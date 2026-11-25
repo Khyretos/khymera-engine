@@ -6,6 +6,8 @@
     "wall": "brick"
   },
   "win_demolish_pct": 90,
+  "// friendly_fire": "Shots hurt your own team too (Kees 2026-11-25: an option, on for now, D49). Explosions always hurt everyone (D48).",
+  "friendly_fire": true,
   "wall_share": 0.05,
   "time_limit_min": 0,
   "time_up_rule": "lower_demolished_wins",

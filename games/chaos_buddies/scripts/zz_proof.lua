@@ -487,6 +487,12 @@ if mode == "shot" then
   end
   local at, face = Vec(-6, 0, 12), Vec(1, 0, 0)
   local t0, shots, nextShot = kke.time(), 0, 0
+  -- SAME=1: player 2 on your own team (friendly fire, D49): hurt with
+  -- data/match.json friendly_fire on, untouched with KKE_OPTION_FRIENDLY_FIRE=0
+  if kke.option("same") == "1" then
+    P.p2.team = P.p1.team
+    print("proof shot: player 2 is on your team (" .. tostring(P.p1.team) .. ")")
+  end
   hook.Add("CbHurt", "cb.proof.shot", function(who, amount, why, left)
     print(string.format("proof shot: %s took %d (%s), health %d", who, amount, tostring(why), left))
   end)
