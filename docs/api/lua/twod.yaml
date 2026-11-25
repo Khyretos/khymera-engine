@@ -461,7 +461,7 @@ functions:
   example: twod.animate(hero_sprite, knight.tags.walk)
 - name: remove
   tip: Removes a sprite, map, light, body, joint or occluder.
-  doc: The id is no use after this.
+  doc: The id is no use after this. Every kind shares one id space, so an id only ever removes the thing it was given for.
   params:
   - name: id
     type: integer

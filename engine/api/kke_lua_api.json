@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 796,
-  "documented": 796,
+  "functions": 797,
+  "documented": 797,
   "draft": 0,
   "missing": 0
  },
@@ -3872,7 +3872,7 @@
      "id": "lua:breakable.blast",
      "name": "blast",
      "qualified": "breakable.blast",
-     "signature": "breakable.blast(pos, radius, impulse?, push?) -> broken",
+     "signature": "breakable.blast(pos, radius, impulse?, push?, dir?) -> broken",
      "tip": "An explosion at pos that breaks bonds, and with push throws the loose pieces away.",
      "doc": "Breaks bonds of rigid breakables within radius, as an explosion would. With push, the pieces that came loose are thrown away from pos (push m/s at the centre, less towards the edge); other bodies aren't pushed (use physics.impulse for those).",
      "params": [
@@ -3899,6 +3899,12 @@
        "optional": true,
        "default": "0",
        "doc": "How fast loose pieces are thrown, m/s at the centre (0..100)"
+      },
+      {
+       "name": "dir",
+       "type": "Vec",
+       "optional": true,
+       "doc": "The way the freed pieces go (a hammer's swing), spread a little round it. Without: out of the object (a charge on a wall's face throws them out the far face; one inside, out of both faces)"
       }
      ],
      "returns": [
@@ -4143,6 +4149,36 @@
        "line": 94
       }
      ]
+    },
+    {
+     "id": "lua:breakable.flying",
+     "name": "flying",
+     "qualified": "breakable.flying",
+     "signature": "breakable.flying(minSpeed?) -> pieces",
+     "tip": "The broken pieces flying faster than minSpeed now, for things a flying piece should hit.",
+     "doc": "Every loose piece of a rigid breakable moving faster than minSpeed m/s: where, how fast and how heavy.\nPhysics characters get the DebrisHit hook from the engine; use this for what isn't one (an AI walking a\nnav mesh, a target). Chaos Buddies knocks people out with it (scripts/slap.lua shared.cb.debrisHit).\n",
+     "params": [
+      {
+       "name": "minSpeed",
+       "type": "number",
+       "optional": true,
+       "default": "4",
+       "doc": "m/s"
+      }
+     ],
+     "returns": [
+      {
+       "name": "pieces",
+       "type": "table",
+       "doc": "A list of {pos, velocity, speed, mass, radius, breakable}: kg, m (a ball of the piece's volume)"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:454"
+     ],
+     "stability": "experimental",
+     "example": "for _, p in ipairs(breakable.flying(4)) do\n  if (p.pos - target):length() < 0.5 + p.radius then print(\"hit at\", p.speed, \"m/s\") end\nend\n"
     },
     {
      "id": "lua:breakable.pieces",
@@ -27209,7 +27245,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2806"
+      "engine/src/ScriptTwoD.cpp:2811"
      ],
      "stability": "stable",
      "example": "twod.ambient(0.2, 0.2, 0.35)",
@@ -27307,7 +27343,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2340"
+      "engine/src/ScriptTwoD.cpp:2344"
      ],
      "stability": "stable",
      "example": "local knight = assert(twod.aseprite(\"knight\", \"art/knight.aseprite\"))"
@@ -27410,7 +27446,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2609"
+      "engine/src/ScriptTwoD.cpp:2614"
      ],
      "stability": "stable"
     },
@@ -27526,7 +27562,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2384"
+      "engine/src/ScriptTwoD.cpp:2388"
      ],
      "stability": "stable",
      "example": "hero = twod.body{pos = Vec(2, 3), size = Vec(0.8, 0.9)}",
@@ -27616,7 +27652,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2691"
+      "engine/src/ScriptTwoD.cpp:2696"
      ],
      "stability": "stable",
      "examples": [
@@ -27685,7 +27721,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2588"
+      "engine/src/ScriptTwoD.cpp:2593"
      ],
      "stability": "stable"
     },
@@ -27724,7 +27760,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2450"
+      "engine/src/ScriptTwoD.cpp:2455"
      ],
      "stability": "stable",
      "example": "twod.gravity(0, -20) -- the moon",
@@ -27773,7 +27809,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2726"
+      "engine/src/ScriptTwoD.cpp:2731"
      ],
      "stability": "stable"
     },
@@ -27939,7 +27975,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2615"
+      "engine/src/ScriptTwoD.cpp:2620"
      ],
      "stability": "stable",
      "example": "twod.joint{type = \"hinge\", a = seesaw, anchor = Vec(10, 1), limit = {-0.4, 0.4}}",
@@ -27978,7 +28014,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2683"
+      "engine/src/ScriptTwoD.cpp:2688"
      ],
      "stability": "stable"
     },
@@ -28050,7 +28086,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2338"
+      "engine/src/ScriptTwoD.cpp:2342"
      ],
      "stability": "stable"
     },
@@ -28123,7 +28159,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2750"
+      "engine/src/ScriptTwoD.cpp:2755"
      ],
      "stability": "stable",
      "example": "torch = twod.light{pos = Vec(3, 2), color = {1, 0.7, 0.4}, radius = 6, shadows = true}",
@@ -28156,7 +28192,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2800"
+      "engine/src/ScriptTwoD.cpp:2805"
      ],
      "stability": "stable",
      "examples": [
@@ -28189,7 +28225,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2605"
+      "engine/src/ScriptTwoD.cpp:2610"
      ],
      "stability": "stable"
     },
@@ -28221,7 +28257,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2678"
+      "engine/src/ScriptTwoD.cpp:2683"
      ],
      "stability": "stable"
     },
@@ -28253,7 +28289,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2561"
+      "engine/src/ScriptTwoD.cpp:2566"
      ],
      "stability": "stable",
      "example": "twod.moveTo(lift, Vec(12, 2 + math.sin(t)))"
@@ -28295,7 +28331,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2772"
+      "engine/src/ScriptTwoD.cpp:2777"
      ],
      "stability": "stable"
     },
@@ -28316,7 +28352,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2436"
+      "engine/src/ScriptTwoD.cpp:2441"
      ],
      "stability": "stable"
     },
@@ -28343,7 +28379,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2740"
+      "engine/src/ScriptTwoD.cpp:2745"
      ],
      "stability": "stable"
     },
@@ -28416,7 +28452,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2412"
+      "engine/src/ScriptTwoD.cpp:2417"
      ],
      "stability": "stable",
      "examples": [
@@ -28454,7 +28490,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2581"
+      "engine/src/ScriptTwoD.cpp:2586"
      ],
      "stability": "stable",
      "example": "twod.push(ball, Vec(3, 6))",
@@ -28503,7 +28539,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2460"
+      "engine/src/ScriptTwoD.cpp:2465"
      ],
      "stability": "stable"
     },
@@ -28513,7 +28549,7 @@
      "qualified": "twod.remove",
      "signature": "twod.remove(id)",
      "tip": "Removes a sprite, map, light, body, joint or occluder.",
-     "doc": "The id is no use after this.",
+     "doc": "The id is no use after this. Every kind shares one id space, so an id only ever removes the thing it was given for.",
      "params": [
       {
        "name": "id",
@@ -28684,7 +28720,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2508"
+      "engine/src/ScriptTwoD.cpp:2513"
      ],
      "stability": "stable",
      "example": "crate = twod.rigid{pos = Vec(4, 3), size = Vec(1, 1), density = 1, color = {0.7, 0.5, 0.3}}",
@@ -28716,7 +28752,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2710"
+      "engine/src/ScriptTwoD.cpp:2715"
      ],
      "stability": "stable"
     },
@@ -28774,7 +28810,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2546"
+      "engine/src/ScriptTwoD.cpp:2551"
      ],
      "stability": "stable"
     },
@@ -28807,7 +28843,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2567"
+      "engine/src/ScriptTwoD.cpp:2572"
      ],
      "stability": "stable"
     },
@@ -28840,7 +28876,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2574"
+      "engine/src/ScriptTwoD.cpp:2579"
      ],
      "stability": "stable"
     },
@@ -28977,7 +29013,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2420"
+      "engine/src/ScriptTwoD.cpp:2425"
      ],
      "stability": "stable",
      "examples": [
@@ -29026,7 +29062,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2375"
+      "engine/src/ScriptTwoD.cpp:2379"
      ],
      "stability": "stable"
     },
@@ -29058,7 +29094,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2342"
+      "engine/src/ScriptTwoD.cpp:2346"
      ],
      "stability": "stable"
     },
@@ -29117,7 +29153,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2336"
+      "engine/src/ScriptTwoD.cpp:2340"
      ],
      "stability": "stable",
      "example": "local level = assert(twod.tiled(\"levels/cave.tmx\"))",
@@ -29258,7 +29294,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2596"
+      "engine/src/ScriptTwoD.cpp:2601"
      ],
      "stability": "stable"
     },
@@ -29284,7 +29320,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2600"
+      "engine/src/ScriptTwoD.cpp:2605"
      ],
      "stability": "stable"
     },
@@ -29328,7 +29364,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2404"
+      "engine/src/ScriptTwoD.cpp:2409"
      ],
      "stability": "stable",
      "example": "if twod.state(hero).ground and input.pressed(\"jump\") then local vx = twod.velocity(hero); twod.velocity(hero, vx, 12) end",
@@ -29379,7 +29415,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTwoD.cpp:2553"
+      "engine/src/ScriptTwoD.cpp:2558"
      ],
      "stability": "stable",
      "examples": [
@@ -29581,7 +29617,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
-       "line": 58
+       "line": 59
       }
      ]
     },
@@ -29924,7 +29960,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
-       "line": 66
+       "line": 67
       }
      ]
     },

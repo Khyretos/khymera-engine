@@ -236,7 +236,7 @@ TEST_F(TwoDTiled, LuaLoadsTheMapItsCollisionAndItsObjects) {
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     // The ground layer is shifted a tile right by its group; the floor is its bottom row.
     for (int i = 0; i < 90; ++i) td.fixedUpdate(1.0f / 60.0f);
-    const kke::Body2D& b = *td.world().find(1);
+    const kke::Body2D& b = td.world().bodies().front();
     EXPECT_TRUE(b.onGround);
     EXPECT_NEAR(b.position.y - b.half.y, 1.0f, 1e-3f);
     // What is drawn: the hidden layer isn't; the flipped ledge and the animation are.

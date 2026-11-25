@@ -341,6 +341,24 @@ TEST(ScriptTwoD, LuaBuildsAMapASpriteOnABodyAndLights) {
     EXPECT_FALSE(vm.runString("twod.sprite{atlas = 'nope'}", "game.lua"));
 }
 
+// Bug G19 (the 2D kit, 2026-11-24): bodies had their own numbers, so twod.remove(arrowBody) took away
+// the hero's sprite of the same number. Every kind now shares one id space.
+TEST(ScriptTwoD, RemovingABodyNeverRemovesASpriteWithTheSameNumber) {
+    kke::ScriptVM vm;
+    kke::ScriptTwoD td(nullptr);
+    td.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        hero = twod.sprite { pos = Vec(0, 0), z = 2 }
+        lamp = twod.light { pos = Vec(2, 2), radius = 3 }
+        arrow = twod.body { pos = Vec(5, 3), size = Vec(0.4, 0.1), gravity = 0 }
+        ids = { hero, lamp, arrow }
+        for i = 1, #ids do for j = i + 1, #ids do assert(ids[i] ~= ids[j], "two things share id " .. ids[i]) end end
+        twod.remove(arrow)
+        twod.animate(hero) -- errors if the hero's sprite went with the arrow's body
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    EXPECT_TRUE(td.world().bodies().empty()) << "the body is gone";
+}
+
 TEST(ScriptTwoD, LuaSlopesFromTheLegendAndBodiesClimbThem) {
     kke::ScriptVM vm;
     kke::ScriptTwoD td(nullptr);
@@ -352,13 +370,15 @@ TEST(ScriptTwoD, LuaSlopesFromTheLegendAndBodiesClimbThem) {
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     int slopeTicks = 0;
     for (int i = 0; i < 240; ++i) {
-        ASSERT_TRUE(vm.runString("twod.velocity(1, 5, select(2, twod.velocity(1))); assert(type(twod.state(1).slope) == 'boolean')",
+        const std::string hero = std::to_string(td.world().bodies().front().id);
+        ASSERT_TRUE(vm.runString("twod.velocity(" + hero + ", 5, select(2, twod.velocity(" + hero + "))); assert(type(twod.state(" + hero +
+                                     ").slope) == 'boolean')",
                                  "check.lua"))
             << vm.errors().back().message;
         td.fixedUpdate(1.0f / 60.0f);
-        slopeTicks += td.world().find(1)->onSlope;
+        slopeTicks += td.world().bodies().front().onSlope;
     }
-    const kke::Body2D& b = *td.world().find(1);
+    const kke::Body2D& b = td.world().bodies().front();
     EXPECT_GT(slopeTicks, 15); // up the 45-degree ramp, then the gentle one
     EXPECT_NEAR(b.position.y - b.half.y, 2.8f, 0.01f); // on the gentle ramp, its centre at x = 11.6 on the line
     EXPECT_NEAR(b.position.x + b.half.x, 12.0f, 1e-3f); // against the wall

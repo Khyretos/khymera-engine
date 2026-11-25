@@ -198,7 +198,7 @@ function twod.push(id, impulse, at) end
 ---@return integer id The body, 0 for a tile
 function twod.ray(from, dir, length) end
 
---- The id is no use after this.
+--- The id is no use after this. Every kind shares one id space, so an id only ever removes the thing it was given for.
 ---@param id integer What to remove
 function twod.remove(id) end
 

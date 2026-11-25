@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 11
+   "count": 12
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 364,
+ "count": 365,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -823,6 +823,9 @@
    "destruction/blast-throws-pieces-out-not-along",
    "destruction/hammer-cracks-then-bursts"
   ],
+  "234": [
+   "physics/one-id-space-for-2d"
+  ],
   "F06": [
    "performance/variable-rate-shading"
   ],
@@ -894,6 +897,9 @@
   ],
   "G11": [
    "platforms/femfx-in-the-browser"
+  ],
+  "G19": [
+   "physics/one-id-space-for-2d"
   ],
   "M2": [
    "feel/game-vision"
@@ -10198,6 +10204,37 @@
    "source": "job sheet TEST-124.md",
    "path": "physics/nan-slips-through-range-checks.md",
    "words": 98
+  },
+  {
+   "id": "physics/one-id-space-for-2d",
+   "title": "Every 2D thing takes its id from one counter, so remove never hits the wrong kind",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-24",
+   "tasks": [
+    "G19",
+    "234"
+   ],
+   "tags": [
+    "2d",
+    "twod",
+    "id",
+    "remove",
+    "sprite",
+    "body",
+    "bug"
+   ],
+   "what": "The 2D kit: twod.remove(arrowBody) took away the hero's sprite. Bodies (World2D) counted their own ids from 1, like sprites, so the arrow's body and the hero's sprite had the same number; and remove never removed a body at all.",
+   "why": "Bug G19 from the Kenney 2D demo: the first arrow hit deleted the hero.",
+   "how": "ScriptTwoD gives a body its id from m_next, the counter sprites, maps, lights, occluders and rigid bodies already share; World2D::add keeps a given free id. twod.remove removes a body of that id too.",
+   "purpose": "Any API where one remove(id) works on several kinds of thing.",
+   "kees": "",
+   "source": "Bug G19 (2D thread, 2026-11-24). Test ScriptTwoD.RemovingABodyNeverRemovesASpriteWithTheSameNumber.",
+   "settings": [],
+   "related": [],
+   "path": "physics/one-id-space-for-2d.md",
+   "words": 40
   },
   {
    "id": "platforms/2d-lights-shadows-and-editor-formats",
