@@ -78,13 +78,17 @@ public:
     // a bool reads as 1 or 0; a missing key (or a type that can't convert)
     // gives the fallback.
     bool getBool(const std::string& key, bool fallback = false) const;
+    // A number, or a bool as 1/0; else the fallback.
     double getNumber(const std::string& key, double fallback = 0.0) const;
     std::string getString(const std::string& key, const std::string& fallback = {}) const;
+    // A vec3; else the fallback.
     glm::vec3 getVec3(const std::string& key, const glm::vec3& fallback = glm::vec3(0.0f)) const;
 
     // Counts every change (setting the value a key already holds changes nothing).
     uint64_t version() const { return m_version; }
+    // Every key, sorted.
     std::vector<std::string> keys() const;
+    // How many keys there are.
     size_t size() const { return m_values.size(); }
 
     // "5", "true", "hello", "(1, 2, 3)": for logs and the debug text.
@@ -99,8 +103,11 @@ private:
 // <, <=, >, >= on numbers (a bool counts as 0 or 1) and strings.
 // False for types that can't be compared.
 enum class BtOp : uint8_t { Equal, NotEqual, Less, LessEqual, Greater, GreaterEqual };
+// The op for "==" (or "="), "!=" (or "~="), "<", "<=", ">", ">="; false for anything else.
 bool btOpFromName(const std::string& name, BtOp& out);
+// The op as text ("==", "<", ...).
 const char* btOpName(BtOp op);
+// `a` <op> `b` (see above).
 bool btCompare(const Blackboard::Value& a, BtOp op, const Blackboard::Value& b);
 
 // What a node is given each tick: the shared store, the time step, the tree's time and its random numbers.
@@ -134,7 +141,9 @@ public:
     // Last tick's answer; `visited` is false until the node first runs
     // (and again after an abort).
     BtStatus lastStatus() const { return m_last; }
+    // Whether the node has run since it started or was aborted.
     bool visited() const { return m_visited; }
+    // How many times it has run.
     uint64_t ticks() const { return m_ticks; }
 
     // The node's children, in order.
@@ -143,6 +152,7 @@ public:
     BtNode* add(std::unique_ptr<BtNode> child);
 
 protected:
+    // What the node does each tick: its own work, its children's.
     virtual BtStatus onTick(BtContext& c) = 0;
     // Called when a Running node is aborted: stop a child, forget progress.
     virtual void onAbort(BtContext& c);
@@ -212,10 +222,15 @@ std::unique_ptr<BtNode> btAction(BtAction fn, std::string name = {}, BtAbort onA
 std::unique_ptr<BtNode> btCondition(BtCondition fn, std::string name = {});
 // key <op> value; or key <op> otherKey when `valueIsKey`. No op: the key's truthiness.
 std::unique_ptr<BtNode> btCheck(std::string key, BtOp op, Blackboard::Value value, bool valueIsKey = false);
+// Success when `key` is truthy (or not, with expected = false).
 std::unique_ptr<BtNode> btCheckTruthy(std::string key, bool expected = true);
+// Sets `key` to `value`; succeeds.
 std::unique_ptr<BtNode> btSet(std::string key, Blackboard::Value value);
+// Running for `seconds`, then Success (starts again after).
 std::unique_ptr<BtNode> btWait(float seconds);
+// Success with `probability` (0..1) on each tick, else Failure.
 std::unique_ptr<BtNode> btChance(float probability);
+// Always answers `status`.
 std::unique_ptr<BtNode> btConstant(BtStatus status);
 
 // ---- The tree ---------------------------------------------------------------
@@ -223,12 +238,14 @@ std::unique_ptr<BtNode> btConstant(BtStatus status);
 // A tree: a root node and the blackboard its nodes share.
 class BehaviorTree {
 public:
+    // A tree with `root` (may be empty) and random numbers from `seed`.
     explicit BehaviorTree(std::unique_ptr<BtNode> root = nullptr, uint32_t seed = 1);
 
     // Runs the tree once. An empty tree fails.
     BtStatus tick(float dt);
     // Aborts whatever is running; the next tick starts from the root.
     void reset();
+    // Replaces the root (what was running is aborted first).
     void setRoot(std::unique_ptr<BtNode> root);
 
     // The shared store.
@@ -294,10 +311,15 @@ public:
     void addCondition(const std::string& name, BtCondition fn);
     // A tree other trees can use as {"type": "subtree", "name": ...}.
     void addTree(const std::string& name, nlohmann::json spec);
+    // Forgets an action.
     void removeAction(const std::string& name) { m_actions.erase(name); }
+    // Forgets a condition.
     void removeCondition(const std::string& name) { m_conditions.erase(name); }
+    // Forgets a tree.
     void removeTree(const std::string& name);
+    // Whether an action is registered under `name`.
     bool hasAction(const std::string& name) const { return m_actions.count(name) != 0; }
+    // Whether a condition is registered under `name`.
     bool hasCondition(const std::string& name) const { return m_conditions.count(name) != 0; }
 
     // nullptr with `error` set ("root.children[1].child: unknown type
@@ -308,7 +330,9 @@ public:
     static constexpr size_t kMaxNodes = 4096;
 
 private:
+    // A registered action and what stops it.
     struct Action { BtAction fn; BtAbort onAbort; };
+    // One node of `spec` at `path` (for errors), within kMaxDepth and kMaxNodes.
     std::unique_ptr<BtNode> buildNode(const nlohmann::json& spec, const std::string& path, int depth, size_t& nodes, std::string& error) const;
     std::map<std::string, Action> m_actions;
     std::map<std::string, BtCondition> m_conditions;

@@ -29,15 +29,22 @@ class Application;
 // The in-game Lua editor (see the top of this file).
 class InGameCodeModule : public Module {
 public:
+    // "InGameCode".
     const char* name() const override { return "InGameCode"; }
+    // UI and scripts (required); game shell, input and the on-screen keyboard when there.
     std::vector<ModuleDependency> dependencies() const override;
+    // Hides the touch sticks and blocks the title and pause menus' keys while the editor is open.
     void init(Application& app) override;
+    // Binds codeedit.* in Lua, repeats a held D-pad, checks the script a moment after typing stops, collects runtime errors, redraws.
     void frameStart(const UpdateContext& ctx) override;
+    // While open: keys, typed text and controller buttons go to the editor.
     void onInput(const InputEvent& event) override;
+    // Gives the game its controls back and closes the page.
     void shutdown() override;
 
     // Opens or closes the editor over the game.
     void show(bool on);
+    // Whether the editor is open.
     bool shown() const { return m_shown; }
     // Opens a script of the game (its file name in the scripts folder, "player.lua"); false when there is none.
     bool open(const std::string& file);
@@ -45,6 +52,7 @@ public:
     bool save();
     // The scripts the list shows (paths), and the open one ("" none).
     const std::vector<std::string>& files() const { return m_files; }
+    // The open script's path ("" none).
     const std::string& openFile() const { return m_open; }
     // The buffer being edited (tests and tools type into it).
     CodeBuffer& buffer() { return m_buffer; }
@@ -54,17 +62,29 @@ public:
     const std::string& status() const { return m_status; }
 
 private:
+    // A direction: in the list or the text.
     enum class Move : uint8_t { Up, Down, Left, Right };
+    // Lists the .lua files of the scripts folder, sorted.
     void refreshFiles();
+    // Loads the editor's page and its click handlers.
     void build();
+    // Draws the list, the text and the problems when anything changed.
     void redraw();
+    // Moves the list's selection, or the cursor in the text.
     void step(Move m);
+    // A key: Ctrl+S/Z/Y, arrows, Home/End, PgUp/PgDn, Enter, Backspace, Esc.
     void pressKey(Key key, uint16_t mods);
+    // A controller button (see the top of the file).
     void pressPad(PadButton button);
+    // Runs the Lua checker on the buffer.
     void checkNow();
+    // Picks up the log's errors for the open script since the last save, by line.
     void collectRuntime();
+    // codeedit.show and codeedit.open for Lua (once the scripts' VM exists).
     void bindLua();
+    // How many text rows fit on the screen (6..60).
     size_t visibleRows() const;
+    // Turns the game's own controls (the "game" context) off, or back to how they were.
     void setGameInput(bool on);
 
     Application* m_app = nullptr;

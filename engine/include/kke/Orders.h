@@ -49,6 +49,7 @@ OrderKind orderFromName(const std::string& name);
 const char* orderLabel(OrderKind kind);
 // Needs a thing (Attack, FocusFire, Fetch, Follow, Pet) / a point (Move).
 bool orderNeedsTarget(OrderKind kind);
+// True only for Move.
 bool orderNeedsPoint(OrderKind kind);
 
 // ---------------------------------------------------------------- formations
@@ -71,6 +72,7 @@ Formation formationFromName(const std::string& name, Formation fallback = Format
 // Slot 0 is the front/leader slot. Heights are `center.y`.
 glm::vec3 yawForward(float yawDegrees); // (sin, 0, -cos)
 float yawOf(const glm::vec3& direction); // inverse of yawForward (XZ only); 0 for a zero vector
+// The slots, slot 0 at the front (see above).
 std::vector<glm::vec3> formationSlots(Formation f, int count, const glm::vec3& center, float yawDegrees, float spacing);
 
 // Which slot each unit takes so the squad travels the least in total
@@ -107,19 +109,27 @@ bool inLeadersWay(const glm::vec3& leader, const glm::vec3& leaderVelocity, cons
 // 1 recalls.
 class Selection {
 public:
+    // Selects nobody.
     void clear() { m_ids.clear(); }
     void select(uint32_t id);           // only this one
+    // Selects these (in order, no zeros or repeats).
     void set(const std::vector<uint32_t>& ids);
+    // Adds one at the end (not a zero or one already in).
     void add(uint32_t id);
     void toggle(uint32_t id);           // Shift+click
     void remove(uint32_t id);           // also from every group (a unit died)
+    // Whether a unit is selected.
     bool contains(uint32_t id) const;
+    // Whether nobody is selected.
     bool empty() const { return m_ids.empty(); }
+    // How many are selected.
     size_t size() const { return m_ids.size(); }
+    // The selected units, in order.
     const std::vector<uint32_t>& ids() const { return m_ids; }
 
     void storeGroup(int group);         // 1..9; others ignored
     bool recallGroup(int group);        // false if empty (the selection is kept)
+    // A control group (empty for one outside 1..9).
     const std::vector<uint32_t>& group(int group) const;
 
 private:
@@ -130,6 +140,7 @@ private:
 // Units whose screen position lies in the rectangle between two corners
 // (any order), for a drag-box (mouse) or a two-corner touch selection.
 struct ScreenUnit { uint32_t id = 0; glm::vec2 screen{0.0f}; bool onScreen = true; };
+// The units on screen inside the rectangle between `a` and `b` (see above).
 std::vector<uint32_t> unitsInRect(const std::vector<ScreenUnit>& units, const glm::vec2& a, const glm::vec2& b);
 // The unit nearest `point` within `radius` pixels, 0 if none (tap/click).
 uint32_t unitNear(const std::vector<ScreenUnit>& units, const glm::vec2& point, float radius);
@@ -180,6 +191,7 @@ Order contextOrder(const std::vector<uint32_t>& units, const PointerTarget& targ
 // degrees of the border so a worn stick doesn't flicker between two.
 class RadialMenu {
 public:
+    // A wheel of `items` items.
     explicit RadialMenu(int items = 8) : m_items(items) {}
     // Sets how many items the radial menu has.
     void setItems(int items) { m_items = items; m_picked = -1; }
@@ -189,13 +201,16 @@ public:
     int updateStick(const glm::vec2& stick, float deadzone = 0.45f);
     // Pointer offset from where the wheel opened, in pixels.
     int updatePointer(const glm::vec2& offset, float deadzonePixels = 28.0f);
+    // The item picked now, -1 none.
     int picked() const { return m_picked; }
+    // Nothing picked.
     void reset() { m_picked = -1; }
     // Unit direction of item `i` on screen (y down), for drawing it.
     glm::vec2 direction(int i) const;
     float hysteresisDegrees = 6.0f;
 
 private:
+    // The item in direction `dir` (clockwise from the top, y down), sticky within hysteresisDegrees of its border.
     int pick(const glm::vec2& dir);
     int m_items;
     int m_picked = -1;
@@ -257,6 +272,7 @@ public:
     // The kind of a unit's current order.
     OrderKind currentKind(uint32_t unit) const;
     size_t queued(uint32_t unit) const; // orders waiting after the current one
+    // A brain took up its current order (Given to Running).
     void markRunning(uint32_t unit);
     // The current order ended; the next queued one starts (or none).
     void complete(uint32_t unit, bool ok = true);
@@ -265,6 +281,7 @@ public:
     // A thing left the world (a target died, a ball was removed): orders
     // about it end, Attack/FocusFire as done, Fetch/Follow/Pet as failed.
     void targetGone(uint32_t thing);
+    // Every unit the board knows.
     std::vector<uint32_t> units() const;
 
     // Functions the board calls when orders change.
@@ -273,13 +290,19 @@ public:
         std::function<void(uint32_t unit, const UnitOrder&, bool ok)> finished;    // done / failed
     };
     int listen(Listener l);   // returns a handle for unlisten
+    // Stops calling the listener with that handle.
     void unlisten(int handle);
 
 private:
+    // One unit's current order (when `has`) and the ones queued after it.
     struct Entry { UnitOrder current; std::deque<UnitOrder> queue; bool has = false; };
+    // Makes `o` the unit's current order and tells the listeners.
     void start(uint32_t unit, Entry& e, const UnitOrder& o);
+    // The next queued order becomes current (or none).
     void advance(uint32_t unit, Entry& e);
+    // Calls every listener's `ordered`.
     void notifyOrdered(uint32_t unit, const UnitOrder& o);
+    // Calls every listener's `finished`.
     void notifyFinished(uint32_t unit, const UnitOrder& o, bool ok);
 
     PositionFn m_position;

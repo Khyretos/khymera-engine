@@ -88,10 +88,13 @@ struct JiggleCollider {
 // interpolation fraction for rendering.
 class JiggleClock {
 public:
+    // Steps of 1/stepHz seconds, at most `maxSteps` a frame.
     explicit JiggleClock(float stepHz = 90.0f, int maxSteps = 4) : m_step(1.0f / stepHz), m_maxSteps(maxSteps) {}
     // Returns steps to run; a hitch past maxSteps drops the extra time.
     int advance(float dt);
+    // How far between the last step and the next the frame is (0..1), for drawing.
     float alpha() const { return m_accum / m_step; }
+    // One step's length, seconds.
     float step() const { return m_step; }
 
 private:
@@ -104,6 +107,7 @@ private:
 // Bones.
 class JiggleRig {
 public:
+    // One jiggling branch: its root bone, where a last bone ends, and how it moves.
     struct Chain {
         int root = -1; // this bone stays animated; its descendants jiggle
         // Where the last bone of a branch "ends", in that bone's local
@@ -140,15 +144,19 @@ public:
     uint64_t stepsRun() const { return m_stepsRun; }
     // World-space simulated / animated position of point i (debug view).
     glm::vec3 pointPosition(size_t i) const { return m_points[i].rendered; }
+    // Where the animation puts point i (world, debug view).
     glm::vec3 pointTarget(size_t i) const { return m_points[i].animNow; }
+    // One chain's settings, to change.
     JiggleSettings& settings(size_t chain) { return m_chains[chain].settings; }
     // Largest angle (degrees) any segment is swung away from its pose, and
     // largest length change (ratio - 1) right now: for tuning panels and tests.
     float maxSwingDegrees() const;
+    // See maxSwingDegrees.
     float maxStretchNow() const;
     float teleportDistance = 1.5f; // metres the root may move in one frame before we reset
 
 private:
+    // One simulated point: its bone (or a virtual tip), its parent point, rest length, positions and turn this step.
     struct Point {
         int bone = -1;        // -1 = virtual tip
         int parent = -1;      // point index; -1 = anchored (follows animation)
@@ -162,6 +170,7 @@ private:
         glm::vec3 rendered{ 0.0f };
         glm::quat delta{ 1.0f, 0.0f, 0.0f, 0.0f }; // rotation this point's bone got this step (for children)
     };
+    // One fixed step of `h` seconds at `t` (0..1) of the way through the frame's animation: integrate, keep lengths, collide.
     void stepOnce(float h, float t, const std::vector<JiggleCollider>& colliders);
     std::vector<Chain> m_chains;
     std::vector<Point> m_points;
@@ -236,6 +245,7 @@ public:
     void reset() { m_initialized = false; }
 
 private:
+    // One zone's simulated and animated positions, now and last step.
     struct State { glm::vec3 pos{ 0 }, prev{ 0 }, animPrev{ 0 }, animNow{ 0 }, offPrev{ 0 }, offCur{ 0 }; };
     std::vector<Zone> m_zones;
     std::vector<State> m_state;
@@ -311,6 +321,7 @@ HumanoidJiggleSetup addHumanoidSoftTissue(ModelData& model, const HumanoidSoftTi
 // bounce.
 class JellyBody {
 public:
+    // The box, lattice, stiffness, damping, floor and mass of the jelly.
     struct Params {
         glm::vec3 min{ -0.5f, 0.0f, -0.5f }, max{ 0.5f, 0.6f, 0.5f };
         glm::ivec3 cells{ 6, 4, 6 };   // lattice cells per axis (particles = cells + 1)
@@ -332,7 +343,9 @@ public:
         float restitution = 0.5f; // extra bounce off the floor
     };
 
+    // An empty jelly (no particles).
     JellyBody() = default;
+    // A jelly from `p`, at rest.
     explicit JellyBody(const Params& p);
 
     // Moves the jelly and the balls by dt seconds.
@@ -343,25 +356,37 @@ public:
     // The render surface: a grid of `res` quads per box face, embedded in
     // the lattice (trilinear), smooth normals. Rebuilt by deform().
     void buildSurface(int res);
+    // Moves the surface with the lattice and works out its normals.
     void deform();
+    // The surface's positions.
     const std::vector<glm::vec3>& surfacePositions() const { return m_surfPos; }
+    // The surface's normals.
     const std::vector<glm::vec3>& surfaceNormals() const { return m_surfNrm; }
+    // The surface's UVs.
     const std::vector<glm::vec2>& surfaceUvs() const { return m_surfUv; }
+    // The surface's triangles.
     const std::vector<uint32_t>& surfaceIndices() const { return m_surfIdx; }
 
     // Where a point given in the rest shape is now (trilinear in the
     // lattice): things suspended in the jelly move with it.
     glm::vec3 deformedPoint(const glm::vec3& restPosition) const;
+    // The lattice particles now.
     const std::vector<glm::vec3>& particles() const { return m_x; }
+    // How many particles there are.
     size_t particleCount() const { return m_x.size(); }
     // How far the lattice is from its rest shape: mean particle displacement (m).
     float deformation() const;
+    // The settings.
     const Params& params() const { return m_p; }
+    // The settings, to change (reset() applies a new box or lattice).
     Params& params() { return m_p; }
+    // Back to rest: the lattice built from params() again.
     void reset();
 
 private:
+    // A particle's index in the lattice.
     size_t id(int x, int y, int z) const { return (static_cast<size_t>(z) * (static_cast<size_t>(m_p.cells.y + 1)) + static_cast<size_t>(y)) * (static_cast<size_t>(m_p.cells.x + 1)) + static_cast<size_t>(x); }
+    // One step of `h` seconds: integrate, shape-match the cells, collide with the floor and the balls.
     void substep(float h, std::vector<Ball>& balls);
     Params m_p;
     std::vector<glm::vec3> m_rest, m_x, m_prev, m_goal;
