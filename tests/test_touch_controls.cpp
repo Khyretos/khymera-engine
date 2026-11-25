@@ -254,6 +254,49 @@ TEST(TouchControls, TheLookDragTurnsAsFastAsTheFinger) {
     EXPECT_FALSE(r.touch.fingerDown(5, free));
 }
 
+// 218-6a: ten fingers at once. Each finger the controls take is counted and kept apart (the stick, each button, a look drag),
+// the ones they leave go to the game, and letting go one by one in any order frees everything with no stuck button or stick.
+TEST(TouchControls, TenFingersAreTrackedAndAllLetGo) {
+    Rig r;
+    std::vector<int> taken;
+    int id = 100;
+    auto put = [&](glm::vec2 at) {
+        if (r.touch.fingerDown(id, at)) taken.push_back(id);
+        ++id;
+    };
+    put(r.at(TouchControl::Kind::Stick));
+    put(r.at(TouchControl::Kind::Button, "jump"));
+    put(r.at(TouchControl::Kind::Button, "fire"));
+    put(r.at(TouchControl::Kind::Button, "crouch"));
+    put(glm::vec2(1100.0f, 300.0f)); // a look drag
+    for (int i = 0; i < 5; ++i) put(glm::vec2(1000.0f + 20.0f * float(i), 200.0f + 10.0f * float(i))); // five more in free space
+    EXPECT_EQ(id, 110); // ten fingers were put down
+    EXPECT_EQ(int(r.touch.fingerCount()), int(taken.size()));
+    EXPECT_GE(taken.size(), 5u); // at least the stick, three buttons and the first look drag
+    r.step();
+    EXPECT_TRUE(r.map.held("jump"));
+    EXPECT_TRUE(r.map.held("fire"));
+    // Lift them in a scrambled order, stepping a frame between: the others stay as they were.
+    std::vector<int> order = taken;
+    std::rotate(order.begin(), order.begin() + 2, order.end());
+    std::reverse(order.begin(), order.end());
+    for (size_t i = 0; i < order.size(); ++i) {
+        r.touch.fingerUp(order[i]);
+        r.step();
+        EXPECT_EQ(int(r.touch.fingerCount()), int(order.size() - i - 1));
+    }
+    EXPECT_EQ(r.touch.fingerCount(), 0u);
+    EXPECT_EQ(r.touch.stick(0), glm::vec2(0.0f));
+    EXPECT_FALSE(r.map.held("jump"));
+    EXPECT_FALSE(r.map.held("fire"));
+    // (crouch is a latched button: it stays on until pressed again, by design)
+    // And a fresh finger works as before.
+    EXPECT_TRUE(r.touch.fingerDown(500, r.at(TouchControl::Kind::Button, "jump")));
+    r.step();
+    EXPECT_TRUE(r.map.held("jump"));
+    r.touch.fingerUp(500);
+}
+
 TEST(TouchControls, PauseButtonAsksOnce) {
     Rig r;
     EXPECT_TRUE(r.touch.fingerDown(1, r.at(TouchControl::Kind::Pause)));
