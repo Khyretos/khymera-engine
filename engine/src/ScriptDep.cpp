@@ -4,6 +4,7 @@
 //   if not r.ok then print(r.text) end
 #include "kke/DepGraph.h"
 #include "kke/MissionGrammar.h"
+#include "kke/MissionSpace.h"
 #include "kke/RoomChoice.h"
 #include "kke/DataFile.h"
 #include "kke/LuaAux.h"
@@ -150,6 +151,8 @@ void bindLua(ScriptVM& vm) {
     // dep.mission([opts]) -> {ok, error, attempts, levels, graph, tight, log, text}
     vm.registerFunction("dep", "mission", [](lua_State* L) {
         mission::Options opt;
+        mission::SpaceOptions spaceOpt;
+        bool withSpace = false;
         mission::Grammar grammar = mission::defaultGrammar();
         if (lua_istable(L, 1)) {
             const nlohmann::json o = ScriptVM::toJson(L, 1);
@@ -159,6 +162,9 @@ void bindLua(ScriptVM& vm) {
             opt.seed = o.value("seed", static_cast<uint64_t>(1));
             opt.target = o.value("target", 0);
             opt.tries = o.value("tries", 60);
+            withSpace = o.value("space", false);
+            spaceOpt.seed = o.value("seed", static_cast<uint64_t>(1));
+            spaceOpt.loops = o.value("loops", 0.5f);
             if (o.contains("grammar")) {
                 nlohmann::json data = o["grammar"];
                 if (data.is_string()) {
@@ -176,6 +182,12 @@ void bindLua(ScriptVM& vm) {
         if (m.ok) {
             out["graph"] = toJson(m.graph);
             out["text"] = m.report.text(m.graph);
+            if (withSpace) {
+                const mission::Space space = mission::mapMission(m, spaceOpt);
+                out["space"] = space.toJson();
+                out["space"]["error"] = space.error;
+                out["ascii"] = space.ascii();
+            }
         }
         pushJson(L, out);
         return 1;

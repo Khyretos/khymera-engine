@@ -116,6 +116,7 @@ set(ENGINE_SOURCES
     src/DepLayout.cpp
     src/RoomChoice.cpp
     src/MissionGrammar.cpp
+    src/MissionSpace.cpp
     src/DungeonRules.cpp
     src/Hearing.cpp
     src/Door.cpp

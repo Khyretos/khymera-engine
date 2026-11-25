@@ -25,6 +25,7 @@ const char* kDefault = R"JSON({
     "Torches":   { "kind": "puzzle", "label": "Light the torches {n}", "minutes": 2.0 },
     "Plate":     { "kind": "button", "label": "Push the crate onto the plate {n}", "amount": 1, "minutes": 1.5 },
     "Explore":   { "kind": "task", "label": "Explore {n}", "minutes": 1.0 },
+    "Hub":       { "kind": "task", "label": "Crossroads {n}", "minutes": 0.3 },
     "Key":       { "kind": "key", "label": "Small key {n}", "minutes": 0.3 },
     "Lock":      { "kind": "lock", "label": "Locked door {n}", "minutes": 0.3 },
     "MidBoss":   { "kind": "slay", "label": "Mid-boss", "amount": 4, "minutes": 3.0 },
@@ -52,9 +53,10 @@ const char* kDefault = R"JSON({
     { "name": "act-task", "lhs": "Act", "weight": 2, "nodes": ["Task"] },
     { "name": "act-chain", "lhs": "Act", "weight": 3, "grow": true, "nodes": ["Task", "Act"], "edges": [[0,1]] },
     { "name": "act-key-lock", "lhs": "Act", "weight": 2, "grow": true,
-      "nodes": ["Task", "Key", "Lock", "Act"],
-      "edges": [ {"from": 0, "to": 1, "kind": "needs", "tight": true}, {"from": 1, "to": 2, "kind": "unlocks"}, {"from": 2, "to": 3, "kind": "needs"} ],
-      "entry": [0, 2], "exit": [3] },
+      "nodes": ["Hub", "Task", "Key", "Lock", "Act"],
+      "edges": [ {"from": 0, "to": 1, "kind": "needs"}, {"from": 1, "to": 2, "kind": "needs", "tight": true},
+                 {"from": 2, "to": 3, "kind": "unlocks"}, {"from": 0, "to": 3, "kind": "needs"}, {"from": 3, "to": 4, "kind": "needs"} ],
+      "entry": [0], "exit": [4] },
     { "name": "task-slay", "lhs": "Task", "weight": 3, "nodes": ["Slay"] },
     { "name": "task-torches", "lhs": "Task", "weight": 1, "nodes": ["Torches"] },
     { "name": "task-plate", "lhs": "Task", "weight": 1, "nodes": ["Plate"] },
@@ -444,7 +446,11 @@ Mission generate(const Grammar& grammar, const Options& options) {
                 for (size_t i = 0; i < run.nodes.size(); ++i) {
                     if (!run.nodes[i].alive || levelOf[i] != lv) continue;
                     const NodeKind k = graph.node(graph.find(ids[i])).kind;
-                    if (k == NodeKind::Task || k == NodeKind::Slay || k == NodeKind::Puzzle || k == NodeKind::Button) cand.push_back(i);
+                    bool guardsKey = false; // a test with a key behind it stays a dead end, nothing hangs off it
+                    for (const auto& t : m.tight) guardsKey = guardsKey || t.first == ids[i];
+                    bool beforeGoal = false; // the boss room stays closed: the chest does not hang off the fight before it
+                    for (int e : graph.out(graph.find(ids[i]))) beforeGoal = beforeGoal || graph.node(graph.edges()[static_cast<size_t>(e)].to).kind == NodeKind::Goal;
+                    if (!guardsKey && !beforeGoal && (k == NodeKind::Task || k == NodeKind::Slay || k == NodeKind::Puzzle || k == NodeKind::Button)) cand.push_back(i);
                 }
                 if (cand.empty()) continue;
                 Node chest;

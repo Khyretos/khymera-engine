@@ -455,3 +455,16 @@ TEST(ScriptGen, AMissionComesFromTheGrammarThroughLua) {
     EXPECT_EQ(f.str("mine"), "true 2");
     EXPECT_FALSE(f.run(R"(dep.mission({ players = 12 }))"));
 }
+
+TEST(ScriptGen, AMissionCanComeWithItsRoomsThroughLua) {
+    LuaFixture f;
+    ASSERT_TRUE(f.run(R"(
+      local m = dep.mission({ tier = "medium", seed = 3, space = true })
+      ok = tostring(m.ok) .. " " .. tostring(m.space.ok)
+      pic = tostring(m.ascii:find("B", 1, true) ~= nil)
+      rooms = tostring(#m.space.rooms > 5)
+    )")) << f.error();
+    EXPECT_EQ(f.str("ok"), "true true");
+    EXPECT_EQ(f.str("pic"), "true");
+    EXPECT_EQ(f.str("rooms"), "true");
+}
