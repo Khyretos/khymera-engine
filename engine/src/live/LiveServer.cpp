@@ -113,6 +113,14 @@ bool LiveServer::listen(uint16_t first, int tries, std::string* error) {
         a.sin_family = AF_INET;
         a.sin_port = htons(port);
         a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // this computer only
+#if !defined(_WIN32)
+        // A port a closing program just let go of stays in TIME_WAIT for about a minute when a client was talking to it
+        // (the launcher handing its port to the project it opens, while a test pings it). SO_REUSEADDR lets this program
+        // listen on it at once; on Linux it never lets two programs listen on the same port. Windows does not hold a
+        // listening port in TIME_WAIT, and its SO_REUSEADDR would let another program take a port in use, so not there.
+        const int yes = 1;
+        ::setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
+#endif
         if (::bind(s, reinterpret_cast<const sockaddr*>(&a), sizeof a) == 0 && ::listen(s, 4) == 0 && nonBlocking(s)) {
             m->listener = s;
             m->port = port;
