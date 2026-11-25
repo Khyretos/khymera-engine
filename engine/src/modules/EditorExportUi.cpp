@@ -58,6 +58,7 @@ struct ExportState {
     char version[32] = "v0.1";
     char out[512] = {};
     bool rebuild = true;
+    bool canBuild = true;             // false: no build folder around the programs (a download, an install): they are packed as they came
     bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
     bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
     std::vector<Target> targets;
@@ -177,7 +178,10 @@ void listProjects(ExportState& s) {
     if (s.repo.empty()) return;
     for (projects::Project& p : projects::list(s.repo, s.programs))
         if (!p.library && !p.target.empty()) s.list.push_back(std::move(p)); // every project with a program or a host; a Lua-only one (a New project) is exported under its own name, in its host; one not built yet is built first
-    if (!s.out[0]) std::snprintf(s.out, sizeof s.out, "%s", (s.repo / "dist" / "export").string().c_str());
+    s.canBuild = !projects::buildFolder(s.programs).empty();
+    if (!s.canBuild) s.rebuild = false;
+    // A source checkout exports into its dist/; an install (its folder may be read-only, Program Files) beside the person's games.
+    if (!s.out[0]) std::snprintf(s.out, sizeof s.out, "%s", (s.canBuild ? s.repo / "dist" / "export" : projects::myProjectsFolder() / "exports").string().c_str());
     // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
     if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
@@ -273,7 +277,8 @@ bool startExport(ExportState& s, std::string* why) {
     }
     const projects::Project& p = s.list[size_t(s.pick)];
     const std::string script = (s.repo / "tools" / "packaging" / "export_game.py").string();
-    const std::string build = s.programs.parent_path().string();
+    // The folder the programs are in (this editor's own): a build's bin/, or the play folder of a download or an install.
+    const std::string build = s.programs.string();
 #ifdef _WIN32
     const char* python = "python";
 #else
@@ -300,7 +305,8 @@ bool startExport(ExportState& s, std::string* why) {
     args.push_back("--project-folder");
     args.emplace_back(folder.begin(), folder.end());
     const bool notBuilt = p.program.empty(); // Export builds it first: no terminal, the log below shows the build
-    if (s.rebuild || notBuilt) args.push_back("--rebuild");
+    const bool buildFirst = s.canBuild && (s.rebuild || notBuilt);
+    if (buildFirst) args.push_back("--rebuild");
     if (s.console && windows) args.push_back("--console");
     if (s.assets) { // the art this game opens is recorded in a run of this editor's own build, then cooked inside the folder
         args.push_back("--assets");
@@ -321,7 +327,7 @@ bool startExport(ExportState& s, std::string* why) {
     s.lines.clear();
     s.pending.clear();
     s.exitCode = -1;
-    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + platforms + (s.rebuild || notBuilt ? ", building first" : "") +
+    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + platforms + (buildFirst ? ", building first" : "") +
                       (s.assets ? ", with the art and sounds it uses" : ""));
     return true;
 }
@@ -451,7 +457,13 @@ void EditorModule::exportWindow() {
     // --- Options ---------------------------------------------------------------------------------------------------
     gui::beginDisabled(running);
     if (ui::Section options(tb::Settings, "Options", true, "What goes into the folders."); options) {
-        ui::toggle(tb::Tool, "Build it first", &s.rebuild, "Build the game's program before packing it, so the export has your last change.");
+        gui::beginDisabled(!s.canBuild);
+        ui::toggle(tb::Tool, "Build it first", &s.rebuild,
+                   s.canBuild ? "Build the game's program before packing it, so the export has your last change."
+                              : "This copy of the engine has no build folder (a download or an install): the programs are packed as they came. "
+                                "Your scripts and files are always taken as they are now.");
+        gui::endDisabled();
+        if (!s.canBuild) ui::message(ui::Colour::Info, "Nothing to build here: this download or install packs the programs it came with.");
         ui::toggle(tb::Photo, "Include assets", &s.assets,
                    "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this game reads them, and "
                    "nothing it does not use (a few hundred MB, not the whole packs). Needs your packs (assets/synty, or KKE_ASSETS_DIR). Private: "

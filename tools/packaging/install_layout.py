@@ -36,7 +36,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Docs that are for the engine's own development, not for someone making games.
 DOCS_LEFT_OUT = {"website", "qwen-log", "qwen-situations"}
 # The tools an install needs: the agent tools and what they call.
-TOOLS = ["agent", "lessons", "runner", "check_game", "new_game.cmake", "launcher/kke.sh"]
+TOOLS = ["agent", "lessons", "runner", "check_game", "new_game.cmake", "launcher/kke.sh",
+         "packaging/export_game.py", "packaging/art_guard.sh"]  # File > Export Game works in an install: it packs the programs that came
 BIN_LEFT_OUT = {"tests"}
 
 LAUNCHER = """#!/usr/bin/env bash

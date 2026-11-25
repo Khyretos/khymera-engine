@@ -57,7 +57,9 @@ to install except a normal graphics driver.
    runtime (MIT) and squashfs; they are build tools, nothing of them is in your game
    (`docs/DEPENDENCIES.md`).
 
-5. Under **Options**: **Build it first**, and **Include assets** (the models,
+5. Under **Options**: **Build it first** (greyed out in a downloaded or installed engine, which has no build folder:
+   it packs the programs it came with, and your scripts and files as they are now; its exports go into
+   "Kreative Kompas Projects/exports" in your documents folder), and **Include assets** (the models,
    textures, animations and sounds the game uses, baked inside; leave it off
    for a plain version with stand-in shapes).
 6. Press **Export**. When it ends, each finished target has a **Show it**
@@ -165,6 +167,13 @@ Windows and Android are built inside Docker on your PC
 --platform linux,windows` turns it into one folder per game and demo:
 `dist/export/<platform>/<name>/`. Always send files made in the same run
 together: the art is cooked for one build.
+
+## From a download or an install
+
+You do not need the engine's source or a compiler to export a game of scripts: the editor you downloaded or installed
+packs its own programs. **Include assets** adds the art and sounds only when there are packs (or a sound library) on
+that PC, and cooking pack art needs an engine built from source (a download has no cooking tool); the export says so.
+Windows, Android and Web exports build the engine, so they need the source.
 
 ## If something fails
 

@@ -258,6 +258,58 @@ class ExportGame(unittest.TestCase):
         self.assertNotEqual(seen.get("XDG_CACHE_HOME"), os.environ.get("XDG_CACHE_HOME"))
         self.assertIn("kke-check-cache-", seen.get("XDG_CACHE_HOME", ""))
 
+    def test_a_play_folder_exports_without_a_build_folder(self):
+        # A download: games/ and runtime/ side by side, no bin/, no CMake cache; "Build it first" does not stop it.
+        play = Path(self.tmp.name) / "play"
+        touch(play / "games" / "starter_game", "#!/bin/sh\n", exe=True)
+        touch(play / "runtime" / "shaders" / "model.frag.spv")
+        touch(play / "THIRD_PARTY_LICENSES.txt", "licences")
+        self.assertEqual(export_game.bin_of(play), play)
+        self.assertEqual(export_game.bin_of(self.build), self.build / "bin")
+        self.assertIsNone(export_game.bin_of(Path(self.tmp.name) / "nothing"))
+        proj = Path(self.tmp.name) / "my game folder" / "uitest_export"
+        touch(proj / "game.json", '{"title": "UI test", "host": "starter_game"}')
+        touch(proj / "scripts" / "main.lua", "print('x')\n")
+        out = Path(self.tmp.name) / "exported"
+        said = io.StringIO()
+        real_root, export_game.ASSET_ROOT = export_game.ASSET_ROOT, play / "install"  # a download: no packs, no sound library
+        try:
+            with redirect_stdout(said):
+                code = export_game.main(["--game", "uitest_export", "--project-folder", str(proj), "--platform", "host", "--host-build", str(play),
+                                         "--out", str(out), "--version", "t1", "--rebuild", "--assets"])
+        finally:
+            export_game.ASSET_ROOT = real_root
+            export_game.PROJECT_FOLDERS.clear()
+        self.assertEqual(code, 0, said.getvalue())
+        folder = out / "this-pc" / "uitest_export"
+        self.assertTrue((folder / "uitest_export").is_file())
+        self.assertTrue((folder / "runtime" / "games" / "starter_game" / "scripts" / "main.lua").is_file())
+        self.assertTrue((folder / "THIRD_PARTY_LICENSES.txt").is_file())
+        self.assertIn("without building", said.getvalue())
+        self.assertIn("its own files only", said.getvalue())
+
+    def test_a_folder_with_no_programs_is_said_plainly(self):
+        empty = Path(self.tmp.name) / "empty"
+        empty.mkdir()
+        said = io.StringIO()
+        with redirect_stdout(said), redirect_stderr(io.StringIO()):
+            self.assertNotEqual(export_game.main(["--game", "kke_demo", "--platform", "host", "--host-build", str(empty), "--out",
+                                                  str(Path(self.tmp.name) / "x")]), 0)
+        self.assertIn("there are no programs in", said.getvalue())
+        self.assertNotIn("no bin/ folder", said.getvalue())
+
+    def test_the_art_check_without_bash_refuses_what_the_script_refuses(self):
+        stage = Path(self.tmp.name) / "stage"
+        touch(stage / "runtime" / "assets" / "synty" / "a.png", "paid")
+        touch(stage / "runtime" / "assets" / "synty" / "b.png", "KKECOOK2cooked")
+        touch(stage / "runtime" / "assets" / "kits" / "p.kit.json", '{ "format": "kke.kit" }')
+        touch(stage / "runtime" / "manual" / "synty-notes.html", "text")
+        touch(stage / "runtime" / "models" / "m.fbx", "mesh")
+        self.assertEqual(export_game.art_leaks(stage), ["./runtime/assets/synty/a.png", "./runtime/models/m.fbx"])
+        script = Path(export_game.__file__).with_name("art_guard.sh")
+        r = subprocess.run(["bash", str(script), str(stage)], capture_output=True, text=True)
+        self.assertEqual(sorted(r.stdout.split()), export_game.art_leaks(stage))
+
     def test_the_web_export_says_what_is_missing_without_emscripten(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:

@@ -92,6 +92,29 @@ def programs(bin_dir):
     return out
 
 
+def bin_of(build):
+    """The folder of programs a --build names: a build tree's bin/, or such a folder itself (the play folder of a download or an
+    install, which holds games/, demos/ and runtime/ and has no build around it). None when it is neither."""
+    build = Path(build)
+    if (build / "bin").is_dir():
+        return build / "bin"
+    if programs(build) or (build / "runtime").is_dir():
+        return build
+    return None
+
+
+def cmake_tree(build):
+    """The CMake build folder `build` is in (KKE_BUILD, else the first folder up with a CMakeCache.txt), or None: an install has
+    no build folder, only programs."""
+    named = os.environ.get("KKE_BUILD")
+    if named and (Path(named) / "CMakeCache.txt").is_file():
+        return Path(named)
+    for at in [Path(build).resolve(), *Path(build).resolve().parents]:
+        if (at / "CMakeCache.txt").is_file():
+            return at
+    return None
+
+
 # ------------------------------------------------------------------ libraries
 
 def pe_imports(exe):
@@ -280,7 +303,7 @@ class AccessWatch:
 def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scripts=None):
     """Runs `game` from `build` (a Linux tree of this PC) for `seconds` in a hidden display. Fills trace_file with every
     art file it opened and returns the AccessWatch of watch_dir (the files and folders of runtime/ it touched)."""
-    bin_dir = build / "bin"
+    bin_dir = bin_of(build) or build / "bin"
     check = ROOT / "tools" / "check_game"
     env = dict(os.environ)
     env.update({
@@ -627,11 +650,39 @@ def strip_programs(folder, plat, say):
                 say(f"  (could not strip {p.name}: {r.stderr.strip()[:120]}; it keeps its symbols)")
 
 
+def art_leaks(folder):
+    """The same rules as tools/packaging/art_guard.sh, for a PC without bash (Windows): files that look like paid or third-party
+    art and are not cooked."""
+    leaks = []
+    for p in sorted(folder.rglob("*")):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(folder).as_posix()
+        low, name = rel.lower(), p.name.lower()
+        manual = rel.startswith("runtime/manual/")
+        suspect = (("synty" in low or "polygon" in low or "/sourcefiles/" in f"/{low}") and not manual) \
+            or (low.startswith("runtime/assets/sounds/") and name.endswith((".wav", ".flac", ".ogg", ".mp3"))) \
+            or name.endswith((".fbx", ".unitypackage", ".prefab", ".controller", ".mat"))
+        if not suspect or rel == "runtime/assets/animations/UAL1_Standard.fbx" or (manual and name.endswith((".md", ".html"))):
+            continue
+        with open(p, "rb") as f:
+            head = f.read(256)
+        if head[:8] == b"KKECOOK2":
+            continue
+        if re.fullmatch(r"runtime/assets/kits/[^/]+\.kit\.json", rel) and b'"format":"kke.kit"' in b"".join(head.split()):
+            continue
+        leaks.append("./" + rel)
+    return leaks
+
+
 def art_check(folder):
     guard = ROOT / "tools" / "packaging" / "art_guard.sh"
     bash = shutil.which("bash")
-    if not bash:
-        raise ExportError("no bash to run the art check (tools/packaging/art_guard.sh)")
+    if not bash or host_platform() == "windows":  # Windows' own "bash" is WSL's, which does not see these paths
+        leaks = art_leaks(folder)
+        if leaks:
+            raise ExportError("refusing to export paid/third-party art:\n" + "\n".join(leaks[:40]))
+        return
     r = subprocess.run([bash, str(guard), str(folder)], capture_output=True, text=True)
     if r.returncode != 0:
         raise ExportError("refusing to export paid/third-party art:\n" + (r.stdout or r.stderr).strip())
@@ -873,6 +924,24 @@ def default_trace_build():
     return ROOT / "build-docker" / "linux"
 
 
+def find_cooker(bin_dir):
+    """bin_dir's kke_cook, or None (a download leaves it out: it cooks with the key of the bake that built it)."""
+    for name in ("kke_cook", "kke_cook.exe"):
+        cand = bin_dir / "tools" / name if bin_dir else None
+        if cand and cand.is_file() and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
+def has_art_to_cook(trace_file, assets_dir):
+    """True when the recording run opened a file of the licensed packs (art, animations) or the PC has a sound library."""
+    roots = [r.resolve() for r in asset_roots(assets_dir).values()]
+    sounds = Path(os.environ.get("KKE_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds")
+    if (sounds / "sound_events.yaml").is_file():
+        return True
+    return any(Path(line).resolve().is_relative_to(r) for line in read_trace(trace_file) for r in roots)
+
+
 def kke_cook_for(build_bin):
     cand = build_bin / "tools" / "kke_cook"
     if cand.is_file() and os.access(cand, os.X_OK):
@@ -1035,16 +1104,25 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     # A Lua-only project (a New project: Blank, 3D base, 2D kit) is not a program: it runs in its host (game.json "host"), so the host is
     # what is built and copied, and the project's scripts and files replace the host's own. Its folder and its program carry its name.
     host = project_host(game)
-    program = host if host and game not in programs(build / "bin") else game
+    program = host if host and game not in programs(bin_of(build) or build / "bin") else game
     lua_only = program != game
     if rebuild and plat in CROSS and plat != host_platform():
         build = cross_build(plat, program, say)
     elif rebuild:
-        say(f"building {program} (cmake --build {build} --target {program})")
-        run_lines(["cmake", "--build", str(build), "--target", program], say, "the build")  # every line shows: a first build takes minutes
-    bin_dir = build / "bin"
-    if not bin_dir.is_dir():
-        raise ExportError(f"{build} has no bin/ folder: build the game first" + (" (export with --rebuild)" if plat == "android" else ""))
+        tree = cmake_tree(build)
+        if tree:
+            say(f"building {program} (cmake --build {tree} --target {program})")
+            run_lines(["cmake", "--build", str(tree), "--target", program], say, "the build")  # every line shows: a first build takes minutes
+        elif program in programs(bin_of(build) or build / "bin"):
+            say(f"  {build} has no build folder (an install): {program} is packed as it came, without building")
+        else:
+            raise ExportError(f"{program} can't be built here: {build} has no build folder (an install has no compiler). Get the engine's source "
+                              "(docs/BUILDING.md), or export a game of scripts, which needs no building")
+    bin_dir = bin_of(build)
+    if not bin_dir:
+        raise ExportError(f"there are no programs in {build} to export: " + (
+            f"this PC has no {plat} build of the engine. Export for {plat} from the engine's source (docs/EXPORT.md)" if plat != host_platform()
+            else "build the game first (tick Build it first), or run the editor from the folder that holds games/ and runtime/"))
     plat_out = out / label  # "this-pc" for the build the editor runs from, else the platform
     plat_out.mkdir(parents=True, exist_ok=True)
     folder = plat_out / game
@@ -1052,8 +1130,14 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         raise ExportError(f"{program} is not built in {bin_dir} (built: {', '.join(sorted(programs(bin_dir))) or 'none'})")
     keep = None
     cooked = None
+    named_packs = assets_dir or os.environ.get("KKE_ASSETS_DIR")
+    if assets and not named_packs and not any(r.is_dir() for r in asset_roots(ASSET_ROOT / "assets" / "synty").values()) \
+            and not (Path(os.environ.get("KKE_SOUNDS_DIR") or ASSET_ROOT / "assets" / "sounds") / "sound_events.yaml").is_file():
+        # A download or an install with no packs and no sound library of its own: there is nothing 'Include assets' could add.
+        say(f"  no art packs and no sound library on this PC (looked in {ASSET_ROOT / 'assets'}): {game} is packed with its own files only")
+        assets = False
     if assets:
-        assets_dir = Path(assets_dir or os.environ.get("KKE_ASSETS_DIR") or ASSET_ROOT / "assets" / "synty")
+        assets_dir = Path(named_packs or ASSET_ROOT / "assets" / "synty")
         if not assets_dir.is_dir():
             raise ExportError(f"--assets: the packs folder {assets_dir} does not exist (--assets-dir DIR)")
         if host_platform() != "linux":
@@ -1062,7 +1146,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         work = out / "_work" / game
         work.mkdir(parents=True, exist_ok=True)
         trace_file = work / "art.trace"
-        runtime_watch = tb / "bin" / "runtime"
+        runtime_watch = (bin_of(tb) or tb / "bin") / "runtime"
         cache = out / "_traces" / f"{game}.json"  # one recording serves every platform of this export
         if cache.is_file():
             saved = json.loads(cache.read_text())
@@ -1082,8 +1166,14 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         if keep is None:
             say(f"  the recording run of {game} did not end clean: no folder of runtime/assets is cut for it")
         # Cook with the kke_cook of the build the exe comes from (same key); a Windows exe is cooked by its bake's Linux twin.
-        cook_from = build if (build / "bin" / "tools" / "kke_cook").is_file() else (ROOT / "build-docker" / "linux" if (ROOT / "build-docker" / "linux" / "bin" / "tools" / "kke_cook").is_file() else tb)
-        cooked = cook_assets(kke_cook_for(cook_from / "bin"), game, trace_file, assets_dir, work, say)
+        cooker = next((c for c in (find_cooker(bin_dir), find_cooker(ROOT / "build-docker" / "linux" / "bin"), find_cooker(bin_of(tb))) if c), None)
+        if cooker:
+            cooked = cook_assets(cooker, game, trace_file, assets_dir, work, say)
+        elif has_art_to_cook(trace_file, assets_dir):
+            raise ExportError("this copy of the engine has no art cooking tool (tools/kke_cook), so the packs' art can't go inside: untick "
+                              "'Include assets', or export from an engine built from source (docs/COOKED_ART.md)")
+        else:
+            say(f"  {game} uses no art from the packs: there is nothing to cook")
     if plat == "android":
         if lua_only:
             raise ExportError(f"an Android app of {game} is not made yet: it is a project of scripts and data (it runs in {program}), and the APK packer takes programs only")
@@ -1106,6 +1196,9 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         (folder / "runtime" / "console").write_text("A file called console in this folder makes the game open a console window with its log. Delete it to turn that off.\n")
     strip_programs(folder, plat, say)
     readme(folder, game, plat, version, cooked is not None)
+    for name, target in (("LICENSE.txt", "LICENSE.txt"), ("THIRD_PARTY_LICENSES.txt", "THIRD_PARTY_LICENSES.txt")):
+        if not (folder / target).is_file() and (bin_dir / name).is_file():  # a download's own copies, next to its programs
+            shutil.copy2(bin_dir / name, folder / target)
     say("checking for paid art")
     art_check(folder)
     if verify and plat == "linux":
@@ -1221,13 +1314,15 @@ def main(argv=None):
                 build = docker_tree  # tools/bake's container builds: one build id for every platform, so the art cooks once
             elif plat == host_platform():
                 build = default_trace_build()
+                if a.host_build and not programs(bin_of(build) or build / "bin"):  # an install: the programs the editor runs from
+                    build = Path(a.host_build)
             else:
                 build = docker_tree
             names = [a.game]
             if a.game == "all":
                 if plat == "android":
                     raise ExportError("--game all for Android: export each game (tools/bake makes the demos APK)")
-                names = sorted(programs(build / "bin"))
+                names = sorted(programs(bin_of(build) or build / "bin"))
             for name in names:
                 say(f"== {name} for {label}")
                 try:

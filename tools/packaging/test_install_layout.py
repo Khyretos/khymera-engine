@@ -43,6 +43,7 @@ class Layout(unittest.TestCase):
         for part in ("bin/editor/kke_editor", "bin/runtime/manual/index.html", "games/template/game.json", "demos",
                      "docs/index.html", "docs/ASSISTANT.md", "skills/make-a-game/SKILL.md", "config/assistant.yaml",
                      "tools/agent/kke_assistant.py", "tools/agent/kke_agent.py", "tools/runner/xdisplay.py", "tools/check_game",
+                     "tools/packaging/export_game.py", "tools/packaging/art_guard.sh",
                      "AGENT-RULES.md", "README.md", "kke", "kke.cmd"):
             self.assertTrue((self.out / part).exists() or (self.out / part).is_symlink(), part)
         self.assertTrue((self.out / "bin" / "editor" / "kke_editor").is_symlink())  # the link stays a link
