@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**179 files cited, 0 still to trace** (the list is in
+**180 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1310,6 +1310,37 @@ windows), and sounds from outside come in through them; nothing overhead
 means outdoors, where there is next to no reverb whatever the ground is
 made of. The walls' distances give the echoes. Pure logic with a ray
 callback (Jolt in the engine, a fake in tests/test_room_acoustics.cpp).
+```
+
+## `engine/include/kke/RoomChoice.h`
+
+```text
+Rooms that choose on first entry (task 216, docs/DEPENDENCY_GRAPHS.md "Rooms that choose"): the
+dependency graph (kke/DepGraph.h) of a dungeon may hold slots, placeholders that are not decided
+yet ("an obstacle here", "a reward here": the non-terminals of Dormans's mission grammar). The
+first time the player enters a slot's room the resolver picks what goes there from how they have
+been playing, and keeps only a choice after which the game can still be finished.
+
+  dep::RoomResolver resolver(graph);
+  resolver.addSlot("room4", "obstacle", { {"guards", NodeKind::Slay, 3, {"fight"}}, {"torches", ...} });
+  dep::Choice c = resolver.enter("room4", style);     // decides now (the same answer on every later call)
+
+How it picks (the numbers are plain, so a maker can read them):
+  - an option is tried by putting it into a copy of the graph and running dep::check(): an option
+    with any error (a cycle, a goal nothing reaches, a co-op step needed, a soft lock) is rejected
+    and the reason is kept. "empty" (the slot left as it was) is always offered, so a slot always
+    resolves, and it is the answer when the graph was broken before the slot was touched.
+  - the rest are scored 1 - load for each of the option's tags, averaged: the player who has been
+    fighting a lot (fight load high) gets something else (a puzzle, a quiet room); one who has not
+    fought gets a fight. A hurt player (health low) is pushed away from "fight" and towards
+    options with relief "heal".
+  - ties go to a hash of the seed, the room and the option, so the same seed and the same play
+    give the same dungeon (a replay or a bug report can be reproduced).
+The graph passed in must have passed check() already; only then are slots resolved by this rule.
+Ideas from Dormans and Bakkes 2011 ("Generating Missions and Spaces for Adaptable Play
+Experiences": the rules fit the player), Yannakakis and Togelius 2011 (experience-driven
+content generation), Hunicke 2005 (dynamic difficulty, "The Case for Dynamic Difficulty
+Adjustment in Games"); written anew. Pure CPU, no GPU, no window.
 ```
 
 ## `engine/include/kke/RuleBook.h`

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**526 headers, 11435 public declarations, 11430 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**527 headers, 11458 public declarations, 11453 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -217,7 +217,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `MarketplaceIndex.h` | Scans directories of "game folders" and maintains a deduplicated, ordered list of GameManifests, keyed by each manifest's own `id` field —… | 7 | 7 |
 | `Material.h` | Credit: see pbr_common.glsl. | 1 | 1 |
 | `MaterialGraph.h` | Material graph (task 220b, docs/MATERIAL_GRAPH.md): a surface's look built from nodes on the editor's node graph, in the way of Substance D… | 13 | 13 |
-| `MaterialLibrary.h` | What things are made of, for every game (task 220, docs/MATERIALS.md): steel, brick, glass, wood, Kevlar, adamantium and the rest, each wit… | 19 | 19 |
+| `MaterialLibrary.h` | What things are made of, for every game (task 220, docs/MATERIALS.md): steel, brick, glass, wood, Kevlar, adamantium and the rest, each wit… | 23 | 23 |
 | `MaterialList.h` | Synty's MaterialList_*.txt (at the root of a POLYGON / NatureBiomes pack): which material slot each mesh part uses in the pack's Unity proj… | 6 | 6 |
 | `MeltPieces.h` | MeltPieces: what breaks off a melting block falls as a real body. | 14 | 14 |
 | `MeltVolume.h` | A solid that can melt: a voxel grid of density (1 = solid, 0 = empty) and temperature, drawn as a smooth surface. | 41 | 41 |
@@ -302,6 +302,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `RmlTextSafety.h` | The one sanctioned way to place untrusted or user-generated text into RML markup that RmlUi will parse. | 1 | 1 |
 | `Rollback.h` | Credit: see kke/Random.h. | 41 | 41 |
 | `RoomAcoustics.h` | Ray-traced room acoustics (docs/AUDIO.md "Reverb and openings"): what the listener's surroundings sound like, measured with a few dozen ray… | 19 | 19 |
+| `RoomChoice.h` | Rooms that choose on first entry (task 216, docs/DEPENDENCY_GRAPHS.md "Rooms that choose"): the dependency graph (kke/DepGraph.h) of a dung… | 17 | 17 |
 | `RuleBook.h` | Rule books for generated places (task 195, docs/RULE_BOOKS.md): a dungeon, a building or a level is only good when it can be finished. | 51 | 51 |
 | `RulesScript.h` | A game's rules (kke/GameRules.h, docs/ANTI_CHEAT.md "Game rules") in all three play-to-make tiers (docs/PLAY_TO_MAKE.md, issue #59): Lua sc… | 4 | 4 |
 | `RuntimeFolder.h` | Where a program's shared files are: shaders/, assets/, ui/, scenes/ and the rest that the build copies for every game (docs/WHERE_IS_WHAT.m… | 14 | 14 |
@@ -341,7 +342,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ShadingRate.h` | Variable-rate shading (ENG-F06, docs/RENDERING_PRINCIPLES.md §11): the 3D pass runs its fragment shaders once per 2x2 or 4x4 pixels where n… | 17 | 17 |
 | `ShadowMap.h` | Learned from, written anew (nothing copied): Reeves, Salesin, Cook 1987, "Rendering Antialiased Shadows with Depth Maps" (SIGGRAPH 1987): p… | 18 | 18 |
 | `ShadowRays.h` | Ray-traced sun shadows (ENG-F07, Application::setShadowRays). | 6 | 6 |
-| `ShapeMesh.h` | Built-in shapes (the editor's "+ Add" menu, docs/EDITOR.md "Adding things"): a cube, sphere, capsule, plane or cylinder made in code, as a… | 11 | 11 |
+| `ShapeMesh.h` | Built-in shapes (the editor's "+ Add" menu, docs/EDITOR.md "Adding things"): a cube, sphere, capsule, plane, cylinder or triangle made in c… | 11 | 11 |
 | `ShotTrails.h` | Bullets you can see: a short glowing streak along the stretch each bullet flew this step, fading out over a few frames, the way a tracer ro… | 9 | 9 |
 | `Sidekick.h` | Synty SIDEKICK characters: modular people and creatures (the Goblin Fighters, the Sidekick starter packs). | 7 | 7 |
 | `Sky.h` | What's behind everything, and the air in between: the sky, fog and the colour look of a scene. | 44 | 44 |
@@ -480,7 +481,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
 | `modules/ThumbnailModule.h` | Pictures of models for asset browsers (the sandbox's Assets panel). | 8 | 8 |
-| `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 27 | 27 |
+| `modules/UiModule.h` | SLICE 2 of the RmlUi integration (slice 1 was init/shutdown lifecycle only — see README/git history). | 29 | 29 |
 | `modules/VirtualInputModule.h` | Virtual input for games (task 231): an on-screen keyboard and a switch for the on-screen controller, as one module. | 10 | 10 |
 | `modules/VoiceHudModule.h` | Proximity voice made visible (docs/NETWORKING.md "Voice"): where each voice comes from, and who to mute. | 10 | 10 |
 | `modules/VoiceModule.h` | Voice chat (docs/NETWORKING.md "Voice"): the microphone, coded with Opus, sent through NetModule, played back where each speaker stands. | 26 | 26 |
