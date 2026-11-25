@@ -351,6 +351,7 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
     if (opt.unreferenced) {
         for (const AssetRecord& r : assets.records()) {
             if (r.kind == "script" || r.kind == "data") continue;
+            if (r.path.rfind("assets/animations/", 0) == 0) continue; // an animation library: the game asks for its clips by name, so a fresh kit is not told to remove it
             const std::string file = lower(r.path.substr(r.path.rfind('/') == std::string::npos ? 0 : r.path.rfind('/') + 1));
             const std::string stem = file.substr(0, file.rfind('.'));
             if (words.count(file) || (stem.size() >= 3 && words.count(stem)) || words.count(r.id.str())) continue;

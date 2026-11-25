@@ -62,7 +62,12 @@ struct LostPart {
 std::vector<LostPart> lostParts(const std::filesystem::path& projectDir, const std::string& relative, size_t limit = 200);
 // Puts one such thing back into the current file, leaving the rest of the file as it is (the file is kept first, "before restore").
 // False and why when no kept version has it or the file cannot be read or written.
-bool restorePart(const std::filesystem::path& projectDir, const std::string& relative, const std::string& pointer, std::string* error = nullptr);
+// `fromTime` (a LostPart/changedParts time) names the version to take it from and puts every section's copy of the thing back, even
+// where the file still has one (a moved thing); empty = the newest version that has it, and only what is missing comes back.
+bool restorePart(const std::filesystem::path& projectDir, const std::string& relative, const std::string& pointer, std::string* error = nullptr, const std::string& fromTime = {});
+// Things the file still has but a kept version had differently (a moved model, a recoloured light): the pointer of the first section
+// holding it and the newest version that differs. One thing = one row; at most `limit`. Empty for a file that is not JSON.
+std::vector<LostPart> changedParts(const std::filesystem::path& projectDir, const std::string& relative, size_t limit = 200);
 
 // A named point in time for the whole project: every wanted file, by hash.
 struct Point {

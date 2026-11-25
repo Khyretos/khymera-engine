@@ -676,7 +676,7 @@ private:
     // Puts a file back as one kept version was; one undo step. False (and why in the status) when it cannot.
     bool restoreVersion(const project::snapshots::Version& v);
     /// Brings one thing the file had (a placed model, a light) back into it; one undo step (History panel, task 233).
-    bool restoreThing(const std::string& relative, const std::string& pointer);
+    bool restoreThing(const std::string& relative, const std::string& pointer, const std::string& fromTime = {});
     void syncSceneFiles(); // writes the scene files after a restore so they match the project
     void fixProjectIds(); // Project Health's Fix ids: gives missing or doubled ids new ones
     /// Puts the project's text files back to a saved restore point; one undo step.

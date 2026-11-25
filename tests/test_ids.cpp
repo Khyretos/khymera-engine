@@ -429,6 +429,27 @@ TEST(ProjectHistory, OneDeletedThingComesBackAndTheRestStays) {
     EXPECT_FALSE(why.empty());
 }
 
+TEST(ProjectHistory, AMovedThingIsListedAndPutBackAsItWasWhileTheRestStays) {
+    TempProject t("hist_moved");
+    const fs::path file = t.dir / "scripts/editor_placed.json";
+    put(file, R"({"added":{"editor#2":"prefab:sphere","editor#3":"prefab:cube"},"models":{"editor#2":{"pos":[2.5,0.9,0.5]},"editor#3":{"pos":[0,0,0]}}})");
+    ASSERT_TRUE(project::snapshots::keep(t.dir, "scripts/editor_placed.json", "saved"));
+    EXPECT_TRUE(project::snapshots::changedParts(t.dir, "scripts/editor_placed.json").empty()) << "nothing moved yet";
+    put(file, R"({"added":{"editor#2":"prefab:sphere","editor#3":"prefab:cube"},"models":{"editor#2":{"pos":[-2.5,0.9,0.5]},"editor#3":{"pos":[0,0,0]}}})");
+    ASSERT_TRUE(project::snapshots::keep(t.dir, "scripts/editor_placed.json", "saved"));
+    const auto moved = project::snapshots::changedParts(t.dir, "scripts/editor_placed.json");
+    ASSERT_EQ(moved.size(), 1u);
+    EXPECT_EQ(moved.front().pointer, "/models/editor#2");
+    EXPECT_TRUE(project::snapshots::lostParts(t.dir, "scripts/editor_placed.json").empty());
+    std::string why;
+    ASSERT_TRUE(project::snapshots::restorePart(t.dir, "scripts/editor_placed.json", moved.front().pointer, &why, moved.front().time)) << why;
+    std::ifstream in(file);
+    const nlohmann::json now = nlohmann::json::parse(in);
+    EXPECT_EQ(now["models"]["editor#2"]["pos"][0], 2.5);
+    EXPECT_EQ(now["models"]["editor#3"]["pos"][0], 0);
+    EXPECT_TRUE(project::snapshots::changedParts(t.dir, "scripts/editor_placed.json").size() <= 1u);
+}
+
 // ---- the analyzer's isolation rules (R7): a project reads only its own folder.
 #include "kke/ProjectHealth.h"
 
@@ -451,6 +472,18 @@ TEST(ProjectHealthIsolation, ACleanProjectHasNoOutsideFindings) {
     o.writeReport = false;
     const project::HealthReport r = project::analyze(t.dir, o);
     for (const char* c : { "H030", "H031", "H032", "H033" }) EXPECT_EQ(count(r, c), 0) << c;
+}
+
+TEST(ProjectHealthIsolation, AnAnimationLibraryIsNotReportedAsUnused) {
+    TempProject t("h040_anim");
+    put(t.dir / "game.json", R"({"name":"anim"})");
+    put(t.dir / "assets/animations/Lib.fbx");
+    put(t.dir / "assets/unused.png");
+    project::HealthOptions o;
+    o.fix = true; // the assets get their ids, so the analyzer knows them
+    o.writeReport = false;
+    const project::HealthReport r = project::analyze(t.dir, o);
+    EXPECT_EQ(count(r, "H040"), 1) << "only the picture nothing uses";
 }
 
 TEST(ProjectHealthIsolation, ScriptsAndDataFilesThatReachOutAreFound) {

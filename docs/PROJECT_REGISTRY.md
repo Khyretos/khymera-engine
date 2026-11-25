@@ -39,7 +39,7 @@ Asks "is this project in good shape?" in plain words.
 | H031 | it reaches outside the project (an absolute path or `..`) (R7) |
 | H032 | a link (symlink) inside the project leads outside it (R7) |
 | H033 | game.json names a place outside the project (R7) |
-| H040 | an asset nothing in the project mentions (information, never a failure) |
+| H040 | an asset nothing in the project mentions (information, never a failure; animation libraries under assets/animations/ are not listed) |
 | H050 | the project has no id yet |
 | H051 | the folder is the program's own files (build tree or download): Fix ids and the history write nothing there |
 
@@ -82,6 +82,7 @@ place: `kke/EngineName.h`.
   **Restore** per version. A restore is one undo step (Edit > Undo writes the newer text back) and the text the file
   had is kept first. The panel says that git stays the real backup: `.kke/snapshots/` is not committed.
 - The History panel also has **Things this file lost** (a placed model or light the JSON file had in a kept version:
+- **Things this file changed** lists what the file still has but had differently in a kept version (a model that was moved): **Put back as it was** puts just that thing back (its place and settings), the rest stays, and Edit > Undo changes it again. In the version table the whole row is a pick area, but its Restore button takes its own click.
   **Bring back** puts just that one thing back, one undo step) and **Restore points** (**Save a restore point** keeps every
   text file; **Put the project back** restores the files that changed or went missing, one undo step for all of them;
   files made since stay).

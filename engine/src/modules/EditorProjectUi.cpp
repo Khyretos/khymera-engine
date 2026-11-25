@@ -105,6 +105,7 @@ struct HistoryState {
     std::string file;                       // the file whose versions show ("" = the project's event list)
     std::vector<project::snapshots::Version> versions;
     std::vector<project::snapshots::LostPart> lost;       // things the picked JSON file had and has no more
+    std::vector<project::snapshots::LostPart> changed;    // things it still has but a kept version had differently (moved)
     std::vector<project::snapshots::Point> points;        // restore points, newest first
     std::vector<nlohmann::json> events;
     char pointLabel[96] = {};
@@ -288,6 +289,7 @@ void EditorModule::historyPanel() {
         s.versions = s.file.empty() ? std::vector<project::snapshots::Version>{} : project::snapshots::versions(folder, s.file);
         std::reverse(s.versions.begin(), s.versions.end()); // newest first
         s.lost = s.file.empty() ? std::vector<project::snapshots::LostPart>{} : project::snapshots::lostParts(folder, s.file);
+        s.changed = s.file.empty() ? std::vector<project::snapshots::LostPart>{} : project::snapshots::changedParts(folder, s.file);
         s.points = project::snapshots::points(folder);
         std::reverse(s.points.begin(), s.points.end());
         s.events = project::readHistory(folder, 200);
@@ -363,6 +365,21 @@ void EditorModule::historyPanel() {
         }
         ui::endSection();
     }
+    if (!s.changed.empty() && ui::section(tb::ArrowBackUp, "Things this file changed", true, "Things (a placed model, a light) the file still has but had differently in a kept version, for example a model that was moved. Put back as it was restores just that one thing; the rest of the file stays.")) {
+        for (size_t i = 0; i < s.changed.size(); ++i) {
+            gui::pushId(int(i) + 9000);
+            gui::textUnformatted(s.changed[i].pointer.c_str());
+            gui::sameLine();
+            gui::textDisabled("%s", ("different since " + niceTime(s.changed[i].time)).c_str());
+            gui::sameLine();
+            if (ui::button(tb::ArrowBackUp, "Put back as it was", "Put this one thing back the way it was in that version (its place, its settings). The rest of the file stays. Edit > Undo changes it again.")) {
+                restoreThing(s.file, s.changed[i].pointer, s.changed[i].time);
+                s.dirtyList = true;
+            }
+            gui::popId();
+        }
+        ui::endSection();
+    }
     ui::gap();
     if (s.file.empty()) {
         ui::emptyState(tb::History, "No file picked", "Open a script in the Code tab, or type its path above, to see the versions kept of it.");
@@ -383,7 +400,7 @@ void EditorModule::historyPanel() {
                 gui::tableNextRow();
                 gui::pushId(int(i));
                 gui::tableNextColumn();
-                if (gui::selectable(niceTime(v.time).c_str(), s.selected == int(i), gui::SelectableFlags::SpanAllColumns)) s.selected = int(i);
+                if (gui::selectable(niceTime(v.time).c_str(), s.selected == int(i), gui::SelectableFlags::SpanAllColumns | gui::SelectableFlags::AllowOverlap)) s.selected = int(i);
                 ui::explain("Version", "Click to pick it; Restore puts the file back as it was then.");
                 gui::tableNextColumn();
                 gui::textUnformatted(v.why.c_str());
@@ -498,6 +515,12 @@ bool EditorModule::projectStep(const std::string& id) {
         history().dirtyList = true;
         return n < l.size() && restoreThing(history().file, l[n].pointer);
     }
+    if (id.rfind("history.putback=", 0) == 0) { // 0 = the first thing the picked file changed
+        const std::vector<project::snapshots::LostPart> c = project::snapshots::changedParts(folder, history().file);
+        const size_t n = size_t(std::atoi(id.c_str() + 16));
+        history().dirtyList = true;
+        return n < c.size() && restoreThing(history().file, c[n].pointer, c[n].time);
+    }
     if (id.rfind("history.restore=", 0) == 0) {
         std::vector<project::snapshots::Version> v = project::snapshots::versions(folder, history().file);
         std::reverse(v.begin(), v.end());
@@ -546,13 +569,13 @@ void EditorModule::syncSceneFiles() {
 }
 
 // One thing back into a JSON file = one undo step.
-bool EditorModule::restoreThing(const std::string& relative, const std::string& pointer) {
+bool EditorModule::restoreThing(const std::string& relative, const std::string& pointer, const std::string& fromTime) {
     const std::string folder = folderOf(m_app);
     if (folder.empty()) return false;
     const fs::path file = fs::path(folder) / relative;
     std::string before, after, why;
     readText(file, before);
-    if (!project::snapshots::restorePart(folder, relative, pointer, &why)) {
+    if (!project::snapshots::restorePart(folder, relative, pointer, &why, fromTime)) {
         m_status = "Not brought back: " + why;
         return false;
     }
@@ -564,7 +587,8 @@ bool EditorModule::restoreThing(const std::string& relative, const std::string& 
         syncSceneFiles();
     };
     m_undo.push({ "Bring back " + pointer, [put, before] { put(before, "before undo bring back"); }, [put, after] { put(after, "before redo bring back"); } });
-    m_status = "Brought " + pointer + " back into " + relative + ". Edit > Undo takes it out again.";
+    m_status = fromTime.empty() ? "Brought " + pointer + " back into " + relative + ". Edit > Undo takes it out again."
+                                : "Put " + pointer + " back as it was in " + relative + ". Edit > Undo changes it again.";
     return true;
 }
 

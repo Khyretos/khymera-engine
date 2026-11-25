@@ -243,7 +243,32 @@ std::vector<LostPart> lostParts(const fs::path& dir, const std::string& relative
     return out;
 }
 
-bool restorePart(const fs::path& dir, const std::string& relative, const std::string& pointer, std::string* error) {
+std::vector<LostPart> changedParts(const fs::path& dir, const std::string& relative, size_t limit) {
+    std::vector<LostPart> out;
+    nlohmann::json now;
+    if (!readJsonFile(dir / relative, now) || !now.is_object()) return out;
+    std::set<std::string> seen;
+    const std::vector<Version> all = versions(dir, relative);
+    for (auto it = all.rbegin(); it != all.rend() && out.size() < limit; ++it) { // newest first
+        std::string text;
+        if (!contentOf(dir, *it, text)) continue;
+        const nlohmann::json then = nlohmann::json::parse(text, nullptr, false);
+        if (then.is_discarded() || !then.is_object()) continue;
+        for (const auto& [section, body] : then.items()) {
+            if (!body.is_object() || !now.contains(section) || !now[section].is_object()) continue;
+            for (const auto& [key, part] : body.items()) {
+                if (seen.count(key) || !now[section].contains(key) || now[section][key] == part) continue;
+                seen.insert(key);
+                out.push_back({ "/" + section + "/" + key, it->time });
+                if (out.size() >= limit) break;
+            }
+            if (out.size() >= limit) break;
+        }
+    }
+    return out;
+}
+
+bool restorePart(const fs::path& dir, const std::string& relative, const std::string& pointer, std::string* error, const std::string& fromTime) {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -262,13 +287,14 @@ bool restorePart(const fs::path& dir, const std::string& relative, const std::st
         if (!contentOf(dir, *it, text)) continue;
         const nlohmann::json then = nlohmann::json::parse(text, nullptr, false);
         if (then.is_discarded() || !then.is_object() || !then.contains(section) || !then[section].is_object() || !then[section].contains(key)) continue;
+        if (!fromTime.empty() && (it->time != fromTime || (now.contains(section) && now[section].is_object() && now[section].contains(key) && now[section][key] == then[section][key]))) continue; // the version that differs, not a same-second one that matches
         keep(dir, relative, "before restore");
         if (!now.contains(section) || !now[section].is_object()) now[section] = nlohmann::json::object();
         now[section][key] = then[section][key];
         // the same key in the other sections ("models", "added", "ids" of editor_placed.json) is the same thing
         for (const auto& [other, body] : then.items()) {
             if (other == section || !body.is_object() || !body.contains(key)) continue;
-            if (now.contains(other) && now[other].is_object() && now[other].contains(key)) continue;
+            if (fromTime.empty() && now.contains(other) && now[other].is_object() && now[other].contains(key)) continue;
             if (!now.contains(other) || !now[other].is_object()) now[other] = nlohmann::json::object();
             now[other][key] = body[key];
         }

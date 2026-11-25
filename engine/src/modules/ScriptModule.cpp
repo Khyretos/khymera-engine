@@ -710,6 +710,16 @@ void ScriptModule::reloadChangedData() {
             if (!addEditorModel(key, asset, at != m_placed.models.end() ? at->second : PlacedOverride{}, &addWhy))
                 log::get(name())->warn("editor-placed model {} ({}) not placed: {}", key, asset, addWhy);
         }
+        // A thing the file still has but with other edits (History's "Put back as it was" after a move) moves to them now.
+        if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) {
+            for (const auto& [key, p] : m_placed.models) {
+                const ModelModule::InstanceId inst = placedInstance(key);
+                if (!inst) continue;
+                models->setTransform(inst, composePlacement(p));
+                models->setTint(inst, p.tint);
+                models->setVisible(inst, p.visible);
+            }
+        }
         log::get(name())->info("scene file reloaded: {} placed model(s), {} wire(s)", m_placed.models.size(), m_placed.wires.size());
     }
     // A level a script built from was saved (the editor's Level panel): the scripts build it again (Chaos Buddies gap 11).
