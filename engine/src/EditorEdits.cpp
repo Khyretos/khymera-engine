@@ -120,6 +120,26 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             if (!g.get<std::string>().empty()) groups[key] = g.get<std::string>();
         }
     }
+    names.clear();
+    if (j.contains("names")) {
+        if (!j["names"].is_object()) return fail("\"names\" is not an object");
+        for (const auto& [key, n] : j["names"].items()) {
+            if (!n.is_string()) return fail("names." + key + " is not a name");
+            if (!n.get<std::string>().empty()) names[key] = n.get<std::string>();
+        }
+    }
+    groupInfo.clear();
+    if (j.contains("groupInfo")) {
+        if (!j["groupInfo"].is_object()) return fail("\"groupInfo\" is not an object");
+        for (const auto& [path, g] : j["groupInfo"].items()) {
+            if (!g.is_object()) return fail("groupInfo." + path + " is not an object");
+            GroupInfo info;
+            info.id = g.value("id", std::string());
+            info.icon = g.value("icon", std::string());
+            info.script = g.value("script", std::string());
+            groupInfo[path] = info;
+        }
+    }
     if (j.contains("locked")) {
         if (!j["locked"].is_array()) return fail("\"locked\" is not a list of keys");
         for (const auto& k : j["locked"]) {
@@ -172,6 +192,17 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!textures.empty()) j["textures"] = textures;
     if (!assetTextures.empty()) j["assetTextures"] = assetTextures;
     if (!locked.empty()) j["locked"] = locked;
+    if (!names.empty()) j["names"] = names;
+    if (!groupInfo.empty()) {
+        nlohmann::json gi = nlohmann::json::object();
+        for (const auto& [path, g] : groupInfo) {
+            nlohmann::json one = { { "id", g.id } };
+            if (!g.icon.empty()) one["icon"] = g.icon;
+            if (!g.script.empty()) one["script"] = g.script;
+            gi[path] = one;
+        }
+        j["groupInfo"] = gi;
+    }
     if (hasWires) {
         WireSet set;
         set.wires = wires;

@@ -438,6 +438,7 @@ void ScriptModule::bindModels() {
             models->setVisible(inst, edit->second.visible);
         }
         if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+    if (auto nm = m_placed.names.find(key); nm != m_placed.names.end()) models->setName(inst, nm->second);
         applySurface(inst, key); // a texture chosen in the editor (task 158-7)
         m_models.push_back({inst, src, key});
         lua_pushinteger(L, lua_Integer(inst));
@@ -737,6 +738,26 @@ void ScriptModule::bindModels() {
         if (lua_type(L, 2) == LUA_TSTRING) models->setGroup(inst, lua_tostring(L, 2));
         else if (!lua_isnoneornil(L, 2)) return luaL_error(L, "models.group: the group is a name (a string)");
         lua_pushstring(L, models->group(inst).c_str());
+        return 1;
+    });
+    // models.name(inst[, "name"]) -> its name: what the editor's scene tree shows for it ("Big oak"; F2 there sets it
+    // too); "" takes it off and the tree shows its file's name again.
+    vm.registerFunction("models", "name", [models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.name");
+        if (lua_type(L, 2) == LUA_TSTRING) models->setName(inst, lua_tostring(L, 2));
+        else if (!lua_isnoneornil(L, 2)) return luaL_error(L, "models.name: the name is a string");
+        lua_pushstring(L, models->name(inst).c_str());
+        return 1;
+    });
+    // models.inGroup("Trees") -> every model in that group or a group inside it ("Town" holds "Town/Shop 3"), as a list
+    // of instances: a group's script walks them (for _, m in ipairs(models.inGroup("Trees")) do ... end).
+    vm.registerFunction("models", "inGroup", [models](lua_State* L) {
+        const std::vector<ModelModule::InstanceId> all = models->inGroup(luaL_checkstring(L, 1));
+        lua_createtable(L, int(all.size()), 0);
+        for (size_t i = 0; i < all.size(); ++i) {
+            lua_pushinteger(L, lua_Integer(all[i]));
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
         return 1;
     });
     vm.registerFunction("models", "visible", [models, owned](lua_State* L) {
@@ -3147,6 +3168,7 @@ ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, con
     models->setTint(inst, at.tint);
     models->setVisible(inst, at.visible);
     if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
+    if (auto nm = m_placed.names.find(key); nm != m_placed.names.end()) models->setName(inst, nm->second);
     applySurface(inst, key); // a texture chosen in the editor (task 158-7)
     m_models.push_back({ inst, "editor", key });
     m_placed.added[key] = asset;
@@ -3213,7 +3235,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(m_dir);
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.added.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && !std::filesystem::exists(file, ec))
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
     const bool ok = m_placed.save(file, error);
     noteDataFiles();

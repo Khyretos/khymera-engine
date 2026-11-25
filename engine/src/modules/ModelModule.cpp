@@ -641,6 +641,27 @@ const std::string& ModelModule::group(InstanceId instance) const {
     return it != m_groups.end() ? it->second : none;
 }
 
+void ModelModule::setName(InstanceId instance, std::string name) {
+    if (!m_instances.count(instance)) return;
+    if (name.empty()) m_names.erase(instance);
+    else m_names[instance] = std::move(name);
+}
+
+const std::string& ModelModule::name(InstanceId instance) const {
+    static const std::string none;
+    const auto it = m_names.find(instance);
+    return it != m_names.end() ? it->second : none;
+}
+
+std::vector<ModelModule::InstanceId> ModelModule::inGroup(const std::string& group) const {
+    std::vector<InstanceId> out;
+    if (group.empty()) return out;
+    for (const auto& [id, g] : m_groups)
+        if (g == group || (g.size() > group.size() && g.compare(0, group.size(), group) == 0 && g[group.size()] == '/')) out.push_back(id);
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
 const char* ModelModule::spawnedBy(InstanceId instance) const {
     const auto it = m_spawnedBy.find(instance);
     return it != m_spawnedBy.end() ? it->second : "";
@@ -793,6 +814,7 @@ void ModelModule::remove(InstanceId id) {
     dropRigged(inst);
     if (const auto np = std::find(m_noPointShadow.begin(), m_noPointShadow.end(), inst.id); np != m_noPointShadow.end()) m_noPointShadow.erase(np);
     m_groups.erase(inst.id);
+    m_names.erase(inst.id);
     m_spawnedBy.erase(inst.id);
     m_instances.erase(it);
 }

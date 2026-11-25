@@ -181,6 +181,7 @@ EditorModule::Item EditorModule::modelItem(uint32_t instance) const {
         const std::string path = models->modelPath(models->instanceModel(instance));
         const size_t slash = path.find_last_of("/\\");
         if (!path.empty()) item.label = path.substr(slash == std::string::npos ? 0 : slash + 1) + " #" + std::to_string(instance);
+        if (const std::string& name = models->name(instance); !name.empty()) item.label = name;
     }
     return item;
 }

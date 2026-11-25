@@ -42,6 +42,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <set>
 #include <filesystem>
 #include <functional>
 #include <iterator>
@@ -122,6 +123,24 @@ struct Tint {
     Tint(const Tint&) = delete;
     Tint& operator=(const Tint&) = delete;
 };
+
+// The icons a group can have (the Scene tree's right-click > Icon), by the name saved in editor_placed.json.
+struct GroupIcon {
+    const char* name;
+    ui::Icon icon;
+};
+constexpr GroupIcon kGroupIcons[] = {
+    { "folder", tb::Folder }, { "home", tb::Home },   { "building", tb::Building }, { "tree", tb::Tree },   { "trees", tb::Trees },
+    { "plant", tb::Plant },   { "wall", tb::Wall },   { "door", tb::Door },         { "fence", tb::Fence }, { "lamp", tb::Lamp },
+    { "bulb", tb::Bulb },     { "car", tb::Car },     { "users", tb::Users },       { "sword", tb::Sword }, { "box", tb::Box },
+    { "star", tb::Star },     { "flag", tb::Flag },   { "heart", tb::Heart },       { "flame", tb::Flame }, { "droplet", tb::Droplet },
+    { "map", tb::Map },       { "tag", tb::Tag },
+};
+const ui::Icon* groupIconByName(const std::string& name) {
+    for (const GroupIcon& g : kGroupIcons)
+        if (name == g.name) return &g.icon;
+    return nullptr;
+}
 
 const char* kindGroup(Kind k) {
     switch (k) {
@@ -2134,6 +2153,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     }
     if (!m_hasSelection) m_treeSeen = false;
 
+    // F2 (Godot, VS Code) renames the picked model while the tree has the keyboard; elsewhere F2 still hides the editor.
+    m_treeFocused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
+    if (m_treeFocused && !m_renaming && m_hasSelection && m_selected.kind == Kind::Model && models && gui::isKeyPressed(Key::F2, false))
+        startRename(&m_selected, {}, models->name(m_selected.id).empty() ? m_selected.label : models->name(m_selected.id));
     gui::beginChild("tree");
     gui::DrawList dl = gui::windowDrawList();
     const float indent = fs * 1.0f; // per level (Kees: the tree started too far right)
@@ -2144,6 +2167,19 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     // cube) and narrow ones line up and none reaches into the arrow.
     constexpr float kArrowW = 1.0f, kIconL = 1.1f, kIconW = 1.3f, kTextL = 2.6f;
 
+    // A folder row's group ("Town/Shop 3"), or "" for a fold of copies of one file and every other row.
+    std::set<std::string> realGroups;
+    if (models)
+        for (const Item* r : rowsItems)
+            if (r->kind == Kind::Model)
+                for (std::string g = models->group(r->id); !g.empty(); g = g.find('/') == std::string::npos ? std::string() : g.substr(0, g.rfind('/')))
+                    realGroups.insert(g);
+    const std::string groupsPrefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/";
+    auto modelGroupOf = [&](const std::string& path) -> std::string {
+        if (path.rfind(groupsPrefix, 0) != 0) return {};
+        std::string g = path.substr(groupsPrefix.size());
+        return realGroups.count(g) ? g : std::string();
+    };
     std::vector<float> iconLeft(nodes.size(), 0.0f); // where each drawn row's icon starts (its guide line ends just before)
     // Draws node `i` and its children; returns the y of its row's middle.
     std::function<float(int, const std::string&)> draw = [&](int i, const std::string& parentPath) -> float {
@@ -2174,6 +2210,26 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const bool rowHovered = gui::isItemHovered();
         ui::hasTip(); // what the row is, below once its parts are drawn
         const glm::vec2 rowLo = gui::itemRectMin(), rowHi = gui::itemRectMax();
+        // Drag a model onto a group to put it in, onto Models to take it out (Godot's and Unity's drag to re-parent).
+        if (item && item->kind == Kind::Model && models && gui::beginDragDropSource()) {
+            const uint32_t dragged = item->id;
+            gui::setDragDropPayload("KKE_TREE_MODEL", &dragged, sizeof dragged);
+            gui::text("%s", n.label.c_str());
+            gui::endDragDropSource();
+        }
+        if (!item && models && i != 0) {
+            const std::string target = n.folder ? modelGroupOf(path) : std::string();
+            const bool modelsRow = !n.folder && n.label == kindGroup(Kind::Model);
+            if ((!target.empty() || modelsRow) && gui::beginDragDropTarget()) {
+                gui::Payload p;
+                if (gui::acceptDragDropPayload("KKE_TREE_MODEL", p) && p.size == int(sizeof(uint32_t))) {
+                    uint32_t dropped = 0;
+                    std::memcpy(&dropped, p.data, sizeof dropped);
+                    if (models->group(dropped) != target) setModelGroup(dropped, target);
+                }
+                gui::endDragDropTarget();
+            }
+        }
         if (i == revealNode) {
             // In the middle of the list (Kees: "show it in the center of the list").
             gui::setScrollHereY(0.5f);
@@ -2198,6 +2254,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         } else if (n.folder) {
             icon = open ? tb::FolderOpen : tb::Folder;
             tint = ui::colour(ui::Colour::Orange);
+            if (const std::string gp = modelGroupOf(path); !gp.empty())
+                if (auto* sm = m_app->getModule<ScriptModule>())
+                    if (auto gi = sm->placedGroupInfo().find(gp); gi != sm->placedGroupInfo().end())
+                        if (const ui::Icon* own = groupIconByName(gi->second.icon)) icon = *own;
         } else if (i != 0) {
             for (int k = 0; k < int(Kind::Module); ++k)
                 if (n.label == kindGroup(Kind(k))) groupKind = Kind(k);
@@ -2232,7 +2292,34 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             std::snprintf(count, sizeof count, "%zu", shownCount);
         }
-        dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, clipRight), rowHi.y), true);
+        const std::string groupPath = !item && n.folder ? modelGroupOf(path) : std::string();
+        const bool renamingThis = m_renaming && ((item && m_renameGroup.empty() && item->kind == m_renameItem.kind && item->id == m_renameItem.id) ||
+                                                 (!groupPath.empty() && groupPath == m_renameGroup));
+        if (renamingThis) {
+            // Typed in place of the name: Enter or a click elsewhere keeps it, Esc leaves it as it was.
+            const glm::vec2 back = gui::cursorScreenPos();
+            gui::setCursorScreenPos(glm::vec2(textX, rowLo.y + (rowH - gui::frameHeight()) * 0.5f));
+            gui::setNextItemWidth(std::max(fs * 4.0f, clipRight - textX));
+            if (m_renameFocus) gui::setKeyboardFocusHere();
+            const bool enter = gui::inputText("##rename", m_renameBuf, sizeof m_renameBuf, gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::AutoSelectAll);
+            ui::explain("Rename", "Type the new name and press Enter (or click elsewhere). Esc keeps the old name. One undo step; Save keeps it.");
+            const bool started = m_renameFocus;
+            m_renameFocus = false;
+            if (gui::isKeyPressed(Key::Escape, false)) m_renaming = false;
+            else if (enter || (!started && gui::isItemDeactivated())) {
+                std::string typed = m_renameBuf;
+                while (!typed.empty() && typed.back() == ' ') typed.pop_back();
+                if (item && models) setModelName(item->id, typed == item->label ? models->name(item->id) : typed);
+                else if (!typed.empty()) {
+                    // A group keeps its parent: only the last part is its name ("Town/Shop 3" -> "Town/Bakery").
+                    const size_t slash = groupPath.rfind('/');
+                    renameGroup(groupPath, slash == std::string::npos ? typed : groupPath.substr(0, slash + 1) + typed);
+                }
+                m_renaming = false;
+            }
+            gui::setCursorScreenPos(back);
+        }
+        dl.pushClipRect(glm::vec2(textX, rowLo.y), glm::vec2(std::max(textX, renamingThis ? textX : clipRight), rowHi.y), true);
         if (i == 0) dl.addText(ui::font(ui::Font::Heading), fs, glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str()); // bold
         else dl.addText(glm::vec2(textX, midY - fs * 0.5f), gui::colorU32(gui::StyleColor::Text), n.label.c_str());
         if (count[0]) dl.addText(glm::vec2(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
@@ -2291,6 +2378,12 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::endDisabled();
             gui::popStyleColor();
         }
+        if (clicked && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
+            // Double-click renames a model or a group (as in Godot's tree).
+            if (item && item->kind == Kind::Model && models) startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
+            else if (const std::string gp = !item && n.folder ? modelGroupOf(path) : std::string(); !gp.empty())
+                startRename(nullptr, gp, gp.substr(gp.rfind('/') == std::string::npos ? 0 : gp.rfind('/') + 1));
+        }
         if (clicked) {
             if (item) {
                 m_selected = *item;
@@ -2311,7 +2404,35 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 m_hasSelection = true;
                 m_showInspector = true;
             }
+            if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name (double-click does the same). One undo step; Save keeps it."))
+                startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
             if (ui::menuItem(tb::Copy, "Copy Name", nullptr, false, "Copy the node's name.")) gui::setClipboardText(n.label.c_str());
+            if (const std::string gp = !item && n.folder ? modelGroupOf(path) : std::string(); !gp.empty()) {
+                if (ui::menuItem(tb::Pencil, "Rename Group", nullptr, false, "A new name for the group: everything in it moves along (double-click does the same). One undo step."))
+                    startRename(nullptr, gp, gp.substr(gp.rfind('/') == std::string::npos ? 0 : gp.rfind('/') + 1));
+                if (gui::beginMenu("Icon")) {
+                    int col = 0;
+                    for (const GroupIcon& g : kGroupIcons) {
+                        gui::pushId(g.name);
+                        if (ui::iconButton(g.icon, "##icon", (std::string("Show the group with this icon (") + g.name + ").").c_str())) {
+                            setGroupIcon(gp, g.name);
+                            gui::closeCurrentPopup();
+                        }
+                        gui::popId();
+                        if (++col % 6 != 0) gui::sameLine();
+                    }
+                    gui::newLine();
+                    gui::endMenu();
+                }
+                if (ui::menuItem(tb::Fingerprint, "Copy Group ID", nullptr, false, "Copy the group's id: 16 hex digits made once, that stay when it is renamed."))
+                    gui::setClipboardText(groupId(gp).c_str());
+                if (ui::menuItem(tb::FileCode, "Group Script", nullptr, false,
+                                 "Open the group's own Lua script in the Code view, made the first time: it runs for everything in the group "
+                                 "(models.inGroup lists them, groups inside included).")) {
+                    const std::string file = attachGroupScript(gp);
+                    if (auto* sm = m_app->getModule<ScriptModule>(); sm && !file.empty()) openCode((std::filesystem::path(sm->gameFolder()) / file).string());
+                }
+            }
             // A group of models: save it as one prefab (a scene of its own, to place again or put in other prefabs).
             if (!item && n.folder && models)
                 if (const std::string prefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/"; path.rfind(prefix, 0) == 0) {

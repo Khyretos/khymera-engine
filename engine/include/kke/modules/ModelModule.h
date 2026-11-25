@@ -396,6 +396,11 @@ public:
     // it in code (setGroup, Lua models.group) and the editor's "Put in group".
     void setGroup(InstanceId instance, std::string group);
     const std::string& group(InstanceId instance) const;
+    // A name for one instance ("Big oak"; "" takes it off): the editor's Scene tree shows it instead of the file's name.
+    void setName(InstanceId instance, std::string name);
+    const std::string& name(InstanceId instance) const;
+    // Every instance whose group is `group` or inside it ("Town" holds "Town/Shop 3").
+    std::vector<InstanceId> inGroup(const std::string& group) const;
     // The module whose code spawned it ("ShowcaseModule"), so the editor can
     // say who made a model no script placed. Dev builds only ("" otherwise,
     // and for one spawned outside any module call).
@@ -842,6 +847,7 @@ private:
     std::unordered_map<ModelId, std::unique_ptr<LoadedModel>> m_models;
     std::unordered_map<InstanceId, Instance> m_instances;
     std::unordered_map<InstanceId, std::string> m_groups; // setGroup: only the instances that have one
+    std::unordered_map<InstanceId, std::string> m_names;  // setName: the same
     std::unordered_map<InstanceId, const char*> m_spawnedBy; // Module::name() (a literal), dev builds
     std::vector<InstanceId> m_noPointShadow; // setPointShadowCaster(false)
     ModelId m_nextModel = 1;

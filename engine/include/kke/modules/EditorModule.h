@@ -725,6 +725,20 @@ private:
     // Files a model under a group in the scene tree (ModelModule::setGroup), one
     // undo step; for a model a script placed it is kept by Save.
     void setModelGroup(uint32_t instance, const std::string& group);
+    // The Scene tree's own names and groups (Kees 2026-11-24): F2 or double-click renames, groups get an id, an icon
+    // and a script. Each is one undo step; Save keeps them in editor_placed.json for models a script or the editor placed.
+    void setModelName(uint32_t instance, const std::string& name);
+    void renameGroup(const std::string& from, const std::string& to);
+    void setGroupIcon(const std::string& path, const std::string& icon);
+    std::string groupId(const std::string& path);           // made on first use: 16 hex digits that stay when it is renamed
+    std::string attachGroupScript(const std::string& path); // makes scripts/group_<name>.lua if needed; its path in the game
+    void startRename(const Item* item, const std::string& groupPath, const std::string& now);
+    Item m_renameItem{};
+    bool m_renaming = false;
+    bool m_treeFocused = false; // the Scene tree has the keyboard: F2 renames instead of hiding the editor
+    bool m_renameFocus = false;
+    std::string m_renameGroup; // a group being renamed ("" : an item)
+    char m_renameBuf[128] = {};
     // The padlock beside the eye: a locked model or light stays where it is
     // (no pick in the view, no handles); one undo step, kept by Save.
     // lockKey is "" for what can't be locked (bodies, effects, a model no script or editor placed).
