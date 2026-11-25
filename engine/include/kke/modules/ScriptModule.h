@@ -445,6 +445,8 @@ public:
     std::string uiFile(const std::string& path) const;
     // Loads every script file again (the live reload).
     void reloadAll();
+    /// Reads the scene file (editor_placed.json) and things.json again if they changed on disk, now: things the file lost go away and things it has again appear. The editor calls it after History put a file back, because a paused game does not poll.
+    void syncDataFiles() { reloadChangedData(); }
     // The scripts that show this RML file (ui.load), run again so their pages are made anew from it: the Code view
     // saves a page and the game shows the change (task 222). How many scripts ran again.
     int reloadScriptsShowing(const std::string& rmlFile);

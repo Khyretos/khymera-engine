@@ -10,6 +10,7 @@
 #include "EditorCode.h"
 #include "EditorWindows.h"
 #include "kke/Application.h"
+#include "kke/AssetIds.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
@@ -66,6 +67,28 @@ std::string niceTime(std::string t) {
         if (c == 'T') c = ' ';
     if (!t.empty() && t.back() == 'Z') t.pop_back();
     return t;
+}
+
+// The id files Fix ids can touch: every .meta beside an asset and the small files of .kke (not its snapshots), by path and text.
+using FileTexts = std::map<std::string, std::string>;
+
+FileTexts idFilesOf(const fs::path& folder) {
+    FileTexts out;
+    std::error_code ec;
+    for (fs::recursive_directory_iterator it(folder, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string name = it->path().filename().string();
+        if (it->is_directory(ec)) {
+            if (name == "snapshots" || (name != ".kke" && assetids::skipFolder(name))) it.disable_recursion_pending();
+            continue;
+        }
+        const std::string rel = fs::relative(it->path(), folder, ec).generic_string();
+        const bool meta = name.size() > 5 && name.compare(name.size() - 5, 5, ".meta") == 0;
+        if (!meta && rel.rfind(".kke/", 0) != 0) continue;
+        if (!it->is_regular_file(ec) || fs::file_size(it->path(), ec) > 256 * 1024) continue;
+        std::string text;
+        if (readText(it->path(), text)) out[rel] = text;
+    }
+    return out;
 }
 
 struct HealthState {
@@ -143,8 +166,8 @@ void EditorModule::healthPanel() {
 
     if (ui::button(tb::Refresh, "Check again", "Look over the project folder again (reads only, changes nothing).")) run(false);
     gui::sameLine();
-    if (ui::button(tb::Wand, "Fix ids", "Give every asset that has no id its id file (a .meta beside it) and the project its id. Nothing else changes."))
-        run(true);
+    if (ui::button(tb::Wand, "Fix ids", "Give every asset that has no id its id file (a .meta beside it) and the project its id. Nothing else changes. One Undo takes it all back."))
+        fixProjectIds();
     gui::sameLine();
     if (ui::button(tb::FileText, "Open report", "Open the written report (.kke/health.md) in the Code tab.")) {
         const fs::path md = project::kkeDir(folder) / "health.md";
@@ -389,6 +412,42 @@ void EditorModule::historyPanel() {
     gui::end();
 }
 
+// Fix ids: the ids written, as one undo step.
+void EditorModule::fixProjectIds() {
+    const std::string folder = folderOf(m_app);
+    if (folder.empty()) return;
+    HealthState& h = health();
+    {
+        const FileTexts before = idFilesOf(folder);
+        project::HealthOptions options;
+        options.fix = true;
+        h.report = project::analyze(folder, options);
+        std::stable_sort(h.report.findings.begin(), h.report.findings.end(), [](const Diagnostic& x, const Diagnostic& y) { return int(x.severity) < int(y.severity); });
+        h.folder = folder;
+        h.have = true;
+        const FileTexts after = idFilesOf(folder);
+        size_t changed = 0;
+        for (const auto& [rel, text] : after) {
+            const auto was = before.find(rel);
+            if (was == before.end() || was->second != text) ++changed;
+        }
+        if (changed > 0) {
+            // history.jsonl and the registry grow as a side effect; the undo restores the id files only
+            auto put = [folder](const FileTexts& from, const FileTexts& other) {
+                for (const auto& [rel, text] : from) writeText(fs::path(folder) / rel, text);
+                for (const auto& [rel, text] : other) { // made by the fix: not in the state we go back to
+                    if (from.count(rel)) continue;
+                    std::error_code ec;
+                    fs::remove(fs::path(folder) / rel, ec);
+                }
+                health().have = false; // the panel reads the folder again
+            };
+            m_undo.push({ "Fix ids", [put, before, after] { put(before, after); }, [put, before, after] { put(after, before); } });
+            m_status = "Gave " + std::to_string(changed) + " file(s) their id. Edit > Undo takes them all back in one step.";
+        }
+    }
+}
+
 // Steps for KKE_EDITOR_RUN (pictures and tests): "health.open=H030" does what a click on the first finding with that code does;
 // "history.file=scripts/main.lua" picks the file; "history.restore=1" restores its second newest kept version (0 = newest);
 // "history.point=name" saves a restore point, "history.restorepoint=0" puts the project back to the newest one, "history.bringback=0" brings the
@@ -396,6 +455,10 @@ void EditorModule::historyPanel() {
 bool EditorModule::projectStep(const std::string& id) {
     const std::string folder = folderOf(m_app);
     if (folder.empty()) return false;
+    if (id == "health.fixids") {
+        fixProjectIds();
+        return true;
+    }
     if (id.rfind("health.open=", 0) == 0) {
         HealthState& h = health();
         if (!h.have || h.folder != folder) {
@@ -461,16 +524,25 @@ bool EditorModule::restoreVersion(const project::snapshots::Version& v) {
         return false;
     }
     const std::string rel = v.path;
-    auto put = [folder, rel](const std::string& text, const char* why2) {
+    syncSceneFiles();
+    auto put = [this, folder, rel](const std::string& text, const char* why2) {
         const fs::path f = fs::path(folder) / rel;
         project::snapshots::keep(folder, rel, why2);
         writeText(f, text);
+        syncSceneFiles();
     };
     m_undo.push({ "Restore " + rel, [put, before] { put(before, "before undo restore"); }, [put, after] { put(after, "before redo restore"); } });
     m_status = "Restored " + rel + " to the version of " + niceTime(v.time) + ". Edit > Undo puts the newer text back.";
     return true;
 }
 
+
+// The scene file was written by History: the scene shows it now (a paused game does not poll the disk by itself).
+void EditorModule::syncSceneFiles() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    log::get("Editor")->info("History wrote a scene file: {}", scripts ? "the scene reads it now" : "this project has no scripts module");
+    if (scripts) scripts->syncDataFiles();
+}
 
 // One thing back into a JSON file = one undo step.
 bool EditorModule::restoreThing(const std::string& relative, const std::string& pointer) {
@@ -484,9 +556,11 @@ bool EditorModule::restoreThing(const std::string& relative, const std::string& 
         return false;
     }
     readText(file, after);
-    auto put = [folder, relative](const std::string& text, const char* why2) {
+    syncSceneFiles();
+    auto put = [this, folder, relative](const std::string& text, const char* why2) {
         project::snapshots::keep(folder, relative, why2);
         writeText(fs::path(folder) / relative, text);
+        syncSceneFiles();
     };
     m_undo.push({ "Bring back " + pointer, [put, before] { put(before, "before undo bring back"); }, [put, after] { put(after, "before redo bring back"); } });
     m_status = "Brought " + pointer + " back into " + relative + ". Edit > Undo takes it out again.";
@@ -520,7 +594,8 @@ bool EditorModule::restoreProjectPoint(const std::string& pointId) {
         std::string text;
         if (readText(fs::path(folder) / f, text)) after[f] = text;
     }
-    auto apply = [folder, files](const std::map<std::string, std::string>& state) {
+    syncSceneFiles();
+    auto apply = [this, folder, files](const std::map<std::string, std::string>& state) {
         for (const std::string& f : files) {
             const fs::path p = fs::path(folder) / f;
             const auto it = state.find(f);
@@ -532,6 +607,7 @@ bool EditorModule::restoreProjectPoint(const std::string& pointId) {
                 writeText(p, it->second);
             }
         }
+        syncSceneFiles();
     };
     m_undo.push({ "Restore point", [apply, before] { apply(before); }, [apply, after] { apply(after); } });
     m_status = "Put " + std::to_string(n) + " file(s) back to the restore point. Edit > Undo puts them back as they were.";

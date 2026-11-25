@@ -86,7 +86,7 @@ place: `kke/EngineName.h`.
   files made since stay).
 - For pictures and tests: `KKE_EDITOR_RUN=health.open=H030` (what a click on the first H030 does),
   `history.file=scripts/a.lua`, `history.restore=0` (0 is the newest kept version), `history.point=name`,
-  `history.restorepoint=0` (0 is the newest point), `history.bringback=0` (the first thing the picked file lost).
+  `history.restorepoint=0` (0 is the newest point), `history.bringback=0` (the first thing the picked file lost), `health.fixids` (the Fix ids button: one undo step).
 - `kke_registry keep <project> <file> [why]` keeps a version from a terminal.
 
 ## Not done yet

@@ -227,12 +227,12 @@ std::vector<LostPart> lostParts(const fs::path& dir, const std::string& relative
         for (const auto& [section, body] : then.items()) {
             if (!body.is_object()) continue;
             for (const auto& [key, part] : body.items()) {
-                if (!part.is_object()) continue;
+                (void)part; // a placed thing is an object in one section and a plain string in another ("added")
                 const std::string pointer = "/" + section + "/" + key;
-                if (seen.count(pointer)) continue;
+                if (seen.count(key)) continue; // one thing = one row, whatever sections hold it
                 const bool there = now.contains(section) && now[section].is_object() && now[section].contains(key);
                 if (there) continue;
-                seen.insert(pointer);
+                seen.insert(key);
                 out.push_back({ pointer, it->time });
                 if (out.size() >= limit) break;
             }
@@ -264,6 +264,13 @@ bool restorePart(const fs::path& dir, const std::string& relative, const std::st
         keep(dir, relative, "before restore");
         if (!now.contains(section) || !now[section].is_object()) now[section] = nlohmann::json::object();
         now[section][key] = then[section][key];
+        // the same key in the other sections ("models", "added", "ids" of editor_placed.json) is the same thing
+        for (const auto& [other, body] : then.items()) {
+            if (other == section || !body.is_object() || !body.contains(key)) continue;
+            if (now.contains(other) && now[other].is_object() && now[other].contains(key)) continue;
+            if (!now.contains(other) || !now[other].is_object()) now[other] = nlohmann::json::object();
+            now[other][key] = body[key];
+        }
         if (!writeAtomic(dir / relative, now.dump(2) + "\n")) return fail("cannot write " + relative);
         logEvent(dir, "part.restored", { { "path", relative }, { "pointer", pointer }, { "from", it->time } });
         return true;

@@ -119,3 +119,27 @@ TEST_F(GameManifestTest, NonArrayTagsAreIgnoredNotCrashed) {
     kke::GameManifest manifest = kke::loadGameManifest(root.string());
     EXPECT_TRUE(manifest.tags.empty());
 }
+
+// 148b: a game's own defaults for the player's settings (game.json "settings"): between the hardware target's and the player's.
+#include "kke/EngineSettings.h"
+
+TEST_F(GameManifestTest, TheGamesOwnSettingsSitBetweenTheTargetsAndThePlayers) {
+    writeGameJson(R"({"id": "com.test.s", "title": "S", "settings": {"graphics": {"msaa": 2}, "performance": {"dynamicResolution": true}}})");
+    const kke::GameManifest manifest = kke::loadGameManifest(root.string());
+    ASSERT_FALSE(manifest.settingsJson.empty());
+    const kke::EngineSettings target; // the engine's own defaults stand for the hardware target here
+    ASSERT_EQ(target.graphics.msaa, 4);
+    const kke::EngineSettings game = kke::settingsFromJson(manifest.settingsJson, target);
+    EXPECT_EQ(game.graphics.msaa, 2) << "the game's default";
+    EXPECT_TRUE(game.performance.dynamicResolution);
+    EXPECT_EQ(game.graphics.shadowResolution, target.graphics.shadowResolution) << "what it does not say stays as the target has it";
+    // the player's saved file wins over the game's default: settingsFromJson with the game's settings as the defaults
+    const kke::EngineSettings player = kke::settingsFromJson(R"({"graphics": {"msaa": 8}})", game);
+    EXPECT_EQ(player.graphics.msaa, 8);
+    EXPECT_TRUE(player.performance.dynamicResolution) << "and what the file leaves out keeps the game's default";
+}
+
+TEST_F(GameManifestTest, NoSettingsMeansNone) {
+    writeGameJson(R"({"id": "com.test.n", "title": "N", "settings": "nope"})");
+    EXPECT_TRUE(kke::loadGameManifest(root.string()).settingsJson.empty());
+}

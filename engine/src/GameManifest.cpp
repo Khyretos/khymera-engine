@@ -53,6 +53,7 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
             if (tag.is_string()) manifest.tags.push_back(tag.get<std::string>());
         }
     }
+    if (json.contains("settings") && json["settings"].is_object()) manifest.settingsJson = json["settings"].dump();
     if (json.contains("packs") && json["packs"].is_array()) {
         manifest.packsListed = true;
         for (const auto& pack : json["packs"])

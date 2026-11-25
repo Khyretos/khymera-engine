@@ -688,6 +688,8 @@ void ScriptModule::reloadChangedData() {
             log::get(name())->warn("scene file changed but not used: {}", why);
             return;
         }
+        std::vector<std::string> before; // the editor-placed things that stood until now
+        for (const auto& [key, asset] : m_placed.added) before.push_back(key);
         m_placed = std::move(fresh);
         if (m_placed.hasWires) {
             WireSet wires;
@@ -696,6 +698,17 @@ void ScriptModule::reloadChangedData() {
         }
         // The scripts put the placed models down again with the new edits.
         for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
+        // Things the file no longer has go, things it has now (a restored one) come: the History panel's Bring back and Put the project back.
+        for (const std::string& key : before)
+            if (!m_placed.added.count(key)) removeEditorModel(key);
+        const std::map<std::string, std::string> added = m_placed.added;
+        for (const auto& [key, asset] : added) {
+            if (placedInstance(key)) continue;
+            const auto at = m_placed.models.find(key);
+            std::string addWhy;
+            if (!addEditorModel(key, asset, at != m_placed.models.end() ? at->second : PlacedOverride{}, &addWhy))
+                log::get(name())->warn("editor-placed model {} ({}) not placed: {}", key, asset, addWhy);
+        }
         log::get(name())->info("scene file reloaded: {} placed model(s), {} wire(s)", m_placed.models.size(), m_placed.wires.size());
     }
     // A level a script built from was saved (the editor's Level panel): the scripts build it again (Chaos Buddies gap 11).

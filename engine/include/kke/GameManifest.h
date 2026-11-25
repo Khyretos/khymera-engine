@@ -31,6 +31,10 @@ struct GameManifest {
     // The names of the collision layers (RigidWorld::BodyDesc::layers): bit 0 is the first name. Not listed: one layer,
     // "Default". Set in the editor's Project settings; prefabs and physics.box{layers = ...} use the names.
     std::vector<std::string> collisionLayers;
+    // The game's own defaults for the player's settings (game.json "settings": {"graphics": {"msaa": 2}, ...}, the same shape as
+    // settings.json), as JSON text; "" when it has none. They sit between the hardware target's defaults and what the player saved:
+    // a saved setting and an environment variable (KKE_MSAA) win.
+    std::string settingsJson;
     std::string mood; // the look it starts with (assets/moods/<mood>.yaml: "studio", "playful"), "" for the program's own
     // Whether the program should run module `name`: listed in "modules", or no list at all.
     bool wants(const std::string& name) const;

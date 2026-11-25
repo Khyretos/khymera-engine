@@ -965,6 +965,9 @@ public:
     // budget. The budget is the frame limit, or the refresh interval of the window's monitor with vsync on; with neither
     // (uncapped, as the benchmarks run) nothing changes. Off by default; the player's "Keep the frame rate" setting and
     // KKE_DYNRES=1 (0 forces off) turn it on at start, a game can ask for it here.
+    // The profiler's "gpu: <pass>" zone for a name (made on first use): a module splits its own GPU time with
+    // `Renderer::GpuZone zone(renderer(), app.gpuZoneId("models: depth prepass"))`; it shows in the benchmark report's gpu_passes.
+    uint32_t gpuZoneId(const char* pass);
     void setDynamicResolution(bool on);
     bool dynamicResolution() const { return m_dynamicResolution; } // Keep the frame rate (dynamic resolution) is on
 
@@ -973,8 +976,8 @@ public:
     // or the recognised device. Its settings are the defaults a missing
     // settings.json key falls back to.
     const HardwareTarget& hardwareTarget() const { return *m_target.target; }
-    // The default settings for this machine's hardware target.
-    EngineSettings targetDefaultSettings() const { return settingsForTarget(*m_target.target); }
+    // The default settings for this machine's hardware target, with the game's own game.json "settings" over them.
+    EngineSettings targetDefaultSettings() const;
 
     // What kind of screen the menus are made for (kke/UiProfile.h): phone,
     // desktop or console, from the hardware target or KKE_UI_PROFILE.
@@ -1150,8 +1153,6 @@ private:
     void safeInvoke(Module* m, const char* stage, const std::function<void()>& fn);
     std::unordered_map<uint32_t, uint32_t> m_gpuZoneIds; // a module call's profiler id -> its "gpu: " zone id
     std::unordered_map<const char*, uint32_t> m_gpuPassIds; // an engine pass (a literal) -> its "gpu: " zone id
-    // The profiler's GPU zone id for an engine pass, made on first use.
-    uint32_t gpuZoneId(const char* pass);
 
     Window m_window;
     BackendPtr<VulkanRenderer> m_renderer; // created after window, needs it for the surface
@@ -1388,6 +1389,7 @@ private:
     TargetChoice m_target;
     UiProfile m_uiProfile = UiProfile::Desktop;
     float m_effectiveLimit = 0.0f;
+    std::string m_gameSettingsJson;   // the game.json "settings" overlay (GameManifest::settingsJson), read at startup
     bool m_dynamicResolution = false;
     DynamicResolution m_dynResolution;
     float m_dynRefreshHz = 0.0f;       // the window's monitor, read again every second or so

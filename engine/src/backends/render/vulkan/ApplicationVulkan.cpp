@@ -57,6 +57,8 @@
 #include "kke/Localization.h"
 #include "kke/Printf.h"
 #include "kke/Profiler.h"
+#include "kke/GameManifest.h"
+#include "kke/modules/ScriptModule.h"
 #include "QueueWait.h"
 #include "UploadQueue.h"
 #include "RayScene.h"
@@ -148,6 +150,14 @@ bool Application::startVulkan(const std::string& title) {
     m_device = m_gpu.get();
     m_commandList = std::make_unique<rhi::VulkanCommandList>();
     if (headset) addModule<XrModule>(std::move(headset));
+    {
+        // The game's own defaults (game.json "settings"): the hardware target's defaults are changed by them, the player's saved
+        // settings and KKE_MSAA and the like are applied over that.
+        std::string folder;
+        if (const ScriptModule* scripts = getModule<ScriptModule>()) folder = scripts->gameFolder();
+        m_gameSettingsJson = currentProjectManifest(folder).settingsJson;
+        if (!m_gameSettingsJson.empty()) log::get("Application")->info("game defaults from game.json: {}", m_gameSettingsJson);
+    }
     {
         // A CPU-only Vulkan device draws every pixel and triangle on the CPU:
         // the automatic target moves to software-gpu (kke/HardwareTarget.h),
@@ -1422,6 +1432,18 @@ void Application::setReflections(Reflections mode) {
     // Kke and classic trace rays only where the device can; screen space works everywhere.
     updateSceneDepthReadable();
     if (m_reflections == Reflections::Off && m_reflectionPass) m_reflectionPass->invalidate();
+}
+
+EngineSettings Application::targetDefaultSettings() const {
+    EngineSettings s = settingsForTarget(*m_target.target);
+    if (!m_gameSettingsJson.empty()) {
+        try {
+            s = settingsFromJson(m_gameSettingsJson, s);
+        } catch (const std::exception& e) {
+            log::get("Application")->warn("game.json \"settings\" ignored: {}", e.what());
+        }
+    }
+    return s;
 }
 
 void Application::setDynamicResolution(bool on) {

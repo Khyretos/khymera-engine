@@ -483,7 +483,7 @@ bool EditorModule::runCommand(const std::string& id) {
         ui::point(arg.substr(0, bar).c_str(), bar == std::string::npos ? "" : arg.substr(bar + 1).c_str());
         return true;
     }
-    if (id.rfind("health.open=", 0) == 0 || id.rfind("history.", 0) == 0) return projectStep(id);
+    if (id.rfind("health.open=", 0) == 0 || id == "health.fixids" || id.rfind("history.", 0) == 0) return projectStep(id);
     if (id.rfind("graph.addvar=", 0) == 0 || id.rfind("graph.newblock=", 0) == 0 || id.rfind("graph.addpin=", 0) == 0) return graphStep(id);
     // "select=crate": picks the first scene thing with those words in its name (as the live link's select).
     if (id.rfind("select=", 0) == 0) return select(id.substr(7));

@@ -663,6 +663,8 @@ private:
     bool restoreVersion(const project::snapshots::Version& v);
     /// Brings one thing the file had (a placed model, a light) back into it; one undo step (History panel, task 233).
     bool restoreThing(const std::string& relative, const std::string& pointer);
+    void syncSceneFiles();
+    void fixProjectIds();
     /// Puts the project's text files back to a saved restore point; one undo step.
     bool restoreProjectPoint(const std::string& pointId);
     // The file open in the Code tab ('' when none).

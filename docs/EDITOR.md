@@ -57,6 +57,11 @@ platform and the renderer are found by themselves.
   own files are never overwritten. A kit writes the game's `game.json`
   `"modules"` (no `"Player"`: no 3D character) and `"packs"` (an empty list:
   the game reads no shared asset packs, only its own folder).
+  A game can also give its own defaults for the player's settings in `game.json`
+  `"settings"` (the shape of `settings.json`, e.g. `{"graphics": {"msaa": 2}}`).
+  They replace the hardware target's defaults for that game; what the player
+  saved and `KKE_MSAA` still win. The crowd demo uses it (MSAA 2 and "Keep the
+  frame rate").
 - **Open folder...** (top right): any game's folder on this computer (the
   folder with its `game.json`).
 

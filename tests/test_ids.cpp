@@ -366,6 +366,23 @@ TEST(ProjectHistory, APointPutsBackChangedAndMissingFiles) {
     EXPECT_TRUE(fs::exists(t.dir / "c.lua")) << "files made since stay";
 }
 
+TEST(ProjectHistory, AThingKeptInSeveralSectionsComesBackWholeAsOneRow) {
+    TempProject t("hist_linked");
+    const fs::path file = t.dir / "scripts/editor_placed.json";
+    put(file, R"({"added":{"editor#2":"prefab:sphere"},"ids":{"editor#2":"u-2"},"models":{"editor#2":{"pos":[1,0,2]}}})");
+    ASSERT_TRUE(project::snapshots::keep(t.dir, "scripts/editor_placed.json", "before save"));
+    put(file, R"({"added":{},"ids":{},"models":{}})");
+    const auto lost = project::snapshots::lostParts(t.dir, "scripts/editor_placed.json");
+    ASSERT_EQ(lost.size(), 1u) << "one thing is one row";
+    std::string why;
+    ASSERT_TRUE(project::snapshots::restorePart(t.dir, "scripts/editor_placed.json", lost.front().pointer, &why)) << why;
+    std::ifstream in(file);
+    const nlohmann::json now = nlohmann::json::parse(in);
+    EXPECT_EQ(now["added"]["editor#2"], "prefab:sphere");
+    EXPECT_EQ(now["ids"]["editor#2"], "u-2");
+    EXPECT_EQ(now["models"]["editor#2"]["pos"][2], 2);
+}
+
 TEST(ProjectHistory, OneDeletedThingComesBackAndTheRestStays) {
     TempProject t("hist_part");
     const fs::path file = t.dir / "scripts/editor_placed.json";
