@@ -112,9 +112,11 @@ if mode == "hammer" then
       print("proof hammer: walking up to the wall with a sledgehammer")
       -- KKE_OPTION_VIEW=first: filmed from the eyes (TASKS 1.52, the crosshair stays on the aimed spot)
       if kke.option and kke.option("view") == "first" then player.view("first", 0) end
+    elseif step == 1 and kke.option and kke.option("equipfirst") == "1" and now < 2.5 then
+      -- KKE_OPTION_EQUIPFIRST=1 (TASKS 1.42): stand while the sledge comes up (taken out), then run
     elseif step == 1 then
       player.steer(out * -1)
-      if (player.position() - spot):length() < 0.4 or now > 3.5 then
+      if (player.position() - spot):length() < 0.4 or now > (kke.option and kke.option("equipfirst") == "1" and 5 or 3.5) then
         player.steer(nil)
         step, nextSwing = 2, kke.time() + 0.6
       end
