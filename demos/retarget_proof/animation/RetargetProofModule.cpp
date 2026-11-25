@@ -30,6 +30,12 @@ bool isModelFile(const fs::path& p) {
     return e == ".fbx" || e == ".glb" || e == ".gltf";
 }
 
+kke::ModelLoadOptions clipFiles() {
+    kke::ModelLoadOptions o;
+    o.allowNoMeshes = true; // an animation-only file is a clip file, not a broken model
+    return o;
+}
+
 // Model files in a folder (up to three deep), sorted, so the same one is picked every run.
 std::vector<std::string> modelFilesIn(const std::string& folder) {
     std::vector<std::string> out;
@@ -94,7 +100,7 @@ void RetargetProofModule::build() {
             // The first model under assets/animations/synty that has a skeleton and a mesh.
             const std::string dir = kke::findAssetFile("assets/animations", "synty", { "KKE_ANIMATIONS_DIR" }, exe);
             for (const std::string& f : modelFilesIn(dir)) {
-                const kke::ModelModule::ModelId id = m_models->load(f);
+                const kke::ModelModule::ModelId id = m_models->load(f, clipFiles()); // clip files live here too
                 const kke::ModelData* d = id ? m_models->model(id) : nullptr;
                 if (d && d->bones.size() > 20 && !d->meshes.empty()) { s = f; break; }
             }
@@ -114,13 +120,14 @@ void RetargetProofModule::build() {
         if (ual.empty()) { ual = kke::findAnimationFile("UAL1_Standard.fbx", exe); label = "UAL1 (UAL2 not found)"; }
         if (ual.empty()) m_missing.push_back("UAL2 (assets/animations/UAL2.fbx)");
         else packs.push_back({ label, ual });
+        // A pack's clip files may hold a skeleton and takes only (Mixamo's usual download): they load too.
         for (auto [label, folder, env] : { std::tuple<const char*, const char*, const char*>{ "Mixamo", "mixamo", "KKE_PROOF_MIXAMO" },
                                            { "Mesh2Motion", "mesh2motion", "KKE_PROOF_M2M" } }) {
             std::string f = fileOr(env, std::string());
             if (f.empty()) {
                 const std::string dir = kke::findAssetFile("assets/animations", folder, { "KKE_ANIMATIONS_DIR" }, exe);
                 for (const std::string& c : modelFilesIn(dir)) {
-                    const kke::ModelModule::ModelId id = m_models->load(c);
+                    const kke::ModelModule::ModelId id = m_models->load(c, clipFiles());
                     const kke::ModelData* d = id ? m_models->model(id) : nullptr;
                     if (d && !d->animations.empty() && d->bones.size() > 15) { f = c; break; }
                 }
@@ -133,7 +140,7 @@ void RetargetProofModule::build() {
     constexpr float kColumn = 3.2f, kRowGap = 3.2f;
     const float columns = static_cast<float>(m_bodyNames.size());
     for (size_t r = 0; r < packs.size(); ++r) {
-        const kke::ModelModule::ModelId id = m_models->load(packs[r].file);
+        const kke::ModelModule::ModelId id = m_models->load(packs[r].file, clipFiles());
         const kke::ModelData* src = id ? m_models->model(id) : nullptr;
         if (!src || src->animations.empty()) {
             m_missing.push_back(packs[r].label + " (" + packs[r].file + " has no clips)");
@@ -177,7 +184,11 @@ void RetargetProofModule::build() {
         }
         m_rows.push_back(std::move(row));
     }
-    for (const std::string& m : m_missing) log->warn("not found: {}", m);
+    // A sent copy holds the packs its maker had, and its panel lists the rest: only a run from the engine can fix it.
+    for (const std::string& m : m_missing) {
+        if (kke::isExportedGame()) log->info("not found: {}", m);
+        else log->warn("not found: {}", m);
+    }
 }
 
 void RetargetProofModule::update(const kke::UpdateContext& ctx) {
