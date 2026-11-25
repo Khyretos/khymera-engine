@@ -3418,8 +3418,8 @@ void EditorModule::settingsPage() {
                     : f == 120.0f ? "Sets the budget to 120 frames a second (8.3 ms each): use it when your game is for fast screens."
                                   : "Sets the budget to 144 frames a second (6.9 ms each): use it when your game is for gaming monitors.");
         }
-        row("Layout", "Where every panel sits and how big it is. The editor remembers it next to the game (imgui.ini). You can save named "
-                      "layouts in View > Layout.",
+        row("Layout", "Where every panel sits and how big it is. The editor remembers it for you (layout.ini in your settings folder, "
+                      "the same for every game). You can save named layouts in View > Layout.",
             "Reset it when a panel got lost, closed or dragged somewhere you can't find.",
             "The layout the editor starts with, the one the manual's pictures show.");
         if (ui::button(tb::LayoutColumns, "Reset layout", "Puts every panel back where it was when the editor first started. Your games and "

@@ -231,6 +231,18 @@ std::filesystem::path prefsPath() {
     return dir.empty() ? dir : dir / "prefs.json";
 }
 
+std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const std::filesystem::path& programLayout) {
+    if (userFolder.empty()) return {};
+    const std::filesystem::path mine = userFolder / "layout.ini";
+    std::error_code ec;
+    if (!std::filesystem::exists(mine, ec) && !programLayout.empty() && std::filesystem::is_regular_file(programLayout, ec)) {
+        std::filesystem::create_directories(userFolder, ec);
+        std::filesystem::copy_file(programLayout, mine, ec);
+        if (ec) log::get("Editor")->info("layout: started without {} ({})", programLayout.string(), ec.message());
+    }
+    return mine;
+}
+
 Prefs loadPrefs() {
     Prefs p;
     const std::filesystem::path path = prefsPath();

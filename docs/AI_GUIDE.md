@@ -267,9 +267,11 @@ This runs against Mesa's `lavapipe` software Vulkan device — no real GPU
 needed, which is exactly why it's usable inside a sandboxed AI coding
 session. Use `xdotool` (see docs/HISTORY.md) to simulate mouse
 input for interactive features, and `import -window root` (ImageMagick)
-to capture a screenshot for visual verification. A stale `imgui.ini` in
-the run directory will silently override window positions/collapsed state
-between runs — delete it before re-testing UI layout changes.
+to capture a screenshot for visual verification. The panel layout is kept
+per user (`layout.ini` in the editor's settings folder, under XDG_DATA_HOME
+on Linux) and silently overrides window positions/collapsed state between
+runs: test UI layout changes with a fresh XDG_DATA_HOME (and no
+`runtime/imgui.ini`, which a first run copies in as its starting layout).
 
 ## On being one of possibly several AI contributors
 

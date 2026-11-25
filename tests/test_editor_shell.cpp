@@ -12,6 +12,9 @@
 
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <thread>
 #include <vector>
@@ -333,4 +336,27 @@ TEST(EditorShell, BlueprintLayoutIsNotKept) {
     EXPECT_FALSE(back.blueprint);
     ASSERT_TRUE(kke::editor::Prefs::fromJson("{\"blueprint\": true}", back));
     EXPECT_FALSE(back.blueprint);
+}
+
+TEST(EditorShell, TheLayoutIsKeptPerUserAndStartsFromTheProgramsOne) {
+    // The layout was imgui.ini next to the program: shared by every user of the PC, and not writable in an install.
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "kke_layout_test";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    std::filesystem::create_directories(root / "program", ec);
+    { std::ofstream(root / "program" / "imgui.ini") << "[Window][Scene]\nPos=1,2\n"; }
+    const std::filesystem::path mine = kke::editor::layoutPath(root / "user", root / "program" / "imgui.ini");
+    EXPECT_EQ(mine, root / "user" / "layout.ini");
+    std::ifstream seeded(mine);
+    const std::string text((std::istreambuf_iterator<char>(seeded)), std::istreambuf_iterator<char>());
+    EXPECT_EQ(text, "[Window][Scene]\nPos=1,2\n") << "the first run starts from the program's layout";
+    { std::ofstream(mine) << "[Window][Scene]\nPos=5,6\n"; }
+    { std::ofstream(root / "program" / "imgui.ini") << "[Window][Scene]\nPos=9,9\n"; }
+    kke::editor::layoutPath(root / "user", root / "program" / "imgui.ini");
+    std::ifstream kept(mine);
+    const std::string after((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
+    EXPECT_EQ(after, "[Window][Scene]\nPos=5,6\n") << "after that it is the user's own";
+    EXPECT_TRUE(kke::editor::layoutPath({}, root / "program" / "imgui.ini").empty());
+    EXPECT_EQ(kke::editor::layoutPath(root / "other", root / "none.ini"), root / "other" / "layout.ini") << "no program layout: ImGui's default";
+    std::filesystem::remove_all(root, ec);
 }

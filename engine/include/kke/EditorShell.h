@@ -98,6 +98,10 @@ float panelShare(float pixels, float total);
 
 // The file the preferences live in ("" when SDL has no settings folder).
 std::filesystem::path prefsPath();
+// Where the panel layout is kept: layout.ini in this user's settings folder `userFolder` (not imgui.ini next to the
+// program, which an install may not let anyone write and every user of the PC shared). The first time, a layout the
+// program folder has (`programLayout`, an older run's imgui.ini) is copied there to start from. "" with no folder.
+std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const std::filesystem::path& programLayout);
 // Reads prefs.json; defaults when it is missing or broken (a broken file is logged).
 Prefs loadPrefs();
 bool savePrefs(const Prefs& prefs);

@@ -10,6 +10,7 @@
 #include "kke/Window.h"
 #include "kke/Gui.h"
 #include "kke/Texture.h"
+#include "kke/UserData.h"
 #include "kke/InputEvent.h"
 #include "kke/Platform.h"
 #include "ImGuiTypes.h"
@@ -19,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -44,8 +46,22 @@ void setupContext(Window& window, bool targetEncoded) {
 #endif
     ImGuiIO& io = ImGui::GetIO();
     // Dockable, tabbed panels (ED4): drag a panel's title onto another or
-    // onto a screen edge. The layout is saved in imgui.ini next to the
-    // game; named layouts are the editor's (EditorModule).
+    // onto a screen edge. The layout is saved in this user's settings folder
+    // (editor::layoutPath; it was imgui.ini next to the program, shared by
+    // everyone and not writable in an install); named layouts are the
+    // editor's (EditorModule).
+#if !defined(__ANDROID__)
+    {
+        static std::string layoutFile; // ImGui keeps the pointer for the context's life
+        const std::string folder = userDataFolder("editor");
+        const std::filesystem::path path = editor::layoutPath(folder.empty() ? std::filesystem::path() : std::filesystem::path(folder),
+                                                              std::filesystem::path("imgui.ini"));
+        if (!path.empty()) {
+            layoutFile = path.string();
+            io.IniFilename = layoutFile.c_str();
+        }
+    }
+#endif
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.ConfigWindowsMoveFromTitleBarOnly = true;
 
