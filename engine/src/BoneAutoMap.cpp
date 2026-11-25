@@ -21,6 +21,26 @@ std::vector<glm::vec3> restPositions(const ModelData& model) {
     return out;
 }
 
+// The built-in slot names paired with this profile's, by position: pelvis, each spine and neck bone, head, each limb bone per side.
+// Empty when the profile uses the built-in names (nothing to translate).
+std::vector<std::pair<std::string, std::string>> slotPairs(const RigProfile& profile) {
+    const RigProfile base;
+    std::vector<std::pair<std::string, std::string>> out;
+    auto add = [&](const std::string& builtin, const std::string& own) {
+        if (builtin != own) out.emplace_back(builtin, own);
+    };
+    add(base.pelvis, profile.pelvis);
+    for (size_t i = 0; i < base.spine.size() && i < profile.spine.size(); ++i) add(base.spine[i], profile.spine[i]);
+    for (size_t i = 0; i < base.neck.size() && i < profile.neck.size(); ++i) add(base.neck[i], profile.neck[i]);
+    add(base.head, profile.head);
+    for (size_t side = 0; side < 2 && side < profile.sides.size(); ++side) {
+        for (size_t i = 0; i < base.leg.size() && i < profile.leg.size(); ++i) add(base.leg[i] + base.sides[side], profile.leg[i] + profile.sides[side]);
+        for (size_t i = 0; i < base.armWithClavicle.size() && i < profile.armWithClavicle.size(); ++i)
+            add(base.armWithClavicle[i] + base.sides[side], profile.armWithClavicle[i] + profile.sides[side]);
+    }
+    return out;
+}
+
 struct Tree {
     std::vector<std::vector<int>> kids;
     std::vector<glm::vec3> pos;
@@ -132,12 +152,24 @@ SlotMap autoMapHumanoid(const ModelData& model, const BoneAliases& aliases, cons
     SlotMap map;
     map.slotOf.assign(n, std::string());
     map.byShape.assign(n, 0);
+    const auto pairs = slotPairs(profile);
     // 1. By name.
     for (size_t i = 0; i < n; ++i) {
         const auto alias = aliases.find(model.bones[i].name);
         const auto own = profile.aliases.find(model.bones[i].name);
-        const std::string c = canonicalBoneName(alias != aliases.end() ? alias->second : own != profile.aliases.end() ? own->second : model.bones[i].name);
-        if (!isHumanBoneName(c)) continue;
+        const std::string given = alias != aliases.end() ? alias->second : own != profile.aliases.end() ? own->second : model.bones[i].name;
+        std::string c;
+        // A bone already called one of this profile's own slots is that slot; any other name goes through the built-in tables
+        // and then to the profile's slot in the same place ("thigh_l" -> "upleg_L").
+        if (std::find_if(pairs.begin(), pairs.end(), [&](const auto& pr) { return pr.second == given; }) != pairs.end()) {
+            c = given;
+        } else {
+            c = canonicalBoneName(given);
+            if (!isHumanBoneName(c)) continue;
+            const auto pr = std::find_if(pairs.begin(), pairs.end(), [&](const auto& x) { return x.first == c; });
+            if (pr != pairs.end()) c = pr->second;
+            else if (std::find_if(pairs.begin(), pairs.end(), [&](const auto& x) { return x.second == c; }) != pairs.end()) continue; // a built-in name this profile gave another meaning
+        }
         if (c != "root" && map.boneOf(c) >= 0) continue; // one bone to a slot
         map.slotOf[i] = c;
         ++map.named;
@@ -261,8 +293,17 @@ ModelData withSlotNames(const ModelData& model, const SlotMap& map) {
 
 std::vector<ModelAnimation> retargetBySlots(const ModelData& source, const ModelData& target, BoneMatch* report, const SlotMapOptions& sourceOptions,
                                             const SlotMapOptions& targetOptions) {
-    const ModelData a = withSlotNames(source, autoMapHumanoid(source, {}, sourceOptions));
-    const ModelData b = withSlotNames(target, autoMapHumanoid(target, {}, targetOptions));
+    // The profile's slot names go back to the built-in ones for the matching, which knows only those.
+    auto named = [](const ModelData& model, const SlotMapOptions& options) {
+        SlotMap map = autoMapHumanoid(model, {}, options);
+        if (options.profile)
+            for (std::string& slot : map.slotOf)
+                for (const auto& pr : slotPairs(*options.profile))
+                    if (pr.second == slot) { slot = pr.first; break; }
+        return withSlotNames(model, map);
+    };
+    const ModelData a = named(source, sourceOptions);
+    const ModelData b = named(target, targetOptions);
     const BoneMatch match = matchBones(a, b);
     if (report) *report = match;
     return retargetAnimations(a, b, match);

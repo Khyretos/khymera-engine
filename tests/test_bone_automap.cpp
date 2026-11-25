@@ -276,3 +276,63 @@ TEST(BoneAutoMap, RetargetBySlotsMovesTheSameBonesWhateverTheyAreCalled) {
     const glm::quat q = glm::quat_cast(glm::mat3(d));
     EXPECT_NEAR(glm::degrees(2.0f * std::acos(std::min(1.0f, std::abs(q.w)))), 40.0f, 1.0f);
 }
+
+// The names step speaks the profile's slot names too: a rig whose bones carry the usual names is mapped onto the profile's own slots,
+// and a bone already called one of them is that slot.
+TEST(BoneAutoMap, TheNamesStepUsesTheProfilesSlotNames) {
+    const Rig r = person(honest);
+    kke::RigProfile p;
+    p.pelvis = "hips";
+    p.leg = { "upleg", "knee", "ankle", "toe" };
+    p.sides = { "_L", "_R" };
+    p.core = { "hips", "upleg_L", "upleg_R" };
+    kke::SlotMapOptions o;
+    o.profile = &p;
+    o.namesOnly = true;
+    const kke::SlotMap m = kke::autoMapHumanoid(r.model, {}, o);
+    EXPECT_TRUE(m.complete());
+    const int pelvis = m.boneOf("hips");
+    ASSERT_GE(pelvis, 0);
+    EXPECT_EQ(r.truth[size_t(pelvis)], "pelvis");
+    const int knee = m.boneOf("knee_L");
+    ASSERT_GE(knee, 0);
+    EXPECT_EQ(r.truth[size_t(knee)], "calf_l");
+    EXPECT_EQ(m.boneOf("calf_l"), -1);
+    // A rig already named in the profile's way.
+    const Rig own = person([&](const std::string& slot, int) {
+        if (slot == "pelvis") return std::string("hips");
+        if (slot == "thigh_l") return std::string("upleg_L");
+        if (slot == "thigh_r") return std::string("upleg_R");
+        if (slot == "calf_l") return std::string("knee_L");
+        return std::string("x") + slot;
+    });
+    const kke::SlotMap m2 = kke::autoMapHumanoid(own.model, {}, o);
+    EXPECT_GE(m2.boneOf("hips"), 0);
+    EXPECT_GE(m2.boneOf("upleg_L"), 0);
+    EXPECT_GE(m2.boneOf("knee_L"), 0);
+}
+
+// Clips still carry over when the profile has its own slot names.
+TEST(BoneAutoMap, RetargetBySlotsWorksWithACustomProfile) {
+    Rig source = person(honest);
+    Rig target = person(blind);
+    kke::RigProfile p;
+    p.pelvis = "hips";
+    p.leg = { "upleg", "knee", "ankle", "toe" };
+    p.sides = { "_L", "_R" };
+    kke::SlotMapOptions o;
+    o.profile = &p;
+    kke::ModelAnimation clip;
+    clip.name = "still";
+    clip.sampleRate = 30.0f;
+    clip.duration = 1.0f / 30.0f;
+    std::vector<glm::mat4> frame;
+    for (const kke::ModelBone& b : source.model.bones) frame.push_back(b.localRest);
+    clip.frames = { frame, frame };
+    source.model.animations.push_back(clip);
+    kke::BoneMatch plain, custom;
+    kke::retargetBySlots(source.model, target.model, &plain);
+    kke::retargetBySlots(source.model, target.model, &custom, o, o);
+    EXPECT_EQ(custom.matched, plain.matched);
+    EXPECT_GE(custom.matched, 18);
+}
