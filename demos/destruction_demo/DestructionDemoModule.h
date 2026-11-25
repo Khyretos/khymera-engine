@@ -60,6 +60,7 @@ public:
     std::vector<kke::ModuleDependency> dependencies() const override;
     void init(kke::Application& app) override;
     void update(const kke::UpdateContext& ctx) override;
+    void fixedUpdate(const kke::FixedUpdateContext& ctx) override; // the crane's trolley (218-15)
     void render(const kke::RenderContext& ctx) override;
     void renderTranslucent(const kke::RenderContext& ctx) override;
     void renderShadow(const kke::ShadowRenderContext& ctx) override;
@@ -144,6 +145,7 @@ private:
     void addBuilding(const glm::vec3& origin, int floors, int bays, float span, int wallsFrom, float wallChunk, bool steel = false);
     void addHouse(const glm::vec3& centre);
     void updateCrane(float dt);
+    void moveTrolley(float dt);
     void detonate();
     void updateCharges(float dt);
     void addStreet(const glm::vec3& centre);

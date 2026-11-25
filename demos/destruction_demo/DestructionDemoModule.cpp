@@ -907,10 +907,21 @@ void DestructionDemoModule::updateCrane(float dt) {
             }
         }
     }
+    // The trolley itself moves in fixedUpdate (moveTrolley), not here.
+}
+
+// The trolley goes where the stick put it, once a physics tick, over exactly that tick. It used to be moved here every FRAME
+// with the frame's time: above 60 fps several frames pass between two physics steps, the kinematic body had not moved yet, and
+// each call asked it to cover all that distance in one short frame (Jolt's velocity = distance / dt): 2 to 5 times too fast,
+// then back: the crane shook, and at a few hundred fps the ball was thrown out of the world (task 218-15).
+void DestructionDemoModule::moveTrolley(float dt) {
+    if (m_crane.trolley == kke::RigidWorld::kNoBody) return;
     const float yaw = glm::radians(m_crane.yaw);
     const glm::vec3 tip = m_crane.mast + glm::vec3(std::cos(yaw) * m_crane.reach, m_crane.height, std::sin(yaw) * m_crane.reach);
-    w.moveKinematic(m_crane.trolley, tip, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), std::max(dt, 1e-3f));
+    m_rigid->world().moveKinematic(m_crane.trolley, tip, glm::quat(1.0f, 0.0f, 0.0f, 0.0f), std::max(dt, 1e-3f));
 }
+
+void DestructionDemoModule::fixedUpdate(const kke::FixedUpdateContext& ctx) { moveTrolley(ctx.fixedDt); }
 
 void DestructionDemoModule::detonate() {
     if (m_charges.empty() || m_sinceDetonate >= 0.0f) return;
