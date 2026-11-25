@@ -5517,6 +5517,7 @@ constexpr ApiEntry kEntries[] = {
     { "isEnd", "bool isEnd(ProcessKind k)", "", "kke/Process.h" },
     { "ISettingsListener", "class kke::ISettingsListener", "Something that wants to hear when the settings change.", "kke/Capabilities.h" },
     { "isEvent", "bool isEvent(ProcessKind k)", "", "kke/Process.h" },
+    { "exportedCacheName", "std::string exportedCacheName()", "\"\" for a program that is not an exported game, else a short name of its own folder: its model and texture caches live under it, apart from the caches this PC made while developing.", "kke/RuntimeFolder.h" },
     { "isExportedGame", "bool isExportedGame()", "True only for an exported game (runtime/isolated is there): its folder is all it has, so it never looks for a project folder in a source tree it may sit inside.", "kke/RuntimeFolder.h" },
     { "isFaceBone", "bool isFaceBone(const std::string& boneName)", "Whether a MakeHuman bone name belongs to the face (head, jaw, eyes, mouth ring, cheeks, brows, tongue), not the neck or body.", "kke/StylizedHuman.h" },
     { "isFading", "bool isFading() const { return m_fade.active(); }", "", "kke/AnimPlayer.h" },

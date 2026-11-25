@@ -3,6 +3,7 @@
 #include "kke/Ktx2.h"
 #include "kke/Log.h"
 #include "kke/Platform.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/TextureCompress.h"
 
 #include <condition_variable>
@@ -92,7 +93,9 @@ void cook(const Job& job) {
 std::string folder() {
     if (const char* v = std::getenv("KKE_TEXTURE_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
     const std::string base = platform::userCacheDir();
-    return base.empty() ? std::string() : base + "/kk-engine/textures";
+    if (base.empty()) return std::string();
+    const std::string own = exportedCacheName(); // an exported game has caches of its own (kke/RuntimeFolder.h)
+    return base + "/kk-engine" + (own.empty() ? std::string() : "/" + own) + "/textures";
 }
 
 std::string pathFor(const std::string& dir, uint64_t sourceHash, bool srgb) {

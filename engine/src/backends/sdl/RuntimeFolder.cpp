@@ -3,6 +3,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <cstdio>
+#include <functional>
 #include <cstdlib>
 #include <exception>
 #include <string_view>
@@ -167,6 +169,17 @@ bool debugToolsAllowed() {
         return base && fs::exists(fromUtf8(base) / "debug-tools", ec); // the export wrote it for a game that opted in
     }();
     return allowed;
+}
+
+std::string exportedCacheName() {
+    static const std::string name = [] {
+        if (!isExportedGame()) return std::string();
+        const char* base = runtimeBasePath();
+        char hex[16];
+        std::snprintf(hex, sizeof hex, "%08x", static_cast<unsigned>(std::hash<std::string>{}(base ? base : "")));
+        return std::string("export-") + hex;
+    }();
+    return name;
 }
 
 bool isolatedProject() {

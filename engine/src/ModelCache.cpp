@@ -4,6 +4,7 @@
 #include "kke/CookedFile.h"
 #include "kke/Hash.h"
 #include "kke/Platform.h"
+#include "kke/RuntimeFolder.h"
 
 #include <algorithm>
 #include <cctype>
@@ -110,7 +111,9 @@ std::string lower(std::string s) {
 std::string folder() {
     if (const char* v = std::getenv("KKE_MODEL_CACHE"); v && *v) return std::string(v) == "0" ? std::string() : std::string(v);
     const std::string base = platform::userCacheDir();
-    return base.empty() ? std::string() : base + "/kk-engine/models";
+    if (base.empty()) return std::string();
+    const std::string own = exportedCacheName(); // an exported game has caches of its own (kke/RuntimeFolder.h)
+    return base + "/kk-engine" + (own.empty() ? std::string() : "/" + own) + "/models";
 }
 
 std::string pathFor(const std::string& modelPath, const std::vector<uint8_t>& bytes, const ModelLoadOptions& options) {

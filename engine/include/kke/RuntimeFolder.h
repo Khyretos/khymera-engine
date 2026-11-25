@@ -69,6 +69,10 @@ bool isolatedProject();
 // True only for an exported game (runtime/isolated is there): its folder is all it has, so it never looks for a
 // project folder in a source tree it may sit inside.
 bool isExportedGame();
+// "" for a program that is not an exported game; for one, a short name of its own folder ("export-1a2b3c4d"). The engine's disk caches
+// (models, textures) of an exported game live under it, so a cache this PC made while developing, which remembers where it found
+// textures (the global assets/), can never be read by an exported game: it starts with empty caches, as on a friend's PC.
+std::string exportedCacheName();
 // Whether the developer panels (Ctrl+` : Rigid body, Performance, Network, Scripts with the Lua console, the node/scene
 // viewer) may open. Always in a development build; in an exported game only when the game opted in (game.json
 // "debugTools": true makes the export write runtime/debug-tools). Default off. The editor never opens in an export.
