@@ -1493,7 +1493,7 @@ void CrowdDemoModule::init(kke::Application& app) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
         c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", "Free: drone camera (F4)", "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
-        c->note("Walk or turn ({move} or the right stick), or press {camera.drone}, and the drone camera takes over.", [this] { return !m_drone || !m_drone->flying(); });
+        c->note("Walk or turn ({move} or the right stick), or press {camera.drone}, and the drone camera takes over.", [this] { return m_drone && !m_drone->flying(); }); // no drone camera in an exported game: no hint
         // Videos and screenshots: KKE_CROWD_PANEL=0 hides the controls bar too (KKE_CONTROLS_BAR still wins).
         if (const char* v = std::getenv("KKE_CROWD_PANEL"); v && kke::toInt(v) == 0 && !std::getenv("KKE_CONTROLS_BAR"))
             c->setBar(kke::DemoControlsModule::Bar::Hidden);
