@@ -234,3 +234,20 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 
 - **Solved:** **Remove a box or ball**, **Where is the box or ball**, **Set box or ball speed**. Series 2 lesson 2: touched coins vanish (the test counts five removals; the real run shows three of five gone).
 - **Left:** no node changes a box's colour or size after it is made, and no node puts a box at a place (only speed).
+
+## G27: the Export Game window does not list games made with New project [found 2026-11-25, read from the code]
+
+- **Repro (code):** `listProjects` in `engine/src/modules/EditorExportUi.cpp` keeps a project only when `!p.library && !p.target.empty() && p.scripts.empty()`. `ProjectList.cpp` gives a project that names a host (every Blank, 3D base and 2D kit project) `p.scripts = <project>/scripts`, so it is dropped.
+- **Expected:** File > Export Game lists the project you are in, and exports its host program with the project's own scripts and files.
+- **Needed:** list Lua-only projects; export them as the host plus the project (bake/export owner). Lesson 6 describes the window as if it did.
+
+## G28: the export leaves out a 2D kit's art and dungeon [found 2026-11-25, read from the code]
+
+- **Repro (code):** `overlay_project_files` in `tools/packaging/export_game.py` copies only the project's *folders*, and not `assets`, `docs`, `src`, `animation`, `tools`, `build`, `tests`. A 2D kit keeps its tile sheet in `assets/kenney/` and its dungeon in the file `twod_project.json`: neither is copied. A free (CC0) picture in `assets/` is also left out although it could go in.
+- **Needed:** copy the project's own `assets/` when its art is free (a licence check, like the paid-art check) and the project's data files such as `twod_project.json`; start the exported program on the project's scripts (bake/export owner).
+
+## G29: the exported starter program crashed in a headless run [found 2026-11-25, not tried on a real screen]
+
+- **Repro:** `python3 tools/packaging/export_game.py --game starter_game --build build-lessons --platform host --out <dir>`, then run `<dir>/this-pc/starter_game/starter_game` in a virtual display (`tools/runner/xdisplay.py` Xvfb, lavapipe) with `KKE_SKIP_INTRO=1 KKE_MAIN_MENU=0 KKE_FIXED_DT=60 KKE_QUIT_AT_FRAME=160`.
+- **Actual:** exit code -11 (segfault) right after the log line `Player: first person: eyes at bone 'Head' of the mannequin`. The same game from the build folder (`tools/check_game starter_game`) runs clean.
+- **Needed:** try it on a real screen; if it also stops there, find the crash (bake/export owner).

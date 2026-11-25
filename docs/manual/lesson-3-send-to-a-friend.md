@@ -1,5 +1,8 @@
 # Lesson 3: bake your game and send it to a friend
 
+> [!NOTE]
+> This is the old page. The current one, written from the Export window as it is now, is [Lesson 6: send your game to a friend](lesson-6-send-to-a-friend.md).
+
 > [!WARNING]
 > **[theory]** Not finished, no pictures yet. With nothing built, File > **Export Game** opens a window that only says
 > *No project is built yet: build one (./kke build <name>), then export it.* So a beginner cannot get past it by
