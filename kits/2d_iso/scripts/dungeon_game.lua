@@ -4,6 +4,8 @@
 
 twod.pixelsPerUnit(32)                          -- a tile's diamond is 64 screen pixels wide: Kenney's 64 pixel tiles are drawn 1 to 1 across
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
+-- Sounds are Kenney's (CC0), in assets/sounds/kenney/.   -- sound
+local function sfx(name, volume) audio.play("assets/sounds/kenney/" .. name .. ".ogg", { volume = volume or 0.8, category = "effects" }) end   -- sound
 
 -- The game's settings: tick boxes and sliders in the editor (click the game's row at the top of the scene tree; the
 -- Inspector shows them). Each is read where it is used, so a change shows at once; tuning.json keeps them.
@@ -73,15 +75,17 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
 </style></head><body>
   <div id="top"></div><div id="note"></div><div id="exit">Exit (E)</div>
-  <div id="credit">Art: Kenney (kenney.nl), CC0</div>
+  <div id="credit">Art and sounds: Kenney (kenney.nl), CC0</div>
 </body></rml>]])
 
   local facing = Vec(1, 0)                      -- which way the hero looks, on the flat grid
   local swing, won, hint = 0, false, 0
   local arrows = {}
 
+  local stepT, steps, heard = 0, 0, 0   -- sound
   local function beat(e)
     e.alive = false
+    sfx("impactPunch_medium_000")   -- sound
     twod.remove(e.sprite)
     twod.position(e.body, -100, -100)
   end
@@ -102,7 +106,10 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     if input.held("move.up") then want.y = want.y + 1 end
     if want:length() > 0 then want = want:normalized(); facing = want end
     if not won then twod.velocity(hero, want.x * speed, want.y * speed) else twod.velocity(hero, 0, 0) end
+    stepT = stepT - dt   -- sound
+    if want:length() > 0 and not won and stepT <= 0 then stepT, steps = 0.32, steps % 3 + 1; sfx("footstep_concrete_00" .. (steps - 1), 0.35) end   -- sound
     if input.pressed("weapon.sword") and s.sword then current = 1 elseif input.pressed("weapon.bow") and s.bow then current = 2 end
+    if input.pressed("weapon.sword") or input.pressed("weapon.bow") then sfx("click_001", 0.6) end   -- sound
     -- A weapon switched off in the settings can't be in hand: the next one that is on, or none.
     if current and not s[weapons[current].setting] then current = nil end
     if not current then for i, x in ipairs(weapons) do if s[x.setting] then current = i; break end end end
@@ -113,6 +120,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     twod.set(heroSprite, { pos = screen(hp) })
     if current and input.pressed("weapon.attack") and swing <= 0 and not won then
       swing = 0.3
+      sfx(current == 2 and "pluck_001" or "knifeSlice", 0.7)   -- sound
       if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 2.2), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.0 } end
     end
     local t = swing > 0 and (0.3 - swing) / 0.3 or 0
@@ -149,6 +157,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     for i = #coins, 1, -1 do
       if near(hp, coins[i].pos, 0.7) then twod.remove(coins[i].sprite); table.remove(coins, i); got = got + 1 end
     end
+    if got > heard then heard = got; sfx("handleCoins") end   -- sound
     local atExit = near(hp, d.exit, 1.2)
 
     local left = 0
@@ -162,6 +171,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     local missing = totalCoins - got
     if atExit and input.pressed("use.exit") then
       if missing <= 0 then won = true else hint = 2.5 end
+      if missing <= 0 then sfx("doorOpen_1"); sfx("threeTone1", 0.6) else sfx("click_001", 0.6) end   -- sound
     end
     if hint > 0 then hint = hint - dt end
     local note = ""

@@ -28,8 +28,9 @@ IMPORT_CHANGES = [
 
 
 def imported(lines):
-    """The kit's script as a reader of an IMPORT page types it."""
-    text = "\n".join(lines)
+    """The kit's script as a reader of an IMPORT page types it: without its sound lines (the page adds one sound at the end, step by step)."""
+    text = "\n".join(l for l in lines if not l.rstrip().endswith("-- sound"))
+    text = text.replace("Art and sounds: Kenney", "Art: Kenney")
     for old, new in IMPORT_CHANGES:
         text = text.replace(old, new)
     if "kenney/" in text:
@@ -137,12 +138,28 @@ def page(spec):
         for pic, text in spec["pictures"]:
             out += [f"![{text}](lessons-media/{pic}.jpg)", f"*{text}*", ""]
     out += ["## Make a mistake on purpose, and fix it", "", spec["mistake"], ""]
+    out += [SOUND, ""]
     out += ["## What you have", "", spec["have"], ""]
     out += ["## What is not there yet (so you are not surprised)", "", spec["gaps"], ""]
     out += ["## The whole script", "", "This is the finished file, the kit's script, loading the pictures from `assets/textures/`, where Import puts them. It is only here so you can compare yours with it.", "",
             "```lua", "\n".join(kit).rstrip("\n"), "```", ""]
     return "\n".join(out)
 
+
+SOUND = """## Add a sound
+
+**Needs the build after batch 52** (older builds can not play a project's own sound file, gap G89). **[theory]** by mouse; checked without
+the editor (`tools/lessons/check_series1_import.py --sound`).
+
+1. Download Kenney's [RPG Audio](https://kenney.nl/assets/rpg-audio) pack (free, CC0) and unpack it.
+2. Drag `handleCoins.ogg` (in the pack's `Audio` folder) onto the editor window, or use **Assets > Import**. The bottom line says it landed in
+   `assets/sounds/handleCoins.ogg`.
+3. In the **Code** view find the line that ends in `got = got + 1 end` (the coins) and add one line of code inside it, so it ends in
+   `got = got + 1; audio.play("assets/sounds/handleCoins.ogg") end`. Press ++ctrl+s++.
+4. Press **Play** and walk into a coin: it clinks.
+5. Say whose sound it is: change `Art: Kenney (kenney.nl), CC0` in the screen's words to `Art and sounds: Kenney (kenney.nl), CC0`.
+
+The 2D kits in **New project** come with more of Kenney's sounds wired in (steps, sword, bow, hits, the door): open one and look for `sfx(`."""
 
 MISTAKE = """Programmers make small mistakes all the time. Reading the message is a skill, so let us make one on purpose.
 

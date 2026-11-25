@@ -28,7 +28,9 @@ ap.add_argument("--bin", default=str(ROOT / "build-lessons" / "bin"))
 ap.add_argument("--out", default=None)
 ap.add_argument("--tests", default=str(ROOT / "build-lessons" / "bin" / "tests" / "kke_tests"))
 ap.add_argument("--kenney", default="/media/development/Software/kk-engine/assets/sprites/kenney_scribble")
+ap.add_argument("--sound", action="store_true", help="also take the page's \"Add a sound\" step (batch 53 or newer): the coin sound must play")
 a = ap.parse_args()
+a.bin, a.tests = os.path.abspath(a.bin), os.path.abspath(a.tests)   # check_game changes folder
 if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-series1-import."))
@@ -90,7 +92,33 @@ for page, (views, floor, wall) in PAGES.items():
         for file, source in files.items():
             shutil.copy(source, textures / file)
         shutil.copy(dungeon(view, next(iter(files.values())), floor, wall), project / "twod_project.json")
-        (project / "scripts" / "dungeon_game.lua").write_text(script)
+        run_script = script
+        if a.sound:   # the page's step: import handleCoins.ogg, one line on the coin line, the credit; the hero is put on a coin
+            for old, new in (("got = got + 1 end", 'got = got + 1; watched_play("assets/sounds/handleCoins.ogg") end'),
+                             ("Art: Kenney (kenney.nl), CC0", "Art and sounds: Kenney (kenney.nl), CC0")):
+                if old not in run_script:
+                    sys.exit(f"{page}: the typed script has no '{old}' for the sound step")
+                run_script = run_script.replace(old, new)
+            if 'got = got + 1; audio.play("assets/sounds/handleCoins.ogg") end' not in text:
+                sys.exit(f"{page}: the page does not show the line the sound step types")
+            run_script = ('local function watched_play(f) local v, why = audio.play(f) print("PLAY " .. f .. " " .. (v and "ok" or tostring(why))) end\n' + run_script
+                          + """
+local checkframe, hero = 0, nil
+hook.Add("Tick", "check_sound", function()
+  checkframe = checkframe + 1
+  if checkframe ~= 105 then return end
+  local d = twod.dungeon("dungeon")
+  local best
+  for i = 1, 8000 do
+    local ok, x, y = pcall(twod.position, i)
+    if ok then local q = (x - d.start.x) ^ 2 + (y - d.start.y) ^ 2 if not best or q <= best then hero, best = i, q end end
+  end
+  twod.position(hero, d.coins[1].x, d.coins[1].y)
+end)
+""")
+            (project / "assets" / "sounds").mkdir(parents=True)
+            shutil.copy(ROOT / "kits" / "2d_topdown" / "assets" / "sounds" / "kenney" / "handleCoins.ogg", project / "assets" / "sounds" / "handleCoins.ogg")
+        (project / "scripts" / "dungeon_game.lua").write_text(run_script)
         lines = ["kke-input-tape 1"]
         for frame, (sc, code), length in TAPE:
             lines += [f"{frame} keydown {sc} {code} 0 0", f"{frame + length} keyup {sc} {code} 0 0"]
@@ -105,6 +133,8 @@ for page, (views, floor, wall) in PAGES.items():
                 break
         if "with no errors" not in log or "no image '" in log:
             sys.exit(f"{name}: the game did not run clean:\n" + log[-3000:])
+        if a.sound and "PLAY assets/sounds/handleCoins.ogg ok" not in log:
+            sys.exit(f"{name}: the coin sound did not play: " + str([l for l in log.split("\n") if "PLAY" in l][:4]))
         if not pic.exists() or pic.stat().st_size == 0:
             sys.exit(f"{name}: the picture is missing")
         warnings = re.search(r"\((\d+) warning", log)

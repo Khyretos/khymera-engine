@@ -399,6 +399,21 @@ read the rows in **Problems** and click the yellow one: the editor jumps to that
 ![The click on the yellow row put the cursor on the mistake](lessons-media/lesson3-b50-jumped.jpg)
 *The click on the yellow row put the cursor on the mistake*
 
+## Add a sound
+
+**Needs the build after batch 52** (older builds can not play a project's own sound file, gap G89). **[theory]** by mouse; checked without
+the editor (`tools/lessons/check_series1_import.py --sound`).
+
+1. Download Kenney's [RPG Audio](https://kenney.nl/assets/rpg-audio) pack (free, CC0) and unpack it.
+2. Drag `handleCoins.ogg` (in the pack's `Audio` folder) onto the editor window, or use **Assets > Import**. The bottom line says it landed in
+   `assets/sounds/handleCoins.ogg`.
+3. In the **Code** view find the line that ends in `got = got + 1 end` (the coins) and add one line of code inside it, so it ends in
+   `got = got + 1; audio.play("assets/sounds/handleCoins.ogg") end`. Press ++ctrl+s++.
+4. Press **Play** and walk into a coin: it clinks.
+5. Say whose sound it is: change `Art: Kenney (kenney.nl), CC0` in the screen's words to `Art and sounds: Kenney (kenney.nl), CC0`.
+
+The 2D kits in **New project** come with more of Kenney's sounds wired in (steps, sword, bow, hits, the door): open one and look for `sfx(`.
+
 ## What you have
 
 An isometric dungeon game made from the same rules as lesson 2, with one new idea: think flat, draw on the diamond.

@@ -1776,24 +1776,22 @@ void ScriptModule::bindAudio() {
         }
         const std::string name = luaL_checkstring(L, index);
         if (!safeRelativePath(name)) kke::luaError(L, "%s: '%s' must be a relative path inside the game's folder", fn, name.c_str());
-        const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name); // a pack's sound first
-        std::error_code ec;
-        if (!std::filesystem::is_regular_file(file, ec)) {
+        // As models are found: a pack's copy, the game's folder (a project's imported sound), the scripts folder, the runtime.
+        const std::vector<std::filesystem::path> files = assetFiles(name);
+        if (files.empty()) {
             *why = "'" + name + "' not found in the game's folder";
             return nullptr;
         }
-        SoundHandle s = audio->cachedSound(file.string());
-        if (!s) *why = "'" + name + "' isn't a sound file this engine reads (WAV, FLAC or MP3)";
+        SoundHandle s = audio->cachedSound(files.front().string());
+        if (!s) *why = "'" + name + "' isn't a sound file this engine reads (WAV, FLAC, MP3 or Ogg Vorbis)";
         return s;
     };
     // Adaptive music (music.*, kke/ScriptMusic.h): its layers are files in the game's folder like audio.sound's.
     m_music.attach(
         &audio->mixer(),
         [this, audio](const std::string& name) -> SoundHandle {
-            if (!safeRelativePath(name)) return nullptr;
-            const std::filesystem::path file = gameFile(name, std::filesystem::path(baseDir()) / name);
-            std::error_code ec;
-            return std::filesystem::is_regular_file(file, ec) ? audio->cachedSound(file.string()) : nullptr;
+            const std::vector<std::filesystem::path> files = assetFiles(name); // empty for a path outside the game's folder
+            return files.empty() ? nullptr : audio->cachedSound(files.front().string());
         },
         m_dir);
     m_music.bind(vm);

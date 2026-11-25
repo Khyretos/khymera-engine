@@ -4,6 +4,8 @@
 -- Credit: all pictures are Kenney's Scribble Dungeons and Scribble Platformer (https://kenney.nl, CC0, public domain); the licence files are in scripts/kenney/.
 
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
+-- Sounds are Kenney's (CC0), in assets/sounds/kenney/.   -- sound
+local function sfx(name, volume) audio.play("assets/sounds/kenney/" .. name .. ".ogg", { volume = volume or 0.8, category = "effects" }) end   -- sound
 
 -- The game's settings: tick boxes and sliders in the editor (click the game's row at the top of the scene tree; the
 -- Inspector shows them). Each is read where it is used, so a change shows at once; tuning.json keeps them.
@@ -105,15 +107,17 @@ local function start(d)                         -- d: the dungeon: view, start, 
     #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
   </style></head><body>
     <div id="top"></div><div id="note"></div><div id="exit">Exit (E)</div>
-    <div id="credit">Art: Kenney (kenney.nl), CC0</div>
+    <div id="credit">Art and sounds: Kenney (kenney.nl), CC0</div>
   </body></rml>]])
 
   local facing = Vec(1, 0)                        -- which way the hero looks
   local swing, won, hint = 0, false, 0
   local arrows = {}
 
+  local stepT, steps, heard = 0, 0, 0   -- sound
   local function beat(e)                          -- a red bean is beaten: its picture goes and its body is parked far away
     e.alive = false
+    sfx("impactPunch_medium_000")   -- sound
     twod.remove(e.sprite)
     twod.position(e.body, -100, -100)
     twod.velocity(e.body, 0, 0)
@@ -148,7 +152,11 @@ local function start(d)                         -- d: the dungeon: view, start, 
     else
       twod.velocity(hero, want.x * speed, want.y * speed)
     end
+    if side and twod.state(hero).ground and input.pressed("move.jump") and not won then sfx("phaseJump1", 0.5) end   -- sound
+    stepT = stepT - dt   -- sound
+    if want:length() > 0 and not won and stepT <= 0 and (not side or twod.state(hero).ground) then stepT, steps = 0.32, steps % 3 + 1; sfx("footstep_concrete_00" .. (steps - 1), 0.35) end   -- sound
     for i, x in ipairs(weapons) do if input.pressed("weapon." .. x.setting) and s[x.setting] then current = i end end
+    for _, x in ipairs(weapons) do if input.pressed("weapon." .. x.setting) then sfx("click_001", 0.6) end end   -- sound
     -- A weapon switched off in the settings can't be in hand: the next one that is on, or none.
     if current and not s[weapons[current].setting] then current = nil end
     if not current then for i, x in ipairs(weapons) do if s[x.setting] then current = i; break end end end
@@ -160,6 +168,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
     -- Attack: the sword swings and the spear thrusts in front of the hero; the bow lets an arrow fly the way he looks.
     if current and input.pressed("weapon.attack") and swing <= 0 and not won then
       swing = 0.3
+      sfx(current == 2 and "pluck_001" or "knifeSlice", 0.7)   -- sound
       if current == 2 then arrows[#arrows + 1] = { sprite = sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 0.8 * k), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.2 } end
     end
     local t = swing > 0 and (0.3 - swing) / 0.3 or 0
@@ -217,6 +226,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
     for i = #coins, 1, -1 do
       if near(hp, coins[i].pos, side and 0.8 or 0.7) then twod.remove(coins[i].sprite); table.remove(coins, i); got = got + 1 end
     end
+    if got > heard then heard = got; sfx("handleCoins") end   -- sound
     local atExit = near(hp, d.exit, 1.2)
 
     local left = 0
@@ -232,6 +242,7 @@ local function start(d)                         -- d: the dungeon: view, start, 
     local missing = totalCoins - got
     if atExit and input.pressed("use.exit") then
       if missing <= 0 then won = true else hint = 2.5 end
+      if missing <= 0 then sfx("doorOpen_1"); sfx("threeTone1", 0.6) else sfx("click_001", 0.6) end   -- sound
     end
     if hint > 0 then hint = hint - dt end
     local note = ""

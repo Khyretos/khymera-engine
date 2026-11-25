@@ -15,6 +15,19 @@
     "scripts/kenney/tile_coin.png",
     "scripts/kenney/tile_door.png",
     "scripts/kenney/License.txt",
-    "CREDITS.md"
+    "CREDITS.md",
+    "assets/sounds/kenney/footstep_concrete_000.ogg",
+    "assets/sounds/kenney/footstep_concrete_001.ogg",
+    "assets/sounds/kenney/footstep_concrete_002.ogg",
+    "assets/sounds/kenney/click_001.ogg",
+    "assets/sounds/kenney/impactPunch_medium_000.ogg",
+    "assets/sounds/kenney/pluck_001.ogg",
+    "assets/sounds/kenney/knifeSlice.ogg",
+    "assets/sounds/kenney/handleCoins.ogg",
+    "assets/sounds/kenney/phaseJump1.ogg",
+    "assets/sounds/kenney/License-DigitalAudio.txt",
+    "assets/sounds/kenney/License-ImpactSounds.txt",
+    "assets/sounds/kenney/License-InterfaceSounds.txt",
+    "assets/sounds/kenney/License-RPGAudio.txt"
   ]
 }

@@ -494,3 +494,18 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the canvas gets taller (the bottom panel goes), but the **Project** panel keeps the left column and the **Assistant** panel the right
   one, so the canvas stays as wide as before.
 - **Needed:** one way to give the canvas the whole window, or the side bar and inspector buttons freeing their column.
+
+## G89 (provisional): a project's own sound file did not play [found 2026-11-25, headless kit check, fixed on the lessons branch]
+
+- **Step:** any kit or lesson: `audio.play("assets/sounds/...ogg")` with the file in the project.
+- **Actual:** "not found in the game's folder": `audio.play`, `audio.sound` and `music.*` looked only in the program's runtime folder (and mod packs).
+- **Fixed:** they find files as models are found (pack, the game's folder, scripts, runtime), `ScriptBindings.cpp`; `tools/lessons/check_kit_sounds.py`
+  runs all six kits with their sounds. In the build after batch 52.
+
+## G90 (provisional): the Sound component is silent in a new project [theory: source read, 2026-11-25]
+
+- **Step:** lesson 0b or 0e: **Add component > Sound** on a cube.
+- **Actual (read in `ScriptPrefabs.cpp` / `EditorAddUi.cpp`):** it plays only an event of a sound library (default `fire.torch`); a new project has no
+  library, so nothing is heard, and there is no way to pick an imported file. The lessons use one line of `audio.play` instead.
+- **Needed:** let the part name a sound file of the project (and a picker).
+

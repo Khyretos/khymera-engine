@@ -5,6 +5,8 @@
 -- Help > Manual, "2D" (docs/TWO_D.md).
 
 twod.background(0.94, 0.93, 0.9)                            -- the paper the scribbles are drawn on
+-- Sounds are Kenney's (CC0), in assets/sounds/kenney/.   -- sound
+local function sfx(name, volume) audio.play("assets/sounds/kenney/" .. name .. ".ogg", { volume = volume or 0.8, category = "effects" }) end   -- sound
 -- Hand-drawn art: smooth = true blends its pixels (pixel art would leave it off); one tile is 64 screen pixels, so every 64 pixel picture is drawn 1 to 1.
 twod.pixelsPerUnit(64)
 twod.atlas("tiles", "kenney/kenney_tiles.png", 2, 1, { smooth = true })        -- cell 0 brick, cell 1 stone
@@ -71,7 +73,7 @@ local hud = ui.open([[
   #credit { position: absolute; bottom: 8dp; left: 16dp; font-size: 16dp; color: #4a443e; padding: 3dp 10dp; background-color: #f8f6f2ee; border-radius: 6dp; }
 </style></head><body>
   <div id="top"></div>
-  <div id="credit">Art: Kenney (kenney.nl), CC0</div>
+  <div id="credit">Art and sounds: Kenney (kenney.nl), CC0</div>
 </body></rml>]])
 
 local speed, jump = 5, 11
@@ -82,8 +84,10 @@ local score, enemyAlive = 0, true
 
 -- Beating the red bean: its picture goes and its body is parked far away (twod.remove takes sprites by id; a body's number is a different
 -- kind of number, so never hand a body to it: it could take a sprite that has the same number).
+local stepT, steps = 0, 0   -- sound
 local function defeat()
   enemyAlive = false
+  sfx("impactPunch_medium_000")   -- sound
   twod.remove(enemy)
   twod.position(enemyBody, -50, -50)
   twod.velocity(enemyBody, 0, 0)
@@ -103,13 +107,18 @@ hook.Add("Tick", "twod_base.hero", function(dt)
   local _, vy = twod.velocity(hero)
   twod.velocity(hero, want * speed, vy)
   if twod.state(hero).ground and input.pressed("move.jump") then twod.velocity(hero, want * speed, jump) end
+  if twod.state(hero).ground and input.pressed("move.jump") then sfx("phaseJump1", 0.5) end   -- sound
+  stepT = stepT - dt   -- sound
+  if want ~= 0 and stepT <= 0 and twod.state(hero).ground then stepT, steps = 0.32, steps % 3 + 1; sfx("footstep_concrete_00" .. (steps - 1), 0.35) end   -- sound
   if input.pressed("weapon.sword") then pick(1) elseif input.pressed("weapon.bow") then pick(2) elseif input.pressed("weapon.spear") then pick(3) end
+  if input.pressed("weapon.sword") or input.pressed("weapon.bow") or input.pressed("weapon.spear") then sfx("click_001", 0.6) end   -- sound
 
   local hx, hy = twod.position(hero)
   local w = weapons[current]
   -- Attack: the sword swings, the spear thrusts, the bow lets an arrow fly.
   if input.pressed("weapon.attack") and swing <= 0 then
     swing = 0.3
+    sfx(current == 2 and "pluck_001" or "knifeSlice", 0.7)   -- sound
     if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "item_arrow", pos = Vec(hx, hy), size = Vec(0, 0.8), z = 3 }, x = hx + facing * 0.6, y = hy, dir = facing, life = 1.2 } end
   end
   local t = swing > 0 and (0.3 - swing) / 0.3 or 0                      -- 0 to 1 through the attack
@@ -137,11 +146,13 @@ hook.Add("Tick", "twod_base.hero", function(dt)
     if enemyAlive and math.abs(ex - a.x) < 0.6 and math.abs(ey - a.y) < 0.8 then defeat(); a.life = 0 end
     if a.life <= 0 then twod.remove(a.sprite); table.remove(arrows, i) end
   end
+  local before = score   -- sound
   -- Coins: walk into one.
   for i = #coins, 1, -1 do
     local c = coins[i]
     if math.abs(c.x - hx) < 0.6 and math.abs(c.y - hy) < 0.9 then twod.remove(c.sprite); table.remove(coins, i); score = score + 1 end
   end
+  if score > before then sfx("handleCoins") end   -- sound
   ui.text(hud, "top", w.name .. " in hand (1 sword, 2 bow, 3 spear, J attack)   coins " .. score)
   -- The camera follows the hero (the zoom is whole pixels: twod.pixelsPerUnit above).
   twod.camera(math.max(8, math.min(24, hx)), 5, 10)

@@ -4,5 +4,6 @@
   "order": 1,
   "from": "games/template",
   "files": ["scripts/game.lua", "scripts/guide.lua"],
-  "copy": ["assets/animations/UAL1_Standard.fbx"]
+  "copy": ["assets/animations/UAL1_Standard.fbx"],
+  "include": ["scripts/sounds.lua", "assets/sounds/kenney/footstep_concrete_000.ogg", "assets/sounds/kenney/footstep_concrete_001.ogg", "assets/sounds/kenney/footstep_concrete_002.ogg", "assets/sounds/kenney/phaseJump1.ogg", "assets/sounds/kenney/License-DigitalAudio.txt", "assets/sounds/kenney/License-ImpactSounds.txt", "CREDITS.md"]
 }
