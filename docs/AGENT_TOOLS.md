@@ -277,6 +277,7 @@ an MCP tool of the same name and a live-link request; they only fill lists (`kke
 | Command | What it does | Live request |
 |---|---|---|
 | `kke goto FILE LINE [--col N]` | Opens the file in the Code tab with the view on that line | `open_at`, arg `FILE:LINE[:COL]` |
+| `kke manual PAGE` | Opens that manual page (docs/NAME.md) in the editor's Manual tab; the chat's page buttons do the same | `open_manual`, arg `docs/EDITOR.md` |
 | `kke highlight FILE --line A --end-line B --note "look"` | Marks the lines; stays until `--clear` or `--seconds` runs out | `highlight`, `clear_highlights` |
 | `kke pulse CONTROL --seconds 2 --note "press"` | The control flashes for 1-3 s (clamped); the person can click it as usual. CONTROL is its name or a `ui_items` id | `pulse`, arg `NAME-or-ID|seconds|note` |
 | `kke point CONTROL --note "..."` | The older pointer: frame, arrow and bubble until the person clicks it | `point` |

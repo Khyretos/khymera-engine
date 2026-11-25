@@ -364,6 +364,12 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
         if (!editor->showCodeAt(w.path, w.line, w.col, &error)) return fail(error);
         return json{ { "ok", true }, { "file", w.path }, { "line", w.line }, { "col", w.col } }.dump();
     }
+    if (what == "open_manual") { // arg: docs/EDITOR.md (or EDITOR.md, an anchor is left off): the editor's Manual tab on that page
+        std::string page = a.contains("page") ? text("page") : arg;
+        if (page.empty()) return fail("give the page in \"arg\": docs/EDITOR.md");
+        if (!editor->openManualPage(page)) return fail("no manual page " + page + " in this program's manual (the pages are docs/NAME.md)");
+        return json{ { "ok", true }, { "page", page } }.dump();
+    }
     if (what == "highlight") { // arg: path:line[-endLine]|note ; or args {path,line,col,end_line,end_col,note,seconds}
         std::string note;
         Where w;
@@ -641,7 +647,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         return {};
     }
     // ---- The assistant's tools (kke/AiTools.h): the lists below are what the editor's panels draw.
-    if (what == "open_at" || what == "highlight" || what == "clear_highlights" || what == "pulse" || what == "suggest" ||
+    if (what == "open_at" || what == "open_manual" || what == "highlight" || what == "clear_highlights" || what == "pulse" || what == "suggest" ||
         what == "suggestions" || what == "accept" || what == "reject")
         return aiTool(what, arg, req.contains("args") && req["args"].is_object() ? req["args"].dump() : std::string("{}"), editor);
     if (what == "controls") { // what can be pointed at: the names of the controls on screen now

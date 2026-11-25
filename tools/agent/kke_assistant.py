@@ -74,11 +74,12 @@ TOOLS = {
     "live": "Work in the editor that is open: run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, list the controls on screen (controls), take a picture, read problems.",
     "point": "Show the person where a button or field is in the editor: a glowing frame and arrow with your note, until they click it. Open its panel first if it is not on screen.",
     "goto": "Open a file in the editor's Code view at a line, so the person sees it.",
+    "manual": "Open a manual page (docs/NAME.md) in the editor's Manual tab so the person reads it there; use it after `docs` found the page.",
     "highlight": "Mark lines of a file in the Code view with a short note (it pulses for a few seconds): 'this is where the jump height is set'.",
     "pulse": "Make a button or field in the editor pulse for 1 to 3 seconds so the person finds it; they can click it as usual.",
     "suggest": "Propose a change to lines of a file: the person sees the diff in the Code view and presses Accept or Reject. Use it for code changes the person should check.",
 }
-EDITOR_ONLY = {"live", "point", "goto", "highlight", "pulse", "suggest"}  # need the open editor (its live link)
+EDITOR_ONLY = {"live", "point", "goto", "manual", "highlight", "pulse", "suggest"}  # need the open editor (its live link)
 WRITERS = {"write", "edit", "append", "set"}
 RESULT_CAP = 4000  # characters of one tool answer the model sees
 SYSTEM = """You are the AI assistant inside the Kreative Kompas Engine editor. You help one person make their game, \

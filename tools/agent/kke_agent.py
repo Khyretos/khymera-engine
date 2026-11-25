@@ -1123,6 +1123,11 @@ def op_goto(a):
     return _live_ai("open_at", a, arg=f"{a.file}:{a.line}" + (f":{a.col}" if a.col else ""))
 
 
+def op_manual(a):
+    """Open a page of the manual in the editor's Manual tab so the person reads it there. PAGE is docs/NAME.md (an anchor after # is ignored)."""
+    return _live_ai("open_manual", a, arg=a.page)
+
+
 def op_highlight(a):
     """Highlight a range of lines in the editor's Code tab, with an optional note beside it. It stays until `highlight --clear` unless --seconds is given."""
     if a.clear:
@@ -1279,6 +1284,7 @@ OPS = {
                        arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "goto": (op_goto, [arg("file", help="the file, relative to the project or absolute"), arg("line", type=int, help="1-based line"),
                        arg("--col", type=int, help="1-based column"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "manual": (op_manual, [arg("page", help="the page, docs/EDITOR.md"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "highlight": (op_highlight, [arg("file", nargs="?", help="the file"), arg("--line", type=int, help="first line"), arg("--end-line", type=int, help="last line (default: the first)"),
                                  arg("--col", type=int, help="start column"), arg("--end-col", type=int, help="end column (default: end of the last line)"),
                                  arg("--note", help="a short remark shown beside it"), arg("--seconds", type=float, help="fade after this long (default: stays)"),
