@@ -282,3 +282,10 @@ there; `--yes` says yes to all of them.
 `~/.config/kke/speech-address.md`, adds the `speech:` entry to your config (the old one is kept as `assistant.yaml.bak`) and
 proves it: it speaks a sentence to the server and prints what came back. The address and the key are never printed.
 `--wav FILE` uses your own recording; `--key FILE` adds a key file if the server needs one.
+
+## Trying the assistant on real asks
+
+`python3 tools/agent/assistant_trial.py` gives the assistant six everyday asks on a fresh copy of the starter game (an enemy that chases,
+walk faster, a coin with a sound, fix a broken script, explain a node graph, make the crates red) and judges each from the files, not from
+the model's own words: PASS, PARTIAL or FAIL with the cause, in `runs/assistant-trial/REPORT.md`. Every transcript is kept next to it.
+It needs the built `kke_check` (the Lua checker). `--ask chase fix` runs only those.
