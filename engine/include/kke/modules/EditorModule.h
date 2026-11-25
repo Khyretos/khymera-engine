@@ -350,6 +350,9 @@ public:
     bool m_aiAskOpen = false, m_aiAskFocus = false;
     std::string m_aiAskPath;
     int m_aiAskLine = 1, m_aiAskEnd = 1;
+    // Is a file open in the Code view (the Edit menu's AI items need one)?
+    bool hasCodeFile() const;
+    int m_aiKeyAsk = 0; // the Edit menu asked: 1 change the lines (Ctrl+I), 2 ask about them in the chat (Ctrl+J)
     char m_aiAskBuf[512] = {};
     // The assistant's chat, docked lower right (or the whole window when it runs on its own).
     void assistantPanel();

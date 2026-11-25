@@ -496,7 +496,11 @@ preview beside it ("Show preview" at the end of the tabs).
   a diff above the code (red lines go, green lines come) with **Accept**
   (the lines change, unsaved, so Ctrl+Z and Ctrl+S work as usual),
   **Reject** and **Show the lines**. Nothing changes before you accept.
-  **Ctrl+L** puts the selected lines in the chat's box, to ask about them.
+  **Ctrl+J** (or Ctrl+L) puts the selected lines in the chat's box, with
+  the file and line numbers, to ask about them. Both are also in the
+  **Edit** menu ("Ask the AI to Change These Lines", "Ask the AI About
+  These Lines"). Outside the Code view's text, Ctrl+J still shows or
+  hides the bottom panel.
   When the assistant shows you code it opens the file at the line and
   marks the lines with a band and its note (pulsing for a few seconds);
   when it shows you a button, the button pulses for 1 to 3 seconds and

@@ -2,7 +2,7 @@
 // The lists are filled by the live link, the kke commands and MCP (kke/AiTools.h); here they are drawn:
 //   - a suggested edit (a diff) above the Code view's text, with Accept and Reject;
 //   - Ctrl+I in the Code view: ask the AI to change the selected lines (it answers with a suggested edit);
-//   - Ctrl+L in the Code view: ask about the selected lines in the chat (the lines go in as the question's context);
+//   - Ctrl+J (or Ctrl+L) in the Code view: ask about the selected lines in the chat (the lines go in as the question's context);
 //   - a pulse on a control (1 to 3 s) where the AI says "here it is";
 //   - code highlights are drawn by the Code view itself (EditorCodeUi.cpp), under the text.
 // Learned from continue.dev's editor actions (Ctrl+I edit with an accept or reject diff, Ctrl+L add the selection to
@@ -57,10 +57,14 @@ void EditorModule::codeAiStrip(const std::string& path, const std::string& text,
     std::string folder;
     if (const char* own = std::getenv("KKE_PROJECT_DIR"); own && *own) folder = own;
 
-    // Ctrl+I: change these lines; Ctrl+L: ask about them in the chat. The selection, else the cursor's line.
+    // Ctrl+I: change these lines; Ctrl+J (Kees 2026-11-25) or Ctrl+L: ask about them in the chat. The selection, else the
+    // cursor's line. Ctrl+J only while typing in the text: elsewhere it shows or hides the bottom panel. The Edit menu's
+    // two items (ai.changeLines, ai.askLines) set m_aiKeyAsk.
     const bool ctrlOnly = gui::keyCtrl() && !gui::keyAlt() && !gui::keyShift();
-    const bool askEdit = ctrlOnly && gui::isKeyPressed(Key::I, false);
-    const bool askChat = ctrlOnly && gui::isKeyPressed(Key::L, false);
+    const bool typing = gui::wantTextInput();
+    const bool askEdit = (ctrlOnly && gui::isKeyPressed(Key::I, false)) || m_aiKeyAsk == 1;
+    const bool askChat = (ctrlOnly && (gui::isKeyPressed(Key::L, false) || (typing && gui::isKeyPressed(Key::J, false)))) || m_aiKeyAsk == 2;
+    m_aiKeyAsk = 0;
     if (askEdit || askChat) {
         int first = 1, last = 1;
         if (selTo > selFrom) linesOf(text, selFrom, selTo, first, last);

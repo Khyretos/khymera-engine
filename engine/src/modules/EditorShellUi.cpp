@@ -616,7 +616,7 @@ void EditorModule::registerCommands() {
         [this] { m_prefs.showSideBar = !m_prefs.showSideBar; keepPrefs(); });
     add("view.inspector", "View", "Toggle Inspector", "Ctrl+Alt+B", tb::LayoutSidebarRight, "Show or hide the inspector on the right.",
         [this] { m_showInspector = !m_showInspector; keepPrefs(); });
-    add("view.panel", "View", "Toggle Bottom Panel", "Ctrl+J", tb::LayoutBottombar, "Show or hide Problems, Output and the modules' panels at the bottom.",
+    add("view.panel", "View", "Toggle Bottom Panel", "Ctrl+J", tb::LayoutBottombar, "Show or hide Problems, Output and the modules' panels at the bottom. (While you type in the Code view, Ctrl+J asks the AI about the lines instead.)",
         [this] { togglePanelArea(); });
     add("view.problems", "View", "Show Problems", "Ctrl+Shift+M", tb::AlertTriangle, "Every warning and error the engine and the game logged, counted.",
         [this] { m_showProblems = true; m_prefs.showPanel = true; focusWindow(kProblems); });
@@ -899,6 +899,17 @@ void EditorModule::registerCommands() {
         "Copies the picked model, then removes it (Ctrl+Z puts it back). Only for models placed in the editor: one a script makes stays, as "
         "the script would make it again.",
         [this, said] { cutSelection(); said(); }, modelPicked);
+    // Task 236 (Kees 2026-11-25: "Ctrl+I and Ctrl+J"): the AI on the Code view's lines. The keys work in the text itself
+    // (EditorAiUi.cpp); these make them findable in the Edit menu and the palette.
+    auto codeOpen = [this] { return m_tab == Tab::Code && hasCodeFile(); };
+    add("ai.changeLines", "Edit", "Ask the AI to Change These Lines", "Ctrl+I", tb::Wand,
+        "In the Code view: say what the selected lines (or the cursor's line) should do instead. The AI answers with a suggested edit above "
+        "the code, which you read, then Accept or Reject. Nothing changes before you accept.",
+        [this] { m_aiKeyAsk = 1; }, codeOpen);
+    add("ai.askLines", "Edit", "Ask the AI About These Lines", "Ctrl+J", tb::MessageCircle,
+        "In the Code view: puts the selected lines (or the cursor's line) in the assistant's chat box, with the file and line numbers, so you "
+        "can ask about them. Ctrl+L does the same.",
+        [this] { m_aiKeyAsk = 2; }, codeOpen);
     add("edit.paste", "Edit", "Paste", "Ctrl+V", tb::ClipboardCheck,
         "Places the copied models: beside the original in the same game, where they stood in another one. One Ctrl+Z takes them all away; the "
         "first is picked.",
@@ -1117,6 +1128,8 @@ void EditorModule::shortcuts() {
         // Ctrl+C, X and V belong to a text field being typed in, and Ctrl+C to the Output panel's picked lines.
         const bool clip = k.mods == gui::Mod::Ctrl && (k.key == kke::Key::C || k.key == kke::Key::X || k.key == kke::Key::V);
         if (clip && (gui::wantTextInput() || (k.key == kke::Key::C && m_outputSelFrom))) continue;
+        // In the Code view's text, Ctrl+J puts the lines in the chat (task 236) instead of hiding the bottom panel.
+        if (k.key == kke::Key::J && m_tab == Tab::Code && gui::wantTextInput()) continue;
         if (chord(k.mods, k.key)) runCommand(k.command);
     }
 }
@@ -1666,6 +1679,13 @@ void EditorModule::menuBar() {
         gui::endDisabled();
         gui::separator();
         for (const char* id : { "edit.cut", "edit.copy", "edit.paste", "edit.duplicate", "edit.delete" }) {
+            const editor::Command* c = m_commands.find(id);
+            gui::beginDisabled(c && !m_commands.isEnabled(*c));
+            item(id);
+            gui::endDisabled();
+        }
+        gui::separator();
+        for (const char* id : { "ai.changeLines", "ai.askLines" }) {
             const editor::Command* c = m_commands.find(id);
             gui::beginDisabled(c && !m_commands.isEnabled(*c));
             item(id);

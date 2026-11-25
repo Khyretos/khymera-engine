@@ -815,6 +815,11 @@ bool EditorModule::showCodeAt(const std::string& path, int line, int col, std::s
     return true;
 }
 
+bool EditorModule::hasCodeFile() const {
+    const CodeState& c = code();
+    return c.current >= 0 && c.current < int(c.files.size());
+}
+
 bool EditorModule::codeText(const std::string& path, std::string* text) const { return codeFileText(code(), path, text); }
 
 bool EditorModule::setCodeText(const std::string& path, const std::string& text) { return codeSetFileText(code(), path, text); }
@@ -956,7 +961,8 @@ void EditorModule::codePage() {
         ui::gap();
         if (ui::section(tb::InfoCircle, "What the Code tab does", false, "Checking, completion and docs while you type.")) {
             ui::hint("Lua, C++, JSON, YAML, RML and Markdown open in colour; Markdown also shows a preview beside the text. Problems are underlined "
-                     "as you type (hover one to read it) and listed in Problems: Lua, JSON, YAML, RML, RCSS, C++ and SQL are checked with nothing to install. Completion pops up under the cursor (Ctrl+Space takes the first); "
+                     "as you type (hover one to read it) and listed in Problems: Lua, JSON, YAML, RML, RCSS, C++ and SQL are checked with nothing to install. Ctrl+I asks the AI to change the selected lines (it shows a diff to Accept or Reject); Ctrl+J asks "
+                     "about them in the chat. Completion pops up under the cursor (Ctrl+Space takes the first); "
                      "hovering an engine function shows its docs. Ctrl+S saves. With clangd or lua-language-server on PATH they add their own "
                      "errors and completion.");
             ui::endSection();
