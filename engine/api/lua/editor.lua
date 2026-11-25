@@ -59,6 +59,9 @@ function editor.groupInfo() end
 ---@return string key The key the edit is saved under
 function editor.light(light, edit) end
 
+---
+function editor.lock() end
+
 --- Changes the current mood's values as the inspector does (with undo).
 ---@param edit {exposure?: number, sunFrom?: number, sunHeight?: number, sun?: number, fill?: number, fog?: number} What to change
 function editor.look(edit) end
@@ -164,4 +167,7 @@ function editor.texture(file, everyCopy) end
 --- Undoes the last edit.
 ---@return boolean done False when there was nothing to undo
 function editor.undo() end
+
+---
+function editor.visible() end
 

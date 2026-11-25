@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**504 headers, 10982 public declarations, 10973 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**504 headers, 10986 public declarations, 10977 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -112,7 +112,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EnvMap.h` | Learned from, written anew (nothing copied): Karis 2013, "Real Shading in Unreal Engine 4" (SIGGRAPH 2013, Physically Based Shading course)… | 12 | 12 |
 | `Equipment.h` | Equipment: things a character holds or wears, on named places of its skeleton, the way Unreal's skeletal-mesh sockets and the slot grids of… | 33 | 33 |
 | `FaceRig.h` | Facial animation on blend shapes (ENG-F25, docs/FACIAL_ANIMATION.md): the weights of a face's morph targets from what you say you want (an… | 21 | 21 |
-| `FirstPersonBody.h` | Full-body first person (Kees 2026-11-24): the camera sits at the eyes of the drawn body, the way third-person games do their first-person v… | 9 | 9 |
+| `FirstPersonBody.h` | Full-body first person (Kees 2026-11-24): the camera sits at the eyes of the drawn body, the way third-person games do their first-person v… | 11 | 11 |
 | `FloatingBodies.h` | Rigid bodies that float, bob, roll and sink in kke::OceanWaves. | 14 | 14 |
 | `FluidGpu.h` | The particle liquid's neighbour search on the GPU (docs/OPTIMIZATION.md #45): the 27-cell queries that cost about half of a kke::ParticleFl… | 2 | 2 |
 | `FluidSpray.h` | Water spray: the drops a splash throws into the air, drawn as soft, see-through streaks instead of balls (task 140: lit spheres read as bea… | 7 | 7 |
@@ -447,7 +447,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/LobbyModule.h` | The start menu and "press A to join" for local multiplayer games: a kke::Lobby fed from every connected controller and the keyboard, shown… | 16 | 16 |
 | `modules/MarketplaceUiModule.h` | Renders MarketplaceIndex's scanned game list as an actual RmlUi document — the first real proof that scanning game.json manifests and displ… | 1 | 1 |
 | `modules/MaterialGridModule.h` | This entire module only exists when KKE_ENABLE_FEMFX is on — same guard, same reasoning, as kke::PhysicsModule itself (see PhysicsModule.h). | 4 | 4 |
-| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 122 | 122 |
+| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 124 | 124 |
 | `modules/NetModule.h` | Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN lis… | 66 | 66 |
 | `modules/OrbitCameraModule.h` | A generic mouse-driven orbit camera: left-drag to orbit, right-drag to pan, scroll to zoom, plus an "auto-orbit" toggle. | 24 | 24 |
 | `modules/ParticleModule.h` | A GPU compute-driven particle system: particle state (position, velocity, life) lives entirely in a storage buffer on the GPU. | 1 | 1 |
