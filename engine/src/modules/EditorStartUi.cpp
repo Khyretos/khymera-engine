@@ -525,7 +525,8 @@ bool EditorModule::startScreenActive() {
         std::string open;
         if (const char* asked = std::getenv("KKE_OPEN"); asked && *asked) open = asked;
         else if (!ownProject) open = projects::folderArgument();
-        s.active = !ownProject && ((page && std::string(page) == "projects") || !open.empty() || projects::startedAsEditor());
+        const bool assistantAlone = page && std::string(page) == "assistant"; // the popped-out chat (EditorAssistantUi.cpp)
+        s.active = !assistantAlone && !ownProject && ((page && std::string(page) == "projects") || !open.empty() || projects::startedAsEditor());
         if (s.active) {
             load(s);
             if (std::any_of(s.all.begin(), s.all.end(), [&](const projects::Project& p) { return openedAt(s, p.dir) != 0; })) s.place = Place::Recent;

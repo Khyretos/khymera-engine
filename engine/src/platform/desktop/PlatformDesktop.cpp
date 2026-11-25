@@ -630,6 +630,10 @@ size_t Process::readOutput(char* out, size_t size) {
     return io ? SDL_ReadIO(io, out, size) : 0;
 }
 
+void Process::stop() {
+    if (m->process) SDL_KillProcess(m->process, false);
+}
+
 bool Process::finished(int* exitCode) {
     int code = 0;
     if (!m->process || !SDL_WaitProcess(m->process, false, &code)) return !m->process;

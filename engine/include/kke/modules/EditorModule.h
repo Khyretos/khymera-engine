@@ -339,6 +339,12 @@ public:
     // model, which makes the game with you through the engine's tools (tools/agent/kke_assistant.py, one run per turn).
     void showAssistant();
     void assistantPanel();
+    // The assistant in a window of its own (Kees 2026-11-24: "it can float as its own window"): Pop out starts this
+    // program again with KKE_EDITOR_PAGE=assistant, which shows only the chat and works on this editor over its live
+    // link. assistantWindow draws that program's one window; true while it is that program.
+    bool assistantWindow();
+    static bool assistantAlone(); // this program is the popped-out chat (KKE_EDITOR_PAGE=assistant): no menus or bars
+    void popOutAssistant();
     // The installer screen (EditorInstallerUi.cpp): a download's first start (KKE_INSTALLER=1) shows it instead of the editor.
     bool installerActive();
     bool installerScreen();
@@ -1148,7 +1154,6 @@ private:
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)
     mutable std::shared_ptr<DocsViewState> m_docsView;
     bool m_showDocs = false; // the Docs panel (EditorDocsUi.cpp)
-    bool m_showAssistant = false; // the AI assistant (EditorAssistantUi.cpp)
     mutable std::shared_ptr<CrowdViewState> m_crowdView;
     bool m_showCrowd = false; // the Crowd panel (EditorCrowdUi.cpp)
     bool m_showHair = false; // the Hair panel (EditorHairUi.cpp)

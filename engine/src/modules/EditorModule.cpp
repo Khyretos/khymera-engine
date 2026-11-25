@@ -920,14 +920,17 @@ void EditorModule::defaultLayout(unsigned dockId) {
     // the sizes from the shares in the next frames.
     gui::Id middle = dockId;
     gui::Id left = gui::dock::split(middle, gui::Dir::Left, 0.2f, &middle);
-    const gui::Id right = m_panelsTabbed ? left : gui::dock::split(middle, gui::Dir::Right, 0.3f, &middle); // room for a name and three numbers that breathe
-    // The Project panel (the game's folder) under the scene tree, as Godot's FileSystem dock: always in sight.
+    // The Project panel (the game's folder) under the scene tree: always in sight.
     const gui::Id project = gui::dock::split(left, gui::Dir::Down, 0.4f, &left);
+    gui::Id right = m_panelsTabbed ? left : gui::dock::split(middle, gui::Dir::Right, 0.3f, &middle); // room for a name and three numbers that breathe
+    // The assistant at the lower right, its own node: the inspector never covers it (Kees 2026-11-24). A narrow window
+    // (the inspector a tab beside the scene tree) keeps it a tab there too.
+    const gui::Id assistant = m_panelsTabbed ? right : gui::dock::split(right, gui::Dir::Down, 0.45f, &right);
     const gui::Id bottom = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
     gui::dock::put(kSideBar, left);
     gui::dock::put(kProject, project);
     gui::dock::put(kInspector, right);
-    gui::dock::put(kAssistant, right);
+    gui::dock::put(kAssistant, assistant);
     gui::dock::put(kProblems, bottom);
     gui::dock::put(kOutput, bottom);
     gui::dock::put(kAnimation, bottom);
@@ -1212,6 +1215,7 @@ void EditorModule::renderUi() {
     }
     playHint();
     if (installerScreen()) return; // a download's first start: only the installer (EditorInstallerUi.cpp)
+    if (assistantWindow()) return; // the assistant popped out into its own window: only the chat (EditorAssistantUi.cpp)
     if (startScreen()) return;     // started on its own: the projects to pick from (EditorStartUi.cpp)
     if (!m_open) return;
     if (ui::colourNotation() != m_prefs.colourNotation) { // the chip beside a colour field switched them all: kept for the next run
@@ -1251,8 +1255,9 @@ void EditorModule::renderUi() {
             m_resetLayout = m_resetLayout || !gui::dock::node(dock, node) || node.leaf;
             // A layout saved before the Project panel existed: lay out afresh once, so it is docked under the side bar
             // instead of floating over the game.
-            if (!m_resetLayout && m_prefs.showProject && !gui::dock::hasSettings(gui::hash(kProject))) {
-                log::get(name())->info("editor: the layout has no Project panel yet: the panels are put back where they start");
+            if (!m_resetLayout && ((m_prefs.showProject && !gui::dock::hasSettings(gui::hash(kProject))) ||
+                                   (m_prefs.showAssistant && !gui::dock::hasSettings(gui::hash(kAssistant))))) {
+                log::get(name())->info("editor: the layout has no Project panel or assistant place yet: the panels are put back where they start");
                 m_resetLayout = true;
             }
             m_layoutChecked = true;

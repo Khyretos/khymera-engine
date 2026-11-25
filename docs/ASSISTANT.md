@@ -1,7 +1,7 @@
 # The AI assistant in the editor (task 227c)
 
-A chat with **your own AI model** in the editor's right side bar, next to
-the Inspector. You say what you want ("add a jump pad near the start",
+A chat with **your own AI model** at the editor's lower right, under the
+Inspector (its own place: picking something never covers it). You say what you want ("add a jump pad near the start",
 "where is the graph viewer?", "what is my game missing?") by typing or by
 speaking. It answers, and it does the work:
 
@@ -14,8 +14,14 @@ speaking. It answers, and it does the work:
 It only does game work. It can change files in the project's folder, and
 it never changes the engine.
 
-Open it with **View > AI Assistant** (Ctrl+Alt+I), or type "assistant" in
-the search box (Ctrl+P).
+It is open by default. Closed, **View > AI Assistant** (Ctrl+Alt+I) or
+"assistant" in the search box (Ctrl+P) brings it back. Drag its tab to put
+it anywhere in the editor. **Pop out** (the window button next to the
+model) opens the chat in a window of its own, to put on another screen: it
+keeps the conversation and still works on this editor (over its live
+link; Show me points in the editor's window). Close that window, or press
+**Bring it back here**, and the chat is in the editor again. The helper
+starts in the background, so the editor never waits for it.
 
 ## Set it up once
 

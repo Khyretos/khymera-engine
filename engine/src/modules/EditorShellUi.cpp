@@ -1543,7 +1543,7 @@ void EditorModule::playControls() {
 }
 
 void EditorModule::chrome() {
-    if (!m_open || !m_app || installerActive() || startScreenActive()) return;
+    if (!m_open || !m_app || installerActive() || startScreenActive() || assistantAlone()) return;
     menuBar();
     statusBar();
     activityBar();

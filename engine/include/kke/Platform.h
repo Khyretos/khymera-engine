@@ -149,6 +149,8 @@ public:
     size_t readOutput(char* out, size_t size);
     // True once it has ended, with its exit code in *exitCode when given. Never waits.
     bool finished(int* exitCode = nullptr);
+    // Asks it to end (a window it opened closes as if closed by hand). Never waits; finished() says when it has.
+    void stop();
 private:
     Process();
     struct Impl;

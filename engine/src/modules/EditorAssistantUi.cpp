@@ -33,6 +33,7 @@
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <future>
 #include <thread>
 #include <vector>
 
@@ -81,6 +82,10 @@ struct AssistantState {
     int focusFrames = 0; // after docking: make its tab the one shown
     int askId = 0;       // the assistant waits for a yes or no (a whole file replaced, a new game)
     std::string askText;
+    std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
+    std::unique_ptr<platform::Process> popOut; // the chat in its own window (Pop out); the panel waits while it runs
+    bool alone = false;                         // this program is that window (KKE_EDITOR_PAGE=assistant)
+    uint16_t editorPort = 0;                    // alone: the editor's live link, which its tools and Show me work on
 };
 
 AssistantState& state() {
@@ -96,14 +101,15 @@ const char* python() {
 #endif
 }
 
-std::string script(const AssistantState& s) { return (s.repo / "tools" / "agent" / "kke_assistant.py").string(); }
+std::string scriptIn(const fs::path& repo) { return (repo / "tools" / "agent" / "kke_assistant.py").string(); }
+std::string script(const AssistantState& s) { return scriptIn(s.repo); }
 
 // Runs the assistant script once and waits for it (the model list: quick, no network).
-std::string runNow(const AssistantState& s, std::vector<std::string> args) {
+std::string runIn(const fs::path& repo, std::vector<std::string> args) {
     platform::ProcessSpec spec;
-    spec.args = { python(), script(s) };
+    spec.args = { python(), scriptIn(repo) };
     spec.args.insert(spec.args.end(), args.begin(), args.end());
-    spec.workingFolder = s.repo.string();
+    spec.workingFolder = repo.string();
     spec.captureOutput = true;
     std::string error, out;
     auto p = platform::Process::start(spec, &error);
@@ -117,6 +123,8 @@ std::string runNow(const AssistantState& s, std::vector<std::string> args) {
     for (size_t n; (n = p->readOutput(buf, sizeof buf)) > 0;) out.append(buf, n);
     return out;
 }
+
+std::string runNow(const AssistantState& s, std::vector<std::string> args) { return runIn(s.repo, std::move(args)); }
 
 void loadHistory(AssistantState& s) {
     s.lines.clear();
@@ -149,7 +157,16 @@ void setUp(AssistantState& s, Application* app) {
     }
     std::vector<std::string> args = { "--models" };
     if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
-    const std::string out = runNow(s, args);
+    // Python starts in a tenth of a second to a second: on a worker, read by setUpDone once it is there.
+    s.setupRun = std::async(std::launch::async, [repo = s.repo, args] { return runIn(repo, args); });
+    loadHistory(s);
+}
+
+// The model list setUp asked for, once it is there: false while it is still coming.
+bool setUpDone(AssistantState& s) {
+    if (!s.setupRun.valid()) return true;
+    if (s.setupRun.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+    const std::string out = s.setupRun.get();
     const size_t brace = out.find('{');
     const nlohmann::json j = brace == std::string::npos ? nlohmann::json() : nlohmann::json::parse(out.substr(brace), nullptr, false);
     if (j.is_object() && j.contains("models")) {
@@ -164,7 +181,7 @@ void setUp(AssistantState& s, Application* app) {
     } else {
         s.setupError = std::string("Can't run ") + python() + " " + script(s) + (out.empty() ? std::string() : ": " + out.substr(0, 300));
     }
-    loadHistory(s);
+    return true;
 }
 
 void readEvents(AssistantState& s) {
@@ -241,7 +258,8 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
     else args.insert(args.end(), { "--say", said });
     if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string(), "--ask-panel" });
     if (s.model >= 0 && s.model < int(s.models.size())) args.insert(args.end(), { "--model", s.models[size_t(s.model)] });
-    if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr; live && live->port() != 0)
+    if (s.alone && s.editorPort != 0) args.insert(args.end(), { "--live", std::to_string(s.editorPort) });
+    else if (auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr; live && live->port() != 0)
         args.insert(args.end(), { "--live", std::to_string(live->port()) });
     platform::ProcessSpec spec;
     spec.args = std::move(args);
@@ -257,8 +275,55 @@ void EditorModule::assistantStart(const std::string& said, const std::string& au
     s.scrollDown = true;
 }
 
+void EditorModule::popOutAssistant() {
+    AssistantState& s = state();
+    if (s.popOut) return;
+    auto* live = m_app ? m_app->getModule<LiveLinkModule>() : nullptr;
+    platform::ProcessSpec spec;
+    const std::string self = platform::programFolder() + "kke_editor"
+#ifdef _WIN32
+                             + ".exe"
+#endif
+        ;
+    std::error_code ec;
+    // The editor program itself when it is there (kke_editor), else this program (a game run with the editor) again.
+    spec.args = { fs::exists(self, ec) ? self : (fs::path(platform::programFolder()) / ".." / "editor" / "kke_editor").string() };
+    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_EDITOR_PAGE", "assistant" }, { "KKE_WINDOW", "420x640" },
+                            { "KKE_ASSISTANT_EDITOR", live ? std::to_string(live->port()) : std::string("0") } };
+    if (!s.project.empty()) spec.setEnvironment.emplace_back("KKE_PROJECT_DIR", s.project.string());
+    // Its own live link would take this editor's port: off, and none of the run-only switches of tests.
+    spec.unsetEnvironment = { "KKE_LIVE", "KKE_SHOTS", "KKE_QUIT_AT_FRAME", "KKE_EDITOR_RUN", "KKE_INPUT_PLAYBACK", "KKE_INPUT_RECORD", "KKE_OPEN" };
+    std::string error;
+    s.popOut = platform::Process::start(spec, &error);
+    if (!s.popOut) s.lines.push_back({ Line::Kind::Error, "The assistant's own window did not start: " + error, {} });
+    else log::get("Editor")->info("assistant: in its own window ({})", spec.args[0]);
+}
+
+bool EditorModule::assistantAlone() {
+    static const bool alone = [] {
+        const char* page = std::getenv("KKE_EDITOR_PAGE");
+        return page && std::string(page) == "assistant";
+    }();
+    return alone;
+}
+
+bool EditorModule::assistantWindow() {
+    if (!assistantAlone()) return false;
+    AssistantState& s = state();
+    if (!s.alone) {
+        s.alone = true;
+        if (const char* port = std::getenv("KKE_ASSISTANT_EDITOR"); port && *port) s.editorPort = uint16_t(std::clamp(std::atoi(port), 0, 65535));
+    }
+    m_prefs.showAssistant = true;
+    assistantPanel();
+    return true;
+}
+
 void EditorModule::showAssistant() {
-    m_showAssistant = true;
+    if (!m_prefs.showAssistant) {
+        m_prefs.showAssistant = true;
+        keepPrefs();
+    }
     state().dockFrames = 3; // then its tab is brought to the front
     focusWindow(kAssistant);
 }
@@ -266,19 +331,44 @@ void EditorModule::showAssistant() {
 void EditorModule::assistantPanel() {
     AssistantState& s = state();
     readEvents(s); // a turn keeps going with the panel closed
-    if (!m_showAssistant) return;
+    if (!m_prefs.showAssistant) return;
     if (!s.listed) setUp(s, m_app);
     const float fs = gui::fontSize();
     const std::string title = std::string(ui::utf8(tb::Robot).s) + "  Assistant" + kAssistant;
-    // With the inspector, as a tab beside it (the right side bar), the first time it opens.
-    if (s.dockFrames > 0 && --s.dockFrames == 0) {
-        s.focusFrames = 2;
-        gui::dock::Window inspector;
-        if (gui::dock::window(gui::hash(editor_windows::kInspector), inspector) && inspector.dockId != 0 && !gui::dock::hasSettings(gui::hash(kAssistant)))
-            gui::dock::put(title.c_str(), inspector.dockId);
-    }
+    // Its own place at the lower right, under the inspector (Kees 2026-11-24: "docked at the lower right, never closed by
+    // other screens"): picking something shows the inspector without covering the chat. The layout puts it there; drag
+    // its tab out to float it, or press Pop out for a window of its own.
+    if (s.dockFrames > 0 && --s.dockFrames == 0) s.focusFrames = 2;
     if (s.focusFrames > 0 && --s.focusFrames == 0) focusWindow(kAssistant);
-    if (!gui::begin(title.c_str(), &m_showAssistant)) {
+    if (s.popOut && s.popOut->finished()) s.popOut.reset(); // its window was closed: the chat is back here
+    const bool wasShown = m_prefs.showAssistant;
+    if (s.alone) { // the whole window is the chat
+        const gui::Viewport* vp = gui::mainViewport();
+        gui::setNextWindowPos(vp->workPos);
+        gui::setNextWindowSize(vp->workSize);
+    }
+    const bool open = gui::begin(title.c_str(), s.alone ? nullptr : &m_prefs.showAssistant,
+                                 s.alone ? gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoMove | gui::WindowFlags::NoSavedSettings : 0);
+    if (wasShown != m_prefs.showAssistant) keepPrefs();
+    if (!open) {
+        gui::end();
+        return;
+    }
+    if (s.popOut) {
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("The assistant is in its own window. Close that window to have it here again.");
+        gui::popTextWrapPos();
+        if (ui::button(tb::ArrowBackUp, "Bring it back here", "Close the assistant's own window and show the chat here again. The conversation is kept.")) {
+            s.popOut->stop();
+            s.popOut.reset();
+            loadHistory(s);
+        }
+        gui::end();
+        return;
+    }
+    if (!setUpDone(s)) {
+        gui::textDisabled("Starting the assistant...");
+        ui::explain("Starting", "The assistant's helper (tools/agent/kke_assistant.py) is reading its config and your models. The editor keeps running meanwhile.");
         gui::end();
         return;
     }
@@ -292,7 +382,10 @@ void EditorModule::assistantPanel() {
     const bool running = s.process != nullptr;
     gui::beginDisabled(running);
     ui::fieldLabel("Model");
-    gui::setNextItemWidth(-4.0f * (gui::frameHeight() + gui::style().itemSpacing.x) - 1.0f); // room for the four buttons after it
+    // The buttons after it; in a narrow panel they go on the next line, so the model's name still shows.
+    const float buttonsW = (s.alone ? 4.0f : 5.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
+    const bool narrowRow = gui::contentRegionAvail().x - buttonsW < fs * 9.0f;
+    gui::setNextItemWidth(narrowRow ? -1.0f : -buttonsW);
     if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
         for (int i = 0; i < int(s.models.size()); ++i)
             if (gui::selectable(s.models[size_t(i)].c_str(), i == s.model)) s.model = i;
@@ -300,7 +393,7 @@ void EditorModule::assistantPanel() {
     }
     ui::explain("Model", "Which of your config's models answers. Add models to the config (the gear button): Ollama on this PC, or any "
                          "OpenAI-compatible server with its address and key file.");
-    gui::sameLine();
+    if (!narrowRow) gui::sameLine();
     if (ui::iconButton(tb::Plus, "newchat", "New conversation: the old one is kept next to it (chat-<time>.json).")) {
         std::vector<std::string> args = { "--forget" };
         if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
@@ -334,6 +427,13 @@ void EditorModule::assistantPanel() {
     gui::endDisabled();
     gui::sameLine();
     if (ui::iconButton(tb::Refresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
+    if (!s.alone) {
+        gui::sameLine();
+        if (ui::iconButton(tb::WindowMaximize, "popout",
+                           "Pop out: the chat in a window of its own, to put on another screen. It keeps this conversation and still works "
+                           "on this editor. Close that window to have the chat back here."))
+            popOutAssistant();
+    }
     if (!s.config.empty() && s.config.filename() == "assistant.example.yaml")
         ui::hint("Using the example config (Ollama on this PC). Copy it to ~/.config/kke/assistant.yaml to set your own models.");
     // The conversation.
@@ -374,7 +474,18 @@ void EditorModule::assistantPanel() {
                 const std::string control = l.detail.substr(0, split), note = l.detail.substr(split + 1);
                 if (ui::button(tb::HandFinger, ("Show me: " + control).c_str(),
                                "Points at it again in the editor: a glowing frame and an arrow with the assistant's note. Click the control (or the note) to close it."))
-                    ui::point(control.c_str(), note.c_str());
+                {
+                    if (!s.alone) ui::point(control.c_str(), note.c_str());
+                    else if (s.editorPort != 0) { // the control is in the editor's window: point there, over its live link
+                        platform::ProcessSpec spec;
+                        spec.args = { python(), (s.repo / "tools" / "agent" / "kke_agent.py").string(), "point", control, "--note", note, "--port",
+                                      std::to_string(s.editorPort) };
+                        spec.workingFolder = s.repo.string();
+                        std::string err;
+                        spec.detached = true;
+                        platform::Process::start(spec, &err);
+                    }
+                }
                 break;
             }
             ui::icon(tb::Tool, ui::colour(ui::Colour::Muted));
