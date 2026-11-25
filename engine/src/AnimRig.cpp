@@ -338,7 +338,14 @@ ArmPlan planHumanArm(const std::vector<glm::mat4>& world, const HumanArm& arm, c
     float angle = 0.0f;
     if (goal.elbowToward) {
         glm::vec3 hint;
-        if (across(*goal.elbowToward - S, n, hint)) angle = std::atan2(glm::dot(glm::cross(e, hint), n), glm::dot(e, hint));
+        if (across(*goal.elbowToward - S, n, hint)) {
+            angle = std::atan2(glm::dot(glm::cross(e, hint), n), glm::dot(e, hint));
+            // A hint on the far side of the circle from where the elbow hangs flips the sign of the angle (and
+            // so the clamped swivel, +limit to -limit) as the hand moves a few cm: it fades out from 80 to 180
+            // degrees off instead (B23: a 0.2 m elbow jump in one frame in the probe test).
+            const float fade = glm::clamp((glm::radians(180.0f) - std::abs(angle)) / glm::radians(100.0f), 0.0f, 1.0f);
+            angle *= fade * fade * (3.0f - 2.0f * fade);
+        }
     }
     // + turns the elbow up and out (away from the body), whichever arm.
     const float out = arm.left ? -1.0f : 1.0f;

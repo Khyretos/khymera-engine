@@ -1101,3 +1101,29 @@ TEST(AnimRig, CanonicalNamesForBip01Rigs) {
     };
     for (const auto& [from, to] : names) EXPECT_EQ(kke::canonicalBoneName(from), to) << from;
 }
+
+// A hand swung up over the shoulder with an elbow hint on the far side of the swivel circle: the elbow moves
+// smoothly (it flipped 0.2 m in one frame, 674 m/s^2 at 60 fps, B23).
+TEST(AnimRig, HumanArmElbowHintDoesNotFlipWhileTheHandPassesOverTheShoulder) {
+    const ModelData m = arms();
+    const kke::TwoBoneChain r = kke::findChain(m, "upperarm_r", "lowerarm_r", "hand_r");
+    const kke::TwoBoneChain l = kke::findChain(m, "upperarm_l", "lowerarm_l", "hand_l");
+    const kke::HumanArm arm = kke::makeHumanArm(m, r, l);
+    for (const bool hint : { false, true }) {
+        Pose p = restPose(m);
+        glm::vec3 e1(0.0f), e2(0.0f);
+        float worst = 0.0f;
+        for (int f = 0; f <= 60; ++f) {
+            const float a = glm::radians(10.0f + 170.0f * float(f) / 60.0f); // ahead, up, behind
+            kke::ArmGoal g;
+            g.hand = glm::vec3(-0.16f, 1.4f + 0.5f * std::sin(a) + 0.03f, 0.5f * std::cos(a));
+            if (hint) g.elbowToward = glm::vec3(-0.5f, 1.4f, -0.2f);
+            kke::solveHumanArm(m, p, arm, g);
+            const glm::vec3 e = pos(m, p, r.lower);
+            if (f >= 2) worst = std::max(worst, glm::length(e - 2.0f * e1 + e2) * 3600.0f);
+            e2 = e1;
+            e1 = e;
+        }
+        EXPECT_LT(worst, 150.0f) << (hint ? "with" : "without") << " a hint";
+    }
+}
