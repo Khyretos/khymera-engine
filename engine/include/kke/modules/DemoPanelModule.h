@@ -4,6 +4,7 @@
 #include "kke/ui/Element.h"
 #include "kke/InputEvent.h"
 
+#include <chrono>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -289,6 +290,7 @@ private:
     bool m_escapeMenu = true;
     bool m_crosshair = false, m_crosshairShown = false;
     bool m_dirty = true;
+    std::chrono::steady_clock::time_point m_liveAt{}; // when the live text rows were last read (refresh)
     int m_fpsShown = 0; // pixels the panel was moved down for the frame-rate readout (0: not)
     size_t m_focus = SIZE_MAX; // none yet: the first time Active, the first row that does something
     ui::Document m_doc = nullptr;

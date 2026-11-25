@@ -1,3 +1,4 @@
+#include <chrono>
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/InputEvent.h"
 #include "kke/InputKeys.h"
@@ -855,6 +856,11 @@ void DemoPanelModule::refresh() {
         ++sectionIndex;
     }
     bool focusLost = false;
+    // Live text (a frame time, a count) is read five times a second, not every frame: each change makes RmlUi lay the
+    // panel out again (PF6c), and nobody reads a number that changes sixty times a second.
+    const auto now = std::chrono::steady_clock::now();
+    const bool liveDue = now - m_liveAt >= std::chrono::milliseconds(200);
+    if (liveDue) m_liveAt = now;
     for (size_t i = 0; i < m_rows.size(); ++i) {
         Row& r = m_rows[i];
         if (!r.el) continue;
@@ -876,6 +882,7 @@ void DemoPanelModule::refresh() {
         switch (r.kind) {
         case Row::Kind::Text:
         case Row::Kind::Note:
+            if (!liveDue && !r.shown.empty()) continue; // shown a moment ago
             shown = prompts(r.live ? r.live() : std::string());
             break;
         case Row::Kind::SliderF: {
