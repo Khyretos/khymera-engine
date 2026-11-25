@@ -89,7 +89,7 @@ struct TwoHandSwing {
     // "looks terrible ... you are breaking the character's wrist"). holdLow is the earlier standing hold (low
     // across the hips, the head out to the side), which he also called fine: a game may set holdIdle = holdLow.
     Key holdLow = held({ 0.16f, 1.0f, 0.34f }, { 0.95f, -0.1f, 0.2f });
-    Key holdIdle = held({ 0.16f, 1.18f, 0.30f }, { 0.45f, 0.82f, 0.10f });
+    Key holdIdle = held({ 0.10f, 1.16f, 0.32f }, { 0.45f, 0.82f, 0.10f }); // 6 cm in from the walk's: at 0.16 the left hand needed the arm straight (11 swing scenarios: 123 bad pose frames at 0.16, 144 at 0.13, 87 at 0.10)
     Key holdWalk = held({ 0.16f, 1.18f, 0.30f }, { 0.45f, 0.82f, 0.10f });
     Key holdRun = held({ 0.05f, 1.24f, 0.48f }, { 0.42f, 0.80f, 0.30f });
     Key holdShoulder = carry;
