@@ -112,12 +112,17 @@ public:
     // melting point the solid there is (0 cold .. 1 melting), for shading.
     // Rebuilt only if the density changed since the last call.
     bool rebuildMesh();
+    // The surface mesh from rebuildMesh(), in grid space: vertex positions.
     const std::vector<glm::vec3>& meshPositions() const { return m_meshPos; }
+    // The mesh's vertex normals.
     const std::vector<glm::vec3>& meshNormals() const { return m_meshNrm; }
+    // The mesh's per-vertex glow, 0 cold .. 1 melting.
     const std::vector<float>& meshGlow() const { return m_meshGlow; }
+    // The mesh's triangles, three indices each.
     const std::vector<uint32_t>& meshIndices() const { return m_meshIdx; }
 
     float solidFraction() const;                     // remaining solid / initial solid
+    // Voxels per axis.
     const glm::ivec3& dims() const { return m_dims; }
     size_t fallingVoxels() const { return m_fallingVoxels; } // solid voxels falling or sagging after the last step
 
@@ -134,6 +139,7 @@ public:
     size_t carryWeight(float dt, ParticleFluid* fluid);
     // The material's weight settings changed (strength, brick): look again next step.
     void weightChanged();
+    // What carryWeight() found: the graph's size, joints that gave, loose voxels and the solve's cost.
     struct WeightStats {
         size_t nodes = 0, bonds = 0;
         size_t crushed = 0, broken = 0;  // joints that gave, all time
@@ -157,8 +163,11 @@ public:
     // leaves moving at `velocity`) goes through it. Identity by default;
     // the grid, the mesh and fillBox()/carveBox() stay in the grid's own space.
     void setPose(const glm::mat4& toWorld, const glm::vec3& velocity = glm::vec3(0.0f));
+    // The grid-to-world matrix set by setPose() (identity by default).
     const glm::mat4& pose() const { return m_toWorld; }
+    // A world position in grid space (unchanged when no pose is set).
     glm::vec3 toLocal(const glm::vec3& world) const { return m_posed ? glm::vec3(m_toLocal * glm::vec4(world, 1.0f)) : world; }
+    // A grid-space position in the world (unchanged when no pose is set).
     glm::vec3 toWorld(const glm::vec3& local) const { return m_posed ? glm::vec3(m_toWorld * glm::vec4(local, 1.0f)) : local; }
     // collapse() hands a piece that lost its footing over (takeDetached())
     // instead of dropping it a cell at a time. Off by default.
@@ -180,18 +189,27 @@ public:
     // its material, cell size, pose and start temperature.
     static MeltVolume fromVoxels(const MeltVolume& from, const std::vector<Voxel>& voxels);
     float solidAmount() const;                     // sum of density (voxels' worth of solid)
+    // The solid amount right after filling (what solidFraction() divides by).
     float initialSolid() const { return m_initialSolid; }
+    // The size of a voxel in metres.
     float cellSize() const { return m_cell; }
+    // The grid's corner, in grid space.
     const glm::vec3& origin() const { return m_origin; }
+    // The density of voxel (x, y, z), 0..1; the coordinates must be inside the grid.
     float densityAt(int x, int y, int z) const { return m_density[idx(x, y, z)]; }
+    // The temperature of voxel (x, y, z); the coordinates must be inside the grid.
     float temperatureAt(int x, int y, int z) const { return m_temp[idx(x, y, z)]; }
     // Changes whenever the density does (for whoever keeps a collider of it).
     uint64_t version() const { return m_version; }
 
 private:
+    // The array index of voxel (x, y, z), x fastest.
     size_t idx(int x, int y, int z) const { return (static_cast<size_t>(z) * static_cast<size_t>(m_dims.y) + static_cast<size_t>(y)) * static_cast<size_t>(m_dims.x) + static_cast<size_t>(x); }
+    // The centre of voxel (x, y, z) in grid space.
     glm::vec3 center(int x, int y, int z) const { return m_origin + (glm::vec3(x, y, z) + 0.5f) * m_cell; }
+    // A voxel of field `f`; outside the grid: 0 density, the edge distance plus how far out, or the start temperature.
     float at(const std::vector<float>& f, int x, int y, int z) const;
+    // Field `f` interpolated between the eight voxel centres around `p`.
     float trilinear(const std::vector<float>& f, const glm::vec3& p) const;
     // The outward normal at `p` (grid space) from the distance field;
     // false (and straight up) outside the grid. signedDistance() without
@@ -206,6 +224,7 @@ private:
     std::vector<float> m_distance;    // signed distance per voxel (negative inside), rebuilt when density changes
     std::vector<float> m_distIn, m_distOut; // rebuildDistance()'s padded working grids, kept between rebuilds
     bool m_distanceDirty = true;
+    // Rebuilds the signed distance per voxel (chamfer transform, negative inside) after the density changed.
     void rebuildDistance();
     float m_initialSolid = 0.0f;
     float m_startTemperature = 20.0f; // of the solid when filled (for glow)
@@ -235,7 +254,9 @@ private:
     bool m_weightDirty = true, m_weightPending = false;
     float m_weightClock = 0.0f;
     WeightStats m_weight;
+    // Builds carryWeight()'s solver graph: the ground node, one node per brick with resting solid, and the bonds between them.
     void buildWeightGraph();
+    // Empties voxel `voxel` and turns its density into fluid particles (none without `fluid`); returns the density removed.
     float emitFrom(size_t voxel, ParticleFluid* fluid);
 
     std::vector<glm::vec3> m_meshPos, m_meshNrm;

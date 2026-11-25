@@ -70,25 +70,32 @@ class UiModule : public Module, public ISettingsListener {
 public:
     UiModule();
     ~UiModule() override;
+    // The module's name in logs and the editor: "UI".
     const char* name() const override { return "UI"; }
     bool drawsOnGlTier() const override { return true; } // RmlUi's GL3 renderer there (third_party/rmlui-gl3)
 
+    // Starts RmlUi (its GL3 renderer on the GL tier) for the window and loads the fonts.
     void init(Application& app) override;
     void renderUi() override; // RmlUi layout/animation tick — see the .cpp for why not update()
     bool playerUi() const override { return true; } // menus and HUDs: also in shipping builds
+    // Draws what renderUi() laid out this frame; nothing when hidden.
     void renderOverlay(const RenderContext& ctx) override;
     bool overlayLast() const override { return true; } // the game's UI is drawn over everything else in the overlay
+    // Passes mouse, keyboard, wheel and text events to the UI (window points turned into context pixels); ignored when hidden.
     void onInput(const InputEvent& event) override;
     // Controller navigation: the InputModule's ui.* actions become RmlUi
     // arrow/Enter/Tab keys (spatial navigation needs `nav: auto` in RCSS).
     void frameStart(const UpdateContext& ctx) override;
+    // Stops the screen reader bridge, unhooks the listeners and closes the UI.
     void shutdown() override;
+    // Takes the UI scale, the crosshair look and the subtitle size and background from the settings.
     void onSettingsChanged(const EngineSettings& settings) override;
 
     // The aim mark in the middle of the screen (Kees 2026-11-24): off until a game asks for it
     // (Lua ui.crosshair(true)); its look is the player's, from Settings > Controls > CROSSHAIR
     // (EngineSettings::crosshair: a cross or a dot, its width and line thickness in pixels).
     void setCrosshair(bool shown);
+    // Whether the game asked for the crosshair (setCrosshair).
     bool crosshairShown() const { return m_crosshairOn; }
 
     // The UI library's own context, for the UI backend only (engine/src/backends/rmlui/RmlBackend.h rml::context): every page
@@ -100,6 +107,7 @@ public:
     ui::Document load(const std::string& path);
     // True once the UI is up (after init, until shutdown); false headless or when it failed to start.
     bool running() const;
+    // A page from markup made in code (see load()); empty when the UI isn't running or the markup is broken.
     ui::Document loadText(const std::string& markup, const std::string& name);
     // Every page loaded now, back to front.
     std::vector<ui::Document> documents() const;
@@ -107,6 +115,7 @@ public:
     glm::vec2 size() const;
     // The element under the pointer, and the one with keyboard or pad focus (empty when none).
     ui::Element hovered() const;
+    // The element with keyboard or pad focus (empty when none).
     ui::Element focused() const;
 
     // User-facing UI scale multiplier (1.0 = default). The effective
@@ -115,7 +124,9 @@ public:
     // document authored in `dp` units scales with the window and with
     // this setting. Author RCSS in dp, not px, to get this for free.
     void setUiScale(float scale) { m_uiScale = scale; }
+    // The user-facing UI scale multiplier (1.0 = default).
     float uiScale() const { return m_uiScale; }
+    // The dp-to-pixel ratio now: uiScale() times the window-height factor.
     float dpRatio() const { return m_dpRatio; }
     // The context covers the screen's safe area, not the whole window
     // (Application::uiSafeRect), so a point from the window (window points) and a
@@ -130,9 +141,13 @@ public:
     // interaction outline, task 208) is placed here with this frame's camera,
     // not last frame's. Returns an id for removeBeforeLayout.
     int addBeforeLayout(std::function<void()> fn);
+    // Stops a function added with addBeforeLayout(); an unknown id does nothing.
     void removeBeforeLayout(int id);
+    // The whole frame's size in pixels.
     glm::vec2 frameSize() const { return { m_frameSize.x, m_frameSize.y }; }
+    // Where the context (the safe area) starts in the frame, in pixels.
     glm::vec2 frameOrigin() const { return { m_origin.x, m_origin.y }; }
+    // A window point (window points) in context pixels.
     glm::vec2 toContext(glm::vec2 points) const { return points * m_pixelsPerPoint - glm::vec2(m_origin.x, m_origin.y); }
     glm::vec2 fromContext(glm::vec2 context) const { // back: the window's points (ImGui's coordinates)
         return (context + glm::vec2(m_origin.x, m_origin.y)) / (m_pixelsPerPoint > 0.0f ? m_pixelsPerPoint : 1.0f);
@@ -156,7 +171,9 @@ public:
     // The editor's UI tab draws a whole screen scaled down: lay the UI out at
     // exactly that scale, without the readable-size floor a small window gets.
     void setExactScale(bool exact) { m_exactScale = exact; }
+    // Hides the game UI (still laid out, not drawn, takes no input) or shows it again.
     void setHidden(bool hidden) { m_hidden = hidden; }
+    // Whether the game UI is hidden (setHidden).
     bool hidden() const { return m_hidden; }
 
     // Reloads every open document's stylesheet from disk — bound to F5
@@ -184,6 +201,7 @@ private:
     // held now (by finger id, the mouse as ~0), drawn pressed.
     // (nx, ny) = a point on the whole frame, 0..1 (as a touch InputEvent gives it).
     ui::Element screenButtonAt(float nx, float ny) const;
+    // Draws `button` pressed (lower opacity) for `pointer`, releasing the one that pointer held before; an empty button only releases.
     void showScreenButtonPressed(uint64_t pointer, ui::Element button);
         bool m_finderSet = false;
     std::unique_ptr<class TouchOverlay> m_touchOverlay; // draws InputModule's touch controls
@@ -194,7 +212,9 @@ private:
 
     // Words and captions (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md).
     void loadLanguageFonts();
+    // Rebuilds the subtitle lines when the subtitles, their size or their background changed.
     void syncSubtitles();
+    // Shows, hides and sizes the crosshair after it or its settings changed.
     void syncCrosshair();
     bool m_crosshairOn = false, m_crosshairDirty = true;
     std::string m_crosshairStyle = "cross";
@@ -207,6 +227,7 @@ private:
     // through AccessKit when the build has it; without a screen reader attached, focus changes are
     // spoken through Accessibility::announce.
     void syncAccessibility(bool force);
+    // Carries out what the screen reader asked: focus, click, increment, decrement and so on.
     void doAccessActions();
     ui::AccessKitBridge m_access;
     ui::AccessTree m_accessTree;

@@ -476,6 +476,7 @@ public:
     void setExternalBoxes(const std::vector<BridgeBox>& boxes);
     // How many boxes setExternalBoxes gave.
     size_t externalBoxCount() const { return m_external.size(); }
+    // The push one movable external box got in the last step, and where.
     struct ExternalImpulse {
         uint64_t key = 0;
         glm::vec3 impulse{0.0f}; // N s, world
@@ -681,20 +682,28 @@ private:
         glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
     };
     std::unordered_map<ObjectHandle, Rubble> m_rubble;
+    // Whether a broken-off part may leave FEMFX as rubble: awake, done splitting, one baked chunk and small enough.
     bool isRubbleCandidate(const SpawnedTet& part, float maxSize, uint32_t maxTets, float maxChunkSize) const;
+    // Hands the rubble's vertex buffer to the frames still in flight.
     void retireRubble(Rubble& r);
+    // Drops every rubble piece and forgets them on their breakables.
     void clearRubble();
+    // The rubble piece's model matrix (its position in render units and its rotation).
     glm::mat4 rubbleModel(const Rubble& r) const;
     // Exterior faces of `obj` (every piece), world render units, as drawn.
     void buildSurface(const SpawnedTet& obj, std::vector<Vertex>& out, bool& truncated) const;
     // TetSpawnOptions::interior, or worked out from its texture (invalid = none).
     InteriorFill resolveInterior(const TetSpawnOptions& options, bool textured);
+    // Makes a breakable from `mesh` at `position` (its break graph armed at the material's threshold) and spawns it as its first part.
     ObjectHandle spawnBreakable(const TetMeshData& mesh, const glm::vec3& position, const Material& material, const TetSpawnOptions& options);
     // Spawns one part holding `tets` (baked ids). `from` = the part it
     // splits off (copies its current vertex state), or kInvalidHandle.
     ObjectHandle spawnBreakablePart(ObjectHandle breakable, const std::vector<uint32_t>& tets, ObjectHandle from, const glm::vec3& velocity);
+    // Each step: arms breakables that have settled, then splits the parts whose borders were overloaded.
     void updateBreakables();
+    // Gathers this step's impacts: FEMFX contacts and pieces landing on the ground plane.
     void collectImpacts(float dt);
+    // Splits `part` of `breakable` into the groups its broken borders leave; one group: nothing changes.
     void splitBreakablePart(ObjectHandle breakable, ObjectHandle part);
 
     // Raised from the original 8 to a genuinely meaningful showcase
@@ -741,6 +750,7 @@ private:
     static constexpr uint32_t kMaxReportedContacts = 256;
     struct ContactReport;                                  // the solver's contact records, see FemfxTypes.h
     std::shared_ptr<ContactReport> m_contactReport;        // the solver writes into it during a step
+    // A piece's last height, vertical speed and tick, to tell when it lands.
     struct PieceFall { float y = 0.0f, vy = 0.0f; uint64_t tick = 0; };
     std::unordered_map<uint32_t, PieceFall> m_pieceFall;               // by FEMFX object id: landing detection
     ObjectHandle m_nextHandle = 1; // 0 is kInvalidHandle
@@ -777,6 +787,7 @@ private:
     uint32_t m_debrisBudget = 200;
     uint64_t m_physicsTick = 0;
     uint32_t m_debrisRemoved = 0;
+    // Removes broken-off pieces while there are more than m_debrisBudget: sleeping first, then oldest.
     void enforceDebrisBudget();
     bool m_startScenesDone = false; // KKE_PHYSICS_SCENES, see fixedUpdate()
 
@@ -785,6 +796,7 @@ private:
     std::vector<glm::vec3> m_breakTestTargets;
     glm::vec3 m_breakTestWallTarget{0.0f};
 
+    // One ragdoll's FEMFX bodies, the glue and hinge constraints between them and each body's half size.
     struct RagdollInstance {
         std::vector<SoftBody*> bodies;
         std::vector<uint32_t> bodyIds, glueIds, hingeIds;
@@ -798,6 +810,7 @@ private:
     // steps); at 96 the last two courts had none (PF2c).
     static constexpr uint32_t kMaxExternalBoxes = 160;
     static constexpr uint32_t kExternalCollisionGroup = 4;
+    // One box from setExternalBoxes: its kinematic FEMFX body and the box it stands for.
     struct ExternalProxy {
         SoftBody* body = nullptr;
         uint32_t id = 0;
@@ -814,8 +827,11 @@ private:
     std::vector<std::vector<ExternalSample>> m_externalSamples; // per movable proxy, in m_externalOrder
     std::vector<uint64_t> m_externalOrder;
     bool m_warnedExternalCap = false;
+    // Before a step: the velocities of the awake vertices near each movable box.
     void sampleExternalContacts();
+    // After a step: works out each movable box's push (externalImpulses) from how those vertices changed.
     void measureExternalContacts(float dt);
+    // Removes every external box from the scene and destroys its body.
     void destroyExternalProxies();
     bool m_drawGround = true;
     float m_groundWidth = 0.0f; // setGroundWidth; 0 = the old automatic size
@@ -838,6 +854,7 @@ private:
     double m_lastRenderPrepMsAvg = 0.0;
     float m_lastTicksPerSecond = 0.0f;
     float m_lastFramesPerSecond = 0.0f;
+    // Ends a one-second timing window: the averages and peaks shown and logged, then a fresh window.
     void publishTimingWindow(double nowSeconds);
 
     // Where the step's time goes (PF2c): FEMFX's own stages
@@ -851,6 +868,7 @@ private:
         PartBridge, PartImpacts, PartBreakables, PartArming, PartHousekeeping,                                  // the module's own
         PartCount
     };
+    // The step's time per part, summed and worst, plus what was awake (see StepPart).
     struct StepTiming {
         bool log = false; // KKE_PHYSICS_TIMING=1
         int steps = 0, over2ms = 0;
@@ -859,6 +877,7 @@ private:
         uint64_t awakeMeshes = 0, sleepingMeshes = 0, awakeBodies = 0, sleepingBodies = 0, pairs = 0, islands = 0, contacts = 0;
     };
     StepTiming m_stepTiming;
+    // Adds one step's FEMFX stage times and the module's own to the profiler zones, the benchmark and the timing log.
     void recordStepParts(double femfxStartUs, const std::array<double, PartCount>& ownMs, double stepMs);
 
     // Scripted benchmark — set KKE_PHYSICS_BENCH=<ticks> in the
@@ -877,7 +896,9 @@ private:
     std::vector<std::vector<double>> m_benchWindows;   // one row per second, see publishTimingWindow()
     int m_workerThreads = 1;
     unsigned m_hardwareThreads = 0;
+    // Writes the KKE_PHYSICS_BENCH report (benchmark/physics_<time>_<host>.json and .txt).
     void writeBenchReport(double wallSeconds, uint32_t totalPieces, uint32_t totalTets);
+    // The benchmark's script: spawns its fixed scenes at fixed ticks, then reports and quits.
     void benchTick(uint64_t tickIndex);
 };
 
