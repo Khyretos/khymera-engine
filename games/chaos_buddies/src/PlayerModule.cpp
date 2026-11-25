@@ -996,6 +996,11 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         const auto hit = world.raycast(from, dir, maxDist, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
+    // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
+    {
+        const kke::CameraRig::Cutout c = m_rig.cutout();
+        m_app->lighting().cutouts[size_t(std::clamp(inputPlayer, 0, int(m_app->lighting().cutouts.size()) - 1))] = { c.point, c.radius };
+    }
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).

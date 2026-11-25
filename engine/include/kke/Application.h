@@ -203,6 +203,17 @@ std::optional<ToneMapper> parseToneMapper(const std::string& name);
 struct Lighting {
     static constexpr int kMaxLights = 16;
     std::array<Light, kMaxLights> lights;
+    // A see-through circle round a player (Kees 2026-11-25 23:21: "the camera should never move on its own ... make
+    // the wall invisible or draw a circle around the player to mask that"): every surface between the camera and
+    // `point` (the player's middle) inside a cone `radius` m wide at the player is cut away, a soft dithered edge
+    // round it (shaders/camera_cutout.glsl: models, rubble, boxes). radius 0: none. One per player; a view uses
+    // the one nearest its camera (split screen). A game sets it each frame, e.g. kke::PlayerModule.
+    struct CameraCutout {
+        glm::vec3 point{ 0.0f }; // the player's middle
+        float radius = 0.0f;     // m wide at the player; 0: none
+    };
+    std::array<CameraCutout, 4> cutouts{}; // one per player
+
     // Many lights (ENG-F08, kke/ClusteredLights.h): point lights past the 16
     // key ones, without shadows, each lit pixel touched only by those near it
     // (clustered on the GPU). Up to kMaxManyLights; a light with range 0 gets

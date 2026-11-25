@@ -322,7 +322,6 @@ void LightingBuffer::update(const Lighting& lighting, const glm::vec3& cameraPos
     writeGroundMist(mist);
     data.mistGrid = mist[0];
     data.mistShape = mist[1];
-    data.mistSpare = mist[2];
     data.mistSlab = mist[3];
 
     m_buffers[m_slot]->upload(&data, sizeof(data));

@@ -12,9 +12,11 @@ layout(location = 5) in vec2 fragUV;
 layout(location = 0) out vec4 outColor;
 
 #include "pbr_common.glsl"
+#include "camera_cutout.glsl"
 #include "glow.glsl"
 
 void main() {
+    if (cameraCutout(fragPosWorld)) discard; // the see-through circle round the player
     vec3 lit = shadeSurface(srgbToLinear(fragColor), fragMetallicRoughness, fragNormalWorld, fragPosWorld, fragPosLightSpace);
     outColor = vec4(lit + glowColor(fragUV.x), reflectionMark(fragMetallicRoughness.y));
 }

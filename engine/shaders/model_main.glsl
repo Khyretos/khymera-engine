@@ -41,6 +41,7 @@ layout(push_constant) uniform PushConstants {
 // keep.z = 1: a character (anything with a skeleton), which snow never settles on.
 #define WEATHER_SNOW_SCALE (1.0 - pc.keep.z)
 #include "pbr_common.glsl"
+#include "camera_cutout.glsl"
 
 // Schueler's "Normal Mapping Without Precomputed Tangents".
 vec3 perturbNormal(vec3 N, vec3 pos, vec2 uv, vec3 mapN) {
@@ -95,6 +96,7 @@ void writeTextureFeedback(vec2 uv) {
 #endif
 
 void main() {
+    if (cameraCutout(fragPosWorld)) discard; // the see-through circle round the player
 #ifdef KKE_TEXTURE_FEEDBACK
     writeTextureFeedback(fragUV);
 #endif

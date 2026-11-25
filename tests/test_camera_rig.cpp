@@ -17,6 +17,7 @@ float nothing(const glm::vec3&, const glm::vec3&, float maxD) { return maxD; }
 
 TEST(CameraRig, FirstPersonSitsAtEyeHeight) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.mode = kke::CameraRig::Mode::FirstPerson;
     rig.pitch = 0.0f;
     kke::Camera cam;
@@ -27,6 +28,7 @@ TEST(CameraRig, FirstPersonSitsAtEyeHeight) {
 
 TEST(CameraRig, SpringArmShortensAtWallsAndGrowsBackSmoothly) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.settings.shoulderOffset = 0.0f;
     rig.settings.positionLag = 0.0f;
     rig.pitch = 0.0f;
@@ -57,6 +59,7 @@ TEST(CameraRig, ThinPolesBesideTheArmStopItToo) {
         return t >= 0.0f && t < maxD ? t : maxD;
     };
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.settings.shoulderOffset = 0.0f;
     rig.settings.positionLag = 0.0f;
     rig.pitch = 0.0f;
@@ -65,6 +68,7 @@ TEST(CameraRig, ThinPolesBesideTheArmStopItToo) {
     rig.update(0.016f, glm::vec3(0.0f), pole, cam);
     EXPECT_NEAR(rig.currentArmLength(), rig.settings.armLength, 1e-4f);
     kke::CameraRig fan;
+    fan.settings.avoidWalls = true;
     fan.settings.shoulderOffset = 0.0f;
     fan.settings.positionLag = 0.0f;
     fan.pitch = 0.0f;
@@ -96,6 +100,7 @@ TEST(CameraRig, ClearArmStopsAHeldShotAtThePoleToo) {
 // arm's rays started inside it. A wall 0.2 m to the right of the head: the camera stays left of it.
 TEST(CameraRig, ThePivotStaysOnTheHeadsSideOfAWall) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = 0.0f; // looking along -Z, right is +X
     rig.settings.positionLag = 0.0f;
     auto wallRight = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
@@ -114,6 +119,7 @@ TEST(CameraRig, ThePivotStaysOnTheHeadsSideOfAWall) {
 // on your side of it.
 TEST(CameraRig, TheArmSwingsUpOverAWallAtYourBack) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z
     rig.settings.positionLag = 0.0f;
     auto wallBehind = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
@@ -138,6 +144,7 @@ TEST(CameraRig, TheArmSwingsUpOverAWallAtYourBack) {
 // minutes, with nothing between it and the head. A wall 5 cm right of the arm: the arm stays long.
 TEST(CameraRig, AWallBesideTheArmDoesNotShortenIt) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z, right is +X; the pivot is 0.45 m right of the head
     rig.settings.positionLag = 0.0f;
     const float wallX = 0.45f + 0.05f;
@@ -156,6 +163,7 @@ TEST(CameraRig, AWallBesideTheArmDoesNotShortenIt) {
 // down, further away than the wall's 0.9 m would let it be level.
 TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z
     rig.settings.positionLag = 0.0f;
     rig.settings.liftMaxDegrees = 50.0f; // no step clears the wall: the best one is taken
@@ -180,6 +188,11 @@ TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
     EXPECT_GT(cam.position.y, 2.5f) << "up over you";
     EXPECT_LT(cam.position.z, 0.9f) << "still in front of the wall";
     EXPECT_LT(cam.target.y, cam.position.y) << "looking down at you";
+    // PC MVP47: from high up the player was cut off at the bottom edge. Your middle is near the view's centre.
+    const glm::vec3 middle = glm::vec3(0.45f, 0.95f, 0.0f);
+    EXPECT_GT(glm::dot(glm::normalize(cam.target - cam.position), glm::normalize(middle - cam.position)), std::cos(glm::radians(12.0f)));
+    // and your feet are in view (a 60 degree view: within 30 degrees of its centre, less a margin)
+    EXPECT_GT(glm::dot(glm::normalize(cam.target - cam.position), glm::normalize(glm::vec3(0.0f) - cam.position)), std::cos(glm::radians(24.0f)));
 }
 
 // Kees 2026-11-25 22:57 ("you want to see the player at all times"; the CB MVP41 match at 6 and 10 minutes:
@@ -187,6 +200,7 @@ TEST(CameraRig, ATallWallBehindLiftsTheArmAsHighAsHelps) {
 // past x = 1.2 m, and a slab over you: the arm swings round you to that side and gets its length back.
 TEST(CameraRig, SwingsRoundYouToTheSideWithRoom) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.yaw = 0.0f; rig.pitch = -10.0f; // looking along -Z: behind is +Z, right is +X
     rig.settings.positionLag = 0.0f;
     auto wallBehindLeft = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
@@ -208,11 +222,39 @@ TEST(CameraRig, SwingsRoundYouToTheSideWithRoom) {
     EXPECT_GT(cam.position.x, 1.2f) << "round to the open side";
     EXPECT_LT(wallBehindLeft(pivot, glm::normalize(cam.position - pivot), 10.0f), 10.0f + 1e-3f);
     // still looks at you: the point it looks at is near the pivot's side of the camera
-    EXPECT_GT(glm::dot(glm::normalize(cam.target - cam.position), glm::normalize(pivot - cam.position)), 0.7f);
+    EXPECT_GT(glm::dot(glm::normalize(cam.target - cam.position), glm::normalize(pivot - cam.position)), std::cos(glm::radians(20.0f)));
+}
+
+// Kees 2026-11-25 23:21: "it should never move on its own ... make the wall invisible or draw a circle around
+// the player". By default a wall right behind you leaves the arm as it is; the cutout sits at your middle.
+TEST(CameraRig, NeverMovesOnItsOwn) {
+    kke::CameraRig rig;
+    rig.settings.avoidWalls = false;
+    rig.yaw = 0.0f; rig.pitch = -10.0f;
+    rig.settings.positionLag = 0.0f;
+    auto wallBehind = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
+        if (from.z < 0.5f && dir.z > 1e-4f) return std::min(maxD, (0.5f - from.z) / dir.z);
+        return maxD;
+    };
+    kke::Camera free, walled;
+    kke::CameraRig open = rig;
+    for (int i = 0; i < 60; ++i) {
+        open.update(1.0f / 60.0f, glm::vec3(0.0f), {}, free);
+        rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, walled);
+    }
+    EXPECT_NEAR(glm::length(walled.position - free.position), 0.0f, 1e-5f) << "the same place, wall or not";
+    EXPECT_NEAR(rig.currentArmLength(), rig.settings.armLength, 1e-5f);
+    const kke::CameraRig::Cutout c = rig.cutout();
+    EXPECT_GT(c.radius, 0.0f);
+    EXPECT_NEAR(c.point.y, 0.93f, 0.05f) << "your middle";
+    rig.mode = kke::CameraRig::Mode::FirstPerson;
+    rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, walled);
+    EXPECT_EQ(rig.cutout().radius, 0.0f) << "none in first person";
 }
 
 TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.addLook(90.0f, 500.0f);
     EXPECT_FLOAT_EQ(rig.pitch, rig.settings.pitchMax);
     EXPECT_NEAR(rig.forward().y, 0.0f, 1e-6f);
@@ -222,6 +264,7 @@ TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {
 
 TEST(CameraRig, CinematicPathPassesThroughKeyframes) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.mode = kke::CameraRig::Mode::Cinematic;
     rig.setCinematic({ { { 0, 1, 0 }, { 0, 0, -5 }, 0.0f }, { { 4, 1, 0 }, { 0, 0, -5 }, 2.0f }, { { 8, 3, 0 }, { 0, 0, -5 }, 4.0f } }, false);
     kke::Camera cam;
@@ -234,6 +277,7 @@ TEST(CameraRig, CinematicPathPassesThroughKeyframes) {
 
 TEST(CameraRig, LookDownFovIsOffByDefaultAndWidensOnlyInFirstPersonLookingDown) {
     kke::CameraRig rig;
+    rig.settings.avoidWalls = true; // the old behaviour these tests are about (NeverMovesOnItsOwn: the default)
     rig.mode = kke::CameraRig::Mode::FirstPerson;
     kke::Camera cam;
     rig.pitch = -80.0f;

@@ -81,7 +81,7 @@ struct LightingUBOData {
     glm::vec4 cloudGlow;         // x = the sunset glow under the clouds
     glm::vec4 mistGrid;          // ground mist (kke::GroundMist): the drawn grid, xy = its corner, z = drawn cells per metre, w = per side (0 = none)
     glm::vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
-    glm::vec4 mistSpare;         // not used (the pattern's numbers go to ground_mist_bake.comp, task 96c)
+    glm::vec4 cutout;            // the camera cutout (kke::Lighting::cutouts, the one nearest the camera): xyz = the player's middle, w = radius (0 = none)
     glm::vec4 mistSlab;          // x = the lowest ground under the map, y = the highest the mist can stand (world y)
 };
 static_assert(sizeof(LightingUBOData) == Lighting::kMaxLights * 3 * 16 + 2 * 16 + 2 * 64 + 7 * 16 + 9 * 16 + 2 * ShadowMap::kCascades * 16 + ShadowMap::kMaxPointShadows * ShadowMap::kPointFaces * (64 + 16) + 16 + 64 + 16 + 64 + 16 + 16 + 16 + 64 + 16 + 3 * 16 + 2 * 16 + 64 + 16 + 2 * 16 + 3 * 16 + 16 + LightPortals::kMax * 5 * 16 + 7 * 16 + 4 * 16, "must match shaders/lighting_ubo.glsl");

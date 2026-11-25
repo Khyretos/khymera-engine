@@ -71,7 +71,7 @@ layout(set = 0, binding = 0) uniform LightingUBO {
     // Ground mist (kke::GroundMist, groundMistAlong below; mistGrid.w = 0: none).
     vec4 mistGrid;          // the drawn grid (binding 26): xy = its corner (world x, z), z = drawn cells per metre, w = drawn cells per side
     vec4 mistShape;         // x = metres of mist where full, y = extinction per metre there, z = steps along a ray, w = not used
-    vec4 mistSpare;         // not used (the pattern's numbers went to ground_mist_bake.comp, task 96c)
+    vec4 cutout;            // the see-through circle round the player (camera_cutout.glsl, kke::Lighting::cutouts): xyz = their middle, w = radius m (0 = none)
     vec4 mistSlab;          // x = the lowest ground under the map, y = the highest top the mist can reach (world y)
 } lighting;
 

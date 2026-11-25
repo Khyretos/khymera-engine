@@ -86,6 +86,7 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         out.nearPlane = m_normalNear;
         m_normalNear = -1.0f;
     }
+    m_cutout = {};
     switch (mode) {
     case Mode::FirstPerson: {
         // No lag in first person: the view is the body.
@@ -103,8 +104,8 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         // The pivot is off the head (to the shoulder, and behind it while the camera lags a
         // fast throw): a wall between the head and it would put the whole arm, and the
         // camera, inside that wall (PC b39, a C4 blast throwing the player against a wall).
-        // The pivot stops short of anything between them.
-        if (ray) {
+        // The pivot stops short of anything between them (avoidWalls only: Kees, the camera never moves on its own).
+        if (ray && settings.avoidWalls) {
             const glm::vec3 head = focus + glm::vec3(0.0f, settings.pivotHeight, 0.0f);
             glm::vec3 toPivot = pivot - head;
             const float len = glm::length(toPivot);
@@ -131,7 +132,7 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
             return glm::normalize(v * std::cos(a) + glm::cross(up, v) * std::sin(a) + up * glm::dot(up, v) * (1.0f - std::cos(a)));
         };
         float liftTo = 0.0f, swingTo = 0.0f;
-        if (ray && settings.liftMaxDegrees > 0.0f) {
+        if (ray && settings.avoidWalls && settings.liftMaxDegrees > 0.0f) {
             const float enough = settings.armLength * settings.liftBelow;
             const float flat = clearArm(pivot, straight, settings.armLength, settings.probeRadius, settings.probeRays, ray);
             if (flat < enough) {
@@ -165,12 +166,22 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         glm::vec3 back = m_lift > 0.0f ? lifted(m_lift) : straight;
         if (m_swing != 0.0f) back = swung(back, m_swing);
         float wanted = settings.armLength;
-        if (ray) wanted = clearArm(pivot, back, settings.armLength, settings.probeRadius, settings.probeRays, ray);
+        if (ray && settings.avoidWalls) wanted = clearArm(pivot, back, settings.armLength, settings.probeRadius, settings.probeRays, ray);
         // In instantly, out gently (UE SpringArm's behaviour).
         if (m_arm < 0.0f || wanted < m_arm) m_arm = wanted;
         else m_arm = std::min(wanted, m_arm + settings.armReturnSpeed * dt);
         out.position = pivot + back * m_arm;
         out.target = pivot + dir;
+        m_cutout = { m_lagged + glm::vec3(0.0f, settings.pivotHeight * 0.62f, 0.0f), settings.cutoutRadius };
+        // Swung up or round (PC MVP47: from 70 degrees up it looked almost straight down and the player was cut off
+        // at the bottom edge): the view turns to keep you in the middle, the whole body in view, more the further
+        // the arm is swung.
+        if (m_lift > 0.0f || m_swing != 0.0f) {
+            const float w = std::clamp(std::max(m_lift / 45.0f, std::abs(m_swing) / 45.0f), 0.0f, 1.0f);
+            const glm::vec3 body = pivot + glm::vec3(0.0f, -0.55f, 0.0f) + dir * 0.3f; // about your middle, a little ahead
+            const glm::vec3 look = glm::normalize(glm::mix(glm::normalize(out.target - out.position), glm::normalize(body - out.position), w * w * (3.0f - 2.0f * w)));
+            out.target = out.position + look;
+        }
         break;
     }
     case Mode::Orbit:

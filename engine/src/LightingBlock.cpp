@@ -15,6 +15,17 @@ namespace lighting {
 void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
                    const SkyEnvironment* sky, const glm::vec4* shadowTiles, const glm::vec4* cascadeScaleOffsets, const glm::mat4* pointViewProjs,
                    const glm::vec4* pointTiles, const SkyLife& life, float skyTime) {
+    // The camera cutout: the player's whose middle is nearest this view's camera (split screen: each view its own).
+    data.cutout = glm::vec4(0.0f);
+    float nearest = 1e30f;
+    for (const Lighting::CameraCutout& c : lighting.cutouts) {
+        if (!(c.radius > 0.0f)) continue;
+        const float d = glm::dot(c.point - cameraPos, c.point - cameraPos);
+        if (d < nearest) {
+            nearest = d;
+            data.cutout = glm::vec4(c.point, c.radius);
+        }
+    }
     for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {
         data.shadowTiles[c] = shadowTiles ? shadowTiles[c] : glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
         data.cascadeScaleOffset[c] = cascadeScaleOffsets ? cascadeScaleOffsets[c] : glm::vec4(1.0f, 1.0f, 0.0f, 0.0f);

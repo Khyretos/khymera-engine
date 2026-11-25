@@ -36,14 +36,20 @@ public:
         float pivotHeight = 1.5f;       // third person boom origin, above the feet
         float armLength = 3.5f;         // third person distance
         float shoulderOffset = 0.45f;   // to the right (negative: left)
-        float probeRadius = 0.2f;       // how far to stay off walls
+        // Kees 2026-11-25 23:21: "it should never move on its own ... if it hits a wall just make the wall invisible
+        // or draw a circle around the player": off by default, the arm is always armLength and only the mouse or the
+        // right stick turns it; what is in the way is cut away round you instead (cutout(), kke::Lighting::cutouts).
+        // On: the old behaviour (the arm pulled in at walls, lifted and swung round them; a ray must be given).
+        bool avoidWalls = false;
+        float cutoutRadius = 0.9f;      // m round your middle that shows through what is in front of you (cutout())
+        float probeRadius = 0.2f;       // avoidWalls: how far to stay off walls
         int probeRays = 6;              // rays round the arm besides its middle one (thin poles, cracks); 0 = one ray
         float armReturnSpeed = 4.0f;    // m/s the arm grows back after a hit
         // Boxed in from behind (a wall or a heap of pieces right at your back): when the arm gets
         // shorter than liftBelow of armLength, it swings up over the obstacle, up to liftMaxDegrees,
         // so you still see yourself from above instead of a close-up shoulder (CB PC MVP42). 0 = off.
         float liftBelow = 0.5f;
-        float liftMaxDegrees = 70.0f;  // past it the camera would look straight down
+        float liftMaxDegrees = 50.0f;  // past it the camera looks down on you too steeply; it swings round instead (PC MVP47)
         float liftSpeed = 120.0f;       // degrees per second the arm swings up or back down
         // Kees 2026-11-25 22:57: "the camera should not be physical, you want to see the player at all times". When
         // no lift gives the arm liftBelow of its length (a wall at your back and rubble beside you), it also swings
@@ -89,6 +95,14 @@ public:
     // Moves the camera; `focus` = the character's feet (or the orbit point).
     void update(float dt, const glm::vec3& focus, const RayFn& ray, Camera& out);
     float currentArmLength() const { return m_arm; }
+    // Where the see-through circle goes this frame (third person: your middle, Settings::cutoutRadius wide; else
+    // none): a game puts it in kke::Lighting::cutouts for this player, e.g. app.lighting().cutouts[player] = rig.cutout().
+    // Lighting::CameraCutout's fields, without Application.h: point and radius.
+    struct Cutout {
+        glm::vec3 point{ 0.0f }; // the player's middle
+        float radius = 0.0f;     // m wide at the player; 0: no cutout
+    };
+    Cutout cutout() const { return m_cutout; } // this frame's circle (see above)
     // How far along `back` (unit) from `pivot` a camera can sit, up to `length`, staying `radius` off
     // anything `ray` hits: one ray down the middle and `rays` more round it (thin poles, cracks between
     // loose pieces). The third person arm uses it; so does Lua camera.clear for held shots.
@@ -96,6 +110,7 @@ public:
 
 private:
     float m_arm = -1.0f;
+    Cutout m_cutout;
     float m_lift = 0.0f; // degrees the third person arm is swung up (Settings::liftBelow)
     float m_swing = 0.0f; // degrees it is swung round you (Settings::swingMaxDegrees), + to the right
     float m_normalNear = -1.0f; // the camera's own near plane while firstPersonNear stands in

@@ -17,8 +17,10 @@ layout(location = 0) out vec4 outColor;
 layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
 
 #include "pbr_common.glsl"
+#include "camera_cutout.glsl"
 
 void main() {
+    if (cameraCutout(fragPosWorld)) discard; // the see-through circle round the player
     // Albedo textures are VK_FORMAT_R8G8B8A8_SRGB, so sampling already
     // returns linear values; vertex colors need converting here.
     vec3 albedo = srgbToLinear(fragColor) * texture(albedoTexture, fragUV).rgb;
