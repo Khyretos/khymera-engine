@@ -160,6 +160,12 @@ void InputModule::defineCharacterActions(InputMap& m) {
     dirKey(kke::Key::S, 1, -1.0f);
     dirKey(kke::Key::D, 0, 1.0f);
     dirKey(kke::Key::A, 0, -1.0f);
+    // The arrow keys too, as every help text says ("WASD or the arrow keys"): G67, the Player control component did not
+    // move with them.
+    dirKey(kke::Key::Up, 1, 1.0f);
+    dirKey(kke::Key::Down, 1, -1.0f);
+    dirKey(kke::Key::Right, 0, 1.0f);
+    dirKey(kke::Key::Left, 0, -1.0f);
     Binding stick = bind("move", padAxis(kke::PadAxis::LeftX), Trigger::Continuous);
     stick.sourceY = padAxis(kke::PadAxis::LeftY);
     stick.deadzone = 0.15f;
