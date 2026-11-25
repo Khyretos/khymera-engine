@@ -35,6 +35,12 @@ The game's files are what its build copied into bin/ (CMake's
 engine_copy_runtime_file), minus other games' folders and executables. Paid
 art packs never go in: as tools/packaging/package.sh does, the export refuses
 when anything that looks like one is there (cooked files, KKECOOK2, pass).
+
+A New project (a folder with game.json, scripts and its own assets, made in the editor) has no program of its own: it runs
+in its host (game.json "host"). `--project DIR --name NAME` packs the host's web build with the project's own files in the
+host's place, the same rules as the native export (tools/packaging/export_game.py): the project's folders (scripts/, levels/,
+ui/ ...), its root data files (game.json ...) and its assets/ without the licensed pack folders. The browser only has what
+is packed, so the page holds nothing of anyone else's.
 """
 import argparse
 import fnmatch
@@ -65,6 +71,44 @@ LATE_GROUPS = (
     ('fonts', ('assets/fonts/NotoSansCJK-Regular.ttc', 'assets/fonts/NotoColorEmoji.ttf')),
     ('skies', ('assets/skies/*',)),
 )
+
+
+# What a project folder never brings: C++ sources, docs, tools and the like (as export_game.py's NOT_THE_GAMES_FILES).
+PROJECT_SKIP_DIRS = {'assets', 'docs', 'src', 'animation', 'tools', 'build', 'tests', 'node_modules', '__pycache__'}
+# Licensed art folders of a project's assets/: never raw (the browser has no cooked copy of them yet, so they stay out).
+LICENSED_ASSET_FOLDERS = {'synty', 'animations', 'sounds', 'unity-store', 'mixamo', 'zips', 'incoming'}
+ROOT_DATA_EXT = {'.json', '.yaml', '.yml', '.toml', '.ini', '.cfg'}
+
+
+def project_overlay(project, host):
+    """{path in the browser's file system: file on disk} for a New project that runs in `host`: everything it holds that the
+    game reads, under games/<host>/ (where the host looks for its scripts and data)."""
+    base = Path(project)
+    target = f'games/{host}'
+    found = {}
+
+    def add(path, rel):
+        found[f'{target}/{rel}'] = path
+
+    for d in sorted(p for p in base.iterdir() if p.is_dir() and p.name not in PROJECT_SKIP_DIRS and not p.name.startswith('.')):
+        for f in sorted(d.rglob('*')):
+            if f.is_file():
+                add(f, f.relative_to(base).as_posix())
+    assets = base / 'assets'
+    if assets.is_dir():
+        for d in sorted(assets.iterdir()):
+            if d.name in LICENSED_ASSET_FOLDERS or d.name.startswith('.'):
+                continue
+            if d.is_dir():
+                for f in sorted(d.rglob('*')):
+                    if f.is_file():
+                        add(f, f.relative_to(base).as_posix())
+            elif d.suffix.lower() not in ('.md', '.txt'):
+                add(d, f'assets/{d.name}')
+    for f in sorted(base.iterdir()):
+        if f.is_file() and f.suffix.lower() in ROOT_DATA_EXT:
+            add(f, f.name)
+    return found
 
 
 def die(message):
@@ -132,6 +176,8 @@ def main():
     parser.add_argument('--early', action='append', metavar='PATTERN',
                         help="files to keep in the first download although they'd come late (the starting mood's sky, say)")
     parser.add_argument('--no-late', action='store_true', help='everything in the first download')
+    parser.add_argument('--project', metavar='DIR', help="a New project's folder: it runs in --game (its host), with its own files in the host's place")
+    parser.add_argument('--name', help="the export's folder and zip name (default: --game); for a project, its own name")
     args = parser.parse_args()
 
     build = Path(args.build).resolve()
@@ -145,7 +191,10 @@ def main():
     if not (bin_dir / 'shaders').is_dir():
         die(f"'{bin_dir}' has no shaders/ folder: is it a web build's bin/ folder?")
 
-    out = Path(args.out).resolve() / game
+    name = args.name or game
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', name):
+        die(f"name '{name}' may only hold letters, digits, '_' and '-'")
+    out = Path(args.out).resolve() / name
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -154,6 +203,20 @@ def main():
     # The game's files, packed into one .data file and its loader; the late
     # ones into <game>.late.gz (their bytes one after another) and its list.
     files = game_files(bin_dir, game)
+    source = {rel: bin_dir / rel for rel in files}
+    if args.project:
+        proj = Path(args.project).resolve()
+        if not (proj / 'game.json').is_file():
+            die(f"'{proj}' has no game.json: it is not a project folder")
+        mine = f'games/{game}/'
+        files = [rel for rel in files if not rel.startswith(mine)]  # the host's own scripts and data make way for the project's
+        overlay = project_overlay(proj, game)
+        paid = [rel for rel, path in overlay.items() if looks_paid(rel, path)]
+        if paid:
+            die('refusing to export paid/third-party art found in the project:\n  ' + '\n  '.join(paid))
+        source.update(overlay)
+        files = sorted(set(files) | set(overlay))
+        print(f'{name}: {len(overlay)} file(s) of the project {proj.name} in place of {game} scripts and data', flush=True)
     groups = [] if args.no_late else list(LATE_GROUPS) + ([('extra', tuple(args.late))] if args.late else [])
     early = args.early or []
     late, batches = [], []
@@ -171,7 +234,7 @@ def main():
             entry = {'file': name, 'files': []}
             with gzip.open(out / name, 'wb', compresslevel=9) as z:
                 for rel in batch:
-                    data = (bin_dir / rel).read_bytes()
+                    data = source[rel].read_bytes()
                     z.write(data)
                     entry['files'].append({'path': rel, 'size': len(data)})
             listing.append(entry)
@@ -180,7 +243,7 @@ def main():
         for rel in files:
             dest = Path(stage) / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(bin_dir / rel, dest)
+            shutil.copy2(source[rel], dest)
         packager = [sys.executable, str(root / 'tools' / 'file_packager.py'), f'{game}.data',
                     '--preload', f'{stage}@/', f'--js-output={game}.data.js', '--no-node', '--quiet']
         subprocess.run(packager, cwd=out, check=True)

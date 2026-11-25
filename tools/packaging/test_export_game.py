@@ -179,6 +179,25 @@ class ExportGame(unittest.TestCase):
         finally:
             shutil.rmtree(proj, ignore_errors=True)
 
+    def test_a_new_projects_web_files_are_its_own_and_replace_the_hosts(self):
+        import web_export  # noqa: PLC0415
+        proj = Path(tempfile.mkdtemp())
+        try:
+            touch(proj / "game.json", '{"host": "starter_game"}')
+            touch(proj / "scripts" / "main.lua")
+            touch(proj / "scripts" / "ai" / "enemy.lua")  # a folder inside scripts/
+            touch(proj / "levels" / "one.json")
+            touch(proj / "assets" / "kenney" / "tilesheet.png")
+            touch(proj / "assets" / "synty" / "pack" / "tree.png")  # licensed: never raw
+            touch(proj / "docs" / "notes.md")
+            found = web_export.project_overlay(proj, "starter_game")
+            self.assertEqual(found["games/starter_game/scripts/ai/enemy.lua"], proj / "scripts" / "ai" / "enemy.lua")
+            for rel in ("game.json", "scripts/main.lua", "levels/one.json", "assets/kenney/tilesheet.png"):
+                self.assertIn(f"games/starter_game/{rel}", found)
+            self.assertFalse([k for k in found if "synty" in k or "docs" in k], "licensed packs and docs stay out")
+        finally:
+            shutil.rmtree(proj, ignore_errors=True)
+
     def test_the_web_export_says_what_is_missing_without_emscripten(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:

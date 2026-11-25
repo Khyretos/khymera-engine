@@ -45,7 +45,7 @@ to install except a normal graphics driver.
    | Android APK | `android/<game>-...apk` | built in the Android container |
    | Linux AppImage | `appimage/<game>-<version>-x86_64.AppImage` | one file for Linux: mark it executable and double-click; made from the Linux folder; saves go to `~/.local/share/<game>` |
    | Windows installer (.msi) | `msi/<game>-<version>.msi` | a real Windows Installer package: double-click installs for the person who runs it (no administrator), puts shortcuts in the Start menu and on the desktop, and "Apps and features" uninstalls it; made from the Windows folder |
-   | Web (browser) | `web/<game>/` and `web/<game>.zip` | built with Emscripten (docs/WEB.md): upload the zip to itch.io as an HTML game, or copy the folder to a web host; greyed out when Emscripten is not installed; a New project (scripts only) is not made for the web yet |
+   | Web (browser) | `web/<game>/` and `web/<game>.zip` | built with Emscripten (docs/WEB.md): upload the zip to itch.io as an HTML game, or copy the folder to a web host; greyed out when Emscripten is not installed; a New project (scripts only) is packed into the web build of its host, with only its own files (scripts, levels, data, its own assets) |
    | Nintendo Switch, PlayStation, Xbox | greyed out | each needs the platform maker's SDK, which is under NDA and given only to registered developers: it cannot be shipped or tested here |
    | macOS app, iOS app | greyed out | Apple's licence only lets a Mac build for Apple: not supported yet |
 

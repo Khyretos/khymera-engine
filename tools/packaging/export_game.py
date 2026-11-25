@@ -789,18 +789,23 @@ def export_web(game, out, version, say, rebuild=True):
         raise ExportError("the web export needs Emscripten (emsdk) on this PC, and emcc was not found: install it once, docs/WEB.md \"Build and export\" says how")
     host = project_host(game)
     build = Path(os.environ.get("KKE_WEB_BUILD_DIR") or ROOT / "build-web")
+    program = game
     if host and not (ROOT / "games" / game / "CMakeLists.txt").is_file() and not (ROOT / "demos" / game / "CMakeLists.txt").is_file():
-        raise ExportError(f"{game} runs in its host program ({host}): the web export of a New project, which is only scripts, is not made yet")
+        program = host  # a New project is only scripts and data: the browser runs them in the host's web build
+        say(f"{game} is a project that runs in {host}: its own files go into the web build of {host}")
     if not (build / "build.ninja").is_file():
         say("configuring the web build (emcmake cmake --preset web): the first time takes a while")
         run_lines(["emcmake", "cmake", "--preset", "web"] + (["-B", str(build)] if os.environ.get("KKE_WEB_BUILD_DIR") else []), say, "configuring the web build")
-    if rebuild or not list(build.glob(f"bin/**/{game}.wasm")):
-        say(f"building {game} for the browser (cmake --build {build} --target {game}): the first time compiles every library to WebAssembly")
-        run_lines(["cmake", "--build", str(build), "--target", game], say, "the web build")
+    if rebuild or not list(build.glob(f"bin/**/{program}.wasm")):
+        say(f"building {program} for the browser (cmake --build {build} --target {program}): the first time compiles every library to WebAssembly")
+        run_lines(["cmake", "--build", str(build), "--target", program], say, "the web build")
     target = out / "web"
     target.mkdir(parents=True, exist_ok=True)
-    run_lines([sys.executable, str(ROOT / "tools" / "packaging" / "web_export.py"), "--build", str(build), "--game", game, "--out", str(target),
-               "--title", game_title(game)], say, "packing the web export")
+    pack = [sys.executable, str(ROOT / "tools" / "packaging" / "web_export.py"), "--build", str(build), "--game", program, "--out", str(target),
+            "--title", game_title(game)]
+    if program != game:
+        pack += ["--name", game, "--project", str(project_folder(game))]
+    run_lines(pack, say, "packing the web export")
     folder, archive = target / game, target / f"{game}.zip"
     if not archive.is_file():
         raise ExportError(f"web_export.py finished but wrote no {archive}")
