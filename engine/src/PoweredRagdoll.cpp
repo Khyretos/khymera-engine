@@ -543,7 +543,8 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             for (size_t b = 0; b < nb; ++b) {
                 if (leg[b]) continue;
                 const bool isPelvis = static_cast<int>(b) == m_pelvis;
-                const glm::vec3 seated = posOf(animTargets[b]) + shift;
+                // The upper body goes with the hips as they scoot in over the feet (held at the sit-up spot it pulls the pelvis back).
+                const glm::vec3 seated = posOf(animTargets[b]) + shift + flat(-shift) * wH;
                 // (the hips scoot in over the feet from 45 % on, and go up with wC)
                 glm::vec3 pelvisPos = glm::mix(posOf(m_lying[b]), posOf(animTargets[b]), wC);
                 if (isPelvis) {
@@ -560,7 +561,7 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                 // The hips are pushed up in an arc: the pelvis rises 25 cm over the scoot (the bridge) and comes down to the stand's line, so it
                 // leaves the floor while it moves (it did not slide on the floor: the lower body held as one bunch).
                 glm::mat4& tp = m_targets[static_cast<size_t>(m_pelvis)];
-                tp[3].y += 0.25f * std::sin(3.14159265f * wH) * (1.0f - wC);
+                tp[3].y += 0.25f * smooth(std::min(1.0f, 2.0f * wH)) * (1.0f - wC); // up over the scoot and held there till the stand takes over (it came back down to the floor with the hips over the ankles: a leg folded flat, past the knee's limit)
                 // The hands plant beside the hips (two-bone arms from the seated shoulders to the floor at the sides) from 15 % and push; they let go
                 // as the body stands.
                 const float wP = smooth((u - 0.12f) / 0.18f) * (1.0f - wC);
@@ -615,13 +616,18 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                 const glm::vec3 H = (push ? posOf(m_targets[static_cast<size_t>(m_pelvis)]) : lyingPelvis) + (H0 - pelvisStand); // the hip stays with the pelvis (pushed up: where its target is)
                 const glm::vec3 A = glm::mix(A1, A0, wB);                       // the ankle slides in to the standing spot
                 glm::vec3 d = A - H;
-                const float dist = std::max(1e-3f, std::min(glm::length(d), Lt + Lc - 1e-3f));
+                // Never closer than the knee folds (about 40 degrees open: 0.3 m for these legs), never further than the leg is long.
+                const float distMin = std::sqrt(std::max(1e-4f, Lt * Lt + Lc * Lc - 2.0f * Lt * Lc * std::cos(glm::radians(40.0f))));
+                const float dist = std::max(distMin, std::min(glm::length(d), Lt + Lc - 1e-3f));
                 d = glm::normalize(d);
                 const float a = (Lt * Lt - Lc * Lc + dist * dist) / (2.0f * dist);
                 const float h = std::sqrt(std::max(Lt * Lt - a * a, 0.0f));
-                glm::vec3 pole = kUp - d * glm::dot(kUp, d);
+                // The knee points up and forward (a knee that points only up has no direction when the ankle is under the hip, and its
+                // target jumped 0.3 m between frames as the hips came over the feet).
+                const glm::vec3 poleWant = kUp * 0.6f + m_facing;
+                glm::vec3 pole = poleWant - d * glm::dot(poleWant, d);
                 pole = glm::length(pole) > 1e-3f ? glm::normalize(pole) : m_facing;
-                const glm::vec3 K = H + d * a + pole * h;                       // the knee up
+                const glm::vec3 K = H + d * a + pole * h;                       // the knee up and forward
                 auto arc = [](glm::vec3 from, glm::vec3 to) {
                     from = glm::normalize(from);
                     to = glm::normalize(to);
