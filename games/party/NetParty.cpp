@@ -3,6 +3,7 @@
 #include "kke/net/BitStream.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace party::netparty {
 
@@ -13,7 +14,7 @@ namespace net = kke::net;
 constexpr size_t kMaxSeats = 12;    // the party's players online (main.cpp: NetConfig::maxPlayers)
 constexpr size_t kMaxSeatName = 16; // a Round fits one event (kMaxEventBytes) with every seat
 constexpr size_t kMaxGameId = 24;
-constexpr uint8_t kGrounded = 1u << 0, kDiving = 1u << 1, kStunned = 1u << 2, kHidden = 1u << 3;
+constexpr uint8_t kGrounded = 1u << 0, kDiving = 1u << 1, kStunned = 1u << 2, kHidden = 1u << 3, kPushing = 1u << 4, kPulling = 1u << 5, kHost = 1u << 6; // bit 7 is the engine's (teleported)
 
 template <typename Stream> void serialize(Stream& s, BeanLook& l) {
     s.integer(l.colour, 0, 31);
@@ -26,10 +27,12 @@ template <typename Stream> void serialize(Stream& s, BeanLook& l) {
 struct Extra {
     BeanLook look;
     float score = 0.0f;
+    float playTime = 0.0f;
 };
 template <typename Stream> void serialize(Stream& s, Extra& e) {
     serialize(s, e.look);
     s.real(e.score, 0.0f, 10000.0f, 0.01f);
+    s.real(e.playTime, 0.0f, 1000.0f, 0.005f);
 }
 
 template <typename Stream> void serialize(Stream& s, Round& m) {
@@ -124,10 +127,10 @@ net::NetPlayerState toState(const Pose& p) {
     s.velocity = p.velocity;
     s.yaw = p.yaw;
     s.state = 0;
-    s.flags = static_cast<uint8_t>((p.grounded ? kGrounded : 0) | (p.diving ? kDiving : 0) | (p.stunned ? kStunned : 0) | (p.hidden ? kHidden : 0));
+    s.flags = static_cast<uint8_t>((p.grounded ? kGrounded : 0) | (p.diving ? kDiving : 0) | (p.stunned ? kStunned : 0) | (p.hidden ? kHidden : 0) | (p.pushing ? kPushing : 0) | (p.pulling ? kPulling : 0) | (p.host ? kHost : 0));
     s.speed = std::clamp(glm::length(glm::vec2(p.velocity.x, p.velocity.z)), 0.0f, 20.0f);
     s.progress = std::clamp(p.tumble, 0.0f, 1.0f);
-    Extra e{ p.look, std::clamp(p.score, 0.0f, 10000.0f) };
+    Extra e{ p.look, std::clamp(p.score, 0.0f, 10000.0f), std::clamp(p.playTime, 0.0f, 1000.0f) };
     s.extra = write(e);
     return s;
 }
@@ -141,10 +144,14 @@ Pose fromState(const net::NetPlayerState& s) {
     p.diving = (s.flags & kDiving) != 0;
     p.stunned = (s.flags & kStunned) != 0;
     p.hidden = (s.flags & kHidden) != 0;
+    p.pushing = (s.flags & kPushing) != 0;
+    p.pulling = (s.flags & kPulling) != 0;
+    p.host = (s.flags & kHost) != 0;
     p.tumble = s.progress;
     if (const std::optional<Extra> e = read<Extra>(s.extra)) {
         p.look = e->look;
         p.score = e->score;
+        p.playTime = e->playTime;
     }
     return p;
 }
@@ -164,5 +171,17 @@ std::vector<uint8_t> encode(const Ballot& b) { return write(b); }
 std::vector<uint8_t> encode(const Knock& k) { return write(k); }
 std::optional<Knock> decodeKnock(const std::vector<uint8_t>& bytes) { return read<Knock>(bytes); }
 std::optional<Ballot> decodeBallot(const std::vector<uint8_t>& bytes) { return read<Ballot>(bytes); }
+
+float slewClock(float clock, float target, float dt) {
+    const float d = target - clock;
+    if (std::fabs(d) > 0.3f) return target;                       // far off (just started, a hitch): jump
+    return clock + d * std::min(1.0f, std::max(0.0f, dt) * 6.0f); // else glide, so the platforms never jerk
+}
+
+glm::vec3 extrapolated(const glm::vec3& feet, const glm::vec3& velocity, bool grounded) {
+    glm::vec3 v = glm::clamp(velocity, glm::vec3(-20.0f), glm::vec3(20.0f));
+    if (grounded) v.y = 0.0f; // standing: no sinking into the floor
+    return feet + v * kPoseDelay;
+}
 
 } // namespace party::netparty

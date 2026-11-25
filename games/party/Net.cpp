@@ -470,10 +470,19 @@ void PartyModule::updateNet(float dt) {
             continue;
         }
         const netparty::Pose p = netparty::fromState(it->state);
-        b.drawFeet = glm::length(b.drawFeet - p.feet) > 3.0f ? p.feet : glm::mix(b.drawFeet, p.feet, std::min(1.0f, dt * 20.0f));
+        // Drawn where it is now, not 0.1 s ago (extrapolated: on a sliding platform its velocity is the platform's).
+        const glm::vec3 now = netparty::extrapolated(p.feet, p.velocity, p.grounded);
+        b.drawFeet = glm::length(b.drawFeet - now) > 3.0f ? now : glm::mix(b.drawFeet, now, std::min(1.0f, dt * 20.0f));
+        // Its jelly: a stretch as it leaves the ground upward, a squash by how hard it lands (animateBean does the rest).
+        if (b.grounded && !p.grounded && p.velocity.y > 1.0f) b.squash = -0.25f;
+        if (!b.grounded && p.grounded) b.squashVel += std::min(std::max(0.0f, -b.velocity.y), 12.0f) * 0.25f;
         b.velocity = p.velocity;
         b.yaw = p.yaw;
         b.grounded = p.grounded;
+        b.pushPose = p.pushing ? 0.3f : 0.0f; // its shove pose and its rope haul, as its machine plays them
+        b.pulling = p.pulling;
+        // One play clock for the moving parts: the host's (its pose's clock + the delay is its clock now).
+        if (p.host && m_phase == Phase::Play && netClient()) m_playTime = netparty::slewClock(m_playTime, p.playTime + netparty::kPoseDelay, dt);
         b.dive = p.diving ? 0.3f : 0.0f;
         b.stun = p.stunned ? 0.3f : 0.0f;
         b.hidden = p.hidden;
@@ -503,6 +512,10 @@ void PartyModule::sendNet() {
         p.hidden = b.hidden;
         p.look = b.look;
         p.score = b.result.score;
+        p.pushing = b.pushPose > 0.0f;
+        p.pulling = b.pulling;
+        p.host = netHost();
+        p.playTime = m_playTime;
         m_net->setLocalPlayer(slot, netparty::toState(p));
     }
 }

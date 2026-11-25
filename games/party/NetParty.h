@@ -43,6 +43,9 @@ struct Pose {
     glm::vec3 feet{0.0f}, velocity{0.0f};
     float yaw = 0.0f;
     bool grounded = true, diving = false, stunned = false, hidden = false;
+    bool pushing = false, pulling = false; // the shove pose (a push just made), hauling on a rope: the other machine plays the same arms
+    bool host = false;         // sent by the host's machine: its play clock is the show's (218-5)
+    float playTime = 0.0f;     // s since GO on the sender's machine (0..1000), what the moving parts are a formula of
     float tumble = 0.0f;       // 0..1 of a tumble turn
     BeanLook look;
     float score = 0.0f;        // the minigame's (taps, seconds held)
@@ -111,6 +114,16 @@ std::vector<uint8_t> encode(const Vote& v);
 std::optional<Vote> decodeVote(const std::vector<uint8_t>& bytes);
 std::vector<uint8_t> encode(const Ballot& b);
 std::optional<Ballot> decodeBallot(const std::vector<uint8_t>& bytes);
+
+// What a machine draws for a bean another machine plays (218-5). A pose arrives about the interpolation delay (0.1 s) old, and the
+// moving parts of a level are formulas of the play clock, so two things are needed for a bean standing on a sliding platform to
+// look like it does:
+//   - one clock: slewClock() pulls this machine's play clock to the host's (the host's pose says what its clock read when it was
+//     sent, + the delay = its clock now);
+//   - the bean drawn where it is now, not 0.1 s ago: extrapolated() adds its velocity (which, standing on a platform, is the platform's).
+constexpr float kPoseDelay = 0.1f; // kke::net::NetSessionConfig::interpolationDelay, which main.cpp leaves at the default
+float slewClock(float clock, float target, float dt);
+glm::vec3 extrapolated(const glm::vec3& feet, const glm::vec3& velocity, bool grounded);
 
 // A push on a bean another machine plays.
 struct Knock {

@@ -251,3 +251,58 @@ TEST(PartyNet, EventsAndPosesRoundTrip) {
     // Garbage never decodes into something.
     EXPECT_FALSE(netparty::decodeRound({ 1, 2, 3 }).has_value());
 }
+
+// 218-5: what the other machine draws. The shove / rope-haul pose and the host's play clock ride in the pose; a client's clock is pulled
+// to the host's and a bean that arrives 0.1 s old is drawn where it is now, so one standing on a sliding platform looks like it is.
+TEST(PartyNet, PoseCarriesTheArmsAndTheHostClock) {
+    netparty::Pose p;
+    p.feet = { 0.0f, 1.0f, -10.0f };
+    p.pushing = true;
+    p.pulling = true;
+    p.host = true;
+    p.playTime = 73.215f;
+    p.look = BeanLook{ 31, 15, 15, 31 };
+    p.look.body = 15;
+    p.score = 10000.0f;
+    const kke::net::NetPlayerState s = netparty::toState(p);
+    EXPECT_LE(s.extra.size(), kke::net::kMaxPlayerExtraBytes);
+    EXPECT_EQ(s.flags & (1u << 7), 0u); // the engine's "teleported" bit stays free
+    const netparty::Pose q = netparty::fromState(s);
+    EXPECT_TRUE(q.pushing);
+    EXPECT_TRUE(q.pulling);
+    EXPECT_TRUE(q.host);
+    EXPECT_NEAR(q.playTime, 73.215f, 0.006f);
+    netparty::Pose idle;
+    const netparty::Pose r = netparty::fromState(netparty::toState(idle));
+    EXPECT_FALSE(r.pushing);
+    EXPECT_FALSE(r.pulling);
+    EXPECT_FALSE(r.host);
+}
+
+TEST(PartyNet, AClientsPlayClockCatchesTheHostAndABeanOnAPlatformIsDrawnWhereItIs) {
+    // The host's clock is the real time t; its pose is sampled 0.1 s before it is drawn here and says "my clock read t - 0.1".
+    const float dt = 1.0f / 60.0f;
+    float client = -0.2f; // GO reached this machine 0.2 s late
+    float worst = 0.0f;
+    for (int i = 0; i < 180; ++i) {
+        const float t = static_cast<float>(i) * dt;
+        client = netparty::slewClock(client + dt, (t - netparty::kPoseDelay) + netparty::kPoseDelay, dt);
+        if (i > 90) worst = std::max(worst, std::fabs(client - t));
+    }
+    EXPECT_LT(worst, 0.005f) << "after 1.5 s the platforms are where the host's are";
+    EXPECT_FLOAT_EQ(netparty::slewClock(0.0f, 2.0f, dt), 2.0f) << "far off: jump";
+    EXPECT_NEAR(netparty::slewClock(1.0f, 1.1f, dt), 1.01f, 1e-3f) << "close: glide";
+
+    // A bean riding a platform that slides x = 3 sin(1.4 t): the pose is 0.1 s old, the platform is not.
+    float stale = 0.0f, fixedUp = 0.0f;
+    for (float t = 0.5f; t < 6.0f; t += 0.05f) {
+        const float then = t - netparty::kPoseDelay;
+        const glm::vec3 feet(3.0f * std::sin(1.4f * then), 0.0f, 0.0f), v(3.0f * 1.4f * std::cos(1.4f * then), 0.0f, 0.0f);
+        const float platform = 3.0f * std::sin(1.4f * t);
+        stale = std::max(stale, std::fabs(feet.x - platform));
+        fixedUp = std::max(fixedUp, std::fabs(netparty::extrapolated(feet, v, true).x - platform));
+    }
+    std::printf("[ party ] a bean on a platform: %.3f m behind it as received, %.3f m drawn extrapolated\n", double(stale), double(fixedUp));
+    EXPECT_GT(stale, 0.3f);
+    EXPECT_LT(fixedUp, 0.05f);
+}
