@@ -44,6 +44,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -270,6 +271,21 @@ uint32_t EditorModule::placeAsset(const std::string& assetIn, const glm::vec3& a
     return inst;
 }
 
+namespace {
+// "Cube 5" -> "Cube 5 (2)", "Cube 5 (2)" -> "Cube 5 (3)": the first number no model is named yet; "" for no name.
+std::string nextCopyName(const ModelModule& models, const std::string& name) {
+    if (name.empty()) return {};
+    std::string base = name;
+    if (const size_t open = base.rfind(" ("); open != std::string::npos && base.back() == ')' &&
+        base.find_first_not_of("0123456789", open + 2) == base.size() - 1 && base.size() > open + 3)
+        base.resize(open);
+    std::set<std::string> taken;
+    for (const ModelModule::InstanceId i : models.instanceIds()) taken.insert(models.name(i));
+    for (int n = 2;; ++n)
+        if (std::string candidate = base + " (" + std::to_string(n) + ")"; !taken.count(candidate)) return candidate;
+}
+} // namespace
+
 bool EditorModule::duplicateSelection() {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -301,25 +317,38 @@ bool EditorModule::duplicateSelection() {
     const std::string key = scripts->newEditorKey();
     const std::string group = models->group(id);
     if (!group.empty()) scripts->setPlacedGroup(key, group);
+    // A model with a name of its own ("Cube 5") gives the copy that name with a number ("Cube 5 (2)"), not the file's
+    // ("cube5.obj #2", b41 check of the scene tree's Duplicate).
+    const std::string copyName = nextCopyName(*models, models->name(id));
+    if (!copyName.empty()) scripts->setPlacedName(key, copyName);
     std::string why;
     const Clock::time_point tPlace = Clock::now();
     const uint32_t inst = scripts->addEditorModel(key, asset, p, &why, model);
     if (!inst) {
+        if (!copyName.empty()) scripts->setPlacedName(key, {});
         m_builderNote = "Could not copy it: " + why;
         return false;
     }
+    if (!copyName.empty()) models->setName(inst, copyName);
     const Clock::time_point tSpawn = Clock::now();
     // Undo removes the copy and picks the original again; redo makes the copy again and picks it, as Ctrl+D did.
     const Item original = m_selected;
     m_undo.push({ "Duplicate " + m_selected.label,
                   [this, key, original] {
-                      if (auto* s = m_app->getModule<ScriptModule>()) s->removeEditorModel(key);
+                      if (auto* s = m_app->getModule<ScriptModule>()) {
+                          s->removeEditorModel(key);
+                          s->setPlacedName(key, {});
+                      }
                       restorePick(true, original);
                   },
-                  [this, key, asset, p, group, model, inst] { // the copy comes back as the same "#N"
+                  [this, key, asset, p, group, model, inst, copyName] { // the copy comes back as the same "#N"
                       if (auto* s = m_app->getModule<ScriptModule>()) {
                           if (!group.empty()) s->setPlacedGroup(key, group);
-                          if (const uint32_t again = s->addEditorModel(key, asset, p, nullptr, model, inst)) pickModelItem(again);
+                          if (!copyName.empty()) s->setPlacedName(key, copyName);
+                          if (const uint32_t again = s->addEditorModel(key, asset, p, nullptr, model, inst)) {
+                              if (auto* m = m_app->getModule<ModelModule>(); m && !copyName.empty()) m->setName(again, copyName);
+                              pickModelItem(again);
+                          }
                       }
                   } });
     const Clock::time_point tUndo = Clock::now();
