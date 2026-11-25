@@ -336,8 +336,14 @@ all: the choices, every ballot, the time left, the winner), **Ballot**
 bean: its velocity and stun; the host relays it to the bean's machine). Before a vote the host sends a Round with
 no game: who plays and the points. Each bean's pose
 is its `NetPlayerState`, with its look and minigame score in `extra`.
-Remote beans are drawn smoothed toward where their machine says they are,
-and kept as characters so local beans bump into them. Every message
+Remote beans are drawn smoothed toward where their machine says they are
+(plus their velocity times the 0.1 s the pose is old, so one on a sliding
+platform stays on it), and kept as characters so local beans bump into
+them. The pose also carries the shove and rope-haul arms, and the sender's
+play clock: a client pulls its own play clock to the host's (`slewClock`),
+so every sweeper, platform and hammer, which are formulas of that clock,
+is where the host's is. A remote bean's jelly stretches on take-off and
+squashes on landing from its grounded flag and velocity. Every message
 carries the round number; old ones are dropped.
 
 ## Design decisions
