@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""gather_assets.py picks the right pack for a name that is in several, warns when it has to guess, and brings a model's textures (TD-24)."""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gather_assets.py")
+
+
+def write(path, data=b"x"):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data if isinstance(data, bytes) else data.encode())
+
+
+class GatherAssets(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = self.tmp.name
+        self.packs = os.path.join(t, "packs")
+        # The same crate in three packs, each with its own texture of the same name.
+        for pack in ("POLYGON_BattleRoyale", "POLYGON_Construction", "POLYGON_Town"):
+            fbx = b"Kaydara FBX Binary\x00\x00\x1a\x00RelativeFilename\x00S\x1c\x00\x00\x00Textures\\PolygonPack_Texture_01.png\x00"
+            write(os.path.join(self.packs, pack, "Models", "SM_Prop_Crate_01.fbx"), fbx)
+            write(os.path.join(self.packs, pack, "Textures", "PolygonPack_Texture_01.png"), pack)
+        # An .obj with an .mtl and a map.
+        write(os.path.join(self.packs, "Kit", "Models", "Barrel.obj"), "mtllib Barrel.mtl\nv 0 0 0\n")
+        write(os.path.join(self.packs, "Kit", "Models", "Barrel.mtl"), "newmtl wood\nmap_Kd Textures/barrel_diffuse.png\n")
+        write(os.path.join(self.packs, "Kit", "Models", "Textures", "barrel_diffuse.png"), "barrel")
+        self.proj = os.path.join(t, "game")
+        os.makedirs(os.path.join(self.proj, "scripts"))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_tool(self, *args):
+        r = subprocess.run([sys.executable, TOOL, self.proj, "--search", self.packs, *args], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def lua(self, text):
+        write(os.path.join(self.proj, "scripts", "game.lua"), text)
+
+    def copied(self, *rel):
+        return os.path.exists(os.path.join(self.proj, "assets", *rel))
+
+    def test_a_name_in_several_packs_warns_and_says_which_it_took(self):
+        self.lua('models.load("SM_Prop_Crate_01")\n')
+        out = self.run_tool()
+        self.assertIn("SM_Prop_Crate_01 is in 3 packs", out)
+        with open(os.path.join(self.proj, "assets", "MANIFEST.md")) as f:
+            manifest = f.read()
+        self.assertIn("Guessed", manifest)
+
+    def test_the_pack_on_the_assets_md_row_wins(self):
+        self.lua('models.load("SM_Prop_Crate_01")\n')
+        write(os.path.join(self.proj, "docs", "ASSETS.md"),
+              "| Use | Pack | File |\n|---|---|---|\n| Crate | POLYGON_Construction | `SM_Prop_Crate_01` |\n"
+              "| Hat | POLYGON_BattleRoyale | `SM_Chr_Attach_Hat_01` |\n")
+        out = self.run_tool()
+        self.assertNotIn("warning", out)
+        self.assertTrue(self.copied("POLYGON_Construction", "Models", "SM_Prop_Crate_01.fbx"))
+        self.assertFalse(self.copied("POLYGON_BattleRoyale", "Models", "SM_Prop_Crate_01.fbx"))
+
+    def test_a_pack_qualified_name_wins(self):
+        self.lua('models.load("POLYGON_Town/SM_Prop_Crate_01")\n')
+        out = self.run_tool()
+        self.assertNotIn("warning", out)
+        self.assertTrue(self.copied("POLYGON_Town", "Models", "SM_Prop_Crate_01.fbx"))
+
+    def test_a_model_brings_its_texture_from_its_own_pack(self):
+        self.lua('models.load("POLYGON_Town/SM_Prop_Crate_01")\n')
+        self.run_tool()
+        tex = os.path.join(self.proj, "assets", "POLYGON_Town", "Textures", "PolygonPack_Texture_01.png")
+        self.assertTrue(os.path.exists(tex))
+        with open(tex) as f:
+            self.assertEqual(f.read(), "POLYGON_Town")
+
+    def test_an_obj_brings_its_mtl_and_maps(self):
+        self.lua('models.load("Barrel.obj")\n')
+        self.run_tool()
+        self.assertTrue(self.copied("Kit", "Models", "Barrel.mtl"))
+        self.assertTrue(self.copied("Kit", "Models", "Textures", "barrel_diffuse.png"))
+
+    def test_add_by_name_uses_the_same_rules(self):
+        write(os.path.join(self.proj, "docs", "ASSETS.md"), "| Crate | POLYGON_Town | `SM_Prop_Crate_01` |\n")
+        out = self.run_tool("--add", "SM_Prop_Crate_01")
+        self.assertNotIn("warning", out)
+        self.assertIn("texture POLYGON_Town", out)
+        self.assertTrue(self.copied("POLYGON_Town", "Models", "SM_Prop_Crate_01.fbx"))
+
+
+if __name__ == "__main__":
+    unittest.main()

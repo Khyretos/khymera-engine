@@ -155,6 +155,8 @@ jobs:
         run: python3 -W error tools/ci/test_check_no_addresses.py
       - name: Every pin the check reads is still found, and a library behind on purpose is reported (task 102h)
         run: python3 -W error tools/ci/test_check_pins.py
+      - name: gather_assets picks the pack docs/ASSETS.md names, warns on a guess, and brings a model's textures (TD-24)
+        run: python3 -W error tools/project/test_gather_assets.py
       - name: The docs and the website name the C++ standard the engine is built with (task 102e)
         run: python3 -W error tools/ci/check_cpp_standard.py
       - name: The credits check tells a source from a date

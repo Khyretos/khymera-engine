@@ -11,11 +11,24 @@ under the search folders (default: <repo>/assets, $KKE_ASSETS_DIR, <repo>/assets
 itself), the whole tree below each, so a pack's own folder layout does not matter; a path that matches the end of a found path wins
 over a same-named file elsewhere. Found files are copied to assets/ keeping their path relative to the folder they were found in. assets/MANIFEST.md lists what was copied and what was named but not found (generated or
 downloaded at run time, or in a pack this machine doesn't have). Existing copies are left alone.
+
+When a bare name is in more than one pack (SM_Prop_Crate_01 is in 15 Synty packs), the pick is, in order (TD-24):
+  1. a pack-qualified name, "POLYGON_Construction/SM_Prop_Crate_01": every folder named must be in the found path;
+  2. the pack named on the same line as the file in the project's docs/ASSETS.md;
+  3. any pack the project's docs/ASSETS.md names;
+  4. else the first match, with a warning that lists the packs, so the name can be qualified.
+A copied model brings the textures it names (an .obj's .mtl and its maps; texture file names inside .fbx, .gltf and .dae),
+taken from the same pack folder when the name is in several.
 """
 import argparse, os, re, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXT = (".glb", ".gltf", ".fbx", ".obj", ".bvh", ".anim", ".png", ".jpg", ".jpeg", ".ktx2", ".wav", ".ogg", ".flac", ".mp3", ".vrm", ".kka", ".kkm")
+EXT = (".glb", ".gltf", ".fbx", ".obj", ".dae", ".mtl", ".bvh", ".anim", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".ktx2", ".wav", ".ogg",
+       ".flac", ".mp3", ".vrm", ".kka", ".kkm")
+TEX = (".png", ".jpg", ".jpeg", ".tga", ".bmp", ".ktx2")
+MODEL = (".fbx", ".obj", ".gltf", ".dae")
+TEXREF = re.compile(rb"[A-Za-z0-9_\-. /\\:]{1,240}\.(?:png|jpg|jpeg|tga|bmp|ktx2)", re.IGNORECASE)
+WORD = re.compile(r"[A-Za-z][A-Za-z0-9_\-]{3,}")
 STR = re.compile(r'"([^"\n\\]{3,200})"')
 
 
@@ -57,13 +70,137 @@ def glob_hits(every, pattern):
     return [(r, p) for r, p in every if rx.search(p.replace("\\", "/").lower())]
 
 
-def pick(cands, wanted):
-    """The candidate whose path ends with the wanted path; else the first."""
+def parts(path):
+    return [c for c in path.replace("\\", "/").lower().split("/") if c]
+
+
+def pack_of(root, path):
+    """The first folder below the search root: the pack's own folder (POLYGON_Construction) for Synty packs."""
+    rel = parts(os.path.relpath(path, root))
+    return rel[0] if len(rel) > 1 else os.path.basename(root.rstrip("/"))
+
+
+class Hints:
+    """The packs a project's docs/ASSETS.md names: per line (the pack on the same table row as a file name) and for the whole file."""
+
+    def __init__(self, project):
+        self.words, self.lines = set(), []
+        path = os.path.join(project, "docs", "ASSETS.md") if project else ""
+        if path and os.path.exists(path):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    ws = {w.lower() for w in WORD.findall(line)}
+                    self.words |= ws
+                    self.lines.append(ws)
+
+    def for_name(self, base):
+        stem = os.path.splitext(base)[0].lower()
+        out = set()
+        for ws in self.lines:
+            if stem in ws:
+                out |= ws
+        return out
+
+
+def pick(cands, wanted, hints=None, warn=None):
+    """The best candidate for a wanted name (see the module doc for the order); warn(text) is told when the pick is a guess."""
     w = wanted.replace("\\", "/").lstrip("./").lower()
     for r, p in cands:
         if p.replace("\\", "/").lower().endswith(w):
             return r, p
+    if len(cands) == 1:
+        return cands[0]
+    folders = parts(w)[:-1]
+    if folders:
+        q = [(r, p) for r, p in cands if all(f in parts(p) for f in folders)]
+        if q:
+            return q[0]
+    # Only the folders that differ between candidates say anything about the pack ("Models" is in every one).
+    common = set.intersection(*[set(parts(p)[:-1]) for _, p in cands])
+    if hints is not None:
+        for words in (hints.for_name(os.path.basename(w)), hints.words):
+            if not words:
+                continue
+            q = [(r, p) for r, p in cands if (set(parts(p)[:-1]) - common) & words]
+            if q:
+                return q[0]
+    packs = sorted({pack_of(r, p) for r, p in cands})
+    if warn is not None and len(packs) > 1:
+        warn("%s is in %d packs (%s); took %s. Write Pack/Name or name the pack in docs/ASSETS.md."
+             % (os.path.basename(wanted), len(packs), ", ".join(packs[:6]) + (" ..." if len(packs) > 6 else ""), pack_of(*cands[0])))
     return cands[0]
+
+
+def texture_names(path):
+    """The texture file names a model names: an .obj's .mtl maps (returned with the .mtl), or names found inside the file."""
+    names = []
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError:
+        return names
+    if path.lower().endswith(".obj"):
+        for line in data.decode("utf-8", "replace").splitlines():
+            if line.strip().lower().startswith("mtllib "):
+                names.append(line.split(None, 1)[1].strip())
+        return names
+    for m in TEXREF.finditer(data):
+        n = m.group(0).decode("utf-8", "replace").replace("\\", "/").split("/")[-1].strip()
+        if n and n not in names:
+            names.append(n)
+    return names
+
+
+def mtl_maps(path):
+    out = []
+    with open(path, encoding="utf-8", errors="replace") as f:
+        lines = f.readlines()
+    for line in lines:
+        t = line.split()
+        if t and t[0].lower().startswith(("map_", "bump", "disp", "norm")) and len(t) > 1:
+            out.append(t[-1].replace("\\", "/").split("/")[-1])
+    return out
+
+
+def nearest(cands, near):
+    """The candidate sharing the longest folder path with `near` (a texture from the model's own pack)."""
+    np = parts(near)
+    def shared(c):
+        n = 0
+        for a, b in zip(parts(c[1]), np):
+            if a != b:
+                break
+            n += 1
+        return n
+    return max(cands, key=shared)
+
+
+def copy_textures(by_name, root, model, dest, dry, done):
+    """Copy the textures (and .mtl) a model names, next to where they sit in their pack. Returns [(rel, size)] copied or found."""
+    out = []
+    todo = texture_names(model)
+    while todo:
+        n = todo.pop(0)
+        base = os.path.basename(n).lower()
+        cands = by_name.get(base)
+        while not cands and " " in base:
+            # A name read out of a binary file can carry a few stray letters in front: drop words until it matches.
+            base = base.split(" ", 1)[1]
+            cands = by_name.get(base)
+        if not cands or base in done:
+            continue
+        done.add(base)
+        r, hit = nearest(cands, model)
+        rel = os.path.relpath(hit, r)
+        target = os.path.join(dest, rel)
+        if not dry and os.path.abspath(hit) != os.path.abspath(target):
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            if not os.path.exists(target):
+                shutil.copy2(hit, target)
+        out.append((rel, os.path.getsize(hit)))
+        if base.endswith(".mtl"):
+            todo += mtl_maps(hit)
+    return out
 
 
 def words_match(path, words):
@@ -94,6 +231,12 @@ def main():
         roots.append(os.environ["KKE_ASSETS_DIR"])
     roots += [os.path.abspath(s) for s in a.search] + [proj]
     by_name, by_stem = index_roots(roots)
+    hints = Hints(proj if a.project else None)
+    warnings = []
+    def warn(text):
+        warnings.append(text)
+        print("warning:", text)
+    tex_done = set()
     if a.find:
         hits, total = find_by_name(by_name["\0all"], a.find)
         for p, r in hits:
@@ -110,13 +253,16 @@ def main():
             if not cands:
                 print("not found:", n)
                 continue
-            root, hit = pick(cands, n)
+            root, hit = pick(cands, n, hints, warn)
             target = os.path.join(dest, os.path.relpath(hit, root))
             if not a.dry and os.path.abspath(hit) != os.path.abspath(target):
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 if not os.path.exists(target):
                     shutil.copy2(hit, target)
             print("%s -> %s" % (n, os.path.relpath(target, ROOT)))
+            if hit.lower().endswith(MODEL):
+                for rel, _ in copy_textures(by_name, root, hit, dest, a.dry, tex_done):
+                    print("  texture %s" % rel)
             copied += 1
         print("%d of %d added%s" % (copied, len(a.add), " (dry run)" if a.dry else ""))
         return
@@ -160,7 +306,7 @@ def main():
             if base.endswith(EXT):
                 missing.append(n)
             continue
-        root, hit = pick(cands, n)
+        root, hit = pick(cands, n, hints, warn)
         rel = os.path.relpath(hit, root)
         target = os.path.join(dest, rel)
         if os.path.abspath(hit) != os.path.abspath(target) and not a.dry:
@@ -168,10 +314,14 @@ def main():
             if not os.path.exists(target):
                 shutil.copy2(hit, target)
         found.append((rel, os.path.getsize(hit)))
+        if hit.lower().endswith(MODEL):
+            found += copy_textures(by_name, root, hit, dest, a.dry, tex_done)
     lines = ["# Assets this project uses", "", "Made by `tools/project/gather_assets.py`.", "", "## Copied here (%d)" % len(found), ""]
     lines += ["- `%s` (%.1f KB)" % (n, s / 1024) for n, s in found] or ["(none found on this machine)"]
     lines += ["", "## Named but not found (%d)" % len(missing), "", "Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.", ""]
     lines += ["- `%s`" % n for n in missing]
+    if warnings:
+        lines += ["", "## Guessed: a name in more than one pack (%d)" % len(warnings), ""] + ["- %s" % w for w in warnings]
     print("%s: %d copied/found, %d not found" % (a.project, len(found), len(missing)))
     if a.dry:
         for n in missing[:40]:
@@ -181,4 +331,5 @@ def main():
         open(os.path.join(dest, "MANIFEST.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()
