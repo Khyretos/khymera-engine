@@ -322,7 +322,10 @@ void EditorModule::exportWindow() {
         if (!s.list.empty() && !s.process && !startExport(s, &why)) s.lines = { why };
     }
     const float fs = gui::fontSize();
-    gui::setNextWindowSize(glm::vec2(fs * 44.0f, fs * 40.0f), gui::Cond::Appearing);
+    // Tall enough for every "Build for" row (Web and the greyed console rows too) without scrolling, but never taller than the screen;
+    // a window the user resized keeps that size (Cond::Appearing only sets it when the window opens).
+    const float wantedHeight = fs * 74.0f, screenHeight = gui::displaySize().y;
+    gui::setNextWindowSize(glm::vec2(fs * 44.0f, screenHeight > fs * 20.0f ? std::min(wantedHeight, screenHeight - fs * 4.0f) : wantedHeight), gui::Cond::Appearing);
     gui::setNextWindowPos(gui::mainViewport()->center(), gui::Cond::Appearing, glm::vec2(0.5f, 0.5f));
     static const std::string title = ui::title(tb::Package, "Export Game");
     if (!gui::begin(title.c_str(), &m_exportOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {

@@ -22,18 +22,19 @@ The full list of steps is in [Web export](../../WEB.md) "Build and export".
 
 1. Pick **File > Export Game**.
 2. Pick your **Game** and a **Version**.
-3. Under **Build for**, tick **Web (browser)**. It is the last row of the list: scroll down in the window to reach it.
+3. Under **Build for**, tick **Web (browser)**. It sits below Android in the list.
    You can tick it together with other targets (Windows, Linux, Android): one press of **Export** makes them all.
 4. Press **Export**.
 
 ```figure
 src: ../media/howto/export-window-targets.jpg
-caption: The Export Game window. Each row under Build for is one thing you can make; the Web (browser) row is further down the list.
-alt: The Export Game window with Game, Version and Into at the top, then the Build for list: This PC, Linux binary, Linux AppImage, Windows exe, Windows installer and more.
-1 @ 58.6,19.2: **Game** and **Version**.
-2 @ 70.3,27.1: **Into**: the folder the export is made in. **Browse** lets you pick another.
-3 @ 31,35: **Build for**: tick one or more rows.
-4 @ 50,69.2: Every row says in one line what you get. Scroll down for **Web (browser)**.
+caption: The Export Game window with Web (browser) ticked. Every "Build for" row is visible: the ones you can make, and the greyed ones with the reason they are not available.
+alt: The Export Game window: Game, Version and Into at the top, then the Build for list from This PC down to Xbox. The Web (browser) row is ticked; macOS, iOS, Nintendo Switch, PlayStation and Xbox are greyed out with a reason.
+1 @ 66,7.2: **Game** and **Version**.
+2 @ 89,12.4: **Into**: the folder the export is made in. **Browse** picks another.
+3 @ 6,17.7: **Build for**: tick one or more rows. The count on the right says how many.
+4 @ 6,60.5: **Web (browser)**: ticked here. The text says what you get and the itch.io tick.
+5 @ 6,69: Greyed rows say why they are not available (Apple's licence, the console makers' NDAs).
 ```
 
 The first web export compiles the whole engine to WebAssembly, which takes a long time (tens of minutes). Later exports
