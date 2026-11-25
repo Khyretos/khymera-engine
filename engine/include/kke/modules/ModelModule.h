@@ -69,16 +69,22 @@ public:
     ModelModule();
     ~ModelModule() override;
 
+    // The module's name in logs and panels.
     const char* name() const override { return "Models"; }
     bool drawsOnGlTier() const override { return true; } // CPU skinning, no GPU culling, no streaming there
+    // Makes the pipelines, the skinning and GPU culling paths, and reads the model settings.
     void init(Application& app) override;
+    // Advances the level fades and the clips, fires clip events, and updates faces.
     void update(const UpdateContext& ctx) override;
     void frameStart(const UpdateContext& ctx) override; // last frame's transforms, for motion vectors
+    // Draws every visible copy for this view: instanced batches, shared-pose followers, singles and impostor cards.
     void render(const RenderContext& ctx) override;
+    // Draws the copies that cast into this shadow pass (lamp bodies sit out their own point light).
     void renderShadow(const ShadowRenderContext& ctx) override;
     // ENG-G08: skins every visible skinned instance on the GPU (engine/shaders/skin.comp).
     void computeEveryFrame(const ComputeContext& ctx) override;
     void onSettingsChanged(const EngineSettings& settings) override; // graphics.autoLod, graphics.lodBias
+    // Lets go of every model, copy and GPU resource.
     void shutdown() override;
 
     // Loads (or returns the cached) model. Only valid after init(). On
@@ -377,6 +383,7 @@ public:
     size_t impostorsLastFrame() const { return m_impostorsDrawn; }
     // Last frame: instances drawn below full detail, and the triangles that saved.
     size_t lodInstancesLastFrame() const { return m_lodInstances; }
+    // Last frame: the triangles not drawn because copies were below full detail.
     size_t lodTrianglesSavedLastFrame() const { return m_lodSaved; }
     // The level of an instance now (0 = full detail). A copy the GPU culls has its level picked in the shader, so
     // this works it out the same way from the view that drew last (task 158-14: it used to stay where it was).
@@ -423,6 +430,7 @@ public:
     // Locked in the editor (task 40t): stays put and is not picked. Kept on the instance, so a model the game's C++
     // spawned (no saved key) can be locked too; for the session only, a keyed model's lock is also saved in the level.
     void setLocked(InstanceId instance, bool locked);
+    // True when the instance is locked in the editor (setLocked).
     bool locked(InstanceId instance) const { return m_locked.count(instance) != 0; }
     // The instance's tint colour (white: none).
     glm::vec3 instanceTint(InstanceId instance) const;
@@ -500,6 +508,7 @@ public:
     bool instancingEnabled() const { return m_instancing; }
 
 private:
+    // renderShadow's work for one view and cascade or light face, culled by the light's frustum.
     void renderShadowPass(const ShadowRenderContext& ctx);
     // textureSet = this material's set 2 (surfaceSetFor); albedo = it has an
     // albedo texture (a texture override replaces only those).
@@ -516,6 +525,7 @@ private:
         std::unique_ptr<rhi::Buffer> indices;
         uint32_t count = 0;
     };
+    // One part of a model on the GPU: its mesh, material, whether it is skinned, and its levels of detail.
     struct GpuMesh {
         std::unique_ptr<Mesh> mesh;
         uint32_t material = 0;
@@ -527,6 +537,7 @@ private:
         std::vector<GpuLod> lods;
         std::vector<int> lodSlots;
     };
+    // A loaded model: its data, GPU parts and materials, clip events, animation set and level of detail state.
     struct LoadedModel {
         ModelData data;
         std::vector<GpuMesh> meshes;
@@ -547,6 +558,7 @@ private:
         std::unique_ptr<Impostor> impostor;
         std::vector<float> lodSwitch; // with an impostor: the model-wide switch sizes and the card's
     };
+    // One skinned part's vertices for an instance: one vertex buffer per frame in flight, the indices and the CPU copy.
     struct SkinnedBuffers {
         std::unique_ptr<rhi::Buffer> vertices[Renderer::kMaxFramesInFlight];
         std::unique_ptr<rhi::Buffer> indices;
@@ -579,6 +591,7 @@ private:
         GpuSkinState& operator=(const GpuSkinState&) = delete;
         ~GpuSkinState();
     };
+    // One copy of a model in the world: its place, look, pose, clip and skinning state.
     struct Instance {
         InstanceId id = 0;
         ModelId model = 0;
@@ -657,8 +670,11 @@ private:
     // Shared poses: followers grouped by leader, level, texture and overlay;
     // their InstanceGpu appended to `data`. One stamp (m_poseStamp) per call.
     struct PoseBatch { uint32_t leader; ModelId model; rhi::BindGroup textureOverride; bool overlay; int lod; uint32_t first, count; };
+    // Groups the visible followers of shared poses into batches by leader, level, texture and overlay.
     void buildPoseBatches(const struct Frustum& f, std::vector<PoseBatch>& out, std::vector<InstanceGpu>& data, bool cameraView);
+    // Picks which leader a copy follows now (a looping clip and nothing needing its own pose), or none.
     void reassignPose(InstanceId id, Instance& inst);
+    // The hidden leader that plays `clip` at `speed` for followers of `model` (copy picks one of several), made when missing.
     uint32_t leaderFor(ModelId model, int clip, float speed, int copy);
     // The skinned vertices an instance is drawn with: its leader's while it follows one.
     SkinnedBuffers& drawnSkin(Instance& inst, size_t part);
@@ -670,23 +686,28 @@ private:
     // fades: also draw the levels cross-fading instances leave (the first view).
     void buildBatches(const struct Frustum& f, std::vector<Batch>& out, std::vector<InstanceGpu>& data, bool markDrawn,
                       const glm::vec3* eye = nullptr, bool fades = false);
+    // Uploads the per-copy data of pass `pass` into that pass's buffer for this frame slot (grown when it is too small).
     void uploadInstances(int pass, uint32_t frameIndex, const std::vector<InstanceGpu>& data);
     std::vector<Instance*> m_singles; // render(): this view's non-instanced draws, reused
     // Instances by model, texture override and overlay, kept between frames
     // (kke/DrawGroups.h, docs/OPTIMIZATION.md #56); buildBatches only walks them.
     DrawGroups<Instance> m_drawGroups;
+    // The draw group a copy belongs in: its model, texture override and overlay.
     DrawGroupKey drawKey(const Instance& inst) const;
     // What the draw groups keep for an instance: its world bounds, whether it
     // is shown, and whether those bounds can't be trusted (skinned, deformed
     // or ragdolled: mightBeVisible() decides those in full).
     // kDrawGpu: a rigid copy the GPU culling path draws when it is on.
     enum DrawFlag : uint8_t { kDrawShown = 1, kDrawLoose = 2, kDrawGpu = 4 };
+    // Updates what the draw groups keep for a copy (bounds and flags) after it changed.
     void refreshDrawEntry(Instance& inst);
     // GPU culling (docs/OPTIMIZATION.md #58): every instance's slot, kept up
     // to date by refreshDrawEntry and the setters; the culler's groups and
     // draws, made again when a group changes size or a model gets levels.
     void syncGpuSlot(Instance& inst);
+    // Makes the GPU culler's groups and draws again: one draw per group, level and model part.
     void rebuildGpuLayout();
+    // Redoes the boxes of the draw groups whose copies changed, and which levels each group can be drawn at this frame.
     void gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye, bool lodOn);
     // The GPU-culled meshes in one vertex and one index buffer (kke/GeometryArena.h: copied there on the GPU,
     // appended as models and levels come): a pass binds them once, and runs of draws with the same material are
@@ -694,9 +715,11 @@ private:
     using Arena = GeometryArena<std::shared_ptr<rhi::Buffer>, rhi::BufferRef>;
     std::unique_ptr<Arena> m_arena;
     bool placeInArena(ModelId model, uint32_t part, const GpuMesh& gm); // false: drawn from its own buffers
+    // Records the pending copies of meshes into the geometry arena, then retires the old buffers.
     void recordArenaCopies(rhi::CommandList& list);
     bool m_arenaOn = true;    // KKE_GPU_ARENA=0: each mesh bound for its own draw
     bool m_multiDraw = false; // the device draws several indirect commands per call
+    // Turns GPU culling on or off for this frame and records the culler's work for every pass.
     void recordGpuCulling(rhi::CommandList& list);
     // The instanced draws the GPU wrote for `pass` (view * (1 + cascades) +
     // 0 for the camera, 1 + c for cascade c). False: nothing was drawn.
@@ -704,6 +727,7 @@ private:
     // shaded pass after it); prepass: depth only, left out of the draw counts.
     bool drawGpuCulled(rhi::CommandList& list, uint32_t pass, bool shadow, const glm::mat4* lightViewProj,
                        Pipeline* camera = nullptr, bool prepass = false);
+    // One of the GPU culler's draws: a model part at a level, its texture, overlay, draw group and whether it is in the arena.
     struct GpuDrawRef { ModelId model; uint32_t part; int lod; rhi::BindGroup textureOverride; bool overlay; uint32_t group; bool arena; };
     // Per draw group, made each frame GPU culling is on (recordGpuCulling): the box round its GPU-drawn copies
     // and the levels they can be at. A pass records only the draws of groups whose box it sees, at those levels;
@@ -731,6 +755,7 @@ private:
     uint32_t m_gpuLogTick = 0;
     BackendPtr<GpuCuller> m_gpuCuller;
     void startGpuCuller(Application& app); // ModelModuleVulkan.cpp: when the device draws indirect with a first instance
+    // Drops the GPU culler (the CPU culls again).
     void stopGpuCuller();
     GpuCullSlots m_gpuSlots;
     std::vector<GpuDrawRef> m_gpuDraws; // the culler's draws, in its order
@@ -742,6 +767,7 @@ private:
     // The draw groups' bounds test: true when `f` might see it.
     static bool drawCandidate(const struct Frustum& f, const glm::vec3& lo, const glm::vec3& hi, uint8_t flags);
     std::vector<std::vector<Instance*>> m_batchScratch;
+    // A batch and the copies in it, kept between frames so building batches allocates nothing.
     struct BatchList { Batch batch; std::vector<Instance*> items; };
     std::vector<BatchList> m_batchLists; // reused: no allocation once grown
     std::vector<BatchList> m_fadeLists;  // the levels cross-fading instances leave (buildBatches), reused
@@ -751,17 +777,22 @@ private:
     // of its six faces culls that short list instead of every copy in the world (the town: ~53,000 copies times
     // 24 faces was 10 ms of the frame's CPU). KKE_POINT_SHADOW_CULL=0: every face walks every copy (the old way).
     struct PointCandidate { Instance* inst; glm::vec3 lo, hi; uint32_t group; uint8_t flags; };
+    // A point light's candidates and the frame they were gathered for.
     struct PointCandidates { uint64_t frame = ~0ull; std::vector<PointCandidate> list; };
     std::vector<PointCandidates> m_pointCandidates; // per Lighting::lights index
     bool m_pointCull = true;
+    // The copies near point light `light` (box within its shadow range), gathered once per frame.
     const std::vector<PointCandidate>& pointCandidates(int light);
+    // buildBatches for one face of a point light, over its candidates only.
     void buildPointBatches(const struct Frustum& f, const std::vector<PointCandidate>& near);
     std::vector<std::pair<uint64_t, Instance*>> m_pointBatchScratch;
     // Instances with bones, skinned parts or a face: the only ones the
     // per-frame animation, face, pose and skinning passes look at, so a world
     // of props costs them nothing (docs/OPTIMIZATION.md #56).
     std::vector<std::pair<InstanceId, Instance*>> m_rigged;
+    // Adds a copy with bones, skinned parts or a face to the list the animation passes walk.
     void addRigged(InstanceId id, Instance& inst);
+    // Takes it off that list.
     void dropRigged(Instance& inst);
     // Instances given a new transform this frame: frameStart() copies only
     // theirs into prevTransform (everyone else's already matches).
@@ -770,6 +801,7 @@ private:
     uint64_t m_materialVersion = 0; // setGlow
     uint64_t m_animEditsSeen = 0;   // watch::animEditsGeneration() last laid over the sets
 
+    // The texture set for an image file, shared with every module through Application's texture cache.
     rhi::BindGroup textureSetFor(const std::string& path);
     // ENG-G03: model.frag's set 2 = albedo, normal, roughness and metallic
     // maps (an empty path = that map's 1x1 default). One set per distinct
@@ -781,6 +813,7 @@ private:
                                   const std::string& metallic, bool stream = false, const std::string& emissive = "");
     // ENG-F61: a streamed texture changed; every set that binds it is made again.
     void textureReplaced(uint32_t id); // a TextureStreamer::Id
+    // A streamed surface set: its key, the set, the streamed map ids, the fixed maps, emissive and feedback slot.
     struct StreamSurface {
         std::string key;
         rhi::BindGroup set{};
@@ -792,6 +825,7 @@ private:
     std::vector<StreamSurface> m_streamSurfaces;
     std::unordered_map<rhi::BindGroup, uint32_t> m_feedbackBySet; // a streamed set -> its feedback slot
     size_t m_streamListener = 0; // its place in TextureStreamer::onReplaced, + 1
+    // CPU skinning of one copy for this frame (once; a follower skins its leader instead; nothing with GPU skinning).
     void skinInstance(Instance& inst, uint32_t frameIndex);
     // Skins every visible skinned instance not yet skinned this frame, on
     // the worker threads (a crowd of characters is the CPU's biggest job
@@ -805,7 +839,9 @@ private:
     // packSkin: the bone matrices and zones into the slot's data buffer (any thread).
     // recordSkin: one dispatch per skinned part.
     void createSkinPipeline();
+    // GPU skinning: an instance's descriptor pool and sets (at spawn).
     void createGpuSkin(Instance& inst);
+    // GPU skinning: points frame slot `slot`'s sets at the instance's buffers.
     void writeSkinSets(Instance& inst, uint32_t slot);
     // Blend shapes: the parts' vertices at the instance's weights (both skinning paths), and the GPU
     // path's per-slot bind buffers.
@@ -813,8 +849,11 @@ private:
     void clipMorphs(InstanceId id, Instance& inst); // the blend shape weights the playing clips carry (a face rig owns them instead)
     // Levels of detail: builds a model's lists, and picks each instance's level for this view.
     void ensureLods(LoadedModel& lm);
+    // Picks each copy's level of detail for this view.
     void updateLods(const glm::vec3& eye, const glm::mat4& proj, bool firstView);
+    // The index list a part draws at level `lod`, or null for full detail.
     static const GpuLod* lodIndices(const GpuMesh& gm, int lod);
+    // Draws `instances` copies of a static part at level `lod` (the caller binds the per-copy data).
     void drawStatic(rhi::CommandList& list, const GpuMesh& gm, int lod, uint32_t instances) const;
     bool m_autoLod = true;
     float m_lodBias = 2.0f; // graphics.lodBias's default
@@ -839,24 +878,35 @@ private:
     std::vector<std::filesystem::path> m_impostorDirs;
     std::unique_ptr<Pipeline> m_impostorPipeline;
     bool m_impostorPipelineFailed = false;
+    // Looks for a baked impostor card of a rigid model and loads it (makes the card pipeline with the first one).
     void findImpostorFor(LoadedModel& lm);
+    // One impostor card draw: the model, its first copy and count, and whether it is a single copy's card.
     struct CardDraw { ModelId model; uint32_t first, count; bool single; };
+    // Draws this view's impostor cards.
     void drawCards(const RenderContext& ctx, int pass, const rhi::BindGroup* sets);
     std::vector<CardDraw> m_cardDraws;          // render(): this view's impostor draws
     std::vector<InstanceGpu> m_cardData;        // render(): cards of single instances, uploaded to m_cardBuffers
     std::unique_ptr<rhi::Buffer> m_cardBuffers[kMaxViews][Renderer::kMaxFramesInFlight];
     size_t m_cardCapacity[kMaxViews][Renderer::kMaxFramesInFlight] = {};
     size_t m_impostorsDrawn = 0;
+    // Moves the level cross-fades on, and ends the finished ones.
     void advanceFades(float dt);
     LodSettings m_lodSettings;
     std::vector<float> m_lodSwitch; // the model-wide switch sizes, one per level
     size_t m_lodInstances = 0, m_lodSaved = 0;
+    // GPU skinning: writes frame slot `slot`'s bind buffer of each part whose blend shape weights changed.
     void uploadMorphBind(Instance& inst, uint32_t slot);
+    // GPU skinning: packs the bone matrices and jiggle zones into slot `slot`'s data buffer (any thread).
     void packSkin(Instance& inst, uint32_t slot);
+    // GPU skinning: records one skin.comp dispatch per skinned part.
     void recordSkin(rhi::CommandList& list, Instance& inst, uint32_t slot);
+    // Uploads a deformed copy's changed vertices for this frame slot.
     void uploadDeformed(Instance& inst, uint32_t frameIndex);
+    // The copy's bone matrices in model space now: a world override, else a modifier's, else from its local poses.
     std::vector<glm::mat4> currentBoneWorld(const Instance& inst) const;
+    // A model's rigid parts as ray tracing geometry.
     struct StandIn {
+        // One part for rays: its geometry, linear colour and material.
         struct Part {
             uint32_t geometry = 0;  // RayScene::Geometry
             glm::vec4 color{1.0f};  // linear albedo
@@ -870,11 +920,13 @@ private:
     // KKE: each model's skinned parts as simplified index lists over their skinned vertices.
     struct SimplifiedPart { std::unique_ptr<rhi::Buffer> buffer; uint32_t count = 0; std::vector<uint32_t> cpu; };
     std::unordered_map<ModelId, std::vector<SimplifiedPart>> m_simplified;
+    // A skinned part's simplified index list for rays (made on first use), its count, and the CPU copy when asked.
     const rhi::Buffer* simplifiedIndices(ModelId id, uint32_t meshIndex, uint32_t& count, const std::vector<uint32_t>** cpu = nullptr);
     // Each instance's skinned parts, refitted every frame.
     std::unordered_map<InstanceId, std::vector<StandIn::Part>> m_skinnedRays;
     bool m_rayClassic = false;
     uint64_t m_standInScene = 0; // RayScene::id() of the scene m_standIns' geometry lives in
+    // Moves every rigged copy's clip or animation player on and gathers their events.
     void advanceClips(const UpdateContext& ctx);
     std::vector<ClipEventHit> m_clipEvents;
     std::vector<PlayerEventHit> m_playerEvents;
@@ -931,6 +983,7 @@ private:
     // shadow pass. From m_shadowMinTexels (ShadowMap::kMinCasterTexels, KKE_SHADOW_MIN_TEXELS) and the cascade's texels.
     float m_shadowMinRadius = 0.0f;
     float m_shadowMinTexels = ShadowMap::kMinCasterTexels;
+    // The smallest caster radius this sun cascade draws (0 = all, and on the GL tier).
     float shadowMinRadius(const glm::mat4& lightViewProj) const;
     size_t m_instancedCount = 0;
     bool m_instancing = true;

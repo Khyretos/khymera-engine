@@ -168,6 +168,7 @@ public:
     }
 
 private:
+    // Keeps the newest 32 samples.
     void trim() {
         while (m_samples.size() > 32) m_samples.pop_front();
     }
@@ -265,6 +266,7 @@ public:
     size_t clientCount() const; // players on clients, guests included (the host's own are not)
     // A client's connection numbers (round trip, loss, bytes).
     PeerStats stats(uint8_t playerId) const;
+    // Packets from clients that were damaged or broke the rules, since start.
     size_t badPackets() const { return m_badPackets; }
     // Times a client was sent back to its last accepted position (at most twice a second each).
     size_t corrections() const { return m_corrections; }
@@ -377,28 +379,47 @@ private:
         bool ackPending = false;
     };
     Client* byPeer(PeerId peer);                  // the connection (slot 0)
+    // The guest in slot `slot` (1..) on connection `peer` that has its id, or null.
     Client* guestOf(PeerId peer, uint8_t slot);
+    // The player with this id, or null.
     Client* byId(uint8_t id);
+    // The lowest player id not in use (0 when all are).
     uint8_t freeId() const;
+    // Player places left: the host's own player and its guests take theirs.
     size_t freeSlots() const;
+    // A connection adds a guest (it gets an id or the reason it can't) or says one left.
     void handleGuest(Client& c, const GuestMsg& m);
+    // A player or guest has a new name or look (a new name passes admit like a joining one).
     void handleProfile(Client& c, const ProfileMsg& m);
+    // One guest leaves: everyone hears it, and its owner hears why when `tellOwner`.
     void dropGuest(Client& g, const std::string& reason, bool tellOwner);
     bool mayShow(const Client& viewer, uint8_t subject) const; // fog of war: any player on that screen sees it
+    // Reads one message from a connection and hands it on (anything but Hello first is a bad packet).
     void receive(Client& c, const NetEvent& e);
+    // A joining player: checks version, game, password, room and admit, then welcomes it or turns it away.
     void handleHello(Client& c, const HelloMsg& m);
+    // A player's new state: checked against the movement limits and checkMove, taken or corrected.
     void handleState(Client& c, const PlayerStateMsg& m);
+    // Counts a bad packet; too many drops the connection.
     void bad(Client& c, const char* what);
+    // Tells the client why, closes its connection (its guests go too), and marks it for removal.
     void drop(Client& c, const std::string& reason);
+    // Sends a client the players and bodies it may see, most important first.
     void sendSnapshot(Client& c);
+    // Sends to every connection once (guests share their owner's), except `exceptPlayer`'s.
     void broadcastReliable(const std::vector<uint8_t>& data, int exceptPlayer);
+    // Puts a client back at its last move that passed (at most twice a second).
     void correct(Client& c);
+    // Sends a voice to every player the voice rules say hears it.
     void routeVoice(const VoiceMsg& m, const glm::vec3* speakerPos);
+    // Sends body `id`'s break borders in as many Break messages as they need, to one peer or (kNoPeer) to all.
     void sendBreaks(PeerId peer, uint16_t id, uint32_t seed, const std::vector<std::pair<uint16_t, uint16_t>>& borders, int exceptPlayer);
+    // Milliseconds since the server started (the snapshots' clock).
     uint32_t timeMs() const { return static_cast<uint32_t>((m_now - m_start) * 1000.0); }
 
     ITransport& m_transport;
     NetConfig m_config;
+    // How a body broke: its seed and borders, for players who join later.
     struct BreakSet { uint32_t seed = 0; std::set<std::pair<uint16_t, uint16_t>> borders; };
     std::map<uint16_t, SpawnMsg> m_spawns;  // persistent ones, for late joiners
     std::map<uint16_t, BreakSet> m_breaks;
@@ -408,6 +429,7 @@ private:
     std::string m_hostName, m_hostCharacter;
     NetPlayerState m_local;
     bool m_hasLocal = false;
+    // One of the host's other players (split screen): its id, name, look and state.
     struct LocalGuest {
         uint8_t id = 0;
         std::string name, character;
@@ -420,6 +442,7 @@ private:
     std::map<uint16_t, uint16_t> m_bodyGroups;          // body -> group (absent: 0)
     std::set<uint8_t> m_ghosts;                         // players that aren't solid
     bool sees(const Client& viewer, uint16_t group) const; // any player on that screen
+    // Drops what the server kept for a player that left: its group, what it was shown, ghost and priorities.
     void forgetPlayer(uint8_t id);
     const NetPlayerState* stateOf(uint8_t id) const;    // where a player is now, if known
     std::vector<NetBodyState> m_bodies;
@@ -497,6 +520,7 @@ public:
     std::vector<uint16_t> bodyIds() const;
     // The connection to the server's numbers (round trip, loss, bytes).
     PeerStats stats() const { return m_transport.stats(m_server); }
+    // Packets from the server that could not be read, since connecting.
     size_t badPackets() const { return m_badPackets; }
 
     // Called for each game event the server sends.
@@ -514,14 +538,18 @@ public:
     std::function<void(uint32_t tick, const NetPlayerState&)> onInputAck; // input replay: our player after our input `tick`
 
 private:
+    // Another player as the client knows it: name, look, its states over time, and the newest snapshot that carried it.
     struct Player {
         std::string name, character;
         Timeline<NetPlayerState> states;
         uint32_t lastInMs = 0;    // newest snapshot that carried this player
         bool everIn = false;
     };
+    // Reads one message from the server and hands it on.
     void receive(const NetEvent& e);
+    // The server time other players are shown at: now on the server's clock, minus the interpolation delay.
     double renderTime(double now) const;
+    // Milliseconds since the client started (the states' clock).
     uint32_t timeMs() const { return static_cast<uint32_t>((m_now - m_start) * 1000.0); }
 
     ITransport& m_transport;
@@ -540,6 +568,7 @@ private:
     NetPlayerState m_local;
     bool m_hasLocal = false;
     std::map<uint8_t, Player> m_players;
+    // A guest on this connection: its name, look, id once the server gives one, and state.
     struct Guest {
         std::string name, character;
         uint8_t id = 0;
@@ -547,6 +576,7 @@ private:
         bool hasState = false, asked = false;
     };
     std::map<uint8_t, Guest> m_guests; // slot -> guest
+    // Asks the server for a guest's id (once, while connected).
     void askGuest(uint8_t slot, Guest& g);
     std::map<uint16_t, Timeline<NetBodyState>> m_bodies;
     size_t m_badPackets = 0;

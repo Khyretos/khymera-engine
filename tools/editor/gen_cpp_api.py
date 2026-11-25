@@ -32,7 +32,8 @@ NS_RE = re.compile(r"^\s*namespace\s+([\w:]+)\s*\{")
 ENUM_VALUE_RE = re.compile(r"^\s*([A-Z][A-Za-z0-9_]*)\s*(?:=\s*[^,]+)?,?\s*(?://\s*(.*))?$")
 
 
-ACCESS_RE = re.compile(r"^(public|private|protected)\s*:\s*$")
+# Lines a comment reaches past to the declaration under them: an access label, a template head.
+ACCESS_RE = re.compile(r"^((public|private|protected)\s*:|template\s*<.*>)\s*$")
 
 
 def cstr(s):
