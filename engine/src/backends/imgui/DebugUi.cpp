@@ -6,6 +6,7 @@
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/Window.h"
 #include "kke/Gui.h"
 #include "kke/Texture.h"
@@ -431,6 +432,15 @@ void DebugUi::drawFps() {
 void DebugUi::setVisible(bool visible) {
     // Shipping builds: the developer panels never show (kke/DevTools.h).
     if constexpr (!dev::kEnabled) visible = false;
+    // An exported game shows them only when its game.json opted in (kke/RuntimeFolder.h debugToolsAllowed).
+    if (visible && !debugToolsAllowed()) {
+        static bool said = false;
+        if (!said) {
+            said = true;
+            log::get("Application")->info("the developer panels are not available in this exported game (it did not opt in)");
+        }
+        visible = false;
+    }
     m_visible = visible;
     ImGuiIO& io = ImGui::GetIO();
     if (visible) io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;

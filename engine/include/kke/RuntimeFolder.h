@@ -69,6 +69,10 @@ bool isolatedProject();
 // True only for an exported game (runtime/isolated is there): its folder is all it has, so it never looks for a
 // project folder in a source tree it may sit inside.
 bool isExportedGame();
+// Whether the developer panels (Ctrl+` : Rigid body, Performance, Network, Scripts with the Lua console, the node/scene
+// viewer) may open. Always in a development build; in an exported game only when the game opted in (game.json
+// "debugTools": true makes the export write runtime/debug-tools). Default off. The editor never opens in an export.
+bool debugToolsAllowed();
 
 // Sets an environment variable so that every reader sees it: std::getenv
 // (the C runtime's copy, which SDL_setenv_unsafe does not change on

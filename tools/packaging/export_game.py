@@ -304,6 +304,9 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir):
     watch.finish()
     tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
     say("  run: " + " | ".join(tail)[:300])
+    # A run that did not end in OK (a script error, a missing file, a crash) did not show everything the game opens: its
+    # access list cannot be trusted to cut folders, so nothing is cut for this game.
+    watch.reliable = bool(tail) and tail[-1].startswith("OK")
     return watch
 
 
@@ -335,6 +338,31 @@ def synty_index(assets_dir):
                     idx.setdefault(f.lower(), []).append(Path(dp) / f)
         _INDEX[key] = idx
     return _INDEX[key]
+
+
+def project_folder(game):
+    """games/<name> or demos/<name> of this program, or the folder whose CMakeLists.txt makes it (kke_demo is games/showcase)."""
+    for kind in ("games", "demos"):
+        if (ROOT / kind / game).is_dir():
+            return ROOT / kind / game
+    for kind in ("games", "demos"):
+        for cm in sorted((ROOT / kind).glob("*/CMakeLists.txt")):
+            if re.search(rf"set\(GAME_NAME\s+{re.escape(game)}\s*\)|kke_add_game\(\s*{re.escape(game)}[\s)]", cm.read_text(errors="replace")):
+                return cm.parent
+    return None
+
+
+def opted_in_debug_tools(game):
+    """True when the project's game.json says "debugTools": true: its exports keep the developer panels (Ctrl+` : the Lua
+    console, the node viewer) for whoever has the game. Default off. The editor is never in an export."""
+    folder = project_folder(game)
+    manifest = folder / "game.json" if folder else None
+    if not manifest or not manifest.is_file():
+        return False
+    try:
+        return bool(json.loads(manifest.read_text()).get("debugTools", False))
+    except ValueError:
+        return False
 
 
 def game_sources(game):
@@ -466,6 +494,28 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say):
 
 # ------------------------------------------------------------------ the folder
 
+NOT_THE_GAMES_FILES = {"assets", "docs", "src", "animation", "tools", "build", "tests", "node_modules", "__pycache__"}
+
+
+def overlay_project_files(folder, game, say):
+    """What a game loads from its own folder (scripts/, levels/, data/, ui/, moods/, prefabs/ ...) goes into
+    runtime/games/<name>/ whole, straight from the project: the build copies a project's files one by one (and not the
+    folders inside scripts/, such as scripts/hlod/, nor levels/), so the export would miss them. Not copied: assets/
+    (the cooked art comes separately, raw art never goes), docs/, src/, animation/ (C++ sources) and tools/."""
+    proj = project_folder(game)
+    if not proj:
+        return
+    target = folder / "runtime" / "games" / game
+    added = 0
+    for d in sorted(p for p in proj.iterdir() if p.is_dir() and p.name not in NOT_THE_GAMES_FILES and not p.name.startswith(".")):
+        dest = target / d.name
+        before = sum(1 for _ in dest.rglob("*")) if dest.is_dir() else 0
+        shutil.copytree(d, dest, dirs_exist_ok=True)
+        added += sum(1 for _ in dest.rglob("*")) - before
+    if added:
+        say(f"  {added} file(s) of the project's own folders added that the build had not copied")
+
+
 def stage(files, folder):
     if folder.exists():
         shutil.rmtree(folder)
@@ -501,15 +551,16 @@ def art_check(folder):
         raise ExportError("refusing to export paid/third-party art:\n" + (r.stdout or r.stderr).strip())
 
 
-def archive(folder, plat):
+def archive(folder, plat, label=None):
+    label = label or plat
     if plat == "windows":
-        out = folder.parent / (folder.name + "-windows.zip")
+        out = folder.parent / (folder.name + f"-{label}.zip")
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             for p in sorted(folder.rglob("*")):
                 if p.is_file():
                     z.write(p, Path(folder.name) / p.relative_to(folder))
     else:
-        out = folder.parent / (folder.name + f"-{plat}.tar.gz")
+        out = folder.parent / (folder.name + f"-{label}.tar.gz")
         with tarfile.open(out, "w:gz") as t:
             t.add(folder, arcname=folder.name)
     return out
@@ -633,6 +684,11 @@ def kke_cook_for(build_bin):
     raise ExportError(f"no kke_cook program in {build_bin}/tools: build it (it cooks the art with this bake's key)")
 
 
+# The big shared folders of runtime/assets that an export may cut down to what the recording run touched. Everything else
+# stays whole: a font or a pack that is found beside the program (not in runtime/) never shows in the access list.
+PRUNABLE = {"skies", "anime", "animations"}
+
+
 def make_prune(watch, runtime_dir):
     """Which assets/ entries to keep: small folders whole; a big one (3 MB or more) only where the run opened a file
     in it, or listed it, one level below assets/<folder>/."""
@@ -641,6 +697,8 @@ def make_prune(watch, runtime_dir):
 
     def keep(rel):  # rel: assets/<folder>/<entry>/...
         parts = rel.parts
+        if parts[1] not in PRUNABLE:
+            return True  # fonts, prompts, humans ...: some are read from beside the program or by a later screen: never cut
         top = runtime_dir / parts[0] / parts[1]
         if parts[1] not in cache:
             cache[parts[1]] = sum(f.stat().st_size for f in top.rglob("*") if f.is_file()) < 3_000_000
@@ -684,7 +742,7 @@ def isolation_check(folder, game, say, frames=240):
     say(f"  isolation check: {game} ran {frames} frames, opened {len(trace.read_text().splitlines()) if trace.exists() else 0} art files, all inside its own folder, no warnings")
 
 
-F2_TAPE = "kke-input-tape 1\n30 keydown 59 1073741883 0 0\n32 keyup 59 1073741883 0 0\n60 keydown 59 1073741883 0 0\n62 keyup 59 1073741883 0 0\n"
+F2_TAPE = "kke-input-tape 1\n30 keydown 59 1073741883 0 0\n32 keyup 59 1073741883 0 0\n60 keydown 59 1073741883 0 0\n62 keyup 59 1073741883 0 0\n70 keydown 53 96 2 0\n72 keyup 53 96 2 0\n"
 
 
 def editor_probe(folder, game, say, frames=150):
@@ -700,13 +758,16 @@ def editor_probe(folder, game, say, frames=150):
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
     said = "the editor is not available in an exported game" in log
+    panels_off = (folder / "runtime" / "debug-tools").is_file() or "the developer panels are not available in this exported game" in log
     seen = [l for l in log.splitlines() if re.search(r"\]\[Editor[A-Za-z]*\]|live link|LiveLink|drone camera", l, re.I) and "not available" not in l]
-    if r.returncode != 0 or not said or seen:
-        raise ExportError(f"{game}: the editor is reachable in this exported game (exit {r.returncode}; says it is off: {said}; editor lines: {seen[:3]})")
+    if r.returncode != 0 or not said or seen or not panels_off:
+        raise ExportError(f"{game}: the editor or the developer panels are reachable in this exported game (exit {r.returncode}; editor off: {said}; "
+                          f"panels off or opted in: {panels_off}; editor lines: {seen[:3]})")
     say(f"  editor probe: {game} with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False):
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None):
+    label = label or plat
     if rebuild and plat in CROSS and plat != host_platform():
         build = cross_build(plat, game, say)
     elif rebuild:
@@ -715,7 +776,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     bin_dir = build / "bin"
     if not bin_dir.is_dir():
         raise ExportError(f"{build} has no bin/ folder: build the game first" + (" (export with --rebuild)" if plat == "android" else ""))
-    plat_out = out / plat
+    plat_out = out / label  # "this-pc" for the build the editor runs from, else the platform
     plat_out.mkdir(parents=True, exist_ok=True)
     folder = plat_out / game
     if plat != "android" and game not in programs(bin_dir):
@@ -737,16 +798,20 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         if cache.is_file():
             saved = json.loads(cache.read_text())
             trace_file.write_text("\n".join(saved["trace"]) + "\n")
-            watch = type("Watch", (), {"opened": {Path(x) for x in saved["opened"]}, "dirs_opened": {Path(x) for x in saved["dirs"]}})()
+            watch = type("Watch", (), {"opened": {Path(x) for x in saved["opened"]}, "dirs_opened": {Path(x) for x in saved["dirs"]},
+                                       "reliable": saved.get("reliable", False)})()
             say(f"using the art recording of {game} made earlier ({len(saved['trace'])} files)")
         else:
             watch = trace_run(game, tb, assets_dir, seconds, say, trace_file, runtime_watch)
             cache.parent.mkdir(parents=True, exist_ok=True)
-            cache.write_text(json.dumps({"trace": read_trace(trace_file), "opened": sorted(map(str, watch.opened)), "dirs": sorted(map(str, watch.dirs_opened))}))
+            cache.write_text(json.dumps({"trace": read_trace(trace_file), "opened": sorted(map(str, watch.opened)), "dirs": sorted(map(str, watch.dirs_opened)),
+                                         "reliable": getattr(watch, "reliable", True)}))
         trace_file.touch()
         if not read_trace(trace_file):
             say(f"  {game} opened no pack art in its run (its own shapes, or the packs are not in {assets_dir}): only its sounds and runtime go in")
-        keep = make_prune(watch, runtime_watch)
+        keep = make_prune(watch, runtime_watch) if getattr(watch, "reliable", False) else None
+        if keep is None:
+            say(f"  the recording run of {game} did not end clean: no folder of runtime/assets is cut for it")
         # Cook with the kke_cook of the build the exe comes from (same key); a Windows exe is cooked by its bake's Linux twin.
         cook_from = build if (build / "bin" / "tools" / "kke_cook").is_file() else (ROOT / "build-docker" / "linux" if (ROOT / "build-docker" / "linux" / "bin" / "tools" / "kke_cook").is_file() else tb)
         cooked = cook_assets(kke_cook_for(cook_from / "bin"), game, trace_file, assets_dir, work, say)
@@ -757,10 +822,13 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         files = [(s, r) for s, r in files if not r.startswith("runtime/assets/") or len(Path(r).parts) < 4 or keep(Path(r).relative_to("runtime"))]
     say(f"copying {len(files)} files into {folder}")
     stage(files, folder)
+    overlay_project_files(folder, game, say)
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
     (folder / "runtime" / "isolated").write_text("This game reads only the files in this folder: nothing from the PC it was made on.\n")
+    if debug_tools or opted_in_debug_tools(game):  # game.json "debugTools": true (or --debug-tools): the panels stay, Ctrl+`
+        (folder / "runtime" / "debug-tools").write_text("This game kept its developer panels (Ctrl+`: the Lua console and the node viewer). Delete this file to remove them.\n")
     if console and plat == "windows":  # "Show debug console": the program opens a console every time (kke::platform::captureConsoleOutput)
         (folder / "runtime" / "console").write_text("A file called console in this folder makes the game open a console window with its log. Delete it to turn that off.\n")
     strip_programs(folder, plat, say)
@@ -770,7 +838,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if verify and plat == "linux":
         isolation_check(folder, game, say)
     say("packing")
-    arc = archive(folder, plat)
+    arc = archive(folder, plat, label)
     size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
     if assets:  # the cooked copies in _work are inside the folder now
         shutil.rmtree(out / "_work" / game, ignore_errors=True)
@@ -786,12 +854,14 @@ def main(argv=None):
     ap.add_argument("--version", default="dev", help="put in README.txt: letters, digits, '.', '_', '-'")
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
     ap.add_argument("--platform", default="host",
-                    help="host: this PC's build (default); linux, windows, android (built in Docker from any PC); a comma list, e.g. linux,windows; or all")
+                    help="host: the build this PC runs (default; its folder is this-pc/); linux, windows, android (built in Docker from any PC); a comma list, e.g. host,windows,android; or all")
     ap.add_argument("--assets", action="store_true", help="put the art and sounds this game opens inside it, cooked (private: for friends)")
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
+    ap.add_argument("--host-build", default=None, help="the build folder of 'host' when several platforms are asked (the editor's own build); its folder is <out>/this-pc/")
     ap.add_argument("--trace-build", default=None, help="the Linux build the recording runs (default build-release, else build)")
     ap.add_argument("--console", action="store_true", help="Windows: the game opens a debug console with its log every time it starts (default: one window, no console; the log goes to logs/)")
+    ap.add_argument("--debug-tools", action="store_true", help="keep the developer panels (Ctrl+`: the Lua console and the node viewer) in the export; a game can ask for this itself with game.json \"debugTools\": true. Default off; the editor is never in an export")
     ap.add_argument("--verify", action="store_true", help="Linux: start the folder's program on its own and fail if it opens a file outside the folder or logs a warning")
     ap.add_argument("--json", action="store_true", help="one JSON line at the end")
     a = ap.parse_args(argv)
@@ -802,13 +872,21 @@ def main(argv=None):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        plats = ["linux", "windows", "android"] if a.platform == "all" else [host_platform() if p == "host" else p for p in a.platform.split(",")]
-        for p in plats:
-            if p not in ("linux", "windows", "android", "macos"):
-                raise ExportError(f"--platform {p}: use linux, windows, android, a comma list of them, or all")
-        for plat in plats:
+        tokens = ["host", "linux", "windows", "android"] if a.platform == "all" else a.platform.split(",")
+        plats = []  # (platform, folder label, explicit build or None)
+        for t in tokens:
+            if t == "host":  # the build the editor runs from, in its own folder next to the container builds'
+                hb = a.host_build or a.build
+                plats.append((host_platform(), "this-pc", Path(hb) if hb else default_trace_build()))
+            elif t in ("linux", "windows", "android", "macos"):
+                plats.append((t, t, None))
+            else:
+                raise ExportError(f"--platform {t}: use host, linux, windows, android, a comma list of them, or all")
+        for plat, label, forced in plats:
             docker_tree = ROOT / "build-docker" / plat
-            if a.build and len(plats) == 1:
+            if forced:
+                build = forced
+            elif a.build and len(plats) == 1:
                 build = Path(a.build)
             elif (docker_tree / "bin").is_dir() and (plat != host_platform() or (docker_tree / "bin" / "tools" / "kke_cook").is_file()):
                 build = docker_tree  # tools/bake's container builds: one build id for every platform, so the art cooks once
@@ -822,14 +900,14 @@ def main(argv=None):
                     raise ExportError("--game all for Android: export each game (tools/bake makes the demos APK)")
                 names = sorted(programs(build / "bin"))
             for name in names:
-                say(f"== {name} for {plat}")
+                say(f"== {name} for {label}")
                 try:
-                    results.append(export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console))
-                except ExportError as e:
-                    if a.game != "all":
-                        raise
-                    say(f"export: {name} for {plat} failed: {e}")
-                    results.append({"ok": False, "error": f"{name}: {e}"})
+                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label)
+                    r["label"] = label
+                    results.append(r)
+                except ExportError as e:  # one target failing does not stop the others
+                    say(f"export: {name} for {label} failed: {e}")
+                    results.append({"ok": False, "error": f"{name}: {e}", "label": label})
         ok = all(r["ok"] for r in results)
     except ExportError as e:
         print(f"export: {e}", file=sys.stderr, flush=True)

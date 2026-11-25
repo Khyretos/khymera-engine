@@ -30,12 +30,27 @@ to install except a normal graphics driver.
 
 1. Open the editor (the game you want is picked for you).
 2. **File > Export Game**.
-3. Tick **Include assets** if your friend should see the
-   models, textures and hear the sounds. Leave it off to send a plain
-   version with stand-in shapes.
-4. Pick **For**: *This PC* (Linux), *Windows (.exe)*, or *Android (.apk)*.
-5. Press **Export**. The window shows each step. At the end it says
-   **Ready** and **Show it** opens the folder.
+3. Under **Game**, check the game, its version and the folder it goes **Into**
+   (a long path is cut in the middle with "..."; hover to see all of it;
+   **Browse...** picks another folder).
+4. Under **Build for**, tick every target you want. One **Export** builds
+   all the ticked ones, each into its own folder, and each row shows how it
+   is going (building, done, failed):
+
+   | Row | You get | Notes |
+   |---|---|---|
+   | This PC | `this-pc/<game>/` and an archive | the build the editor runs from; ticked at first |
+   | Linux binary | `linux/<game>/` and a `.tar.gz` | built in the Ubuntu container: runs on any recent Linux |
+   | Windows .exe | `windows/<game>/` and a `.zip` | **Show debug console** appears under this row |
+   | Android APK | `android/<game>-...apk` | built in the Android container |
+   | Linux AppImage, Windows MSI installer, macOS app, iOS app | greyed out | each says why: AppImage is made from the whole engine download (`tools/bake`); an installer needs a tool the Windows container does not have yet; Apple only lets a Mac build for Apple |
+
+5. Under **Options**: **Build it first**, and **Include assets** (the models,
+   textures, animations and sounds the game uses, baked inside; leave it off
+   for a plain version with stand-in shapes).
+6. Press **Export**. When it ends, each finished target has a **Show it**
+   button that opens its folder. **Details** holds every line the export
+   printed.
 
 ## What is inside the folder
 
@@ -90,6 +105,24 @@ add `--console` to `tools/export`. It is off unless you ask for it.
 
 Every export folder's `README.txt` says this too.
 
+## No editor, no developer tools in a game you send
+
+A game from this export **never** opens the editor: F2, `KKE_EDITOR=1` and the
+other ways in do nothing, and the live link and the free drone camera are
+off too. The `--verify` check proves it on every Linux export (it presses F2
+and sets `KKE_EDITOR=1` and fails if the editor can be reached).
+
+The **developer panels** (Ctrl+` : Rigid body, Performance, Network, Scripts
+with the Lua console, and the node viewer) are off as well. A game can keep
+them for whoever plays it by saying so in its `game.json`:
+
+```json
+{ "id": "my.game", "title": "My Game", "debugTools": true }
+```
+
+Default: off. (`tools/export NAME --debug-tools` does the same for one export.)
+Even then, the editor stays out.
+
 ## Private! Do not publish
 
 With the art box ticked the art is scrambled ("cooked") so only that one
@@ -106,6 +139,7 @@ friends directly. **Never** put it on a public download page.
 | `--out DIR` | where the folders go (default `dist/export`) |
 | `--seconds N` | how long the art recording runs (default 40) |
 | `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |
+| `--debug-tools` | keep the developer panels (Ctrl+`: Lua console, node viewer); a game can ask itself with `"debugTools": true` in `game.json`; the editor is never in an export |
 | `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself or logs a warning |
 | `--rebuild` | build the game first |
 

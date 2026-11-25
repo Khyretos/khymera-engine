@@ -16,6 +16,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <iterator>
@@ -30,6 +31,20 @@ namespace fs = std::filesystem;
 
 namespace {
 
+// One thing to export for: a row in "Build for". `arg` is export_game.py's platform name; "" marks a target that
+// is not made yet, with the plain reason why in `why`.
+struct Target {
+    const char* name;
+    const char* arg;   // export_game.py --platform word: host, linux, windows, android
+    const char* what;  // one line under the name
+    const char* why;   // not supported yet: the reason (arg is "")
+    ui::Icon icon;
+    bool checked = false;
+    int state = 0;     // 0 waiting, 1 building, 2 done, 3 failed (while and after an export)
+    std::string folder, archive, error;
+    Target(const char* n, const char* a, const char* w, const char* y, ui::Icon i, bool c = false) : name(n), arg(a), what(w), why(y), icon(i), checked(c) {}
+};
+
 // The export window's state: the projects, the choices, the running script and what it printed.
 struct ExportState {
     bool listed = false;
@@ -41,32 +56,56 @@ struct ExportState {
     bool rebuild = true;
     bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
     bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
-    int platform = 0;                 // 0 this PC, 1 Windows, 2 Android (kPlatforms)
+    std::vector<Target> targets;
     std::unique_ptr<platform::Process> process;
     std::string pending;              // a line not yet ended
     std::vector<std::string> lines;   // what it printed
-    std::string archive, folder;      // the result, once done
     int exitCode = -1;
     int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
 };
 
-// What the export is for: this PC's own build, or a Windows or Android build made in its container (Docker).
-struct PlatformChoice {
-    const char* name;
-    const char* arg; // export_game.py --platform
-    const char* what;
-};
-constexpr PlatformChoice kPlatforms[] = {
-    { "This PC", "host", "The build this editor runs from: a folder and an archive for this kind of PC." },
-    { "Windows (.exe)", "windows", "A Windows 10/11 build made on this PC in the Windows build container (Docker, MinGW-w64): a folder, "
-                                   "its .zip and a .bat to double-click." },
-    { "Android (.apk)", "android", "An Android phone app (arm64) of this one game, made in the Android build container (Docker, NDK): "
-                                   "install the .apk and it starts the game." },
-};
+// What can be exported for. Each checked row is built into its own folder by one Export.
+std::vector<Target> makeTargets() {
+    return {
+        { "This PC", "host", "The build this editor runs from: a folder with the program and its libraries, and an archive.", "", tb::DeviceDesktop, true },
+        { "Linux binary", "linux", "Built in the Ubuntu container: runs on any Linux with a recent glibc (Ubuntu 24.04+, Debian 13+, Fedora 40+).", "",
+          tb::Terminal },
+        { "Linux AppImage", "", "One file you double-click.",
+          "An AppImage is made from the whole engine download, not from one game. tools/bake makes it (docs/BAKING.md).", tb::Package },
+        { "Windows .exe", "windows", "A folder with the .exe and every DLL beside it, and its .zip. One window, no console; the log goes to logs/.", "",
+          tb::Browser },
+        { "Windows MSI installer", "", "A setup program that installs the game.",
+          "It needs an installer tool (WiX or NSIS) in the Windows container, which is not set up yet.", tb::Package },
+        { "Android APK", "android", "A phone app (arm64) of this one game, made in the Android container: install the .apk and it starts.", "",
+          tb::DeviceMobile },
+        { "macOS app", "", "A Mac application.", "Apple's licence only lets a Mac build for a Mac: not supported yet.", tb::DeviceDesktop },
+        { "iOS app", "", "An iPhone or iPad app.", "Apple's licence only lets a Mac build for iOS: not supported yet.", tb::DeviceMobile },
+    };
+}
 
 ExportState& exportState() {
-    static ExportState s;
+    static ExportState s = [] {
+        ExportState e;
+        e.targets = makeTargets();
+        return e;
+    }();
     return s;
+}
+
+// `text` cut in the middle with "..." until it is no wider than `width`: the start and the end of a path stay.
+std::string elideMiddle(const std::string& text, float width) {
+    if (gui::calcTextSize(text.c_str()).x <= width) return text;
+    const std::string dots = "...";
+    size_t keep = text.size(); // bytes kept, shared between the two ends (starts and ends on whole characters)
+    auto make = [&](size_t n) {
+        size_t head = (n + 1) / 2, tail = n / 2;
+        while (head > 0 && head < text.size() && (static_cast<unsigned char>(text[head]) & 0xC0) == 0x80) --head;
+        size_t from = text.size() - tail;
+        while (from < text.size() && (static_cast<unsigned char>(text[from]) & 0xC0) == 0x80) ++from;
+        return text.substr(0, head) + dots + text.substr(from);
+    };
+    while (keep > 2 && gui::calcTextSize(make(keep).c_str()).x > width) keep -= std::max<size_t>(1, keep / 16);
+    return make(keep);
 }
 
 void listProjects(ExportState& s) {
@@ -81,16 +120,44 @@ void listProjects(ExportState& s) {
     // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
     if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
-    // KKE_EDITOR_EXPORT_FOR=windows|android (tests, pictures, agents): the For choice preset.
-    if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to)
-        for (int i = 0; i < int(std::size(kPlatforms)); ++i)
-            if (std::string_view(kPlatforms[i].arg) == to) s.platform = i;
+    // KKE_EDITOR_EXPORT_FOR=host,windows,android (tests, pictures, agents): which "Build for" rows are ticked.
+    if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to) {
+        const std::string wanted = std::string(",") + to + ",";
+        for (Target& t : s.targets) t.checked = *t.arg && wanted.find(std::string(",") + t.arg + ",") != std::string::npos;
+    }
     // The project this editor was opened on, else the one whose program is running (by its name: every game's program
     // sits in the same bin/games folder, so the folder alone picked the last of them, Tennis, on the PC).
     const std::filesystem::path own = currentProjectFolder();
     for (size_t i = 0; i < s.list.size() && !own.empty(); ++i) {
         std::error_code ec;
         if (fs::equivalent(s.list[i].dir, own, ec)) s.pick = int(i);
+    }
+}
+
+Target* targetByLabel(ExportState& s, const std::string& label) {
+    // The folder names export_game.py gives: this-pc for the build the editor runs from, else the platform's name.
+    const std::string arg = label == "this-pc" ? "host" : label;
+    for (Target& t : s.targets)
+        if (arg == t.arg) return &t;
+    return nullptr;
+}
+
+// A line of what the script printed: "== <game> for <label>" starts a target, "export: ... for <label> failed" ends one badly.
+void noteProgress(ExportState& s, const std::string& line) {
+    if (line.rfind("== ", 0) == 0) {
+        const size_t at = line.rfind(" for ");
+        if (at == std::string::npos) return;
+        for (Target& t : s.targets)
+            if (t.state == 1) t.state = 2; // the one before is through
+        if (Target* t = targetByLabel(s, line.substr(at + 5))) t->state = 1;
+    } else if (line.rfind("export: ", 0) == 0) {
+        const size_t f = line.find(" failed: ");
+        const size_t at = line.rfind(" for ", f);
+        if (f == std::string::npos || at == std::string::npos) return;
+        if (Target* t = targetByLabel(s, line.substr(at + 5, f - at - 5))) {
+            t->state = 3;
+            t->error = line.substr(f + 9);
+        }
     }
 }
 
@@ -102,14 +169,24 @@ void readOutput(ExportState& s) {
         for (size_t nl; (nl = s.pending.find('\n')) != std::string::npos;) {
             std::string line = s.pending.substr(0, nl);
             s.pending.erase(0, nl + 1);
-            if (!line.empty() && line.front() == '{') { // the JSON line at the end: the result
+            if (!line.empty() && line.front() == '{') { // the JSON line at the end: the result of every target
                 const nlohmann::json j = nlohmann::json::parse(line, nullptr, false);
-                if (j.is_object() && j.value("ok", false)) {
-                    s.archive = j.value("archive", std::string());
-                    s.folder = j.value("folder", std::string());
+                if (j.is_object()) {
+                    std::vector<nlohmann::json> results;
+                    if (j.contains("results") && j["results"].is_array()) results.assign(j["results"].begin(), j["results"].end());
+                    else results.push_back(j);
+                    for (const nlohmann::json& r : results) {
+                        Target* t = targetByLabel(s, r.value("label", std::string(s.targets.empty() ? "" : "this-pc")));
+                        if (!t) continue;
+                        t->state = r.value("ok", false) ? 2 : 3;
+                        t->folder = r.value("folder", std::string());
+                        t->archive = r.value("archive", std::string());
+                        if (t->state == 3 && t->error.empty()) t->error = r.value("error", std::string());
+                    }
                 }
                 continue;
             }
+            noteProgress(s, line);
             s.lines.push_back(std::move(line));
         }
     }
@@ -119,8 +196,10 @@ void readOutput(ExportState& s) {
         s.pending.clear();
         s.process.reset();
         s.exitCode = code;
+        for (Target& t : s.targets)
+            if (t.state == 1) t.state = code == 0 ? 2 : 3; // never leave a row spinning
         s.shotIn = 10; // the "Ready" line drawn a few frames first
-        log::get("Editor")->info("export finished ({}): {}", code, s.archive.empty() ? std::string("no archive") : s.archive);
+        log::get("Editor")->info("export finished ({})", code);
     }
 }
 
@@ -133,12 +212,25 @@ bool startExport(ExportState& s, std::string* why) {
 #else
     const char* python = "python3";
 #endif
-    const PlatformChoice& to = kPlatforms[s.platform];
-    std::vector<std::string> args = { python, script, "--game", p.target, "--platform", to.arg, "--out", s.out, "--version", s.version, "--json" };
-    if (s.platform == 0) args.insert(args.begin() + 2, { "--build", build }); // the others build in build-docker/<platform>/
+    std::string platforms;
+    bool windows = false;
+    for (Target& t : s.targets) {
+        t.state = 0;
+        t.folder.clear();
+        t.archive.clear();
+        t.error.clear();
+        if (!t.checked || !*t.arg) continue;
+        platforms += (platforms.empty() ? "" : ",") + std::string(t.arg);
+        windows = windows || std::string_view(t.arg) == "windows";
+    }
+    if (platforms.empty()) {
+        if (why) *why = "Tick at least one target under Build for.";
+        return false;
+    }
+    std::vector<std::string> args = { python, script, "--game", p.target, "--platform", platforms, "--host-build", build, "--out", s.out, "--version", s.version, "--json" };
     const bool notBuilt = p.program.empty(); // Export builds it first: no terminal, the log below shows the build
     if (s.rebuild || notBuilt) args.push_back("--rebuild");
-    if (s.console && s.platform == 1) args.push_back("--console");
+    if (s.console && windows) args.push_back("--console");
     if (s.assets) { // the art this game opens is recorded in a run of this editor's own build, then cooked inside the folder
         args.push_back("--assets");
         args.push_back("--trace-build");
@@ -156,10 +248,8 @@ bool startExport(ExportState& s, std::string* why) {
     }
     s.lines.clear();
     s.pending.clear();
-    s.archive.clear();
-    s.folder.clear();
     s.exitCode = -1;
-    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + to.name + (s.rebuild || notBuilt ? ", building it first" : "") +
+    s.lines.push_back("export " + p.name + " (" + p.target + ") for " + platforms + (s.rebuild || notBuilt ? ", building first" : "") +
                       (s.assets ? ", with the art and sounds it uses" : ""));
     return true;
 }
@@ -190,7 +280,7 @@ void EditorModule::exportWindow() {
         if (!s.list.empty() && !s.process && !startExport(s, &why)) s.lines = { why };
     }
     const float fs = gui::fontSize();
-    gui::setNextWindowSize(glm::vec2(fs * 38.0f, fs * 26.0f), gui::Cond::Appearing);
+    gui::setNextWindowSize(glm::vec2(fs * 44.0f, fs * 40.0f), gui::Cond::Appearing);
     gui::setNextWindowPos(gui::mainViewport()->center(), gui::Cond::Appearing, glm::vec2(0.5f, 0.5f));
     static const std::string title = ui::title(tb::Package, "Export Game");
     if (!gui::begin(title.c_str(), &m_exportOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
@@ -207,78 +297,134 @@ void EditorModule::exportWindow() {
         return;
     }
     const bool running = s.process != nullptr;
+    int picked = 0;
+    for (const Target& t : s.targets) picked += t.checked && *t.arg ? 1 : 0;
+
+    // --- Game: which one, its version, where it goes ---------------------------------------------------------------
     gui::beginDisabled(running);
-    ui::fieldLabel("Game");
-    gui::setNextItemWidth(fs * 16.0f);
-    if (gui::beginCombo("##Game", s.list[size_t(s.pick)].title.c_str())) {
-        for (size_t i = 0; i < s.list.size(); ++i)
-            if (gui::selectable((s.list[i].title + "  (" + s.list[i].kind + (s.list[i].program.empty() ? ", not built yet" : "") + ")").c_str(), int(i) == s.pick))
-                s.pick = int(i);
-        gui::endCombo();
-    }
-    ui::explain("Game", "Which project to export: every game and demo. One that is not built yet is built first, here, and you watch it below. "
-                        "Its program, its files and the libraries go in.");
-    ui::fieldLabel("Version");
-    gui::setNextItemWidth(fs * 8.0f);
-    gui::inputText("##Version", s.version, sizeof s.version);
-    ui::explain("Version", "Put in the folder's and the archive's names (letters, digits, '.', '_', '-'): v0.1, 2026-11-22.");
-    ui::fieldLabel("Into");
-    gui::setNextItemWidth(-fs * 4.0f);
-    gui::inputText("##Into", s.out, sizeof s.out);
-    ui::explain("Into", "Where the export goes: <Into>/<platform>/<game>/ (zip that folder and send it) and its archive next to it.");
-    ui::fieldLabel("For");
-    gui::setNextItemWidth(fs * 12.0f);
-    if (gui::beginCombo("##For", kPlatforms[s.platform].name)) {
-        for (int i = 0; i < int(std::size(kPlatforms)); ++i) {
-            if (gui::selectable(kPlatforms[i].name, i == s.platform)) {
-                s.platform = i;
-                if (i != 0) s.rebuild = true; // a container build is only there once it is made
+    if (ui::Section game(tb::Package, "Game", true, "Which game or demo, its version and the folder the export goes into.", s.list[size_t(s.pick)].title.c_str()); game) {
+        if (ui::beginProps("exportGame")) {
+            ui::prop("Game", "Which project to export: every game and demo. One that is not built yet is built first, here, and you watch it below.");
+            if (gui::beginCombo("##Game", s.list[size_t(s.pick)].title.c_str())) {
+                for (size_t i = 0; i < s.list.size(); ++i)
+                    if (gui::selectable((s.list[i].title + "  (" + s.list[i].kind + (s.list[i].program.empty() ? ", not built yet" : "") + ")").c_str(),
+                                        int(i) == s.pick))
+                        s.pick = int(i);
+                gui::endCombo();
             }
-            ui::itemTip("%s", kPlatforms[i].what);
+            ui::prop("Version", "Put in the README and the archives' names (letters, digits, '.', '_', '-'): v0.1, 2026-11-22.");
+            gui::inputText("##Version", s.version, sizeof s.version);
+            ui::prop("Into", "Where the export goes: <Into>/<target>/<game>/ (zip that folder and send it) and its archive next to it.");
+            {
+                // The folder, cut in the middle with "..." when it does not fit (the start and the end stay), the whole path in the
+                // tooltip; Browse picks another folder.
+                const float browse = gui::calcTextSize("Browse...").x + fs * 2.4f;
+                const float room = std::max(fs * 6.0f, gui::contentRegionAvail().x - browse - fs * 0.6f);
+                const std::string shown = elideMiddle(s.out, room);
+                gui::alignTextToFramePadding();
+                gui::text("%s", shown.c_str());
+                if (gui::isItemHovered()) gui::setTooltip("%s", s.out);
+                gui::sameLine();
+                if (ui::button(tb::FolderOpen, "Browse...", "Choose the folder the export goes into.") && m_app)
+                    m_app->window().openFolderDialog(s.out, [](const std::string& folder) {
+                        if (!folder.empty()) std::snprintf(exportState().out, sizeof exportState().out, "%s", folder.c_str());
+                    });
+            }
+            ui::endProps();
         }
-        gui::endCombo();
     }
-    ui::explain("For", "Where the game will run. Windows and Android are built here in Docker, the same containers tools/bake uses "
-                       "(docs/BAKING.md): the first time makes the container (10-30 minutes), later exports only build this game.");
-    gui::checkbox("Build it first", &s.rebuild);
-    ui::explain("Build it first", "Build the game's program before packing it, so the export has your last change.");
-    gui::checkbox("Include assets", &s.assets);
-    ui::explain("Include assets", "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this "
-                                                "game reads them, and nothing it does not use (a few hundred MB, not the whole packs). Needs your packs "
-                                                "(assets/synty, or KKE_ASSETS_DIR). Private: send the folder to friends, never publish it.");
-    if (s.platform == 1) { // Windows
-        gui::checkbox("Show debug console", &s.console);
-        ui::explain("Show debug console", "Off (the default): the game opens one window and nothing else; what it does is written to the logs folder "
-                                          "next to it. On: a black console window with the log opens next to the game every time it starts, "
-                                          "for finding problems on a friend's PC.");
-    }
-    ui::hintf("%s", kPlatforms[s.platform].what);
     gui::endDisabled();
+
+    // --- Build for: one row per target, ticked ones are all built by one Export ------------------------------------
+    const std::string summary = std::to_string(picked) + (picked == 1 ? " target" : " targets");
+    if (ui::Section targets(tb::DeviceDesktop, "Build for", true,
+                            "Tick every kind of PC or phone the game should run on: one Export builds each of them into its own folder.", summary.c_str());
+        targets) {
+        gui::beginDisabled(running);
+        for (size_t i = 0; i < s.targets.size(); ++i) {
+            Target& t = s.targets[i];
+            const bool made = *t.arg != 0;
+            std::string line = made ? t.what : std::string("Not supported yet: ") + t.why;
+            if (made && t.state == 1) line = "Building...  " + line;
+            if (made && t.state == 2) line = "Done.  " + line;
+            if (made && t.state == 3) line = "Failed: " + t.error;
+            gui::pushId(int(i));
+            gui::beginDisabled(!made);
+            if (ui::tile(t.icon, t.name, line.c_str(), made && t.checked,
+                         made ? "Tick or untick: Export builds every ticked target, each into its own folder." : t.why) && made)
+                t.checked = !t.checked;
+            gui::endDisabled();
+            if (made && std::string_view(t.arg) == "windows" && t.checked) { // its own option, right under it
+                gui::indent();
+                gui::checkbox("Show debug console", &s.console);
+                ui::explain("Show debug console", "Off (the default): the game opens one window and nothing else; what it does is written to the logs folder "
+                                                  "next to it. On: a black console window with the log opens next to the game every time it starts, "
+                                                  "for finding problems on a friend's PC.");
+                gui::unindent();
+            }
+            gui::popId();
+        }
+        gui::endDisabled();
+    }
+
+    // --- Options ---------------------------------------------------------------------------------------------------
+    gui::beginDisabled(running);
+    if (ui::Section options(tb::Settings, "Options", true, "What goes into the folders."); options) {
+        ui::toggle(tb::Tool, "Build it first", &s.rebuild, "Build the game's program before packing it, so the export has your last change.");
+        ui::toggle(tb::Photo, "Include assets", &s.assets,
+                   "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this game reads them, and "
+                   "nothing it does not use (a few hundred MB, not the whole packs). Needs your packs (assets/synty, or KKE_ASSETS_DIR). Private: "
+                   "send the folder to friends, never publish it.");
+    }
+    gui::endDisabled();
+
+    // --- Export, and what came out ---------------------------------------------------------------------------------
+    gui::separator();
+    gui::beginDisabled(picked == 0 && !running);
     if (running) {
         gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "Exporting...");
-    } else if (ui::button(tb::Package, "Export", "Run tools/packaging/export_game.py with these choices. Paid art never goes out: the art check refuses it.")) {
+    } else if (ui::button(tb::Package, "Export", "Build every ticked target, each into its own folder. Paid art never goes out: the art check refuses it.")) {
         std::string why;
         if (!startExport(s, &why)) s.lines = { why };
     }
-    if (!running && !s.archive.empty()) {
-        gui::sameLine();
-        if (ui::button(tb::FolderOpen, "Show it", "Open the folder the export is in.")) {
-            const std::string url = "file://" + fs::path(s.archive).parent_path().generic_string();
-            platform::openUrl(url);
+    gui::endDisabled();
+    if (!running && s.exitCode >= 0) {
+        int done = 0, failed = 0;
+        for (const Target& t : s.targets) {
+            done += t.state == 2 ? 1 : 0;
+            failed += t.state == 3 ? 1 : 0;
+        }
+        if (failed == 0 && s.exitCode == 0) ui::message(ui::Colour::Good, (std::string("Ready: ") + std::to_string(done) + (done == 1 ? " target" : " targets") + " exported.").c_str());
+        else ui::message(ui::Colour::Bad, (std::to_string(failed) + (failed == 1 ? " target stopped" : " targets stopped") + ": the Details below say why.").c_str());
+        for (size_t i = 0; i < s.targets.size(); ++i) {
+            const Target& t = s.targets[i];
+            if (t.state != 2 || t.archive.empty()) continue;
+            gui::pushId(int(i) + 100);
+            gui::alignTextToFramePadding();
+            ui::icon(t.icon);
+            gui::sameLine();
+            gui::text("%s", t.name);
+            gui::sameLine();
+            const float room = std::max(fs * 6.0f, gui::contentRegionAvail().x - gui::calcTextSize("Show it").x - fs * 3.6f);
+            gui::text("%s", elideMiddle(t.archive, room).c_str());
+            if (gui::isItemHovered()) gui::setTooltip("%s", t.archive.c_str());
+            gui::sameLine();
+            if (ui::button(tb::FolderOpen, "Show it", "Open the folder this target went into.")) {
+                const fs::path where = fs::path(t.folder.empty() ? t.archive : t.folder);
+                platform::openUrl("file://" + (fs::is_directory(where) ? where : where.parent_path()).generic_string());
+            }
+            gui::popId();
         }
     }
-    gui::separator();
-    gui::beginChild("exportLog", glm::vec2(0, 0), gui::ChildFlags::Borders);
-    for (const std::string& l : s.lines) gui::textWrapped("%s", l.c_str());
-    if (!running && s.exitCode >= 0) {
-        if (s.exitCode == 0 && !s.archive.empty())
-            gui::textColored(gui::toVec4(ui::colour(ui::Colour::Good)), "Ready: %s", s.archive.c_str());
-        else
-            ui::message(ui::Colour::Bad, ("The export stopped (exit " + std::to_string(s.exitCode) + "): the lines above say why.").c_str());
+
+    // --- Details: what the script printed ---------------------------------------------------------------------------
+    if (ui::Section details(tb::Terminal, "Details", running || s.exitCode > 0, "Every line the export printed.", running ? "running" : ""); details) {
+        gui::beginChild("exportLog", glm::vec2(0, gui::fontSize() * 12.0f), gui::ChildFlags::Borders);
+        for (const std::string& l : s.lines) gui::textWrapped("%s", l.c_str());
+        // Follow the end while it runs, and once more when it ends (unless scrolled up to read).
+        if (running || gui::scrollY() >= gui::scrollMaxY() - 3.0f * gui::textLineHeightWithSpacing()) gui::setScrollHereY(1.0f);
+        gui::endChild();
     }
-    // Follow the end while it runs, and once more when it ends so the Ready line shows (unless scrolled up to read).
-    if (running || gui::scrollY() >= gui::scrollMaxY() - 3.0f * gui::textLineHeightWithSpacing()) gui::setScrollHereY(1.0f);
-    gui::endChild();
     gui::end();
 }
 

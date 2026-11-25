@@ -397,6 +397,11 @@ bool EditorModule::runCommand(const std::string& id) {
         m_newProjectAsk = id.substr(12);
         return true;
     }
+    // "export.open": File > Export Game, left open to look at (tests and pictures, EditorExportUi.cpp).
+    if (id == "export.open") {
+        m_exportOpen = true;
+        return true;
+    }
     // "export.go": File > Export Game, then Export with what it shows (tests and pictures, EditorExportUi.cpp).
     if (id == "export.go") {
         m_exportOpen = m_exportGo = true;

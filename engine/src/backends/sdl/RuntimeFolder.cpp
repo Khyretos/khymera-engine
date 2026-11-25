@@ -159,6 +159,16 @@ bool isExportedGame() {
     return exported;
 }
 
+bool debugToolsAllowed() {
+    static const bool allowed = [] {
+        if (!isExportedGame()) return true;
+        const char* base = runtimeBasePath();
+        std::error_code ec;
+        return base && fs::exists(fromUtf8(base) / "debug-tools", ec); // the export wrote it for a game that opted in
+    }();
+    return allowed;
+}
+
 bool isolatedProject() {
     // Worked out once: the program does not move while it runs.
     static const bool isolated = [] {
