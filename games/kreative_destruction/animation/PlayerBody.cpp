@@ -1802,7 +1802,7 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
         auto bodyOf = [&](const glm::vec3& w) { const glm::vec3 d = w - feet; return glm::vec3(glm::dot(d, right), d.y, glm::dot(d, fwd)); };
         const glm::vec3 hl = bodyOf(tg.hand[0]), hr = bodyOf(tg.hand[1]);
         const glm::vec3 sl = bodyOf(m_shoulderWorld[0]), sr = bodyOf(m_shoulderWorld[1]);
-        kke::log::get("Player")->info("swing t {:.2f} tw {:.0f} kgrip ({:.2f},{:.2f},{:.2f}) shL ({:.2f},{:.2f},{:.2f}) shR ({:.2f},{:.2f},{:.2f}) hL ({:.2f},{:.2f},{:.2f}) {:.2f} hR ({:.2f},{:.2f},{:.2f}) {:.2f} reach {:.2f}",
+        kke::log::get("Player")->info("swing t {:.3f} tw {:.0f} kgrip ({:.3f},{:.3f},{:.3f}) shL ({:.3f},{:.3f},{:.3f}) shR ({:.3f},{:.3f},{:.3f}) hL ({:.3f},{:.3f},{:.3f}) {:.3f} hR ({:.3f},{:.3f},{:.3f}) {:.3f} reach {:.2f}",
             m_twoHand.t, k.twist, k.grip.x, k.grip.y, k.grip.z, sl.x, sl.y, sl.z, sr.x, sr.y, sr.z, hl.x, hl.y, hl.z, glm::length(hl - sl), hr.x, hr.y, hr.z, glm::length(hr - sr), m_armReach[0]);
     }
     m_held->posed = tg.itemWorld; // the tool is drawn as posed; the hands go to its grips as near as the arms reach
@@ -2503,11 +2503,11 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
         m_hangResidual *= std::exp(-8.0f * dt);
         m_hangWallResidual *= std::exp(-8.0f * dt);
     }
-    // B23 (2026-11-25): KKE_JOINT_LOG=1 logs the right arm each frame of a two-handed swing, drawn and as the clip has it
+    // B23 (2026-11-25): KKE_JOINT_LOG=1 logs both arms each frame of a two-handed swing, drawn and as the clip has it
     // (model space, metres): what the motion verifier's twitches are checked against.
     static const bool jointLog = std::getenv("KKE_JOINT_LOG") != nullptr;
     if (jointLog && m_twoHand.active()) {
-        static const int arm[3] = { boneNamed(m_rig, "upperarm_r"), boneNamed(m_rig, "lowerarm_r"), boneNamed(m_rig, "hand_r") };
+        static const int arm[6] = { boneNamed(m_rig, "upperarm_r"), boneNamed(m_rig, "lowerarm_r"), boneNamed(m_rig, "hand_r"), boneNamed(m_rig, "upperarm_l"), boneNamed(m_rig, "lowerarm_l"), boneNamed(m_rig, "hand_l") };
         const std::vector<glm::mat4> drawnM = kke::poseToModel(m_rig, pose), clipM = kke::poseToModel(m_rig, m_player->pose());
         std::string line = fmt::format("joints t {:.3f}", m_twoHand.t);
         for (const int b : arm) {
