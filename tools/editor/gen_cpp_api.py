@@ -32,6 +32,9 @@ NS_RE = re.compile(r"^\s*namespace\s+([\w:]+)\s*\{")
 ENUM_VALUE_RE = re.compile(r"^\s*([A-Z][A-Za-z0-9_]*)\s*(?:=\s*[^,]+)?,?\s*(?://\s*(.*))?$")
 
 
+ACCESS_RE = re.compile(r"^(public|private|protected)\s*:\s*$")
+
+
 def cstr(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
@@ -45,6 +48,7 @@ def scan(path):
     ns_stack = []
     depth = 0
     comment = []
+    after_label = False
     enum_of = None  # the enum whose values we are inside
     enum_doc = ""   # its comment: a value with none of its own is shown as "One of <enum>: <its comment>"
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -53,6 +57,8 @@ def scan(path):
         line = raw.split("//")[0] if not raw.strip().startswith("//") else ""
         s = raw.strip()
         if s.startswith("//"):
+            if after_label:  # the declaration has its own comment: the one above the label isn't its
+                comment, after_label = [], False
             text = s.lstrip("/").strip()
             if text:
                 comment.append(text)
@@ -106,8 +112,12 @@ def scan(path):
                 # A short comment after the declaration on the same line: `void stop(); // ends the clip`.
                 doc = raw.split("//", 1)[1].strip()[:160]
             out.append((m.group(2), sig[:200], doc, rel))
+        # An access label between a comment and its declaration (`// what it is` / `public:` / `enum ...`) keeps the
+        # comment, as the manual's scanner does.
         if s and not s.startswith("#"):
-            comment = []
+            after_label = bool(ACCESS_RE.match(s))
+            if not after_label:
+                comment = []
     return out
 
 

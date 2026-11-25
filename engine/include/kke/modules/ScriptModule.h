@@ -307,6 +307,7 @@ public:
     // the physics. While the editor is open, copies the editor placed hold still where they were put (a dynamic one
     // falls only in Play); when the editor comes back they go back there, as in other editors.
     void setEditing(bool editing) { m_editing = editing; }
+    // True while the editor is open (setEditing).
     bool editing() const { return m_editing; }
     // The physics body of a copy (RigidWorld::kNoBody: none), for the editor's collider outline and tests.
     uint32_t prefabBody(ModelModule::InstanceId instance) const;
@@ -372,6 +373,7 @@ public:
     std::string lightEntityId(int slot);
     // What an id stands for now.
     struct EntityRef {
+        // What the id stands for: nothing (it is gone), a model copy, or a light.
         enum class Kind : uint8_t { None, Model, Light } kind = Kind::None;
         ModelModule::InstanceId instance = 0; // Model
         int slot = -1;                        // Light
@@ -566,6 +568,7 @@ public:
     void queueDrop(int document, const std::string& target, const std::string& dragged);
 
 private:
+    // A running script file: its path, when it was last written, and whether it loaded without an error.
     struct ScriptFile { std::string path; std::filesystem::file_time_type mtime; bool ok = false; };
     // netId: its NetModule spawn id when replicated (0 = local only).
     // shape: script_net::BodySpawn::Shape (box, sphere, capsule, hull); half: a box's half size, a ball's or capsule's
@@ -576,28 +579,41 @@ private:
     // key: the script file and its how-manyth models.spawn ("level.lua#3"): the editor's stable id (kke/EditorEdits.h).
     struct ModelInstance { ModelModule::InstanceId id; std::string source; std::string key; };
     struct Joint { uint32_t id; std::string source; }; // physics.joint (RigidWorld::JointId)
+    // A breakable.* object (FEMFX): its handle, the script that made it, whether it broke, and its multiplayer id and spawn data.
     struct Breakable { uint32_t handle; std::string source; bool broken = false; uint16_t netId = 0; uint16_t netKind = 0; std::vector<uint8_t> netDesc{}; };
+    // A ui.load document: its id for the script, the document, and the script that loaded it.
     struct Document { int id; ui::Document doc; std::string source; };
+    // A ui.onClick (or ui.onDrop, element "drop:<id>") handler: the document, the element, the Lua function's ref, and its script.
     struct ClickHandler { int document; std::string element; int ref; std::string source; };
+    // A scene.load scene: its id, what it put in the world, its script, and where the player starts (position and yaw).
     struct Scene { int id; LoadedScene loaded; std::string source; glm::vec3 spawn; float spawnYaw; };
 
+    // Registers every Lua library (kke.log and the rest, then each bind* below) on a new VM.
     void bindAll();
+    // models.*: load, spawn, move and animate models (ScriptBindings.cpp).
     void bindModels();
     void bindAnim();       // anim.* (ScriptAnim.cpp)
     void fireAnimHooks();  // AnimEvent hooks from anim.* players
+    // breakable.* on FEMFX: fracturing bodies from material presets (ScriptBindings.cpp).
     void bindBreakables();
+    // ui.*: load documents, set text, click and drop handlers (ScriptBindings.cpp).
     void bindUi();
+    // scene.*: list, load and unload scene files (ScriptBindings.cpp).
     void bindScenes();
     void bindIds();        // scene.byId, asset.byId and friends (ScriptIds.cpp)
+    // net.*: messages, net.call / net.handle and net.table between host and clients (ScriptBindings.cpp).
     void bindNet();
+    // store.*: the game's saved key/value data, local or on the shared store (ScriptModule.cpp).
     void bindStore();
     void bindAudio(); // audio.sound/play/music/bus/duck (ScriptBindings.cpp)
     void bindNav(); // nav.* pathfinding (ScriptBindings.cpp)
     void bindCreatures();  // ai.* over script-spawned models (ScriptBindings.cpp)
     void bindCrowd();      // crowd.* DetourCrowd agents (ScriptBindings.cpp)
     void bindWindow();     // window.* monitors (ScriptBindings.cpp)
+    // Moves the crowd agents on and puts their models where they walk, playing their walk or idle clip.
     void stepCrowd(float dt);
     void stepCreatures(float dt); // moves them, plays their clips, runs the ai hooks
+    // A model copy is gone: its crowd agent walks on without it, and its ai entry, clips and facing are dropped.
     void forgetCreature(uint32_t instance);
     void bindCamera(); // ScriptCamera.cpp
     void bindLocale();  // ScriptLocale.cpp: loc.*, subtitles.*, accessibility.*
@@ -611,23 +627,33 @@ private:
     // What the scene draws for a script body: its shape, size and look from the description (ScriptModule.cpp).
     static Body drawnBody(uint32_t id, const std::string& source, const script_net::BodySpawn& s);
 #endif
+    // The same for a breakable (host: tell the clients).
     void replicate(Breakable& b);
     void unreplicate(uint16_t netId);      // it's gone (host: everywhere)
     void bindRigidReplication();   // breakable.box on Jolt: sv_ boxes go to every player
+    // Stops sending the Jolt breakables to other players.
     void unbindRigidReplication();
     void onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint8_t>& desc); // client: build the host's object
+    // Client: the host's object `id` is gone: remove the copy made for it.
     void onNetDespawn(uint16_t id);
     void releaseScript(const std::string& source); // everything `source` made
+    // Releases what every script made (each source in turn).
     void releaseAll();
+    // Calls the Break hook once for each breakable that has split into pieces since the last frame.
     void checkBreaks();
+    // Runs the click and drop handlers for the UI events heard since the last frame.
     void dispatchClicks();
+    // Updates net.call, then runs the NetMessage hook for each message that came in.
     void dispatchNet();
     bool runCallAtomically(const std::function<bool()>& run); // ScriptCalls::Link::atomically
+    // Loads new scripts in the game's folder and packs, unloads deleted ones; with `reloadChanged` (developer builds) reloads changed ones.
     void scanFolder(bool reloadChanged);
     // The game's graphs/*.graph.json run as scripts named graph:<file> (ScriptGraphs.cpp, docs/NODES.md); reloaded when saved.
     void scanGraphs(bool reloadChanged);
     void bindBasicPlay(); // play.* over a world with a score, a line of text and sounds (ScriptPlay.cpp)
+    // Writes `[script] text` to the console and the log (an ERROR: line keeps file:line first for the Problems panel).
     void log(const std::string& source, const std::string& text);
+    // The ui document with this id, or null.
     Document* document(int id);
 
     Application* m_app = nullptr;
@@ -654,23 +680,29 @@ private:
     bool m_addedPlaced = false;                     // the editor's own models placed (first update)
     // Live reload of the data files (developer builds): the scene file (editor_placed.json) and things.json, by modification time.
     std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};
+    // Notes when the scene file and things.json were last written (so reloadChangedData sees later changes).
     void noteDataFiles();
+    // Uses the scene file or things.json again when it changed on disk (by hand, a merge, another tool).
     void reloadChangedData();
     std::map<std::string, std::filesystem::file_time_type> m_levelsRead; // blockout levels the scripts read, and when they were written
     uint64_t m_partWiresSeen = ~0ull;                // ScriptParts::changes() when the wire list of model things was made
     std::set<std::string> m_partWireNames;           // model things that are wire things now
+    // Makes model things (with no zone) wire things, so show, hide and toggle set the part's visible; only when the things changed.
     void syncPartWires();
     std::map<std::string, int> m_spawnCount;        // models.spawn calls per script since it (re)loaded
     std::map<std::string, size_t> m_modelLimit;     // models.limit per script (else maxModelsPerScript)
     std::map<std::string, int> m_lightCount;        // and light.point calls
+    // A light the editor placed: its lighting slot, the script that owns it, and its editor key.
     struct PlacedLight { int slot; std::string source, key; };
     std::vector<PlacedLight> m_placedLights;
     // light.flash: lights that fade out and go by themselves (an explosion, a muzzle).
     struct Flash { int slot; std::string source; float intensity, seconds, age = 0.0f; };
     std::vector<Flash> m_flashes;
+    // Fades the light.flash lights and removes the ones that burnt out or whose script went.
     void updateFlashes(float dt);
     // Prefab copies and the lights, emitters, sounds and models their parts made (ScriptPrefabs.cpp).
     struct LivePart { int light = -1; uint64_t fx = 0; uint32_t voice = 0; ModelModule::InstanceId model = 0; };
+    // A prefab copy in the world and the parts it made.
     struct LivePrefab {
         std::string name, source;
         ModelModule::InstanceId instance = 0;
@@ -700,9 +732,11 @@ private:
         int depth = 1;
     };
     std::vector<NestedPrefab> m_nestedPrefabs;
+    // Makes the queued prefabs inside prefabs (at most 8 deep: deeper is a prefab inside itself).
     void spawnNestedPrefabs();
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
+    // Makes the lights, effects, sounds and models of a prefab copy's parts, where the copy stands.
     void makePrefabParts(LivePrefab& live);
     void updatePrefabBodies(float dt);           // ScriptPrefabBodies.cpp
     void dropPrefabBody(LivePrefab& live); // removes a copy's physics body
@@ -727,17 +761,23 @@ private:
     struct PrefabBehaviour { std::string source; int start = 0, update = 0, entered = 0; };
     std::map<std::string, PrefabBehaviour> m_prefabBehaviours;
     uint32_t layerMaskField(lua_State* L, int table, const char* key, uint32_t fallback); // a table field as a layer mask: a name, a list of names or a number
+    // Removes those parts again (and their wire things).
     void dropPrefabParts(LivePrefab& live);
     void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)
+    // Takes the copy and its parts off the wire bus.
     void unregisterPrefabThings(LivePrefab& live);
+    // The wire name of a prefab copy: "<prefab>#<instance>".
     static std::string prefabThingName(const std::string& prefabName, ModelModule::InstanceId instance);
+    // Moves prefab parts with their copies, and remakes copies whose prefab file changed (developer builds, twice a second).
     void updatePrefabs(float dt);
     void bindPrefabs(); // prefab.* (ScriptPrefabs.cpp)
     // Interactions (ScriptInteractions.cpp).
     interact::Table m_interactions;
     double m_interactScan = 0.0;
     std::unordered_map<uint32_t, std::string> m_assetKeys; // model id -> asset key (assetOfModel)
+    // The asset key of a model file (its pack asset when the catalog has the same file), empty when none.
     std::string findAssetKey(const std::string& path);
+    // Reads the interactions file again when it changed (developer builds, twice a second).
     void updateInteractions(float dt);
     // "body" shapes (interact::ShapeKind::Body): one kinematic box per shape, per copy of an asset that has them,
     // kept where the copy stands. Looked over again when the table or the number of copies changes; a moved copy
@@ -751,7 +791,9 @@ private:
     std::vector<AssetBodies> m_assetBodies;
     uint64_t m_assetBodiesGen = 0;
     size_t m_assetBodiesCopies = 0;
+    // Keeps one kinematic box per "body" shape on each asset copy that has them, where the copy stands.
     void syncAssetBodies();
+    // Removes all those boxes.
     void dropAssetBodies();
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)
@@ -763,6 +805,7 @@ private:
     std::map<std::string, BlueprintWorld> m_blueprints;   // fingerprint -> world (task 158-9)
     std::vector<std::string> m_blueprintOrder;
     ModelModule::InstanceId spawnBlueprintPiece(BlueprintWorld& w, const std::string& key); // a hand-edited wall, door or item
+    // Writes a blueprint world's hand edits to its file (logs when it cannot).
     void saveBlueprintEdits(const BlueprintWorld& w);
     Mods m_mods;
     std::vector<ScriptFile> m_files;
@@ -776,10 +819,12 @@ private:
     std::vector<Document> m_documents;
     std::vector<ClickHandler> m_clickHandlers;
     std::vector<std::pair<int, std::string>> m_pendingClicks;
+    // A ui drop waiting for the next dispatchClicks: the document, the target element and the dragged one.
     struct PendingDrop { int document; std::string target, dragged; };
     std::vector<PendingDrop> m_pendingDrops; // ui.onDrop's handlers live in m_clickHandlers as "drop:<id>"
     void heardClick(const ui::ElementEvent& event); // a click or a drop on any script document
     std::vector<Scene> m_scenes;
+    // A scene.loadAsync under way: its ticket, scene, script, origin, callback and background job.
     struct SceneLoad {
         int ticket = 0;
         std::string name, source;
@@ -796,6 +841,7 @@ private:
     void pumpSceneLoads();
     // A scene name from scene.list() to its file (empty when there is none).
     std::filesystem::path sceneFile(const std::string& name) const;
+    // An audio.play voice and the script that started it.
     struct Sound { uint32_t voice; std::string source; };
     std::vector<Sound> m_sounds;                 // audio.play's voices, by script
     std::vector<std::pair<uint32_t, std::string>> m_reverbZones; // audio.reverbZone's, by script (ENG-F42)
@@ -805,6 +851,7 @@ private:
     std::unique_ptr<ai::NavMesh> m_nav;         // nav.build's
     // crowd.* (ENG-F73): made on the first crowd.add, on the navmesh of the moment.
     std::unique_ptr<ai::Crowd> m_crowd;
+    // A crowd.add agent: its id, script, the model it moves and that model's clips.
     struct CrowdMember {
         ai::Crowd::AgentId id = 0;
         std::string source;
@@ -817,12 +864,14 @@ private:
     };
     std::vector<CrowdMember> m_crowdMembers;
     std::string m_navSource;                    // the script that built it
+    // A nav.obstacle and the script that placed it.
     struct NavObstacle { ai::NavMesh::ObstacleId id; std::string source; };
     std::vector<NavObstacle> m_navObstacles;
     uint32_t m_navRandom = 0x9E3779B9u;         // nav.random's sequence
     std::unordered_map<std::string, uint8_t> m_navAreas; // nav area names -> Recast area ids 1..62 (ENG-F70)
     std::unordered_map<uint8_t, float> m_navCosts;       // nav.cost's, kept across rebuilds
     std::unique_ptr<ai::AiWorld> m_ai = std::make_unique<ai::AiWorld>(1);
+    // A creature's clips by animation name (ai.anims), and the one playing now.
     struct CreatureClips { std::unordered_map<std::string, int> byAnim; std::string playing; };
     std::unordered_map<uint32_t, CreatureClips> m_creatureClips; // ai.anims, by model instance
     std::unordered_map<uint32_t, float> m_creatureFacing;        // modelForward's yaw (radians), by model instance
@@ -832,6 +881,7 @@ private:
     std::string m_directorOwner;
     Camera m_shownCamera;
     bool m_cameraShown = false, m_cameraDone = false;
+    // The camera shown last frame: the cutscene shot while one runs, else the game's camera.
     const Camera& shownCamera() const;
     ScriptLights m_lights; // light.*: lamps scripts placed (kke/ScriptLights.h)
     WorldButtons m_worldButtons;              // button.*
@@ -844,6 +894,7 @@ private:
     std::string m_buttonPlain;                // the same as plain text ("E  Start target practice")
     std::string m_buttonCoveredBy;            // the panel over it now, logged once (task 166c)
     void drawButtonOverPanels();              // the prompt again over a developer panel that covers it (task 166b)
+    // Finds the button.* in reach of the player, shows its prompt, and runs it on a press of its action; shows the sign.* signs.
     void updateButtons();
     // interact.add (task 208): things a script made usable, in the shared
     // InteractionModule; a model's ones follow it (ScriptInteractions.cpp).
@@ -855,8 +906,10 @@ private:
         float grow = 0.0f;               // m added round the model's box
     };
     std::vector<ScriptThing> m_scriptThings;
+    // Keeps interact.add things that follow a model where that model is.
     void updateThings();
     void releaseThings(const std::string* source); // null: every script's
+    // A portal.* light portal and the script that placed it.
     struct Portal { int id; std::string source; };
     std::vector<Portal> m_portals; // portal.*: light portals scripts placed (ENG-F17)
     int m_nextPortal = 1;
@@ -895,6 +948,7 @@ private:
     std::unique_ptr<ParticleLibrary> m_fxLibrary;
     ScriptFx m_fx; // which script started which emitter
     glm::vec3 m_fxWind{0.0f};
+    // The shared particle library for fx.* (made on first use, colliding with the physics world when there is one).
     ParticleLibrary& fxLibrary();
     int m_nextId = 1;
     AssetCatalog m_catalog;
@@ -906,8 +960,11 @@ private:
     };
     std::future<CatalogScan> m_catalogJob;
     std::thread::id m_mainThread;
+    // Starts scanning the open project's asset packs on a worker thread (once).
     void startCatalogScan();
+    // Waits for that scan, keeps its catalog and logs its notes.
     void takeCatalogScan();
+    // A net.send message waiting for the NetMessage hook: its name, encoded data and sender.
     struct NetMessage { std::string name, data; int from; };
     std::vector<NetMessage> m_netInbox;
     bool m_authority = true;

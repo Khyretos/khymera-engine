@@ -71,7 +71,7 @@ class SettingsModule;
 class GameShellModule : public Module {
     struct Row;
 
-// The pages of the menu: title, modes, pause, settings, controls and so on.
+// The pages of the menu: none (closed), title, modes, pause, settings, controls and mods.
 public:
     enum class Page : uint8_t { None, Title, Modes, Pause, Settings, Controls, Mods };
 
@@ -98,7 +98,9 @@ public:
 
     private:
         friend class GameShellModule;
+        // Rows that add to `owner`'s game rows (made by the shell only).
         explicit Rows(GameShellModule& owner) : m_owner(owner) {}
+        // Adds `row` to the owner's game rows and remembers it as one of these.
         Rows& add(Row row);
         GameShellModule& m_owner;
         std::vector<size_t> m_rows; // indices into the owner's game rows
@@ -289,10 +291,13 @@ public:
     // turns it into glyphs); Touch gives plain words, because pad chips ("Up choose, Left
     // change") mean nothing to a finger and a touch screen draws {ui.*} as tappable buttons.
     enum class HintDevice : uint8_t { Touch, Keyboard, Controller };
+    // The bottom line's text for `device`: on the bindings table or not, a settings page or not, with Back or not.
     static std::string menuHintText(HintDevice device, bool bindings, bool settingsPage, bool canGoBack);
 
 private:
+    // One line of a menu page: what kind it is, its words, where its value lives, and its elements on the page.
     struct Row {
+        // Heading, text and note rows only show; sliders, choices, toggles, buttons and bindings take the focus.
         enum class Kind : uint8_t { Heading, Text, Note, SliderF, SliderI, Choice, Toggle, Button, Binding } kind = Kind::Button;
         std::string label;
         std::string hint; // shown under the menu while the row has the focus
@@ -322,8 +327,10 @@ private:
         ui::Element fill = nullptr;
         std::string shown;
         float shownFill = -1.0f;
+        // True when the row can take the focus: not a heading, text or note, and not locked.
         bool focusable() const { return kind >= Kind::SliderF && locked.empty(); }
     };
+    // A settings section the game added: its title, the tab it is on, and its rows.
     struct Section {
         std::string title;
         SettingsTab tab = SettingsTab::Game;
@@ -331,53 +338,97 @@ private:
     };
     // A catalog or game setting's row: its value through accessors on the settings.
     void addSettingRow(const SettingInfo& info, EngineSettings& s, const std::string& vulkanOnly);
+    // Adds the rows of settings tab `tab`: the catalog's settings, the game's own, then its sections (Vulkan-only ones greyed on GL).
     void addSettingsTab(SettingsTab tab, EngineSettings& s);
+    // True when tab `tab` has anything to show (empty tabs are skipped).
     bool tabHasRows(SettingsTab tab) const;
+    // The next (+1) or previous (-1) settings tab; on the bindings table, keyboard and mouse or controller.
     void switchTab(int direction);
+    // A setting changed: apply it, and for a display change start the 15 s keep-or-go-back question.
     void settingChanged(const std::string& key, bool display);
+    // Answers that question: keep the new display settings, or put the old ones back.
     void confirmDisplay(bool keep);
+    // The settings-catalog entry for one of the game's own settings.
     SettingInfo gameSettingInfo(const GameSetting& g);
+    // The game's own setting with this key, or null.
     const GameSetting* findGameSetting(const std::string& key) const;
+    // Reads the game's own settings' values from `s` (their defaults when missing).
     void loadGameValues(const EngineSettings& s);
+    // The mouse moved over `target`: its row takes the focus.
     void onHover(ui::Element target);
+    // The settings page's tab bar, with the keys or buttons that switch tabs.
     std::string tabsRml() const;
     friend class Rows;
 
+    // Opens `page` (None closes the menu), freezing the game and turning game input off while it is open.
     void setPage(Page page);
+    // Makes the shown page's rows and document again.
     void buildPage();
+    // Updates the shown page: rows that came or went, values, the hint line, the layout when the window changed.
     void refresh();
+    // Reads the menu's keys and buttons for this frame (up/down, left/right, accept, back, tabs) with key repeat.
     void input(float dt);
+    // Moves the focus to the next (+1) or previous (-1) row that can take it, wrapping round.
     void move(int direction);
+    // Steps the focused row's value: a slider by its step, a choice to the next option, a toggle flips.
     void change(int direction);
+    // Presses the focused row: flips a toggle, runs a button, starts a binding capture.
     void press();
+    // Back: ends a capture, saves changed settings, and goes to the page before (or closes the menu).
     void back();
+    // A mouse press (`down`) or click on `target`: rows, tabs, arrows, the display question, slider drags.
     void onClick(ui::Element target, float mouseX, bool down);
+    // Sets slider row `row` from where the mouse is along its bar.
     void setSliderFromMouse(size_t row, float mouseX);
+    // True when the row shows now (its showIf says so, and a live text row has words).
     bool rowVisible(const Row& r) const;
+    // Adds a row to the shown page.
     void addRow(Row row);
+    // Adds the game rows at `indices` in `source` to the shown page.
     void addGameRows(const std::vector<Row>& source, const std::vector<size_t>& indices);
+    // Waits for the next key or button to bind to `action`.
     void startCapture(const std::string& action);
+    // Binds `source` to the waiting action for every player (null: cancelled).
     void finishCapture(const InputSource* source);
+    // Hands an input event to the capture: Esc cancels, else a key or button of the shown device binds.
     void captureEvent(const InputEvent& e);
+    // Turns the players' "game" input context on or off (off: nothing stays held while the menu is up).
     void setGameInput(bool enabled);
+    // Defines the shell.pause action so a game's hints can show its button.
     void definePauseAction();
+    // Pauses or resumes the Application for the menu (never undoing someone else's pause).
     void setFrozen(bool frozen);
+    // Loads settings.json and applies it (unless SettingsModule already did).
     void loadSettings();
+    // What `action` is bound to on the shown device, as prompt text.
     std::string bindingText(const std::string& action) const;
+    // The same for device class `cls`.
     std::string bindingText(const std::string& action, DeviceClass cls) const;
+    // True when the settings or controls page should be laid out full screen (wideMenu for this window).
     bool wantWide();
     // The full-screen layout's right pane (GameShellDetail.cpp).
     std::string detailRml() const;
+    // The right pane's controller picture with `action`'s buttons lit (and the list of what each does).
     std::string controllerMapRml(const std::string& action, bool list = true) const;
+    // The right pane's keyboard and mouse picture with `action`'s keys lit (and the list).
     std::string keyboardMapRml(const std::string& action, bool list = true) const;
+    // The bindings table's cell: binding `slot` of `action` on `cls`, or a dash.
     std::string slotText(const std::string& action, DeviceClass cls, int slot) const;
+    // True on the full-screen controls page: the bindings table.
     bool bindingsView() const { return m_wide && m_page == Page::Controls; }
+    // The bindings table's title and its keyboard / controller tabs.
     std::string bindingsHeadRml() const;
+    // A picture of the touch controls as laid out on a phone held sideways.
     std::string touchPreviewRml() const;
+    // Adds the TOUCH SCREEN rows to the controls page (edit the layout and its settings).
     void addTouchRows();
+    // Prompt text ({key:Q}, {ui.accept}) turned into glyphs.
     std::string prompts(const std::string& text) const;
+    // The device the controls page shows: keyboard and mouse, or controller.
     DeviceClass deviceClass() const;
+    // On the title page, offline: looks for friends hosting this game (LAN search) every few seconds.
     void findFriends(float dt);
+    // Hides the menu and opens the touch layout editor over the frozen game.
     void startTouchEdit();
 
     Application* m_app = nullptr;
@@ -400,6 +451,7 @@ private:
     SettingsTab m_settingsTab = SettingsTab::Display;
     std::vector<std::unique_ptr<int>> m_choiceIndex; // the shown index of each choice row on the page
     std::vector<GameSetting> m_gameSettings;
+    // Where a game setting's value lives while the menu edits it (one of b, f or i by its type).
     struct CustomValue { bool b = false; float f = 0.0f; int i = 0; };
     std::map<std::string, std::unique_ptr<CustomValue>> m_customValues;
     float m_confirmLeft = -1.0f;  // seconds until a display change goes back, or < 0
