@@ -246,3 +246,23 @@ TEST(StressSolver, DISABLED_PrintsTheTimeOfABigSolve) {
     std::printf("StressSolver big solve: %zu bonds, %d iterations, best of 7 %.2f ms = %.3f ms an iteration, forces hash %llx\n", s.bonds.size(), iterations, best,
                 best / iterations, static_cast<unsigned long long>(hash));
 }
+
+// Bond::stiffness (task 27): a block held up by two posts of the same size carries half on each; make one twenty
+// times stiffer (a steel column beside brick) and it takes nearly all of it.
+TEST(StressSolver, AStifferJointTakesMoreOfTheLoad) {
+    for (const float stiff : { 1.0f, 20.0f }) {
+        kke::StressSolver s;
+        s.nodes.push_back({ glm::vec3(-1.0f, 0.0f, 0.0f), 0.0f, 1.0f, true });
+        s.nodes.push_back({ glm::vec3(1.0f, 0.0f, 0.0f), 0.0f, 1.0f, true });
+        s.nodes.push_back({ glm::vec3(0.0f, 1.0f, 0.0f), 1000.0f, 1.0f, false });
+        s.bonds.push_back(bond(0, 2, glm::vec3(-1.0f, 0.5f, 0.0f), glm::vec3(0, 1, 0), 0.25f));
+        s.bonds.push_back(bond(1, 2, glm::vec3(1.0f, 0.5f, 0.0f), glm::vec3(0, 1, 0), 0.25f));
+        s.bonds[0].stiffness = stiff;
+        s.prepare();
+        ASSERT_TRUE(s.solve(200).converged);
+        const float left = glm::dot(s.bonds[0].force, glm::vec3(0, 1, 0)), right = glm::dot(s.bonds[1].force, glm::vec3(0, 1, 0));
+        EXPECT_NEAR(left + right, 1000.0f * kG, 1000.0f * kG * 0.02f) << "all of it is carried";
+        if (stiff == 1.0f) EXPECT_NEAR(left, right, 1000.0f * kG * 0.02f);
+        else EXPECT_GT(left, 4.0f * right) << "the stiff one carries most";
+    }
+}

@@ -212,12 +212,23 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         JointType type = JointType::Ball;
         BodyId a = kNoBody, b = kNoBody;
         glm::vec3 localA{0.0f}, localB{0.0f}; // Spring ends, in each body's space (world point for kNoBody)
+        bool apart = false;                    // JointDesc::collide false: listed in `passThrough`
     };
     std::unordered_map<JointId, Joint> joints;
     JointId nextJoint = 1;
+    // Pairs of bodies a joint lets pass through each other (JointDesc::collide), as min << 32 | max, with how many
+    // joints say so. Changed only between steps; the workers only read it (OnContactValidate).
+    std::unordered_map<uint64_t, uint32_t> passThrough;
+    static uint64_t pairKey(BodyId a, BodyId b) { return (uint64_t(std::min(a, b)) << 32) | uint64_t(std::max(a, b)); }
+    void forgetApart(const Joint& j) {
+        if (!j.apart) return;
+        auto it = passThrough.find(pairKey(j.a, j.b));
+        if (it != passThrough.end() && --it->second == 0) passThrough.erase(it);
+    }
     void removeJointsOf(BodyId body) {
         for (auto it = joints.begin(); it != joints.end();) {
             if (it->second.a == body || it->second.b == body) {
+                forgetApart(it->second);
                 system.RemoveConstraint(it->second.c);
                 it = joints.erase(it);
             } else {
@@ -275,6 +286,12 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     JPH::BodyInterface& bodies() { return system.GetBodyInterface(); }
     const JPH::BodyInterface& bodies() const { return system.GetBodyInterface(); }
 
+    // Called from worker threads during step(): two bodies a joint lets pass through each other don't touch.
+    JPH::ValidateResult OnContactValidate(const JPH::Body& b1, const JPH::Body& b2, JPH::RVec3Arg, const JPH::CollideShapeResult&) override {
+        if (!passThrough.empty() && passThrough.count(pairKey(b1.GetID().GetIndexAndSequenceNumber(), b2.GetID().GetIndexAndSequenceNumber())))
+            return JPH::ValidateResult::RejectAllContactsForThisBodyPair;
+        return JPH::ValidateResult::AcceptAllContactsForThisBodyPair;
+    }
     // Called from worker threads during step().
     void OnContactAdded(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold, JPH::ContactSettings&) override {
         JPH::RVec3 p = manifold.GetWorldSpaceContactPointOn1(0);
@@ -1147,6 +1164,10 @@ RigidWorld::JointId JoltWorld::addJoint(const JointDesc& d) {
     auto local = [&](BodyId body, const glm::vec3& p) { return body == kNoBody ? p : glm::vec3(glm::inverse(transform(body)) * glm::vec4(p, 1.0f)); };
     j.localA = local(d.a, d.anchor);
     j.localB = local(d.b, d.type == JointType::Spring ? d.anchorB : d.anchor);
+    if (!d.collide && d.a != kNoBody && d.b != kNoBody) {
+        j.apart = true;
+        ++m->passThrough[Impl::pairKey(d.a, d.b)];
+    }
     m->system.AddConstraint(c);
     m->bodies().ActivateConstraint(c);
     const JointId id = m->nextJoint++;
@@ -1158,6 +1179,7 @@ void JoltWorld::removeJoint(JointId id) {
     auto it = m->joints.find(id);
     if (it == m->joints.end()) return;
     m->bodies().ActivateConstraint(it->second.c); // what it held may now fall
+    m->forgetApart(it->second);
     m->system.RemoveConstraint(it->second.c);
     m->joints.erase(it);
 }

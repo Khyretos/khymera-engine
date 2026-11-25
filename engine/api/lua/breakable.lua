@@ -119,7 +119,7 @@ function breakable.stress(id) end
 --- falls. Stone next to steel holds on harder (grip), so a wall blown out of its frame leaves stone
 --- stuck to it. The standing part is fixed in the world. Rigid kind only (games without FEMFX), and
 --- local: not sent to other players yet (docs/BREAKABLES.md "Weight and supports").
----@param opts {pos?: Vec, parts: table, ground?: boolean, arm?: number, sturdiness?: number, grip?: number, cell?: number, exact?: boolean, fracture?: boolean} The structure
+---@param opts {pos?: Vec, parts: table, ground?: boolean, arm?: number, sturdiness?: number, grip?: number, cell?: number, exact?: boolean, bend?: boolean, fracture?: boolean} The structure
 ---@return Handle|nil id The breakable's id
 ---@return string|nil reason When the physics world is full
 function breakable.structure(opts) end

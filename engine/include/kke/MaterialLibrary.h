@@ -77,6 +77,10 @@ struct MaterialInfo {
     /// J: a blow at least this hard folds a plate of it along a line through the hit (a crease, kke::Dents::fold)
     /// instead of only denting it. 0 = it doesn't fold (cloth, Kevlar).
     float crease = 0.0f;
+    /// N s per m^2 of bond: in a structure (a steel frame), a hit this hard bends a beam of it where it lands instead
+    /// of breaking it: the beam kinks there and holds, and gives only once bent far (RigidBreakables::Options::bendGive).
+    /// Steel 15000, aluminium 4000. 0 = it doesn't bend (it breaks, or never gives).
+    float bendStrength = 0.0f;
     /// Per-cell strength: each fracture cell is up to this share stronger or weaker than the rest (0..0.9), so a
     /// wall gives at its weak spots first instead of all at once.
     float cellSpread = 0.0f;

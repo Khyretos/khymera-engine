@@ -12,7 +12,7 @@ functions:
   doc: |
     The fields: id, label, about, sign (the short text the destruction demo shows), density,
     compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,
-    grain, dent, stretch, crease, color, metallic, roughness, sound, particles and indestructible.
+    grain, dent, stretch, crease, bend_strength, color, metallic, roughness, sound, particles and indestructible.
   params:
   - {name: id, type: string, doc: "The material, such as \"brick\""}
   returns:

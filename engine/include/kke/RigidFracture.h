@@ -79,6 +79,11 @@ struct RigidFracture {
         // Laminated glass (BreakStyle::Crack): broken pieces stay hung together on the plastic film between its two
         // sheets (RigidBreakables joins them where they broke), so the sheet cracks and sags but holds.
         bool laminated = false;
+        // Steel (MaterialInfo::bendStrength, task 27): a bond of it that "breaks" bends instead. Its health starts at
+        // this (N s per m^2), and where it runs out between two pieces of it RigidBreakables joins their bodies with a
+        // hinge that resists like the bent beam would (Options::bendSection), so the beam kinks and sags but holds
+        // until bent past Options::bendGive. 0 = it breaks as usual.
+        float bend = 0.0f;
     };
     std::vector<Material> materials;
     std::vector<Chunk> chunks;
@@ -138,7 +143,8 @@ bool structureMaterial(const MaterialInfo& material, RigidFracture::Material& ou
 // object space and must touch face to face (not overlap); every two
 // pieces of touching boxes are bonded where their faces meet. A box with
 // `chunk` > 0 is cut into Voronoi pieces about that wide (a stone wall
-// that chips), otherwise it is one piece (a steel beam).
+// that chips), or, of a bending material (steel), into slices that long
+// across its length (places it bends); otherwise it is one piece.
 struct StructurePart {
     glm::vec3 centre{0.0f};
     glm::vec3 size{1.0f};
@@ -163,6 +169,11 @@ struct StructureOptions {
     // Off: the box is voxelized at `cell` and the voxels are cut (stepped
     // crack faces, hulls that overlap a little).
     bool exact = false;
+    // Steel bends (task 27): parts of a bending material (MaterialInfo::bendStrength, steel and aluminium) are cut in
+    // slices `chunk` long and bonded to each other by their bend strength, so a big hit kinks a beam where it lands
+    // (RigidBreakables makes the hinge). Off (the default, as before task 27): their bonds hold whatever hits them.
+    // On for a building whose steel should give: the destruction demo's frame buildings, Lua { bend = true }.
+    bool bend = false;
 };
 // Builds a structure of parts held together by bonds.
 RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector<RigidFracture::Material> materials, const StructureOptions& options = {});

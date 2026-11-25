@@ -378,6 +378,9 @@ public:
         // limits; 1-5 Hz soft to firm, damping 0 (bounces) to 1 (settles).
         float frequency = 0.0f, damping = 0.0f;
         float friction = 0.0f;             // Hinge N*m / Slider N: resists turning or sliding
+        // False: the two bodies pass through each other while it holds (pieces of one bent beam, whose faces touch
+        // at the joint). Only between two bodies, not a body and the world.
+        bool collide = true;
     };
     // 0 if invalid: unknown bodies, both kNoBody, or a zero axis.
     JointId addJoint(const JointDesc& desc);

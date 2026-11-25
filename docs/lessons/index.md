@@ -214,7 +214,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (22)
+### destruction (23)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -238,6 +238,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Breakable objects as pieces held by bonds](destruction/bonds-on-a-rigid-engine.md) | technique | F34 | Breakables built as pre-fractured pieces held together by bonds on the rigid physics engine. |
 | [Cut a convex piece with planes, not voxels](destruction/cut-convex-pieces-with-planes.md) | technique | earlier | Voxel cutting cost about 25 ms a piece and made crumbs 30% too big. |
 | [A hammer cracks the real pieces, deeper on the same spot, and breaks out once through](destruction/hammer-cracks-for-real.md) | technique | 218, 224, 225 | The sledgehammer's cracks were a decal (a crack picture) on a wall that did not change until the 5th hit burst it. |
+| [Steel bends where it is hit, stays bent, and gives only when bent far](destruction/steel-bends-at-one-place-and-stays-bent.md) | technique | 27 | Steel beams and columns kink where a big blow lands, hold their own weight bent, and come apart only after being bent past about 55 degrees. |
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
@@ -289,7 +290,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (45)
+### world (46)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -305,6 +306,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A room's clutter model is scaled to its 0.5 m cell when it is bigger than its rule](world/clutter-fits-its-cell.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): 'furniture size: SM_Prop_Plant_02 is 0.72 x 0.71 m, its rule says 0.45 x 0.45' (the one of 30 still off). |
 | [From above a town is its roofs, so each district gets its own roof colour](world/district-roofs-read-from-above.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): the overview with and without the district kits (KKE_TOWN_DISTRICT_KITS=0) still barely differed. |
 | [Give each district its own paints, and put flats on the office towers](world/districts-read-from-above-and-house-people.md) | fix | 156j | PC batch 22 (156i): the overview with and without the district kits looked the same (the kits differ in detail, not at a distance), and the office row housed nobody: 942 households against 1262. |
+| [A mission dungeon's side rooms count as forks in its stats](world/dungeon-side-rooms-are-forks.md) | fix | 172 | Hard grammar dungeons (kke gen dungeon --tier hard --mission grammar) showed side rooms on the map but their stats said forks 0. |
 | [Plan furniture at its model's own size, measured before the plans are drawn](world/furniture-plans-take-the-models-own-size.md) | fix | 156j | PC batch 22: eight town furniture models were off their rules by more than 12 cm (POLYGON Office's Desk_02 is a 1.96 x 1.96 m corner desk against a 1.40 x 0.70 rule, Desk_01 1.96 x 0.88, the cabinets fit only turned, the plant, water cooler, drawers and Town's Plant_02). Rug_01, fitted by one even scale, left its 1.8 x 1.2 m spot short at 1.45 x 1.20. |
 | [A generated town dresses its kit in C++, from one shared dresser](world/generated-towns-dress-their-kit-in-cpp.md) | fix | 165b | The worlds demo's city scene drew its buildings as coloured boxes and hit the per-script limit (this script already has 2000 models) 814 times in the 4 x 4 block town. |
 | [Draw a pack's glass see-through instead of leaving it out](world/glass-is-drawn-see-through.md) | fix | 156j | The town's kit pieces dropped their glass parts (models draw no see-through glass), so the office lobbies and the top floors' glass sides read as empty air with frames floating in it (PC batch 22, 156i); every window was an open hole. |

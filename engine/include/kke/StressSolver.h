@@ -55,6 +55,9 @@ public:
         glm::vec3 centre{0.0f};       // where they're joined
         glm::vec3 normal{0.0f, 1.0f, 0.0f}; // unit, from a towards b
         float area = 0.0f;            // m^2 joined
+        // x how stiff it is for its area: stiffer joints take more of the load. Slices of one steel member are joined
+        // stiffer (RigidBreakables), so a sliced column carries what it did whole, not its brick infill.
+        float stiffness = 1.0f;
         StressLimits limits;
         // Solved: the force and torque a exerts on b (N, N m; b exerts the
         // opposite on a), about the bond centre (and the next solve's start

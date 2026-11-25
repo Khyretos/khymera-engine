@@ -877,3 +877,85 @@ TEST(Structure, MeshesAreOnlyNewWhenSomethingChanged) {
     EXPECT_TRUE(sb.appendMeshes(v2, i2, g, gi)) << "cleared: the empty lists are new too";
     EXPECT_TRUE(v2.empty());
 }
+
+namespace {
+
+// A steel beam sticking out 3 m from a steel post held by the ground (task 27): cut into pieces along it so it can
+// bend between them.
+kke::RigidFracture cantilever(std::vector<uint32_t>& beam) {
+    std::vector<kke::StructurePart> parts;
+    kke::StructurePart post;
+    post.size = glm::vec3(0.3f, 2.0f, 0.3f);
+    post.centre = glm::vec3(0.0f, 1.0f, 0.0f);
+    post.anchor = true;
+    parts.push_back(post);
+    kke::StructurePart b;
+    b.size = glm::vec3(3.0f, 0.25f, 0.25f);
+    b.centre = glm::vec3(1.65f, 1.85f, 0.0f);
+    b.chunk = 0.25f; // pieces about as long as the beam is thick: places to bend every 25 cm or so
+    b.seed = 5;
+    parts.push_back(b);
+    kke::StructureOptions so;
+    so.maxPiecesPerPart = 24;
+    so.bend = true;
+    kke::RigidFracture f = kke::makeStructure(parts, { mat("steel") }, so);
+    for (uint32_t c = 0; c < f.chunks.size(); ++c)
+        if (f.chunks[c].centre.x > 0.3f) beam.push_back(c);
+    return f;
+}
+
+// Where the beam's far end is now (the piece furthest out).
+glm::vec3 tipOf(const kke::RigidBreakables& br, kke::RigidBreakables::ObjectId id, const std::vector<uint32_t>& beam) {
+    uint32_t far = beam.front();
+    for (uint32_t c : beam)
+        if (br.fracture(id)->chunks[c].centre.x > br.fracture(id)->chunks[far].centre.x) far = c;
+    return glm::vec3(br.chunkTransform(id, far) * glm::vec4(br.fracture(id)->chunks[far].centre, 1.0f));
+}
+
+} // namespace
+
+TEST(Structure, SteelBendsWhereItIsHitAndHoldsThenGivesWhenBentFar) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidBreakables br(w);
+    std::vector<uint32_t> beam;
+    kke::RigidFracture f = cantilever(beam);
+    ASSERT_GT(beam.size(), 3u) << "the beam is in pieces it can bend between";
+    const auto id = br.add(std::move(f), glm::vec3(0.0f), glm::quat(1, 0, 0, 0), structural());
+    run(w, br, 120);
+    const glm::vec3 rest = tipOf(br, id, beam);
+    EXPECT_NEAR(rest.y, 1.85f, 0.02f) << "it carries its own weight, straight";
+    EXPECT_EQ(br.bends(id).holding, 0u);
+
+    // A light blow (a bat) does nothing to steel.
+    br.strike(id, glm::vec3(1.0f, 1.85f, 0.0f), glm::vec3(0.0f, -50.0f, 0.0f), 0.3f);
+    run(w, br, 60);
+    EXPECT_EQ(br.bends(id).holding, 0u);
+    EXPECT_NEAR(tipOf(br, id, beam).y, 1.85f, 0.02f);
+
+    // A big one (a wrecking ball) down on it near the post: it bends there, and the beam holds on, kinked.
+    br.strike(id, glm::vec3(0.6f, 1.85f, 0.0f), glm::vec3(0.0f, -10000.0f, 0.0f), 0.3f);
+    run(w, br, 180);
+    const kke::RigidBreakables::Bends bent = br.bends(id);
+    EXPECT_GT(bent.holding, 0u) << "bent, not broken";
+    EXPECT_EQ(bent.gave, 0u);
+    const glm::vec3 kinked = tipOf(br, id, beam);
+    run(w, br, 120);
+    EXPECT_NEAR(tipOf(br, id, beam).y, kinked.y, 0.02f) << "and stays bent: it does not spring back or flap";
+    EXPECT_LT(kinked.y, rest.y - 0.1f) << "the end sags: it is bent";
+    EXPECT_GT(kinked.y, 0.6f) << "but it still sticks out, held at the bend";
+    EXPECT_GT(bent.most, 3.0f);
+    EXPECT_LT(bent.most, 55.0f);
+    std::printf("[ steel   ] bent %.1f deg at %zu place(s); the end went from %.2f m to %.2f m up\n", double(bent.most), bent.holding,
+                double(rest.y), double(kinked.y));
+
+    // Hit again and again: it bends further until it gives, and the end comes down.
+    for (int i = 0; i < 12 && br.bends(id).gave == 0; ++i) {
+        br.strike(id, glm::vec3(1.5f, tipOf(br, id, beam).y * 0.5f + 0.9f, 0.0f), glm::vec3(0.0f, -15000.0f, 0.0f), 0.4f);
+        run(w, br, 60);
+    }
+    EXPECT_GT(br.bends(id).gave, 0u) << "bent past bendGive, it gave";
+    run(w, br, 180);
+    EXPECT_LT(tipOf(br, id, beam).y, 0.5f) << "and the end lies on the ground";
+}
+

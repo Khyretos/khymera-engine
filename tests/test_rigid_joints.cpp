@@ -164,3 +164,36 @@ TEST(RigidJoints, RefusesNonsenseAndGoesWithItsBody) {
     EXPECT_EQ(w.jointCount(), 0u);
     run(w, 0.1f); // and stepping after is fine
 }
+
+// JointDesc::collide false: two boxes overlapping where they are joined pass through each other (pieces of one bent
+// steel beam, task 27); with it true they push apart, and once the joint goes they push apart again.
+TEST(RigidJoints, BodiesJoinedWithCollideOffPassThroughEachOther) {
+    for (bool collide : { true, false }) {
+        W::Settings s = single();
+        s.gravity = glm::vec3(0.0f);
+        W w(s);
+        W::BodyDesc d;
+        d.halfExtents = glm::vec3(0.25f);
+        d.position = glm::vec3(0.0f, 5.0f, 0.0f);
+        const W::BodyId a = w.add(d);
+        d.position = glm::vec3(0.3f, 5.0f, 0.0f); // 0.2 m into a
+        const W::BodyId b = w.add(d);
+        W::JointDesc j;
+        j.type = W::JointType::Slider;
+        j.a = a;
+        j.b = b;
+        j.axis = glm::vec3(1, 0, 0);
+        j.collide = collide;
+        const W::JointId id = w.addJoint(j);
+        ASSERT_NE(id, 0u);
+        run(w, 1.0f);
+        const float apart = w.position(b).x - w.position(a).x;
+        if (collide) EXPECT_GT(apart, 0.45f) << "touching, they pushed apart along the slider";
+        else {
+            EXPECT_NEAR(apart, 0.3f, 0.02f) << "they let each other be";
+            w.removeJoint(id);
+            run(w, 1.0f);
+            EXPECT_GT(w.position(b).x - w.position(a).x, 0.45f) << "the joint gone, they touch again";
+        }
+    }
+}

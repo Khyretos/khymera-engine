@@ -89,6 +89,7 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("dent", m.dent);
     number("stretch", m.stretch);
     number("crease", m.crease);
+    number("bend_strength", m.bendStrength);
     ScriptVM::pushVec3(L, m.color);
     lua_setfield(L, -2, "color");
     number("metallic", m.metallic);
@@ -405,6 +406,8 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         so.maxPiecesPerPart = 64;
         // exact: pieces cut along the Voronoi planes themselves (task 144), and wood's pieces come out long along its grain.
         so.exact = ScriptVM::fieldBool(L, 1, "exact", false);
+        // bend: steel parts with a chunk bend where a big hit lands instead of holding (task 27, StructureOptions::bend).
+        so.bend = ScriptVM::fieldBool(L, 1, "bend", false);
         RigidBreakables::Options ro;
         ro.structural = true;
         // fracture: a hard hit or blast cuts the pieces round it by the material (splinters in wood, shards in glass).

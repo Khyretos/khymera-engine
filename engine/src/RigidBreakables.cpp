@@ -8,6 +8,7 @@
 #include <cmath>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <utility>
 
 namespace kke {
@@ -111,6 +112,10 @@ void RigidBreakables::buildStress(Object& o, const glm::quat& rotation) {
         lim.tension *= o.strengthScale;
         lim.shear *= o.strengthScale;
         sb.limits = lim;
+        // Two slices of a bending member (steel, Structure.cpp sliceBending) join as stiffly as the member was whole:
+        // left as soft as any face that size, the columns gave their load to the brick between them, which broke
+        // (Demolition.AnExactBuildingStands..., ~100 bonds).
+        sb.stiffness = ma && mb && ma->bend > 0.0f && mb->bend > 0.0f ? 20.0f : 1.0f;
         sb.broken = b.broken();
     }
     // Object space: the fixed part never turns, so gravity is turned into it once.
@@ -256,6 +261,166 @@ void RigidBreakables::hangLaminated(Object& o, size_t firstNew) {
     }
 }
 
+// Bending steel (RigidFracture::Material::bend, task 27). Where bonds between two pieces of a bending material are used
+// up (a big hit, or more weight than they carry) and the pieces now lie in different bodies, the bodies are joined
+// there by one hinge per pair: it resists turning with the moment the beam carries before it yields
+// (Options::bendSection), so the beam kinks where it was hit, sags under what it holds and stays one beam. Its axis is
+// across the beam and across the push that bent it (the weight's, down, when nothing pushed). A hinge is made afresh
+// when one of its bodies splits again, carrying on from how far it was bent; checkHinges lets it give past bendGive.
+void RigidBreakables::bendHinges(Object& o, size_t firstNew, const glm::vec3& push) {
+    RigidFracture& f = o.fracture;
+    // Hinges whose body is gone (it split): remember how far their bonds were bent.
+    for (auto it = o.hinges.begin(); it != o.hinges.end();) {
+        if (m_world.hasJoint(it->joint)) {
+            ++it;
+            continue;
+        }
+        for (uint32_t k : it->bonds) o.bentBefore[k] = it->before + std::abs(it->last);
+        it = o.hinges.erase(it);
+    }
+    if (f.materials.empty() || firstNew >= o.bodies.size() || !m_world.supports(RigidWorld::Feature::Joints)) return;
+    auto bendOf = [&](uint32_t c) {
+        const uint8_t m = f.chunks[c].material;
+        return m < f.materials.size() ? f.materials[m].bend : 0.0f;
+    };
+    struct Pair {
+        std::vector<uint32_t> bonds;
+        glm::vec3 centre{0.0f}, normal{0.0f};
+        float area = 0.0f, tension = 0.0f;
+    };
+    std::map<std::pair<size_t, size_t>, Pair> pairs;
+    for (size_t bi = firstNew; bi < o.bodies.size(); ++bi)
+        for (uint32_t c : o.bodies[bi].chunks) {
+            if (!(bendOf(c) > 0.0f)) continue;
+            for (uint32_t k : f.bondsOfChunk[c]) {
+                const RigidFracture::Bond& bond = f.bonds[k];
+                const uint32_t other = bond.a == c ? bond.b : bond.a;
+                if (!bond.broken() || !(bendOf(other) > 0.0f) || o.bodyOfChunk[other] < 0) continue;
+                if (std::find(o.gaveBonds.begin(), o.gaveBonds.end(), k) != o.gaveBonds.end()) continue;
+                const size_t bj = size_t(o.bodyOfChunk[other]);
+                if (bj == bi || (bj >= firstNew && bj < bi)) continue; // the same body, or that pair was done from the other side
+                if (o.bodies[bi].fixed && o.bodies[bj].fixed) continue;
+                Pair& p = pairs[{ bi, bj }];
+                const float a = std::max(bond.area, 1e-6f);
+                glm::vec3 n = bond.normal;
+                if (!(glm::dot(n, n) > 1e-12f)) n = f.chunks[other].centre - f.chunks[c].centre;
+                if (bond.a != c) n = -n; // from this body's piece towards the other's
+                p.bonds.push_back(k);
+                p.centre += bond.centre * a;
+                p.normal += glm::normalize(n) * a;
+                p.area += a;
+                p.tension = std::max(p.tension, f.materials[f.chunks[c].material].limits.tension);
+            }
+        }
+    // One hinge between any two parts of the beam, never a ring of them: pieces joined round a loop by hinges about
+    // different axes lock against each other and the solver shook the whole beam (cloud test, irregular pieces). The
+    // widest joins go first; every fixed piece counts as one (the ground).
+    const size_t ground = o.bodies.size();
+    std::vector<size_t> root(ground + 1);
+    for (size_t i = 0; i <= ground; ++i) root[i] = o.bodies[std::min(i, ground - 1)].fixed && i < ground ? ground : i;
+    auto find = [&](size_t i) {
+        while (root[i] != i) i = root[i] = root[root[i]];
+        return i;
+    };
+    auto join = [&](size_t i, size_t j) {
+        i = find(i);
+        j = find(j);
+        if (i == j) return false;
+        root[i] = j;
+        return true;
+    };
+    auto indexOf = [&](RigidWorld::BodyId b) {
+        if (b == RigidWorld::kNoBody) return ground;
+        for (size_t i = 0; i < o.bodies.size(); ++i)
+            if (o.bodies[i].body == b) return i;
+        return ground;
+    };
+    for (const Object::Hinge& h : o.hinges) join(indexOf(h.a), indexOf(h.b));
+    std::vector<std::pair<size_t, size_t>> order;
+    for (const auto& [ij, p] : pairs) order.push_back(ij);
+    std::sort(order.begin(), order.end(), [&](const auto& x, const auto& y) { return pairs[x].area > pairs[y].area; });
+    const Options& op = o.options;
+    for (const auto& ij : order) {
+        Pair& p = pairs[ij];
+        const size_t bi = ij.first, bj = ij.second;
+        if (!join(bi, bj)) continue;
+        float before = 0.0f;
+        for (uint32_t k : p.bonds)
+            if (auto b = o.bentBefore.find(k); b != o.bentBefore.end()) before = std::max(before, b->second);
+        if (before >= op.bendGive) continue; // it gave already
+        const glm::mat4 toWorld = m_world.transform(o.bodies[bi].body);
+        const glm::vec3 centre = glm::vec3(toWorld * glm::vec4(p.centre / p.area, 1.0f));
+        const glm::vec3 along = glm::mat3(toWorld) * (glm::length(p.normal) > 1e-9f ? glm::normalize(p.normal) : glm::vec3(0.0f, 1.0f, 0.0f));
+        // Across the beam and across the push; the weight's push is down.
+        glm::vec3 axis(0.0f);
+        for (const glm::vec3& d : { push, glm::vec3(0.0f, -1.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f) }) {
+            if (!(glm::length(d) > 1e-6f)) continue;
+            axis = glm::cross(along, glm::normalize(d));
+            if (glm::length(axis) > 0.2f) break;
+        }
+        if (!(glm::length(axis) > 1e-6f)) continue;
+        const float side = std::sqrt(p.area);
+        // It turns about the face's edge on the side it is pushed to (a beam pushed down folds about its underside
+        // and opens at the top), so the two pieces swing apart instead of into each other.
+        const glm::vec3 across = glm::normalize(glm::cross(glm::normalize(axis), along));
+        const glm::vec3 pushed = glm::length(push) > 1e-6f ? push : glm::vec3(0.0f, -1.0f, 0.0f);
+        const glm::vec3 edge = centre + (glm::dot(across, pushed) >= 0.0f ? across : -across) * (0.5f * side);
+        RigidWorld::JointDesc d;
+        d.type = RigidWorld::JointType::Hinge;
+        // A fixed piece is a static body: joined to it (not to the world), so the two can pass through each other too.
+        d.a = o.bodies[bi].body;
+        d.b = o.bodies[bj].body;
+        d.anchor = edge;
+        d.axis = glm::normalize(axis);
+        d.limited = true;
+        d.collide = false; // their faces meet at the bend: touching there they shook the beam (cloud test)
+        // Bent steel stays bent: it turns only the way it was pushed, not back (a beam springing back through its own
+        // fold flapped up and down for seconds, cloud test). The angle is a's against b: a's far side goes with the push
+        // when a turns about the axis by the sign of (from the hinge to a) x push.
+        const glm::vec3 aCentre = glm::vec3(m_world.transform(o.bodies[bi].body) * glm::vec4(o.fracture.centreOf(o.bodies[bi].chunks), 1.0f));
+        const float way = glm::dot(glm::cross(aCentre - edge, pushed), d.axis) >= 0.0f ? 1.0f : -1.0f;
+        const float room = std::min(179.0f, op.bendGive - before + 10.0f);
+        d.min = way > 0.0f ? 0.0f : -room;
+        d.max = way > 0.0f ? room : 0.0f;
+        d.friction = p.tension * o.strengthScale * op.bendSection * side * side * side * 0.25f;
+        if (const RigidWorld::JointId j = m_world.addJoint(d)) o.hinges.push_back({ j, std::move(p.bonds), before, 0.0f, d.a, d.b });
+    }
+}
+
+void RigidBreakables::checkHinges(Object& o) {
+    for (auto it = o.hinges.begin(); it != o.hinges.end();) {
+        if (!m_world.hasJoint(it->joint)) {
+            // Its body went without a split (removed): what it held is gone too.
+            for (uint32_t k : it->bonds) o.bentBefore[k] = it->before + std::abs(it->last);
+            it = o.hinges.erase(it);
+            continue;
+        }
+        it->last = m_world.jointValue(it->joint);
+        if (it->before + std::abs(it->last) < o.options.bendGive) {
+            ++it;
+            continue;
+        }
+        // Bent too far: it gives, and the beam is in two.
+        m_world.removeJoint(it->joint);
+        o.gaveBonds.insert(o.gaveBonds.end(), it->bonds.begin(), it->bonds.end());
+        ++o.gave;
+        o.stressDirty = true;
+        it = o.hinges.erase(it);
+    }
+}
+
+RigidBreakables::Bends RigidBreakables::bends(ObjectId object) const {
+    Bends out;
+    auto it = m_objects.find(object);
+    if (it == m_objects.end()) return out;
+    const Object& o = it->second;
+    out.holding = o.hinges.size();
+    out.gave = o.gave;
+    for (const Object::Hinge& h : o.hinges) out.most = std::max(out.most, h.before + std::abs(h.last));
+    for (const auto& [k, deg] : o.bentBefore) out.most = std::max(out.most, std::min(deg, o.options.bendGive));
+    return out;
+}
+
 bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed) {
     const Piece old = o.bodies[index];
     burst(o, old.chunks);
@@ -273,11 +438,18 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
     m_world.remove(old.body);
     if (old.chunks.size() == 1 && !old.fixed && m_debris) --m_debris;
     o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(index));
-    // The group whose centre is nearest the hit took it: give it its share.
+    // The group whose centre is nearest the hit took it: give it its share. Steel (Material::bend) held by the world
+    // can't move, so the nearest part of it that can takes the push (a beam hit by its post bends away from the post,
+    // task 27); other materials keep the old way (what the hit knocked loose round a wall's foot stays put).
+    auto bends = [&](const std::vector<uint32_t>& group) {
+        const uint8_t mat = o.fracture.chunks[group.front()].material;
+        return mat < o.fracture.materials.size() && o.fracture.materials[mat].bend > 0.0f;
+    };
     size_t struck = 0;
     float best = 1e30f;
     for (size_t g = 0; g < groups.size(); ++g) {
-        const float d = glm::length(glm::vec3(toWorld * glm::vec4(o.fracture.centreOf(groups[g]), 1.0f)) - hitWorld);
+        const bool stuck = bends(groups[g]) && isFixed(o, groups[g]);
+        const float d = glm::length(glm::vec3(toWorld * glm::vec4(o.fracture.centreOf(groups[g]), 1.0f)) - hitWorld) + (stuck ? 1e6f : 0.0f);
         if (d < best) {
             best = d;
             struck = g;
@@ -292,7 +464,10 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
             // No faster than what hit it: the pieces are pushed along, not shot off.
             const float most = m_world.mass(b) * hitSpeed;
             const float k = glm::length(kick);
-            m_world.addImpulse(b, k > most ? kick * (most / k) : kick, hitWorld);
+            // Steel bending (Material::bend) bends where it was hit, so the hit lands right by the bend: pushed there, the
+            // part would only slide on its hinge. The blow goes through the whole member, so it is pushed at its middle.
+            const glm::vec3 at = bends(groups[g]) ? glm::vec3(toWorld * glm::vec4(o.fracture.centreOf(groups[g]), 1.0f)) : hitWorld;
+            m_world.addImpulse(b, k > most ? kick * (most / k) : kick, at);
         }
         if (groups[g].size() == 1 && !fixed) ++m_debris;
         o.bodies.push_back({ b, std::move(groups[g]), m_time, fixed });
@@ -301,6 +476,7 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
     }
     reindex(o);
     hangLaminated(o, firstNew);
+    bendHinges(o, firstNew, kick);
     ++o.version;
     ++m_splitsLastStep;
     o.stressDirty = true;
@@ -427,6 +603,9 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     // Landing: a heavy falling part stopped hard breaks up where it lands.
     for (auto& [id, o] : m_objects)
         if (o.options.landingCrush > 0.0f && !o.follower && o.age >= o.options.armAfterSeconds) crushOnLanding(id, o);
+    // Bent steel: a place bent past Options::bendGive gives.
+    for (auto& [id, o] : m_objects)
+        if (!o.hinges.empty()) checkHinges(o);
     settle(dt);
     restPieces(dt);
     solidifyRubble(dt);

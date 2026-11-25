@@ -69,7 +69,12 @@ TEST(MaterialLibrary, StructuresKeepTheirNumbers) {
         EXPECT_FLOAT_EQ(m.young, o.young * 1e9f) << o.name;
         EXPECT_EQ(m.pattern, o.pattern) << o.name;
     }
+    // Steel no longer only holds: a big enough hit bends it (task 27), a bond between two pieces of it has its bend strength for health.
     RigidFracture::Material m;
+    ASSERT_TRUE(structureMaterial("steel", m));
+    EXPECT_FLOAT_EQ(m.bend, 15000.0f);
+    ASSERT_TRUE(structureMaterial("stone", m));
+    EXPECT_EQ(m.bend, 0.0f);
     EXPECT_TRUE(structureMaterial("adamantium", m)); // the new ones build too
     EXPECT_FALSE(structureMaterial("cheese", m));
 }

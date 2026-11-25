@@ -374,6 +374,10 @@ static void madeOfProps(const std::string& made, std::vector<Prop>& out) {
                        put(&MaterialInfo::dent, 0.0f, 1.0f), shared, "m", 0.0f, 1.0f, 0.001f));
     out.push_back(prop(sec, "Tears at stretch", "How far its surface may stretch in a dent before it tears: lower tears sooner. 0 = never tears.",
                        PropKind::Float, get(&MaterialInfo::stretch), put(&MaterialInfo::stretch, 0.0f, 10.0f), shared, "", 0.0f, 10.0f));
+    out.push_back(prop(sec, "Bends at hit", "In a building's frame: a hit this hard bends a beam of it where it lands, instead of breaking it; "
+                       "the beam kinks and holds until bent far. 0 = it doesn't bend.",
+                       PropKind::Float, get(&MaterialInfo::bendStrength), put(&MaterialInfo::bendStrength, 0.0f, 1.0e13f), shared, "N s/m2", 0.0f,
+                       100000.0f, 10.0f));
     out.push_back(prop(sec, "Folds at", "A blow at least this hard folds a plate along a line instead of only denting it. 0 = it doesn't fold.",
                        PropKind::Float, get(&MaterialInfo::crease), put(&MaterialInfo::crease, 0.0f, 1.0e9f), shared, "J", 0.0f, 100000.0f,
                        10.0f));

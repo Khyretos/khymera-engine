@@ -26,7 +26,7 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
                 c.centre = glm::vec3(-half + float(i) * span, y0 + colH * 0.5f, -half + float(j) * span);
                 c.size = glm::vec3(col, steel ? colH - girder : colH, col);
                 if (steel) c.centre.y -= girder * 0.5f;
-                c.chunk = steel ? 0.0f : 0.75f;
+                c.chunk = 0.75f; // steel: slices it can bend between (task 27); concrete: pieces it breaks into
                 c.material = steel ? 2 : 0;
                 c.seed = seed++;
                 parts.push_back(c);
@@ -40,6 +40,7 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
                     const float at = -half + float(i) * span;
                     g.centre = axis == 0 ? glm::vec3(0.0f, y0 + colH - girder * 0.5f, at) : glm::vec3(at, y0 + colH - girder * 0.5f, 0.0f);
                     g.size = axis == 0 ? glm::vec3(2.0f * half + col, girder, col * 0.8f) : glm::vec3(col * 0.8f, girder, 2.0f * half + col);
+                    g.chunk = 0.75f; // slices: a hard hit kinks a girder there (task 27)
                     if (axis == 1) {
                         // Between the x girders, not through them.
                         for (int j = 0; j < bays; ++j) {
@@ -77,6 +78,7 @@ FrameBuilding frameBuilding(int floors, int bays, float span, int wallsFrom, flo
             }
     }
     out.structureOptions.cell = 0.1f;
+    out.structureOptions.bend = true; // steel columns and girders kink where the wrecking ball lands (task 27)
     out.structureOptions.maxPiecesPerPart = 48;
     kke::RigidBreakables::Options& o = out.options;
     o.structural = true;

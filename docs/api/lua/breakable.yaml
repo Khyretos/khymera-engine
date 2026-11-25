@@ -161,6 +161,7 @@ functions:
     - {name: grip, type: number, optional: true, default: "1.5", doc: "x the strength where two materials meet (stone on steel)"}
     - {name: cell, type: number, optional: true, default: "0.1", doc: "Voxel size the boxes are cut at, metres (0.03..0.5)"}
     - {name: exact, type: boolean, optional: true, default: "false", doc: "Pieces cut along the Voronoi planes (flat crack faces); wood's pieces come out long along its grain"}
+    - {name: bend, type: boolean, optional: true, default: "false", doc: "Steel (and aluminium) parts with a chunk are cut in slices and bend where a big hit lands, staying bent, and give once bent far; off, steel holds whatever hits it"}
     - {name: fracture, type: boolean, optional: true, default: "false", doc: "Hard hits and blasts cut the pieces round them by the material (splinters in wood, shards in glass), docs/BREAKABLES.md \"Real fracture\""}
   returns:
   - {name: id, type: Handle|nil, doc: "The breakable's id"}

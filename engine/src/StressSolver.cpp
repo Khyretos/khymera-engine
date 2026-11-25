@@ -45,7 +45,7 @@ void StressSolver::prepare() {
         const float ka = m_invInertia[b.a] + m_invInertia[b.b];
         p.linearInverse = glm::inverse(k3);
         p.angularInverse = ka > 0.0f ? 1.0f / ka : 0.0f;
-        p.wl = std::max(b.area, 1e-6f);
+        p.wl = std::max(b.area * std::max(b.stiffness, 1e-3f), 1e-6f);
     }
 }
 

@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 22
+   "count": 23
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 45
+   "count": 46
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 386,
+ "count": 388,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -113,6 +113,9 @@
    "testing/measurement-must-not-include-the-measuring",
    "testing/recording-without-vsync",
    "testing/speed-videos-show-fps"
+  ],
+  "27": [
+   "destruction/steel-bends-at-one-place-and-stays-bent"
   ],
   "31b": [
    "world/city-feels-lived-in"
@@ -614,6 +617,7 @@
    "world/tag-a-kit-once-every-generator-asks-by-role"
   ],
   "172": [
+   "world/dungeon-side-rooms-are-forks",
    "world/generators-emit-markers-not-meshes"
   ],
   "173": [
@@ -5606,6 +5610,34 @@
    "purpose": "A sledgehammer leaves a hole the size of the crack it made, so a breach is where the player hit.",
    "path": "destruction/sledge-hole-stays-crack-size.md",
    "words": 49
+  },
+  {
+   "id": "destruction/steel-bends-at-one-place-and-stays-bent",
+   "title": "Steel bends where it is hit, stays bent, and gives only when bent far",
+   "area": "destruction",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "27"
+   ],
+   "tags": [
+    "steel",
+    "bend",
+    "beam",
+    "hinge",
+    "joint",
+    "structure",
+    "breakables",
+    "girder",
+    "crane"
+   ],
+   "what": "Steel beams and columns kink where a big blow lands, hold their own weight bent, and come apart only after being bent past about 55 degrees.",
+   "why": "Task 27: a steel frame that never breaks feels fake next to concrete that crumbles, and steel that shatters like stone is wrong.",
+   "how": "Steel parts are cut in slices across their length, not Voronoi pieces. A hit uses up the one bond nearest it; the two bodies are then joined by a hinge on the face edge on the pushed side, one-way, with friction = the plastic moment (tension x bendSection x side^3 / 4). The joined bodies pass through each other (JointDesc::collide false), the blow pushes the free part at its middle, and the hinges form a tree, never a loop.",
+   "purpose": "Any structure with steel parts (bend_strength in the material): girders, posts, rails, crane booms.",
+   "path": "destruction/steel-bends-at-one-place-and-stays-bent.md",
+   "words": 121
   },
   {
    "id": "destruction/street-holds-60-fps",
@@ -13984,6 +14016,33 @@
    ],
    "path": "world/dungeon-rule-book-layers.md",
    "words": 201
+  },
+  {
+   "id": "world/dungeon-side-rooms-are-forks",
+   "title": "A mission dungeon's side rooms count as forks in its stats",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "172"
+   ],
+   "tags": [
+    "dungeon",
+    "mission",
+    "grammar",
+    "loops",
+    "forks",
+    "side-rooms",
+    "generator",
+    "stats"
+   ],
+   "what": "Hard grammar dungeons (kke gen dungeon --tier hard --mission grammar) showed side rooms on the map but their stats said forks 0.",
+   "why": "PC re-render of 172c, seeds 7 and 42: the forks counter only knew the rule book's sections (paths that part and meet again).",
+   "how": "placeFromMission counts the mission's side rooms (stat side-rooms); the rules stage adds them to forks.",
+   "purpose": "Any generated dungeon from a mission: the stats line says how often the way forks.",
+   "path": "world/dungeon-side-rooms-are-forks.md",
+   "words": 53
   },
   {
    "id": "world/each-technique-in-its-place",

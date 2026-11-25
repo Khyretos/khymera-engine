@@ -631,9 +631,12 @@ void DestructionDemoModule::loadScene(int scene) {
         kke::RigidWorld& w = m_rigid->world();
         // Half a bay (1.75 m) toward the front: the ball hangs before the
         // middle of a brick panel, not before the steel column between two
-        // (it hit the column, which never breaks, and only chipped the
+        // (it hit the column, which only bends, and only chipped the
         // brick beside it; task 144c).
-        m_crane.mast = glm::vec3(10.0f, 0.0f, -16.0f + 1.75f);
+        // KKE_DESTRUCT_CRANE_SHIFT=m moves it along the wall for headless clips (0: square on the middle steel
+        // column, to film it bend, task 27).
+        const float shift = std::getenv("KKE_DESTRUCT_CRANE_SHIFT") ? float(kke::toDouble(std::getenv("KKE_DESTRUCT_CRANE_SHIFT"))) : 1.75f;
+        m_crane.mast = glm::vec3(10.0f, 0.0f, -16.0f + shift);
         m_crane.yaw = 180.0f;
         m_crane.reach = 5.0f; // the ball hangs beside the building: run the trolley out to swing it in
         m_crane.ropeLength = 11.0f;

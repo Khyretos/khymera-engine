@@ -380,6 +380,8 @@ size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const
     // Laminated glass isn't cut into crumbs where it is hit: its film holds the glass, so it only cracks between the
     // pieces it has (the bonds break and RigidBreakables::hangLaminated keeps them hanging together).
     if (m && m->laminated) return 0;
+    // A bending material (steel) isn't cut either: a big hit bends it where it lands (RigidBreakables::bendHinges).
+    if (m && m->bend > 0.0f) return 0;
     float r = reach;
     if (!(r > 0.0f)) {
         const float v = std::max(speed, 0.1f);

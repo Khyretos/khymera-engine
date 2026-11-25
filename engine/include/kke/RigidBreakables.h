@@ -101,6 +101,13 @@ public:
         int stressIterations = 64;    // solver budget per step; an unfinished solve carries on next step
         size_t maxStressBreaks = 4;   // bonds that may give under weight per step: the collapse runs like a crack
         float strengthScale = 1.0f;   // x every weight limit (a game's "how sturdy are buildings" knob)
+        // Bending steel (RigidFracture::Material::bend, task 27). Where a bond of it is used up, the two bodies are
+        // joined by a hinge that resists turning with the moment the beam carries before it yields: tension x
+        // bendSection x side^3 / 4 (side: the square root of the bond area, the beam's thickness there; 1 = a solid
+        // bar, about 0.15 = an I-beam of that size, mostly air). Over that it turns, so the beam kinks and sags but
+        // holds; bent bendGive degrees in all, it gives (the hinge goes and the beam is in two).
+        float bendSection = 0.15f;
+        float bendGive = 55.0f;       // degrees
 
         // Crushed on landing (docs/BREAKABLES.md "Coming to rest"). A falling part of
         // many pieces that is stopped hard: each of its joints takes the momentum
@@ -378,6 +385,14 @@ public:
     bool chunkHeld(ObjectId object, uint32_t chunk) const;
     // How many bodies an object is in now (1 until it breaks; 0 for an unknown object).
     size_t bodyCount(ObjectId object) const;
+    // Bending steel (Options::bendGive): how many places are bent and holding now, how many gave, and the most any
+    // one place is bent (degrees).
+    struct Bends {
+        size_t holding = 0, gave = 0;
+        float most = 0.0f;
+    };
+    // The bends of one object now (all zero for an unknown object).
+    Bends bends(ObjectId object) const;
     // The body a piece is in now (RigidWorld::kNoBody once removed).
     BodyId bodyOf(ObjectId object, uint32_t chunk) const;
     // Changes whenever the object splits or loses pieces.
@@ -537,6 +552,19 @@ private:
         std::vector<CrackSpot> cracks;
         std::vector<glm::mat4> crackMove;
         std::vector<uint8_t> cracked;
+        // Bending steel (Options::bendGive): the hinges where it is bent (one per pair of bodies) with the bonds they
+        // stand for, how far bonds were bent in hinges that are gone (their body split again: the new hinge carries
+        // on from there), and the bonds that gave.
+        struct Hinge {
+            RigidWorld::JointId joint = 0;
+            std::vector<uint32_t> bonds;
+            float before = 0.0f, last = 0.0f; // degrees: bent before this hinge, and in it at the last step
+            RigidWorld::BodyId a = RigidWorld::kNoBody, b = RigidWorld::kNoBody; // what it joins (kNoBody: a fixed piece)
+        };
+        std::vector<Hinge> hinges;
+        std::unordered_map<uint32_t, float> bentBefore;
+        std::vector<uint32_t> gaveBonds;
+        size_t gave = 0;
     };
     void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed
     void restPieces(float dt); // restAfter: slow loose pieces made still one by one
@@ -561,6 +589,8 @@ private:
     bool m_forceCut = false; // crackHit cuts even with Options::fracture off
     void burst(Object& o, const std::vector<uint32_t>& chunks); // burst materials let go all at once
     void hangLaminated(Object& o, size_t firstNew); // laminated pieces stay joined where they broke
+    void bendHinges(Object& o, size_t firstNew, const glm::vec3& push); // bent steel stays joined where it bent
+    void checkHinges(Object& o); // a hinge bent past Options::bendGive gives
     // Splits a body into its connected groups of chunks, each moving as its part of the body did; false when it is still one piece.
     bool split(ObjectId id, Object& o, size_t body, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed);
     // Keeps objects and the scene under their piece limits: the oldest single pieces (resting first) go.

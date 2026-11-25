@@ -37,6 +37,12 @@ bool structureMaterial(const MaterialInfo& m, RigidFracture::Material& out) {
     out.burst = m.breaks == BreakStyle::Burst;
     out.grain = m.breaks == BreakStyle::Splinter ? std::max(1.0f, m.grain) : 1.0f;
     out.laminated = m.breaks == BreakStyle::Crack;
+    out.bend = 0.0f;
+    // Steel and aluminium frames bend where a big hit lands or the weight gets too much, and give only when bent far
+    // (task 27): a bond between two pieces of it has the bend strength for health (makeStructure), and a used-up one
+    // is a hinge (RigidBreakables), not a break. Its bonds to other things keep its hit strength: lowered to the bend
+    // strength too, the brick round a Chaos Buddies wall's steel came away less (ScriptBreakables C4 and hammer tests).
+    if (m.bendStrength > 0.0f && (m.breaks == BreakStyle::Bend || m.breaks == BreakStyle::Tear)) out.bend = m.bendStrength;
     return true;
 }
 
@@ -299,9 +305,43 @@ RigidFracture exactPart(const StructurePart& part, size_t maxPieces, float grain
 
 } // namespace
 
-RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector<RigidFracture::Material> materials, const StructureOptions& options) {
+namespace {
+
+// A part of a bending material (steel) is cut across its length into slices about `chunk` long, each one piece,
+// instead of into Voronoi pieces: a beam bends at a cross-section, and slivers of it joined round in loops by hinges
+// shook the beam apart (cloud test, task 27). Its neighbours bond to the slices the usual way, where faces touch.
+std::vector<StructurePart> sliceBending(const std::vector<StructurePart>& parts, const std::vector<RigidFracture::Material>& materials) {
+    std::vector<StructurePart> out;
+    out.reserve(parts.size());
+    for (const StructurePart& part : parts) {
+        const RigidFracture::Material& m = materials[std::min<size_t>(part.material, materials.size() - 1)];
+        const int axis = part.size.x >= part.size.y && part.size.x >= part.size.z ? 0 : part.size.y >= part.size.z ? 1 : 2;
+        const size_t n = part.chunk > 0.0f && m.bend > 0.0f ? size_t(std::clamp(std::lround(part.size[axis] / part.chunk), 1L, 64L)) : 1;
+        if (n < 2) {
+            out.push_back(part);
+            if (m.bend > 0.0f) out.back().chunk = 0.0f;
+            continue;
+        }
+        const float length = part.size[axis] / float(n);
+        for (size_t i = 0; i < n; ++i) {
+            StructurePart slice = part;
+            slice.chunk = 0.0f;
+            slice.size[axis] = length;
+            slice.centre[axis] = part.centre[axis] - 0.5f * part.size[axis] + (float(i) + 0.5f) * length;
+            out.push_back(slice);
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector<RigidFracture::Material> materials, const StructureOptions& options) {
     RigidFracture out;
     if (materials.empty()) materials.emplace_back();
+    if (!options.bend)
+        for (RigidFracture::Material& m : materials) m.bend = 0.0f; // steel holds, as before task 27 (StructureOptions::bend)
+    const std::vector<StructurePart> parts = sliceBending(given, materials);
     std::vector<uint8_t> grainOf; // per piece: the way its part's grain runs
     std::vector<uint32_t> first(parts.size() + 1, 0);
     float cellOf = options.cell;
@@ -460,7 +500,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& parts, std::vector
     for (RigidFracture::Bond& b : out.bonds) {
         const RigidFracture::Material& ma = out.materials[out.chunks[b.a].material];
         const RigidFracture::Material& mb = out.materials[out.chunks[b.b].material];
-        b.health = std::min(ma.strength, mb.strength);
+        b.health = ma.bend > 0.0f && mb.bend > 0.0f ? std::min(ma.bend, mb.bend) : std::min(ma.strength, mb.strength);
         const float spread = std::max(ma.cellSpread, mb.cellSpread);
         if (spread > 0.0f) {
             uint32_t h = b.a * 0x9e3779b1u ^ (b.b + 0x7f4a7c15u) * 0x85ebca6bu;

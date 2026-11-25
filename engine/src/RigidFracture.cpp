@@ -171,8 +171,26 @@ size_t RigidFracture::damage(const glm::vec3& point, float impulse, float radius
         }
         return broke;
     }
-    for (Bond& b : bonds) {
+    // Steel (Material::bend) bends at one cross-section, the one nearest the hit, not at every one round it: a piece
+    // freed between two bends dropped and folded both its neighbours the wrong way (cloud test, task 27).
+    auto bends = [&](const Bond& b) {
+        auto of = [&](uint32_t c) { return chunks[c].material < materials.size() ? materials[chunks[c].material].bend : 0.0f; };
+        return of(b.a) > 0.0f && of(b.b) > 0.0f;
+    };
+    size_t nearestBend = bonds.size();
+    float nearest = radius;
+    for (size_t k = 0; k < bonds.size(); ++k) {
+        const Bond& b = bonds[k];
+        if (b.broken() || (!in.empty() && (!in[b.a] || !in[b.b])) || !bends(b)) continue;
+        if (const float d = glm::length(b.centre - point); d < nearest) {
+            nearest = d;
+            nearestBend = k;
+        }
+    }
+    for (size_t k = 0; k < bonds.size(); ++k) {
+        Bond& b = bonds[k];
         if (b.broken() || (!in.empty() && (!in[b.a] || !in[b.b]))) continue;
+        if (k != nearestBend && bends(b)) continue;
         const float d = glm::length(b.centre - point);
         if (d >= radius) continue;
         // Blast's min/max radius: all of it within the inner half, then down to nothing at `radius`.

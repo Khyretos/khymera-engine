@@ -109,6 +109,7 @@ steel:
   dent: 0.06
   stretch: 1.0
   crease: 1500
+  bend_strength: 15000
   color: [0.3, 0.33, 0.38]
   metallic: 1
   roughness: 0.45
@@ -147,6 +148,7 @@ aluminium:
   dent: 0.12
   stretch: 0.7
   crease: 500
+  bend_strength: 4000
   color: [0.7, 0.72, 0.75]
   metallic: 1
   roughness: 0.35
@@ -246,7 +248,7 @@ constexpr const char* kBuiltInOrder[] = { "stone", "concrete", "brick", "wood", 
 constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "crack", "splinter", "crumble", "bend", "tear", "none" };
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
-                          "breaks", "piece", "grain", "dent", "stretch", "crease", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
+                          "breaks", "piece", "grain", "dent", "stretch", "crease", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles" };
 
 std::string sentence(std::string s) {
     if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = char(s[0] - 'a' + 'A');
@@ -390,6 +392,7 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (!number("dent", out.dent, 0.0f, 1.0f)) return fail("dent must be 0 to 1 m");
     if (!number("stretch", out.stretch, 0.0f, 10.0f)) return fail("stretch must be 0 to 10 (a share of its length)");
     if (!number("crease", out.crease, 0.0f, 1.0e9f)) return fail("crease must be 0 to 1e9 J");
+    if (!number("bend_strength", out.bendStrength, 0.0f, 1.0e13f)) return fail("bend_strength must be 0 to 1e13 N s per m2");
     if (!number("metallic", out.metallic, 0.0f, 1.0f)) return fail("metallic must be 0 to 1");
     if (!number("roughness", out.roughness, 0.0f, 1.0f)) return fail("roughness must be 0 to 1");
     if (auto f = v.find("breaks"); f != v.end())
@@ -458,7 +461,8 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "compression", m.compression }, { "tension", m.tension }, { "shear", m.shear },
         { "hit_strength", m.hitStrength }, { "young", m.young },    { "poisson", m.poisson },
         { "crush_energy", m.crushEnergy }, { "breaks", breakStyleName(m.breaks) }, { "piece", m.piece }, { "grain", m.grain },
-        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "cell_spread", m.cellSpread },
+        { "dent", m.dent }, { "stretch", m.stretch }, { "crease", m.crease }, { "bend_strength", m.bendStrength },
+        { "cell_spread", m.cellSpread },
         { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
         { "sound", m.sound },       { "particles", m.particles },
     };

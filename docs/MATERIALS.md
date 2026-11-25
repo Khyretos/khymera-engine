@@ -39,6 +39,7 @@ The data, with every field, is `MaterialLibrary::builtInYaml()` in `engine/src/M
 | `dent` | m: the deepest a hit can bend it in (steel 0.06, aluminium 0.12, Kevlar 0.04, 0 = it doesn't dent). `MaterialInfo::dentDepth(energy)` says how deep one blow goes: energy / (young x 600), so stiff steel bends less than aluminium; use it with `kke::Dents` (a plate keeps its dents) |
 | `stretch` | how far its surface may stretch in a dent before it tears, as a share of its length (steel 1.0, aluminium 0.7, Kevlar 0.55, 0 = it doesn't tear; `kke::Dents::tearStretch`). A game number tuned on the dent mesh: a pistol never tears a steel plate, a few rifle rounds in one spot do; aluminium tears after a few pistol rounds, Kevlar after more |
 | `crease` | J: a blow at least this hard folds a plate of it along a line through the hit, a crease across the plate, besides the dent (steel 1500, aluminium 500, 0 = it doesn't fold). `MaterialInfo::foldDepth(energy)` says how deep: what is left over past `crease`, bent as a dent is, up to 4 x `dent`; use it with `kke::Dents::fold` |
+| `bend_strength` | N s per m2 of bond, in a structure (a steel frame): a hit this hard bends a beam of it where it lands instead of breaking it (steel 15000, aluminium 4000, 0 = it doesn't bend). The beam kinks there and holds with what a beam of its size carries (`RigidBreakables::Options::bendSection`, 0.15 for an I-beam), sags further under more weight or more hits, and gives once bent `bendGive` degrees (55) in all. Weight that is too much bends it the same way. Only in a structure built with `StructureOptions::bend` (Lua `breakable.structure{ ..., bend = true }`; the destruction demo's frame buildings): give steel parts a `chunk` (m) and they are cut into slices that long across their length, places to bend (a part of it without one stays one piece and never bends). Without `bend`, steel holds as it always did |
 | `cell_spread` | per-cell strength, 0 to 0.9: each bond between pieces is up to this share stronger or weaker, so a wall gives at its weak spots first. The same building is the same every time. |
 | `color`, `metallic`, `roughness` | what its pieces look like (sRGB) |
 | `sound` | what a hit sounds like: `stone`, `wood`, `metal`, `glass`, `rubber`, `dirt`, `plastic` |
@@ -109,6 +110,13 @@ it is). `madeOf(body)` reads it back.
   with a ball joint (at most two per pair, so a piece swings like a flap). The sheet cracks and sags but hangs on to
   its frame (`RigidFracture::Material::laminated`; the physics backend must have joints, `RigidWorld::Feature::Joints`).
 - `splinter` (wood): long pieces along the grain, split apart more easily than broken across (`grain`).
+- `bend` in a structure (steel and aluminium beams, task 27): a bond between two of its pieces that is used up (a big
+  hit: `bend_strength`; more weight than it carries) becomes a hinge between their bodies that turns only against the
+  beam's yield moment, only the way it was pushed, so the beam kinks and stays kinked; bent past `bendGive` it gives.
+  A hit bends it at one place, the bond nearest the hit, and the pieces either side of a bend pass through each other
+  (`RigidWorld::JointDesc::collide` false), so they never shove each other about. `RigidBreakables::bends(id)`
+  says how many places are bent, how many gave and the most bent one. A steel frame whose beams give lets the building
+  come down from them.
 - `bend` and `tear` (steel, aluminium, Kevlar): dents that stay (`dent`, `kke::Dents`), a crease along a line through
   a big blow (`crease`, `Dents::fold`) and a hole torn open where the surface was stretched most (`stretch`): aluminium
   first, steel only under a big force. As a structure they hold until a very big force.
