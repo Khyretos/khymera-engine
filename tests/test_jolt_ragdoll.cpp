@@ -27,6 +27,7 @@ void ground(kke::RigidWorld& w) {
     g.motion = kke::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    if (const char* f = std::getenv("KKE_GROUND_FRICTION")) g.friction = static_cast<float>(std::atof(f));
     ASSERT_NE(w.add(g), kke::RigidWorld::kNoBody);
 }
 
