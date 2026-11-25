@@ -2313,7 +2313,8 @@ void ModelModule::skinVisible(const Frustum& f, uint32_t frameIndex) {
 }
 
 float ModelModule::shadowMinRadius(const glm::mat4& lightViewProj) const {
-    if (m_shadowMinTexels <= 0.0f) return 0.0f;
+    // The GL tier has no Vulkan shadow map to ask: it skips nothing (it used to crash here when Vulkan could not start and GL took over).
+    if (m_shadowMinTexels <= 0.0f || m_app->glTier()) return 0.0f;
     const float perMetre = ShadowMap::texelsPerMetre(lightViewProj, m_app->shadowMap().tileResolution());
     return perMetre > 0.0f ? m_shadowMinTexels / perMetre : 0.0f;
 }

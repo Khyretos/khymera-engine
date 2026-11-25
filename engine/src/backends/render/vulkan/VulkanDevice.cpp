@@ -24,11 +24,48 @@
 #include <stdexcept>
 #include <vector>
 #include <algorithm>
+#ifdef __linux__
+#include <dlfcn.h>
+#endif
 #include <atomic>
 
 namespace kke {
 
 namespace {
+
+// A GPU driver (Mesa's RADV, for one) can crash inside vkCreateSwapchainKHR or the first present on an X server that cannot
+// share GPU buffers: Xvfb and other virtual displays lack the DRI3 extension. This asks the X server. True only when there is
+// an X display (no Wayland) that answers and has no DRI3; any doubt is false. KKE_PRESENT_CHECK=0 skips it.
+bool xServerLacksDri3() {
+#ifdef __linux__
+    if (const char* mode = std::getenv("KKE_PRESENT_CHECK")) {
+        if (std::strcmp(mode, "0") == 0) return false;
+        if (std::strcmp(mode, "pretend") == 0) return true; // tests: act as if the X server had no DRI3
+    }
+    if (!std::getenv("DISPLAY") || std::getenv("WAYLAND_DISPLAY")) return false;
+    void* lib = dlopen("libX11.so.6", RTLD_LAZY | RTLD_LOCAL);
+    if (!lib) return false;
+    struct Display;
+    using Open = Display* (*)(const char*);
+    using Query = int (*)(Display*, const char*, int*, int*, int*);
+    using Close = int (*)(Display*);
+    const auto open = reinterpret_cast<Open>(dlsym(lib, "XOpenDisplay"));
+    const auto query = reinterpret_cast<Query>(dlsym(lib, "XQueryExtension"));
+    const auto close = reinterpret_cast<Close>(dlsym(lib, "XCloseDisplay"));
+    bool lacks = false;
+    if (open && query && close) {
+        if (Display* d = open(nullptr)) {
+            int op = 0, ev = 0, er = 0;
+            lacks = !query(d, "DRI3", &op, &ev, &er);
+            close(d);
+        }
+    }
+    dlclose(lib);
+    return lacks;
+#else
+    return false;
+#endif
+}
 
 const std::vector<const char*> kValidationLayers = {
     "VK_LAYER_KHRONOS_validation"
@@ -515,14 +552,32 @@ void VulkanDevice::pickPhysicalDevice() {
         else if (wanted != VK_NULL_HANDLE) log::get("VulkanDevice")->warn("the headset's GPU can't show the window; picking another");
     }
 
+    // On an X server without DRI3 (a virtual display) a hardware GPU may crash when it first shows a frame: use a software
+    // one (lavapipe) there, or stop with a plain message rather than crash.
+    const bool noDri3 = xServerLacksDri3();
+    bool skippedHardware = false;
     for (auto device : devices) {
-        if (isDeviceSuitable(device)) {
-            m_physicalDevice = device;
-            break;
+        if (!isDeviceSuitable(device)) continue;
+        if (noDri3) {
+            VkPhysicalDeviceProperties dp{};
+            vkGetPhysicalDeviceProperties(device, &dp);
+            const char* mode = std::getenv("KKE_PRESENT_CHECK");
+            const bool pretendHardware = mode && std::strcmp(mode, "pretend") == 0 && std::getenv("KKE_PRESENT_CHECK_CPU_IS_HARDWARE");
+            if (dp.deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU || pretendHardware) {
+                log::get("VulkanDevice")->warn("skipping GPU '{}': this X display has no DRI3 (a virtual display such as Xvfb), where a hardware GPU can crash showing the first frame", dp.deviceName);
+                skippedHardware = true;
+                continue;
+            }
         }
+        m_physicalDevice = device;
+        break;
     }
 
     if (m_physicalDevice == VK_NULL_HANDLE) {
+        if (skippedHardware)
+            throw std::runtime_error("this X display (a virtual display such as Xvfb) cannot show frames from a hardware GPU, and no software Vulkan "
+                                     "driver (lavapipe) was found. Install mesa-vulkan-drivers' lavapipe and set VK_ICD_FILENAMES to lvp_icd.*.json, "
+                                     "run on a real display, or set KKE_PRESENT_CHECK=0 to try the GPU anyway.");
         throw std::runtime_error("no suitable GPU found");
     }
 

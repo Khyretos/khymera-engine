@@ -176,3 +176,12 @@ kke_imgdiff --tolerance 4 --max-diff 0.001 ref.png new.png --diff /tmp/diffs
 
 Exit code 0 when every picture matches. In C++ the same check is
 `kke::harness::compareImages` / `imagesMatch` (engine/src/backends/sdl/TestHarness.h).
+
+## A virtual display without DRI3 (Xvfb)
+
+On an X server that lacks the DRI3 extension (Xvfb and other virtual displays) a hardware Vulkan driver such as Mesa's RADV can crash
+inside the first present. The Vulkan backend asks the X server for DRI3 before it picks a GPU (`VulkanDevice::pickPhysicalDevice`). Without
+it, hardware GPUs are skipped with a warning and a software one (lavapipe: `VK_ICD_FILENAMES=.../lvp_icd.*.json`) is used. If there is none,
+Vulkan stops with a plain message and the engine goes on with the OpenGL tier. `KKE_PRESENT_CHECK=0` skips the check (try the GPU anyway).
+`KKE_PRESENT_CHECK=pretend` acts as if DRI3 were missing (tests; with `KKE_PRESENT_CHECK_CPU_IS_HARDWARE=1` the software GPU counts as
+hardware too). What was run: lavapipe on Xvfb (works), and the pretend modes (message, then OpenGL, no crash). Not run: a real RADV card.

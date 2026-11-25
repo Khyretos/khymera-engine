@@ -1,0 +1,30 @@
+{
+  "about": "Edits made in the live editor (F2) to models and lights that scripts place, by script and spawn number. Applied when the script places them.",
+  "added": {
+    "editor#1": "models/torch.obj"
+  },
+  "ids": {
+    "editor#1": "10eddfde-28f4-46df-a6b4-822b8a55a487"
+  },
+  "models": {
+    "editor#1": {
+      "position": [
+        -0.0391,
+        0.0,
+        18.8803
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "visible": true,
+      "yaw": 30.0
+    }
+  }
+}
