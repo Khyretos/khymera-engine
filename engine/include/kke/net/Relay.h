@@ -119,6 +119,7 @@ struct Found {
     Token token{};           // this join: punches and the relayed path carry it
     std::string serverHost;
     uint16_t serverPort = 0;
+    // The server's encryption key; the player checks the connection against it.
     Key serverKey{};
 };
 // The relay refusing, with a reason.
@@ -207,17 +208,29 @@ std::vector<uint8_t> encode(const Matched& m);
 std::vector<uint8_t> encode(const Leave& m);
 // nullopt: not that message, damaged, or out of range (it came off the network).
 std::optional<Register> decodeRegister(const std::vector<uint8_t>& d);
+// Reads a Registered from bytes (nullopt as above).
 std::optional<Registered> decodeRegistered(const std::vector<uint8_t>& d);
+// Reads a Lookup from bytes (nullopt as above).
 std::optional<Lookup> decodeLookup(const std::vector<uint8_t>& d);
+// Reads a Found from bytes (nullopt as above).
 std::optional<Found> decodeFound(const std::vector<uint8_t>& d);
+// Reads a Refused from bytes (nullopt as above).
 std::optional<Refused> decodeRefused(const std::vector<uint8_t>& d);
+// Reads an Introduce from bytes (nullopt as above).
 std::optional<Introduce> decodeIntroduce(const std::vector<uint8_t>& d);
+// Reads a Punch from bytes (nullopt as above).
 std::optional<Punch> decodePunch(const std::vector<uint8_t>& d);
+// Reads an Open from bytes (nullopt as above).
 std::optional<Open> decodeOpen(const std::vector<uint8_t>& d);
+// Reads a Bye from bytes (nullopt as above).
 std::optional<Bye> decodeBye(const std::vector<uint8_t>& d);
+// Reads a Queue from bytes (nullopt as above).
 std::optional<Queue> decodeQueue(const std::vector<uint8_t>& d);
+// Reads a Queued from bytes (nullopt as above).
 std::optional<Queued> decodeQueued(const std::vector<uint8_t>& d);
+// Reads a Matched from bytes (nullopt as above).
 std::optional<Matched> decodeMatched(const std::vector<uint8_t>& d);
+// Reads a Leave from bytes (nullopt as above).
 std::optional<Leave> decodeLeave(const std::vector<uint8_t>& d);
 
 } // namespace relay
@@ -227,7 +240,9 @@ std::optional<Leave> decodeLeave(const std::vector<uint8_t>& d);
 // A server's side of join codes: registers with the relays and keeps the code alive.
 class RelayHost {
 public:
+    // Uses `socket` for every datagram; it must outlive the host.
     explicit RelayHost(RawSocket& socket) : m_socket(socket) {}
+    // Says bye to the relays (stop()).
     ~RelayHost() { stop(); }
 
     // `relays`: "host[:port]" each. `saved`: the code and secret from
@@ -240,6 +255,7 @@ public:
     bool start(const std::vector<std::string>& relays, const std::string& game, const relay::Key& serverKey, const Saved* saved = nullptr,
                std::string* error = nullptr);
     void stop(); // says bye, so the code frees at once
+    // Call every frame with the time: re-registers with every relay every 10 s and forgets relayed players after an hour.
     void update(double now);
     // Relay datagrams from the socket (RawSocket::onRaw).
     void onDatagram(const std::string& host, uint16_t port, const std::vector<uint8_t>& data);
@@ -249,6 +265,7 @@ public:
     const std::string& code() const { return m_code; } // once registered()
     // What players type: "K7M-Q2P" plus "@relay" when it isn't the only relay they'd know.
     std::string joinText() const;
+    // The code and secret to keep for next time (Saved for start()).
     Saved saved() const { return { m_code, m_secret }; }
     // A relayed player's real address (bans, logs), by where their
     // packets come from (the relay's port for them); "" = not relayed.
@@ -267,6 +284,7 @@ private:
     relay::Key m_key{};
     double m_nextRegister = 0, m_now = 0;
     bool m_warnedSilent = false, m_confirmed = false;
+    // A relayed player: the relay and port their packets come through, their real address and when they were introduced.
     struct Relayed { std::string relayHost; uint16_t relayPort; std::string clientHost; double since; };
     std::vector<Relayed> m_relayed;
 };
@@ -279,6 +297,7 @@ class RelayJoin {
 public:
     enum class State : uint8_t { Idle, LookingUp, Punching, Direct, Relayed, Failed };
 
+    // Uses `socket` for every datagram; it must outlive the join.
     explicit RelayJoin(RawSocket& socket) : m_socket(socket) {}
     // Starts joining a code or address.
     bool start(const JoinTarget& target, const std::string& game, double now, std::string* error = nullptr);
@@ -296,7 +315,9 @@ public:
     const std::string& status() const { return m_status; } // for the UI: "asking the relay", "trying a direct connection"
     // Once Direct or Relayed: connect there, and expect this server key.
     const std::string& connectHost() const { return m_connectHost; }
+    // The port to connect to once Direct or Relayed.
     uint16_t connectPort() const { return m_connectPort; }
+    // The server's key the relay gave: the connection must use this one.
     const relay::Key& serverKey() const { return m_found.serverKey; }
 
     bool forceRelay = false;      // skip the hole punch (tests; networks known to block it)
@@ -304,6 +325,7 @@ public:
     double punchTime = 1.5;       // seconds to try a direct connection
 
 private:
+    // Ends the join as Failed with `why` as the error and status.
     void fail(const std::string& why);
     RawSocket& m_socket;
     State m_state = State::Idle;
