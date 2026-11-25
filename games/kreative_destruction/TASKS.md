@@ -58,6 +58,7 @@ Kees 16:46: his feedback while the game is built is notes, filed here or in docs
 - [x] B6 The hammer hits the point the crosshair ray hits first (D-46): too far is an empty swing; a wall gets the side swing.
 - [ ] B7 (sledge done: 7 scenarios, m5-test/zz_swing_scenarios.lua, verifier + pose check + a frame-by-frame look) Every procedural animation gets 5-10 test scenarios (chest, head and knee height, close and far, left hand on top, walking into the swing, a person as the target), each run through the motion verifier.
 - [ ] B9 The held tool never goes into walls or the ground (the carried sledge's head sat 4 cm in a wall the body stood 0.5 m from): keep it out with a short ray along the tool, like the camera's.
+- [ ] B11 The sledge stance stands close: about 0.5 m from the wall at a chest-to-head-height hit (the head comes down beside the body, the hands 0.38 m ahead of the feet); in first person the wall fills the view. Look at a longer reach at the hit (arms more out, the stance further back) with Kees's look.
 - [ ] B10 A swing's first frame after a walk: both feet are up for one frame as the walk starts (the motion verifier, every scenario that walks); look at the locomotion start with the engine thread.
 - [ ] B8 Everything in this game buildable and editable in the editor (Kees's rule): the site's models (placed by game.lua today) and the hut's parts must be editable there; gaps go to the editor thread.
 
