@@ -2,7 +2,7 @@
 
 **Needs build b43 or newer** (the build where a script may push the cube you added). **[proven]** on a step means: on 2026-11-25 a test with the real mouse and keyboard did it in the build 43 editor on a new Blank project with the same floor and cube, and its pictures were looked at; the typed lines were read back from `cube.lua` and matched. The script itself is checked without the editor: `tools/lessons/check_cube_player.py` builds the file the way this page tells you to, runs it with recorded key presses, and reads where the cube is (the numbers are under "Check it").
 
-You start where [Lesson 0b](lesson-0b-shapes-and-physics.md) ended: a floor and a cube with a **Rigid body** (**Type** **Dynamic**) at height 3. You give that cube a script: the arrow keys push it around, **Space** makes it jump, and the camera follows it. Time: about 20 minutes. You type one short script.
+You start where [Lesson 0b](lesson-0b-shapes-and-physics.md) ended: a floor and a cube with a **Rigid body** (**Type** **Dynamic**) at height 3. You make that cube a player: first without code (build 45), then the same with a script: the arrow keys push it around, **Space** makes it jump, and the camera follows it. Time: about 20 minutes. You type one short script.
 
 ## What the words mean
 
@@ -14,13 +14,26 @@ You start where [Lesson 0b](lesson-0b-shapes-and-physics.md) ended: a floor and 
 | **Speed** | Called *velocity* in code: how fast and which way a body moves, in metres a second. |
 | **x, y, z** | The three ways: **x** across, **y** up, **z** towards you (minus is away). |
 
-## Is there a way without code?
+## Without code (build 45 and newer)
 
-Not yet. The editor has no **Player** kind (the **Kind** list is Prop, Weapon, Tool, Interactable, Pickup: <!-- source: EditorAddUi.cpp "Kind" -->), and the Node Graph has no node that picks up a cube you added with **+ Add**.
+Two components do it: **Player control** walks the cube and makes it jump, **Follow camera** follows it. **[theory]**
 
-> Coming soon (G55): a way to say "this thing is moved by the player" without code. For now: the short script below. (The Node Graph can move a box that the graph itself makes, with **Key is held down** and **Set box or ball speed**: that is the way of [the node lessons](lessons-series2-nodes.md), not of this cube.)
+1. Click **Cube** in the Scene list. In the Inspector click **Add component** and choose **Player control**. It has two numbers: **Speed** (how fast it walks, 4.0 metres a second to start) and **Jump** (how hard it jumps, 5.0: about one metre high). <!-- source: EditorAddUi.cpp "Player control" -->
+2. Click **Add component** again and choose **Follow camera**. **Distance** (5.0 metres behind) and **Height** (3.0 metres above). <!-- source: EditorAddUi.cpp "Follow camera" -->
+3. Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. **W A S D** walk it (**W** away, **S** towards you), **Space** jumps, and the camera follows. **F2** brings the editor back and the cube returns to its place.
 
-## Give the cube a script
+In build 45 the **arrow keys do not walk it**, although the component's help says they do (gap G67). For arrows, use the script below.
+
+What the check run found (`tools/lessons/check_nocode_player.py`, build 45, a new Blank project, no editor, keys played back from a recording): the cube fell and rested at height 0.50; **D** for one second moved it 3.90 across; **S** for three quarters of a second 2.92 towards you; **Space** took it up to 1.71 and it landed again; the camera stayed 5.00 behind and 2.5 above the cube's middle; the **Right** arrow moved it 0.00.
+
+![Without code: the cube in the air after Space](lessons-media/lesson0d-nocode-jump.jpg)
+*Without code: the cube in the air after **Space** (the check run)*
+
+## The same thing in code
+
+A script does the same, and you can change every line of it. **First take both components off** (the bin button at the right of **Player control** and of **Follow camera**), or both would push the cube.
+
+### Give the cube a script
 
 1. **[proven]** Open your project from Lesson 0b. Click **Cube** in the Scene list.
 2. **[proven]** In the Inspector click **Add component** and choose **Script**. <!-- source: EditorAddUi.cpp: it writes scripts/<prefab>.lua and opens it --> The editor makes the file `scripts/cube.lua` and opens it in the Code view. It already holds an empty frame: a few comment lines and `prefab.behaviour("cube", { ... })` with `start`, `update` and `entered`.
@@ -116,7 +129,7 @@ The lesson: when you set a body's speed, **keep the part you do not mean to chan
 
 The last line of the script follows the cube. Change `Vec(0, 6, 9)` to look from somewhere else: `Vec(0, 12, 0.1)` looks almost straight down.
 
-> Coming soon (G56): a camera from **+** > **Camera** that follows a thing, set in the Inspector. For now: the `camera.hold` line.
+Without code, the **Follow camera** component does this (build 45, above).
 
 ## Check it
 
