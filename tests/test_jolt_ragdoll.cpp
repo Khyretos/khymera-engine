@@ -490,11 +490,11 @@ namespace {
 void riseFrom(bool faceDownWanted, float slab = 0.0f) {
     kke::RigidWorld w(single());
     ground(w);
-    if (slab > 0.0f) { // a raised floor ahead (z 0.2 to 3): the hands of a face-down get-up land on it
+    if (slab > 0.0f) { // a raised floor ahead (z 1.45 to 3): the hands of a face-down get-up land on it
         kke::RigidWorld::BodyDesc g;
         g.motion = kke::RigidWorld::Motion::Static;
-        g.halfExtents = glm::vec3(50.0f, 0.5f * slab, 1.4f);
-        g.position = glm::vec3(0.0f, 0.5f * slab, 1.6f);
+        g.halfExtents = glm::vec3(50.0f, 0.5f * slab, 0.775f);
+        g.position = glm::vec3(0.0f, 0.5f * slab, 2.225f);
         ASSERT_NE(w.add(g), kke::RigidWorld::kNoBody);
     }
     const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
@@ -502,7 +502,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f) {
     ASSERT_TRUE(id);
     kke::PoweredRagdoll r(d);
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
-    if (slab > 0.0f) r.setFloorQuery([slab](const glm::vec3& p) { return p.z > 0.2f && p.z < 3.0f ? slab : 0.0f; });
+    if (slab > 0.0f) r.setFloorQuery([slab](const glm::vec3& p) { return p.z > 1.45f && p.z < 3.0f ? slab : 0.0f; });
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
     for (const auto& b : d.bodies) clip.push_back(b.transform);

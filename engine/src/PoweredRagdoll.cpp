@@ -442,7 +442,7 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                     const float Lu = glm::length(E0 - S0), Lf = glm::length(W0 - E0);
                     const glm::vec3 S = pelvisQ + pitch * (S0 - pelvisStand);
                     glm::vec3 Wt = S + (W0 - S0);
-                    Wt.y += m_floorAt(Wt) - floorY;
+                    Wt.y += m_floorAt(Wt) - m_floorAt(lyingPelvis); // (the lying body's own floor is the flat reference)
                     glm::vec3 d = Wt - S;
                     const float len = std::clamp(glm::length(d), 0.05f, (Lu + Lf) * 0.999f);
                     d = glm::normalize(d);

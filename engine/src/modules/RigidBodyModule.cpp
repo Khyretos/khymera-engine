@@ -120,6 +120,14 @@ void RigidBodyModule::pushRagdollBody(RagdollHandle handle, int body, const glm:
 
 bool RigidBodyModule::driveRagdoll(RagdollHandle handle, const RagdollDrive& drive) { return m_world->driveRagdoll(handle, drive); }
 
+bool RigidBodyModule::ragdollFloorHeight(const glm::vec3& at, float& y) const {
+    const RigidWorld::RayHit r = m_world->raycast(at + glm::vec3(0.0f, 1.5f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), 4.0f,
+                                                  [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; });
+    if (!r.hit) return false;
+    y = r.point.y;
+    return true;
+}
+
 IPhysicsWorld::Stats RigidBodyModule::physicsStats() const {
     Stats s;
     s.bodies = m_world->bodyCount();

@@ -380,6 +380,11 @@ bool ScriptRagdoll::start(Body& b, ModelModule& models, IRagdollPhysics& physics
     if (!b.handle) return false;
     b.binding = bindSkeletonToRagdoll(*b.rig, world, desc);
     b.powered = PoweredRagdoll(desc, b.tuning.settings);
+    // The hands of a face-down get-up go on the floor under them (hand IK): a static surface's height, the flat floor's without one.
+    b.powered.setFloorQuery([phys = &physics, flat = static_cast<float>(inst[3].y)](const glm::vec3& p) {
+        float y = flat;
+        return phys->ragdollFloorHeight(p, y) ? y : flat;
+    });
     const glm::vec3 facing = glm::mat3(inst) * b.modelFront;
     b.powered.setRoot(glm::vec3(inst[3]), facing);
     glm::vec3 feet[2];

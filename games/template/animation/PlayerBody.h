@@ -175,6 +175,9 @@ public:
     // Task 122i: the stair gait has the legs (stairs here): PlayerModule walks at a stair's pace.
     bool onStairs() const { return m_weight.stairGait && m_ik.stairGait().active(); }
     bool stairsDown() const { return m_ik.stairGait().goingDown(); }
+    // The quickest body speed the stair gait's legs can follow on this flight (m/s), 0 off the stairs: a safety net for the controller,
+    // not a pace (the walk and the jog go at their own speed up to it, skipping treads).
+    float stairSpeedLimit() const { return m_weight.stairGait ? m_ik.stairSpeedLimit() : 0.0f; }
     const Weight& weight() const { return m_weight; }
     // Numbers for the weight work (KKE_ANIM_STATS=1 logs them every 10 s
     // and at the end): foot slide per plant, pose pops per minute, and the

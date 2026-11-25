@@ -578,7 +578,12 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         const float base = li.fast ? ls.sprintSpeed : li.slow ? ls.walkSpeed : ls.runSpeed;
         const bool down = m_mannequin->stairsDown();
         const float pace = li.fast ? (down ? kStairSprintDown : kStairSprint) : li.slow ? (down ? kStairWalkDown : kStairWalk) : (down ? kStairRunDown : kStairRun);
-        if (base > pace) li.move *= pace / base;
+        // Fluidity (Kees 2026-11-24): no speed lost on stairs. The gait skips treads at speed, so the pace is the legs' limit
+        // (StairGait::speedLimit: two treads a step up, a tread a step down at a person's quickest cadence), not a fixed slow pace;
+        // the fixed paces stay as the fallback when the gait has not said yet.
+        const float legs = m_mannequin->stairSpeedLimit();
+        const float cap = legs > 0.0f ? legs : pace;
+        if (base > cap) li.move *= cap / base;
     }
     li.goUp = m_jumpQueued;
     m_jumpQueued = false;

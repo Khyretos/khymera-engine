@@ -121,6 +121,9 @@ public:
     // Stays in force until the next call. False = this physics has no
     // motors (FEMFX): the ragdoll stays limp.
     virtual bool driveRagdoll(RagdollHandle, const RagdollDrive&) { return false; }
+    // The static floor's height under `at` (a ray down from 1.5 m above it), for a ragdoll's hands getting up off an uneven floor
+    // (PoweredRagdoll::setFloorQuery). False = this physics doesn't say: the floor is taken as flat.
+    virtual bool ragdollFloorHeight(const glm::vec3& at, float& y) const { (void)at; (void)y; return false; }
 };
 
 // The best ragdoll provider among `providers` (e.g.
