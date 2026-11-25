@@ -135,7 +135,11 @@ def looks_paid(rel, path):
     if not paid or rel in ALLOWED_FBX:
         return False
     with open(path, 'rb') as f:
-        return f.read(8) != b'KKECOOK2'
+        head = f.read(256)
+    # A kit tag file (names, roles, tags, sizes: never a mesh), as tools/packaging/art_guard.sh lets through.
+    if re.fullmatch(r'assets/kits/[^/]+\.kit\.json', rel) and b'"format":"kke.kit"' in b''.join(head.split()):
+        return False
+    return head[:8] != b'KKECOOK2'
 
 
 def game_files(bin_dir, game):

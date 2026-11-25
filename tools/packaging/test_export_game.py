@@ -310,6 +310,16 @@ class ExportGame(unittest.TestCase):
         r = subprocess.run(["bash", str(script), str(stage)], capture_output=True, text=True)
         self.assertEqual(sorted(r.stdout.split()), export_game.art_leaks(stage))
 
+    def test_the_web_export_takes_kit_tags_named_after_a_pack_and_refuses_the_pack(self):
+        import web_export  # noqa: PLC0415
+        base = Path(self.tmp.name) / "webbin"
+        touch(base / "assets" / "kits" / "POLYGON_Town.kit.json", '{ "format": "kke.kit" }')
+        touch(base / "assets" / "kits" / "POLYGON_Fake.kit.json", "a mesh renamed")
+        touch(base / "assets" / "synty" / "a.png", "paid")
+        self.assertFalse(web_export.looks_paid("assets/kits/POLYGON_Town.kit.json", base / "assets" / "kits" / "POLYGON_Town.kit.json"))
+        self.assertTrue(web_export.looks_paid("assets/kits/POLYGON_Fake.kit.json", base / "assets" / "kits" / "POLYGON_Fake.kit.json"))
+        self.assertTrue(web_export.looks_paid("assets/synty/a.png", base / "assets" / "synty" / "a.png"))
+
     def test_the_web_export_says_what_is_missing_without_emscripten(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:
