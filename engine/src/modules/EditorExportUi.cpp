@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <iterator>
 #include <string>
@@ -64,8 +65,34 @@ struct ExportState {
     int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
 };
 
+// True when a program of this name is in a PATH folder (Emscripten's emcc for the web export).
+bool onPath(const char* name) {
+    const char* path = std::getenv("PATH");
+    if (!path) return false;
+#ifdef _WIN32
+    const char sep = ';';
+    const std::string exts[] = { ".bat", ".cmd", ".exe", "" };
+#else
+    const char sep = ':';
+    const std::string exts[] = { "" };
+#endif
+    std::string all = path;
+    for (size_t at = 0; at <= all.size();) {
+        size_t end = all.find(sep, at);
+        if (end == std::string::npos) end = all.size();
+        const fs::path dir = all.substr(at, end - at);
+        for (const std::string& ext : exts) {
+            std::error_code ec;
+            if (!dir.empty() && fs::is_regular_file(dir / (std::string(name) + ext), ec)) return true;
+        }
+        at = end + 1;
+    }
+    return false;
+}
+
 // What can be exported for. Each checked row is built into its own folder by one Export.
 std::vector<Target> makeTargets() {
+    const bool emscripten = onPath("emcc") && onPath("emcmake");
     return {
         { "This PC", "host", "The build this editor runs from: a folder with the program and its libraries, and an archive.", "", tb::DeviceDesktop, true },
         { "Linux binary", "linux", "Built in the Ubuntu container: runs on any Linux with a recent glibc (Ubuntu 24.04+, Debian 13+, Fedora 40+).", "",
@@ -78,8 +105,16 @@ std::vector<Target> makeTargets() {
                                               "Made from the Windows folder (Windows .exe is made with it).", "", tb::Package },
         { "Android APK", "android", "A phone app (arm64) of this one game, made in the Android container: install the .apk and it starts.", "",
           tb::DeviceMobile },
+        { "Web (browser)", emscripten ? "web" : "", "A folder and a .zip that play in a browser (WebGL2): upload the zip to itch.io as an HTML game, or copy the folder to any web host. "
+                                                   "Built with Emscripten; the first build takes a while.",
+          "Emscripten (emsdk) is not installed on this PC: install it once (docs/WEB.md \"Build and export\"), then this row works.", tb::Globe },
         { "macOS app", "", "A Mac application.", "Apple's licence only lets a Mac build for a Mac: not supported yet.", tb::DeviceDesktop },
         { "iOS app", "", "An iPhone or iPad app.", "Apple's licence only lets a Mac build for iOS: not supported yet.", tb::DeviceMobile },
+        { "Nintendo Switch", "", "A Switch game.", "Needs Nintendo's SDK, which is under NDA: Nintendo gives it only to registered developers, so it cannot be shipped or tested here.",
+          tb::DeviceGamepad },
+        { "PlayStation", "", "A PlayStation game.", "Needs Sony's SDK, which is under NDA: Sony gives it only to registered developers, so it cannot be shipped or tested here.",
+          tb::DeviceGamepad },
+        { "Xbox", "", "An Xbox game.", "Needs Microsoft's Xbox SDK (ID@Xbox), which is under NDA: it cannot be shipped or tested here.", tb::DeviceGamepad },
     };
 }
 

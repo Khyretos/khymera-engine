@@ -179,6 +179,15 @@ class ExportGame(unittest.TestCase):
         finally:
             shutil.rmtree(proj, ignore_errors=True)
 
+    def test_the_web_export_says_what_is_missing_without_emscripten(self):
+        real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
+        try:
+            with self.assertRaises(export_game.ExportError) as e:
+                export_game.export_web("kke_demo", Path(self.tmp.name), "t1", lambda m: None)
+        finally:
+            export_game.shutil.which = real
+        self.assertIn("Emscripten", str(e.exception))
+
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"
         touch(win / "bin" / "games" / "kke_demo.exe")

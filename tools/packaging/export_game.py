@@ -782,6 +782,33 @@ def package_msi(game, out, version, say):
     return {"ok": True, "folder": str(target.parent), "archive": str(target), "files": 1, "bytes": size}
 
 
+def export_web(game, out, version, say, rebuild=True):
+    """A game that plays in a browser (docs/WEB.md): built with Emscripten into build-web/ (WebAssembly, WebGL2 on the GL tier), then
+    packed by tools/packaging/web_export.py into <out>/web/<game>/ and <game>.zip (the zip uploads to itch.io as an HTML game)."""
+    if not shutil.which("emcc") or not shutil.which("emcmake"):
+        raise ExportError("the web export needs Emscripten (emsdk) on this PC, and emcc was not found: install it once, docs/WEB.md \"Build and export\" says how")
+    host = project_host(game)
+    build = Path(os.environ.get("KKE_WEB_BUILD_DIR") or ROOT / "build-web")
+    if host and not (ROOT / "games" / game / "CMakeLists.txt").is_file() and not (ROOT / "demos" / game / "CMakeLists.txt").is_file():
+        raise ExportError(f"{game} runs in its host program ({host}): the web export of a New project, which is only scripts, is not made yet")
+    if not (build / "build.ninja").is_file():
+        say("configuring the web build (emcmake cmake --preset web): the first time takes a while")
+        run_lines(["emcmake", "cmake", "--preset", "web"] + (["-B", str(build)] if os.environ.get("KKE_WEB_BUILD_DIR") else []), say, "configuring the web build")
+    if rebuild or not list(build.glob(f"bin/**/{game}.wasm")):
+        say(f"building {game} for the browser (cmake --build {build} --target {game}): the first time compiles every library to WebAssembly")
+        run_lines(["cmake", "--build", str(build), "--target", game], say, "the web build")
+    target = out / "web"
+    target.mkdir(parents=True, exist_ok=True)
+    run_lines([sys.executable, str(ROOT / "tools" / "packaging" / "web_export.py"), "--build", str(build), "--game", game, "--out", str(target),
+               "--title", game_title(game)], say, "packing the web export")
+    folder, archive = target / game, target / f"{game}.zip"
+    if not archive.is_file():
+        raise ExportError(f"web_export.py finished but wrote no {archive}")
+    size = archive.stat().st_size
+    say(f"done: {folder} (open index.html through tools/packaging/web/serve.py), {archive} ({size // (1024 * 1024)} MB; upload it to itch.io as an HTML game with SharedArrayBuffer support)")
+    return {"ok": True, "folder": str(folder), "archive": str(archive), "files": 1, "bytes": size}
+
+
 def default_trace_build():
     """The Linux build of this PC the art recording runs: build-release/ (or build/) when it holds programs, else this
     checkout's own container build (the recording reads plain files, so any build of this source will do)."""
@@ -1035,14 +1062,26 @@ def main(argv=None):
                 plats.append((host_platform(), "this-pc", Path(hb) if hb else default_trace_build()))
             elif t in ("linux", "windows", "android", "macos"):
                 plats.append((t, t, None))
+            elif t == "web":  # built with Emscripten, packed by web_export.py: no other platform comes first
+                plats.append(("web", "web", None))
             elif t in ("appimage", "msi"):  # packed from the folder of the platform they are made of, which comes first
                 need = "linux" if t == "appimage" else "windows"
                 if not any(x[1] == need for x in plats):
                     plats.append((need, need, None))
                 plats.append((t, t, None))
             else:
-                raise ExportError(f"--platform {t}: use host, linux, windows, android, appimage, msi, a comma list of them, or all")
+                raise ExportError(f"--platform {t}: use host, linux, windows, android, appimage, msi, web, a comma list of them, or all")
         for plat, label, forced in plats:
+            if plat == "web":
+                say(f"== {a.game} for web")
+                try:
+                    r = export_web(a.game, out, a.version, say, a.rebuild or True)
+                except ExportError as e:
+                    say(f"export: {a.game} for web failed: {e}")
+                    r = {"ok": False, "error": f"{a.game}: {e}"}
+                r["label"] = "web"
+                results.append(r)
+                continue
             if plat in ("appimage", "msi"):
                 for name in ([a.game] if a.game != "all" else sorted(programs((ROOT / "build-docker" / ("linux" if plat == "appimage" else "windows")) / "bin"))):
                     say(f"== {name} for {label}")
