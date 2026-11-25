@@ -424,6 +424,13 @@ std::vector<std::pair<std::string, int>> countFiles(const fs::path& dir) {
     return out;
 }
 
+fs::path scriptsToRun(const Project& project) {
+    if (!project.scripts.empty()) return project.scripts;
+    std::error_code ec;
+    if (fs::is_directory(project.dir / "scripts", ec)) return project.dir / "scripts";
+    return {};
+}
+
 bool open(const Project& project, std::string* error) {
     if (project.library) {
         if (error) *error = project.name + " is a library that other projects build in: open one of them";
@@ -442,7 +449,7 @@ bool open(const Project& project, std::string* error) {
     std::string live = "1";
     if (const char* asked = std::getenv("KKE_LIVE"); asked && std::atoi(asked) > 1) live = asked;
     spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", live }, { "KKE_PROJECT_DIR", project.dir.string() } };
-    if (!project.scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", project.scripts.string());
+    if (const fs::path scripts = scriptsToRun(project); !scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", scripts.string());
     // The project opens on its scene, not on the start screen; a picture run's or a test's settings stay with the launcher
     // (else the game would take the launcher's pictures, replay its recorded input or quit at its frame).
     spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" };

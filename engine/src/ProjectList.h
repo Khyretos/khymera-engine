@@ -142,9 +142,13 @@ std::string kindOf(const std::filesystem::path& file);
 // A project's files counted by kind, most first.
 std::vector<std::pair<std::string, int>> countFiles(const std::filesystem::path& dir);
 
+// The scripts folder the project runs: its own (project.dir/scripts) whenever it has one, also for a compiled game whose
+// program was built from another folder (a copy of a C++ game ran, and saved into, the original's scripts: b41 mouse test).
+std::filesystem::path scriptsToRun(const Project& project);
+
 // Starts the project's program with the editor open and the live link on
-// (KKE_EDITOR=1, KKE_LIVE=1, KKE_PROJECT_DIR, and KKE_SCRIPTS_DIR for a
-// Lua-only project), on its own, in its folder.
+// (KKE_EDITOR=1, KKE_LIVE=1, KKE_PROJECT_DIR, and KKE_SCRIPTS_DIR = scriptsToRun),
+// on its own, in its folder.
 // False and why when it isn't built or can't start.
 bool open(const Project& project, std::string* error);
 

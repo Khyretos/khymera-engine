@@ -420,3 +420,20 @@ TEST(Projects, AGameThatCameWithTheEngineCanBeCopiedToYourOwn) {
     ASSERT_TRUE(again) << error;
     EXPECT_EQ(*again, mine / "my_game_copy_2") << "a second copy never overwrites the first";
 }
+
+TEST(Projects, ACopiedCompiledGameRunsAndSavesItsOwnScripts) {
+    // b41 mouse test: a copy of a C++ game (its CMakeLists.txt too, copied by hand) ran the original's scripts, and Save
+    // wrote into the original folder. The copy is opened with its own scripts folder.
+    TempRepo repo;
+    const fs::path bin = repo.root / "bin";
+    const fs::path copy = repo.root / "mine" / "my_game_by_hand";
+    fs::create_directories(copy.parent_path());
+    fs::copy(repo.root / "games" / "my_game", copy, fs::copy_options::recursive);
+    write(copy / "scripts" / "main.lua", "print('mine')\n");
+    std::optional<projects::Project> p = projects::projectAt(copy, bin);
+    ASSERT_TRUE(p);
+    EXPECT_EQ(projects::scriptsToRun(*p), copy / "scripts");
+    std::optional<projects::Project> original = projects::projectAt(repo.root / "games" / "my_game", bin);
+    ASSERT_TRUE(original);
+    EXPECT_EQ(projects::scriptsToRun(*original), repo.root / "games" / "my_game" / "scripts");
+}

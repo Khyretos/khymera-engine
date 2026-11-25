@@ -368,8 +368,10 @@ void drawTable(const std::vector<std::string>& rows) {
     const size_t columns = cells(rows[0]).size();
     if (columns == 0) return;
     static int tableId = 0;
+    // Columns share the width evenly: sized by their text (StretchProp), wrapped text measured itself narrower each
+    // frame until each column was one letter wide (the manual's "I want to..." table, b41 check).
     if (!gui::beginTable(("##mdtable" + std::to_string(tableId++ % 64)).c_str(), int(columns),
-                           gui::TableFlags::Borders | gui::TableFlags::RowBg | gui::TableFlags::SizingStretchProp))
+                           gui::TableFlags::Borders | gui::TableFlags::RowBg | gui::TableFlags::SizingStretchSame))
         return;
     for (size_t r = 0; r < rows.size(); ++r) {
         const auto c = cells(rows[r]);

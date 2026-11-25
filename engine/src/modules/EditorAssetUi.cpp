@@ -219,6 +219,7 @@ void EditorModule::assetPanel() {
     auto axisRow = [&](const char* label, const glm::vec3& now, bool forward, const char* why) {
         if (!pointsProps) return;
         ui::prop(label, why);
+        gui::pushId(label); // the row too: Up's +X and Forward's +X are two buttons (b41: the Up row clicked Forward's ids)
         for (const Axis& a : kAxes) {
             gui::pushId(a.name);
             bool on = glm::length(now - a.dir) < 1e-3f;
@@ -234,6 +235,7 @@ void EditorModule::assetPanel() {
             gui::sameLine();
         }
         gui::textDisabled("%s", axisName(now));
+        gui::popId();
     };
     axisRow("Forward", cur.forward, true,
             "The way it points in its own axes: a sword's blade tip, a gun's muzzle, a car's nose. The scene shows the model's X (red), Y (green) "
@@ -250,10 +252,19 @@ void EditorModule::assetPanel() {
         if (s.kind != interact::ShapeKind::Grab) continue;
         ++grips;
         gui::pushId(s.name.c_str());
+        bool flip = false, quarter = false;
         const bool picked = m_interShape == s.name && m_interShapeOf == id;
         if (ui::selectable(tb::Target, s.name.c_str(), picked,
                            "Pick it: the gizmo in the scene moves and turns it (the ghost hand shows the hold). The first grip is the one a held weapon uses."))
             pickInteractShape(picked ? std::string() : s.name);
+        // The buttons and where it is go on their own line under the name: the picked row spans the whole width, so on its
+        // line it lay over Flip and Turn (b41 mouse test: they could not be clicked, and the numbers drew over the name).
+        gui::indent();
+        if (ui::iconButton(tb::ArrowsExchange, "##flip", "Flip the hold", "Turns the hand round 180 degrees along the palm: a weapon held back to front points the right way."))
+            flip = true;
+        gui::sameLine();
+        if (ui::iconButton(tb::RotateClockwise, "##turn", "Turn 90 degrees", "Turns the hold a quarter round the handle."))
+            quarter = true;
         gui::sameLine();
         gui::textDisabled("at %.2f %.2f %.2f m, turned %.0f %.0f %.0f", double(s.position.x), double(s.position.y), double(s.position.z),
                             double(s.rotationDegrees.x), double(s.rotationDegrees.y), double(s.rotationDegrees.z));
@@ -266,12 +277,9 @@ void EditorModule::assetPanel() {
             sh.rotationDegrees = degreesOf(turned);
             change(next, what);
         };
-        gui::sameLine();
-        if (ui::iconButton(tb::ArrowsExchange, "##flip", "Flip the hold", "Turns the hand round 180 degrees along the palm: a weapon held back to front points the right way."))
-            turn(glm::vec3(0, 0, 1), 180.0f, "flip grip");
-        gui::sameLine();
-        if (ui::iconButton(tb::RotateClockwise, "##turn", "Turn 90 degrees", "Turns the hold a quarter round the handle."))
-            turn(glm::vec3(0, 1, 0), 90.0f, "turn grip");
+        gui::unindent();
+        if (flip) turn(glm::vec3(0, 0, 1), 180.0f, "flip grip");
+        if (quarter) turn(glm::vec3(0, 1, 0), 90.0f, "turn grip");
         gui::popId();
     }
     if (grips == 0) ui::hint("No grip added: a hand would hold it by its middle.");
