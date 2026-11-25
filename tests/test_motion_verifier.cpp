@@ -208,3 +208,23 @@ TEST(MotionVerifier, TheKerbTheRunStartAndTheCarryAreClean) {
         EXPECT_EQ(r.count(K::Joint), 0u) << c.name;
     }
 }
+
+// Walk start (2026-11-25): the body gets its pace at once (a key press: no ramp), from standing and as spawned.
+TEST(MotionVerifier, WalkStartKeepsAFootDown) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    using K = kke::MotionVerifier::Kind;
+    for (float still : { 0.0f, 0.5f, 0.83f, 1.1f })
+        for (float speed : { 1.2f, 1.6f, 3.6f })
+            for (float accel : { 16.0f, 1000.0f }) {
+                kke::LocomotionScenario s;
+                s.name = "walk start";
+                s.standStill = still;
+                s.speed = speed;
+                s.accel = accel;
+                s.seconds = 2.0f;
+                kke::MotionVerifier::Report r;
+                ASSERT_TRUE(kke::runLocomotionScenario(ual(), s, r));
+                std::printf("[ verify ] walk start still %.2f speed %.1f accel %.0f: air %llu hard %s\n", still, speed, accel, (unsigned long long)r.count(K::Airborne), r.text().substr(0, 120).c_str());
+                EXPECT_EQ(r.count(K::Airborne), 0u) << still << " " << speed << " " << accel;
+            }
+}
