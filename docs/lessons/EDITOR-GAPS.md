@@ -207,3 +207,18 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
   window stays 1280x720), and the engine has no `--window WxH` option for a Lua-only game. The kits place the label in pixels from
   `twod.pixelsPerUnit`, which is right for any window size *if* the drawing also uses fixed pixels per unit; not checked. **Needed:**
   a window-size option on the starter program (engine owner) and one more argument on `check_game`.
+
+## G22: no node makes a box or loads a model (found 2026-11-25, series 2 lesson 1)
+
+- **Wanted:** build Lesson 1's floor, steps and mannequin in the Node Graph tab.
+- **Actual:** the node library has the built-in flow and value nodes plus the `play.*` functions. Nothing wraps `physics.box`, `models.load` or
+  `models.spawn`; `Bring out` (`play.spawn`) only makes palette blocks (person, crate, barrel...), whose art packs a Blank project does not have.
+  The series 2 lesson types those three lines (copied from Lesson 1). **Needed:** nodes for them (engine owner), next to the per-frame event and
+  key nodes of G20.
+
+## G23: how does a saved graph join the running game (found 2026-11-25, series 2 lesson 1)
+
+- **Question:** the Node Graph tab saves a `.graph.json`; the guide says a scene's level graph and a thing's own graph run in the game, but not
+  how a loose graph in a Blank project's `graphs/` folder is started, or whether the mannequin of Lesson 1 (made by `models.spawn`, not a
+  palette thing) can have a graph of its own. The series 2 lesson 1 uses a level graph that needs no thing and marks every step [theory].
+  **Needed:** the first click-through answers it; then this note and the page change (editor owner).
