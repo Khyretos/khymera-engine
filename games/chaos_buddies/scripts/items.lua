@@ -340,6 +340,15 @@ local function turnMatrix(deg)
   return m
 end
 
+-- The switch-over to the shared two-handed tool (Kees 2026-11-25: no old
+-- Chaos Buddies animations once Kreative Destruction's set is shared): an
+-- item with "two_hands" in items.json is held and swung by it whenever the
+-- engine has it (person.swing); without it, the old one-hand hold and punch
+-- clip stay. KKE_OPTION_OLD_SWING=1 forces the old path (to compare).
+local OLD_SWING = kke.option and kke.option("old_swing") == "1"
+local function twoHanded(person, it)
+  return it.two_hands and person.swing ~= nil and not OLD_SWING
+end
 local function showHand(person)
   local h, b = held[person.id], bag[person.id]
   if not h or (b and b.stowed) then
@@ -348,7 +357,13 @@ local function showHand(person)
   end
   local it = items[h.key]
   local m = model(it.model)
-  local ok, why = person.hold(m, { low = it.hold_low or false, kg = it.kg or 1.5 })
+  local opts = { low = it.hold_low or false, kg = it.kg or 1.5 }
+  if twoHanded(person, it) then
+    -- both hands on the handle, the shared hold (Kreative Destruction's: the editor's grips
+    -- first, grip/support the fallback); the old one-hand hold is not used for it
+    opts = { grip = it.grip or 0.3, support = it.support or 0.06, grab = true, twoHands = true, kg = it.kg or 5.5 }
+  end
+  local ok, why = person.hold(m, opts)
   if m and not ok then print(string.format("items: %s can't hold %s (%s)", person.id, it.label, tostring(why))) end
   person.holdAdjust(it.hold_turn and turnMatrix(it.hold_turn) or nil)
 end
@@ -517,24 +532,66 @@ local function strikeTarget(person, reach)
   if at and (at.pos - chest):length() > reach + 0.3 then at, wall = nil, nil end
   return at, wall, dir
 end
-use.sledgehammer = function(person, it)
+-- Where the head lands: the wall spot being hammered, a cracked stone of
+-- it, or anything else (taken at once). Shared by the old and the shared swing.
+local function sledgeLands(person, it, at, wall, dir)
+  if wall then
+    hammerWall(wall.pos, wall.normal, it, person.id, dir)
+  elseif at and hammeredNear(at.pos) then
+    -- a cracked stone of a spot being hammered (it stands proud of the wall
+    -- now): still that spot's next hit (PC MVP24: it was a fresh hit, so no burst)
+    hammerWall(at.pos, at.normal or dir * -1, it, person.id, dir)
+  elseif at then
+    boom(at.pos, it, person.id)
+  end
+end
+local landing = {} -- person id -> {it, at, wall, dir, waited}: a shared two-handed swing on its way
+-- style: nil = the main swing (horizontal, from the top hand's side), "overhead"
+-- = the alt fire (Kees 2026-11-25: back arched, over the head, down onto the spot)
+local function sledgeSwing(person, it, style)
   local from = person.pos() + Vec(0, 1.2, 0)
   local at, wall, dir = strikeTarget(person, it.reach_m)
   local flat = Vec(dir.x, 0, dir.z)
   flat = flat:length() > 0.01 and flat:normalized() or person.facing()
-  person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1 })
-  -- the head lands a beat after the swing starts, where the crosshair was
-  if wall then
-    timer.Simple(0.25, function() hammerWall(wall.pos, wall.normal, it, person.id, dir) end)
-  elseif at and hammeredNear(at.pos) then
-    -- a cracked stone of a spot being hammered (it stands proud of the wall
-    -- now): still that spot's next hit (PC MVP24: it was a fresh hit, so no burst)
-    timer.Simple(0.25, function() hammerWall(at.pos, at.normal or dir * -1, it, person.id, dir) end)
-  elseif at then
-    timer.Simple(0.25, function() boom(at.pos, it, person.id) end)
+  if twoHanded(person, it) then
+    local target = at and at.pos or nil
+    local face = at and at.normal and at.normal * -1 or nil
+    if person.swing { seconds = it.swing_s or 0.9, hitAt = it.hit_at or 0.5, target = target, face = face, style = style } then
+      -- the hit lands when the swing itself reaches hitAt (it may step up first): the Think hook below
+      landing[person.id] = { it = it, at = at, wall = wall, dir = dir, waited = 0 }
+      hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
+      return
+    end
   end
+  -- the old swing (until the shared module is in): a punch clip, the head lands a beat after it starts
+  person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1 })
+  timer.Simple(0.25, function() sledgeLands(person, it, at, wall, dir) end)
   hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
 end
+use.sledgehammer = function(person, it) sledgeSwing(person, it) end
+-- Alt fire (right mouse / left trigger, the engine's "aim"): the overhead swing.
+-- Only with the shared two-handed tool; the old swing has no overhead.
+shared.cb.altFire = function(pid)
+  local person, h = shared.cb.people[pid], held[pid]
+  if not person or not h or kke.time() < h.next then return false end
+  local it = items[h.key]
+  if h.key ~= "sledgehammer" or not twoHanded(person, it) then return false end
+  h.next = kke.time() + (it.overhead_s or it.swing_s or 0.9)
+  sledgeSwing(person, it, "overhead")
+  if shared.cb.attack then shared.cb.attack(pid) end
+  return true
+end
+hook.Add("Think", "cb.items.landing", function(dt)
+  for pid, l in pairs(landing) do
+    l.waited = l.waited + dt
+    local person = shared.cb.people[pid]
+    local s = person and person.swinging() or nil
+    if (type(s) == "number" and s >= (l.it.hit_at or 0.5)) or s == nil or l.waited > 6 then
+      landing[pid] = nil
+      if person then sledgeLands(person, l.it, l.at, l.wall, l.dir) end
+    end
+  end
+end)
 use.pistol = function(person, it)
   local from, dir = person.eye()
   local start = from + dir * 1.0
@@ -1058,6 +1115,7 @@ hook.Add("Think", "cb.items.use", function()
     if b and not stowed and person.pressed("cb_swap") and not open[person.id] then swap(person) end
     -- a slap beats a gun: just slapped, you can't fire (slap.lua)
     if not stowed and person.pressed("fire") and not (shared.cb.gunBlocked and shared.cb.gunBlocked(person.id)) then shared.cb.useHeld(person.id) end
+    if not stowed and person.pressed("aim") then shared.cb.altFire(person.id) end
     if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end
   end)
 end)
