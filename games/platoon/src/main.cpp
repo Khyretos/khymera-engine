@@ -1,6 +1,7 @@
 // Platoon: a squad on a training ground; select soldiers and order them with the
 // mouse, a controller or a finger (README.md, docs/COMMANDS.md).
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/GameShellModule.h"
@@ -34,7 +35,7 @@ int main() {
         // scripts/*.lua (order.* and the Ordered / OrderDone events),
         // hot-reloaded from the source folder while you develop.
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<platoon::PlatoonModule>();
         // Menu and settings (RmlUi): Start / F3 / Esc; F1 stays the game's own

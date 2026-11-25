@@ -162,7 +162,7 @@ void CrowdDemoModule::findAssets() {
     m_unityDir = kke::findAssetFolder("assets/unity-store", { "KKE_UNITY_DIR" }, base ? base : "");
     {
         std::error_code ec;
-        const std::string data = fs::is_directory(CROWD_DATA_SOURCE, ec) ? CROWD_DATA_SOURCE : CROWD_DATA_INSTALLED;
+        const std::string data = (!kke::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? CROWD_DATA_SOURCE : CROWD_DATA_INSTALLED;
         std::string error;
         if (!loadWildManifest(data + "/wildlife.json", m_wildManifest, &error)) kke::log::get(name())->warn("wildlife: {}", error);
     }
@@ -499,7 +499,7 @@ std::string CrowdDemoModule::townEditsFolder() const {
 
 std::string CrowdDemoModule::townShippedFolder() const {
     std::error_code ec;
-    return (fs::is_directory(CROWD_DATA_SOURCE, ec) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
+    return ((!kke::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
 }
 
 std::string CrowdDemoModule::townEditsReadFile(int unit) const {

@@ -8,6 +8,7 @@
 // (scripts/walk.lua); the player is the starter game's, built from that
 // folder, not copied.
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoControlsModule.h"
@@ -45,7 +46,7 @@ int main() {
         // scripts/*.lua, hot-reloaded: from this demo's source folder while
         // you develop, else the copy next to the executable.
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // You start at the camp on the dunes, facing the ruins (-Z);
         // walk.lua puts the feet on the sand once the dunes are made.

@@ -1,6 +1,7 @@
 // Pet Companion: you and a dog in a garden; tell it what to do with the
 // mouse, a controller or a finger (README.md, docs/COMMANDS.md).
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -33,7 +34,7 @@ int main() {
         // scripts/*.lua (order.* and the Ordered / OrderDone events),
         // hot-reloaded from the source folder while you develop.
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<pet_companion::PetModule>();
         app.addModule<kke::StatsModule>().setUiVisible(false);

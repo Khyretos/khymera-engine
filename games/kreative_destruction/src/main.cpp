@@ -5,6 +5,7 @@
 // walks you round, and the job site and rules live in Lua (scripts/), which
 // reloads while the game runs.
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -42,7 +43,7 @@ int main() {
         // scripts/*.lua, hot-reloaded: from this game's source folder while
         // you develop, else the copy next to the executable.
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<starter::PlayerModule>();
         app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip

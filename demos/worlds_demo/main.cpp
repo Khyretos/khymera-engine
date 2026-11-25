@@ -7,6 +7,7 @@
 // player is the starter game's; the city scene uses the crowd demo's town generator ("city"),
 // compiled in from its pure-data sources, as ./kke gen does.
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/Gen.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugControlModule.h"
@@ -44,7 +45,7 @@ int main() {
         app.addModule<kke::GameShellModule>("World Algorithms", "Every way KKE builds worlds, one scene per algorithm: terrain, voxels, marching cubes, dual contouring, far land, WFC, kits, dungeons, cities, deformable zones");
         app.addModule<kke::AudioModule>().setUiVisible(false);
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<worlds::WorldsCityModule>();                // city.kit: the town's buildings in the Synty kit (TownDresser)
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 4.0f, 10.0f); // each demo moves the player to its own start

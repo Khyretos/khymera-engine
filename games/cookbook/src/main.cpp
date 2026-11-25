@@ -4,6 +4,7 @@
 // a scripted camera path and screen shake. The docs quote this code, and
 // CI builds and runs it, so the recipes can't quietly go stale.
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -35,7 +36,7 @@ int main() {
         app.addModule<kke::GameShellModule>("Cookbook", "Every recipe in the cookbook, live");
         app.addModule<kke::AudioModule>().setUiVisible(false);
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<cookbook::CookbookPlayer>();
         app.addModule<cookbook::Mannequin>();

@@ -176,7 +176,11 @@ def check(name, say, frames=300):
     exe = next((tb / "bin" / k / name for k in ("games", "demos") if (tb / "bin" / k / name).is_file()), None)
     if exe is None:
         raise SystemExit(f"isolate: {name} is not built in {tb}")
-    r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], cwd=exe.parent, env=env, capture_output=True, text=True, timeout=600)
+    try:
+        r = eg.run_group(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 900, f"{name} (isolated run)", cwd=str(exe.parent))
+    except eg.ExportError as e:
+        say(f"  {name}: {e}")
+        return False
     log = r.stdout + r.stderr
     bad = [l.split("]: ", 1)[-1][:200] for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l]
     miss = [l[:200] for l in log.splitlines() if re.search(r"stand-in|could not read|not found|missing|no such file", l, re.I)]

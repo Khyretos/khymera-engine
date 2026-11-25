@@ -299,9 +299,11 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir):
         trace_file.unlink()
     say(f"recording which art {game} opens ({seconds} s in a hidden display, its autopilot where it has one)")
     watch = AccessWatch(watch_dir)
-    r = subprocess.run([sys.executable, "-I", str(check), game, "--bin", str(bin_dir), "--headless", "--seconds", str(seconds)],
-                       cwd=ROOT, env=env, capture_output=True, text=True)
-    watch.finish()
+    try:
+        r = run_group([sys.executable, "-I", str(check), game, "--bin", str(bin_dir), "--headless", "--seconds", str(seconds)], env, seconds + 300,
+                      f"the art recording of {game}", cwd=str(ROOT))
+    finally:
+        watch.finish()
     tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
     say("  run: " + " | ".join(tail)[:300])
     # A run that did not end in OK (a script error, a missing file, a crash) did not show everything the game opens: its
@@ -631,8 +633,12 @@ def export_apk(build, game, out, version, say, cooked=None):
     """One game's APK, packed in the Android container (it has the SDK: build_apk.py needs it; a PC usually does not)."""
     apk = out / "android" / f"{game}-{version}-android-arm64.apk"
     apk.parent.mkdir(parents=True, exist_ok=True)
+    # KKE_ANDROID_BUILD_DIR: the Android build tree lives on another disk (65 GB): the containers get it mounted where they expect it.
+    abuild = os.environ.get("KKE_ANDROID_BUILD_DIR")
+    mount = ["-v", f"{abuild}:/src/build-docker/android"] if abuild else []
     try:
-        build.resolve().relative_to(ROOT.resolve())
+        if not abuild:
+            build.resolve().relative_to(ROOT.resolve())
     except ValueError:  # a build tree outside the checkout: the container cannot see it, so pack here (a PC that has the SDK)
         cmd = [sys.executable, str(ROOT / "build-setup" / "android" / "build_apk.py"), "--build", str(build), "--game", game, "--version-name", version, "--out", str(apk)]
         if cooked is not None:
@@ -646,17 +652,20 @@ def export_apk(build, game, out, version, say, cooked=None):
         shutil.rmtree(work)
     work.mkdir(parents=True)
     say(f"packing {apk.name} in the Android container (build-setup/android/build_apk.py)")
-    inner = ["python3", "/src/build-setup/android/build_apk.py", "--build", "/src/" + build.resolve().relative_to(ROOT.resolve()).as_posix(),
+    inner = ["python3", "/src/build-setup/android/build_apk.py", "--build", "/src/build-docker/android" if abuild else "/src/" + build.resolve().relative_to(ROOT.resolve()).as_posix(),
              "--game", game, "--version-name", version, "--out", f"/src/dist/_apk/{game}/{apk.name}"]
     if cooked is not None:  # the art this game opens, cooked: the APK carries it under assets/
         shutil.copytree(cooked, work / "cooked", symlinks=True)
         inner += ["--cooked", f"/src/dist/_apk/{game}/cooked"]
     if not shutil.which("docker"):
         raise ExportError("an Android export packs in Docker, and docker is not installed: docs/BAKING.md \"Once: Docker\" says how")
-    compose = ["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", "--entrypoint", inner[0], "android"]
+    compose = ["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *mount, "--entrypoint", inner[0], "android"]
     run_lines(compose + inner[1:], say, "packing the APK")
-    subprocess.run(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", "--entrypoint", "chown", "android",
+    subprocess.run(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *mount, "--entrypoint", "chown", "android",
                     "-R", f"{os.getuid()}:{os.getgid()}", "/src/dist/_apk"], capture_output=True)
+    # The packing leaves its working folder (the whole game again, root-owned) in the build tree: 1 GB a game. Gone now.
+    subprocess.run(["docker", "compose", "-f", str(ROOT / "build-setup" / "docker-compose.yml"), "run", "--rm", *mount, "--entrypoint", "sh", "android",
+                    "-c", "rm -rf /src/build-docker/android/apk /src/dist/_apk/*/cooked"], capture_output=True)
     made = work / apk.name
     if not made.is_file():
         raise ExportError(f"build_apk.py finished but wrote no {made}")
@@ -708,8 +717,7 @@ def appimage_check(image, game, say, frames=150):
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
            "KKE_INPUT_PLAYBACK": str(tape), "KKE_ASSET_TRACE": str(trace), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1",
            "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
-    r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(image), "--appimage-extract-and-run"], cwd="/", env=env, capture_output=True,
-                       text=True, timeout=600)
+    r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(image), "--appimage-extract-and-run"], env, 1500, f"{game} (AppImage check)")
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
     data = str(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / game)
@@ -783,6 +791,29 @@ def make_prune(watch, runtime_dir):
     return keep
 
 
+def run_group(cmd, env, seconds, what, cwd="/"):
+    """Runs cmd in its own process group and, past `seconds`, kills the whole group (the game, its display and the shells around
+    them), so a game that never ends cannot stay behind eating the CPU. Returns the finished process (stdout, stderr, returncode);
+    raises ExportError when it ran out of time."""
+    p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=seconds)
+    except subprocess.TimeoutExpired as e:
+        try:
+            os.killpg(p.pid, 9)
+        except OSError:
+            pass
+        p.communicate()
+        raise ExportError(f"{what} did not end in {seconds} s and was stopped (the hidden display runs a software GPU; this scene may be too heavy for it)") from e
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
+def run_timed(cmd, env, seconds, what):
+    """A check run in a hidden display, ended (the whole process group) and reported when it takes longer than `seconds`: the game it
+    belongs to fails, the export of the others goes on."""
+    return run_group(cmd, env, seconds, what)
+
+
 def lavapipe_env():
     """VK_DRIVER_FILES for the software Vulkan driver, so a hidden display gives the same answer on every PC (a real GPU cannot
     present to Xvfb and may crash instead): {} when lavapipe is not installed."""
@@ -802,11 +833,13 @@ def isolation_check(folder, game, say, frames=240):
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_ASSET_TRACE": str(trace),
            "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames),
            "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
-    r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], cwd="/", env=env, capture_output=True, text=True, timeout=420)
+    r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (isolation check)")
     log = r.stdout + r.stderr
     bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l]
     inside = str(folder.resolve())
-    outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else []) if not Path(t).resolve().is_relative_to(inside)]
+    # The engine's own texture cache (~/.cache/kk-engine/textures) is something the game writes and reads back, not a file from elsewhere.
+    outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
+               if not Path(t).resolve().is_relative_to(inside) and "/kk-engine/textures/" not in t.replace("\\", "/")]
     if r.returncode != 0 or outside or bad:
         raise ExportError(f"{game} is not isolated or not clean (exit {r.returncode}): outside its folder: {outside[:5]}; warnings: {bad[:5]}")
     editor_probe(folder, game, say)
@@ -825,7 +858,7 @@ def editor_probe(folder, game, say, frames=150):
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
            "KKE_INPUT_PLAYBACK": str(tape), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60",
            "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
-    r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], cwd="/", env=env, capture_output=True, text=True, timeout=420)
+    r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (editor probe)")
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
     said = "the editor is not available in an exported game" in log
@@ -970,6 +1003,8 @@ def main(argv=None):
                     r["label"] = label
                     results.append(r)
                 continue
+            if plat == "android" and os.environ.get("KKE_ANDROID_BUILD_DIR"):
+                forced = Path(os.environ["KKE_ANDROID_BUILD_DIR"])
             docker_tree = ROOT / "build-docker" / plat
             if forced:
                 build = forced

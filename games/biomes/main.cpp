@@ -3,6 +3,7 @@
 // rivers, biome painting, scattering and grass, each flown through by the
 // camera. The whole level is Lua (scripts/biomes.lua); no player.
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -31,7 +32,7 @@ int main() {
         app.addModule<kke::GameShellModule>("Biomes", "Meadow, alpine valley, desert").setStartOnTitle(false); // the flight starts at once
         app.addModule<kke::AudioModule>().setUiVisible(false);
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<kke::StatsModule>();
         app.run();

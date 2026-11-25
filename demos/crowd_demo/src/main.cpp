@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/BigCrowdModule.h"
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoPanelModule.h"
@@ -40,7 +41,7 @@ int main() {
         app.addModule<kke::BigCrowdModule>();
         // The island, the sea and the weather round both scenes (scripts/island.lua).
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<kke_crowd::CrowdDemoModule>();
         app.addModule<kke::DemoPanelModule>("Crowds");

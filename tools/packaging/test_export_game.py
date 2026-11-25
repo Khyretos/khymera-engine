@@ -1,6 +1,7 @@
 """tools/packaging/export_game.py: one game's folder (program, libraries and runtime/ side by side), a start script, and refused paid art."""
 import io
 import os
+import subprocess
 import shutil
 import sys
 import tarfile
@@ -130,6 +131,16 @@ class ExportGame(unittest.TestCase):
             self.assertFalse(export_game.opted_in_debug_tools("kke_isolation_test_game"))
         finally:
             shutil.rmtree(proj, ignore_errors=True)
+
+    def test_a_game_that_never_ends_is_killed_with_everything_under_it(self):
+        import time
+        t0 = time.time()
+        with self.assertRaises(export_game.ExportError) as e:
+            export_game.run_group(["sh", "-c", "sleep 61.7 & sleep 61.7"], dict(os.environ), 1, "a test game")
+        self.assertLess(time.time() - t0, 10)
+        self.assertIn("did not end in 1 s", str(e.exception))
+        out = subprocess.run(["pgrep", "-fx", "sleep 61.7"], capture_output=True, text=True).stdout.split()
+        self.assertEqual(out, [], "the sleeping children must be gone too")
 
     def test_a_library_the_system_may_lack_is_an_error(self):
         win = Path(self.tmp.name) / "build-windows"

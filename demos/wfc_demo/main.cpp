@@ -7,6 +7,7 @@
 // one. The rules, the tiles and the building are Lua (scripts/wfc_world.lua);
 // the player is the starter game's (games/template/PlayerModule).
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoControlsModule.h"
@@ -38,7 +39,7 @@ int main() {
         app.addModule<kke::GameShellModule>("World Builder", "Wave Function Collapse builds a dungeon and a town block from pieces");
         app.addModule<kke::AudioModule>().setUiVisible(false);
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 0.1f, 0.0f); // wfc_world.lua moves him to the start
         app.addModule<kke::DebugControlModule>().setUiVisible(false); // F1 developer tools

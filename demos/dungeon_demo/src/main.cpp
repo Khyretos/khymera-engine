@@ -7,6 +7,7 @@
 // light are Lua (scripts/dungeon.lua); the player is the starter game's
 // (games/template/PlayerModule), built from that folder, not copied.
 #include "kke/Application.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/DevTools.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugControlModule.h"
@@ -62,7 +63,7 @@ int main() {
         // scripts/*.lua, hot-reloaded: from this demo's source folder while
         // you develop, else the copy next to the executable.
         std::error_code ec;
-        const bool fromSource = std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = !kke::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
         app.addModule<kke::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // You start at the foot of the cellar stairs, facing in (-Z);
         // dungeon.lua moves him to the map's start once it is built.
