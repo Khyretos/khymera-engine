@@ -44,6 +44,7 @@ namespace kke {
 // hanging; docs/PROCEDURAL_ANIMATION.md has the walkthrough.
 class CharacterIk {
 public:
+    // Which hand or foot.
     enum Side : uint8_t { Left = 0, Right = 1 };
 
     // How the body layers behave: how fast hands and feet blend and more.
@@ -57,6 +58,7 @@ public:
         float footContactTilt = 70.0f; // degrees a planted foot may turn to lie on what it stands on (a wall: the ball of the foot on it)
         BodyAvoid avoid;             // arms (and what the hands hold) out of the body
         int avoidHeldSide = -1;      // the hand holding avoid.held (Left, Right); -1 = both (task 122c: the other hand holds nothing)
+        // How far the arm joints may bend and turn.
         ArmLimits arm;
         FootPlacer::Settings feet;
         // Planted feet stay where they landed (on the ground only).
@@ -242,6 +244,7 @@ public:
     // over an edge), within the forearm and wrist ranges; none = the clip's.
     void hand(Side side, const glm::vec3& point, const std::optional<glm::vec3>& elbowToward = std::nullopt,
               const std::optional<glm::quat>& rotation = std::nullopt);
+    // The foot's contact this frame: its sole on `point`, lying along `normal` (see above).
     void foot(Side side, const glm::vec3& point, const glm::vec3& normal);
     // This frame, the hand holds something of `itemKg` kg (Settings::Steady): the arm stops
     // swinging with the walk, the hand held steady like a gimbal, the body leaning against the
@@ -308,11 +311,15 @@ public:
     // The quickest body speed the stair gait's legs can follow on the flight under the character (m/s), 0 when not on stairs.
     // (Down: none. Faster than the gait follows is a jog: the clip's legs carry it, no speed lost.)
     float stairSpeedLimit() const { return m_stair.weight() > 0.0f && !m_stair.goingDown() ? m_stair.speedLimit() : 0.0f; }
+    // How far the stair gait has a foot (0..1; 0 off stairs).
     float stairFootWeight(Side side) const { return m_stair.weight() > 0.0f ? m_stairFootW[side] : 0.0f; }
     // The clip's own steps a second, from its foot landings (0 until two have been seen); the stair gait takes it with StairGait::Settings::cadenceFromClip.
     float clipStepRate() const { return m_clipStepRate; }
+    // Whether a foot is standing, as drawn (see above): the stair gait's on stairs, else the clip's.
     bool footDown(Side side) const { return m_stair.weight() > 0.0f && m_stairFootW[side] > 0.5f ? m_stair.foot(side).planted : m_lock[side].planted; }
+    // Whether a foot is stepping from one held place to the next (not on stairs).
     bool footStepping(Side side) const { return !(m_stair.weight() > 0.0f && m_stairFootW[side] > 0.5f) && m_lock[side].state == LockState::Stepping; }
+    // How much the foot lock holds a foot, 0..1.
     float footLockWeight(Side side) const { return m_lock[side].weight; }
     // Task 122i: the floor (world height) under the foot that took hold last, while that foot is
     // still held; false when neither is. The body climbing stairs rises onto it (PlayerBody).
@@ -333,7 +340,9 @@ public:
     float settleDip() const { return m_dip; }        // m the pelvis is down now (Settle)
     float feetPelvisOffset() const { return m_feet.pelvisOffset(); } // m the feet layer moved the pelvis (down, for a foot on lower ground)
     float tallRaise() const { return m_tall; }       // m the pelvis was raised (+) or lowered (-) by StandTall this frame
+    // How far planted feet slid (cm per step: mean, worst, total), as measured.
     const SlideStats& footSlide() const { return m_slide; }
+    // Starts the slide count again.
     void clearFootSlide() { m_slide = SlideStats{}; }
 
     // How much a hand is used.
@@ -342,24 +351,37 @@ public:
     float footWeight(Side side) const { return m_footW[side]; }
     float groundWeight() const { return m_groundW; } // feet on the ground, 0..1 (fading)
     glm::vec3 leanDegrees() const { return m_lean; } // model space: the way the chest leans, its length in degrees
+    // The body's measured shape (what the arms keep out of).
     const BodyShape& bodyShape() const { return m_body; }
+    // One arm's chain and ranges.
     const HumanArm& arm(Side side) const { return m_arm[side]; }
+    // The settings, to change in place.
     Settings& settings() { return m_s; }
 
 private:
+    // Leans the chest with the body's smoothed acceleration (forward, back, into turns).
     void leanInto(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3& velocity, float dt);
+    // Moves each foot that has a contact onto it (by the foot's weight), the sole along its surface.
     void plantFeet(const ModelData& rig, Pose& pose, const glm::mat4& toModel);
+    // Moves each hand that has a contact onto it (by the hand's weight), the arm within its ranges and out of the body.
     void placeHands(const ModelData& rig, Pose& pose, const glm::mat4& toModel);
+    // Turns the spine, neck and head ahead of the hips into a turn, each its share.
     void twistUp(const ModelData& rig, Pose& pose);
+    // The pelvis dips on a landing and springs back.
     void settleDown(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
+    // Raises the pelvis as far as both legs still reach their ankles (or lowers it until they do), then solves the legs again.
     void standTall(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float clipPelvisY, float dt);
     void steadyShift(const ModelData& rig, Pose& pose, float dt); // HeldArm.cpp: the pelvis against the held weight
     void steadyArms(const ModelData& rig, Pose& pose, float dt);  // HeldArm.cpp: the holding arms steady
+    // Scales the feet's place along the walk about the pelvis (strideScale), each leg solved to it.
     void warpStride(const ModelData& rig, Pose& pose);
+    // The legs on the stair gait's feet: hips lowered until both reach, each leg solved, a standing sole flat.
     void stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, float dt);
     void lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, const glm::vec3 clipAnkle[2], const glm::vec3 clipBall[2],
                   const glm::vec3& velocity, const GroundQuery& ground, float dt);
+    // Adds how far each planted foot's ball (or ankle) moved to the slide stats.
     void measureSlide(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2]);
+    // A box (world) a hand's skin is pushed out of, keeping `squeeze` m inside at most.
     struct KeepOut {
         glm::mat4 toWorld{1.0f};
         glm::vec3 half{0.0f};
@@ -368,6 +390,7 @@ private:
     };
     // Deepest hand skin point inside `box` (world): its depth (m, + inside) and the way out (world, unit).
     float deepest(const std::vector<glm::mat4>& model, const glm::mat4& toWorld, Side side, const KeepOut& box, glm::vec3& out) const;
+    // Pushes the hand out of `box` in a few passes; returns how deep it was at first (m).
     float keepOut(const ModelData& rig, Pose& pose, const glm::mat4& toWorld, Side side, const KeepOut& box);
 
     Settings m_s;
@@ -382,9 +405,11 @@ private:
 
     // This frame's contacts, and the last ones (a fading limb holds on to them).
     struct HandContact { glm::vec3 point{0.0f}; std::optional<glm::vec3> elbow; std::optional<glm::quat> rotation; bool set = false; };
+    // One foot's contact: where its sole goes and the surface's normal.
     struct FootContact { glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f}; bool set = false; };
     HandContact m_hand[2], m_lastHand[2];
     KeepOut m_keep[2], m_keepUsed[2];      // this frame's boxes, and the ones apply() used (guardHands)
+    // A point of the hand's skin: a bone and the radius around it.
     struct SkinPoint { int bone = -1; float radius = 0.0f; };
     std::vector<SkinPoint> m_handSkin[2];  // the wrist, the knuckles, the finger joints
     int m_ball[2] = { -1, -1 };            // ball_l, ball_r
@@ -399,6 +424,7 @@ private:
 
     // Foot locking, per foot.
     enum class LockState : uint8_t { Free, Locked, Stepping };
+    // One foot's lock: where it is held or steps from, its weight and how the step and letting go are going.
     struct Lock {
         LockState state = LockState::Free;
         glm::vec3 at{0.0f};       // world: where it is held (Locked) or steps from (Stepping)

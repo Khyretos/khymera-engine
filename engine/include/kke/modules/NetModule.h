@@ -96,6 +96,7 @@ namespace server { class DirectoryBrowser; class DirectoryWebBrowser; }
 // runs on is the frames' time (Application::replayTime), so it replays too.
 class NetModule : public Module {
 public:
+    // What this machine is in a session: on its own, hosting, or joined to a host.
     enum class Role : uint8_t { Offline, Host, Client };
     static constexpr uint16_t kDefaultPort = 27960;
     static constexpr uint16_t kPortRange = 16;
@@ -108,13 +109,20 @@ public:
     const std::string& transport() const { return m_transportName; }
     ~NetModule() override;
 
+    // "Network".
     const char* name() const override { return "Network"; }
+    // Rigid bodies (replicated bodies, players' capsules) and, with FEMFX, physics (breakables); both optional.
     std::vector<ModuleDependency> dependencies() const override;
+    // Finds those modules and reads the KKE_NET_* settings (name, password, relay, lag, replay, directories).
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override; // KKE_NET, once every module is ready; the LAN search (runs while paused)
+    // A client steers its copies of the host's bodies; remote players' capsules follow them.
     void fixedUpdate(const FixedUpdateContext& ctx) override;
+    // Runs the server list, relay and session: sends this player, receives the others, applies breaks and spawns.
     void update(const UpdateContext& ctx) override;
+    // The Network panel: host, join, LAN search, the server list and the session's state.
     void renderUi() override;
+    // Leaves the session.
     void shutdown() override;
 
     // --- sessions
@@ -237,6 +245,7 @@ public:
     // Jolt), or without `link` a FEMFX PhysicsModule handle.
     // The same for a FEMFX breakable (a PhysicsModule handle).
     uint16_t replicateBreakable(uint32_t handle);
+    // The same for a breakable in `link` (e.g. a kke::RigidBreakables).
     uint16_t replicateBreakable(uint32_t handle, net::BreakableLink& link);
     void clearBreakables(); // the level's breakables are gone (spawned ones stay)
     // `link` is going away (a game's RigidBreakables): forget its breakables.
@@ -314,18 +323,27 @@ public:
 
 private:
     std::string m_envMode;  // KKE_NET, acted on in the first frameStart (after every module's init set its players up)
+    // Declared only: nothing defines or calls it.
     void openTransport();
+    // Puts a kinematic capsule where each remote player is (removes those who left).
     void syncRemoteCapsules(float dt);
     void pollBreaks();                         // host: send what broke
     void applyBreak(const net::BreakMsg& m);   // client: break along the host's borders
     void applyFollowers();                     // client: breakables break only when told
+    // Client: the host spawned something; the listeners make it (a reused id first despawns the old one).
     void onSpawnMsg(const net::SpawnMsg& m);
+    // Client: the host removed something; it is forgotten and the listeners told.
     void onDespawnMsg(uint16_t id);
     void dropSpawned();                        // left a game: spawned ids mean nothing any more
+    // Client: steers each copy of a host body toward the host's state carried forward to now.
     void driveClientBodies(float dt);
+    // The panel's LAN search: the button and the games found.
     void lanSearchUi();
+    // The panel's server list from a directory.
     void directoryUi();
+    // The session's clock: the frames' time (Application::replayTime), so replays match.
     double now() const;
+    // What LAN search answers: "name|players/max|game id".
     std::string discoveryInfo() const;
 
     Application* m_app = nullptr;
@@ -344,10 +362,12 @@ private:
     // Replays: the connection is recorded / played from the replay.
     bool playingTape() const;
     std::unique_ptr<net::TapeTransport> makeTape(net::ITransport* inner); // nullptr inner: playing
+    // Adds `line` to the replay's network stream (not while playing one).
     void recordNet(const std::string& line);
     bool m_tapeAwaitConnect = false;                  // playing: joined by code; the connection comes when the recording made it
     std::unique_ptr<net::RelayHost> m_relayHost;      // hosting: our join code
     std::unique_ptr<net::RelayJoin> m_relayJoin;      // joining by code, until we know where to connect
+    // Joining by code: services the socket until the relay finds the server, then connects (or fails).
     void updateRelayJoin(double t);
     std::unique_ptr<net::NetServer> m_server;
     std::unique_ptr<net::NetClient> m_client;
@@ -363,6 +383,7 @@ private:
 
     net::NetPlayerState m_local;
     bool m_hasLocal = false;
+    // Another player on this screen (split screen): their name, character and state.
     struct LocalGuest {
         std::string name, character;
         net::NetPlayerState state;
@@ -372,6 +393,7 @@ private:
     std::vector<net::RemotePlayer> m_remote;
     std::map<uint16_t, RigidWorld::BodyId> m_bodies; // network id -> body
     uint16_t m_nextLevelBody = 0;
+    // A replicated breakable: its handle, what breaks it here, and the borders already sent.
     struct NetBreakable {
         uint32_t handle = 0;
         net::BreakableLink* link = nullptr; // null: nothing here can break it (no FEMFX in this build)
@@ -398,6 +420,7 @@ private:
     std::vector<std::function<void(const net::GameEventMsg&)>> m_listeners;
     std::vector<std::function<void(uint8_t, bool)>> m_playerListeners;
     std::vector<std::function<void(const net::VoiceMsg&)>> m_voiceListeners;
+    // Hands a game event to onEvent and every listener.
     void dispatchEvent(const net::GameEventMsg& e);
     std::map<uint8_t, RigidWorld::BodyId> m_capsules; // remote player -> kinematic capsule
 
@@ -410,7 +433,9 @@ private:
     std::map<uint8_t, ReplayedPlayer> m_replayed;
     double m_replayClock = 0.0;                 // host: time not yet run as ticks
     bool m_hostingReplay = false;
+    // Host: runs each client's inputs on its own character, one 60 Hz tick at a time.
     void runReplayedPlayers(double frameDt);
+    // Host: removes a client's replayed character.
     void dropReplayed(uint8_t id);
     Locomotion* m_player = nullptr;             // the game's own
     RigidWorld::CharacterId m_playerCharacter = 0;
@@ -420,6 +445,7 @@ private:
     bool m_pendingUp = false;                   // "go up" pressed on a frame with no tick
     size_t m_loggedCorrections = 0;
     double m_correctionLogAt = -1e9;
+    // Client: ends input prediction (logs its counts) and hands the character back to the physics step.
     void stopPredicting();
 
     // Panel

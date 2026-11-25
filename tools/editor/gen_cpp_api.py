@@ -24,7 +24,7 @@ OUT = os.path.join(ROOT, "engine", "src", "CodeCppApi.cpp")
 BASELINE = os.path.join(ROOT, "tools", "editor", "cpp_api_undocumented.txt")
 
 NOT_NAMES = {"if", "for", "while", "switch", "return", "sizeof", "decltype", "static_assert", "alignas",
-             "operator", "defined", "assert", "catch", "noexcept", "alignof", "requires", "explicit"}
+             "operator", "defined", "assert", "catch", "noexcept", "alignof", "requires", "explicit", "constexpr"}  # constexpr: "if constexpr (x) y();" in an inline body
 TYPE_RE = re.compile(r"^\s*(?:template\s*<[^>]*>\s*)?(class|struct|enum class|enum struct|enum)\s+(?:\[\[[^\]]*\]\]\s*)?([A-Za-z_]\w*)\b(?!\s*;)")
 FUNC_RE = re.compile(r"^\s*(?:(?:static|inline|constexpr|virtual|explicit|friend|extern|\[\[nodiscard\]\])\s+)*"
                      r"([A-Za-z_][\w:<>,\s\*&]*?[\s\*&])([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*(?:const)?\s*(?:noexcept)?\s*(?:override)?\s*(?:=\s*\w+)?\s*[;{]")

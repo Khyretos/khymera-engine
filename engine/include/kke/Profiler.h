@@ -50,10 +50,12 @@ public:
     // Module::name() and the stage argument return, so after the first call
     // this is one lookup and no string building.
     uint32_t moduleZone(const char* module, const char* stage);
+    // The name behind `id` ("?" for an id never made).
     std::string name(uint32_t id) const;
 
     // ---- zones
     bool capturing() const { return m_capturing.load(std::memory_order_relaxed); }
+    // Microseconds since this profiler was made (steady clock).
     double nowUs() const;
     // Records a finished zone on the calling thread's track (a capture only).
     void zone(uint32_t id, double startUs, double durUs);
@@ -77,11 +79,13 @@ public:
     // A zone named after `id`, on the calling thread. Only the process-wide
     // profiler sends; other instances (tests) return an inactive zone.
     TracyZone tracyBegin(uint32_t id);
+    // Ends a zone tracyBegin() started (nothing for an inactive one).
     void tracyEnd(TracyZone zone);
 
     // RAII zone. Prefer the macro, which interns the name once.
     class Scope {
     public:
+        // Starts timing `id` (when a capture runs) and its Tracy zone.
         explicit Scope(uint32_t id, Profiler& p = Profiler::get()) : m_p(p), m_id(id) {
             if (m_p.capturing()) m_start = m_p.nowUs();
             else m_start = -1.0;
@@ -120,13 +124,16 @@ public:
     static constexpr int kWindow = 120;
     // Slowest first (by average), at most `limit`.
     std::vector<ModuleStat> moduleStats(size_t limit = 12) const;
+    // The average frame over the last kWindow frames, ms (0 before any).
     double averageFrameMs() const;
+    // The slowest of those frames, ms.
     double worstFrameMs() const;
     // The latest frame's wall time (0 before the first endFrame).
     double lastFrameMs() const;
     // The whole GPU frame, from the renderer's first and last timestamps (a
     // few frames late); negative until the GPU has reported one.
     void setGpuFrameMs(double ms) { m_gpuFrameMs = ms; }
+    // That GPU frame, ms (negative until there is one).
     double gpuFrameMs() const { return m_gpuFrameMs; }
 
     // ---- GPU time per pass (Renderer's timestamp queries, a few frames late)
@@ -145,6 +152,7 @@ public:
     void setAllocationTracking(bool wanted); // the panel's request
     // Allocations a module call made (main thread), for the panel's table.
     void addModuleAllocations(uint32_t id, uint64_t count, uint64_t bytes);
+    // Allocations by one module call or by the whole frame.
     struct AllocationStat {
         std::string name;    // a module call, or "frame" for the whole frame (all threads)
         double avgCount = 0; // allocations a frame, over the last kWindow frames
@@ -190,6 +198,7 @@ public:
     CaptureState captureState() const;
     // Where the last finished capture went ("" before the first).
     std::string lastCapturePath() const;
+    // The last capture's table as text: the ten longest zones (calls, total, avg, p95, max), then allocations a frame.
     std::string lastCaptureSummary() const;
 
     // ---- what a capture holds
@@ -208,7 +217,9 @@ public:
     std::vector<ZoneSummary> summary() const; // by total time, longest first
 
 private:
+    // One recorded thing on a track: a zone, a counter value, a frame or a GPU pass.
     struct Event {
+        // What the event is.
         enum Kind : uint8_t { Zone, Counter, Frame, GpuZone };
         Kind kind;
         uint32_t id;
@@ -216,17 +227,24 @@ private:
         double startUs;
         double durUs; // Zone: duration. Counter: the value. Frame: the frame's ms.
     };
+    // One thread's events, with its track number and name.
     struct ThreadBuffer {
         std::mutex mutex;
         std::vector<Event> events;
         uint32_t thread = 0;
         std::string name;
     };
+    // The calling thread's buffer, made ("thread N") the first time.
     ThreadBuffer& threadBuffer();
+    // The GPU's track, made the first time.
     ThreadBuffer& gpuTrack();
+    // Turns allocation counting on while the panel wants it, a capture runs, or KKE_ALLOC_STATS is set (process-wide profiler only).
     void updateAllocationTracking();
+    // Adds `e` to the calling thread's buffer; dropped (and counted) past the event cap.
     void push(const Event& e);
+    // Every buffer's events.
     std::vector<Event> collect() const;
+    // Chrome Trace Event JSON for `events`, by thread then start time.
     std::string buildJson(const std::vector<Event>& events, double endUs) const;
 
     std::chrono::steady_clock::time_point m_epoch;
@@ -236,6 +254,7 @@ private:
     mutable std::mutex m_namesMutex;
     std::unordered_map<std::string, uint32_t> m_ids;
     std::vector<std::string> m_names;
+    // Hashes a pair of name pointers (moduleZone's key).
     struct PairHash {
         size_t operator()(const std::pair<const void*, const void*>& p) const {
             return std::hash<const void*>()(p.first) * 31u + std::hash<const void*>()(p.second);
@@ -258,6 +277,7 @@ private:
     std::unordered_map<uint32_t, Rolling> m_rolling;
     std::unordered_map<uint32_t, Rolling> m_gpuRolling;
     std::shared_ptr<ThreadBuffer> m_gpuTrack;
+    // One ModuleStat per id in `rolling` with frames, slowest average first, at most `limit`.
     std::vector<ModuleStat> rollingStats(const std::unordered_map<uint32_t, Rolling>& rolling, size_t limit) const;
     // Allocations: per module call (count and bytes as two rollings) and per frame.
     std::unordered_map<uint32_t, Rolling> m_allocCount, m_allocBytes;

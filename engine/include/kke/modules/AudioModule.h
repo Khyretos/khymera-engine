@@ -57,6 +57,7 @@ namespace kke {
 // - Listener: the Application camera, unless listenerOverride is set.
 class AudioModule : public Module, public ISettingsListener {
 public:
+    // How the module starts: the mixer's size, the device, the library, reverb and the budgets below.
     struct Settings {
         int sampleRate = 48000;
         int maxVoices = 32;
@@ -99,16 +100,25 @@ public:
         int pingRays = 8;                // around you, one ping each
     };
 
+    // With the default settings.
     AudioModule();
+    // With `settings`; nothing starts before init().
     explicit AudioModule(const Settings& settings);
+    // Stops the output device if shutdown() never ran.
     ~AudioModule() override;
 
+    // "Audio".
     const char* name() const override { return "Audio"; }
     bool drawsOnGlTier() const override { return true; } // draws nothing; the GL tier keeps it
+    // Makes the mixer and impact bank, loads the sound library and opens the output device when one is wanted.
     void init(Application& app) override;
+    // Moves the listener to the camera (or listenerOverride), picks up finished loads, plays contact, break and ping sounds, rechecks occlusion and the room, keeps the mood's ambience playing.
     void update(const UpdateContext& ctx) override;
+    // Window focus: mutes or unmutes when the player's settings mute an unfocused window.
     void onInput(const InputEvent& event) override;
+    // The Audio panel: output device, voices, impact and library counts, room and settings.
     void renderUi() override;
+    // Logs the run's sound counts and stops the output device.
     void shutdown() override;
 
     // The player's volumes (EngineSettings::audio, applied by SettingsModule).
@@ -125,6 +135,7 @@ public:
     // (KKE_ENABLE_STEAM_AUDIO builds); if it can't, the reason is logged
     // and Binaural is used. Returns the mode now in use.
     SpatialMode setSpatialMode(SpatialMode mode);
+    // The spatial mode in use.
     SpatialMode spatialMode() const { return settings.spatial; }
     // Whether this build has an HRTF backend (Steam Audio) at all.
     static bool hrtfAvailable();
@@ -137,9 +148,13 @@ public:
     static bool wantsDevice(bool openDevice, const char* audioEnv, const char* fixedDtEnv);
     // Whether recordings are decoded on the worker: only with a device, never in a fixed-step run.
     static bool decodesOnWorker(bool wanted, bool deviceRunning, const char* fixedDtEnv);
+    // The audio materials impacts and footsteps are played by.
     AudioMaterialTable& materials() { return m_materials; }
+    // The synthesized impact sounds, cached per material.
     ImpactBank& impacts() { return *m_bank; }
+    // Whether an output device is playing (false in headless and fixed-step runs).
     bool deviceRunning() const { return m_deviceRunning; }
+    // The output device's name, for the panel and logs.
     const std::string& deviceName() const { return m_deviceName; }
 
     // An impact sound of `material` at `position`. intensity 0..1.
@@ -158,6 +173,7 @@ public:
                        float range = 50.0f, SoundCategory category = SoundCategory::Impact, uint32_t seed = 0);
     // The same, centred (menus, the player's own gun reload).
     uint32_t playEvent2D(std::string_view event, float gain = 1.0f, SoundCategory category = SoundCategory::Ui, uint32_t seed = 0);
+    // The sound library (assets/sounds/sound_events.yaml).
     SoundLibrary& library() { return m_library; }
     // The library's file for `event` into `d` (sound, gain, pitch), to play
     // it your own way (looping, following something: Lua's audio.event);
@@ -178,7 +194,9 @@ public:
     ReverbZones& reverbZones() { return m_zones; }
     // The reverb the listener hears now (zones applied); the zone it's in, 0 = none.
     const ReverbParams& reverbNow() const { return m_reverbNow; }
+    // The reverb zone the listener is in now, 0 = none.
     uint32_t reverbZoneNow() const { return m_zoneNow; }
+    // What probes the listener's room (echoes, the steadied room).
     RoomTracker& roomTracker() { return m_tracker; }
     // How a sound at `source` reaches the listener: through the walls in
     // between (their materials and thickness), or round them through an
@@ -217,6 +235,7 @@ public:
     static SoundHandle decodeSound(const std::string& path, int sampleRate, std::string* why);
     // Recordings being decoded on the worker now (Settings::decodeOnWorker).
     size_t soundsLoading() const { return m_loading.size(); }
+    // How many decoded sounds the cache holds (at most kMaxCachedSounds).
     size_t cachedSoundCount() const { return m_soundCache.size(); }
 
     // Music (docs/AUDIO.md "Sounds and music from scripts"): one track loops at a time, centred, in
@@ -224,7 +243,9 @@ public:
     // `fade` seconds while the new one fades in. The same sound again only
     // changes its gain. Returns the track's voice (0 when it didn't start).
     uint32_t playMusic(SoundHandle track, float fade = 1.5f, float gain = 0.8f);
+    // Fades the music out over `fade` seconds and ends it.
     void stopMusic(float fade = 1.5f);
+    // The music track's voice, 0 when none plays.
     uint32_t musicVoice() const { return m_musicVoice; }
 
     // Records everything the mixer outputs (device or silent) until
@@ -235,6 +256,7 @@ public:
     // False (and logged) when nothing was recording or the file couldn't
     // be written.
     bool stopRecording();
+    // Whether startRecording() is recording.
     bool recording() const { return !m_recordPath.empty(); }
 
     // Returns 0..1, how much sound gets from `source` to `listener`.
@@ -254,22 +276,32 @@ public:
     bool tour = false;
 
 private:
+    // Per voice: seconds until its occlusion is checked again.
     struct Tracked { float recheckIn = 0.0f; };
+    // A navigation ping waiting `in` seconds to play.
     struct PendingPing { float in; glm::vec3 position; SoundHandle sound; };
 
+    // Impact sounds for this frame's rigid-body contacts, strongest first, capped.
     void handleContacts();
     void handleSoftImpacts();  // FEMFX objects hitting each other or the floor
+    // Break sounds for this frame's soft-body breaks.
     void handleBreaks();
+    // Rechecks occlusion of the playing spatial sounds that are due, within the frame's ray budget.
     void updateOcclusion(float dt);
+    // Probes the listener's room now and then (at once after a jump) and sets the reverb and echoes.
     void updateRoom(float dt);
+    // Plays the pings whose wait is over.
     void updatePings(float dt);
+    // Keeps the mood's ambience loop playing (starts, swaps or stops it).
     void updateAmbience();
     // A point by an opening that `source` can be heard through, or false.
     bool findOpening(const glm::vec3& listener, const glm::vec3& source, glm::vec3& via, float& pathLength);
+    // Plays `d` with its sound path (occlusion, the opening it comes through) worked out first.
     uint32_t playTracked(VoiceDesc d);
     // The library's file for `event` into `d` (sound, gain, pitch); false
     // when it has none (logged once).
     bool fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d);
+    // Loads the sound library (settings, KKE_SOUNDS_DIR, or the one next to the program); logs why when there is none.
     void loadLibrary();
 
     Application* m_app = nullptr;
@@ -324,8 +356,11 @@ private:
         std::shared_ptr<BackgroundJobs::TypedTicket<std::string>> ticket; // the result: why it failed, "" when it loaded
     };
     std::unordered_map<std::string, Loading> m_loading;
+    // Whether recordings are decoded on the worker now (see decodesOnWorker).
     bool loadsOnWorker() const;
+    // Starts decoding `path` on the worker, or joins the decode already running.
     LoadingHandle loadOnWorker(const std::string& path);
+    // Moves finished decodes into the cache; failed files are logged and not tried again.
     void pickUpLoads();
     std::unique_ptr<BackgroundJobs> m_loader; // last: stopped first, while what its jobs fill still exists
 };

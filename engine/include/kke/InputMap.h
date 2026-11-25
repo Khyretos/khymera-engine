@@ -142,10 +142,15 @@ public:
 
     // Bindings. Indices are stable until a removal.
     size_t addBinding(const Binding& b);
+    // Removes one binding (later indices move down one).
     void removeBinding(size_t index);
+    // Removes every binding of `action`.
     void clearBindings(const std::string& action);
+    // Every binding, in order.
     const std::vector<Binding>& bindings() const { return m_bindings; }
+    // One binding, to change in place.
     Binding& binding(size_t index) { return m_bindings[index]; }
+    // The indices of `action`'s bindings.
     std::vector<size_t> bindingsFor(const std::string& action) const;
     // Other bindings (same context) that use the same source + modifiers +
     // trigger: shown as conflicts in the bindings screen.
@@ -157,16 +162,22 @@ public:
     bool contextEnabled(const std::string& context) const;
     // Devices this map listens to for "any device" sources (split screen).
     void setDevices(std::vector<uint32_t> devices) { m_devices = std::move(devices); }
+    // The devices it listens to (empty: all of them).
     const std::vector<uint32_t>& devices() const { return m_devices; }
 
     // Evaluates every binding. `now` in seconds (monotonic).
     void update(const InputState& state, double now);
     // By name; a literal or a string_view is looked up as it is (no std::string is built for the lookup).
     const ActionState& state(std::string_view action) const;
+    // Whether the action is held now.
     bool held(std::string_view a) const { return state(a).held; }
+    // Whether it went down this update.
     bool pressed(std::string_view a) const { return state(a).pressed; }
+    // Whether it came up this update.
     bool released(std::string_view a) const { return state(a).released; }
+    // Its value now (an axis, or 0/1 for a button).
     float axis(std::string_view a) const { return state(a).value; }
+    // Its 2D value now (a stick).
     glm::vec2 axis2(std::string_view a) const { return state(a).value2; }
     // Forget edges and toggles (after a rebind, a context switch, focus loss).
     void resetStates();
@@ -210,11 +221,13 @@ public:
     const PlayerFeel& playerFeel() const { return m_feel; }
     // What a binding's dead zone and press point are with the player's feel.
     float deadzoneOf(const Binding& b) const;
+    // The press point: the player's trigger point for a pad trigger, else the binding's own.
     float thresholdOf(const Binding& b) const;
 
     // Bindings as JSON (actions are code-defined). load() keeps actions and
     // replaces bindings; unknown actions are dropped with a count.
     nlohmann::json save() const;
+    // Returns how many bindings were dropped, or -1 when `j` holds no bindings list.
     int load(const nlohmann::json& j);
     // Snapshot of the current bindings as the defaults, and back.
     void storeDefaults() { m_defaults = m_bindings; }
@@ -227,6 +240,7 @@ public:
     void restoreDefaults(const std::string& action = {});
 
 private:
+    // Per binding: what the last update saw (down, taps, holds, toggles).
     struct Runtime {
         bool down = false;       // source + modifiers active last update
         double downAt = 0.0;
@@ -237,11 +251,16 @@ private:
         bool toggled = false;
         bool swallowNextTap = false;  // the release after a double tap isn't a tap
     };
+    // `src`'s value on this map's devices; a half axis keeps only its own side.
     float sourceValue(const InputState& s, const InputSource& src) const;
+    // `v` through the binding's dead zone, curve, invert and scale.
     float shaped(const Binding& b, float v) const;
+    // Whether a double-tap binding shares this one's source and modifiers.
     bool hasDoubleTapSibling(size_t index) const;
+    // Declared only: nothing defines or calls it.
     void rebuildIndex();
 
+    // An on-screen button's state (touch controls).
     struct ScreenButton { bool down = false, tapped = false; };
     std::unordered_map<std::string, ScreenButton> m_screenButtons;
     std::unordered_map<std::string, glm::vec2> m_screenAxes;
@@ -268,11 +287,17 @@ private:
 
 // JSON names for enums (used by save/load and the bindings UI).
 const char* toString(SourceKind k);
+// The trigger's JSON name.
 const char* toString(Trigger t);
+// The action type's JSON name.
 const char* toString(ActionType t);
+// The kind from its JSON name; None when unknown.
 SourceKind sourceKindFromString(const std::string& s);
+// The trigger from its JSON name; Press when unknown.
 Trigger triggerFromString(const std::string& s);
+// A source as JSON: kind, code, and device and half when set.
 nlohmann::json toJson(const InputSource& s);
+// A source from JSON (as toJson writes it).
 InputSource sourceFromJson(const nlohmann::json& j);
 
 } // namespace kke
