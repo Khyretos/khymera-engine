@@ -729,6 +729,10 @@ private:
         bool entered = false;              // trigger: something came in this frame
         int hitsLeft = -1;                 // breakable: hits to go (-1: not counted yet)
         bool started = false;              // script: its start(copy) ran
+        float playerYaw = 0.0f;            // player control: the way it faces (radians about +y)
+        bool playerReady = false;          // player control: Play started for it (its yaw read, where it was kept)
+        bool playerSlid = false;           // player control without a body: it moved the model (put back for the editor)
+        bool cameraFollowing = false;      // follow camera: it has the camera (eased from the next frame on)
     };
     std::vector<LivePrefab> m_livePrefabs;
     // Prefab parts (a prefab in a prefab) are made after the loop that asked for them, so m_livePrefabs never grows
@@ -743,6 +747,8 @@ private:
     std::vector<NestedPrefab> m_nestedPrefabs;
     // Makes the queued prefabs inside prefabs (at most 8 deep: deeper is a prefab inside itself).
     void spawnNestedPrefabs();
+    // Player control and the follow camera of one copy while the game runs (prefab components, no code).
+    void playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt);
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     // Makes the lights, effects, sounds and models of a prefab copy's parts, where the copy stands.

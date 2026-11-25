@@ -549,6 +549,38 @@ void EditorModule::componentsInspector(const Item& item) {
             mark(gui::dragInt("##hits", &next.breakable.hits, 0.1f, 1, 1000), "hits");
             ui::explain("Hits", "How many hits it takes before it breaks.");
         }
+        // Player control (no code).
+        if (p->player.on) {
+            if (header(tb::DeviceGamepad, "Player control", "The player walks it with WASD or the arrow keys (the left stick on a pad) "
+                                                             "and jumps with Space (pad A), while the game runs. No code needed.")) {
+                next.player.on = false;
+                mark(true, "remove player control");
+            }
+            ui::fieldLabel("Speed");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##plSpeed", &next.player.speed, 0.05f, 0.0f, 50.0f, "%.1f m/s"), "player speed");
+            ui::explain("Speed", "How fast it walks, in metres a second. A person walks about 1.5 and runs about 4.");
+            ui::fieldLabel("Jump");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##plJump", &next.player.jump, 0.05f, 0.0f, 50.0f, "%.1f m/s"), "player jump");
+            ui::explain("Jump", "How hard it jumps: its speed upwards when it leaves the ground. 5 is about one metre high. 0: no jumping. "
+                                "Jumping needs a Rigid body (dynamic); without one it slides along where it stands.");
+        }
+        // Follow camera (no code).
+        if (p->followCamera.on) {
+            if (header(tb::Video, "Follow camera", "While the game runs, the camera follows it from behind and above. No code needed.")) {
+                next.followCamera.on = false;
+                mark(true, "remove follow camera");
+            }
+            ui::fieldLabel("Distance");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##fcDist", &next.followCamera.distance, 0.05f, 0.5f, 100.0f, "%.1f m"), "camera distance");
+            ui::explain("Distance", "How far behind it the camera stays, in metres.");
+            ui::fieldLabel("Height");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##fcHeight", &next.followCamera.height, 0.05f, -20.0f, 100.0f, "%.1f m"), "camera height");
+            ui::explain("Height", "How far above it the camera stays, in metres. It always looks at the middle of it, a metre up.");
+        }
         // Script.
         if (!p->script.empty()) {
             if (header(tb::FileCode, "Script", "A Lua file that says what every copy does: start(copy) once, update(copy, dt) every frame, "
@@ -613,12 +645,15 @@ void EditorModule::componentsInspector(const Item& item) {
             { "Script", tb::FileCode, "A Lua file for what every copy does (scripts/<prefab>.lua, made and opened for you)." },
             { "Breakable", tb::Hammer, "It breaks after a number of hits (prefab.hit in Lua)." },
             { "Sound", tb::Volume, "A sound that plays from it, looping." },
+            { "Player control", tb::DeviceGamepad, "The player walks it with WASD or the arrows and jumps with Space, while the game runs. No code." },
+            { "Follow camera", tb::Video, "The camera follows it from behind and above while the game runs. No code." },
         };
         for (const C& c : kComponents) {
             const std::string label = c.label;
             const bool has = p && ((label == "Rigid body" && p->body.motion != prefab::Motion::None) || (label == "Collider" && p->collider.on) ||
                                    (label == "Trigger area" && p->trigger.on) || (label == "Script" && !p->script.empty()) ||
-                                   (label == "Breakable" && p->breakable.on));
+                                   (label == "Breakable" && p->breakable.on) || (label == "Player control" && p->player.on) ||
+                                   (label == "Follow camera" && p->followCamera.on));
             gui::beginDisabled(has);
             const bool chosen = ui::menuItem(c.icon, c.label, nullptr, has, has ? "It has one already." : c.why);
             gui::endDisabled();
@@ -670,6 +705,13 @@ void EditorModule::componentsInspector(const Item& item) {
                 openCode(file.string());
             } else if (label == "Breakable") {
                 next.breakable.on = true;
+            } else if (label == "Player control") {
+                next.player.on = true;
+                // A player is pushed and jumps: a dynamic rigid body with a shape, unless it has its own way of moving.
+                if (next.body.motion == prefab::Motion::None) next.body.motion = prefab::Motion::Dynamic;
+                next.collider.on = true;
+            } else if (label == "Follow camera") {
+                next.followCamera.on = true;
             } else if (label == "Sound") {
                 prefab::Part sound;
                 sound.kind = prefab::PartKind::Sound;

@@ -158,6 +158,10 @@ TEST(Prefab, ComponentsRoundTrip) {
     p.trigger.on = true;
     p.breakable.on = true;
     p.breakable.hits = 3;
+    p.player.on = true;
+    p.player.speed = 6.0f;
+    p.followCamera.on = true;
+    p.followCamera.distance = 7.5f;
     p.script = "scripts/cube.lua";
     const std::string text = prefab::toJson(p);
     EXPECT_LT(text.find("\"id\""), text.find("\"model\"")); // what it is first
@@ -173,6 +177,11 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_EQ(back.role, prefab::Role::Pickup);
     EXPECT_EQ(back.collidesWith.size(), 2u);
     EXPECT_EQ(back.breakable.hits, 3);
+    EXPECT_TRUE(back.player.on);
+    EXPECT_FLOAT_EQ(back.player.speed, 6.0f);
+    EXPECT_FLOAT_EQ(back.player.jump, 5.0f);
+    EXPECT_TRUE(back.followCamera.on);
+    EXPECT_FLOAT_EQ(back.followCamera.distance, 7.5f);
     EXPECT_FALSE(prefab::fromJson(R"({"model":"m.obj","body":{"motion":"flying"}})", back, &why));
     EXPECT_NE(why.find("flying"), std::string::npos);
     // A file without components reads as before: no body, no collider, a prop.
@@ -180,6 +189,8 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_EQ(back.body.motion, prefab::Motion::None);
     EXPECT_FALSE(back.collider.on);
     EXPECT_EQ(back.role, prefab::Role::Prop);
+    EXPECT_FALSE(back.player.on);
+    EXPECT_FALSE(back.followCamera.on);
 }
 
 // G50: prefabs an older + Add made have a Box under a sphere; the untouched ones take the collider that fits, a hand-made box stays.

@@ -16,6 +16,7 @@
 #include "kke/ScriptVM.h"
 #include "kke/ShapeMesh.h"
 #include "kke/net/ScriptSpawns.h"
+#include "kke/modules/InputModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
 
@@ -277,6 +278,15 @@ void ScriptModule::updatePrefabBodies(float dt) {
                 }
             }
         }
+        // Player control and the follow camera (no code, lessons G55 and G56): only while the game runs.
+        if (!m_editing && (p->player.on || p->followCamera.on)) playerAndCamera(live, *p, at, dt);
+        else if (m_editing && (live.playerReady || live.cameraFollowing)) { // the editor is back
+            if (live.playerSlid) {
+                at = live.editAt; // where it was put, as a rigid body comes back
+                models->setTransform(live.instance, at);
+            }
+            live.playerReady = live.playerSlid = live.cameraFollowing = false;
+        }
         // The trigger area: characters and bodies whose middle is in its box.
         live.entered = false;
         if (p->trigger.on) {
@@ -328,6 +338,61 @@ void ScriptModule::updatePrefabBodies(float dt) {
                     lua_pushnumber(L, double(dt));
                     return 2;
                 });
+        }
+    }
+}
+
+void ScriptModule::playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt) {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* rbm = m_app->getModule<RigidBodyModule>();
+    auto* input = m_app->getModule<InputModule>();
+    if (p.player.on && input && models) {
+        // The "move" action (WASD, the arrows, the left stick): x right, y forward; the world's forward is -z, as the
+        // follow camera looks.
+        if (!live.playerReady) { // Play started: it faces the way it was put
+            live.playerReady = true;
+            const glm::vec3 f = poseOf(at).rotation * glm::vec3(0.0f, 0.0f, -1.0f);
+            live.playerYaw = std::atan2(-f.x, -f.z);
+            if (!live.simulating) live.editAt = at;
+        }
+        const glm::vec2 stick = input->map(0).axis2("move");
+        const glm::vec3 walk(stick.x * p.player.speed, 0.0f, -stick.y * p.player.speed);
+        if (glm::dot(stick, stick) > 0.01f) live.playerYaw = std::atan2(-walk.x, -walk.z);
+        const glm::quat upright = glm::angleAxis(live.playerYaw, glm::vec3(0.0f, 1.0f, 0.0f));
+        if (rbm && live.body != RigidWorld::kNoBody && live.simulating) {
+            RigidWorld& world = rbm->world();
+            glm::vec3 v = world.velocity(live.body);
+            glm::vec3 lo(0.0f), hi(0.0f);
+            models->instanceBounds(live.instance, lo, hi);
+            const glm::vec3 centre = world.position(live.body);
+            const float down = std::max(0.05f, centre.y - lo.y) + 0.1f;
+            const RigidWorld::RayHit ground = world.raycast(centre, glm::vec3(0.0f, -1.0f, 0.0f), down,
+                                                            [&live](RigidWorld::BodyId b, RigidWorld::Motion) { return b != live.body; });
+            if (ground.hit && input->map(0).pressed("jump")) v.y = p.player.jump;
+            world.setVelocity(live.body, glm::vec3(walk.x, v.y, walk.z));
+            world.setAngularVelocity(live.body, glm::vec3(0.0f)); // upright: a player does not roll like a ball
+            world.setTransform(live.body, centre, upright);
+        } else {
+            // No rigid body: it slides along the ground where it stands.
+            const CopyPose pose = poseOf(at);
+            at = compose(pose.position + walk * dt, upright, pose.scale);
+            models->setTransform(live.instance, at);
+            live.playerSlid = true;
+        }
+    }
+    if (p.followCamera.on && models) {
+        // From behind (+z, where the engine's camera looks from) and above, eased so a jump does not shake the view.
+        Camera& cam = m_app->camera();
+        const glm::vec3 target = glm::vec3(at[3]) + glm::vec3(0.0f, 1.0f, 0.0f);
+        const glm::vec3 want = glm::vec3(at[3]) + glm::vec3(0.0f, p.followCamera.height, p.followCamera.distance);
+        const float ease = 1.0f - std::exp(-8.0f * std::max(dt, 0.0f));
+        if (!live.cameraFollowing) { // the first frame: straight there
+            cam.position = want;
+            cam.target = target;
+            live.cameraFollowing = true;
+        } else {
+            cam.position += (want - cam.position) * ease;
+            cam.target += (target - cam.target) * ease;
         }
     }
 }

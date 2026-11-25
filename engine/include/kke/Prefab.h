@@ -111,6 +111,21 @@ struct BreakableInfo {
     int hits = 5;
 };
 
+// Player control, no code (lessons, G55): the arrow keys or WASD (the "move" action) walk it, "jump" (Space, pad A)
+// jumps when it stands on something. With a dynamic rigid body it is pushed and stays upright; without one it slides.
+struct PlayerInfo {
+    bool on = false;
+    float speed = 4.0f; // metres a second
+    float jump = 5.0f;  // metres a second upwards
+};
+
+// Follow camera, no code (lessons, G56): while the game runs the camera looks at it from behind and above.
+struct FollowCameraInfo {
+    bool on = false;
+    float distance = 5.0f; // metres behind it
+    float height = 3.0f;   // metres above it
+};
+
 // What the thing is to the game: a prop, a weapon, a tool, something to use, something to pick up. The editor's grip
 // and forward warnings are only for weapons and tools.
 enum class Role : uint8_t { Prop, Weapon, Tool, Interactable, Pickup, Count };
@@ -133,6 +148,8 @@ struct Prefab {
     std::vector<std::string> collidesWith;
     TriggerInfo trigger;
     BreakableInfo breakable;
+    PlayerInfo player;
+    FollowCameraInfo followCamera;
     std::string script; // a Lua file in scripts/ that runs for each copy (start(copy), update(copy, dt)); "" = none
     std::vector<Part> parts;
     // Wires inside the copy (docs/WIRES.md): "from" and "to" are part names or "self" (the copy); any other name is a

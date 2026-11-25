@@ -714,6 +714,11 @@ model makes it a prefab first.
   `python3 tools/editor/prefab_body_check.py <bin folder>` checks this headless.
 - **Breakable**: **Hits**; `prefab.hit(copy)` counts one, and at 0 the copy goes.
 - **Sound**: a looping Sound part (its settings are under Prefab > Parts).
+- **Player control** (no code): while the game runs, WASD or the arrow keys (the left stick) walk it and Space (pad A)
+  jumps when it stands on something. **Speed** and **Jump** in metres a second. Adding it gives the prefab a dynamic
+  Rigid body and a Collider (it stays upright); without a body it slides where it stands. F2 puts it back.
+- **Follow camera** (no code): while the game runs the camera follows it from **Distance** behind and **Height**
+  above, eased. Put both on one thing for a game you can play without writing a line.
 
 **Play and the editor.** While the editor is open, everything the editor placed holds still where you put it (a
 dynamic body is held, so you can place it in the air). **Play** (F5) lets go: a dynamic cube falls onto the plane.
