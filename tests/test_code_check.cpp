@@ -291,6 +291,8 @@ TEST(CheckFile, JsonLinesAndGameJson) {
 TEST(CheckFile, DatabasesAndMissingFiles) {
     EXPECT_TRUE(hasCode(checkFile("/no/such/file.lua"), "F001"));
     EXPECT_TRUE(hasCode(checkFile(scratch("notdb.db", "this is not a database, it is just some text long enough to be read as a header")), "D001"));
+}
+
 // Task 236: C++ and SQL are checked too, with nothing to install.
 TEST(CodeCheck, CppBracketsStringsAndLibraries) {
     const char* good = "#include \"kke/Game.h\"\n#define WRAP(x) { x\nint n = 1'000'000; char q = '}';\n"
