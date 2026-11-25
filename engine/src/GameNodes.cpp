@@ -230,7 +230,7 @@ function node.hudText(name, text, x, y)
   name = tostring(name)
   local h = hud[name]
   if not h then
-    local rml = string.format('<rml><body><div id="t" style="position: absolute; left: %dpx; top: %dpx; color: white; font-family: Noto Sans; font-size: 26px;"></div></body></rml>',
+    local rml = string.format('<rml><body><div id="t" style="position: absolute; left: %dpx; top: %dpx; color: white; font-family: Noto Sans; font-size: 26px; white-space: nowrap;"></div></body></rml>',
       math.floor(x or 20), math.floor(y or 20))
     h = ui.open(rml)
     hud[name] = h

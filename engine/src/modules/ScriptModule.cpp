@@ -1586,6 +1586,7 @@ void ScriptModule::bindAll() {
     bindCrowd();
     bindWindow();
     bindCreatures();
+    bindBasicPlay();
 }
 
 void ScriptModule::bindStore() {

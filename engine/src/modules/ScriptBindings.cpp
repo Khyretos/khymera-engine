@@ -52,6 +52,7 @@
 #include "kke/modules/NetModule.h"
 #endif
 
+#include <cctype>
 #include <chrono>
 #include <future>
 #include <thread>

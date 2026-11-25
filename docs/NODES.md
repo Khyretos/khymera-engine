@@ -45,7 +45,17 @@ Text pins are typed without quotes (`move`, not `"move"`).
 
 Variable types now include model, instance (a shown copy) and list.
 
+## play.* in a Blank game
+
+Every game has a basic play world (`ScriptPlay.cpp`): the score nodes work, Say shows a line of text on the screen, Sound plays the
+sound. There are no people or props in it, so Bring out (`play.spawn`) gives back nothing.
+
+## Variables and block pins
+
+The Node Graph inspector (right side) lists the graph's variables when nothing is picked: rename, change the type, the start
+value and "one for all", delete, or add one by name. Inside an opened own block it also lists the block's pins (values in and
+out): rename, change the type, delete or add. Every change is one undo step.
+
 ## Not covered yet
 
-2D (`twod`) and UI (`ui`) nodes; editing variables and block pins in the
-Node Graph tab (gap notes G20 to G23).
+Tile maps (`twod.tilemap`) and clickable screen documents (`ui.onClick`) have no node yet.

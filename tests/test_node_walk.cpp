@@ -324,11 +324,25 @@ TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     const int cam = add(g, lib, "2D camera looks at");
     const int pos = add(g, lib, "Where is the body");
     const int getHero2 = g.add("var:get:hero", { 0, 0 });
+    const int speedTimes = add(g, lib, "Times");
+    g.find(speedTimes)->values = { { "b", "5" } };
     wire(g, lib, stick, "direction", across, "v");
+    wire(g, lib, across, "x", speedTimes, "a");
     wire(g, lib, getHero, "value", run, "body");
-    wire(g, lib, across, "x", run, "vx");
+    wire(g, lib, speedTimes, "result", run, "vx");
     wire(g, lib, frame, ">", run, ">");
-    wire(g, lib, run, ">", cam, ">");
+    // Space (the action "jump") throws the body up when it stands on something, then the camera follows either way.
+    const int jumpKey = add(g, lib, "Action was just pressed");
+    g.find(jumpKey)->values = { { "name", "jump" } };
+    const int ifJump = add(g, lib, "If");
+    const int jump = add(g, lib, "Jump with a body");
+    const int getHero4 = g.add("var:get:hero", { 0, 0 });
+    wire(g, lib, jumpKey, "pressed", ifJump, "yes");
+    wire(g, lib, run, ">", ifJump, ">");
+    wire(g, lib, ifJump, "then", jump, ">");
+    wire(g, lib, getHero4, "value", jump, "body");
+    wire(g, lib, jump, ">", cam, ">");
+    wire(g, lib, ifJump, "else", cam, ">");
     wire(g, lib, getHero2, "value", pos, "body");
     wire(g, lib, pos, "pos", cam, "pos");
     // The look: a background colour when the game starts, a line of text every frame.
@@ -367,6 +381,8 @@ TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     if (const char* out = std::getenv("KKE_WRITE_HERO_GRAPH"); out && *out) std::ofstream(out, std::ios::binary) << g.toJson();
     ScriptVM vm;
     vm.registerFunction("twod", "background", [](lua_State*) { return 0; });
+    vm.registerFunction("input", "pressed", [](lua_State* L) { lua_pushboolean(L, 0); return 1; });
+    vm.registerFunction("twod", "state", [](lua_State* L) { lua_newtable(L); return 1; });
     vm.registerFunction("twod", "atlas", [](lua_State* L) { lua_pushvalue(L, 1); return 1; });
     vm.registerFunction("twod", "sprite", [](lua_State* L) { lua_pushinteger(L, 9); return 1; });
     vm.registerFunction("twod", "set", [](lua_State*) { return 0; });
@@ -404,12 +420,12 @@ TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
     EXPECT_EQ(bodies, 1);
     stickX = 1.0;
     vm.callHook("Think", 0.016);
-    EXPECT_NEAR(runX, 1.0, 1e-9) << "the stick's across number runs the body";
+    EXPECT_NEAR(runX, 5.0, 1e-9) << "the stick times five runs the body";
     EXPECT_NEAR(camX, 4.0, 1e-9) << "the camera looks at the body";
     EXPECT_NEAR(camH, 12.0, 1e-9) << "the pin's default height";
     stickX = -1.0;
     vm.callHook("Think", 0.016);
-    EXPECT_NEAR(runX, -1.0, 1e-9);
+    EXPECT_NEAR(runX, -5.0, 1e-9);
 }
 
 // ---- the walking body: stairs are climbed, walls stop, the floor holds (rays against boxes, in stand-in bindings).
