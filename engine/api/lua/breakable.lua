@@ -76,6 +76,25 @@ function breakable.hit(pos, dir, impulse, reach) end
 ---@return integer n Pieces
 function breakable.pieces(id) end
 
+--- Pins pos to the nearest breakable piece within reach (standing or loose). The pin keeps where it sits in that
+--- piece, so breakable.pinned gives where it is now: it falls or flies with the piece when the wall cracks, and a
+--- piece cut again by real fracture hands it to the nearest piece still there (kke/BreakablePin.h,
+--- docs/BREAKABLES.md "Pinned points").
+---@param pos Vec The point, on or near the piece (world)
+---@param normal? Vec The surface's facing there (turns with the piece) (default Vec(0, 1, 0))
+---@param reach? number How far from pos a piece may be, metres (0..10) (default 0.3)
+---@return integer|nil pin The pin, or nil when no breakable piece is within reach
+function breakable.pin(pos, normal, reach) end
+
+--- Call it each frame for something stuck to a wall. loose: the piece has moved from where it was pinned (more than
+--- 2 cm), so the wall around it broke. gone: the piece and all of that breakable are gone; pos is where it was last.
+---@param pin integer From breakable.pin
+---@return Vec|nil pos Where it is now (nil when unpinned)
+---@return Vec normal The surface's facing now
+---@return boolean loose Its piece broke out
+---@return boolean gone Its piece is gone
+function breakable.pinned(pin) end
+
 --- Takes the breakable, and every piece of it, out of the world.
 ---@param id Handle From breakable.box or ball
 function breakable.remove(id) end
@@ -109,4 +128,8 @@ function breakable.structure(opts) end
 ---@param id Handle From breakable.structure
 ---@param x number Above 0
 function breakable.sturdiness(id, x) end
+
+--- Forgets a pin made with breakable.pin. Unknown pins are ignored.
+---@param pin integer From breakable.pin
+function breakable.unpin(pin) end
 

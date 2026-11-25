@@ -229,6 +229,45 @@ end
 --   KKE_OPTION_PROOF=c4throw you (player 1) throw a C4 at the foot of the red
 --                            wall from 6 m and set it off: it goes on the wall,
 --                            not the grass, and bursts it. Run with RIVAL=0.
+-- KKE_OPTION_PROOF=c4ride (TASKS 1.29): a C4 stuck high on the red base's
+-- wall; at 5 s another goes off lower down beside it: the stuck one rides the
+-- piece it is on (flies and falls with it) instead of staying in the air.
+-- Run it with KKE_OPTION_RIVAL=0.
+if mode == "c4ride" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.red
+  if not (base and shared.cb.plant and shared.cb.boom) then print("zz_proof.lua: c4ride proof needs the red base and items.lua"); return end
+  local it = assert(cb.data("items")).c4
+  local out = base.gate.out
+  local side = Vec(-out.z, 0, out.x)
+  local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 7
+  local t0, step, face = kke.time(), 0, nil
+  hook.Add("Tick", "cb.proof.c4ride", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(spot + side * 6 + out * 4, (out * -1 - side * 0.8):normalized()) -- out of the blast, looking at the spot
+      local hit = physics.raycast(spot + Vec(0, 1.8, 0), out * -1, 15)
+      if not hit then print("proof c4ride: no wall in front"); step = 9; return end
+      face = hit
+      shared.cb.plant(hit.pos, hit.normal, it, "proofride")
+      print(string.format("proof c4ride: stuck one at %.2f %.2f %.2f", hit.pos.x, hit.pos.y, hit.pos.z))
+    elseif step == 1 and now >= 5 then
+      step = 2
+      local at = face.pos + Vec(0, -0.9, 0) + side * 0.5 + face.normal * 0.1
+      print(string.format("proof c4ride: the other goes off at %.2f %.2f %.2f", at.x, at.y, at.z))
+      shared.cb.boom(at, it, "p1")
+    elseif step == 2 and math.floor(now * 4) ~= math.floor((now - 1 / 60) * 4) and now < 9 then
+      for _, c in ipairs(shared.cb.charges or {}) do
+        if c.who == "proofride" then
+          print(string.format("proof c4ride: %.2f s, the stuck C4 at %.2f %.2f %.2f (%s)", now, c.pos.x, c.pos.y, c.pos.z,
+            c.pin and "riding its piece" or "dropped"))
+        end
+      end
+    end
+  end)
+  print("zz_proof.lua: c4ride proof")
+  return
+end
 if mode == "c4throw" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   local me = shared.cb and shared.cb.people and shared.cb.people.p1

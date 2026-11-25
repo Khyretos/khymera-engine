@@ -634,6 +634,24 @@ across stay as they were. Tests: tests/test_structures.cpp.
 
 The destruction demo (demos/destruction_demo/README.md) uses all of it.
 
+## Pinned points: things stuck to a wall ride its pieces (kke/BreakablePin.h)
+
+A C4 stuck on a brick wall should fall with the brick it sits on when the
+wall breaks, not hang in the air. `kke::pinBreakable` (or
+`pinBreakableNear`, any piece within a reach) stores the point and its
+surface normal in the piece's own space; `kke::followPin` gives where it is
+now each frame, with `loose` (the piece moved more than 2 cm: it broke out)
+and `gone` (no piece of that breakable left). When real fracture cuts the
+piece again (the object's `version()` changes and the piece is no longer
+there), the pin moves to the nearest piece still there, from where it last
+was. It only reads `RigidBreakables` (`chunkTransform`, `chunkPresent`,
+`version`, `breakablePieceAt`), so nothing in the fracture code changes.
+
+Lua: `breakable.pin(pos [, normal [, reach = 0.3]])` -> pin or nil,
+`breakable.pinned(pin)` -> pos, normal, loose, gone, `breakable.unpin(pin)`.
+Test: tests/test_breakable_pin.cpp (a Chaos Buddies wall, a charge on the
+far side: the pin goes with its piece).
+
 ## Where it's used
 
 - `games/sandbox`: X makes the selected prop breakable; in Play mode,

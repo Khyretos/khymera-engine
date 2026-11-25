@@ -1,5 +1,6 @@
 // Credit: see kke/VoronoiFracture.h.
 #include "kke/ScriptBreakables.h"
+#include "kke/BreakablePin.h"
 #include "kke/LuaAux.h"
 
 #include "kke/DevTools.h"
@@ -237,6 +238,7 @@ ScriptBreakables::~ScriptBreakables() {
 }
 
 void ScriptBreakables::bind(ScriptVM& vm) {
+    bindBreakablePins(vm, m_rigid); // breakable.pin / pinned / unpin (kke/BreakablePin.h)
     // The shared materials (kke/MaterialLibrary.h, task 220, docs/MATERIALS.md).
     // materials.get(id) -> {id, label, about, sign, density, compression, tension, shear, hit_strength, young, poisson,
     // crush_energy, breaks, cell_spread, piece, grain, dent, color, metallic, roughness, sound, particles, indestructible} or nil

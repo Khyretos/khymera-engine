@@ -1301,10 +1301,10 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), drawnFeet), glm::radians(yaw), glm::vec3(0, 1, 0)));
     // Touch-down: the pelvis takes the landing (falling speed from the height).
     if (loco.landed() && st == State::Ground) m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())));
-    { // the two-handed hold for the pace (Kees 2026-11-25: walk and run holds), eased so the hands don't jump
+    { // the two-handed hold for the pace (Kees 2026-11-25: walk and run holds), eased at 8/s so the hands keep up with the run clip (KD M19b: 5 -> 0 bad pose frames standing to run)
         const float v = loco.groundSpeed(), walk = std::max(0.1f, m_holdWalk), run = std::max(walk + 0.1f, m_holdRun);
         const float want = v <= walk ? v / walk : 1.0f + std::min(1.0f, (v - walk) / (run - walk));
-        m_holdPace += glm::clamp(want - m_holdPace, -2.5f * dt, 2.5f * dt);
+        m_holdPace += glm::clamp(want - m_holdPace, -8.0f * dt, 8.0f * dt);
         m_twoHand.setHold(m_holdPace, m_holdFirstPerson);
     }
     pose(loco, world, id, dt);

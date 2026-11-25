@@ -194,6 +194,44 @@ functions:
     local left, all = breakable.standing(base)
     hud.text("base", string.format("%d%% standing", math.floor(100 * left / all)))
   stability: experimental
+- name: pin
+  tip: Sticks a point to the breakable piece under it, so it rides that piece when the wall breaks (a stuck C4).
+  doc: |
+    Pins pos to the nearest breakable piece within reach (standing or loose). The pin keeps where it sits in that
+    piece, so breakable.pinned gives where it is now: it falls or flies with the piece when the wall cracks, and a
+    piece cut again by real fracture hands it to the nearest piece still there (kke/BreakablePin.h,
+    docs/BREAKABLES.md "Pinned points").
+  params:
+  - {name: pos, type: Vec, doc: "The point, on or near the piece (world)"}
+  - {name: normal, type: Vec, optional: true, default: "Vec(0, 1, 0)", doc: "The surface's facing there (turns with the piece)"}
+  - {name: reach, type: number, optional: true, default: "0.3", doc: "How far from pos a piece may be, metres (0..10)"}
+  returns: [{name: pin, type: integer|nil, doc: "The pin, or nil when no breakable piece is within reach"}]
+  example: |
+    charge.pin = breakable.pin(hit.pos, hit.normal)
+  stability: experimental
+- name: pinned
+  tip: Where a pinned point is now, its facing, and whether its piece broke out or is gone.
+  doc: |
+    Call it each frame for something stuck to a wall. loose: the piece has moved from where it was pinned (more than
+    2 cm), so the wall around it broke. gone: the piece and all of that breakable are gone; pos is where it was last.
+  params: [{name: pin, type: integer, doc: "From breakable.pin"}]
+  returns:
+  - {name: pos, type: Vec|nil, doc: "Where it is now (nil when unpinned)"}
+  - {name: normal, type: Vec, doc: "The surface's facing now"}
+  - {name: loose, type: boolean, doc: "Its piece broke out"}
+  - {name: gone, type: boolean, doc: "Its piece is gone"}
+  example: |
+    local pos, normal, loose, gone = breakable.pinned(charge.pin)
+    if pos then charge.pos = pos end
+  stability: experimental
+- name: unpin
+  tip: Forgets a pin (the thing stuck there went off or was picked up).
+  doc: Forgets a pin made with breakable.pin. Unknown pins are ignored.
+  params: [{name: pin, type: integer, doc: "From breakable.pin"}]
+  returns: []
+  example: |
+    breakable.unpin(charge.pin)
+  stability: experimental
 - name: stress
   tip: How close a structure's worst joint is to giving under weight (1 = gives).
   doc: The worst load over limit of any joint still standing (0 for a breakable that doesn't carry weight).

@@ -271,6 +271,7 @@ add_executable(kke_tests
     test_buoyancy.cpp
     test_camera_rig.cpp
     test_json_form.cpp
+    test_breakable_pin.cpp
     test_first_person_body.cpp
     test_camera_director.cpp
     test_behavior_tree.cpp

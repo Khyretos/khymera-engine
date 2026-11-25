@@ -470,6 +470,7 @@ end
 shared.cb.boom = boom -- the rival sets off its C4 with it
 
 local charges = {} -- placed C4: {pos, at, mark, inst, it, who}
+shared.cb.charges = charges -- read only (the c4ride proof logs where they are)
 
 local use = {}
 -- A wall part takes hits_to_break sledgehammer hits (Kees 2026-11-24 22:47,
@@ -1051,16 +1052,44 @@ shared.cb.plant = function(pos, normal, it, who)
     mark = physics.box { pos = pos + normal * 0.05, size = Vec(0.25, 0.18, 0.1), color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
   end
   local t = it.timer_s or 0
-  charges[#charges + 1] = { pos = pos, normal = normal, at = t > 0 and kke.time() + t or math.huge, mark = mark, inst = inst, it = it, who = who }
+  -- on a wall: pinned to the piece it is on, so it rides that piece when the wall breaks (task 1.29, kke/BreakablePin.h)
+  local pin = normal.y < 0.7 and breakable.pin and breakable.pin(pos, normal, 0.3) or nil
+  charges[#charges + 1] = { pos = pos, normal = normal, at = t > 0 and kke.time() + t or math.huge, mark = mark, inst = inst, it = it, who = who, pin = pin }
+  print(string.format("C4: stuck on %s", pin and "a wall piece (rides it)" or "something that isn't a breakable"))
 end
 
--- A stuck C4 whose wall piece has gone (blown or fallen) drops and sticks
--- where it lands (Kees 2026-11-23, task 1.28; the engine can't yet tell
--- which piece it was on, so it can't ride it down).
+-- A pinned C4 goes where its piece goes: falls with a brick, flies with a blown-out chunk.
+hook.Add("Tick", "cb.items.c4ride", function()
+  for i = #charges, 1, -1 do
+    local c = charges[i]
+    if c.pin then
+      local pos, normal, loose, gone = breakable.pinned(c.pin)
+      if not pos or gone then
+        breakable.unpin(c.pin); c.pin = nil -- nothing left to ride: c4hold drops it
+      elseif loose and (pos - c.pos):length() > 0.005 then
+        if not c.rode then
+          c.rode = true
+          print(string.format("C4: its wall piece broke out, riding it from %.1f %.1f %.1f", c.pos.x, c.pos.y, c.pos.z))
+        end
+        c.pos, c.normal = pos, normal
+        local yaw = math.deg(math.atan(normal.x, normal.z))
+        if c.inst then models.move(c.inst, pos + normal * 0.04, yaw) end
+        if c.mark then
+          physics.remove(c.mark)
+          c.mark = physics.box { pos = pos + normal * 0.05, size = Vec(0.25, 0.18, 0.1), color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
+        end
+      end
+    end
+  end
+end)
+
+-- A stuck C4 with nothing under it any more drops and sticks where it lands
+-- (Kees 2026-11-23, task 1.28). One pinned to a wall piece rides it instead
+-- (cb.items.c4ride above) and only drops when the piece is gone.
 timer.Create("cb.items.c4hold", 0.5, 0, function()
   for i = #charges, 1, -1 do
     local c = charges[i]
-    if c.normal and c.normal.y < 0.7 then -- on a wall, not on the ground
+    if not c.pin and c.normal and c.normal.y < 0.7 then -- on a wall, not on the ground
       local back = c.pos + c.normal * 0.3
       -- the stand-in box (no pack) would answer the ray itself: out of the way while it looks
       local size, yaw
@@ -1115,6 +1144,7 @@ end)
 
 local function detonate(i)
   local c = table.remove(charges, i)
+  if c.pin then breakable.unpin(c.pin) end
   if c.mark then physics.remove(c.mark) end
   if c.inst then models.remove(c.inst) end
   boom(c.pos, c.it, c.who)

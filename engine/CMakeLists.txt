@@ -338,6 +338,7 @@ set(ENGINE_SOURCES
     src/CodeBuffer.cpp
     src/CodeCheck.cpp
     src/JsonForm.cpp
+    src/BreakablePin.cpp
     src/CodeCppApi.cpp
     src/backends/webaudio/WebAudioBackend.cpp
     src/modules/SoundVisualizerModule.cpp
