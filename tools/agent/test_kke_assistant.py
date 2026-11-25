@@ -141,6 +141,22 @@ class Assistant(unittest.TestCase):
         with self.assertRaises(kke_assistant.Fail):
             kke_assistant.run_engine_tool("write", {"path": "engine/src/Application.cpp", "text": "x"}, str(self.project), 0)
 
+    def test_a_project_outside_the_engine_folder_can_be_edited(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = pathlib.Path(tmp) / "My Game"
+            (game / "scripts").mkdir(parents=True)
+            (game / "scripts" / "game.lua").write_text("print('old')\n")
+            try:
+                guard = kke_assistant.Guard(game, "never")
+                kke_assistant.run_engine_tool("append", {"path": "scripts/game.lua", "text": "print('more')\n"}, str(game), 0, guard)
+                self.assertIn("more", (game / "scripts" / "game.lua").read_text())
+                # Still fenced: the engine folder and other places stay closed.
+                for bad in ("engine/src/Application.cpp", "/etc/hostname"):
+                    with self.assertRaises(kke_assistant.Fail, msg=bad):
+                        kke_assistant.run_engine_tool("write", {"path": bad, "text": "x"}, str(game), 0, guard)
+            finally:
+                kke_assistant.kke_agent.forget_projects()
+
     def test_the_guard(self):
         with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "games") as tmp:
             game = pathlib.Path(tmp)

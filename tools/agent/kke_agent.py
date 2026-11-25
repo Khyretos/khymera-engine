@@ -90,6 +90,28 @@ def build_roots():
     return roots
 
 
+# The open project's folder, when it is not inside the repository (New project makes games under ~/Kreative Kompas Projects/<game>):
+# the assistant (tools/agent/kke_assistant.py, its Guard) allows it, so the tools read and write the game the person is making.
+# Only the assistant's Guard decides what of it may change (never .kke or its own config); the engine's own files stay read-only
+# from a project. Matches the editor's R7 write guard: the project's own folder, nothing outside it.
+PROJECT_ROOTS = []
+
+
+def allow_project(folder):
+    """Lets read/write/find/symbols reach `folder` (the open project) as well as the repository. Returns the resolved folder, or None."""
+    if not folder:
+        return None
+    r = pathlib.Path(folder).expanduser().resolve()
+    if r not in PROJECT_ROOTS:
+        PROJECT_ROOTS.append(r)
+    return r
+
+
+def forget_projects():
+    """Closes every allowance (tests; the editor opening another project)."""
+    PROJECT_ROOTS.clear()
+
+
 def inside_repo(path, write=False):
     """`path` (relative to the repository or absolute) when it is inside the repository, or, to read, inside the build folder even
     if that is a link to another disk. Writing is refused in .git and the build folders."""
@@ -101,10 +123,15 @@ def inside_repo(path, write=False):
     except ValueError:
         r = None
     if r is None:
+        for project in PROJECT_ROOTS:
+            if p == project or project in p.parents:
+                if write and ".git" in p.relative_to(project).parts:
+                    raise Fail(f"{path}: .git is not written by hand")
+                return p
         here = [b for b in build_roots() if p == b or b in p.parents]
         if write or not here:
             where = build_dir()
-            raise Fail(f"{path}: outside the engine folder ({ROOT}); only files in it can be read or written. Things you may be looking for: "
+            raise Fail(f"{path}: outside the engine folder ({ROOT}){' and the open project' if PROJECT_ROOTS else ''}; only files in them can be read or written. Things you may be looking for: "
                        f"the build folder ({where}) can be read with read/find/symbols, by a path under build/ or absolute, e.g. library "
                        f"headers fetched at configure time are in {where}/_deps/<name>-src/include (use  find <text> {where}/_deps  to "
                        "locate one); for a file elsewhere on this machine you have no tool, say so in your report")

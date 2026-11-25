@@ -125,6 +125,24 @@ class Files(unittest.TestCase):
     def tearDown(self):
         self.dir.cleanup()
 
+    def test_an_open_project_outside_the_engine_folder_is_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = pathlib.Path(tmp) / "Game"
+            game.mkdir()
+            other = pathlib.Path(tmp) / "Other"
+            other.mkdir()
+            try:
+                with self.assertRaises(kke_agent.Fail):
+                    kke_agent.call("write", path=str(game / "a.lua"), text="x")
+                kke_agent.allow_project(game)
+                kke_agent.call("write", path=str(game / "a.lua"), text="x")
+                self.assertEqual((game / "a.lua").read_text(), "x")
+                for bad in (other / "a.lua", game / ".git" / "config"):
+                    with self.assertRaises(kke_agent.Fail, msg=str(bad)):
+                        kke_agent.call("write", path=str(bad), text="x")
+            finally:
+                kke_agent.forget_projects()
+
     def test_get_and_set_json_by_key(self):
         f = f"{self.rel}/game.json"
         kke_agent.call("write", path=f, text=json.dumps({"title": "A", "modules": ["Input"], "req": {"min": {"vram_mb": 256}}}))

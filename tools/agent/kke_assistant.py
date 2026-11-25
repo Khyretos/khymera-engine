@@ -318,6 +318,7 @@ class Guard:
 
     def __init__(self, project, confirm="ask", answer=None, stamp=None):
         self.project = pathlib.Path(project).resolve() if project else None
+        kke_agent.allow_project(self.project)  # a project made outside the engine folder (New project) is the game to edit
         self.confirm = confirm if confirm in ("ask", "always", "never") else "ask"
         self.answer = answer  # a function (question) -> bool; None refuses whatever needs a yes
         self.stamp = stamp or time.strftime("%Y%m%d-%H%M%S")
