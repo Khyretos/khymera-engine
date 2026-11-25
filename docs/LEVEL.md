@@ -50,7 +50,8 @@ mesh, and a script builds it with `physics.box`. Code: `kke/Level.h`, `kke/Csg.h
 local lv = blockout.read("arena")                  -- brushes and entities
 for _, p in ipairs(blockout.problems("arena")) do print(p.kind, p.text) end
 for _, b in ipairs(blockout.boxes("arena")) do      -- boxes for physics, with the cuts left open
-  physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true}
+  if b.points then physics.hull{pos = b.pos, points = b.points, yaw = b.yaw, static = true} -- a ramp, a post
+  else physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true} end
 end
 local file, tris = blockout.bake("arena")           -- writes levels/arena.obj: the carved mesh
 blockout.importMap("maps/arena.map", "arena")      -- a TrenchBroom map becomes levels/arena.level.json
@@ -69,5 +70,5 @@ rooms: the 84-brush street in `tests/test_csg.cpp` bakes in milliseconds.
 ## Not yet
 `blockout.boxes` (physics) carves a cut out of a brush only when the two are square to each other (the same turn or a
 quarter turn apart). Stairs come as a box per step; a wedge or a cylinder comes with `points`, its exact hull (G45),
-which cuts leave whole. Until scripts can make hull bodies (physics.hull), a script uses the box round it, or the
-baked mesh for exact collision. Sloped `.map` brushes come in as the box that holds them.
+which cuts leave whole: make it with `physics.hull{pos = b.pos, points = b.points, yaw = b.yaw, static = true}`
+(docs/cookbook/recipes/level_play.lua). Sloped `.map` brushes come in as the box that holds them.

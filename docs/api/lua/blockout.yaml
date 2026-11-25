@@ -30,7 +30,10 @@ functions:
   returns: [{name: boxes, type: table, doc: "A list of {pos, size, yaw, brush, material, shape, points, layer, collidesWith}"}]
   errors: ["the file is missing or not a level"]
   example: |
-    for _, b in ipairs(blockout.boxes("arena")) do physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true} end
+    for _, b in ipairs(blockout.boxes("arena")) do
+      if b.points then physics.hull{pos = b.pos, points = b.points, yaw = b.yaw, static = true} -- ramps roll
+      else physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true} end
+    end
 - name: bake
   tip: Writes the level, joined and carved, as an .obj model; returns the file and triangles.
   doc: The same bake as the Level panel's Bake mesh (kke::bakeLevel). Faces hidden inside walls are gone, one part per material, texture coordinates one per metre. Writes <game>/levels/<name>.obj (and .mtl) next to the level; load it with models.load.

@@ -1,5 +1,6 @@
 -- level_play.lua: build a blockout level (made in the editor's Level panel, or imported from TrenchBroom) and
--- walk around in it. Every brush becomes a static box (cuts, such as doors, are left open); the player start says
+-- walk around in it. Every brush becomes a static box, a ramp or a round post its exact hull (cuts, such as doors, are
+-- left open); the player start says
 -- where you begin.
 -- (docs/LEVEL.md)
 
@@ -25,7 +26,11 @@ else
 end
 
 for _, b in ipairs(lv.brushes) do
-  physics.box { pos = b.pos, size = b.size, yaw = b.yaw, static = true, color = Vec(0.6, 0.62, 0.68) }
+  if b.points then -- a wedge or a cylinder: its exact shape, so things roll down ramps (G45)
+    physics.hull { pos = b.pos, points = b.points, yaw = b.yaw, static = true, color = Vec(0.6, 0.62, 0.68) }
+  else
+    physics.box { pos = b.pos, size = b.size, yaw = b.yaw, static = true, color = Vec(0.6, 0.62, 0.68) }
+  end
 end
 
 for _, e in ipairs(lv.entities) do

@@ -3755,14 +3755,14 @@
       "engine/src/ScriptLevel.cpp:117"
      ],
      "stability": "stable",
-     "example": "for _, b in ipairs(blockout.boxes(\"arena\")) do physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true} end\n",
+     "example": "for _, b in ipairs(blockout.boxes(\"arena\")) do\n  if b.points then physics.hull{pos = b.pos, points = b.points, yaw = b.yaw, static = true} -- ramps roll\n  else physics.box{pos = b.pos, size = b.size, yaw = b.yaw, static = true} end\nend\n",
      "errors": [
       "the file is missing or not a level"
      ],
      "examples": [
       {
        "path": "docs/cookbook/recipes/level_play.lua",
-       "line": 10
+       "line": 11
       }
      ]
     },
@@ -3850,7 +3850,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/level_play.lua",
-       "line": 11
+       "line": 12
       }
      ]
     },
@@ -21085,6 +21085,12 @@
       "point N is not a Vec within 100 m of pos",
       "this script already has 2000 bodies (maxBodiesPerScript)",
       "body limit reached"
+     ],
+     "examples": [
+      {
+       "path": "docs/cookbook/recipes/level_play.lua",
+       "line": 30
+      }
      ]
     },
     {
@@ -24163,7 +24169,7 @@
      "examples": [
       {
        "path": "docs/cookbook/recipes/level_play.lua",
-       "line": 33
+       "line": 38
       },
       {
        "path": "docs/cookbook/recipes/saves.lua",
