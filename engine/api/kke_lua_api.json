@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 941,
-  "documented": 940,
+  "documented": 941,
   "draft": 0,
-  "missing": 1
+  "missing": 0
  },
  "tables": [
   {
@@ -23031,7 +23031,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1214",
+      "games/chaos_buddies/src/PlayerModule.cpp:1218",
       "games/kreative_destruction/src/PlayerModule.cpp:1337",
       "games/template/src/PlayerModule.cpp:972"
      ],
@@ -23139,7 +23139,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1262",
+      "games/chaos_buddies/src/PlayerModule.cpp:1266",
       "games/kreative_destruction/src/PlayerModule.cpp:1385",
       "games/template/src/PlayerModule.cpp:1020"
      ],
@@ -23168,7 +23168,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1234",
+      "games/chaos_buddies/src/PlayerModule.cpp:1238",
       "games/kreative_destruction/src/PlayerModule.cpp:1357",
       "games/template/src/PlayerModule.cpp:992"
      ],
@@ -23262,7 +23262,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1070",
+      "games/chaos_buddies/src/PlayerModule.cpp:1074",
       "games/kreative_destruction/src/PlayerModule.cpp:1193",
       "games/template/src/PlayerModule.cpp:827"
      ],
@@ -23483,7 +23483,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1226",
+      "games/chaos_buddies/src/PlayerModule.cpp:1230",
       "games/kreative_destruction/src/PlayerModule.cpp:1349",
       "games/template/src/PlayerModule.cpp:984"
      ],
@@ -23512,7 +23512,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1094",
+      "games/chaos_buddies/src/PlayerModule.cpp:1098",
       "games/kreative_destruction/src/PlayerModule.cpp:1217",
       "games/template/src/PlayerModule.cpp:851"
      ],
@@ -23585,17 +23585,22 @@
      "id": "lua:player.motionResets",
      "name": "motionResets",
      "qualified": "player.motionResets",
-     "signature": "player.motionResets()",
-     "tip": "",
-     "doc": "",
+     "signature": "player.motionResets() -> n",
+     "tip": "How many times the body forgot its motion state (each teleport counts).",
+     "doc": "For tests of player.teleport; every teleport resets the body's motion, however short the jump.",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "n",
+       "type": "integer",
+       "doc": "Resets so far"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/template/src/PlayerModule.cpp:231"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     },
     {
      "id": "lua:player.onHeld",
@@ -23659,7 +23664,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1116",
+      "games/chaos_buddies/src/PlayerModule.cpp:1120",
       "games/kreative_destruction/src/PlayerModule.cpp:1239",
       "games/template/src/PlayerModule.cpp:873"
      ],
@@ -23780,7 +23785,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1099",
+      "games/chaos_buddies/src/PlayerModule.cpp:1103",
       "games/kreative_destruction/src/PlayerModule.cpp:1222",
       "games/template/src/PlayerModule.cpp:856"
      ],
@@ -23819,7 +23824,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1294",
+      "games/chaos_buddies/src/PlayerModule.cpp:1298",
       "games/kreative_destruction/src/PlayerModule.cpp:1417",
       "games/template/src/PlayerModule.cpp:1052"
      ],
@@ -24025,7 +24030,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1187",
+      "games/chaos_buddies/src/PlayerModule.cpp:1191",
       "games/kreative_destruction/src/PlayerModule.cpp:1310",
       "games/template/src/PlayerModule.cpp:945"
      ],
@@ -24068,7 +24073,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1219",
+      "games/chaos_buddies/src/PlayerModule.cpp:1223",
       "games/kreative_destruction/src/PlayerModule.cpp:1342",
       "games/template/src/PlayerModule.cpp:977"
      ],
@@ -24255,7 +24260,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1083",
+      "games/chaos_buddies/src/PlayerModule.cpp:1087",
       "games/kreative_destruction/src/PlayerModule.cpp:1206",
       "games/template/src/PlayerModule.cpp:840"
      ],
@@ -35303,7 +35308,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:197"
+      "engine/src/modules/VirtualInputModule.cpp:241"
      ],
      "stability": "stable",
      "errors": [
@@ -35334,7 +35339,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:183"
+      "engine/src/modules/VirtualInputModule.cpp:227"
      ],
      "stability": "stable"
     },
@@ -35355,7 +35360,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:193"
+      "engine/src/modules/VirtualInputModule.cpp:237"
      ],
      "stability": "stable"
     },
@@ -35382,7 +35387,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:207"
+      "engine/src/modules/VirtualInputModule.cpp:251"
      ],
      "stability": "stable",
      "errors": [
@@ -35406,7 +35411,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:188"
+      "engine/src/modules/VirtualInputModule.cpp:232"
      ],
      "stability": "stable"
     },
@@ -35427,7 +35432,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:213"
+      "engine/src/modules/VirtualInputModule.cpp:257"
      ],
      "stability": "stable"
     }
@@ -36478,7 +36483,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:217"
+      "engine/src/modules/VirtualInputModule.cpp:261"
      ],
      "stability": "stable"
     },
@@ -36499,7 +36504,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:222"
+      "engine/src/modules/VirtualInputModule.cpp:266"
      ],
      "stability": "stable"
     }

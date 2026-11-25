@@ -86,6 +86,11 @@ functions:
     doc: Facing direction
   source: games/chaos_buddies/src/PlayerModule.cpp:441
   stability: experimental
+- name: motionResets
+  tip: How many times the body forgot its motion state (each teleport counts).
+  doc: For tests of player.teleport; every teleport resets the body's motion, however short the jump.
+  params: []
+  returns: [{name: n, type: integer, doc: "Resets so far"}]
 - name: captureMouse
   tip: Lets the mouse turn the camera (true) or frees the cursor for a panel.
   doc: A click in the view takes the mouse back as usual. Leave the value out to only read it.

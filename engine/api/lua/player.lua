@@ -105,7 +105,8 @@ function player.loseGrip() end
 ---@return string report The report
 function player.motionReport(json) end
 
----
+--- For tests of player.teleport; every teleport resets the body's motion, however short the jump.
+---@return integer n Resets so far
 function player.motionResets() end
 
 --- A flame moved from an update lags a frame behind the torch; this does not.
