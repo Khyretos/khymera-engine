@@ -60,6 +60,7 @@ struct ExportState {
     char out[512] = {};
     bool rebuild = true;
     bool canBuild = true;             // false: no build folder around the programs (a download, an install): they are packed as they came
+    bool canCook = true;              // false: no art cooking tool here, so "Include assets" is greyed and off
     bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
     bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
     std::vector<Target> targets;
@@ -197,8 +198,10 @@ void listProjects(ExportState& s) {
     if (!s.canBuild) s.rebuild = false;
     // A source checkout exports into its dist/; an install (its folder may be read-only, Program Files) beside the person's games.
     if (!s.out[0]) std::snprintf(s.out, sizeof s.out, "%s", (s.canBuild ? s.repo / "dist" / "export" : projects::myProjectsFolder() / "exports").string().c_str());
+    s.canCook = exportstatus::canCookArt(s.canBuild, s.programs, s.repo);
     // KKE_EDITOR_EXPORT_ASSETS=1 (tests, pictures, agents): the "Include assets" box ticked.
     if (const char* a = dev::env("KKE_EDITOR_EXPORT_ASSETS"); a && *a && *a != '0') s.assets = true;
+    if (!s.canCook) s.assets = false; // what the switch shows is what happens
     if (const char* c = dev::env("KKE_EDITOR_EXPORT_CONSOLE"); c && *c && *c != '0') s.console = true; // the "Show debug console" box ticked
     // KKE_EDITOR_EXPORT_FOR=host,windows,android (tests, pictures, agents): which "Build for" rows are ticked.
     if (const char* to = dev::env("KKE_EDITOR_EXPORT_FOR"); to && *to) {
@@ -501,10 +504,15 @@ void EditorModule::exportWindow() {
                                 "Your scripts and files are always taken as they are now.");
         gui::endDisabled();
         if (!s.canBuild) ui::message(ui::Colour::Info, "Nothing to build here: this download or install packs the programs it came with.");
+        gui::beginDisabled(!s.canCook);
         ui::toggle(tb::Photo, "Include assets", &s.assets,
-                   "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this game reads them, and "
-                   "nothing it does not use (a few hundred MB, not the whole packs). Pack art needs your packs (assets/synty, or KKE_ASSETS_DIR). Private: "
-                   "send the folder to friends, never publish it.");
+                   s.canCook ? "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this game reads them, and "
+                               "nothing it does not use (a few hundred MB, not the whole packs). Pack art needs your packs (assets/synty, or KKE_ASSETS_DIR). Private: "
+                               "send the folder to friends, never publish it."
+                             : "Packing art needs the engine's cooking tool (tools/kke_cook), which a download or an install leaves out. Export from an "
+                               "engine built from source to put pack art inside (docs/COOKED_ART.md).");
+        gui::endDisabled();
+        if (!s.canCook) ui::message(ui::Colour::Info, exportstatus::kNoCooker);
     }
     gui::endDisabled();
 

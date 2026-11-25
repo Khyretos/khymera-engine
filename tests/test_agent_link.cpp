@@ -178,6 +178,21 @@ TEST(ExportStatus, ARunAlwaysSaysWhatItIsDoingAndAFailureSaysWhy) {
     EXPECT_EQ(st::failure(1, crashed), "Nothing was exported (code 1): PermissionError: [Errno 13] Permission denied");
 }
 
+TEST(ExportStatus, IncludeAssetsWorksOnlyWhereTheArtCanBeCooked) {
+    namespace st = kke::exportstatus;
+    TempRepo repo;
+    const fs::path play = repo.root / "play";
+    fs::create_directories(play / "tools");
+    EXPECT_TRUE(st::canCookArt(true, play, repo.root));   // a source checkout builds the cooker with the games
+    EXPECT_FALSE(st::canCookArt(false, play, repo.root)); // a download leaves it out
+    fs::create_directories(repo.root / "build-docker" / "linux" / "bin" / "tools");
+    std::ofstream(repo.root / "build-docker" / "linux" / "bin" / "tools" / "kke_cook") << "x";
+    EXPECT_TRUE(st::canCookArt(false, play, repo.root)); // a container build of the checkout has it
+    fs::remove(repo.root / "build-docker" / "linux" / "bin" / "tools" / "kke_cook");
+    std::ofstream(play / "tools" / "kke_cook.exe") << "x";
+    EXPECT_TRUE(st::canCookArt(false, play, repo.root));
+}
+
 TEST(Projects, ANewGameNeedsAFreeLowerCaseName) {
     TempRepo repo;
     EXPECT_EQ(projects::nameProblem(repo.root, "my_racer2"), "");

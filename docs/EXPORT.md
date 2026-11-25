@@ -193,8 +193,9 @@ The window always says what is happening under the **Export** button: the step i
 after a silence, that it is still working), then **Ready**, or why nothing was made (Python 3 missing, a target's own
 reason). **Details** holds every line.
 
-A downloaded engine has no art cooking tool. A game of scripts that lists no art packs is then exported with its own files
-(whatever this PC's folders could have added stays out); a game that lists packs says it needs an engine built from source.
+A downloaded engine has no art cooking tool: **Include assets** is greyed and off, with a note that the game will include
+only its own files. From the command line, a game of scripts that lists no art packs is then exported with its own files; a
+game that lists packs says it needs an engine built from source.
 
 The command prints a line saying what went wrong. The usual ones:
 

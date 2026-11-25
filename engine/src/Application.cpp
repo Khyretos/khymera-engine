@@ -112,13 +112,15 @@ std::string enterRuntimeDirectory() {
         if (ec) return note + "; could not switch to " + bundled + ": " + ec.message();
         return note;
     }
+    // First, also when the shaders are already here (a web build starts in its files): relative path settings, the isolation of
+    // an exported game, and the project a packed game of scripts is (runtime/project, RuntimeFolder.cpp).
+    if (const fs::path start = fs::current_path(ec); !ec) anchorRelativePathSettings(start);
     if (hasCompiledShaders(".")) return {};
     const char* base = runtimeBasePath();
     if (!base) return std::string("no compiled shaders here and the executable's folder is unknown");
     const fs::path dir(reinterpret_cast<const char8_t*>(base));
     if (!hasCompiledShaders(dir))
         return "no compiled shaders (shaders/*.spv) here, next to the executable or in a runtime/ folder beside it (" + std::string(base) + ")";
-    if (const fs::path start = fs::current_path(ec); !ec) anchorRelativePathSettings(start);
     fs::current_path(dir, ec);
     if (ec) return "could not switch to the game's files in " + std::string(base) + ": " + ec.message();
     return "working directory set to the game's files in " + std::string(base);

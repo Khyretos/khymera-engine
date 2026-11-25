@@ -3,10 +3,27 @@
 // What File > Export Game says about its run (EditorExportUi.cpp): never nothing. While the export tool runs, which step it is
 // on and how long since it last printed; when it ends without a result, why, in plain words.
 
+#include <filesystem>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace kke::exportstatus {
+
+// Whether "Include assets" can do anything: art is cooked by tools/kke_cook, which a source checkout builds with the games,
+// and a download or an install leaves out (export_game.py looks in the same places: the programs the editor runs from, then
+// the checkout's container build).
+inline bool canCookArt(bool hasBuildFolder, const std::filesystem::path& programs, const std::filesystem::path& repo) {
+    if (hasBuildFolder) return true;
+    std::error_code ec;
+    for (const std::filesystem::path& bin : { programs, repo / "build-docker" / "linux" / "bin" })
+        for (const char* name : { "kke_cook", "kke_cook.exe" })
+            if (std::filesystem::is_regular_file(bin / "tools" / name, ec)) return true;
+    return false;
+}
+
+// Said beside the greyed "Include assets" switch.
+inline constexpr const char* kNoCooker = "This install can't pack art: the game will include only its own files.";
 
 // The line under the Export button while it runs. `step` is the tool's last line, `elapsed` and `quiet` are seconds since it
 // started and since it last printed. A long silence is normal in a recording or a build, so it says it is still working.
