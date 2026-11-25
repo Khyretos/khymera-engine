@@ -137,6 +137,8 @@ end)
             sys.exit(f"{name}: the coin sound did not play: " + str([l for l in log.split("\n") if "PLAY" in l][:4]))
         if not pic.exists() or pic.stat().st_size == 0:
             sys.exit(f"{name}: the picture is missing")
+        if a.sound:
+            print("  " + next(l.strip() for l in log.split("\n") if "PLAY assets/sounds/handleCoins.ogg ok" in l), flush=True)
         warnings = re.search(r"\((\d+) warning", log)
         print(f"{name}: clean" + (f", {warnings.group(1)} warning(s)" if warnings else ""), flush=True)
         if warnings:
