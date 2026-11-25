@@ -50,6 +50,9 @@ def scan_logs(logs):
     return out
 
 
+NO_ART = "it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks"
+
+
 def dict_lines(path):
     rows = {}
     if not path:
@@ -109,6 +112,9 @@ def main():
         elif not w:
             cells[g, "windows"] = "not run"
             note(g, "Windows: the zip exists, the test PC did not check it in this run")
+        elif w.get("empty_catalog"):
+            cells[g, "windows"] = "fail"
+            note(g, f"Windows: {NO_ART}")
         elif w.get("not_run"):
             cells[g, "windows"] = "not run"
             note(g, f"Windows: starts as one GUI window and writes logs/, but the game itself was not run: {w['not_run']}")
@@ -142,6 +148,9 @@ def main():
         m = msi.get(g)
         if not pkg:
             cells[g, "msi"] = "-"
+        elif w and w.get("empty_catalog"):  # the installer holds the same files
+            cells[g, "msi"] = "fail"
+            note(g, f"Installer: {NO_ART}")
         elif not m:
             cells[g, "msi"] = "not run"
             note(g, "Installer: the file exists, install and uninstall were not tried on the test PC in this run")

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**534 headers, 11565 public declarations, 11560 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**534 headers, 11566 public declarations, 11561 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -24,7 +24,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ApiDocs.h` | The engine's Lua API as documentation: every table, function and hook with its signature, parameters, sources and the cookbook recipes that… | 10 | 10 |
 | `Application.h` | Credit: see kke/LightProbes.h. | 225 | 225 |
 | `AsepriteFile.h` | Sprites drawn in Aseprite or LibreSprite (.aseprite / .ase), read as they are saved, with no export step (ENG-F19, docs/TWO_D.md "Aseprite… | 7 | 7 |
-| `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 29 | 29 |
+| `AssetCatalog.h` | Finds model files in a folder of asset packs, whatever their layout — so "unzip your packs somewhere and point the engine at it" just works. | 30 | 30 |
 | `AssetIds.h` | AssetIds: a UUID for every asset file of a project (task 234, docs/UUIDS.md). | 17 | 17 |
 | `AssetImport.h` | Importing a file into a game (task 66, docs/EDITOR.md "Import"): a model, a texture or a sound from anywhere on the computer is copied into… | 9 | 9 |
 | `AssetWarnings.h` | Missing assets that change what a game looks like (task 46c): a stand-in pose for a missing animation file, a block for a missing model. | 4 | 4 |

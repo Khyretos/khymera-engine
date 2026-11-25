@@ -243,10 +243,9 @@ void ScriptModule::startCatalogScan() {
     {
         std::string project = gameFolder();
         if (const char* dir = dev::env("KKE_PROJECT_DIR"); dir && *dir) project = dir;
-        std::error_code rootError;
-        const std::filesystem::path own = std::filesystem::path(project) / "assets" / "synty";
-        if (!project.empty() && std::filesystem::is_directory(own, rootError)) root = own.string();
-        else if (!project.empty() && !(manifest.packsListed && manifest.packs.empty())) // "packs": [] asks for none: nothing is missing
+        const bool exported = isExportedGame(); // its packs are in its runtime folder, not beside its scripts
+        root = scriptPackFolder(project, exported, baseDir());
+        if (root.empty() && !exported && !project.empty() && !(manifest.packsListed && manifest.packs.empty())) // "packs": [] asks for none: nothing is missing
             log::get(name())->info("this project has no assets/synty of its own, so it has no packs: python3 tools/project/isolate.py NAME copies "
                                    "the ones it uses (docs/ISOLATION.md)");
     }

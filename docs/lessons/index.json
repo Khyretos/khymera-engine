@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 16
+   "count": 17
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 392,
+ "count": 393,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -719,7 +719,8 @@
    "animation/hit-reactions-have-a-time"
   ],
   "196c": [
-   "assets/a-cached-model-keeps-no-resolved-path"
+   "assets/a-cached-model-keeps-no-resolved-path",
+   "assets/an-exports-packs-are-in-its-runtime-folder"
   ],
   "199": [
    "animation/the-racket-meets-the-ball",
@@ -3391,6 +3392,36 @@
    ],
    "path": "assets/a-name-in-many-packs-names-its-pack.md",
    "words": 173
+  },
+  {
+   "id": "assets/an-exports-packs-are-in-its-runtime-folder",
+   "title": "Exports ran on stand-in blocks: their packs are in the runtime folder",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "196c"
+   ],
+   "tags": [
+    "export",
+    "isolation",
+    "asset-catalog",
+    "packs",
+    "verify"
+   ],
+   "what": "Five exported games logged 'asset catalog: 0 assets' while their folders held the pack models; the dungeon ran on plain blocks.",
+   "why": "A sent game must look like the game. The export check counted these runs as passing, because nothing warns when a catalog is empty.",
+   "how": "ScriptModule::startCatalogScan asked only <project>/assets/synty (R7 isolation); an exported game's project is runtime/games/<name>, its packs are in runtime/assets/synty. kke::scriptPackFolder gives an exported game that folder (its own copies beside the scripts first). export_game.py --verify (Linux folder and AppImage), proof_table.py and the Windows check now fail an export that ships pack models and logs the empty catalog.",
+   "purpose": "A check that only counts warnings and outside reads passes a game with no art. Check that the art that was shipped is the art that was found.",
+   "kees": "Everything must work in the exported game",
+   "source": "found while proving the dungeon texture fix (2026-11-25): the exported run said 18 pieces missing",
+   "proof": [
+    "tests/test_isolation.cpp",
+    "tools/packaging/test_export_game.py"
+   ],
+   "path": "assets/an-exports-packs-are-in-its-runtime-folder.md",
+   "words": 133
   },
   {
    "id": "assets/bake-id-mask-materials-and-find-renamed-textures",

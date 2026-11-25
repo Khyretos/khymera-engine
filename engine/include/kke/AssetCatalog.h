@@ -173,6 +173,12 @@ struct AssetCatalog {
 // slot. "" when the list names none or the pack doesn't have it.
 std::string materialListImage(const CatalogPack& pack, const MaterialListSlot& slot, FoliagePart part);
 
+// The folder a script game's catalog reads its packs from (R7 project
+// isolation): the project's own assets/synty. An exported game's packs travel
+// in its runtime folder (tools/packaging/export_game.py), so there it is
+// <runtime>/assets/synty. "" when neither is a folder.
+std::string scriptPackFolder(const std::filesystem::path& project, bool exported, const std::filesystem::path& runtime);
+
 // Where the asset folder is on this machine. Checked in order:
 //   1. each environment variable in `envVars` that is set (first wins)
 //   2. `relative` (e.g. "assets/synty") under the working directory and

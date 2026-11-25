@@ -970,13 +970,13 @@ def package_appimage(game, out, version, say, verify=False):
     if not target.is_file():
         raise ExportError(f"appimage_game.sh finished but wrote no {target}")
     if verify:
-        appimage_check(target, game, say)
+        appimage_check(target, game, say, src)
     size = target.stat().st_size
     say(f"done: {target} ({size // (1024 * 1024)} MB)")
     return {"ok": True, "folder": str(target.parent), "archive": str(target), "files": 1, "bytes": size}
 
 
-def appimage_check(image, game, say, frames=150):
+def appimage_check(image, game, say, folder, frames=150):
     """Runs the AppImage on its own (extracted, so no FUSE is needed) with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed: it must end
     clean, say the editor is off, and read only inside itself or its data folder (~/.local/share/<game>)."""
     tape = image.parent / f"{game}.f2.tape"
@@ -997,6 +997,8 @@ def appimage_check(image, game, say, frames=150):
     off = "the editor is not available in an exported game" in log
     if r.returncode != 0 or outside or bad or not off:
         raise ExportError(f"the AppImage of {game} is not clean (exit {r.returncode}; editor off: {off}; outside itself: {outside[:3]}; warnings: {bad[:3]})")
+    if why := empty_catalog(folder, game, log):
+        raise ExportError(f"the AppImage of {game} runs without its art: {why}")
     say(f"  AppImage check: {game} ran {frames} frames, no editor, every file inside itself or {data}, no warnings")
 
 
@@ -1272,6 +1274,21 @@ def lavapipe_env():
     return {}
 
 
+def empty_catalog(folder, game, log):
+    """Why an export that ships pack models ran without them: its scripts' catalog found none, so the world is built of stand-in
+    blocks, and nothing warns about it. "" when that did not happen (or the game's "packs": [] asks for none)."""
+    if "asset catalog: 0 assets" not in log:
+        return ""
+    models = [p for p in (folder / "runtime" / "assets" / "synty").rglob("*") if p.suffix.lower() in (".fbx", ".obj", ".glb", ".gltf")]
+    try:
+        manifest = json.loads((folder / "runtime" / "games" / game / "game.json").read_text(errors="replace"))
+    except (OSError, ValueError):
+        manifest = {}
+    if not models or manifest.get("packs") == []:
+        return ""
+    return f"it ships {len(models)} pack models, but its scripts found none (the log says 'asset catalog: 0 assets')"
+
+
 def isolation_check(folder, game, say, frames=240):
     """Starts the exported Linux program on its own (hidden display, no KKE_* settings, KKE_ASSET_TRACE on) and fails
     when it opens one file outside its folder, or logs a warning or error that is not the PC's (software GPU)."""
@@ -1292,6 +1309,8 @@ def isolation_check(folder, game, say, frames=240):
                if not Path(t).resolve().is_relative_to(inside) and not t.startswith(cache_dir) and "/kk-engine/textures/" not in t.replace("\\", "/")]
     if r.returncode != 0 or outside or bad:
         raise ExportError(f"{game} is not isolated or not clean (exit {r.returncode}): outside its folder: {outside[:5]}; warnings: {bad[:5]}")
+    if why := empty_catalog(folder, game, log):
+        raise ExportError(f"{game} runs without its art: {why}")
     editor_probe(folder, game, say)
     say(f"  isolation check: {game} ran {frames} frames, opened {len(trace.read_text().splitlines()) if trace.exists() else 0} art files, all inside its own folder, no warnings")
 

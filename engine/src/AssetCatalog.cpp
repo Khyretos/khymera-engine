@@ -693,6 +693,19 @@ std::vector<std::string> findAssetFolders(const std::string& relative, const std
     return folders;
 }
 
+std::string scriptPackFolder(const fs::path& project, bool exported, const fs::path& runtime) {
+    std::error_code ec;
+    if (!project.empty()) {
+        const fs::path own = project / "assets" / "synty";
+        if (fs::is_directory(own, ec)) return own.string();
+    }
+    if (exported && !runtime.empty()) {
+        const fs::path shipped = runtime / "assets" / "synty";
+        if (fs::is_directory(shipped, ec)) return shipped.string();
+    }
+    return {};
+}
+
 std::string findAssetFolder(const std::string& relative, const std::vector<std::string>& envVars, const std::string& executableDir,
                             std::vector<std::string>* searched) {
     const CatalogScanOptions options;

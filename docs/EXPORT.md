@@ -161,7 +161,7 @@ friends directly. **Never** put it on a public download page.
 | `--seconds N` | how long the art recording runs (default 40) |
 | `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |
 | `--debug-tools` | keep the developer panels (Ctrl+`: Lua console, node viewer); a game can ask itself with `"debugTools": true` in `game.json`; the editor is never in an export |
-| `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself or logs a warning |
+| `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself, logs a warning, or ships pack models its scripts do not find (`asset catalog: 0 assets`) |
 | `--rebuild` | build the game first |
 
 Windows and Android are built inside Docker on your PC

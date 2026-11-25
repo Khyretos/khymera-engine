@@ -554,6 +554,18 @@ class ExportGame(unittest.TestCase):
         self.assertNotIn("--no-manual", ran[0])
         self.assertEqual(ran[0][ran[0].index("--game") + 1], "kke_demo")
 
+    def test_an_export_whose_scripts_find_no_packs_is_refused(self):
+        folder = Path(self.tmp.name) / "exported"
+        quiet = "[Scripts][info]: script: asset catalog: 16 assets in runtime/assets/synty"
+        none = "[Scripts][info]: script: asset catalog: 0 assets (no packs installed)"
+        touch(folder / "runtime" / "games" / "dungeon" / "game.json", "{}")
+        self.assertEqual(export_game.empty_catalog(folder, "dungeon", none), "")  # ships no pack models: nothing to find
+        touch(folder / "runtime" / "assets" / "synty" / "POLYGON_Dungeon" / "FBX" / "SM_Env_Wall_01.fbx")
+        self.assertIn("1 pack models", export_game.empty_catalog(folder, "dungeon", none))
+        self.assertEqual(export_game.empty_catalog(folder, "dungeon", quiet), "")
+        touch(folder / "runtime" / "games" / "dungeon" / "game.json", '{"packs": []}')
+        self.assertEqual(export_game.empty_catalog(folder, "dungeon", none), "")  # the game asks for no catalog
+
     def test_cross_build_without_docker_says_how(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:

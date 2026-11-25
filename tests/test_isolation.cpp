@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "kke/AssetCatalog.h"
 #include "kke/CookedFile.h"
 #include "kke/Isolation.h"
 #include "kke/ScriptVM.h"
@@ -125,6 +126,23 @@ TEST(Isolation, TheEnginesOwnPipelineCacheIsNotAProjectLeak) {
     isolation::configure(isolation::Mode::Audit, { f.project });
     EXPECT_TRUE(isolation::check((f.outside / "shared.png").string()));
     EXPECT_EQ(isolation::offenders().size(), 1u) << "anything else outside is still caught";
+}
+
+// An exported game's scripts sit in runtime/games/<game>/, its packs in runtime/assets/synty: the script catalog
+// looked only beside the scripts, so exports built their worlds of stand-in blocks ("asset catalog: 0 assets").
+TEST(Isolation, AnExportedGamesPacksAreInItsRuntimeFolder) {
+    Folders f;
+    const fs::path runtime = f.root / "export" / "runtime";
+    const fs::path game = runtime / "games" / "dungeon";
+    const fs::path shared = f.root / "shared-checkout";
+    fs::create_directories(game);
+    fs::create_directories(runtime / "assets" / "synty" / "POLYGON_Dungeon");
+    fs::create_directories(shared / "assets" / "synty");
+    EXPECT_EQ(fs::path(scriptPackFolder(game, true, runtime)), runtime / "assets" / "synty");
+    EXPECT_TRUE(scriptPackFolder(game, false, runtime).empty()); // a developer run: only the project's own
+    EXPECT_TRUE(scriptPackFolder(f.project, false, shared).empty());
+    fs::create_directories(game / "assets" / "synty");
+    EXPECT_EQ(fs::path(scriptPackFolder(game, true, runtime)), game / "assets" / "synty"); // its own copies first
 }
 
 // R7: the editor writes only into the open project. The b47 sweep found the Dependencies window saving into the
