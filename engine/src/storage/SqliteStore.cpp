@@ -234,4 +234,46 @@ bool SqliteStore::backup(const std::string& path) {
     return true;
 }
 
+std::vector<std::string> checkDatabaseFile(const std::string& path, long long* rows) {
+    std::vector<std::string> problems;
+    if (rows) *rows = -1;
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(path, ec)) return { "no such file" };
+    sqlite3* db = nullptr;
+    if (sqlite3_open_v2(path.c_str(), &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nullptr) != SQLITE_OK) {
+        problems.push_back(std::string("can't open it: ") + (db ? sqlite3_errmsg(db) : "out of memory"));
+        sqlite3_close(db);
+        return problems;
+    }
+    auto each = [&](const char* sql, auto&& row) {
+        sqlite3_stmt* s = nullptr;
+        if (sqlite3_prepare_v2(db, sql, -1, &s, nullptr) != SQLITE_OK) {
+            const std::string why = sqlite3_errmsg(db);
+            problems.push_back(why == "file is not a database" ? "not a SQLite database (" + why + ")" : std::string(sql) + ": " + why);
+            return false;
+        }
+        int rc;
+        while ((rc = sqlite3_step(s)) == SQLITE_ROW) row(s);
+        if (rc != SQLITE_DONE) problems.push_back(std::string(sql) + ": " + sqlite3_errmsg(db));
+        sqlite3_finalize(s);
+        return rc == SQLITE_DONE;
+    };
+    auto text = [](sqlite3_stmt* s, int i) {
+        const unsigned char* t = sqlite3_column_text(s, i);
+        return std::string(t ? reinterpret_cast<const char*>(t) : "");
+    };
+    bool readable = true;
+    readable = each("PRAGMA integrity_check", [&](sqlite3_stmt* s) {
+        if (const std::string r = text(s, 0); r != "ok") problems.push_back("integrity: " + r);
+    });
+    if (readable) {
+        each("PRAGMA foreign_key_check", [&](sqlite3_stmt* s) { problems.push_back("foreign key: row " + text(s, 1) + " of " + text(s, 0) + " points at nothing"); });
+        bool hasKv = false;
+        each("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kv'", [&](sqlite3_stmt*) { hasKv = true; });
+        if (hasKv && rows) each("SELECT count(*) FROM kv", [&](sqlite3_stmt* s) { *rows = sqlite3_column_int64(s, 0); });
+    }
+    sqlite3_close(db);
+    return problems;
+}
+
 } // namespace kke::storage

@@ -8,6 +8,7 @@
 #include "kke/CodeSyntax.h"
 #include "kke/Diagnostic.h"
 
+#include <filesystem>
 #include <span>
 #include <string>
 #include <string_view>
@@ -30,6 +31,12 @@ std::span<const ApiEntry> cppApi();
 // don't close or close the wrong one. RCSS: unbalanced braces. Other languages: none (C++ comes from clangd).
 // Positions are 1-based (kke/Diagnostic.h). `file` is what each diagnostic names.
 std::vector<Diagnostic> check(Lang lang, std::string_view text, std::string_view file);
+
+// The problems in a file, by what kind of file it is (the built-in checker: nothing to install). Lua, JSON, YAML (parsed by
+// yaml-cpp, with line and column), RML/XML/RCSS, game.json (the shape the launcher reads), .jsonl (one JSON value a line:
+// the project's history log) and SQLite databases (.db .sqlite: integrity, foreign keys; line 0 = the whole file). C++ and
+// the other languages are not checked here (clangd does C++ in the editor); the answer is then empty. `kke check FILE`.
+std::vector<Diagnostic> checkFile(const std::filesystem::path& path);
 
 // The tooltip for the word at `offset` (a byte in `text`): a Lua engine function's signature and doc,
 // a C++ engine name's signature and doc. "" when there is nothing to say.

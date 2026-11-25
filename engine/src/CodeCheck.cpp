@@ -5,11 +5,17 @@
 #include "kke/LuaCheck.h"
 #endif
 
+#include "kke/DataFile.h"
+#include "kke/storage/SqliteStore.h"
+
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -68,6 +74,21 @@ void checkYaml(std::string_view text, std::string_view file, std::vector<Diagnos
         if (end == text.size()) break;
         lineStart = end + 1;
     }
+    // Then the real parser (yaml-cpp, the one the engine reads data files with): the first thing it cannot read.
+    // A tab is already said above, and the parser would only say it again.
+    if (!out.empty()) return;
+    int line = 0, col = 0;
+    std::string why;
+    if (!datafile::yamlProblem(std::string(text), &line, &col, &why)) return;
+    Diagnostic d;
+    d.source = "yaml";
+    d.file = std::string(file);
+    d.severity = Severity::Error;
+    d.code = "Y002";
+    d.message = "YAML: " + why;
+    d.range.line = d.range.endLine = line;
+    d.range.col = d.range.endCol = col;
+    out.push_back(std::move(d));
 }
 
 bool voidTag(std::string_view tag) {
@@ -269,6 +290,87 @@ std::vector<Diagnostic> check(Lang lang, std::string_view text, std::string_view
         break;
     }
     default: break;
+    }
+    return out;
+}
+
+namespace {
+
+Diagnostic whole(std::string_view source, const std::filesystem::path& file, Severity sev, std::string code, std::string message) {
+    Diagnostic d;
+    d.source = std::string(source);
+    d.file = file.generic_string();
+    d.severity = sev;
+    d.code = std::move(code);
+    d.message = std::move(message);
+    return d; // line 0: the whole file
+}
+
+// game.json: what the launcher and the engine read from it, said plainly when it is the wrong shape.
+void checkGameJson(const nlohmann::json& j, std::string_view text, std::string_view file, std::vector<Diagnostic>& out) {
+    auto at = [&](const char* key) {
+        const std::string quoted = std::string("\"") + key + "\"";
+        const size_t p = text.find(quoted);
+        return p == std::string_view::npos ? size_t(0) : p;
+    };
+    if (!j.is_object()) {
+        out.push_back(problem("game.json", file, text, 0, 1, Severity::Error, "G001", "game.json must be an object { ... }"));
+        return;
+    }
+    for (const char* key : { "id", "title" })
+        if (!j.contains(key)) out.push_back(problem("game.json", file, text, 0, 1, Severity::Warning, "G002", std::string("game.json has no \"") + key + "\" (the launcher shows it)"));
+        else if (!j[key].is_string()) out.push_back(problem("game.json", file, text, at(key), strlen(key) + 2, Severity::Error, "G003", std::string("\"") + key + "\" must be text"));
+    for (const char* key : { "modules", "packs", "tags" }) {
+        if (!j.contains(key)) continue;
+        bool ok = j[key].is_array();
+        if (ok)
+            for (const auto& v : j[key]) ok = ok && v.is_string();
+        if (!ok) out.push_back(problem("game.json", file, text, at(key), strlen(key) + 2, Severity::Error, "G004", std::string("\"") + key + "\" must be a list of text: [\"a\", \"b\"]"));
+    }
+}
+
+} // namespace
+
+std::vector<Diagnostic> checkFile(const std::filesystem::path& path) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (!fs::is_regular_file(path, ec)) return { whole("file", path, Severity::Error, "F001", "no such file") };
+    std::string ext = path.extension().string();
+    for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+    // The project's database (a SQLite file: the engine's save store, the project registry).
+    if (ext == ".db" || ext == ".sqlite" || ext == ".sqlite3") {
+        long long rows = -1;
+        std::vector<Diagnostic> out;
+        for (const std::string& why : storage::checkDatabaseFile(path.string(), &rows)) out.push_back(whole("database", path, Severity::Error, "D001", "Database: " + why));
+        return out;
+    }
+    std::string text;
+    {
+        std::ifstream in(path, std::ios::binary);
+        if (!in) return { whole("file", path, Severity::Error, "F002", "can't read it") };
+        text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    const std::string name = path.generic_string();
+    // JSON lines (the project's history log): one JSON value a line.
+    if (ext == ".jsonl") {
+        std::vector<Diagnostic> out;
+        size_t start = 0;
+        while (start < text.size()) {
+            size_t end = text.find('\n', start);
+            if (end == std::string::npos) end = text.size();
+            const std::string_view line = std::string_view(text).substr(start, end - start);
+            if (line.find_first_not_of(" \t\r") != std::string_view::npos && !nlohmann::json::accept(line)) {
+                Diagnostic d = problem("json", name, text, start, std::max<size_t>(line.size(), 1), Severity::Error, "J002", "JSON lines: this line is not one JSON value");
+                out.push_back(std::move(d));
+            }
+            start = end + 1;
+        }
+        return out;
+    }
+    std::vector<Diagnostic> out = check(langForPath(name), text, name);
+    if (path.filename() == "game.json" && out.empty()) {
+        const nlohmann::json j = nlohmann::json::parse(text.begin(), text.end(), nullptr, false, true);
+        if (!j.is_discarded()) checkGameJson(j, text, name, out);
     }
     return out;
 }
