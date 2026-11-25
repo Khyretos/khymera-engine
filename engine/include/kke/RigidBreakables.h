@@ -347,7 +347,10 @@ public:
     float blastCone = 2.5f;    // m
     // A blast with a direction (Blast::dir, a hammer's last hit) breaks every bond within this share
     // of its radius: the middle of the hit goes out as a hole. 0 = only as its impulse breaks them.
-    float burstCore = 0.6f;
+    float burstCore = 1.0f;
+    // ... and keeps what it throws going its way for this long (s), so the neighbours it leaves can't
+    // hold it by friction where it stood. 0 = only the push.
+    float burstHold = 0.2f;
     size_t maxDebris = 600;           // single pieces across all objects
     // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
     // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
@@ -466,6 +469,12 @@ private:
     float m_sinceBreak = 0.0f, m_calming = 0.0f, m_down = 0.0f, m_sinceSettle = 1e6f; // s since anything broke; s calmed; s since the heap came down (settle)
     size_t m_forcedSettles = 0, m_restsLastStep = 0, m_removedBelow = 0;
     size_t m_fractures = 0, m_fracturePieces = 0;
+    struct Bursting { // a piece of a directed burst, kept going (burstHold)
+        BodyId body;
+        glm::vec3 dir;
+        float speed, left;
+    };
+    std::vector<Bursting> m_bursting;
     std::vector<DebrisHit> m_debrisHits;
     std::unordered_map<uint64_t, double> m_hitAt; // (body << 32 | character) -> when it last hit
     double m_fractureMs = 0.0;

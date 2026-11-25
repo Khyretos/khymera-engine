@@ -1477,6 +1477,7 @@ constexpr ApiEntry kEntries[] = {
     { "BuoyancySettings", "struct kke::BuoyancySettings", "The settings: the water's density and level.", "kke/Buoyancy.h" },
     { "Burst", "kke::BreakStyle::Burst", "all at once into small cubes: tempered glass", "kke/MaterialLibrary.h" },
     { "burst", "void burst(Object& o, const std::vector<uint32_t>& chunks)", "", "kke/RigidBreakables.h" },
+    { "Bursting", "struct kke::Bursting", "", "kke/RigidBreakables.h" },
     { "bus", "WireBus& bus() { return m_bus; }", "", "kke/ScriptWires.h" },
     { "bus", "const WireBus& bus() const { return m_bus; }", "", "kke/ScriptWires.h" },
     { "Bus", "struct kke::Bus", "", "kke/AudioMixer.h" },

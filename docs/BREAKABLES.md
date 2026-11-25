@@ -323,8 +323,13 @@ one way, half the other.
 
 A swing bursts along itself: `breakable.blast(pos, radius, impulse, push,
 dir)` (`Blast::dir`) throws what it frees along `dir`, in a cone of about
-30 degrees, the core (`burstCore` 0.6 of the radius) all at the same speed
-(faster ones behind ran into slower ones ahead and both stopped). Chaos
+30 degrees, the core (`burstCore`, the whole radius) all at the same speed
+(faster ones behind ran into slower ones ahead and both stopped), and keeps
+them going their way for `burstHold` 0.2 s: the neighbours they leave,
+still in the wall and touching on every face, held them by friction where
+they stood (cloud frames 2026-11-25: 2 of 7 pieces round a hammer's last
+hit fell back on the hammer's side, 1 never moved; after: 7 of 7 out the
+far side, 9 of 9 flying pieces along the swing in Chaos Buddies). Chaos
 Buddies' sledgehammer cracks a wall on hits 1 to 4 (push 0) and bursts it
 on the 5th (items.json `hits_to_break`, `crack_m`, `burst_m`, `burst_push`).
 

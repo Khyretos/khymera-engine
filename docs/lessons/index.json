@@ -4871,7 +4871,7 @@
    ],
    "what": "Chaos Buddies batch 30: a blast cracked a wall panel, its pieces stood where they were on the debris layer and the player walked 0.75 m into it. A hammer burst at radius 1 freed fewer than 3 pieces: thrown pieces caught on loose neighbours by friction and stopped in 0.1 s.",
    "why": "Kees 2026-11-24 22:47: cartoony and violent; about 5 sledgehammer hits crack the wall, the last bursts the pieces out; never crumble in place.",
-   "how": "Options::solidSpeed (1 m/s): a single piece coming loose slower than this is solid at once if at least solidMinSize. Blast::dir (Lua breakable.blast 5th argument): pieces go along the swing in a cone (blastCone), the core (burstCore 0.6 of the radius) at one speed; a thrown piece faster than 2 x solidSpeed flies on the debris layer and is solid solidAfter s after it lands. Chaos Buddies items.lua hammerHit: hits 1-4 crack (crack_m + crack_grow_m a hit, push 0), the 5th bursts (burst_m 1.2, burst_push 7).",
+   "how": "Options::solidSpeed (1 m/s): a single piece coming loose slower than this is solid at once if at least solidMinSize. Blast::dir (Lua breakable.blast 5th argument): pieces go along the swing in a cone (blastCone), the core (burstCore, the whole radius) at one speed and kept going for burstHold 0.2 s (neighbours held pieces by friction); a thrown piece faster than 2 x solidSpeed flies on the debris layer and is solid solidAfter s after it lands. Chaos Buddies items.lua hammerHit: hits 1-4 crack (crack_m + crack_grow_m a hit, push 0), the 5th bursts (burst_m 1.2, burst_push 7).",
    "purpose": "Every melee tool that breaks walls; every crack a character can walk into.",
    "kees": "the sledgehammer should take like five hits ... and then the last hit, it bursts out",
    "source": "Kees 2026-11-24 22:47, PC batch 30 rubble proof. Tests ScriptBreakables.ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut and ScriptBreakables.HammerHitsCrackThenBurstAlongTheSwing.",
@@ -4883,10 +4883,10 @@
      "does": "a piece coming loose slower than this is solid at once (a cracked wall stops people)"
     },
     {
-     "name": "RigidBreakables burstCore",
-     "default": "0.6",
-     "range": "0-1 of the radius",
-     "does": "the part of a directed burst thrown all at one speed"
+     "name": "RigidBreakables burstCore / burstHold",
+     "default": "1 / 0.2",
+     "range": "0-1 of the radius / s",
+     "does": "the part of a directed burst thrown all at one speed / how long its pieces are kept going their way"
     },
     {
      "name": "Chaos Buddies sledgehammer hits_to_break / burst_m / burst_push",
@@ -4900,7 +4900,7 @@
     "destruction/rubble-at-rest-is-solid"
    ],
    "path": "destruction/hammer-cracks-then-bursts.md",
-   "words": 148
+   "words": 246
   },
   {
    "id": "destruction/piece-cap-per-breakable",

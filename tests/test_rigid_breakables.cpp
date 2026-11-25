@@ -752,6 +752,10 @@ TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
     ASSERT_NE(f, nullptr);
     int flyingEarly = 0, freed = 0, alongSwing = 0;
     size_t cracked = 0;
+    std::vector<glm::vec3> start;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c)
+        start.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
+    const glm::vec3 hitAt(0.2f, 1.3f, -0.16f);
     for (int hit = 1; hit <= 5; ++hit) {
         char lua[200];
         if (hit < 5)
@@ -779,8 +783,22 @@ TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
         }
         step(48);
     }
+    step(120); // landed
+    // The hole: the pieces that were round the hit (within 0.6 m) are out of the wall, on the far side.
+    int round = 0, farSide = 0, nearSide = 0;
+    for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+        if (glm::length(start[c] - hitAt) > 0.9f) continue;
+        ++round;
+        const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+        if (at.z > 0.6f) ++farSide;
+        if (at.z < -0.3f) ++nearSide;
+    }
+    std::printf("[ hammer ] after 2 s: of %d pieces within 0.9 m of the hit, %d out the far side (the swing's way), %d fell back on the hammer's side\n",
+                round, farSide, nearSide);
     EXPECT_GT(cracked, 0u) << "the first hits crack it";
     EXPECT_LE(flyingEarly, 1) << "and throw nothing";
-    EXPECT_GE(freed, 3) << "the last hit bursts it";
+    EXPECT_GE(freed, 6) << "the last hit bursts it";
+    EXPECT_GE(farSide, round - 1) << "a hole: what was round the hit is out the far side";
+    EXPECT_EQ(nearSide, 0) << "nothing falls back on the hammer's side";
     EXPECT_GT(alongSwing, freed / 2) << "along the swing";
 }

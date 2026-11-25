@@ -391,6 +391,20 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
                 break;
             }
     }
+    // Burst pieces (blast() with a dir): kept going their way for burstHold s, whatever they rub on.
+    for (size_t k = 0; k < m_bursting.size();) {
+        Bursting& u = m_bursting[k];
+        u.left -= dt;
+        if (u.left <= 0.0f || m_owner.find(u.body) == m_owner.end()) {
+            m_bursting[k] = m_bursting.back();
+            m_bursting.pop_back();
+            continue;
+        }
+        const glm::vec3 v = m_world.velocity(u.body);
+        const float along = glm::dot(v, u.dir);
+        if (along < u.speed) m_world.setVelocity(u.body, v + u.dir * (u.speed - along));
+        ++k;
+    }
     for (const Through& t : through) {
         const glm::vec3 v = m_world.velocity(t.body);
         const float along = glm::dot(v, t.dir);
@@ -976,6 +990,10 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 const float core = swing ? burstCore * b.radius : 0.0f;
                 const float speed = dist <= core ? b.push : b.push * (1.0f - (dist - core) / std::max(b.radius - core, 1e-3f));
                 m_world.addImpulse(p.body, dir * (m_world.mass(p.body) * speed), at);
+                // A burst keeps its pieces going for burstHold s: the neighbours they leave (still in the wall,
+                // touching on every face) held them by friction where they stood (cloud frames 2026-11-25: of 7
+                // pieces round a hammer's last hit, 2 fell back on the hammer's side and 1 never moved).
+                if (swing && burstHold > 0.0f) m_bursting.push_back({ p.body, dir, speed, burstHold });
                 // Thrown fast, a single piece flies as rubble (through the loose pieces round it, which
                 // would hold it by friction where it stood: hammer bursts stopped in 0.1 s) and becomes
                 // solid again where it lands (solidAfter).
