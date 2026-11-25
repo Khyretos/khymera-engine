@@ -1737,12 +1737,398 @@ def series1(r, page, kit, name, mistakes):
 HELD = ('if input.held("move.left")', "held", "helld")
 
 
+KENNEY = pathlib.Path("/media/development/Software/kk-engine/assets/sprites/kenney_scribble")  # the unpacked downloads (read only)
+
+
+def walk_dungeon(lab, project, tag):
+    """Plays the made dungeon with held keys, steering by where the hero's body is (read over the live link): the door first (E: locked),
+    then every coin, the nearest first, then the door again (E: won). A red bean in the way gets J."""
+    import collections
+    ed, r = lab.ed, lab.r
+    j = json.loads((project / "twod_project.json").read_text())
+    d, m = j["dungeons"][0], j["maps"][0]
+    w, h, tiles = m["width"], m["height"], m["tiles"]
+    out = lab.lua("local d = twod.dungeon('dungeon'); local id for i = 1, 4000 do if pcall(twod.position, i) then id = i break end end "
+                  "local x, y = twod.position(id); print('UT', id, x, y, d.start.x, d.start.y, d.tile)")
+    got = out.split("UT", 1)[-1].replace(",", " ").split()
+    if len(got) < 6:
+        r.gap(f"{tag}: read the hero", "the first 2D body", out[:200])
+        return False
+    hero, x0, y0, sx, sy, tile = int(float(got[0])), *(float(v) for v in got[1:6])
+    lab.say(f"{tag}: hero body {hero} at {x0:.2f},{y0:.2f}; the dungeon starts at {sx:.2f},{sy:.2f}, tile {tile}")
+    origin = (sx - (d["start"][0] + 0.5) * tile, sy - (d["start"][1] + 0.5) * tile)
+
+    def pos():
+        v = lab.lua(f"local x, y = twod.position({hero}); print('UT', x, y)").split("UT", 1)[-1].replace(",", " ").split()
+        return float(v[0]), float(v[1])
+
+    def cell_of(p):
+        return (int((p[0] - origin[0]) // tile), int((p[1] - origin[1]) // tile))
+
+    def path(a, b):
+        prev, q = {a: None}, collections.deque([a])
+        while q:
+            c = q.popleft()
+            if c == b:
+                break
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = (c[0] + dx, c[1] + dy)
+                if n not in prev and 0 <= n[0] < w and 0 <= n[1] < h and tiles[n[1] * w + n[0]] != d["wallTile"]:
+                    prev[n] = c
+                    q.append(n)
+        cells, c = [], b
+        while c is not None:
+            cells.append(c)
+            c = prev[c]
+        return cells[::-1]
+
+    speed = [4.0 / 60.0]   # world units a held frame, measured as it walks
+
+    def go(goal):
+        cells = path(cell_of(pos()), goal)
+        stops = [b for a, b, c in zip(cells, cells[1:], cells[2:]) if (b[0] - a[0], b[1] - a[1]) != (c[0] - b[0], c[1] - b[1])] + cells[-1:]
+        for stop in stops:
+            tx, ty = origin[0] + (stop[0] + 0.5) * tile, origin[1] + (stop[1] + 0.5) * tile
+            stuck = 0
+            for _ in range(80):
+                x, y = pos()
+                ex, ey = tx - x, ty - y
+                if abs(ex) < 0.2 and abs(ey) < 0.2:
+                    break
+                across = abs(ex) >= abs(ey) if stuck % 2 == 0 else abs(ex) < abs(ey)
+                err = ex if across else ey
+                if abs(err) < 0.1:
+                    across, err = not across, (ey if across else ex)
+                key = ("D" if err > 0 else "A") if across else ("W" if err > 0 else "S")
+                frames = max(1, min(40, int(abs(err) / speed[0] * 0.8)))
+                ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 3}], timeout=60.0)
+                nx, ny = pos()
+                moved = abs(nx - x) + abs(ny - y)
+                if moved < 0.05:
+                    stuck += 1
+                    ed.input([{"keydown": "J"}, {"wait": 3}, {"keyup": "J"}, {"wait": 12}])
+                elif frames >= 6:
+                    speed[0] = max(0.01, min(0.3, moved / frames))
+            else:
+                return False
+        return True
+
+    def press_e(shot):
+        ed.input([{"keydown": "E"}, {"wait": 3}, {"keyup": "E"}, {"wait": 10}])
+        r.shot(shot)
+
+    exit_cell = tuple(d["exit"])
+    ok = go(exit_cell)
+    lab.say(f"{tag}: walked to the door with no coins collected on purpose: arrived {ok}, hero at {pos()}, door cell {exit_cell}")
+    press_e(f"{tag}-door-locked")
+    todo = [tuple(c) for c in d["coinCells"]]
+    done = 0
+    while todo:
+        here = cell_of(pos())
+        best = min(todo, key=lambda c: len(path(here, c)))
+        todo.remove(best)
+        ok = go(best)
+        done += 1
+        lab.say(f"{tag}: coin {done} at cell {best}: arrived {ok}, hero cell {cell_of(pos())}")
+        r.shot(f"{tag}-coin{done}")
+    ok = go(exit_cell)
+    lab.say(f"{tag}: back at the door: arrived {ok}, hero cell {cell_of(pos())}")
+    r.shot(f"{tag}-door-before-e")
+    press_e(f"{tag}-won")
+    return ok
+
+
+def series1_import(r, page, name, view, files, mistakes):
+    """Series 1 by the Import route (build 48): New project Blank, Kenney's pictures dropped on the window (the Import button's own file
+    window can not be clicked by this driver), the 2D panel, New script, the page's pieces typed, Play from the Code view, the door and the
+    win with every coin, the page's mistakes found in Problems (the row clicked) and fixed. The page is the source of every typed line."""
+    import re
+    lab = Lab(r)
+    root = pathlib.Path(__file__).resolve().parents[2]
+    text = (root / "docs" / "manual" / page).read_text()
+    pieces = re.findall(r"```lua\n(.*?)\n```", text[text.index("## Type the game"):text.index("## Play it")], re.S)
+    if not new_blank(r, name.replace(" ", "_")):
+        return
+    ed = r.ed
+
+    def project():
+        env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+        return pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+
+    def texts():
+        return sorted({i.text for i in ed.frame().dedup() if i.visible and i.text})
+
+    def problems(tag):
+        e, w, rows = ed.problems()
+        lab.say(f"{tag}: problems {e} errors, {w} warnings: " + " | ".join(str(q.get("text"))[:220] for q in rows[:5]))
+
+    def save_all():
+        (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+    problems("step 2: the new project")
+    r.click("Assets", step="step 4: the Assets view")
+    ed.settle(40)
+    r.shot("step4-assets-view")
+    imp = [i for i in lab.vis() if i.text.strip() == "Import" or i.label.endswith("Import")]
+    lab.say(f"step 4: an Import button on screen: {[(i.window, [round(v) for v in i.rect]) for i in imp]}; tip: {imp[0].tip[:200] if imp else ''}")
+    for rel in files:
+        ed.input([{"drop": str(KENNEY / rel)}, {"wait": 6}], timeout=60.0)
+    ed.settle(30)
+    r.shot("step4-dropped")
+    have = sorted(f.name for f in (project() / "assets" / "textures").glob("*.png"))
+    lab.say(f"step 4: assets/textures now holds {have}; status words: {[t for t in texts() if t.startswith('Imported')]}")
+    ed.key("p", "ctrl", "shift")
+    ed.settle(10)
+    ed.type("2D")
+    ed.settle(10)
+    r.shot("step5-palette")
+    ed.key("Return")
+    ed.settle(30)
+    r.shot("step5-2d-tab")
+    problems("step 5: after opening the 2D tab (G72)")
+    smooth = ed.frame().find(text="Smooth")
+    lab.say(f"step 6: Tile picture controls on screen without scrolling: {bool(smooth)}; Add tile picture: {bool(ed.frame().find(text='Add tile picture'))}")
+    if not smooth or not ed.frame().find(text="Add tile picture"):
+        ed.drag(940, 744, 940, 470)
+        ed.settle(20)
+        r.shot("step6-panel-taller")
+        smooth = ed.frame().find(text="Smooth")
+    if smooth:
+        x, y = smooth[0].centre
+        ed.click_at(1000, y - 58)
+        ed.settle(10)
+        r.shot("step6-picture-list")
+        pics = sorted({i.text for i in ed.frame().dedup() if i.visible and i.popup and i.text})
+        lab.say(f"step 6: picture list: {pics}")
+        if "assets/textures/tilesheet.png" in pics:
+            r.click("assets/textures/tilesheet.png", step="step 6: pick the tile sheet")
+            ed.settle(15)
+        else:
+            r.gap("step 6", "assets/textures/tilesheet.png in the list", str(pics))
+    r.click("Add tile picture", step="step 6: Add tile picture")
+    ed.settle(30)
+    r.shot("step6-added")
+    lab.say("step 6: after Add tile picture: " + str([t for t in texts() if "dded" in t or "tiles" in t][:8]))
+    for _ in range(10):
+        if ed.frame().find(text="Make dungeon"):
+            break
+        for head in ("Tile pictures, tilemaps and dungeons", "Dungeon"):
+            hh = [i for i in lab.vis() if i.text == head]
+            if hh and not ed.frame().find(text="Make dungeon"):
+                lab.press(hh, f"step 7: open {head}", f"the {head} section")
+                ed.settle(10)
+        ed.wheel(940, 800, -6)
+        ed.settle(10)
+    r.shot("step7-dungeon-section")
+    if view != "Top-down":
+        found = [i for i in lab.vis() if view in (i.text or "") or view in (i.label or "")]
+        lab.press(found, f"step 7: View {view}", f"the {view} round button")
+        ed.settle(10)
+        r.shot("step7-view-chosen")
+    r.click("Make dungeon", step="step 7: Make dungeon")
+    ed.settle(60)
+    r.shot("step7-made")
+    saves = []
+    for _ in range(12):
+        saves = [i for i in lab.vis() if i.text == "Save" and i.centre[1] > 740]
+        if saves:
+            break
+        ed.wheel(940, 800, 8)
+        ed.settle(8)
+    r.shot("step8-before-save")
+    lab.press(saves, "step 8: Save in the 2D tab", "a Save button in the 2D tab")
+    ed.settle(40)
+    r.shot("step8-saved")
+    lab.say(f"step 8: twod_project.json in the project: {(project() / 'twod_project.json').exists()}")
+    problems("step 8")
+
+    r.click("Code", step="type step 1: the Code view")
+    ed.settle(30)
+    r.shot("type1-code-view")
+    new = [i for i in lab.vis() if "New script" in (i.text or "") or "New script" in (i.label or "")]
+    if not lab.press(sorted(new, key=lambda i: i.centre[0]), "type step 1: New script", "a New script button"):
+        save_all()
+        return
+    ed.settle(20)
+    r.shot("type1-script-name")
+    ed.type("dungeon_game")
+    ed.settle(8)
+    r.shot("type1-name-typed")
+    lab.press([i for i in lab.vis() if i.popup and i.text.strip() == "Make"], "type step 1: Make", "the Make button")
+    ed.settle(40)
+    r.shot("type1-script-open")
+    script = project() / "scripts" / "dungeon_game.lua"
+    if not script.exists():
+        r.gap("type step 1", "scripts/dungeon_game.lua made", "no such file")
+        save_all()
+        return
+    lab.say("type step 1: the new file holds: " + script.read_text().replace("\n", " / ")[:400])
+    ed.click_at(900, 400)
+    ed.settle(8)
+    ed.key("a", "ctrl")
+    ed.settle(5)
+    r.shot("type2-selected")
+    ed.key("Delete")
+    ed.settle(15)
+    r.shot("type2-emptied")
+    for n, block in enumerate(pieces):
+        for k, line in enumerate(block.split("\n")):
+            if n or k:
+                ed.key("Return")
+            if line:
+                ed.type(line)
+        ed.settle(5)
+        if n in (0, 4, 9, len(pieces) - 1):
+            r.shot(f"type3-piece{n + 1}")
+    ed.key("s", "ctrl")
+    ed.settle(120)
+    r.shot("type3-saved")
+    want = [l.strip() for b in pieces for l in b.split("\n") if l.strip()]
+    on_disk = [l.strip() for l in script.read_text().split("\n") if l.strip()]
+    diff = [(i + 1, a, b) for i, (a, b) in enumerate(zip(want, on_disk)) if a != b][:4]
+    lab.say(f"type step 3: {len(pieces)} pieces, {len(want)} lines; on disk as the page says (ignoring blank lines and indent): {want == on_disk}; first differences: {diff}")
+    problems("after saving")
+    (r.out / "typed.lua").write_text(script.read_text())
+
+    def play_button(tag):
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if not lab.press(got, tag, "the green Play button"):
+            return False
+        ed.settle(90)
+        r.shot(f"{tag}-start")
+        return True
+
+    walk = [("D", 40), ("W", 30), ("2", 3), ("J", 3)]
+    if play_button("play"):   # from the Code view, as the page now says (G71 fixed in b48)
+        for i, (key, frames) in enumerate(walk):
+            ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 12}], timeout=120.0)
+            r.shot(f"play-after-{i + 1}-{key}")
+        walk_dungeon(lab, project(), "win")
+        problems("play and win")
+        ed.key("F2")
+        ed.settle(40)
+        r.shot("play-back")
+    save_all()
+
+    def edit(contains, old, new, tag):
+        if not ed.frame().find(text="dungeon_game.lua"):
+            r.click("Code", step=f"{tag}: the Code view")
+        ed.settle(20)
+        lines = script.read_text().split("\n")
+        at = next((i for i, l in enumerate(lines) if contains in l and old in l), None)
+        if at is None:
+            r.gap(tag, f"a line with {contains}", "not in the script")
+            return False
+        ed.click_at(900, 400)
+        ed.settle(5)
+        ed.key("Home", "ctrl")
+        for _ in range(at):
+            ed.key("Down")
+        col = lines[at].index(old) + len(old)
+        ed.key("End")
+        for _ in range(len(lines[at]) - col):
+            ed.key("Left")
+        for _ in range(len(old)):
+            ed.key("Backspace")
+        ed.type(new)
+        ed.settle(10)
+        r.shot(tag)
+        ed.key("s", "ctrl")
+        ed.settle(90)
+        ok = script.read_text().split("\n")[at] == lines[at].replace(old, new, 1)
+        lab.say(f"{tag}: line {at + 1} is now what the page says: {ok}: {script.read_text().split(chr(10))[at].strip()[:140]}")
+        return ok
+
+    for k, (contains, old, new_) in enumerate(mistakes):
+        if not edit(contains, old, new_, f"mistake{k + 1}-typed"):
+            continue
+        if play_button(f"mistake{k + 1}-play"):
+            for key, frames in walk[:2]:
+                ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 12}], timeout=120.0)
+            r.shot(f"mistake{k + 1}-play-keys")
+            problems(f"mistake{k + 1} in play")
+            ed.key("F2")
+            ed.settle(40)
+            r.shot(f"mistake{k + 1}-back")
+        tab = [i for i in lab.vis() if i.text == "Problems" or i.label.endswith("Problems") or i.tip.startswith("Problems")]
+        if lab.press(tab, f"mistake{k + 1}: the Problems tab", "a Problems tab at the bottom"):
+            ed.settle(30)
+            r.shot(f"mistake{k + 1}-problems")
+            word = new_.split()[-1].strip(",")
+            lab.dump(f"mistake{k + 1}-problems")
+            named = [i for i in lab.vis() if i.centre[1] > 700 and (word in (i.text or "") or word in (i.tip or "") or word in (i.label or ""))]
+            lab.say(f"mistake{k + 1}: Problems rows naming {word}: " + str([(i.text or i.tip)[:140] for i in named[:3]]))
+            if named:
+                ed.click_at(900, 300)   # away from the line first, so the jump is seen
+                ed.settle(5)
+                ed.key("Home", "ctrl")
+                ed.settle(10)
+                r.shot(f"mistake{k + 1}-top-of-file")
+                row = [i for i in lab.vis() if i.centre[1] > 700 and (word in (i.text or "") or word in (i.tip or "") or word in (i.label or ""))] or named
+                ed.click_at(row[0].rect[0] + 60, row[0].centre[1])
+                ed.settle(40)
+                r.shot(f"mistake{k + 1}-jumped")
+        edit(contains.replace(old, new_), new_, old, f"mistake{k + 1}-fixed")
+    if play_button("fixed"):
+        for key, frames in walk[:2]:
+            ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 12}], timeout=120.0)
+        r.shot("fixed-after-keys")
+        problems("fixed")
+        ed.key("F2")
+    save_all()
+
+
+def lessonG72(r):
+    """G72 on build 48: New project > 2D top-down dungeon, then the Problems count, with the 2D tab opened too."""
+    lab = Lab(r)
+    first = r.ed.port
+    if not r.click("New project", step="press New project"):
+        return
+    r.ed.settle(20)
+    r.ed.click_at(1072, 104)
+    r.ed.type("g72_check")
+    r.ed.settle(5)
+    r.click("2D top-down dungeon", exact=False, step="the 2D kit tile")
+    r.ed.settle(10)
+    try:
+        r.click("Make and open", step="press Make and open")
+    except Exception:
+        pass
+    child = find_child(r, first, "g72_check")
+    if child is None:
+        r.gap("Make and open", "the kit project opens", "no editor came up")
+        return
+    r.ed = child
+    child.settle(200)
+    r.shot("kit-opened")
+    e, w, rows = child.problems()
+    lab.say(f"kit opened: problems {e} errors, {w} warnings: " + " | ".join(str(q.get("text"))[:300] for q in rows[:5]))
+    child.key("p", "ctrl", "shift")
+    child.settle(10)
+    child.type("2D")
+    child.settle(10)
+    child.key("Return")
+    child.settle(120)
+    r.shot("kit-2d-tab")
+    e, w, rows = child.problems()
+    lab.say(f"2D tab open: problems {e} errors, {w} warnings: " + " | ".join(str(q.get("text"))[:300] for q in rows[:5]))
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+DUNGEON_PACK = "kenney_scribble-dungeons"
+PLATFORM_PACK = "kenney_scribble-platformer/PNG/Default"
+LESSON2_FILES = [f"{DUNGEON_PACK}/Tilesheet/tilesheet.png",
+                 *(f"{DUNGEON_PACK}/PNG/Default (64px)/Characters/{n}.png" for n in ("green_character", "green_hand", "red_character")),
+                 *(f"{DUNGEON_PACK}/PNG/Default (64px)/Items/{n}.png" for n in ("weapon_sword", "weapon_bow", "weapon_arrow")),
+                 f"{PLATFORM_PACK}/tile_door.png"]
+
+
 def lessonS2(r):
-    series1(r, "lesson-2-top-down.md", "2D top-down dungeon", "my dungeon from above", [HELD])
+    series1_import(r, "lesson-2-top-down.md", "my dungeon from above", "Top-down", LESSON2_FILES, [HELD])
 
 
 def lessonS3(r):
-    series1(r, "lesson-3-isometric.md", "2D isometric dungeon", "my dungeon on the diagonal", [("local heroSprite", "screen(d.start)", "d.start"), HELD])
+    series1_import(r, "lesson-3-isometric.md", "my dungeon on the diagonal", "Isometric", LESSON2_FILES, [("local heroSprite", "screen(d.start)", "d.start"), HELD])
 
 
 def lessonS4(r):
@@ -2215,7 +2601,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
