@@ -1,4 +1,5 @@
 #include "AnimDemoModule.h"
+#include "kke/AssetWarnings.h"
 #include "kke/Parse.h"
 #include "kke/RuntimeFolder.h"
 
@@ -196,7 +197,7 @@ void AnimDemoModule::loadCharacters() {
     if (!ual2.empty()) {
         if (const kke::ModelData* d2 = m_models->model(m_models->load(ual2))) kke::appendClipsByBoneName(m_rig, *d2);
     } else {
-        log->info("UAL2.fbx not found: the mannequin turns to walk forward (no strafing)");
+        kke::assetwarn::report("ual2", "UAL2.fbx not found: the mannequin turns to walk forward, no strafing (stand-in poses)");
     }
     m_set = std::make_unique<kke::AnimationSet>(m_rig);
     m_anim = std::make_unique<kke::Animator>(*m_set);

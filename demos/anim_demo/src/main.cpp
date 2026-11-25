@@ -1,4 +1,5 @@
 #include "kke/Application.h"
+#include "kke/modules/AssetWarningModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugControlModule.h"
 #include "kke/modules/DemoPanelModule.h"
@@ -23,6 +24,7 @@ int main() {
         // The controls every demo shares, and the bar at the bottom that shows them (kke/DemoControls.h).
         app.addModule<kke::DemoControlsModule>();
         app.addModule<kke::UiModule>();
+        app.addModule<kke::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
         app.addModule<kke::AudioModule>().setUiVisible(false);
         app.addModule<kke::OrbitCameraModule>(/*distance=*/7.5f, /*pitch=*/-0.3f, /*yaw=*/0.6f, glm::vec3(0.0f, 1.0f, 0.0f)); // WASD / left stick move it, right stick or right-drag turns it (kke::DemoControlsModule)
         app.addModule<kke::ModelModule>();

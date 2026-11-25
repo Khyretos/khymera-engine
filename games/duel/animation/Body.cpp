@@ -6,6 +6,7 @@
 // skeleton to a Jolt ragdoll and blends back out of it.
 
 #include "DuelModule.h"
+#include "kke/AssetWarnings.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
@@ -85,8 +86,8 @@ void DuelModule::loadCharacter() {
     m_meleeClips = append(firstExisting({ kke::findAnimationFile("UAL2.fbx", base ? base : ""),
                                           kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", base ? base : "") }));
     if (!m_meleeClips)
-        kke::log::get(name())->info("UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
-                                    "UAL 1's punches stand in for the hook, uppercut and knee");
+        kke::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
+                                       "UAL 1's punches stand in for the hook, uppercut and knee (stand-in poses)");
     m_fullUal1 = append(firstExisting({ kke::findAnimationFile("UAL1.fbx", base ? base : ""),
                                         kke::findPackFile("Universal Animation Library", "UAL1.fbx", base ? base : "") }));
     m_animSet = std::make_unique<kke::AnimationSet>(m_rigData);

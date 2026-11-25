@@ -2,6 +2,7 @@
 // second player (see DuelModule.h and README.md).
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/modules/AssetWarningModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugDrawModule.h"
 #include "kke/modules/GameShellModule.h"
@@ -30,6 +31,7 @@ int main() {
         app.addModule<kke::ModelModule>();
         app.addModule<kke::DebugDrawModule>(); // the hitbox view (F3)
         app.addModule<kke::UiModule>();
+        app.addModule<kke::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Duel", "A one-on-one fist fight");
         app.addModule<kke::AudioModule>().setUiVisible(false);

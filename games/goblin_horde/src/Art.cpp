@@ -1,4 +1,5 @@
 #include "Art.h"
+#include "kke/AssetWarnings.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/KnownPacks.h"
@@ -127,9 +128,9 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
     // The whole UAL 1 (Synty's pack folder) has the kick, the spells with
     // both hands, the strafes and the cheer the free Standard one lacks.
     if (fullClips) kke::appendClipsByBoneName(ual, *fullClips);
-    else if (full.empty()) log->info("the whole Universal Animation Library (UAL1.fbx) not found: some moves fall back to simpler clips");
+    else if (full.empty()) kke::assetwarn::report("ual1", "the whole Universal Animation Library (UAL1.fbx) not found: some moves fall back to simpler clips (stand-in poses)");
     if (ual2Clips) kke::appendClipsByBoneName(ual, *ual2Clips);
-    else if (ual2.empty()) log->info("UAL2.fbx not found: one sword swing for everything, no bows or spells (assets/animations/UAL2.fbx)");
+    else if (ual2.empty()) kke::assetwarn::report("ual2", "UAL2.fbx not found: one sword swing for everything, no bows or spells (assets/animations/UAL2.fbx) (stand-in poses)");
     // Only the clips the fight plays: retargeting all 240 onto every
     // skeleton would cost seconds and memory for nothing.
     std::set<std::string> keep(clips);

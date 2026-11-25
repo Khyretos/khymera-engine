@@ -2,6 +2,7 @@
 // and a sport center with ten courts to walk around online, challenge
 // people and watch their matches (see TennisModule.h and README.md).
 #include "kke/Application.h"
+#include "kke/modules/AssetWarningModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InteractionModule.h"
@@ -36,6 +37,7 @@ int main() {
         app.addModule<kke::PhysicsModule>(/*renderScale=*/1.0f, /*initialObjectCount=*/0).setDrawGround(false);
         app.addModule<kke::ModelModule>();
         app.addModule<kke::UiModule>();
+        app.addModule<kke::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Tennis", "Singles, doubles and the sport center");
         app.addModule<kke::AudioModule>().setUiVisible(false);

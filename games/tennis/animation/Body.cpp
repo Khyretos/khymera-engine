@@ -5,6 +5,7 @@
 
 #include "Body.h"
 #include "Court.h"
+#include "kke/AssetWarnings.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/AnimRig.h"
@@ -235,8 +236,8 @@ bool Rig::load(kke::ModelModule& models) {
         break;
     }
     if (!m_sideSteps)
-        kke::log::get("Tennis")->info("UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
-                                      "players turn to run sideways instead of side-stepping");
+        kke::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
+                                       "players turn to run sideways instead of side-stepping (stand-in poses)");
     m_set = std::make_unique<kke::AnimationSet>(m_rig);
     m_arm[0] = kke::findChain(m_rig, "upperarm_l", "lowerarm_l", "hand_l");
     m_arm[1] = kke::findChain(m_rig, "upperarm_r", "lowerarm_r", "hand_r");

@@ -2,6 +2,7 @@
 // HordeModule.h and README.md).
 #include "kke/Application.h"
 #include "kke/DevTools.h"
+#include "kke/modules/AssetWarningModule.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -28,6 +29,7 @@ int main() {
         app.addModule<kke::RigidBodyModule>();
         app.addModule<kke::ModelModule>();
         app.addModule<kke::UiModule>();
+        app.addModule<kke::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         auto& shell = app.addModule<kke::GameShellModule>("Goblin Horde", "Hold the ruins against the horde");
         // The bot fighting by itself (headless checks): no title menu over it.
