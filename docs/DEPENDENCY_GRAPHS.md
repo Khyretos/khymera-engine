@@ -143,7 +143,7 @@ dep::Choice c = resolver.enter("room4", style);   // decides now; later calls gi
 - Ties go to a hash of the seed, the room and the option: the same seed and play give the same dungeon.
 - `resolver.toJson()` lists every slot, what it became and what was rejected, to save with a playtest.
 
-[theory]: the scoring numbers are a first guess, untried with real players. Not yet in Lua or wired to a game.
+[theory]: the scoring numbers are a first guess, untried with real players. Lua: `dep.choose(graph, slot, style, opts)` (stateless: it returns the new graph). Not yet wired to a game.
 
 ## Sources (ideas only, written anew)
 

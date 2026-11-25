@@ -64,7 +64,7 @@ functions:
     local r = rulebook.check({ "#####", "#S.E#", "#####" }, { start = { 2, 2 }, finish = { 4, 2 } })
     print(r.ok, r.report)
 - name: fixes
-  tip: Safe fixes for the ways a map can get a player stuck (a bomb flower or a key to put down).
+  tip: Safe fixes for the ways a map can get a player stuck (a bomb flower, a key to put down).
   doc: |
     Each fix was tried on a copy of the map: with it the map passes every rule of its book. Empty when nothing can get stuck or
     only a design change would cure it (check's report says which). Cells are numbered from 1. See docs/RULE_BOOKS.md "The fix button".
@@ -87,7 +87,7 @@ functions:
     local r = rulebook.fix(rows, { start = { 2, 2 }, finish = { 4, 5 }, bombs = 1 })
     print(r.ok, #r.applied)
 - name: fixedRows
-  tip: The map after the editor's Fix button was pressed for the soft lock under that name.
+  tip: The map after the editor's Fix button was pressed for that soft lock.
   doc: |
     check lists a map that can get a player stuck in the editor's Problems panel under opts.name. When the Fix button there is pressed
     this returns the fixed rows; until then nil. A game that checks its level polls it and rebuilds from the rows.

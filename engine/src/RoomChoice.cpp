@@ -58,6 +58,8 @@ void PlayerStyle::finishRoom(const std::vector<std::string>& tags) {
 
 void PlayerStyle::setHealth(float health) { m_health = std::clamp(health, 0.0f, 1.0f); }
 
+void PlayerStyle::setLoad(const std::string& tag, float value) { m_load[tag] = std::clamp(value, 0.0f, 1.0f); }
+
 float PlayerStyle::load(const std::string& tag) const {
     auto it = m_load.find(tag);
     return it == m_load.end() ? 0.0f : it->second;

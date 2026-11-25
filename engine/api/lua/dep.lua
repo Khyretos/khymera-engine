@@ -25,6 +25,18 @@ dep = {}
 ---@return table report {ok, errors, warnings, problems = {{severity, code, message, fix, nodes}}, critical = {nodes, steps, minutes}, layers = {id = n}, widths, order, chokes, acts = {{opens, closes, nodes, widths, diamond, shape}}, subGoals, shared, coupling, text}
 function dep.check(graph, opts) end
 
+--- The slot is a node of the graph (usually a plain task standing in a room). Every option is tried in a copy of
+--- the graph and kept only when dep.check passes; the rest are scored 1 - load per tag (a player who fights a lot is
+--- offered a puzzle), a hurt player is pushed to relief = "heal" and away from "fight"; ties go to the seed. The
+--- answer carries the graph with the slot made real: keep it and pass it to the next call. "empty" means nothing fit and
+--- the graph is unchanged. See docs/DEPENDENCY_GRAPHS.md "Rooms that choose".
+---@param graph table|string The graph (it should pass dep.check already)
+---@param slot {node: string, type?: string, options: table} The slot
+---@param style? {health?: number, load?: table} How the player has been playing
+---@param opts? {seed?: integer} Options
+---@return table choice {option, score, changed, rejected = {{option, why}}, graph}
+function dep.choose(graph, slot, style, opts) end
+
 --- Text only (no Graphviz inside the engine); `dot -Tsvg` or any Graphviz viewer draws it.
 ---@param graph table|string The graph, or its JSON/YAML text
 ---@param opts? table players

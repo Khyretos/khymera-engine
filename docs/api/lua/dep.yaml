@@ -72,3 +72,48 @@ functions:
   returns: [{name: kinds, type: table, doc: "{nodes = {\"start\", \"goal\", ...}, edges = {\"needs\", \"uses\", \"unlocks\", \"leads-to\"}}"}]
   example: |
     for _, k in ipairs(dep.kinds().nodes) do print(k) end
+- name: choose
+  tip: A room picks its obstacle or reward from how the player plays, finishable choices only.
+  doc: |
+    The slot is a node of the graph (usually a plain task standing in a room). Every option is tried in a copy of
+    the graph and kept only when dep.check passes; the rest are scored 1 - load per tag (a player who fights a lot is
+    offered a puzzle), a hurt player is pushed to relief = "heal" and away from "fight"; ties go to the seed. The
+    answer carries the graph with the slot made real: keep it and pass it to the next call. "empty" means nothing fit and
+    the graph is unchanged. See docs/DEPENDENCY_GRAPHS.md "Rooms that choose".
+  params:
+  - {name: graph, type: "table|string", doc: "The graph (it should pass dep.check already)"}
+  - name: slot
+    type: table
+    doc: "The slot"
+    fields:
+    - {name: node, type: string, doc: "The id of the node that stands in for the room's contents"}
+    - {name: type, type: string, optional: true, default: "\"obstacle\"", doc: "obstacle or reward (for people)"}
+    - {name: options, type: table, doc: "{{name, kind, amount, tags = {\"fight\"}, relief, minutes, needs = {ids}}}: what the node may become"}
+  - name: style
+    type: table
+    optional: true
+    doc: "How the player has been playing"
+    fields:
+    - {name: health, type: number, optional: true, default: "1", doc: "0 (nearly dead) to 1"}
+    - {name: load, type: table, optional: true, doc: "{fight = 0.8, puzzle = 0.1}: how much of each kind lately, 0 to 1"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "Options"
+    fields:
+    - {name: seed, type: integer, optional: true, default: "1", doc: "Breaks ties: the same seed and play give the same choice"}
+  returns:
+  - name: choice
+    type: table
+    doc: "{option, score, changed, rejected = {{option, why}}, graph}"
+  errors: ["a slot node that is not in the graph", "an option without a name or with an unknown kind"]
+  example: |
+    local c = dep.choose(graph, {
+      node = "room4",
+      options = {
+        { name = "guards", kind = "slay", amount = 3, tags = { "fight" } },
+        { name = "torches", kind = "puzzle", tags = { "puzzle" } },
+      },
+    }, { health = 0.9, load = { fight = 0.8 } })
+    print(c.option) -- torches
+    graph = c.graph

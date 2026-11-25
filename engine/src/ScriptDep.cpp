@@ -3,6 +3,7 @@
 //   local r = dep.check({ goal = "boss", nodes = {...}, edges = {...} }, { players = 2 })
 //   if not r.ok then print(r.text) end
 #include "kke/DepGraph.h"
+#include "kke/RoomChoice.h"
 #include "kke/DataFile.h"
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
@@ -98,6 +99,51 @@ void bindLua(ScriptVM& vm) {
         const Graph g = readGraph(L, "dep.json", 1);
         const std::string text = toJson(g).dump(2);
         lua_pushlstring(L, text.data(), text.size());
+        return 1;
+    });
+    // dep.choose(graph, slot, style [, {seed}]) -> {option, score, changed, rejected, graph}
+    vm.registerFunction("dep", "choose", [](lua_State* L) {
+        Graph g = readGraph(L, "dep.choose", 1);
+        if (!lua_istable(L, 2)) luaL_error(L, "dep.choose: the slot is {node, type, options = {...}}");
+        const nlohmann::json slot = ScriptVM::toJson(L, 2);
+        const std::string node = slot.value("node", std::string());
+        if (g.find(node) < 0) luaL_error(L, "dep.choose: the slot's node '%s' is not in the graph", node.c_str());
+        std::vector<Option> options;
+        if (slot.contains("options") && slot["options"].is_array()) {
+            for (const auto& o : slot["options"]) {
+                Option opt;
+                opt.name = o.value("name", std::string());
+                if (opt.name.empty()) luaL_error(L, "dep.choose: every option needs a name");
+                if (o.contains("kind") && !parseNodeKind(o["kind"].get<std::string>(), opt.kind))
+                    luaL_error(L, "dep.choose: option '%s' has an unknown kind", opt.name.c_str());
+                opt.amount = o.value("amount", 0);
+                opt.minutes = o.value("minutes", 0.0f);
+                opt.relief = o.value("relief", std::string());
+                if (o.contains("tags") && o["tags"].is_array()) for (const auto& t : o["tags"]) opt.tags.push_back(t.get<std::string>());
+                if (o.contains("needs") && o["needs"].is_array()) for (const auto& t : o["needs"]) opt.needs.push_back(t.get<std::string>());
+                options.push_back(std::move(opt));
+            }
+        }
+        PlayerStyle style;
+        if (lua_istable(L, 3)) {
+            const nlohmann::json st = ScriptVM::toJson(L, 3);
+            if (st.contains("health") && st["health"].is_number()) style.setHealth(st["health"].get<float>());
+            if (st.contains("load") && st["load"].is_object())
+                for (const auto& [tag, v] : st["load"].items()) if (v.is_number()) style.setLoad(tag, v.get<float>());
+        }
+        uint64_t seed = 1;
+        if (lua_istable(L, 4)) {
+            lua_getfield(L, 4, "seed");
+            if (lua_isnumber(L, -1)) seed = static_cast<uint64_t>(lua_tointeger(L, -1));
+            lua_pop(L, 1);
+        }
+        RoomResolver resolver(g, seed);
+        resolver.addSlot(node, slot.value("type", std::string("obstacle")), options);
+        const Choice c = resolver.enter(node, style);
+        nlohmann::json out = {{"option", c.option}, {"score", c.score}, {"changed", c.changed},
+                              {"rejected", nlohmann::json::array()}, {"graph", toJson(resolver.graph())}};
+        for (const auto& [n, why] : c.rejected) out["rejected"].push_back({{"option", n}, {"why", why}});
+        pushJson(L, out);
         return 1;
     });
     // dep.kinds() -> {nodes = {...}, edges = {...}}

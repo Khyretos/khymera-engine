@@ -380,6 +380,32 @@ TEST(ScriptGen, SoftLockFixesReachLuaAndTheProblemList) {
     rulebook::clearSoftLockProblems();
 }
 
+TEST(ScriptGen, ARoomChoosesFromThePlayersStyleThroughLua) {
+    LuaFixture f;
+    ASSERT_TRUE(f.run(R"(
+      local graph = { goal = "boss", nodes = {
+        { id = "start", kind = "start" },
+        { id = "room4", kind = "task", needs = { "start" } },
+        { id = "boss", kind = "goal", needs = { "room4" } } } }
+      local slot = { node = "room4", options = {
+        { name = "guards", kind = "slay", amount = 3, tags = { "fight" } },
+        { name = "torches", kind = "puzzle", tags = { "puzzle" } },
+        { name = "loop", kind = "task", needs = { "boss" } } } }
+      local c = dep.choose(graph, slot, { load = { fight = 0.9 } })
+      picked = c.option
+      rejected = tostring(#c.rejected)
+      kind = ""
+      for _, n in ipairs(c.graph.nodes) do if n.id == "room4" then kind = n.kind end end
+      local h = dep.choose(graph, slot, { load = { fight = 0.9 }, health = 0.1 }, { seed = 3 })
+      hurt = h.option
+    )")) << f.error();
+    EXPECT_EQ(f.str("picked"), "torches");
+    EXPECT_EQ(f.str("rejected"), "1");
+    EXPECT_EQ(f.str("kind"), "puzzle");
+    EXPECT_EQ(f.str("hurt"), "torches");
+    EXPECT_FALSE(f.run(R"(dep.choose({ nodes = {} }, { node = "nope", options = {} }, {}))"));
+}
+
 TEST(ScriptGen, MistakesSayWhatIsAllowed) {
     LuaFixture f;
     EXPECT_FALSE(f.run(R"(gen.run("dungen", {}))"));

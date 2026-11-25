@@ -48,6 +48,8 @@ public:
     void setHealth(float health);
     // The health last set (1 when never).
     float health() const { return m_health; }
+    // Sets a load directly (0 to 1), for a game that tracks its own numbers.
+    void setLoad(const std::string& tag, float value);
     // The load for a tag, 0 when never seen.
     float load(const std::string& tag) const;
     // How many rooms were finished.
