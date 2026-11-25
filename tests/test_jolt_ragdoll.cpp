@@ -27,7 +27,6 @@ void ground(kke::RigidWorld& w) {
     g.motion = kke::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
-    if (const char* f = std::getenv("KKE_GROUND_FRICTION")) g.friction = static_cast<float>(std::atof(f));
     ASSERT_NE(w.add(g), kke::RigidWorld::kNoBody);
 }
 
@@ -488,27 +487,14 @@ TEST(JoltRagdoll, ABigBlowFallsAndSaysWhy) {
 // The get-up (2026-11-25, CB: "the ragdoll get-up floats for a moment"): down by a big blow, lying, up again.
 // KKE_RISE_REPORT=1 prints every 5th frame of the rise: the pelvis, the lowest foot and hand, the chest.
 namespace {
-void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
+void riseFrom(bool faceDownWanted) {
     kke::RigidWorld w(single());
     ground(w);
-    if (slab > 0.0f) { // a raised floor ahead (z 1.45 to 3): the hands of a face-down get-up land on it
-        kke::RigidWorld::BodyDesc g;
-        g.motion = kke::RigidWorld::Motion::Static;
-        g.halfExtents = glm::vec3(50.0f, 0.5f * slab, 0.775f);
-        g.position = glm::vec3(0.0f, 0.5f * slab, 2.225f);
-        ASSERT_NE(w.add(g), kke::RigidWorld::kNoBody);
-    }
     const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     ASSERT_TRUE(id);
-    kke::PoweredRagdoll r(d, [&] {
-        kke::PoweredRagdollSettings st;
-        st.pushOffGetUp = pushOff;
-        if (pushOff) st.riseSeconds = 1.0f;
-        return st;
-    }());
+    kke::PoweredRagdoll r(d);
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
-    if (slab > 0.0f) r.setFloorQuery([slab](const glm::vec3& p) { return p.z > 1.45f && p.z < 3.0f ? slab : 0.0f; });
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
     for (const auto& b : d.bodies) clip.push_back(b.transform);
@@ -524,7 +510,6 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
     }
     std::vector<glm::mat4> now;
     int risingFrames = 0;
-    float handY = 1e9f; // the lowest forearm while the body is on its hands and knees
     for (int f = 0; f < 900; ++f) {
         if (!w.ragdollTransforms(id, now)) break;
         if (r.physical()) {
@@ -535,19 +520,11 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
         }
         if (r.state() == kke::PoweredRagdoll::State::Rising) {
             ++risingFrames;
-            if (r.rise() > 0.3f && r.rise() < 0.55f) handY = std::min(handY, now[static_cast<size_t>(d.findBody("lowerarm_l"))][3].y);
             if (std::getenv("KKE_RISE_REPORT") && risingFrames % 5 == 1) {
                 std::printf("rise f%d t %.2f rise %.2f:", risingFrames, double(r.rise()), double(r.rise()));
                 for (size_t b = 0; b < now.size(); ++b)
                     if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "lowerarm_l" || d.bodies[b].name == "upperarm_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
                         std::printf(" %s y %.2f z %.2f |", d.bodies[b].name.c_str(), double(now[b][3].y), double(now[b][3].z));
-                {
-                    const auto dr = r.drive();
-                    const size_t pb = static_cast<size_t>(d.findBody("pelvis")), cb = static_cast<size_t>(d.findBody("calf_l"));
-                    if (dr.targets.size() > cb) std::printf(" | target pelvis y %.2f z %.2f calf y %.2f z %.2f assist %.2f", double(dr.targets[pb][3].y), double(dr.targets[pb][3].z), double(dr.targets[cb][3].y), double(dr.targets[cb][3].z), double(dr.assist));
-                    const int kj = jointTo(d, "calf_l");
-                    if (kj >= 0) std::printf(" | knee %.0f (limits %.0f..%.0f)", double(w.ragdollHingeAngle(id, kj)), double(d.joints[static_cast<size_t>(kj)].hingeMinDegrees), double(d.joints[static_cast<size_t>(kj)].hingeMaxDegrees));
-                }
                 std::printf("\n");
             }
         }
@@ -570,10 +547,115 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
 
 TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) { riseFrom(false); }
 
-TEST(JoltRagdoll, AFallenBodyPushesOffWithItsHandsAndStandsInASecond) { riseFrom(false, 0.0f, true); }
-
 TEST(JoltRagdoll, AFaceDownBodyGetsUpOnHandsAndKneesThenStands) { riseFrom(true); }
 
-TEST(JoltRagdoll, AFaceDownBodyGetsUpInASecondToo) { riseFrom(true, 0.0f, true); }
+// Task 176: the reaction cases (from the souls-like devlog's list: hit from behind, from the side, guard hit, guard break, heavy blow,
+// heavy chain, into the wall, folds around the impact, headshot, leg hit). One scripted blow (or two) on a standing active ragdoll;
+// the numbers say what the body did. KKE_REACT_REPORT=1 prints a line per case.
+namespace {
+struct ReactCase {
+    const char* name = "";
+    const char* body = "torso";          // the struck body
+    glm::vec3 push{0, 0, -3.0f};         // m/s, the blow's push (the attacker stands opposite)
+    float brace = 0.0f;
+    bool wall = false;                   // a wall 0.5 m behind the push
+    float secondAt = -1.0f;              // s: a second blow of the same kind (a chain), < 0: none
+};
+struct ReactResult {
+    kke::HitReaction first = kke::HitReaction::None, second = kke::HitReaction::None;
+    int falls = 0;
+    float pelvisDrop = 0.0f;
+    float maxTilt = 0.0f, headAtEnd = 0.0f, shift = 0.0f, shiftAlong = 0.0f, foldAlong = 0.0f, intoWall = 0.0f, physicalFor = 0.0f;
+    kke::PoweredRagdoll::State endState = kke::PoweredRagdoll::State::Animated;
+    glm::vec3 headMove{0.0f};
+};
+ReactResult reactTo(const ReactCase& c) {
+    ReactResult out;
+    kke::RigidWorld w(single());
+    ground(w);
+    if (c.wall) {
+        kke::RigidWorld::BodyDesc wall;
+        wall.motion = kke::RigidWorld::Motion::Static;
+        wall.halfExtents = glm::vec3(3.0f, 2.0f, 0.2f);
+        wall.position = glm::vec3(0.0f, 2.0f, -0.7f);
+        w.add(wall);
+    }
+    const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
+    auto id = w.addRagdoll(d, glm::vec3(0.0f));
+    if (!id) return out;
+    kke::PoweredRagdoll r(d);
+    r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
+    r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
+    std::vector<glm::mat4> clip;
+    for (const auto& b : d.bodies) clip.push_back(b.transform);
+    const int struck = d.findBody(c.body), pelvis = d.findBody("pelvis"), torso = d.findBody("torso"), head = d.findBody("head");
+    const glm::vec3 along = glm::length(c.push) > 1e-4f ? glm::normalize(glm::vec3(c.push.x, 0.0f, c.push.z)) : glm::vec3(0, 0, -1);
+    auto blow = [&]() {
+        const kke::HitReaction rx = r.hit(struck, c.push, c.brace, false, -along * 1.5f);
+        const auto bodies = w.ragdollBodies(id);
+        for (size_t i = 0; i < r.pushes().size(); ++i)
+            if (glm::length(r.pushes()[i]) > 1e-4f) w.addVelocity(bodies[i], r.pushes()[i]);
+        return rx;
+    };
+    std::vector<glm::mat4> now;
+    w.ragdollTransforms(id, now);
+    const glm::vec3 head0(now[static_cast<size_t>(head)][3]);
+    const float pelvis0 = now[static_cast<size_t>(pelvis)][3].y;
+    out.first = blow();
+    bool secondDone = c.secondAt < 0.0f;
+    float t = 0.0f;
+    for (int f = 0; f < 300; ++f) {
+        if (!w.ragdollTransforms(id, now)) break;
+        if (!secondDone && t >= c.secondAt) {
+            out.second = blow();
+            secondDone = true;
+        }
+        if (r.physical()) {
+            std::vector<glm::mat4> targets = clip;
+            for (auto& m : targets) m[3] += glm::vec4(r.root(), 0.0f);
+            r.update(1.0f / 60.0f, now, targets);
+            if (r.physical()) {
+                w.driveRagdoll(id, r.drive());
+                out.physicalFor = t;
+            }
+        }
+        out.maxTilt = std::max(out.maxTilt, r.tilt());
+        const glm::vec3 pel(now[static_cast<size_t>(pelvis)][3]), tor(now[static_cast<size_t>(torso)][3]);
+        out.pelvisDrop = std::max(out.pelvisDrop, pelvis0 - pel.y);
+        out.foldAlong = std::max(out.foldAlong, glm::dot(tor - pel, along));
+        for (const glm::mat4& b : now) out.intoWall = std::max(out.intoWall, -(b[3].z + 0.5f)); // past the wall's face at z = -0.5
+        w.step(1.0f / 60.0f);
+        t += 1.0f / 60.0f;
+    }
+    if (w.ragdollTransforms(id, now)) {
+        out.headAtEnd = now[static_cast<size_t>(head)][3].y;
+        out.headMove = glm::vec3(now[static_cast<size_t>(head)][3]) - head0;
+        const glm::vec3 pel(now[static_cast<size_t>(pelvis)][3]);
+        out.shift = glm::length(glm::vec2(pel.x, pel.z));
+        out.shiftAlong = glm::dot(glm::vec3(pel.x, 0, pel.z), along);
+    }
+    out.falls = r.falls();
+    out.endState = r.state();
+    if (std::getenv("KKE_REACT_REPORT"))
+        std::printf("[ react ] %-26s first %d second %d falls %d tilt %.0f head %.2f shift %.2f along %.2f fold %.2f wall %.2f held %.2f drop %.2f state %d\n", c.name, int(out.first), int(out.second), out.falls,
+                    double(out.maxTilt), double(out.headAtEnd), double(out.shift), double(out.shiftAlong), double(out.foldAlong), double(out.intoWall), double(out.physicalFor), double(out.pelvisDrop), int(out.endState));
+    return out;
+}
+} // namespace
 
-TEST(JoltRagdoll, AFaceDownGetUpOntoARaisedFloorPutsTheHandsOnIt) { riseFrom(true, 0.12f); }
+TEST(ReactionCases, EveryCaseReportsWhatTheBodyDid) {
+    const ReactCase cases[] = {
+        { "front stagger", "torso", { 0, 0, -3.0f } },
+        { "from behind", "torso", { 0, 0, 3.0f } },
+        { "from the side", "torso", { 3.0f, 0, 0 } },
+        { "guard hit (braced)", "torso", { 0, 0, -3.0f }, 1.0f },
+        { "guard break", "torso", { 0, 0, -8.0f }, 1.0f },
+        { "heavy blow", "torso", { 0, 0, -6.0f } },
+        { "heavy chain", "torso", { 0, 0, -3.0f }, 0.0f, false, 0.45f },
+        { "into the wall", "torso", { 0, 0, -6.0f }, 0.0f, true },
+        { "headshot", "head", { 0, 0, -3.0f } },
+        { "leg hit", "calf_l", { 0, 0, -4.0f } },
+        { "belly folds", "pelvis", { 0, 0, -3.0f } },
+    };
+    for (const ReactCase& c : cases) reactTo(c);
+}

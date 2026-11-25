@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 // ragdoll.*: powered ragdolls for Lua (task 196). kke/ScriptRagdoll.h says how it is used.
 #include "kke/ScriptRagdoll.h"
 
@@ -484,6 +486,11 @@ void ScriptRagdoll::update(float dt) {
             continue;
         }
         physics->driveRagdoll(b.handle, b.powered.drive());
+        if (std::getenv("KKE_RISE_TRACE") && b.powered.state() == PoweredRagdoll::State::Rising) {
+            const RagdollDrive dd = b.powered.drive();
+            const size_t pi = static_cast<size_t>(b.powered.pelvisIndex());
+            std::fprintf(stderr, "[rise] t=%.3f pelvisY=%.3f targetY=%.3f assist=%.2f str0=%.2f\n", b.powered.stateTime(), bodies[pi][3].y, dd.targets[pi][3].y, dd.assist, dd.jointStrength.empty() ? 0.f : dd.jointStrength[0]);
+        }
         skin(b, *models, bodies, animModel);
     }
 }

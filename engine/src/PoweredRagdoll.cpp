@@ -139,6 +139,7 @@ void PoweredRagdoll::enter(State s) {
     } else if (s == State::Animated || s == State::Settling) {
         std::fill(m_strength.begin(), m_strength.end(), 1.0f);
         m_balance = 1.0f;
+        m_load = 0.0f;
     } else if (s == State::Reacting) {
         m_steps = 0;
     }
@@ -197,8 +198,11 @@ HitReaction PoweredRagdoll::hit(int body, const glm::vec3& push, float brace, bo
         m_pushes[b] = push;
         return HitReaction::Fall;
     }
-    const HitReaction r = hitReaction(speed, m_state == State::Animated ? 1.0f : m_balance, brace, forceFall, m_s);
+    // A second blow while still reeling counts the first one's leftover too.
+    const float chained = m_state == State::Reacting ? m_s.chainShare * m_load : 0.0f;
+    const HitReaction r = hitReaction(speed + chained, m_state == State::Animated ? 1.0f : m_balance, brace, forceFall, m_s);
     if (r == HitReaction::None) return r;
+    m_load += speed;
     if (m_state == State::Animated || m_state == State::Settling) {
         if (m_state == State::Animated) m_balance = 1.0f;
         enter(State::Reacting);
@@ -299,6 +303,7 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
     case State::Reacting: {
         for (float& s : m_strength) s = std::min(1.0f, s + m_s.recoverPerSecond * dt);
         m_balance = std::min(1.0f, m_balance + m_s.balanceRecover * dt);
+        m_load *= std::exp(-m_s.chainDecay * dt);
         // A braced hit: the guard leans into it (easing out) and the feet slide back.
         m_lean *= std::exp(-4.0f * dt);
         if (glm::length(m_slide) > 1e-4f) {
@@ -624,7 +629,7 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             }
             // The torso is helped up while it sits up; the pelvis is lifted only when the hips go over the feet.
             m_balance = std::max(0.5f * wA, std::max(wH, wC));
-            if (push) m_balance = std::max(0.5f * wA, smooth((u - 0.28f) / 0.10f)); // (the bridge needs the full help from its start)
+            if (push) m_balance = std::max(0.15f * wA, smooth((u - 0.28f) / 0.10f)); // (the bridge needs the full help from its start)
         }
         for (size_t j = 0; j < m_strength.size(); ++j) {
             const float tone = m_desc.joints[j].tone >= 0.0f ? m_desc.joints[j].tone : m_s.tone;
