@@ -83,6 +83,10 @@ local function aim(t)
   end
   local hit = physics.raycast(chest, dir, t.reach)
   if hit then return hit end
+  -- A two-handed tool also takes what the crosshair is on up to a step or two further: the body
+  -- walks up to it first (PlayerModule::aimedSwing). Without this a wall just past the reach got a
+  -- swing at a point in the air before it, and the walk-up chased that point (D-51 (i)).
+  if t.twoHands and far and (far.pos - chest):length() <= t.reach + 1.5 then return far end
   return nil
 end
 
@@ -166,21 +170,25 @@ local function swing()
   sinceSwing = 0
   if player.stowed and player.stowed() then player.stow(false) end -- the tool comes back into the hands
   -- Aimed at what the crosshair is on (Kees 15:58: "you always swing toward where you're looking"):
-  -- the face meets that point, looking into the surface (D-46). Nothing in reach: at the point the
-  -- view reaches, the face looking along it.
+  -- the face meets that point, looking into the surface (D-46); a little out of reach, the body walks
+  -- up to it first. Nothing to hit: a plain swing ahead.
   local target, face
   if t.twoHands then
     local hit = aim(t)
     if hit then
       target, face = hit.pos, hit.normal * -1
-    else
-      local chest = player.position() + Vec(0, 1.2, 0)
-      face = camera.forward()
-      target = chest + face * (t.reach * 0.7)
     end
+    -- Nothing to hit: a swing through the air straight ahead, where the body stands (no target, so
+    -- no walk-up toward a point in the air).
   end
+  local landing = false
   if t.twoHands and player.swing and player.swing { seconds = t.every / B.speedBonus(S.speed), hitAt = t.hitAt, target = target, face = face } then
-    -- a two-handed swing, hips first, the face onto the target (D-43, D-46)
+    -- a two-handed swing, hips first, the face onto the target (D-43, D-46); it may walk up first,
+    -- so the hit lands when the swing itself reaches hitAt (the Think hook below), not on a timer
+    if player.swinging then
+      landing = { t = t, target = target, waited = 0 }
+      shared.tools.landing = landing
+    end
   elseif player.strike and t.clip then
     target = nil
     player.strike(t.clip, { hitAt = t.hitAt })
@@ -188,7 +196,7 @@ local function swing()
     target = nil
   end
   audio.event("weapon.swing", { pos = player.position() + Vec(0, 1.3, 0), intensity = math.min(1, 0.3 + 0.15 * t.power) })
-  timer.Simple(t.hitAt, function() land(t, target) end)
+  if not landing then timer.Simple(t.hitAt, function() land(t, target) end) end
   return true
 end
 shared.tools.swing = swing
@@ -199,6 +207,17 @@ end)
 
 hook.Add("Think", "tools.input", function(dt)
   ready = math.max(0, ready - dt)
+  local l = shared.tools.landing
+  if l then
+    -- The two-handed swing's hit: when the swing is hitAt seconds in (after any walk-up), or when it
+    -- has ended or never started, or after 6 s at most.
+    l.waited = l.waited + dt
+    local s = player.swinging()
+    if (type(s) == "number" and s >= l.t.hitAt) or s == nil or l.waited > 6 then
+      shared.tools.landing = nil
+      land(l.t, l.target)
+    end
+  end
   sinceSwing = sinceSwing + dt
   if sinceSwing > 1 then
     S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)

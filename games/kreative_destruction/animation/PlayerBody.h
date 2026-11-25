@@ -121,6 +121,7 @@ public:
     // D-51: the pose check on the two-handed hold and swing (animation/PoseCheck.h); start() it, read it after.
     PoseCheck& poseCheck() { return m_poseCheck; }
     bool swinging() const { return m_twoHand.active(); }
+    float swingTime() const { return m_twoHand.t; } // seconds into the two-handed swing, -1 = none
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.
     void stow(bool on);

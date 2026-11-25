@@ -324,7 +324,7 @@ bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& targe
                                   walk && d > 0.5f && d < 3.0f ? "walks there first" : d > 0.2f ? "steps in the wind-up" : "stays");
     if (walk && d > 0.5f && d < 3.0f) {
         if (!m_mannequin->twoHands()) return false;
-        m_stance = SwingStance{ fb, stand, 0.0f, PendingSwing{ seconds, hitAt, target, face, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f } };
+        m_stance = SwingStance{ fb, stand, 0.0f, PendingSwing{ seconds, hitAt, target, face, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f }, target };
         return true;
     }
     if (d > 0.5f) step *= 0.5f / d;            // one step at most
@@ -333,7 +333,7 @@ bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& targe
     const glm::vec3 rel = target - stand;
     const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, glm::vec3(glm::dot(rel, rb), rel.y, glm::dot(rel, fb)),
                                                glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb)));
-    if (ok) m_stance = SwingStance{ fb, stand, std::max(0.1f, hitAt * 0.6f), std::nullopt };
+    if (ok) m_stance = SwingStance{ fb, stand, std::max(0.1f, hitAt * 0.6f), std::nullopt, target };
     return ok;
 }
 
@@ -487,6 +487,21 @@ void PlayerModule::registerLua() {
         if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) ok = aimedSwing(seconds, hitAt, target, face, true);
         else ok = m_mannequin->swingTwoHands(seconds, hitAt);
         lua_pushboolean(L, ok ? 1 : 0);
+        return 1;
+    });
+    // player.swinging() -> nil (no two-handed swing), "walking" (an aimed swing walks to its stance
+    // first) or the seconds into the swing. Lets a script land the hit when the head really gets
+    // there, also after a walk-up (D-51 (i)).
+    vm.registerFunction("player", "swinging", [this](lua_State* L) {
+        if (m_stance && m_stance->pending) {
+            lua_pushstring(L, "walking");
+            return 1;
+        }
+        if (!m_mannequin || !m_mannequin->swinging()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_pushnumber(L, static_cast<lua_Number>(m_mannequin->swingTime()));
         return 1;
     });
     // player.poseCheck(true) starts the pose check on the two-handed hold and swing (D-51,
@@ -848,7 +863,25 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         }
         updatePosture(li, dt);
     }
-    if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) m_loco->setFacing(m_rig.forward());
+    // In first person the body faces the view, except during an aimed swing (its stance faces the wall);
+    // after one it turns back to the view at most 240 degrees a second, not in one frame (D-51 (i)).
+    if (m_stance) m_fpTurnBack = 0.6f;
+    else if (m_rig.mode == kke::CameraRig::Mode::FirstPerson) {
+        glm::vec3 want = m_rig.forward();
+        want.y = 0.0f;
+        glm::vec3 now = m_loco->facing();
+        now.y = 0.0f;
+        if (m_fpTurnBack > 0.0f && glm::dot(want, want) > 1e-6f && glm::dot(now, now) > 1e-6f) {
+            m_fpTurnBack -= dt;
+            want = glm::normalize(want);
+            now = glm::normalize(now);
+            const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
+            const float stepMax = glm::radians(240.0f) * dt;
+            m_loco->setFacing(glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now);
+        } else {
+            m_loco->setFacing(m_rig.forward());
+        }
+    }
     // D-46: an aimed swing: the feet step to the stance in the wind-up, the body faces its way until the swing ends.
     if (m_stance && m_stance->pending) { // D-51: walking up to the stance; the swing starts on arriving
         glm::vec3 to = m_stance->feet - world.characterPosition(m_player);
@@ -899,6 +932,21 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
             m_loco->setFacing(glm::angleAxis(turn, glm::vec3(0, 1, 0)) * now);
         } else {
             m_loco->setFacing(want);
+        }
+        // D-51 (i): the swing comes from the top hand's side, so the stance stands beside the aimed point
+        // (0.5 m to its left at a wall): in first person the view would turn with the body and the hit land
+        // far right of the crosshair, out of sight. The eyes stay on the aimed point instead, turning at
+        // most 240 degrees a second.
+        if (m_rig.mode == kke::CameraRig::Mode::FirstPerson && m_rig.eyePoint) {
+            const glm::vec3 look = m_stance->target - *m_rig.eyePoint;
+            if (glm::dot(look, look) > 0.01f) {
+                const glm::vec3 dir = glm::normalize(look);
+                const float wantYaw = glm::degrees(std::atan2(dir.x, -dir.z));
+                const float wantPitch = glm::degrees(std::asin(std::clamp(dir.y, -1.0f, 1.0f)));
+                const float stepMax = 240.0f * dt;
+                m_rig.yaw += std::clamp(std::remainder(wantYaw - m_rig.yaw, 360.0f), -stepMax, stepMax);
+                m_rig.pitch = std::clamp(m_rig.pitch + std::clamp(wantPitch - m_rig.pitch, -stepMax, stepMax), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
+            }
         }
     }
 
