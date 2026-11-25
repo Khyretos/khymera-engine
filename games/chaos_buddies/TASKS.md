@@ -23,7 +23,7 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [ ] 1.8 Spawn protection (10 s, ends on attack) + HUD countdown. Check: picture.
 - [ ] 1.9 Camera close / mid / far (engine `camera.zoom`, mouse wheel, D18), aim zoom (right mouse), `player.speedScale` (done). Check: three pictures.
 - [ ] 1.10 HUD (`scripts/hud.lua`, RmlUi inline): crates carried, item, both gauges, timer. Check: picture.
-- [ ] 1.11 Rival AI (`scripts/rival.lua`, D22): fetches crates (also from your pad), saves for C4, plants it on a red column, slaps you when you carry. Written, needs a test run.
+- [ ] 1.11 Rival AI (`scripts/rival.lua`, D22): fetches crates (also from your pad), saves for C4, plants it on a red column, slaps you when you carry. Written, needs a test run. 2026-11-25 cloud match run (240 s, no proof mode): the loop works, 5 rounds of fetch, carry, buy C4, break crates, throw, set off; the red meter went 0 -> 14 -> 18% and then stuck: C4s 3-5 all stuck at the same spot (-29.8 2.9 -7.3). Fixed: the rival skips wall parts that are gone (shared.cb.partGone) or that it already tried twice, and logs each target. [theory] until the rerun or the PC run shows the meter rising past 18%.
 - [x] 1.11b 2-player split screen (`src/Versus.*`, `scripts/_people.lua`, D24): a second controller presses A to join as blue, the rival steps aside, HUD and computer menu per half. `KKE_OPTION_COOP=2` brings player 2 in at the start. Cloud picture done; real two-pad test on the PC.
 - [ ] 1.12 MVP proof: a full match to a demolition win, video with the fps counter, 60+ fps on soucouyant. (Kees) look-OK.
 

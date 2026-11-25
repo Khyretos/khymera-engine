@@ -323,10 +323,18 @@ end
 
 -- When your house can't be reached (door shut, wall whole): the outer wall
 -- panel nearest to it, to blow a way in (Kees 2026-11-23, D42).
+-- Parts it already threw C4 at: a part tried twice is skipped, so it moves
+-- on to fresh wall instead of blowing the same open hole again (TASKS 1.11
+-- match run: C4s 3-5 all stuck at the same spot and the meter stayed at 18%).
+local tried = {}
+local function fresh(part)
+  return not (shared.cb.partGone and shared.cb.partGone(part)) and (tried[part] or 0) < 2
+end
+
 local function wallToBreach()
   local best, bestD, bestPart
   for _, part in ipairs(enemy.wall.parts) do
-    if part.kind == "panel" then
+    if part.kind == "panel" and fresh(part) then
       local p = enemy.centre + part.pos
       local d = (p - pos):length()
       if not bestD or d < bestD then best, bestD, bestPart = p, d, part end
@@ -336,22 +344,22 @@ local function wallToBreach()
   local thinX = bestPart.size.x < bestPart.size.z
   local out = thinX and Vec(best.x > enemy.centre.x and 1 or -1, 0, 0) or Vec(0, 0, best.z > enemy.centre.z and 1 or -1)
   local stand = best + out * 3.0
-  return Vec(best.x, 0, best.z) + out * 0.15, nav.nearest(stand) or stand, out
+  return Vec(best.x, 0, best.z) + out * 0.15, nav.nearest(stand) or stand, out, bestPart
 end
 
 local function columnToBlow()
   -- the red column nearest to the rival, approached from outside the base
-  local best, bestD
+  local best, bestD, bestPart
   for _, part in ipairs(enemy.parts) do
-    if part.kind == "column" then
+    if part.kind == "column" and fresh(part) then
       local p = enemy.centre + part.pos
       local d = (p - pos):length()
-      if not bestD or d < bestD then best, bestD = p, d end
+      if not bestD or d < bestD then best, bestD, bestPart = p, d, part end
     end
   end
   if not best then return nil end
   local out = Vec(best.x - enemy.house.x, 0, best.z - enemy.house.z):normalized()
-  return best, nav.nearest(best + out * 1.0) or (best + out * 1.0), out
+  return best, nav.nearest(best + out * 1.0) or (best + out * 1.0), out, bestPart
 end
 
 local function decide()
@@ -406,13 +414,15 @@ local function decide()
     if shared.cb.pickupOn(ME) and near(home.pad.centre, 3.0) then
       local key = shared.cb.takePickup(ME)
       if key ~= RIVAL.buy then return setState("fetch", "Fetching crates") end
-      local col, stand, out = columnToBlow()
+      local col, stand, out, part = columnToBlow()
       if col and not reachable(stand) then
-        col, stand, out = wallToBreach()
+        col, stand, out, part = wallToBreach()
         setState("plant", "Blowing a hole in your wall!")
       else
         setState("plant", "Going to blow up your base!")
       end
+      if part then tried[part] = (tried[part] or 0) + 1 end
+      print(string.format("rival: C4 target %s at %.1f %.1f %.1f (try %d)", part and part.kind or "?", col and col.x or 0, col and col.y or 0, col and col.z or 0, part and tried[part] or 0))
       target = { col = col, stand = stand, out = out }
       if shared.cb.attack then shared.cb.attack("rival") end
       return goTo(stand)
