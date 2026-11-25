@@ -291,7 +291,10 @@ void EditorModule::clothPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        ui::emptyState(tb::Category, "No cloth here", "A game shows its cloth to the editor through its physics world: the game's own world is listed by itself, a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo does). Try ./cloth_demo.");
+        ui::emptyState(tb::Category, "No cloth yet",
+                       "Cloth is a soft sheet the physics moves: a flag, a cape, a curtain. This game has none. The cloth demo has "
+                       "several to look at and tune here.");
+        showDemos("cloth_demo");
         gui::end();
         return;
     }

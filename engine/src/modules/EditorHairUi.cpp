@@ -300,7 +300,10 @@ void EditorModule::hairPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        ui::emptyState(tb::Category, "No hair here", "A game shows its hair to the editor through its physics world: the game's own world is listed by itself, a module with its own world adds it with kke::watch::add(\"name\", world) (the cloth demo's Hair scene does). Try ./cloth_demo with KKE_CLOTH_SCENE=Hair.");
+        ui::emptyState(tb::Category, "No hair yet",
+                       "Hair here is strands the physics moves, so they swing when a head turns. This game has none. The cloth "
+                       "demo's Hair scene has some to look at and tune here.");
+        showDemos("cloth_demo");
         gui::end();
         return;
     }

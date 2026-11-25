@@ -373,6 +373,13 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     EXPECT_EQ(readAll(mine / "my_space_game" / "assets" / "animations" / "UAL1_Standard.fbx"), "fbx"); // the character's model comes with the kit
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "assets" / "animations" / "not_here.fbx"));
     EXPECT_FALSE(projects::applyKit(repo.root, "no_such_kit", mine / "my_space_game", &why));
+    // A 3D kit into a 2D game is refused before anything is copied (U3 sweep b54: its scripts errored there).
+    const fs::path flat = repo.root / "flat_games" / "my_flat_game"; // not in `mine`: the scan below counts those
+    write(flat / "game.json", R"({"id":"local.my_flat_game","title":"My Flat Game","modules":["Scripts","UI"],"packs":[],"tags":["2d"]})");
+    EXPECT_FALSE(projects::applyKit(repo.root, "3d_base", flat, &why));
+    EXPECT_NE(why.find("this game is 2D"), std::string::npos) << why;
+    EXPECT_FALSE(kke::loadGameManifest(flat.string()).wants("Player"));
+    EXPECT_FALSE(fs::exists(flat / "assets" / "animations" / "UAL1_Standard.fbx"));
     EXPECT_FALSE(projects::nameProblemIn(mine, "my_space_game").empty()); // taken now
     const auto found = projects::scan(mine, repo.root / "bin");
     ASSERT_EQ(found.size(), 1u);

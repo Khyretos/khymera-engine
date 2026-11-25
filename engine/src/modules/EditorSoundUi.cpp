@@ -528,21 +528,26 @@ void EditorModule::soundGraphPanel() {
         }
     }
     gui::sameLine();
-    if (ui::button(tb::ArrowBackUp, "Undo", "Takes the last change back.") && !v.undo.empty()) {
+    // Greyed with nothing to take back or put back (U3 sweep b54: Redo looked ready with nothing to redo).
+    gui::beginDisabled(v.undo.empty());
+    if (ui::button(tb::ArrowBackUp, "Undo", v.undo.empty() ? "Greyed: no change to take back yet." : "Takes the last change back.") && !v.undo.empty()) {
         v.redo.push_back(v.graph);
         v.graph = v.undo.back();
         v.undo.pop_back();
         v.dirty = true;
         rebuildWave(v);
     }
+    gui::endDisabled();
     gui::sameLine();
-    if (ui::button(tb::ArrowForwardUp, "Redo", "Puts back what Undo took.") && !v.redo.empty()) {
+    gui::beginDisabled(v.redo.empty());
+    if (ui::button(tb::ArrowForwardUp, "Redo", v.redo.empty() ? "Greyed: Undo has taken nothing back to put back." : "Puts back what Undo took.") && !v.redo.empty()) {
         v.undo.push_back(v.graph);
         v.graph = v.redo.back();
         v.redo.pop_back();
         v.dirty = true;
         rebuildWave(v);
     }
+    gui::endDisabled();
     gui::sameLine();
     if (ui::button(tb::PlayerPlay, "Play", "Renders the sound and plays it.") && audio) {
         if (v.voice) audio->mixer().stop(v.voice);

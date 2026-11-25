@@ -173,7 +173,10 @@ void EditorModule::cityPlansPanel() {
         return;
     }
     if (!host) {
-        ui::emptyState(tb::BoxModel2, "No town to edit", "A demo that makes buildings with inside walls (the crowd town) shows them here.");
+        ui::emptyState(tb::BoxModel2, "No town yet",
+                       "City plans shows the inside walls of a generated town's buildings, seen from above. This game makes no town. "
+                       "The crowd demo builds one to look at here.");
+        showDemos("crowd_demo");
         gui::end();
         return;
     }

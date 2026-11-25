@@ -44,7 +44,10 @@ void EditorModule::ragdollPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     ScriptRagdoll* rag = scripts ? &scripts->ragdolls() : nullptr;
     if (!rag || rag->count() == 0) {
-        ui::emptyState(tb::User, "No ragdolls here", "The game's scripts haven't called ragdoll.add (docs/COMBAT.md \"Hit reactions\"). The dungeon demo's sparring partner has one: KKE_OPTION_SPAR=auto ./kke demo dungeon.");
+        ui::emptyState(tb::User, "No ragdolls yet",
+                       "A ragdoll lets a character fall and stagger like a real body when it is hit. A script gives a character one "
+                       "with ragdoll.add; then you tune its joints and try hits here.");
+        showMeHow("ragdoll.add");
         gui::end();
         return;
     }

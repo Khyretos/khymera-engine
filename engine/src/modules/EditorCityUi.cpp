@@ -282,9 +282,13 @@ void EditorModule::cityPanel() {
         m_cityLabel = "clear maps";
     }
     gui::sameLine();
-    if (ui::button(tb::ArrowBackUp, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
+    gui::beginDisabled(!m_undo.canUndo()); // greyed with nothing to take back (U3 sweep b54)
+    if (ui::button(tb::ArrowBackUp, "Undo", m_undo.canUndo() ? "Undoes the last change (Ctrl+Z)." : "Greyed: no change to take back yet.")) undo();
+    gui::endDisabled();
     gui::sameLine();
-    if (ui::button(tb::ArrowForwardUp, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
+    gui::beginDisabled(!m_undo.canRedo());
+    if (ui::button(tb::ArrowForwardUp, "Redo", m_undo.canRedo() ? "Does the undone change again (Ctrl+Y)." : "Greyed: Undo has taken nothing back to put back.")) redo();
+    gui::endDisabled();
     gui::sameLine();
     if (ui::button(tb::Maximize, "Fit", "Fits the whole map in the view.")) m_cityFitted = false;
     gui::sameLine();

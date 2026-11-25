@@ -264,7 +264,10 @@ void EditorModule::timelinePanel() {
     }
     const std::vector<int> ids = st ? st->ids() : std::vector<int>{};
     if (ids.empty()) {
-        ui::emptyState(tb::Bolt, "No timelines here", "The game's scripts haven't called timeline.create or timeline.load (docs/TIMELINE.md). The biomes game loads a flyover (scripts/timelines/flyover.json).");
+        ui::emptyState(tb::Bolt, "No timelines yet",
+                       "A timeline plays things in order over time, like a short film: the camera flies, a door opens, a sound plays. "
+                       "A script makes one with timeline.create (the stroll recipe does); then you move its keys here.");
+        showMeHow("timeline.create");
         gui::end();
         return;
     }

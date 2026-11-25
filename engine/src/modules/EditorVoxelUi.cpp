@@ -50,7 +50,10 @@ void EditorModule::voxelsPanel() {
         return;
     }
     if (!any) {
-        ui::emptyState(tb::Package, "No voxel worlds here", "The game's scripts haven't called voxel.create (docs/VOXELS.md). The voxel demo (voxel_demo) makes a diggable hill with caves, a stone ruin, a block plot and the same hill at 0.5 m and 0.25 m side by side.");
+        ui::emptyState(tb::Package, "No voxel worlds yet",
+                       "A voxel world is made of small blocks you can dig and build, like clay. A script makes one with voxel.create; "
+                       "then its settings and blocks show here.");
+        showMeHow("voxel.create");
         gui::end();
         return;
     }

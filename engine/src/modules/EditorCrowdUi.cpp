@@ -254,7 +254,10 @@ void EditorModule::crowdPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        ui::emptyState(tb::Sitemap, "No crowd here", "A game shows its AI world or navmesh crowd to the editor with kke::watch::add(\"name\", world) (a watch::Scope takes it off again). The crowd demo's wild edge does: ./kke demo crowd_demo.");
+        ui::emptyState(tb::Sitemap, "No crowd yet",
+                       "This panel shows the walkers of a game's AI world (many people who find their way and step around each "
+                       "other) and where each is going. This game has none; the crowd demo has a town full of them.");
+        showDemos("crowd_demo");
         gui::end();
         return;
     }

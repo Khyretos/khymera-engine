@@ -372,7 +372,10 @@ void EditorModule::machinePanel() {
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
     if (!v.shown) {
         gui::dummy(glm::vec2(0, fs * 0.5f));
-        ui::emptyState(tb::Hierarchy, "No state machine runs now", "A script's fsm.create shows here (try the cookbook's guard_states.lua); a game's own C++ machine shows once it adds it with kke::watch::add (kke/LiveWatch.h).");
+        ui::emptyState(tb::Hierarchy, "No state machine yet",
+                       "A state machine switches a character between states, like idle, patrol and attack, by rules you set. A script "
+                       "makes one with fsm.create (the guard_states recipe does); while the game runs, its states light up here.");
+        showMeHow("fsm.create");
         gui::end();
         return;
     }

@@ -704,6 +704,25 @@ bool applyKit(const std::filesystem::path& repo, const std::string& kitName, con
                                                                                                             : ownKitsFolder() / kitName;
     const nlohmann::json about = nlohmann::json::parse(readText(kit / "kit.json"), nullptr, false);
     if (!about.is_object()) return fail("no starter kit named " + kitName + " (kits/" + kitName + "/kit.json)");
+    // A 3D kit into a 2D game: a 2D game runs no 3D (R9), so the kit's scripts would call a world that is not there
+    // ("attempt to call a nil value (field 'box')", U3 sweep b54), also after the game opens again. Refused before a
+    // file is copied, with what to do instead.
+    {
+        const nlohmann::json mine = nlohmann::json::parse(readText(project / "game.json"), nullptr, false);
+        const nlohmann::json theirs = nlohmann::json::parse(readText(kit / "game.json"), nullptr, false);
+        auto has = [](const nlohmann::json& j, const char* list, const char* what) {
+            if (!j.is_object() || !j.contains(list) || !j[list].is_array()) return false;
+            for (const auto& v : j[list])
+                if (v.is_string() && v.get<std::string>() == what) return true;
+            return false;
+        };
+        const bool needs3d = has(theirs, "modules", "Player") || has(theirs, "modules", "RigidBodies") || has(theirs, "modules", "Models");
+        if (has(mine, "tags", "2d") && !has(theirs, "tags", "2d") && needs3d) {
+            const std::string title = about.value("title", kitName);
+            return fail("The " + title + " kit is for 3D games, and this game is 2D (a 2D game runs no 3D, so its scripts could not "
+                        "work here). Nothing was changed. For a 3D game, make a new project with the " + title + " kit (New project).");
+        }
+    }
     std::error_code ec;
     auto copyOne = [&](const fs::path& from, const fs::path& rel) {
         const fs::path to = project / rel;

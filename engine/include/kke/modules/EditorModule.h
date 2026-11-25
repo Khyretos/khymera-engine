@@ -394,6 +394,14 @@ public:
     void showThings();
     // Opens the Docs panel on `name` (an engine function, table or hook; unknown words are searched).
     void showDocs(const std::string& name = std::string());
+    // An empty panel's next step (R6, coordinator 2026-11-25: every empty panel says what to do next): a centred
+    // "Show me how" button that opens the Docs panel on `function`, with the recipes that use it.
+    void showMeHow(const char* function);
+    // File > Import Starter Kit: the kit `kit` ("3d_base", "2d_base", one of the person's own) added to the open project; the
+    // status bar says what happened and, when the kit needs modules this game does not run yet, to open the game again.
+    void importKit(const std::string& kit);
+    // The same for a panel only a demo fills: a centred button that opens File > Projects, where the demos are.
+    void showDemos(const char* demo);
     // Help > Manual (Shift+F1): the offline manual next to the program (runtime/manual/index.html, built from docs/ by
     // tools/docs_site/offline_manual.py) in the web browser; without it, the manual's first page in the Code view's
     // Markdown preview; without that, the docs site. What it opened, for the log and the tests.

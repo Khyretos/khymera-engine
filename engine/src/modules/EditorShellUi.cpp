@@ -500,6 +500,12 @@ bool EditorModule::runCommand(const std::string& id) {
         else log::get("Editor")->info("project.makekit: made {} from the {} kit", (where / slug).string(), kit.empty() ? "blank" : kit);
         return true;
     }
+    // "project.importkit=3d_base": File > Import Starter Kit with that kit, into the open project (tests and the mouse sweeps).
+    if (id.rfind("project.importkit=", 0) == 0) {
+        importKit(id.substr(18));
+        log::get("Editor")->info("project.importkit: {}", m_status);
+        return true;
+    }
     // "export.open": File > Export Game, left open to look at (tests and pictures, EditorExportUi.cpp).
     if (id == "export.open") {
         m_exportOpen = true;
@@ -570,6 +576,44 @@ bool EditorModule::runCommand(const std::string& id) {
     if (id == "code.save") return saveCode(); // as Ctrl+S: a page the game shows changes at once (task 222)
     if (id == "code.complete") return codeRun(code(), id.substr(5), "", [this](const std::string& path) { return openCode(path); });
     return m_commands.run(id);
+}
+
+// File > Import Starter Kit (kits/README.md): the kit's files and modules added to the open project. A kit that needs
+// modules this game does not run yet (the 3D base's Player, RigidBodies and Models in a 2D game) has scripts that call
+// them, so its scripts are not run now: they would only fail (U3 sweep b54: "game.lua:14: attempt to call a nil value
+// (field 'box')"). The game is opened again instead, which starts it with every module its game.json now lists.
+void EditorModule::importKit(const std::string& kit) {
+    const std::filesystem::path repo = projects::findRepo(programsRoot());
+    const std::filesystem::path project = currentProjectFolder();
+    if (project.empty()) {
+        m_status = "No project is open: open a game first, then import a kit into it.";
+        return;
+    }
+    const GameManifest before = loadGameManifest(project.string());
+    std::string why;
+    if (!projects::applyKit(repo, kit, project, &why)) {
+        m_status = why;
+        m_statusUntil = float(gui::time()) + 10.0f;
+        return;
+    }
+    const GameManifest after = loadGameManifest(project.string());
+    std::vector<std::string> added;
+    for (const std::string& m : after.modules)
+        if (before.modulesListed && std::find(before.modules.begin(), before.modules.end(), m) == before.modules.end()) added.push_back(m);
+    std::string title = kit;
+    for (const projects::Kit& k : projects::kits(repo))
+        if (k.name == kit) title = k.title;
+    if (added.empty()) {
+        m_status = "Added the " + title + " kit.";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->reloadAll();
+        return;
+    }
+    std::string list;
+    for (const std::string& m : added) list += (list.empty() ? "" : ", ") + m;
+    m_status = "Added the " + title + " kit. It needs parts this game did not run (" + list +
+               "): its scripts start when the game opens again. Close this window, then open the game with File > Projects.";
+    m_statusUntil = float(gui::time()) + 30.0f; // a step to take, not a passing note
 }
 
 void EditorModule::keepPrefs() {
@@ -1630,13 +1674,21 @@ void EditorModule::outputPanel() {
     }
     if (gui::beginPopupContextWindow("lineMenu", gui::PopupFlags::MouseButtonRight)) {
         ui::pushFont(ui::font(ui::Font::Ui));
-        if (gui::menuItem(m_outputSelFrom != m_outputSelTo ? "Copy picked lines" : "Copy line", "Ctrl+C", false, m_outputSelFrom != 0)) copyLines(false);
-        if (gui::menuItem("Copy all shown")) copyLines(true);
-        if (gui::menuItem("Pick all shown", "Ctrl+A", false, !shown.empty())) {
+        // Icons like every other right-click menu (Kees 2026-11-25: an entry without one looks unfinished).
+        gui::beginDisabled(m_outputSelFrom == 0);
+        if (ui::menuItem(tb::Copy, m_outputSelFrom != m_outputSelTo ? "Copy picked lines" : "Copy line", "Ctrl+C", false,
+                         "Copies the picked lines (click a line, Shift+click another) as text.")) copyLines(false);
+        gui::endDisabled();
+        if (ui::menuItem(tb::ClipboardCopy, "Copy all shown", nullptr, false, "Copies every line the filters show now, as text.")) copyLines(true);
+        gui::beginDisabled(shown.empty());
+        if (ui::menuItem(tb::SelectAll, "Pick all shown", "Ctrl+A", false, "Picks every line the filters show now.")) {
             m_outputSelFrom = shown.front()->seq;
             m_outputSelTo = shown.back()->seq;
         }
-        if (gui::menuItem("Unpick", "Esc", false, m_outputSelFrom != 0)) m_outputSelFrom = m_outputSelTo = 0;
+        gui::endDisabled();
+        gui::beginDisabled(m_outputSelFrom == 0);
+        if (ui::menuItem(tb::Deselect, "Unpick", "Esc", false, "Picks no line.")) m_outputSelFrom = m_outputSelTo = 0;
+        gui::endDisabled();
         gui::popFont();
         gui::endPopup();
     }
@@ -1795,13 +1847,7 @@ void EditorModule::menuBar() {
             for (const projects::Kit& k : kits) {
                 if (k.name == "blank") continue; // nothing to add
                 if (ui::menuItem(k.own ? tb::Package : k.name == "2d_base" ? tb::LayoutGrid : tb::Cube, (k.title + "...").c_str(), nullptr, false, k.description.c_str())) {
-                    std::string why;
-                    if (projects::applyKit(repo, k.name, project, &why)) {
-                        m_status = "Added the " + k.title + " kit. Restart the game (Play > Restart) to load what it adds to the game's modules.";
-                        if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->reloadAll();
-                    } else {
-                        m_status = why;
-                    }
+                    importKit(k.name);
                 }
             }
             gui::endMenu();

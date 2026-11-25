@@ -264,6 +264,12 @@ bool EditorModule::clipEditsDirty() const { return m_clipView && m_clipView->edi
 
 bool EditorModule::saveClipEdits(std::string* message) {
     ClipViewState& c = clipView();
+    // Not read yet (no character shown): nothing was changed, and the file's place is not known, so nothing is written.
+    // It wrote "<program>/runtime/.tmp" before (U3 sweep b54: refused as outside the project).
+    if (!c.editsLoaded || c.file.empty()) {
+        if (message) *message = "No clip edits to save";
+        return true;
+    }
     std::string why;
     if (!c.edits.save(c.file, &why)) {
         if (message) *message = "clip edits not saved: " + why;
@@ -576,7 +582,8 @@ void EditorModule::clipPanel() {
     gui::sameLine();
     const bool dirty = clipEditsDirty();
     ui::pushIconTint(ui::colour(dirty ? ui::Colour::Warn : ui::Colour::Muted));
-    if (ui::iconButton(tb::DeviceFloppy, "##clipsave", dirty ? "Save the clip edits" : "Clip edits saved",
+    gui::beginDisabled(!dirty); // greyed with nothing to save, like Back to saved
+    if (ui::iconButton(tb::DeviceFloppy, "##clipsave", dirty ? "Save the clip edits" : "Clip edits saved: nothing to save",
                        "Writes the marks, trims, fixes and limits to editor_animation.json in the scripts folder; the game uses them from then on "
                        "(they already play live now). Ctrl+S saves them with the rest.")) {
         std::string msg;
@@ -584,6 +591,7 @@ void EditorModule::clipPanel() {
         m_status = msg;
         m_statusUntil = float(gui::time()) + 4.0f;
     }
+    gui::endDisabled();
     ui::popIconTint();
     gui::sameLine();
     gui::beginDisabled(!dirty);
@@ -599,9 +607,9 @@ void EditorModule::clipPanel() {
                    "Makes the bottom panel about half the window (the scene view shrinks above it); again to put it back.")) setTallPanel(tall);
 
     if (!c.has) {
-        ui::emptyState(tb::User, "No character shows its clips yet",
-                       "The starter game's body is \"Player\"; a game's own player shows once it names it with "
-                       "its clips: kke::watch::add(name, player, instance, &set, &rig) (kke/LiveWatch.h).");
+        ui::emptyState(tb::User, "No animated character yet",
+                       "This panel plays a character's animations (walk, run, jump) one by one. A Blank game has no character: add "
+                       "the 3D base kit with File > Import Starter Kit (a character with its animations), then press Play.");
         gui::end();
         return;
     }

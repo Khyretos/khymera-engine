@@ -280,7 +280,10 @@ void EditorModule::wfcPanel() {
     }
     WfcViewState& v = wfcView();
     if (kept.empty()) {
-        ui::emptyState(tb::Brackets, "No Wave Function Collapse here yet", "The game's scripts haven't called wfc.solve or wfc.start (docs/WFC.md). The world builder demo (wfc_demo) builds a dungeon and a town block with it.");
+        ui::emptyState(tb::Brackets, "No Wave Function Collapse yet",
+                       "Wave Function Collapse fills a grid with pieces that fit their neighbours, to make a different dungeon or town "
+                       "every time. A script runs it with wfc.solve; the grids it fills show here.");
+        showMeHow("wfc.solve");
         gui::end();
         return;
     }

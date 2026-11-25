@@ -1076,10 +1076,10 @@ std::string roomForIcon(Icon ic, const char* label, float* iconWidth) {
     const int n = int(std::ceil((*iconWidth + ImGui::GetStyle().ItemInnerSpacing.x * 1.5f) / std::max(space, 1.0f)));
     return std::string(size_t(std::max(n, 1)), ' ') + label;
 }
-void drawMenuIcon(Icon ic, ImVec2 itemMin, float itemHeight) {
+void drawMenuIcon(Icon ic, ImVec2 itemMin, float itemHeight, ImDrawList* into = nullptr) {
     if (!ic.code) return;
     const float fs = ImGui::GetFontSize();
-    ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), fs, ImVec2(itemMin.x, std::round(itemMin.y + (itemHeight - fs) * 0.5f)), iconTint(), utf8(ic).s);
+    (into ? into : ImGui::GetWindowDrawList())->AddText(ImGui::GetFont(), fs, ImVec2(itemMin.x, std::round(itemMin.y + (itemHeight - fs) * 0.5f)), iconTint(), utf8(ic).s);
 }
 } // namespace
 
@@ -1099,8 +1099,12 @@ bool beginMenu(Icon ic, const char* label, const char* tooltip) {
     pushFont(fontFor(ic.set));
     float w = 0.0f;
     const std::string text = roomForIcon(ic, label, &w);
+    // The menu's own window, taken before BeginMenu: an open submenu makes its popup the current window, so the icon
+    // went into the submenu's list (drawn at the parent row's place, under the submenu) and the row showed none while
+    // open (Kees 2026-11-25: right-click "Put in group" without an icon). ImGui puts the row back as the last item.
+    ImDrawList* row = ImGui::GetWindowDrawList();
     const bool open = ImGui::BeginMenu(text.c_str());
-    drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y);
+    drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y, row);
     ImGui::PopFont();
     if (!open) g_tipLabel = label;
     if (!open) tip(tooltip);

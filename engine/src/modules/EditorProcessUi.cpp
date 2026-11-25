@@ -14,6 +14,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
+#include "kke/Isolation.h"
 #include "kke/ProcessEdit.h"
 #include "kke/ProcessRun.h"
 #include "kke/modules/ScriptModule.h"
@@ -46,6 +47,7 @@ struct PView {
     std::string refused;             // why the last way was refused
     int refusedFrames = 0;
     char path[512] = "process.gpmn.json";
+    std::string project;             // the open project's folder: a path in the box is read and written from there (R7)
     std::string note;                // what the last Open or Save did
     ProcessKind addKind = ProcessKind::Timer;
     bool recover = false;            // the next way drawn is a Recover way
@@ -461,9 +463,17 @@ void pickedNode(PView& v) {
     }
 }
 
+// The path in the box, from the project's folder when it is relative (it was the program's own folder: the U3 sweep's
+// "process.gpmn.json: can't write", refused as outside the project).
+std::string inProject(const PView& v) {
+    const std::filesystem::path p(v.path);
+    if (p.is_absolute() || v.project.empty()) return v.path;
+    return (std::filesystem::path(v.project) / p).string();
+}
+
 void openDiagram(PView& v) {
     std::string error;
-    if (v.edit.open(v.path, &error)) {
+    if (v.edit.open(inProject(v), &error)) {
         v.note = std::string("Opened ") + v.path;
         v.scope.clear();
         v.selected.clear();
@@ -475,7 +485,12 @@ void openDiagram(PView& v) {
 
 void saveDiagram(PView& v) {
     std::string error;
-    v.note = v.edit.save(v.path, &error) ? std::string("Saved ") + v.path : error;
+    const std::filesystem::path to = kke::isolation::saveTarget(v.project, v.path, &error);
+    if (to.empty()) {
+        v.note = error;
+        return;
+    }
+    v.note = v.edit.save(to.string(), &error) ? std::string("Saved ") + v.path : error;
 }
 
 } // namespace
@@ -495,6 +510,7 @@ bool EditorModule::showProcess() {
 
 bool EditorModule::processAction(const char* action) {
     PView& v = state();
+    if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) v.project = scripts->projectFolder();
     const std::string a = action;
     showProcess();
     if (a == "new") {
@@ -536,6 +552,7 @@ bool EditorModule::processAction(const char* action) {
 void EditorModule::processPanel() {
     if (!m_showProcess) return;
     PView& v = state();
+    if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) v.project = scripts->projectFolder();
     if (m_processPlace) {
         // Big and in the middle: a diagram needs room, so it floats over the scene instead of docking in the bottom panel.
         const gui::Viewport* vp = gui::mainViewport();
@@ -575,7 +592,13 @@ void EditorModule::processPanel() {
             gui::inputText("##processPath", v.path, sizeof v.path);
             ui::tip("The file Open reads and Save writes: process.gpmn.json next to game.json.");
             gui::sameLine();
-            if (ui::iconButton(tb::FolderOpen, "##processOpen", "Open the file in the path box.")) openDiagram(v);
+            // Greyed while no file is there yet (a new game), like the Dependencies panel's Open (U3 G92).
+            std::error_code there;
+            const bool exists = std::filesystem::is_regular_file(inProject(v), there);
+            const std::string why = std::string("Greyed: no file at ") + v.path + " yet. Save writes it there; then Open reads it back.";
+            gui::beginDisabled(!exists);
+            if (ui::iconButton(tb::FolderOpen, "##processOpen", exists ? "Open the file in the path box." : why.c_str())) openDiagram(v);
+            gui::endDisabled();
             gui::sameLine();
         }
         if (ui::iconButton(tb::DeviceFloppy, "##processSave", "Save the diagram as JSON to the path box (Ctrl+S).")) saveDiagram(v);

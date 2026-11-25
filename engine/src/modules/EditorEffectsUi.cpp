@@ -311,7 +311,10 @@ void EditorModule::effectsPanel() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     ParticleLibrary* lib = anyLibrary();
     if (!lib) {
-        ui::emptyState(tb::Sparkles, "No particle effects here.", "This game has no particle library yet. Start a game or demo that plays effects.");
+        ui::emptyState(tb::Sparkles, "No particle effects yet",
+                       "Particle effects are sparks, smoke, fire and glows. A script makes one with fx.define and plays it with fx.play "
+                       "(the effects recipe does both); once the game has one, you change how it looks here.");
+        showMeHow("fx.define");
         gui::end();
         return;
     }
@@ -373,7 +376,8 @@ void EditorModule::effectsPanel() {
         }
     }
     gui::sameLine();
-    if (ui::button(tb::ArrowBackUp, "Undo", "Takes the last change back.") && !v.undo.empty()) {
+    gui::beginDisabled(v.undo.empty()); // greyed with nothing to take back (U3 sweep b54)
+    if (ui::button(tb::ArrowBackUp, "Undo", v.undo.empty() ? "Greyed: no change to take back yet." : "Takes the last change back.") && !v.undo.empty()) {
         json prev = v.undo.back();
         std::string error;
         if (ParticleLibrary::setEffect(v.name, prev, &error)) {
@@ -385,8 +389,10 @@ void EditorModule::effectsPanel() {
             v.error = error;
         }
     }
+    gui::endDisabled();
     gui::sameLine();
-    if (ui::button(tb::ArrowForwardUp, "Redo", "Puts back what Undo took.") && !v.redo.empty()) {
+    gui::beginDisabled(v.redo.empty());
+    if (ui::button(tb::ArrowForwardUp, "Redo", v.redo.empty() ? "Greyed: Undo has taken nothing back to put back." : "Puts back what Undo took.") && !v.redo.empty()) {
         json next = v.redo.back();
         std::string error;
         if (ParticleLibrary::setEffect(v.name, next, &error)) {
@@ -398,6 +404,7 @@ void EditorModule::effectsPanel() {
             v.error = error;
         }
     }
+    gui::endDisabled();
     gui::sameLine();
     if (ui::button(tb::PlayerPlay, "Play", "Plays the effect once, a metre above the scene's centre.")) lib->play(v.name, { glm::vec3(0.0f, 1.0f, 0.0f) });
     gui::sameLine();

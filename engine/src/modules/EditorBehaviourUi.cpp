@@ -238,7 +238,10 @@ void EditorModule::behaviourPanel() {
     }
     const std::vector<int> ids = sb ? sb->ids() : std::vector<int>{};
     if (ids.empty()) {
-        ui::emptyState(tb::Hierarchy2, "No behaviour trees here", "The game's scripts haven't called bt.create (docs/AI.md \"Behaviour trees\"). The biomes game runs a small ranger tree.");
+        ui::emptyState(tb::Hierarchy2, "No behaviour trees yet",
+                       "A behaviour tree decides what a character does next: patrol, chase, run away. A script makes one with bt.create; "
+                       "the sentry recipe has a guard that uses one, ready to copy. Once the game runs a tree, it shows here live.");
+        showMeHow("bt.create");
         gui::end();
         return;
     }

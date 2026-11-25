@@ -249,7 +249,10 @@ void EditorModule::terrainPanel() {
         return;
     }
     if (!st) {
-        ui::emptyState(tb::World, "No terrain here", "The game's scripts haven't called terrain.create (docs/TERRAIN.md). Try the biomes game (games/biomes): it makes hills, a lake basin and four ground layers.");
+        ui::emptyState(tb::World, "No terrain yet",
+                       "Terrain is the ground of a big outdoor world: hills, valleys and painted grass, rock and sand. A script makes it "
+                       "with terrain.create; then you shape and paint it here with the mouse.");
+        showMeHow("terrain.create");
         gui::end();
         return;
     }
@@ -290,9 +293,13 @@ void EditorModule::terrainPanel() {
         ui::itemTip("The world height Flatten levels to. Each stroke takes the height under its first spot.");
     }
     gui::separator();
-    if (ui::button(tb::ArrowBackUp, "Undo", "Undoes the last change (Ctrl+Z).")) undo();
+    gui::beginDisabled(!m_undo.canUndo()); // greyed with nothing to take back (U3 sweep b54)
+    if (ui::button(tb::ArrowBackUp, "Undo", m_undo.canUndo() ? "Undoes the last change (Ctrl+Z)." : "Greyed: no change to take back yet.")) undo();
+    gui::endDisabled();
     gui::sameLine();
-    if (ui::button(tb::ArrowForwardUp, "Redo", "Does the undone change again (Ctrl+Y).")) redo();
+    gui::beginDisabled(!m_undo.canRedo());
+    if (ui::button(tb::ArrowForwardUp, "Redo", m_undo.canRedo() ? "Does the undone change again (Ctrl+Y)." : "Greyed: Undo has taken nothing back to put back.")) redo();
+    gui::endDisabled();
     gui::sameLine();
     if (ui::button(tb::DeviceFloppy, "Save terrain", "Keeps the heights, paint and holes in terrain_editor.kkterrain in the game's folder. terrain.create puts them back next run.")) {
         std::string msg;

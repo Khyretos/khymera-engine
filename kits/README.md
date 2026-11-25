@@ -12,7 +12,7 @@ What a new project starts with (Kees 2026-11-24: "the editor itself should be ab
 
 Each kit is a folder: `kit.json` says what it is and which files it copies (`include`, from the kit's folder, and
 `from` + `files`, from elsewhere in the engine, and `copy`, files of the engine's `assets/` folder kept at the same place), and its `game.json` is merged into the project's: `modules` and
-`packs` are joined, so importing the 3D base into a 2D game adds the player and keeps the 2D. Files the project already
+`packs` are joined. A 3D kit (one with the player, bodies or models) is refused in a 2D game, before anything is copied: a 2D game runs no 3D, so its scripts could not work there. Files the project already
 has are never overwritten.
 
 **Your own kits.** **File > Export as Starter Kit** saves the open project as a kit in your own kits folder (the user

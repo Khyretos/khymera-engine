@@ -102,6 +102,22 @@ void EditorModule::showDocs(const std::string& name) {
     focusWindow(kDocs);
 }
 
+void EditorModule::showMeHow(const char* function) {
+    const std::string label = std::string("Show me how##howto_") + function;
+    const float w = gui::calcTextSize("Show me how").x + gui::fontSize() * 3.0f;
+    gui::setCursorPosX(std::max(gui::cursorPosX(), (gui::contentRegionAvail().x - w) * 0.5f));
+    const std::string tip = std::string("Opens the Docs panel on ") + function + ": what it does, and the recipes (tested scripts) that use it, to copy into your game.";
+    if (ui::button(tb::Book, label.c_str(), tip.c_str())) showDocs(function);
+}
+
+void EditorModule::showDemos(const char* demo) {
+    const std::string label = std::string("Open the demos##demos_") + demo;
+    const float w = gui::calcTextSize("Open the demos").x + gui::fontSize() * 3.0f;
+    gui::setCursorPosX(std::max(gui::cursorPosX(), (gui::contentRegionAvail().x - w) * 0.5f));
+    const std::string tip = std::string("Opens File > Projects, where the feature demos are: open ") + demo + " to see this panel filled and to try it.";
+    if (ui::button(tb::LayoutKanban, label.c_str(), tip.c_str())) runCommand("view.projects");
+}
+
 void EditorModule::docsStep(DocsViewState& d) {
     if (!d.stepsRead) {
         d.stepsRead = true;
