@@ -257,6 +257,7 @@ public:
         float min, max;
         float CrackSettings::*value;
     };
+    // Every crack setting, in panel order (Lua breakable.crack and the demo panel read it).
     static const std::vector<CrackField>& crackFields();
     // What a hit did.
     struct CrackHit {
