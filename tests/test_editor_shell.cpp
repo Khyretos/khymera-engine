@@ -360,3 +360,14 @@ TEST(EditorShell, TheLayoutIsKeptPerUserAndStartsFromTheProgramsOne) {
     EXPECT_EQ(kke::editor::layoutPath(root / "other", root / "none.ini"), root / "other" / "layout.ini") << "no program layout: ImGui's default";
     std::filesystem::remove_all(root, ec);
 }
+
+// F2 (mouse tests on b43): one meaning per press. In the scene view it is Play/Stop, also with a model picked; only a
+// panel with the keyboard (the Scene tree, the Inspector) and something picked makes it a rename. A closed editor
+// (playing) never renames: the press that brings the editor back must not open a rename box.
+TEST(EditorShell, F2RenamesOnlyInAPanelWithTheKeyboard) {
+    using kke::editor::f2Renames;
+    EXPECT_TRUE(f2Renames(true, true, true));    // the tree has the keyboard, a model picked: rename
+    EXPECT_FALSE(f2Renames(true, false, true));  // the scene view (no panel has the keyboard): Play/Stop
+    EXPECT_FALSE(f2Renames(true, true, false));  // nothing picked: Play/Stop
+    EXPECT_FALSE(f2Renames(false, true, true));  // playing: F2 brings the editor back, no rename
+}

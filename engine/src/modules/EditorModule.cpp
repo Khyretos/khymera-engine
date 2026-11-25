@@ -840,6 +840,12 @@ void EditorModule::setOpen(bool open) {
     // leaving it puts them as they were (task 218-8: they stayed on screen for good).
     if (open && !m_open && m_app) m_debugWasVisible = m_app->debugUi().visible();
     const bool wasOpen = m_open;
+    // Nothing waits across Play/Stop: no rename box or keyboard focus left over from before (b43: F2 in the scene view
+    // hid the editor, and it came back with a rename box open on the picked row).
+    m_f2Rename = false;
+    m_renaming = false;
+    m_inspRenaming = false;
+    m_treeFocused = m_inspectorFocused = false;
     if (!open && wasOpen) { // the docked panels and their docks now: they come back there after Play
         m_dockedBeforePlay.clear();
         gui::dock::Window w;
@@ -865,8 +871,15 @@ void EditorModule::setOpen(bool open) {
 
 void EditorModule::onInput(const InputEvent& e) {
     if (isExportedGame()) return;
-    if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2 && !(m_open && (m_treeFocused || m_inspectorFocused) && m_hasSelection))
-        setOpen(!m_open);
+    // A click in the scene view (no panel under the mouse) takes the keyboard from the panels: F2 there is Play/Stop.
+    if (m_open && e.type == EventType::MouseDown && !gui::wantCaptureMouse()) {
+        gui::setWindowFocus(nullptr);
+        m_treeFocused = m_inspectorFocused = false;
+    }
+    if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2) {
+        if (editor::f2Renames(m_open, m_treeFocused || m_inspectorFocused, m_hasSelection)) m_f2Rename = true;
+        else setOpen(!m_open);
+    }
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
     if (m_open && e.type == EventType::FileDropped) queueImport(e.text, true);
 }
@@ -1166,6 +1179,9 @@ void EditorModule::inspectorPanel() {
         gui::end();
         return;
     }
+    // Fields outside the property grid (Components, the grip editor) start their values on the grid's column line, so
+    // dragging that line moves every section's values (propertyGrid's table puts a cell padding either side of it).
+    ui::setFieldLabelColumn(std::clamp(m_prefs.labelColumn, 3.0f, 30.0f) + 2.0f * gui::style().cellPadding.x / gui::fontSize());
     if (graphInspector()) {
         // The Graph tab shows: its picked node.
     } else if (animInspector() || machineInspector() || clipInspector()) {
@@ -1196,6 +1212,7 @@ void EditorModule::inspectorPanel() {
         if (m_selected.kind == Item::Kind::Body) bodyInspectorExtras(m_selected); // Made by, View source, Save as prefab
         watchInspectorExtras(m_selected); // an effect's Play again and Stop, a script's Open and Reload
     }
+    ui::setFieldLabelColumn(0.0f);
     gui::end();
 }
 
@@ -1204,7 +1221,8 @@ void EditorModule::inspectorTitle(const std::string& title, const std::string& i
     const bool renamable = m_selected.kind == Item::Kind::Model && m_app && m_app->getModule<ModelModule>();
     const bool focused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
     m_inspectorFocused = focused;
-    if (renamable && focused && !m_inspRenaming && gui::isKeyPressed(Key::F2, false)) {
+    if (renamable && focused && !m_inspRenaming && m_f2Rename) {
+        m_f2Rename = false;
         m_inspRenaming = true;
         m_inspRenameFocus = true;
         std::snprintf(m_inspRenameBuf, sizeof m_inspRenameBuf, "%s", title.c_str());
@@ -1573,6 +1591,7 @@ void EditorModule::renderUi() {
         KKE_PROFILE_SCOPE("Editor.inspector");
         inspectorPanel();
     }
+    m_f2Rename = false; // a rename F2 that neither the tree nor the Inspector took (no model picked) is not kept for later
     problemsPanel();
     mediaWindows(); // the sound preview and the table view (EditorMediaUi.cpp)
     importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)

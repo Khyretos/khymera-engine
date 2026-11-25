@@ -231,6 +231,8 @@ std::filesystem::path prefsPath() {
     return dir.empty() ? dir : dir / "prefs.json";
 }
 
+bool f2Renames(bool editorOpen, bool panelHasKeyboard, bool somethingPicked) { return editorOpen && panelHasKeyboard && somethingPicked; }
+
 std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const std::filesystem::path& programLayout) {
     if (userFolder.empty()) return {};
     const std::filesystem::path mine = userFolder / "layout.ini";

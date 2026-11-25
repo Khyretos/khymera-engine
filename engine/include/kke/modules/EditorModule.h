@@ -863,6 +863,10 @@ private:
     Item m_renameItem{};
     bool m_renaming = false;
     bool m_treeFocused = false; // the Scene tree has the keyboard: F2 renames instead of hiding the editor
+    // F2 has one meaning per press, decided once in onInput: rename (the tree or the Inspector had the keyboard and a
+    // model is picked) or show/hide the editor. The tree and the Inspector start a rename only from this, never from
+    // the key itself, so the press that hides or shows the editor can not also open a rename box (mouse tests, b43).
+    bool m_f2Rename = false;
     bool m_renameFocus = false;
     std::string m_renameGroup; // a group being renamed ("" : an item)
     char m_renameBuf[128] = {};

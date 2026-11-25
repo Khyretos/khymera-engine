@@ -55,6 +55,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <unordered_map>
 #include <vector>
 
@@ -2340,7 +2341,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
 
     // F2 (Godot, VS Code) renames the picked model while the tree has the keyboard; elsewhere F2 still hides the editor.
     m_treeFocused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
-    if (m_treeFocused && !m_renaming && m_hasSelection && m_selected.kind == Kind::Model && models && gui::isKeyPressed(Key::F2, false))
+    if (m_treeFocused && !m_renaming && m_hasSelection && m_selected.kind == Kind::Model && models && std::exchange(m_f2Rename, false))
         startRename(&m_selected, {}, models->name(m_selected.id).empty() ? m_selected.label : models->name(m_selected.id));
     gui::beginChild("tree");
     gui::DrawList dl = gui::windowDrawList();

@@ -102,6 +102,10 @@ std::filesystem::path prefsPath();
 // program, which an install may not let anyone write and every user of the PC shared). The first time, a layout the
 // program folder has (`programLayout`, an older run's imgui.ini) is copied there to start from. "" with no folder.
 std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const std::filesystem::path& programLayout);
+
+// What one F2 press means: true renames the picked thing (the editor is open, the Scene tree or the Inspector has the
+// keyboard and something is picked), false shows or hides the editor (Play/Stop). One meaning per press.
+bool f2Renames(bool editorOpen, bool panelHasKeyboard, bool somethingPicked);
 // Reads prefs.json; defaults when it is missing or broken (a broken file is logged).
 Prefs loadPrefs();
 bool savePrefs(const Prefs& prefs);
