@@ -709,7 +709,15 @@ local function directCamera(pos, dt)
     cam.pos = cam.pos or want
     cam.shot = tour.station
   end
-  cam.pos = cam.pos + (want - cam.pos) * math.min(1, dt * (cam.throw and 4 or 2.5))
+  -- Jogging (RUN=1) the body outruns the eased camera and passes it: the body filled the frame (jog film, bell/narrow shots). The further the
+  -- camera lags its spot the faster it comes, and it never stays nearer than 1.6 m to what it looks at.
+  local lag = (want - cam.pos):length()
+  cam.pos = cam.pos + (want - cam.pos) * math.min(1, dt * ((cam.throw and 4 or 2.5) + 0.9 * lag))
+  local toCam = cam.pos - look
+  if toCam:length() < 1.6 and not cam.throw then
+    local dir = toCam:length() > 0.05 and toCam:normalized() or (want - look):normalized()
+    cam.pos = look + dir * 1.6
+  end
   -- The eased camera too: never under the sand on its way (task 122b).
   if not cam.throw then cam.pos = clearShot(look, cam.pos) end
   camera.hold(cam.pos, look, { fov = 50, blend = 0 })
