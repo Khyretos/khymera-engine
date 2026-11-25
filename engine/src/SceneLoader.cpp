@@ -125,6 +125,7 @@ ModelLoadOptions packOptions(const AssetCatalog& catalog, const CatalogAsset& as
         const CatalogAsset* a = &asset; // one of the catalog's own: lives as long as it does
         const AssetCatalog* c = &catalog;
         opts.textureForMaterial = [c, a, keep](const std::string& m) { return c->namedTexture(*a, m); };
+        opts.atlasForMissing = [c, keep](const std::string& file) { return c->atlasFor(file); };
         if (pack->materialList) {
             // Synty's MaterialList: leaves and branches drawn with their own
             // cut-out images, from both sides, trees split into leaves and

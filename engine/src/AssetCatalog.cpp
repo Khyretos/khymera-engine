@@ -322,6 +322,9 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
                 const int depth = static_cast<int>(std::distance(rel.begin(), rel.end()));
                 int score = depth * 10;
                 if (n.find("polygon") != std::string::npos || n.find("tex") != std::string::npos) score -= 5;
+                // A detail texture (water, grass, sky) is never the atlas, whatever its name ends in.
+                for (const char* detail : { "water", "grass", "leaf", "leaves", "sky", "cloud", "terrain", "foliage", "glass", "particle" })
+                    if (n.find(detail) != std::string::npos) score += 20;
                 if (n.find("_01") != std::string::npos) score -= 2;
                 if (score < bestScore) { bestScore = score; pack.defaultTexture = img.string(); }
             }
@@ -679,7 +682,14 @@ std::vector<std::string> nameWords(const std::string& name) {
     std::string word;
     for (char c : name + "_") {
         if (c == '_' || c == ' ' || c == ':') {
-            if (word.size() >= 4 && word != "Generic") words.push_back(lower(word));
+            // Words every texture has ("Texture", "Material") say nothing about which one: a material
+            // "PolygonShops_Walls_Texture" matched Generic_Water_Texture.png on "texture" (export thread
+            // 2026-11-25: shop walls drawn with water).
+            const std::string w = lower(word);
+            static const char* const kSaysNothing[] = { "generic", "texture", "textures", "material", "materials", "base", "color", "colour",
+                                                        "albedo", "diffuse", "main" };
+            if (word.size() >= 4 && std::none_of(std::begin(kSaysNothing), std::end(kSaysNothing), [&w](const char* n) { return w == n; }))
+                words.push_back(w);
             word.clear();
         } else if (!std::isdigit(static_cast<unsigned char>(c))) {
             word += c;
@@ -738,6 +748,26 @@ MeshTexture AssetCatalog::meshTexture(const CatalogAsset& asset, const std::stri
     out.twoSided = out.image != p->defaultTexture &&
                    std::find(p->textureVariants.begin(), p->textureVariants.end(), out.image) == p->textureVariants.end();
     return out;
+}
+
+std::string AssetCatalog::atlasFor(const std::string& missingFile) const {
+    const std::string stem = lower(fs::path(missingFile).stem().string());
+    const size_t cut = stem.find('_');
+    const std::string prefix = stem.substr(0, cut);
+    if (prefix.size() < 5 || cut == std::string::npos) return {};
+    std::string best;
+    int bestRank = 99;
+    for (const CatalogPack& p : packs)
+        for (const std::string& img : p.textureVariants) {
+            const std::string n = lower(fs::path(img).stem().string());
+            if (n.rfind(prefix + "_texture_", 0) != 0) continue;
+            const int rank = n == prefix + "_texture_01_a" ? 0 : n == prefix + "_texture_01" ? 1 : 2;
+            if (rank < bestRank || (rank == bestRank && img < best)) {
+                bestRank = rank;
+                best = img;
+            }
+        }
+    return best;
 }
 
 std::string AssetCatalog::namedTexture(const CatalogAsset& asset, const std::string& material) const {

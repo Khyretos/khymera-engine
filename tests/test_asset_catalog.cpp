@@ -249,6 +249,32 @@ TEST(AssetCatalog, TexturesNamedAfterTheAssetOrMaterial) {
     fs::remove_all(root);
 }
 
+// Export thread 2026-11-25: POLYGON_Shops' Generic SM_Bld_Base_* walls name "PolygonShops_Walls_Texture_01.psd",
+// which Synty never ships; the name lookup matched "texture" in Generic_Water_Texture.png and the walls were
+// drawn with water. Now: the missing file's own prefix finds the pack atlas, and "texture" matches nothing.
+TEST(AssetCatalog, AMissingSyntyTextureGetsItsPacksAtlasNotWater) {
+    fs::path root = fs::temp_directory_path() / "kke_catalog_shops";
+    fs::remove_all(root);
+    touch(root / "POLYGON_Shops/Generic/FBX/SM_Bld_Base_Wall_01.fbx");
+    touch(root / "POLYGON_Shops/Generic/Textures/Generic_Water_Texture.png");
+    touch(root / "POLYGON_Shops/Generic/Textures/Generic_Grass_Texture.png");
+    touch(root / "POLYGON_Shops/Shops/FBX/SM_Prop_Shelf_01.fbx");
+    touch(root / "POLYGON_Shops/Shops/Textures/PolygonShops_Texture_01_B.png");
+    touch(root / "POLYGON_Shops/Shops/Textures/PolygonShops_Texture_01_A.png");
+    touch(root / "POLYGON_Shops/Shops/Textures/PolygonShops_Texture_02_A.png");
+    kke::AssetCatalog c = kke::AssetCatalog::scan(root.string());
+    auto name = [](const std::string& p) { return fs::path(p).filename().string(); };
+    EXPECT_EQ(name(c.atlasFor("U:/Dropbox/SyntyStudios/PolygonShops/Textures/PolygonShops_Walls_Texture_01.psd")), "PolygonShops_Texture_01_A.png");
+    EXPECT_EQ(c.atlasFor("Foo_Walls_Texture_01.psd"), "") << "a short prefix says nothing";
+    EXPECT_EQ(c.atlasFor("PolygonDungeon_Texture_01.psd"), "") << "a pack that isn't here";
+    const kke::CatalogAsset* wall = c.find("SM_Bld_Base_Wall_01");
+    ASSERT_NE(wall, nullptr);
+    const std::string named = c.namedTexture(*wall, "PolygonShops_Walls_Texture");
+    EXPECT_EQ(named.find("Water"), std::string::npos) << named << ": 'texture' is in every name, it matches nothing";
+    EXPECT_EQ(c.namedTexture(*wall, "Generic_Texture"), "");
+    fs::remove_all(root);
+}
+
 TEST(AssetCatalog, MissingOrEmptyFolderIsEmptyNotAnError) {
     EXPECT_TRUE(kke::AssetCatalog::scan("/no/such/folder").packs.empty());
     fs::path root = fs::temp_directory_path() / "kke_catalog_empty";

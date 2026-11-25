@@ -156,6 +156,10 @@ struct AssetCatalog {
     // Leaves_Generic_Texture, a pine's gets Leaves_Pine_Texture.
     // Empty when nothing matches (the atlas is then the right guess).
     std::string namedTexture(const CatalogAsset& asset, const std::string& material = {}) const;
+    // The atlas a missing texture's name points at, in any pack here: "PolygonShops_Walls_Texture_01.psd"
+    // -> ".../PolygonShops_Texture_01_A.png" (the variant ..._Texture_01_A first, then _01, then the first).
+    // Only by the name's own prefix (its first word, at least 5 letters): "" when nothing has it.
+    std::string atlasFor(const std::string& missingFile) const;
     // The image the pack's MaterialList draws a mesh part of the asset
     // with (path on this machine; "" when the list doesn't say or the
     // image isn't there), two-sided unless it is the pack's atlas (leaf

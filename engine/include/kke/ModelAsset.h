@@ -186,6 +186,11 @@ struct ModelLoadOptions {
     // Asked first for a material that names no texture (by material name);
     // return "" for none. AssetCatalog::namedTexture fits here.
     std::function<std::string(const std::string& material)> textureForMaterial;
+    // Asked for a material whose texture file isn't on this machine, with the name the file gives
+    // ("PolygonShops_Walls_Texture_01.psd", an artist's file Synty never ships): the pack atlas that
+    // name points at ("PolygonShops_Texture_01_A.png"), or "" for none. Wins over fallbackTexture.
+    // AssetCatalog::atlasFor fits here.
+    std::function<std::string(const std::string& missingFile)> atlasForMissing;
     // Asked first for every material, by name, before any rule above; a
     // non-empty image path replaces whatever texture the file names (found
     // or not). For packs whose real textures live in their own material

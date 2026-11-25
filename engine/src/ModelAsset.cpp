@@ -1,6 +1,7 @@
 #include "kke/ModelAsset.h"
 #include "kke/Isolation.h"
 #include "kke/Parse.h"
+#include "kke/Log.h"
 
 #include "kke/Mocap.h"
 #include "kke/CookedFile.h"
@@ -110,6 +111,14 @@ std::string closestByWords(const std::string& stem, const std::vector<fs::path>&
             const size_t shared = std::min(have.size(), want.size());
             const size_t extra = std::max(have.size(), want.size()) - shared;
             if (shared < 3) continue;
+            // At least two of the shared words must say which texture it is: "texture", "tex" and numbers
+            // are in every name (a closest-name match on them put water on shop walls, 2026-11-25).
+            const std::vector<std::string>& fewer = have.size() <= want.size() ? have : want;
+            const size_t telling = size_t(std::count_if(fewer.begin(), fewer.end(), [](const std::string& x) {
+                return x != "texture" && x != "textures" && x != "tex" && x != "material" &&
+                       !std::all_of(x.begin(), x.end(), [](unsigned char ch) { return std::isdigit(ch) != 0; });
+            }));
+            if (telling < 2) continue;
             if (best.empty() || shared > bestShared || (shared == bestShared && extra < bestExtra)) {
                 best = entry.path().string();
                 bestShared = shared;
@@ -216,13 +225,25 @@ std::string findTextureFile(const std::string& fileName, const std::vector<fs::p
         if (std::string found = sameStem(); !found.empty()) return found;
     if (std::string found = findInDirs(name, dirs); !found.empty()) return found;
     if (std::string found = sameStem(); !found.empty()) return found;
-    return closestByWords(stem, dirs);
+    std::string close = closestByWords(stem, dirs);
+    if (!close.empty()) log::get("Assets")->info("texture '{}' isn't here: using {}, the closest name", name, close);
+    return close;
 }
 
 void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadOptions& options) {
     if (options.textureOverride) {
         if (std::string texture = options.textureOverride(mat.name); !texture.empty()) {
             mat.albedoTexture = std::move(texture);
+            mat.baseColor = glm::vec3(1.0f);
+            return;
+        }
+    }
+    // A texture the file names that isn't here (Synty's artist .psd): the pack atlas its name points at.
+    if (mat.albedoTexture.empty() && namesTexture && options.atlasForMissing && !mat.albedoTextureOriginal.empty()) {
+        if (std::string atlas = options.atlasForMissing(mat.albedoTextureOriginal); !atlas.empty()) {
+            log::get("Assets")->info("material '{}' names '{}', which isn't here: using the pack atlas {}", mat.name,
+                                     fs::path(mat.albedoTextureOriginal).filename().string(), atlas);
+            mat.albedoTexture = std::move(atlas);
             mat.baseColor = glm::vec3(1.0f);
             return;
         }
@@ -235,7 +256,10 @@ void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadO
     }
     if (!namesTexture && options.textureForMaterial) {
         mat.albedoTexture = options.textureForMaterial(mat.name);
-        if (!mat.albedoTexture.empty()) mat.baseColor = glm::vec3(1.0f);
+        if (!mat.albedoTexture.empty()) {
+            mat.baseColor = glm::vec3(1.0f);
+            log::get("Assets")->debug("material '{}' names no texture: {} by its name", mat.name, mat.albedoTexture);
+        }
     }
     // A pack's untextured glass (a Synty vehicle's windows: "Glass", no image) would get the pack atlas and land on
     // whatever colour patch its UVs point at (the pickup's red). Glass instead: dark blue-grey and smooth.
@@ -250,6 +274,9 @@ void applyTextureOptions(ModelMaterial& mat, bool namesTexture, const ModelLoadO
     if (mat.albedoTexture.empty() && !options.fallbackTexture.empty() && (namesTexture || (options.atlasForUntextured && neutral))) {
         mat.albedoTexture = options.fallbackTexture;
         if (!namesTexture) mat.baseColor = glm::vec3(1.0f);
+        if (namesTexture)
+            log::get("Assets")->info("material '{}' names '{}', which isn't here: using the pack's default {}", mat.name,
+                                     fs::path(mat.albedoTextureOriginal).filename().string(), mat.albedoTexture);
     }
 }
 

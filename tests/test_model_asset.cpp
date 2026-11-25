@@ -170,6 +170,36 @@ TEST(ModelAsset, ARenamedTextureIsFoundByItsWords) {
     fs::remove_all(tex);
 }
 
+// Export thread 2026-11-25: a Synty wall naming its artist's "PolygonShops_Walls_Texture_01.psd" got water. A
+// closest name needs two telling words in common ("texture" and numbers are in every name), and a missing
+// file's pack atlas (atlasForMissing) wins over the pack default.
+TEST(ModelAsset, AMissingTextureGetsItsAtlasNotAnyImageWithTextureInItsName) {
+    fs::path dir = tempDir("kke_model_shops");
+    fs::path obj = writeCubeObj(dir, false);
+    std::ofstream(dir / "cube.mtl") << "newmtl Walls\nKd 1 1 1\nmap_Kd U:/Dropbox/SyntyStudios/PolygonShops_Walls_Texture_01.psd\n";
+    fs::path tex = tempDir("kke_model_shops_tex");
+    std::ofstream(tex / "Generic_Water_Texture_01.png") << "x";
+    kke::ModelLoadOptions opts;
+    opts.textureSearchPaths = { tex.string() };
+    opts.fallbackTexture = (tex / "Generic_Water_Texture_01.png").string(); // a pack default as bad as it gets
+    auto wall = [&] {
+        const kke::ModelData m = kke::loadModel(obj.string(), opts);
+        for (const auto& mat : m.materials)
+            if (mat.name == "Walls") return fs::path(mat.albedoTexture).filename().string();
+        return std::string("?");
+    };
+    opts.fallbackTexture.clear();
+    EXPECT_EQ(wall(), "") << "texture and 01 are the only words in common: not a match";
+    opts.fallbackTexture = (tex / "Generic_Water_Texture_01.png").string();
+    opts.atlasForMissing = [&](const std::string& file) {
+        EXPECT_NE(file.find("PolygonShops_Walls_Texture_01.psd"), std::string::npos);
+        return (tex / "PolygonShops_Texture_01_A.png").string();
+    };
+    EXPECT_EQ(wall(), "PolygonShops_Texture_01_A.png") << "the atlas the missing name points at, before the pack default";
+    fs::remove_all(dir);
+    fs::remove_all(tex);
+}
+
 // ENG-G03: a PBR material's normal, roughness and metallic maps resolve
 // like the albedo (by file name from the artist's path), and its Pr/Pm
 // numbers are read; a texture sets its factor to 1 (the map holds it).
