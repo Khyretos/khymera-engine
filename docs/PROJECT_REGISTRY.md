@@ -41,6 +41,7 @@ Asks "is this project in good shape?" in plain words.
 | H033 | game.json names a place outside the project (R7) |
 | H040 | an asset nothing in the project mentions (information, never a failure) |
 | H050 | the project has no id yet |
+| H051 | the folder is the program's own files (build tree or download): Fix ids and the history write nothing there |
 
 ## History and time travel
 
@@ -95,3 +96,7 @@ place: `kke/EngineName.h`.
 - Editing a restored file that is open in the Code tab with unsaved edits: the Code tab says the file changed on disk and asks Reload or Keep; Restore does not close it.
 - History events for every editor edit (today: saves, asset moves, scans, health runs).
 - The launcher does not show a project's health yet.
+
+## Never in the program's files
+
+`.kke/` (registry, history, snapshots, health report) and `.meta` files are only made in a project folder of your own. A game folder inside the build tree or the download (what `programsRoot()` finds) is shared by everyone who runs that game, so `ensureInfo`, `keep`, `logEvent`, `takePoint` and Fix ids refuse it (`insideProgramFiles`); to edit a shipped game, copy it to your own folder first. The test `ProjectRegistry.NothingIsWrittenIntoTheProgramsOwnFiles` fails if that changes.

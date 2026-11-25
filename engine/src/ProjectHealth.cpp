@@ -107,6 +107,7 @@ const char* codeTip(const std::string& code) {
         { "H033", "game.json names a place outside the project. Copy what it needs into the project." },
         { "H040", "Nothing in the project seems to use this asset. Remove it, or ignore this note." },
         { "H050", "The project has no id yet. kke analyze --fix (or the editor) makes it." },
+        { "H051", "These are the program's own files (the build tree or download), not a project of yours. Nothing is written there: copy the game to a folder of your own." },
     };
     const auto it = tips.find(code);
     return it == tips.end() ? "" : it->second;
@@ -210,13 +211,16 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
         if (readText(manifest, text) && json::parse(text, nullptr, false).is_discarded())
             sink.add(Severity::Error, "H002", "game.json", "game.json is not valid JSON");
     }
-    if (opt.fix) project::ensureInfo(dir);
+    // The program's own files (the build tree, the download) are not a project: no ids or .meta files are made there (R7).
+    const bool fix = opt.fix && !project::insideProgramFiles(dir);
+    if (opt.fix && !fix) sink.add(Severity::Info, "H051", "", "these are the program's own files, not a project folder of yours: nothing was written here");
+    if (fix) project::ensureInfo(dir);
     report.projectId = project::idOf(dir, false).isNil() ? std::string() : project::idOf(dir, false).str();
     if (report.projectId.empty()) sink.add(Severity::Info, "H050", "", "this project has no .kke/project.json yet");
 
     // Asset ids.
     AssetRegistry assets;
-    const AssetScanReport scan = assets.scan(dir, opt.fix);
+    const AssetScanReport scan = assets.scan(dir, fix);
     report.assets = scan.files;
     for (const AssetRecord& r : assets.records()) {
         ++report.assetsByKind[r.kind];
@@ -226,9 +230,9 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
     }
     for (const auto& d : scan.duplicates)
         for (const std::string& path : d.reissued)
-            sink.add(Severity::Warning, "H010", path, "had the same id as " + d.keptBy + (opt.fix ? "; it has a new one now" : "; run kke analyze --fix to give it a new one"));
+            sink.add(Severity::Warning, "H010", path, "had the same id as " + d.keptBy + (fix ? "; it has a new one now" : "; run kke analyze --fix to give it a new one"));
     const int noId = scan.files - int(assets.records().size()) - int(scan.unwritable.size());
-    if (!opt.fix && noId > 0) sink.add(Severity::Info, "H011", "", std::to_string(noId) + " asset(s) have no id yet");
+    if (!fix && noId > 0) sink.add(Severity::Info, "H011", "", std::to_string(noId) + " asset(s) have no id yet");
     for (const std::string& m : scan.orphans) sink.add(Severity::Warning, "H012", m, "its asset is gone");
     if (scan.repaired) sink.add(Severity::Info, "H013", "", std::to_string(scan.repaired) + " damaged .meta file(s) were replaced");
     for (const std::string& p : scan.unwritable) sink.add(Severity::Warning, "H014", p + ".meta", "could not be written");

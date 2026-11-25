@@ -1,6 +1,7 @@
 #include "kke/ProjectRegistry.h"
 
 #include "kke/EngineName.h"
+#include "kke/RuntimeFolder.h"
 
 #include <nlohmann/json.hpp>
 
@@ -45,8 +46,23 @@ std::optional<Info> readInfo(const fs::path& projectDir) {
     return info;
 }
 
+bool insideProgramFiles(const fs::path& folder) {
+    std::error_code ec;
+    const fs::path root = programsRoot();
+    if (root.empty() || folder.empty()) return false;
+    const fs::path r = fs::weakly_canonical(root, ec);
+    const fs::path f = fs::weakly_canonical(folder, ec);
+    if (r.empty() || f.empty()) return false;
+    const fs::path rel = f.lexically_relative(r);
+    return !rel.empty() && *rel.begin() != ".." && rel.native() != "";
+}
+
 std::optional<Info> ensureInfo(const fs::path& projectDir, std::string* error) {
     if (auto have = readInfo(projectDir)) return have;
+    if (insideProgramFiles(projectDir)) {
+        if (error) *error = projectDir.string() + " is the program's own files, not a project: its id, history and snapshots are not kept there";
+        return std::nullopt;
+    }
     std::error_code ec;
     const fs::path dir = kkeDir(projectDir);
     fs::create_directories(dir, ec);

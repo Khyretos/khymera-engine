@@ -3,7 +3,9 @@
 #include "kke/AssetIds.h"
 #include "kke/EditorEdits.h"
 #include "kke/Level.h"
+#include "kke/ProjectHistory.h"
 #include "kke/ProjectRegistry.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/SceneFile.h"
 #include "kke/Uuid.h"
 #include "kke/modules/ScriptModule.h"
@@ -74,6 +76,28 @@ TEST(Uuid, DerivedIdsRepeatAndDiffer) {
     EXPECT_NE(Uuid::derive(project, "level.lua#3"), Uuid::derive(project, "level.lua#4"));
     EXPECT_NE(Uuid::derive(project, "level.lua#3"), Uuid::derive(Uuid::make(), "level.lua#3"));
     EXPECT_TRUE(Uuid::looks(Uuid::derive(project, "x").str()));
+}
+
+TEST(ProjectRegistry, NothingIsWrittenIntoTheProgramsOwnFiles) {
+    const fs::path root = programsRoot();
+    if (root.empty() || !fs::is_directory(root)) GTEST_SKIP() << "no build tree or download folder to try with";
+    const fs::path shared = root / "kke_test_shared_folder"; // a game folder inside the build tree or download
+    std::error_code ec;
+    fs::create_directories(shared / "scripts", ec);
+    ASSERT_FALSE(ec);
+    put(shared / "scripts/a.lua", "print(1)");
+    EXPECT_TRUE(project::insideProgramFiles(shared));
+    EXPECT_TRUE(project::insideProgramFiles(root));
+    std::string why;
+    EXPECT_FALSE(project::ensureInfo(shared, &why).has_value());
+    EXPECT_FALSE(why.empty());
+    EXPECT_FALSE(project::snapshots::keep(shared, "scripts/a.lua", "before save"));
+    EXPECT_FALSE(project::logEvent(shared, "placed.saved", {}));
+    EXPECT_FALSE(fs::exists(shared / ".kke")) << "no registry, history or snapshot in the program's files";
+    TempProject elsewhere("registry_outside");
+    EXPECT_FALSE(project::insideProgramFiles(elsewhere.dir));
+    EXPECT_TRUE(project::ensureInfo(elsewhere.dir).has_value()) << "a project of its own still gets its registry";
+    fs::remove_all(shared, ec);
 }
 
 TEST(AssetIds, KindsOfFiles) {
@@ -330,7 +354,6 @@ TEST(SceneIds, ObjectsKeepTheirIdsThroughTextAndBakedFiles) {
 }
 
 // ---- time travel beside git (task 233): files, restore points, and single things inside a JSON file.
-#include "kke/ProjectHistory.h"
 
 TEST(ProjectHistory, AFileComesBackAsItWas) {
     TempProject t("hist_file");
