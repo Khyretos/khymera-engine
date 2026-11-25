@@ -5,6 +5,7 @@
 #include "kke/CodeSyntax.h"
 #include "kke/InputEvent.h"
 #include "kke/Log.h"
+#include "kke/LuaAux.h"
 #include "kke/RmlTextSafety.h"
 #include "kke/Window.h"
 #include "kke/ScriptVM.h"
@@ -22,7 +23,6 @@
 #include <sstream>
 #include <typeindex>
 
-#include <lauxlib.h> // Lua is built as C++ (CMakeLists.txt): no extern "C"
 #include <lua.h>
 
 namespace kke {

@@ -50,8 +50,11 @@ function editor.faces(on) end
 ---@param name string The group; slashes nest
 function editor.group(inst, name) end
 
----
-function editor.groupInfo() end
+--- The group's id is made the first time it is asked for and kept in the save. Pass {icon = "tree"} to set the icon the scene tree shows.
+---@param group string The group; slashes nest
+---@param edit? {icon?: string} What to change
+---@return table info The group's details
+function editor.groupInfo(group, edit) end
 
 --- Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
 ---@param light Handle From light.point
@@ -115,11 +118,15 @@ function editor.placeHere(asset) end
 ---@return boolean done False when there was nothing to redo
 function editor.redo() end
 
----
-function editor.rename() end
+--- The name shows in the scene tree and is saved. "" takes the name off.
+---@param inst InstanceId Any model instance
+---@param name string The new name
+function editor.rename(inst, name) end
 
----
-function editor.renameGroup() end
+--- Every model in the group, and every group inside it, moves to the new name. Slashes nest.
+---@param from string The group now
+---@param to string Its new name
+function editor.renameGroup(from, to) end
 
 --- The ids are the palette's (Ctrl+Shift+P shows them in its tooltips, docs/EDITOR.md "Commands and shortcuts"), e.g. scene.frame flies the camera to the selection. False when there is no such command or it is disabled now.
 ---@param command string "scene.frame", "view.assets", "ui.toggle"...

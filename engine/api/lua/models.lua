@@ -92,8 +92,10 @@ function models.glow(inst, material, color, texture) end
 ---@return string group Its group now ("" for none)
 function models.group(inst, name) end
 
----
-function models.inGroup() end
+--- "Town" also returns the models in "Town/Shop 3".
+---@param group string The group
+---@return InstanceId[] models The models in it
+function models.inGroup(group) end
 
 --- Each script may own maxModelsPerScript models (2000), so a runaway spawn loop can't take the game
 --- down. A script that places a generated town, forest or level may need more: models.limit(8000)
@@ -153,8 +155,11 @@ function models.mirror(model, clip, name) end
 ---@param scale? Vec|number One number or per axis (default 1)
 function models.move(inst, pos, yaw, scale) end
 
----
-function models.name() end
+--- A name only, for finding things in the editor. Leave the name out to read it.
+---@param inst InstanceId From models.spawn
+---@param name? string The new name
+---@return string name Its name now
+function models.name(inst, name) end
 
 --- Plays one of the model's clips (models.clips lists them; numbers start at 1). For blending,
 --- layers and events, see anim.* (docs/ANIMATION.md).

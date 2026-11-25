@@ -16,6 +16,7 @@ namespace kke::project {
 fs::path kkeDir(const fs::path& projectDir) { return projectDir / ".kke"; }
 
 std::string nowIso() {
+    // determinism: ok (timestamp for the registry history file)
     const std::time_t t = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
     std::tm utc{};
 #ifdef _WIN32

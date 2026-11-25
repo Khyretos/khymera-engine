@@ -653,7 +653,8 @@ std::string EditorModule::groupId(const std::string& path) {
     if (!s || path.empty()) return {};
     EditorOverrides::GroupInfo& gi = s->placedGroupInfo()[path];
     if (gi.id.empty()) {
-        std::random_device rd;
+        std::random_device rd; // determinism: ok (an editor group id must be unique; never part of a replay)
+        // determinism: ok (the clock is mixed into the unique group id)
         const uint64_t v = (uint64_t(rd()) << 32) ^ uint64_t(rd()) ^ uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
         char hex[17];
         std::snprintf(hex, sizeof hex, "%016llx", static_cast<unsigned long long>(v));

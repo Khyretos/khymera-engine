@@ -29,10 +29,11 @@ int hexValue(char c) {
 
 Uuid Uuid::make() {
     // The OS source, plus the clock and a counter so a broken source still gives different ids.
-    static std::random_device device;
+    static std::random_device device; // determinism: ok (asset ids must be unique, never replayed)
     static std::atomic<uint64_t> counter{ 0 };
     const uint64_t a = (uint64_t(device()) << 32) | device();
     const uint64_t b = (uint64_t(device()) << 32) | device();
+    // determinism: ok (mixed into a unique id, not game state)
     const uint64_t now = uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
     const uint64_t mixed = splitmix64(now + 0x9e3779b97f4a7c15ull * (counter.fetch_add(1) + 1));
     return stamp(a ^ mixed, b ^ splitmix64(mixed), 4);

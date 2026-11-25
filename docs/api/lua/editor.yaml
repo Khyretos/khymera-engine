@@ -51,6 +51,26 @@ functions:
   - {name: name, type: string, doc: "The group; slashes nest"}
   returns: []
   errors: ["no models in this game"]
+- name: groupInfo
+  tip: Reads a scene tree group's id and icon, and can set its icon.
+  doc: The group's id is made the first time it is asked for and kept in the save. Pass {icon = "tree"} to set the icon the scene tree shows.
+  params:
+  - {name: group, type: string, doc: "The group; slashes nest"}
+  - name: edit
+    type: table
+    optional: true
+    doc: "What to change"
+    fields:
+    - {name: icon, type: string, optional: true, doc: "Icon name"}
+  returns:
+  - name: info
+    type: table
+    doc: "The group's details"
+    fields:
+    - {name: id, type: string, doc: "The group's id"}
+    - {name: icon, type: string, doc: "Its icon (\"\" for none)"}
+    - {name: script, type: string, doc: "Its script (\"\" for none)"}
+  errors: ["no scripts in this game"]
 - name: light
   tip: Edits a light a script placed (pos, color, intensity, range); returns its saved key.
   doc: Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
@@ -222,3 +242,17 @@ functions:
   - {name: on, type: boolean, optional: true, doc: "Show (true) or hide (false); left out only reads"}
   returns: [{name: shown, type: boolean, doc: "Drawn now"}]
   errors: ["only models can be hidden"]
+- name: rename
+  tip: Names a model in the scene tree, as Rename (F2) does (one undo step).
+  doc: The name shows in the scene tree and is saved. "" takes the name off.
+  params:
+  - {name: inst, type: InstanceId, doc: "Any model instance"}
+  - {name: name, type: string, doc: "The new name"}
+  returns: []
+- name: renameGroup
+  tip: Renames a scene tree group and moves everything in it (one undo step).
+  doc: Every model in the group, and every group inside it, moves to the new name. Slashes nest.
+  params:
+  - {name: from, type: string, doc: "The group now"}
+  - {name: to, type: string, doc: "Its new name"}
+  returns: []
