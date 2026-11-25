@@ -2167,13 +2167,27 @@ void ScriptModule::renderUi() {
         gui::textDisabled("%.2f ms", m_cpuMs[f.path]);
         gui::sameLine();
         gui::pushId(f.path.c_str());
-        if (ui::iconButton(tb::Refresh, "reload", "Load this script again from its file.")) {
+        if (ui::iconButton(tb::Refresh, "reload", "Load this script again from its file. The console below says when it did.")) {
             for (ScriptFile& g : m_files)
-                if (g.path == f.path) g.ok = m_vm->reloadFile(g.path);
+                if (g.path == f.path) {
+                    g.ok = m_vm->reloadFile(g.path);
+                    // A line every time, so the click is seen to work (U3 sweep b47: no feedback).
+                    const std::string said = "reloaded " + std::filesystem::path(g.path).filename().string() + (g.ok ? ": OK" : ": it has an error (red line above)");
+                    m_console.push_back(said);
+                    log::get(name())->info("{}", said);
+                }
         }
         gui::popId();
     }
-    if (ui::button(tb::Refresh, "Reload all", "Load every script again from its file.")) reloadAll();
+    if (ui::button(tb::Refresh, "Reload all", "Load every script again from its file. The console below says when it did.")) {
+        reloadAll();
+        size_t bad = 0;
+        for (const ScriptFile& f : m_files) bad += f.ok ? 0u : 1u;
+        const std::string said = "reloaded " + std::to_string(m_files.size()) + (m_files.size() == 1 ? " script" : " scripts") +
+                                 (bad ? ", " + std::to_string(bad) + " with an error" : std::string(": all OK"));
+        m_console.push_back(said);
+        log::get(name())->info("{}", said);
+    }
     gui::sameLine();
     if (ui::button(tb::Brush, "Clear console", "Empties the console text and forgets the script errors listed above it, so you start from a clean list when you try your fix. Does not stop any script.")) { m_console.clear(); m_vm->clearErrors(); }
     gui::sameLine();

@@ -2961,7 +2961,12 @@ void EditorModule::filesView() {
     gui::textDisabled("%s", std::filesystem::path(root).filename().string().c_str());
     ui::explain("The game's folder", root.c_str());
     gui::sameLine(ui::contentRight() - gui::frameHeight());
-    if (ui::iconButton(tb::Refresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) ++m_projectFilesSerial; // the 2D tab reads its pictures again too
+    if (ui::iconButton(tb::Refresh, "refresh", "Read the folders again (after adding or removing files outside the editor).")) {
+        ++m_projectFilesSerial; // the 2D tab reads its pictures again too
+        // Said in the status bar, so the click is seen to work even when nothing changed (U3 sweep b47).
+        m_status = "Read the game's folders again";
+        m_statusUntil = float(gui::time()) + 4.0f;
+    }
     // G68: New script, a button a beginner sees: a name, then scripts/<name>.lua with a first hook in it, opened in the Code view.
     if (ui::button(tb::FilePlus, "New script", "Make a new Lua script in the game's scripts/ folder and open it in the Code view. "
                                                "Every script in scripts/ runs when the game starts.")) {
@@ -3037,11 +3042,13 @@ void EditorModule::filesView() {
             gui::pushId(f.path.c_str());
             char tip[512];
             if (f.folder) {
-                std::snprintf(tip, sizeof tip, "Folder %s: click the arrow to show or hide the files inside it; double-click a file to open it in the Code tab.", f.path.c_str());
+                std::snprintf(tip, sizeof tip, "Folder %s: click it to show or hide the files inside it; double-click a file to open it in the Code tab.", f.path.c_str());
                 // The game's scripts folder starts open: a beginner's first look shows main.lua (lesson 1 click-through).
                 const bool scriptsDir = f.name == "scripts" && std::filesystem::path(f.path).parent_path() == std::filesystem::path(root);
-                const bool open = gui::treeNodeEx("##dir", gui::TreeNodeFlags::SpanAvailWidth | gui::TreeNodeFlags::OpenOnArrow | gui::TreeNodeFlags::OpenOnDoubleClick |
+                // A click anywhere on the row opens or closes it and picks it (U3 sweep b47: a click on "assets" showed nothing).
+                const bool open = gui::treeNodeEx("##dir", gui::TreeNodeFlags::SpanAvailWidth | (m_fileSelected == f.path ? gui::TreeNodeFlags::Selected : 0) |
                                                                (scriptsDir ? gui::TreeNodeFlags::DefaultOpen : 0));
+                if (gui::isItemClicked()) m_fileSelected = f.path;
                 const glm::vec2 mn = gui::itemRectMin();
                 const float fs = gui::fontSize();
                 const ui::Icon ic = fileIcon(f, open);
@@ -3050,7 +3057,15 @@ void EditorModule::filesView() {
                 gui::windowDrawList().addText(glm::vec2(mn.x + fs * 3.0f, mn.y + gui::style().framePadding.y), gui::colorU32(gui::StyleColor::Text), f.name.c_str());
                 ui::explain(f.name.c_str(), tip);
                 if (open) {
-                    folder(f.path, depth + 1);
+                    if (listFolder(f.path).empty()) { // open but empty: say so, so the click shows something
+                        gui::indent(gui::fontSize() * 1.1f);
+                        gui::pushTextWrapPos(0.0f);
+                        gui::textDisabled("Empty. Assets > Import (or a file dropped on the window) puts files here.");
+                        gui::popTextWrapPos();
+                        gui::unindent(gui::fontSize() * 1.1f);
+                    } else {
+                        folder(f.path, depth + 1);
+                    }
                     gui::treePop();
                 }
             } else {
