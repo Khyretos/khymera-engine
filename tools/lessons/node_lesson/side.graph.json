@@ -28,7 +28,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/character_roundGreen.png",
+        "image": "character_roundGreen.png",
         "name": "hero"
       }
     },
@@ -40,7 +40,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/tile_coin.png",
+        "image": "tile_coin.png",
         "name": "coin"
       }
     },
@@ -52,7 +52,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/character_roundRed.png",
+        "image": "character_roundRed.png",
         "name": "bean"
       }
     },

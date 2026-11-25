@@ -414,7 +414,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** no such button in the Code view or the Files list (the right-click menu offers Copy Path and Open). A script file appears only through **Add component > Script**, or in the computer's own file manager.
 - **Needed:** "New script" in the Files list. The lessons now start from the kit and empty its script.
 
-## G69: Import cannot put pictures where a script expects them [found 2026-11-25, source] [solved in build 48, commit c839adbcf: found by bare name in assets/textures; headless, the lessons' typed scripts run on build 48; lesson 4 keeps the kit route for its own tiles.png]
+## G69: Import cannot put pictures where a script expects them [found 2026-11-25, source] [solved in build 48, commit c839adbcf: found by bare name in assets/textures; headless, the lessons' typed scripts run on build 48; lesson 4 imports Kenney's own sheet (brick = tile 61) instead of the kit's two-brick tiles.png, a pixel copy of his tile_brick.png and tile_stone.png]
 
 - **Step:** lessons 2 to 5 from a Blank project: **Assets > Import** the Kenney pictures, then the lesson's script loads `kenney/green_character.png`.
 - **Actual:** Import copies a picture to `assets/textures/<name>` (no folder to pick); `twod.atlas` looks in the script folders, the project folder and `assets/`, so `kenney/...` is not found.
@@ -474,4 +474,10 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual (read in `EditorTwoDTools.cpp`):** `scan` runs only when the project folder differs from the last one scanned, so a picture imported
   after the tab was first drawn is not listed until the project is opened again.
 - **Needed:** rescan after an import (`m_projectFilesSerial`). Lessons 2, 3 and 5 import before they open the tab.
+
+## G79: "Show text on screen" is white with no shadow or box [found 2026-11-25, build 48, headless pictures]
+
+- **Actual:** node lesson n4's `Coins: 3` (`node.hudText`, `GameNodes.cpp`: `color: white`, 26 px, nothing behind it) is nearly invisible over the
+  cream dungeon floor.
+- **Needed:** a dark outline, shadow or box behind the line (or a colour pin), so it reads on any background.
 

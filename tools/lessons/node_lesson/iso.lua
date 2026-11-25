@@ -5,12 +5,12 @@ local function recall(who, name, otherwise) local m = remembered[who or 0] if m 
 local function remember(who, name, value) local m = remembered[who or 0] or {} remembered[who or 0] = m m[name] = value end
 local function start1() -- When the game starts
   node.twodBackground(Vec(0.3, 0.36, 0.46)) -- 2D background colour
-  local n3 = node.twodAtlas("hero", "assets/kenney/green_character.png", 1, 1, true) -- Load a sprite sheet
-  local n4 = node.twodAtlas("coin", "assets/kenney/tile_coin.png", 1, 1, true) -- Load a sprite sheet
-  local n5 = node.twodAtlas("door", "assets/kenney/tile_door.png", 1, 1, true) -- Load a sprite sheet
-  local n6 = node.twodAtlas("bean", "assets/kenney/red_character.png", 1, 1, true) -- Load a sprite sheet
-  local n7 = node.twodAtlas("sword", "assets/kenney/weapon_sword.png", 1, 1, true) -- Load a sprite sheet
-  local n8 = node.twodAtlas("arrow", "assets/kenney/weapon_arrow.png", 1, 1, true) -- Load a sprite sheet
+  local n3 = node.twodAtlas("hero", "green_character.png", 1, 1, true) -- Load a sprite sheet
+  local n4 = node.twodAtlas("coin", "tile_coin.png", 1, 1, true) -- Load a sprite sheet
+  local n5 = node.twodAtlas("door", "tile_door.png", 1, 1, true) -- Load a sprite sheet
+  local n6 = node.twodAtlas("bean", "red_character.png", 1, 1, true) -- Load a sprite sheet
+  local n7 = node.twodAtlas("sword", "weapon_sword.png", 1, 1, true) -- Load a sprite sheet
+  local n8 = node.twodAtlas("arrow", "weapon_arrow.png", 1, 1, true) -- Load a sprite sheet
   node.hudText("credit", "Art: Kenney (kenney.nl), CC0", 20, 680) -- Show text on screen
   local n11 = node.twodBody(node.dungeonStart("dungeon"), Vec(0.7, 0.7, 0), true, false, 0) -- Make a 2D body
   remember(me, "hero", n11) -- Remember

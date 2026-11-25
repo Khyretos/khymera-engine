@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Runs the scripts of lessons 2, 3 and 5 as a reader makes them by the Import route: a Blank project, Kenney's pictures in
-assets/textures/ (where Import puts them), scripts/dungeon_game.lua typed from the page's pieces.
+"""Runs the scripts of lessons 2 to 5 as a reader makes them: a Blank project, the files the page's table names copied from Kenney's
+unpacked download into assets/textures/ (where Import puts them), scripts/dungeon_game.lua typed from the page's pieces.
 
-    python3 tools/lessons/check_series1_import.py --bin BUILD_BIN [--out DIR] [--tests KKE_TESTS]
+    python3 tools/lessons/check_series1_import.py --bin BUILD_BIN [--out DIR] [--tests KKE_TESTS] [--kenney DIR]
 
 BUILD_BIN is a build of batch 48 or newer (it finds imported pictures by their bare name): your own build folder, or a throwaway
-copy of a shared build, never the shared one.
+copy of a shared build, never the shared one. --kenney is the folder holding the unpacked packs (kenney_scribble-dungeons/,
+kenney_scribble-platformer/); by default assets/sprites/kenney_scribble in the main checkout.
 
-The pictures come from the 2D kits (the same files as Kenney's download, under the download's names). The dungeon is the one the
-2D panel's Make dungeon makes (the TwoDFixtures test writes twod_project.json: floor tile 1, wall tile 7, seed 1). tools/check_game
-runs each view headless with a tape (D held, key 2, J) and takes a picture. It fails when the typed pieces differ from the page's
-whole script, when a run reports an error or a picture is not found, or when a picture is missing.
+The dungeon is the one the 2D panel's Make dungeon makes (the TwoDFixtures test writes twod_project.json: the page's tile picture and
+wall tile number, seed 1). tools/check_game runs each view headless with a tape (D held, key 2, J) and takes a picture. It fails when a
+table's file is not in the pack's folder, when the typed pieces differ from the page's whole script, when a run reports an error or
+a picture is not found, or when a picture is missing.
 """
 import argparse
 import os
@@ -26,6 +27,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--bin", default=str(ROOT / "build-lessons" / "bin"))
 ap.add_argument("--out", default=None)
 ap.add_argument("--tests", default=str(ROOT / "build-lessons" / "bin" / "tests" / "kke_tests"))
+ap.add_argument("--kenney", default="/media/development/Software/kk-engine/assets/sprites/kenney_scribble")
 a = ap.parse_args()
 if "/kk-engine-builds/" in os.path.realpath(a.bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(a.bin) + "/":
     sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
@@ -34,36 +36,41 @@ out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
 D, TWO, J = (7, 100), (31, 50), (13, 106)
 TAPE = [(30, D, 40), (80, TWO, 2), (100, J, 2)]
-PAGES = {"lesson-2-top-down.md": ["top-down"], "lesson-3-isometric.md": ["isometric"],
-         "lesson-5-scribble-dungeon.md": ["top-down", "isometric", "side-scroller"]}
+# page: (views, the floor tile and the wall tile Make dungeon gets)
+PAGES = {"lesson-2-top-down.md": (["top-down"], 1, 7), "lesson-3-isometric.md": (["isometric"], 1, 7),
+         "lesson-4-side-scroller.md": (["side-scroller"], 1, 61),
+         "lesson-5-scribble-dungeon.md": (["top-down", "isometric", "side-scroller"], 1, 7)}
+PACKS = {"Scribble Dungeons": "kenney_scribble-dungeons", "Scribble Platformer": "kenney_scribble-platformer"}
 
 
-def pictures_of(script):
-    """The picture files the script asks for, each found in a 2D kit (item_spear.png is the side kit's)."""
+def files_of(page, text):
+    """The pictures the page's table says to import, as {name: file in the unpacked download}; the first row's first file is the tile picture."""
     found = {}
-    for name in re.findall(r'"([A-Za-z_]+\.png)"', script):
-        hits = sorted((ROOT / "kits").glob(f"2d_*/scripts/kenney/{name}"))
-        if not hits:
-            sys.exit(f"no 2D kit holds the picture the script asks for: {name}")
-        found[name] = hits[0]
-    found["tilesheet.png"] = ROOT / "kits" / "2d_dungeon" / "assets" / "kenney" / "tilesheet.png"
+    for pack, folder, names in re.findall(r"^\s*\| (Scribble \w+) \| `([^`]+)` \| (.+?) \|$", text, re.M):
+        for name in re.findall(r"`([^`]+)`", names):
+            source = pathlib.Path(a.kenney) / PACKS[pack] / folder / name
+            if not source.is_file():
+                sys.exit(f"{page}: the table names {pack} {folder}/{name}, which is not in the download at {source}")
+            found[name] = source
+    if not found:
+        sys.exit(f"{page}: no files table")
     return found
 
 
-def dungeon(view):
-    fx = tmp / f"fixture-{view}"
+def dungeon(view, sheet, floor, wall):
+    fx = tmp / f"fixture-{view}-{wall}"
     if not (fx / "twod_project.json").exists():
         (fx / "assets" / "textures").mkdir(parents=True)
-        shutil.copy(ROOT / "kits" / "2d_dungeon" / "assets" / "kenney" / "tilesheet.png", fx / "assets" / "textures" / "tilesheet.png")
+        shutil.copy(sheet, fx / "assets" / "textures" / sheet.name)
         r = subprocess.run([a.tests, "--gtest_filter=TwoDFixtures.*"], capture_output=True, text=True,
                            env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW=view,
-                                    KKE_FIXTURE_IMAGE="assets/textures/tilesheet.png", KKE_FIXTURE_FLOOR="1", KKE_FIXTURE_WALL="7"))
+                                    KKE_FIXTURE_IMAGE=f"assets/textures/{sheet.name}", KKE_FIXTURE_FLOOR=str(floor), KKE_FIXTURE_WALL=str(wall)))
         if not (fx / "twod_project.json").exists():
             sys.exit(f"the TwoDFixtures test did not write the {view} dungeon:\n" + r.stdout[-1500:])
     return fx / "twod_project.json"
 
 
-for page, views in PAGES.items():
+for page, (views, floor, wall) in PAGES.items():
     text = (ROOT / "docs" / "manual" / page).read_text()
     typing = text[text.index("## Type the game"):text.index("## Play it")]
     script = "\n\n".join(re.findall(r"```lua\n(.*?)\n```", typing, re.S)) + "\n"
@@ -79,9 +86,10 @@ for page, views in PAGES.items():
         shutil.copytree(ROOT / "kits" / "blank", project, ignore=shutil.ignore_patterns("kit.json"))
         textures = project / "assets" / "textures"
         textures.mkdir(parents=True)
-        for file, source in pictures_of(script).items():
+        files = files_of(page, text)
+        for file, source in files.items():
             shutil.copy(source, textures / file)
-        shutil.copy(dungeon(view), project / "twod_project.json")
+        shutil.copy(dungeon(view, next(iter(files.values())), floor, wall), project / "twod_project.json")
         (project / "scripts" / "dungeon_game.lua").write_text(script)
         lines = ["kke-input-tape 1"]
         for frame, (sc, code), length in TAPE:
@@ -103,4 +111,4 @@ for page, views in PAGES.items():
         print(f"{name}: clean" + (f", {warnings.group(1)} warning(s)" if warnings else ""), flush=True)
         if warnings:
             print(log[log.find("-- warnings"):][:1500])
-print("lessons 2, 3 and 5 by the Import route: all ran; pictures in", out)
+print("lessons 2 to 5 by the Import route: all ran; pictures in", out)

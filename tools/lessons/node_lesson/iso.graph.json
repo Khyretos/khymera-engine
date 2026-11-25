@@ -28,7 +28,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/green_character.png",
+        "image": "green_character.png",
         "name": "hero",
         "smooth": "yes"
       }
@@ -41,7 +41,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/tile_coin.png",
+        "image": "tile_coin.png",
         "name": "coin",
         "smooth": "yes"
       }
@@ -54,7 +54,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/tile_door.png",
+        "image": "tile_door.png",
         "name": "door",
         "smooth": "yes"
       }
@@ -67,7 +67,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/red_character.png",
+        "image": "red_character.png",
         "name": "bean",
         "smooth": "yes"
       }
@@ -80,7 +80,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/weapon_sword.png",
+        "image": "weapon_sword.png",
         "name": "sword",
         "smooth": "yes"
       }
@@ -93,7 +93,7 @@
         0.0
       ],
       "values": {
-        "image": "assets/kenney/weapon_arrow.png",
+        "image": "weapon_arrow.png",
         "name": "arrow",
         "smooth": "yes"
       }

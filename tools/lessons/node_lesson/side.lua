@@ -5,9 +5,9 @@ local function recall(who, name, otherwise) local m = remembered[who or 0] if m 
 local function remember(who, name, value) local m = remembered[who or 0] or {} remembered[who or 0] = m m[name] = value end
 local function start1() -- When the game starts
   node.twodBackground(Vec(0.3, 0.36, 0.46)) -- 2D background colour
-  local n3 = node.twodAtlas("hero", "assets/kenney/character_roundGreen.png", 1, 1, false) -- Load a sprite sheet
-  local n4 = node.twodAtlas("coin", "assets/kenney/tile_coin.png", 1, 1, false) -- Load a sprite sheet
-  local n5 = node.twodAtlas("bean", "assets/kenney/character_roundRed.png", 1, 1, false) -- Load a sprite sheet
+  local n3 = node.twodAtlas("hero", "character_roundGreen.png", 1, 1, false) -- Load a sprite sheet
+  local n4 = node.twodAtlas("coin", "tile_coin.png", 1, 1, false) -- Load a sprite sheet
+  local n5 = node.twodAtlas("bean", "character_roundRed.png", 1, 1, false) -- Load a sprite sheet
   node.hudText("credit", "Art: Kenney (kenney.nl), CC0", 20, 680) -- Show text on screen
   local n7 = node.twodBody(Vec(3.5, 2.5, 0), Vec(0.7, 1, 0), true, false, 1) -- Make a 2D body
   remember(me, "hero", n7) -- Remember

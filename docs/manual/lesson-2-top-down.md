@@ -16,8 +16,8 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
 > the finished script ran headless on a made dungeon: the bean walks, the sword and bow differ, E at the door with fewer coins shows "The door is locked", with 5 of 5 it shows "Level won!" (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.
 
 > [!NOTE]
-> The script exactly as typed on this page, in a Blank project with the pictures in `assets/textures/`, also ran headless on build 48 with
-> no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
+> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on build 48
+> with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
 
 ## What the words mean
 

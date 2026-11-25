@@ -19,8 +19,8 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
 > the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).
 
 > [!NOTE]
-> The script exactly as typed on this page, in a Blank project with the pictures in `assets/textures/`, also ran headless on build 48 with
-> no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
+> The script exactly as typed on this page, in a Blank project with the table's pictures in `assets/textures/`, also ran headless on build 48
+> with no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
 
 ## What the words mean
 

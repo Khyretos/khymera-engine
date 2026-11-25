@@ -247,6 +247,14 @@ def page(cfg):
     return "\n".join(out).rstrip("\n") + "\n"
 
 
+def import_steps(platformer, dungeons):
+    """The Import route of lessons 2 and 5 (build 48): pictures into assets/textures/, found by their bare names."""
+    return [
+        "**Get Kenney's pictures** (build 48 or newer; once, if you did not do it for another lesson). In your web browser open [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file; do the same with [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain). You need: " + "; ".join(([f"from *Scribble Dungeons* {dungeons}"] if dungeons else []) + ([f"from *Scribble Platformer* (folder `PNG/Default`) {platformer}"] if platformer else [])) + ".",
+        "**Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to a folder, select its files (hold **Ctrl** and click each) and click **Open**; a small **Import** window lists them: click its **Import** button. Do this once for each folder. (Or drag the files from your file manager onto the editor window.) They land in your project's `assets/textures/` folder. Keep their names: the graph asks for them by name.",
+    ]
+
+
 N1 = dict(
     prefix="walk", nodes="nodes.json", mistake_prefix="", file="walk", page="lesson-n1-3d-base-nodes.md",
     title="Series 2, lesson 1: the 3D base with the node editor",
@@ -370,25 +378,25 @@ N3 = dict(
         "You start from an empty **Blank** project. Time: about 90 minutes (it is a big graph). No terminal.",
     ],
     world=[
-        "**Put Kenney's pictures in your project.** Click the **Assets** view (the cube icon on the left edge), then **Import** and choose, from Kenney's *Scribble Platformer*, `tiles.png` (the brick sheet), `character_roundGreen.png` (the bean), `character_roundRed.png` (the red bean), `tile_coin.png` (the coin) and `License.txt`. They land in your project's `assets/kenney/` folder. **[theory]**: the import window is the computer's own file window, which the test driver can not click yet.",
-        "Press **Ctrl+Shift+P**, type `2D` and press **Enter**. The **2D** tab opens at the bottom.",
-        "In **Tile picture**, click the **Picture** box, pick `kenney/tiles.png`, leave **Tile size** at 64 and click **Add tile picture**.",
-        "Scroll to **Dungeon**. Set **View** to **Side-scroller**. Click the **wall** tile (the dark brick) and **Wall = picked tile**; click the **floor** tile (the light brick) and **Floor = picked tile**. Leave **Seed** at 1. Click **Make dungeon**: a row of brick chambers appears, with gravity on.",
-        "Click **Save**. The ground is kept in `twod_project.json`. The first chamber has a flat floor at height 2 and the bean will start at 3.5 across.",
+        *import_steps("`character_roundGreen.png` (the bean), `character_roundRed.png` (the red bean) and `tile_coin.png` (the coin)", "(folder `Tilesheet`) `tilesheet.png` (the tile sheet)"),
+        "Only now press **Ctrl+Shift+P**, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the tab reads the list of pictures once, gap G78.)",
+        "In **Tile picture**, click the **Picture** box, pick `assets/textures/tilesheet.png`, leave **Tile size** at 64 and click **Add tile picture**.",
+        "Scroll to **Dungeon**. Click the round button **Side-scroller** beside **View**. Leave everything else as it is (**Seed** 1, **Floor tile** 1, **Wall tile** 7). Click **Make dungeon**: a row of chambers made of brown plank walls appears, with gravity on.",
+        "Scroll the 2D tab back to the top and click **Save**. The ground is kept in `twod_project.json`. The first chamber has a flat floor at height 2 and the bean will start at 3.5 across.",
     ],
     groups={
         "The look": "The first chain runs once, when the game starts: the background colour, three sprite sheets (each picture is a sheet of one cell: 1 column, 1 row) and the Kenney credit as a line of text at the bottom of the screen.",
-        "The hero and the red bean": "Still the start chain: a 2D body for the bean (a box that falls and slides along the brick), remembered under the name `hero`; its picture, remembered as `heroSprite`; the same for the red bean, but as a body that is *not solid*: it only senses touching.",
+        "The hero and the red bean": "Still the start chain: a 2D body for the bean (a box that falls and slides along the walls), remembered under the name `hero`; its picture, remembered as `heroSprite`; the same for the red bean, but as a body that is *not solid*: it only senses touching.",
         "The coins": "Still the start chain: a list of five coin places, and two empty lists for the coins' bodies and pictures. **For each** coin place: make a body that is not solid, make its picture, and keep both numbers in their lists.",
         "Running and jumping": "The every-frame chain begins. **Run with a body** gives the bean the sideways speed the **move** controls ask for (A and D, the arrows or the stick), times 5. If **jump** (the space bar) was just pressed, **Jump with a body** throws the bean up, but only when it stands on the ground.",
         "The picture, the camera and the coin line": "Still every frame: the bean's picture is put where its body is (a picture does not follow a body by itself), the camera looks at the bean, and the line `Coins: n` is shown.",
         "Touching": "Still every frame, **Do it again** five times, once per coin. If the bean touches the coin and the coin is not taken yet: mark it taken, park the coin's body far away, take its picture away, add one to the coins so far.",
         "The red bean": "Last: if the bean touches the red bean, **Put a body at** sends it back to the start.",
     },
-    play="The brick chamber appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.",
+    play="The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.",
     run="`tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with an input tape (**D** held from frame 30 to 128, **Space** at frame 135) and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:",
     pictures=[
-        ("lesson-n3-side-1", "frame 40: a brick floor on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left"),
+        ("lesson-n3-side-1", "frame 40: a floor of brown plank blocks on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left"),
         ("lesson-n3-side-2", "frame 100 (D held since frame 30): the camera has followed the bean along the floor; `Coins: 3`, two coin discs still ahead, the red bean beyond them"),
         ("lesson-n3-side-3", "frame 150: `Coins: 5`; the bean is in the air, jumping (Space at frame 135) beside the red bean, which it has not touched"),
     ],
@@ -440,11 +448,11 @@ N4 = dict(
         "The ground is the isometric dungeon from the 2D panel, as in Lesson 3. You start from an empty **Blank** project. Time: about 2 hours (it is the biggest graph yet). No terminal.",
     ],
     world=[
-        "**Put Kenney's pictures in your project.** Click the **Assets** view (the cube icon on the left edge), then **Import** and choose, from Kenney's *Scribble Dungeons*, `tilesheet.png` (the tile sheet), `green_character.png` (the bean), `red_character.png` (the red bean) and `License.txt`, and from *Scribble Platformer* `tile_coin.png` and `tile_door.png`. They land in your project's `assets/kenney/` folder. **[theory]**: the import window is the computer's own file window, which the test driver can not click yet.",
-        "Press **Ctrl+Shift+P**, type `2D` and press **Enter**. The **2D** tab opens at the bottom.",
-        "In **Tile picture**, click the **Picture** box, pick `kenney/tilesheet.png`, leave **Tile size** at 64 and click **Add tile picture**.",
-        "Scroll to **Dungeon**. Set **View** to **Isometric**, **Enemies per room** to 2 and **Coins** to 5. Click the brown plank tile and **Wall = picked tile**, click the plain cream tile and **Floor = picked tile**. Leave **Seed** at 1. Click **Make dungeon**: a diamond of rooms appears.",
-        "Click **Save**. The ground is kept in `twod_project.json`: the nodes below ask it where the bean starts, where the coins and the red beans are and where the door is, so nothing about this dungeon is typed in the graph.",
+        *import_steps("`tile_coin.png` (the coin) and `tile_door.png` (the door)", "`tilesheet.png` (folder `Tilesheet`), `green_character.png` and `red_character.png` (folder `PNG/Default (64px)/Characters`), `weapon_sword.png` and `weapon_arrow.png` (folder `PNG/Default (64px)/Items`)"),
+        "Only now press **Ctrl+Shift+P**, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the tab reads the list of pictures once, gap G78.)",
+        "In **Tile picture**, click the **Picture** box, pick `assets/textures/tilesheet.png`, leave **Tile size** at 64 and click **Add tile picture**.",
+        "Scroll to **Dungeon**. Click the round button **Isometric** beside **View**. Leave everything else as it is (**Seed** 1, **Enemies per room** 2, **Coins** 5, **Floor tile** 1, **Wall tile** 7). Click **Make dungeon**: a diamond of rooms appears.",
+        "Scroll the 2D tab back to the top and click **Save**. The ground is kept in `twod_project.json`: the nodes below ask it where the bean starts, where the coins and the red beans are and where the door is, so nothing about this dungeon is typed in the graph.",
     ],
     groups={
         "The look": "The first chain runs once, when the game starts: the background colour, four sprite sheets (`Smooth` is on: hand-drawn pictures look better blended) and the Kenney credit as a line of text at the bottom of the screen.",
@@ -462,7 +470,7 @@ N4 = dict(
         ("lesson-n4-iso-1", "frame 40: the first room of the isometric dungeon on a slate-blue background, the green bean in it with a sword held ahead of it pointing along the room, a red bean at the edge; `Coins: 0` top left, Kenney's credit bottom left"),
         ("lesson-n4-iso-2", "after the first coin: the bean has turned and its sword points the other way along the diamond; two red beans stand in the room ahead"),
         ("lesson-n4-iso-3", "J pressed: an arrow flies away from the bean along the diagonal of the diamond, turned to point the way it goes, over the cream floor of a corridor"),
-        ("lesson-n4-iso-4", "after the third coin: the camera has followed the bean through the dungeon's corridors; a coin disc is still on the floor and red beans stand around; the sword points the way it walks"),
+        ("lesson-n4-iso-4", "after the third coin: the camera has followed the bean through the dungeon's corridors; a coin disc is still on the floor and red beans stand around; the sword points the way it walks. The white `Coins: 3` is hard to read over the cream floor (gap G79)"),
         ("lesson-n4-iso-5", "after E at the door: `Coins: 5` and `Level won!` top left; the door stands in its diamond room with red beans in the room"),
     ],
     read=[

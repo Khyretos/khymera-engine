@@ -38,15 +38,16 @@ The editor opens on your empty project. You will not use the Code view in this l
 
 ## Make the ground (clicking)
 
-5. **Put Kenney's pictures in your project.** Click the **Assets** view (the cube icon on the left edge), then **Import** and choose, from Kenney's *Scribble Platformer*, `tiles.png` (the brick sheet), `character_roundGreen.png` (the bean), `character_roundRed.png` (the red bean), `tile_coin.png` (the coin) and `License.txt`. They land in your project's `assets/kenney/` folder. **[theory]**: the import window is the computer's own file window, which the test driver can not click yet.
-6. Press **Ctrl+Shift+P**, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
-7. In **Tile picture**, click the **Picture** box, pick `kenney/tiles.png`, leave **Tile size** at 64 and click **Add tile picture**.
-8. Scroll to **Dungeon**. Set **View** to **Side-scroller**. Click the **wall** tile (the dark brick) and **Wall = picked tile**; click the **floor** tile (the light brick) and **Floor = picked tile**. Leave **Seed** at 1. Click **Make dungeon**: a row of brick chambers appears, with gravity on.
-9. Click **Save**. The ground is kept in `twod_project.json`. The first chamber has a flat floor at height 2 and the bean will start at 3.5 across.
+5. **Get Kenney's pictures** (build 48 or newer; once, if you did not do it for another lesson). In your web browser open [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file; do the same with [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain). You need: from *Scribble Dungeons* (folder `Tilesheet`) `tilesheet.png` (the tile sheet); from *Scribble Platformer* (folder `PNG/Default`) `character_roundGreen.png` (the bean), `character_roundRed.png` (the red bean) and `tile_coin.png` (the coin).
+6. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to a folder, select its files (hold **Ctrl** and click each) and click **Open**; a small **Import** window lists them: click its **Import** button. Do this once for each folder. (Or drag the files from your file manager onto the editor window.) They land in your project's `assets/textures/` folder. Keep their names: the graph asks for them by name.
+7. Only now press **Ctrl+Shift+P**, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the tab reads the list of pictures once, gap G78.)
+8. In **Tile picture**, click the **Picture** box, pick `assets/textures/tilesheet.png`, leave **Tile size** at 64 and click **Add tile picture**.
+9. Scroll to **Dungeon**. Click the round button **Side-scroller** beside **View**. Leave everything else as it is (**Seed** 1, **Floor tile** 1, **Wall tile** 7). Click **Make dungeon**: a row of chambers made of brown plank walls appears, with gravity on.
+10. Scroll the 2D tab back to the top and click **Save**. The ground is kept in `twod_project.json`. The first chamber has a flat floor at height 2 and the bean will start at 3.5 across.
 
 ## Build the graph
 
-10. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
+11. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
 
 Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.
 
@@ -54,247 +55,247 @@ Add a node: press **Space** (or Tab, or right-click on empty canvas). A search b
 
 The first chain runs once, when the game starts: the background colour, three sprite sheets (each picture is a sheet of one cell: 1 column, 1 row) and the Kenney credit as a line of text at the bottom of the screen.
 
-11. **Add When the game starts** (section **When**).
-12. **Add 2D background colour** (section **2D**). Type: **Colour** `0.3 0.36 0.46`.
-13. **Add Load a sprite sheet (the bean)** (section **2D**). Type: **Name** `hero`; **Picture file** `assets/kenney/character_roundGreen.png`.
-14. **Add Load a sprite sheet (the coin)** (section **2D**). Type: **Name** `coin`; **Picture file** `assets/kenney/tile_coin.png`.
-15. **Add Load a sprite sheet (the red bean)** (section **2D**). Type: **Name** `bean`; **Picture file** `assets/kenney/character_roundRed.png`.
-16. **Add Show text on screen (the credit)** (section **Screen**). Type: **Name** `credit`; **Text** `Art: Kenney (kenney.nl), CC0`; **Top (pixels)** `680`.
+12. **Add When the game starts** (section **When**).
+13. **Add 2D background colour** (section **2D**). Type: **Colour** `0.3 0.36 0.46`.
+14. **Add Load a sprite sheet (the bean)** (section **2D**). Type: **Name** `hero`; **Picture file** `character_roundGreen.png`.
+15. **Add Load a sprite sheet (the coin)** (section **2D**). Type: **Name** `coin`; **Picture file** `tile_coin.png`.
+16. **Add Load a sprite sheet (the red bean)** (section **2D**). Type: **Name** `bean`; **Picture file** `character_roundRed.png`.
+17. **Add Show text on screen (the credit)** (section **Screen**). Type: **Name** `credit`; **Text** `Art: Kenney (kenney.nl), CC0`; **Top (pixels)** `680`.
 
 Now the wires for **the look**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-17. Drag from the white pin of **When the game starts** to the white pin of **2D background colour**.
-18. Drag from the white pin of **2D background colour** to the white pin of **Load a sprite sheet (the bean)**.
-19. Drag from the white pin of **Load a sprite sheet (the bean)** to the white pin of **Load a sprite sheet (the coin)**.
-20. Drag from the white pin of **Load a sprite sheet (the coin)** to the white pin of **Load a sprite sheet (the red bean)**.
-21. Drag from the white pin of **Load a sprite sheet (the red bean)** to the white pin of **Show text on screen (the credit)**.
+18. Drag from the white pin of **When the game starts** to the white pin of **2D background colour**.
+19. Drag from the white pin of **2D background colour** to the white pin of **Load a sprite sheet (the bean)**.
+20. Drag from the white pin of **Load a sprite sheet (the bean)** to the white pin of **Load a sprite sheet (the coin)**.
+21. Drag from the white pin of **Load a sprite sheet (the coin)** to the white pin of **Load a sprite sheet (the red bean)**.
+22. Drag from the white pin of **Load a sprite sheet (the red bean)** to the white pin of **Show text on screen (the credit)**.
 
 ### The hero and the red bean
 
-Still the start chain: a 2D body for the bean (a box that falls and slides along the brick), remembered under the name `hero`; its picture, remembered as `heroSprite`; the same for the red bean, but as a body that is *not solid*: it only senses touching.
+Still the start chain: a 2D body for the bean (a box that falls and slides along the walls), remembered under the name `hero`; its picture, remembered as `heroSprite`; the same for the red bean, but as a body that is *not solid*: it only senses touching.
 
-22. **Add Make a 2D body (the hero)** (section **2D**). Type: **Where** `3.5 2.5 0`; **Size** `0.7 1 0`.
-23. **Add Remember (the hero body)** (section **Remember**). Type: **Name** `hero`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
-24. **Add Place (where the hero starts)** (section **Values**). Type: **Across** `3.5`; **Up** `2.5`; **Along** `0`.
-25. **Add Show a sprite (the hero's picture)** (section **2D**). Type: **Size** `1.1 1.1 0`.
-26. **Add Remember (the hero's picture)** (section **Remember**). Type: **Name** `heroSprite`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
-27. **Add Make a 2D body (the red bean)** (section **2D**). Type: **Where** `13 2.5 0`; **Size** `0.7 1 0`; **Solid** `no`.
-28. **Add Remember (the red bean body)** (section **Remember**). Type: **Name** `bean`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
-29. **Add Place (where the red bean stands)** (section **Values**). Type: **Across** `13`; **Up** `2.5`; **Along** `0`.
-30. **Add Show a sprite (the red bean's picture)** (section **2D**). Type: **Size** `1.1 1.1 0`.
+23. **Add Make a 2D body (the hero)** (section **2D**). Type: **Where** `3.5 2.5 0`; **Size** `0.7 1 0`.
+24. **Add Remember (the hero body)** (section **Remember**). Type: **Name** `hero`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+25. **Add Place (where the hero starts)** (section **Values**). Type: **Across** `3.5`; **Up** `2.5`; **Along** `0`.
+26. **Add Show a sprite (the hero's picture)** (section **2D**). Type: **Size** `1.1 1.1 0`.
+27. **Add Remember (the hero's picture)** (section **Remember**). Type: **Name** `heroSprite`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+28. **Add Make a 2D body (the red bean)** (section **2D**). Type: **Where** `13 2.5 0`; **Size** `0.7 1 0`; **Solid** `no`.
+29. **Add Remember (the red bean body)** (section **Remember**). Type: **Name** `bean`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+30. **Add Place (where the red bean stands)** (section **Values**). Type: **Across** `13`; **Up** `2.5`; **Along** `0`.
+31. **Add Show a sprite (the red bean's picture)** (section **2D**). Type: **Size** `1.1 1.1 0`.
 
 Now the wires for **the hero and the red bean**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-31. Drag from the white pin of **Show text on screen (the credit)** to the white pin of **Make a 2D body (the hero)**.
-32. Drag from the white pin of **Make a 2D body (the hero)** to the white pin of **Remember (the hero body)**.
-33. Drag from the **Body** pin of **Make a 2D body (the hero)** to the **Value** pin of **Remember (the hero body)**.
-34. Drag from the white pin of **Remember (the hero body)** to the white pin of **Show a sprite (the hero's picture)**.
-35. Drag from the **Sheet** pin of **Load a sprite sheet (the bean)** to the **Sheet** pin of **Show a sprite (the hero's picture)**.
-36. Drag from the **Place** pin of **Place (where the hero starts)** to the **Where** pin of **Show a sprite (the hero's picture)**.
-37. Drag from the white pin of **Show a sprite (the hero's picture)** to the white pin of **Remember (the hero's picture)**.
-38. Drag from the **Sprite** pin of **Show a sprite (the hero's picture)** to the **Value** pin of **Remember (the hero's picture)**.
-39. Drag from the white pin of **Remember (the hero's picture)** to the white pin of **Make a 2D body (the red bean)**.
-40. Drag from the white pin of **Make a 2D body (the red bean)** to the white pin of **Remember (the red bean body)**.
-41. Drag from the **Body** pin of **Make a 2D body (the red bean)** to the **Value** pin of **Remember (the red bean body)**.
-42. Drag from the white pin of **Remember (the red bean body)** to the white pin of **Show a sprite (the red bean's picture)**.
-43. Drag from the **Sheet** pin of **Load a sprite sheet (the red bean)** to the **Sheet** pin of **Show a sprite (the red bean's picture)**.
-44. Drag from the **Place** pin of **Place (where the red bean stands)** to the **Where** pin of **Show a sprite (the red bean's picture)**.
+32. Drag from the white pin of **Show text on screen (the credit)** to the white pin of **Make a 2D body (the hero)**.
+33. Drag from the white pin of **Make a 2D body (the hero)** to the white pin of **Remember (the hero body)**.
+34. Drag from the **Body** pin of **Make a 2D body (the hero)** to the **Value** pin of **Remember (the hero body)**.
+35. Drag from the white pin of **Remember (the hero body)** to the white pin of **Show a sprite (the hero's picture)**.
+36. Drag from the **Sheet** pin of **Load a sprite sheet (the bean)** to the **Sheet** pin of **Show a sprite (the hero's picture)**.
+37. Drag from the **Place** pin of **Place (where the hero starts)** to the **Where** pin of **Show a sprite (the hero's picture)**.
+38. Drag from the white pin of **Show a sprite (the hero's picture)** to the white pin of **Remember (the hero's picture)**.
+39. Drag from the **Sprite** pin of **Show a sprite (the hero's picture)** to the **Value** pin of **Remember (the hero's picture)**.
+40. Drag from the white pin of **Remember (the hero's picture)** to the white pin of **Make a 2D body (the red bean)**.
+41. Drag from the white pin of **Make a 2D body (the red bean)** to the white pin of **Remember (the red bean body)**.
+42. Drag from the **Body** pin of **Make a 2D body (the red bean)** to the **Value** pin of **Remember (the red bean body)**.
+43. Drag from the white pin of **Remember (the red bean body)** to the white pin of **Show a sprite (the red bean's picture)**.
+44. Drag from the **Sheet** pin of **Load a sprite sheet (the red bean)** to the **Sheet** pin of **Show a sprite (the red bean's picture)**.
+45. Drag from the **Place** pin of **Place (where the red bean stands)** to the **Where** pin of **Show a sprite (the red bean's picture)**.
 
 ### The coins
 
 Still the start chain: a list of five coin places, and two empty lists for the coins' bodies and pictures. **For each** coin place: make a body that is not solid, make its picture, and keep both numbers in their lists.
 
-45. **Add A new empty list (the coin places)** (section **Lists**).
-46. **Add Place (coin 1)** (section **Values**). Type: **Across** `5.5`; **Up** `2.5`; **Along** `0`.
-47. **Add Add to a list (coin 1)** (section **Lists**).
-48. **Add Place (coin 2)** (section **Values**). Type: **Across** `7`; **Up** `2.5`; **Along** `0`.
-49. **Add Add to a list (coin 2)** (section **Lists**).
-50. **Add Place (coin 3)** (section **Values**). Type: **Across** `8.5`; **Up** `2.5`; **Along** `0`.
-51. **Add Add to a list (coin 3)** (section **Lists**).
-52. **Add Place (coin 4)** (section **Values**). Type: **Across** `10`; **Up** `2.5`; **Along** `0`.
-53. **Add Add to a list (coin 4)** (section **Lists**).
-54. **Add Place (coin 5)** (section **Values**). Type: **Across** `11.5`; **Up** `2.5`; **Along** `0`.
-55. **Add Add to a list (coin 5)** (section **Lists**).
-56. **Add Remember (the coin places)** (section **Remember**). Type: **Name** `places`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
-57. **Add A new empty list (the coin bodies)** (section **Lists**).
-58. **Add Remember (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
-59. **Add A new empty list (the coin pictures)** (section **Lists**).
-60. **Add Remember (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
-61. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
-62. **Add For each (every coin place)** (section **Then**).
-63. **Add Make a 2D body (a coin body)** (section **2D**). Type: **Size** `0.5 0.5 0`; **Solid** `no`.
-64. **Add Remembered (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`.
-65. **Add Add to a list (keep the body)** (section **Lists**).
-66. **Add Show a sprite (a coin picture)** (section **2D**). Type: **Size** `0.6 0.6 0`.
-67. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
-68. **Add Add to a list (keep the picture)** (section **Lists**).
+46. **Add A new empty list (the coin places)** (section **Lists**).
+47. **Add Place (coin 1)** (section **Values**). Type: **Across** `5.5`; **Up** `2.5`; **Along** `0`.
+48. **Add Add to a list (coin 1)** (section **Lists**).
+49. **Add Place (coin 2)** (section **Values**). Type: **Across** `7`; **Up** `2.5`; **Along** `0`.
+50. **Add Add to a list (coin 2)** (section **Lists**).
+51. **Add Place (coin 3)** (section **Values**). Type: **Across** `8.5`; **Up** `2.5`; **Along** `0`.
+52. **Add Add to a list (coin 3)** (section **Lists**).
+53. **Add Place (coin 4)** (section **Values**). Type: **Across** `10`; **Up** `2.5`; **Along** `0`.
+54. **Add Add to a list (coin 4)** (section **Lists**).
+55. **Add Place (coin 5)** (section **Values**). Type: **Across** `11.5`; **Up** `2.5`; **Along** `0`.
+56. **Add Add to a list (coin 5)** (section **Lists**).
+57. **Add Remember (the coin places)** (section **Remember**). Type: **Name** `places`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+58. **Add A new empty list (the coin bodies)** (section **Lists**).
+59. **Add Remember (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+60. **Add A new empty list (the coin pictures)** (section **Lists**).
+61. **Add Remember (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+62. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
+63. **Add For each (every coin place)** (section **Then**).
+64. **Add Make a 2D body (a coin body)** (section **2D**). Type: **Size** `0.5 0.5 0`; **Solid** `no`.
+65. **Add Remembered (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`.
+66. **Add Add to a list (keep the body)** (section **Lists**).
+67. **Add Show a sprite (a coin picture)** (section **2D**). Type: **Size** `0.6 0.6 0`.
+68. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
+69. **Add Add to a list (keep the picture)** (section **Lists**).
 
 Now the wires for **the coins**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-69. Drag from the **List** pin of **A new empty list (the coin places)** to the **List** pin of **Add to a list (coin 1)**.
-70. Drag from the **Place** pin of **Place (coin 1)** to the **Item** pin of **Add to a list (coin 1)**.
-71. Drag from the white pin of **Show a sprite (the red bean's picture)** to the white pin of **Add to a list (coin 1)**.
-72. Drag from the **List** pin of **Add to a list (coin 1)** to the **List** pin of **Add to a list (coin 2)**.
-73. Drag from the **Place** pin of **Place (coin 2)** to the **Item** pin of **Add to a list (coin 2)**.
-74. Drag from the white pin of **Add to a list (coin 1)** to the white pin of **Add to a list (coin 2)**.
-75. Drag from the **List** pin of **Add to a list (coin 2)** to the **List** pin of **Add to a list (coin 3)**.
-76. Drag from the **Place** pin of **Place (coin 3)** to the **Item** pin of **Add to a list (coin 3)**.
-77. Drag from the white pin of **Add to a list (coin 2)** to the white pin of **Add to a list (coin 3)**.
-78. Drag from the **List** pin of **Add to a list (coin 3)** to the **List** pin of **Add to a list (coin 4)**.
-79. Drag from the **Place** pin of **Place (coin 4)** to the **Item** pin of **Add to a list (coin 4)**.
-80. Drag from the white pin of **Add to a list (coin 3)** to the white pin of **Add to a list (coin 4)**.
-81. Drag from the **List** pin of **Add to a list (coin 4)** to the **List** pin of **Add to a list (coin 5)**.
-82. Drag from the **Place** pin of **Place (coin 5)** to the **Item** pin of **Add to a list (coin 5)**.
-83. Drag from the white pin of **Add to a list (coin 4)** to the white pin of **Add to a list (coin 5)**.
-84. Drag from the white pin of **Add to a list (coin 5)** to the white pin of **Remember (the coin places)**.
-85. Drag from the **List** pin of **Add to a list (coin 5)** to the **Value** pin of **Remember (the coin places)**.
-86. Drag from the white pin of **Remember (the coin places)** to the white pin of **Remember (the coin bodies)**.
-87. Drag from the **List** pin of **A new empty list (the coin bodies)** to the **Value** pin of **Remember (the coin bodies)**.
-88. Drag from the white pin of **Remember (the coin bodies)** to the white pin of **Remember (the coin pictures)**.
-89. Drag from the **List** pin of **A new empty list (the coin pictures)** to the **Value** pin of **Remember (the coin pictures)**.
-90. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **For each (every coin place)**.
-91. Drag from the white pin of **Remember (the coin pictures)** to the white pin of **For each (every coin place)**.
-92. Drag from the white **Each** pin of **For each (every coin place)** to the white pin of **Make a 2D body (a coin body)**.
-93. Drag from the **Item** pin of **For each (every coin place)** to the **Where** pin of **Make a 2D body (a coin body)**.
-94. Drag from the **Value** pin of **Remembered (the coin bodies)** to the **List** pin of **Add to a list (keep the body)**.
-95. Drag from the **Body** pin of **Make a 2D body (a coin body)** to the **Item** pin of **Add to a list (keep the body)**.
-96. Drag from the white pin of **Make a 2D body (a coin body)** to the white pin of **Add to a list (keep the body)**.
-97. Drag from the **Sheet** pin of **Load a sprite sheet (the coin)** to the **Sheet** pin of **Show a sprite (a coin picture)**.
-98. Drag from the **Item** pin of **For each (every coin place)** to the **Where** pin of **Show a sprite (a coin picture)**.
-99. Drag from the white pin of **Add to a list (keep the body)** to the white pin of **Show a sprite (a coin picture)**.
-100. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Add to a list (keep the picture)**.
-101. Drag from the **Sprite** pin of **Show a sprite (a coin picture)** to the **Item** pin of **Add to a list (keep the picture)**.
-102. Drag from the white pin of **Show a sprite (a coin picture)** to the white pin of **Add to a list (keep the picture)**.
+70. Drag from the **List** pin of **A new empty list (the coin places)** to the **List** pin of **Add to a list (coin 1)**.
+71. Drag from the **Place** pin of **Place (coin 1)** to the **Item** pin of **Add to a list (coin 1)**.
+72. Drag from the white pin of **Show a sprite (the red bean's picture)** to the white pin of **Add to a list (coin 1)**.
+73. Drag from the **List** pin of **Add to a list (coin 1)** to the **List** pin of **Add to a list (coin 2)**.
+74. Drag from the **Place** pin of **Place (coin 2)** to the **Item** pin of **Add to a list (coin 2)**.
+75. Drag from the white pin of **Add to a list (coin 1)** to the white pin of **Add to a list (coin 2)**.
+76. Drag from the **List** pin of **Add to a list (coin 2)** to the **List** pin of **Add to a list (coin 3)**.
+77. Drag from the **Place** pin of **Place (coin 3)** to the **Item** pin of **Add to a list (coin 3)**.
+78. Drag from the white pin of **Add to a list (coin 2)** to the white pin of **Add to a list (coin 3)**.
+79. Drag from the **List** pin of **Add to a list (coin 3)** to the **List** pin of **Add to a list (coin 4)**.
+80. Drag from the **Place** pin of **Place (coin 4)** to the **Item** pin of **Add to a list (coin 4)**.
+81. Drag from the white pin of **Add to a list (coin 3)** to the white pin of **Add to a list (coin 4)**.
+82. Drag from the **List** pin of **Add to a list (coin 4)** to the **List** pin of **Add to a list (coin 5)**.
+83. Drag from the **Place** pin of **Place (coin 5)** to the **Item** pin of **Add to a list (coin 5)**.
+84. Drag from the white pin of **Add to a list (coin 4)** to the white pin of **Add to a list (coin 5)**.
+85. Drag from the white pin of **Add to a list (coin 5)** to the white pin of **Remember (the coin places)**.
+86. Drag from the **List** pin of **Add to a list (coin 5)** to the **Value** pin of **Remember (the coin places)**.
+87. Drag from the white pin of **Remember (the coin places)** to the white pin of **Remember (the coin bodies)**.
+88. Drag from the **List** pin of **A new empty list (the coin bodies)** to the **Value** pin of **Remember (the coin bodies)**.
+89. Drag from the white pin of **Remember (the coin bodies)** to the white pin of **Remember (the coin pictures)**.
+90. Drag from the **List** pin of **A new empty list (the coin pictures)** to the **Value** pin of **Remember (the coin pictures)**.
+91. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **For each (every coin place)**.
+92. Drag from the white pin of **Remember (the coin pictures)** to the white pin of **For each (every coin place)**.
+93. Drag from the white **Each** pin of **For each (every coin place)** to the white pin of **Make a 2D body (a coin body)**.
+94. Drag from the **Item** pin of **For each (every coin place)** to the **Where** pin of **Make a 2D body (a coin body)**.
+95. Drag from the **Value** pin of **Remembered (the coin bodies)** to the **List** pin of **Add to a list (keep the body)**.
+96. Drag from the **Body** pin of **Make a 2D body (a coin body)** to the **Item** pin of **Add to a list (keep the body)**.
+97. Drag from the white pin of **Make a 2D body (a coin body)** to the white pin of **Add to a list (keep the body)**.
+98. Drag from the **Sheet** pin of **Load a sprite sheet (the coin)** to the **Sheet** pin of **Show a sprite (a coin picture)**.
+99. Drag from the **Item** pin of **For each (every coin place)** to the **Where** pin of **Show a sprite (a coin picture)**.
+100. Drag from the white pin of **Add to a list (keep the body)** to the white pin of **Show a sprite (a coin picture)**.
+101. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Add to a list (keep the picture)**.
+102. Drag from the **Sprite** pin of **Show a sprite (a coin picture)** to the **Item** pin of **Add to a list (keep the picture)**.
+103. Drag from the white pin of **Show a sprite (a coin picture)** to the white pin of **Add to a list (keep the picture)**.
 
 ### Running and jumping
 
 The every-frame chain begins. **Run with a body** gives the bean the sideways speed the **move** controls ask for (A and D, the arrows or the stick), times 5. If **jump** (the space bar) was just pressed, **Jump with a body** throws the bean up, but only when it stands on the ground.
 
-103. **Add Every frame** (section **When**).
-104. **Add Remembered (the hero body)** (section **Remember**). Type: **Name** `hero`.
-105. **Add Stick or arrows of an action** (section **Keys**). Type: **Action** `move`.
-106. **Add Across of a place** (section **Values**).
-107. **Add Times (metres a second)** (section **Values**). Type: **B** `5`.
-108. **Add Run with a body** (section **2D**).
-109. **Add Action was just pressed** (section **Keys**). Type: **Action** `jump`.
-110. **Add If (jump pressed?)** (section **Then**).
-111. **Add Jump with a body** (section **2D**). Type: **Speed** `9`.
+104. **Add Every frame** (section **When**).
+105. **Add Remembered (the hero body)** (section **Remember**). Type: **Name** `hero`.
+106. **Add Stick or arrows of an action** (section **Keys**). Type: **Action** `move`.
+107. **Add Across of a place** (section **Values**).
+108. **Add Times (metres a second)** (section **Values**). Type: **B** `5`.
+109. **Add Run with a body** (section **2D**).
+110. **Add Action was just pressed** (section **Keys**). Type: **Action** `jump`.
+111. **Add If (jump pressed?)** (section **Then**).
+112. **Add Jump with a body** (section **2D**). Type: **Speed** `9`.
 
 Now the wires for **running and jumping**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-112. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Place** pin of **Across of a place**.
-113. Drag from the **Across** pin of **Across of a place** to the **A** pin of **Times (metres a second)**.
-114. Drag from the white pin of **Every frame** to the white pin of **Run with a body**.
-115. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Run with a body**.
-116. Drag from the **Result** pin of **Times (metres a second)** to the **Across** pin of **Run with a body**.
-117. Drag from the white pin of **Run with a body** to the white pin of **If (jump pressed?)**.
-118. Drag from the **Pressed** pin of **Action was just pressed** to the **Is it so?** pin of **If (jump pressed?)**.
-119. Drag from the white **Yes** pin of **If (jump pressed?)** to the white pin of **Jump with a body**.
-120. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Jump with a body**.
+113. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Place** pin of **Across of a place**.
+114. Drag from the **Across** pin of **Across of a place** to the **A** pin of **Times (metres a second)**.
+115. Drag from the white pin of **Every frame** to the white pin of **Run with a body**.
+116. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Run with a body**.
+117. Drag from the **Result** pin of **Times (metres a second)** to the **Across** pin of **Run with a body**.
+118. Drag from the white pin of **Run with a body** to the white pin of **If (jump pressed?)**.
+119. Drag from the **Pressed** pin of **Action was just pressed** to the **Is it so?** pin of **If (jump pressed?)**.
+120. Drag from the white **Yes** pin of **If (jump pressed?)** to the white pin of **Jump with a body**.
+121. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Jump with a body**.
 
 ### The picture, the camera and the coin line
 
 Still every frame: the bean's picture is put where its body is (a picture does not follow a body by itself), the camera looks at the bean, and the line `Coins: n` is shown.
 
-121. **Add Where is the body (the hero)** (section **2D**).
-122. **Add Remembered (the hero's picture)** (section **Remember**). Type: **Name** `heroSprite`.
-123. **Add Move a sprite (the hero's picture)** (section **2D**).
-124. **Add 2D camera looks at** (section **2D**). Type: **Height** `10`.
-125. **Add Remembered (coins so far)** (section **Remember**). Type: **Name** `got`; **Else** `0`.
-126. **Add Join words (the coin line)** (section **Values**). Type: **A** `Coins: `.
-127. **Add Show text on screen (coins so far)** (section **Screen**). Type: **Name** `coins`.
+122. **Add Where is the body (the hero)** (section **2D**).
+123. **Add Remembered (the hero's picture)** (section **Remember**). Type: **Name** `heroSprite`.
+124. **Add Move a sprite (the hero's picture)** (section **2D**).
+125. **Add 2D camera looks at** (section **2D**). Type: **Height** `10`.
+126. **Add Remembered (coins so far)** (section **Remember**). Type: **Name** `got`; **Else** `0`.
+127. **Add Join words (the coin line)** (section **Values**). Type: **A** `Coins: `.
+128. **Add Show text on screen (coins so far)** (section **Screen**). Type: **Name** `coins`.
 
 Now the wires for **the picture, the camera and the coin line**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-128. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Where is the body (the hero)**.
-129. Drag from the white **No** pin of **If (jump pressed?)** to the white pin of **Move a sprite (the hero's picture)**.
-130. Drag from the white pin of **Jump with a body** to the white pin of **Move a sprite (the hero's picture)**.
-131. Drag from the **Value** pin of **Remembered (the hero's picture)** to the **Sprite** pin of **Move a sprite (the hero's picture)**.
-132. Drag from the **Where** pin of **Where is the body (the hero)** to the **Where** pin of **Move a sprite (the hero's picture)**.
-133. Drag from the white pin of **Move a sprite (the hero's picture)** to the white pin of **2D camera looks at**.
-134. Drag from the **Where** pin of **Where is the body (the hero)** to the **At** pin of **2D camera looks at**.
-135. Drag from the **Value** pin of **Remembered (coins so far)** to the **B** pin of **Join words (the coin line)**.
-136. Drag from the white pin of **2D camera looks at** to the white pin of **Show text on screen (coins so far)**.
-137. Drag from the **Words** pin of **Join words (the coin line)** to the **Text** pin of **Show text on screen (coins so far)**.
+129. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Where is the body (the hero)**.
+130. Drag from the white **No** pin of **If (jump pressed?)** to the white pin of **Move a sprite (the hero's picture)**.
+131. Drag from the white pin of **Jump with a body** to the white pin of **Move a sprite (the hero's picture)**.
+132. Drag from the **Value** pin of **Remembered (the hero's picture)** to the **Sprite** pin of **Move a sprite (the hero's picture)**.
+133. Drag from the **Where** pin of **Where is the body (the hero)** to the **Where** pin of **Move a sprite (the hero's picture)**.
+134. Drag from the white pin of **Move a sprite (the hero's picture)** to the white pin of **2D camera looks at**.
+135. Drag from the **Where** pin of **Where is the body (the hero)** to the **At** pin of **2D camera looks at**.
+136. Drag from the **Value** pin of **Remembered (coins so far)** to the **B** pin of **Join words (the coin line)**.
+137. Drag from the white pin of **2D camera looks at** to the white pin of **Show text on screen (coins so far)**.
+138. Drag from the **Words** pin of **Join words (the coin line)** to the **Text** pin of **Show text on screen (coins so far)**.
 
 ### Touching
 
 Still every frame, **Do it again** five times, once per coin. If the bean touches the coin and the coin is not taken yet: mark it taken, park the coin's body far away, take its picture away, add one to the coins so far.
 
-138. **Add Do it again (once per coin)** (section **Then**). Type: **Times** `5`.
-139. **Add Remembered (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`.
-140. **Add Item of a list (this coin's body)** (section **Lists**).
-141. **Add Two bodies touch (hero and this coin)** (section **2D**).
-142. **Add Join words (this coin's name)** (section **Values**). Type: **A** `c`.
-143. **Add Remembered (is it taken?)** (section **Remember**). Type: **Else** `0`.
-144. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
-145. **Add Both (touching and not taken)** (section **Values**).
-146. **Add If (pick it up?)** (section **Then**).
-147. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
-148. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
-149. **Add Item of a list (this coin's picture)** (section **Lists**).
-150. **Add Place (far away)** (section **Values**). Type: **Across** `-100`; **Up** `-100`; **Along** `0`.
-151. **Add Put a body at (park the coin body)** (section **2D**).
-152. **Add Remove a 2D thing (the coin picture)** (section **2D**).
-153. **Add Add (one more)** (section **Values**). Type: **B** `1`.
-154. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+139. **Add Do it again (once per coin)** (section **Then**). Type: **Times** `5`.
+140. **Add Remembered (the coin bodies)** (section **Remember**). Type: **Name** `coinBodies`.
+141. **Add Item of a list (this coin's body)** (section **Lists**).
+142. **Add Two bodies touch (hero and this coin)** (section **2D**).
+143. **Add Join words (this coin's name)** (section **Values**). Type: **A** `c`.
+144. **Add Remembered (is it taken?)** (section **Remember**). Type: **Else** `0`.
+145. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
+146. **Add Both (touching and not taken)** (section **Values**).
+147. **Add If (pick it up?)** (section **Then**).
+148. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+149. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
+150. **Add Item of a list (this coin's picture)** (section **Lists**).
+151. **Add Place (far away)** (section **Values**). Type: **Across** `-100`; **Up** `-100`; **Along** `0`.
+152. **Add Put a body at (park the coin body)** (section **2D**).
+153. **Add Remove a 2D thing (the coin picture)** (section **2D**).
+154. **Add Add (one more)** (section **Values**). Type: **B** `1`.
+155. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
 
 Now the wires for **touching**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-155. Drag from the white pin of **Show text on screen (coins so far)** to the white pin of **Do it again (once per coin)**.
-156. Drag from the **Value** pin of **Remembered (the coin bodies)** to the **List** pin of **Item of a list (this coin's body)**.
-157. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's body)**.
-158. Drag from the **Value** pin of **Remembered (the hero body)** to the **First body** pin of **Two bodies touch (hero and this coin)**.
-159. Drag from the **Item** pin of **Item of a list (this coin's body)** to the **Second body** pin of **Two bodies touch (hero and this coin)**.
-160. Drag from the **Count** pin of **Do it again (once per coin)** to the **B** pin of **Join words (this coin's name)**.
-161. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remembered (is it taken?)**.
-162. Drag from the **Value** pin of **Remembered (is it taken?)** to the **A** pin of **Is the same (not taken yet)**.
-163. Drag from the **Touching** pin of **Two bodies touch (hero and this coin)** to the **A** pin of **Both (touching and not taken)**.
-164. Drag from the **Same?** pin of **Is the same (not taken yet)** to the **B** pin of **Both (touching and not taken)**.
-165. Drag from the white **Each** pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
-166. Drag from the **Both?** pin of **Both (touching and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
-167. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
-168. Drag from the white **Yes** pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
-169. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Item of a list (this coin's picture)**.
-170. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's picture)**.
-171. Drag from the **Item** pin of **Item of a list (this coin's body)** to the **Body** pin of **Put a body at (park the coin body)**.
-172. Drag from the **Place** pin of **Place (far away)** to the **Where** pin of **Put a body at (park the coin body)**.
-173. Drag from the white pin of **Remember (mark it taken)** to the white pin of **Put a body at (park the coin body)**.
-174. Drag from the **Item** pin of **Item of a list (this coin's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the coin picture)**.
-175. Drag from the white pin of **Put a body at (park the coin body)** to the white pin of **Remove a 2D thing (the coin picture)**.
-176. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Add (one more)**.
-177. Drag from the white pin of **Remove a 2D thing (the coin picture)** to the white pin of **Remember (count it)**.
-178. Drag from the **Sum** pin of **Add (one more)** to the **Value** pin of **Remember (count it)**.
+156. Drag from the white pin of **Show text on screen (coins so far)** to the white pin of **Do it again (once per coin)**.
+157. Drag from the **Value** pin of **Remembered (the coin bodies)** to the **List** pin of **Item of a list (this coin's body)**.
+158. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's body)**.
+159. Drag from the **Value** pin of **Remembered (the hero body)** to the **First body** pin of **Two bodies touch (hero and this coin)**.
+160. Drag from the **Item** pin of **Item of a list (this coin's body)** to the **Second body** pin of **Two bodies touch (hero and this coin)**.
+161. Drag from the **Count** pin of **Do it again (once per coin)** to the **B** pin of **Join words (this coin's name)**.
+162. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remembered (is it taken?)**.
+163. Drag from the **Value** pin of **Remembered (is it taken?)** to the **A** pin of **Is the same (not taken yet)**.
+164. Drag from the **Touching** pin of **Two bodies touch (hero and this coin)** to the **A** pin of **Both (touching and not taken)**.
+165. Drag from the **Same?** pin of **Is the same (not taken yet)** to the **B** pin of **Both (touching and not taken)**.
+166. Drag from the white **Each** pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
+167. Drag from the **Both?** pin of **Both (touching and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
+168. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
+169. Drag from the white **Yes** pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
+170. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Item of a list (this coin's picture)**.
+171. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's picture)**.
+172. Drag from the **Item** pin of **Item of a list (this coin's body)** to the **Body** pin of **Put a body at (park the coin body)**.
+173. Drag from the **Place** pin of **Place (far away)** to the **Where** pin of **Put a body at (park the coin body)**.
+174. Drag from the white pin of **Remember (mark it taken)** to the white pin of **Put a body at (park the coin body)**.
+175. Drag from the **Item** pin of **Item of a list (this coin's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the coin picture)**.
+176. Drag from the white pin of **Put a body at (park the coin body)** to the white pin of **Remove a 2D thing (the coin picture)**.
+177. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Add (one more)**.
+178. Drag from the white pin of **Remove a 2D thing (the coin picture)** to the white pin of **Remember (count it)**.
+179. Drag from the **Sum** pin of **Add (one more)** to the **Value** pin of **Remember (count it)**.
 
 ### The red bean
 
 Last: if the bean touches the red bean, **Put a body at** sends it back to the start.
 
-179. **Add Remembered (the red bean body)** (section **Remember**). Type: **Name** `bean`.
-180. **Add Two bodies touch (hero and red bean)** (section **2D**).
-181. **Add If (touching the red bean?)** (section **Then**).
-182. **Add Place (back to the start)** (section **Values**). Type: **Across** `3.5`; **Up** `2.5`; **Along** `0`.
-183. **Add Put a body at (the hero)** (section **2D**).
+180. **Add Remembered (the red bean body)** (section **Remember**). Type: **Name** `bean`.
+181. **Add Two bodies touch (hero and red bean)** (section **2D**).
+182. **Add If (touching the red bean?)** (section **Then**).
+183. **Add Place (back to the start)** (section **Values**). Type: **Across** `3.5`; **Up** `2.5`; **Along** `0`.
+184. **Add Put a body at (the hero)** (section **2D**).
 
 Now the wires for **the red bean**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-184. Drag from the **Value** pin of **Remembered (the hero body)** to the **First body** pin of **Two bodies touch (hero and red bean)**.
-185. Drag from the **Value** pin of **Remembered (the red bean body)** to the **Second body** pin of **Two bodies touch (hero and red bean)**.
-186. Drag from the white **Done** pin of **Do it again (once per coin)** to the white pin of **If (touching the red bean?)**.
-187. Drag from the **Touching** pin of **Two bodies touch (hero and red bean)** to the **Is it so?** pin of **If (touching the red bean?)**.
-188. Drag from the white **Yes** pin of **If (touching the red bean?)** to the white pin of **Put a body at (the hero)**.
-189. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Put a body at (the hero)**.
-190. Drag from the **Place** pin of **Place (back to the start)** to the **Where** pin of **Put a body at (the hero)**.
+185. Drag from the **Value** pin of **Remembered (the hero body)** to the **First body** pin of **Two bodies touch (hero and red bean)**.
+186. Drag from the **Value** pin of **Remembered (the red bean body)** to the **Second body** pin of **Two bodies touch (hero and red bean)**.
+187. Drag from the white **Done** pin of **Do it again (once per coin)** to the white pin of **If (touching the red bean?)**.
+188. Drag from the **Touching** pin of **Two bodies touch (hero and red bean)** to the **Is it so?** pin of **If (touching the red bean?)**.
+189. Drag from the white **Yes** pin of **If (touching the red bean?)** to the white pin of **Put a body at (the hero)**.
+190. Drag from the **Value** pin of **Remembered (the hero body)** to the **Body** pin of **Put a body at (the hero)**.
+191. Drag from the **Place** pin of **Place (back to the start)** to the **Where** pin of **Put a body at (the hero)**.
 
-191. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-192. Press **Play** (**F5**). The brick chamber appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.
+192. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
+193. Press **Play** (**F5**). The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project
 
 `tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with an input tape (**D** held from frame 30 to 128, **Space** at frame 135) and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:
 
-![frame 40: a brick floor on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left](lessons-media/lesson-n3-side-1.jpg)
-*frame 40: a brick floor on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left*
+![frame 40: a floor of brown plank blocks on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left](lessons-media/lesson-n3-side-1.jpg)
+*frame 40: a floor of brown plank blocks on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left*
 
 ![frame 100 (D held since frame 30): the camera has followed the bean along the floor; `Coins: 3`, two coin discs still ahead, the red bean beyond them](lessons-media/lesson-n3-side-2.jpg)
 *frame 100 (D held since frame 30): the camera has followed the bean along the floor; `Coins: 3`, two coin discs still ahead, the red bean beyond them*
@@ -353,9 +354,9 @@ local function recall(who, name, otherwise) local m = remembered[who or 0] if m 
 local function remember(who, name, value) local m = remembered[who or 0] or {} remembered[who or 0] = m m[name] = value end
 local function start1() -- When the game starts
   node.twodBackground(Vec(0.3, 0.36, 0.46)) -- 2D background colour
-  local n3 = node.twodAtlas("hero", "assets/kenney/character_roundGreen.png", 1, 1, false) -- Load a sprite sheet
-  local n4 = node.twodAtlas("coin", "assets/kenney/tile_coin.png", 1, 1, false) -- Load a sprite sheet
-  local n5 = node.twodAtlas("bean", "assets/kenney/character_roundRed.png", 1, 1, false) -- Load a sprite sheet
+  local n3 = node.twodAtlas("hero", "character_roundGreen.png", 1, 1, false) -- Load a sprite sheet
+  local n4 = node.twodAtlas("coin", "tile_coin.png", 1, 1, false) -- Load a sprite sheet
+  local n5 = node.twodAtlas("bean", "character_roundRed.png", 1, 1, false) -- Load a sprite sheet
   node.hudText("credit", "Art: Kenney (kenney.nl), CC0", 20, 680) -- Show text on screen
   local n7 = node.twodBody(Vec(3.5, 2.5, 0), Vec(0.7, 1, 0), true, false, 1) -- Make a 2D body
   remember(me, "hero", n7) -- Remember

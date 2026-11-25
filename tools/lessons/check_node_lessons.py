@@ -21,14 +21,39 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser()
 ap.add_argument("--build", default="build-lessons")
+ap.add_argument("--bin", default=None, help="the game to run (default BUILD/bin): a build of batch 48 or newer, never the shared builds folder itself")
 ap.add_argument("--out", default=None)
 ap.add_argument("--keep", action="store_true")
 ap.add_argument("--only", default=None, help="a comma list of the graphs to run (walk, dungeon, side, iso); default all")
 a = ap.parse_args()
 build = ROOT / a.build
+game_bin = a.bin or str(build / "bin")
+if "/kk-engine-builds/" in os.path.realpath(game_bin) + "/" and "/kk-engine-builds/tmp/" not in os.path.realpath(game_bin) + "/":
+    sys.exit("refusing to run from the shared builds folder: the game writes into it. Copy the build to a throwaway folder first.")
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-nodelesson."))
 out = pathlib.Path(a.out) if a.out else tmp / "pictures"
 out.mkdir(parents=True, exist_ok=True)
+def dungeon_with_art(project, view):
+    """Puts into the project what the reader's Import and Make dungeon put there: the 2D kits' copies of Kenney's pictures (the download's
+    names) in assets/textures/, and twod_project.json (the Dungeons sheet, floor tile 1, wall tile 7, seed 1). Returns its path."""
+    art = project / "assets" / "textures"
+    art.mkdir(parents=True)
+    for kit in ("2d_side", "2d_dungeon"):
+        for png in (ROOT / "kits" / kit / "scripts" / "kenney").glob("*.png"):
+            shutil.copy(png, art / png.name)
+    shutil.copy(ROOT / "kits" / "2d_dungeon" / "assets" / "kenney" / "tilesheet.png", art / "tilesheet.png")
+    fx = tmp / f"fixture-{view}"
+    (fx / "assets" / "textures").mkdir(parents=True)
+    shutil.copy(art / "tilesheet.png", fx / "assets" / "textures" / "tilesheet.png")
+    r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=TwoDFixtures.*"],
+                       env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW=view, KKE_FIXTURE_IMAGE="assets/textures/tilesheet.png",
+                                KKE_FIXTURE_FLOOR="1", KKE_FIXTURE_WALL="7"), capture_output=True, text=True)
+    if not (fx / "twod_project.json").exists():
+        sys.exit(f"the TwoDFixtures test did not write the {view} dungeon:\n" + r.stdout[-1500:])
+    shutil.copy(fx / "twod_project.json", project / "twod_project.json")
+    return fx / "twod_project.json"
+
+
 try:
     written = tmp / "written"
     written.mkdir()
@@ -120,47 +145,21 @@ try:
         project = tmp / f"project-{name}"
         shutil.copytree(ROOT / "kits" / "blank", project)
         (project / "graphs").mkdir()
-        if name == "iso":  # the isometric dungeon the 2D panel makes (seed 1) and Kenney's Dungeons art
-            art = project / "assets" / "kenney"
-            art.mkdir(parents=True)
-            for png in (ROOT / "kits" / "2d_dungeon" / "scripts" / "kenney").glob("*.png"):
-                shutil.copy(png, art / png.name)
-            shutil.copy(ROOT / "kits" / "2d_dungeon" / "assets" / "kenney" / "tilesheet.png", art / "tilesheet.png")
-            fx = tmp / "fixture-iso"
-            (fx / "assets" / "kenney").mkdir(parents=True)
-            shutil.copy(art / "tilesheet.png", fx / "assets" / "kenney" / "tilesheet.png")
-            r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=TwoDFixtures.*"],
-                               env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW="isometric", KKE_FIXTURE_IMAGE="assets/kenney/tilesheet.png",
-                                        KKE_FIXTURE_FLOOR="1", KKE_FIXTURE_WALL="7"), capture_output=True, text=True)
-            if not (fx / "twod_project.json").exists():
-                sys.exit("the TwoDFixtures test did not write the isometric dungeon:\n" + r.stdout[-1500:])
-            shutil.copy(fx / "twod_project.json", project / "twod_project.json")
-            keys, arrivals, eframe = iso_route(fx / "twod_project.json")
+        if name == "iso":  # the isometric dungeon the 2D panel makes (seed 1) and Kenney's art, imported (assets/textures/)
+            fx = dungeon_with_art(project, "isometric")
+            keys, arrivals, eframe = iso_route(fx)
             shoot = arrivals[0] + 4        # J just after the first coin: an arrow flies along the way the bean faces
             keys += hold(13, ord("j"), shoot, shoot + 2)
             shots = [("early", 40), ("first", arrivals[0] + 2), ("arrow", shoot + 14), ("mid", arrivals[2] + 6), ("won", eframe + 40)]
             frames = eframe + 50
             print(f"iso route: {len(keys) // 2} key holds, five coins by frame {arrivals[4]}, E at frame {eframe}", flush=True)
-        if name == "side":  # the ground the 2D panel makes (Side-scroller dungeon, seed 1) and Kenney's Platformer art
-            art = project / "assets" / "kenney"
-            art.mkdir(parents=True)
-            for png in (ROOT / "kits" / "2d_side" / "scripts" / "kenney").glob("*.png"):
-                shutil.copy(png, art / png.name)
-            shutil.copy(ROOT / "kits" / "2d_side" / "assets" / "kenney" / "tiles.png", art / "tiles.png")
-            fx = tmp / "fixture"
-            (fx / "assets" / "kenney").mkdir(parents=True)
-            shutil.copy(art / "tiles.png", fx / "assets" / "kenney" / "tiles.png")
-            r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=TwoDFixtures.*"],
-                               env=dict(os.environ, KKE_WRITE_FIXTURE_DIR=str(fx), KKE_FIXTURE_VIEW="side-scroller", KKE_FIXTURE_IMAGE="assets/kenney/tiles.png",
-                                        KKE_FIXTURE_FLOOR="2", KKE_FIXTURE_WALL="1"), capture_output=True, text=True)
-            if not (fx / "twod_project.json").exists():
-                sys.exit("the TwoDFixtures test did not write the dungeon:\n" + r.stdout[-1500:])
-            shutil.copy(fx / "twod_project.json", project / "twod_project.json")
+        if name == "side":  # the ground the 2D panel makes (Side-scroller dungeon, seed 1) and Kenney's art, imported
+            dungeon_with_art(project, "side-scroller")
         shutil.copy(written / f"{name}.graph.json", project / "graphs" / f"{name}.graph.json")
         pics = {label: out / f"{name}-{label}.png" for label, _ in shots}
         tape = project / "keys.tape"
         tape.write_text("kke-input-tape 1\n" + "\n".join(keys) + "\n")
-        cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", str(build / "bin"), "--scripts", str(project / "scripts"),
+        cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", game_bin, "--scripts", str(project / "scripts"),
                "--frames", str(frames), "--replay", str(tape), "--shots", ",".join(f"{f}:{pics[label]}" for label, f in shots),
                "--headless", "--seconds", "1200"]
         for attempt in range(3):  # another test may have taken the virtual display this one picked a moment before: try again

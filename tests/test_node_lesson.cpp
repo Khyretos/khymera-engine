@@ -335,11 +335,11 @@ Side buildSide(const NodeLibrary& l) {
         prev = next;
     };
     chain(t.node(l, "2D background colour", { { "color", "0.3 0.36 0.46" } }));
-    const int heroSheet = t.node(l, "Load a sprite sheet", { { "name", "hero" }, { "image", "assets/kenney/character_roundGreen.png" } }, "the bean");
+    const int heroSheet = t.node(l, "Load a sprite sheet", { { "name", "hero" }, { "image", "character_roundGreen.png" } }, "the bean");
     chain(heroSheet);
-    const int coinSheet = t.node(l, "Load a sprite sheet", { { "name", "coin" }, { "image", "assets/kenney/tile_coin.png" } }, "the coin");
+    const int coinSheet = t.node(l, "Load a sprite sheet", { { "name", "coin" }, { "image", "tile_coin.png" } }, "the coin");
     chain(coinSheet);
-    const int beanSheet = t.node(l, "Load a sprite sheet", { { "name", "bean" }, { "image", "assets/kenney/character_roundRed.png" } }, "the red bean");
+    const int beanSheet = t.node(l, "Load a sprite sheet", { { "name", "bean" }, { "image", "character_roundRed.png" } }, "the red bean");
     chain(beanSheet);
     t.creditText = t.node(l, "Show text on screen", { { "name", "credit" }, { "text", "Art: Kenney (kenney.nl), CC0" }, { "y", "680" } }, "the credit");
     chain(t.creditText);
@@ -538,17 +538,17 @@ Iso buildIso(const NodeLibrary& l) {
         prev = next;
     };
     chain(t.node(l, "2D background colour", { { "color", "0.3 0.36 0.46" } }));
-    const int heroSheet = t.node(l, "Load a sprite sheet", { { "name", "hero" }, { "image", "assets/kenney/green_character.png" }, { "smooth", "yes" } }, "the bean");
+    const int heroSheet = t.node(l, "Load a sprite sheet", { { "name", "hero" }, { "image", "green_character.png" }, { "smooth", "yes" } }, "the bean");
     chain(heroSheet);
-    const int coinSheet = t.node(l, "Load a sprite sheet", { { "name", "coin" }, { "image", "assets/kenney/tile_coin.png" }, { "smooth", "yes" } }, "the coin");
+    const int coinSheet = t.node(l, "Load a sprite sheet", { { "name", "coin" }, { "image", "tile_coin.png" }, { "smooth", "yes" } }, "the coin");
     chain(coinSheet);
-    const int doorSheet = t.node(l, "Load a sprite sheet", { { "name", "door" }, { "image", "assets/kenney/tile_door.png" }, { "smooth", "yes" } }, "the door");
+    const int doorSheet = t.node(l, "Load a sprite sheet", { { "name", "door" }, { "image", "tile_door.png" }, { "smooth", "yes" } }, "the door");
     chain(doorSheet);
-    const int beanSheet = t.node(l, "Load a sprite sheet", { { "name", "bean" }, { "image", "assets/kenney/red_character.png" }, { "smooth", "yes" } }, "the red bean");
+    const int beanSheet = t.node(l, "Load a sprite sheet", { { "name", "bean" }, { "image", "red_character.png" }, { "smooth", "yes" } }, "the red bean");
     chain(beanSheet);
-    const int swordSheet = t.node(l, "Load a sprite sheet", { { "name", "sword" }, { "image", "assets/kenney/weapon_sword.png" }, { "smooth", "yes" } }, "the sword");
+    const int swordSheet = t.node(l, "Load a sprite sheet", { { "name", "sword" }, { "image", "weapon_sword.png" }, { "smooth", "yes" } }, "the sword");
     chain(swordSheet);
-    const int arrowSheet = t.node(l, "Load a sprite sheet", { { "name", "arrow" }, { "image", "assets/kenney/weapon_arrow.png" }, { "smooth", "yes" } }, "the arrow");
+    const int arrowSheet = t.node(l, "Load a sprite sheet", { { "name", "arrow" }, { "image", "weapon_arrow.png" }, { "smooth", "yes" } }, "the arrow");
     chain(arrowSheet);
     chain(t.node(l, "Show text on screen", { { "name", "credit" }, { "text", "Art: Kenney (kenney.nl), CC0" }, { "y", "680" } }, "the credit"));
 
