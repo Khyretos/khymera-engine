@@ -313,6 +313,209 @@ TopDown buildTopDown(const NodeLibrary& l) {
     return t;
 }
 
+// Lesson n3: a small 2D side game from the 2D nodes: run, jump, five coins that vanish and count, one red bean that sends you back to
+// the start, the camera following, Kenney's art and credit on the screen. The ground is the dungeon the editor's 2D panel made
+// (Side-scroller view): its tiles are solid, and the hero body slides on them.
+struct Side : Lesson {
+    int start = 0, think = 0, runNode = 0, jumpNode = 0, again = 0, hud = 0, creditText = 0, spriteHero = 0, coinTouch = 0;
+};
+
+Side buildSide(const NodeLibrary& l) {
+    Side t;
+    NodeGraph& g = t.g;
+    g.name = "Side";
+    t.part = "The look";
+    t.start = t.node(l, "When the game starts");
+    int prev = t.start;
+    auto chain = [&](int next) {
+        t.wire(l, prev, ">", next, ">");
+        prev = next;
+    };
+    chain(t.node(l, "2D background colour", { { "color", "0.3 0.36 0.46" } }));
+    const int heroSheet = t.node(l, "Load a sprite sheet", { { "name", "hero" }, { "image", "assets/kenney/character_roundGreen.png" } }, "the bean");
+    chain(heroSheet);
+    const int coinSheet = t.node(l, "Load a sprite sheet", { { "name", "coin" }, { "image", "assets/kenney/tile_coin.png" } }, "the coin");
+    chain(coinSheet);
+    const int beanSheet = t.node(l, "Load a sprite sheet", { { "name", "bean" }, { "image", "assets/kenney/character_roundRed.png" } }, "the red bean");
+    chain(beanSheet);
+    t.creditText = t.node(l, "Show text on screen", { { "name", "credit" }, { "text", "Art: Kenney (kenney.nl), CC0" }, { "y", "680" } }, "the credit");
+    chain(t.creditText);
+
+    t.part = "The hero and the red bean";
+    const int heroBody = t.node(l, "Make a 2D body", { { "pos", "3.5 2.5 0" }, { "size", "0.7 1 0" } }, "the hero");
+    chain(heroBody);
+    const int keepHero = t.node(l, "Remember", { { "name", "hero" } }, "the hero body");
+    chain(keepHero);
+    t.wire(l, heroBody, "body", keepHero, "value");
+    const int heroWhere = t.node(l, "Place", { { "x", "3.5" }, { "y", "2.5" }, { "z", "0" } }, "where the hero starts");
+    const int heroSprite = t.node(l, "Show a sprite", { { "size", "1.1 1.1 0" } }, "the hero's picture");
+    t.spriteHero = heroSprite;
+    chain(heroSprite);
+    t.wire(l, heroSheet, "atlas", heroSprite, "atlas");
+    t.wire(l, heroWhere, "pos", heroSprite, "pos");
+    const int keepHeroSprite = t.node(l, "Remember", { { "name", "heroSprite" } }, "the hero's picture");
+    chain(keepHeroSprite);
+    t.wire(l, heroSprite, "sprite", keepHeroSprite, "value");
+    const int beanBody = t.node(l, "Make a 2D body", { { "pos", "13 2.5 0" }, { "size", "0.7 1 0" }, { "solid", "no" } }, "the red bean");
+    chain(beanBody);
+    const int keepBean = t.node(l, "Remember", { { "name", "bean" } }, "the red bean body");
+    chain(keepBean);
+    t.wire(l, beanBody, "body", keepBean, "value");
+    const int beanWhere = t.node(l, "Place", { { "x", "13" }, { "y", "2.5" }, { "z", "0" } }, "where the red bean stands");
+    const int beanSprite = t.node(l, "Show a sprite", { { "size", "1.1 1.1 0" } }, "the red bean's picture");
+    chain(beanSprite);
+    t.wire(l, beanSheet, "atlas", beanSprite, "atlas");
+    t.wire(l, beanWhere, "pos", beanSprite, "pos");
+
+    t.part = "The coins";
+    int list = t.node(l, "A new empty list", {}, "the coin places");
+    int last = 0;
+    const char* x[] = { "5.5", "7", "8.5", "10", "11.5" };
+    for (int i = 0; i < 5; ++i) {
+        const int where = t.node(l, "Place", { { "x", x[i] }, { "y", "2.5" }, { "z", "0" } }, std::string("coin ") + std::to_string(i + 1));
+        const int add = t.node(l, "Add to a list", {}, std::string("coin ") + std::to_string(i + 1));
+        t.wire(l, last ? last : list, "list", add, "list");
+        t.wire(l, where, "pos", add, "item");
+        chain(add);
+        last = add;
+    }
+    const int keepPlaces = t.node(l, "Remember", { { "name", "places" } }, "the coin places");
+    chain(keepPlaces);
+    t.wire(l, last, "list", keepPlaces, "value");
+    const int bodies = t.node(l, "A new empty list", {}, "the coin bodies");
+    const int keepBodies = t.node(l, "Remember", { { "name", "coinBodies" } }, "the coin bodies");
+    chain(keepBodies);
+    t.wire(l, bodies, "list", keepBodies, "value");
+    const int pictures = t.node(l, "A new empty list", {}, "the coin pictures");
+    const int keepPictures = t.node(l, "Remember", { { "name", "coinPictures" } }, "the coin pictures");
+    chain(keepPictures);
+    t.wire(l, pictures, "list", keepPictures, "value");
+    const int placesHere = t.node(l, "Remembered", { { "name", "places" } }, "the coin places");
+    const int each = t.node(l, "For each", {}, "every coin place");
+    t.wire(l, placesHere, "value", each, "list");
+    chain(each);
+    const int coinBody = t.node(l, "Make a 2D body", { { "size", "0.5 0.5 0" }, { "solid", "no" } }, "a coin body");
+    t.wire(l, each, "each", coinBody, ">");
+    t.wire(l, each, "item", coinBody, "pos");
+    const int bodiesHere = t.node(l, "Remembered", { { "name", "coinBodies" } }, "the coin bodies");
+    const int keepCoinBody = t.node(l, "Add to a list", {}, "keep the body");
+    t.wire(l, bodiesHere, "value", keepCoinBody, "list");
+    t.wire(l, coinBody, "body", keepCoinBody, "item");
+    t.wire(l, coinBody, ">", keepCoinBody, ">");
+    const int coinSprite = t.node(l, "Show a sprite", { { "size", "0.6 0.6 0" } }, "a coin picture");
+    t.wire(l, coinSheet, "atlas", coinSprite, "atlas");
+    t.wire(l, each, "item", coinSprite, "pos");
+    t.wire(l, keepCoinBody, ">", coinSprite, ">");
+    const int picturesHere = t.node(l, "Remembered", { { "name", "coinPictures" } }, "the coin pictures");
+    const int keepCoinPicture = t.node(l, "Add to a list", {}, "keep the picture");
+    t.wire(l, picturesHere, "value", keepCoinPicture, "list");
+    t.wire(l, coinSprite, "sprite", keepCoinPicture, "item");
+    t.wire(l, coinSprite, ">", keepCoinPicture, ">");
+
+    t.part = "Running and jumping";
+    t.think = t.node(l, "Every frame");
+    const int hero = t.node(l, "Remembered", { { "name", "hero" } }, "the hero body");
+    const int stick = t.node(l, "Stick or arrows of an action", { { "name", "move" } });
+    const int across = t.node(l, "Across of a place");
+    t.wire(l, stick, "direction", across, "v");
+    const int speed = t.node(l, "Times", { { "b", "5" } }, "metres a second");
+    t.wire(l, across, "x", speed, "a");
+    const int run = t.node(l, "Run with a body");
+    t.runNode = run;
+    t.wire(l, t.think, ">", run, ">");
+    t.wire(l, hero, "value", run, "body");
+    t.wire(l, speed, "result", run, "vx");
+    const int jumpKey = t.node(l, "Action was just pressed", { { "name", "jump" } });
+    const int jumpIf = t.node(l, "If", {}, "jump pressed?");
+    t.wire(l, run, ">", jumpIf, ">");
+    t.wire(l, jumpKey, "pressed", jumpIf, "yes");
+    const int jump = t.node(l, "Jump with a body", { { "speed", "9" } });
+    t.jumpNode = jump;
+    t.wire(l, jumpIf, "then", jump, ">");
+    t.wire(l, hero, "value", jump, "body");
+
+    t.part = "The picture, the camera and the coin line";
+    const int where = t.node(l, "Where is the body", {}, "the hero");
+    t.wire(l, hero, "value", where, "body");
+    const int heroPicture = t.node(l, "Remembered", { { "name", "heroSprite" } }, "the hero's picture");
+    const int moveSprite = t.node(l, "Move a sprite", {}, "the hero's picture");
+    t.wire(l, jumpIf, "else", moveSprite, ">");
+    t.wire(l, jump, ">", moveSprite, ">");
+    t.wire(l, heroPicture, "value", moveSprite, "sprite");
+    t.wire(l, where, "pos", moveSprite, "pos");
+    const int camera = t.node(l, "2D camera looks at", { { "height", "10" } });
+    t.wire(l, moveSprite, ">", camera, ">");
+    t.wire(l, where, "pos", camera, "pos");
+    const int got = t.node(l, "Remembered", { { "name", "got" }, { "otherwise", "0" } }, "coins so far");
+    const int words = t.node(l, "Join words", { { "a", "Coins: " } }, "the coin line");
+    t.wire(l, got, "value", words, "b");
+    const int coinsText = t.node(l, "Show text on screen", { { "name", "coins" } }, "coins so far");
+    t.hud = coinsText;
+    t.wire(l, camera, ">", coinsText, ">");
+    t.wire(l, words, "text", coinsText, "text");
+
+    t.part = "Touching";
+    const int again = t.node(l, "Do it again", { { "times", "5" } }, "once per coin");
+    t.again = again;
+    t.wire(l, coinsText, ">", again, ">");
+    const int bodiesNow = t.node(l, "Remembered", { { "name", "coinBodies" } }, "the coin bodies");
+    const int thisBody = t.node(l, "Item of a list", {}, "this coin's body");
+    t.wire(l, bodiesNow, "value", thisBody, "list");
+    t.wire(l, again, "count", thisBody, "index");
+    const int touching = t.node(l, "Two bodies touch", {}, "hero and this coin");
+    t.coinTouch = touching;
+    t.wire(l, hero, "value", touching, "a");
+    t.wire(l, thisBody, "item", touching, "b");
+    const int key = t.node(l, "Join words", { { "a", "c" } }, "this coin's name");
+    t.wire(l, again, "count", key, "b");
+    const int taken = t.node(l, "Remembered", { { "otherwise", "0" } }, "is it taken?");
+    t.wire(l, key, "text", taken, "name");
+    const int free = t.node(l, "Is the same", { { "b", "0" } }, "not taken yet");
+    t.wire(l, taken, "value", free, "a");
+    const int pick = t.node(l, "Both", {}, "touching and not taken");
+    t.wire(l, touching, "touching", pick, "a");
+    t.wire(l, free, "yes", pick, "b");
+    const int ifPick = t.node(l, "If", {}, "pick it up?");
+    t.wire(l, again, "each", ifPick, ">");
+    t.wire(l, pick, "yes", ifPick, "yes");
+    const int markTaken = t.node(l, "Remember", { { "value", "1" } }, "mark it taken");
+    t.wire(l, key, "text", markTaken, "name");
+    t.wire(l, ifPick, "then", markTaken, ">");
+    const int picturesNow = t.node(l, "Remembered", { { "name", "coinPictures" } }, "the coin pictures");
+    const int thisPicture = t.node(l, "Item of a list", {}, "this coin's picture");
+    t.wire(l, picturesNow, "value", thisPicture, "list");
+    t.wire(l, again, "count", thisPicture, "index");
+    // A coin's body is parked far away rather than removed: twod.remove can not take a body away (gap G19).
+    const int farAway = t.node(l, "Place", { { "x", "-100" }, { "y", "-100" }, { "z", "0" } }, "far away");
+    const int takeBody = t.node(l, "Put a body at", {}, "park the coin body");
+    t.wire(l, thisBody, "item", takeBody, "body");
+    t.wire(l, farAway, "pos", takeBody, "pos");
+    t.wire(l, markTaken, ">", takeBody, ">");
+    const int takePicture = t.node(l, "Remove a 2D thing", {}, "the coin picture");
+    t.wire(l, thisPicture, "item", takePicture, "id");
+    t.wire(l, takeBody, ">", takePicture, ">");
+    const int plusOne = t.node(l, "Add", { { "b", "1" } }, "one more");
+    t.wire(l, got, "value", plusOne, "a");
+    const int count = t.node(l, "Remember", { { "name", "got" } }, "count it");
+    t.wire(l, takePicture, ">", count, ">");
+    t.wire(l, plusOne, "sum", count, "value");
+
+    t.part = "The red bean";
+    const int bean = t.node(l, "Remembered", { { "name", "bean" } }, "the red bean body");
+    const int beanTouch = t.node(l, "Two bodies touch", {}, "hero and red bean");
+    t.wire(l, hero, "value", beanTouch, "a");
+    t.wire(l, bean, "value", beanTouch, "b");
+    const int ouch = t.node(l, "If", {}, "touching the red bean?");
+    t.wire(l, again, "done", ouch, ">");
+    t.wire(l, beanTouch, "touching", ouch, "yes");
+    const int home = t.node(l, "Place", { { "x", "3.5" }, { "y", "2.5" }, { "z", "0" } }, "back to the start");
+    const int sendHome = t.node(l, "Put a body at", {}, "the hero");
+    t.wire(l, ouch, "then", sendHome, ">");
+    t.wire(l, hero, "value", sendHome, "body");
+    t.wire(l, home, "pos", sendHome, "pos");
+    return t;
+}
+
 CompileOptions level() {
     CompileOptions o;
     o.source = "graph:Walk";
@@ -404,6 +607,39 @@ TEST(NodeLesson, TheWalkGraphCompilesCleanAndSaysWhatTheLessonQuotes) {
     write(dir, "typed.txt", issues(ct));
     write(dir, "refused.txt", wired ? "connected\n" : "refused\n");
     write(dir, "nodes.json", nodesJson(w, l));
+}
+
+TEST(NodeLesson, TheSideGraphCompilesClean) {
+    const NodeLibrary l = lib();
+    Side t = buildSide(l);
+    CompileOptions o;
+    o.source = "graph:Side";
+    const CompiledGraph c = compileGraph(t.g, l, o);
+    ASSERT_TRUE(c.ok()) << issues(c) << c.lua;
+    EXPECT_TRUE(c.issues.empty()) << issues(c);
+    EXPECT_NE(c.lua.find("node.twodRun("), std::string::npos) << c.lua;
+    EXPECT_NE(c.lua.find("node.twodJump("), std::string::npos) << c.lua;
+    EXPECT_NE(c.lua.find("node.twodTouching("), std::string::npos) << c.lua;
+    EXPECT_NE(c.lua.find("node.twodCamera("), std::string::npos) << c.lua;
+    NodeGraph unwired = t.g; // 1: the wire from "Every frame" to "Run with a body" is missing
+    unwired.disconnect({ t.think, ">", t.runNode, ">" });
+    const CompiledGraph cu = compileGraph(unwired, l, o);
+    EXPECT_FALSE(cu.issues.empty());
+    NodeGraph typed = t.g; // 2: words typed into the jump speed
+    typed.find(t.jumpNode)->values["speed"] = "high";
+    const CompiledGraph ct = compileGraph(typed, l, o);
+    EXPECT_FALSE(ct.ok());
+    NodeGraph refused = t.g; // 3: a yes/no dragged into the Across pin of Run with a body
+    const bool wired = refused.connect(l, { t.coinTouch, "touching", t.runNode, "vx" });
+    EXPECT_FALSE(wired);
+    const char* dir = std::getenv("KKE_WRITE_LESSON_DIR");
+    if (!dir) return;
+    write(dir, "side.unwired.txt", issues(cu));
+    write(dir, "side.typed.txt", issues(ct));
+    write(dir, "side.refused.txt", wired ? "connected\n" : "refused\n");
+    write(dir, "side.graph.json", t.g.toJson());
+    write(dir, "side.lua", c.lua);
+    write(dir, "side.nodes.json", nodesJson(t, l));
 }
 
 TEST(NodeLesson, TheDungeonGraphCompilesClean) {
