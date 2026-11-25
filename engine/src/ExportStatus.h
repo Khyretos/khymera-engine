@@ -33,6 +33,18 @@ inline std::string unavailableHere(const std::string& target, bool hasBuildFolde
            "\"From a download or an install\").";
 }
 
+// What the exported game will sound like, said under "Include assets": the engine's sounds (steps, impacts, menus) come from
+// a sound library on this PC (docs/AUDIO.md), packed with "Include assets"; sound files in the game's own folder always go
+// with it. "" when its sounds go in.
+inline std::string soundNote(bool canCook, bool includeAssets, bool libraryHere) {
+    if (!libraryHere)
+        return "Sound: this PC has no sound library, so the engine's sounds (steps, impacts, menus) are silent. Sound files in your game's folder go with it.";
+    if (!canCook)
+        return "Sound: this install can't pack the engine's sound library, so those sounds are silent. Sound files in your game's folder go with it.";
+    if (!includeAssets) return "Sound: tick Include assets to pack the sounds your game uses; without it the engine's sounds are silent.";
+    return {};
+}
+
 // The line under the Export button while it runs. `step` is the tool's last line, `elapsed` and `quiet` are seconds since it
 // started and since it last printed. A long silence is normal in a recording or a build, so it says it is still working.
 inline std::string running(const std::string& step, double elapsed, double quiet) {

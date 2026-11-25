@@ -1265,6 +1265,9 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if console and plat == "windows":  # "Show debug console": the program opens a console every time (kke::platform::captureConsoleOutput)
         (folder / "runtime" / "console").write_text("A file called console in this folder makes the game open a console window with its log. Delete it to turn that off.\n")
     strip_programs(folder, plat, say)
+    if not any((folder / "runtime" / "assets" / "sounds").glob("sound_events.*")):
+        say("  sound: no sound library goes in this export (it has none of the engine's steps, impacts or menu sounds); "
+            "sound files in the game's own folder are in. docs/AUDIO.md \"Sound library\"")
     readme(folder, game, plat, version, cooked is not None)
     for name, target in (("LICENSE.txt", "LICENSE.txt"), ("THIRD_PARTY_LICENSES.txt", "THIRD_PARTY_LICENSES.txt")):
         if not (folder / target).is_file() and (bin_dir / name).is_file():  # a download's own copies, next to its programs

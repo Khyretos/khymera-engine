@@ -63,6 +63,7 @@ struct ExportState {
     bool rebuild = true;
     bool canBuild = true;             // false: no build folder around the programs (a download, an install): they are packed as they came
     bool canCook = true;              // false: no art cooking tool here, so "Include assets" is greyed and off
+    bool soundLibrary = false;        // this PC has the engine's sound library (assets/sounds, or KKE_SOUNDS_DIR)
     bool assets = false;              // put the art and sounds this game opens inside the folder, cooked (--assets)
     bool console = false;             // Windows: the game opens a debug console with its log (--console); off: one window, log in logs/
     std::vector<Target> targets;
@@ -201,6 +202,13 @@ void listProjects(ExportState& s) {
     // A source checkout exports into its dist/; an install (its folder may be read-only, Program Files) beside the person's games.
     if (!s.out[0]) std::snprintf(s.out, sizeof s.out, "%s", (s.canBuild ? s.repo / "dist" / "export" : projects::myProjectsFolder() / "exports").string().c_str());
     s.canCook = exportstatus::canCookArt(s.canBuild, s.programs, s.repo);
+    {
+        const char* named = std::getenv("KKE_SOUNDS_DIR");
+        const char* root = std::getenv("KKE_ASSET_ROOT");
+        const fs::path sounds = named && *named ? fs::path(named) : (root && *root ? fs::path(root) : s.repo) / "assets" / "sounds";
+        std::error_code ec;
+        s.soundLibrary = fs::is_regular_file(sounds / "sound_events.yaml", ec);
+    }
 #ifdef _WIN32
     const char* thisPlatform = "windows";
 #elif defined(__APPLE__)
@@ -540,6 +548,11 @@ void EditorModule::exportWindow() {
                                "engine built from source to put pack art inside (docs/COOKED_ART.md).");
         gui::endDisabled();
         if (!s.canCook) ui::message(ui::Colour::Info, exportstatus::kNoCooker);
+        if (const std::string sound = exportstatus::soundNote(s.canCook, s.assets, s.soundLibrary); !sound.empty()) {
+            gui::pushTextWrapPos(0.0f);
+            gui::textDisabled("%s", sound.c_str());
+            gui::popTextWrapPos();
+        }
     }
     gui::endDisabled();
 

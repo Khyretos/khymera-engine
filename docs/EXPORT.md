@@ -173,6 +173,14 @@ together: the art is cooked for one build.
 It runs in the starter game's program, and its export keeps its own `game.json`: the title menu and the window show
 its name, and a game tagged `2d` loads no 3D character, so none of the 3D characters' files go into it.
 
+## Sound in a game you send
+
+The engine's sounds (steps, impacts, menus, `audio.event`) come from a **sound library** (docs/AUDIO.md "Sound library"):
+recordings from sound packs, which are not part of the engine. A build from source with a library on the PC packs the
+sounds your game uses when **Include assets** is ticked. Without a library, or from a download (it cannot pack one), those
+sounds are silent, and the Export window and Details say so. Sound files in your own game's folder (played with
+`audio.play("sounds/hit.wav")`) always go with it.
+
 ## From a download or an install
 
 You do not need the engine's source or a compiler to export a game of scripts: the editor you downloaded or installed

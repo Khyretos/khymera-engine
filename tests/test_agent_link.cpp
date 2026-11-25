@@ -178,6 +178,14 @@ TEST(ExportStatus, ARunAlwaysSaysWhatItIsDoingAndAFailureSaysWhy) {
     EXPECT_EQ(st::failure(1, crashed), "Nothing was exported (code 1): PermissionError: [Errno 13] Permission denied");
 }
 
+TEST(ExportStatus, SaysWhyTheGameWillBeSilent) {
+    namespace st = kke::exportstatus;
+    EXPECT_EQ(st::soundNote(true, true, true), ""); // the library's sounds go in
+    EXPECT_NE(st::soundNote(true, false, true).find("tick Include assets"), std::string::npos);
+    EXPECT_NE(st::soundNote(false, false, true).find("can't pack"), std::string::npos);
+    EXPECT_NE(st::soundNote(true, true, false).find("no sound library"), std::string::npos);
+}
+
 TEST(ExportStatus, ADownloadOffersOnlyThisKindOfPc) {
     namespace st = kke::exportstatus;
     for (const char* target : { "host", "linux", "windows", "android", "appimage", "msi", "web" })
