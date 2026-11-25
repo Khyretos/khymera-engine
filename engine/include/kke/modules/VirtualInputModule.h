@@ -44,6 +44,12 @@ public:
     // The touch controls on a computer with a keyboard and mouse: forces the touch style (on) or lets it follow the device (off).
     void showPad(bool on);
     bool padShown() const { return m_pad; }
+    // Takes the switches from the game's game.json: "virtualInput": {"keyboard": false, "pad": false, "autoShow": false,
+    // "height": 0.4}. `gameFolder` as for currentProjectManifest (KKE_PROJECT_DIR wins). A game with no such block keeps the
+    // defaults. Every game that uses the module calls this one line, so the switches are data, not code.
+    void useGameSettings(const std::string& gameFolder = {});
+    // The same from the block's JSON text; false (and `why`) when it is not an object. Unknown names are ignored.
+    bool applySettings(const std::string& json, std::string* why = nullptr);
     // The keyboard itself, for tap(), type() and tests.
     VirtualKeyboard& keyboard() { return m_kb; }
 
@@ -61,7 +67,7 @@ private:
     Application* m_app = nullptr;
     VirtualKeyboard m_kb;
     ui::Document m_doc;
-    bool m_shown = false, m_auto = false, m_pad = false, m_luaBound = false;
+    bool m_shown = false, m_auto = false, m_pad = false, m_luaBound = false, m_padSent = false;
     float m_height = 0.4f;
     uint32_t m_drawnSerial = 0;
     size_t m_drawnKeys = 0;

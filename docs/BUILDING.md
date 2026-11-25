@@ -134,6 +134,12 @@ Headphone sound with Steam Audio's measured HRTF (docs/AUDIO.md
 It puts `libphonon.so` in `bin/lib/` (Linux) and `phonon.dll` next to each program (Windows). See the root `CMakeLists.txt`'s own `option(...)` calls for
 the exact list and what each one gates.
 
+### If one test fails: `IsolationWrites.TheArmedGuardRefusesTheProgramsFolder`
+
+The write guard allows the temp folder by design. The test stands in a "program folder" next to where you run it, so a build tree *inside* the temp folder
+(a RAM disk under `/tmp`, as in the cloud) used to make it fail. It now puts the stand-in at the filesystem root in that case. Running as root changes
+nothing here: the guard is the engine's own check, not the filesystem's.
+
 ### If Boost isn't found automatically (a known Arch/CGAL/CMake quirk)
 
 The tetrahedralizer's `CMakeLists.txt` now auto-detects the standard

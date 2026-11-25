@@ -163,7 +163,16 @@ TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
     const fs::path root = fs::temp_directory_path() / "kke_iso_guard";
     fs::remove_all(root);
     const fs::path project = root / "my_game";
-    const fs::path program = fs::current_path() / "kke_iso_guard_program"; // like build/bin: not the temp folder
+    // Like build/bin: not the temp folder. When the tests run from inside the temp folder (a build on a RAM disk under /tmp, as the
+    // cloud sessions do), that folder is allowed by design and says nothing, so the stand-in program folder goes to the filesystem's
+    // root instead; the guard refuses it before anything is written (a failing guard would show as the extra "exists" failures).
+    fs::path program = fs::current_path() / "kke_iso_guard_program";
+    {
+        std::error_code tec;
+        const fs::path tmp = fs::weakly_canonical(fs::temp_directory_path(), tec), here = fs::weakly_canonical(program, tec);
+        const std::string t = tmp.generic_string(), h = here.generic_string();
+        if (h.compare(0, t.size(), t) == 0) program = fs::current_path().root_path() / "kke_iso_guard_program";
+    }
     fs::create_directories(project);
     isolation::unguardWrites();
     EXPECT_TRUE(isolation::checkWrite(program / "samples" / "x.json")) << "not armed: nothing is checked (a game)";

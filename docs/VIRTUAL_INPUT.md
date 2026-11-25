@@ -6,7 +6,27 @@ code editor, mouse clicks on its keys typed `hi` and a new line into the editor.
 
 Second game (2026-11-25, Xvfb, software rendering): the Duel game adds the same module (`KKE_VKEYBOARD=1` opens the keyboard). The keyboard drew over the ring, and a mouse click on its Esc key opened Duel's Paused menu, so the key reaches a second game as a real key press. Frames looked at.
 
+Task 231, rest (2026-11-25, headless tests only [theory]): the switches are data in each game's `game.json`, so two games and the starter kits share one
+module and none has its own copy (`tests/test_virtual_input.cpp`); and a test presses keys on the module's keyboard by pointer, as a mouse does, and
+reads the text in the in-game code editor's field: `hi` typed, `<-` erased the `i`, Shift then `a` gave `A`, Enter a new line, Ctrl then `s` saved the file
+and typed no `s`. Not run: a phone (the checklist has it, from b55 on).
+
 ## In a game
+
+The switches come from the game's own `game.json`, so a game needs one line and a block:
+
+```cpp
+auto& virt = app.addModule<kke::VirtualInputModule>();
+virt.useGameSettings(gameFolder);   // reads game.json "virtualInput"; KKE_PROJECT_DIR (a project run by this program) wins
+```
+
+```json
+"virtualInput": { "keyboard": false, "pad": false, "autoShow": false, "height": 0.4 }
+```
+
+`keyboard` opens it at start, `pad` forces the touch controls, `autoShow` opens it when a text field takes the keyboard, `height` is its share of the
+window (0.2 to 0.7). A game with no block keeps the defaults (all off). Duel, the template and the kits (3D base, 2D base, 2D top-down, Blank) carry the block.
+The same in code:
 
 ```cpp
 app.addModule<kke::InputModule>("input.json");

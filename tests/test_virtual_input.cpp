@@ -1,0 +1,143 @@
+// Task 231: two games switch the virtual keyboard on through their own game.json, and keys pressed on it by pointer land in a real
+// text field (the in-game code editor), headless: no window, no pad, no UI page.
+#include "kke/GameManifest.h"
+#include "kke/InputEvent.h"
+#include "kke/modules/InGameCodeModule.h"
+#include "kke/modules/VirtualInputModule.h"
+
+#include <gtest/gtest.h>
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+using namespace kke;
+namespace fs = std::filesystem;
+
+namespace {
+fs::path tempFolder(const std::string& name) {
+    fs::path dir = fs::temp_directory_path() / ("kke_vinput_" + name);
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    return dir;
+}
+
+std::string readFile(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    return ss.str();
+}
+
+// Presses the key labelled `label` the way a mouse does: down at its centre, then up.
+void clickKey(VirtualKeyboard& kb, const std::string& label) {
+    constexpr float W = 1000.0f, H = 300.0f, gap = 6.0f;
+    for (const auto& b : kb.boxes(W, H, gap)) {
+        if (kb.keys()[size_t(b.index)].label != label) continue;
+        kb.pointerDown(0, b.x + b.w * 0.5f, b.y + b.h * 0.5f, W, H, gap);
+        kb.tick(0.016);
+        kb.pointerUp(0);
+        kb.tick(0.016);
+        return;
+    }
+    FAIL() << "no key labelled " << label;
+}
+} // namespace
+
+TEST(VirtualInput, GameSettingsAreDataInEachGamesOwnManifest) {
+    // Defaults: nothing shown, a game with no block keeps them.
+    {
+        VirtualInputModule m;
+        EXPECT_TRUE(m.applySettings({}));
+        EXPECT_FALSE(m.keyboardShown());
+        EXPECT_FALSE(m.padShown());
+    }
+    // Two real games and a starter kit each carry the block in their own game.json: one module, no copy of its settings in code.
+    for (const char* folder : { "games/duel", "games/template", "kits/3d_base", "kits/2d_base", "kits/blank" }) {
+        SCOPED_TRACE(folder);
+        const GameManifest manifest = currentProjectManifest((fs::path(KKE_SOURCE_DIR) / folder).string());
+        ASSERT_FALSE(manifest.virtualInputJson.empty()) << "game.json has no virtualInput block";
+        EXPECT_TRUE(manifest.wants("VirtualInput"));
+        VirtualInputModule m;
+        std::string why;
+        EXPECT_TRUE(m.applySettings(manifest.virtualInputJson, &why)) << why;
+        EXPECT_FALSE(m.keyboardShown()) << "shipped games start with the keyboard closed";
+    }
+    // Switching it on in a game's game.json shows it in that game and no other.
+    const fs::path a = tempFolder("a"), b = tempFolder("b");
+    std::ofstream(a / "game.json") << R"({"id":"a","title":"A","virtualInput":{"keyboard":true,"pad":true,"autoShow":true,"height":0.5}})";
+    std::ofstream(b / "game.json") << R"({"id":"b","title":"B"})";
+    VirtualInputModule ma, mb;
+    ma.useGameSettings(a.string());
+    mb.useGameSettings(b.string());
+    EXPECT_TRUE(ma.keyboardShown());
+    EXPECT_TRUE(ma.padShown());
+    EXPECT_FALSE(mb.keyboardShown());
+    EXPECT_FALSE(mb.padShown());
+    // A broken block is refused with a reason and changes nothing.
+    VirtualInputModule bad;
+    std::string why;
+    EXPECT_FALSE(bad.applySettings("[1,2]", &why));
+    EXPECT_FALSE(why.empty());
+    EXPECT_FALSE(bad.keyboardShown());
+    fs::remove_all(a);
+    fs::remove_all(b);
+}
+
+TEST(VirtualInput, KeysPressedByPointerTypeIntoARealTextField) {
+    const fs::path dir = tempFolder("field");
+    const fs::path script = dir / "hello.lua";
+    std::ofstream(script) << "-- go\n";
+
+    InGameCodeModule editor;
+    editor.show(true);
+    ASSERT_TRUE(editor.openPath(script.string()));
+
+    // The module's keys go to the editor as the window would deliver them: key events with the held modifiers, and text.
+    VirtualInputModule virt;
+    uint16_t mods = 0;
+    VirtualKeyboard::Sink sink;
+    sink.key = [&](Key key, bool down) {
+        const uint16_t flag = key == Key::LeftCtrl || key == Key::RightCtrl ? uint16_t(Mod::Ctrl) : uint16_t(0);
+        if (down) mods = uint16_t(mods | flag);
+        else mods = uint16_t(mods & ~flag);
+        InputEvent e;
+        e.type = down ? EventType::KeyDown : EventType::KeyUp;
+        e.key = key;
+        e.mods = mods;
+        editor.onInput(e);
+    };
+    sink.text = [&](const std::string& text) {
+        InputEvent e;
+        e.type = EventType::TextInput;
+        e.text = text;
+        editor.onInput(e);
+    };
+    virt.keyboard().setSink(sink);
+
+    const std::string before = editor.buffer().text();
+    clickKey(virt.keyboard(), "h");
+    clickKey(virt.keyboard(), "i");
+    EXPECT_NE(editor.buffer().text(), before);
+    EXPECT_NE(editor.buffer().text().find("hi"), std::string::npos) << editor.buffer().text();
+
+    // Backspace takes one letter back, Shift gives a capital, Enter a new line.
+    clickKey(virt.keyboard(), "<-");
+    EXPECT_EQ(editor.buffer().text().find("hi"), std::string::npos) << "backspace did not erase the i";
+    clickKey(virt.keyboard(), "Shift");
+    clickKey(virt.keyboard(), "a");
+    clickKey(virt.keyboard(), "Enter");
+    const std::string typed = editor.buffer().text();
+    EXPECT_NE(typed.find("hA\n"), std::string::npos) << typed;
+
+    // Ctrl then s saves the file, and types no s.
+    virt.keyboard().setLayer(VirtualKeyboard::Layer::Game);
+    clickKey(virt.keyboard(), "Ctrl");
+    virt.keyboard().setLayer(VirtualKeyboard::Layer::Letters);
+    clickKey(virt.keyboard(), "s");
+    EXPECT_EQ(readFile(script), typed) << "the file on disk is what the field shows";
+    EXPECT_EQ(typed.find('s'), std::string::npos) << "Ctrl+s typed an s";
+    fs::remove_all(dir);
+}

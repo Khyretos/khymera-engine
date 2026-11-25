@@ -35,6 +35,9 @@ struct GameManifest {
     // settings.json), as JSON text; "" when it has none. They sit between the hardware target's defaults and what the player saved:
     // a saved setting and an environment variable (KKE_MSAA) win.
     std::string settingsJson;
+    // The on-screen keyboard and controller switches (VirtualInputModule::useGameSettings), game.json "virtualInput":
+    // {"keyboard": false, "pad": false, "autoShow": false, "height": 0.4}, as JSON text; "" when it has none.
+    std::string virtualInputJson;
     std::string mood; // the look it starts with (assets/moods/<mood>.yaml: "studio", "playful"), "" for the program's own
     // Whether the program should run module `name`: listed in "modules", or no list at all.
     bool wants(const std::string& name) const;

@@ -1,6 +1,8 @@
 #include "kke/modules/VirtualInputModule.h"
 
 #include "kke/Application.h"
+#include "kke/DataFile.h"
+#include "kke/GameManifest.h"
 #include "kke/ButtonPrompts.h"
 #include "kke/Gui.h"
 #include "kke/LuaAux.h"
@@ -142,12 +144,36 @@ void VirtualInputModule::setKeyboardHeight(float share) {
 
 void VirtualInputModule::showPad(bool on) {
     m_pad = on;
-    if (auto* input = m_app ? m_app->getModule<InputModule>() : nullptr)
+    m_padSent = false;
+    if (auto* input = m_app ? m_app->getModule<InputModule>() : nullptr) {
         input->forcePromptStyle(on ? std::optional<PromptStyle>(PromptStyle::Touch) : std::nullopt);
+        m_padSent = true;
+    }
+}
+
+bool VirtualInputModule::applySettings(const std::string& json, std::string* why) {
+    if (json.empty()) return true;
+    nlohmann::json j;
+    if (!datafile::parse(json, datafile::Format::Json, j, why) || !j.is_object()) {
+        if (why && why->empty()) *why = "virtualInput is not an object";
+        return false;
+    }
+    if (j.contains("height") && j["height"].is_number()) setKeyboardHeight(j["height"].get<float>());
+    if (j.contains("autoShow") && j["autoShow"].is_boolean()) setAutoShow(j["autoShow"].get<bool>());
+    if (j.contains("pad") && j["pad"].is_boolean()) showPad(j["pad"].get<bool>());
+    if (j.contains("keyboard") && j["keyboard"].is_boolean()) showKeyboard(j["keyboard"].get<bool>());
+    return true;
+}
+
+void VirtualInputModule::useGameSettings(const std::string& gameFolder) {
+    const GameManifest manifest = currentProjectManifest(gameFolder);
+    std::string why;
+    if (!applySettings(manifest.virtualInputJson, &why)) log::get(name())->warn("game.json virtualInput not used: {}", why);
 }
 
 void VirtualInputModule::frameStart(const UpdateContext& ctx) {
     bindLua();
+    if (m_pad && !m_padSent) showPad(true); // asked for before the app started: the input module is there now
     shareScreen(); // a keyboard asked for before the app started (main() calls showKeyboard) had no input module to tell
     m_kb.tick(double(ctx.dt));
     if (m_auto && gui::hasContext()) {

@@ -192,19 +192,8 @@ bool InGameCodeModule::open(const std::string& file) {
     const std::string name = fs::path(file).filename().string();
     for (size_t i = 0; i < m_files.size(); ++i) {
         if (fs::path(m_files[i]).filename() != name) continue;
-        std::ifstream in(m_files[i], std::ios::binary);
-        std::stringstream ss;
-        ss << in.rdbuf();
         m_selected = i;
-        m_open = m_files[i];
-        m_buffer.setText(ss.str());
-        m_top = 0;
-        m_listFocus = false;
-        m_runtime.clear();
-        checkNow();
-        m_status = "Opened " + name;
-        m_statusChanged = true;
-        return true;
+        return openPath(m_files[i]);
     }
     // Asked before the first frame (a game's main() opens a script right after show()): the scripts folder
     // is not read yet, so ask again once the game runs.
@@ -212,6 +201,26 @@ bool InGameCodeModule::open(const std::string& file) {
     m_status = "No script named " + name;
     m_statusChanged = true;
     return false;
+}
+
+bool InGameCodeModule::openPath(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        m_status = "Cannot read " + fs::path(path).filename().string();
+        m_statusChanged = true;
+        return false;
+    }
+    std::stringstream ss;
+    ss << in.rdbuf();
+    m_open = path;
+    m_buffer.setText(ss.str());
+    m_top = 0;
+    m_listFocus = false;
+    m_runtime.clear();
+    checkNow();
+    m_status = "Opened " + fs::path(path).filename().string();
+    m_statusChanged = true;
+    return true;
 }
 
 bool InGameCodeModule::save() {

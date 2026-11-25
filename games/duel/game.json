@@ -11,6 +11,12 @@
     "local-multiplayer"
   ],
   "engine_version": "0.3",
+  "virtualInput": {
+    "keyboard": false,
+    "pad": false,
+    "autoShow": false,
+    "height": 0.4
+  },
   "modules": [
     "Settings",
     "Input",

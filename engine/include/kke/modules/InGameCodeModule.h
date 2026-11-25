@@ -48,6 +48,8 @@ public:
     bool shown() const { return m_shown; }
     // Opens a script of the game (its file name in the scripts folder, "player.lua"); false when there is none.
     bool open(const std::string& file);
+    // Opens a script by its path, wherever it is (no script folder needed); false when it cannot be read.
+    bool openPath(const std::string& path);
     // Saves the open script to its file; false (and status() says why) when it can't.
     bool save();
     // The scripts the list shows (paths), and the open one ("" none).

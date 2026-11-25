@@ -5,8 +5,15 @@
     "UI",
     "Audio",
     "Scripts",
-    "GameShell"
+    "GameShell",
+    "VirtualInput"
   ],
+  "virtualInput": {
+    "keyboard": false,
+    "pad": false,
+    "autoShow": false,
+    "height": 0.4
+  },
   "packs": [],
   "tags": [
     "2d"
