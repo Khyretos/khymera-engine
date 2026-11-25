@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 15
+   "count": 16
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 391,
+ "count": 392,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -717,6 +717,9 @@
   "196b": [
    "animation/a-body-over-you-is-not-a-ceiling",
    "animation/hit-reactions-have-a-time"
+  ],
+  "196c": [
+   "assets/a-cached-model-keeps-no-resolved-path"
   ],
   "199": [
    "animation/the-racket-meets-the-ball",
@@ -3312,6 +3315,45 @@
    ],
    "path": "animation/weight-means-intention-not-slowness.md",
    "words": 209
+  },
+  {
+   "id": "assets/a-cached-model-keeps-no-resolved-path",
+   "title": "The model cache kept texture paths of the folder a file was first loaded from",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "196c"
+   ],
+   "tags": [
+    "model-cache",
+    "textures",
+    "isolation",
+    "export",
+    "gather-assets",
+    "synty"
+   ],
+   "what": "A dungeon run from the source tree looked for its wall textures in an old export folder (12 'Dungeons_Texture.psd not found' warnings) and drew untextured walls.",
+   "why": "A copy of a game is the whole game: nothing it loads may point at another folder on the PC, and a shared cache must not carry one copy's paths to the next.",
+   "how": "The model cache is keyed by the file's bytes and options, never by its folder, but it stored ufbx's `filename`: the texture path joined to the folder the file was first read from. It now stores the file's own absolute and relative strings (cache version 7, so old entries are parsed again). A written path is followed only inside the model's own folders (its project or assets folder, else the folder above its own, and the load's search folders); anything else is looked up by name there. gather_assets.py also brings a Synty pack's MaterialList_*.txt, the images it names for each copied model and the pack's first atlas, because the FBX names a .psd the pack never ships.",
+   "purpose": "Any cache keyed by content holds only what the content says. Resolve against a folder after the cache, every time, and keep the answer inside the project.",
+   "kees": "R7: a game reads only its own files",
+   "source": "196c run on bin-b54 (2026-11-25): dungeon_demo warnings naming export/linux/dungeon_demo/runtime",
+   "settings": [
+    {
+     "name": "KKE_MODEL_CACHE",
+     "default": "<user cache>/kk-engine/models",
+     "range": "0 (off) or a folder",
+     "does": "where parsed FBX models are kept; entries older than version 7 are ignored"
+    }
+   ],
+   "proof": [
+    "tests/test_model_cache.cpp",
+    "tools/project/test_gather_assets.py"
+   ],
+   "path": "assets/a-cached-model-keeps-no-resolved-path.md",
+   "words": 206
   },
   {
    "id": "assets/a-name-in-many-packs-names-its-pack",

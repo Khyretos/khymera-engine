@@ -12647,7 +12647,7 @@ constexpr ApiEntry kEntries[] = {
     { "TextureDesc", "struct kke::rhi::TextureDesc", "What a texture is: its size, mips, format and use.", "kke/rhi/Device.h" },
     { "TextureFormat", "enum class kke::rhi::TextureFormat", "A sampled 2D texture's pixels (R1e): 8-bit colour (sRGB or linear data) or half-float light.", "kke/rhi/Device.h" },
     { "textureOverride", "std::string textureOverride(InstanceId instance) const", "The image set by setTextureOverride (\"\" when the model's own textures are used).", "kke/modules/ModelModule.h" },
-    { "TextureRef", "struct kke::modelcache::TextureRef", "A texture as the model file names it: its path as written, and the path relative to the file. Both empty = no texture.", "kke/ModelCache.h" },
+    { "TextureRef", "struct kke::modelcache::TextureRef", "A texture as the model file names it: its absolute path as written (often a folder of the artist's PC), and the path relative to the file as written.", "kke/ModelCache.h" },
     { "TextureRef", "struct kke::rhi::TextureRef", "A sampled texture as a binding sees it: its view and its sampler (an rhi::Texture once the device makes textures).", "kke/rhi/Device.h" },
     { "textureReplaced", "void textureReplaced(uint32_t id)", "ENG-F61: a streamed texture changed; every set that binds it is made again.", "kke/modules/ModelModule.h" },
     { "textureSet", "rhi::BindGroup textureSet(const std::string& path)", "The engine-wide image cache: loads an image file once (decode + mip chain) and returns a descriptor set for materialTextureSetLayout().", "kke/Application.h" },

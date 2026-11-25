@@ -279,10 +279,14 @@ What the engine makes of an FBX file (meshes, skeleton, clips sampled to
 frames, bounds) is kept in `~/.cache/kk-engine/models` (Windows:
 `%LOCALAPPDATA%`), named by a hash of the file's bytes and of the load
 options that change the result. The next load reads that instead of
-parsing the FBX again. Texture paths are not kept: the file's own texture
-names are, and they are looked for on this machine with this load's
-options every time, so a pack moved to another folder still finds its
-atlas. glTF files and OBJ files are not cached (glTF already loads about
+parsing the FBX again. Resolved texture paths are not kept: the strings the
+file writes are, and they are looked for beside the file being loaded, with
+this load's options, every time. So two copies of one model (a game and its
+export) each use their own textures, and a pack moved to another folder
+still finds its atlas. A path a model file writes is followed only inside the
+model's own folders (its project or `assets/` folder, else the folder above
+its own, and the load's search folders): never to the artist's PC or another
+copy of the game. glTF files and OBJ files are not cached (glTF already loads about
 as fast; an OBJ's `.mtl` is another file). Cooked art
 ([COOKED_ART.md](COOKED_ART.md)) is never cached. `KKE_MODEL_CACHE=0`
 turns it off, `KKE_MODEL_CACHE=<dir>` moves it, and deleting the folder

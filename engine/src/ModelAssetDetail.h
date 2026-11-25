@@ -25,6 +25,13 @@ std::vector<std::filesystem::path> textureSearchDirs(const std::string& modelPat
 // PT_Weapons_Texture_01_mask). Empty when none is found.
 std::string findTextureFile(const std::string& fileName, const std::vector<std::filesystem::path>& dirs);
 
+// The file at a path as a model file writes it (any slash style; relative ones
+// beside the model), when it is there and inside the model's own folders: its
+// project (game.json) or assets folder, up to 5 up, else the folder above its
+// own, and options.textureSearchPaths. Empty otherwise: a path to another
+// folder on this machine is never followed.
+std::string writtenTexture(const std::string& modelPath, const std::string& written, const ModelLoadOptions& options);
+
 // The options' texture rules for a material whose own albedo map is
 // `ownTexture` ("" = it names none) and resolved to mat.albedoTexture
 // ("" = not found): textureOverride, assetTexture, textureForMaterial,

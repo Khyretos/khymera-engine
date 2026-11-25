@@ -88,6 +88,24 @@ class GatherAssets(unittest.TestCase):
         self.assertTrue(self.copied("Kit", "Models", "Barrel.mtl"))
         self.assertTrue(self.copied("Kit", "Models", "Textures", "barrel_diffuse.png"))
 
+    def test_a_pack_with_a_material_list_brings_the_list_and_its_look(self):
+        # A Synty pack: the FBX names a .psd the pack never ships; the list names the look and the atlas is _01.
+        pack = os.path.join(self.packs, "POLYGON_Dungeon")
+        write(os.path.join(pack, "FBX", "SM_Env_Wall_09.fbx"), b"Kaydara FBX Binary\x00..\\Textures\\Dungeons_Texture.psd\x00")
+        write(os.path.join(pack, "MaterialList_PolygonDungeon.txt"),
+              "Prefab Name: SM_Env_Wall_09\n    Mesh Name: SM_Env_Wall_09\n        Slot: Stone\n"
+              "            Albedo: Stone_Look.png (_Albedo_Map)\n"
+              "Prefab Name: SM_Env_Other\n    Mesh Name: SM_Env_Other\n        Slot: X\n            Albedo: Other_Look.png (_Albedo_Map)\n")
+        for name in ("Dungeons_Texture_01.png", "Dungeons_Texture_01_A.png", "Dungeons_Texture_04_D.png", "Stone_Look.png", "Other_Look.png"):
+            write(os.path.join(pack, "Textures", name))
+        self.lua('models.load("SM_Env_Wall_09")\n')
+        self.run_tool()
+        for rel in (("MaterialList_PolygonDungeon.txt",), ("Textures", "Dungeons_Texture_01.png"),
+                    ("Textures", "Dungeons_Texture_01_A.png"), ("Textures", "Stone_Look.png")):
+            self.assertTrue(self.copied("POLYGON_Dungeon", *rel), rel)
+        for rel in ("Other_Look.png", "Dungeons_Texture_04_D.png"):
+            self.assertFalse(self.copied("POLYGON_Dungeon", "Textures", rel), rel)
+
     def test_add_by_name_uses_the_same_rules(self):
         write(os.path.join(self.proj, "docs", "ASSETS.md"), "| Crate | POLYGON_Town | `SM_Prop_Crate_01` |\n")
         out = self.run_tool("--add", "SM_Prop_Crate_01")

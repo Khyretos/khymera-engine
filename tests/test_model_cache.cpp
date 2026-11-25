@@ -1,4 +1,5 @@
 #include "kke/CookedFile.h"
+#include "kke/Isolation.h"
 #include "kke/ModelAsset.h"
 #include "kke/ModelCache.h"
 
@@ -110,6 +111,67 @@ void expectSameModel(const kke::ModelData& a, const kke::ModelData& b) {
     EXPECT_EQ(a.boundsMax, b.boundsMax);
     EXPECT_EQ(a.sourcePath, b.sourcePath);
 }
+
+// A one-triangle ASCII FBX whose material names `relative` (and, as an artist's file does, a path on their PC).
+std::string texturedFbx(const std::string& relative) {
+    return R"(; FBX 7.4.0 project file
+FBXHeaderExtension:  {
+    FBXHeaderVersion: 1003
+    FBXVersion: 7400
+}
+Objects:  {
+    Geometry: 100, "Geometry::tri", "Mesh" {
+        Vertices: *9 {
+            a: 0,0,0,100,0,0,0,100,0
+        }
+        PolygonVertexIndex: *3 {
+            a: 0,1,-3
+        }
+    }
+    Model: 200, "Model::tri", "Mesh" {
+    }
+    Material: 300, "Material::stone", "" {
+        ShadingModel: "lambert"
+    }
+    Texture: 400, "Texture::stone", "" {
+        Type: "TextureVideoClip"
+        FileName: "U:/Artist/Textures/Stone.psd"
+        RelativeFilename: ")" + relative + R"("
+    }
+}
+Connections:  {
+    C: "OO",200,0
+    C: "OO",100,200
+    C: "OO",300,200
+    C: "OP",400,300, "DiffuseColor"
+}
+)";
+}
+
+// The same model file in two places, as a game and its exported copy are: "first" holds its texture where the
+// file points (assets/Textures), "second" holds it in the pack's own Textures folder.
+struct TwoCopies {
+    fs::path root, first, second, firstModel, secondModel, firstTexture, secondTexture;
+    explicit TwoCopies(const char* name) : root(fs::temp_directory_path() / name) {
+        fs::remove_all(root);
+        first = root / "export" / "runtime";
+        second = root / "game";
+        const std::string fbx = texturedFbx("..\\..\\Textures\\Stone.png");
+        firstModel = first / "assets" / "pack" / "FBX" / "wall.fbx";
+        secondModel = second / "assets" / "pack" / "FBX" / "wall.fbx";
+        firstTexture = first / "assets" / "Textures" / "Stone.png";
+        secondTexture = second / "assets" / "pack" / "Textures" / "Stone.png";
+        for (const fs::path& file : { firstModel, secondModel, firstTexture, secondTexture }) fs::create_directories(file.parent_path());
+        std::ofstream(firstModel, std::ios::binary) << fbx;
+        std::ofstream(secondModel, std::ios::binary) << fbx;
+        std::ofstream(firstTexture, std::ios::binary) << "png";
+        std::ofstream(secondTexture, std::ios::binary) << "png";
+    }
+    ~TwoCopies() {
+        std::error_code ec;
+        fs::remove_all(root, ec);
+    }
+};
 
 // Every field the format holds, with values that are easy to get wrong.
 Baked sample() {
@@ -259,6 +321,70 @@ TEST(ModelCache, HitResolvesTexturesHere) {
     EXPECT_EQ(d.meshes.size(), 1u);
     EXPECT_EQ(d.animations.size(), 1u);
     fs::remove_all(dir);
+}
+
+// The cache is shared by every copy of the same bytes: it must hold nothing about the folder the first copy was
+// in (R7: a dungeon run from the source tree read, or missed, its textures in an old export folder).
+TEST(ModelCache, ACopyElsewhereUsesItsOwnTextures) {
+    CacheFolder cache("kke_model_cache_copies");
+    const TwoCopies c("kke_model_cache_copies_art");
+    const kke::ModelData there = kke::loadModel(c.firstModel.string());
+    ASSERT_EQ(cache.files(), 1u);
+    ASSERT_EQ(there.materials.size(), 1u);
+    EXPECT_EQ(fs::path(there.materials[0].albedoTexture), c.firstTexture);
+
+    const kke::ModelData here = kke::loadModel(c.secondModel.string()); // a hit: the same bytes
+    ASSERT_EQ(cache.files(), 1u);
+    ASSERT_EQ(here.materials.size(), 1u);
+    EXPECT_EQ(fs::path(here.materials[0].albedoTexture), c.secondTexture);
+    EXPECT_EQ(here.materials[0].albedoTextureOriginal, "U:/Artist/Textures/Stone.psd");
+
+    Baked kept;
+    ASSERT_TRUE(kke::modelcache::read(fs::directory_iterator(cache.dir)->path().string(), kept));
+    ASSERT_EQ(kept.materials.size(), 1u);
+    EXPECT_EQ(kept.materials[0].albedo.relative.find(c.root.string()), std::string::npos) << kept.materials[0].albedo.relative;
+    EXPECT_EQ(kept.materials[0].albedo.filename, "U:/Artist/Textures/Stone.psd");
+
+    // The first folder gone: the same answer, from the copy's own folder.
+    fs::remove_all(c.first);
+    EXPECT_EQ(fs::path(kke::loadModel(c.secondModel.string()).materials[0].albedoTexture), c.secondTexture);
+}
+
+TEST(Isolation, AModelCachedFromAnotherCopyReadsNothingFromThatFolder) {
+    CacheFolder cache("kke_model_cache_isolated");
+    const TwoCopies c("kke_model_cache_isolated_art");
+    kke::loadModel(c.firstModel.string());
+    kke::isolation::configure(kke::isolation::Mode::Strict, { c.second, cache.dir });
+    const kke::ModelData here = kke::loadModel(c.secondModel.string());
+    ASSERT_EQ(here.materials.size(), 1u);
+    const std::string texture = here.materials[0].albedoTexture;
+    EXPECT_FALSE(texture.empty());
+    EXPECT_TRUE(kke::isolation::check(texture)) << texture;
+    EXPECT_TRUE(kke::isolation::offenders().empty());
+    kke::isolation::reset();
+}
+
+// A model file naming a texture outside its own folders (another project, the artist's PC) is not followed
+// there, even when the file exists; a copy of it among the model's own textures is used instead.
+TEST(ModelCache, APathOutOfTheModelsOwnFoldersIsNotFollowed) {
+    CacheFolder cache("kke_model_cache_outside");
+    const fs::path root = fs::temp_directory_path() / "kke_model_cache_outside_art";
+    fs::remove_all(root);
+    const fs::path model = root / "game" / "assets" / "pack" / "FBX" / "wall.fbx";
+    const fs::path outside = root / "elsewhere" / "Stone.png";
+    fs::create_directories(model.parent_path());
+    fs::create_directories(outside.parent_path());
+    std::ofstream(outside, std::ios::binary) << "png";
+    std::ofstream(model, std::ios::binary) << texturedFbx("..\\..\\..\\..\\elsewhere\\Stone.png");
+    kke::ModelData d = kke::loadModel(model.string());
+    ASSERT_EQ(d.materials.size(), 1u);
+    EXPECT_TRUE(d.materials[0].albedoTexture.empty()) << d.materials[0].albedoTexture;
+    // Named as a search folder of this load, it is one of the model's own.
+    kke::ModelLoadOptions o;
+    o.textureSearchPaths = { outside.parent_path().string() };
+    d = kke::loadModel(model.string(), o);
+    EXPECT_EQ(fs::path(d.materials[0].albedoTexture), outside);
+    fs::remove_all(root);
 }
 
 // The real thing: the UAL animation library loads the same from the cache

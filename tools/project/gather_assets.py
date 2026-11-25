@@ -18,7 +18,9 @@ When a bare name is in more than one pack (SM_Prop_Crate_01 is in 15 Synty packs
   3. any pack the project's docs/ASSETS.md names;
   4. else the first match, with a warning that lists the packs, so the name can be qualified.
 A copied model brings the textures it names (an .obj's .mtl and its maps; texture file names inside .fbx, .gltf and .dae),
-taken from the same pack folder when the name is in several.
+taken from the same pack folder when the name is in several. A model from a pack with a MaterialList_*.txt (Synty) also brings
+that list, the images it names for the model and the pack's first atlas (..._Texture_01, ..._Texture_01_A): the FBX often names a
+file the pack does not ship, and the engine then takes the look from the list or the atlas, inside the project only.
 """
 import argparse, os, re, shutil
 
@@ -203,6 +205,73 @@ def copy_textures(by_name, root, model, dest, dry, done):
     return out
 
 
+ATLAS = re.compile(r"_texture_01(_a)?$")
+LISTED = re.compile(r"^\s*(?:Prefab Name|Mesh Name)\s*:\s*(\S+)|^\s*[A-Za-z ]+:\s*([^:()]+?\.(?:png|tga|jpg|jpeg|bmp|tif|tiff))\b", re.IGNORECASE)
+
+
+def pack_folder(root, model):
+    """The model's pack: the nearest folder above it, below the search root, that holds a MaterialList_*.txt (itself or one down)."""
+    at = os.path.dirname(os.path.abspath(model))
+    stop = os.path.abspath(root)
+    while at.startswith(stop) and at != stop:
+        lists = []
+        for dp, dn, fn in os.walk(at):
+            if dp != at:
+                dn[:] = []
+            lists += [os.path.join(dp, f) for f in fn if f.lower().endswith(".txt") and "materiallist" in f.lower()]
+        if lists:
+            return at, sorted(lists)
+        at = os.path.dirname(at)
+    return None, []
+
+
+def listed_images(lists, stem):
+    """The image names a pack's material lists give the prefab or mesh called `stem`."""
+    out, wanted = [], stem.lower()
+    for path in lists:
+        prefab = mesh = ""
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                m = LISTED.match(line)
+                if not m:
+                    continue
+                if m.group(1):
+                    if line.strip().lower().startswith("prefab"):
+                        prefab, mesh = m.group(1).lower(), ""
+                    else:
+                        mesh = m.group(1).lower()
+                elif wanted in (prefab, mesh):
+                    out.append(m.group(2).strip().lower())
+    return out
+
+
+def copy_pack_look(root, model, dest, dry, done):
+    """For a model of a pack with material lists: the lists, the images they name for it and the pack's first atlas."""
+    pack, lists = pack_folder(root, model)
+    if not pack:
+        return []
+    wanted = set(listed_images(lists, os.path.splitext(os.path.basename(model))[0]))
+    take = list(lists)
+    for dp, dn, fn in os.walk(pack):
+        for f in sorted(fn):
+            stem, ext = os.path.splitext(f.lower())
+            if ext in TEX and (f.lower() in wanted or ("textures" in parts(os.path.relpath(dp, pack)) and ATLAS.search(stem))):
+                take.append(os.path.join(dp, f))
+    out = []
+    for hit in take:
+        if hit in done:
+            continue
+        done.add(hit)
+        rel = os.path.relpath(hit, root)
+        target = os.path.join(dest, rel)
+        if not dry and os.path.abspath(hit) != os.path.abspath(target):
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            if not os.path.exists(target):
+                shutil.copy2(hit, target)
+        out.append((rel, os.path.getsize(hit)))
+    return out
+
+
 def words_match(path, words):
     """True when every word is in the file's name, in any spelling (case, spaces, underscores and dashes do not matter)."""
     flat = loose(os.path.basename(path))
@@ -265,7 +334,7 @@ def main():
                     shutil.copy2(hit, target)
             print("%s -> %s" % (n, os.path.relpath(target, ROOT)))
             if hit.lower().endswith(MODEL):
-                for rel, _ in copy_textures(by_name, root, hit, dest, a.dry, tex_done):
+                for rel, _ in copy_textures(by_name, root, hit, dest, a.dry, tex_done) + copy_pack_look(root, hit, dest, a.dry, tex_done):
                     print("  texture %s" % rel)
             copied += 1
         print("%d of %d added%s" % (copied, len(a.add), " (dry run)" if a.dry else ""))
@@ -320,6 +389,7 @@ def main():
         found.append((rel, os.path.getsize(hit)))
         if hit.lower().endswith(MODEL):
             found += copy_textures(by_name, root, hit, dest, a.dry, tex_done)
+            found += copy_pack_look(root, hit, dest, a.dry, tex_done)
     lines = ["# Assets this project uses", "", "Made by `tools/project/gather_assets.py`.", "", "## Copied here (%d)" % len(found), ""]
     lines += ["- `%s` (%.1f KB)" % (n, s / 1024) for n, s in found] or ["(none found on this machine)"]
     lines += ["", "## Named but not found (%d)" % len(missing), "", "Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.", ""]

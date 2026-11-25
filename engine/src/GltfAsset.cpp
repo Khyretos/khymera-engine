@@ -190,8 +190,8 @@ private:
             std::string decoded = uri;
             decoded.resize(cgltf_decode_uri(decoded.data()));
             const fs::path direct = fs::path(m_path).parent_path() / fs::path(reinterpret_cast<const char8_t*>(decoded.c_str()));
-            std::error_code ec;
-            if (cooked::hasMemoryFile(direct.string()) || fs::is_regular_file(direct, ec)) file = direct.string();
+            if (cooked::hasMemoryFile(direct.string())) file = direct.string();
+            else if (std::string own = writtenTexture(m_path, decoded, m_options); !own.empty()) file = own;
             else file = findTextureFile(decoded, m_dirs);
         }
         m_imageFiles[index] = file;

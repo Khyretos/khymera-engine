@@ -342,10 +342,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (15)
+### assets (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [The model cache kept texture paths of the folder a file was first loaded from](assets/a-cached-model-keeps-no-resolved-path.md) | fix | 196c | A dungeon run from the source tree looked for its wall textures in an old export folder (12 'Dungeons_Texture.psd not found' warnings) and drew untextured walls. |
 | [A model name in many packs: ASSETS.md picks the pack, and textures come along](assets/a-name-in-many-packs-names-its-pack.md) | fix | 223c | gather_assets.py took the first pack with a matching name (SM_Prop_Crate_01 is in 15 Synty packs), silently, and copied models without their textures (tech debt TD-24). |
 | [Store weapons render grey: find renamed textures by their words, bake ID-mask colours](assets/bake-id-mask-materials-and-find-renamed-textures.md) | fix | 202b | The Polytope swords rendered plain grey in the spar. The FBX names 'PT_Medieval_Weapons_Texture_01_mask.png' in the author's old folder; the pack ships 'PT_Weapons_Texture_01_mask.png' in another, and that file is only an ID mask: the colours live in the material. |
 | [POLYGON City's office files are a quarter of the tower; four turned copies make it](assets/city-offices-are-quarter-pieces.md) | fix | 156h, 162b | The world builder's and the town's offices stood as two loose glass walls meeting at a right angle. Each POLYGON_City_SourceFiles office file (SM_Bld_OfficeSquare_01, SM_Bld_OfficeOld_Large_01, their Base, Floor and Roof) holds one quarter: two walls and a corner, from the pivot out to +x and -z, the pivot at the tower's middle. |

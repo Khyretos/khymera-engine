@@ -5,8 +5,10 @@
 // bounds) is kept under the user's cache folder, keyed by the file's bytes and
 // the load options that change the result. The next load reads that instead
 // of parsing the FBX: the UAL animation library goes from ~200 ms to ~10 ms.
-// Texture paths are not cached: the file's own texture names are, and they
-// are resolved on this machine, with this load's options, every time.
+// Texture paths are not cached resolved: the strings as the file has them are
+// (never one joined to a folder, because every copy of the same bytes shares
+// one cached model), and they are resolved beside the file being loaded, with
+// this load's options, every time.
 // Cooked art (docs/COOKED_ART.md) is never cached, as it would leave the art
 // readable on disk.
 //
@@ -22,8 +24,9 @@
 
 namespace kke::modelcache {
 
-// A texture as the model file names it: its path as written, and the path
-// relative to the file. Both empty = no texture.
+// A texture as the model file names it: its absolute path as written (often a
+// folder of the artist's PC), and the path relative to the file as written.
+// Both empty = no texture. Never a path resolved on this machine.
 struct TextureRef {
     std::string filename;
     std::string relative;

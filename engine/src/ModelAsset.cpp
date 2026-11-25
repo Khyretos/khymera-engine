@@ -129,39 +129,46 @@ std::string closestByWords(const std::string& stem, const std::vector<fs::path>&
     return best;
 }
 
-// Resolves a texture the file refers to: the path as written if it exists
-// here, else its file name in `dirs`, else the same name as .png/.tga/...
-std::string resolveTexture(const modelcache::TextureRef& tex, const std::vector<fs::path>& dirs) {
+// Resolves a texture the file refers to: the path it writes (relative to the
+// file, then absolute) when that file exists inside the model's own folders,
+// else its file name in `dirs`, else the same name as .png/.tga/...
+std::string resolveTexture(const modelcache::TextureRef& tex, const std::string& modelPath, const ModelLoadOptions& options,
+                           const std::vector<fs::path>& dirs) {
     if (!tex.present()) return {};
-    std::error_code ec;
-    if (!tex.filename.empty() && fs::is_regular_file(tex.filename, ec)) return tex.filename;
-    return detail::findTextureFile(!tex.filename.empty() ? tex.filename : tex.relative, dirs);
+    for (const std::string* written : { &tex.relative, &tex.filename })
+        if (std::string found = detail::writtenTexture(modelPath, *written, options); !found.empty()) return found;
+    return detail::findTextureFile(!tex.relative.empty() ? tex.relative : tex.filename, dirs);
 }
 
+// The file's own strings, not ufbx's `filename` (which is joined to the folder the file was read from): the
+// model cache hands them to every copy of the same file.
 modelcache::TextureRef textureRef(const ufbx_texture* tex) {
     if (!tex) return {};
-    return { std::string(tex->filename.data, tex->filename.length), std::string(tex->relative_filename.data, tex->relative_filename.length) };
+    return { std::string(tex->absolute_filename.data, tex->absolute_filename.length),
+             std::string(tex->relative_filename.data, tex->relative_filename.length) };
 }
 
 // A material as the file says it, its textures looked for on this machine.
-ModelMaterial resolveMaterial(const modelcache::SourceMaterial& src, const std::vector<fs::path>& searchDirs, const ModelLoadOptions& options) {
+ModelMaterial resolveMaterial(const modelcache::SourceMaterial& src, const std::string& modelPath, const std::vector<fs::path>& searchDirs,
+                              const ModelLoadOptions& options) {
+    auto resolve = [&](const modelcache::TextureRef& tex) { return resolveTexture(tex, modelPath, options, searchDirs); };
     ModelMaterial mat;
     mat.name = src.name;
     mat.baseColor = src.baseColor;
     if (src.albedo.present()) {
-        mat.albedoTextureOriginal = src.albedo.filename;
-        mat.albedoTexture = resolveTexture(src.albedo, searchDirs);
+        mat.albedoTextureOriginal = !src.albedo.filename.empty() ? src.albedo.filename : src.albedo.relative;
+        mat.albedoTexture = resolve(src.albedo);
         // A textured material's color is a tint; FBX exporters often
         // leave it at mid-grey, which would darken the texture.
         if (!mat.albedoTexture.empty()) mat.baseColor = glm::vec3(1.0f);
     }
     detail::applyTextureOptions(mat, src.albedo.present(), options);
-    mat.normalTexture = resolveTexture(src.normal, searchDirs);
+    mat.normalTexture = resolve(src.normal);
     if (src.pbr) {
         if (src.hasRoughness) mat.roughness = src.roughness;
-        mat.roughnessTexture = resolveTexture(src.roughnessMap, searchDirs);
+        mat.roughnessTexture = resolve(src.roughnessMap);
         if (src.hasMetallic) mat.metallic = src.metallic;
-        mat.metallicTexture = resolveTexture(src.metallicMap, searchDirs);
+        mat.metallicTexture = resolve(src.metallicMap);
         if (!mat.roughnessTexture.empty()) mat.roughness = 1.0f;
         if (!mat.metallicTexture.empty()) mat.metallic = 1.0f;
     }
@@ -206,6 +213,41 @@ std::vector<fs::path> textureSearchDirs(const std::string& modelPath, const Mode
     }
     for (const std::string& extra : options.textureSearchPaths) dirs.emplace_back(extra);
     return dirs;
+}
+
+std::string writtenTexture(const std::string& modelPath, const std::string& written, const ModelLoadOptions& options) {
+    if (written.empty()) return {};
+    std::string slashes = written;
+    std::replace(slashes.begin(), slashes.end(), '\\', '/');
+#ifndef _WIN32
+    if (slashes.size() > 1 && slashes[1] == ':') return {}; // a Windows drive: no such folder here
+#endif
+    std::error_code ec;
+    const fs::path modelDir = fs::absolute(fs::path(modelPath), ec).lexically_normal().parent_path();
+    const fs::path asWritten(slashes);
+    const fs::path file = (asWritten.is_absolute() ? asWritten : modelDir / asWritten).lexically_normal();
+    // The model's own folders: its project (game.json) or assets folder, up to 5 up, else the folder above its
+    // own; and the folders this load was told to look in. A path out of them (the artist's PC, an exported copy
+    // of the game, another project) is never followed.
+    fs::path own = modelDir.parent_path();
+    fs::path at = modelDir;
+    for (int up = 0; up < 5 && !at.empty(); ++up) {
+        if (fs::exists(at / "game.json", ec)) {
+            own = at;
+            break;
+        }
+        const fs::path parent = at.parent_path();
+        if (at.filename() == "assets") {
+            own = fs::exists(parent / "game.json", ec) ? parent : at;
+            break;
+        }
+        if (parent == at) break;
+        at = parent;
+    }
+    std::vector<fs::path> allowed = { own };
+    for (const std::string& extra : options.textureSearchPaths) allowed.emplace_back(extra);
+    if (!isolation::inside(file, allowed) || !fs::is_regular_file(file, ec)) return {};
+    return file.string();
 }
 
 std::string findTextureFile(const std::string& fileName, const std::vector<fs::path>& dirs) {
@@ -919,7 +961,7 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     ModelData model = std::move(baked.model);
     model.sourcePath = path;
     const std::vector<fs::path> searchDirs = detail::textureSearchDirs(path, options);
-    for (const modelcache::SourceMaterial& m : baked.materials) model.materials.push_back(resolveMaterial(m, searchDirs, options));
+    for (const modelcache::SourceMaterial& m : baked.materials) model.materials.push_back(resolveMaterial(m, path, searchDirs, options));
     if (model.materials.empty()) {
         ModelMaterial def;
         def.name = "default";

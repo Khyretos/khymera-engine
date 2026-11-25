@@ -2,9 +2,13 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (46)
+## Copied here (67)
 
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Tiles_01.fbx` (59.4 KB)
+- `synty/POLYGON_Dungeon/MaterialList_PolygonDungeon.txt` (255.6 KB)
+- `synty/POLYGON_Dungeon/Textures/Dungeons_Texture_01.png` (97.9 KB)
+- `synty/POLYGON_Dungeon/Textures/Dungeons_Texture_01_A.png` (97.4 KB)
+- `synty/POLYGON_Dungeon/Textures/Emmisive_01.png` (6.2 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Wall_01.fbx` (60.5 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Chest_01.fbx` (36.3 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_TorchStick_01.fbx` (30.3 KB)
@@ -18,7 +22,13 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Wall_01.fbx` (60.5 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Wall_01_DoubleSided.fbx` (83.1 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Brazier_01.fbx` (61.3 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Emissive/PolygonGoblinWarCamp_Emissive_01_A.png` (236.1 KB)
+- `synty/POLYGON_Goblin_War_Camp/MaterialList_PolygonGoblinWarCamp.txt` (313.6 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Env/Grass_Texture_01.png` (178.0 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Env/Mud_Texture_01.png` (160.3 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Alts/PolygonGoblinWarCamp_Texture_01_A.png` (2189.9 KB)
 - `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Chain_01.fbx` (42.0 KB)
+- `synty/POLYGON_Goblin_War_Camp/Textures/Alts/PolygonGoblinWarCamp_Texture_01_A.png` (2189.9 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Chest_01.fbx` (36.3 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Skeleton_Slave_Wall_Sitting_01.fbx` (197.3 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_TorchStick_01.fbx` (30.3 KB)
@@ -26,15 +36,22 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Aim.png` (4.6 KB)
 - `animations/UAL1_Standard.fbx` (23197.9 KB)
 - `animations/UAL2.fbx` (68737.8 KB)
+- `sprites/kenney_scribble/kenney_scribble-platformer-expansion_1.0/PNG/Default/bag.png` (1.2 KB)
 - `branding/banner.png` (1738.9 KB)
 - `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/bend.FBX` (16.3 KB)
+- `sprites/kenney_scribble/kenney_scribble-platformer-expansion_1.0/PNG/Default/block.png` (0.5 KB)
 - `unity-store/FREE Low Poly Human - RPG Character/kke-baked/Body.png` (0.1 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Particles/Textures/bubble.png` (9.5 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Button.png` (15.2 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/campfire.png` (3.0 KB)
 - `synty/POLYGON_City_Characters/FBX/Character.fbx` (2742.5 KB)
+- `synty/POLYGON_City_Characters/Textures/Polygon_City_Characters_Texture_04_B.png` (112.2 KB)
+- `synty/POLYGON_City_Characters/MaterialList_POLYGONCityCharacters.txt` (51.2 KB)
+- `synty/POLYGON_City_Characters/Textures/Polygon_City_Characters_Texture_01_A.png` (114.6 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/chest.png` (1.7 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Meshes/Crate.fbx` (82.3 KB)
+- `unity-store/Animal Controller Malbers Character Controller/kke-baked/WeaponMat.png` (0.5 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Dead.wav` (13.6 KB)
-- `unity-store/Animal Controller Malbers Character Controller/kke-baked/Disabled.png` (0.1 KB)
 - `models/door_leaf.obj` (0.4 KB)
 - `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
 - `unity-store/Seamless - Procedural Texture Designer/Assets/Seamless/Examples/Pictures/Flower.png` (1253.4 KB)
@@ -45,13 +62,23 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/48 Particle Effect Pack/Assets/48 Particle Effect Pack/Texture/Light.png` (3.2 KB)
 - `models/torch.obj` (0.8 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Sprites/Props.png` (1.8 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/puddle.png` (1.8 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Range.wav` (5.5 KB)
 - `unity-store/RPG Character Mecanim Animation Pack FREE/Assets/ExplosiveLLC/RPG Character Mecanim Animation Pack FREE/Demo Elements/Models/Stage/Rock.FBX` (28.5 KB)
 - `unity-store/Water Shaders V2x/Assets/#NVJOB Water Shaders V2/Example Scenes/Environment/Sound/Sound.ogg` (830.8 KB)
 - `models/stand_in.obj` (0.5 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/table.png` (1.4 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Torch.fbx` (98.3 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/track.png` (2.3 KB)
+- `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/wood.png` (1.9 KB)
 
 ## Named but not found (0)
 
 Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
 
+
+## Guessed: a name in more than one pack (3)
+
+- crate is in 2 packs (sprites, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- explosion is in 3 packs (sounds, synty, unity-store); took sounds. Write Pack/Name or name the pack in docs/ASSETS.md.
+- torch is in 3 packs (assets, models, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
