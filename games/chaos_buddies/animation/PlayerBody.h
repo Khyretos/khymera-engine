@@ -108,6 +108,9 @@ public:
     bool swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target = std::nullopt,
                        const glm::vec3& face = glm::vec3(0.0f, 0.0f, 1.0f));
     bool swinging() const { return m_twoHand.active(); }
+    const kke::TwoHandSwing& twoHandSwing() const { return m_twoHand; }
+    float twoHandLength() const;     // the upper grip -> the head's middle, m (0: not two-handed)
+    float twoHandFaceOffset() const; // the striking face ahead of the handle's axis, m
     float swingTime() const { return m_twoHand.t; } // seconds into the swing, -1 = none
     void setSwingStyle(kke::TwoHandSwing::Style st) { if (!m_twoHand.active()) m_twoHand.setStyle(st); }
     // The carry for the pace (stand, walk, run) and the view: the game's walk and run speeds.

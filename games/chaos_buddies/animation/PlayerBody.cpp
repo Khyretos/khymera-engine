@@ -1577,6 +1577,8 @@ void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm:
 }
 
 bool PlayerBody::twoHands() const { return m_held->model && m_held->support >= 0; }
+float PlayerBody::twoHandLength() const { return twoHands() ? m_held->length : 0.0f; }
+float PlayerBody::twoHandFaceOffset() const { return twoHands() ? m_held->faceOffset : 0.0f; }
 
 void PlayerBody::applyEditorGrip(const kke::interact::Entry& entry) {
     if (!m_held->model || m_held->item.grips.empty()) return;

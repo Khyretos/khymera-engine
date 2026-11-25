@@ -176,6 +176,24 @@ private:
     std::optional<glm::mat4> m_grabFrame; // the next hold()'s grip from the editor's grab point (task 202b), model space
     kke::ModelModule::ModelId m_loggedTurn = 0; // the last model hold() said it turned up (logged once)
     std::optional<glm::vec3> m_steer; // steer()
+    // The aimed two-handed swing's stance (as Kreative Destruction D-46/D-51): the body turns square to the
+    // way the face looks, steps (0.2..0.5 m in the wind-up) or walks (up to 3 m, then swings) to where the
+    // hands meet the target, and faces that way until the swing ends (PC MVP28: without it the head fell
+    // short and the tool ended sideways at the hip).
+    struct PendingSwing {
+        float seconds = 0.0f, hitAt = 0.0f;
+        glm::vec3 target{0.0f}, face{0.0f};
+        float walkLeft = 0.0f; // s; past it the swing starts where the body is
+    };
+    struct SwingStance {
+        glm::vec3 facing{0.0f, 0.0f, -1.0f};
+        glm::vec3 feet{0.0f};
+        float stepLeft = 0.0f;
+        std::optional<PendingSwing> pending;
+        glm::vec3 target{0.0f};
+    };
+    bool aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk);
+    std::optional<SwingStance> m_stance;
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()
     // Full-body first person (Kees 2026-11-24, kke/FirstPersonBody.h): the eyes of the drawn body,
