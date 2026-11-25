@@ -9,6 +9,7 @@
 #include "kke/GameNodes.h"
 #include "kke/NodeGraph.h"
 #if KKE_ENABLE_LUA
+#include "kke/ScriptTwoD.h"
 #include "kke/ScriptVM.h"
 
 #include <lua.h>
@@ -19,6 +20,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <string>
@@ -623,5 +625,127 @@ TEST(NodeWalk, ThingsCanBeSpawnedFoundAndRemovedWithoutAPalette) {
     )LUA", "things")) << (vm.errors().empty() ? "" : vm.errors().back().message);
     EXPECT_EQ(boxes, 2);
     EXPECT_EQ(removed, 1);
+}
+
+// KKE_WRITE_DUNGEON_GAME=<folder> writes a whole 2D game for the real-game check of G30 to G33 (docs/NODES.md): a saved side-scroller
+// dungeon (twod_project.json) and one node-only graph that runs a hero through it. The folder needs assets/hero.png.
+TEST(NodeWalk, ADungeonGameCanBeWrittenToAFolder) {
+    const char* out = std::getenv("KKE_WRITE_DUNGEON_GAME");
+    if (!out || !*out) GTEST_SKIP() << "set KKE_WRITE_DUNGEON_GAME to write it";
+    const std::filesystem::path root = out;
+    std::filesystem::create_directories(root / "scripts");
+    std::filesystem::create_directories(root / "graphs");
+    {
+        ScriptTwoD two(nullptr);
+        two.searchDirs = { root / "scripts" };
+        std::string err;
+        ASSERT_TRUE(two.addProjectAtlas("tiles", "assets/hero.png", 56, &err)) << err;
+        ScriptTwoD::ProjectDungeon d;
+        d.view = "side-scroller";
+        d.seed = 5;
+        d.rooms = 4;
+        d.width = 34;
+        d.height = 18;
+        d.floorTile = 1;
+        d.wallTile = 2;
+        ASSERT_TRUE(two.makeProjectDungeon(d, &err)) << err;
+        ASSERT_TRUE(two.saveProject(nullptr, &err)) << err;
+    }
+    const NodeLibrary lib = editor::graphLibrary({}, {});
+    NodeGraph g;
+    g.name = "Dungeon";
+    std::string why;
+    ASSERT_TRUE(g.addVariable({ "hero", "number", "", true }, &why)) << why;
+    ASSERT_TRUE(g.addVariable({ "platform", "number", "", true }, &why)) << why;
+    const int start = add(g, lib, "When the game starts");
+    const int sheet = add(g, lib, "Load a sprite sheet");
+    g.find(sheet)->values = { { "name", "hero" }, { "image", "assets/hero.png" }, { "columns", "1" }, { "rows", "1" }, { "smooth", "yes" } };
+    wire(g, lib, start, ">", sheet, ">");
+    // The hero: a body where the dungeon starts, and a sprite that follows it.
+    const int where = add(g, lib, "Where the dungeon starts");
+    g.find(where)->values = { { "name", "dungeon" } };
+    const int body = add(g, lib, "Make a 2D body");
+    g.find(body)->values = { { "size", "0.8 0.9 0" } };
+    const int setHero = g.add("var:set:hero", { 0, 0 });
+    const int heroSprite = add(g, lib, "Show a sprite");
+    g.find(heroSprite)->values = { { "size", "1.4 1.4 0" } };
+    const int getHero0 = g.add("var:get:hero", { 0, 0 });
+    wire(g, lib, sheet, ">", body, ">");
+    wire(g, lib, where, "pos", body, "pos");
+    wire(g, lib, body, ">", setHero, ">");
+    wire(g, lib, body, "body", setHero, "value");
+    wire(g, lib, setHero, ">", heroSprite, ">");
+    wire(g, lib, sheet, "atlas", heroSprite, "atlas");
+    wire(g, lib, getHero0, "value", heroSprite, "body");
+    // A platform that stays put, two tiles right and two up from the start, with a sprite on it.
+    const int platPos = add(g, lib, "Where the dungeon starts");
+    g.find(platPos)->values = { { "name", "dungeon" } };
+    const int platBody = add(g, lib, "Make a 2D body");
+    g.find(platBody)->values = { { "pos", "4 6 0" }, { "size", "3 0.4 0" }, { "fixed", "yes" } };
+    const int platSprite = add(g, lib, "Show a sprite");
+    g.find(platSprite)->values = { { "pos", "4 6 0" }, { "size", "3 0.4 0" } };
+    wire(g, lib, heroSprite, ">", platBody, ">");
+    wire(g, lib, platBody, ">", platSprite, ">");
+    wire(g, lib, sheet, "atlas", platSprite, "atlas");
+    (void)platPos;
+    // Enemies and coins from the saved dungeon: one sprite each, for every place in the list.
+    const int enemies = add(g, lib, "Enemy places of a dungeon");
+    g.find(enemies)->values = { { "name", "dungeon" } };
+    const int eachEnemy = add(g, lib, "For each");
+    const int enemySprite = add(g, lib, "Show a sprite");
+    g.find(enemySprite)->values = { { "size", "0.8 0.8 0" } };
+    wire(g, lib, platSprite, ">", eachEnemy, ">");
+    wire(g, lib, enemies, "places", eachEnemy, "list");
+    wire(g, lib, eachEnemy, "each", enemySprite, ">");
+    wire(g, lib, eachEnemy, "item", enemySprite, "pos");
+    wire(g, lib, sheet, "atlas", enemySprite, "atlas");
+    const int coins = add(g, lib, "Coin places of a dungeon");
+    g.find(coins)->values = { { "name", "dungeon" } };
+    const int eachCoin = add(g, lib, "For each");
+    const int coinSprite = add(g, lib, "Show a sprite");
+    g.find(coinSprite)->values = { { "size", "0.4 0.4 0" } };
+    wire(g, lib, eachEnemy, "done", eachCoin, ">");
+    wire(g, lib, coins, "places", eachCoin, "list");
+    wire(g, lib, eachCoin, "each", coinSprite, ">");
+    wire(g, lib, eachCoin, "item", coinSprite, "pos");
+    wire(g, lib, sheet, "atlas", coinSprite, "atlas");
+    // Every frame: run with the stick, jump with Space, the camera on the hero.
+    const int frame = add(g, lib, "Every frame");
+    const int getHero = g.add("var:get:hero", { 0, 0 });
+    const int stick = add(g, lib, "Stick or arrows of an action");
+    g.find(stick)->values = { { "name", "move" } };
+    const int across = add(g, lib, "Across of a place");
+    const int times = add(g, lib, "Times");
+    g.find(times)->values = { { "b", "5" } };
+    const int run = add(g, lib, "Run with a body");
+    wire(g, lib, stick, "direction", across, "v");
+    wire(g, lib, across, "x", times, "a");
+    wire(g, lib, getHero, "value", run, "body");
+    wire(g, lib, times, "result", run, "vx");
+    wire(g, lib, frame, ">", run, ">");
+    const int jumpKey = add(g, lib, "Action was just pressed");
+    g.find(jumpKey)->values = { { "name", "jump" } };
+    const int ifJump = add(g, lib, "If");
+    const int jump = add(g, lib, "Jump with a body");
+    g.find(jump)->values = { { "speed", "11" } };
+    const int getHero2 = g.add("var:get:hero", { 0, 0 });
+    const int cam = add(g, lib, "2D camera looks at");
+    g.find(cam)->values = { { "height", "14" } };
+    const int heroAt = add(g, lib, "Where is the body");
+    const int getHero3 = g.add("var:get:hero", { 0, 0 });
+    wire(g, lib, jumpKey, "pressed", ifJump, "yes");
+    wire(g, lib, run, ">", ifJump, ">");
+    wire(g, lib, ifJump, "then", jump, ">");
+    wire(g, lib, getHero2, "value", jump, "body");
+    wire(g, lib, jump, ">", cam, ">");
+    wire(g, lib, ifJump, "else", cam, ">");
+    wire(g, lib, getHero3, "value", heroAt, "body");
+    wire(g, lib, heroAt, "pos", cam, "pos");
+    CompileOptions opts;
+    opts.source = "graph:Dungeon";
+    const CompiledGraph c = compileGraph(g, lib, opts);
+    for (const GraphIssue& i : c.issues) EXPECT_FALSE(i.error) << "node " << i.node << ": " << i.message;
+    ASSERT_TRUE(c.ok()) << c.lua;
+    std::ofstream(root / "graphs" / "dungeon.graph.json", std::ios::binary) << g.toJson();
 }
 #endif
