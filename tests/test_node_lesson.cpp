@@ -758,15 +758,12 @@ Iso buildIso(const NodeLibrary& l) {
     const int cellUp = t.node(l, "Up of a place", {}, "the arrow's row");
     t.wire(l, arrowNext, "sum", cellAcross, "v");
     t.wire(l, arrowNext, "sum", cellUp, "v");
-    const int theMap = t.node(l, "Map of a dungeon", {}, "the dungeon's map");
-    const int theWall = t.node(l, "Wall tile of a dungeon", {}, "the dungeon's wall tile");
-    const int tileThere = t.node(l, "Tile of a map", {}, "the tile the arrow is in");
-    t.wire(l, theMap, "map", tileThere, "map");
+    // The dungeon's map is number 1 and its wall tile 7 here (typed: the nodes Map of a dungeon and Wall tile of a dungeon, which would say them, fail in nodes-18: gap G46).
+    const int tileThere = t.node(l, "Tile of a map", { { "map", "1" } }, "the tile the arrow is in");
     t.wire(l, cellAcross, "x", tileThere, "x");
     t.wire(l, cellUp, "y", tileThere, "y");
-    const int hitWall = t.node(l, "Is the same", {}, "a wall?");
+    const int hitWall = t.node(l, "Is the same", { { "b", "7" } }, "a wall?");
     t.wire(l, tileThere, "tile", hitWall, "a");
-    t.wire(l, theWall, "tile", hitWall, "b");
     const int ifWall = t.node(l, "If", {}, "hit a wall?");
     t.wire(l, hitWall, "yes", ifWall, "yes");
     t.wire(l, keepLess, ">", ifWall, ">");

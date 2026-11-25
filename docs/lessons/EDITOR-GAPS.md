@@ -262,7 +262,7 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 
 - **G34, walls on the flat grid [solved, nodes-14]:** a bean that walks on the dungeon's flat grid is a **Make a 2D body** with **Gravity** 0, moved with **Move a body**; the engine stops it at the dungeon's walls and slides it along them. Proven over the real dungeon (a path-search tape through all five coins and to the door: the bean never crosses a wall). **Tile of a map** with **Map of a dungeon** / **Wall tile of a dungeon** also answer "is this cell a wall" when a graph needs to know.
 - **G35, the diamond [solved, nodes-12]:** **Isometric screen place** (across = column + row, up = (row - column) / 2 - Lift). The lesson types the Lift (18, half the dungeon's height); a node that gives the Lift of a dungeon would remove it.
-- **G36, turning a picture [solved, nodes-14]:** **Turn a sprite** turns by degrees (it took radians while labelled degrees in nodes-12: fixed). **Left (G38):** to point a weapon along a direction on the diamond a graph needs the angle of a direction as drawn; no node gives it.
+- **G36, turning a picture [solved, nodes-14]:** **Turn a sprite** turns by degrees (it took radians while labelled degrees in nodes-12: fixed). **G38 [solved, nodes-17]:** **Isometric angle of a direction** gives the angle a ground direction has on the diamond (0 right, 90 up); node lesson 4 turns a sword and an arrow with it.
 
 ## G39: a new Blank project does not open `main.lua` for you [found 2026-11-25, first real click-through of lesson 1]
 
@@ -281,3 +281,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **G43, collision layers and masks:** Jolt's object layers are fixed in `JoltWorld.cpp` (static, moving, cloth, cloth collider, query, debris, query debris) with a hard-coded pair table; `BodyDesc` has only the flags `clothOnly` and `debris`; Lua's `group` is multiplayer visibility. **Needed:** a user layer and a "collides with" mask in `BodyDesc`, `layer=` and `collidesWith=` in `physics.*`, the same in scene, prefab and level data, a layer picker in the Inspector and a layer matrix in the project settings.
 - **G44, a file for a shape:** scene objects name pack models (`collision` mesh, box or none; no mass, motion, friction or layer), prefabs have only parts (light, effect, sound, model, socket, origin, prefab), level brushes have shape/pos/size/yaw/material. **Needed:** a shape file (or those fields on a scene object) and a "save as" from the Scene list.
 - **G45, wedges collide as boxes:** Level panel wedges, cylinders and stairs collide as the box that holds them (`docs/LEVEL.md` "Not yet"), so a ramp built there can not be rolled down. **Needed:** exact collision (a convex hull) for wedges at least.
+
+## G46: the dungeon map nodes fail at run time [found 2026-11-25, nodes-14 to nodes-18]
+
+- **Repro:** a Blank project with an isometric dungeon made, and a graph using **Map of a dungeon**, **Wall tile of a dungeon** or **Floor tile of a dungeon** (series 2 lesson 4's arrow did): `tools/check_game` prints `kke_nodes:178: attempt to call a nil value (global 'dungeon')` every frame.
+- **Cause:** `node.dungeonMap`, `node.dungeonWallTile` and `node.dungeonFloorTile` in `engine/src/GameNodes.cpp` are defined (about line 204) before `local function dungeon(name)` (about line 250), so `dungeon` is a nil global inside them.
+- **Fix:** move them below the helper, or forward-declare `local dungeon`. Until then lesson 4 types map 1 and wall tile 7 (`Tile of a map` with `1`, `Is the same` with `7`).
