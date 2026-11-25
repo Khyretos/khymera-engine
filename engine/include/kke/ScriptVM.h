@@ -80,9 +80,11 @@ public:
     // by the instruction budget), R002 out of memory, R003 error, R004
     // coroutine.yield where there's no coroutine.
     static Diagnostic toDiagnostic(const Error& e);
+    // Every error so far (errors()) as a Diagnostic.
     std::vector<Diagnostic> diagnostics() const;
 
     ScriptVM();
+    // A Lua state under these limits (instructions per call, memory); the default constructor uses Limits{}.
     explicit ScriptVM(const Limits& limits);
     ~ScriptVM();
     ScriptVM(const ScriptVM&) = delete;
@@ -96,6 +98,7 @@ public:
     // Runs a file / a string as its own script `source`. False on a syntax
     // or runtime error (also recorded in errors()).
     bool runFile(const std::string& path);
+    // Runs `code` as script `source` ("console" when not given).
     bool runString(const std::string& code, const std::string& source = "console");
     // Removes everything `path` registered (hooks, timers, and anything an
     // onUnload listener cleans up), then runs it again.
@@ -103,6 +106,7 @@ public:
     // The same for code that isn't a file (a node graph's generated Lua):
     // unloads `source` and runs `code` as it, even after a hard stop.
     bool reloadString(const std::string& code, const std::string& source);
+    // Removes everything script `source` registered (hooks, timers, what onUnload frees) without running it again.
     void unload(const std::string& source);
 
     // hook.Run(event, ...) from C++. Numbers, strings and bools as args.
@@ -114,6 +118,7 @@ public:
     }
     // For args that need building (tables): push them in `push`, return the count.
     void callHookWith(const std::string& event, const std::function<int(lua_State*)>& push);
+    // How many hooks are added for that event now.
     size_t hookCount(const std::string& event) const;
 
     // Every hook and timer now, each with the script that made it and where
@@ -147,6 +152,7 @@ public:
 
     // Fires due timers. `now` in seconds, monotonic.
     void updateTimers(double now);
+    // The time updateTimers was last given, seconds.
     double now() const { return m_now; }
 
     // Binds `table.name` (table created on first use) to a C++ function.
@@ -159,7 +165,9 @@ public:
     void registerFunction(const ApiFunction& api, Fn fn);
     // Documents an event scripts can hook (the engine runs it with hook.Run).
     void describeEvent(const ApiEvent& event);
+    // Every function registered with its documentation.
     const std::vector<ApiFunction>& apiFunctions() const { return m_apiFunctions; }
+    // Every event describeEvent documented.
     const std::vector<ApiEvent>& apiEvents() const { return m_apiEvents; }
     // Called with the source whenever a script is unloaded (before a
     // reload, or unload()): engine bindings free what that script spawned.
@@ -179,6 +187,7 @@ public:
     // Wall time spent running each script's code, in seconds, since start
     // (the Scripts panel shows the per-frame difference).
     double cpuSeconds(const std::string& source) const;
+    // cpuSeconds for every script, by source.
     const std::map<std::string, double>& cpuTimes() const { return m_cpuSeconds; }
 
     // Callbacks kept by bindings (ui.onClick, ...): ref() keeps the value at
@@ -187,6 +196,7 @@ public:
     // coroutines, not on state().) callRef() calls such a function as script `source` (its budget, its
     // errors, its CPU time), with the arguments `push` pushes.
     int ref(lua_State* L, int index);
+    // Lets go of a handle ref() gave (0 is ignored).
     void unref(int ref);
     bool callRef(int ref, const std::string& source, const std::function<int(lua_State*)>& push = {});
     // The same, keeping what the function returns: `read` gets the state
@@ -201,6 +211,7 @@ public:
     // False with a reason for anything else (functions, cycles, too big),
     // or for bytes that aren't a valid encoding (they came off the network).
     static bool encodeValue(lua_State* L, int index, std::string& out, std::string& error, size_t maxBytes = 1024);
+    // Pushes the value encodeValue wrote; false with a reason (nothing pushed) for bad bytes.
     static bool decodeValue(lua_State* L, const std::string& bytes, std::string& error);
     // A string as encodeValue writes it, without a Lua state.
     static std::string encodeString(const std::string& text);
@@ -220,16 +231,21 @@ public:
     // arguments reseeds from it too (the next of a fixed series), never
     // from the clock, so scripts stay reproducible.
     uint64_t randomSeed() const { return m_randomSeed; }
+    // The next seed of that fixed series (math.randomseed() with no arguments).
     uint64_t nextReseed();
 
     // Vec(x, y, z) tables with + - * and :length() etc. (defined by the
     // bootstrap); these read/write them from C++. toVec3 also accepts {x,y,z}.
     static void pushVec3(lua_State* L, const glm::vec3& v);
+    // The Vec (or {x, y, z}) at `index`: `fallback` when it isn't a table, and fallback's part for any missing x, y or z.
     static glm::vec3 toVec3(lua_State* L, int index, const glm::vec3& fallback = glm::vec3(0.0f));
     // Field helpers for option tables: spawn{pos=..., size=...}.
     static float fieldNumber(lua_State* L, int table, const char* key, float fallback);
+    // table[key] as a boolean, or `fallback` when it is nil.
     static bool fieldBool(lua_State* L, int table, const char* key, bool fallback);
+    // table[key] as a Vec (a number n gives Vec(n, n, n)), else as toVec3 reads it with `fallback`.
     static glm::vec3 fieldVec3(lua_State* L, int table, const char* key, const glm::vec3& fallback);
+    // table[key] as a string (a number as text), or `fallback` when it is neither.
     static std::string fieldString(lua_State* L, int table, const char* key, const std::string& fallback);
     // A Lua value as JSON, for data written as a Lua table (fx.define's
     // effects): a table with keys 1..n is an array, {x, y, z} or a Vec is
@@ -239,12 +255,19 @@ public:
 
     // Used by the internals; public for the C trampolines.
     void reportError(const std::string& source, const std::string& message, Error::Kind kind = Error::Kind::Error);
+    // Starts a new instruction budget for the next call and clears a pending stop.
     void resetBudget();
+    // Spends n instructions of the budget; false once it is used up.
     bool chargeBudget(uint64_t n) { m_budgetUsed += n; return m_budgetUsed <= m_limits.instructionsPerCall; }
+    // True while a runaway script is being stopped.
     bool stopping() const { return m_stopping; }
+    // Marks the running script to be stopped.
     void beginStop() { m_stopping = true; }
+    // Where the runaway script was when it was stopped, for the error.
     void stoppedAt(std::string file, int line) { m_stopFile = std::move(file); m_stopLine = line; }
+    // Makes `source` the running script, adding the time so far to the last one's cpuSeconds.
     void switchSource(const std::string& source);
+    // The memory counter the allocator updates.
     size_t& memUsedRef() { return m_memUsed; }
 
 private:

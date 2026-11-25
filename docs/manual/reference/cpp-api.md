@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**521 headers, 11299 public declarations, 11289 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**521 headers, 11299 public declarations, 11293 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -269,7 +269,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `PlayScript.h` | The play blocks in Lua (docs/PLAY_TO_MAKE.md, "One set of building blocks"): the functions and events the Simple palette, the node graph an… | 39 | 39 |
 | `PosePops.h` | Finds pose pops: a bone that turns further in one frame than a body can (an arm that flips round, a knee that snaps the other way). | 14 | 14 |
 | `PoweredRagdoll.h` | A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a… | 43 | 43 |
-| `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 36 | 35 |
+| `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 36 | 36 |
 | `Printf.h` | printf-style formatting into a std::string, with the format string checked by the compiler against the arguments (-Wformat). | 1 | 1 |
 | `ProbeMeshScene.h` | The level's own meshes for the light probe bake (ENG-F15): every triangle of the models placed, each with the colour of its surface (the ma… | 8 | 8 |
 | `ProbeTransfer.h` | Instant bounce (ENG-F01, docs/RENDERING_PRINCIPLES.md "Instant bounce"): light probes relit in full every frame from what their rays saw on… | 16 | 16 |
@@ -289,7 +289,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ReflectionMarch.h` | The screen-space half of reflections (ENG-F02): from a surface point, its reflected ray marched along its line on screen in equal steps, de… | 4 | 4 |
 | `Reflections.h` | Reflections on smooth surfaces (Application::setReflections, ENG-F02): Off (the prefiltered sky alone), Screen (what is on screen, found by… | 3 | 3 |
 | `Refraction.h` | Refraction through see-through surfaces (ENG-F02 part 4): where on screen the light seen through a glass or water surface comes from. | 4 | 4 |
-| `Renderer.h` | Credit: see kke/Smaa.h. | 86 | 83 |
+| `Renderer.h` | Credit: see kke/Smaa.h. | 86 | 86 |
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
 | `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 64 | 64 |

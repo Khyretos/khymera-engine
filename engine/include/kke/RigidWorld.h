@@ -46,6 +46,7 @@ public:
     // Core, every backend: bodies and their shapes, raycasts and boxes, contacts, step. Optional, asked with
     // supports(): ragdolls, joints, characters, cloth, hair, vehicles. A game that needs one checks first.
     enum class Feature : uint8_t { Ragdolls, Joints, Characters, Cloth, Hair, Vehicles };
+    // True when this backend has that optional feature.
     bool supports(Feature feature) const;
 
     // How a body moves: fixed in place, driven by code, or pushed by physics.
@@ -199,6 +200,7 @@ public:
     };
 
     RigidWorld();
+    // A world with these settings (gravity, cloth substeps, character tuning); the default constructor uses Settings{}.
     explicit RigidWorld(const Settings& settings);
     ~RigidWorld();
     RigidWorld(const RigidWorld&) = delete;
@@ -211,6 +213,7 @@ public:
     // Many at once (a level taken down): one pass in the physics engine instead of one per body.
     // Unknown ids and repeats are skipped.
     void remove(std::span<const BodyId> bodies);
+    // How many bodies are in the world now, static ones included (characters and cloth not counted).
     size_t bodyCount() const;
     // Shapes kept for BodyDesc::shareKey; they live as long as the world (a reloaded scene reuses them).
     size_t sharedShapeCount() const;
@@ -224,6 +227,7 @@ public:
     // one of those or the backend cannot. adoptShape(desc, shape) (the main thread) files that shape under desc.shareKey, so the next add()
     // with the key reuses it and builds nothing; false when the key is already known (the shape is dropped) or the shape is not this backend's.
     std::shared_ptr<const void> buildShape(const BodyDesc& desc) const;
+    // Files a shape from buildShape() under desc.shareKey (main thread); see above.
     bool adoptShape(const BodyDesc& desc, const std::shared_ptr<const void>& shape);
     // After adding many static bodies (a scene load): rebuilds the broad phase tree in one go
     // instead of letting it settle over the next steps. Jolt's advice for level loads.
@@ -237,10 +241,12 @@ public:
     // terrain), not cloth-only ones. What a navmesh is built from
     // (Lua nav.build). Appends; returns the triangles added, at most `maxTriangles`.
     size_t staticTriangles(std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, size_t maxTriangles = 4'000'000) const;
+    // How many bodies are awake now (moving, not asleep, not static).
     size_t activeBodyCount() const;
     // The bodies that are moving or just woke (not asleep, not static): what trigger areas track.
     std::vector<BodyId> activeBodies() const;
     glm::vec3 gravity() const; // m/s^2, world axes (Settings::gravity)
+    // True while the body is awake (moving or just woken); false asleep or static.
     bool isActive(BodyId body) const;
     bool exists(BodyId body) const; // still in the world (not removed; a stale id says false)
 
@@ -256,12 +262,15 @@ public:
     glm::vec3 pointVelocity(BodyId body, const glm::vec3& worldPoint) const;
     glm::vec3 centerOfMass(BodyId body) const; // world
     float mass(BodyId body) const;             // kg; 0 for static and kinematic bodies
+    // Sets how fast and which way it moves, m/s.
     void setVelocity(BodyId body, const glm::vec3& v);
     glm::vec3 angularVelocity(BodyId body) const; // rad/s, world axes
+    // Sets its spin, rad/s, world axes.
     void setAngularVelocity(BodyId body, const glm::vec3& w);
     // Stops it and puts it to sleep now (it wakes again when something
     // awake touches it or it is pushed).
     void sleep(BodyId body);
+    // A push (N*s) at a world point: the heavier it is, the less it moves; off centre it also spins. Wakes it.
     void addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& worldPoint);
     // A velocity change whatever the mass (blasts, punches); wakes it.
     void addVelocity(BodyId body, const glm::vec3& deltaVelocity);
@@ -274,6 +283,7 @@ public:
     // Falling rubble <-> solid (BodyDesc::debris): a broken piece that came to rest becomes solid, so
     // characters stand on it and step over it and rays (a pick-up, a tool) see it. Static bodies can't change.
     void setDebris(BodyId body, bool debris);
+    // True while it is falling rubble (setDebris).
     bool isDebris(BodyId body) const;
     // Straight there, no sweep (teleport; kinematic bodies after a jump).
     void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation);
@@ -316,11 +326,13 @@ public:
     using RagdollId = uint32_t; // 0 = none
     // 0 if the desc is empty or invalid (a joint naming a missing body).
     RagdollId addRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity);
+    // Takes the ragdoll and all its bodies and joints out.
     void removeRagdoll(RagdollId id);
     // World transform of each body, in RagdollDesc::bodies order.
     bool ragdollTransforms(RagdollId id, std::vector<glm::mat4>& out) const;
     // Its bodies, in RagdollDesc::bodies order (empty if unknown).
     std::vector<BodyId> ragdollBodies(RagdollId id) const;
+    // How many ragdolls are in the world.
     size_t ragdollCount() const;
     // Current hinge angle (degrees, as RagdollJoint measures it) of joint
     // `joint`; 0 for ball joints and unknown ids.
@@ -359,6 +371,7 @@ public:
     };
     // 0 if invalid: unknown bodies, both kNoBody, or a zero axis.
     JointId addJoint(const JointDesc& desc);
+    // Takes the joint out; the two bodies stay.
     void removeJoint(JointId id);
     // A motor on a Hinge (target: deg/s or degrees, maxForce N*m) or a
     // Slider (m/s or metres, N). maxForce 0 = as strong as needed, which
@@ -366,11 +379,14 @@ public:
     // when the joint has limits.
     // Spring/Fixed/Ball have no motor: false, as for an unknown id.
     enum class JointMotor : uint8_t { Off, Velocity, Position };
+    // Off, Velocity (target per second) or Position (target to reach); see above.
     bool setJointMotor(JointId id, JointMotor mode, float target = 0.0f, float maxForce = 0.0f);
     // Hinge: its angle in degrees; Slider: metres moved along the axis;
     // Spring: its length now; Fixed/Ball: 0. Measured from where it started.
     float jointValue(JointId id) const;
+    // True while the joint is in the world.
     bool hasJoint(JointId id) const;
+    // How many joints addJoint made are in the world.
     size_t jointCount() const;
 
     // Makes a character controller and returns its id.
@@ -385,23 +401,31 @@ public:
     // drawn at their raw position on a faster screen they stand still one
     // frame and jump the next (a double image while running).
     glm::vec3 characterDrawPosition(CharacterId id, float alpha) const;
+    // How fast and which way the character moves, m/s.
     glm::vec3 characterVelocity(CharacterId id) const;
+    // True when it stands on something (after the last step).
     bool characterOnGround(CharacterId id) const;
+    // Puts its feet there at once, no sweep, and stops it.
     void teleportCharacter(CharacterId id, const glm::vec3& feet);
     // Crouch/stand: swaps the capsule for one `height` tall (feet stay put).
     // Returns false, changing nothing, when there's no room (standing up
     // under a low ceiling).
     bool setCharacterHeight(CharacterId id, float height);
+    // Its capsule's height now, metres (crouched or standing).
     float characterHeight(CharacterId id) const;
+    // Its capsule's radius, metres.
     float characterRadius(CharacterId id) const;
+    // Every character in the world.
     std::vector<CharacterId> characterIds() const;
     // Scripted moves (vaults, climbs): a kinematic character is not
     // simulated by step(); the caller places it with moveCharacter() along
     // a path it has already checked for room (capsuleFits). Turning it back
     // off hands it to the controller again with `setCharacterVelocity`.
     void setCharacterKinematic(CharacterId id, bool kinematic);
+    // True while setCharacterKinematic(id, true) holds.
     bool characterKinematic(CharacterId id) const;
     void moveCharacter(CharacterId id, const glm::vec3& feet); // keeps velocity
+    // Sets how fast it moves now, m/s; the next step goes on from there.
     void setCharacterVelocity(CharacterId id, const glm::vec3& velocity);
     // Adds to how fast it moves at its next step, standing or not (a
     // trampoline's bounce, a blast): unlike setCharacterVelocity, which
@@ -411,6 +435,7 @@ public:
     // owner, one input at a time, with stepCharacter() instead of by
     // step(), so it can be rewound (characterState) and replayed.
     void setCharacterManual(CharacterId id, bool manual);
+    // True while setCharacterManual(id, true) holds.
     bool characterManual(CharacterId id) const;
     // Advances one character by dt (as step() would), nothing else: no
     // bodies, no simulatedTime(). Kinematic ones only gain the time.
@@ -464,13 +489,17 @@ public:
     // Takes the cloth out.
     void removeCloth(ClothId id);
     size_t clothCount() const;             // cloth only (not hair)
+    // Every cloth vertex, world space, into out; false for an unknown id.
     bool clothPositions(ClothId id, std::vector<glm::vec3>& out) const;
     // Skinned or pinned cloth: the joints' world matrices, same order as
     // ClothDesc::bindPose (or one matrix moving every pin).
     void setClothJoints(ClothId id, const std::vector<glm::mat4>& joints);
+    // How well the cloth is kept from going through things (kke/Cloth.h ClothProtection: Off, Basic, Full).
     void setClothProtection(ClothId id, ClothProtection level);
+    // The level setClothProtection gave.
     ClothProtection clothProtection(ClothId id) const;
     void resetCloth(ClothId id);           // back to the rest pose, at rest
+    // Its counters from the last step (kke/Cloth.h ClothStats).
     ClothStats clothStats(ClothId id) const;
     // Every cloth (not hair), in the order they were added: the editor's Cloth panel.
     std::vector<ClothId> clothIds() const;
@@ -495,6 +524,7 @@ public:
     // sewn before others.
     void setClothSewing(ClothId id, const std::vector<float>& shares);
     void setWind(const glm::vec3& velocity); // m/s, pushes on every cloth by its fabric's airDrag
+    // The wind setWind gave, m/s.
     glm::vec3 wind() const;
     double lastClothMs() const;            // the engine's protection pass, last step (Jolt's own cloth solve is in lastStepMs)
     uint32_t lastClothPasses() const;      // cloths that pass worked on, last step: 0 while every cloth sleeps
@@ -541,7 +571,9 @@ public:
     // its head is from the viewer (set it every frame, the camera's position), so a
     // crowd's far heads cost a fraction. setHairMotion stays the most a hair moves.
     void setHairLod(const HairLod& lod);
+    // The LOD setHairLod gave.
     const HairLod& hairLod() const;
+    // Where the viewer is (the camera, every frame), for hair LOD.
     void setHairViewer(const glm::vec3& position);
     // HairDesc::onCloth at run time: the strands kept out of Full cloth, or not.
     void setHairOnCloth(HairId id, bool on);
@@ -558,7 +590,9 @@ public:
     // Settings::clothRestSubsteps at run time (0, or more than half of
     // clothSubsteps = always clothSubsteps).
     void setClothRestSubsteps(int substeps);
+    // How much the hair moves now (setHairMotion; 1 for an unknown id).
     float hairMotion(HairId id) const;
+    // Its counters from the last step (kke/Hair.h HairStats).
     HairStats hairStats(HairId id) const;
 
     // Wheeled vehicles (kke/Vehicle.h, docs/VEHICLES.md): Jolt's vehicle
@@ -593,6 +627,7 @@ public:
     // Damage: a slow leak (`leak` of the air a second) that goes flat,
     // or straight to flat, on the rim or the wheel gone.
     void punctureVehicleTyre(VehicleId id, int wheel, float leak = 0.4f);
+    // Sets a tyre's condition at once (kke/Tyre.h TyreCondition: inflated, flat, ...).
     void setVehicleTyre(VehicleId id, int wheel, TyreCondition condition);
     // Tyre warmers (wheel -1: all of them).
     void setVehicleTyreTemperature(VehicleId id, int wheel, float surface, float core);

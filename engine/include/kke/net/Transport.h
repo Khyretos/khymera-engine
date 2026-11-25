@@ -77,15 +77,21 @@ public:
     // Start connecting; a Connected (or Disconnected) event follows from
     // poll(). Returns the server's peer id, or kNoPeer on immediate failure.
     virtual PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) = 0;
+    // Sends `size` bytes to a peer on a channel (queued; poll() sends them).
     virtual void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) = 0;
+    // Ends the connection to a peer; a Disconnected event follows from poll().
     virtual void disconnect(PeerId peer) = 0;
     // Non-blocking: sends what's queued, appends what arrived.
     virtual void poll(std::vector<NetEvent>& out) = 0;
+    // Round trip, loss and byte counts for a peer (PeerStats).
     virtual PeerStats stats(PeerId peer) const = 0;
     // Where a peer is, for bans and logs ("192.168.1.20"); "" if unknown.
     virtual std::string address(PeerId peer) const { (void)peer; return {}; }
+    // The local port it is bound to (0: none yet).
     virtual uint16_t port() const = 0;
+    // Drops every peer and lets go of the port.
     virtual void close() = 0;
+    // Which backend it is ("loopback" for the one below), for logs.
     virtual const char* backendName() const = 0;
 
     // Sends bytes to a peer on a channel.
@@ -99,6 +105,7 @@ public:
 // deterministic and fast: a second of lag takes no wall time.
 class LoopbackNetwork {
 public:
+    // An empty network; `seed` makes its random choices (lost and late packets) repeat run to run.
     explicit LoopbackNetwork(uint32_t seed = 1) : m_random(seed) {}
     LinkConditions conditions;
     // Moves the network's clock forward.
@@ -148,6 +155,7 @@ private:
 // A transport that runs inside one program, for tests and for the host's own player.
 class LoopbackTransport : public ITransport {
 public:
+    // A transport on that network (which must outlive it).
     explicit LoopbackTransport(LoopbackNetwork& network) : m_net(network) {}
     ~LoopbackTransport() override { close(); }
 
@@ -180,6 +188,7 @@ private:
 // conditioned peers see the sum). Real time (steady clock).
 class ConditionedTransport : public ITransport {
 public:
+    // Wraps `inner` (it owns it); `seed` makes the lost and late packets repeat.
     explicit ConditionedTransport(std::unique_ptr<ITransport> inner, uint32_t seed = 7);
     LinkConditions conditions;
     // The transport it wraps.
