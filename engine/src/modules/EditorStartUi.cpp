@@ -60,6 +60,8 @@ struct StartState {
     std::vector<std::vector<size_t>> inFolder; // all[] by prefs.folders[]
     std::vector<projects::Opened> opened;    // recent.json, newest first
     Place place = Place::All;
+    bool firstRun = false; // nothing opened yet: Recent shows the first-run card (G8) instead of every game at once
+    bool askNew = false;   // the first-run card's button: open New project (its popup lives at the window's level)
     int folder = 0;     // prefs.folders[] when place is Folder
     fs::path selected;  // the picked card's folder
     char filter[96] = {};
@@ -211,6 +213,32 @@ bool followBuild(StartState& s) {
     for (const projects::Project& p : s.all)
         if (p.dir == s.buildDir && !p.program.empty()) return openProject(s, p);
     return false;
+}
+
+// The first-run card (G8): what this is in one sentence, one big button that makes a game, and where the finished
+// games are. Shown on Recent until a game has been opened once.
+void firstRunCard(StartState& s) {
+    const float fs = gui::fontSize();
+    gui::dummy(glm::vec2(0.0f, fs * 0.6f));
+    ui::beginCard("##firstRun");
+    ui::pushFont(ui::Font::Heading);
+    gui::textUnformatted("Welcome! Let's make your first game.");
+    gui::popFont();
+    gui::textWrapped("Give it a name and pick what it starts with: an empty scene, a 3D character in a small world, or a 2D level. "
+                     "It opens in the editor, where you see it running and change it as it runs.");
+    gui::dummy(glm::vec2(0.0f, fs * 0.4f));
+    ui::pushIconTint(ui::colour(ui::Colour::Orange));
+    ui::pushFont(ui::Font::Heading);
+    if (ui::button(tb::Plus, "Make my first game", "Opens New project: a name, a folder and a starter kit. Nothing is made until you press Make.")) s.askNew = true;
+    gui::popFont();
+    ui::popIconTint();
+    gui::dummy(glm::vec2(0.0f, fs * 0.4f));
+    gui::textWrapped("Or open a finished game to see how it is made:");
+    if (ui::button(tb::LayoutGrid, "Show every game", "Every demo and game the engine came with, on All projects. Double-click one to open it.")) {
+        s.firstRun = false;
+        s.place = Place::All;
+    }
+    ui::endCard();
 }
 
 bool openFolder(StartState& s, const fs::path& folder) {
@@ -541,7 +569,14 @@ bool EditorModule::startScreenActive() {
         s.active = !assistantAlone && !ownProject && ((page && std::string(page) == "projects") || !open.empty() || projects::startedAsEditor());
         if (s.active) {
             load(s);
-            if (std::any_of(s.all.begin(), s.all.end(), [&](const projects::Project& p) { return openedAt(s, p.dir) != 0; })) s.place = Place::Recent;
+            if (std::any_of(s.all.begin(), s.all.end(), [&](const projects::Project& p) { return openedAt(s, p.dir) != 0; })) {
+                s.place = Place::Recent;
+            } else {
+                // The first time (EDITOR-GAPS G8, Kees: "think that I am an average person"): one sentence and one big
+                // button, not fifty games at once. All projects is a click away on the left.
+                s.firstRun = true;
+                s.place = Place::Recent;
+            }
             if (!open.empty() && openFolder(s, open) && m_app) m_app->window().postQuit();
         }
     }
@@ -633,7 +668,8 @@ bool EditorModule::startScreen() {
         const float spacing = gui::style().itemSpacing.x;
         gui::setCursorScreenPos(glm::vec2(at.x + width - 0.5f * fs - newW - spacing - openW, at.y + (barH - gui::frameHeight()) * 0.5f));
         ui::pushIconTint(ui::colour(ui::Colour::Orange));
-        if (ui::button(tb::Plus, "New project", "Make a new game: give it a name, and it opens, ready to play and change.")) {
+        if (ui::button(tb::Plus, "New project", "Make a new game: give it a name, and it opens, ready to play and change.") || s.askNew) {
+            s.askNew = false;
             s.newProblem.clear();
             s.newWhere = 0;
             gui::openPopup("New project");
@@ -677,9 +713,15 @@ bool EditorModule::startScreen() {
             gui::dummy(glm::vec2(0.0f, 0.3f * fs));
             gui::dummy(glm::vec2(fs * 30.0f, 0.0f)); // the box is as wide as the tiles need
             ui::titleBand(tb::Box, "Start with");
-            for (const projects::Kit& k : s.kits) {
-                const ui::Icon icon = k.name == "blank" ? tb::File : k.name == "2d_base" ? tb::LayoutGrid : tb::Cube;
-                if (ui::tile(icon, k.title.c_str(), k.description.c_str(), s.newKit == k.name, k.description.c_str())) s.newKit = k.name;
+            // Two to a row: four kits one under another made the window taller than the compact launcher (480 high), and
+            // the Name field went out of sight at the top (first-run click test, 2026-11-25).
+            if (gui::beginTable("##kits", 2, gui::TableFlags::SizingStretchSame)) {
+                for (const projects::Kit& k : s.kits) {
+                    gui::tableNextColumn();
+                    const ui::Icon icon = k.name == "blank" ? tb::File : k.name.rfind("2d", 0) == 0 ? tb::LayoutGrid : tb::Cube;
+                    if (ui::tile(icon, k.title.c_str(), k.description.c_str(), s.newKit == k.name, k.description.c_str())) s.newKit = k.name;
+                }
+                gui::endTable();
             }
             ui::hintf("File > Import Starter Kit... adds another kit later.");
         }
@@ -765,6 +807,8 @@ bool EditorModule::startScreen() {
             gui::popFont();
         }
     }
+    const bool welcomeOnly = s.firstRun && s.place == Place::Recent; // the first-run card alone: nothing to find or sort yet
+    if (!welcomeOnly) {
     gui::setNextItemWidth(std::max(fs * 8.0f, gui::contentRegionAvail().x - fs * 9.0f - gui::frameHeight() - 2.0f * gui::style().itemSpacing.x));
     gui::inputTextWithHint("##startFilter", "Find a game (name, tag, idea)", s.filter, sizeof s.filter);
     ui::explain("Find", "Shows the games whose name, title, tags or description hold these letters.");
@@ -777,6 +821,7 @@ bool EditorModule::startScreen() {
     }
     gui::sameLine();
     if (ui::iconButton(tb::Refresh, "##startReload", "Read again", "Read every project folder again (after you copied a game into one).")) load(s);
+    }
 
     gui::beginChild("##cardGrid", glm::vec2(0.0f, 0.0f));
     ui::pushFont(ui::Font::Heading);
@@ -803,6 +848,7 @@ bool EditorModule::startScreen() {
     }
     if (shown.empty()) {
         if (!filter.empty()) ui::emptyState(tb::Search, "Nothing matches", "Clear the search box to see every game.");
+        else if (s.place == Place::Recent && s.firstRun) firstRunCard(s);
         else if (s.place == Place::Recent) ui::emptyState(tb::History, "Nothing opened yet", "Open a game from All projects, or make one with New project.");
         else if (s.place == Place::Folder) ui::emptyState(tb::Folder, "No games in this folder yet", "New project makes one here, or copy a game's folder in and press Read again.");
         else ui::emptyState(tb::Folder, "No games yet", "Press New project to make your first game, or Add a folder... where your games are.");
