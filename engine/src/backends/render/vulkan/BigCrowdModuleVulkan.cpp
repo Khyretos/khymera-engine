@@ -29,10 +29,13 @@
 #include <cstddef>
 #include <cstring>
 #include <filesystem>
+#include <initializer_list>
 #include <map>
+#include <memory>
 #include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace kke {
 
@@ -74,6 +77,15 @@ constexpr uint32_t kMaxBodies = 255;
 constexpr uint32_t kMaxDraws = (kMaxBodies + 1) * kCrowdLevels;
 constexpr uint32_t kCommandStride = 20; // VkDrawIndexedIndirectCommand
 constexpr uint32_t kLocalSize = 256;
+
+// Hands buffers that frames in flight may still read to the device, which lets them go a few frames on (task 123): growing the crowd
+// no longer stops the GPU. The slots are empty after.
+void retire(VulkanDevice& device, std::initializer_list<std::unique_ptr<Buffer>*> slots) {
+    auto old = std::make_shared<std::vector<std::unique_ptr<Buffer>>>();
+    for (std::unique_ptr<Buffer>* slot : slots)
+        if (*slot) old->push_back(std::move(*slot));
+    if (!old->empty()) device.deferDestroy([old] { old->clear(); });
+}
 
 struct DrawPush {
     glm::mat4 model{ 1.0f };
@@ -693,8 +705,8 @@ void BigCrowdModule::startPlane(const Plane& plane) {
         sims[i].state = glm::vec4(speed, 0.0f, static_cast<float>(group), seed);
         ++m_perBody[body];
     }
-    waitDeviceIdle(m_vk->m_device);
     ensurePeopleBuffers(count, std::max(m_passCapacity, 1u + ShadowMap::kCascades));
+    retire(m_app->device(), { &m_sims, &m_cellCounts, &m_cellItems, &m_obstacles, &m_obstacleCells });
     const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     const uint32_t cells = m_cellsX * m_cellsZ;
     m_sims = std::make_unique<Buffer>(m_app->device(), VkDeviceSize(count) * sizeof(GpuSim), storage, VMA_MEMORY_USAGE_GPU_ONLY);
@@ -742,7 +754,7 @@ void BigCrowdModule::startPlane(const Plane& plane) {
                            m_planeSide, m_planeSide, plane.collide ? "on" : "off", cells, m_cell, plane.obstacles.size());
 }
 
-// Growing is rare: it waits for the GPU and makes the buffers anew.
+// Growing is rare: it makes the buffers anew; the old ones go to the device's deferred list (frames in flight may still read them).
 void BigCrowdModule::ensurePeopleBuffers(uint32_t count, uint32_t passes) {
     VulkanDevice& device = m_app->device();
     const VkBufferUsageFlags storage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
@@ -752,14 +764,15 @@ void BigCrowdModule::ensurePeopleBuffers(uint32_t count, uint32_t passes) {
     const uint64_t visibleNeed = uint64_t(std::max(count, m_capacity)) * std::max(passes, m_passCapacity);
     const bool visible = agents || passBuffers || visibleNeed > m_visibleCapacity;
     if (!agents && !passBuffers && !visible) return;
-    waitDeviceIdle(m_vk->m_device);
     if (agents) {
+        retire(device, { &m_agents, &m_prevAgents });
         m_capacity = grow(count, m_capacity, 1024);
         m_agents = std::make_unique<Buffer>(device, VkDeviceSize(m_capacity) * sizeof(CrowdAgentGpu),
                                             storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
         m_prevAgents = std::make_unique<Buffer>(device, VkDeviceSize(m_capacity) * sizeof(CrowdAgentGpu), storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
     }
     if (passBuffers) {
+        retire(device, { &m_counts, &m_cursors, &m_commands, &m_passBuffer, &m_groupFirstBuffer, &m_statsBuffer });
         m_passCapacity = std::max(passes, m_passCapacity);
         const VkDeviceSize counts = VkDeviceSize(m_passCapacity) * kMaxDraws * 4;
         m_counts = std::make_unique<Buffer>(device, counts, storage | dst, VMA_MEMORY_USAGE_GPU_ONLY);
@@ -771,6 +784,7 @@ void BigCrowdModule::ensurePeopleBuffers(uint32_t count, uint32_t passes) {
         m_statsBuffer = std::make_unique<Buffer>(device, 16, storage | dst | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VMA_MEMORY_USAGE_GPU_ONLY);
     }
     if (visible) {
+        retire(device, { &m_visible });
         const uint64_t need = uint64_t(m_capacity) * m_passCapacity;
         m_visibleCapacity = static_cast<uint32_t>(std::min<uint64_t>(need, 0xFFFFFFFFull));
         m_visible = std::make_unique<Buffer>(device, VkDeviceSize(m_visibleCapacity) * 4, storage, VMA_MEMORY_USAGE_GPU_ONLY);
@@ -780,6 +794,43 @@ void BigCrowdModule::ensurePeopleBuffers(uint32_t count, uint32_t passes) {
 
 void BigCrowdModule::writeSets() {
     if (!m_agents || !m_vertices || !m_counts) return;
+    // New sets for the new buffers, from new pools: the old sets may be bound in frames in flight, and a set may not be rewritten while
+    // one is (task 123). The old pools, and with them their sets, go to the device's deferred list.
+    {
+        VkDevice dev = m_vk->m_device;
+        const std::array<VkDescriptorPool, 2> old{ m_vk->m_pool, m_vk->m_computePool };
+        m_app->device().deferDestroy([dev, old] {
+            for (VkDescriptorPool pool : old)
+                if (pool) vkDestroyDescriptorPool(dev, pool, nullptr);
+        });
+        m_vk->m_pool = m_vk->m_computePool = VK_NULL_HANDLE;
+        const std::array<VkDescriptorPoolSize, 2> drawSizes{ { { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 7 }, { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 6 } } };
+        VkDescriptorPoolCreateInfo pi{};
+        pi.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+        pi.maxSets = 1;
+        pi.poolSizeCount = static_cast<uint32_t>(drawSizes.size());
+        pi.pPoolSizes = drawSizes.data();
+        VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_vk->m_pool));
+        VkDescriptorSetAllocateInfo ai{};
+        ai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+        ai.descriptorPool = m_vk->m_pool;
+        ai.descriptorSetCount = 1;
+        ai.pSetLayouts = &m_vk->m_setLayout;
+        VK_CHECK(vkAllocateDescriptorSets(dev, &ai, &m_vk->m_set));
+        const VkDescriptorPoolSize computeSize{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, kCullBindings + kSimBindings };
+        pi.maxSets = 2;
+        pi.poolSizeCount = 1;
+        pi.pPoolSizes = &computeSize;
+        VK_CHECK(vkCreateDescriptorPool(dev, &pi, nullptr, &m_vk->m_computePool));
+        const std::array<VkDescriptorSetLayout, 2> layouts{ m_vk->m_cullSetLayout, m_vk->m_simSetLayout };
+        std::array<VkDescriptorSet, 2> sets{};
+        ai.descriptorPool = m_vk->m_computePool;
+        ai.descriptorSetCount = 2;
+        ai.pSetLayouts = layouts.data();
+        VK_CHECK(vkAllocateDescriptorSets(dev, &ai, sets.data()));
+        m_vk->m_cullSet = sets[0];
+        m_vk->m_simSet = sets[1];
+    }
     auto bufferInfo = [](const std::unique_ptr<Buffer>& b) { return VkDescriptorBufferInfo{ b->handle(), 0, VK_WHOLE_SIZE }; };
     // Draws: set 2.
     const Texture& white = m_app->defaultWhiteTexture();
