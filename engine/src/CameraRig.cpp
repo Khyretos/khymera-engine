@@ -40,6 +40,29 @@ glm::vec3 catmullRom(const glm::vec3& p0, const glm::vec3& p1, const glm::vec3& 
 }
 } // namespace
 
+float CameraRig::clearArm(const glm::vec3& pivot, const glm::vec3& back, float length, float radius, int rays, const RayFn& ray) {
+    if (!ray || length <= 0.0f) return std::max(0.0f, length);
+    const float reach = length + radius;
+    float wanted = std::min(length, ray(pivot, back, reach) - radius);
+    // A fan of rays round the arm, opening to `radius` at its end: a lone ray slips past a thin
+    // pole or through a crack between a wall's loose pieces, and the camera's near plane then
+    // shows the inside of them (Chaos Buddies batch 29 and 33: the chase camera in a cracked
+    // panel). Each counts how far it gets along the arm. From the pivot, never from beside it:
+    // a ray starting inside a wall the character leans on would pull the arm in for nothing.
+    if (radius > 0.0f && rays > 0) {
+        const glm::vec3 side = glm::normalize(glm::cross(back, std::abs(back.y) < 0.99f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0)));
+        const glm::vec3 up = glm::cross(side, back);
+        for (int i = 0; i < rays; ++i) {
+            const float a = 6.2831853f * (float(i) + 0.5f) / float(rays);
+            const glm::vec3 off = (side * std::cos(a) + up * std::sin(a)) * radius;
+            const glm::vec3 d = glm::normalize(back * length + off);
+            const float along = ray(pivot, d, reach) * glm::dot(d, back);
+            wanted = std::min(wanted, along - 0.5f * radius);
+        }
+    }
+    return std::max(std::min(0.1f, length), wanted);
+}
+
 void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camera& out) {
     out.fovDegrees = settings.fovDegrees;
     // Lagged focus: the camera trails the character slightly (1st-order
@@ -71,10 +94,7 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         const glm::vec3 pivot = m_lagged + glm::vec3(0.0f, settings.pivotHeight, 0.0f) + right() * settings.shoulderOffset;
         const glm::vec3 back = -dir;
         float wanted = settings.armLength;
-        if (ray) {
-            float hit = ray(pivot, back, settings.armLength + settings.probeRadius);
-            wanted = std::max(0.1f, std::min(settings.armLength, hit - settings.probeRadius));
-        }
+        if (ray) wanted = clearArm(pivot, back, settings.armLength, settings.probeRadius, settings.probeRays, ray);
         // In instantly, out gently (UE SpringArm's behaviour).
         if (m_arm < 0.0f || wanted < m_arm) m_arm = wanted;
         else m_arm = std::min(wanted, m_arm + settings.armReturnSpeed * dt);

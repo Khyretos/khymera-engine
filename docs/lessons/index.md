@@ -168,12 +168,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Look at the frames, not only the numbers: a better score hid a leg thrown back](animation/look-at-the-frames-not-only-the-numbers.md) | method | 218 | A stair gait change lowered the verifier's twitch count (304 to 180 frames going down) and evened the steps (76% to 82%), yet the trailing leg was held straight back at hip height for several frames: no check covered it, the thigh's 155 degree cone let it pass. |
 | [Verify procedural motion frame by frame: which body part broke which rule](animation/verify-procedural-motion-frame-by-frame.md) | method | 218 | Bad poses (a sledge hand off the handle, an arm through the body, both feet ahead) were found by eye, one video at a time, and nothing said which setting caused them. |
 
-### camera (8)
+### camera (9)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A lab or test scene films what it is about, with the player parked out of the shot](camera/a-lab-films-its-subject-not-the-player.md) | fix | 182c | Every task 182 clip showed the demo's own player mannequin in front of the camera and the lab people half hidden 5 to 8 m away: the lab used the player's follow camera, and the player stood between it and the row. |
 | [Cameras look through see-through fences](camera/cameras-look-through-fences.md) | fix | 199 | The court walls were solid panels with windscreens: they hid play, and the camera's wall check pulled it in front of them. |
+| [The chase camera casts a fan of rays round its arm, not one](camera/chase-camera-fans-its-ray.md) | fix | 218, 225 | Chaos Buddies batch 29 and 33: the chase camera went through thin poles and into the cracked pieces round a breach (b33 film about 170 s: two frames inside the wall). Its spring arm cast one ray from the pivot: it passed beside a pole or through a crack between pieces, and the camera's near plane then showed their insides. |
 | [A close-up frames the face in the part of the view you can see](camera/close-up-frames-the-visible-part.md) | fix | 137c, 137f | The animal close-up camera sat 2.8x too far back, aimed in front of the body instead of the face, and framed behind the side panel. |
 | [A tour's throw: turn to the target, film it over the shoulder, arm the targets](camera/frame-a-throw-over-the-shoulder.md) | fix | 122h | The walk demo's throw video showed the character from in front and missed the stone and the vases (0 breaks); after Reset the camera swung back to the camp through a dune. |
 | [A camera far above sets its own draw distance](camera/overview-sets-its-draw-distance.md) | fix | 162d | The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon. |
@@ -327,12 +328,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (12)
+### assets (13)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Store weapons render grey: find renamed textures by their words, bake ID-mask colours](assets/bake-id-mask-materials-and-find-renamed-textures.md) | fix | 202b | The Polytope swords rendered plain grey in the spar. The FBX names 'PT_Medieval_Weapons_Texture_01_mask.png' in the author's old folder; the pack ships 'PT_Weapons_Texture_01_mask.png' in another, and that file is only an ID mask: the colours live in the material. |
 | [POLYGON City's office files are a quarter of the tower; four turned copies make it](assets/city-offices-are-quarter-pieces.md) | fix | 156h, 162b | The world builder's and the town's offices stood as two loose glass walls meeting at a right angle. Each POLYGON_City_SourceFiles office file (SM_Bld_OfficeSquare_01, SM_Bld_OfficeOld_Large_01, their Base, Floor and Roof) holds one quarter: two walls and a corner, from the pivot out to +x and -z, the pivot at the tower's middle. |
+| [A model finds its pack's Textures folder however deep it sits](assets/find-a-packs-textures-from-deep-in-it.md) | fix | 221 | Demos with Synty models logged 'texture not found': the FBX names the artist's drive (U:\Dropbox\SyntyStudios\...), and the loader only looked beside the model and one folder up, while a Synty pack keeps models in Models/<kind>/ and images in Textures/ (and Textures/<kind>/) at its root. |
 | [Find a pack's model by its name, numbers and variant letters included](assets/find-pack-models-by-name-with-their-variant-letters.md) | fix | 202 | After 175b the sparring hall still showed the Synty sword: Polytope's meshes are named PT_Sword_01_a (_b, _c), and unity:<pack>/PT_Sword only accepted digits after the name. |
 | [Draw imported assets by the source engine's rules](assets/follow-the-source-engines-rules.md) | fix | 137, 137b, 137d, 137e | Unity animals missed faces close up, the tiger had the wrong texture, and animal clips tore meshes: our renderer and importer did not follow Unity's rules. |
 | [Modular wall pieces map their tiling texture so the pattern runs on over the joints](assets/modular-walls-continue-their-pattern.md) | fix | 156f | The procedural town's walls showed a seam at every placed piece: each kit wall (2.5 m wide, 3 m high) maps its tiling brick or plaster on its own, so the pattern restarts at every joint and storey. |

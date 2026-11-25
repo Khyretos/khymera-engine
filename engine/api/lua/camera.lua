@@ -8,6 +8,16 @@
 --- CameraDone runs when a path ends.
 camera = {}
 
+--- The chase camera's own wall test, for shots a script holds: walks from `from` (the head) toward
+--- `to` (the wanted eye) and returns the farthest point that stays `radius` off anything solid, using
+--- one ray down the middle and `rays` more round it, so thin poles and cracks between loose pieces
+--- stop it too. Feed the result to camera.hold.
+---@param from Vec Where the view starts, usually the head
+---@param to Vec Where the camera wants to be
+---@param opts? {radius?: number, rays?: number} How
+---@return Vec eye The safe camera spot on the line from `from` to `to`
+function camera.clear(from, to, opts) end
+
 --- Whether a cutscene (camera.path or camera.hold) is showing instead of the gameplay camera.
 ---@return boolean directing A cutscene has the camera
 function camera.directing() end

@@ -3,6 +3,8 @@
 #include "kke/modules/ScriptModule.h"
 #include "kke/Application.h"
 #include "kke/Renderer.h"
+#include "kke/CameraRig.h"
+#include "kke/modules/RigidBodyModule.h"
 
 #include <lua.h>
 
@@ -137,6 +139,31 @@ void ScriptModule::bindCamera() {
         m_director.hold(s, blend);
         m_directorOwner = m_vm->currentSource();
         return 0;
+    });
+    // camera.clear(from, to [, {radius=0.2, rays=6}]) -> the point nearest `to` on the line from `from`
+    // that stays `radius` off anything solid: the chase arm's own test, for shots a script holds.
+    vm.registerFunction("camera", "clear", [this](lua_State* L) {
+        const glm::vec3 from = ScriptVM::toVec3(L, 1);
+        const glm::vec3 to = ScriptVM::toVec3(L, 2);
+        float radius = 0.2f;
+        int rays = 6;
+        if (lua_istable(L, 3)) {
+            radius = ScriptVM::fieldNumber(L, 3, "radius", radius);
+            rays = int(ScriptVM::fieldNumber(L, 3, "rays", float(rays)));
+            if (radius < 0.0f || radius > 5.0f) kke::luaError(L, "camera.clear: radius %f is outside 0..5 metres", static_cast<double>(radius));
+            if (rays < 0 || rays > 32) kke::luaError(L, "camera.clear: rays %d is outside 0..32", rays);
+        }
+        const float length = glm::length(to - from);
+        auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+        if (length < 1e-4f || !rbm) { ScriptVM::pushVec3(L, to); return 1; }
+        const glm::vec3 back = (to - from) / length;
+        RigidWorld& world = rbm->world();
+        const float d = CameraRig::clearArm(from, back, length, radius, rays, [&world](const glm::vec3& f, const glm::vec3& dir, float maxDist) {
+            const RigidWorld::RayHit h = world.raycast(f, dir, maxDist);
+            return h.hit ? h.distance : maxDist;
+        });
+        ScriptVM::pushVec3(L, from + back * d);
+        return 1;
     });
     vm.registerFunction("camera", "release", [this](lua_State* L) {
         m_director.release(static_cast<float>(luaL_optnumber(L, 1, 0.5)));

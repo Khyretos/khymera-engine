@@ -7,6 +7,26 @@ doc: |
   CameraDone runs when a path ends.
 page: docs/cookbook/cameras.md
 functions:
+- name: clear
+  tip: A camera spot from `from` toward `to` that stays off walls, poles and loose pieces.
+  doc: |
+    The chase camera's own wall test, for shots a script holds: walks from `from` (the head) toward
+    `to` (the wanted eye) and returns the farthest point that stays `radius` off anything solid, using
+    one ray down the middle and `rays` more round it, so thin poles and cracks between loose pieces
+    stop it too. Feed the result to camera.hold.
+  params:
+  - {name: from, type: Vec, doc: "Where the view starts, usually the head"}
+  - {name: to, type: Vec, doc: "Where the camera wants to be"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How"
+    fields:
+    - {name: radius, type: number, optional: true, default: "0.2", doc: "Metres to stay off walls, 0..5"}
+    - {name: rays, type: number, optional: true, default: "6", doc: "Rays round the middle one, 0..32"}
+  returns: [{name: eye, type: Vec, doc: "The safe camera spot on the line from `from` to `to`"}]
+  errors: ["radius outside 0..5", "rays outside 0..32"]
+  example: camera.hold(camera.clear(Vec(0, 1.6, 0), Vec(0, 3, 4)), Vec(0, 1.6, 0), {blend = 0})
 - name: directing
   tip: True while a path or a held shot has the camera.
   doc: Whether a cutscene (camera.path or camera.hold) is showing instead of the gameplay camera.

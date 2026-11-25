@@ -1939,6 +1939,7 @@ constexpr ApiEntry kEntries[] = {
     { "Clearagain", "kke::Key::Clearagain", "", "kke/InputKeys.h" },
     { "clearAlias", "void clearAlias(const std::string& host, uint16_t port) { m_aliases.erase({ host, port }); }", "", "kke/server/RelayService.h" },
     { "clearAll", "void clearAll()", "Removes every object, piece of rubble and breakable.", "kke/modules/PhysicsModule.h" },
+    { "clearArm", "static float clearArm(const glm::vec3& pivot, const glm::vec3& back, float length, float radius, int rays, const RayFn& ray)", "How far along `back` (unit) from `pivot` a camera can sit, up to `length`, staying `radius` off anything `ray` hits: one ray down the middle and `rays` more ...", "kke/CameraRig.h" },
     { "clearAttitude", "void clearAttitude(AgentId who, AgentId towards)", "", "kke/ai/AiWorld.h" },
     { "clearBindings", "void clearBindings(const std::string& action)", "", "kke/InputMap.h" },
     { "clearBodies", "void clearBodies()", "", "kke/modules/BigCrowdModule.h" },

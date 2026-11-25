@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 810,
-  "documented": 803,
+  "functions": 811,
+  "documented": 804,
   "draft": 0,
   "missing": 7
  },
@@ -5242,6 +5242,65 @@
    "page": "docs/cookbook/cameras.md",
    "functions": [
     {
+     "id": "lua:camera.clear",
+     "name": "clear",
+     "qualified": "camera.clear",
+     "signature": "camera.clear(from, to, opts?) -> eye",
+     "tip": "A camera spot from `from` toward `to` that stays off walls, poles and loose pieces.",
+     "doc": "The chase camera's own wall test, for shots a script holds: walks from `from` (the head) toward\n`to` (the wanted eye) and returns the farthest point that stays `radius` off anything solid, using\none ray down the middle and `rays` more round it, so thin poles and cracks between loose pieces\nstop it too. Feed the result to camera.hold.\n",
+     "params": [
+      {
+       "name": "from",
+       "type": "Vec",
+       "doc": "Where the view starts, usually the head"
+      },
+      {
+       "name": "to",
+       "type": "Vec",
+       "doc": "Where the camera wants to be"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "How",
+       "fields": [
+        {
+         "name": "radius",
+         "type": "number",
+         "optional": true,
+         "default": "0.2",
+         "doc": "Metres to stay off walls, 0..5"
+        },
+        {
+         "name": "rays",
+         "type": "number",
+         "optional": true,
+         "default": "6",
+         "doc": "Rays round the middle one, 0..32"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "eye",
+       "type": "Vec",
+       "doc": "The safe camera spot on the line from `from` to `to`"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptCamera.cpp:145"
+     ],
+     "stability": "stable",
+     "example": "camera.hold(camera.clear(Vec(0, 1.6, 0), Vec(0, 3, 4)), Vec(0, 1.6, 0), {blend = 0})",
+     "errors": [
+      "radius outside 0..5",
+      "rays outside 0..32"
+     ]
+    },
+    {
      "id": "lua:camera.directing",
      "name": "directing",
      "qualified": "camera.directing",
@@ -5258,7 +5317,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:145"
+      "engine/src/modules/ScriptCamera.cpp:172"
      ],
      "stability": "stable",
      "examples": [
@@ -5285,7 +5344,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:54"
+      "engine/src/modules/ScriptCamera.cpp:56"
      ],
      "stability": "stable",
      "examples": [
@@ -5332,7 +5391,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:59"
+      "engine/src/modules/ScriptCamera.cpp:61"
      ],
      "stability": "stable"
     },
@@ -5381,7 +5440,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:127"
+      "engine/src/modules/ScriptCamera.cpp:129"
      ],
      "stability": "stable",
      "example": "camera.hold(Vec(0, 3, 6), Vec(0, 1, 0), {fov = 40, blend = 1})",
@@ -5479,7 +5538,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:90"
+      "engine/src/modules/ScriptCamera.cpp:92"
      ],
      "stability": "stable",
      "example": "camera.path({\n  {pos = Vec(-10, 6, 10), look = Vec(0, 0, 0)},\n  {pos = Vec(10, 4, 10), look = Vec(0, 1, 0), fov = 35},\n}, {seconds = 6})\n",
@@ -5521,7 +5580,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:52"
+      "engine/src/modules/ScriptCamera.cpp:54"
      ],
      "stability": "stable",
      "examples": [
@@ -5575,7 +5634,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:79"
+      "engine/src/modules/ScriptCamera.cpp:81"
      ],
      "stability": "stable",
      "errors": [
@@ -5615,7 +5674,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:141"
+      "engine/src/modules/ScriptCamera.cpp:168"
      ],
      "stability": "stable",
      "examples": [
@@ -5669,7 +5728,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:146"
+      "engine/src/modules/ScriptCamera.cpp:173"
      ],
      "stability": "stable",
      "example": "camera.shake(0.6, 0.5)",
@@ -5717,7 +5776,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:53"
+      "engine/src/modules/ScriptCamera.cpp:55"
      ],
      "stability": "stable",
      "examples": [
@@ -5763,7 +5822,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:62"
+      "engine/src/modules/ScriptCamera.cpp:64"
      ],
      "stability": "stable",
      "example": "local x, y = camera.toScreen(Vec(0, 2, 0))\nif x then print(x, y) end\n",

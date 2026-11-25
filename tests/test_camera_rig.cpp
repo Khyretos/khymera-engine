@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 namespace {
 // A wall at z = +1 (everything behind the character, who looks along -Z).
 float wallBehind(const glm::vec3& from, const glm::vec3& dir, float maxD) {
@@ -39,6 +41,53 @@ TEST(CameraRig, SpringArmShortensAtWallsAndGrowsBackSmoothly) {
     EXPECT_LT(rig.currentArmLength(), rig.settings.armLength);
     for (int i = 0; i < 100; ++i) rig.update(0.1f, glm::vec3(0.0f), nothing, cam);
     EXPECT_NEAR(rig.currentArmLength(), rig.settings.armLength, 1e-4f);
+}
+
+// Chaos Buddies batch 29 and 33: the chase camera went through thin poles and the cracks of a broken
+// wall: its one ray passed beside them. A pole 5 cm thick, 12 cm off the arm, 2 m behind.
+TEST(CameraRig, ThinPolesBesideTheArmStopItToo) {
+    auto pole = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
+        // A vertical cylinder at (0.12, *, 2.0), radius 0.025: solve in the xz plane.
+        const glm::vec2 o(from.x - 0.12f, from.z - 2.0f), d(dir.x, dir.z);
+        const float a = glm::dot(d, d), b = 2.0f * glm::dot(o, d), c = glm::dot(o, o) - 0.025f * 0.025f;
+        const float disc = b * b - 4.0f * a * c;
+        if (a < 1e-9f || disc < 0.0f) return maxD;
+        const float t = (-b - std::sqrt(disc)) / (2.0f * a);
+        return t >= 0.0f && t < maxD ? t : maxD;
+    };
+    kke::CameraRig rig;
+    rig.settings.shoulderOffset = 0.0f;
+    rig.settings.positionLag = 0.0f;
+    rig.pitch = 0.0f;
+    kke::Camera cam;
+    rig.settings.probeRays = 0; // one ray: it passes the pole
+    rig.update(0.016f, glm::vec3(0.0f), pole, cam);
+    EXPECT_NEAR(rig.currentArmLength(), rig.settings.armLength, 1e-4f);
+    kke::CameraRig fan;
+    fan.settings.shoulderOffset = 0.0f;
+    fan.settings.positionLag = 0.0f;
+    fan.pitch = 0.0f;
+    fan.update(0.016f, glm::vec3(0.0f), pole, cam);
+    EXPECT_LT(cam.position.z, 2.0f - 0.05f) << "the camera stays in front of the pole";
+    EXPECT_GT(fan.currentArmLength(), 1.5f) << "and only just: no pull-in to the head";
+}
+
+// camera.clear (Lua, for held shots) is the arm's own test: the same pole stops a held eye too.
+TEST(CameraRig, ClearArmStopsAHeldShotAtThePoleToo) {
+    auto pole = [](const glm::vec3& from, const glm::vec3& dir, float maxD) {
+        const glm::vec2 o(from.x - 0.12f, from.z - 2.0f), d(dir.x, dir.z);
+        const float a = glm::dot(d, d), b = 2.0f * glm::dot(o, d), c = glm::dot(o, o) - 0.025f * 0.025f;
+        const float disc = b * b - 4.0f * a * c;
+        if (a < 1e-9f || disc < 0.0f) return maxD;
+        const float t = (-b - std::sqrt(disc)) / (2.0f * a);
+        return t >= 0.0f && t < maxD ? t : maxD;
+    };
+    const glm::vec3 head(0.0f, 1.5f, 0.0f), back(0.0f, 0.0f, 1.0f);
+    EXPECT_NEAR(kke::CameraRig::clearArm(head, back, 3.5f, 0.2f, 0, pole), 3.5f, 1e-4f) << "one ray passes the pole";
+    const float d = kke::CameraRig::clearArm(head, back, 3.5f, 0.2f, 6, pole);
+    EXPECT_LT(d, 2.0f - 0.05f);
+    EXPECT_GT(d, 1.5f);
+    EXPECT_NEAR(kke::CameraRig::clearArm(head, back, 3.5f, 0.2f, 6, nullptr), 3.5f, 1e-6f) << "no world: the wanted spot";
 }
 
 TEST(CameraRig, PitchIsClampedAndMovementIsHorizontal) {

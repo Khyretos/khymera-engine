@@ -12,7 +12,7 @@
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 8
+   "count": 9
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -44,7 +44,7 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 12
+   "count": 13
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 365,
+ "count": 367,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -771,6 +771,7 @@
    "animation/look-at-the-frames-not-only-the-numbers",
    "animation/stair-feet-never-jump-a-frame",
    "animation/verify-procedural-motion-frame-by-frame",
+   "camera/chase-camera-fans-its-ray",
    "controls/panel-keys",
    "controls/touch-stick-and-button",
    "destruction/blast-throws-pieces-out-not-along",
@@ -820,7 +821,11 @@
   "218j": [
    "network/hot-potato-no-dead-holder"
   ],
+  "221": [
+   "assets/find-a-packs-textures-from-deep-in-it"
+  ],
   "225": [
+   "camera/chase-camera-fans-its-ray",
    "destruction/blast-throws-pieces-out-not-along",
    "destruction/hammer-cracks-then-bursts",
    "effects/hits-crack-charges-flash"
@@ -3240,6 +3245,37 @@
    "words": 138
   },
   {
+   "id": "assets/find-a-packs-textures-from-deep-in-it",
+   "title": "A model finds its pack's Textures folder however deep it sits",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "221"
+   ],
+   "tags": [
+    "textures",
+    "synty",
+    "fbx",
+    "missing texture",
+    "warning",
+    "pack",
+    "search"
+   ],
+   "what": "Demos with Synty models logged 'texture not found': the FBX names the artist's drive (U:\\Dropbox\\SyntyStudios\\...), and the loader only looked beside the model and one folder up, while a Synty pack keeps models in Models/<kind>/ and images in Textures/ (and Textures/<kind>/) at its root.",
+   "why": "Kees: zero warnings; no demo may warn.",
+   "how": "textureSearchDirs: the model's folder, then up to 4 folders up a Textures/textures/Texture/texture folder and its sub-folders, by file name; it stops at the project (game.json) or its assets folder, so a game never reads outside its own files (R7).",
+   "purpose": "Every imported pack whose files name a path that isn't on this computer.",
+   "kees": "no warnings",
+   "source": "Bake thread 2026-11-25 (crowd_demo). Test ModelAsset.APacksTexturesFolderIsFoundFromDeepInIt.",
+   "related": [
+    "assets/bake-id-mask-materials-and-find-renamed-textures"
+   ],
+   "path": "assets/find-a-packs-textures-from-deep-in-it.md",
+   "words": 66
+  },
+  {
    "id": "assets/find-pack-models-by-name-with-their-variant-letters",
    "title": "Find a pack's model by its name, numbers and variant letters included",
    "area": "assets",
@@ -3660,6 +3696,49 @@
    ],
    "path": "camera/cameras-look-through-fences.md",
    "words": 54
+  },
+  {
+   "id": "camera/chase-camera-fans-its-ray",
+   "title": "The chase camera casts a fan of rays round its arm, not one",
+   "area": "camera",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "218",
+    "225"
+   ],
+   "tags": [
+    "camera",
+    "chase",
+    "third person",
+    "spring arm",
+    "collision",
+    "pole",
+    "crack",
+    "rubble",
+    "breach"
+   ],
+   "what": "Chaos Buddies batch 29 and 33: the chase camera went through thin poles and into the cracked pieces round a breach (b33 film about 170 s: two frames inside the wall). Its spring arm cast one ray from the pivot: it passed beside a pole or through a crack between pieces, and the camera's near plane then showed their insides.",
+   "why": "Kees: never see through walls; the camera is shared by every game (kke::CameraRig).",
+   "how": "CameraRig third person: besides the middle ray, Settings::probeRays (6) rays from the pivot that open to probeRadius at the arm's end; each one's hit counts by how far it gets along the arm, and the arm stops 0.5 x probeRadius before the nearest. From the pivot, never from beside it: a ray starting inside a wall the character leans on would pull the arm in for nothing. Held shots (camera.hold, CB's chase proof and knock-out camera) get the same test from Lua: camera.clear(head, eye) returns the safe eye (CameraRig::clearArm).",
+   "purpose": "Every follow, chase or over-the-shoulder camera.",
+   "kees": "never see through walls",
+   "source": "Bug from CB batch 29 and the b33 film (list thread 2026-11-25). Tests CameraRig.ThinPolesBesideTheArmStopItToo and ClearArmStopsAHeldShotAtThePoleToo.",
+   "settings": [
+    {
+     "name": "CameraRig::Settings probeRays / probeRadius",
+     "default": "6 / 0.2",
+     "range": "0-16 / m",
+     "does": "rays round the arm besides the middle one (0 = one ray), and how wide the fan opens at the arm's end"
+    }
+   ],
+   "related": [
+    "camera/cameras-look-through-fences",
+    "camera/walk-cameras-route-round-walls"
+   ],
+   "path": "camera/chase-camera-fans-its-ray.md",
+   "words": 87
   },
   {
    "id": "camera/close-up-frames-the-visible-part",

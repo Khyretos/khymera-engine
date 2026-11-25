@@ -37,6 +37,7 @@ public:
         float armLength = 3.5f;         // third person distance
         float shoulderOffset = 0.45f;   // to the right (negative: left)
         float probeRadius = 0.2f;       // how far to stay off walls
+        int probeRays = 6;              // rays round the arm besides its middle one (thin poles, cracks); 0 = one ray
         float armReturnSpeed = 4.0f;    // m/s the arm grows back after a hit
         float positionLag = 14.0f;      // 1/s; 0 = rigid
         float orbitDistance = 6.0f;
@@ -73,6 +74,10 @@ public:
     // Moves the camera; `focus` = the character's feet (or the orbit point).
     void update(float dt, const glm::vec3& focus, const RayFn& ray, Camera& out);
     float currentArmLength() const { return m_arm; }
+    // How far along `back` (unit) from `pivot` a camera can sit, up to `length`, staying `radius` off
+    // anything `ray` hits: one ray down the middle and `rays` more round it (thin poles, cracks between
+    // loose pieces). The third person arm uses it; so does Lua camera.clear for held shots.
+    static float clearArm(const glm::vec3& pivot, const glm::vec3& back, float length, float radius, int rays, const RayFn& ray);
 
 private:
     float m_arm = -1.0f;
