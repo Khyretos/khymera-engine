@@ -96,6 +96,10 @@ PoweredRagdoll::PoweredRagdoll(const RagdollDesc& desc, const Settings& settings
     m_pelvis = std::max(0, desc.findBody("pelvis"));
     m_torso = desc.findBody("torso");
     if (m_torso < 0) m_torso = desc.findBody("chest");
+    m_thigh[0] = desc.findBody("thigh_l");
+    m_thigh[1] = desc.findBody("thigh_r");
+    m_calf[0] = desc.findBody("calf_l");
+    m_calf[1] = desc.findBody("calf_r");
     m_targets.resize(nb);
     for (size_t b = 0; b < nb; ++b) m_targets[b] = desc.bodies[b].transform;
     m_pushes.assign(nb, glm::vec3(0.0f));
@@ -363,7 +367,10 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             glm::vec3 along = flat(head - pelvis);
             m_faceUp = m_torso < 0 || glm::dot(glm::vec3(bodyWorld[static_cast<size_t>(m_torso)][2]), kUp) >= 0.0f;
             if (glm::length(along) > 1e-3f) m_facing = glm::normalize(m_faceUp ? -along : along);
-            m_root = glm::vec3(pelvis.x, m_root.y, pelvis.z);
+            // Face up: it sits up where it lies and pulls its feet in, so it stands 0.3 m on toward its
+            // feet (the sit-up of the rise, below). Face down: under the pelvis, as before.
+            const bool sitUp = m_faceUp && m_thigh[0] >= 0 && m_thigh[1] >= 0 && m_calf[0] >= 0 && m_calf[1] >= 0;
+            m_root = glm::vec3(pelvis.x, m_root.y, pelvis.z) + (sitUp ? m_facing * 0.30f : glm::vec3(0.0f));
             m_foot[0] = m_foot[1] = m_root;
             m_stepLeg = -1;
             enter(State::Rising);
@@ -371,18 +378,92 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
         return;
     }
     case State::Rising: {
-        const float w = smooth(m_time / std::max(0.1f, m_s.riseSeconds));
-        if (m_lying.size() == nb && animTargets.size() == nb) {
+        const float u = std::clamp(m_time / std::max(0.1f, m_s.riseSeconds), 0.0f, 1.0f);
+        const bool sitUp = m_faceUp && m_thigh[0] >= 0 && m_thigh[1] >= 0 && m_calf[0] >= 0 && m_calf[1] >= 0;
+        if (m_lying.size() == nb && animTargets.size() == nb && !sitUp) {
+            // Face down (or no legs named): lying to standing at once, as before.
+            const float w = smooth(u);
             for (size_t b = 0; b < nb; ++b) {
                 const glm::quat q = glm::slerp(rotOf(m_lying[b]), rotOf(animTargets[b]), w);
                 m_targets[b] = compose(q, glm::mix(posOf(m_lying[b]), posOf(animTargets[b]), w));
             }
+            m_balance = w;
+        } else if (m_lying.size() == nb && animTargets.size() == nb) {
+            // Face up, the way a person gets up (2026-11-25, CB: the get-up floated: the assist lifted the
+            // pelvis while the feet still lay 0.7 m away, the body hung in the air on the pull):
+            //  1. sits up: the torso, head and arms come up over the pelvis, which stays where it lies;
+            //  2. the feet come in along the floor, the knees up (each leg a two-bone chain from its hip to
+            //     the ankle's spot near the hips, the knee up);
+            //  3. the hips go over the feet and up to the standing pose.
+            const float wA = smooth(u / 0.30f), wB = smooth((u - 0.30f) / 0.25f), wC = smooth((u - 0.55f) / 0.45f), wH = smooth((u - 0.40f) / 0.35f);
+            const glm::vec3 pelvisStand = posOf(animTargets[static_cast<size_t>(m_pelvis)]);
+            const glm::vec3 shift = posOf(m_lying[static_cast<size_t>(m_pelvis)]) - pelvisStand; // the standing pose sat on the pelvis
+            // The legs' bodies (not the pelvis, not the legs themselves) first: seated = standing shifted, lying to it by wA, then to standing by wC.
+            std::vector<char> leg(nb, 0);
+            for (int i = 0; i < 2; ++i) leg[static_cast<size_t>(m_thigh[i])] = leg[static_cast<size_t>(m_calf[i])] = 1;
+            for (size_t b = 0; b < nb; ++b) {
+                if (leg[b]) continue;
+                const bool isPelvis = static_cast<int>(b) == m_pelvis;
+                const glm::vec3 seated = posOf(animTargets[b]) + shift;
+                // (the hips scoot in over the feet from 45 % on, and go up with wC)
+                glm::vec3 pelvisPos = glm::mix(posOf(m_lying[b]), posOf(animTargets[b]), wC);
+                if (isPelvis) {
+                    pelvisPos.x = glm::mix(posOf(m_lying[b]).x, posOf(animTargets[b]).x, wH);
+                    pelvisPos.z = glm::mix(posOf(m_lying[b]).z, posOf(animTargets[b]).z, wH);
+                }
+                const glm::vec3 pos = isPelvis ? pelvisPos
+                                               : glm::mix(glm::mix(posOf(m_lying[b]), seated, wA), posOf(animTargets[b]), wC);
+                const float kr = isPelvis ? std::max(0.8f * wA, wC) : 1.0f - (1.0f - wA) * (1.0f - wC);
+                m_targets[b] = compose(glm::slerp(rotOf(m_lying[b]), rotOf(animTargets[b]), kr), pos);
+            }
+            const glm::vec3 lyingPelvis = posOf(m_lying[static_cast<size_t>(m_pelvis)]);
+            for (int i = 0; i < 2; ++i) {
+                const size_t t = static_cast<size_t>(m_thigh[i]), c = static_cast<size_t>(m_calf[i]);
+                // Joints from the body centres (a thigh's and a calf's, the knee between them).
+                auto chain = [](const glm::mat4& th, const glm::mat4& ca, glm::vec3& hip, glm::vec3& knee, glm::vec3& ankle) {
+                    knee = 0.5f * (posOf(th) + posOf(ca));
+                    hip = 2.0f * posOf(th) - knee;
+                    ankle = 2.0f * posOf(ca) - knee;
+                };
+                glm::vec3 H0, K0, A0, H1, K1, A1;
+                chain(animTargets[t], animTargets[c], H0, K0, A0);
+                chain(m_lying[t], m_lying[c], H1, K1, A1);
+                const float Lt = glm::length(H0 - K0), Lc = glm::length(K0 - A0);
+                const glm::vec3 H = lyingPelvis + (H0 - pelvisStand);           // the hip stays with the pelvis
+                const glm::vec3 A = glm::mix(A1, A0, wB);                       // the ankle slides in to the standing spot
+                glm::vec3 d = A - H;
+                const float dist = std::max(1e-3f, std::min(glm::length(d), Lt + Lc - 1e-3f));
+                d = glm::normalize(d);
+                const float a = (Lt * Lt - Lc * Lc + dist * dist) / (2.0f * dist);
+                const float h = std::sqrt(std::max(Lt * Lt - a * a, 0.0f));
+                glm::vec3 pole = kUp - d * glm::dot(kUp, d);
+                pole = glm::length(pole) > 1e-3f ? glm::normalize(pole) : m_facing;
+                const glm::vec3 K = H + d * a + pole * h;                       // the knee up
+                auto arc = [](glm::vec3 from, glm::vec3 to) {
+                    from = glm::normalize(from);
+                    to = glm::normalize(to);
+                    const float dp = glm::clamp(glm::dot(from, to), -1.0f, 1.0f);
+                    if (dp > 0.9999f) return glm::quat(1, 0, 0, 0);
+                    glm::vec3 ax = glm::cross(from, to);
+                    if (glm::length(ax) < 1e-5f) ax = glm::cross(from, kUp);
+                    return glm::angleAxis(std::acos(dp), glm::normalize(ax));
+                };
+                // The sit pose of this leg: from the lying pose (straight legs along the floor) by wB, then standing by wC.
+                const glm::quat qt = arc(K0 - H0, K - H) * rotOf(animTargets[t]);
+                const glm::quat qc = arc(A0 - K0, A - K) * rotOf(animTargets[c]);
+                const glm::quat lt = rotOf(m_lying[t]), lc = rotOf(m_lying[c]);
+                const glm::vec3 pt = glm::mix(posOf(m_lying[t]), 0.5f * (H + K), wB), pc = glm::mix(posOf(m_lying[c]), 0.5f * (K + A), wB);
+                const glm::quat st = glm::slerp(lt, qt, wB), sc = glm::slerp(lc, qc, wB);
+                m_targets[t] = compose(glm::slerp(st, rotOf(animTargets[t]), wC), glm::mix(pt, posOf(animTargets[t]), wC));
+                m_targets[c] = compose(glm::slerp(sc, rotOf(animTargets[c]), wC), glm::mix(pc, posOf(animTargets[c]), wC));
+            }
+            // The torso is helped up while it sits up; the pelvis is lifted only when the hips go over the feet.
+            m_balance = std::max(0.5f * wA, wC);
         }
         for (size_t j = 0; j < m_strength.size(); ++j) {
             const float tone = m_desc.joints[j].tone >= 0.0f ? m_desc.joints[j].tone : m_s.tone;
-            m_strength[j] = tone + (1.0f - tone) * smooth(m_time / std::max(0.1f, m_s.riseSeconds * 0.6f));
+            m_strength[j] = tone + (1.0f - tone) * smooth(m_time / std::max(0.1f, m_s.riseSeconds * 0.2f));
         }
-        m_balance = w;
         if (m_time >= m_s.riseSeconds) enter(State::Settling);
         return;
     }
@@ -421,6 +502,10 @@ RagdollDrive PoweredRagdoll::drive() const {
     // harder as the time runs out, so the torso returns instead of hanging leaned back.
     const float back = m_state == State::Reacting ? smooth((m_time - 0.2f * m_budget) / std::max(0.05f, 0.6f * m_budget)) : 0.0f;
     if (m_torso >= 0 && (m_state == State::Rising || m_state == State::Settling || (m_state == State::Reacting && back > 0.0f))) d.assistBodies.push_back(m_torso);
+    // Rising face up: the feet are held where the sit-up put them (they slid away as the legs straightened).
+    if (m_state == State::Rising && m_faceUp)
+        for (int i = 0; i < 2; ++i)
+            if (m_calf[i] >= 0) d.assistBodies.push_back(m_calf[i]);
     switch (m_state) {
     case State::Reacting: d.assist = std::max(m_s.assist * m_balance, m_s.recover * back); break;
     case State::Rising: d.assist = m_s.assist * m_balance; break;

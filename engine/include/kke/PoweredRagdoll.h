@@ -93,7 +93,7 @@ struct PoweredRagdollSettings {
     float calmTilt = 18.0f;
     float riseDelay = 1.1f;       // s lying still before getting up
     float stillSpeed = 0.35f;     // m/s the pelvis may still move and count as still
-    float riseSeconds = 1.4f;     // s from lying to standing
+    float riseSeconds = 1.8f;     // s from lying to standing: sitting up (30 %), the feet in (25 %), the hips over them and up (45 %)
     float settleSeconds = 0.25f;  // s the skin blends back to the clip
     float assist = 1.0f;          // the balance assist on pelvis and chest at full balance
 };
@@ -210,6 +210,7 @@ private:
     std::vector<glm::mat4> m_targets, m_lying;
     std::vector<glm::vec3> m_pushes;
     int m_pelvis = 0, m_torso = -1;
+    int m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }; // left, right (the sit-up of the rise)
     float m_balance = 1.0f, m_time = 0.0f, m_calm = 0.0f, m_still = 0.0f, m_lean = 0.0f, m_budget = 0.0f, m_tilt = 0.0f;
     glm::vec3 m_toward{0.0f};
     FallCause m_fallCause = FallCause::None;

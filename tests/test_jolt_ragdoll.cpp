@@ -527,4 +527,10 @@ TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) {
         w.step(1.0f / 60.0f);
     }
     EXPECT_GT(risingFrames, 0);
+    ASSERT_TRUE(w.ragdollTransforms(id, now));
+    const auto at = [&](const char* n) { return glm::vec3(now[static_cast<size_t>(d.findBody(n))][3]); };
+    std::printf("[ rise ] end: state %d head y %.2f pelvis z %.2f calf z %.2f\n", int(r.state()), double(at("head").y), double(at("pelvis").z), double(at("calf_l").z));
+    EXPECT_EQ(r.state(), kke::PoweredRagdoll::State::Animated);
+    EXPECT_GT(at("head").y, 1.4f) << "up and standing";
+    EXPECT_LT(std::abs(at("pelvis").z - at("calf_l").z), 0.25f) << "the hips over the feet";
 }
