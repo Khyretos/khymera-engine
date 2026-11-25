@@ -20,14 +20,17 @@ Two components do it: **Player control** walks the cube and makes it jump, **Fol
 
 1. Click **Cube** in the Scene list. In the Inspector click **Add component** and choose **Player control**. It has two numbers: **Speed** (how fast it walks, 4.0 metres a second to start) and **Jump** (how hard it jumps, 5.0: about one metre high). <!-- source: EditorAddUi.cpp "Player control" -->
 2. Click **Add component** again and choose **Follow camera**. **Distance** (5.0 metres behind) and **Height** (3.0 metres above). <!-- source: EditorAddUi.cpp "Follow camera" -->
-3. Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. the **arrow keys or W A S D** walk it (**Up** or **W** away, **Down** or **S** towards you), **Space** jumps, and the camera follows. **F2** brings the editor back and the cube returns to its place.
+3. Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. The **arrow keys or W A S D** walk it (**Up** or **W** away, **Down** or **S** towards you), **Space** jumps, and the camera follows. **F2** brings the editor back and the cube returns to its place.
 
-In the mouse run **D** held for three quarters of a second moved the cube 3.05, **W** 2.08 away, **Space** took it about 1 metre up. The arrow keys were checked without the editor on build 48 (below); **[theory]** with the keyboard in the editor.
+In the mouse run **D** held for three quarters of a second moved the cube 3.05, **W** 2.08 away, **Space** took it about 1 metre up. A second run in build 50 pressed the arrow keys too (**[proven]**): **Left** held half a second moved the cube 2.08 left, **Down** 2.08 back towards you (**W A S D** and **Space** moved it the same as before).
 
 What the check run found (`tools/lessons/check_nocode_player.py`, build 48, a new Blank project, no editor, keys played back from a recording): the cube fell and rested at height 0.50; **D** for one second moved it 3.90 across; **S** for three quarters of a second 2.92 towards you; **Space** took it up to 1.71 and it landed again; the camera stayed 5.00 behind and 2.5 above the cube's middle; the **Right** arrow held three quarters of a second moved it 2.96 across (and off the edge of the floor, which is why it ends below it).
 
 ![Without code: the cube in the air after Space](lessons-media/lesson0d-nocode-jump.jpg)
 *Without code, in the editor's Play: the cube in the air after **Space**, apart from its shadow*
+
+![Without code, build 50: after the Left arrow the floor has moved to the right under the following camera](lessons-media/lesson0d-nocode-arrow.jpg)
+*Build 50, after the **Left** arrow: the camera followed the cube to the left*
 
 ## The same thing in code
 

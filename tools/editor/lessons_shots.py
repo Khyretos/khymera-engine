@@ -1674,8 +1674,14 @@ def ground_2d(r, lab, project, view, files, wall=None):
         ed.wheel(940, 800, -6)
         ed.settle(10)
     r.shot("step7-dungeon-section")
-    if view != "Top-down":
-        found = [i for i in lab.vis() if view in (i.text or "") or view in (i.label or "")]
+    if view != "Top-down":   # the View row sits above Make dungeon: scroll back up to it, as a person would
+        found = []
+        for _ in range(12):
+            found = [i for i in lab.vis() if view in (i.text or "") or view in (i.label or "")]
+            if found:
+                break
+            ed.wheel(940, 800, 3)
+            ed.settle(10)
         lab.press(found, f"step 7: View {view}", f"the {view} round button")
         ed.settle(10)
         r.shot("step7-view-chosen")
@@ -1695,8 +1701,18 @@ def ground_2d(r, lab, project, view, files, wall=None):
             r.shot("step7-wall-typed")
         else:
             r.gap("step 7", "the Wall tile box", "no 'Wall tile' row on screen")
+    for _ in range(12):
+        if ed.frame().find(text="Make dungeon"):
+            break
+        ed.wheel(940, 800, -3)
+        ed.settle(10)
     r.click("Make dungeon", step="step 7: Make dungeon")
     ed.settle(60)
+    try:
+        made = json.loads((project / "twod_project.json").read_text()) if (project / "twod_project.json").exists() else {}
+        lab.say("step 7: dungeon view on disk (before Save): " + str([d.get("view") for d in made.get("dungeons", [])]))
+    except (OSError, ValueError):
+        pass
     r.shot("step7-made")
     saves = []
     for _ in range(12):
@@ -1710,6 +1726,11 @@ def ground_2d(r, lab, project, view, files, wall=None):
     ed.settle(40)
     r.shot("step8-saved")
     lab.say(f"step 8: twod_project.json in the project: {(project / 'twod_project.json').exists()}")
+    if (project / "twod_project.json").exists():
+        dd = json.loads((project / "twod_project.json").read_text()).get("dungeons", [])
+        lab.say(f"step 8: dungeons saved: " + str([(d.get("view"), d.get("floorTile"), d.get("wallTile"), d.get("seed")) for d in dd]))
+        if [d.get("view") for d in dd] != [view.lower()]:
+            r.gap("step 7/8", f"one {view.lower()} dungeon saved", str([d.get("view") for d in dd]))
     problems("step 8")
 
 

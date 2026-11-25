@@ -403,7 +403,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** no such entry: the File menu has Open Another Project, Projects, Import Starter Kit, Save, Export Game, Analyze Project, Editor Settings, Close Editor.
 - **Needed:** "save this project as a starter kit", or nothing: the lessons now say to keep the project.
 
-## G67: Player control says the arrow keys walk, only W A S D do [found 2026-11-25, build 45, headless check] [mouse run on build 45: Right and Up moved the cube 0.00] [solved in build 48, commit f283d28ac; headless on build 48: 45 frames of Right moved the cube 2.96; keyboard in the editor theory]
+## G67: Player control says the arrow keys walk, only W A S D do [found 2026-11-25, build 45, headless check] [mouse run on build 45: Right and Up moved the cube 0.00] [solved in build 48, commit f283d28ac; headless on build 48: 45 frames of Right moved the cube 2.96; proven in the editor 2026-11-25, build 50 mouse run: Left and Down move the cube, picture looked at]
 
 - **Actual:** the component's help ("The player walks it with WASD or the arrow keys") and docs/EDITOR.md; a new Blank project with the component: 45 frames of **Right** moved the cube 0.00; **D** walks it. The "move" action binds W, A, S, D and the left stick (`InputModule.cpp` defineCharacterActions).
 - **Needed:** bind the arrow keys to "move" too, or change the help.
@@ -420,7 +420,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** Import copies a picture to `assets/textures/<name>` (no folder to pick); `twod.atlas` looks in the script folders, the project folder and `assets/`, so `kenney/...` is not found.
 - **Needed:** a folder choice in the Import window. The lessons now start from the kit, which brings the pictures.
 
-## G70: the Components count leaves out Player control and Follow camera [found 2026-11-25, build 45, mouse run picture] [solved in build 48, commit c839adbcf: not looked at]
+## G70: the Components count leaves out Player control and Follow camera [found 2026-11-25, build 45, mouse run picture] [solved in build 48, commit c839adbcf; proven 2026-11-25, build 50 mouse run: the heading says 4 components with Player control and Follow camera]
 
 - **Actual:** a cube with Rigid body, Collider, Player control and Follow camera says "Components 2" (`EditorAddUi.cpp` counts body, collider, trigger, breakable and script only).
 - **Needed:** count the two new ones.
