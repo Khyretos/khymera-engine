@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (67)
+## Copied here (65)
 
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Tiles_01.fbx` (59.4 KB)
 - `synty/POLYGON_Dungeon/MaterialList_PolygonDungeon.txt` (255.6 KB)
@@ -18,17 +18,15 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Gem_Large_01.fbx` (39.6 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Pillar_Square_01.fbx` (42.6 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Stalactite_01.fbx` (30.3 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Stalagmite_01.fbx` (30.0 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Stalagmite_02.fbx` (26.7 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Stalagmite_03.fbx` (27.4 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Env_Stalagmite_04.fbx` (25.6 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Tiles_01.fbx` (59.4 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Wall_01.fbx` (60.5 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Env_Wall_01_DoubleSided.fbx` (83.1 KB)
-- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Brazier_01.fbx` (61.3 KB)
-- `synty/POLYGON_Goblin_War_Camp/Textures/Emissive/PolygonGoblinWarCamp_Emissive_01_A.png` (236.1 KB)
-- `synty/POLYGON_Goblin_War_Camp/MaterialList_PolygonGoblinWarCamp.txt` (313.6 KB)
-- `synty/POLYGON_Goblin_War_Camp/Textures/Env/Grass_Texture_01.png` (178.0 KB)
-- `synty/POLYGON_Goblin_War_Camp/Textures/Env/Mud_Texture_01.png` (160.3 KB)
-- `synty/POLYGON_Goblin_War_Camp/Textures/Alts/PolygonGoblinWarCamp_Texture_01_A.png` (2189.9 KB)
-- `synty/POLYGON_Goblin_War_Camp/FBX/Props/SM_Prop_Chain_01.fbx` (42.0 KB)
-- `synty/POLYGON_Goblin_War_Camp/Textures/Alts/PolygonGoblinWarCamp_Texture_01_A.png` (2189.9 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Prop_Brazier_01.fbx` (46.6 KB)
+- `synty/POLYGON_Dungeon/FBX/SM_Prop_Chain_01.fbx` (33.2 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Chest_01.fbx` (36.3 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_Skeleton_Slave_Wall_Sitting_01.fbx` (197.3 KB)
 - `synty/POLYGON_Dungeon/FBX/SM_Prop_TorchStick_01.fbx` (30.3 KB)
@@ -53,7 +51,7 @@ Made by `tools/project/gather_assets.py`.
 - `unity-store/Animal Controller Malbers Character Controller/kke-baked/WeaponMat.png` (0.5 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Dead.wav` (13.6 KB)
 - `models/door_leaf.obj` (0.4 KB)
-- `sounds/Classic Arcade SFX Complete/Classic Arcade SFX Complete/Explosions/Explosion.wav` (65.1 KB)
+- `synty/POLYGON_Scifi_Space/Textures/FX_Textures/Explosion.png` (336.7 KB)
 - `unity-store/Seamless - Procedural Texture Designer/Assets/Seamless/Examples/Pictures/Flower.png` (1253.4 KB)
 - `unity-store/Fighter Pack Bundle FREE/Assets/ExplosiveLLC/Fighter Pack Bundle FREE/Fighters/Heavy Fighter Mecanim Animation Pack FREE/Characters/Heavy.FBX` (189.3 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Icon.png` (2.9 KB)
@@ -77,8 +75,6 @@ Made by `tools/project/gather_assets.py`.
 Made at run time, downloaded by `kke_assets`, or in a pack this machine doesn't have.
 
 
-## Guessed: a name in more than one pack (3)
+## Guessed: a name in more than one pack (1)
 
 - crate is in 2 packs (sprites, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
-- explosion is in 3 packs (sounds, synty, unity-store); took sounds. Write Pack/Name or name the pack in docs/ASSETS.md.
-- torch is in 3 packs (assets, models, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
