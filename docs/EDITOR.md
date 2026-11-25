@@ -2120,9 +2120,12 @@ picked one) carve its shape out of the brushes before it: a door, a window, a tu
 the joined and carved level as `levels/<name>.obj` (158-39, docs/LEVEL.md). **Size**, **Floor** and **Depth** decide what the next click makes. The side panel edits the
 picked shape and lists the **Problems**: a LEAK (the space around the player start is open to the outside), no player
 start, a start inside a wall, an empty or duplicate brush, a brush off the grid, a cut that cuts nothing; shapes with an error are red.
+An entity with a `model` value draws that model's outline in every view; drag a model from the **Assets** view onto a flat
+view to place one, or press **Use <name>** in the side panel to give the picked entity the model picked in Assets. Entities
+drag like shapes, and a value such as a fence line's `to` ("x y z") gets its own square to drag (docs/LEVEL.md).
 **Import .map** brings in a TrenchBroom map (brushes become the boxes that hold them). **Save** (Ctrl+S too) writes
 `levels/<name>.level.json`; `blockout.read` loads it in a script. `KKE_EDITOR_LEVEL=1` and
-`KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,edges,big,import:<file>` (post: a round
+`KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,edges,big,entity:<n>,import:<file>` (entity:<n>: pick entity n; post: a round
 post; door, window: cuts in the wall the 3D view faces; open: roof off; bake: Bake mesh; edges: Solid off; big: the panel
 floats over most of the window) are the picture hooks.
 

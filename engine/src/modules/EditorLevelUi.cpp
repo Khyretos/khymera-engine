@@ -8,6 +8,7 @@
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
+#include "kke/AssetCatalog.h"
 #include "kke/DevTools.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorUi.h"
@@ -26,6 +27,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <future>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -55,6 +58,8 @@ struct LevelViewState {
     bool visible = false;
     bool loaded = false;
     int dragging = -1;       // a brush being moved by the mouse
+    int dragEntity = -1;     // an entity being moved by the mouse
+    std::string dragPoint;   // the picked entity's point value being pulled ("to" of a fence_line), "" none
     int handle = -1;         // a face of the picked brush being pulled: axis * 2 + (0 minus side, 1 plus side)
     bool dragChanged = false; // the drag moved or resized something (one undo step when it ends)
     Level dragBefore;        // the level when the drag began
@@ -148,6 +153,19 @@ struct Canvas {
         }
         return glm::vec2(mid.x + (p.x - centre.x) * ppm, mid.y + (p.y - centre.y) * ppm);
     }
+    // Where a world point lands on this view's plane (metres, before the zoom and pan).
+    glm::vec2 plane(const glm::vec3& w) const {
+        switch (view) {
+        case 0: return { w.x, w.z };
+        case 1: return { w.x, -w.y };
+        case 2: return { w.z, -w.y };
+        default: return { (w.x - w.z) * 0.866f, -w.y + (w.x + w.z) * 0.5f };
+        }
+    }
+    glm::vec2 planeToScreen(glm::vec2 p) const {
+        const glm::vec2 mid((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f);
+        return glm::vec2(mid.x + (p.x - centre.x) * ppm, mid.y + (p.y - centre.y) * ppm);
+    }
     // The two world coordinates a screen point means in an orthographic view (a = u axis value, b = v axis value).
     glm::vec2 toWorld(glm::vec2 s) const {
         const glm::vec2 mid((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f);
@@ -156,6 +174,171 @@ struct Canvas {
         return p;
     }
 };
+
+// ---- entities that stand for a model (Kreative Destruction 2026-11-25: "you can't see the skip or the office where it
+// stands"). An entity with a `model` value (an asset name such as SM_Prop_Skip_Large_01, a pack-qualified one, or a file
+// in the game's folder) draws that model's outline in every view: the convex outline of its corners as seen from that
+// side, filled faintly, turned and scaled as the entity is. The model loads in the background the first time it shows.
+struct PropShape {
+    std::future<std::vector<glm::vec3>> job;
+    std::vector<glm::vec3> points; // the model's corners (every vertex, thinned to at most 20000)
+    bool ready = false;
+    std::string why;               // why it can't show ("" while loading or when it shows)
+    std::map<std::string, std::vector<glm::vec2>> outlines; // yaw|scale|view -> the outline on that view's plane
+};
+
+std::map<std::string, std::shared_ptr<PropShape>>& propShapes() {
+    static std::map<std::string, std::shared_ptr<PropShape>> shapes;
+    return shapes;
+}
+
+// The file a `model` value names: a file in the game's folder, else an asset pack's model by name.
+std::string propModelFile(const std::string& model, const std::string& gameFolder, const AssetCatalog* catalog, std::string* why) {
+    std::error_code ec;
+    if (!gameFolder.empty() && std::filesystem::is_regular_file(std::filesystem::path(gameFolder) / model, ec))
+        return (std::filesystem::path(gameFolder) / model).string();
+    if (!catalog) {
+        *why = "the asset list is still being read";
+        return {};
+    }
+    std::string w;
+    if (const CatalogAsset* a = catalog->findQualified(model, &w)) return a->path;
+    *why = w.empty() ? "no model called " + model + " in the game's models/ or the installed packs" : w;
+    return {};
+}
+
+// The model's shape for an entity: null while it loads or when it can't (then `why` says it).
+const PropShape* propShape(const std::string& model, const std::string& gameFolder, const AssetCatalog* catalog, std::string* why) {
+    auto& all = propShapes();
+    auto it = all.find(model);
+    if (it == all.end()) {
+        std::string file = propModelFile(model, gameFolder, catalog, why);
+        if (file.empty()) return nullptr; // asked again next frame: the packs may still be scanning
+        auto shape = std::make_shared<PropShape>();
+        shape->job = std::async(std::launch::async, [file] {
+            std::vector<glm::vec3> out;
+            try {
+                ModelLoadOptions options;
+                options.loadAnimations = false;
+                options.clipList = false;
+                const ModelData m = loadModel(file, options);
+                size_t count = 0;
+                for (const ModelMesh& mesh : m.meshes) count += mesh.vertices.size();
+                const size_t step = std::max<size_t>(1, count / 20000);
+                size_t i = 0;
+                for (const ModelMesh& mesh : m.meshes)
+                    for (const ModelVertex& vx : mesh.vertices)
+                        if (i++ % step == 0) out.push_back(vx.position);
+            } catch (const std::exception&) {
+                out.clear();
+            }
+            return out;
+        });
+        it = all.emplace(model, shape).first;
+    }
+    PropShape& p = *it->second;
+    if (!p.ready && p.job.valid() && p.job.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        p.points = p.job.get();
+        p.ready = true;
+        if (p.points.empty()) p.why = "the model file " + model + " has no shape to show (or did not load)";
+    }
+    if (!p.ready) {
+        *why = "loading " + model + "...";
+        return nullptr;
+    }
+    if (p.points.empty()) {
+        *why = p.why;
+        return nullptr;
+    }
+    return &p;
+}
+
+// The name to keep in a `model` value for an asset the Assets view hands over ("POLYGON_Construction/SM_Prop_Skip_01"):
+// the plain name when that finds the same model (as the game's scripts write it), else the pack-qualified one.
+std::string levelModelName(const std::string& asset, const AssetCatalog* catalog) {
+    const size_t slash = asset.rfind('/');
+    if (slash == std::string::npos || !catalog) return asset;
+    const std::string plain = asset.substr(slash + 1);
+    const CatalogAsset* a = catalog->findQualified(asset);
+    const CatalogAsset* b = catalog->find(plain);
+    return a && b && a->path == b->path ? plain : asset;
+}
+
+float entityScale(const LevelEntity& e) {
+    const auto it = e.props.find("scale");
+    if (it == e.props.end()) return 1.0f;
+    const float f = std::strtof(it->second.c_str(), nullptr);
+    return f > 0.0f ? f : 1.0f;
+}
+
+// The convex outline (counter-clockwise) of points: Andrew's monotone chain (A. M. Andrew, "Another efficient algorithm for
+// convex hulls in two dimensions", Information Processing Letters 9(5), 1979), written from the description.
+std::vector<glm::vec2> convexOutline(std::vector<glm::vec2> pts) {
+    std::sort(pts.begin(), pts.end(), [](glm::vec2 a, glm::vec2 b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+    pts.erase(std::unique(pts.begin(), pts.end()), pts.end());
+    if (pts.size() < 3) return pts;
+    auto cross = [](glm::vec2 o, glm::vec2 a, glm::vec2 b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); };
+    std::vector<glm::vec2> h(pts.size() * 2);
+    size_t k = 0;
+    for (size_t i = 0; i < pts.size(); ++i) {
+        while (k >= 2 && cross(h[k - 2], h[k - 1], pts[i]) <= 0.0f) --k;
+        h[k++] = pts[i];
+    }
+    for (size_t i = pts.size() - 1, t = k + 1; i > 0; --i) {
+        while (k >= t && cross(h[k - 2], h[k - 1], pts[i - 1]) <= 0.0f) --k;
+        h[k++] = pts[i - 1];
+    }
+    h.resize(k - 1);
+    return h;
+}
+
+// The entity's model outline on a view's plane, around the entity's own place (add c.plane(e.position)).
+const std::vector<glm::vec2>* propOutline(PropShape& shape, const LevelEntity& e, const Canvas& c) {
+    const float scale = entityScale(e);
+    char key[64];
+    std::snprintf(key, sizeof key, "%.2f|%.3f|%d", double(e.yaw), double(scale), c.view);
+    auto it = shape.outlines.find(key);
+    if (it == shape.outlines.end()) {
+        const float rad = e.yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+        std::vector<glm::vec2> flat;
+        flat.reserve(shape.points.size());
+        for (const glm::vec3& p : shape.points) {
+            const glm::vec3 l = p * scale;
+            flat.push_back(c.plane(glm::vec3(l.x * cs + l.z * sn, l.y, -l.x * sn + l.z * cs)));
+        }
+        it = shape.outlines.emplace(key, convexOutline(std::move(flat))).first;
+    }
+    return &it->second;
+}
+
+bool insideOutline(const std::vector<glm::vec2>& h, glm::vec2 p) {
+    if (h.size() < 3) return false;
+    for (size_t i = 0; i < h.size(); ++i) {
+        const glm::vec2 a = h[i], b = h[(i + 1) % h.size()];
+        if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) < 0.0f) return false;
+    }
+    return true;
+}
+
+// Values of an entity that are a second point (Kreative Destruction: a fence_line's `to`): "x y z" in metres. The
+// Level views draw a line to it with a handle to drag.
+bool isPointProp(const std::string& key) {
+    static const char* kKeys[] = { "to", "end", "target", "aim", "look_at" };
+    for (const char* k : kKeys)
+        if (key == k) return true;
+    return false;
+}
+bool parsePoint(const std::string& text, glm::vec3& out) {
+    std::string t = text;
+    std::replace(t.begin(), t.end(), ',', ' ');
+    std::istringstream in(t);
+    return bool(in >> out.x >> out.y >> out.z);
+}
+std::string pointText(const glm::vec3& p) {
+    char b[96];
+    std::snprintf(b, sizeof b, "%g %g %g", double(p.x), double(p.y), double(p.z));
+    return b;
+}
 
 } // namespace
 
@@ -197,7 +380,7 @@ bool EditorModule::bakeLevelMesh(std::string* message) {
     return ok;
 }
 
-// KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,import:<file>: one every 60
+// KKE_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,entity:<n>,import:<file>: one every 60
 // frames once the game's scripts are up.
 void EditorModule::levelStep(LevelViewState& v) {
     if (!v.stepsRead) {
@@ -258,10 +441,16 @@ void EditorModule::levelStep(LevelViewState& v) {
         v.dirty = v.problemsStale = true;
     } else if (s == "save") {
         saveLevel();
+    } else if (s.rfind("entity:", 0) == 0) { // pick entity N (0-based), as a click would
+        const int n = std::atoi(s.c_str() + 7);
+        if (n >= 0 && size_t(n) < v.level.entities.size()) {
+            v.selEntity = n;
+            v.sel = -1;
+        }
     } else if (s.rfind("import:", 0) == 0) {
         importLevelMap(s.substr(7));
     } else if (s != "problems") {
-        log::get(name())->warn("KKE_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, open, fix, problems, save, bake, edges, big, import:<file>)", s);
+        log::get(name())->warn("KKE_EDITOR_LEVEL_STEP: unknown step '{}' (room, leak, post, door, window, open, fix, problems, save, bake, edges, big, entity:<n>, import:<file>)", s);
     }
 }
 
@@ -333,7 +522,7 @@ void EditorModule::levelPanel() {
         v.bakedStale = false;
     }
     // Every edit goes through here: the whole level before and after is one undo step (a level is small).
-    auto edit = [&](const char* label, auto&& change) {
+    auto edit = [&](const std::string& label, auto&& change) {
         const Level before = level;
         change();
         const Level after = level;
@@ -479,6 +668,17 @@ void EditorModule::levelPanel() {
             v.cam[i].centre = cs[i];
         }
     }
+    // Entities with a `model` value draw that model (the outlines are worked out once per turn and size).
+    auto* levelScripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const AssetCatalog* catalog = levelScripts ? levelScripts->catalogIfReady() : nullptr;
+    const std::string levelGame = gameFolderOf(*this, m_app);
+    std::vector<PropShape*> shapeOf(level.entities.size(), nullptr);
+    for (size_t i = 0; i < level.entities.size(); ++i) {
+        const auto m = level.entities[i].props.find("model");
+        if (m == level.entities[i].props.end() || m->second.empty()) continue;
+        std::string why;
+        shapeOf[i] = const_cast<PropShape*>(propShape(m->second, levelGame, catalog, &why));
+    }
     for (int vi = 0; vi < 4; ++vi) {
         Canvas c;
         c.view = vi;
@@ -505,6 +705,28 @@ void EditorModule::levelPanel() {
         gui::pushId(vi);
         gui::invisibleButton("##canvas", glm::vec2(cell.x, cell.y), gui::ButtonFlags::MouseButtonLeft | gui::ButtonFlags::MouseButtonRight | gui::ButtonFlags::MouseButtonMiddle);
         const bool hovered = gui::isItemHovered();
+        // A model dragged from the Assets view and let go here: a `prop` entity that draws it, where it was let go.
+        if (vi < 3 && gui::beginDragDropTarget()) {
+            gui::Payload pl;
+            if (gui::acceptDragDropPayload("KKE_ASSET", pl) && pl.data && pl.size > 0) {
+                const std::string asset = levelModelName(std::string(static_cast<const char*>(pl.data), size_t(pl.size)), catalog);
+                const glm::vec2 w = c.toWorld(gui::mousePos());
+                glm::vec3 at = vi == 0 ? glm::vec3(w.x, v.baseY, w.y) : vi == 1 ? glm::vec3(w.x, w.y, v.depth) : glm::vec3(v.depth, w.y, w.x);
+                at = snapToGrid(at, level.grid);
+                if (vi == 0) at.y = v.baseY;
+                edit("Place " + asset, [&] {
+                    LevelEntity ent;
+                    ent.classname = "prop";
+                    ent.position = at;
+                    ent.props["model"] = asset;
+                    level.entities.push_back(ent);
+                    v.selEntity = int(level.entities.size()) - 1;
+                    v.sel = -1;
+                });
+                v.note = "Placed " + asset + " as a prop entity (its model value; scripts read it with blockout.read)";
+            }
+            gui::endDragDropTarget();
+        }
         gui::popId();
         dl.pushClipRect(c.min, c.max, true);
         dl.addRectFilled(c.min, c.max, ui::colour(ui::Colour::Night, 0.9f));
@@ -578,9 +800,37 @@ void EditorModule::levelPanel() {
         for (size_t i = 0; i < level.entities.size(); ++i) {
             const LevelEntity& e = level.entities[i];
             const glm::vec2 p = c.toScreen(e.position);
-            const uint32_t col = int(i) == v.selEntity ? picked : ui::colour(ui::Colour::Good);
+            const bool sel = int(i) == v.selEntity;
+            const uint32_t col = sel ? picked : ui::colour(ui::Colour::Good);
+            if (shapeOf[i]) { // the model, seen from this side
+                const std::vector<glm::vec2>& outline = *propOutline(*shapeOf[i], e, c);
+                const glm::vec2 at = c.plane(e.position);
+                std::vector<glm::vec2> pts;
+                pts.reserve(outline.size());
+                for (const glm::vec2& o : outline) pts.push_back(c.planeToScreen(at + o));
+                if (pts.size() >= 3) {
+                    dl.addConvexPolyFilled(pts.data(), int(pts.size()), sel ? ui::colour(ui::Colour::Orange, 0.30f) : ui::colour(ui::Colour::Good, 0.18f));
+                    dl.addPolyline(pts.data(), int(pts.size()), col, sel ? 2.0f : 1.2f, gui::DrawFlags::Closed);
+                }
+            }
+            // A second point (a fence_line's `to`): a line to it, and a square to drag on the picked one.
+            for (const auto& [key, value] : e.props) {
+                glm::vec3 to;
+                if (!isPointProp(key) || !parsePoint(value, to)) continue;
+                const glm::vec2 q = c.toScreen(to);
+                dl.addLine(p, q, col, sel ? 2.0f : 1.2f);
+                if (sel && vi < 3) {
+                    const bool active = v.dragPoint == key;
+                    dl.addRectFilled(glm::vec2(q.x - 4.5f, q.y - 4.5f), glm::vec2(q.x + 4.5f, q.y + 4.5f), active ? picked : ui::colour(ui::Colour::Mist));
+                    dl.addText(glm::vec2(q.x + 7.0f, q.y - 8.0f), col, key.c_str());
+                }
+            }
             dl.addCircleFilled(p, 5.0f, col);
-            dl.addText(glm::vec2(p.x + 7.0f, p.y - 8.0f), col, e.classname == "info_player_start" ? "start" : e.classname.c_str());
+            const auto m = e.props.find("model");
+            const std::string label = e.classname == "info_player_start" ? std::string("start")
+                                      : m != e.props.end() && !m->second.empty() ? e.classname + ": " + m->second
+                                                                                 : e.classname;
+            dl.addText(glm::vec2(p.x + 7.0f, p.y - 8.0f), col, label.c_str());
         }
         dl.addText(glm::vec2(c.min.x + 6.0f, c.min.y + 4.0f), ui::colour(ui::Colour::Mist), kViewNames[vi]);
         dl.popClipRect();
@@ -625,7 +875,40 @@ void EditorModule::levelPanel() {
                 const glm::vec2 p = c.toScreen(level.entities[size_t(i)].position);
                 if (std::abs(p.x - gui::mousePos().x) < 8.0f && std::abs(p.y - gui::mousePos().y) < 8.0f) return i;
             }
-            return -1;
+            // Inside a model's outline: the smallest one under the mouse (a skip in front of the office).
+            int best = -1;
+            float bestArea = 0.0f;
+            const glm::vec2 mouse = gui::mousePos();
+            for (int i = int(level.entities.size()) - 1; i >= 0; --i) {
+                if (!shapeOf[size_t(i)]) continue;
+                const LevelEntity& e = level.entities[size_t(i)];
+                const std::vector<glm::vec2>& outline = *propOutline(*shapeOf[size_t(i)], e, c);
+                const glm::vec2 at = c.plane(e.position);
+                const glm::vec2 local((mouse.x - c.planeToScreen(at).x) / c.ppm, (mouse.y - c.planeToScreen(at).y) / c.ppm);
+                if (!insideOutline(outline, local)) continue;
+                float area = 0.0f;
+                for (size_t k = 0; k < outline.size(); ++k) {
+                    const glm::vec2 a = outline[k], b = outline[(k + 1) % outline.size()];
+                    area += a.x * b.y - b.x * a.y;
+                }
+                area = std::abs(area) * 0.5f;
+                if (best < 0 || area < bestArea) {
+                    best = i;
+                    bestArea = area;
+                }
+            }
+            return best;
+        };
+        // The picked entity's point values: which one is under the mouse ("" none).
+        auto hitPoint = [&]() -> std::string {
+            if (v.selEntity < 0 || size_t(v.selEntity) >= level.entities.size()) return {};
+            for (const auto& [key, value] : level.entities[size_t(v.selEntity)].props) {
+                glm::vec3 to;
+                if (!isPointProp(key) || !parsePoint(value, to)) continue;
+                const glm::vec2 q = c.toScreen(to);
+                if (std::abs(q.x - gui::mousePos().x) < 7.0f && std::abs(q.y - gui::mousePos().y) < 7.0f) return key;
+            }
+            return {};
         };
         auto hitHandle = [&]() {
             if (v.sel < 0 || size_t(v.sel) >= level.brushes.size()) return -1;
@@ -638,7 +921,12 @@ void EditorModule::levelPanel() {
                 }
             return -1;
         };
-        if (gui::isMouseClicked(kke::MouseButton::Left) && hitHandle() >= 0) {
+        if (gui::isMouseClicked(kke::MouseButton::Left) && !hitPoint().empty()) {
+            v.dragPoint = hitPoint();
+            v.dragging = v.dragEntity = v.handle = -1;
+            v.dragBefore = level;
+            v.dragChanged = false;
+        } else if (gui::isMouseClicked(kke::MouseButton::Left) && hitHandle() >= 0) {
             v.handle = hitHandle();
             v.dragging = -1;
             v.dragBefore = level;
@@ -654,6 +942,7 @@ void EditorModule::levelPanel() {
                 v.selEntity = e;
                 v.sel = b;
                 v.dragging = b;
+                v.dragEntity = e;
             } else if (v.tool >= 4) { // an entity
                 edit("Place entity", [&] {
                     LevelEntity ent;
@@ -688,6 +977,38 @@ void EditorModule::levelPanel() {
             const glm::vec3 m = worldAt(vi == 0 ? b.position.y : vi == 1 ? b.position.z : b.position.x);
             const float t = glm::dot(m - b.position, axisDir(b, axis)) * sign; // how far out the mouse is on that side
             if (resizeBrushFace(b, axis, sign, t, level.grid)) v.dirty = v.problemsStale = v.dragChanged = true;
+        } else if (!v.dragPoint.empty() && gui::isMouseDragging(kke::MouseButton::Left, 1.0f) && v.selEntity >= 0 && size_t(v.selEntity) < level.entities.size()) {
+            // Pull a second point (a fence's end): the two coordinates this view shows, snapped; the third stays.
+            LevelEntity& e = level.entities[size_t(v.selEntity)];
+            glm::vec3 to;
+            if (parsePoint(e.props[v.dragPoint], to)) {
+                const glm::vec3 g = snapToGrid(worldAt(0.0f), level.grid);
+                glm::vec3 np = to;
+                if (vi == 0) { np.x = g.x; np.z = g.z; }
+                else if (vi == 1) { np.x = g.x; np.y = g.y; }
+                else { np.z = g.z; np.y = g.y; }
+                if (np != to) {
+                    e.props[v.dragPoint] = pointText(np);
+                    v.dirty = v.problemsStale = v.dragChanged = true;
+                }
+            }
+        } else if (v.dragEntity >= 0 && gui::isMouseDragging(kke::MouseButton::Left, 3.0f) && size_t(v.dragEntity) < level.entities.size()) {
+            LevelEntity& e = level.entities[size_t(v.dragEntity)];
+            glm::vec3 np = e.position;
+            const glm::vec3 g = snapToGrid(worldAt(0.0f), level.grid);
+            if (vi == 0) { np.x = g.x; np.z = g.z; }
+            else if (vi == 1) { np.x = g.x; np.y = g.y; }
+            else { np.z = g.z; np.y = g.y; }
+            if (np != e.position) {
+                // Its second points move with it (a whole fence line moves, not only its start).
+                const glm::vec3 d = np - e.position;
+                for (auto& [key, value] : e.props) {
+                    glm::vec3 to;
+                    if (isPointProp(key) && parsePoint(value, to)) value = pointText(to + d);
+                }
+                e.position = np;
+                v.dirty = v.problemsStale = v.dragChanged = true;
+            }
         } else if (v.dragging >= 0 && gui::isMouseDragging(kke::MouseButton::Left, 3.0f) && size_t(v.dragging) < level.brushes.size()) {
             LevelBrush& b = level.brushes[size_t(v.dragging)];
             glm::vec3 np = b.position;
@@ -709,11 +1030,13 @@ void EditorModule::levelPanel() {
     if (gui::isMouseReleased(kke::MouseButton::Left)) {
         if (v.dragChanged) { // the whole drag is one undo step
             const Level before = v.dragBefore, after = level;
-            m_undo.push({ v.handle >= 0 ? "Resize brush" : "Move brush", [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },
+            m_undo.push({ !v.dragPoint.empty() ? "Move " + v.dragPoint + " point" : v.handle >= 0 ? "Resize brush" : v.dragEntity >= 0 ? "Move entity" : "Move brush", [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },
                           [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
         }
         v.dragChanged = false;
         v.dragging = -1;
+        v.dragEntity = -1;
+        v.dragPoint.clear();
         v.handle = -1;
     }
     gui::endChild();
@@ -826,6 +1149,29 @@ void EditorModule::levelPanel() {
                     changed = true;
                 } else {
                     ++it;
+                }
+            }
+            // The model it draws (Kreative Destruction 2026-11-25): from the Assets view's picked row, or dragged onto the views.
+            {
+                const auto m = e.props.find("model");
+                const std::string have = m == e.props.end() ? std::string() : m->second;
+                ui::prop("Model", "The model this entity stands for: the views draw its outline, and the game's script places it (a prop's "
+                                  "`model` value). Pick a model in the Assets view and press Use, or drag one from there onto a view to "
+                                  "place a new prop.");
+                const std::string pickedName = m_assetPicked.empty() ? std::string() : levelModelName(m_assetPicked, catalog);
+                gui::beginDisabled(pickedName.empty() || pickedName == have);
+                const std::string useLabel = pickedName.empty() ? std::string("Use the picked asset") : "Use " + pickedName;
+                if (ui::button(tb::Package, useLabel.c_str(), pickedName.empty() ? "Pick a model in the Assets view first (click its row)."
+                                                                                  : "Sets this entity's model value to the model picked in the Assets view.")) {
+                    e.props["model"] = pickedName;
+                    changed = true;
+                }
+                gui::endDisabled();
+                gui::sameLine();
+                if (ui::iconButton(tb::Search, "showAssets", "Open the Assets view to pick a model.")) runCommand("view.assets");
+                if (!have.empty()) {
+                    std::string why;
+                    if (!propShape(have, levelGame, catalog, &why)) ui::message(why.rfind("loading", 0) == 0 ? ui::Colour::Info : ui::Colour::Warn, why.c_str());
                 }
             }
             ui::prop("Add value", "A new value: type its name (team, radius...) and press Enter, then fill it in.");

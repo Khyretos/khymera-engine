@@ -32,6 +32,17 @@ mesh, and a script builds it with `physics.box`. Code: `kke/Level.h`, `kke/Csg.h
 - **Import .map** reads a TrenchBroom map (Quake or Valve 220 format): every brush becomes the box that holds it (a
   slope is kept as its bounding box, and the note says how many), map units are 1/32 m, Z up turns into Y up, entities keep
   their class, origin and angle.
+- **Entities that stand for a model** (Kreative Destruction, 2026-11-25). An entity with a `model` value draws that
+  model's outline in every view (filled faintly, turned by the entity's Turn, sized by a `scale` value), so a skip or an
+  office shows where it stands. The value is an asset name (`SM_Prop_Skip_Large_01`, or `POLYGON_Construction/...` when
+  two packs share the name) or a file in the game's folder (`models/crate.obj`). The model loads in the background the
+  first time; the side panel says when it is loading or can't be found. Drag a model from the **Assets** view onto a flat
+  view to place a `prop` entity with that model; the side panel's **Use <name>** sets the picked entity's model to the
+  row picked in the Assets view. Click inside an outline to pick it (the smallest one under the mouse); drag an entity to
+  move it.
+- **Second points**: an entity value named `to`, `end`, `target`, `aim` or `look_at` holding "x y z" (a fence line's
+  end) draws a line from the entity to it, and the picked entity gets a square there to drag (snapped to the grid, one
+  undo step). Moving the entity moves its second points with it.
 - **Save** (Ctrl+S too) writes `levels/<name>.level.json`. Every edit is an undo step.
 
 ## From Lua
