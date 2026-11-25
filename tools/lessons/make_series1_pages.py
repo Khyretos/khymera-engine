@@ -447,6 +447,7 @@ one: the editor jumps to that line. Fix it and save. **[proven]**
 
 DUNGEON = dict(
     kit="2d_dungeon",
+    clicked="Clicked with the real mouse and keyboard on build 51 on 2026-11-25: every typed line matched the page with no errors and no warnings in the Code view, and the level was won in all three views (in the top-down and isometric views a program held the keys, steering by where the hero stood; in the side view it put the hero at each coin and at the door, because it can not steer through a view with gravity). One line changed after that run (`local b = body {...}`, to remove a checker note); checked with the engine's Lua checker and headless.",
     files=DUNGEON_ROWS + [("Scribble Platformer", "PNG/Default", ["tile_door.png", "tile_coin.png", "item_spear.png"])],
     name="my scribble dungeon",
     title="Lesson 5: Scribble Dungeon in three views (the whole game)",
@@ -460,10 +461,13 @@ To change the view later: 2D panel > Dungeon > **View** > pick another > **Make 
 You start from a **Blank** project, import Kenney's pictures (two more than in lessons 2 and 3) and type the whole script yourself. The
 finished game is the same as the **Scribble Dungeon in three views** kit in **New project**.""",
     proven="the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).",
-    world="""7. Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
+    world="""7. **[proven]** Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
    chosen), **Isometric** or **Side-scroller**. **Enemies per room** `2`, **Coins** `5`, **Floor tile** `1` and **Wall tile** `7` are already right
    (the cream floor and brown walls differ on purpose, in colour and in brightness). Click **Make dungeon**: the dungeon appears in the game view.
-8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.""",
+8. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.
+
+![Step 7: Make dungeon, the top-down dungeon in the game view](lessons-media/lesson5-b51-made.jpg)
+*Step 7: Make dungeon, the top-down dungeon in the game view*""",
     parts=[
         ("what the file is", "Four lines of comment say what the file is and whose pictures it uses. The words after `--` are comments. Always keep the credit line: Kenney made these pictures.",
          "-- dungeon_game.lua", "-- Credit:", 0),
@@ -502,10 +506,25 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
         ("starting the game, and starting it again", "A last little hook looks at the dungeon every frame. With none yet it shows the waiting message; the moment there is one it closes the message and calls `start(d)`. It remembers a `signature` (the view, where you start and where the door is, how many coins); when you make the dungeon again and the signature changes, it calls the old game's clean-up function and starts a new game for the new dungeon.",
          "-- The game starts the moment a dungeon exists", "end)", 0),
     ],
-    play="""1. Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
-2. Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
-3. Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
-4. Try the other views: change **View** in the Dungeon section, **Make dungeon**, **Save**, **Play** again.""",
+    play="""1. **[proven]** Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
+2. **[proven]** Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
+3. **[proven]** Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
+4. **[proven]** Try the other views: change **View** in the Dungeon section, **Make dungeon**, **Save**, **Play** again.
+
+![Top-down: all five coins, E at the door](lessons-media/lesson5-b51-won-topdown.jpg)
+*Top-down: all five coins, E at the door*
+
+![Step 4: Isometric picked, Make dungeon again](lessons-media/lesson5-b51-change-view.jpg)
+*Step 4: Isometric picked, Make dungeon again*
+
+![Isometric: E at the door without the coins](lessons-media/lesson5-b51-locked-iso.jpg)
+*Isometric: E at the door without the coins*
+
+![Isometric: won](lessons-media/lesson5-b51-won-iso.jpg)
+*Isometric: won*
+
+![Side view: won (the test put the hero at the coins and the door)](lessons-media/lesson5-b51-won-side.jpg)
+*Side view: won (the test put the hero at the coins and the door)*""",
     proof="`tools/lessons/check_dungeon_game.py` runs the kit in all three views, headless, with input tapes (keys played in game frames, so a busy computer changes nothing), and fails when a run reports an error. The door and jump pictures start the bean beside the door or above a red bean (one line of the script is changed in the temporary copy; the kit is not changed) so a tape can reach them. Looked at on 2026-11-25:",
     pictures=[
         ("lesson5-topdown-1", "top-down: the green bean in a cream room with the sword in hand, red beans in the next rooms; `Sword in hand` and `coins 0/5` on the top line, Kenney's credit bottom left"),
@@ -523,7 +542,7 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
         ("lesson5-side-5", "side-scroller jump-kill, after: the bean has landed on a red bean's head; `red beans left 17`"),
         ("lesson5-side-6", "side-scroller, at the door with all five coins, E: `Level won! Coins 5 of 5`"),
     ],
-    mistake=MISTAKE,
+    mistake=MISTAKE.replace("1. In the **Code**", "1. **[proven]** In the **Code**").replace("2. Press **Play**. The bean", "2. **[proven]** Press **Play**. The bean").replace("3. Click the **Problems** tab", "3. **[proven]** Click the **Problems** tab"),
     have="The whole game as one script of about 270 lines and a dungeon made in the 2D panel, playable in three views. Keep the project: [Lesson 6](lesson-6-send-to-a-friend.md) sends it to a friend. **[proven]** for the script, in the check run.",
     gaps="""- The view is chosen when the dungeon is made (the panel's **View**), not in the game: switching means **Make dungeon** again. A key that changes the view while you play would need the three dungeons side by side in the project (not built).
 - The red beans only chase and never hurt you, and there is no health: a game with damage is a later lesson.

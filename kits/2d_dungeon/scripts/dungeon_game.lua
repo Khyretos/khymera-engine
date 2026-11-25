@@ -74,8 +74,8 @@ local function start(d)                         -- d: the dungeon: view, start, 
   -- The red beans: two in every room, from the dungeon. Each is a body with a picture that follows it.
   local enemies = {}
   for i, p in ipairs(d.enemies) do
-    local body = body { pos = p, size = size, gravity = side and 1 or 0 }
-    enemies[i] = { body = body, sprite = sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
+    local b = body { pos = p, size = size, gravity = side and 1 or 0 }
+    enemies[i] = { body = b, sprite = sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
   end
 
   -- The coins: five, from the dungeon. The door: where the dungeon says the exit is.

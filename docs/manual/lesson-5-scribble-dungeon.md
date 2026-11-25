@@ -12,10 +12,9 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
 
 **Needs build b48 or newer** (older builds have no **New script** button and do not find imported pictures).
 
-> [!WARNING]
-> **[theory]** Nobody has clicked through this page yet. Every step is what *should* happen, written from the kit and from
-> the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were
-> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:
+> [!NOTE]
+> Clicked with the real mouse and keyboard on build 51 on 2026-11-25: every typed line matched the page with no errors and no warnings in the Code view, and the level was won in all three views (in the top-down and isometric views a program held the keys, steering by where the hero stood; in the side view it put the hero at each coin and at the door, because it can not steer through a view with gravity). One line changed after that run (`local b = body {...}`, to remove a checker note); checked with the engine's Lua checker and headless. Steps marked **[proven]** were done by that run and its pictures were looked at; the rest is **[theory]**
+> (see [proof tags](../lessons/feel/proof-tags.md)). The game was also run and looked at without the editor:
 > the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).
 
 > [!NOTE]
@@ -36,9 +35,9 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
 
 ## Build the world (clicking)
 
-1. Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `my scribble dungeon`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
-2. Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
+2. **[proven]** Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
 3. **Get Kenney's pictures** (once; keep the folders for later lessons). In your web browser open
    [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file. Do the same with
    [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain).
@@ -51,26 +50,29 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
    | Scribble Dungeons | `PNG/Default (64px)/Items` | `weapon_sword.png`, `weapon_bow.png`, `weapon_arrow.png` |
    | Scribble Platformer | `PNG/Default` | `tile_door.png`, `tile_coin.png`, `item_spear.png` |
 
-4. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
+4. **[proven]** by dragging the files onto the window; the **Import** button's file window is **[theory]**. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
    folder, select its files (hold ++ctrl++ and click each) and click **Open**. A small **Import** window lists them; click its **Import**
    button. Do this once for each folder of the table. (Or drag the files from your file manager onto the editor window: they are copied
    at once.) The line at the bottom of the editor says **Imported ... as assets/textures/...**. Keep the names as they are: the script
    asks for them by name.
-5. Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
+5. **[proven]** Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
    list of pictures once, gap G78. If a picture is missing from the list, close the project and open it again.)
-6. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/tilesheet.png` in the list, leave **Tile size** at 64
+6. **[proven]** In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/tilesheet.png` in the list, leave **Tile size** at 64
    and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
-7. Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
+7. **[proven]** Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
    chosen), **Isometric** or **Side-scroller**. **Enemies per room** `2`, **Coins** `5`, **Floor tile** `1` and **Wall tile** `7` are already right
    (the cream floor and brown walls differ on purpose, in colour and in brightness). Click **Make dungeon**: the dungeon appears in the game view.
-8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.
+8. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.
+
+![Step 7: Make dungeon, the top-down dungeon in the game view](lessons-media/lesson5-b51-made.jpg)
+*Step 7: Make dungeon, the top-down dungeon in the game view*
 
 ## Type the game (the Code tab)
 
-1. Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the
+1. **[proven]** Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the
    **Script name** box and click **Make**. The file `scripts/dungeon_game.lua` opens, with a few starting lines in it.
-2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back.
-3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
+2. **[proven]** Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back.
+3. **[proven]** Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
    last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
 
@@ -201,8 +203,8 @@ A `for` loop does the same for every red bean the dungeon placed: two in every r
   -- The red beans: two in every room, from the dungeon. Each is a body with a picture that follows it.
   local enemies = {}
   for i, p in ipairs(d.enemies) do
-    local body = body { pos = p, size = size, gravity = side and 1 or 0 }
-    enemies[i] = { body = body, sprite = sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
+    local b = body { pos = p, size = size, gravity = side and 1 or 0 }
+    enemies[i] = { body = b, sprite = sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
   end
 ```
 
@@ -456,10 +458,25 @@ end)
 
 ## Play it
 
-1. Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
-2. Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
-3. Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
-4. Try the other views: change **View** in the Dungeon section, **Make dungeon**, **Save**, **Play** again.
+1. **[proven]** Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
+2. **[proven]** Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
+3. **[proven]** Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
+4. **[proven]** Try the other views: change **View** in the Dungeon section, **Make dungeon**, **Save**, **Play** again.
+
+![Top-down: all five coins, E at the door](lessons-media/lesson5-b51-won-topdown.jpg)
+*Top-down: all five coins, E at the door*
+
+![Step 4: Isometric picked, Make dungeon again](lessons-media/lesson5-b51-change-view.jpg)
+*Step 4: Isometric picked, Make dungeon again*
+
+![Isometric: E at the door without the coins](lessons-media/lesson5-b51-locked-iso.jpg)
+*Isometric: E at the door without the coins*
+
+![Isometric: won](lessons-media/lesson5-b51-won-iso.jpg)
+*Isometric: won*
+
+![Side view: won (the test put the hero at the coins and the door)](lessons-media/lesson5-b51-won-side.jpg)
+*Side view: won (the test put the hero at the coins and the door)*
 
 ## What it looks like (headless, frame-locked)
 
@@ -511,10 +528,10 @@ end)
 
 Programmers make small mistakes all the time. Reading the message is a skill, so let us make one on purpose.
 
-1. In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
+1. **[proven]** In the **Code** view find the line that starts `if input.held("move.left") then`. Change `held` into `helld` (one letter too many).
    Press ++ctrl+s++ to save.
-2. Press **Play**. The bean no longer answers to the keys. (The view stops following it too, so it may even be off the screen.)
-3. Click the **Problems** tab at the bottom. A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
+2. **[proven]** Press **Play**. The bean no longer answers to the keys. (The view stops following it too, so it may even be off the screen.)
+3. **[proven]** Click the **Problems** tab at the bottom. A red entry appears: the **file** (`dungeon_game.lua`), a **line number** and the message
    `attempt to call a nil value (field 'helld')`. In plain words: "you asked the game to do `helld`, and there is no such thing." Above it, a
    yellow row from the editor's checker says the same, more kindly: `input.helld is not an engine function; did you mean input.held?`
 4. **Click the yellow row.** The editor jumps to that line. Compare the word in the message with the word on the line: it is the word
@@ -626,8 +643,8 @@ local function start(d)                         -- d: the dungeon: view, start, 
   -- The red beans: two in every room, from the dungeon. Each is a body with a picture that follows it.
   local enemies = {}
   for i, p in ipairs(d.enemies) do
-    local body = body { pos = p, size = size, gravity = side and 1 or 0 }
-    enemies[i] = { body = body, sprite = sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
+    local b = body { pos = p, size = size, gravity = side and 1 or 0 }
+    enemies[i] = { body = b, sprite = sprite { atlas = "enemy", pos = screen(p), size = Vec(0, 1.0 * k), z = 2 }, alive = true }
   end
 
   -- The coins: five, from the dungeon. The door: where the dungeon says the exit is.
