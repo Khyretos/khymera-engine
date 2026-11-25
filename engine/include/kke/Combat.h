@@ -68,6 +68,7 @@ struct AttackWindow {
 // arrives on the target's left. A thrust comes straight in. Any = no side
 // (fists, a monster's slam: every block that faces it holds).
 enum class SwingFrom : uint8_t { Any, Left, Right, Top, Thrust };
+// The side's name ("left", "thrust" ...).
 const char* toString(SwingFrom s);
 // The side of the target it arrives on (Any and Thrust stay as they are).
 SwingFrom arrivesOn(SwingFrom from);
@@ -78,6 +79,7 @@ SwingFrom mirrored(SwingFrom from);
 // as the blocker sees it. With CombatStats::directionalGuard a block only
 // holds a swing that arrives on that side (a thrust: any side).
 enum class GuardSide : uint8_t { Left, Right, Top };
+// The guard side's name.
 const char* toString(GuardSide s);
 
 // One attack: its name, where it swings from, the wind-up, active and recovery times, damage and windows.
@@ -224,20 +226,24 @@ public:
     // The weapon's tip / fist in the world while an attack is active (from
     // a hand bone); none = the attack's reach/height in front.
     void setStrikePoint(const glm::vec3& p) { m_strike = p; m_hasStrike = true; }
+    // Back to the attack's reach and height in front.
     void clearStrikePoint() { m_hasStrike = false; }
     // Hurt boxes for this step (kke::placeHitboxes). None = the upright
     // capsule from CombatStats::radius and height.
     void setHurtBoxes(const std::vector<HurtBox>& boxes);
+    // Back to the upright capsule.
     void clearHurtBoxes() { m_hurt.clear(); }
     // A sphere round all the hurt boxes (made by setHurtBoxes; the upright
     // capsule without them): what CombatWorld tests first.
     void hurtBound(glm::vec3& center, float& radius) const;
+    // The hurt boxes set for this step.
     const std::vector<HurtBox>& hurtBoxes() const { return m_hurt; }
     // Breakable parts: each capsule's BoneCapsule::breakHealth (0 = not
     // breakable). A clean hit on a part takes its damage (zone scale
     // included) from it; at 0 the HitEvent says partBroken, once.
     void setParts(const HitboxSet& set);
     float partHealth(int part) const;  // 0 for a part that doesn't break
+    // True once a breakable part's health is used up.
     bool partBroken(int part) const;
     // Where the strike volumes (fists, feet, a blade: kke::placeStrike) are
     // this step, given every step in any state. While an attack is active
@@ -245,26 +251,33 @@ public:
     // strike sphere. Same count and order every step; a change of count
     // starts a new sweep (no motion assumed).
     void setStrikeVolumes(const std::vector<Capsule>& now);
+    // Back to the strike sphere.
     void clearStrikeVolumes() { m_volumes.clear(); m_volumesBefore.clear(); }
     // Task 196: how well the weapon strikes this step (its edge, face or point leading = 1, its
     // flat = less): a clean hit's damage and poise damage scale with it. Set every step.
     void setStrikeScale(float scale) { m_strikeScale = scale < 0.0f ? 0.0f : (scale > 2.0f ? 2.0f : scale); }
+    // This step's strike scale (0 to 2).
     float strikeScale() const { return m_strikeScale; }
+    // True when strike volumes are set.
     bool hasStrikeVolumes() const { return !m_volumes.empty(); }
     const std::vector<Capsule>& strikeVolumes() const { return m_volumes; }
     const std::vector<Capsule>& strikeVolumesBefore() const { return m_volumesBefore; }
 
     // ---- actions (false = not now: busy, stunned, down or tired)
     bool attack(const AttackDesc& a);
+    // Raises or lowers the guard (it holds only while idle).
     void setBlocking(bool on);
     // The side the guard is held to (directional guards; default Right).
     void setGuard(GuardSide side) { m_guard = side; }
+    // The side the guard is held to.
     GuardSide guard() const { return m_guard; }
     // Takes back an attack still early in its wind-up (AttackDesc::
     // feintUntil) for its feintCost stamina: back to idle at once, free to
     // block, dodge or swing again. False once it is committed.
     bool feint();
+    // True while the wind-up can still be taken back (before feintUntil, enough stamina).
     bool canFeint() const;
+    // Starts a dodge for dodgeCost stamina; false when busy, still blocking or too tired.
     bool dodge();
     // Back up early from a knockdown (e.g. once a ragdoll has settled).
     void getUp();
@@ -276,38 +289,59 @@ public:
 
     // ---- what the game draws and animates from
     CombatantId id() const { return m_id; }
+    // The team (fighters never hit their own).
     int team() const { return m_team; }
+    // What the fighter is doing now (idle, wind-up, active, recovery, stunned...).
     State state() const { return m_state; }
+    // False once dead.
     bool alive() const { return m_state != State::Dead; }
+    // True when idle and free to act.
     bool canAct() const { return m_state == State::Idle && m_blockHold <= 0.0f; }
     // attack() would start one now: idle, or in a cancel window.
     bool canAttack() const { return (m_state == State::Idle || inWindow(AttackWindowKind::Cancel)) && m_blockHold <= 0.0f; }
+    // True while the guard is up (and idle).
     bool blocking() const { return m_blocking && (m_state == State::Idle); }
     // The current (or last) attack, and how far through its current phase.
     const AttackDesc& currentAttack() const { return m_attack; }
+    // Seconds in the current state.
     float stateTime() const { return m_stateTime; }
+    // How long the current state lasts (0 for idle and dead).
     float stateLength() const;
+    // Health now.
     float health() const { return m_health; }
+    // Stamina now.
     float stamina() const { return m_stamina; }
+    // Poise now (worn down by hits; at 0 the fighter is knocked down).
     float poise() const { return m_poise; }
+    // Health as 0..1 of the maximum (for a bar).
     float healthFraction() const { return m_health / m_stats.maxHealth; }
+    // Stamina as 0..1 of the maximum.
     float staminaFraction() const { return m_stamina / m_stats.maxStamina; }
+    // The fighter's numbers.
     const CombatStats& stats() const { return m_stats; }
+    // The fighter's numbers, to tune.
     CombatStats& stats() { return m_stats; }
+    // Where the feet are (place()).
     glm::vec3 feet() const { return m_feet; }
+    // Which way it faces (place()).
     glm::vec3 facing() const { return m_facing; }
     // The attack's hit sphere right now (valid while Active).
     glm::vec3 strikeCenter() const;
     // Seconds since the current attack started (wind-up included; 0 when
     // not attacking), and whether one of its windows is open now.
     float attackTime() const { return m_attackTime; }
+    // True while that window of the current attack is open.
     bool inWindow(AttackWindowKind kind) const;
+    // True while hits still hurt but neither stun nor knock it down.
     bool superArmor() const { return inWindow(AttackWindowKind::SuperArmor); }
+    // True while hits do nothing.
     bool invulnerable() const { return inWindow(AttackWindowKind::Invulnerable); }
     // Hit stop: held still (no timer runs) for `seconds` more, at least.
     // CombatWorld holds both fighters of a hit; a game can hold anyone.
     void hold(float seconds) { m_hold = std::max(m_hold, seconds); }
+    // True during hit stop.
     bool held() const { return m_hold > 0.0f; }
+    // Seconds of hit stop left.
     float holdLeft() const { return m_hold; }
     // Seconds of wind-up left (0 when not winding up): what a bot reads to
     // decide when to block.
@@ -318,8 +352,11 @@ public:
     // `box`: the hurt box it landed on (its zone scales the damage and
     // poise damage, its part takes the damage), none = the upright capsule.
     HitEvent receive(const Combatant& attacker, const AttackDesc& a, const glm::vec3& point, const HurtBox* box = nullptr);
+    // Stuns it for `seconds` (not while down or dead).
     void stun(float seconds);
+    // True when this swing already hit `target` (one hit per swing).
     bool hitThisSwing(CombatantId target) const;
+    // Notes that this swing hit `target`.
     void markHit(CombatantId target) { m_hitThisSwing.push_back(target); }
 
 private:
@@ -357,6 +394,7 @@ private:
 // attack only tests fighters in the cells its sphere touches.
 class CombatWorld {
 public:
+    // A world whose grid cells are `cellSize` metres.
     explicit CombatWorld(float cellSize = 2.0f) : m_cell(cellSize) {}
     // Adds a fighter on a team; returns its id.
     CombatantId add(int team, const CombatStats& stats = CombatStats{});
@@ -393,6 +431,7 @@ public:
     // fighters (their bound vs the swing's) and single hurt boxes (vs one
     // strike volume's sweep).
     size_t fightersCulledLastStep() const { return m_fightersCulled; }
+    // Single hurt boxes turned away the same way.
     size_t boxesCulledLastStep() const { return m_boxesCulled; }
     // The strikes swept last step, for a hitbox view.
     struct Sweep {

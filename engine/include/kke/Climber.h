@@ -138,6 +138,7 @@ public:
         bool letGo = false;
     };
 
+    // A climber on `wall` with the default Settings.
     explicit Climber(const ClimbWall& wall);
     Climber(const ClimbWall& wall, const Settings& settings);
 
@@ -145,9 +146,11 @@ public:
     // each hand takes the best hold within reach above, each foot the best
     // foothold under the body. False = nothing to hold on to here.
     bool start(const glm::vec3& feet);
+    // Moves hands, feet and hips for this frame's input; stamina, lunges, falls and the mantle run here.
     void update(const Input& input, float dt);
     // Standing (not climbing): stamina comes back at `perSecond`.
     void recover(float perSecond, float dt);
+    // Stamina back to full.
     void resetStamina() { m_stamina = m_s.maxStamina; }
     // Something hit the climber (a falling rock): `cost` stamina at once.
     // At zero they fall on the next update, as when they tire out.
@@ -166,12 +169,14 @@ public:
     // Where the mantle ends (feet), while mantling and once Topped.
     glm::vec3 mantleFeet() const { return m_mantleFeet; }
     int mantleLedge() const { return m_mantleLedge; } // -1 = the summit
+    // How far through the mantle (0..1).
     float mantleProgress() const;
 
     // Where the wrist is with the hand closed on a point on the rock with
     // normal n (the game's IK puts the wrist there), and the way the
     // fingers point.
     glm::vec3 wristAt(const glm::vec3& grip, const glm::vec3& n) const;
+    // The way the fingers point on a hold with normal n.
     glm::vec3 fingerDirection(const glm::vec3& n) const;
     // Where each shoulder is (the arm's root; reach is measured from it).
     glm::vec3 shoulder(int h) const { return shoulderAt(h, m_hips); }
@@ -182,20 +187,32 @@ public:
     // along a ledge's lip to where the hand took it, and beside the other
     // hand when both share a hold.
     glm::vec3 grip(int h) const;
+    // Where a foot is (0 left, 1 right).
     glm::vec3 foot(int f) const { return m_foot[f].pos; }
+    // The hold a hand is on (-1: none).
     int handHold(int h) const { return m_hand[h].hold; }
+    // The hold a foot is on (-1: none).
     int footHold(int f) const { return m_foot[f].hold; }
+    // True while a foot steps to a new hold.
     bool footMoving(int f) const { return m_foot[f].t < m_s.stepTime; }
+    // How many feet are on holds (0..2).
     int feetPlanted() const { return (m_foot[0].hold >= 0 ? 1 : 0) + (m_foot[1].hold >= 0 ? 1 : 0); }
+    // True while a hand reaches for a hold.
     bool handMoving(int h) const { return m_hand[h].move != Move::None; }
+    // What a hand is doing now (None while it stays on its hold).
     Move handMove(int h) const { return m_hand[h].move; }
+    // How far through its reach a hand is (0..1; 1 when it isn't moving).
     float handProgress(int h) const;
+    // The hold a hand reaches for (-1: none).
     int handTarget(int h) const { return m_hand[h].target; }
     // The lunge: charging (jump held), how far (0..1), in the air, and
     // where the hips will be at the top of it.
     bool charging() const { return m_dyno.charging; }
+    // How far the lunge is charged (0..1).
     float charge() const { return m_dyno.charge; }
+    // True while in the air on a lunge.
     bool flying() const { return m_dyno.flying; }
+    // Where the hips will be at the top of the lunge.
     glm::vec3 lungeApex() const;
     // Where the hips would be at the top of a lunge aimed `aim` at `charge`
     // (0..1) from where they are now (a bot plans with it).
@@ -239,6 +256,7 @@ public:
     int brokeHold() const { return m_broke; }   // a loose hold came off (index)
     bool missed() const { return m_missed; }    // a hand closed on nothing
     bool grabbed() const { return m_grabbed; }  // a hand caught a hold
+    // The climber came off the wall this frame.
     bool fell() const { return m_fellNow; }
     bool lunged() const { return m_lunged; }    // a lunge left the rock
     int cutLoose() const { return m_cut; }      // a hand's hold ended out of reach: it let go (hand, -1 = none)
@@ -342,6 +360,7 @@ private:
 // race's rival and the headless checks use it.
 class ClimbBot {
 public:
+    // A bot that climbs the holds of `route` in order (usually ClimbWall::route()).
     explicit ClimbBot(std::vector<int> route) : m_route(std::move(route)) {}
     // Decides what a bot climber does this frame.
     Climber::Input think(const Climber& c, float dt);

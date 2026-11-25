@@ -101,9 +101,13 @@ struct RemotePlayer {
 // the path gets slower.
 class ClockOffset {
 public:
+    // Takes one packet's send and arrival times into the estimate.
     void observe(double senderTime, double localTime);
+    // True once a packet has been observed.
     bool valid() const { return m_valid; }
+    // Our time `localTime` on the sender's clock.
     double senderNow(double localTime) const { return localTime - m_offset; }
+    // Forgets the estimate (a new connection).
     void reset() { m_valid = false; }
 
 private:
@@ -116,6 +120,7 @@ private:
 template <typename T>
 class Timeline {
 public:
+    // Adds a sample at `time` (out-of-order ones are put in their place).
     void push(double time, const T& value) {
         if (!m_samples.empty() && time <= m_samples.back().first) {
             // Out of order or duplicate: keep order; an older one fills a gap.
@@ -202,7 +207,9 @@ public:
 
     // Opens the transport on `port`; the host's own player is id 0.
     bool start(uint16_t port, const std::string& hostName, const std::string& hostCharacter, std::string* error = nullptr);
+    // Tells every client the host ended the game, then closes the transport.
     void stop();
+    // True between start() and stop().
     bool running() const { return m_running; }
 
     // Sets the host's own player state.
@@ -210,8 +217,11 @@ public:
     // More players at the host's own screen (split screen), slots 1 ..
     // kMaxLocalPlayers - 1. Returns the player id (0: no room left).
     uint8_t addLocalGuest(uint8_t slot, const std::string& name, const std::string& character);
+    // Removes the split-screen guest in that slot.
     void removeLocalGuest(uint8_t slot);
+    // Sets that guest's player state.
     void setLocalGuestState(uint8_t slot, const NetPlayerState& state);
+    // That guest's player id (0: no guest there).
     uint8_t localGuestId(uint8_t slot) const;
     // The host's own player (slot 0) or one of its guests picked another
     // name or look (a lobby's colour, car, outfit): everyone is told.
@@ -223,6 +233,7 @@ public:
     void sendEvent(uint16_t kind, const std::vector<uint8_t>& payload, int exceptPlayer = -1);
     // A client's event to everyone else (the game decides what to relay).
     void relayEvent(const GameEventMsg& e);
+    // Drops a player, telling them `reason`.
     void kick(uint8_t playerId, const std::string& reason);
     // Host -> one client (a reply: a leaderboard, a chat line to one player).
     void sendEventTo(uint8_t playerId, uint16_t kind, const std::vector<uint8_t>& payload);
@@ -237,10 +248,13 @@ public:
     // ones already sent are skipped, so passing the whole set each time
     // is fine. A new `seed` for the same id starts a fresh set.
     void breakBorders(uint16_t id, uint32_t seed, const std::vector<std::pair<uint16_t, uint16_t>>& borders);
+    // Forgets the borders sent for breakable `id`.
     void forgetBreaks(uint16_t id);
     // The host's own voice (player 0), routed like a client's.
     void sendVoice(const VoiceMsg& m);
+    // Voice frames passed on so far.
     size_t voiceRelayed() const { return m_voiceRelayed; }
+    // Spawned objects kept for players who join later.
     size_t spawnCount() const { return m_spawns.size(); }
 
     // Call every frame with the time.
@@ -249,8 +263,10 @@ public:
     // The other players (clients and their guests), interpolated for `now`.
     std::vector<RemotePlayer> players(double now) const;
     size_t clientCount() const; // players on clients, guests included (the host's own are not)
+    // A client's connection numbers (round trip, loss, bytes).
     PeerStats stats(uint8_t playerId) const;
     size_t badPackets() const { return m_badPackets; }
+    // Times a client was sent back to its last accepted position (at most twice a second each).
     size_t corrections() const { return m_corrections; }
     // Starts player `id` at `position` (a returning player where they left):
     // the client is told (a Correction) and its states are refused until it
@@ -282,12 +298,15 @@ public:
     // spectator in the lobby watching court 3); the rest are hidden from
     // it. Forgotten when a player leaves.
     void setGroup(uint8_t player, uint16_t group);
+    // The player's group (0 by default).
     uint16_t group(uint8_t player) const;
+    // The other groups this player is also sent (a spectator watching a court).
     void showGroups(uint8_t player, std::vector<uint16_t> groups);
     void setBodyGroup(uint16_t body, uint16_t group); // a replicated body's (spawned ones too)
     // Solid players push bodies (their capsule is in the world); a
     // spectator shouldn't touch the ball. True by default.
     void setSolid(uint8_t player, bool solid);
+    // Whether the player pushes bodies.
     bool solid(uint8_t player) const { return !m_ghosts.count(player); }
     // When a snapshot can't hold every player: how much `subject` matters
     // to `viewer` (added up each snapshot until it's sent). Unset: the
@@ -301,6 +320,7 @@ public:
     // its next hasn't come; a few when late ones arrive together
     // (InputQueue).
     void inputTick();
+    // Client `id`'s next input for this tick; false when none is waiting.
     bool nextInput(uint8_t id, InputFrame& out);
     // Client `id`'s player as this server's movement left it after the
     // input from nextInput: what everyone else sees, and (InputAck, with
@@ -431,6 +451,7 @@ public:
     // Rejected after we were in: the host ended the game or kicked us, and
     // said so (statusText has why). Not a lost connection.
     bool endedByServer() const { return m_endedByServer; }
+    // Our player id from the server (0 until the Welcome).
     uint8_t playerId() const { return m_playerId; }
 
     // Sets what this client's player is doing, to send.
@@ -440,19 +461,24 @@ public:
     // after the Welcome. guestId() is 0 until the server gives one
     // (onGuest), and again after it refused or removed that player.
     void addGuest(uint8_t slot, const std::string& name, const std::string& character);
+    // Removes the guest in that slot.
     void removeGuest(uint8_t slot);
+    // Sets that guest's player state, to send.
     void setGuestState(uint8_t slot, const NetPlayerState& state);
+    // That guest's player id (0 until the server gives one).
     uint8_t guestId(uint8_t slot) const;
     // Our own player picked another name or look (in the lobby, after
     // joining): sent now if connected, else used by the next connect().
     // A guest's goes through addGuest with the same slot.
     void setProfile(const std::string& name, const std::string& character);
     bool isOurs(uint8_t playerId) const; // our own player or one of our guests
+    // Sends a game event to the server (which decides whether to relay it).
     void sendEvent(uint16_t kind, const std::vector<uint8_t>& payload);
     // Input replay: the server said (at Welcome) it moves our player from
     // our inputs. Then send inputs each tick, not states (setLocalState
     // is ignored), and correct with onInputAck (kke/net/InputReplay.h).
     bool inputReplay() const { return m_inputReplay; }
+    // The server's ticks per second (from the Welcome).
     uint16_t tickHz() const { return m_tickHz; }
     // Consecutive ticks, oldest first (Prediction::unacknowledged); only
     // the newest kMaxInputsPerMsg go.
@@ -467,7 +493,9 @@ public:
     std::vector<RemotePlayer> players(double now) const;
     // A server body, interpolated for `now`; false if never seen.
     bool body(uint16_t id, double now, NetBodyState& out) const;
+    // The ids of every server body seen so far.
     std::vector<uint16_t> bodyIds() const;
+    // The connection to the server's numbers (round trip, loss, bytes).
     PeerStats stats() const { return m_transport.stats(m_server); }
     size_t badPackets() const { return m_badPackets; }
 

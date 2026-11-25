@@ -78,8 +78,11 @@ public:
     // A list of rows the game adds to a page (settings(), pauseRows()).
     class Rows {
     public:
+        // A section heading row.
         Rows& heading(std::string title);
+        // A text row whose words `live` gives each time it is drawn.
         Rows& text(std::function<std::string()> live);
+        // A button row that calls `onPress` when pressed.
         Rows& button(std::string label, std::function<void()> onPress);
         Rows& toggle(std::string label, bool* value, std::function<void()> onChange = {});
         Rows& choice(std::string label, int* value, std::vector<std::string> options, std::function<void()> onChange = {});
@@ -108,13 +111,20 @@ public:
 
     explicit GameShellModule(std::string title, std::string subtitle = {});
     ~GameShellModule() override;
+    // The module's name in logs and the module list.
     const char* name() const override { return "GameShell"; }
     bool drawsOnGlTier() const override { return true; } // menus through UiModule
+    // The modules the menus need started before them.
     std::vector<ModuleDependency> dependencies() const override;
+    // Loads the settings and builds the menu document.
     void init(Application& app) override;
+    // The menus' per-frame work; runs while the game is paused too.
     void frameStart(const UpdateContext& ctx) override;
+    // While a menu is open the mouse is the menu's; tells scripts the menu opened or closed (hook Menu).
     void frameEnd() override;
+    // The menus' keys, buttons and clicks (and a key being captured for a binding).
     void onInput(const InputEvent& event) override;
+    // Closes the menu and saves changed key bindings.
     void shutdown() override;
 
     // --- What the game tells it (before or after init) ---------------
@@ -165,15 +175,18 @@ public:
     };
     // False (and `why`) for a bad key or definition; declaring the same key again replaces it.
     bool addGameSetting(GameSetting setting, std::string* why = nullptr);
+    // The settings the game declared (addGameSetting).
     const std::vector<GameSetting>& gameSettings() const { return m_gameSettings; }
     // Any setting by key, the engine's (kke/SettingsCatalog.h) or the game's: its value as text,
     // and changing it (applied at once, saved when the menu closes or by saveSettings()).
     bool settingText(const std::string& key, std::string& out);
+    // Changes a setting by key; false and `why` for an unknown key or a bad value.
     bool setSetting(const std::string& key, const std::string& value, std::string* why = nullptr);
     // Called after any setting changed, from the menu or from setSetting (with the key).
     std::function<void(const std::string& key)> onSettingChanged;
     // Opens the Settings page on that tab (KKE_MAIN_MENU=settings:graphics does it too).
     void openSettings(SettingsTab tab = SettingsTab::Display);
+    // The Settings page's tab now.
     SettingsTab settingsTab() const { return m_settingsTab; }
     // The "Advanced" row of the Controls page (the rmlui_demo opens its
     // Input screen). Without it the row isn't there.
@@ -201,24 +214,31 @@ public:
 
     // --- State ---------------------------------------------------------
     Page page() const { return m_page; }
+    // True while any menu page shows.
     bool menuOpen() const { return m_page != Page::None; }
+    // True on the title or the modes page.
     bool onTitle() const { return m_page == Page::Title || m_page == Page::Modes; }
     // Opens the pause menu (as Start would).
     void openPause();
     // Back to the game from any page.
     void closeMenu();
+    // Goes back to the title page (forgetting the pages that led here).
     void showTitle();
+    // True when connected or hosting (or what the game's `online` says).
     bool isOnline() const;
 
     // The settings in use (shared with SettingsModule when the game has
     // one) and saving them.
     EngineSettings& engineSettings();
+    // Applies the settings in use now (display, sound, controls the player expects).
     void applySettings();
+    // Writes the settings file; false (and logged) when it can't.
     bool saveSettings();
 
     // --- Pure helpers, public for the tests ---------------------------
     // What a controls row edits: keyboard and mouse, or a controller.
     enum class DeviceClass : uint8_t { KeyboardMouse, Controller };
+    // True when `source` belongs to that device class.
     static bool sourceIs(DeviceClass cls, const InputSource& source);
     // Replaces the action's bindings of that device class with one
     // binding of `source` (keeping the first old binding's trigger and
@@ -235,6 +255,7 @@ public:
     static bool clearSlot(InputMap& map, const std::string& action, DeviceClass cls, int slot);
     // Press, release, hold, tap, double tap or toggle, for every binding of that device class.
     static bool setPressType(InputMap& map, const std::string& action, DeviceClass cls, Trigger trigger);
+    // The press types a player can pick, in the table's order.
     static const std::vector<Trigger>& pressTypes();
     static const char* pressTypeName(Trigger trigger); // "Press", "Double tap", ...
     // Whether an action's words hold what was typed (any case), for the table's search.
@@ -244,6 +265,7 @@ public:
     static std::vector<std::string> remappable(const InputMap& map);
     // Frame cap choices and the index of a cap (0 = off).
     static const std::vector<int>& frameCaps();
+    // The index in frameCaps() of a cap (0 = off).
     static int frameCapIndex(float fps);
     // Shows the menu document closed. Show() makes a document visible, so the menu is hidden after it: hidden first, its
     // dimmed backdrop stayed over the game and every other UI while no menu was open.
