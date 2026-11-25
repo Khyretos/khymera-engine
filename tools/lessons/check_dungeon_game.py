@@ -73,11 +73,15 @@ def run(view, name, events, frames, shots, edit=None):
     cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", str(build / "bin"), "--scripts", str(project / "scripts"),
            "--frames", str(frames), "--replay", str(project / "keys.tape"), "--shots", ",".join(f"{f}:{pics[label]}" for label, f in shots),
            "--headless", "--seconds", "900"]
-    r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
-    text = r.stdout + r.stderr
+    for attempt in range(3):  # another test may have taken the virtual display this one picked a moment before: try again
+        r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1200)
+        text = r.stdout + r.stderr
+        if "SDL_Init failed" not in text:
+            break
+        print(f"{view} {name}: no virtual display, trying again", flush=True)
     if "with no errors" not in text:
         sys.exit(f"{view} {name}: the game did not run clean:\n" + text[-3000:])
-    if not all(p.exists() for p in pics.values()):
+    if not all(p.exists() and p.stat().st_size > 0 for p in pics.values()):
         sys.exit(f"{view} {name}: a picture is missing")
     print(f"{view} {name}: clean", flush=True)
 

@@ -23,6 +23,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--build", default="build-lessons")
 ap.add_argument("--out", default=None)
 ap.add_argument("--keep", action="store_true")
+ap.add_argument("--only", default=None, help="a comma list of the graphs to run (walk, dungeon, side, iso); default all")
 a = ap.parse_args()
 build = ROOT / a.build
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="kke-nodelesson."))
@@ -39,6 +40,68 @@ try:
     # frame, so what the hero does does not depend on how busy the machine is. USB scancodes: A 4, D 7, E 8, W 26, Space 44.
     def hold(scancode, key, down, up):
         return [f"{down} keydown {scancode} {key} 0 0", f"{up} keyup {scancode} {key} 0 0"]
+    def iso_route(fixture_json):
+        """Keys that walk the bean over the real isometric dungeon: through all five coins (nearest first), then to the door, and E.
+        The bean moves 1 unit in 15 game frames (4 units a second at 1/60 s a frame) along one axis at a time, from cell centre to cell centre,
+        so the walk is the same on every machine. Returns (tape events, [frame after each coin], frame of E)."""
+        import collections
+        import json
+        j = json.loads(pathlib.Path(fixture_json).read_text())
+        d = j["dungeons"][0]
+        m = j["maps"][0]
+        w, h, tiles = m["width"], m["height"], m["tiles"]
+        wall = d["wallTile"]
+        def free(x, y):
+            return 0 <= x < w and 0 <= y < h and tiles[y * w + x] != wall
+        def path(a, b):
+            prev = {a: None}
+            q = collections.deque([a])
+            while q:
+                cur = q.popleft()
+                if cur == b:
+                    break
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    n = (cur[0] + dx, cur[1] + dy)
+                    if n not in prev and free(*n):
+                        prev[n] = cur
+                        q.append(n)
+            cells = []
+            cur = b
+            while cur is not None:
+                cells.append(cur)
+                cur = prev[cur]
+            return cells[::-1]
+        here = tuple(d["start"])
+        todo = [tuple(c) for c in d["coinCells"]]
+        goals = []
+        while todo:
+            best = min(todo, key=lambda c: len(path(here, c)))
+            goals.append(best)
+            todo.remove(best)
+            here = best
+        goals.append(tuple(d["exit"]))
+        keys = {(1, 0): D, (-1, 0): A, (0, 1): W, (0, -1): (22, ord("s"))}
+        frame, here, runs, arrivals = 20, tuple(d["start"]), [], []   # runs: [key, first frame, last frame]
+        for goal in goals:
+            cells = path(here, goal)
+            for a_, b_ in zip(cells, cells[1:]):
+                key = keys[(b_[0] - a_[0], b_[1] - a_[1])]
+                if runs and runs[-1][0] == key and runs[-1][2] == frame:
+                    runs[-1][2] = frame + 15           # the same way again: the key stays down
+                else:
+                    if runs and runs[-1][2] == frame:
+                        frame += 1                      # a new key: one frame with none, so the old one is up first
+                    runs.append([key, frame, frame + 15])
+                frame += 15
+            arrivals.append(frame)
+            here = goal
+        events = []
+        for key, a_, b_ in runs:
+            events += hold(*key, a_, b_)
+        eframe = frame + 12
+        events += hold(*E, eframe, eframe + 2)
+        return events, arrivals, eframe
+
     W, D, E, SPACE, A = (26, ord("w")), (7, ord("d")), (8, ord("e")), (44, 32), (4, ord("a"))
     runs = [
         # walk: W held from frame 30 to 226; the mannequin (speed 3) reaches the first step near frame 166, step 3 near 200 and the top
@@ -49,9 +112,11 @@ try:
         # side: D held from frame 30 (5 units a second): all five coins by frame 128, then Space at frame 135 for a jump beside the red bean
         ("side", hold(*D, 30, 128) + hold(*SPACE, 135, 137), [("early", 40), ("mid", 100), ("late", 150)], 160, True),
         # iso: A from frame 30 to 78 (three coins on the grid), D from 80 to 160 (the other two), E at the door at frame 170
-        ("iso", hold(*A, 30, 78) + hold(*D, 80, 160) + hold(*E, 170, 172), [("early", 25), ("mid", 70), ("won", 210)], 220, True),
+        ("iso", None, None, None, True),   # the route over the real dungeon is worked out once the dungeon is made (iso_route)
     ]
     for name, keys, shots, frames, must_move in runs:
+        if a.only and name not in a.only.split(","):
+            continue
         project = tmp / f"project-{name}"
         shutil.copytree(ROOT / "kits" / "blank", project)
         (project / "graphs").mkdir()
@@ -70,6 +135,10 @@ try:
             if not (fx / "twod_project.json").exists():
                 sys.exit("the TwoDFixtures test did not write the isometric dungeon:\n" + r.stdout[-1500:])
             shutil.copy(fx / "twod_project.json", project / "twod_project.json")
+            keys, arrivals, eframe = iso_route(fx / "twod_project.json")
+            shots = [("early", 40), ("first", arrivals[0] + 6), ("mid", arrivals[2] + 6), ("won", eframe + 40)]
+            frames = eframe + 50
+            print(f"iso route: {len(keys) // 2} key holds, five coins by frame {arrivals[4]}, E at frame {eframe}", flush=True)
         if name == "side":  # the ground the 2D panel makes (Side-scroller dungeon, seed 1) and Kenney's Platformer art
             art = project / "assets" / "kenney"
             art.mkdir(parents=True)
@@ -92,11 +161,15 @@ try:
         cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", str(build / "bin"), "--scripts", str(project / "scripts"),
                "--frames", str(frames), "--replay", str(tape), "--shots", ",".join(f"{f}:{pics[label]}" for label, f in shots),
                "--headless", "--seconds", "1200"]
-        r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1500)
-        text = r.stdout + r.stderr
+        for attempt in range(3):  # another test may have taken the virtual display this one picked a moment before: try again
+            r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1500)
+            text = r.stdout + r.stderr
+            if "SDL_Init failed" not in text:
+                break
+            print(f"{name}: no virtual display, trying again", flush=True)
         if "with no errors" not in text:
             sys.exit(f"{name}: the game did not run clean:\n" + text[-3000:])
-        if not all(p.exists() for p in pics.values()):
+        if not all(p.exists() and p.stat().st_size > 0 for p in pics.values()):
             sys.exit(f"{name}: a picture is missing")
         if must_move:
             hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in pics.values()]

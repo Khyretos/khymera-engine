@@ -516,34 +516,12 @@ Side buildSide(const NodeLibrary& l) {
     return t;
 }
 
-// Lesson n4: the isometric game as far as the nodes go: the hero walks on the dungeon's flat grid and is drawn on the diamond by plain sums
-// (screen across = x + y, up = (y - x) / 2 - 18 for the 48 by 36 dungeon of the fixture), five coins vanish and count, E at the door.
-// What the nodes can not do yet is said on the page: walls do not stop the hero, there are no red beans, and the dungeon's numbers are typed.
+// Lesson n4: the isometric game with the nodes of nodes-12: the dungeon's own start, coins, enemies and exit; the bean walks on the dungeon's flat
+// grid (a remembered column and row) and is drawn on the diamond by **Isometric screen place**; **Tile of a map** says whether a cell is a wall, so the
+// walls stop it; five coins vanish and count; E at the door; the camera follows. No red bean fights (the red beans are only drawn).
 struct Iso : Lesson {
-    int start = 0, think = 0, move = 0, hud = 0, again = 0, knock = 0, wonText = 0, coinTouch = 0, heroPos = 0;
+    int start = 0, think = 0, move = 0, hud = 0, again = 0, knock = 0, wonText = 0, coinTouch = 0, speed = 0, firstIf = 0;
 };
-
-// The sums that turn a place on the flat grid into where it is drawn: returns the node whose "pos" output is the drawn place.
-int isoConvert(Iso& t, const NodeLibrary& l, int source, const char* pin, const std::string& what) {
-    const int across = t.node(l, "Across of a place", {}, what + ": across");
-    const int up = t.node(l, "Up of a place", {}, what + ": up");
-    t.wire(l, source, pin, across, "v");
-    t.wire(l, source, pin, up, "v");
-    const int sum = t.node(l, "Add", {}, what + ": x + y");
-    t.wire(l, across, "x", sum, "a");
-    t.wire(l, up, "y", sum, "b");
-    const int diff = t.node(l, "Take away", {}, what + ": y - x");
-    t.wire(l, up, "y", diff, "a");
-    t.wire(l, across, "x", diff, "b");
-    const int half = t.node(l, "Times", { { "b", "0.5" } }, what + ": half of it");
-    t.wire(l, diff, "result", half, "a");
-    const int lower = t.node(l, "Take away", { { "b", "18" } }, what + ": 18 lower");
-    t.wire(l, half, "result", lower, "a");
-    const int drawn = t.node(l, "Place", { { "z", "0" } }, what + ": where it is drawn");
-    t.wire(l, sum, "sum", drawn, "x");
-    t.wire(l, lower, "result", drawn, "y");
-    return drawn;
-}
 
 Iso buildIso(const NodeLibrary& l) {
     Iso t;
@@ -557,46 +535,61 @@ Iso buildIso(const NodeLibrary& l) {
         prev = next;
     };
     chain(t.node(l, "2D background colour", { { "color", "0.3 0.36 0.46" } }));
-    const int heroSheet = t.node(l, "Load a sprite sheet", { { "name", "hero" }, { "image", "assets/kenney/green_character.png" } }, "the bean");
+    const int heroSheet = t.node(l, "Load a sprite sheet", { { "name", "hero" }, { "image", "assets/kenney/green_character.png" }, { "smooth", "yes" } }, "the bean");
     chain(heroSheet);
-    const int coinSheet = t.node(l, "Load a sprite sheet", { { "name", "coin" }, { "image", "assets/kenney/tile_coin.png" } }, "the coin");
+    const int coinSheet = t.node(l, "Load a sprite sheet", { { "name", "coin" }, { "image", "assets/kenney/tile_coin.png" }, { "smooth", "yes" } }, "the coin");
     chain(coinSheet);
-    const int doorSheet = t.node(l, "Load a sprite sheet", { { "name", "door" }, { "image", "assets/kenney/tile_door.png" } }, "the door");
+    const int doorSheet = t.node(l, "Load a sprite sheet", { { "name", "door" }, { "image", "assets/kenney/tile_door.png" }, { "smooth", "yes" } }, "the door");
     chain(doorSheet);
+    const int beanSheet = t.node(l, "Load a sprite sheet", { { "name", "bean" }, { "image", "assets/kenney/red_character.png" }, { "smooth", "yes" } }, "the red bean");
+    chain(beanSheet);
     chain(t.node(l, "Show text on screen", { { "name", "credit" }, { "text", "Art: Kenney (kenney.nl), CC0" }, { "y", "680" } }, "the credit"));
 
-    t.part = "The hero and the door";
-    const int heroAt = t.node(l, "Place", { { "x", "26.5" }, { "y", "3.5" }, { "z", "0" } }, "where the hero starts on the grid");
-    t.heroPos = heroAt;
-    const int keepPos = t.node(l, "Remember", { { "name", "pos" } }, "the hero's place on the grid");
-    chain(keepPos);
-    t.wire(l, heroAt, "pos", keepPos, "value");
-    const int heroSprite = t.node(l, "Show a sprite", { { "pos", "33 -30 0" }, { "size", "1.5 1.5 0" } }, "the hero's picture");
+    t.part = "The hero, the door and the red beans";
+    const int startAt = t.node(l, "Where the dungeon starts", {}, "the bean's start");
+    const int startX = t.node(l, "Across of a place", {}, "start: column");
+    const int startY = t.node(l, "Up of a place", {}, "start: row");
+    t.wire(l, startAt, "pos", startX, "v");
+    t.wire(l, startAt, "pos", startY, "v");
+    const int keepX = t.node(l, "Remember", { { "name", "x" } }, "the bean's column");
+    chain(keepX);
+    t.wire(l, startX, "x", keepX, "value");
+    const int keepY = t.node(l, "Remember", { { "name", "y" } }, "the bean's row");
+    chain(keepY);
+    t.wire(l, startY, "y", keepY, "value");
+    const int startDrawn = t.node(l, "Isometric screen place", { { "lift", "18" } }, "where the bean starts, drawn");
+    t.wire(l, startAt, "pos", startDrawn, "ground");
+    const int heroSprite = t.node(l, "Show a sprite", { { "size", "1.5 1.5 0" } }, "the bean's picture");
     chain(heroSprite);
     t.wire(l, heroSheet, "atlas", heroSprite, "atlas");
-    const int keepSprite = t.node(l, "Remember", { { "name", "heroSprite" } }, "the hero's picture");
+    t.wire(l, startDrawn, "pos", heroSprite, "pos");
+    const int keepSprite = t.node(l, "Remember", { { "name", "heroSprite" } }, "the bean's picture");
     chain(keepSprite);
     t.wire(l, heroSprite, "sprite", keepSprite, "value");
-    // The door stands on the grid at (28.5, 4.5); drawn at (33, -30) by the same sums.
-    const int doorSprite = t.node(l, "Show a sprite", { { "pos", "33 -30 0" }, { "size", "1.6 1.6 0" } }, "the door's picture");
+    const int exitAt = t.node(l, "Where the dungeon ends", {}, "the door's place");
+    const int exitDrawn = t.node(l, "Isometric screen place", { { "lift", "18" } }, "where the door is drawn");
+    t.wire(l, exitAt, "pos", exitDrawn, "ground");
+    const int doorSprite = t.node(l, "Show a sprite", { { "size", "1.6 1.6 0" } }, "the door's picture");
     chain(doorSprite);
     t.wire(l, doorSheet, "atlas", doorSprite, "atlas");
+    t.wire(l, exitDrawn, "pos", doorSprite, "pos");
+    const int enemyPlaces = t.node(l, "Enemy places of a dungeon", {}, "the red beans' places");
+    const int eachEnemy = t.node(l, "For each", {}, "every red bean");
+    t.wire(l, enemyPlaces, "places", eachEnemy, "list");
+    chain(eachEnemy);
+    const int enemyDrawn = t.node(l, "Isometric screen place", { { "lift", "18" } }, "where a red bean is drawn");
+    t.wire(l, eachEnemy, "item", enemyDrawn, "ground");
+    const int enemySprite = t.node(l, "Show a sprite", { { "size", "1.5 1.5 0" } }, "a red bean's picture");
+    t.wire(l, eachEnemy, "each", enemySprite, ">");
+    t.wire(l, beanSheet, "atlas", enemySprite, "atlas");
+    t.wire(l, enemyDrawn, "pos", enemySprite, "pos");
 
     t.part = "The coins";
-    int list = t.node(l, "A new empty list", {}, "the coin places");
-    int last = 0;
-    const char* x[] = { "23.5", "24.5", "25.5", "27.5", "28.5" };
-    for (int i = 0; i < 5; ++i) {
-        const int where = t.node(l, "Place", { { "x", x[i] }, { "y", "3.5" }, { "z", "0" } }, std::string("coin ") + std::to_string(i + 1));
-        const int add = t.node(l, "Add to a list", {}, std::string("coin ") + std::to_string(i + 1));
-        t.wire(l, last ? last : list, "list", add, "list");
-        t.wire(l, where, "pos", add, "item");
-        chain(add);
-        last = add;
-    }
+    const int coinPlaces = t.node(l, "Coin places of a dungeon", {}, "the coins' places");
     const int keepPlaces = t.node(l, "Remember", { { "name", "places" } }, "the coin places");
-    chain(keepPlaces);
-    t.wire(l, last, "list", keepPlaces, "value");
+    t.wire(l, eachEnemy, "done", keepPlaces, ">");
+    t.wire(l, coinPlaces, "places", keepPlaces, "value");
+    prev = keepPlaces;
     const int pictures = t.node(l, "A new empty list", {}, "the coin pictures");
     const int keepPictures = t.node(l, "Remember", { { "name", "coinPictures" } }, "the coin pictures");
     chain(keepPictures);
@@ -605,45 +598,94 @@ Iso buildIso(const NodeLibrary& l) {
     const int each = t.node(l, "For each", {}, "every coin place");
     t.wire(l, placesHere, "value", each, "list");
     chain(each);
-    const int coinScreen = isoConvert(t, l, each, "item", "coin");
+    const int coinDrawn = t.node(l, "Isometric screen place", { { "lift", "18" } }, "where a coin is drawn");
+    t.wire(l, each, "item", coinDrawn, "ground");
     const int coinSprite = t.node(l, "Show a sprite", { { "size", "0.9 0.9 0" } }, "a coin picture");
     t.wire(l, each, "each", coinSprite, ">");
     t.wire(l, coinSheet, "atlas", coinSprite, "atlas");
-    t.wire(l, coinScreen, "pos", coinSprite, "pos");
+    t.wire(l, coinDrawn, "pos", coinSprite, "pos");
     const int picturesHere = t.node(l, "Remembered", { { "name", "coinPictures" } }, "the coin pictures");
     const int keepCoinPicture = t.node(l, "Add to a list", {}, "keep the picture");
     t.wire(l, picturesHere, "value", keepCoinPicture, "list");
     t.wire(l, coinSprite, "sprite", keepCoinPicture, "item");
     t.wire(l, coinSprite, ">", keepCoinPicture, ">");
 
-    t.part = "Walking on the grid";
+    t.part = "Walking on the grid, walls stop the bean";
     t.think = t.node(l, "Every frame");
     const int stick = t.node(l, "Stick or arrows of an action", { { "name", "move" } });
     const int perFrame = t.node(l, "Times", { { "b", "4" } }, "metres this frame");
+    t.speed = perFrame;
     t.wire(l, t.think, "dt", perFrame, "a");
-    const int stepVec = t.node(l, "Times", {}, "the step to take");
-    t.wire(l, stick, "direction", stepVec, "a");
-    t.wire(l, perFrame, "result", stepVec, "b");
-    const int posNow = t.node(l, "Remembered", { { "name", "pos" } }, "the hero's place on the grid");
-    const int nextPos = t.node(l, "Add", {}, "the next place");
-    t.wire(l, posNow, "value", nextPos, "a");
-    t.wire(l, stepVec, "result", nextPos, "b");
-    const int keepNext = t.node(l, "Remember", { { "name", "pos" } }, "the next place");
-    t.move = keepNext;
-    t.wire(l, t.think, ">", keepNext, ">");
-    t.wire(l, nextPos, "sum", keepNext, "value");
+    const int stickX = t.node(l, "Across of a place", {}, "the arrows: across");
+    const int stickY = t.node(l, "Up of a place", {}, "the arrows: up");
+    t.wire(l, stick, "direction", stickX, "v");
+    t.wire(l, stick, "direction", stickY, "v");
+    const int stepX = t.node(l, "Times", {}, "the step across");
+    t.wire(l, stickX, "x", stepX, "a");
+    t.wire(l, perFrame, "result", stepX, "b");
+    const int stepY = t.node(l, "Times", {}, "the step up");
+    t.wire(l, stickY, "y", stepY, "a");
+    t.wire(l, perFrame, "result", stepY, "b");
+    // The column first: the cell the bean would step into is read from the dungeon's own map (number 1); a wall (7) keeps the bean where it is.
+    const int xNow = t.node(l, "Remembered", { { "name", "x" } }, "the bean's column");
+    const int yNow = t.node(l, "Remembered", { { "name", "y" } }, "the bean's row");
+    const int nextX = t.node(l, "Add", {}, "the next column");
+    t.wire(l, xNow, "value", nextX, "a");
+    t.wire(l, stepX, "result", nextX, "b");
+    const int tileAcross = t.node(l, "Tile of a map", { { "map", "1" } }, "the cell across");
+    t.wire(l, nextX, "sum", tileAcross, "x");
+    t.wire(l, yNow, "value", tileAcross, "y");
+    const int wallAcross = t.node(l, "Is the same", { { "b", "7" } }, "a wall across?");
+    t.wire(l, tileAcross, "tile", wallAcross, "a");
+    const int ifAcross = t.node(l, "If", {}, "wall across?");
+    t.firstIf = ifAcross;
+    t.wire(l, t.think, ">", ifAcross, ">");
+    t.wire(l, wallAcross, "yes", ifAcross, "yes");
+    const int keepNextX = t.node(l, "Remember", { { "name", "x" } }, "step across");
+    t.wire(l, ifAcross, "else", keepNextX, ">");
+    t.wire(l, nextX, "sum", keepNextX, "value");
+    // Then the row, with the column as it is now.
+    const int xAfter = t.node(l, "Remembered", { { "name", "x" } }, "the bean's column after the step");
+    const int nextY = t.node(l, "Add", {}, "the next row");
+    t.wire(l, yNow, "value", nextY, "a");
+    t.wire(l, stepY, "result", nextY, "b");
+    const int tileUp = t.node(l, "Tile of a map", { { "map", "1" } }, "the cell up");
+    t.wire(l, xAfter, "value", tileUp, "x");
+    t.wire(l, nextY, "sum", tileUp, "y");
+    const int wallUp = t.node(l, "Is the same", { { "b", "7" } }, "a wall up?");
+    t.wire(l, tileUp, "tile", wallUp, "a");
+    const int ifUp = t.node(l, "If", {}, "wall up?");
+    t.wire(l, ifAcross, "then", ifUp, ">");
+    t.wire(l, keepNextX, ">", ifUp, ">");
+    t.wire(l, wallUp, "yes", ifUp, "yes");
+    const int keepNextY = t.node(l, "Remember", { { "name", "y" } }, "step up");
+    t.move = keepNextY;
+    t.wire(l, ifUp, "else", keepNextY, ">");
+    t.wire(l, nextY, "sum", keepNextY, "value");
 
     t.part = "The picture, the camera and the coin line";
-    const int posAfter = t.node(l, "Remembered", { { "name", "pos" } }, "the hero's place after the step");
-    const int heroScreen = isoConvert(t, l, posAfter, "value", "hero");
-    const int heroPicture = t.node(l, "Remembered", { { "name", "heroSprite" } }, "the hero's picture");
-    const int moveSprite = t.node(l, "Move a sprite", {}, "the hero's picture");
-    t.wire(l, keepNext, ">", moveSprite, ">");
+    const int xFinal = t.node(l, "Remembered", { { "name", "x" } }, "the bean's column at the end of the frame");
+    const int yFinal = t.node(l, "Remembered", { { "name", "y" } }, "the bean's row at the end of the frame");
+    const int herePlace = t.node(l, "Place", { { "z", "0" } }, "the bean's place on the grid");
+    t.wire(l, xFinal, "value", herePlace, "x");
+    t.wire(l, yFinal, "value", herePlace, "y");
+    const int hereDrawn = t.node(l, "Isometric screen place", { { "lift", "18" } }, "where the bean is drawn");
+    t.wire(l, herePlace, "pos", hereDrawn, "ground");
+    const int heroPicture = t.node(l, "Remembered", { { "name", "heroSprite" } }, "the bean's picture");
+    const int moveSprite = t.node(l, "Move a sprite", {}, "the bean's picture");
+    t.wire(l, ifUp, "then", moveSprite, ">");
+    t.wire(l, keepNextY, ">", moveSprite, ">");
     t.wire(l, heroPicture, "value", moveSprite, "sprite");
-    t.wire(l, heroScreen, "pos", moveSprite, "pos");
+    t.wire(l, hereDrawn, "pos", moveSprite, "pos");
+    const int lean = t.node(l, "Times", { { "b", "-0.2" } }, "lean with the walk");
+    t.wire(l, stickX, "x", lean, "a");
+    const int turnSprite = t.node(l, "Turn a sprite", {}, "the bean's picture");
+    t.wire(l, moveSprite, ">", turnSprite, ">");
+    t.wire(l, heroPicture, "value", turnSprite, "sprite");
+    t.wire(l, lean, "result", turnSprite, "degrees");
     const int camera = t.node(l, "2D camera looks at", { { "height", "10" } });
-    t.wire(l, moveSprite, ">", camera, ">");
-    t.wire(l, heroScreen, "pos", camera, "pos");
+    t.wire(l, turnSprite, ">", camera, ">");
+    t.wire(l, hereDrawn, "pos", camera, "pos");
     const int got = t.node(l, "Remembered", { { "name", "got" }, { "otherwise", "0" } }, "coins so far");
     const int words = t.node(l, "Join words", { { "a", "Coins: " } }, "the coin line");
     t.wire(l, got, "value", words, "b");
@@ -653,15 +695,19 @@ Iso buildIso(const NodeLibrary& l) {
     t.wire(l, words, "text", coinsText, "text");
 
     t.part = "Touching";
-    const int again = t.node(l, "Do it again", { { "times", "5" } }, "once per coin");
+    const int count5 = t.node(l, "How many in a list", {}, "how many coins");
+    const int placesCount = t.node(l, "Remembered", { { "name", "places" } }, "the coin places");
+    t.wire(l, placesCount, "value", count5, "list");
+    const int again = t.node(l, "Do it again", {}, "once per coin");
     t.again = again;
+    t.wire(l, count5, "count", again, "times");
     t.wire(l, coinsText, ">", again, ">");
     const int placesNow = t.node(l, "Remembered", { { "name", "places" } }, "the coin places");
     const int thisPlace = t.node(l, "Item of a list", {}, "this coin's place");
     t.wire(l, placesNow, "value", thisPlace, "list");
     t.wire(l, again, "count", thisPlace, "index");
-    const int far = t.node(l, "How far", {}, "hero to this coin");
-    t.wire(l, posAfter, "value", far, "a");
+    const int far = t.node(l, "How far", {}, "bean to this coin");
+    t.wire(l, herePlace, "pos", far, "a");
     t.wire(l, thisPlace, "item", far, "b");
     const int closeBy = t.node(l, "Is less than", { { "b", "0.8" } }, "close to the coin");
     t.coinTouch = closeBy;
@@ -696,10 +742,10 @@ Iso buildIso(const NodeLibrary& l) {
 
     t.part = "The door";
     const int pressed = t.node(l, "Key was just pressed", { { "key", "E" } });
-    const int doorAt = t.node(l, "Place", { { "x", "28.5" }, { "y", "4.5" }, { "z", "0" } }, "the door on the grid");
-    const int farDoor = t.node(l, "How far", {}, "hero to the door");
-    t.wire(l, posAfter, "value", farDoor, "a");
-    t.wire(l, doorAt, "pos", farDoor, "b");
+    const int doorHere = t.node(l, "Where the dungeon ends", {}, "the door on the grid");
+    const int farDoor = t.node(l, "How far", {}, "bean to the door");
+    t.wire(l, herePlace, "pos", farDoor, "a");
+    t.wire(l, doorHere, "pos", farDoor, "b");
     const int atDoor = t.node(l, "Is less than", { { "b", "2" } }, "at the door");
     t.wire(l, farDoor, "metres", atDoor, "a");
     const int enough = t.node(l, "Is more than", { { "b", "4.5" } }, "all five coins");
@@ -858,12 +904,14 @@ TEST(NodeLesson, TheIsoGraphCompilesClean) {
     EXPECT_TRUE(c.issues.empty()) << issues(c);
     EXPECT_NE(c.lua.find("node.stick(\"move\")"), std::string::npos) << c.lua;
     EXPECT_NE(c.lua.find("node.twodCamera("), std::string::npos) << c.lua;
-    NodeGraph unwired = t.g; // 1: the wire from "Every frame" to the step that remembers the next place is missing
-    unwired.disconnect({ t.think, ">", t.move, ">" });
+    EXPECT_NE(c.lua.find("node.isoScreen("), std::string::npos) << c.lua;
+    EXPECT_NE(c.lua.find("node.twodTile("), std::string::npos) << c.lua;
+    NodeGraph unwired = t.g; // 1: the wire from "Every frame" to the first wall check is missing
+    unwired.disconnect({ t.think, ">", t.firstIf, ">" });
     const CompiledGraph cu = compileGraph(unwired, l, o);
     EXPECT_FALSE(cu.issues.empty());
-    NodeGraph typed = t.g; // 2: words typed into how many coins
-    typed.find(t.again)->values["times"] = "many";
+    NodeGraph typed = t.g; // 2: words typed into the walking speed
+    typed.find(t.speed)->values["b"] = "fast";
     const CompiledGraph ct = compileGraph(typed, l, o);
     EXPECT_FALSE(ct.ok());
     NodeGraph refused = t.g; // 3: a yes/no dragged into the Left (pixels) pin of the won text
