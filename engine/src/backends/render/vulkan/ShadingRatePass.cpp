@@ -210,6 +210,9 @@ void ShadingRatePass::makeImage(VkExtent2D tiles, VkImageUsageFlags usage, VkIma
 VkImageView ShadingRatePass::view(uint32_t frame, VkExtent2D render) {
     Slot& s = m_slots[frame % Renderer::kMaxFramesInFlight];
     if (s.view && s.render.width == render.width && s.render.height == render.height) return s.view;
+    // The old image may still be read by a frame in flight (a viewport resize, such as the editor opening a project):
+    // wait for the device before it goes (G51 hardening, [theory] until the PC run).
+    if (s.view || s.image) waitDeviceIdle(m_device.device());
     destroySlot(s);
     s.render = render;
     s.tiles = { std::max(1u, (render.width + m_texel.width - 1) / m_texel.width), std::max(1u, (render.height + m_texel.height - 1) / m_texel.height) };

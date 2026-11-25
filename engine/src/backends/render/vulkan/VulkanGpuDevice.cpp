@@ -329,10 +329,14 @@ void VulkanTexture::create(const TextureDesc& desc, const void* pixels, VkComman
 
 VulkanTexture::~VulkanTexture() {
     if (m_uploadTicket && !m_device.uploads().done(m_uploadTicket)) m_device.uploads().wait(m_uploadTicket);
-    VkDevice dev = m_device.device();
-    if (m_sampler) vkDestroySampler(dev, m_sampler, nullptr);
-    if (m_view) vkDestroyImageView(dev, m_view, nullptr);
-    if (m_image) vmaDestroyImage(m_device.allocator(), m_image, m_allocation);
+    // A frame may still be drawing with it (the caller dropped it between recording and the fence): destroyed a few
+    // frames later, not at once (G51 hardening, [theory] until the PC run).
+    m_device.deferDestroy([dev = m_device.device(), allocator = m_device.allocator(), sampler = m_sampler, view = m_view,
+                           image = m_image, allocation = m_allocation] {
+        if (sampler) vkDestroySampler(dev, sampler, nullptr);
+        if (view) vkDestroyImageView(dev, view, nullptr);
+        if (image) vmaDestroyImage(allocator, image, allocation);
+    });
 }
 
 VulkanGpuJob::VulkanGpuJob(VkDevice device, VkQueue queue, uint32_t family) : m_device(device), m_queue(queue) {

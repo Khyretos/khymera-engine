@@ -318,6 +318,7 @@ bool VulkanRenderer::beginFrame() {
         recreateSwapChain();
     }
     vkWaitForFences(m_device->device(), 1, &m_inFlightFences[m_currentFrame], VK_TRUE, UINT64_MAX);
+    m_device->sweepDeferred(); // views and images dropped a few frames ago, now unused
     m_occlusionReadThisFrame = false; // this slot's depth map is finished now: occlusionMap() reads it
     collectCapture(m_currentFrame); // the fence says this slot's copy is done
 

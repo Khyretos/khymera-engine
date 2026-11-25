@@ -7,6 +7,7 @@
 #include <optional>
 #include <cstdint>
 #include <functional>
+#include <mutex>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -106,6 +107,12 @@ public:
     VkSurfaceKHR surface() const { return m_surface; }
     // The memory allocator.
     VmaAllocator allocator() const { return m_allocator; }
+    // Runs `destroy` once the frames that may still use the object have finished (kDeferFrames sweeps, one per
+    // rendered frame), instead of at once: for an image view or image dropped while a frame may still draw with it
+    // (G51 hardening, [theory] until the PC run shows the validation errors gone). Safe from any thread.
+    void deferDestroy(std::function<void()> destroy);
+    // Called once per frame after its fence wait: runs what has waited long enough.
+    void sweepDeferred();
 
     // The graphics queue.
     VkQueue graphicsQueue() const { return m_graphicsQueue; }
@@ -237,6 +244,11 @@ private:
 
     VkCommandPool m_commandPool = VK_NULL_HANDLE;
     std::unique_ptr<UploadQueue> m_uploads;
+    struct Deferred { uint64_t frame; std::function<void()> destroy; };
+    std::mutex m_deferMutex;
+    std::vector<Deferred> m_deferred;
+    uint64_t m_deferFrame = 0;
+    static constexpr uint64_t kDeferFrames = 4; // frames in flight (2) plus a margin
 
     double m_timestampPeriodNs = 1.0;
     bool m_largePointsSupported = false;

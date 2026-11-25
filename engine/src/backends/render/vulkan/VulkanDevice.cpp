@@ -268,11 +268,35 @@ VulkanDevice::VulkanDevice(Window& window, bool enableValidation)
     pipelinecache::open(m_physicalDevice, m_device);
 }
 
+void VulkanDevice::deferDestroy(std::function<void()> destroy) {
+    std::lock_guard<std::mutex> lock(m_deferMutex);
+    m_deferred.push_back({ m_deferFrame, std::move(destroy) });
+}
+
+void VulkanDevice::sweepDeferred() {
+    std::vector<Deferred> due;
+    {
+        std::lock_guard<std::mutex> lock(m_deferMutex);
+        ++m_deferFrame;
+        auto split = std::stable_partition(m_deferred.begin(), m_deferred.end(),
+                                           [&](const Deferred& d) { return m_deferFrame - d.frame < kDeferFrames; });
+        due.assign(std::make_move_iterator(split), std::make_move_iterator(m_deferred.end()));
+        m_deferred.erase(split, m_deferred.end());
+    }
+    for (Deferred& d : due) d.destroy();
+}
+
 VulkanDevice::~VulkanDevice() {
     // One line the GPU-assisted run (tools/ci/gpu_av_demos.sh) looks for.
     if (m_validationEnabled)
         log::get("VulkanDevice")->info("validation summary: {} error(s), GPU-assisted {}", validationErrors(),
                                        m_gpuAssistedValidation ? "on" : "off");
+    if (m_device) vkDeviceWaitIdle(m_device);
+    {
+        std::vector<Deferred> rest;
+        { std::lock_guard<std::mutex> lock(m_deferMutex); rest.swap(m_deferred); }
+        for (Deferred& d : rest) d.destroy(); // the allocator is still there
+    }
     m_uploads.reset(); // waits for its last uploads, frees their staging buffers while the allocator is still there
     if (m_device) pipelinecache::close(m_device);
     if (m_commandPool) vkDestroyCommandPool(m_device, m_commandPool, nullptr);
