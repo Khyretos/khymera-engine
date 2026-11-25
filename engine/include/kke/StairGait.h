@@ -64,6 +64,7 @@ public:
         float hipHeight = 0.9f;   // m the hips are over the floor when standing (the rig's)
         float maxReach = 0.96f;   // share of legLength a landing may need from the hip
         float stepCrouch = 0.12f; // m the hips may go down for a step (more is a lunge: a nearer tread instead)
+        bool cadenceFromClip = false; // CharacterIk: the steps a second are the clip's own (its foot landings), not `cadence`
         float cadence = 2.6f;     // steps a second up or down stairs: a step covers as many treads as that pace needs (1 or 2)
         float stepToSpeed = 0.35f; // m/s: under it both feet stand on each tread
         float swingShare = 0.8f;  // the swing lasts this share of the body's time over the step
@@ -91,6 +92,7 @@ public:
         bool planted = true;
         float t = 0.0f;         // 0..1 through the swing
         float duration = 0.4f;  // s
+        float planSpeed = 0.5f; // m/s: the body's pace the swing time was planned for (a body that speeds up during the swing shortens it)
         glm::vec3 from{0.0f}, to{0.0f};
         float peak = 0.0f;      // world y the flight's ankle clears the edges at
         float floor = 0.0f;     // world y of the floor it stands on (planted) or will land on
@@ -98,6 +100,7 @@ public:
         float heel = 0.0f;      // m the heel is up (planted, rolled onto the ball: Settings::heelLift)
         float liftHeel = 0.0f;  // the heel's height as the swing began (the foot unrolls from it)
         bool overSteps = false; // a long swing (over 2+ treads, running): it follows the steps up, not up first
+        float landDrop = 0.0f;  // m the foot is still over its tread after landing (set down eased, not in one frame)
         float probeLift = 0.0f; // m the toe probe has the foot lifted over its planned flight now (eased, never a jump)
     };
     // Counts of steps and skipped treads.

@@ -4,11 +4,14 @@
 #include "kke/CharacterIk.h"
 
 #include "Balance.h"
+#include "kke/AnimEdits.h"
+#include "kke/AnimRig.h"
 
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 
 namespace kke {
@@ -362,6 +365,13 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         st.toeFront *= scaleY;
         st.heelBack *= scaleY;
         st.ballLength *= scaleY;
+        // Test switch (2026-11-25, to film the stair cadence): KKE_STAIR_CADENCE=<steps a second> or "clip" (the clip's own).
+        static const char* const cadenceEnv = std::getenv("KKE_STAIR_CADENCE");
+        if (cadenceEnv) {
+            if (std::string(cadenceEnv) == "clip") st.cadenceFromClip = true;
+            else if (const float c = static_cast<float>(std::atof(cadenceEnv)); c > 0.0f) st.cadence = c;
+        }
+        if (st.cadenceFromClip && m_clipStepRate > 0.0f) st.cadence = std::clamp(m_clipStepRate, 1.2f, 3.5f);
         m_stair.settings() = st;
         glm::vec3 ankles[2] = { glm::vec3(toWorld * glm::vec4(clipAnkle[0], 1.0f)), glm::vec3(toWorld * glm::vec4(clipAnkle[1], 1.0f)) };
         const glm::vec3 facing = glm::mat3(toWorld) * m_forward;
@@ -617,7 +627,15 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         L.lastClip = point;
         L.haveLast = true;
         L.planted = planted && m_groundW > 0.5f && m_footW[i] <= 0.0f;
+        // The clip's step rate: the time between one foot landing and the other's.
+        if (L.planted && !m_clipWasPlanted[i]) {
+            const float gap = m_clipClock - m_clipLastLand;
+            if (m_clipLastLand >= 0.0f && gap > 0.25f && gap < 1.2f) m_clipStepRate = m_clipStepRate > 0.0f ? 0.5f * m_clipStepRate + 0.5f / gap : 1.0f / gap;
+            m_clipLastLand = m_clipClock;
+        }
+        m_clipWasPlanted[i] = L.planted;
     }
+    m_clipClock += dt;
     // 2. Held, stepping or free, each foot.
     // The leg to put the ankle on `goal` (world), the sole keeping its turn.
     auto solveLeg = [&](int i, const glm::vec3& goal) {
@@ -971,7 +989,15 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
                 const float rate = 1.0f / std::max(0.1f, 0.6f * f.duration);
                 v += std::clamp(to - v, -rate * dt, rate * dt);
             }
+            // A foot that stands for the gait AND the clip goes over at once with the gait's weight (2026-11-25,
+            // 218-36 stairs-5: starting to walk at the foot of a flight, the foot that did not swing first
+            // stayed on the clip, the clip lifted it into the riser (toes 10 cm in the step) while the gait
+            // thought it stood and let the other foot swing for 0.7 s: both feet in the air for 15 frames).
+            if (f.planted && m_lock[i].planted && !m_stair.fadingOut()) v = std::max(v, w);
             // (and never more than the gait's own weight: it may stop before a foot has swung)
+            // The foot the gait stands on while its other foot swings stays on the tread, also as the gait fades out
+            // (stairs-5 f266, the top landing: the clip lifted this foot as the gait swung the other: both up).
+            if (f.planted && !m_stair.foot(1 - i).planted && w > 0.0f) v = std::max(v, std::min(w, 0.6f));
             v = std::min(v, w);
             wf[i] = v;
         }
@@ -1013,7 +1039,9 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
     auto needFor = [&](float reach) {
         float n = -1e9f;
         for (int i = 0; i < 2; ++i) {
-            if (anyPlanted && !m_stair.foot(i).planted) continue;
+            // (a swinging leg joins in as it comes down onto its tread: reach-limited 9 cm short at t 0.98, it was set down
+            // in one frame as it landed, stairs-2 f246: 590 m/s^2)
+            if (anyPlanted && !m_stair.foot(i).planted && m_stair.foot(i).t < 0.7f) continue;
             const glm::vec3 hip = positionOf(world[static_cast<size_t>(m_leg[i].upper)]);
             const float R = reach * m_legLength[i];
             const float h2 = (hip.x - target[i].x) * (hip.x - target[i].x) + (hip.z - target[i].z) * (hip.z - target[i].z);
@@ -1103,6 +1131,9 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
         const int fp = rig.bones[end].parent;
         const glm::quat parentModel = fp >= 0 ? rotationOf(world[static_cast<size_t>(fp)]) : glm::quat(1, 0, 0, 0);
         pose[end].r = glm::normalize(glm::inverse(parentModel) * footModel[i]);
+        // The ankle never past its range (stairs-6 jog, f134: the sole matched to the tread / the clip's turn
+        // 20-25 degrees past it while the foot flew up the flight).
+        pose[end].r = clampJoint(rotationOf(rig.bones[end].localRest), pose[end].r, boneAxis(rig, leg.end), defaultJointLimit(canonicalBoneName(rig.bones[end].name)));
         // The toes stay flat on the tread while the heel is up: the ball bends back by as much as
         // the foot rolled forward (it pushes off on its ball, the toes never dip into the step), and
         // straightens with the foot as it unrolls in the air (no snap as the foot lifts).

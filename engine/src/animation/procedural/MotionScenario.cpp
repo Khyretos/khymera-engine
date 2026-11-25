@@ -122,6 +122,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         fr.velocity = glm::vec3(0, 0, speed);
         fr.feetDown = (ik.footDown(CharacterIk::Left) ? 1 : 0) | (ik.footDown(CharacterIk::Right) ? 2 : 0);
         fr.ground = query; // and the footing checked against the steps
+        fr.onStairs = sc.stairs > 0 && ik.stairFootWeight(CharacterIk::Left) + ik.stairFootWeight(CharacterIk::Right) > 0.0f;
         fr.context = f < still ? "standing" : speed < sc.speed ? "speeding up" : "at pace";
         const bool bad = verify.feed(fr) > 0;
         if (skel) {
@@ -133,8 +134,9 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
             }
         }
         if (dump == 1 && bad)
-            std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d: %s\n", sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY,
-                        ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, verify.lastLine().c_str());
+            std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d (stair gait %.2f, its share of the feet %.2f %.2f): %s\n", sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY,
+                        ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, double(ik.stairFootWeight(CharacterIk::Left) > ik.stairFootWeight(CharacterIk::Right) ? ik.stairFootWeight(CharacterIk::Left) : ik.stairFootWeight(CharacterIk::Right)), double(ik.stairFootWeight(CharacterIk::Left)),
+                        double(ik.stairFootWeight(CharacterIk::Right)), verify.lastLine().c_str());
         if (dump == 3) {
             const std::vector<glm::mat4> m = poseToModel(rig, p);
             std::printf("[ verify joints ] %s f%d bad %d", sc.name.c_str(), f, bad ? 1 : 0);
@@ -150,6 +152,9 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
             auto at = [&](const std::vector<glm::mat4>& mm, int b) { return b >= 0 ? glm::vec3(toWorld * mm[static_cast<size_t>(b)][3]) : glm::vec3(0.0f); };
             const glm::vec3 l = at(m, footL), r = at(m, footR), cl = at(mc, footL), cr = at(mc, footR);
             const glm::vec3 kl = at(m, calfL), kr = at(m, calfR);
+            const StairGait::Foot& gl = ik.stairGait().foot(0);
+            const StairGait::Foot& gr = ik.stairGait().foot(1);
+            std::printf("[ verify dump ] %s f%d gait L%s t%.2f to %.2f/%.2f R%s t%.2f to %.2f/%.2f | ", sc.name.c_str(), f, gl.planted ? "=" : "^", double(gl.t), double(gl.to.z), double(gl.to.y), gr.planted ? "=" : "^", double(gr.t), double(gr.to.z), double(gr.to.y));
             std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d L %.3f %.3f (clip %.3f %.3f) R %.3f %.3f (clip %.3f %.3f) knees %.3f %.3f %.3f / %.3f %.3f %.3f %s\n",
                         sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY, ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, l.z, l.y, cl.z,
                         cl.y, r.z, r.y, cr.z, cr.y, kl.x, kl.y, kl.z, kr.x, kr.y, kr.z, bad ? verify.lastLine().c_str() : "");
@@ -161,7 +166,52 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     }
     if (skel) std::fclose(skel);
     out = verify.report();
+    out.clipStepRate = ik.clipStepRate();
     return true;
+}
+
+const char* tierName(SuiteScenario::Tier t) {
+    switch (t) {
+    case SuiteScenario::Tier::Ok: return "ok";
+    case SuiteScenario::Tier::Hard: return "hard";
+    case SuiteScenario::Tier::Impossible: return "impossible";
+    }
+    return "ok";
+}
+
+std::vector<SuiteScenario> scenarioSuite(const std::string& layer) {
+    std::vector<SuiteScenario> out;
+    if (layer != "stairs") return out;
+    using T = SuiteScenario::Tier;
+    auto add = [&](T tier, const char* name, const char* what, float riser, float tread, int count, float speed, float still, const char* extraFilm) {
+        SuiteScenario s;
+        s.tier = tier;
+        s.scenario.name = name;
+        s.scenario.stepHeight = riser;
+        s.scenario.tread = tread;
+        s.scenario.stairs = count;
+        s.scenario.speed = speed;
+        s.scenario.standStill = still;
+        s.scenario.seconds = 5.0f;
+        s.what = what;
+        char film[512];
+        std::snprintf(film, sizeof(film), "A flight of %d stairs, riser %.0f cm, tread %.0f cm, %s; the player %s at %.1f m/s. 60 fps from the side, then from behind. %s", count,
+                      std::abs(riser) * 100.0f, tread * 100.0f, riser < 0.0f ? "going down" : "going up", still > 0.0f ? "stands at the foot, then walks" : "walks", speed, extraFilm);
+        s.film = film;
+        out.push_back(std::move(s));
+    };
+    const char* feet = "Look at: each foot lands on a tread (not an edge), no foot in the air twice, the knees never backwards, the hips rise steadily, no speed lost.";
+    add(T::Ok, "stairs-1-up-slow", "A normal flight up at a slow walk.", 0.17f, 0.30f, 8, 0.7f, 0.0f, feet);
+    add(T::Ok, "stairs-2-down-slow", "A normal flight down at a slow walk.", -0.17f, 0.30f, 8, 0.7f, 0.0f, feet);
+    add(T::Ok, "stairs-3-up-walk", "A normal flight up at a walk.", 0.17f, 0.30f, 8, 1.2f, 0.0f, feet);
+    add(T::Ok, "stairs-4-down-walk", "A normal flight down at a walk.", -0.17f, 0.30f, 8, 1.2f, 0.0f, feet);
+    add(T::Ok, "stairs-5-up-from-standing", "Standing at the foot of a flight, then walking up.", 0.17f, 0.30f, 8, 1.0f, 0.8f, "Look at the first step: no both-feet-up frame, no lunge.");
+    add(T::Hard, "stairs-6-up-jog", "Jogging up a flight (tread skipping).", 0.17f, 0.30f, 8, 3.0f, 0.0f, "Look at: treads skipped, no stumble at the first riser, the hips carried up through the swing.");
+    add(T::Hard, "stairs-7-down-jog", "Jogging down a flight.", -0.17f, 0.30f, 8, 3.0f, 0.0f, "Look at: feet keeping up, knees never backwards, no crouch at the bottom.");
+    add(T::Hard, "stairs-8-steep-up", "A steep flight (22 cm risers, 24 cm treads) up at a walk.", 0.22f, 0.24f, 12, 1.0f, 0.0f, "Look at: the foot clearing each edge, no toe in a riser, the leg never over-stretched.");
+    add(T::Impossible, "stairs-9-wall-risers", "Risers of 40 cm: a wall, not a stair.", 0.40f, 0.30f, 4, 1.0f, 0.0f, "Look at: nothing silly: no pop, no leg through the step. (The body here is only moved by the test; in a game the capsule stops at the riser.)");
+    add(T::Impossible, "stairs-10-ladder-treads", "Treads 5 cm deep, a ladder rather than stairs.", 0.17f, 0.05f, 20, 1.0f, 0.0f, "Look at: nothing silly: no pop, no foot in the air for long.");
+    return out;
 }
 
 } // namespace kke

@@ -197,6 +197,45 @@ TEST(MotionLimits, HoldingAJointStillWhileTheClipMovesItIsNoTwitch) {
     EXPECT_LT(m.worstAccel(), 1e-3f);
 }
 
+// The smoothed reference (Limits::smoothed): a joint is judged against its own path smoothed over a few frames,
+// the clip is not needed. A smooth move is no twitch, a 3 cm pop in one frame is; with minusClip the clip's own
+// kinks (a foot strike) are taken off, so a pop that is in the clip too does not count.
+TEST(MotionLimits, TheSmoothedReferenceFindsAPopAndLetsASmoothMoveBe) {
+    const kke::ModelData rig = tinyArm();
+    const kke::Pose clip = restOf(rig);
+    const float dt = 1.0f / 60.0f;
+    auto run = [&](bool minusClip, bool popInClip) {
+        kke::TwitchMeter m(rig, { "hand_l" });
+        m.limits().smoothed = true;
+        m.limits().minusClip = minusClip;
+        for (int i = 0; i < 90; ++i) {
+            kke::Pose c = clip, p = clip;
+            const float t = static_cast<float>(i) / 89.0f;
+            const float ease = 0.3f * t * t * (3.0f - 2.0f * t); // 30 cm over 1.5 s: smooth
+            p[3].t.y += ease;
+            c[3].t.y += ease;
+            if (i == 45) {
+                p[3].t.y += 0.03f; // a pop for one frame
+                if (popInClip) c[3].t.y += 0.03f;
+            }
+            m.feed(rig, c, p, dt);
+        }
+        return m.framesOver();
+    };
+    kke::TwitchMeter smooth(rig, { "hand_l" });
+    smooth.limits().smoothed = true;
+    for (int i = 0; i < 90; ++i) {
+        kke::Pose p = clip;
+        const float t = static_cast<float>(i) / 89.0f;
+        p[3].t.y += 0.3f * t * t * (3.0f - 2.0f * t);
+        smooth.feed(rig, clip, p, dt);
+    }
+    EXPECT_EQ(smooth.framesOver(), 0u) << "a smooth move is no twitch";
+    EXPECT_GE(run(true, false), 1u) << "a 3 cm pop only in the drawn joint";
+    EXPECT_GE(run(false, true), 1u) << "without minusClip a pop in the clip counts too";
+    EXPECT_EQ(run(true, true), 0u) << "the clip pops the same: not the layers' doing";
+}
+
 TEST(MotionLimits, StanceSlideCountsOnlyTheStandingFootInSingleSupport) {
     kke::StanceSlideMeter m;
     const float dt = 1.0f / 60.0f;

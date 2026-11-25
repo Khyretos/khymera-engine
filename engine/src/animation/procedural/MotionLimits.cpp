@@ -197,6 +197,9 @@ void TwitchMeter::clear() {
         t.accels.clear();
         t.j = Joint{};
         t.j.name = name;
+        t.hist.clear();
+        t.histClip.clear();
+        t.devHave = 0;
     }
     m_have = 0;
     m_frames = m_framesOver = 0;
@@ -208,6 +211,71 @@ void TwitchMeter::feed(const ModelData& rig, const Pose& clip, const Pose& pose,
     ++m_frames;
     bool over = false;
     m_lastOver.clear();
+    if (m_limits.smoothed) {
+        // A joint's own path: the drawn position minus the mean of the frames around it. A smooth motion (a walk,
+        // a swing, a step up) leaves almost nothing; a pop leaves most of its size. Its speed and acceleration
+        // (of that deviation) are the twitch.
+        const size_t n = static_cast<size_t>(2 * std::max(1, m_limits.window) + 1);
+        for (Track& t : m_tracks) {
+            const glm::vec3 f(toWorld * b[static_cast<size_t>(t.bone)][3]);
+            t.hist.push_back(f);
+            if (t.hist.size() > n) t.hist.erase(t.hist.begin());
+            glm::vec3 cd(0.0f);
+            if (m_limits.minusClip) {
+                t.histClip.push_back(glm::vec3(toWorld * a[static_cast<size_t>(t.bone)][3]));
+                if (t.histClip.size() > n) t.histClip.erase(t.histClip.begin());
+            }
+            if (t.hist.size() < n) continue;
+            glm::vec3 mean(0.0f);
+            for (const glm::vec3& h : t.hist) mean += h;
+            mean /= static_cast<float>(n);
+            glm::vec3 d = t.hist[n / 2] - mean;
+            if (m_limits.minusClip && t.histClip.size() == n) {
+                glm::vec3 cm(0.0f);
+                for (const glm::vec3& h : t.histClip) cm += h;
+                cm /= static_cast<float>(n);
+                cd = t.histClip[n / 2] - cm;
+            }
+            // (minusClip: the clip's deviation is measured the same way and only what the drawn joint has MORE of counts:
+            // subtracting the vectors would count a clip pop the layers smoothed away as a twitch of the drawn joint.)
+            float frameSpeed = 0.0f, frameAccel = 0.0f;
+            if (t.devHave >= 1) {
+                frameSpeed = std::max(0.0f, glm::length(d - t.dev1) - (m_limits.minusClip ? glm::length(cd - t.cdev1) : 0.0f)) / dt;
+                t.speeds.push_back(frameSpeed);
+                t.j.worstSpeed = std::max(t.j.worstSpeed, frameSpeed);
+                if (frameSpeed > m_limits.speed) {
+                    ++t.j.overSpeed;
+                    over = true;
+                }
+            }
+            if (t.devHave >= 2) {
+                frameAccel = std::max(0.0f, glm::length(d - 2.0f * t.dev1 + t.dev2) - (m_limits.minusClip ? glm::length(cd - 2.0f * t.cdev1 + t.cdev2) : 0.0f)) / (dt * dt);
+                t.accels.push_back(frameAccel);
+                if (frameAccel > t.j.worstAccel) {
+                    t.j.worstAccel = frameAccel;
+                    t.j.worstFrame = m_frames;
+                    t.j.worstContext = m_context;
+                }
+                if (frameAccel > m_limits.accel) {
+                    ++t.j.overAccel;
+                    over = true;
+                }
+            }
+            if (frameSpeed > m_limits.speed || frameAccel > m_limits.accel) {
+                char buf[96];
+                std::snprintf(buf, sizeof(buf), "%s%s %.1f m/s %.0f m/s^2", m_lastOver.empty() ? "" : ", ", t.j.name.c_str(), double(frameSpeed), double(frameAccel));
+                m_lastOver += buf;
+            }
+            t.dev2 = t.dev1;
+            t.dev1 = d;
+            t.cdev2 = t.cdev1;
+            t.cdev1 = cd;
+            t.devHave = std::min(2, t.devHave + 1);
+        }
+        if (over) ++m_framesOver;
+        m_lastDt = dt;
+        return;
+    }
     for (Track& t : m_tracks) {
         float frameSpeed = 0.0f, frameAccel = 0.0f;
         const size_t i = static_cast<size_t>(t.bone);

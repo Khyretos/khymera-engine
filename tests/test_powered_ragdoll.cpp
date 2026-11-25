@@ -190,9 +190,9 @@ TEST(PoweredRagdoll, AFallenBodyGetsUpByItself) {
         r.update(1.0f / 60.0f, lying, standingTargets);
         rose = rose || r.state() == PoweredRagdoll::State::Rising;
         if (r.state() == PoweredRagdoll::State::Rising) {
-            // The muscles come back from tone; the pelvis and chest are lifted.
+            // The muscles come back from tone; the pelvis and chest are lifted, the feet (calves) held where the sit-up put them.
             const kke::RagdollDrive dr = r.drive();
-            EXPECT_EQ(dr.assistBodies.size(), 2u);
+            EXPECT_GE(dr.assistBodies.size(), 2u);
             EXPECT_TRUE(dr.relaxed.empty());
         }
         ++frames;
@@ -202,7 +202,7 @@ TEST(PoweredRagdoll, AFallenBodyGetsUpByItself) {
     EXPECT_EQ(r.state(), PoweredRagdoll::State::Animated);
     // Lying still 1.1 s, 1.4 s up, 0.25 s back to the clip: about 2.75 s.
     EXPECT_LT(frames, 200);
-    // It stands where it lay (under the pelvis), facing its feet (+z: it sat up toward them).
+    // It stands where it lay (under the pelvis: this small body has no named legs, so no sit-up), facing its feet (+z: it sat up toward them).
     EXPECT_NEAR(r.root().z, 0.0f, 1e-3f);
     EXPECT_GT(r.facing().z, 0.9f);
 }

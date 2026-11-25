@@ -259,3 +259,57 @@ TEST(MotionVerifier, WalkStartKeepsAFootDown) {
                 EXPECT_EQ(r.count(K::Airborne), 0u) << still << " " << speed << " " << accel;
             }
 }
+
+// The stair cadence test switch (KKE_STAIR_CADENCE=2.6|2.0|1.7|clip): "clip" is the clip's own step rate,
+// read from its foot landings; a walk's is about two steps a second.
+TEST(MotionVerifier, TheClipsStepRateIsReadFromItsLandings) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    kke::LocomotionScenario s;
+    s.name = "flat walk";
+    s.speed = 1.6f;
+    kke::MotionVerifier::Report r;
+    ASSERT_TRUE(kke::runLocomotionScenario(ual(), s, r));
+    std::printf("[ verify ] clip step rate at 1.6 m/s: %.2f steps/s\n", double(r.clipStepRate));
+    EXPECT_GT(r.clipStepRate, 1.2f);
+    EXPECT_LT(r.clipStepRate, 3.2f);
+}
+
+// Task 218-36: the stairs suite, 5 ok + 3 hard + 2 impossible. OK ones must have no hard break (a joint past its limit,
+// an overlap, balance lost, both feet up, footing); hard and impossible ones are reported (with their twitch frames and
+// the film recipe) until the layer does them: an open scenario is a task, not a failure of this test.
+// KKE_SUITE_REPORT=<file> writes the table as markdown for the PC thread.
+TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
+    if (ual().bones.empty()) GTEST_SKIP() << "assets/animations/UAL1_Standard.fbx missing";
+    using K = kke::MotionVerifier::Kind;
+    const std::vector<kke::SuiteScenario> suite = kke::scenarioSuite("stairs");
+    ASSERT_EQ(suite.size(), 10u);
+    int ok = 0, hard = 0, impossible = 0;
+    for (const auto& s : suite) (s.tier == kke::SuiteScenario::Tier::Ok ? ok : s.tier == kke::SuiteScenario::Tier::Hard ? hard : impossible)++;
+    EXPECT_EQ(ok, 5);
+    EXPECT_EQ(hard, 3);
+    EXPECT_EQ(impossible, 2);
+    std::string md = "| scenario | tier | verifier | hard-break frames | twitch frames | speed kept | step evenness |\n|---|---|---|---|---|---|---|\n";
+    for (const auto& s : suite) {
+        kke::MotionVerifier::Report r;
+        ASSERT_TRUE(kke::runLocomotionScenario(ual(), s.scenario, r));
+        const uint64_t twitch = r.count(K::Twitch), hardFrames = r.framesBad > 0 ? [&] { uint64_t h = 0; for (const auto& v : r.violations) if (v.kind != K::Twitch) h += v.frames; return h; }() : 0;
+        std::printf("[ suite ] %-28s %-10s %s hard %llu twitch %llu kept %.0f%% even %.0f%%\n", s.scenario.name.c_str(), kke::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
+                    (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0);
+        char row[400];
+        std::snprintf(row, sizeof(row), "| %s | %s | %s | %llu | %llu | %.0f%% | %.0f%% |\n", s.scenario.name.c_str(), kke::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
+                      (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0);
+        md += row;
+        md += "";
+        if (s.tier == kke::SuiteScenario::Tier::Ok) {
+            EXPECT_EQ(hardFrames, 0u) << s.scenario.name << ": " << r.text();
+        }
+    }
+    md += "\nFilm recipes:\n";
+    for (const auto& s : suite) md += "- **" + s.scenario.name + "** (" + kke::tierName(s.tier) + "): " + s.what + " " + s.film + "\n";
+    if (const char* path = std::getenv("KKE_SUITE_REPORT")) {
+        if (std::FILE* f = std::fopen(path, "w")) {
+            std::fputs(md.c_str(), f);
+            std::fclose(f);
+        }
+    }
+}

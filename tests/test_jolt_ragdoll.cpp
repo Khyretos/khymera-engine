@@ -486,7 +486,8 @@ TEST(JoltRagdoll, ABigBlowFallsAndSaysWhy) {
 
 // The get-up (2026-11-25, CB: "the ragdoll get-up floats for a moment"): down by a big blow, lying, up again.
 // KKE_RISE_REPORT=1 prints every 5th frame of the rise: the pelvis, the lowest foot and hand, the chest.
-TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) {
+namespace {
+void riseFrom(bool faceDownWanted) {
     kke::RigidWorld w(single());
     ground(w);
     const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
@@ -497,7 +498,8 @@ TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) {
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
     for (const auto& b : d.bodies) clip.push_back(b.transform);
-    r.hit(d.findBody("torso"), glm::vec3(0, 0, -6.0f), 0.0f, false, glm::vec3(0, 0, 1.5f));
+    // Face up: knocked back (the attacker in front, +z); face down: knocked forward (the attacker behind).
+    r.hit(d.findBody("torso"), glm::vec3(0, 0, faceDownWanted ? 6.0f : -6.0f), 0.0f, false, glm::vec3(0, 0, faceDownWanted ? -1.5f : 1.5f));
     const auto bodies = w.ragdollBodies(id);
     for (size_t i = 0; i < r.pushes().size(); ++i)
         if (glm::length(r.pushes()[i]) > 1e-4f) w.addVelocity(bodies[i], r.pushes()[i]);
@@ -521,7 +523,7 @@ TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) {
             if (std::getenv("KKE_RISE_REPORT") && risingFrames % 5 == 1) {
                 std::printf("rise f%d t %.2f rise %.2f:", risingFrames, double(r.rise()), double(r.rise()));
                 for (size_t b = 0; b < now.size(); ++b)
-                    if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
+                    if (d.bodies[b].name == "pelvis" || d.bodies[b].name == "calf_l" || d.bodies[b].name == "lowerarm_l" || d.bodies[b].name == "upperarm_l" || d.bodies[b].name == "torso" || d.bodies[b].name == "head")
                         std::printf(" %s y %.2f z %.2f |", d.bodies[b].name.c_str(), double(now[b][3].y), double(now[b][3].z));
                 std::printf("\n");
             }
@@ -529,4 +531,16 @@ TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) {
         w.step(1.0f / 60.0f);
     }
     EXPECT_GT(risingFrames, 0);
+    EXPECT_EQ(r.faceUp(), !faceDownWanted) << "the fall went the wrong way for this test";
+    ASSERT_TRUE(w.ragdollTransforms(id, now));
+    const auto at = [&](const char* n) { return glm::vec3(now[static_cast<size_t>(d.findBody(n))][3]); };
+    std::printf("[ rise ] end: state %d head y %.2f pelvis z %.2f calf z %.2f\n", int(r.state()), double(at("head").y), double(at("pelvis").z), double(at("calf_l").z));
+    EXPECT_EQ(r.state(), kke::PoweredRagdoll::State::Animated);
+    EXPECT_GT(at("head").y, 1.4f) << "up and standing";
+    EXPECT_LT(std::abs(at("pelvis").z - at("calf_l").z), 0.25f) << "the hips over the feet";
 }
+} // namespace
+
+TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) { riseFrom(false); }
+
+TEST(JoltRagdoll, AFaceDownBodyGetsUpOnHandsAndKneesThenStands) { riseFrom(true); }

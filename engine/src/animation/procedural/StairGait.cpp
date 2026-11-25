@@ -282,6 +282,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
         f.heel = 0.0f;
         f.t = 0.0f;
         f.duration = D;
+        f.planSpeed = std::max(speed, 0.3f);
         f.from = f.at;
         f.to = target;
         f.peak = top;
@@ -396,7 +397,10 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     for (int i = 0; i < 2; ++i) {
         Foot& f = m_foot[i];
         if (f.planted) continue;
-        f.t = std::min(1.0f, f.t + dt / std::max(0.05f, f.duration));
+        // A swing planned at the pace of a standing start (a long swing) while the body goes on faster: the feet
+        // fell 0.18 m behind it (218-36 stairs-5). The swing runs faster as the pace passes the planned one.
+        const float quicken = std::clamp(m_speed / f.planSpeed, 1.0f, 3.0f);
+        f.t = std::min(1.0f, f.t + quicken * dt / std::max(0.05f, f.duration));
         // A step over two treads or more (running): along and up together, over the steps: the sole is kept `clearance` over every edge
         // under it and, ahead of the toe, over a cone that rises kRiseAhead m per m nearer to it, so
         // the foot lifts as it comes to a riser, clear of it in time (Kees: "lift up your feet
@@ -465,12 +469,21 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         at.y += f.probeLift;
         f.at = at;
         if (f.t >= 1.0f) {
+            f.landDrop = std::clamp(at.y - f.to.y, 0.0f, 0.2f);
             f.at = f.to;
             f.heel = 0.0f;
             f.planted = true;
             f.landed = ++m_landings;
             m_sinceLanding = 0.0f;
         }
+    }
+    // A foot that has just landed from over the tread's edge goes down the last centimetres eased (stairs-2 f246:
+    // set down 17 cm in one frame, 590 m/s^2 in the leg).
+    for (int i = 0; i < 2; ++i) {
+        Foot& f = m_foot[i];
+        if (!f.planted || f.landDrop <= 0.0f) continue;
+        f.landDrop = f.landDrop < 0.002f ? 0.0f : f.landDrop * std::exp(-dt / 0.045f);
+        f.at.y = f.to.y + f.landDrop;
     }
     // The push-off: a planted foot behind the hip rolls onto its ball (the heel comes up) as far as
     // keeps its ankle within pushReach of the leg from the hip; a foot in front puts its heel down.
