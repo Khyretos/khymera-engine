@@ -38,6 +38,15 @@ class Trial(unittest.TestCase):
         self.assertEqual(v, "PARTIAL")
         self.assertIn("Think/Tick", why)  # the starter's own hooks and player calls do not count
 
+    def test_documented_function_of_another_game_is_not_made_up(self):
+        self.add("x.lua", 'player.speedScale(2)\n')
+        self.assertNotIn("player.speedScale", T.used_unknown_api(self.work))
+
+    def test_fresh_project_is_lua_only_and_found_by_the_tools(self):
+        import json
+        self.assertEqual(json.loads((self.work / "game.json").read_text())["host"], "kke_demo")
+        self.assertFalse((self.work / "CMakeLists.txt").exists())
+
     def test_made_up_function_is_flagged(self):
         self.add("x.lua", 'physics.teleportEverything(1)\n')
         self.assertIn("physics.teleportEverything", T.used_unknown_api(self.work))

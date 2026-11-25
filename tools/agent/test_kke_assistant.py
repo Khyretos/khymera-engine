@@ -272,3 +272,39 @@ class Assistant(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpenProject(unittest.TestCase):
+    def test_names_for_the_open_project(self):
+        import pathlib
+        p = kke_assistant.ROOT / "runs" / "x" / "proj"
+        for given in (".", "", "proj", str(p), "runs/x/proj", "runs/x/proj/"):
+            self.assertEqual(kke_assistant.own_project_name(str(p), {"name": given})["name"], "proj", given)
+        self.assertEqual(kke_assistant.own_project_name(str(p), {"name": "coin_pickup"})["name"], "coin_pickup")
+        self.assertEqual(kke_assistant.own_project_name(None, {"name": "."})["name"], ".")
+
+    def test_the_open_project_is_a_project_to_the_tools(self):
+        import tempfile, json, os, pathlib, shutil
+        d = pathlib.Path(tempfile.mkdtemp(dir=kke_assistant.ROOT / "tools" / "agent"))
+        try:
+            (d / "game.json").write_text(json.dumps({"title": "T", "host": "kke_demo"}))
+            os.environ["KKE_OPEN_PROJECT"] = str(d)
+            found = [x for x in kke_assistant.kke_agent.all_projects() if x["name"] == d.name]
+            self.assertEqual(len(found), 1)
+            self.assertEqual(found[0]["target"], "kke_demo")
+            self.assertTrue(found[0]["scripts"].endswith("scripts"))
+        finally:
+            os.environ.pop("KKE_OPEN_PROJECT", None)
+            shutil.rmtree(d)
+
+    def test_lua_check_after_a_write(self):
+        calls = []
+        real = kke_assistant.kke_agent.call
+        kke_assistant.kke_agent.call = lambda op, **k: calls.append((op, k)) or {"ok": False, "diagnostics": [{"line": 14, "col": 4, "message": "unexpected symbol", "file": "x"}]}
+        try:
+            r = kke_assistant.lua_problem("/tmp", "edit", {"path": "scripts/a.lua"})
+            self.assertEqual(r["diagnostics"][0]["line"], 14)
+            self.assertIsNone(kke_assistant.lua_problem("/tmp", "edit", {"path": "scripts/a.json"}))
+            self.assertIsNone(kke_assistant.lua_problem("/tmp", "read", {"path": "scripts/a.lua"}))
+        finally:
+            kke_assistant.kke_agent.call = real

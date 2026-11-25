@@ -92,7 +92,10 @@ should click or fill in something in the editor, show them where with `point` (o
 view.<panel>) and tell them what it does, one step at a time. To show code, `goto` the file and `highlight` the lines; \
 to change code the person should check, `suggest` the new lines (they see a diff and accept or reject it). \
 Link manual pages as docs/... paths: the editor opens them in its Manual tab. Game work only: \
-never change the engine itself. The project: {project}."""
+never change the engine itself. The project: {project}; its name for tools such as run, project and files is `{name}`. \
+Other games in the project list are only examples to read, never to change. To add behaviour, write a NEW Lua file in the \
+project's scripts/ folder with `write` (every scripts/*.lua runs, so a new file is the safe way); to change what is there, `edit` it. \
+Look things up briefly (a few calls), then do the work."""
 
 
 class Fail(Exception):
@@ -433,9 +436,37 @@ def undo_last(project):
     return done
 
 
+def own_project_name(project, args):
+    """The tools take a project by its name: "." , the folder path or an empty name (what a model writes for "the open project") mean it."""
+    if not project or not isinstance(args.get("name"), str):
+        return args
+    p = pathlib.Path(project).resolve()
+    given = args["name"].strip().rstrip("/")
+    here = {"", ".", p.name, str(p), os.path.relpath(p, ROOT)}
+    if given in here or (ROOT / given).resolve() == p or (p / given).resolve() == p:
+        return {**args, "name": p.name}
+    return args
+
+
+def lua_problem(project, name, args):
+    """After a write or edit of a .lua file: what the engine's Lua checker says about it (so a typo shows at once, with the line)."""
+    path = str(args.get("path") or args.get("file") or "")
+    if name not in ("write", "edit", "append", "insert", "replace_lines") or not path.endswith(".lua"):
+        return None
+    p = (ROOT / path) if (ROOT / path).exists() else pathlib.Path(project).resolve() / path
+    try:
+        r = kke_agent.call("check", what=str(p))
+    except (Fail, kke_agent.Fail):
+        return None
+    if r.get("ok"):
+        return {"ok": True}
+    return {"ok": False, "diagnostics": [{k: d.get(k) for k in ("line", "col", "message")} for d in (r.get("diagnostics") or [])[:4]] or r.get("error")}
+
+
 def run_engine_tool(name, args, project, live_port, guard=None):
     if name not in TOOLS:
         raise Fail(f"no tool '{name}'")
+    args = own_project_name(project, args)
     (guard or Guard(project, "never")).before(name, args)
     if name in EDITOR_ONLY and live_port and not args.get("port"):
         args = {**args, "port": live_port}
@@ -663,7 +694,7 @@ def thinks(model):
     return "api.openai.com" in endpoint(model, "")
 
 
-def turn(cfg, model, said, project, live_port, steps=12, answer=None):
+def turn(cfg, model, said, project, live_port, steps=16, answer=None):
     key = secret(model)
     budget = request_budget(model)
     guard = Guard(project, str(cfg.get("confirm", "ask")), answer)
@@ -681,7 +712,9 @@ def turn(cfg, model, said, project, live_port, steps=12, answer=None):
             extra.append(t)
             owner[t["name"]] = s
     rules = "\n".join(f"- {r}" for r in cfg.get("rules") or [])
-    system = SYSTEM.format(project=project or "none open") + (f"\nRules:\n{rules}" if rules else "")
+    if project:
+        os.environ["KKE_OPEN_PROJECT"] = str(pathlib.Path(project).resolve())  # the engine's tools know the open project by its folder name
+    system = SYSTEM.format(project=project or "none open", name=pathlib.Path(project).name if project else "none") + (f"\nRules:\n{rules}" if rules else "")
     history = load_chat(project)
     history.append({"role": "user", "content": said})
     skills = list_skills(project)
@@ -691,7 +724,11 @@ def turn(cfg, model, said, project, live_port, steps=12, answer=None):
     specs = tool_specs(extra, live=bool(live_port)) + ([SKILL_SPEC] if skills else [])
     try:
         nudged = False
-        for _ in range(steps):
+        wrote = False
+        for n_step in range(steps):
+            if n_step == 6 and not wrote:
+                history.append({"role": "user", "content": "You have looked enough. If I asked for a change, make it now: `write` a new file in the "
+                                                           "project's scripts/ folder, or `edit` one. If I only asked a question, answer it."})
             messages = fit([{"role": "system", "content": system}] + history, budget - len(json.dumps(specs)))
             msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(model, key, messages, specs)
             calls = msg.get("tool_calls") or []
@@ -721,6 +758,11 @@ def turn(cfg, model, said, project, live_port, steps=12, answer=None):
                     else:
                         result = owner[name].call(name, args) if name in owner else run_engine_tool(name, args, project, live_port, guard)
                     ok = bool(result.get("ok", True))
+                    if ok and project and name in WRITERS:
+                        wrote = True
+                        problem = lua_problem(project, name, args)
+                        if problem:
+                            result = {**result, "lua_check": problem}
                 except (Fail, kke_agent.Fail) as e:
                     result, ok = {"ok": False, "error": str(e)}, False
                 except Exception as e:  # a tool's own bug: tell the model, keep going

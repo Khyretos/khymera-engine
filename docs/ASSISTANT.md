@@ -289,3 +289,9 @@ proves it: it speaks a sentence to the server and prints what came back. The add
 walk faster, a coin with a sound, fix a broken script, explain a node graph, make the crates red) and judges each from the files, not from
 the model's own words: PASS, PARTIAL or FAIL with the cause, in `runs/assistant-trial/REPORT.md`. Every transcript is kept next to it.
 It needs the built `kke_check` (the Lua checker). `--ask chase fix` runs only those.
+
+### What the assistant knows about the open project
+
+The engine's tools find projects by name. The project you have open is added to that list under its folder name (`KKE_OPEN_PROJECT`, set by the
+assistant), also when it lives in no `games/` folder, and the assistant is told that name. A model that writes `.` or the folder path for
+"the open project" gets it. After every write or edit of a `.lua` file the Lua checker's answer (line and column) comes back with the result.

@@ -205,35 +205,43 @@ def exe_of(target, kind):
 
 def all_projects():
     out = []
+    dirs = []
     for kind, folder in (("demo", "demos"), ("game", "games")):
         base = ROOT / folder
-        if not base.is_dir():
+        if base.is_dir():
+            dirs += [(kind, d) for d in sorted(base.iterdir())]
+    # The project open in the assistant or editor (KKE_OPEN_PROJECT), wherever it is in the engine folder: a fresh project made from
+    # "Blank" lives in no games/ folder, and without this every tool answered "no project" for the one the person is working on.
+    opened = os.environ.get("KKE_OPEN_PROJECT")
+    if opened:
+        o = pathlib.Path(opened).resolve()
+        if o.is_dir() and ROOT in o.parents and all(d.resolve() != o for _k, d in dirs):
+            dirs.append(("game", o))
+    for kind, d in dirs:
+        if not d.is_dir() or not ((d / "game.json").exists() or (d / "CMakeLists.txt").exists()):
             continue
-        for d in sorted(base.iterdir()):
-            if not d.is_dir() or not ((d / "game.json").exists() or (d / "CMakeLists.txt").exists()):
-                continue
-            info = {"name": d.name, "kind": kind, "dir": rel(d), "title": d.name, "description": "", "tags": []}
-            host = None
-            try:
-                j = json.loads((d / "game.json").read_text(encoding="utf-8"))
-                info["title"] = j.get("title") or d.name
-                info["description"] = j.get("description", "")
-                info["tags"] = j.get("tags", [])
-                host = j.get("host")
-            except (OSError, ValueError):
-                info["manifest_problem"] = "no game.json" if not (d / "game.json").exists() else "game.json does not parse"
-            t = target_of(d)
-            info["scripts"] = None
-            if not t and isinstance(host, str) and host:
-                # Lua only: it runs in its host program with its own scripts/ (game.json "host").
-                t = host
-                info["scripts"] = rel(d / "scripts")
-            exe = exe_of(t, kind)
-            info["target"] = t
-            info["library"] = not t and "library" in info["tags"]
-            info["built"] = exe is not None
-            info["exe"] = str(exe) if exe else None
-            out.append(info)
+        info = {"name": d.name, "kind": kind, "dir": rel(d), "title": d.name, "description": "", "tags": []}
+        host = None
+        try:
+            j = json.loads((d / "game.json").read_text(encoding="utf-8"))
+            info["title"] = j.get("title") or d.name
+            info["description"] = j.get("description", "")
+            info["tags"] = j.get("tags", [])
+            host = j.get("host")
+        except (OSError, ValueError):
+            info["manifest_problem"] = "no game.json" if not (d / "game.json").exists() else "game.json does not parse"
+        t = target_of(d)
+        info["scripts"] = None
+        if not t and isinstance(host, str) and host:
+            # Lua only: it runs in its host program with its own scripts/ (game.json "host").
+            t = host
+            info["scripts"] = rel(d / "scripts")
+        exe = exe_of(t, kind)
+        info["target"] = t
+        info["library"] = not t and "library" in info["tags"]
+        info["built"] = exe is not None
+        info["exe"] = str(exe) if exe else None
+        out.append(info)
     return out
 
 

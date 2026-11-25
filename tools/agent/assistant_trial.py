@@ -86,6 +86,8 @@ def lua_clean(project):
 def used_unknown_api(project):
     """Lua calls on the engine's tables that the API index does not list (a made-up function)."""
     api = (ROOT / "docs" / "SCRIPTING.md").read_text(encoding="utf-8", errors="replace")
+    for y in sorted((ROOT / "docs" / "api" / "lua").glob("*.yaml")):  # the per-function reference lists more than the overview page
+        api += "\n" + y.read_text(encoding="utf-8", errors="replace")
     bad = []
     for ns, fn in sorted(set(re.findall(r"\b(physics|models|audio|player|hook|input|ui|timeline|ai|nav|store|interact|button|view|anim|breakable)\.(\w+)\s*[({]", added_text(project)))):
         if not re.search(r"\b" + ns + r"\b.{0,3000}?\b" + fn + r"\b", api, re.S) and not re.search(r"`" + fn + r"\b", api):
@@ -171,7 +173,12 @@ ASKS = [
 def fresh(work):
     if work.exists():
         shutil.rmtree(work)
-    shutil.copytree(TEMPLATE, work, ignore=shutil.ignore_patterns("build", "*.o", "src", "animation", "assets"))
+    shutil.copytree(TEMPLATE, work, ignore=shutil.ignore_patterns("build", "*.o", "src", "animation", "assets", "CMakeLists.txt"))
+    # A Lua-only project (what a new project made from "Blank" is): it runs in the demo host program with its own scripts/.
+    manifest = work / "game.json"
+    info = json.loads(manifest.read_text(encoding="utf-8"))
+    info["host"] = "kke_demo"
+    manifest.write_text(json.dumps(info, indent=2), encoding="utf-8")
     (work / "scripts").mkdir(exist_ok=True)
 
 
