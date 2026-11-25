@@ -342,6 +342,11 @@ TEST(MotionSuite, TheWalkDemoStairsDownKeepEachFootNearItsTread) {
             uint64_t hard = 0;
             for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch) hard += v.frames;
             if (std::getenv("KKE_WD_REPORT")) std::printf("[ walkdemo ] %s hard %llu twitch %llu even %.0f%% kept %.0f%%\n", name, (unsigned long long)hard, (unsigned long long)r.count(kke::MotionVerifier::Kind::Twitch), r.stepEvenness * 100.0, r.speedKept * 100.0);
+            if (std::getenv("KKE_WD_KINDS")) {
+                std::printf("[ walkdemo kinds ] %s:", name);
+                for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", kke::MotionVerifier::kindName(v.kind), v.part.c_str(), (unsigned long long)v.frames, (unsigned long long)v.firstFrame, double(v.worst), v.unit.c_str(), double(v.limit));
+                std::printf("\n");
+            }
             EXPECT_LE(hard, 140u) << name;
             EXPECT_GE(r.stepEvenness, 0.9) << name;
             EXPECT_GE(r.speedKept, 0.97) << name << ": no speed lost on stairs";
