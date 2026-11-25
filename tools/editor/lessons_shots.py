@@ -1209,6 +1209,13 @@ def lesson1_full(r):
             r.ed.settle(40)
             r.shot("mistake-back")
         tab = [i for i in lab.vis() if i.text == "Problems" or i.label.endswith("Problems") or i.tip.startswith("Problems")]
+        lab.dump("after-f2")
+        lab.say("step 13: Problems tabs listed after F2: " + str([(i.window, [round(v) for v in i.rect]) for i in tab]))
+        for i in tab[:2]:   # what a person's pointer meets at the tab's place
+            r.ed.move(i.centre[0], i.centre[1])
+            r.ed.settle(15)
+            r.shot("hover-problems-tab")
+            lab.say(f"step 13: under the pointer at the Problems tab: {r.ed.frame().hover}")
         if lab.press(tab, "step 13: the Problems tab", "a Problems tab at the bottom"):
             r.ed.settle(30)
             r.shot("problems-tab")
