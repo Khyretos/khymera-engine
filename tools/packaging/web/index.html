@@ -40,6 +40,15 @@
   const bar = document.querySelector('#bar > div');
   const error = document.getElementById('error');
   function fail(text) { overlay.classList.remove('hidden'); error.textContent = text; }
+  // Pointer lock (first-person look) is only given on a click. A browser that refuses an earlier request answers with a
+  // rejected promise, which the engine's runtime doesn't take (WebKit: "requires a user gesture"). Taken here; the
+  // next click on the game asks again.
+  const askLock = Element.prototype.requestPointerLock;
+  if (askLock) Element.prototype.requestPointerLock = function (...args) {
+    const answer = askLock.apply(this, args);
+    if (answer && answer.catch) answer.catch((e) => console.log('Pointer lock not given yet: ' + e.message));
+    return answer;
+  };
   var Module = {
     canvas: document.getElementById('canvas'),
     // Developer builds read KKE_* switches from the address: index.html?KKE_MOOD=night
