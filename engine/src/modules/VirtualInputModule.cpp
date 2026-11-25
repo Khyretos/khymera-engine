@@ -26,8 +26,9 @@ const char* kStyle = R"(
     body { font-family: Noto Sans; pointer-events: none; width: 100%; height: 100%; }
     div { display: block; }
     #vk { position: absolute; left: 0; right: 0; bottom: 0; background-color: #0b0f1ce8; border-top: 3dp #56a8ff; pointer-events: auto; }
-    .vkk { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; color: #ffffff;
+    .vkk { position: absolute; text-align: center; color: #ffffff;
            background-color: #2a3a66; border-radius: 8dp; font-size: 20dp; font-weight: bold; pointer-events: auto; cursor: pointer; }
+    .vkl { position: absolute; left: 0; width: 100%; top: 50%; margin-top: -13dp; line-height: 26dp; }
     .vkk.mod { background-color: #3a3f58; }
     .vkk.on { background-color: #ffcf5c; color: #0b0f1c; }
     .vkk.held { background-color: #ffffff; color: #0b0f1c; }
@@ -56,9 +57,15 @@ std::string VirtualInputModule::markupFor(const VirtualKeyboard& kb, float heigh
         std::string cls = "vkk";
         if (k.kind == VirtualKeyboard::Kind::Shift || k.kind == VirtualKeyboard::Kind::Ctrl || k.kind == VirtualKeyboard::Kind::Alt || k.kind == VirtualKeyboard::Kind::Caps) cls += " mod";
         if (k.kind == VirtualKeyboard::Kind::Layer) cls += " layer";
-        std::snprintf(buf, sizeof(buf), "<div class=\"%s\" data-vk=\"%d\" id=\"vk%d\" style=\"left: %.2f%%; top: %.2f%%; width: %.2f%%; height: %.2f%%\"></div>",
+        std::snprintf(buf, sizeof(buf), "<div class=\"%s\" data-vk=\"%d\" id=\"vk%d\" style=\"left: %.2f%%; top: %.2f%%; width: %.2f%%; height: %.2f%%\">",
                       cls.c_str(), b.index, b.index, double(b.x / W * 100.0f), double(b.y / H * 100.0f), double(b.w / W * 100.0f), double(b.h / H * 100.0f));
         out += buf;
+        // The label is in the page from the start (redraw() keeps it right when the layer or a modifier changes).
+        // Its own box, centred by hand: RmlUi draws no text that sits straight in a display:flex box.
+        std::snprintf(buf, sizeof(buf), "<div class=\"vkl\" id=\"vkt%d\">", b.index);
+        out += buf;
+        for (const char c : kb.labelOf(b.index)) out += c == '<' ? "&lt;" : c == '>' ? "&gt;" : c == '&' ? "&amp;" : std::string(1, c);
+        out += "</div></div>";
     }
     out += "</div></body></rml>";
     return out;
@@ -101,7 +108,7 @@ void VirtualInputModule::redraw() {
         ui::Element e = m_doc.find("vk" + std::to_string(i));
         if (!e) continue;
         const auto& k = m_kb.keys()[i];
-        e.setText(m_kb.labelOf(int(i)));
+        if (ui::Element t = m_doc.find("vkt" + std::to_string(i))) t.setText(m_kb.labelOf(int(i)));
         bool on = false;
         switch (k.kind) {
         case VirtualKeyboard::Kind::Shift: on = m_kb.shift() != VirtualKeyboard::Mod::Off; break;

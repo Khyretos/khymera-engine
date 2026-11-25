@@ -43,7 +43,7 @@ const char* kPage = R"(
     .lf.sel { background-color: #2f6fd6; }
     .lf.open { color: #ffcf5c; }
     #iccode { position: absolute; left: 23%; top: 7%; right: 1%; bottom: 12%; overflow: hidden; background-color: #10162a; border-radius: 8dp; padding: 4dp;
-              font-family: Noto Sans Mono, monospace; font-size: 15dp; white-space: pre; }
+              font-family: Noto Sans; font-size: 15dp; white-space: pre; }
     #iccode.focus { border-width: 2dp; border-color: #56a8ff; }
     #iclist.focus { border-width: 2dp; border-color: #56a8ff; }
     .ln { height: 20dp; line-height: 20dp; white-space: pre; cursor: text; }
