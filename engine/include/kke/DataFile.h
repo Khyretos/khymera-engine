@@ -85,6 +85,10 @@ std::string text(const nlohmann::json& object, const char* key, const std::strin
 // text starts like JSON ('{' or '['), the YAML one otherwise.
 bool parseAny(const std::string& text, nlohmann::json& out, std::string* error = nullptr);
 
+// What is wrong with YAML text, where (1-based line and column, 0 when unknown) and why; false when it parses.
+// For the built-in file checker (kke/CodeCheck.h): yaml-cpp stays in this one file.
+bool yamlProblem(const std::string& text, int* line, int* col, std::string* message);
+
 // The file to read for `file`: the newest existing spelling, or `file`
 // itself when none exists. Logs a warning, once per pair of file
 // versions, when the one chosen and an older one hold different data.

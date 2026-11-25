@@ -3,6 +3,8 @@
 #include "kke/storage/Store.h"
 
 #include <mutex>
+#include <string>
+#include <vector>
 
 struct sqlite3;
 struct sqlite3_stmt;
@@ -44,5 +46,10 @@ private:
     std::string m_path;
     int m_depth = 0; // nested transactions (savepoints)
 };
+
+// Looks over a SQLite file without changing it (a project's database, a save): opens it read-only and returns what is
+// wrong, one plain sentence each ("not a database", "integrity: ..."); empty when it is sound. `rows` gets the number of
+// entries in the engine's own kv table when the file has one (-1 when it has none).
+std::vector<std::string> checkDatabaseFile(const std::string& path, long long* rows = nullptr);
 
 } // namespace kke::storage

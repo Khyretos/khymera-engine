@@ -8,12 +8,14 @@
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdarg>
 #include <cstring>
 #include <fstream>
 #include <map>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace kke::tipaudit {
@@ -133,6 +135,11 @@ struct Probe {
     std::vector<TipRec> tips;
     std::vector<TipRec> names;
     std::vector<ImRect> rects; // parallel to cur: the unclipped rectangle
+    // ImGui lays a tab bar out before the tabs of the frame are known (a tab that just appeared has an empty rectangle,
+    // the rest sit where last frame's layout put them), so a tab's rectangle is true one frame late. The tabs of this
+    // frame and of the one before: a test waits until none moved (tabsSettled).
+    std::vector<std::pair<ImGuiID, ImRect>> tabsNow, tabsBefore;
+    bool tabMoved = false;
 };
 Probe& probe() {
     static Probe p;
@@ -151,6 +158,9 @@ void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags f
         p.tips.clear();
         p.names.clear();
         p.rects.clear();
+        p.tabsBefore = std::move(p.tabsNow);
+        p.tabsNow.clear();
+        p.tabMoved = false;
     }
     if (std::strcmp(label, "#COLLAPSE") == 0 || std::strcmp(label, "#CLOSE") == 0 || std::strcmp(label, "##<") == 0 || std::strcmp(label, "##>") == 0 ||
         std::strcmp(label, "##v") == 0)
@@ -177,9 +187,21 @@ void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags f
     vis.ClipWithFull(clip);
     it.visible = vis.GetWidth() > 1.0f && vis.GetHeight() > 1.0f && (vis.Min.x < vis.Max.x);
     it.x0 = vis.Min.x, it.y0 = vis.Min.y, it.x1 = vis.Max.x, it.y1 = vis.Max.y;
+    {
+        if (ImGui::FindWindowByName(label) && !(flags & (ImGuiItemStatusFlags_Inputable | ImGuiItemStatusFlags_Checkable | ImGuiItemStatusFlags_Openable))) {
+            p.tabsNow.emplace_back(id, r);
+            const auto before = std::find_if(p.tabsBefore.begin(), p.tabsBefore.end(), [id](const auto& t) { return t.first == id; });
+            const bool empty = r.GetWidth() < 1.0f || r.GetHeight() < 1.0f;
+            if (empty || before == p.tabsBefore.end() || std::abs(before->second.Min.x - r.Min.x) > 0.5f || std::abs(before->second.Min.y - r.Min.y) > 0.5f ||
+                std::abs(before->second.Max.x - r.Max.x) > 0.5f)
+                p.tabMoved = true;
+        }
+    }
     p.cur.push_back(std::move(it));
     p.rects.push_back(r);
 }
+
+bool tabsSettled() { return !probe().tabMoved; }
 
 void noteName(const char* text) {
     Probe& p = probe();

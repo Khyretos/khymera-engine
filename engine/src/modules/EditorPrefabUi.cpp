@@ -295,7 +295,7 @@ void EditorModule::prefabInspector(const Item& item) {
         switch (part.kind) {
         case prefab::PartKind::Light:
             ui::fieldLabel("Colour");
-            remade |= gui::colorEdit3("##Colour", &edit.color.x, gui::ColorEditFlags::Float);
+            remade |= ui::colourEdit3("##Colour", &edit.color.x);
             ui::fieldLabel("Intensity");
             remade |= gui::dragFloat("##Intensity", &edit.intensity, 0.05f, 0.0f, 100.0f);
             ui::fieldLabel("Range");

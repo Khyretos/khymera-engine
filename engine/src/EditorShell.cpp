@@ -91,6 +91,7 @@ std::string Prefs::toJson() const {
     j["snapAngle"] = snapAngle;
     j["snapScale"] = snapScale;
     j["flySpeed"] = flySpeed;
+    j["colourNotation"] = colourNotation;
     j["activity"] = activity;
     j["panelLeft"] = panelLeft;
     j["panelRight"] = panelRight;
@@ -161,6 +162,8 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     get("snapAngle", p.snapAngle);
     get("snapScale", p.snapScale);
     get("flySpeed", p.flySpeed);
+    get("colourNotation", p.colourNotation);
+    p.colourNotation = std::clamp(p.colourNotation, 0, 2);
     get("panelLeft", p.panelLeft);
     get("panelRight", p.panelRight);
     get("panelBottom", p.panelBottom);

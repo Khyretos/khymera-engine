@@ -180,6 +180,9 @@ the running game the way a person at the keyboard does:
 Over MCP it is the `live` tool (`what`, `arg`, `port`); `shot` returns the
 picture to the model.
 
+**Tabs:** ImGui lays a docked tab bar out one frame late, so a tab that just appeared or moved has the wrong
+rectangle for a frame. `ui_items` says `"tabsSettled": false` then; ask again (the Python driver does, up to 8 times).
+
 ### Doing in the editor what Kees does by hand
 
 The editor's views (the left icon bar: Scene, Code, Graph, Procedural,

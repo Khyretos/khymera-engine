@@ -613,6 +613,13 @@ bool applyKit(const std::filesystem::path& repo, const std::string& kitName, con
         for (const auto& f : about["files"])
             if (f.is_string() && !copyOne(repo / about["from"].get<std::string>() / f.get<std::string>(), f.get<std::string>()))
                 return fail("couldn't copy " + f.get<std::string>() + ": " + ec.message());
+    // "copy": files of the engine's own asset folders, each into the project at the same place (the 3D base's character
+    // and animations: assets/animations/UAL1_Standard.fbx). The project then owns them (docs/ISOLATION.md). A file this
+    // machine doesn't have is skipped: the game says so on start (PlayerBody), the kit does not fail.
+    if (about.contains("copy") && about["copy"].is_array())
+        for (const auto& f : about["copy"])
+            if (f.is_string() && fs::exists(repo / f.get<std::string>(), ec) && !copyOne(repo / f.get<std::string>(), f.get<std::string>()))
+                return fail("couldn't copy " + f.get<std::string>() + ": " + ec.message());
     if (!about.contains("include") && !about.contains("files") && fs::is_directory(kit / "scripts", ec)) // a kit that is its scripts/ folder
         for (fs::directory_iterator it(kit / "scripts", ec), end; !ec && it != end; it.increment(ec))
             copyOne(it->path(), fs::path("scripts") / it->path().filename());

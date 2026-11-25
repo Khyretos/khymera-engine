@@ -214,17 +214,30 @@ bool dragVec3(const char* id, glm::vec3& v, float speed, float lo, float hi, con
 }
 
 // A colour: red, green and blue numbers marked in their own colour, then a
-// swatch that opens the picker (the wheel, hex, HSV).
+// swatch that opens the picker (the wheel, hex, HSV). A chip before them picks how the numbers read (0-1, 0-255, hex).
+// These colours have no alpha (a light's colour is its colour; how much of it there is the intensity), the chip's tip says so.
 bool dragColour(const char* id, glm::vec3& v, bool hdr, float max, Grab& grab) {
     gui::pushId(id);
     const float gap = gui::style().itemInnerSpacing.x, swatch = gui::frameHeight();
     const float hi = hdr ? (max > 0.0f ? max : 100.0f) : 1.0f;
-    bool changed = dragThree(v, valueWidth() - swatch - gap, 0.005f, 0.0f, hi, "%.2f", kColourNames, grab); // the picker shows more places
-    gui::sameLine(0.0f, gap);
-    const int flags = gui::ColorEditFlags::NoInputs | gui::ColorEditFlags::NoLabel | gui::ColorEditFlags::Float |
-                                      (hdr ? gui::ColorEditFlags::HDR : 0);
-    changed |= gui::colorEdit3("##pick", &v.x, flags);
-    grab.note(3, "click for the colour picker");
+    bool changed = false;
+    const float chip = gui::calcTextSize("0-255").x + gui::style().framePadding.x * 2.0f + gap;
+    const float rest = valueWidth() - chip - gap;
+    const int mode = ui::colourNotation();
+    if (mode == 0) {
+        changed = dragThree(v, rest - swatch - gap, 0.005f, 0.0f, hi, "%.2f", kColourNames, grab); // the picker shows more places
+        gui::sameLine(0.0f, gap);
+        const int flags = gui::ColorEditFlags::NoInputs | gui::ColorEditFlags::NoLabel | gui::ColorEditFlags::Float |
+                          gui::ColorEditFlags::NoAlpha | (hdr ? gui::ColorEditFlags::HDR : 0);
+        changed |= gui::colorEdit3("##pick", &v.x, flags);
+        grab.note(3, "click for the colour picker");
+        ui::colourChip(false);
+    } else {
+        // 0-255 numbers, or the hex code, in the picker's own field (the swatch opens the wheel as before).
+        gui::setNextItemWidth(rest);
+        changed = ui::colourEdit3("##pick", &v.x, hdr ? int(gui::ColorEditFlags::HDR) : 0);
+        grab.note(3, mode == 1 ? "red, green, blue from 0 to 255" : "#RRGGBB");
+    }
     gui::popId();
     return changed;
 }

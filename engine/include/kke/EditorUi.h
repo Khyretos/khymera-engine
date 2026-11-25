@@ -152,6 +152,16 @@ void icon(Icon icon, uint32_t tint = 0);
 // Every widget below calls it; use it after plain ImGui calls too.
 void tip(const char* text);
 
+// A colour field: the colour's numbers as 0-1, 0-255 or a hex code (one choice for every colour field, a chip after the
+// field switches it and the editor keeps it, colourNotation()), and the swatch opens the picker. colourEdit3 is a colour
+// with no alpha (a light's colour: its strength is the intensity); colourEdit4 has a real alpha (A, or the last two hex
+// digits). Set the width first (gui::setNextItemWidth) as for any field. True when it changed.
+bool colourEdit3(const char* id, float* rgb, int extraFlags = 0);
+bool colourEdit4(const char* id, float* rgba, int extraFlags = 0);
+void colourChip(bool alpha);     // the chip alone, on the same line after a colour field (colourEdit3/4 draw it themselves)
+int colourNotation();            // 0: 0-1, 1: 0-255, 2: hex
+void setColourNotation(int mode);
+
 // A longer tooltip for the last item: what it is (one line, white) and an
 // explanation under it (dimmed, wrapped), plus an optional shortcut.
 void explain(const char* what, const char* explanation, const char* shortcut = nullptr);

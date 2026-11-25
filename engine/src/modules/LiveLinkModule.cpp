@@ -334,7 +334,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         const uiprobe::Hover h = uiprobe::hover();
         json popups = json::array();
         for (const std::string& n : uiprobe::openPopups()) popups.push_back(n);
-        json r = { { "ok", true }, { "frame", m_frame }, { "items", list }, { "popups", popups },
+        json r = { { "ok", true }, { "frame", m_frame }, { "tabsSettled", uiprobe::tabsSettled() }, { "items", list }, { "popups", popups },
                    { "hover", { { "window", h.window }, { "item", h.itemLabel }, { "itemWindow", h.itemWindow }, { "wantMouse", h.wantMouse }, { "wantKeyboard", h.wantKeyboard },
                                 { "textActive", h.textActive }, { "mouse", { h.mouseX, h.mouseY } } } },
                    { "display", { h.displayW, h.displayH } } };

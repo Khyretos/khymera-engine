@@ -601,6 +601,19 @@ def check_name(name):
 
 def op_check(a):
     """Run the repository checks, which are the scripts tools/ci/check_<name>.py (layer, credits, licences, lessons, includes...), all or one by name (check layer, check credits); with a project name, run that project and fail on any warning. A check is not a project: do not use run for it."""
+    # A file or a folder: the built-in checker (kke_check: Lua, JSON, YAML, game.json, .jsonl, SQLite), nothing to install.
+    if a.what and a.what not in CHECKS and check_name(a.what) is None:
+        target = pathlib.Path(a.what)
+        target = target if target.exists() else ROOT / a.what
+        if target.exists():
+            tool = bin_dir() / "tools" / "kke_check"
+            if not tool.exists():
+                raise Fail("kke_check is not built yet: ./kke build kke_check")
+            code, text = sh([str(tool), "--json", str(target)], timeout=600)
+            try:
+                return json.loads(text.strip().splitlines()[-1])
+            except (ValueError, IndexError):
+                raise Fail("kke_check printed no result:\n" + tail(text, 20))
     names = list(CHECKS) if a.what in (None, "all") else [a.what]
     out = {"ok": True, "checks": []}
     names = [check_name(n) or n for n in names]
@@ -1064,7 +1077,7 @@ OPS = {
                        arg("--link", action="store_true", help="also put a link to each file in <project>/references/<kind>/ (not committed)")]),
     "test": (op_test, [arg("filter", nargs="?", help="a gtest filter, e.g. 'Climb*' or 'Mood.*:Ui.*'"),
                        arg("--timeout", type=int, default=3600, help="give up after this many seconds")]),
-    "check": (op_check, [arg("what", nargs="?", help="all (default), one of: " + ", ".join(CHECKS) + ", or a project name to run it and fail on warnings")]),
+    "check": (op_check, [arg("what", nargs="?", help="all (default), one of: " + ", ".join(CHECKS) + ", a FILE or folder (Lua, JSON, YAML, game.json, .jsonl, SQLite: the built-in checker), or a project name to run it and fail on warnings")]),
     "files": (op_files, [arg("name", help="a project, or a folder of the repository such as docs or engine/include/kke"),
                          arg("--pattern", help="only files matching this, e.g. '*.lua'")]),
     "read": (op_read, [arg("path", help="a file, relative to the engine folder"),

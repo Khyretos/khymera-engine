@@ -197,6 +197,22 @@ std::optional<Format> formatOf(const fs::path& file) {
     return std::nullopt;
 }
 
+bool yamlProblem(const std::string& text, int* line, int* col, std::string* message) {
+    try {
+        (void)YAML::LoadAll(text);
+        return false;
+    } catch (const YAML::Exception& e) {
+        if (line) *line = e.mark.is_null() ? 0 : e.mark.line + 1;
+        if (col) *col = e.mark.is_null() ? 0 : e.mark.column + 1;
+        if (message) *message = e.msg;
+    } catch (const std::exception& e) {
+        if (line) *line = 0;
+        if (col) *col = 0;
+        if (message) *message = e.what();
+    }
+    return true;
+}
+
 bool parse(const std::string& text, Format format, json& out, std::string* error) {
     try {
         size_t budget = 0;

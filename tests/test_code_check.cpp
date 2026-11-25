@@ -255,3 +255,40 @@ TEST(Lsp, FindsTheCompileDatabaseInAnyBuildFolder) {
     EXPECT_EQ(kke::lsp::compileDatabaseDir(root.string()), root.string()); // the folder's own comes first
     fs::remove_all(root);
 }
+
+// kke check FILE (checkFile): every kind of file the built-in checker knows, with nothing installed.
+namespace {
+std::filesystem::path scratch(const char* name, const std::string& text) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_check_file_test";
+    std::filesystem::create_directories(dir);
+    const std::filesystem::path p = dir / name;
+    std::ofstream(p, std::ios::binary) << text;
+    return p;
+}
+} // namespace
+
+TEST(CheckFile, YamlSaysWhereItStopsReading) {
+    EXPECT_TRUE(checkFile(scratch("ok.yaml", "a: 1\nb:\n  - x\n  - y\n")).empty());
+    const auto bad = checkFile(scratch("bad.yaml", "a: 1\nb: [1, 2\nc: 3\n"));
+    ASSERT_EQ(bad.size(), 1u);
+    EXPECT_EQ(bad[0].code, "Y002");
+    EXPECT_GT(bad[0].range.line, 0);
+}
+
+TEST(CheckFile, JsonLinesAndGameJson) {
+    EXPECT_TRUE(checkFile(scratch("history.jsonl", "{\"a\":1}\n\n{\"b\":2}\n")).empty());
+    const auto lines = checkFile(scratch("bad.jsonl", "{\"a\":1}\n{nope\n"));
+    ASSERT_EQ(lines.size(), 1u);
+    EXPECT_EQ(lines[0].range.line, 2);
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_check_file_test" / "proj";
+    std::filesystem::create_directories(dir);
+    std::ofstream(dir / "game.json") << R"({"id":"local.x","title":"X","modules":["Scripts", 3]})";
+    EXPECT_TRUE(hasCode(checkFile(dir / "game.json"), "G004"));
+    std::ofstream(dir / "game.json") << R"({"id":"local.x","title":"X","modules":["Scripts"]})";
+    EXPECT_TRUE(checkFile(dir / "game.json").empty());
+}
+
+TEST(CheckFile, DatabasesAndMissingFiles) {
+    EXPECT_TRUE(hasCode(checkFile("/no/such/file.lua"), "F001"));
+    EXPECT_TRUE(hasCode(checkFile(scratch("notdb.db", "this is not a database, it is just some text long enough to be read as a header")), "D001"));
+}

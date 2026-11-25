@@ -273,6 +273,25 @@ void ScriptModule::dropPrefabParts(LivePrefab& live) {
     live.parts.clear();
 }
 
+// A copy whose model is gone (removed, or its script went) drops its parts; a part that is a prefab itself goes with them,
+// so this goes on until nothing more falls.
+void ScriptModule::reapPrefabs() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return;
+    for (bool again = true; again;) {
+        again = false;
+        for (auto it = m_livePrefabs.begin(); it != m_livePrefabs.end();) {
+            if (models->instanceModel(it->instance)) {
+                ++it;
+                continue;
+            }
+            dropPrefabParts(*it);
+            it = m_livePrefabs.erase(it);
+            again = true;
+        }
+    }
+}
+
 void ScriptModule::updatePrefabs(float dt) {
     // Prefab files changed on disk (an editor, git): copies follow, twice a second in a dev build.
     if (dev::kEnabled && (m_prefabScan -= double(dt)) <= 0.0 && !m_prefabLib.folder().empty()) {
@@ -291,13 +310,9 @@ void ScriptModule::updatePrefabs(float dt) {
     auto* models = m_app->getModule<ModelModule>();
     auto* audio = m_app->getModule<AudioModule>();
     if (!models) return;
+    reapPrefabs();
     for (auto it = m_livePrefabs.begin(); it != m_livePrefabs.end();) {
         LivePrefab& live = *it;
-        if (!models->instanceModel(live.instance)) { // removed, or its script went
-            dropPrefabParts(live);
-            it = m_livePrefabs.erase(it);
-            continue;
-        }
         const glm::mat4 at = models->transform(live.instance);
         if (at != live.placedAt) {
             live.placedAt = at;
