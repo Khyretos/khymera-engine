@@ -78,7 +78,7 @@ public:
     void press(uint64_t pointer, int index);
     void release(uint64_t pointer);
     // The key (not a modifier) this pointer holds down now, -1 for none: a finger that slides onto another key moves on.
-    int keyHeldBy(uint64_t pointer) const;
+    int keyHeldBy(uint64_t pointer) const; // the key a finger holds down, -1 for none
     // The same by position.
     void pointerDown(uint64_t pointer, float x, float y, float width, float height, float gap = 4.0f);
     void pointerUp(uint64_t pointer) { release(pointer); }
@@ -119,7 +119,7 @@ private:
     };
     void rebuild();
     void modPress(Mod& m, Key key, bool doubleTapLocks);
-    void holdMod(int which, uint64_t pointer, Mod now);
+    void holdMod(int which, uint64_t pointer, Mod now); // a finger presses or lets go of Shift, Ctrl or Alt
     void setMod(Mod& m, Mod to, Key key);
     void emitKey(Key key, bool down);
     std::string textOf(const KeyDef& k) const;

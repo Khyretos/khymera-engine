@@ -52,7 +52,7 @@ public:
 
 private:
     int keyAtWindowPoint(float nx, float ny) const; // the key under a point (0..1 of the window), -1 for none
-    void shareScreen();
+    void shareScreen(); // the keyboard and the touch controls split the screen between them
     void build();
     void redraw();
     void bindLua();

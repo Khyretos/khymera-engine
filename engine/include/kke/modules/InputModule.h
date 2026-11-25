@@ -167,7 +167,7 @@ public:
     void setUiHitTest(UiHitTest test) { m_uiHit = std::move(test); }
     // The touch controls (stick, buttons, look) take no finger that lands below this height (0..1 of the window, -1: none): an
     // on-screen keyboard there gets its fingers, not the stick (VirtualInputModule).
-    void setTouchControlsAbove(float y) { m_touchBelow = y; }
+    void setTouchControlsAbove(float y) { m_touchBelow = y; } // touches below y (0..1 of the window) go to the on-screen keyboard
 
     // The bindings now are the defaults (Reset goes back to them), then the
     // player's file is loaded over them. Safe to call again after more
