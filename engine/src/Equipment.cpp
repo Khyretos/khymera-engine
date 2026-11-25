@@ -1,10 +1,13 @@
 #include "kke/Equipment.h"
 
+#include "kke/Interactions.h"
+
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cctype>
+
 #include <cmath>
 
 namespace kke {
@@ -412,6 +415,15 @@ bool gripKindFromName(const std::string& name, ItemGrip::Kind* out) {
     else if (n == "pinch") *out = ItemGrip::Kind::Pinch;
     else if (n == "trigger") *out = ItemGrip::Kind::Trigger;
     else return false;
+    return true;
+}
+
+bool applyInteractionGrip(const interact::Entry& entry, ItemGrip& grip) {
+    const interact::Shape* g = entry.firstOf(interact::ShapeKind::Grab);
+    if (!g && entry.gripBlocks.empty()) return false;
+    if (g) gripKindFromName(interact::gripKindName(g->hand), &grip.kind);
+    grip.boxes.clear();
+    for (const interact::GripBlock& b : entry.gripBlocks) grip.boxes.push_back({ b.centre, b.half });
     return true;
 }
 

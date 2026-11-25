@@ -2,6 +2,7 @@
 #include "kke/Animator.h"
 #include "kke/BodyShape.h"
 #include "kke/Equipment.h"
+#include "kke/Interactions.h"
 
 #include <gtest/gtest.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -444,4 +445,19 @@ TEST(BodyShape, KeptBonesGiveTheSameArmToTheBit) {
     kke::wrapFingers(ual(), b, h, surface, 1.0f, 1.0f, world);
     EXPECT_TRUE(sameBits(a, b));
     EXPECT_TRUE(sameBits(world, kke::poseToModel(ual(), b)));
+}
+
+TEST(Equipment, EditorGripChoicesReachTheGrip) {
+    kke::interact::Entry e;
+    kke::ItemGrip g;
+    EXPECT_FALSE(kke::applyInteractionGrip(e, g)) << "nothing said, nothing changed";
+    kke::interact::Shape sh;
+    sh.hand = kke::interact::Hand::Trigger;
+    e.shapes.push_back(sh);
+    e.gripBlocks.push_back({ { 0.0f, 0.1f, 0.0f }, { 0.02f, 0.05f, 0.01f } });
+    ASSERT_TRUE(kke::applyInteractionGrip(e, g));
+    EXPECT_EQ(g.kind, kke::ItemGrip::Kind::Trigger);
+    ASSERT_EQ(g.boxes.size(), 1u);
+    EXPECT_FLOAT_EQ(g.boxes[0].centre.y, 0.1f);
+    EXPECT_FLOAT_EQ(g.boxes[0].half.z, 0.01f);
 }

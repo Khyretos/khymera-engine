@@ -125,6 +125,11 @@ struct ItemGrip {
 };
 // "power", "pinch" or "trigger" (any case); false for anything else.
 bool gripKindFromName(const std::string& name, ItemGrip::Kind* out);
+
+namespace interact { struct Entry; }
+// Takes the editor's choices for a thing from its interactions entry: the first grab point's hand (power, pinch, trigger) as the
+// grip kind, and the grip blocks. False (grip left as it was) when the entry has no grab point and no blocks.
+bool applyInteractionGrip(const interact::Entry& entry, ItemGrip& grip);
 // The kind's name.
 const char* gripKindName(ItemGrip::Kind kind);
 

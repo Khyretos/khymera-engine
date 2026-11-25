@@ -39,6 +39,7 @@ enum class Hand : uint8_t {
     TwoHands, // both palms on the sides, facing in (a box, a crate, a barrel)
     ByLeg,    // round a leg or a rung, low (dragging a chair, a ladder)
     ByHandle, // fingers hooked through a handle, thumb free (a bucket, a bag, a lantern's ring)
+    Trigger,  // index finger out along the frame, the other three round the grip (a pistol, a rifle)
     Count,
 };
 
@@ -66,10 +67,13 @@ struct HandLook {
     bool thumbWraps = true; // the thumb closes from the other side
     int fingers = 4;        // index .. pinky that take part (2: index and middle)
     bool mirrored = false;  // a second hand on the other side (two hands)
+    bool indexOut = false;  // the index finger stays straight (a trigger finger)
     const char* about = "";
 };
 // How a hand looks for a grip.
 HandLook handLook(Hand hand);
+// The grip kind items.json "hold" calls this hand ("power", "pinch", "trigger"): which fingers close round the item.
+const char* gripKindName(Hand hand);
 
 // The tag names offered first in the editor; any other word works too.
 const std::vector<std::string>& suggestedTags();
@@ -103,6 +107,12 @@ const char* defaultName(ShapeKind kind);
 // wide from its arms: its collider keeps to the torso (at most 0.25 m each way across, its full height).
 void placeDefault(Shape& shape, const glm::vec3& lo, const glm::vec3& hi, bool character = false);
 
+// A solid block a hand's fingers stop on, in the thing's own space (a pistol's grip, a flat plate): not a round handle.
+struct GripBlock {
+    glm::vec3 centre{ 0.0f };
+    glm::vec3 half{ 0.02f }; // half sizes (m), above 0
+};
+
 // What a thing is for: its tags and its shapes.
 struct Entry {
     std::vector<std::string> tags;
@@ -111,13 +121,14 @@ struct Entry {
     // and its top. Zero: not said (code that needs it guesses, as kke::fitGun does). Set in the editor's Assets view.
     glm::vec3 forward{ 0.0f };
     glm::vec3 up{ 0.0f };
+    std::vector<GripBlock> gripBlocks; // blocks the fingers stop on, besides the first grab point's handle
 
     // True when the entry has the tag.
     bool hasTag(const std::string& tag) const;
     int find(const std::string& shapeName) const; // -1: none
     std::string uniqueName(const std::string& base) const;
     const Shape* firstOf(ShapeKind kind) const;
-    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f); }
+    bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty(); }
 };
 
 // Tags of one copy (task 158-10): filed as "copy:<key>" with this marker as the first tag, so an own list that is

@@ -15,6 +15,7 @@
 #include "kke/EditorView.h"
 #include "kke/Interactions.h"
 #include "kke/Log.h"
+#include "kke/Prefab.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -86,6 +87,7 @@ const char* handLabel(interact::Hand h) {
     case interact::Hand::TwoHands: return "Two hands on the sides";
     case interact::Hand::ByLeg: return "By the leg";
     case interact::Hand::ByHandle: return "By the handle (hooked)";
+    case interact::Hand::Trigger: return "Trigger finger (gun)";
     default: return "Power grip";
     }
 }
@@ -200,6 +202,11 @@ void drawHand(const Pen& pen, const glm::mat4& frame, const interact::Shape& s, 
     for (int f = 0; f < look.fingers; ++f) {
         const float y = span * (0.75f - 0.5f * float(f));
         std::vector<glm::vec3> pts;
+        if (look.indexOut && f == 0) { // the trigger finger: straight out along the frame
+            pts = { P({ 0.0f, y, R }), P({ fingerLen * mirror, y, R + 0.004f }) };
+            pen.strip(pts, col, width);
+            continue;
+        }
         for (int k = 0; k <= 8; ++k) pts.push_back(around(wrap * float(k) / 8.0f, y, R));
         pen.strip(pts, col, width);
     }
@@ -270,10 +277,12 @@ void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, 
     auto* scripts = m_app->getModule<ScriptModule>();
     auto* models = m_app->getModule<ModelModule>();
     const interact::Entry* e = scripts && models ? scripts->interactionsOf(m_selected.id) : nullptr;
-    if (!e || e->shapes.empty()) return;
+    if (!e || (e->shapes.empty() && e->gripBlocks.empty())) return;
     const glm::mat4 at = models->transform(m_selected.id);
     const Pen pen{ dl, viewProj, rect };
     const float fs = gui::fontSize();
+    for (const interact::GripBlock& b : e->gripBlocks) // the blocks the fingers stop on
+        drawBox(pen, at * glm::translate(glm::mat4(1.0f), b.centre), b.half, ui::srgb(0.95f, 0.85f, 0.75f, 0.9f), 1.5f);
     for (const interact::Shape& s : e->shapes) {
         const glm::mat4 frame = interact::shapeWorld(at, s);
         const bool picked = s.name == m_interShape && m_interShapeOf == m_selected.id;
@@ -462,6 +471,68 @@ void EditorModule::interactInspector(const Item& item) {
                 }
         } else {
             ui::hintf("No grab point yet: a hand would hold it by its middle. Add one under Shapes below.");
+        }
+        // For a weapon or a tool (its prefab's Kind, or a "weapon" or "tool" tag): which fingers close, and blocks they stop on.
+        const std::string* prefabName = scripts->prefabOf(item.id);
+        const prefab::Prefab* pf = prefabName ? scripts->prefabs().get(*prefabName) : nullptr;
+        const bool weaponOrTool = cur.hasTag("weapon") || cur.hasTag("tool") || (pf && (pf->role == prefab::Role::Weapon || pf->role == prefab::Role::Tool));
+        if (weaponOrTool && grip) {
+            gui::setNextItemWidth(-fs * 5.0f);
+            if (gui::beginCombo("Grip", handLabel(grip->hand))) {
+                for (interact::Hand h : { interact::Hand::Power, interact::Hand::Pinch, interact::Hand::Trigger }) {
+                    if (gui::selectable(handLabel(h), grip->hand == h))
+                        if (const int i = cur.find(grip->name); i >= 0) {
+                            interact::Entry next = cur;
+                            next.shapes[size_t(i)].hand = h;
+                            change(cur, next);
+                        }
+                    ui::tip(interact::handLook(h).about);
+                }
+                gui::endCombo();
+            }
+            ui::explain("Grip", "Which fingers close round it. Power: all four, for a handle (an axe, a bat, a ball). Pinch: thumb and index finger only, "
+                                "for something small. Trigger: the index finger stays out along the frame and the other three close, for a pistol or "
+                                "a rifle. The ghost hand shows it.");
+        }
+        if (weaponOrTool) {
+            gui::textDisabled("Grip blocks");
+            ui::tip("Solid blocks the fingers stop on, for a grip that is not a round handle (a pistol's grip, a flat plate). Each block has a centre and "
+                    "half sizes in the item's own space, in metres. They show in the scene view as boxes.");
+            int remove = -1;
+            for (size_t b = 0; b < cur.gripBlocks.size(); ++b) {
+                gui::pushId(int(b));
+                interact::Entry next = cur;
+                interact::GripBlock& blk = next.gripBlocks[b];
+                bool edited = false;
+                gui::text("Block %d", int(b) + 1);
+                gui::sameLine();
+                if (ui::button(tb::Trash, "Remove", "Takes this block away.")) remove = int(b);
+                gui::textDisabled("Centre");
+                gui::sameLine();
+                gui::setNextItemWidth(-1.0f);
+                edited |= gui::dragFloat3("##gbc", &blk.centre.x, 0.002f, -5.0f, 5.0f, "%.3f m");
+                ui::tip("Where the middle of the block is (x, y, z), in the item's own axes.");
+                gui::textDisabled("Half size");
+                gui::sameLine();
+                gui::setNextItemWidth(-1.0f);
+                edited |= gui::dragFloat3("##gbh", &blk.half.x, 0.002f, 0.002f, 5.0f, "%.3f m");
+                ui::tip("Half the block's width, height and depth (x, y, z). Always above 0.");
+                blk.half = glm::max(blk.half, glm::vec3(0.002f));
+                if (edited) change(cur, next);
+                gui::popId();
+            }
+            if (remove >= 0) {
+                interact::Entry next = cur;
+                next.gripBlocks.erase(next.gripBlocks.begin() + remove);
+                change(cur, next);
+            }
+            if (ui::button(tb::Plus, "Add a grip block", "Adds a block at the palm (the first grab point, or the item's middle) that you can then move and size.")) {
+                interact::Entry next = cur;
+                interact::GripBlock blk;
+                if (grip) blk.centre = grip->position;
+                next.gripBlocks.push_back(blk);
+                change(cur, next);
+            }
         }
     }
 

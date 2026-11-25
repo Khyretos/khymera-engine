@@ -25,7 +25,7 @@ glm::vec3 turnOfFrame(glm::mat4 m) {
 
 namespace {
 constexpr const char* kKindNames[] = { "grab", "sit", "use", "body" };
-constexpr const char* kHandNames[] = { "power", "pinch", "two_hands", "by_leg", "by_handle" };
+constexpr const char* kHandNames[] = { "power", "pinch", "two_hands", "by_leg", "by_handle", "trigger" };
 constexpr const char* kHandsNames[] = { "either", "right", "left", "both" };
 static_assert(std::size(kKindNames) == size_t(ShapeKind::Count));
 static_assert(std::size(kHandNames) == size_t(Hand::Count));
@@ -61,11 +61,20 @@ bool handsFromName(const std::string& name, Hands& out) { return fromNames(kHand
 
 HandLook handLook(Hand hand) {
     switch (hand) {
-    case Hand::Pinch: return { 0.25f, true, 1, false, "Thumb and index tips meet on it: a coin, a key, a card, a cup's ear." };
-    case Hand::TwoHands: return { 0.3f, false, 4, true, "Both palms flat on the sides, fingers spread up: a crate, a box, a barrel." };
-    case Hand::ByLeg: return { 0.85f, true, 4, false, "A fist round a leg or a rung, low, to drag or tip it: a chair, a ladder." };
-    case Hand::ByHandle: return { 0.6f, false, 4, false, "Fingers hooked through a handle, the thumb free: a bucket, a bag, a lantern's ring." };
-    default: return { 0.75f, true, 4, false, "The whole hand round a handle, the thumb over the fingers: a torch, a sword, a hammer." };
+    case Hand::Pinch: return { 0.25f, true, 1, false, false, "Thumb and index tips meet on it: a coin, a key, a card, a cup's ear." };
+    case Hand::TwoHands: return { 0.3f, false, 4, true, false, "Both palms flat on the sides, fingers spread up: a crate, a box, a barrel." };
+    case Hand::ByLeg: return { 0.85f, true, 4, false, false, "A fist round a leg or a rung, low, to drag or tip it: a chair, a ladder." };
+    case Hand::ByHandle: return { 0.6f, false, 4, false, false, "Fingers hooked through a handle, the thumb free: a bucket, a bag, a lantern's ring." };
+    case Hand::Trigger: return { 0.75f, true, 4, false, true, "The index finger stays out along the frame, the other three close round the grip: a pistol, a rifle." };
+    default: return { 0.75f, true, 4, false, false, "The whole hand round a handle, the thumb over the fingers: a torch, a sword, a hammer." };
+    }
+}
+
+const char* gripKindName(Hand hand) {
+    switch (hand) {
+    case Hand::Pinch: return "pinch";
+    case Hand::Trigger: return "trigger";
+    default: return "power";
     }
 }
 
@@ -185,7 +194,7 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 s.rotationDegrees = vec3Of(sj, "rot", s.rotationDegrees);
                 s.halfSize = glm::max(vec3Of(sj, "half", s.halfSize), glm::vec3(0.0f));
                 if (const std::string hand = sj.value("hand", std::string()); !hand.empty() && !handFromName(hand, s.hand))
-                    return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle)");
+                    return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle, trigger)");
                 if (const std::string hands = sj.value("hands", std::string()); !hands.empty() && !handsFromName(hands, s.hands))
                     return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hands \"" + hands + "\" (either, right, left, both)");
                 e.shapes.push_back(std::move(s));
@@ -193,6 +202,17 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
         }
         e.forward = vec3Of(ej, "forward", e.forward);
         e.up = vec3Of(ej, "up", e.up);
+        if (const auto blocks = ej.find("grip_blocks"); blocks != ej.end()) {
+            if (!blocks->is_array()) return fail("\"" + it.key() + "\": \"grip_blocks\" is not a list");
+            for (const auto& bj : *blocks) {
+                if (!bj.is_object()) return fail("\"" + it.key() + "\": a grip block is not an object");
+                GripBlock b;
+                b.centre = vec3Of(bj, "pos", b.centre);
+                b.half = vec3Of(bj, "half", b.half);
+                if (b.half.x <= 0.0f || b.half.y <= 0.0f || b.half.z <= 0.0f) return fail("\"" + it.key() + "\": a grip block's \"half\" sizes must be above 0");
+                e.gripBlocks.push_back(b);
+            }
+        }
         entries[it.key()] = std::move(e);
     }
     out = std::move(entries);
@@ -207,6 +227,16 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
         if (!e.tags.empty()) ej["tags"] = e.tags;
         if (e.forward != glm::vec3(0.0f)) ej["forward"] = arrayOf(e.forward);
         if (e.up != glm::vec3(0.0f)) ej["up"] = arrayOf(e.up);
+        if (!e.gripBlocks.empty()) {
+            nlohmann::ordered_json blocks = nlohmann::ordered_json::array();
+            for (const GripBlock& b : e.gripBlocks) {
+                nlohmann::ordered_json bj;
+                bj["pos"] = arrayOf(b.centre);
+                bj["half"] = arrayOf(b.half);
+                blocks.push_back(std::move(bj));
+            }
+            ej["grip_blocks"] = std::move(blocks);
+        }
         if (!e.shapes.empty()) {
             nlohmann::ordered_json shapes = nlohmann::ordered_json::array();
             for (const Shape& s : e.shapes) {

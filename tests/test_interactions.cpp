@@ -204,3 +204,38 @@ TEST(Interactions, ACollidersBoxIsKeptAndPlacedOnTheTorso) {
     table.put("pack:SK_Mannequin", back.at("pack:SK_Mannequin"));
     EXPECT_GT(table.generation(), g);
 }
+
+// The trigger grip and grip blocks (the Inspector's "Held in a hand"): kept in the file, and refused when wrong.
+TEST(Interactions, TriggerGripAndGripBlocksAreKept) {
+    interact::Hand h;
+    ASSERT_TRUE(interact::handFromName("trigger", h));
+    EXPECT_EQ(h, interact::Hand::Trigger);
+    EXPECT_TRUE(interact::handLook(h).indexOut);
+    EXPECT_FALSE(interact::handLook(interact::Hand::Power).indexOut);
+    EXPECT_STREQ(interact::gripKindName(h), "trigger");
+    EXPECT_STREQ(interact::gripKindName(interact::Hand::Pinch), "pinch");
+    EXPECT_STREQ(interact::gripKindName(interact::Hand::TwoHands), "power");
+
+    std::map<std::string, interact::Entry> in;
+    interact::Entry pistol;
+    interact::Shape grip;
+    grip.name = "grip";
+    grip.hand = interact::Hand::Trigger;
+    pistol.shapes.push_back(grip);
+    pistol.gripBlocks.push_back({ { 0.0f, -0.05f, 0.0f }, { 0.015f, 0.05f, 0.02f } });
+    in["pack:Pistol"] = pistol;
+    const std::string text = interact::toJson(in);
+    EXPECT_NE(text.find("grip_blocks"), std::string::npos);
+    std::map<std::string, interact::Entry> back;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(text, back, &why)) << why;
+    ASSERT_EQ(back["pack:Pistol"].gripBlocks.size(), 1u);
+    EXPECT_FLOAT_EQ(back["pack:Pistol"].gripBlocks[0].half.y, 0.05f);
+    EXPECT_EQ(back["pack:Pistol"].shapes[0].hand, interact::Hand::Trigger);
+    // Blocks alone keep an entry.
+    interact::Entry only;
+    only.gripBlocks.push_back({});
+    EXPECT_FALSE(only.empty());
+    EXPECT_FALSE(interact::fromJson(R"({"a": {"grip_blocks": [{"pos": [0,0,0], "half": [0.1, 0, 0.1]}]}})", back, &why));
+    EXPECT_NE(why.find("above 0"), std::string::npos);
+}
