@@ -8,6 +8,7 @@
 #include "kke/Material.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <cstdint>
 #include <optional>
@@ -31,21 +32,26 @@ constexpr uint16_t kSpawnRigidBox = 0x4C06;      // breakable.box without FEMFX 
 constexpr uint16_t kScriptCall = 0x4C04;
 constexpr uint16_t kScriptReply = 0x4C05;
 
-// A body a server script spawns: its look and its shape.
+// A body a script spawns (physics.box, sphere, capsule, wedge, hull): its look and its shape.
 struct BodySpawn {
     // How it's drawn; it collides the same whatever it looks like.
     enum Look : uint8_t { Solid = 0, Glass = 1, Hidden = 2 };
-    bool sphere = false;
+    // Its shape (task G42). A wedge is a Hull with six corners (kke/ScriptBodySpawn.h wedgePoints).
+    enum class Shape : uint8_t { Box = 0, Sphere = 1, Capsule = 2, Hull = 3 };
+    static constexpr size_t kMaxHullPoints = 64;
+    Shape shape = Shape::Box;
     bool isStatic = false;
     glm::vec3 position{0.0f}, velocity{0.0f};
-    glm::vec3 halfExtents{0.25f};
-    float radius = 0.25f;
+    glm::vec3 halfExtents{0.25f};   // Box
+    float radius = 0.25f;           // Sphere, Capsule
+    float halfHeight = 0.25f;       // Capsule: half its straight part, along the body's up
+    std::vector<glm::vec3> points;  // Hull: its corners around the body's centre (4 .. kMaxHullPoints)
     float density = 500.0f, friction = 0.6f, restitution = 0.1f;
     uint32_t material = 0;
     glm::vec3 color{0.8f};
     uint8_t look = Solid;
     float cloudy = 0.0f; // glass: 0 clear .. 1 milky
-    float yaw = 0.0f;    // degrees about up (a turned wall)
+    glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f}; // how it is turned (yaw, pitch and roll, or a quaternion from Lua)
 };
 
 // A box that breaks, from a server script.

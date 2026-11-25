@@ -13,6 +13,7 @@
 // Scripts that aren't sv_ run on every machine already, so what they
 // spawn stays local (replicating it would make doubles).
 
+#include "kke/ScriptBodySpawn.h"
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/Log.h"
@@ -188,26 +189,14 @@ void ScriptModule::onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint
             return;
         }
         if (!rbm) return;
-        RigidWorld::BodyDesc d;
-        d.shape = b->sphere ? RigidWorld::Shape::Sphere : RigidWorld::Shape::Box;
-        d.position = b->position;
-        d.velocity = b->velocity;
-        d.radius = b->radius;
-        d.halfExtents = b->halfExtents;
-        d.density = b->density;
-        d.friction = b->friction;
-        d.restitution = b->restitution;
-        d.material = b->material;
-        d.rotation = glm::angleAxis(glm::radians(b->yaw), glm::vec3(0, 1, 0));
-        if (b->isStatic) d.motion = RigidWorld::Motion::Static;
+        const RigidWorld::BodyDesc d = script_body::toDesc(*b);
         const RigidWorld::BodyId body = rbm->world().add(d);
         if (body == RigidWorld::kNoBody) {
             log::get(name())->error("the host's script body {}: this physics world is full; not built", id);
             return;
         }
-        m_bodies.push_back({ body, kNetSource, b->sphere, b->sphere ? glm::vec3(b->radius) : b->halfExtents, b->color, id, {} });
-        m_bodies.back().look = b->look;
-        m_bodies.back().cloudy = b->cloudy;
+        m_bodies.push_back(drawnBody(body, kNetSource, *b));
+        m_bodies.back().netId = id;
         if (!b->isStatic) net->bindSpawnedBody(id, body);
         return;
     }

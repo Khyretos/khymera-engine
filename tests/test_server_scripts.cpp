@@ -18,6 +18,8 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/gtc/quaternion.hpp>
+
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -204,13 +206,72 @@ TEST(ServerScripts, ATurnedBoxCollidesTurned) {
         const auto b = kke::script_net::decodeBody(m.desc);
         KKE_ASSERT_HAS_VALUE(b);
         if (!b->isStatic) crate = id;
-        turned += b->yaw == 45.0f;
+        const glm::quat want = glm::angleAxis(glm::radians(45.0f), glm::vec3(0, 1, 0));
+        turned += std::abs(glm::dot(b->rotation, want)) > 0.9999f;
     }
     EXPECT_EQ(turned, 1);
     ASSERT_NE(crate, 0);
     NetBodyState s;
     ASSERT_TRUE(g.client->body(crate, g.now, s));
     EXPECT_NEAR(s.position.y, 2.25f, 0.1f) << "it lands on the wall running along (1, 0, -1), not on the floor beside an unturned one";
+}
+
+// G42: physics.capsule, wedge and hull, and a turn from rot (pitch, yaw, roll) or quat. Each reaches the players as the
+// shape it is, and collides as that shape: a box slides down the wedge's slope, a capsule laid on its side rests on
+// its round side, a tetrahedron rests on its flat face.
+TEST(ServerScripts, CapsulesWedgesAndHullsCollideAsTheirShapes) {
+    const std::string dir = tempDir("shapes");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_shapes.lua", R"lua(
+        physics.box{ pos = Vec(0, -0.5, 0), size = Vec(40, 1, 40), static = true, friction = 0 }
+        -- the slope rises toward +z: from y 0 at z -2 to y 2 at z 2
+        physics.wedge{ pos = Vec(0, 1, 0), size = Vec(4, 2, 4), static = true, friction = 0 }
+        physics.box{ pos = Vec(0, 1.5, 0), size = Vec(0.4, 0.4, 0.4), friction = 0 }
+        physics.capsule{ pos = Vec(6, 1, 0), radius = 0.3, height = 2, rot = Vec(0, 0, 90) }
+        physics.hull{ pos = Vec(-6, 1, 0), points = { Vec(0, 0, 0), Vec(1, 0, 0), Vec(0, 0, 1), Vec(0, 1, 0) } }
+        physics.box{ pos = Vec(10, 0.5, 6), size = Vec(1, 1, 1), static = true, quat = { x = 0, y = 0.38268343, z = 0, w = 0.92387953 } }
+        physics.box{ pos = Vec(12, 0.5, 6), size = Vec(1, 1, 1), static = true, rot = Vec(0, 45, 0) }
+        local ok, err = pcall(physics.hull, { points = { Vec(0, 0, 0), Vec(1, 0, 0), Vec(0, 1, 0) } })
+        assert(not ok and tostring(err):find("4 to 64 points"), tostring(err))
+        local ok2, err2 = pcall(physics.hull, { points = { Vec(0, 0, 0), Vec(1, 0, 0), Vec(0, 0, 1), Vec(1, 0, 1) } })
+        assert(not ok2 and tostring(err2):find("flat"), tostring(err2))
+    )lua");
+    Game g(c);
+    g.join("Kees");
+    g.run(4.0);
+    EXPECT_TRUE(g.warnings.empty()) << g.warnings.front();
+    uint16_t slider = 0, capsule = 0, hull = 0;
+    int wedges = 0, turned = 0;
+    const glm::quat yaw45 = glm::angleAxis(glm::radians(45.0f), glm::vec3(0, 1, 0));
+    for (const auto& [id, m] : g.spawns) {
+        const auto b = kke::script_net::decodeBody(m.desc);
+        KKE_ASSERT_HAS_VALUE(b);
+        using Shape = kke::script_net::BodySpawn::Shape;
+        if (b->shape == Shape::Hull && b->isStatic) wedges += b->points.size() == 6;
+        if (b->shape == Shape::Box && !b->isStatic) slider = id;
+        if (b->shape == Shape::Capsule) {
+            capsule = id;
+            EXPECT_NEAR(b->radius, 0.3f, 1e-6f);
+            EXPECT_NEAR(b->halfHeight, 0.7f, 1e-6f) << "height 2 end to end: 0.3 cap, 1.4 straight, 0.3 cap";
+        }
+        if (b->shape == Shape::Hull && !b->isStatic) {
+            hull = id;
+            EXPECT_EQ(b->points.size(), 4u);
+        }
+        if (b->shape == Shape::Box && b->isStatic && b->position.x > 9.0f) turned += std::abs(glm::dot(b->rotation, yaw45)) > 0.9999f;
+    }
+    EXPECT_EQ(wedges, 1);
+    EXPECT_EQ(turned, 2) << "quat and rot = Vec(0, 45, 0) give the same turn as yaw = 45";
+    ASSERT_NE(slider, 0);
+    ASSERT_NE(capsule, 0);
+    ASSERT_NE(hull, 0);
+    NetBodyState s;
+    ASSERT_TRUE(g.client->body(slider, g.now, s));
+    EXPECT_LT(s.position.z, -1.0f) << "it slid down the slope toward -z";
+    ASSERT_TRUE(g.client->body(capsule, g.now, s));
+    EXPECT_NEAR(s.position.y, 0.3f, 0.05f) << "laid on its side, it rests on its radius";
+    ASSERT_TRUE(g.client->body(hull, g.now, s));
+    EXPECT_NEAR(s.position.y, 0.0f, 0.05f) << "the tetrahedron rests on its flat face (the points are around pos)";
 }
 
 // G13: breakable.box on the server; a player's copy breaks along its bonds.

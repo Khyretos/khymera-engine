@@ -8,6 +8,7 @@
 #if KKE_ENABLE_JOLT
 #include "kke/RigidWorld.h"
 #include "kke/ScriptBreakables.h"
+#include "kke/ScriptBodySpawn.h"
 #endif
 
 #include <glm/gtc/quaternion.hpp>
@@ -622,31 +623,14 @@ void ServerScripts::bindPhysics() {
     RigidWorld* w = m_services.world;
     if (!w) return;
     ScriptVM& vm = *m_vm;
-    // physics.box{...} / physics.sphere{...}: the same options as in a game.
-    auto spawn = [this](lua_State* L, bool sphere) {
+    // physics.box, sphere, capsule, wedge and hull: the same options as in a game (kke/ScriptBodySpawn.h).
+    auto spawn = [this](lua_State* L, script_body::Kind kind) {
         const std::string src = m_vm->currentSource();
         const size_t mine = static_cast<size_t>(std::count_if(m_bodies.begin(), m_bodies.end(), [&](const Body& b) { return b.source == src; }));
         if (mine >= maxBodiesPerScript) return luaL_error(L, "physics: this script already has %d bodies (maxBodiesPerScript)", int(maxBodiesPerScript));
-        luaL_checktype(L, 1, LUA_TTABLE);
         script_net::BodySpawn d;
-        d.sphere = sphere;
-        d.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 2, 0));
-        d.velocity = ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f));
-        d.radius = std::max(0.02f, ScriptVM::fieldNumber(L, 1, "radius", 0.25f));
-        d.halfExtents = glm::max(ScriptVM::fieldVec3(L, 1, "size", glm::vec3(0.5f)) * 0.5f, glm::vec3(0.01f));
-        d.density = std::max(1.0f, ScriptVM::fieldNumber(L, 1, "density", 500.0f));
-        d.friction = ScriptVM::fieldNumber(L, 1, "friction", 0.6f);
-        d.restitution = ScriptVM::fieldNumber(L, 1, "bounce", 0.1f);
-        d.material = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "material", 0.0f)));
-        d.isStatic = ScriptVM::fieldBool(L, 1, "static", false);
-        d.color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.8f));
+        script_body::read(L, 1, kind, d);
         const auto group = uint16_t(std::clamp(ScriptVM::fieldNumber(L, 1, "group", 0.0f), 0.0f, 65535.0f));
-        // How the players draw it; it collides the same (docs/SCRIPTING.md "Invisible and glass bodies").
-        d.look = !ScriptVM::fieldBool(L, 1, "visible", true) ? script_net::BodySpawn::Hidden
-                 : ScriptVM::fieldBool(L, 1, "glass", false) ? script_net::BodySpawn::Glass
-                                                             : script_net::BodySpawn::Solid;
-        d.cloudy = std::clamp(ScriptVM::fieldNumber(L, 1, "cloudy", 0.0f), 0.0f, 1.0f);
-        d.yaw = std::clamp(ScriptVM::fieldNumber(L, 1, "yaw", 0.0f), -3600.0f, 3600.0f);
         const uint32_t id = spawnBody(d, group, src, nextKey(src));
         if (!id) return luaL_error(L, "physics: body limit reached");
         lua_pushinteger(L, lua_Integer(id));
@@ -659,8 +643,11 @@ void ServerScripts::bindPhysics() {
         kke::luaError(L, "physics: %d is not a body spawned by a script", int(id));
         return 0;
     };
-    vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, false); });
-    vm.registerFunction("physics", "sphere", [spawn](lua_State* L) { return spawn(L, true); });
+    vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Box); });
+    vm.registerFunction("physics", "sphere", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Sphere); });
+    vm.registerFunction("physics", "capsule", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Capsule); });
+    vm.registerFunction("physics", "wedge", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Wedge); });
+    vm.registerFunction("physics", "hull", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Hull); });
     vm.registerFunction("physics", "remove", [this, w, owned](lua_State* L) {
         const uint32_t id = owned(L, 1);
         effect([this, w, id] {
@@ -673,6 +660,21 @@ void ServerScripts::bindPhysics() {
     });
     vm.registerFunction("physics", "position", [w, owned](lua_State* L) { ScriptVM::pushVec3(L, w->position(owned(L, 1))); return 1; });
     vm.registerFunction("physics", "velocity", [w, owned](lua_State* L) { ScriptVM::pushVec3(L, w->velocity(owned(L, 1))); return 1; });
+    // How a body is turned now: Vec(pitch, yaw, roll) in degrees, and the quaternion {x, y, z, w}.
+    vm.registerFunction("physics", "rotation", [w, owned](lua_State* L) {
+        const glm::quat q = w->rotation(owned(L, 1));
+        ScriptVM::pushVec3(L, script_body::eulerDegrees(q));
+        lua_createtable(L, 0, 4);
+        lua_pushnumber(L, lua_Number(q.x));
+        lua_setfield(L, -2, "x");
+        lua_pushnumber(L, lua_Number(q.y));
+        lua_setfield(L, -2, "y");
+        lua_pushnumber(L, lua_Number(q.z));
+        lua_setfield(L, -2, "z");
+        lua_pushnumber(L, lua_Number(q.w));
+        lua_setfield(L, -2, "w");
+        return 2;
+    });
     vm.registerFunction("physics", "setVelocity", [w, owned](lua_State* L) { w->setVelocity(owned(L, 1), ScriptVM::toVec3(L, 2)); return 0; });
     vm.registerFunction("physics", "impulse", [w, owned](lua_State* L) {
         const uint32_t id = owned(L, 1);
@@ -903,18 +905,7 @@ void ServerScripts::rebuildRestLeft() {
 uint32_t ServerScripts::spawnBody(const script_net::BodySpawn& d, uint16_t group, const std::string& source, const std::string& key) {
     RigidWorld* w = m_services.world;
     if (!w) return 0;
-    RigidWorld::BodyDesc bd;
-    bd.shape = d.sphere ? RigidWorld::Shape::Sphere : RigidWorld::Shape::Box;
-    bd.position = d.position;
-    bd.velocity = d.velocity;
-    bd.radius = d.radius;
-    bd.halfExtents = d.halfExtents;
-    bd.density = d.density;
-    bd.friction = d.friction;
-    bd.restitution = d.restitution;
-    bd.material = d.material;
-    bd.rotation = glm::angleAxis(glm::radians(d.yaw), glm::vec3(0, 1, 0));
-    if (d.isStatic) bd.motion = RigidWorld::Motion::Static;
+    const RigidWorld::BodyDesc bd = script_body::toDesc(d);
     const RigidWorld::BodyId id = w->add(bd);
     if (id == RigidWorld::kNoBody) return 0;
     Body b{ id, source, 0, !d.isStatic, key, script_net::encode(d), group };

@@ -291,7 +291,7 @@ Vectors: `Vec(x, y, z)` with `+ - * /`, `:length()`, `:normalized()`,
 | Table | Functions |
 |---|---|
 | `kke` | `log(...)`, `time()`, `dt()` (and plain `print`) |
-| `physics` | `box{pos, size, density, material, color, velocity, bounce, friction, static, visible, glass, cloudy, group, layers, collidesWith}` (`layers`, `collidesWith`: a layer name, a list of names or a bit mask, game.json `"collisionLayers"`; `layer(name)` → its bit, `layers()` → the names) / `sphere{pos, radius, ...}` → id (`visible = false`: collides but isn't drawn, an invisible wall; `glass = true`: see-through, tinted by `color`, `cloudy` 0 clear to 1 milky; the look reaches every player); `showHidden([on])` → on: draw the invisible ones faintly, on this machine (building a level; also a checkbox in the F1 Scripts panel); `remove(id)`, `position(id)`, `velocity(id)`, `setVelocity(id, v)`, `impulse(id, v [, point])`, `raycast(from, dir [, maxDist])` → `{pos, normal, distance, body, material}` or nil, `count()`; joints ("Joints" below): `joint{type, a, b, pos, posB, axis, min, max, frequency, damping, friction}` → joint or nil + reason, `motor(joint, mode [, target, maxForce])`, `jointValue(joint)`, `removeJoint(joint)` |
+| `physics` | `box{pos, size, density, material, color, velocity, bounce, friction, static, visible, glass, cloudy, group, layers, collidesWith}` (`layers`, `collidesWith`: a layer name, a list of names or a bit mask, game.json `"collisionLayers"`; `layer(name)` → its bit, `layers()` → the names) / `sphere{pos, radius, ...}` / `capsule{pos, radius, height, ...}` (a pill, `height` end to end) / `wedge{pos, size, ...}` (a ramp rising toward +z) / `hull{points = {Vec, ...}, pos, ...}` (4 to 64 corners around `pos`, the shape with no dents around them) → id; turn any of them with `yaw` (degrees about up), `rot = Vec(pitch, yaw, roll)` in degrees or `quat = {x, y, z, w}` ("Turning bodies" below) (`visible = false`: collides but isn't drawn, an invisible wall; `glass = true`: see-through, tinted by `color`, `cloudy` 0 clear to 1 milky; the look reaches every player); `showHidden([on])` → on: draw the invisible ones faintly, on this machine (building a level; also a checkbox in the F1 Scripts panel); `remove(id)`, `position(id)`, `rotation(id)` → `Vec(pitch, yaw, roll)`, `{x, y, z, w}`, `setRotation(id, rot | quat)`, `velocity(id)`, `setVelocity(id, v)`, `impulse(id, v [, point])`, `raycast(from, dir [, maxDist])` → `{pos, normal, distance, body, material}` or nil, `count()`; joints ("Joints" below): `joint{type, a, b, pos, posB, axis, min, max, frequency, damping, friction}` → joint or nil + reason, `motor(joint, mode [, target, maxForce])`, `jointValue(joint)`, `removeJoint(joint)` |
 | `audio` | `impact(pos, material, intensity)` (material id or name), `materials()` → `{Stone = 1, Wood = 2, ...}`; the game's own files ([AUDIO.md](AUDIO.md) "Sounds and music from scripts"): `sound(file)` → id, `play(sound, {pos, volume, pitch, loop, near, range, fade, category})` → voice, `stop(voice [, fade])`, `move`, `volume(voice, v [, seconds])`, `playing`; `music(file or nil [, {fade, volume}])` crossfades; `bus(category [, v [, seconds]])`, `snapshot({music = 0.4, ...} [, seconds])`, `duck(by, target [, {volume, attack, release}])`, `clearDucks()` |
 | `input` | `define(id, label, defaultKey [, padButton])` (pad button names: `"a"`, `"b"`, `"x"`, `"y"`, `"lb"`, `"rb"`, `"lt"`, `"rt"`, `"start"`, `"back"`, `"dpad_up"`...), `pressed(id)`, `held(id)`, `value(id)`; actions show up in the rebinding screen like any other. Button prompts ([INPUT.md](INPUT.md) "Button prompts"): `style([player])` → `"keyboard"`, `"xbox"`, `"playstation"`, `"switch"`, `"steamdeck"`, `"steamcontroller"` or `"touch"`, the device the player uses now; `prompt(action or button [, label, player])` → RML with the button's picture (for `ui.rml`); `promptText("{jump} jump, {sprint} run" [, player])` → RML; `glyph(action or button [, player or style])` → the picture's path (for your own `<img>`), or nil + why. In documents, `<prompt action="jump" label="Jump"/>` redraws by itself. Touch gestures ([INPUT.md](INPUT.md) "Touch screens"): `gesture(name, action)` presses the action for a frame per `tap`, `double_tap`, `long_press`, `swipe_up`/`down`/`left`/`right` or `two_finger_tap`; `gestures()` → this frame's `{kind, x, y}`. |
 | `button` | Buttons in the world, for starting and stopping things in the game instead of with a key (`kke/WorldButtons.h`): `add{pos, label, reach = 2.2, action = "interact", press = fn(id)}` → id (walk within `reach` m of `pos` and the prompt "E label" shows low in the middle of the screen; a press of `action`, E or Y on a controller, runs `press`); `label(id, text)` (say what it does now: "Stop target practice"), `enabled(id [, on])`, `move(id, pos)`, `remove(id)`, `near()` → the button in reach (any script's) or nil, `count()`. In reach is measured from the player's feet when the game says where they are (C++ `ScriptModule::setPlayerFeet`; the showcase does), else from the camera's target. Build what it looks like yourself (a `physics.box` post); always give a running game a way out on the same button. Example: `games/first_lua_game/scripts/targets.lua` |
@@ -528,6 +528,34 @@ local p, normal, material = voxel.ray(w, camera.position(), camera.forward(), 8)
 if p then voxel.dig(w, p, 1.2) end            -- or build / paint / smooth
 voxel.mesher(w, "sharp")                      -- smooth, sharp, nets or blocks
 ```
+
+## Turning bodies
+
+Every `physics.*` body can start turned, and `physics.setRotation` turns
+one later (at once, like a teleport). Give the turn one of three ways; the
+first one present wins:
+
+- `quat = {x = 0, y = 0.383, z = 0, w = 0.924}`: a quaternion (any length
+  above 0; it is made length 1).
+- `rot = Vec(pitch, yaw, roll)` in degrees: yaw about up first, then pitch
+  about the turned sideways axis, then roll about the turned forward axis.
+  `rot = Vec(0, 45, 0)` is the same as `yaw = 45`.
+- `yaw = 45`: degrees about up only (a turned wall).
+
+`physics.rotation(id)` gives the turn back both ways, in the same order:
+
+```lua
+local log = physics.capsule{ pos = Vec(0, 1, 0), radius = 0.2, height = 2, rot = Vec(0, 0, 90) } -- lying along x
+local ramp = physics.wedge{ pos = Vec(4, 0.5, 0), size = Vec(2, 1, 4), static = true, yaw = 180 } -- rises toward -z
+local gem = physics.hull{ pos = Vec(-3, 1, 0), points = { Vec(0, 0, 0), Vec(1, 0, 0), Vec(0, 0, 1), Vec(0, 1, 0) } }
+local rot, quat = physics.rotation(log)
+if math.abs(rot.z) < 45 then print("the log stood up") end
+physics.setRotation(gem, { x = 0, y = 0, z = 0, w = 1 })
+```
+
+A hull needs 4 to 64 points within 100 m of `pos`, not all on one plane;
+points inside the shape are left out. Every shape is sent to the other
+players the same way a box is.
 
 ## Bodies that take hits
 

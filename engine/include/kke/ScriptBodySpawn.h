@@ -1,0 +1,48 @@
+#pragma once
+
+// physics.box, sphere, capsule, wedge and hull from Lua (task G42, docs/api/lua/physics.yaml): one reading of their
+// options for the game (ScriptModule) and the dedicated server (ServerScripts), the RigidWorld body they make, and
+// the triangles a capsule or a hull is drawn with. A turn is `yaw` (degrees about up, as before), `rot`
+// (Vec(pitch, yaw, roll) in degrees) or `quat` ({x, y, z, w}); the last one given in that order wins.
+
+#include "kke/RigidWorld.h"
+#include "kke/net/ScriptSpawns.h"
+
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <vector>
+
+struct lua_State;
+
+namespace kke::script_body {
+
+using Shape = script_net::BodySpawn::Shape;
+
+// The shapes physics.* makes, by the function's name.
+enum class Kind : uint8_t { Box, Sphere, Capsule, Wedge, Hull };
+
+// Reads the options table at `table` for that kind into `out`; a bad value (a hull with too few corners, a
+// quaternion of length 0) raises a Lua error naming the function.
+void read(lua_State* L, int table, Kind kind, script_net::BodySpawn& out);
+
+// The turn the options give: `quat`, else `rot`, else `yaw`, else none.
+glm::quat readRotation(lua_State* L, int table);
+
+// Vec(pitch, yaw, roll) in degrees <-> a quaternion: yaw about up (Y), then pitch about the turned X, then roll
+// about the turned Z (q = yaw * pitch * roll), so rot = Vec(0, y, 0) is the same as yaw = y.
+glm::quat fromEulerDegrees(const glm::vec3& pitchYawRoll);
+glm::vec3 eulerDegrees(const glm::quat& q);
+
+// A wedge's six corners in a box of these half sizes: the floor is the whole box's bottom, and the slope rises
+// toward +z to the full height at the back (the Level panel's wedge, kke/Level.h).
+std::vector<glm::vec3> wedgePoints(const glm::vec3& half);
+
+// The RigidWorld body for this description (shape, size, turn, material, motion).
+RigidWorld::BodyDesc toDesc(const script_net::BodySpawn& b);
+
+// A capsule's surface in body space, along the body's up: 8 rings and 12 segments, as the sphere is drawn.
+void capsuleTriangles(float radius, float halfHeight, std::vector<glm::vec3>& positions, std::vector<glm::vec3>& normals,
+                      std::vector<uint32_t>& indices);
+
+} // namespace kke::script_body

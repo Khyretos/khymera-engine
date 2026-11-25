@@ -40,12 +40,20 @@ template <typename Stream> void serialize(Stream& s, Material& m) {
     s.integer(m.textureId, -1, 62);
 }
 template <typename Stream> void serialize(Stream& s, BodySpawn& b) {
-    s.boolean(b.sphere);
+    uint8_t shape = static_cast<uint8_t>(b.shape);
+    s.integer(shape, 0, 3);
+    b.shape = static_cast<BodySpawn::Shape>(shape);
     s.boolean(b.isStatic);
     rawVec3(s, b.position);
     rawVec3(s, b.velocity);
     rawVec3(s, b.halfExtents);
     rawFloat(s, b.radius);
+    rawFloat(s, b.halfHeight);
+    // Hull corners: the count first, so a reader makes room for no more than the most a script can give.
+    uint32_t corners = static_cast<uint32_t>(b.points.size());
+    s.integer(corners, 0, static_cast<int64_t>(BodySpawn::kMaxHullPoints));
+    if constexpr (Stream::kReading) b.points.resize(corners);
+    for (glm::vec3& p : b.points) rawVec3(s, p);
     rawFloat(s, b.density);
     rawFloat(s, b.friction);
     rawFloat(s, b.restitution);
@@ -53,7 +61,10 @@ template <typename Stream> void serialize(Stream& s, BodySpawn& b) {
     rawVec3(s, b.color);
     s.integer(b.look, 0, 2);
     rawFloat(s, b.cloudy);
-    rawFloat(s, b.yaw);
+    rawFloat(s, b.rotation.x);
+    rawFloat(s, b.rotation.y);
+    rawFloat(s, b.rotation.z);
+    rawFloat(s, b.rotation.w);
 }
 template <typename Stream> void serialize(Stream& s, BreakableBoxSpawn& b) {
     s.integer(b.cells.x, 1, 24);
@@ -123,8 +134,20 @@ std::vector<uint8_t> encode(const RigidBoxSpawn& b) { return pack(b); }
 std::optional<BodySpawn> decodeBody(const std::vector<uint8_t>& data) {
     auto b = unpack<BodySpawn>(data);
     if (!b || !sane(b->position, -kWorld, kWorld) || !sane(b->velocity, -1000.0f, 1000.0f) || !sane(b->halfExtents, 0.005f, 100.0f) ||
-        b->radius < 0.005f || b->radius > 100.0f || b->density <= 0.0f || b->density > 1.0e5f || !(b->cloudy >= 0.0f && b->cloudy <= 1.0f) || std::abs(b->yaw) > 3600.0f)
+        b->radius < 0.005f || b->radius > 100.0f || b->halfHeight < 0.0f || b->halfHeight > 100.0f || b->density <= 0.0f || b->density > 1.0e5f ||
+        !(b->cloudy >= 0.0f && b->cloudy <= 1.0f))
         return std::nullopt;
+    // A turn is a unit quaternion; one far from it was damaged on the way.
+    const float len = glm::length(b->rotation);
+    if (!(len > 0.9f && len < 1.1f)) return std::nullopt;
+    b->rotation = b->rotation / len;
+    if (b->shape == BodySpawn::Shape::Hull) {
+        if (b->points.size() < 4) return std::nullopt;
+        for (const glm::vec3& p : b->points)
+            if (!sane(p, -100.0f, 100.0f)) return std::nullopt;
+    } else if (!b->points.empty()) {
+        return std::nullopt;
+    }
     return b;
 }
 

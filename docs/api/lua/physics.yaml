@@ -1,8 +1,9 @@
 table: physics
 module: ScriptModule
-tip: Rigid bodies a script makes - boxes and balls that fall, bounce and join.
+tip: Rigid bodies a script makes - boxes, balls, capsules, wedges and hulls that fall, bounce and join.
 doc: |
-  Rigid bodies (Jolt Physics, kke/RigidWorld.h) made by scripts: boxes and spheres that fall,
+  Rigid bodies (Jolt Physics, kke/RigidWorld.h) made by scripts: boxes, spheres, capsules, wedges
+  and convex hulls (any shape with no dents, from its corners) that fall,
   collide, bounce and can be held together with joints. Bodies and joints belong to the script
   that made them and go when it reloads; a script can only move, push or remove its own, but it
   can read the position and speed of any body (contacts report level bodies too). Each script
@@ -24,6 +25,8 @@ functions:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 2, 0)", doc: "Where its centre starts"}
     - {name: size, type: Vec, optional: true, default: "Vec(0.5, 0.5, 0.5)", doc: "Width, height, depth in metres"}
     - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees (a turned wall)"}
+    - {name: rot, type: Vec, optional: true, doc: "A full turn: Vec(pitch, yaw, roll) in degrees (yaw about up, then pitch, then roll); wins over yaw"}
+    - {name: quat, type: table, optional: true, doc: "A full turn as a quaternion {x =, y =, z =, w =}; wins over rot and yaw"}
     - {name: velocity, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Starting speed, m/s"}
     - {name: density, type: number, optional: true, default: "500", doc: "kg per cubic metre (at least 1); water is 1000"}
     - {name: friction, type: number, optional: true, default: "0.6", doc: "0 ice to 1 rubber"}
@@ -91,6 +94,108 @@ functions:
   returns: [{name: body, type: BodyId, doc: "For the other physics functions"}]
   errors: ["this script already has 2000 bodies (maxBodiesPerScript)", "body limit reached"]
   example: local ball = physics.sphere{pos = Vec(0, 5, 0), radius = 0.3, bounce = 0.8}
+- name: capsule
+  tip: Makes a capsule (a pill shape) that falls, rolls and stands; returns its id.
+  doc: |
+    A capsule-shaped rigid body: a cylinder with a half ball on each end, standing along up until
+    it is turned (rot, quat or yaw). `height` is end to end, the round caps included; at least a
+    little more than twice the radius. Good for a log, a pillar that topples, a barrel on its side
+    or a stand-in body. Takes the same fields as physics.box, with radius and height in place of size.
+  params:
+  - name: opts
+    type: table
+    doc: "The body"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 2, 0)", doc: "Where its centre starts"}
+    - {name: radius, type: number, optional: true, default: "0.25", doc: "Metres (at least 0.02)"}
+    - {name: height, type: number, optional: true, default: "1", doc: "End to end, caps included, metres"}
+    - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees (a turned wall)"}
+    - {name: rot, type: Vec, optional: true, doc: "A full turn: Vec(pitch, yaw, roll) in degrees (yaw about up, then pitch, then roll); wins over yaw"}
+    - {name: quat, type: table, optional: true, doc: "A full turn as a quaternion {x =, y =, z =, w =}; wins over rot and yaw"}
+    - {name: velocity, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Starting speed, m/s"}
+    - {name: density, type: number, optional: true, default: "500", doc: "kg per cubic metre (at least 1)"}
+    - {name: friction, type: number, optional: true, default: "0.6", doc: "0 ice to 1 rubber"}
+    - {name: bounce, type: number, optional: true, default: "0.1", doc: "0 dead to 1 a superball"}
+    - {name: material, type: integer, optional: true, default: "0", doc: "Sound material, from audio.materials()"}
+    - {name: static, type: boolean, optional: true, default: "false", doc: "Never moves"}
+    - {name: color, type: Color, optional: true, default: "Vec(0.8, 0.8, 0.8)", doc: "Its colour"}
+    - {name: visible, type: boolean, optional: true, default: "true", doc: "false: collides but isn't drawn"}
+    - {name: glass, type: boolean, optional: true, default: "false", doc: "See-through, tinted by color"}
+    - {name: cloudy, type: number, optional: true, default: "0", doc: "Glass only: 0 clear to 1 milky"}
+    - {name: group, type: integer, optional: true, default: "0", doc: "Multiplayer visibility group"}
+  returns: [{name: body, type: BodyId, doc: "For the other physics functions"}]
+  errors: ["this script already has 2000 bodies (maxBodiesPerScript)", "body limit reached"]
+  example: |
+    -- a log lying along x (rolled 90 degrees about z)
+    local log = physics.capsule{pos = Vec(0, 1, 0), radius = 0.2, height = 2, rot = Vec(0, 0, 90), color = Vec(0.45, 0.3, 0.15)}
+- name: wedge
+  tip: Makes a ramp-shaped body (a wedge); returns its id.
+  doc: |
+    A wedge in a box of `size`: its floor is the box's whole bottom, and its slope rises toward +z
+    to the full height at the back, the same wedge the Level panel draws. Turn it with yaw, rot or
+    quat to face the slope another way. A static wedge is a ramp to walk, drive or roll things
+    down. Takes the same fields as physics.box.
+  params:
+  - name: opts
+    type: table
+    doc: "The body"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 2, 0)", doc: "The centre of its box"}
+    - {name: size, type: Vec, optional: true, default: "Vec(0.5, 0.5, 0.5)", doc: "Width, height (at the back), depth of the slope, metres"}
+    - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees (a turned wall)"}
+    - {name: rot, type: Vec, optional: true, doc: "A full turn: Vec(pitch, yaw, roll) in degrees (yaw about up, then pitch, then roll); wins over yaw"}
+    - {name: quat, type: table, optional: true, doc: "A full turn as a quaternion {x =, y =, z =, w =}; wins over rot and yaw"}
+    - {name: velocity, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Starting speed, m/s"}
+    - {name: density, type: number, optional: true, default: "500", doc: "kg per cubic metre (at least 1)"}
+    - {name: friction, type: number, optional: true, default: "0.6", doc: "0 ice to 1 rubber"}
+    - {name: bounce, type: number, optional: true, default: "0.1", doc: "0 dead to 1 a superball"}
+    - {name: material, type: integer, optional: true, default: "0", doc: "Sound material, from audio.materials()"}
+    - {name: static, type: boolean, optional: true, default: "false", doc: "Never moves"}
+    - {name: color, type: Color, optional: true, default: "Vec(0.8, 0.8, 0.8)", doc: "Its colour"}
+    - {name: visible, type: boolean, optional: true, default: "true", doc: "false: collides but isn't drawn"}
+    - {name: glass, type: boolean, optional: true, default: "false", doc: "See-through, tinted by color"}
+    - {name: cloudy, type: number, optional: true, default: "0", doc: "Glass only: 0 clear to 1 milky"}
+    - {name: group, type: integer, optional: true, default: "0", doc: "Multiplayer visibility group"}
+  returns: [{name: body, type: BodyId, doc: "For the other physics functions"}]
+  errors: ["this script already has 2000 bodies (maxBodiesPerScript)", "body limit reached"]
+  example: |
+    -- a ramp 4 m long rising 1 m toward +z, then a ball to roll down it
+    physics.wedge{pos = Vec(0, 0.5, 0), size = Vec(2, 1, 4), static = true}
+    physics.sphere{pos = Vec(0, 1.5, 1.5), radius = 0.2}
+- name: hull
+  tip: Makes a body of any shape with no dents, from its corner points; returns its id.
+  doc: |
+    A convex hull: the tightest shape with no dents around `points` (like wrapping them in
+    cling film), from 4 to 64 corners around `pos`. Corners inside the shape are left out. Points
+    all on one plane make no shape and are an error. Use it for a rock, a gem, a roof piece or a
+    rough stand-in for a model; drawn with flat faces in `color`. Takes the same fields as
+    physics.box, with points in place of size.
+  params:
+  - name: opts
+    type: table
+    doc: "The body"
+    fields:
+    - {name: points, type: "Vec[]", doc: "4 to 64 corners, metres from pos (within 100 m)"}
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 2, 0)", doc: "Where the points are measured from"}
+    - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees (a turned wall)"}
+    - {name: rot, type: Vec, optional: true, doc: "A full turn: Vec(pitch, yaw, roll) in degrees (yaw about up, then pitch, then roll); wins over yaw"}
+    - {name: quat, type: table, optional: true, doc: "A full turn as a quaternion {x =, y =, z =, w =}; wins over rot and yaw"}
+    - {name: velocity, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Starting speed, m/s"}
+    - {name: density, type: number, optional: true, default: "500", doc: "kg per cubic metre (at least 1)"}
+    - {name: friction, type: number, optional: true, default: "0.6", doc: "0 ice to 1 rubber"}
+    - {name: bounce, type: number, optional: true, default: "0.1", doc: "0 dead to 1 a superball"}
+    - {name: material, type: integer, optional: true, default: "0", doc: "Sound material, from audio.materials()"}
+    - {name: static, type: boolean, optional: true, default: "false", doc: "Never moves"}
+    - {name: color, type: Color, optional: true, default: "Vec(0.8, 0.8, 0.8)", doc: "Its colour"}
+    - {name: visible, type: boolean, optional: true, default: "true", doc: "false: collides but isn't drawn"}
+    - {name: glass, type: boolean, optional: true, default: "false", doc: "See-through, tinted by color"}
+    - {name: cloudy, type: number, optional: true, default: "0", doc: "Glass only: 0 clear to 1 milky"}
+    - {name: group, type: integer, optional: true, default: "0", doc: "Multiplayer visibility group"}
+  returns: [{name: body, type: BodyId, doc: "For the other physics functions"}]
+  errors: ["a hull needs 4 to 64 points", "the points are flat (all on one plane); a hull needs volume", "point N is not a Vec within 100 m of pos", "this script already has 2000 bodies (maxBodiesPerScript)", "body limit reached"]
+  example: |
+    -- a tetrahedron resting on its flat face
+    local gem = physics.hull{pos = Vec(0, 1, 0), points = {Vec(0, 0, 0), Vec(1, 0, 0), Vec(0, 0, 1), Vec(0, 1, 0)}, color = Vec(0.3, 0.8, 0.9)}
 - name: remove
   tip: Removes one of this script's bodies, or a list of them (and their joints).
   doc: Takes the body out of the world, on every player's machine; joints on it go too. Given a list, it removes them all in one pass (one search, one call into the physics engine), much faster than one call each for hundreds of bodies.
@@ -109,6 +214,31 @@ functions:
   doc: The linear velocity of any body.
   params: [{name: body, type: BodyId, doc: "Any body"}]
   returns: [{name: v, type: Vec, doc: "Metres per second"}]
+- name: rotation
+  tip: How a body is turned now, in degrees and as a quaternion.
+  doc: |
+    The turn of any body (a script's, or a level body a contact reported), as Vec(pitch, yaw, roll)
+    in degrees (yaw about up, then pitch, then roll: the same order rot uses), and the same turn as
+    a quaternion {x, y, z, w}. Pass either back to physics.setRotation or to a new body's rot / quat.
+  params: [{name: body, type: BodyId, doc: "Any body"}]
+  returns:
+  - {name: rot, type: Vec, doc: "Vec(pitch, yaw, roll), degrees"}
+  - {name: quat, type: table, doc: "{x, y, z, w}"}
+  example: |
+    local rot = physics.rotation(log)
+    if math.abs(rot.x) > 45 or math.abs(rot.z) > 45 then print("it fell over") end
+- name: setRotation
+  tip: Turns one of this script's bodies; it stays where it is.
+  doc: |
+    Sets the body's turn at once (a teleport: no push on what it touches). Give Vec(pitch, yaw,
+    roll) in degrees, or a quaternion {x =, y =, z =, w =}.
+  params:
+  - {name: body, type: BodyId, doc: "A body this script made"}
+  - {name: rot, type: "Vec|table", doc: "Vec(pitch, yaw, roll) in degrees, or {x, y, z, w}"}
+  returns: []
+  errors: ["not a body spawned by a script", "quat needs x, y, z, w with a length above 0"]
+  example: |
+    physics.setRotation(door, Vec(0, 90, 0)) -- swing it open
 - name: setVelocity
   tip: Sets one of this script's bodies moving at this speed.
   doc: Replaces the body's linear velocity (m/s); it keeps spinning as it was.

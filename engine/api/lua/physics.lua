@@ -3,7 +3,8 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Rigid bodies (Jolt Physics, kke/RigidWorld.h) made by scripts: boxes and spheres that fall,
+--- Rigid bodies (Jolt Physics, kke/RigidWorld.h) made by scripts: boxes, spheres, capsules, wedges
+--- and convex hulls (any shape with no dents, from its corners) that fall,
 --- collide, bounce and can be held together with joints. Bodies and joints belong to the script
 --- that made them and go when it reloads; a script can only move, push or remove its own, but it
 --- can read the position and speed of any body (contacts report level bodies too). Each script
@@ -14,9 +15,17 @@ physics = {}
 --- A box-shaped rigid body. Every field is optional. It is drawn in `color` unless `visible`
 --- is false (an invisible wall: it still collides) or `glass` is true (see-through, tinted by
 --- `color`); how it looks reaches every player.
----@param opts {pos?: Vec, size?: Vec, yaw?: number, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
+---@param opts {pos?: Vec, size?: Vec, yaw?: number, rot?: Vec, quat?: table, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
 ---@return BodyId body For the other physics functions
 function physics.box(opts) end
+
+--- A capsule-shaped rigid body: a cylinder with a half ball on each end, standing along up until
+--- it is turned (rot, quat or yaw). `height` is end to end, the round caps included; at least a
+--- little more than twice the radius. Good for a log, a pillar that topples, a barrel on its side
+--- or a stand-in body. Takes the same fields as physics.box, with radius and height in place of size.
+---@param opts {pos?: Vec, radius?: number, height?: number, yaw?: number, rot?: Vec, quat?: table, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
+---@return BodyId body For the other physics functions
+function physics.capsule(opts) end
 
 --- The number of script-made bodies in the world now, every script's.
 ---@return integer n Bodies
@@ -32,6 +41,15 @@ function physics.count() end
 ---@param opts? {top?: number, size?: Vec, width?: number, depth?: number, center?: Vec, viewDistance?: number, gap?: number} Where and how big
 ---@return BodyId body For the other physics functions
 function physics.ground(opts) end
+
+--- A convex hull: the tightest shape with no dents around `points` (like wrapping them in
+--- cling film), from 4 to 64 corners around `pos`. Corners inside the shape are left out. Points
+--- all on one plane make no shape and are an error. Use it for a rock, a gem, a roof piece or a
+--- rough stand-in for a model; drawn with flat faces in `color`. Takes the same fields as
+--- physics.box, with points in place of size.
+---@param opts {points: Vec[], pos?: Vec, yaw?: number, rot?: Vec, quat?: table, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
+---@return BodyId body For the other physics functions
+function physics.hull(opts) end
 
 --- Adds an impulse: the body's speed changes by v divided by its mass. At its centre it only
 --- moves; at another point it also starts to spin.
@@ -92,6 +110,20 @@ function physics.remove(body) end
 ---@param joint Handle From physics.joint
 function physics.removeJoint(joint) end
 
+--- The turn of any body (a script's, or a level body a contact reported), as Vec(pitch, yaw, roll)
+--- in degrees (yaw about up, then pitch, then roll: the same order rot uses), and the same turn as
+--- a quaternion {x, y, z, w}. Pass either back to physics.setRotation or to a new body's rot / quat.
+---@param body BodyId Any body
+---@return Vec rot Vec(pitch, yaw, roll), degrees
+---@return table quat {x, y, z, w}
+function physics.rotation(body) end
+
+--- Sets the body's turn at once (a teleport: no push on what it touches). Give Vec(pitch, yaw,
+--- roll) in degrees, or a quaternion {x =, y =, z =, w =}.
+---@param body BodyId A body this script made
+---@param rot Vec|table Vec(pitch, yaw, roll) in degrees, or {x, y, z, w}
+function physics.setRotation(body, rot) end
+
 --- Replaces the body's linear velocity (m/s); it keeps spinning as it was.
 ---@param body BodyId A body this script made
 ---@param v Vec Metres per second
@@ -112,4 +144,12 @@ function physics.sphere(opts) end
 ---@param body BodyId Any body
 ---@return Vec v Metres per second
 function physics.velocity(body) end
+
+--- A wedge in a box of `size`: its floor is the box's whole bottom, and its slope rises toward +z
+--- to the full height at the back, the same wedge the Level panel draws. Turn it with yaw, rot or
+--- quat to face the slope another way. A static wedge is a ramp to walk, drive or roll things
+--- down. Takes the same fields as physics.box.
+---@param opts {pos?: Vec, size?: Vec, yaw?: number, rot?: Vec, quat?: table, velocity?: Vec, density?: number, friction?: number, bounce?: number, material?: integer, static?: boolean, color?: Color, visible?: boolean, glass?: boolean, cloudy?: number, group?: integer} The body
+---@return BodyId body For the other physics functions
+function physics.wedge(opts) end
 

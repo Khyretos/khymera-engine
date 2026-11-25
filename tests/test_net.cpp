@@ -11,6 +11,8 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/gtc/quaternion.hpp>
+
 #include <chrono>
 #include <cmath>
 #include <map>
@@ -340,7 +342,7 @@ TEST(NetProtocol, SpawnDespawnAndBreakRoundTrip) {
 
 TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     script_net::BodySpawn body;
-    body.sphere = true;
+    body.shape = script_net::BodySpawn::Shape::Sphere;
     body.position = glm::vec3(1.5f, 20.0f, -3.25f);
     body.velocity = glm::vec3(0.0f, 4.0f, 0.0f);
     body.radius = 0.4f;
@@ -349,7 +351,7 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     body.color = glm::vec3(0.2f, 0.4f, 0.9f);
     auto b = script_net::decodeBody(script_net::encode(body));
     KKE_ASSERT_HAS_VALUE(b);
-    EXPECT_TRUE(b->sphere);
+    EXPECT_EQ(b->shape, script_net::BodySpawn::Shape::Sphere);
     EXPECT_FALSE(b->isStatic);
     EXPECT_EQ(b->position, body.position);
     EXPECT_EQ(b->velocity, body.velocity);
@@ -363,10 +365,29 @@ TEST(NetScriptSpawns, DescriptionsRoundTripAndDamagedOnesAreRefused) {
     KKE_ASSERT_HAS_VALUE(b);
     EXPECT_EQ(b->look, script_net::BodySpawn::Glass);
     EXPECT_EQ(b->cloudy, 0.25f);
-    body.yaw = 30.0f; // a turned wall (blockout.boxes)
+    body.rotation = glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 1, 0)); // a turned wall (blockout.boxes)
     b = script_net::decodeBody(script_net::encode(body));
     KKE_ASSERT_HAS_VALUE(b);
-    EXPECT_EQ(b->yaw, 30.0f);
+    EXPECT_NEAR(glm::dot(b->rotation, body.rotation), 1.0f, 1e-6f);
+    body.rotation = glm::quat(0.0f, 0.0f, 0.0f, 0.0f); // no turn at all: damaged
+    EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));
+    body.rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+    // G42: a hull's corners round-trip; fewer than 4, or corners on another shape, are refused.
+    body.shape = script_net::BodySpawn::Shape::Hull;
+    body.points = { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 0, 1 }, { 0, 1, 0 } };
+    b = script_net::decodeBody(script_net::encode(body));
+    KKE_ASSERT_HAS_VALUE(b);
+    EXPECT_EQ(b->points, body.points);
+    body.points.pop_back();
+    EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));
+    body.shape = script_net::BodySpawn::Shape::Capsule;
+    body.halfHeight = 0.7f;
+    EXPECT_FALSE(script_net::decodeBody(script_net::encode(body))) << "corners on a capsule";
+    body.points.clear();
+    b = script_net::decodeBody(script_net::encode(body));
+    KKE_ASSERT_HAS_VALUE(b);
+    EXPECT_EQ(b->halfHeight, 0.7f);
+    body.shape = script_net::BodySpawn::Shape::Sphere;
     body.cloudy = 7.0f; // past 1: damaged
     EXPECT_FALSE(script_net::decodeBody(script_net::encode(body)));
     body.cloudy = 0.0f;

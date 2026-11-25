@@ -25,6 +25,7 @@
 #include "kke/ParticleLibrary.h"
 #include "kke/Timers.h"
 #include "kke/net/ScriptSpawns.h"
+#include "kke/ScriptBodySpawn.h"
 #include "kke/SphereImpostors.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
@@ -116,7 +117,61 @@ void appendSphere(const glm::mat4& m, float r, const glm::vec3& color, std::vect
         }
 }
 
+// A capsule along the body's up (physics.capsule), shaded like the sphere: a darker band shows it rolling.
+void appendCapsule(const glm::mat4& m, float r, float h, const glm::vec3& color, std::vector<Vertex>& v, std::vector<uint32_t>& idx) {
+    std::vector<glm::vec3> pos, nrm;
+    std::vector<uint32_t> tri;
+    script_body::capsuleTriangles(r, h, pos, nrm, tri);
+    const uint32_t base = uint32_t(v.size());
+    const glm::mat3 nm = glm::mat3(m);
+    for (size_t i = 0; i < pos.size(); ++i) {
+        const glm::vec3 c = color * ((i % 13) < 2 ? 0.55f : 1.0f);
+        v.push_back({ glm::vec3(m * glm::vec4(pos[i], 1.0f)), c, glm::normalize(nm * nrm[i]), glm::vec2(0.0f) });
+    }
+    for (uint32_t k : tri) idx.push_back(base + k);
+}
+
+// Flat faces from a triangle list in body space (a hull or a wedge), lit like the box: tops bright, bottoms dark.
+void appendTriangles(const glm::mat4& m, const std::vector<glm::vec3>& tris, const glm::vec3& color, std::vector<Vertex>& v, std::vector<uint32_t>& idx) {
+    const glm::mat3 nm = glm::mat3(m);
+    for (size_t i = 0; i + 2 < tris.size(); i += 3) {
+        const glm::vec3 n = glm::cross(tris[i + 1] - tris[i], tris[i + 2] - tris[i]);
+        const float len = glm::length(n);
+        if (len < 1e-12f) continue;
+        const glm::vec3 local = n / len;
+        const glm::vec3 c = color * (local.y > 0.5f ? 1.0f : local.y < -0.5f ? 0.6f : 0.85f);
+        const glm::vec3 wn = glm::normalize(nm * local);
+        const uint32_t base = uint32_t(v.size());
+        for (int k = 0; k < 3; ++k) v.push_back({ glm::vec3(m * glm::vec4(tris[i + size_t(k)], 1.0f)), c, wn, glm::vec2(0.0f) });
+        idx.insert(idx.end(), { base, base + 1, base + 2 });
+    }
+}
+
+void pushQuat(lua_State* L, const glm::quat& q) {
+    lua_createtable(L, 0, 4);
+    lua_pushnumber(L, lua_Number(q.x));
+    lua_setfield(L, -2, "x");
+    lua_pushnumber(L, lua_Number(q.y));
+    lua_setfield(L, -2, "y");
+    lua_pushnumber(L, lua_Number(q.z));
+    lua_setfield(L, -2, "z");
+    lua_pushnumber(L, lua_Number(q.w));
+    lua_setfield(L, -2, "w");
+}
+
 } // namespace
+
+#if KKE_ENABLE_JOLT
+// What the scene draws for a script body (physics.* here, or the host's on a client): its shape, size and look.
+ScriptModule::Body ScriptModule::drawnBody(uint32_t id, const std::string& source, const script_net::BodySpawn& s) {
+    Body b{ id, source, uint8_t(s.shape), s.shape == script_net::BodySpawn::Shape::Box ? s.halfExtents : glm::vec3(s.radius), s.color };
+    b.look = s.look;
+    b.cloudy = s.cloudy;
+    b.halfHeight = s.halfHeight;
+    if (s.shape == script_net::BodySpawn::Shape::Hull) b.tris = convexHullTriangles(s.points, 1e-4f);
+    return b;
+}
+#endif
 
 ScriptModule::ScriptModule(std::string scriptsDir) : m_dir(std::move(scriptsDir)) { m_watch.watch("Scripts: ai", *m_ai); }
 ScriptModule::~ScriptModule() = default;
@@ -1379,43 +1434,23 @@ void ScriptModule::bindAll() {
         app->setProbeAlbedoSource(this, [this](std::unordered_map<uint32_t, glm::vec3>& out) {
             for (const Body& b : m_bodies) out[b.id] = b.color;
         });
-        auto spawn = [this, rbm](lua_State* L, bool sphere) {
+        // physics.box, sphere, capsule, wedge and hull (task G42, kke/ScriptBodySpawn.h): one reading of the options.
+        auto spawn = [this, rbm](lua_State* L, script_body::Kind kind) {
             const std::string src = m_vm->currentSource();
             size_t mine = 0;
             for (const Body& b : m_bodies) mine += b.source == src;
             if (mine >= maxBodiesPerScript) return luaL_error(L, "physics: this script already has %d bodies (maxBodiesPerScript)", int(maxBodiesPerScript));
-            luaL_checktype(L, 1, LUA_TTABLE);
-            RigidWorld::BodyDesc d;
-            d.shape = sphere ? RigidWorld::Shape::Sphere : RigidWorld::Shape::Box;
-            d.position = ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0, 2, 0));
-            d.velocity = ScriptVM::fieldVec3(L, 1, "velocity", glm::vec3(0.0f));
-            d.radius = std::max(0.02f, ScriptVM::fieldNumber(L, 1, "radius", 0.25f));
-            d.halfExtents = glm::max(ScriptVM::fieldVec3(L, 1, "size", glm::vec3(0.5f)) * 0.5f, glm::vec3(0.01f));
-            d.density = std::max(1.0f, ScriptVM::fieldNumber(L, 1, "density", 500.0f));
-            d.friction = ScriptVM::fieldNumber(L, 1, "friction", 0.6f);
-            d.restitution = ScriptVM::fieldNumber(L, 1, "bounce", 0.1f);
-            d.material = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "material", 0.0f)));
-            if (ScriptVM::fieldBool(L, 1, "static", false)) d.motion = RigidWorld::Motion::Static;
+            script_net::BodySpawn s;
+            script_body::read(L, 1, kind, s);
+            RigidWorld::BodyDesc d = script_body::toDesc(s);
             // Collision layers by name or bit mask (game.json "collisionLayers"; physics.layer("Player") is the mask).
             d.layers = layerMaskField(L, 1, "layers", 1u);
             d.collidesWith = layerMaskField(L, 1, "collidesWith", ~0u);
-            const float yaw = std::clamp(ScriptVM::fieldNumber(L, 1, "yaw", 0.0f), -3600.0f, 3600.0f); // a turned wall
-            d.rotation = glm::angleAxis(glm::radians(yaw), glm::vec3(0, 1, 0));
-            const glm::vec3 color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.8f));
-            // How it looks; it collides the same (docs/SCRIPTING.md "Invisible and glass bodies").
-            const uint8_t look = !ScriptVM::fieldBool(L, 1, "visible", true) ? script_net::BodySpawn::Hidden
-                                 : ScriptVM::fieldBool(L, 1, "glass", false) ? script_net::BodySpawn::Glass
-                                                                             : script_net::BodySpawn::Solid;
-            const float cloudy = std::clamp(ScriptVM::fieldNumber(L, 1, "cloudy", 0.0f), 0.0f, 1.0f);
             const RigidWorld::BodyId id = rbm->world().add(d);
             if (id == RigidWorld::kNoBody) return luaL_error(L, "physics: body limit reached");
-            m_bodies.push_back({id, src, sphere, sphere ? glm::vec3(d.radius) : d.halfExtents, color});
-            m_bodies.back().look = look;
-            m_bodies.back().cloudy = cloudy;
+            m_bodies.push_back(drawnBody(id, src, s));
             // Kept for multiplayer: an sv_ script's body is built on every client (ScriptReplication.cpp).
-            m_bodies.back().netDesc = script_net::encode(script_net::BodySpawn{sphere, d.motion == RigidWorld::Motion::Static, d.position, d.velocity,
-                                                                               d.halfExtents, d.radius, d.density, d.friction, d.restitution,
-                                                                               d.material, color, look, cloudy, yaw});
+            m_bodies.back().netDesc = script_net::encode(s);
             // A group (a court): only players who see that group are sent it (docs/NETWORKING.md "Groups").
             m_bodies.back().group = uint16_t(std::clamp(ScriptVM::fieldNumber(L, 1, "group", 0.0f), 0.0f, 65535.0f));
             replicate(m_bodies.back());
@@ -1429,8 +1464,11 @@ void ScriptModule::bindAll() {
             kke::luaError(L, "physics: %d is not a body spawned by a script", int(id));
             return 0;
         };
-        vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, false); });
-        vm.registerFunction("physics", "sphere", [spawn](lua_State* L) { return spawn(L, true); });
+        vm.registerFunction("physics", "box", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Box); });
+        vm.registerFunction("physics", "sphere", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Sphere); });
+        vm.registerFunction("physics", "capsule", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Capsule); });
+        vm.registerFunction("physics", "wedge", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Wedge); });
+        vm.registerFunction("physics", "hull", [spawn](lua_State* L) { return spawn(L, script_body::Kind::Hull); });
         // physics.ground{top, size | width/depth, center, viewDistance, gap, ...}: a static floor
         // whose top sits a little under `top`, so pieces placed at `top` don't fight it in depth
         // (kke/Ground.h, Kees's rule). The other physics.box fields pass through.
@@ -1462,7 +1500,7 @@ void ScriptModule::bindAll() {
             lua_setfield(L, -2, "static");
             lua_replace(L, 1);
             lua_settop(L, 1);
-            return spawn(L, false);
+            return spawn(L, script_body::Kind::Box);
         });
         // Editing a level: see the invisible walls (on this machine only).
         vm.registerFunction("physics", "showHidden", [this](lua_State* L) {
@@ -1503,6 +1541,26 @@ void ScriptModule::bindAll() {
         // Reading works on any body (contacts report level bodies too); writing only on script bodies.
         vm.registerFunction("physics", "position", [rbm](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().position(uint32_t(luaL_checkinteger(L, 1)))); return 1; });
         vm.registerFunction("physics", "velocity", [rbm](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().velocity(uint32_t(luaL_checkinteger(L, 1)))); return 1; });
+        // How a body is turned now: Vec(pitch, yaw, roll) in degrees, and the same as a quaternion {x, y, z, w}.
+        vm.registerFunction("physics", "rotation", [rbm](lua_State* L) {
+            const glm::quat q = rbm->world().rotation(uint32_t(luaL_checkinteger(L, 1)));
+            ScriptVM::pushVec3(L, script_body::eulerDegrees(q));
+            pushQuat(L, q);
+            return 2;
+        });
+        // Turns one of this script's bodies: Vec(pitch, yaw, roll) in degrees, or a quaternion {x, y, z, w}. It stays where it is.
+        vm.registerFunction("physics", "setRotation", [rbm, owned](lua_State* L) {
+            const uint32_t id = owned(L, 1);
+            luaL_checkany(L, 2);
+            lua_createtable(L, 0, 1);
+            lua_pushvalue(L, 2);
+            const bool quat = lua_istable(L, 2) && (lua_getfield(L, 2, "w"), !lua_isnil(L, -1));
+            if (lua_istable(L, 2)) lua_pop(L, 1);
+            lua_setfield(L, -2, quat ? "quat" : "rot");
+            const glm::quat q = script_body::readRotation(L, lua_gettop(L));
+            rbm->world().setTransform(id, rbm->world().position(id), q);
+            return 0;
+        });
         vm.registerFunction("physics", "setVelocity", [rbm, owned](lua_State* L) { rbm->world().setVelocity(owned(L, 1), ScriptVM::toVec3(L, 2)); return 0; });
         vm.registerFunction("physics", "impulse", [rbm, owned](lua_State* L) {
             const uint32_t id = owned(L, 1);
@@ -1902,8 +1960,12 @@ void ScriptModule::update(const UpdateContext& ctx) {
             std::vector<Vertex>& vv = glass ? gv : v;
             std::vector<uint32_t>& ii = glass ? gidx : idx;
             const size_t first = vv.size();
-            if (b.sphere) appendSphere(t, b.half.x, color, vv, ii);
-            else appendBox(t, b.half, color, vv, ii);
+            switch (script_net::BodySpawn::Shape(b.shape)) {
+            case script_net::BodySpawn::Shape::Sphere: appendSphere(t, b.half.x, color, vv, ii); break;
+            case script_net::BodySpawn::Shape::Capsule: appendCapsule(t, b.half.x, b.halfHeight, color, vv, ii); break;
+            case script_net::BodySpawn::Shape::Hull: appendTriangles(t, b.tris, color, vv, ii); break;
+            case script_net::BodySpawn::Shape::Box: appendBox(t, b.half, color, vv, ii); break;
+            }
             // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
             if (glass)
                 for (size_t i = first; i < vv.size(); ++i)

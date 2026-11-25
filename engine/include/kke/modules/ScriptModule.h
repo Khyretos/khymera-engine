@@ -58,6 +58,7 @@
 
 namespace kke {
 
+namespace script_net { struct BodySpawn; }
 class DynamicMeshRenderer;
 class ScriptClock;
 class ScriptTerrain;
@@ -553,8 +554,10 @@ public:
 private:
     struct ScriptFile { std::string path; std::filesystem::file_time_type mtime; bool ok = false; };
     // netId: its NetModule spawn id when replicated (0 = local only).
-    struct Body { uint32_t id; std::string source; bool sphere; glm::vec3 half; glm::vec3 color; uint16_t netId = 0; std::vector<uint8_t> netDesc{}; uint16_t group = 0;
-                  uint8_t look = 0; float cloudy = 0.0f; }; // look: script_net::BodySpawn::Look
+    // shape: script_net::BodySpawn::Shape (box, sphere, capsule, hull); half: a box's half size, a ball's or capsule's
+    // radius in x; halfHeight: a capsule's straight half; tris: a hull's triangles in body space (every 3 one face).
+    struct Body { uint32_t id; std::string source; uint8_t shape; glm::vec3 half; glm::vec3 color; uint16_t netId = 0; std::vector<uint8_t> netDesc{}; uint16_t group = 0;
+                  uint8_t look = 0; float cloudy = 0.0f; float halfHeight = 0.0f; std::vector<glm::vec3> tris{}; }; // look: script_net::BodySpawn::Look
     // key: the script file and its how-manyth models.spawn ("level.lua#3"): the editor's stable id (kke/EditorEdits.h).
     struct ModelInstance { ModelModule::InstanceId id; std::string source; std::string key; };
     struct Joint { uint32_t id; std::string source; }; // physics.joint (RigidWorld::JointId)
@@ -589,6 +592,10 @@ private:
     void syncNetRole();                    // hosting / joining / leaving changed what's replicated
     bool replicates(const std::string& source) const; // an sv_ script's, while hosting
     void replicate(Body& b);               // host: tell the clients (no-op otherwise)
+#if KKE_ENABLE_JOLT
+    // What the scene draws for a script body: its shape, size and look from the description (ScriptModule.cpp).
+    static Body drawnBody(uint32_t id, const std::string& source, const script_net::BodySpawn& s);
+#endif
     void replicate(Breakable& b);
     void unreplicate(uint16_t netId);      // it's gone (host: everywhere)
     void bindRigidReplication();   // breakable.box on Jolt: sv_ boxes go to every player
