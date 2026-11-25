@@ -20,6 +20,7 @@
 // cell is the kit's module (the plainest wall's width: 5 m in POLYGON_Dungeon), and a measured
 // piece that is not one cell wide is scaled to it, so walls neither overlap nor leave gaps.
 
+#include "kke/MissionSpace.h"
 #include "kke/DungeonRules.h"
 #include "kke/Gen.h"
 #include "kke/Kit.h"
@@ -337,6 +338,8 @@ struct Rooms {
     };
     std::vector<Room> rooms;
     int entrance = 0, boss = 0;
+    // Task 213c: when the mission grammar made the rooms and doors, the space it laid out (room i is rooms[i]).
+    std::shared_ptr<dep::mission::Space> space;
 };
 
 Rooms& roomsOf(Context& ctx) {
@@ -346,7 +349,61 @@ Rooms& roomsOf(Context& ctx) {
 
 int manhattan(glm::ivec2 a, glm::ivec2 b) { return std::abs(a.x - b.x) + std::abs(a.y - b.y); }
 
+// Task 213c: the rooms and doors from the mission grammar (kke/MissionSpace.h) instead of dropped rooms and a tree.
+// Each cell of the mission's space is a patch of the grid as wide as the biggest room plus its rock; a room sits at a
+// random spot inside its patch, so doors between neighbouring patches line up with a short corridor.
+bool placeFromMission(Context& ctx) {
+    const Params& p = ctx.params();
+    Layout& l = ctx.layout();
+    Rooms& rs = roomsOf(ctx);
+    const rules::Wanted tier = rules::wanted(p);
+    dep::mission::Options mo;
+    mo.tier = tier.tier;
+    mo.players = tier.players;
+    mo.seed = static_cast<uint64_t>(p.integer("seed")) + (ctx.attempt() > 0 ? 7919u * static_cast<uint64_t>(ctx.attempt()) : 0u);
+    // Two mission steps to each room the tier (or the "rooms" parameter) asks for: a key, an item or the goal shares a room.
+    mo.target = (tier.rooms > 0 ? tier.rooms : p.integer("rooms")) * 2;
+    const dep::mission::Mission mission = dep::mission::generate(dep::mission::defaultGrammar(), mo);
+    if (!mission.ok) { ctx.fail("the mission grammar made no mission: " + mission.error); return false; }
+    dep::mission::SpaceOptions so;
+    so.seed = mo.seed;
+    so.loops = static_cast<float>(p.real("loops") == 0.25 ? 0.5 : p.real("loops"));
+    auto space = std::make_shared<dep::mission::Space>(dep::mission::mapMission(mission, so));
+    if (!space->ok) { ctx.fail("the mission could not be laid out: " + space->error); return false; }
+    int lo = p.integer("roomMin"), hi = p.integer("roomMax");
+    if (hi < lo) std::swap(lo, hi);
+    const int pitch = hi + 3;
+    int minX = 1 << 30, maxX = -(1 << 30), minY = 1 << 30, maxY = -(1 << 30);
+    for (const auto& r : space->rooms) { minX = std::min(minX, r.x); maxX = std::max(maxX, r.x); minY = std::min(minY, r.y); maxY = std::max(maxY, r.y); }
+    const int w = (maxX - minX + 1) * pitch + 2, h = (maxY - minY + 1) * pitch + 2;
+    l.cell = themeOf(p).cell;
+    l.fill(w, h, '#');
+    Rng rng = ctx.rng();
+    for (const auto& r : space->rooms) {
+        Rooms::Room room;
+        room.size = { rng.range(lo, hi), rng.range(lo, hi) };
+        room.lo = { 1 + (r.x - minX) * pitch + rng.range(0, pitch - 2 - room.size.x), 1 + (r.y - minY) * pitch + rng.range(0, pitch - 2 - room.size.y) };
+        rs.rooms.push_back(room);
+        for (int y = room.lo.y; y < room.lo.y + room.size.y; ++y)
+            for (int x = room.lo.x; x < room.lo.x + room.size.x; ++x) l.set(x, y, '.');
+        Node n;
+        n.kind = "room";
+        n.cell = room.lo;
+        n.size = room.size;
+        l.nodes.push_back(n);
+    }
+    rs.space = space;
+    rs.entrance = 0;
+    rs.boss = space->boss;
+    l.stats["rooms"] = static_cast<double>(rs.rooms.size());
+    l.stats["mission-steps"] = static_cast<double>(mission.graph.size());
+    l.stats["mission-acts"] = mission.levels;
+    l.notes.push_back("mission grammar: " + std::to_string(mission.graph.size()) + " steps in " + std::to_string(mission.levels) + " acts, laid out in " + std::to_string(space->attempts) + " try(s)");
+    return true;
+}
+
 void placeRooms(Context& ctx) {
+    if (ctx.params().text("mission") == "grammar") { placeFromMission(ctx); return; }
     const Params& p = ctx.params();
     Layout& l = ctx.layout();
     // The cell size from the first stage on: the rule book's keys and gates (task 195) are placed
@@ -424,7 +481,8 @@ void linkRooms(Context& ctx) {
         adj[static_cast<size_t>(a)].push_back(b);
         adj[static_cast<size_t>(b)].push_back(a);
     };
-    for (int step = 0; step < n; ++step) {
+    const bool fromMission = rs.space != nullptr;
+    for (int step = 0; step < (fromMission ? 0 : n); ++step) {
         int u = -1;
         for (int i = 0; i < n; ++i)
             if (!in[static_cast<size_t>(i)] && (u < 0 || best[static_cast<size_t>(i)] < best[static_cast<size_t>(u)])) u = i;
@@ -439,13 +497,17 @@ void linkRooms(Context& ctx) {
             }
         }
     }
+    if (fromMission) {
+        // Task 213c: the doors are the mission space's (its loops included); the entrance and the closed boss room are its.
+        for (const dep::mission::Door& d : rs.space->doors) link(d.a, d.b, d.loop);
+    }
     // Loops: each room may also join one of its two nearest rooms it isn't joined to yet.
     double loops = ctx.params().real("loops");
     // Task 210: a tiered dungeon keeps few loops of its own (each loop takes away a narrow room a
     // section can close); its forks add the loops it wants.
     if (rules::wanted(ctx.params()).active && loops == 0.25) loops = 0.08;
     Rng rng = ctx.rng();
-    for (int a = 0; a < n; ++a) {
+    for (int a = 0; a < (fromMission ? 0 : n); ++a) {
         std::vector<std::pair<int, int>> near;
         for (int b = 0; b < n; ++b)
             if (b != a) near.emplace_back(manhattan(rs.rooms[static_cast<size_t>(a)].mid(), rs.rooms[static_cast<size_t>(b)].mid()), b);
@@ -458,7 +520,7 @@ void linkRooms(Context& ctx) {
         }
     }
     // The entrance: the room nearest the bottom edge (the largest y), then the leftmost.
-    for (int i = 1; i < n; ++i) {
+    for (int i = 1; i < (fromMission ? 0 : n); ++i) {
         const glm::ivec2 m = rs.rooms[static_cast<size_t>(i)].mid(), e = rs.rooms[static_cast<size_t>(rs.entrance)].mid();
         if (m.y > e.y || (m.y == e.y && m.x < e.x)) rs.entrance = i;
     }
@@ -478,10 +540,11 @@ void linkRooms(Context& ctx) {
         }
     }
     int maxDepth = 1;
-    rs.boss = rs.entrance;
+    if (!fromMission) rs.boss = rs.entrance;
     for (int i = 0; i < n; ++i) {
         const int d = depth[static_cast<size_t>(i)];
         maxDepth = std::max(maxDepth, d);
+        if (fromMission) continue;
         const int bd = depth[static_cast<size_t>(rs.boss)];
         const auto area = [&](int r) { return rs.rooms[static_cast<size_t>(r)].size.x * rs.rooms[static_cast<size_t>(r)].size.y; };
         if (d > bd || (d == bd && area(i) > area(rs.boss))) rs.boss = i;
@@ -815,6 +878,7 @@ Generator dungeonGenerator() {
         Param::real("loops", 0.25, 0.0, 1.0, "chance a room also joins a near room: 0 a tree, 1 many ways round"),
         Param::integer("torchEvery", 6, 0, 64, "a torch every this many corridor cells (0 none)"),
     };
+    g.params.push_back(Param::choice("mission", { "none", "grammar" }, "none", "grammar: the rooms and doors come from the mission grammar (task 213): acts, keys behind tests, a closed boss room"));
     addThemeParams(g);
     addRuleParams(g);
     rules::addParams(g); // task 210: tier, players, sections, goal, forks, style, floors, ...

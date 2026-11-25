@@ -237,6 +237,7 @@ Wanted wanted(const Params& p) {
     w.sections.erase(std::remove_if(w.sections.begin(), w.sections.end(), [](const std::string& s) { return s == "boss" || s == "treasure"; }), w.sections.end());
     w.sections.push_back(w.goal);
     w.forks = p.integer("forks") >= 0 ? p.integer("forks") : (t ? t->forks : 0);
+    if (hasParam(p, "mission") && p.text("mission") == "grammar") w.forks = 0; // task 213c: the mission grammar shapes the paths
     w.keys = static_cast<int>(std::count(w.sections.begin(), w.sections.end(), "key"));
     w.cracked = t ? t->cracked : -1;
     w.style = p.text("style");

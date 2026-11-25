@@ -18,6 +18,7 @@ Code: `engine/include/kke/DungeonRules.h` and `engine/src/DungeonRules.cpp` (the
     ./kke gen dungeon --tier epic --seeds 100        # 100 seeds: every one passes every layer, or exit 1
     ./kke gen dungeon --tier medium --players 3      # bigger, more foes; co-op chest (never needed)
     ./kke gen dungeon --tier hard --style fortress   # floors up and down, stairs between them
+    ./kke gen dungeon --tier hard --mission grammar  # rooms and doors from the mission grammar (task 213, docs/DEPENDENCY_GRAPHS.md)
     ./kke gen dungeon --tier easy --goal treasure    # ends at a treasure instead of a boss
     ./kke gen dungeon --sections key,lure,torches,boss
     LAYOUT=gen TIER=hard ./kke demo dungeon          # play it (doors, keys, bars, the guard, bombs)

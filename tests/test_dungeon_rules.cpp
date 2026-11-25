@@ -489,3 +489,31 @@ TEST(DungeonRules, LuaDoorsAndHearing) {
     EXPECT_EQ(str("heard"), "1");
     EXPECT_NE(str("alert"), "");
 }
+
+// Task 213c: the mission grammar shapes the dungeon (mission=grammar): its rooms and doors, a closed boss room.
+TEST(DungeonRules, TheMissionGrammarShapesTheRoomsAndDoors) {
+    for (const char* tier : {"easy", "medium", "hard"}) {
+        for (int seed = 1; seed <= 6; ++seed) {
+            const gen::Result r = make({ {"tier", tier}, {"mission", "grammar"}, {"seed", std::to_string(seed)} });
+            ASSERT_TRUE(r.ok) << tier << " seed " << seed << ": " << r.error;
+            const gen::Layout& l = r.layout;
+            EXPECT_GT(stat(l, "mission-steps"), 0) << tier;
+            // The boss room has one door and no loop touches it.
+            int boss = -1;
+            for (size_t i = 0; i < l.nodes.size(); ++i) if (l.nodes[i].kind == "boss") boss = static_cast<int>(i);
+            ASSERT_GE(boss, 0);
+            int doors = 0;
+            for (const gen::Link& k : l.links) {
+                if (k.a == boss || k.b == boss) {
+                    ++doors;
+                    EXPECT_FALSE(k.loop);
+                }
+            }
+            EXPECT_EQ(doors, 1) << tier << " seed " << seed;
+            std::string why;
+            EXPECT_TRUE(allRulesPass(l, &why)) << tier << " seed " << seed << ": " << why;
+        }
+    }
+    // Without the parameter nothing changes.
+    EXPECT_EQ(stat(make({ {"tier", "easy"}, {"seed", "3"} }).layout, "mission-steps"), 0);
+}

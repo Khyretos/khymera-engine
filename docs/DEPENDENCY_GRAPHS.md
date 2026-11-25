@@ -169,8 +169,17 @@ entrance. `Space::ascii()` draws it (`E` entrance, `B` boss, `k` a sealed dead e
   closed, each key room a dead end, each lock's key reachable without crossing that lock. When one fails the next seed is tried.
 
 Measured on this build: 240 of 240 missions (4 tiers, 1 and 3 players, 30 seeds) got a space that passes; on average 1.7
-seeds were needed, at most 26. [theory]: nothing here has been played; the spaces are rooms on a grid, not yet the 195 corridor grid
-(`GenDungeon`), which would take each room as a region. The old hand-made graph (172) is not replaced until that is done.
+seeds were needed, at most 26. [theory]: nothing here has been played.
+
+**In the dungeon generator (task 213c).** `./kke gen dungeon --tier hard --mission grammar` takes the rooms and doors from the
+mission's space instead of dropped rooms and a spanning tree: each cell of the space is a patch of the grid as wide as the
+biggest room, a room stands at a random spot in its patch, and the doors, loops included, become the layout's links. The
+entrance is the space's, the boss room is the closed one (one door, no loop), forks are off (the mission shapes the
+paths), and the later stages (keys and locked doors at narrow places by the 195 rule book, the sections, the dep check
+and this book's rules) run as before, so a layout is still thrown away when any of them fails. The mission asks for two
+steps to each room of the tier. Tested on easy, medium and hard, six seeds each: every layout passed the full check. [theory]: the mission's own
+locks and keys do not yet become the layout's locks and keys (the 195 rule book places its own), and the sections still come
+from the tier, so 172's hand-made graph is replaced as the shape of the dungeon only.
 
 ## Rooms that choose (task 216)
 
