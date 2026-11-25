@@ -49,6 +49,8 @@ def schema(args):
             p["items"] = {"type": "string"}
         elif kw.get("type") is int:
             p["type"] = "integer"
+        elif kw.get("type") is float:
+            p["type"] = "number"
         else:
             p["type"] = "string"
         if "choices" in kw:

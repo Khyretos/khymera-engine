@@ -30,6 +30,8 @@
 
 namespace kke {
 
+class EditorModule;
+
 namespace live {
 class LiveServer;
 }
@@ -48,6 +50,8 @@ public:
     // One request line in, the reply line out, or "" when the reply comes on a later frame
     // (lua, shot): what the socket does, for tests that have no socket.
     std::string handle(uint64_t client, const std::string& line);
+    // open_at, highlight, clear_highlights, pulse, suggest, suggestions, accept, reject (kke/AiTools.h)
+    std::string aiTool(const std::string& what, const std::string& arg, const std::string& argsJson, EditorModule* editor);
 
 private:
     struct Pending {

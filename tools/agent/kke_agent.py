@@ -1029,6 +1029,63 @@ def op_point(a):
         raise Fail(str(e))
 
 
+def _live_ai(what, a, arg=None, args=None):
+    sys.path.insert(0, str(pathlib.Path(__file__).parent))
+    import kke_live  # noqa: E402
+    try:
+        r = kke_live.request(what, arg, port=a.port, args=args)
+    except kke_live.Fail as e:
+        raise Fail(str(e))
+    if r.get("ok") is False and r.get("error"):
+        raise Fail(r["error"])
+    return r
+
+
+def op_goto(a):
+    """Open a file in the editor's Code tab and put the view on a line (the person sees it). FILE is relative to the project or absolute."""
+    return _live_ai("open_at", a, arg=f"{a.file}:{a.line}" + (f":{a.col}" if a.col else ""))
+
+
+def op_highlight(a):
+    """Highlight a range of lines in the editor's Code tab, with an optional note beside it. It stays until `highlight --clear` unless --seconds is given."""
+    if a.clear:
+        return _live_ai("clear_highlights", a, arg=a.file or "")
+    if not a.file or not a.line:
+        raise Fail("give FILE and --line (and --end-line for a range)")
+    args = {"path": a.file, "line": a.line, "end_line": a.end_line or a.line, "note": a.note or "", "seconds": a.seconds or 0}
+    if a.col:
+        args["col"] = a.col
+    if a.end_col:
+        args["end_col"] = a.end_col
+    return _live_ai("highlight", a, args=args)
+
+
+def op_pulse(a):
+    """Make one control in the open editor flash for 1-3 seconds so the person sees where to look; they can still click it. CONTROL is its name or the id `live ui_items` gives."""
+    return _live_ai("pulse", a, arg=f"{a.control}|{a.seconds or 2}|{a.note or ''}")
+
+
+def op_suggest(a):
+    """Propose an edit to a file as a diff the person accepts or rejects in the editor: lines LINE..END_LINE become TEXT (END_LINE = LINE-1 inserts before LINE). Nothing changes until `accept ID`."""
+    return _live_ai("suggest", a, args={"path": a.file, "line": a.line, "end_line": a.end_line if a.end_line is not None else a.line,
+                                        "text": a.text.replace("\\n", "\n"), "title": a.title or ""})
+
+
+def op_suggestions(a):
+    """List the edits proposed with `suggest` (pending ones, or all with --all) and their diffs."""
+    return _live_ai("suggestions", a, arg="all" if a.all else "")
+
+
+def op_accept(a):
+    """Apply a suggested edit (the same as the person's Accept click). An open file is changed but left unsaved; a closed one is written."""
+    return _live_ai("accept", a, arg=str(a.id))
+
+
+def op_reject(a):
+    """Drop a suggested edit without changing the file."""
+    return _live_ai("reject", a, arg=str(a.id))
+
+
 # ---------------------------------------------------------------- the list every way in uses
 
 def arg(*names, **kw):
@@ -1124,6 +1181,21 @@ OPS = {
     "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "point", "controls", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
                        arg("arg", nargs="?", help="lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); point: a control's name|what to do there; shot: the PNG path; open: a project name; log: how many lines"),
                        arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "goto": (op_goto, [arg("file", help="the file, relative to the project or absolute"), arg("line", type=int, help="1-based line"),
+                       arg("--col", type=int, help="1-based column"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "highlight": (op_highlight, [arg("file", nargs="?", help="the file"), arg("--line", type=int, help="first line"), arg("--end-line", type=int, help="last line (default: the first)"),
+                                 arg("--col", type=int, help="start column"), arg("--end-col", type=int, help="end column (default: end of the last line)"),
+                                 arg("--note", help="a short remark shown beside it"), arg("--seconds", type=float, help="fade after this long (default: stays)"),
+                                 arg("--clear", action="store_true", help="remove the highlights (of FILE, or all)"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "pulse": (op_pulse, [arg("control", help="the control's name as the editor shows it, or its ui_items id"),
+                         arg("--seconds", type=float, help="1 to 3 (default 2)"), arg("--note", help="a short line shown next to it"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "suggest": (op_suggest, [arg("file", help="the file"), arg("line", type=int, help="first line to replace"),
+                             arg("text", help="the new lines (\\n for a newline); empty deletes the lines"),
+                             arg("--end-line", type=int, help="last line to replace (default: LINE; LINE-1 inserts before LINE)"),
+                             arg("--title", help="what the edit does, shown on the diff"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "suggestions": (op_suggestions, [arg("--all", action="store_true", help="include accepted and rejected ones"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "accept": (op_accept, [arg("id", type=int, help="the suggestion's id from `suggest`"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "reject": (op_reject, [arg("id", type=int, help="the suggestion's id"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "point": (op_point, [arg("control", help="the button, field or menu's name as the editor shows it, e.g. Play, Save, Filter nodes"),
                          arg("--note", help="a short line on what to do there, shown next to it"),
                          arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),

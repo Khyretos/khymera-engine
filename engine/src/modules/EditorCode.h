@@ -22,6 +22,10 @@ std::vector<Diagnostic> codeProblems(const CodeState& c);
 int codeCheckFolder(CodeState& c, const std::string& gameFolder);
 // After EditorModule::openCode(path): put the cursor (and the view) on that line and column.
 void codeGoTo(CodeState& c, const std::string& path, int line, int col);
+// The text an open Code file holds now (unsaved edits included); false when the file is not open.
+bool codeFileText(const CodeState& c, const std::string& path, std::string* text);
+// Replaces the text of an open Code file (left unsaved, so the person can undo or save); false when it is not open.
+bool codeSetFileText(CodeState& c, const std::string& path, const std::string& text);
 // The name under the typing cursor, dots included ("play.spawn"): what F1 looks up. "" when on nothing.
 std::string codeWordAtCursor(const CodeState& c);
 // One line for the status: which language servers run ("clangd running, lua-language-server not installed").

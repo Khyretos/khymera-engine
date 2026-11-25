@@ -8,6 +8,7 @@ add_executable(kke_tests
     test_code_syntax.cpp
     test_engine_helpers.cpp
     test_transport_registry.cpp
+    test_ai_tools.cpp
     test_code_check.cpp
     test_game_manifest.cpp
     test_tet_mesh_asset.cpp

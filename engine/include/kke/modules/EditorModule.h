@@ -161,6 +161,12 @@ public:
     // Switches to a view. `tool` (an editor_windows id such as "###Wfc", "" for the view's own page) picks what
     // the middle of a Graph or Procedural view shows.
     void openView(Workspace v, const char* tool = nullptr);
+    // The AI tools (task 236, kke/AiTools.h, live link open_at / highlight / suggest / accept): the lists they fill are
+    // what a panel draws; these three are how they reach the Code tab. showCodeAt opens the file and puts the view on
+    // line:col; codeText reads an open file's text (unsaved edits included); setCodeText replaces it (left unsaved).
+    bool showCodeAt(const std::string& path, int line, int col, std::string* error = nullptr);
+    bool codeText(const std::string& path, std::string* text) const;
+    bool setCodeText(const std::string& path, const std::string& text);
     // Import a file into the game's assets/ (task 66): it joins the Import window's list (EditorImportUi.cpp). Any thread.
     void queueImport(const std::string& path);
     // The shell's commands (palette, menus, shortcuts, editor.command in Lua).
