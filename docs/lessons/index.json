@@ -7886,7 +7886,7 @@
    "what": "Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one.",
    "why": "Kees: a tool wheel, held on a pad shoulder or a key, is how games let you pick from many tools without leaving the action.",
    "how": "kke::ToolWheel (on kke::RadialMenu) points with the mouse's move or the right stick. LB held 0.3 s opens it and LB's scene-before became a tap (Trigger::Tap vs Trigger::Hold on one button do not clash). While open the 'game' context is off, so the camera stands still, and a 'wheel' context with the pointing actions is on.",
-   "purpose": "Every demo with a tool list gets the wheel for free: hold LB or V, point, let go.",
+   "purpose": "Every demo with a tool list gets the wheel for free: hold LB or G, point, let go.",
    "path": "feel/hold-for-a-tool-wheel.md",
    "words": 51
   },
