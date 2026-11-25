@@ -918,7 +918,10 @@ bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) 
     const bool pressed = ImGui::Selectable("##row", selected, 0, ImVec2(0.0f, ImGui::GetFontSize()));
     ImGui::PopID();
     // A little in from the row's edge: a list without window padding cut the icon's left side off (Kees, the Systems list).
-    overlay(ic, label, std::round(ImGui::GetFontSize() * 0.2f), ImGui::GetColorU32(ImGuiCol_Text));
+    // A selectable's row reaches half an item spacing past where it was placed, so in a list with no padding its left
+    // part is outside what is drawn (Kees 2026-11-25, Docs > Functions): the icon starts in from what shows, not the row.
+    const float shown = std::max(ImGui::GetItemRectMin().x, ImGui::GetWindowDrawList()->GetClipRectMin().x);
+    overlay(ic, label, shown - ImGui::GetItemRectMin().x + std::round(ImGui::GetFontSize() * 0.2f), ImGui::GetColorU32(ImGuiCol_Text));
     ImGui::PopFont();
     g_tipLabel = label;
     tip(tooltip);
