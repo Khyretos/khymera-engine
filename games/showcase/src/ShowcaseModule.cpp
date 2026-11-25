@@ -1729,7 +1729,7 @@ void ShowcaseModule::renderShadow(const kke::ShadowRenderContext& ctx) {
 }
 
 void ShowcaseModule::renderUi() {
-    if (m_menuOpen || m_invOpen || m_mapOpen) return; // the pause menu, the bag or the map has the screen
+    if (m_menuOpen || m_invOpen || m_mapOpen || m_demoHold) return; // (the hold demo: nothing over the pictures) the pause menu, the bag or the map has the screen
     using P = kke::ui::Panel;
     const float s = P::fontSize() / 13.0f;
     // On a narrow screen (a phone, a small window) the score bar reaches

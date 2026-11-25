@@ -445,7 +445,7 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
         std::string list;
         for (const kke::InventoryItem& it : m_inv.items()) list += fmt::format("{}{} x{} at {},{}{}", list.empty() ? "" : ", ", it.id, it.count, it.x, it.y, it.rotated ? " turned" : "");
         log->info("items demo: bag {:.1f} kg: {}", m_inv.weight(m_items), list);
-        openInventory(true);
+        if (!m_demoHold) openInventory(true);
     }
     if (m_demoHold) {
         // One held item at a time, a close picture of each (KKE_DEMO_ITEMS=hold, KKE_DEMO_HOLD_DIR for the PNG files).
@@ -453,6 +453,7 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
             { "axe", kke::EquipSlot::RightHand }, { "rifle", kke::EquipSlot::RightHand }, { "pistol", kke::EquipSlot::RightHand },
             { "grenade", kke::EquipSlot::RightHand }, { "lantern", kke::EquipSlot::LeftHand }
         };
+        if (at(5.5f)) m_inv.add(m_items, "grenade", 1);
         constexpr float kStart = 6.0f, kEach = 4.0f;
         for (size_t k = 0; k < std::size(kHeld); ++k) {
             const float t0 = kStart + kEach * static_cast<float>(k);
@@ -465,9 +466,12 @@ void ShowcaseModule::updateItemsDemo(float dt, glm::vec3& move) {
                 log->info("items demo: hold {} in {}: {}", kHeld[k].first, kke::equipSlotName(kHeld[k].second), ok ? "yes" : "no");
                 syncEquipment();
                 openInventory(false);
-                m_rig.settings.armLength = 1.7f;
-                m_rig.pitch = -8.0f;
+                { const char* hz = std::getenv("KKE_DEMO_HOLD_ZOOM"); m_rig.settings.armLength = hz && *hz ? std::strtof(hz, nullptr) : 1.7f; }
+                m_showPanels = false; for (kke::Module* p : m_panels) p->setUiVisible(false);
+                const char* hp = std::getenv("KKE_DEMO_HOLD_PITCH");
+                m_rig.pitch = hp && *hp ? std::strtof(hp, nullptr) : 12.0f;
                 m_rig.yaw = m_demoHoldYaw;
+                m_shoulder = 0.0f;
             }
             if (at(t0 + 2.5f)) {
                 const char* dir = std::getenv("KKE_DEMO_HOLD_DIR");

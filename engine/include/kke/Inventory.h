@@ -46,6 +46,7 @@ bool holdAxisFromName(const std::string& name, glm::vec3& out);
 // The unit axis's name ("+X"), or "" when the vector is not along one.
 std::string holdAxisName(const glm::vec3& v);
 
+// One item kind: what the bag shows (name, size, weight, stack), the slots it may go in, and how a hand holds it.
 struct ItemDef {
     std::string id;           // "rifle", "axe", "flower_red"
     std::string name;         // "Hunting rifle"
