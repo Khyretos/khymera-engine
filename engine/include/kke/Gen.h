@@ -86,17 +86,23 @@ struct Param {
 // Resolved parameter values: every schema entry present, checked against its range.
 class Params {
 public:
+    // An Int setting's value; throws std::out_of_range for a name the schema doesn't have (as do the others).
     int integer(const std::string& name) const;
+    // A Float setting's value.
     double real(const std::string& name) const;
+    // A Bool setting's value.
     bool flag(const std::string& name) const;
     const std::string& text(const std::string& name) const; // Text and Choice
+    // The `seed` setting.
     uint64_t seed() const { return static_cast<uint64_t>(integer("seed")); }
 
     // As written on a command line, in schema order ("seed" first).
     const std::vector<std::pair<std::string, std::string>>& written() const { return m_written; }
 
 private:
+    // resolve() fills the values.
     friend bool resolve(const struct Generator&, const std::map<std::string, std::string>&, Params&, std::string&);
+    // One setting's value: the number (Int, Float, Bool) or the text (Text, Choice).
     struct Value {
         double number = 0.0;
         std::string text;
@@ -171,6 +177,7 @@ struct StageTime {
 struct Layout {
     std::string generator;
     int version = 1;
+    // The seed it was made with.
     uint64_t seed = 0;
     std::vector<std::pair<std::string, std::string>> params; // as written (Params::written)
 
@@ -206,13 +213,17 @@ struct Layout {
     std::vector<StageTime> timings;
 
     char at(int x, int y) const; // '#' off the grid
+    // Makes a w x h grid of glyph `c` (negative sizes count as 0).
     void fill(int w, int h, char c);
+    // Sets one cell's glyph; ignored off the grid.
     void set(int x, int y, char c);
     // A cell's middle in metres: the grid centred on the origin, rows along +z.
     glm::vec3 cellPos(int x, int y, float yUp = 0.0f) const;
+    // How many markers of a kind there are.
     size_t count(const std::string& markerKind) const;
     // The node whose rectangle holds the cell (-1: none), and what made the cell ("" when unknown).
     int nodeAt(int x, int y) const;
+    // What made the cell (cellSource), "" when unknown or off the grid.
     std::string sourceAt(int x, int y) const;
 };
 
@@ -220,6 +231,7 @@ struct Layout {
 std::string toJson(const Layout& layout, bool withTimings = false);
 // hash64 of toJson without timings: the same parameters give the same number.
 uint64_t fingerprint(const Layout& layout);
+// fingerprint() as 16 hex digits.
 std::string fingerprintHex(const Layout& layout);
 // A level file: placements as objects, colliders as invisible boxes are left to the game,
 // markers named in the description, the spawn, a ground under the grid (kke/Ground.h's rule:
@@ -237,22 +249,29 @@ public:
     // The seed this try runs on: the given seed on the first try, a seed made from it and the try
     // after a reject() (so `--seed 42` is still the command that makes this layout again).
     uint64_t seed() const;
+    // Which try this is (0 the first; see reject()).
     int attempt() const { return m_attempt; }
+    // The layout being built.
     Layout& layout() { return m_layout; }
     // The seed tree: a generator for this stage (and, with salt, this cell or room). The same
     // seed, stage and salt always give the same numbers, whatever ran before.
     Rng rng(const std::string& stage, uint64_t salt = 0) const;
     // The stage running now (for rng() without a name).
     const std::string& stage() const { return m_stage; }
+    // rng() for the stage running now.
     Rng rng(uint64_t salt = 0) const { return rng(m_stage, salt); }
+    // Adds a line to the layout's notes.
     void note(std::string text) { m_layout.notes.push_back(std::move(text)); }
     // A stage that can't go on: the run stops and reports it.
     void fail(std::string why) { m_failure = std::move(why); }
+    // Whether a stage called fail().
     bool failed() const { return !m_failure.empty(); }
     // The result breaks its rule book (task 195): the run starts over from the first stage with
     // the next try's seed, up to the generator's `attempts` parameter (1 without one).
     void reject(std::string why) { m_rejected = std::move(why); }
+    // Whether a stage called reject().
     bool rejected() const { return !m_rejected.empty(); }
+    // Why the run failed ("" when it didn't).
     const std::string& failure() const { return m_failure; }
 
     // Scratch data stages hand each other (one generator's own type).
@@ -302,6 +321,7 @@ struct RunOptions {
 struct Result {
     bool ok = false;
     std::string error; // why not
+    // What the stages made.
     Layout layout;
     double ms = 0.0;   // every stage
 };
@@ -350,11 +370,13 @@ private:
 
 // The process's registry, with the engine's own generators already in it.
 Registry& registry();
+// Adds the engine's own generators ("dungeon" and "wfc") to a registry.
 void registerBuiltins(Registry& registry);
 
 // The engine's own (GenDungeon.cpp): "dungeon" rooms and corridors with a graph, "wfc" the
 // Wave Function Collapse corridors of task 162 as a level.
 Generator dungeonGenerator();
+// The "wfc" generator (see dungeonGenerator above).
 Generator wfcDungeonGenerator();
 
 } // namespace kke::gen

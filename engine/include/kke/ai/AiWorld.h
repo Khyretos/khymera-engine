@@ -170,6 +170,7 @@ nlohmann::json speciesToJson(const Species& s);
 // A player's (or a script's) instruction. Wins over everything the agent
 // wants on its own while it stands.
 struct Order {
+    // What the order asks.
     enum class Kind : uint8_t {
         None,
         MoveTo,   // go to `position`, then hold there
@@ -179,6 +180,7 @@ struct Order {
         Flee,     // run from `target` (or `position`)
         Interact, // go to `target`; fires Arrived and ends (fetch, pet, open)
     };
+    // The order's kind (None: no order).
     Kind kind = Kind::None;
     AgentId target = 0;
     glm::vec3 position{0.0f};
@@ -276,6 +278,7 @@ struct AiEvent {
         Landed,        // who reached the far end of the link (at `position`)
         Called,        // who called (howled, roared) at position: `action` is why ("lonely", "dusk", "angry", "answer")
     };
+    // What happened (see Kind).
     Kind kind = Kind::Spotted;
     AgentId who = 0;
     AgentId other = 0;
@@ -432,26 +435,43 @@ public:
     float random01();
 
 private:
+    // A species' index in m_species by id; -1 when unknown.
     int speciesIndex(const std::string& id) const;
     size_t indexOf(AgentId id) const; // SIZE_MAX when missing
+    // Puts every agent into the spatial grid at its position now.
     void rebuildGrid();
+    // Sight, hearing, smell and touch: updates the agent's awareness of others (asleep it sees nothing and hears less).
     void perceive(Agent& a, float dt);
+    // Scores the species' actions (plus what it was taught) and picks the one to do.
     void think(Agent& a);
+    // Runs the chosen action's behaviour: the steering, the speed, the anim and the look.
     void act(Agent& a, float dt);
+    // Moves the agent by the steering at most speedLimit, round obstacles and neighbours, and turns it.
     void move(Agent& a, const glm::vec3& steering, float speedLimit, float dt);
+    // Steering along a navmesh path to `goal` (found again when the goal, the timer or the navmesh changes); straight there without a navmesh.
     glm::vec3 followPath(Agent& a, const glm::vec3& goal, float arriveRadius, float speed, float dt);
+    // Starts crossing the link at path corner `corner` (a jump, a ladder, a drop).
     void startCrossing(Agent& a, size_t corner, NavMeshSettings::LinkKind kind);
+    // Moves the agent along the link it is crossing, then lands it.
     void cross(Agent& a, float dt);
+    // A place to run to away from `threat` (straight away first, then fanning out); false when none is found.
     bool pickFleeGoal(Agent& a, const glm::vec3& threat, glm::vec3& out);
+    // The highest-scoring awareness of that attitude within range (its score in `score`); null when none.
     const Awareness* strongest(const Agent& a, Attitude kind, float* score = nullptr) const;
+    // The nearest place of those kinds within maxDistance (on a tie, the one added first); null when none.
     const Place* nearestPlace(const Agent& a, const std::vector<std::string>& kinds, float maxDistance) const;
     const std::vector<size_t>* placesOf(const std::string& kind) const; // indices into m_places, nullptr: none
     Attitude attitudeOf(const Agent& a, const Awareness& m) const;      // cached on the memory until the next perception
+    // Clears the attitudes cached on every agent's memory.
     void forgetAttitudes();
+    // An input by name: the agent's own inputs, then its needs, then the built-in ones.
     float computeInput(const Agent& a, const std::string& name) const;
     LearnedPolicy& policyFor(int species); // made (and fitted to its actions) on first use
+    // The policy's features (inputs) for the agent now.
     std::vector<float> learnedFeatures(const Agent& a, const LearnedPolicy& p) const;
+    // Queues an event for takeEvents().
     void emit(AiEvent e) { m_events.push_back(std::move(e)); }
+    // The enabled agents within `radius` of `a` (only its species when asked), for flocking and keeping clear.
     void neighbours(const Agent& a, float radius, bool sameSpeciesOnly, std::vector<Neighbour>& out) const;
 
     uint64_t m_rng;
@@ -472,6 +492,7 @@ private:
     std::vector<Place> m_places;
     uint32_t m_nextPlace = 1;
     std::vector<CircleObstacle> m_obstacles;
+    // A noise and when it was made, heard at the next perception tick.
     struct TimedNoise {
         Noise noise;
         double time = 0.0;
