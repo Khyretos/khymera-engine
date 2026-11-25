@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KK Engine Showcase</title>
+<style>
+:root{
+  --bg:#f6f5f2;--surface:#ffffff;--surface2:#efede8;--text:#1d1c1a;--muted:#4f4c47;--line:#dedad2;
+  --accent:#2f6fdb;--done:#2e8b57;--kees:#c77700;--running:#2f6fdb;--checking:#7a5bc7;--todo:#8a867e;
+  --good:#2e8b57;--bad:#c2403a;--shadow:0 1px 2px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141414;--surface:#1d1d1c;--surface2:#262624;--text:#ecebe7;--muted:#cdc9c1;--line:#33322f;
+  --accent:#6a9cf0;--done:#4fbf82;--kees:#f0a63a;--running:#6a9cf0;--checking:#a68ae6;--todo:#8f8b83;
+  --good:#4fbf82;--bad:#ec6d66;--shadow:none;}}
+:root[data-theme="dark"]{
+  --bg:#141414;--surface:#1d1d1c;--surface2:#262624;--text:#ecebe7;--muted:#cdc9c1;--line:#33322f;
+  --accent:#6a9cf0;--done:#4fbf82;--kees:#f0a63a;--running:#6a9cf0;--checking:#a68ae6;--todo:#8f8b83;
+  --good:#4fbf82;--bad:#ec6d66;--shadow:none;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr)}
+#nav{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--surface);font-size:13px;padding:0 0 40px}
+.navh{position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 10px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.navh b{flex:1 1 auto;font-size:13px}
+.navh .chip{font-size:12px;padding:3px 9px}
+a.chip{text-decoration:none;display:inline-block}
+.ng{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:12px 10px 4px;font-weight:700}
+.nl{display:flex;gap:6px;align-items:baseline;padding:3px 10px 3px 8px;color:var(--text);text-decoration:none;border-left:3px solid transparent;white-space:nowrap;overflow:hidden}
+.nl:hover{background:var(--surface2)}
+.nl.cur{background:var(--surface2);border-left-color:var(--accent);font-weight:600}
+.nl .tid{flex:0 0 auto;min-width:34px}.nl .tt{overflow:hidden;text-overflow:ellipsis}
+.nl .dot{flex:0 0 auto;margin:0}
+#navbtn{display:none}
+@media (max-width:900px){.layout{display:block}#nav{display:none;position:fixed;inset:0 auto 0 0;width:min(86vw,320px);z-index:30;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}#nav.show{display:block}#navbtn{display:inline-block;position:fixed;left:12px;bottom:14px;z-index:25;box-shadow:0 2px 8px rgba(0,0,0,.25)}}
+.ig{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}.ig b{color:var(--accent);font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-right:6px}.ig p{margin:3px 0}.ig .none{color:var(--bad)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 80px;min-width:0}
+header h1{margin:0;font-size:26px;letter-spacing:-.01em}
+header .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.top{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:20px 0 28px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+.big{font-size:40px;font-weight:700;line-height:1}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface2);margin:12px 0 8px}
+.bar span{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+ol.next,ul.looks{margin:0;padding-left:20px}
+ol.next li,ul.looks li{margin:4px 0}
+ul.looks{max-height:260px;overflow:auto;padding-right:6px}
+.tid{font-variant-numeric:tabular-nums;font-weight:600}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tools input{flex:1 1 220px;min-width:0;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.task{scroll-margin-top:70px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 14px;box-shadow:var(--shadow);overflow:hidden}
+.task>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.task>summary::-webkit-details-marker{display:none}
+.task h3{margin:0;font-size:16px;flex:1 1 300px}
+.badge{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.cnt{font-size:12px;color:var(--muted);white-space:nowrap}
+.body{display:flex;flex-direction:column;gap:14px;padding:0 16px 16px}
+.body>*{min-width:0}
+.status{font-size:13px;color:var(--muted);margin:0 0 10px}
+dl{margin:0}dt{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin-top:12px}
+dd{margin:2px 0 0;overflow-wrap:anywhere}
+.nums{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.num{font-size:12px;border-radius:8px;padding:4px 8px;background:var(--surface2);font-variant-numeric:tabular-nums}
+.num b.g{color:var(--good)}.num b.b{color:var(--bad)}
+.log{font-size:13px;margin:4px 0 0;padding-left:18px}
+.side{min-width:0}
+.before{display:inline-block;background:var(--bad);color:#fff;font-weight:700;font-size:11.5px;letter-spacing:.04em;padding:1px 7px;border-radius:5px;margin-right:4px}.m.old img,.m.old video{opacity:.75}
+.when{font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto;padding-right:8px}
+.see{font-size:14px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}.see ul{margin:2px 0 6px;padding-left:18px}.see code{overflow-wrap:anywhere;font-size:12.5px}.see pre{margin:2px 0 6px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.seeh{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin-top:6px}.see .none{margin:2px 0 6px;color:var(--bad);font-size:13px}.see .hint{margin:2px 0;font-size:12.5px}
+.run{font-size:13px;background:var(--surface2);border-radius:10px;padding:8px 10px;margin:0 0 10px}.run ul{margin:4px 0 0;padding-left:16px}.run code{overflow-wrap:anywhere}
+.remote{font-size:12px;background:var(--surface2);border-radius:10px;padding:8px 10px;margin-top:8px}
+.remote ul{margin:4px 0 0;padding-left:16px}.remote code{overflow-wrap:anywhere;font-size:11.5px}
+.reel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:10px}
+.m{min-width:0;background:var(--surface2);border-radius:10px;overflow:hidden}
+.m video,.m img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+.m img{cursor:zoom-in}
+.m audio{width:100%;margin:12px 0 4px}
+.m .cap .note{color:var(--fg,inherit);font-size:12.5px}
+.m .cap{font-size:12px;padding:6px 10px;color:var(--muted);overflow-wrap:anywhere}
+.files{font-size:13px;margin:8px 0 0;padding-left:18px}
+.notes{white-space:pre-wrap;font-size:13px;background:var(--surface2);border-radius:8px;padding:10px;margin-top:10px;max-height:260px;overflow:auto}
+.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:26px 0 10px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
+#lb img{max-width:96vw;max-height:94vh}
+.empty{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside id="nav" aria-label="All tasks"><div class="navh"><b id="navcount">Tasks</b><button class="chip" id="one" aria-pressed="true" title="Opening a task closes the others">One open</button><button class="chip" id="closeall">Close all</button><a class="chip" id="manlink" href="manual.html" title="The manual: recipes, FAQ, function index, every video">Manual</a></div><nav id="navlist"></nav></aside>
+<div class="wrap">
+<header>
+  <h1>KK Engine Showcase</h1>
+  <div class="sub" id="built"></div>
+</header>
+<section class="top">
+  <div class="card"><h2>Tasks done</h2><div class="big" id="done"></div><div class="bar" id="bar"></div><div class="legend" id="legend"></div></div>
+  <div class="card"><h2>Next 5</h2><ol class="next" id="next"></ol></div>
+  <div class="card"><h2>For Kees to check</h2><ul class="looks" id="looks"></ul></div>
+</section>
+<div class="tools">
+  <input id="q" type="search" placeholder="Search tasks, numbers, files">
+  <span id="chips"></span>
+  <button class="chip" id="mediaOnly" aria-pressed="false">With proof only</button> <button class="chip" id="newest" aria-pressed="false">Newest first</button>
+</div>
+<div id="list"></div>
+<div id="other"></div>
+</div>
+</div>
+<button class="chip" id="navbtn" aria-pressed="false">Tasks</button>
+<div id="lb"><img alt=""></div>
+<script>
+const D=/*__DATA__*/null;
+const ST={done:["Done","var(--done)"],kees:["Kees to check","var(--kees)"],running:["Working","var(--running)"],checking:["On the PC","var(--checking)"],todo:["To do","var(--todo)"],parked:["Parked","var(--todo)"],proposed:["Proposed","var(--todo)"]};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=id=>document.getElementById(id);
+const byid=Object.fromEntries(D.tasks.map(t=>[t.id,t]));
+const link=id=>byid[id]?`<a href="#t-${esc(id)}"><span class="tid">${esc(id)}</span></a>`:`<span class="tid">${esc(id)}</span>`;
+document.title=D.title||document.title;document.querySelector("header h1").textContent=D.title||"KK Engine Showcase";
+if(D.board){const ml=$("manlink");if(ml)ml.remove();}
+$("built").textContent="Built "+D.built+(D.board?" from TASKS.md. Pictures are cloud copies; videos are on soucouyant at the paths shown, and the full page with every video is /media/development/Software/kk-engine/showcase/index.html, and the manual is /media/development/Software/kk-engine/showcase/manual.html.":" from TASKS.md and the showcase folders.");
+const c=D.counts,done=c.done||0;
+$("done").innerHTML=`${done} <span style="font-size:18px;color:var(--muted);font-weight:500">of ${D.total}</span>`;
+const order=["done","kees","checking","running","todo","parked"];
+$("bar").innerHTML=order.filter(k=>c[k]).map(k=>`<span style="width:${100*c[k]/D.total}%;background:${ST[k][1]}" title="${ST[k][0]}: ${c[k]}"></span>`).join("");
+$("legend").innerHTML=order.filter(k=>c[k]).map(k=>`<span><i class="dot" style="background:${ST[k][1]}"></i>${ST[k][0]} ${c[k]}</span>`).join("");
+if((D.noproof||[]).length)$("legend").innerHTML+=`<span title="${esc(D.noproof.join(", "))}"><i class="dot" style="background:var(--bad)"></i>Done without proof ${D.noproof.length}</span>`;
+$("next").innerHTML=D.next.map(t=>`<li>${link(t.id)} ${esc(t.title)}</li>`).join("")||'<li class="empty">Nothing queued</li>';
+$("looks").innerHTML=D.looks.map(l=>{
+  const ids=l.ids.map(link).join(", ");
+  const f=l.href?`<a href="${esc(l.href)}">open</a>`:(/^\//.test(l.file||"")?`<code style="font-size:11.5px;overflow-wrap:anywhere">${esc(l.file)}</code>`:"");
+  return `<li>${ids?ids+": ":""}${esc(l.what.replace(/\s*Task [^.]+\.\s*$/,""))} ${f}</li>`}).join("")||'<li class="empty">Nothing waiting</li>';
+let filt=new Set(),q="",mediaOnly=false,newest=false;try{newest=localStorage.getItem("kke-newest")==="1"}catch(_){}
+const chipKeys=["kees","checking","running","done","todo"];
+$("chips").innerHTML=chipKeys.map(k=>`<button class="chip" data-k="${k}" aria-pressed="false">${ST[k][0]}</button>`).join(" ");
+const kb=n=>n>1e9?(n/1e9).toFixed(1)+" GB":n>1e6?(n/1e6).toFixed(1)+" MB":Math.round(n/1e3)+" kB";
+function mediaHTML(m){
+  const cap=`<div class="cap">${m.before?`<span class="before">BEFORE (old bug, fixed)</span> `:""}${esc(m.area)}/${esc(m.name)} · ${kb(m.size)}${m.note?`<br><span class="note">${esc(m.note)}</span>`:""}</div>`;
+  if(m.kind==="video")return `<div class="m${m.before?" old":""}"><video controls preload="none" data-src="${esc(m.href)}"></video>${cap}</div>`;
+  if(m.kind==="image")return `<div class="m${m.before?" old":""}"><img loading="lazy" src="${esc(m.href)}" alt="${esc(m.name)}">${cap}</div>`;
+  if(m.kind==="audio")return `<div class="m"><audio controls preload="none" src="${esc(m.href)}"></audio>${cap}</div>`;
+  return "";
+}
+function taskHTML(t){
+  const st=ST[t.stage]||ST.todo;
+  const show=t.media.filter(m=>m.kind!=="file"),files=t.media.filter(m=>m.kind==="file");
+  const want=["Goal","Done","Result","Also here","Source","Where"];
+  const L=t.lines,lab=x=>(L.find(([a])=>(a||"").toLowerCase()===x)||[])[1];
+  const idea=lab("idea")||lab("source")||(L.find(([a])=>!a)||[])[1]||"";
+  const goal=lab("goal")||lab("done when")||lab("done")||(t.lookfor||[])[0]||"";
+  const ig=`<div class="ig"><p><b>Idea</b>${idea?esc(idea):'<span class="none">Not written yet</span>'}</p><p><b>Goal</b>${goal?esc(goal):'<span class="none">Not written yet</span>'}</p></div>`;
+  const lines=t.lines.filter(([a])=>!/^(run|try it|how to run|look for|what to look for|idea|goal)$/i.test(a||"")).map(([a,b])=>`<dt>${esc(a==="Done"?"Done when":a==="Where"?"Where it runs":a||"Note")}</dt><dd>${esc(b)}</dd>`).join("");
+  const nums=t.numbers.length?`<div class="nums">${t.numbers.map(n=>`<span class="num">${esc(n.what)} ${esc(n.from)} → <b class="${n.better?"g":"b"}">${esc(n.to)} ${esc(n.unit)}</b> ${n.better?"better":"worse"}</span>`).join("")}</div>`:"";
+  const rep=t.report?`<div class="notes">${esc(t.report.summary||"")}${t.report.numbers?"\n"+Object.entries(t.report.numbers).map(([k,v])=>k+": "+v).join("\n"):""}</div>`:"";
+  const notes=t.notes?`<div class="notes">${esc(t.notes)}</div>`:"";
+  const log=t.log.length?`<dt>Log</dt><dd><ul class="log">${t.log.map(([w,x])=>`<li><b>${esc(w)}</b> ${esc(x)}</li>`).join("")}</ul></dd>`:"";
+  const les=(t.lessons||[]).length?`<dt>Lessons</dt><dd><ul class="files">${t.lessons.map(l=>D.board?`<li>${esc(l.title)} <small>(docs/lessons/${esc(l.id)}.md)</small></li>`:`<li><a href="${esc(l.href)}">${esc(l.title)}</a> <small>(${esc(l.kind)})</small></li>`).join("")}</ul></dd>`:"";
+  const rem="";
+  const where=[...(t.remote||[]),...(!D.board?show.map(m=>/^\//.test(m.href)?m.href:"/media/development/Software/kk-engine/showcase/"+m.href.replace(/^\.\//,"")):[])];
+  const see=(where.length||(t.run||[]).length||(t.lookfor||[]).length)?`<div class="see">
+   <div class="seeh">Where</div>${where.length?`<ul>${where.slice(0,8).map(r=>`<li><code>${esc(r)}</code></li>`).join("")}</ul>`:""}${D.board&&show.length?`<p class="hint">${show.length} ${show.length>1?"files":"file"} shown above (copies on this page)</p>`:""}${!where.length&&!show.length?`<p class="none">No video or picture yet</p>`:""}
+   <div class="seeh">How to run</div>${(t.run||[]).length?`<p class="hint">${t.run.every(r=>r.startsWith("./kke"))?"In a terminal, in /media/development/Software/kk-engine/play:":"In a terminal (the ./kke commands run in /media/development/Software/kk-engine/play):"}</p><pre>${t.run.map(esc).join("\n")}</pre>`:`<p class="none">No command yet</p>`}
+   <div class="seeh">What to look for</div>${(t.lookfor||[]).length?`<ul>${t.lookfor.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="${t.stage==="done"?"hint":"none"}">Not written yet</p>`}
+  </div>`:"";
+  const fl=files.length?`<ul class="files">${files.map(f=>`<li><a href="${esc(f.href)}">${esc(f.name)}</a></li>`).join("")}</ul>`:"";
+  const nrv=D.board?(t.remote||[]).filter(r=>/\.(mp4|webm|mkv)$/i.test(r)).length:0;
+  const cnt=[(show.filter(m=>m.kind==="video").length+nrv)+" videos",show.filter(m=>m.kind==="image").length+" pictures"].filter(x=>!x.startsWith("0")).join(", ");
+  return `<details class="task" id="t-${esc(t.id)}" data-stage="${t.stage}" data-media="${show.length}">
+  <summary><span class="tid">${esc(t.id)}</span><h3>${esc(t.title)}</h3>${t.when?`<span class="when" title="${t.stage==="done"?"Done":"Last update"}">${t.stage==="done"?"Done ":""}${esc(fmtWhen(t.when))}</span>`:""}<span class="cnt">${cnt}</span>${t.stage==="done"&&!t.proof?`<span class="badge" style="background:var(--bad)">No proof yet</span>`:""}<span class="badge" style="background:${st[1]}">${st[0]}</span></summary>
+  <div class="body ${(show.length||rem)?"":"nomedia"}">
+   ${(show.length||rem)?`<div class="side">${show.length?`<div class="reel">${show.map(mediaHTML).join("")}</div>`:""}${rem}</div>`:""}
+   <div><p class="status">${esc(t.status)}</p>${ig}${see}${nums}<dl>${lines}${les}${log}</dl>${rep}${notes}${fl}</div>
+  </div></details>`;
+}
+const sections=[];D.tasks.forEach(t=>{if(!sections.length||sections.at(-1).name!==t.section)sections.push({name:t.section,tasks:[]});sections.at(-1).tasks.push(t)});
+function render(){
+  const ql=q.toLowerCase();
+  const ok=t=>(!filt.size||filt.has(t.stage))&&(!mediaOnly||t.media.some(m=>m.kind!=="file")||(D.board&&(t.remote||[]).length))&&(!ql||JSON.stringify(t).toLowerCase().includes(ql));
+  let h="";
+  const groups=[];
+  if(newest){const ts=D.tasks.filter(ok).filter(t=>t.when).sort((a,b)=>b.when.localeCompare(a.when));if(ts.length)groups.push({name:filt.size===1&&filt.has("done")?"Recently done":"Latest first",tasks:ts});h=""}
+  else{const up=(D.order||[]).map(i=>byid[i]).filter(t=>t&&ok(t)),upIds=new Set(up.map(t=>t.id));
+    if(up.length)groups.push({name:"Up next, in order",tasks:up});
+    for(const s of sections){const ts=s.tasks.filter(t=>ok(t)&&!upIds.has(t.id));if(ts.length)groups.push({name:s.name,tasks:ts})}}
+  h=groups.map(g=>`<div class="sec">${esc(g.name)} · ${g.tasks.length}</div>`+g.tasks.map(taskHTML).join("")).join("");
+  $("list").innerHTML=h||'<p class="empty">No task matches.</p>';
+  const nt=groups.reduce((a,g)=>a+g.tasks.length,0);$("navcount").textContent=`Tasks · ${nt}`;
+  $("navlist").innerHTML=groups.map(g=>`<div class="ng">${esc(g.name)}</div>`+g.tasks.map(t=>`<a class="nl" href="#t-${esc(t.id)}" data-id="${esc(t.id)}" title="${esc(t.id+". "+t.title+" ("+(ST[t.stage]||ST.todo)[0]+")")}"><i class="dot" style="background:${(ST[t.stage]||ST.todo)[1]}"></i><span class="tid">${esc(t.id)}</span><span class="tt">${esc(t.title)}</span></a>`).join("")).join("");
+  spy();
+  $("other").innerHTML=D.unlinked.length&&!filt.size&&!ql?`<div class="sec">Other files · ${D.unlinked.length}</div><div class="card"><div class="reel">${D.unlinked.filter(m=>m.kind!=="file").map(mediaHTML).join("")}</div></div>`:"";
+  watch();
+}
+function fmtWhen(w){const m=/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d:\d\d))?/.exec(w);if(!m)return w;const mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1];return `${+m[3]} ${mo}${m[4]?" "+m[4]:""}`}
+let io;
+function watch(){
+  io&&io.disconnect();
+  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const v=e.target;if(!v.src){v.src=v.dataset.src;v.preload="metadata"}io.unobserve(v)}}),{rootMargin:"300px"});
+  document.querySelectorAll("video[data-src]").forEach(v=>io.observe(v));
+}
+let one=true;try{one=localStorage.getItem("kke-one")!=="0"}catch(_){}
+$("one").setAttribute("aria-pressed",one);
+$("one").addEventListener("click",e=>{one=!one;e.target.setAttribute("aria-pressed",one);try{localStorage.setItem("kke-one",one?"1":"0")}catch(_){}});
+function goTask(id){const el=document.getElementById("t-"+id);if(!el)return;if(one)document.querySelectorAll("details.task[open]").forEach(d=>{if(d!==el)d.open=false});el.open=true;el.scrollIntoView({block:"start"});mark(id);try{history.replaceState(null,"","#t-"+id)}catch(_){}}
+$("navlist").addEventListener("click",e=>{const a=e.target.closest(".nl");if(!a)return;e.preventDefault();goTask(a.dataset.id);$("nav").classList.remove("show")});
+$("closeall").addEventListener("click",()=>document.querySelectorAll("details.task[open]").forEach(d=>d.open=false));
+$("navbtn").addEventListener("click",()=>$("nav").classList.toggle("show"));
+$("list").addEventListener("toggle",e=>{const d=e.target;if(d.matches&&d.matches("details.task")&&d.open&&one)document.querySelectorAll("details.task[open]").forEach(x=>{if(x!==d)x.open=false})},true);
+function mark(id){document.querySelectorAll(".nl.cur").forEach(a=>a.classList.remove("cur"));const a=document.querySelector(`.nl[data-id="${CSS.escape(id)}"]`);if(a){a.classList.add("cur");const n=$("nav"),r=a.getBoundingClientRect(),nr=n.getBoundingClientRect();if(r.top<nr.top+40||r.bottom>nr.bottom)a.scrollIntoView({block:"center"})}}
+let sp;function spy(){sp&&sp.disconnect();sp=new IntersectionObserver(es=>{const v=es.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];if(v)mark(v.target.id.slice(2))},{rootMargin:"-70px 0px -70% 0px"});document.querySelectorAll("details.task").forEach(d=>sp.observe(d))}
+document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key!=="j"&&e.key!=="k")return;const all=[...document.querySelectorAll(".nl")],i=all.findIndex(a=>a.classList.contains("cur")),n=all[Math.max(0,Math.min(all.length-1,i+(e.key==="j"?1:-1)))];if(n)goTask(n.dataset.id)});
+$("q").addEventListener("input",e=>{q=e.target.value;render()});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const k=b.dataset.k;filt.has(k)?filt.delete(k):filt.add(k);b.setAttribute("aria-pressed",filt.has(k));render()});
+$("newest").addEventListener("click",e=>{newest=!newest;e.target.setAttribute("aria-pressed",newest);try{localStorage.setItem("kke-newest",newest?"1":"0")}catch(_){};render()});
+$("mediaOnly").addEventListener("click",e=>{mediaOnly=!mediaOnly;e.target.setAttribute("aria-pressed",mediaOnly);render()});
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#t-"]');if(a&&!a.classList.contains("nl")){e.preventDefault();goTask(decodeURIComponent(a.getAttribute("href").slice(3)));return}const i=e.target.closest(".m img");if(i){$("lb").querySelector("img").src=i.src;$("lb").style.display="flex"}else if(e.target.closest("#lb"))$("lb").style.display="none"});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("lb").style.display="none"});
+$("newest").setAttribute("aria-pressed",newest);render();
+if(location.hash.startsWith("#t-"))goTask(decodeURIComponent(location.hash.slice(3)));
+</script>
+</body>
+</html>
