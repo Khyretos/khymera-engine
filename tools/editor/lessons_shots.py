@@ -613,7 +613,7 @@ class Lab:
     """Small helpers for the build b40 lessons (+ Add, Add component): find a control, read where an added thing is, type a number."""
 
     def __init__(self, r):
-        self.r, self.facts = r, []
+        self.r, self.facts, self.switching = r, [], False
 
     @property
     def ed(self):
@@ -1517,7 +1517,8 @@ def walk_dungeon(lab, project, tag):
     j = json.loads((project / "twod_project.json").read_text())
     d, m = j["dungeons"][0], j["maps"][0]
     w, h, tiles = m["width"], m["height"], m["tiles"]
-    out = lab.lua("local d = twod.dungeon('dungeon'); local id for i = 1, 4000 do if pcall(twod.position, i) then id = i break end end "
+    out = lab.lua("local d = twod.dungeon('dungeon'); local id, best for i = 1, 6000 do local ok, x, y = pcall(twod.position, i) "
+                  "if ok then local q = (x - d.start.x) ^ 2 + (y - d.start.y) ^ 2 if not best or q <= best then id, best = i, q end end end "
                   "local x, y = twod.position(id); print('UT', id, x, y, d.start.x, d.start.y, d.tile)")
     got = out.split("UT", 1)[-1].replace(",", " ").split()
     if len(got) < 6:
@@ -1663,6 +1664,17 @@ def ground_2d(r, lab, project, view, files, wall=None):
     ed.settle(30)
     r.shot("step6-added")
     lab.say("step 6: after Add tile picture: " + str([t for t in texts() if "dded" in t or "tiles" in t][:8]))
+    make_dungeon(r, lab, project, view, wall)
+
+
+def make_dungeon(r, lab, project, view, wall=None):
+    """Steps 7 and 8 in the open 2D tab: the Dungeon section, the view (and wall tile), Make dungeon, Save."""
+    ed = r.ed
+
+    def problems(tag):
+        e, w, rows = ed.problems()
+        lab.say(f"{tag}: problems {e} errors, {w} warnings: " + " | ".join(str(q.get("text"))[:220] for q in rows[:5]))
+
     for _ in range(10):
         if ed.frame().find(text="Make dungeon"):
             break
@@ -1674,7 +1686,7 @@ def ground_2d(r, lab, project, view, files, wall=None):
         ed.wheel(940, 800, -6)
         ed.settle(10)
     r.shot("step7-dungeon-section")
-    if view != "Top-down":   # the View row sits above Make dungeon: scroll back up to it, as a person would
+    if view != "Top-down" or lab.switching:   # the View row sits above Make dungeon: scroll back up to it, as a person would
         found = []
         for _ in range(12):
             found = [i for i in lab.vis() if view in (i.text or "") or view in (i.label or "")]
@@ -1686,11 +1698,13 @@ def ground_2d(r, lab, project, view, files, wall=None):
         ed.settle(10)
         r.shot("step7-view-chosen")
     if wall:   # the page: click in the Wall tile box, Ctrl+A, type the number
-        rows = [i for i in lab.vis() if i.text.strip() == "Wall tile"]
-        if not rows:
-            ed.wheel(940, 800, -4)
+        rows = []
+        for _ in range(8):   # below View in the same section: scroll down to it
+            rows = [i for i in lab.vis() if i.text.strip() == "Wall tile" and 480 < i.centre[1] < 1040]
+            if rows:
+                break
+            ed.wheel(940, 800, -2)
             ed.settle(10)
-            rows = [i for i in lab.vis() if i.text.strip() == "Wall tile"]
         if rows:
             ed.click_at(1000, rows[0].centre[1])
             ed.settle(5)
@@ -1729,12 +1743,47 @@ def ground_2d(r, lab, project, view, files, wall=None):
     if (project / "twod_project.json").exists():
         dd = json.loads((project / "twod_project.json").read_text()).get("dungeons", [])
         lab.say(f"step 8: dungeons saved: " + str([(d.get("view"), d.get("floorTile"), d.get("wallTile"), d.get("seed")) for d in dd]))
+        if wall and [d.get("wallTile") for d in dd] != [wall]:
+            r.gap("step 7", f"Wall tile {wall} saved", str([d.get("wallTile") for d in dd]))
         if [d.get("view") for d in dd] != [view.lower()]:
             r.gap("step 7/8", f"one {view.lower()} dungeon saved", str([d.get("view") for d in dd]))
     problems("step 8")
 
 
-def series1_import(r, page, name, view, files, mistakes, wall=None):
+def teleport_win(lab, project, tag):
+    """The side view's win: with gravity the test can not steer to every coin, so it puts the hero's body at each coin and at the door
+    over the live link (said so in the report); the keys E and the picture are real."""
+    ed, r = lab.ed, lab.r
+    out = lab.lua("local d = twod.dungeon('dungeon'); local id, best for i = 1, 6000 do local ok, x, y = pcall(twod.position, i) "
+                  "if ok then local q = (x - d.start.x) ^ 2 + (y - d.start.y) ^ 2 if not best or q <= best then id, best = i, q end end end "
+                  "local s = {} for _, c in ipairs(d.coins) do s[#s + 1] = c.x .. ' ' .. c.y end "
+                  "print('UT', id, best, d.exit.x, d.exit.y, table.concat(s, ' '))")
+    got = out.split("UT", 1)[-1].replace(",", " ").split()
+    if len(got) < 6:
+        r.gap(f"{tag}: read the hero", "the hero and the coins", out[:200])
+        return
+    hero, best, ex, ey = int(float(got[0])), float(got[1]), float(got[2]), float(got[3])
+    coins = [(float(got[i]), float(got[i + 1])) for i in range(4, len(got) - 1, 2)]
+    lab.say(f"{tag}: hero body {hero} ({best ** 0.5:.1f} from the start), {len(coins)} coins, door at {ex},{ey}")
+
+    def put(x, y, shot):
+        lab.lua(f"twod.position({hero}, {x}, {y}); twod.velocity({hero}, 0, 0)")
+        ed.settle(30)
+        r.shot(shot)
+
+    def press_e(shot):
+        ed.input([{"keydown": "E"}, {"wait": 3}, {"keyup": "E"}, {"wait": 10}])
+        r.shot(shot)
+
+    put(ex, ey, f"{tag}-at-door")
+    press_e(f"{tag}-door-locked")
+    for n, (x, y) in enumerate(coins):
+        put(x, y, f"{tag}-coin{n + 1}")
+    put(ex, ey, f"{tag}-door-before-e")
+    press_e(f"{tag}-won")
+
+
+def series1_import(r, page, name, view, files, mistakes, wall=None, more_views=()):
     """Series 1 by the Import route (build 48): New project Blank, Kenney's pictures dropped on the window (the Import button's own file
     window can not be clicked by this driver), the 2D panel, New script, the page's pieces typed, Play from the Code view, the door and the
     win with every coin, the page's mistakes found in Problems (the row clicked) and fixed. The page is the source of every typed line."""
@@ -1833,6 +1882,35 @@ def series1_import(r, page, name, view, files, mistakes, wall=None):
         ed.settle(40)
         r.shot("play-back")
     save_all()
+    for other in more_views:   # the page: change View in the Dungeon section, Make dungeon, Save, Play again
+        tag = other.lower()
+        r.click("Scene", step=f"{tag}: the Scene view")
+        ed.settle(30)
+        ed.key("p", "ctrl", "shift")
+        ed.settle(10)
+        ed.type("2D")
+        ed.settle(10)
+        ed.key("Return")
+        ed.settle(30)
+        if not ed.frame().find(text="Make dungeon"):
+            ed.drag(940, 744, 940, 470)
+            ed.settle(20)
+        lab.switching = True
+        make_dungeon(r, lab, project(), other)
+        r.shot(f"{tag}-made")
+        if play_button(f"{tag}-play"):
+            for key, frames in ([("D", 40), ("Space", 4)] if other == "Side-scroller" else [("D", 40), ("W", 30)]) + [("3", 3), ("J", 3)]:
+                ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 12}], timeout=120.0)
+                r.shot(f"{tag}-after-{key}")
+            if other == "Side-scroller":
+                teleport_win(lab, project(), tag)
+            else:
+                walk_dungeon(lab, project(), tag)
+            problems(f"{tag}: play and win")
+            ed.key("F2")
+            ed.settle(40)
+            r.shot(f"{tag}-back")
+        save_all()
 
     def edit(contains, old, new, tag):
         if not ed.frame().find(text="dungeon_game.lua"):
@@ -1880,7 +1958,8 @@ def series1_import(r, page, name, view, files, mistakes, wall=None):
             r.shot(f"mistake{k + 1}-problems")
             word = new_.split()[-1].strip(",")
             lab.dump(f"mistake{k + 1}-problems")
-            named = [i for i in lab.vis() if i.centre[1] > 700 and (word in (i.text or "") or word in (i.tip or "") or word in (i.label or ""))]
+            named = [i for i in lab.vis() if i.centre[1] > 700 and (word in (i.text or "") or word in (i.tip or "") or word in (i.label or ""))] \
+                if word == "helld" else []   # only a mistake that says something has a row to click
             lab.say(f"mistake{k + 1}: Problems rows naming {word}: " + str([(i.text or i.tip)[:140] for i in named[:3]]))
             if named:
                 ed.click_at(900, 300)   # away from the line first, so the jump is seen
@@ -1953,6 +2032,49 @@ def lessonS2(r):
 
 def lessonS3(r):
     series1_import(r, "lesson-3-isometric.md", "my dungeon on the diagonal", "Isometric", LESSON2_FILES, [("twod.set(heroSprite", "screen(hp)", "hp"), HELD])
+
+
+def lessonS5(r):
+    series1_import(r, "lesson-5-scribble-dungeon.md", "my scribble dungeon", "Top-down",
+                   LESSON2_FILES + [f"{PLATFORM_PACK}/{n}.png" for n in ("tile_coin", "item_spear")], [HELD], more_views=("Isometric", "Side-scroller"))
+
+
+def lessonG83(r):
+    """G83 on build 51: a new graph named "walk", one node, Ctrl+S; the picker at the top left should then say walk."""
+    lab = Lab(r)
+    if not new_blank(r, "g83_check"):
+        return
+    ed = r.ed
+    r.click("Graph", step="the Graph icon")
+    ed.settle(40)
+    r.click("New graph", step="New graph")
+    ed.settle(30)
+    head = [i for i in lab.vis() if "Variables" in (i.text or i.label or "") and i.centre[0] > 1470]
+    if not head:
+        r.gap("the inspector", "the Variables heading right of the canvas", "not found")
+        return
+    ed.click_at(int(head[0].rect[0] + 130), int(head[0].centre[1] - 32))
+    ed.settle(8)
+    ed.key("a", "ctrl")
+    ed.type("walk")
+    ed.input([{"keydown": "Return"}, {"wait": 2}, {"keyup": "Return"}, {"wait": 6}])
+    ed.settle(10)
+    r.shot("named")
+    ed.move(900, 400)
+    ed.settle(5)
+    ed.input([{"keydown": "Space"}, {"wait": 2}, {"keyup": "Space"}, {"wait": 10}])
+    ed.type("When the game starts")
+    ed.input([{"keydown": "Return"}, {"wait": 2}, {"keyup": "Return"}, {"wait": 10}])
+    ed.settle(10)
+    r.shot("node-added")
+    ed.key("s", "ctrl")
+    ed.settle(60)
+    r.shot("saved")
+    env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+    project = pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+    lab.say(f"saved graph files: {[f.name for f in project.glob('graphs/*.graph.json')]}")
+    lab.say("texts at the picker: " + str([i.text or i.label for i in lab.vis() if i.centre[1] < 90 and 430 < i.centre[0] < 700]))
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
 def lessonS4(r):
@@ -2139,6 +2261,12 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None):
             lab.press([i for i in lab.vis() if i.tip.startswith(tip) and i.centre[1] < 30], f"Make room: {tip}", f"the {tip} button at the top right")
             ed.settle(15)
         r.shot("made-room")
+        if len(adds) > 100:   # the page's optional part: close the Project and Assistant panels with their x as well
+            for x, what in ((407, "Project"), (1903, "Assistant")):
+                lab.say(f"make room: closing {what} at {x},34")
+                ed.click_at(x, 34)
+                ed.settle(15)
+            r.shot("made-room-wider")
         area = [i for i in lab.vis() if "##area" in i.label]
         if area:
             ax0, ay0, ax1, ay1 = area[0].rect
@@ -2336,6 +2464,18 @@ def lessonN1(r):
     node_lesson(r, "lesson-n1-3d-base-nodes.md", "nodes.json", "walk.graph.json", "my_first_3d", [("W", 60), ("W", 90), ("D", 45)])
 
 
+def lessonN2(r):
+    node_lesson(r, "lesson-n2-top-down-nodes.md", "dungeon.nodes.json", "dungeon.graph.json", "my_first_3d", [("W", 90), ("E", 3)])
+
+
+def lessonN4(r):
+    node_lesson(r, "lesson-n4-isometric-nodes.md", "iso.nodes.json", "iso.graph.json", "my_iso_game", [("D", 60), ("W", 60), ("J", 3)],
+                ground=("Isometric", [f"{DUNGEON_PACK}/Tilesheet/tilesheet.png",
+                                      *(f"{DUNGEON_PACK}/PNG/Default (64px)/Characters/{n}.png" for n in ("green_character", "red_character")),
+                                      *(f"{DUNGEON_PACK}/PNG/Default (64px)/Items/{n}.png" for n in ("weapon_sword", "weapon_arrow")),
+                                      f"{PLATFORM_PACK}/tile_coin.png", f"{PLATFORM_PACK}/tile_door.png"]))
+
+
 def lessonN3(r):
     node_lesson(r, "lesson-n3-side-scroller-nodes.md", "side.nodes.json", "side.graph.json", "my_side_game", [("D", 60), ("Space", 5), ("A", 30)],
                 ground=("Side-scroller", [f"{PLATFORM_PACK}/{n}.png" for n in ("character_roundGreen", "character_roundRed", "tile_coin")]
@@ -2484,7 +2624,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
