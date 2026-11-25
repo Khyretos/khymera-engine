@@ -26,12 +26,15 @@ You start from the **2D side-scroller dungeon** kit in **New project** (it bring
 
 ## Build the world (clicking)
 
-1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+1. **[theory]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `my dungeon from the side`).
 2. Under **Start with**, click the **2D side-scroller dungeon** tile (third row, left), then **Make and open**. The editor opens on your project and the game
    view says **No dungeon yet**. That is right: you make the dungeon below.
 3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
-   so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
+   so there is nothing to import. Kenney's art is free for anyone (CC0).
+
+   This lesson starts from the kit and not from a Blank project because its brick sheet (`tiles.png`, two bricks side by side) is made for
+   the kit and is not in Kenney's download, so there is nothing to import for it.
 4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
 5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/kenney/tiles.png` in the list, leave **Tile size** at 64 and
    click **Add tile picture**. The editor says how many tiles it cut the sheet into.
@@ -50,8 +53,6 @@ The kit already holds the finished script, `scripts/dungeon_game.lua`. You will 
 3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
    last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
-
-The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.
 
 ### Piece 1: what the file is
 
@@ -340,8 +341,8 @@ end)
 
 ## Play it
 
-Click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from the **Code** view, the words
-on screen (the coin counter, the credit) do not show (gap G71, builds 46 and older).
+On build 47 and older, click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from
+the **Code** view there, the words on screen (the coin counter, the credit) do not show (gap G71, fixed in build 48).
 
 1. Press **Play**. The bean drops onto the brick floor with the sword in hand.
 2. **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce.

@@ -4,13 +4,20 @@ The same game as lesson 2, but drawn *isometric*: the floor is a diamond, like a
 the game still thinks on a flat, top-down grid (that is where the walls stop you), and only the **pictures** are drawn on the diamond.
 `twod.isoScreen` is the function that turns "a place on the flat grid" into "where to draw it on the diamond".
 
-You start from the **2D isometric dungeon** kit in **New project** (it brings the pictures), empty its script and type it yourself.
+You start from a **Blank** project, import Kenney's pictures and type the whole script yourself (if you did lesson 2, you have the
+pictures already). The finished game is the same as the **2D isometric dungeon** kit in **New project**.
+
+**Needs build b48 or newer** (older builds have no **New script** button and do not find imported pictures).
 
 > [!WARNING]
 > **[theory]** Nobody has clicked through this page yet. Every step is what *should* happen, written from the kit and from
 > the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were
 > looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:
 > the finished script ran headless on an isometric dungeon: diamond rooms, the bean, red beans, coins, sword and bow with a readable arrow, the door with "Exit (E)", and the 5-coin rule (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.
+
+> [!NOTE]
+> The script exactly as typed on this page, in a Blank project with the pictures in `assets/textures/`, also ran headless on build 48 with
+> no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
 
 ## What the words mean
 
@@ -26,32 +33,43 @@ You start from the **2D isometric dungeon** kit in **New project** (it brings th
 
 ## Build the world (clicking)
 
-1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
-   name (for example `my dungeon on the diagonal`).
-2. Under **Start with**, click the **2D isometric dungeon** tile (third row, right), then **Make and open**. The editor opens on your project and the game
-   view says **No dungeon yet**. That is right: you make the dungeon below.
-3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
-   so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
-4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
-5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/kenney/tilesheet.png` in the list, leave **Tile size** at 64 and
-   click **Add tile picture**. The editor says how many tiles it cut the sheet into.
-6. Scroll down in the 2D tab to **Dungeon**. Click the round button **Isometric** beside **View**. **Floor tile** `1` and **Wall tile** `7` are
+1. Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+   name (for example `my dungeon on the diagonal`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
+2. Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
+3. **Get Kenney's pictures** (once; keep the folders for later lessons). In your web browser open
+   [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file. Do the same with
+   [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain).
+   The files this lesson needs:
+
+   | In the pack | Folder | Files |
+   |---|---|---|
+   | Scribble Dungeons | `Tilesheet` | `tilesheet.png` |
+   | Scribble Dungeons | `PNG/Default (64px)/Characters` | `green_character.png`, `green_hand.png`, `red_character.png` |
+   | Scribble Dungeons | `PNG/Default (64px)/Items` | `weapon_sword.png`, `weapon_bow.png`, `weapon_arrow.png` |
+   | Scribble Platformer | `PNG/Default` | `tile_door.png` |
+
+4. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
+   folder, select its files (hold ++ctrl++ and click each) and click **Open**. A small **Import** window lists them; click its **Import**
+   button. Do this once for each folder of the table. (Or drag the files from your file manager onto the editor window: they are copied
+   at once.) The line at the bottom of the editor says **Imported ... as assets/textures/...**. Keep the names as they are: the script
+   asks for them by name.
+5. Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
+   list of pictures once, gap G78. If a picture is missing from the list, close the project and open it again.)
+6. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/tilesheet.png` in the list, leave **Tile size** at 64
+   and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
+7. Scroll down in the 2D tab to **Dungeon**. Click the round button **Isometric** beside **View**. **Floor tile** `1` and **Wall tile** `7` are
    already the pale cream floor and the brown plank wall: leave them (they differ on purpose, in colour and in brightness). Click **Make dungeon**.
    The rooms appear as a diamond in the game view. The walls still block on a hidden flat grid.
-7. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in the project.
+8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in the project.
 
 ## Type the game (the Code tab)
 
-The kit already holds the finished script, `scripts/dungeon_game.lua`. You will empty it and type it yourself, piece by piece.
-(Rather not type? Leave the file as it is, skip to **Play it**, and read the pieces as the explanation of what you have.)
-
-1. Open the **Code** view (the `</>` icon on the left edge). In the **Files** list open the **scripts** folder and double-click **dungeon_game.lua**.
-2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)
+1. Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the
+   **Script name** box and click **Make**. The file `scripts/dungeon_game.lua` opens, with a few starting lines in it.
+2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back.
 3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
    last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
-
-The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.
 
 ### Piece 1: what the file is
 
@@ -60,7 +78,7 @@ Three lines of comment at the very top say what the file is and whose pictures i
 ```lua
 -- dungeon_game.lua: the isometric Scribble Dungeon. Collect the coins, beat the red beans with the sword or the bow, press E at the stairs.
 -- Everything moves on the dungeon's flat top-down grid (where the walls stop you); each picture is drawn at twod.isoScreen of its place on it.
--- Credit: all pictures are Kenney's Scribble Dungeons (https://kenney.nl, CC0, public domain); the licence file is in scripts/kenney/.
+-- Credit: all pictures are Kenney's Scribble Dungeons and Scribble Platformer (https://kenney.nl, CC0, public domain).
 ```
 
 ### Piece 2: the settings
@@ -108,12 +126,12 @@ local function waitingNote() return ui.open([[<rml><head><style>body { width: 10
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls (all on the flat grid)
   local function screen(p) return twod.isoScreen("dungeon", p) end   -- where a point of the grid is drawn
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
-  picture("hero", "kenney/green_character.png")
-  picture("hand", "kenney/green_hand.png")
-  picture("enemy", "kenney/red_character.png")
-  picture("sword", "kenney/weapon_sword.png")
-  picture("bow", "kenney/weapon_bow.png")
-  picture("arrow", "kenney/weapon_arrow.png")
+  picture("hero", "green_character.png")
+  picture("hand", "green_hand.png")
+  picture("enemy", "red_character.png")
+  picture("sword", "weapon_sword.png")
+  picture("bow", "weapon_bow.png")
+  picture("arrow", "weapon_arrow.png")
 ```
 
 ### Piece 6: the bean, the hand and the weapons
@@ -148,7 +166,7 @@ Same idea: the bodies of the red beans are flat, their pictures are placed with 
   local coins = {}
   for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = twod.sprite { atlas = "tiles", frame = 116, pos = screen(p), size = Vec(0, 1.0), z = 1 } } end
   local totalCoins, got = #coins, 0
-  picture("door", "kenney/tile_door.png")
+  picture("door", "tile_door.png")
   twod.sprite { atlas = "door", pos = screen(d.exit) + Vec(0, 0.5), size = Vec(0, 1.6), z = 1 }
 ```
 
@@ -335,9 +353,6 @@ end)
 
 ## Play it
 
-Click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from the **Code** view, the words
-on screen (the coin counter, the credit) do not show (gap G71, builds 46 and older).
-
 1. Press **Play**. Diamond rooms with cream floors and brown walls appear; the bean stands in the first one, holding a sword.
 2. Walk with **A D W S** (on the flat grid, so "up" goes up-right on the screen). Press **2** for the bow and **J**: an arrow flies along the grid.
 3. Collect the 5 coins, go to the door, press **E**. With coins missing: a hint. With all five: "Level won!".
@@ -374,12 +389,12 @@ An isometric dungeon game made from the same rules as lesson 2, with one new ide
 
 ## The whole script
 
-This is the finished file, the same as the kit's. It is only here so you can compare yours with it.
+This is the finished file, the kit's script, loading the pictures from `assets/textures/`, where Import puts them. It is only here so you can compare yours with it.
 
 ```lua
 -- dungeon_game.lua: the isometric Scribble Dungeon. Collect the coins, beat the red beans with the sword or the bow, press E at the stairs.
 -- Everything moves on the dungeon's flat top-down grid (where the walls stop you); each picture is drawn at twod.isoScreen of its place on it.
--- Credit: all pictures are Kenney's Scribble Dungeons (https://kenney.nl, CC0, public domain); the licence file is in scripts/kenney/.
+-- Credit: all pictures are Kenney's Scribble Dungeons and Scribble Platformer (https://kenney.nl, CC0, public domain).
 
 twod.pixelsPerUnit(32)                          -- a tile's diamond is 64 screen pixels wide: Kenney's 64 pixel tiles are drawn 1 to 1 across
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
@@ -403,12 +418,12 @@ local function waitingNote() return ui.open([[<rml><head><style>body { width: 10
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls (all on the flat grid)
   local function screen(p) return twod.isoScreen("dungeon", p) end   -- where a point of the grid is drawn
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
-  picture("hero", "kenney/green_character.png")
-  picture("hand", "kenney/green_hand.png")
-  picture("enemy", "kenney/red_character.png")
-  picture("sword", "kenney/weapon_sword.png")
-  picture("bow", "kenney/weapon_bow.png")
-  picture("arrow", "kenney/weapon_arrow.png")
+  picture("hero", "green_character.png")
+  picture("hand", "green_hand.png")
+  picture("enemy", "red_character.png")
+  picture("sword", "weapon_sword.png")
+  picture("bow", "weapon_bow.png")
+  picture("arrow", "weapon_arrow.png")
 
   -- The hero: a body on the flat grid (no gravity); its picture is drawn where the grid point shows.
   local hero = twod.body { pos = d.start, size = Vec(0.7, 0.7), gravity = 0 }
@@ -430,7 +445,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   local coins = {}
   for i, p in ipairs(d.coins) do coins[i] = { pos = p, sprite = twod.sprite { atlas = "tiles", frame = 116, pos = screen(p), size = Vec(0, 1.0), z = 1 } } end
   local totalCoins, got = #coins, 0
-  picture("door", "kenney/tile_door.png")
+  picture("door", "tile_door.png")
   twod.sprite { atlas = "door", pos = screen(d.exit) + Vec(0, 0.5), size = Vec(0, 1.6), z = 1 }
 
   input.define("move.left", "Walk left", "A", "dpad_left")

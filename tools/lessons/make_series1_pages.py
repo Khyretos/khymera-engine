@@ -3,12 +3,37 @@
 
 The code blocks on those pages are cut out of kits/2d_*/scripts/dungeon_game.lua by marker lines, never typed again, so a page
 can not drift from the kit. `--check` rewrites nothing and fails when a page differs from what this would write.
+
+Two routes. IMPORT (lessons 2, 3 and 5): a Blank project, Kenney's pictures imported (they land in assets/textures/), New script,
+and the kit's script with the picture paths changed to match (imported()). KIT (lesson 4): the kit's project, because its brick sheet
+is not in Kenney's download. tools/lessons/check_series1_import.py runs the IMPORT pages' scripts as typed.
 """
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CHECK = "--check" in sys.argv
+
+
+# The kit loads its pictures from scripts/kenney/ and assets/kenney/; Import puts them in assets/textures/, found by their bare name.
+IMPORT_CHANGES = [
+    ('"kenney/', '"'),
+    ("assets/kenney/tilesheet.png", "assets/textures/tilesheet.png"),
+    ("; the licence file is in scripts/kenney/.", "."),
+    ("; the licence files are in scripts/kenney/.", "."),
+    ("Kenney's Scribble Dungeons (https", "Kenney's Scribble Dungeons and Scribble Platformer (https"),   # the door is Platformer's
+    ('"weapon_spear.png"', '"item_spear.png"'),                                                              # the kit renamed it; the download has this name
+]
+
+
+def imported(lines):
+    """The kit's script as a reader of an IMPORT page types it."""
+    text = "\n".join(lines)
+    for old, new in IMPORT_CHANGES:
+        text = text.replace(old, new)
+    if "kenney/" in text:
+        raise SystemExit("an imported() script still names a kenney/ folder")
+    return text.split("\n")
 
 
 def cut(lines, start, end, extra=0):
@@ -32,29 +57,60 @@ GLOSSARY = """## What the words mean
 | **Problems tab** | A list at the bottom of the editor. When your script has a mistake, the mistake appears here. |
 """
 
-# New project's kit for each page: its tile's name, where it sits in the New project box, and its tile picture.
+# The KIT route's tile in the New project box: its name and where it sits.
 KITS = {
-    "2d_topdown": ("2D top-down dungeon", "second row, right", "assets/kenney/tilesheet.png"),
-    "2d_iso": ("2D isometric dungeon", "third row, right", "assets/kenney/tilesheet.png"),
     "2d_side": ("2D side-scroller dungeon", "third row, left", "assets/kenney/tiles.png"),
-    "2d_dungeon": ("Scribble Dungeon in three views", "bottom row", "assets/kenney/tilesheet.png"),
 }
 
-COMMON_START = """1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+KIT_START = """1. **[theory]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
    name (for example `{name}`).
-2. {p}Under **Start with**, click the **{kit}** tile ({where}), then **Make and open**. The editor opens on your project and the game
+2. Under **Start with**, click the **{kit}** tile ({where}), then **Make and open**. The editor opens on your project and the game
    view says **No dungeon yet**. That is right: you make the dungeon below.
-3. {p}Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
-   so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
-4. {p}Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
-5. {p}In the 2D tab find **Tile picture**. Click the **Picture** box, click `{sheet}` in the list, leave **Tile size** at 64 and
+3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
+   so there is nothing to import. Kenney's art is free for anyone (CC0).
+
+   This lesson starts from the kit and not from a Blank project because its brick sheet (`tiles.png`, two bricks side by side) is made for
+   the kit and is not in Kenney's download, so there is nothing to import for it.
+4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
+5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `{sheet}` in the list, leave **Tile size** at 64 and
    click **Add tile picture**. The editor says how many tiles it cut the sheet into.
+"""
+
+IMPORT_START = """1. Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+   name (for example `{name}`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
+2. Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
+3. **Get Kenney's pictures** (once; keep the folders for later lessons). In your web browser open
+   [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file. Do the same with
+   [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain).
+   The files this lesson needs:
+
+   | In the pack | Folder | Files |
+   |---|---|---|
+   | Scribble Dungeons | `Tilesheet` | `tilesheet.png` |
+   | Scribble Dungeons | `PNG/Default (64px)/Characters` | `green_character.png`, `green_hand.png`, `red_character.png` |
+   | Scribble Dungeons | `PNG/Default (64px)/Items` | `weapon_sword.png`, `weapon_bow.png`, `weapon_arrow.png` |
+   | Scribble Platformer | `PNG/Default` | {platformer} |
+
+4. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
+   folder, select its files (hold ++ctrl++ and click each) and click **Open**. A small **Import** window lists them; click its **Import**
+   button. Do this once for each folder of the table. (Or drag the files from your file manager onto the editor window: they are copied
+   at once.) The line at the bottom of the editor says **Imported ... as assets/textures/...**. Keep the names as they are: the script
+   asks for them by name.
+5. Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
+   list of pictures once, gap G78. If a picture is missing from the list, close the project and open it again.)
+6. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/tilesheet.png` in the list, leave **Tile size** at 64
+   and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
 """
 
 
 def page(spec):
     kit = (ROOT / "kits" / spec["kit"] / "scripts" / "dungeon_game.lua").read_text().split("\n")
+    by_import = spec.get("route") == "import"
+    if by_import:
+        kit = imported(kit)
     out = [f"# {spec['title']}", "", spec["intro"], ""]
+    if by_import:
+        out += ["**Needs build b48 or newer** (older builds have no **New script** button and do not find imported pictures).", ""]
     if spec.get("clicked"):
         out += ["> [!NOTE]", f"> {spec['clicked']} Steps marked **[proven]** were done by that run and its pictures were looked at; the rest is **[theory]**",
                 "> (see [proof tags](../lessons/feel/proof-tags.md)). The game was also run and looked at without the editor:", f"> {spec['proven']}", ""]
@@ -64,21 +120,30 @@ def page(spec):
                 "> the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were",
                 "> looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:",
                 f"> {spec['proven']}", ""]
+    if by_import:
+        out += ["> [!NOTE]", "> The script exactly as typed on this page, in a Blank project with the pictures in `assets/textures/`, also ran headless on build 48 with",
+                "> no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).", ""]
     out += [GLOSSARY, "## Build the world (clicking)", ""]
-    title, where, sheet = KITS[spec["kit"]]
     mark = "**[proven]** " if spec.get("clicked") else ""
-    out.append(COMMON_START.format(name=spec["name"], kit=title, where=where, sheet=sheet, p=mark).rstrip("\n"))
+    if by_import:
+        out.append(IMPORT_START.format(name=spec["name"], platformer=spec["platformer"]).rstrip("\n"))
+    else:
+        title, where, sheet = KITS[spec["kit"]]
+        out.append(KIT_START.format(name=spec["name"], kit=title, where=where, sheet=sheet).rstrip("\n"))
     out.append(spec["world"])
-    out += ["", "## Type the game (the Code tab)", "",
-            "The kit already holds the finished script, `scripts/dungeon_game.lua`. You will empty it and type it yourself, piece by piece.",
-            "(Rather not type? Leave the file as it is, skip to **Play it**, and read the pieces as the explanation of what you have.)", "",
-            f"1. {mark}Open the **Code** view (the `</>` icon on the left edge). In the **Files** list open the **scripts** folder and double-click **dungeon_game.lua**.",
-            f"2. {mark}Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)",
+    if by_import:
+        opening = [f"1. {mark}Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the",
+                   "   **Script name** box and click **Make**. The file `scripts/dungeon_game.lua` opens, with a few starting lines in it.",
+                   f"2. {mark}Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back."]
+    else:
+        opening = ["The kit already holds the finished script, `scripts/dungeon_game.lua`. You will empty it and type it yourself, piece by piece.",
+                   "(Rather not type? Leave the file as it is, skip to **Play it**, and read the pieces as the explanation of what you have.)", "",
+                   f"1. {mark}Open the **Code** view (the `</>` icon on the left edge). In the **Files** list open the **scripts** folder and double-click **dungeon_game.lua**.",
+                   f"2. {mark}Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)"]
+    out += ["", "## Type the game (the Code tab)", "", *opening,
             f"3. {mark}Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it",
             "   easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the",
             "   last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.",
-            "",
-            "The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.",
             ""]
     n = 0
     for part in spec["parts"]:
@@ -87,9 +152,11 @@ def page(spec):
         out += [f"### Piece {n}: {title}", "", words, "", "```lua", cut(kit, start, end, extra), "```", ""]
     if spec.get("typed_pictures"):
         out += [spec["typed_pictures"], ""]
-    out += ["## Play it", "",
-            "Click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from the **Code** view, the words",
-            "on screen (the coin counter, the credit) do not show (gap G71, builds 46 and older).", "", spec["play"], ""]
+    out += ["## Play it", ""]
+    if not by_import:
+        out += ["On build 47 and older, click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from",
+                "the **Code** view there, the words on screen (the coin counter, the credit) do not show (gap G71, fixed in build 48).", ""]
+    out += [spec["play"], ""]
     if spec.get("pictures"):
         proof = spec["proof"].replace(" The clicks above are **[theory]**.", "") if spec.get("clicked") else spec["proof"]
         out += ["## What it looks like (headless, frame-locked)", "", proof, ""]
@@ -98,7 +165,8 @@ def page(spec):
     out += ["## Make a mistake on purpose, and fix it", "", spec["mistake"], ""]
     out += ["## What you have", "", spec["have"], ""]
     out += ["## What is not there yet (so you are not surprised)", "", spec["gaps"], ""]
-    out += ["## The whole script", "", "This is the finished file, the same as the kit's. It is only here so you can compare yours with it.", "",
+    same = "the kit's script, loading the pictures from `assets/textures/`, where Import puts them" if by_import else "the same as the kit's"
+    out += ["## The whole script", "", f"This is the finished file, {same}. It is only here so you can compare yours with it.", "",
             "```lua", "\n".join(kit).rstrip("\n"), "```", ""]
     return "\n".join(out)
 
@@ -118,32 +186,22 @@ The same message shape (`attempt to call a nil value (field 'xxx')`) always mean
 
 TOPDOWN = dict(
     kit="2d_topdown",
+    route="import",
+    platformer="`tile_door.png`",
     name="my dungeon from above",
-    clicked="Clicked with the real mouse on build 46 on 2026-11-25 (the typed script also matched the page line for line).",
     title="Lesson 2: a dungeon seen from above (2D top-down)",
     intro="""You make a small dungeon game seen from above, like a map. A green bean walks through rooms, picks up **5 coins**, beats red
 beans with a **sword** or a **bow**, and presses ++e++ at the door. The door only opens when you have all 5 coins.
 The art is Kenney's *Scribble Dungeons* (CC0). The game shows the credit on screen: "Art: Kenney (kenney.nl), CC0".
 
-You start from the **2D top-down dungeon** kit in **New project** (it brings the pictures), empty its script and type it yourself.""",
+You start from a **Blank** project, import Kenney's pictures and type the whole script yourself. The finished game is the same as the
+**2D top-down dungeon** kit in **New project**.""",
     proven="the finished script ran headless on a made dungeon: the bean walks, the sword and bow differ, E at the door with fewer coins shows \"The door is locked\", with 5 of 5 it shows \"Level won!\" (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.",
-    world="""6. **[proven]** Scroll down in the 2D tab to **Dungeon**. **View** is already **Top-down**, and **Floor tile** `1` and **Wall tile** `7` are already
+    world="""7. Scroll down in the 2D tab to **Dungeon**. **View** is already **Top-down**, and **Floor tile** `1` and **Wall tile** `7` are already
    the pale cream floor and the brown plank wall (the two colour boxes under them show the colours): leave them as they are. Walls and floor
-   differ on purpose, in colour and in brightness. Click **Make dungeon**. The dungeon appears in the game view at once, with the kit's game
-   running in it. The same **Seed** always makes the same dungeon; **New seed** makes another.
-7. **[proven]** Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.
-
-![Step 2: the 2D top-down dungeon tile](lessons-media/lesson2-b46-kit.jpg)
-*Step 2: the 2D top-down dungeon tile*
-
-![Step 5: the tile picture added](lessons-media/lesson2-b46-tile-added.jpg)
-*Step 5: the tile picture added*
-
-![Step 6: Make dungeon, the dungeon in the game view](lessons-media/lesson2-b46-made.jpg)
-*Step 6: Make dungeon, the dungeon in the game view*
-
-![Step 7: Save at the top of the 2D tab](lessons-media/lesson2-b46-saved.jpg)
-*Step 7: Save at the top of the 2D tab*""",
+   differ on purpose, in colour and in brightness. Click **Make dungeon**. The dungeon appears in the game view at once. The same **Seed**
+   always makes the same dungeon; **New seed** makes another.
+8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in your project (`twod_project.json`); the script below reads it.""",
     pictures=[("lesson2-headless", "The finished top-down game: the bean with the bow (after pressing 2), red beans, the coin counter and the credit")],
     proof="**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.",
     parts=[
@@ -180,17 +238,12 @@ You start from the **2D top-down dungeon** kit in **New project** (it brings the
         ("starting the game", "A last little hook looks every frame: with no dungeon yet it puts the waiting message on screen; the moment there is one it closes the message and calls `start(d)` once.",
          "local started = false", "end)", 0),
     ],
-    typed_pictures="""![The script emptied](lessons-media/lesson2-b46-emptied.jpg)
-*The script emptied*
-
-![All sixteen pieces typed and saved](lessons-media/lesson2-b46-typed.jpg)
-*All sixteen pieces typed and saved*""",
-    play="""1. **[proven]** Press **Play** (the triangle at the top). The bean appears in the first room on a paper background, with the top line and the
+    play="""1. Press **Play** (the triangle at the top). The bean appears in the first room on a paper background, with the top line and the
    credit visible.
-2. Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins. (**[proven]**: walking, **2** and **J**.)
+2. Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins.
 3. Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
    With 5 of 5, **E** shows "Level won!".""",
-    mistake=MISTAKE.replace("1. In the **Code**", "1. **[proven]** In the **Code**").replace("2. Press **Play**. The bean", "2. **[proven]** Press **Play**. The bean").replace("3. Click the **Problems** tab", "3. **[proven]** Click the **Problems** tab").replace("(This is the real message from a run on 2026-11-25; the red entry's exact look in the editor is [theory] until clicked.)", "(The mouse run saw this entry.)").replace("4. **Click the red entry.**", "4. **[theory]** **Click the red entry.**") + "\n\n![In Play from the Scene view: the words on screen](lessons-media/lesson2-b46-play.jpg)\n*In Play from the Scene view: the words on screen*\n\n![The Problems tab naming helld on line 99](lessons-media/lesson2-b46-problems.jpg)\n*The Problems tab naming helld on line 99*",
+    mistake=MISTAKE,
     have="A top-down dungeon game of about 200 lines you typed yourself, with Kenney's art and credit on screen. Keep this project: you can go on from it in the next lesson. (The editor can not save a project as a starter kit yet.)",
     gaps="""- The editor does not yet let you paint solid walls by hand in this view the way the lesson on tile pictures describes; the dungeon panel makes the walls.
 - Enemies are simple: they walk towards you and never hurt you. A game with health is a later lesson.""",
@@ -198,18 +251,21 @@ You start from the **2D top-down dungeon** kit in **New project** (it brings the
 
 ISO = dict(
     kit="2d_iso",
+    route="import",
+    platformer="`tile_door.png`",
     name="my dungeon on the diagonal",
     title="Lesson 3: the same dungeon drawn on the diagonal (2D isometric)",
     intro="""The same game as lesson 2, but drawn *isometric*: the floor is a diamond, like a board game seen from a corner. The trick:
 the game still thinks on a flat, top-down grid (that is where the walls stop you), and only the **pictures** are drawn on the diamond.
 `twod.isoScreen` is the function that turns "a place on the flat grid" into "where to draw it on the diamond".
 
-You start from the **2D isometric dungeon** kit in **New project** (it brings the pictures), empty its script and type it yourself.""",
+You start from a **Blank** project, import Kenney's pictures and type the whole script yourself (if you did lesson 2, you have the
+pictures already). The finished game is the same as the **2D isometric dungeon** kit in **New project**.""",
     proven="the finished script ran headless on an isometric dungeon: diamond rooms, the bean, red beans, coins, sword and bow with a readable arrow, the door with \"Exit (E)\", and the 5-coin rule (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error. Moving the sliders and boxes has not been tried.",
-    world="""6. Scroll down in the 2D tab to **Dungeon**. Click the round button **Isometric** beside **View**. **Floor tile** `1` and **Wall tile** `7` are
+    world="""7. Scroll down in the 2D tab to **Dungeon**. Click the round button **Isometric** beside **View**. **Floor tile** `1` and **Wall tile** `7` are
    already the pale cream floor and the brown plank wall: leave them (they differ on purpose, in colour and in brightness). Click **Make dungeon**.
    The rooms appear as a diamond in the game view. The walls still block on a hidden flat grid.
-7. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in the project.""",
+8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon is kept in the project.""",
     pictures=[("lesson3-headless", "The finished isometric game on the diamond")],
     proof="**[proven]** for the finished script only: it ran without the editor on a made dungeon on 2026-11-25 (build of the lessons branch), with no script error, and this picture was looked at. The clicks above are **[theory]**.",
     parts=[
@@ -332,6 +388,8 @@ For a mistake that *does* show a message, use the one from lesson 2: change `hel
 
 DUNGEON = dict(
     kit="2d_dungeon",
+    route="import",
+    platformer="`tile_door.png`, `tile_coin.png`, `item_spear.png`",
     name="my scribble dungeon",
     title="Lesson 5: Scribble Dungeon in three views (the whole game)",
     intro="""This is the game from lessons 2, 3 and 4 as **one script for all three views**. You make the dungeon once in the 2D panel, choose how it is drawn (**Top-down**, **Isometric** or
@@ -341,12 +399,13 @@ credit is on the screen.
 
 To change the view later: 2D panel > Dungeon > **View** > pick another > **Make dungeon** > **Save**. The script does not change; it reads the view from the dungeon, and when the dungeon changes the game rebuilds itself.
 
-You start from the **Scribble Dungeon in three views** kit in **New project** (it brings the pictures), empty its script and type it yourself.""",
+You start from a **Blank** project, import Kenney's pictures (two more than in lessons 2 and 3) and type the whole script yourself. The
+finished game is the same as the **Scribble Dungeon in three views** kit in **New project**.""",
     proven="the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).",
-    world="""6. Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
+    world="""7. Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
    chosen), **Isometric** or **Side-scroller**. **Enemies per room** `2`, **Coins** `5`, **Floor tile** `1` and **Wall tile** `7` are already right
    (the cream floor and brown walls differ on purpose, in colour and in brightness). Click **Make dungeon**: the dungeon appears in the game view.
-7. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.""",
+8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.""",
     parts=[
         ("what the file is", "Four lines of comment say what the file is and whose pictures it uses. The words after `--` are comments. Always keep the credit line: Kenney made these pictures.",
          "-- dungeon_game.lua", "-- Credit:", 0),

@@ -107,7 +107,7 @@ hook.Add("Tick", "new round", function()
 end)
 ```
 
-15. Save with **Ctrl+S**. Click the **Scene** view (the game-pad icon at the left edge), then press **Play** (**F5**): from the **Code** view the words on screen do not show (gap G71). **Coins 0/5** stands in the top left. Hold **Right** through the first two coins, then **Up** through the next two, then **Left**: through the last coin and on to the green goal. Each coin disappears and the counter goes up; at the goal you read **You win!**
+15. Save with **Ctrl+S**, then press **Play** (**F5**). (On build 47 and older, click the **Scene** view, the game-pad icon at the left edge, before **Play**: from the **Code** view the words on screen do not show there, gap G71, fixed in build 48.) **Coins 0/5** stands in the top left. Hold **Right** through the first two coins, then **Up** through the next two, then **Left**: through the last coin and on to the green goal. Each coin disappears and the counter goes up; at the goal you read **You win!**
 16. Press **R** for a new round: the coins come back and the counter starts again. If the cube rolls off the floor, press **F2** and then **F5**: the cube starts from its place again.
 
 ![The check run: two coins taken, three to go](lessons-media/lesson0e-two-coins.jpg)

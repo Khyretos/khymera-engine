@@ -7,13 +7,20 @@ credit is on the screen.
 
 To change the view later: 2D panel > Dungeon > **View** > pick another > **Make dungeon** > **Save**. The script does not change; it reads the view from the dungeon, and when the dungeon changes the game rebuilds itself.
 
-You start from the **Scribble Dungeon in three views** kit in **New project** (it brings the pictures), empty its script and type it yourself.
+You start from a **Blank** project, import Kenney's pictures (two more than in lessons 2 and 3) and type the whole script yourself. The
+finished game is the same as the **Scribble Dungeon in three views** kit in **New project**.
+
+**Needs build b48 or newer** (older builds have no **New script** button and do not find imported pictures).
 
 > [!WARNING]
 > **[theory]** Nobody has clicked through this page yet. Every step is what *should* happen, written from the kit and from
 > the earlier lessons' pictures. A step becomes **[proven]** only after a mouse-driven run followed it and its pictures were
 > looked at (see [proof tags](../lessons/feel/proof-tags.md)). The game itself *was* run and looked at without the editor:
 > the finished script ran headless in all three views with frame-locked input tapes (`tools/lessons/check_dungeon_game.py`): sword, bow and spear, the door locked with no coins and won with five, and in the side view the jump-kill (red beans left 18 became 17). The pictures below are from that run (2026-11-25).
+
+> [!NOTE]
+> The script exactly as typed on this page, in a Blank project with the pictures in `assets/textures/`, also ran headless on build 48 with
+> no script error and no missing picture, and its pictures were looked at (`tools/lessons/check_series1_import.py`, 2026-11-25).
 
 ## What the words mean
 
@@ -29,32 +36,43 @@ You start from the **Scribble Dungeon in three views** kit in **New project** (i
 
 ## Build the world (clicking)
 
-1. **[proven]** Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
-   name (for example `my scribble dungeon`).
-2. Under **Start with**, click the **Scribble Dungeon in three views** tile (bottom row), then **Make and open**. The editor opens on your project and the game
-   view says **No dungeon yet**. That is right: you make the dungeon below.
-3. Look at the **Project** panel at the bottom left: the kit brought Kenney's pictures with it (`assets/kenney` and `scripts/kenney`),
-   so there is nothing to import. Kenney's art is free for anyone (CC0); keep the licence files that are beside the pictures.
-4. Press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom.
-5. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/kenney/tilesheet.png` in the list, leave **Tile size** at 64 and
-   click **Add tile picture**. The editor says how many tiles it cut the sheet into.
-6. Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
+1. Open the editor and click **New project** at the top of the Projects page. Click the **Name** field and type a
+   name (for example `my scribble dungeon`). Under **Start with**, **Blank** (the first tile, top left, with a sheet-of-paper picture) is already picked.
+2. Click **Make and open**. The editor opens on your new project, with nothing in it. That is right.
+3. **Get Kenney's pictures** (once; keep the folders for later lessons). In your web browser open
+   [Scribble Dungeons](https://kenney.nl/assets/scribble-dungeons), click **Download** and unpack the zip file. Do the same with
+   [Scribble Platformer](https://kenney.nl/assets/scribble-platformer). Both are free for anyone (CC0, public domain).
+   The files this lesson needs:
+
+   | In the pack | Folder | Files |
+   |---|---|---|
+   | Scribble Dungeons | `Tilesheet` | `tilesheet.png` |
+   | Scribble Dungeons | `PNG/Default (64px)/Characters` | `green_character.png`, `green_hand.png`, `red_character.png` |
+   | Scribble Dungeons | `PNG/Default (64px)/Items` | `weapon_sword.png`, `weapon_bow.png`, `weapon_arrow.png` |
+   | Scribble Platformer | `PNG/Default` | `tile_door.png`, `tile_coin.png`, `item_spear.png` |
+
+4. **Import them.** Click the **Assets** view (the box icon on the left edge), then **Import**. In the window that opens, go to the first
+   folder, select its files (hold ++ctrl++ and click each) and click **Open**. A small **Import** window lists them; click its **Import**
+   button. Do this once for each folder of the table. (Or drag the files from your file manager onto the editor window: they are copied
+   at once.) The line at the bottom of the editor says **Imported ... as assets/textures/...**. Keep the names as they are: the script
+   asks for them by name.
+5. Only now press ++ctrl+shift+p++, type `2D` and press **Enter**. The **2D** tab opens at the bottom. (Import first: the 2D tab reads the
+   list of pictures once, gap G78. If a picture is missing from the list, close the project and open it again.)
+6. In the 2D tab find **Tile picture**. Click the **Picture** box, click `assets/textures/tilesheet.png` in the list, leave **Tile size** at 64
+   and click **Add tile picture**. The editor says how many tiles it cut the sheet into.
+7. Scroll down in the 2D tab to **Dungeon**. Click the round button beside **View** for the view you want to start with: **Top-down** (already
    chosen), **Isometric** or **Side-scroller**. **Enemies per room** `2`, **Coins** `5`, **Floor tile** `1` and **Wall tile** `7` are already right
    (the cream floor and brown walls differ on purpose, in colour and in brightness). Click **Make dungeon**: the dungeon appears in the game view.
-7. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.
+8. Scroll the 2D tab back to the top and click **Save** (beside **Fit**). The dungeon, with its view, is kept in your project (`twod_project.json`); the script below reads it.
 
 ## Type the game (the Code tab)
 
-The kit already holds the finished script, `scripts/dungeon_game.lua`. You will empty it and type it yourself, piece by piece.
-(Rather not type? Leave the file as it is, skip to **Play it**, and read the pieces as the explanation of what you have.)
-
-1. Open the **Code** view (the `</>` icon on the left edge). In the **Files** list open the **scripts** folder and double-click **dungeon_game.lua**.
-2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back. (Build 44 or newer: older builds hid the page, gap G49.)
+1. Open the **Code** view (the `</>` icon on the left edge) and click **New script** in the **Files** list. Type `dungeon_game` in the
+   **Script name** box and click **Make**. The file `scripts/dungeon_game.lua` opens, with a few starting lines in it.
+2. Click in the text, press ++ctrl+a++ (select everything) and then **Delete**. ++ctrl+z++ brings it back.
 3. Type the pieces below one after another into the empty file, in this order, exactly as shown: the spaces at the start of a line only make it
    easier to read, but keep them so your lines line up with the page. The pieces are parts of one script, so the game only works once the
    last piece is in. Press ++ctrl+s++ now and then to save. When you have typed them all, go to **Play it** below.
-
-The editor has no button that makes a new, empty script file (gap G68): that is why this lesson starts from the kit's file.
 
 ### Piece 1: what the file is
 
@@ -64,7 +82,7 @@ Four lines of comment say what the file is and whose pictures it uses. The words
 -- dungeon_game.lua: Scribble Dungeon in three views. One game for a top-down, an isometric and a side-scroller dungeon: it reads the view the
 -- dungeon was made in (2D panel > Dungeon > View). Collect the 5 coins, beat the red beans with the sword, the bow or the spear (in the side view also
 -- by jumping on them), and press E at the door once you have all 5 coins.
--- Credit: all pictures are Kenney's Scribble Dungeons and Scribble Platformer (https://kenney.nl, CC0, public domain); the licence files are in scripts/kenney/.
+-- Credit: all pictures are Kenney's Scribble Dungeons and Scribble Platformer (https://kenney.nl, CC0, public domain).
 ```
 
 ### Piece 2: the paper
@@ -142,15 +160,15 @@ The game notes every picture (`sprite`) and every body (`body`) it makes in the 
 ```lua
   -- Pictures: each one a 64 pixel picture. smooth = true blends its pixels, right for hand-drawn art.
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
-  picture("hero", "kenney/green_character.png")
-  picture("hand", "kenney/green_hand.png")
-  picture("enemy", "kenney/red_character.png")
-  picture("sword", "kenney/weapon_sword.png")
-  picture("bow", "kenney/weapon_bow.png")
-  picture("spear", "kenney/weapon_spear.png")
-  picture("arrow", "kenney/weapon_arrow.png")
-  picture("coin", "kenney/tile_coin.png")
-  picture("door", "kenney/tile_door.png")
+  picture("hero", "green_character.png")
+  picture("hand", "green_hand.png")
+  picture("enemy", "red_character.png")
+  picture("sword", "weapon_sword.png")
+  picture("bow", "weapon_bow.png")
+  picture("spear", "item_spear.png")
+  picture("arrow", "weapon_arrow.png")
+  picture("coin", "tile_coin.png")
+  picture("door", "tile_door.png")
 ```
 
 ### Piece 8: the bean, the hand and the three weapons
@@ -438,9 +456,6 @@ end)
 
 ## Play it
 
-Click the **Scene** view (the game-pad icon at the left edge) **before** you press Play: when Play starts from the **Code** view, the words
-on screen (the coin counter, the credit) do not show (gap G71, builds 46 and older).
-
 1. Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
 2. Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
 3. Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
@@ -519,13 +534,13 @@ The whole game as one script of about 270 lines and a dungeon made in the 2D pan
 
 ## The whole script
 
-This is the finished file, the same as the kit's. It is only here so you can compare yours with it.
+This is the finished file, the kit's script, loading the pictures from `assets/textures/`, where Import puts them. It is only here so you can compare yours with it.
 
 ```lua
 -- dungeon_game.lua: Scribble Dungeon in three views. One game for a top-down, an isometric and a side-scroller dungeon: it reads the view the
 -- dungeon was made in (2D panel > Dungeon > View). Collect the 5 coins, beat the red beans with the sword, the bow or the spear (in the side view also
 -- by jumping on them), and press E at the door once you have all 5 coins.
--- Credit: all pictures are Kenney's Scribble Dungeons and Scribble Platformer (https://kenney.nl, CC0, public domain); the licence files are in scripts/kenney/.
+-- Credit: all pictures are Kenney's Scribble Dungeons and Scribble Platformer (https://kenney.nl, CC0, public domain).
 
 twod.background(0.94, 0.93, 0.9)                -- the paper the scribbles are drawn on
 
@@ -567,15 +582,15 @@ local function start(d)                         -- d: the dungeon: view, start, 
 
   -- Pictures: each one a 64 pixel picture. smooth = true blends its pixels, right for hand-drawn art.
   local function picture(name, file) twod.atlas(name, file, 1, 1, { smooth = true }) end
-  picture("hero", "kenney/green_character.png")
-  picture("hand", "kenney/green_hand.png")
-  picture("enemy", "kenney/red_character.png")
-  picture("sword", "kenney/weapon_sword.png")
-  picture("bow", "kenney/weapon_bow.png")
-  picture("spear", "kenney/weapon_spear.png")
-  picture("arrow", "kenney/weapon_arrow.png")
-  picture("coin", "kenney/tile_coin.png")
-  picture("door", "kenney/tile_door.png")
+  picture("hero", "green_character.png")
+  picture("hand", "green_hand.png")
+  picture("enemy", "red_character.png")
+  picture("sword", "weapon_sword.png")
+  picture("bow", "weapon_bow.png")
+  picture("spear", "item_spear.png")
+  picture("arrow", "weapon_arrow.png")
+  picture("coin", "tile_coin.png")
+  picture("door", "tile_door.png")
 
   -- The hero: a body that cannot walk through walls (gravity only in the side view) and the bean picture that follows it.
   local size = side and Vec(0.7, 1.0) or Vec(0.7, 0.7)

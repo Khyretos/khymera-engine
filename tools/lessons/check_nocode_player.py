@@ -8,7 +8,8 @@ BUILD_BIN is a build of batch 45 or newer: your own build folder, or a throwaway
 
 A new Blank project, lesson 0b's floor and cube as prefab files (the cube with "player" and "followCamera", their values the ones
 + Add component starts with), placed by two script lines; a third prints the cube's and the camera's place. The keys are played
-back from a frame-locked tape (docs/TEST_HARNESS.md): D, then S, then Space, then Right (an arrow key).
+back from a frame-locked tape (docs/TEST_HARNESS.md): D, then S, then Space, then Right (an arrow key: it walks the cube from batch 48,
+gap G67; the run prints how far, and does not fail on an older build where it stays put).
 """
 import argparse
 import json

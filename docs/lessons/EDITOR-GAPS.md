@@ -403,35 +403,35 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** no such entry: the File menu has Open Another Project, Projects, Import Starter Kit, Save, Export Game, Analyze Project, Editor Settings, Close Editor.
 - **Needed:** "save this project as a starter kit", or nothing: the lessons now say to keep the project.
 
-## G67: Player control says the arrow keys walk, only W A S D do [found 2026-11-25, build 45, headless check] [mouse run on build 45: Right and Up moved the cube 0.00]
+## G67: Player control says the arrow keys walk, only W A S D do [found 2026-11-25, build 45, headless check] [mouse run on build 45: Right and Up moved the cube 0.00] [solved in build 48, commit f283d28ac; headless on build 48: 45 frames of Right moved the cube 2.96; keyboard in the editor theory]
 
 - **Actual:** the component's help ("The player walks it with WASD or the arrow keys") and docs/EDITOR.md; a new Blank project with the component: 45 frames of **Right** moved the cube 0.00; **D** walks it. The "move" action binds W, A, S, D and the left stick (`InputModule.cpp` defineCharacterActions).
 - **Needed:** bind the arrow keys to "move" too, or change the help.
 
-## G68: the editor can not make a new, empty script file [found 2026-11-25, source]
+## G68: the editor can not make a new, empty script file [found 2026-11-25, source] [solved in build 48, commit f29cdb79d: New script; not clicked yet]
 
 - **Step:** lessons 2 to 5 said "Code view, New script, call it dungeon_game.lua".
 - **Actual:** no such button in the Code view or the Files list (the right-click menu offers Copy Path and Open). A script file appears only through **Add component > Script**, or in the computer's own file manager.
 - **Needed:** "New script" in the Files list. The lessons now start from the kit and empty its script.
 
-## G69: Import cannot put pictures where a script expects them [found 2026-11-25, source]
+## G69: Import cannot put pictures where a script expects them [found 2026-11-25, source] [solved in build 48, commit c839adbcf: found by bare name in assets/textures; headless, the lessons' typed scripts run on build 48; lesson 4 keeps the kit route for its own tiles.png]
 
 - **Step:** lessons 2 to 5 from a Blank project: **Assets > Import** the Kenney pictures, then the lesson's script loads `kenney/green_character.png`.
 - **Actual:** Import copies a picture to `assets/textures/<name>` (no folder to pick); `twod.atlas` looks in the script folders, the project folder and `assets/`, so `kenney/...` is not found.
 - **Needed:** a folder choice in the Import window. The lessons now start from the kit, which brings the pictures.
 
-## G70: the Components count leaves out Player control and Follow camera [found 2026-11-25, build 45, mouse run picture]
+## G70: the Components count leaves out Player control and Follow camera [found 2026-11-25, build 45, mouse run picture] [solved in build 48, commit c839adbcf: not looked at]
 
 - **Actual:** a cube with Rigid body, Collider, Player control and Follow camera says "Components 2" (`EditorAddUi.cpp` counts body, collider, trigger, breakable and script only).
 - **Needed:** count the two new ones.
 
-## G71: Play from the Code view hides the game's on-screen words [found 2026-11-25, build 46, mouse run and diagnosis]
+## G71: Play from the Code view hides the game's on-screen words [found 2026-11-25, build 46, mouse run and diagnosis] [solved in build 48, commit 5b1c40397: not clicked yet]
 
 - **Step:** lesson 2: type in the Code view, press **Play**.
 - **Actual:** the game fills the window but the script's `ui.open` page (the coin counter line, Kenney's credit) is missing. From the **Scene** view the same game shows them (build 46 and 45).
 - **Needed:** Play shows the game's UI from whatever view it was pressed in. The lessons now say to click the Scene view first.
 
-## G72: a red Vulkan error on opening a 2D kit project [found 2026-11-25, build 46]
+## G72: a red Vulkan error on opening a 2D kit project [found 2026-11-25, build 46] [fixed in build 48, commit 9179f0ec7: not seen again yet]
 
 - **Actual:** the Problems count shows 1 error right after New project > 2D top-down dungeon opens: `vkDestroyPipeline(): can't be called on VkPipeline ... that is currently in use by VkCommandBuffer`. Build 45 shows none in the same steps.
 - **Needed:** destroy the pipeline after its command buffers finish (build 46's scene-target resize change is the suspect, not checked).
@@ -467,3 +467,11 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   only the first sliver of the ease happens (about 0.33 % a frame at 60 fps, less at higher frame rates, so it also depends on the frame rate).
 - **Needed:** `hold` called while already holding only changes the target (blend restarts only when taking over from another shot), or the
   **Camera follows** / **Camera looks from** nodes hold with `blend = 0`. Lesson 1 and 0d use `{ blend = 0 }`.
+
+## G78: the 2D tab's picture list is made once per project [theory: source read, 2026-11-25, build 48]
+
+- **Step:** open the **2D** tab, then import a picture, then look for it in **Tile picture > Picture**.
+- **Actual (read in `EditorTwoDTools.cpp`):** `scan` runs only when the project folder differs from the last one scanned, so a picture imported
+  after the tab was first drawn is not listed until the project is opened again.
+- **Needed:** rescan after an import (`m_projectFilesSerial`). Lessons 2, 3 and 5 import before they open the tab.
+
