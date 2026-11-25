@@ -28,7 +28,7 @@ to install except a normal graphics driver.
 
 ## Or: from the editor
 
-1. Open your game in the editor. The Export window starts on the **open game**,
+1. Open your game in the editor. The Export window starts on the **open game** (it heads the list, before your other projects and the engine's games),
    wherever its folder is (a New project in your own folders too). With no game
    open it starts on the one you exported last; with neither, it asks you to
    choose one and never picks another game for you.
@@ -167,6 +167,11 @@ Windows and Android are built inside Docker on your PC
 --platform linux,windows` turns it into one folder per game and demo:
 `dist/export/<platform>/<name>/`. Always send files made in the same run
 together: the art is cooked for one build.
+
+## A game of scripts (a New project)
+
+It runs in the starter game's program, and its export keeps its own `game.json`: the title menu and the window show
+its name, and a game tagged `2d` loads no 3D character, so none of the 3D characters' files go into it.
 
 ## From a download or an install
 

@@ -248,6 +248,8 @@ def main():
             dest = Path(stage) / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source[rel], dest)
+        if args.project:  # whose folder holds this game's game.json and scripts (kke RuntimeFolder)
+            (Path(stage) / 'project').write_text(f'games/{game}\n', encoding='utf-8')
         packager = [sys.executable, str(root / 'tools' / 'file_packager.py'), f'{game}.data',
                     '--preload', f'{stage}@/', f'--js-output={game}.data.js', '--no-node', '--quiet']
         subprocess.run(packager, cwd=out, check=True)

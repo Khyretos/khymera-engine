@@ -66,6 +66,7 @@ struct ExportState {
     std::string pending;              // a line not yet ended
     std::vector<std::string> lines;   // what it printed
     int exitCode = -1;
+    bool showResults = false;          // an export just ended: scroll to what came out
     int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
 };
 
@@ -176,8 +177,19 @@ void listProjects(ExportState& s) {
     s.repo = projects::findRepo(s.programs);
     s.list.clear();
     if (s.repo.empty()) return;
-    for (projects::Project& p : projects::list(s.repo, s.programs))
-        if (!p.library && !p.target.empty()) s.list.push_back(std::move(p)); // every project with a program or a host; a Lua-only one (a New project) is exported under its own name, in its host; one not built yet is built first
+    // The games in the person's own project folders (the launcher's), then the engine's: every project with a program or a
+    // host (a Lua-only one, a New project, is exported under its own name in its host; one not built yet is built first).
+    const auto add = [&](projects::Project&& p) {
+        std::error_code ec;
+        if (p.library || p.target.empty()) return;
+        for (const projects::Project& have : s.list)
+            if (fs::equivalent(have.dir, p.dir, ec)) return;
+        s.list.push_back(std::move(p));
+    };
+    if (const fs::path prefs = editor::prefsPath(); !prefs.empty())
+        for (const fs::path& folder : projects::readLauncher(prefs.parent_path() / "launcher.json", s.repo).folders)
+            for (projects::Project& p : projects::scan(folder, s.programs)) add(std::move(p));
+    for (projects::Project& p : projects::list(s.repo, s.programs)) add(std::move(p));
     s.canBuild = !projects::buildFolder(s.programs).empty();
     if (!s.canBuild) s.rebuild = false;
     // A source checkout exports into its dist/; an install (its folder may be read-only, Program Files) beside the person's games.
@@ -192,7 +204,13 @@ void listProjects(ExportState& s) {
     }
     // The project this editor was opened on (currentProjectFolder: KKE_PROJECT_DIR, else the project whose program is
     // running), else the one exported last, wherever its folder is; else none: never another game in their place.
-    s.pick = projects::exportChoice(s.list, currentProjectFolder(), lastExported(), s.programs);
+    const fs::path open = currentProjectFolder();
+    s.pick = projects::exportChoice(s.list, open, lastExported(), s.programs);
+    // The open project heads the list.
+    if (std::error_code ec; s.pick > 0 && !open.empty() && fs::equivalent(s.list[size_t(s.pick)].dir, open, ec)) {
+        std::rotate(s.list.begin(), s.list.begin() + s.pick, s.list.begin() + s.pick + 1);
+        s.pick = 0;
+    }
     // KKE_EDITOR_EXPORT_REBUILD=0 (tests, pictures, agents): "Build it first" unticked (a container build tree cannot be built from here).
     if (const char* r = dev::env("KKE_EDITOR_EXPORT_REBUILD"); r && std::string_view(r) == "0") s.rebuild = false;
     // KKE_EDITOR_EXPORT_GAME=my_game (tests, pictures, agents): the project the Game list starts on.
@@ -265,6 +283,7 @@ void readOutput(ExportState& s) {
         s.exitCode = code;
         for (Target& t : s.targets)
             if (t.state == 1) t.state = code == 0 ? 2 : 3; // never leave a row spinning
+        s.showResults = true;
         s.shotIn = 10; // the "Ready" line drawn a few frames first
         log::get("Editor")->info("export finished ({})", code);
     }
@@ -386,6 +405,10 @@ void EditorModule::exportWindow() {
     int picked = 0;
     for (const Target& t : s.targets) picked += t.checked && *t.arg ? 1 : 0;
 
+    // The choices and what came out scroll; the Export button and its message stay at the bottom of the window, so a
+    // 1920x1080 screen always shows them.
+    gui::beginChild("exportBody", glm::vec2(0.0f, -gui::frameHeightWithSpacing() * 2.8f));
+
     // --- Game: which one, its version, where it goes ---------------------------------------------------------------
     gui::beginDisabled(running);
     const std::string chosen = s.pick >= 0 && s.pick < int(s.list.size()) ? s.list[size_t(s.pick)].title : std::string("Choose a game...");
@@ -466,34 +489,15 @@ void EditorModule::exportWindow() {
         if (!s.canBuild) ui::message(ui::Colour::Info, "Nothing to build here: this download or install packs the programs it came with.");
         ui::toggle(tb::Photo, "Include assets", &s.assets,
                    "Put the Synty art, animations and sounds this game really uses inside its folder, cooked so only this game reads them, and "
-                   "nothing it does not use (a few hundred MB, not the whole packs). Needs your packs (assets/synty, or KKE_ASSETS_DIR). Private: "
+                   "nothing it does not use (a few hundred MB, not the whole packs). Pack art needs your packs (assets/synty, or KKE_ASSETS_DIR). Private: "
                    "send the folder to friends, never publish it.");
     }
     gui::endDisabled();
 
-    // --- Export, and what came out ---------------------------------------------------------------------------------
-    gui::separator();
-    const bool noGame = s.pick < 0 || s.pick >= int(s.list.size());
-    if (!running && noGame) ui::message(ui::Colour::Warn, "Choose which game to export under Game: no game is open here.");
-    else if (!running && picked == 0) ui::message(ui::Colour::Warn, "Tick at least one target under Build for.");
-    gui::beginDisabled((picked == 0 || noGame) && !running);
-    if (running) {
-        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "Exporting...");
-    } else if (ui::button(tb::Package, "Export", "Build every ticked target, each into its own folder. Paid art never goes out: the art check refuses it.")) {
-        std::string why;
-        if (!startExport(s, &why)) s.lines = { why };
-    }
-    gui::endDisabled();
+    // --- What came out ---------------------------------------------------------------------------------------------
     if (!running && s.exitCode >= 0) {
-        int done = 0, failed = 0;
-        for (const Target& t : s.targets) {
-            done += t.state == 2 ? 1 : 0;
-            failed += t.state == 3 ? 1 : 0;
-        }
-        if (failed == 0 && s.exitCode == 0) ui::message(ui::Colour::Good, (std::string("Ready: ") + std::to_string(done) + (done == 1 ? " target" : " targets") + " exported.").c_str());
-        else if (done == 0) ui::message(ui::Colour::Bad, "Nothing was exported: the Details below say why.");
-        else ui::message(ui::Colour::Bad, (std::to_string(failed) + (failed == 1 ? " target failed, " : " targets failed, ") + std::to_string(done) +
-                                           " exported: the Details below say why.").c_str());
+        if (s.showResults) gui::setScrollHereY(0.0f); // once, as it ends: the results are where the person looks next
+        s.showResults = false;
         for (size_t i = 0; i < s.targets.size(); ++i) {
             const Target& t = s.targets[i];
             if (t.state != 2 || t.archive.empty()) continue;
@@ -522,6 +526,32 @@ void EditorModule::exportWindow() {
         // Follow the end while it runs, and once more when it ends (unless scrolled up to read).
         if (running || gui::scrollY() >= gui::scrollMaxY() - 3.0f * gui::textLineHeightWithSpacing()) gui::setScrollHereY(1.0f);
         gui::endChild();
+    }
+    gui::endChild();
+
+    // --- Export: always on screen, under the part that scrolls --------------------------------------------------
+    gui::separator();
+    const bool noGame = s.pick < 0 || s.pick >= int(s.list.size());
+    if (!running && noGame) ui::message(ui::Colour::Warn, "Choose which game to export under Game: no game is open here.");
+    else if (!running && picked == 0) ui::message(ui::Colour::Warn, "Tick at least one target under Build for.");
+    gui::beginDisabled((picked == 0 || noGame) && !running);
+    if (running) {
+        gui::textColored(gui::toVec4(ui::colour(ui::Colour::Info)), "Exporting...");
+    } else if (ui::button(tb::Package, "Export", "Build every ticked target, each into its own folder. Paid art never goes out: the art check refuses it.")) {
+        std::string why;
+        if (!startExport(s, &why)) s.lines = { why };
+    }
+    gui::endDisabled();
+    if (!running && s.exitCode >= 0) {
+        int done = 0, failed = 0;
+        for (const Target& t : s.targets) {
+            done += t.state == 2 ? 1 : 0;
+            failed += t.state == 3 ? 1 : 0;
+        }
+        if (failed == 0 && s.exitCode == 0) ui::message(ui::Colour::Good, (std::string("Ready: ") + std::to_string(done) + (done == 1 ? " target" : " targets") + " exported.").c_str());
+        else if (done == 0) ui::message(ui::Colour::Bad, "Nothing was exported: the Details below say why.");
+        else ui::message(ui::Colour::Bad, (std::to_string(failed) + (failed == 1 ? " target failed, " : " targets failed, ") + std::to_string(done) +
+                                           " exported: the Details below say why.").c_str());
     }
     gui::end();
 }

@@ -316,6 +316,8 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scri
         "SDL_JOYSTICK_IGNORE_DEVICES": "0x057e/0x0337",
     })
     env.update(suite_env(bin_dir, game))
+    if scripts:  # a game of scripts runs as that project, with its game.json (a 2D game loads no 3D character, so its clips are not art it uses)
+        env["KKE_PROJECT_DIR"] = str(Path(scripts).parent)
     env.pop("WAYLAND_DISPLAY", None)
     env["SDL_VIDEO_DRIVER"] = "x11"
     # An empty cache folder, like a friend's PC: with this PC's own (thumbnails, cooked textures) the run reads those and never
@@ -568,6 +570,19 @@ NOT_THE_GAMES_FILES = {"assets", "docs", "src", "animation", "tools", "build", "
 # Pack folders of a project's assets/ that are licensed art, sounds and animations: the cooked copy comes separately, the raw files never go.
 LICENSED_ASSET_FOLDERS = {"synty", "animations", "sounds", "unity-store", "mixamo", "zips", "incoming"}
 ROOT_DATA_EXT = {".json", ".yaml", ".yml", ".toml", ".ini", ".cfg"}
+
+
+def unused_by_2d(game):
+    """The big runtime/assets/ folders a game of scripts tagged "2d" never opens: the 3D characters' (their clips, bodies,
+    anime and human parts, ragdolls), and the sky pictures when its mood is "none". () for any other game."""
+    folder = project_folder(game)
+    try:
+        manifest = json.loads((folder / "game.json").read_text())
+        if "2d" not in manifest.get("tags", []):
+            return ()
+    except (OSError, ValueError, AttributeError, TypeError):
+        return ()
+    return ("animations", "anime", "humans", "bodies", "ragdoll") + (("skies",) if manifest.get("mood") == "none" else ())
 
 
 def project_host(game):
@@ -1139,7 +1154,9 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if assets:
         assets_dir = Path(named_packs or ASSET_ROOT / "assets" / "synty")
         if not assets_dir.is_dir():
-            raise ExportError(f"--assets: the packs folder {assets_dir} does not exist (--assets-dir DIR)")
+            if named_packs:
+                raise ExportError(f"--assets: the packs folder {assets_dir} does not exist (--assets-dir DIR)")
+            say(f"  no art packs on this PC ({assets_dir}): nothing from packs goes in; the game's own files, and any clips and sounds it uses, do")
         if host_platform() != "linux":
             raise ExportError("--assets records the art on a Linux PC (the one that builds the bake)")
         tb = Path(trace_build or default_trace_build())
@@ -1183,12 +1200,18 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         files = [((src, f"{game}{Path(rel).suffix}") if i == 0 else (src, rel)) for i, (src, rel) in enumerate(files)]
     if keep is not None:  # the big assets/ folders cut to what the run touched
         files = [(s, r) for s, r in files if not r.startswith("runtime/assets/") or len(Path(r).parts) < 4 or keep(Path(r).relative_to("runtime"))]
+    left_out = unused_by_2d(game) if lua_only else ()
+    if left_out:
+        files = [(s, r) for s, r in files if not (r.startswith("runtime/assets/") and Path(r).parts[2] in left_out)]
+        say(f"  a 2D game: the 3D characters' files stay out (runtime/assets/{', '.join(left_out)})")
     say(f"copying {len(files)} files into {folder}")
     stage(files, folder)
     overlay_project_files(folder, game, say, runtime_game=program, replace=lua_only)
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
+    if lua_only:  # the program is another game's: say whose folder holds this game's game.json and scripts (kke RuntimeFolder)
+        (folder / "runtime" / "project").write_text(f"games/{program}\n")
     (folder / "runtime" / "isolated").write_text("This game reads only the files in this folder: nothing from the PC it was made on.\n")
     if debug_tools or opted_in_debug_tools(game):  # game.json "debugTools": true (or --debug-tools): the panels stay, Ctrl+`
         (folder / "runtime" / "debug-tools").write_text("This game kept its developer panels (Ctrl+`: the Lua console and the node viewer). Delete this file to remove them.\n")

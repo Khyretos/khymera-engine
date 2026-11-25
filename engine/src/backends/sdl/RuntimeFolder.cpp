@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 
 #include <cstdio>
+#include <fstream>
 #include <functional>
 #include <cstdlib>
 #include <exception>
@@ -207,12 +208,31 @@ void unsetEnvironment(const char* name) {
     SDL_unsetenv_unsafe(name);
 #endif
 }
+
+// A game of scripts exported (or packed for the web) runs in another game's program. The file runtime/project, which the
+// export writes, names its folder ("games/starter_game"): it is then that project, as when the launcher opens it, with its
+// own game.json (title, description, modules, the 2D tag, mood).
+void openPackedProject() {
+    const char* base = runtimeBasePath();
+    if (!base) return;
+    std::ifstream marker(fromUtf8(base) / "project");
+    std::string folder;
+    if (!marker || !std::getline(marker, folder)) return;
+    while (!folder.empty() && (folder.back() == '\r' || folder.back() == ' ')) folder.pop_back();
+    if (folder.empty()) return;
+    const fs::path dir = (fromUtf8(base) / fromUtf8(folder)).lexically_normal();
+    std::error_code ec;
+    if (fs::is_directory(dir, ec)) setEnvironment("KKE_PROJECT_DIR", toUtf8(dir));
+}
 } // namespace
 
 void anchorRelativePathSettings(const fs::path& startDir) {
     // An isolated program (an exported game) reads only its own folder: the settings that point elsewhere are dropped.
-    if (isolatedProject())
+    if (isolatedProject()) {
         for (const char* name : kOutsideSettings) unsetEnvironment(name);
+        unsetEnvironment("KKE_PROJECT_DIR"); // the PC's, not this game's
+    }
+    if (const char* open = SDL_getenv("KKE_PROJECT_DIR"); !open || !*open) openPackedProject();
     for (const PathSetting& s : kPathSettings) {
         // SDL's copy is UTF-8 on every system; std::getenv on Windows is
         // in the ANSI code page, which a path made from UTF-8 can't read.

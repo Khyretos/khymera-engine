@@ -320,6 +320,27 @@ class ExportGame(unittest.TestCase):
         self.assertTrue(web_export.looks_paid("assets/kits/POLYGON_Fake.kit.json", base / "assets" / "kits" / "POLYGON_Fake.kit.json"))
         self.assertTrue(web_export.looks_paid("assets/synty/a.png", base / "assets" / "synty" / "a.png"))
 
+    def test_a_2d_game_of_scripts_leaves_the_3d_characters_files_out_and_says_whose_it_is(self):
+        play = Path(self.tmp.name) / "play2d"
+        touch(play / "games" / "starter_game", "#!/bin/sh\n", exe=True)
+        for rel in ("shaders/a.spv", "assets/fonts/f.ttf", "assets/animations/UAL1_Standard.fbx", "assets/anime/a.png", "assets/skies/s.hdr"):
+            touch(play / "runtime" / rel)
+        proj = Path(self.tmp.name) / "flat"
+        touch(proj / "game.json", '{"host": "starter_game", "tags": ["2d"], "mood": "none"}')
+        touch(proj / "scripts" / "main.lua")
+        out = Path(self.tmp.name) / "out2d"
+        try:
+            with redirect_stdout(io.StringIO()) as said:
+                code = export_game.main(["--game", "flat", "--project-folder", str(proj), "--platform", "host", "--host-build", str(play), "--out", str(out)])
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+        self.assertEqual(code, 0, said.getvalue())
+        runtime = out / "this-pc" / "flat" / "runtime"
+        self.assertTrue((runtime / "assets" / "fonts" / "f.ttf").is_file())
+        for gone in ("animations", "anime", "skies"):
+            self.assertFalse((runtime / "assets" / gone).exists(), gone)
+        self.assertEqual((runtime / "project").read_text(), "games/starter_game\n")
+
     def test_the_web_export_says_what_is_missing_without_emscripten(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)
         try:
