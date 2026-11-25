@@ -4,6 +4,8 @@ Task 231. For phones, kiosks, streaming and players without a keyboard or pad. R
 unit tests; the keyboard drew five labelled rows in the starter game (`KKE_VKEYBOARD=1`) and, opened with the pad's A over the
 code editor, mouse clicks on its keys typed `hi` and a new line into the editor. Frames were looked at: the letters, symbols (`123`) and Game (Esc, F1-F12, Tab, Home, End, arrows, Ctrl, Alt) layers all draw, and a tap on Shift lights it, types one capital and lets go by itself. Run later, with mouse clicks and held button on Xvfb (frames looked at): holding `<-` erased ten typed letters by repeat (a few at first, all by two seconds, stopping on release); `Caps` then two taps on `a` typed `AA`, `Caps` off typed `a`; `Game` layer, `Ctrl` (lights yellow), back to letters, `s` saved the file (title lost "not saved") and typed no `s`, and `Ctrl` let go by itself. Not run: a real touch screen (the keys read the UI's pointer, so a touch screen works through SDL's mouse emulation, one finger at a time: two fingers at once, such as Shift while pressing a letter, is not handled, use the sticky Shift), a real controller, Alt with a key.
 
+Second game (2026-11-25, Xvfb, software rendering): the Duel game adds the same module (`KKE_VKEYBOARD=1` opens the keyboard). The keyboard drew over the ring, and a mouse click on its Esc key opened Duel's Paused menu, so the key reaches a second game as a real key press. Frames looked at.
+
 ## In a game
 
 ```cpp

@@ -1,6 +1,7 @@
 // Duel: a one-on-one fist fight in a ring against a sparring bot or a
 // second player (see DuelModule.h and README.md).
 #include "kke/Application.h"
+#include "kke/DevTools.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/DebugDrawModule.h"
 #include "kke/modules/GameShellModule.h"
@@ -10,6 +11,7 @@
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/StatsModule.h"
 #include "kke/modules/UiModule.h"
+#include "kke/modules/VirtualInputModule.h"
 
 #include "DuelModule.h"
 
@@ -30,6 +32,9 @@ int main() {
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
         app.addModule<kke::GameShellModule>("Duel", "A one-on-one fist fight");
         app.addModule<kke::AudioModule>().setUiVisible(false);
+        // The on-screen keyboard (docs/VIRTUAL_INPUT.md): closed until Lua or a player opens it; KKE_VKEYBOARD=1 opens it for tests and pictures.
+        auto& keyboard = app.addModule<kke::VirtualInputModule>();
+        if (kke::dev::env("KKE_VKEYBOARD")) keyboard.showKeyboard(true);
         app.addModule<duel::DuelModule>();
         app.addModule<kke::StatsModule>().setUiVisible(false);
         app.run();
