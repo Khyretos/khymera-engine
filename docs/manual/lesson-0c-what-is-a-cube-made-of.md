@@ -102,16 +102,65 @@ So there is no file you can open and edit that says "this is a dynamic box, 1 ki
 
   Say it plainly: **this only draws and saves a triangle.** A script builds the level for the game with `blockout.boxes`, and a wedge there becomes **the box that holds it** (`docs/LEVEL.md` "Not yet"): a ball would hit a block, not roll down a slope. The real edit comes with G42 and G45.
 
-> Coming soon (G42): a hull or wedge body and a capsule in Lua (`physics.hull`, `physics.wedge`), and a full turn (pitch and roll) for a box. For now: the Level panel's wedge above for the picture, and `physics.box` with a `yaw` for a turned wall.
+> Coming soon (G42, code route done): `physics.hull`, `physics.wedge`, `physics.capsule` and a full turn for every body exist in build b40 and newer: section 7 uses them. The editor buttons for them come with G44. For now (older builds): the Level panel's wedge above for the picture, and `physics.box` with a `yaw` for a turned wall.
 
 > Coming soon (G45): wedges, cylinders and stairs in the Level panel collide exactly. For now: they collide as the box that holds them; for an exact ramp load the baked mesh (`blockout.bake` writes `levels/<name>.obj`).
 
 > Coming soon (G44): save a made shape as a file. For now: the `.level.json` file above is the only shape file the editor writes.
 
+## 7. Make a triangle that really collides (code, optional)
+
+**[theory]. Needs build b40 or newer** (the build that has `physics.hull`, `physics.wedge` and `physics.capsule`; the G42 work). Written from the description of that work, not yet run in the editor; the page is checked against `docs/api/lua/physics.yaml` of that build when it arrives. If your editor is older, `physics.hull` is "not a function" and you can stop at section 6.
+
+Section 6 drew a triangle but a ball could not roll down it. With this build a script can make a body whose shape is *any* lump you describe by its corner points: a **hull**. Type this into `scripts/main.lua` (Lesson 1 says how to open it):
+
+```lua
+local floor = physics.box { pos = Vec(0, -0.25, 0), size = Vec(20, 0.5, 20), static = true }
+
+local ramp = physics.hull {
+  pos = Vec(0, 0, 0),
+  static = true,
+  points = {
+    Vec(-0.5, 0, -0.5), Vec(0.5, 0, -0.5), Vec(0, 0.8, -0.5),   -- the triangle at the back
+    Vec(-0.5, 0, 0.5),  Vec(0.5, 0, 0.5),  Vec(0, 0.8, 0.5),    -- the same triangle at the front
+  },
+}
+
+local ball = physics.sphere { pos = Vec(0.1, 3, 0), radius = 0.2 }
+```
+
+Line by line, in plain words:
+
+1. **The floor** is a flat box that never moves (`static = true`), the same line as in Lesson 1.
+2. **`physics.hull`** makes a body out of *corner points*. The engine wraps the tightest lump around all of them, like cling film round a handful of marbles.
+3. **`pos`** is where the lump's own zero point sits in the world (the middle of its floor edge here: the points are measured from it).
+4. **`points`** is the list of corners, each one `Vec(across, up, along)`. The first three corners (the ones at `-0.5` along) are a **triangle**: wide at the bottom (`-0.5` to `0.5`, height `0`), one point at the top (height `0.8`). The next three are the same triangle again, one metre further along (`0.5`). Together they make a **triangular prism**: a slope on each side, like a tent.
+5. **The ball** starts 3 metres up, a little to the right of the top (`0.1`), so it lands on the right-hand slope.
+
+**Press Play.** The ball falls, hits the slope and **rolls off it** towards the right, onto the floor.
+
+**Why not just three points?** A triangle by itself has no thickness: it is flat, like a sheet of paper. Physics needs something it can be *inside* or *outside* of, so the engine **refuses** a set of points that lie flat on one plane (the error says so in the Scripts console). Giving the triangle **depth** (the same three corners again, one metre along) turns it from paper into a solid. You may use 4 to 64 points.
+
+**A shorter way for a slope: `physics.wedge`.** A wedge is the most common hull, so it has its own line. Its slope rises towards `+z`:
+
+```lua
+local wedge = physics.wedge { pos = Vec(3, 0.5, 0), size = Vec(2, 1, 2), static = true }
+```
+
+To turn it so the slope faces the other way, give it a **turn** with `rot`. `rot = Vec(pitch, yaw, roll)` is in degrees: pitch tips it forward, yaw turns it about *up*, roll rolls it sideways. Here a yaw of 90 turns the slope a quarter turn:
+
+```lua
+local wedge = physics.wedge { pos = Vec(3, 0.5, 0), size = Vec(2, 1, 2), rot = Vec(0, 90, 0), static = true }
+```
+
+Every body can be turned this way now (`yaw`, `rot` or a quaternion), and `physics.rotation(id)` and `physics.setRotation(id, ...)` read and change a body's turn while the game runs. A capsule (a pill: a cylinder with round ends) is `physics.capsule { pos = Vec(0, 2, 0), radius = 0.3, height = 1.6 }`.
+
+> Coming soon (G44): the editor's own buttons for these shapes, and a shape file you can save. For now: the code route above is the way; the editor's Inspector still only shows a body's rows.
+
 ## What you learned
 
 A cube is not a file: it is a **body** (a shape, a way of moving, a weight, a grip) that one line of code, or a menu item, asks the physics world to make. The editor can show a body's size, speed and mass but not how it was made;
-the engine has collision layers but does not let you choose them; and the only shapes Lua can make are the box and the ball; the closest to a triangle you can make today is a Level-panel wedge, which draws and saves but does not roll. The gaps below are what would change that.
+the engine has collision layers but does not let you choose them; and (before build b40) the only shapes Lua can make are the box and the ball; the closest to a triangle you can make today is a Level-panel wedge, which draws and saves but does not roll. The gaps below are what would change that.
 
 ## The gaps this lesson found (for the editor and engine threads)
 
@@ -119,7 +168,7 @@ the engine has collision layers but does not let you choose them; and the only s
 |---|---|---|
 | G40 | **View source** for a selected object: a body should say which script and line made it (models do) and offer to open it in the Code view. | section 2 |
 | G41 | The Inspector's physics body rows are read-only and incomplete: add the shape kind, density, friction, bounce, material and layer, and let them be edited (the Inspector says "comes with the physics tools"). | section 2 |
-| G42 | Lua can only make boxes and spheres, and a box can only be yawed. Offer `physics.hull{points}` (or `physics.wedge`), a capsule, and pitch and roll. The engine already has ConvexHull and Capsule bodies. | section 6 |
+| G42 | Lua could only make boxes and spheres, and a box could only be yawed. Done in another thread (build b40 and newer): `physics.hull`, `physics.wedge`, `physics.capsule` and a turn for every body; section 7 uses them. The editor's own buttons come with G44. | section 7 |
 | G43 | Collision layers and masks: fixed internal Jolt layers only; nothing in Lua, scene files, prefabs, levels or the Inspector. Add a layer and a "collides with" mask to the body description, a `layer=` / `collidesWith=` in Lua, the same in the data files, a picker in the Inspector and a layer matrix in the project settings. | section 4 |
 | G44 | No file describes a physics shape. A shape file (or motion, mass, friction and layer fields on a scene object) and "save this as" from the Scene list. | section 5 |
 | G45 | Wedges, cylinders and stairs in the Level panel collide as their box: a ramp built there can not be rolled down. | section 6 |

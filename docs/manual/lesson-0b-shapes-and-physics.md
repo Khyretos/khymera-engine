@@ -56,7 +56,7 @@ You will make a floor, a cube that falls and lands on it, and a ball that falls 
 
 15. **Not with these nodes.** **Make a box** has no turn: a box is always flat. A rolling ball needs a slope, and a slope needs a tilted box or a wedge.
 
-> Coming soon (G42): a hull or wedge body and a way to tilt a box. **For now:** the **Level** panel can place a **Wedge** (a slope) but it collides as a box. [Lesson 0c](lesson-0c-what-is-a-cube-made-of.md) shows the Level panel and says exactly what works.
+> Coming soon (G42, code route done): build b40 and newer can make a wedge, a hull and a capsule and turn any body from a script (`physics.wedge`, `physics.hull`, `physics.capsule`, `rot`). The editor buttons and the node for them come with G44. For now: **Make a box** has no turn; [Lesson 0c](lesson-0c-what-is-a-cube-made-of.md) section 7 makes a real slope with a line of code, and shows the **Level** panel's **Wedge**, which only draws.
 
 ## Make a mistake on purpose, and fix it
 
