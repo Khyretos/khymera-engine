@@ -117,8 +117,8 @@ You start from a **Blank** project and finish with the same thing as the **2D to
          "-- dungeon_game.lua", "-- Credit:", 0),
         ("the settings", "Two lines at the very top. `twod.pixelsPerUnit(64)` says: one tile is 64 dots on the screen, which is the size of Kenney's pictures, so they are drawn sharp and not stretched. `twod.background(...)` paints the paper colour behind everything (the three numbers are red, green and blue, from 0 to 1).",
          "twod.pixelsPerUnit(64)", "twod.background(", 0),
-        ("a message while there is no dungeon", "`ui.open` puts a little page on the screen. This one says what to do when you forgot to make a dungeon. The words after `--` are comments.",
-         "-- Until a dungeon exists", "</div></body></rml>]])", 0),
+        ("a message while there is no dungeon", "`ui.open` puts a little page on the screen. This one says what to do when you forgot to make a dungeon. The lines between `<style>` and `</style>` say where the words sit and how big they are. The words after `--` are comments.",
+         "-- Until a dungeon exists", "</body></rml>]])", 0),
         ("the pictures", "`local function start(d)` opens a block of instructions that runs once the dungeon exists. `d` is the dungeon: where you start, the enemies, the coins, the exit. `picture` is a little helper of ours that loads one Kenney picture under a name. `smooth = true` blends the dots, which is right for hand-drawn art.",
          "local function start(d)", 'picture("arrow"', 0),
         ("the bean, the hand and the weapons", "A **body** is the invisible box that cannot walk through walls. `gravity = 0` because we look from above, so nothing falls. A **sprite** is the picture; `body = hero` glues it to the body. The hand and the weapons are separate pictures we move ourselves. `visible = i == 1` hides every weapon except the first.",
@@ -227,7 +227,7 @@ beans with the **sword**, the **bow** or the **spear**, or by **jumping on their
 The art is Kenney's *Scribble Platformer* (CC0); the credit is on the screen.
 
 You start from a **Blank** project and finish with the **2D side-scroller** kit.""",
-    proven="the finished script ran headless on a side-view dungeon: the bean stands on brick, the spear reaches far, jumping on a red bean beats it (18 beans left became 17), and the 5-coin rule works at the door (pictures in the proof folder, 2026-11-25).",
+    proven="the finished script ran headless on a side-view dungeon: the bean stands on brick, the spear reaches far, jumping on a red bean beats it (18 beans left became 17), and the 5-coin rule works at the door (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error (the bean walks right and picks up a coin, 1 of 5). Moving the sliders and boxes has not been tried.",
     files="From *Scribble Platformer* take the brick tile sheet, the bean and its hand (`character_roundGreen.png`, `character_handGreen.png`), the red bean (`character_roundRed.png`), the sword, bow, spear and arrow (`item_sword.png`, `item_bow.png`, `item_spear.png`, `item_arrow.png`), the coin (`tile_coin.png`) and the door (`tile_door.png`).",
     world="""6. Scroll down in the 2D tab to **Dungeon**. Set **View** to **Side-scroller**. Pick the **floor** tile and the **wall** tile from the brick sheet:
    they must look different on purpose, different in colour and in brightness. Click **Make dungeon**. A row of chambers made of bricks
@@ -238,6 +238,8 @@ You start from a **Blank** project and finish with the **2D side-scroller** kit.
          "-- dungeon_game.lua", "-- Credit:", 0),
         ("the settings", "`pixelsPerUnit(64)` makes one tile 64 dots; `background` is the paper.",
          "twod.pixelsPerUnit(64)", "twod.background(", 0),
+        ("the game's settings: tick boxes and sliders", "These lines let you change the game **without touching the code**. `tune.flag` makes a **tick box**: its words in order are the setting's short name, whether it starts ticked (`true`), the label you see, and a sentence of help. `tune.number` makes a **slider**: the short name, the starting number, the smallest, the biggest, the label and the help. So `jump = tune.number(\"jump\", 11, 4, 20, ...)` is a slider called **Jump strength** that starts at 11 and goes from 4 to 20. We keep all of them in one little function, `settings()`, which hands back their values *as they are right now*. The last line calls it once, so the editor already lists the settings before you press Play. To use them, click the game's row at the top of the scene tree and look in the Inspector **[theory]**; what you choose is kept in `tuning.json`.",
+         "-- The game's settings", "settings()                                      -- declared now", 0),
         ("a message while there is no dungeon", "It asks for the **Side-scroller** view.",
          "-- Until a dungeon exists", "</div></body></rml>]])", 0),
         ("the pictures", "Nine pictures are loaded in one go from a list: each name in the list is also the file name inside `kenney/`.",
@@ -250,22 +252,24 @@ You start from a **Blank** project and finish with the **2D side-scroller** kit.
          "-- The controls", 'input.define("use.exit"', 0),
         ("the words on the screen", "The same screen page as in the other lessons.",
          "local hud = ui.open", "</body></rml>]])", 0),
-        ("the things we remember", "`speed` is the walking speed and `jump` is how hard the jump pushes upward. `facing` is now just 1 (right) or -1 (left).",
-         "local speed, jump", "twod.velocity(e.body, 0, 0)", 1),
-        ("every frame: walking and jumping", "Walking changes only the **sideways** speed (`want * speed`) and keeps the **up and down** speed (`vy`), because gravity owns that one. A jump is allowed only when `twod.state(hero).ground` says the bean stands on something: then we give it an upward speed.",
+        ("the things we remember", "`facing` is 1 (right) or -1 (left), `swing` is a little timer for the weapon, `won` becomes true at the end. `beat(e)` removes a beaten red bean's picture and parks its body far away. (The walking speed and the jump are not here any more: they come from the settings, every frame.)",
+         "local facing, swing, won, hint", "twod.velocity(e.body, 0, 0)", 1),
+        ("every frame: walking and jumping", "The first two lines read the settings: `s` is what `settings()` says now, and `speed` and `jump` come from the two sliders, so moving a slider changes the game while it runs. Walking changes only the **sideways** speed (`want * speed`) and keeps the **up and down** speed (`vy`), because gravity owns that one. A jump is allowed only when `twod.state(hero).ground` says the bean stands on something: then we give it an upward speed. Keys 1, 2 and 3 only work for weapons that are ticked on; if the weapon in your hand gets switched off, the next one that is on is picked, or none.",
          'hook.Add("Tick", "dungeon_game"', "for i, w in ipairs(weapons) do twod.set(w.sprite, { visible = i == current }) end", 0),
-        ("attacking: sword, bow and spear", "J swings the sword, shoots an arrow, or pushes the spear out and back (`reachOut`). Each weapon is drawn in a different way so you can tell them apart: the sword is short and swings, the bow stays upright, the spear is long and flat.",
+        ("attacking: sword, bow and spear", "J swings the sword, shoots an arrow, or pushes the spear out and back (`reachOut`), if you hold a weapon at all. Each weapon is drawn in a different way so you can tell them apart: the sword is short and swings, the bow stays upright, the spear is long and flat.",
          "local hx, hy", "twod.set(w.sprite, { pos = Vec(handPos.x", 0),
-        ("hitting the red beans: jump on them!", "The new line is the one starting `elseif vy < -0.5`: if the bean is **falling** (`vy` below zero) and is right above a red bean's head, the red bean is beaten and the bean bounces up. Sword and spear hit what is in front within `reach`; arrows hit what they fly into.",
+        ("hitting the red beans: jump on them!", "The new line is the one starting `elseif s.stomp and vy < -0.5`: if **Jump on enemies** is ticked and the bean is **falling** (`vy` below zero) and is right above a red bean's head, the red bean is beaten and the bean bounces up. Sword and spear hit what is in front within `reach`; arrows hit what they fly into.",
          "for _, e in ipairs(enemies) do", "if a.life <= 0 then twod.remove(a.sprite)", 1),
-        ("coins, the door and the 5-coin rule", "Same rule as in the other lessons. The camera sits a little above the bean (`hy + 1`), so you see more of what is ahead.",
+        ("coins, the door and the 5-coin rule", "Same rule as in the other lessons. The top line is built from the settings, so it names only the weapons that are on. The camera sits a little above the bean (`hy + 1`), so you see more of what is ahead.",
          "for i = #coins, 1, -1 do", "twod.camera(hx, hy + 1, 10)", 2),
         ("starting the game", "The waiting hook, as before.",
          "local started = false", "end)", 0),
     ],
     play="""1. Press **Play**. The bean drops onto the brick floor with the sword in hand.
 2. **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce.
-3. Collect the 5 coins and go to the door. With coins missing, **E** shows a hint; with all five, \"Level won!\".""",
+3. Collect the 5 coins and go to the door. With coins missing, **E** shows a hint; with all five, \"Level won!\".
+4. **Try the settings** **[theory]**: press **F2**, click the game's row at the top of the scene tree, and in the Inspector move
+   **Jump strength** to 18, then untick **Spear**. Press **Play**: you jump much higher and key **3** does nothing.""",
     mistake="""The special mistake of this lesson is forgetting gravity.
 
 1. In the **Code** view find `local hero = twod.body { pos = d.start, size = Vec(0.7, 1.0) }`. Add `, gravity = 0` before the last `}`,
