@@ -105,7 +105,10 @@ Texel texelOf(const std::string& name, float u, float v) {
         return { shade, shade, shade, alpha };
     }
     if (name == "crack") {
-        // Dark cracks branching out from the middle.
+        // Cracks branching out from the middle: a dark split with pale, chipped edges either side (the
+        // material under the surface), and a crushed pale spot where it was hit. Dark lines alone vanished
+        // on a dark wall in shade (PC batch 34: a red CB panel took four sledgehammer hits and showed no
+        // crack), so the pale edge carries it there and the dark split on light walls.
         float d = 1.0f;
         for (int k = 0; k < 7; ++k) {
             const float base = hash(k, 0, 31u) * 6.2831853f;
@@ -115,9 +118,16 @@ Texel texelOf(const std::string& name, float u, float v) {
             if (r > len) diff += (r - len) * 4.0f;
             d = std::min(d, diff * r);
         }
-        const float width = 0.012f * (1.2f - r);
-        const float alpha = (1.0f - smooth(width * 0.5f, width * 1.6f, d)) * (1.0f - smooth(0.85f, 1.0f, r));
-        return { 0.08f, 0.07f, 0.06f, alpha };
+        const float width = 0.02f * (1.3f - r);
+        const float fadeOut = 1.0f - smooth(0.85f, 1.0f, r);
+        const float split = (1.0f - smooth(width * 0.5f, width * 1.3f, d)) * fadeOut;
+        const float chips = 0.6f + 0.4f * fbm(u * 3.0f, v * 3.0f, 33u);
+        const float edge = (1.0f - smooth(width * 1.3f, width * (2.6f + 1.4f * chips), d)) * fadeOut * 0.8f;
+        const float crush = (1.0f - smooth(0.05f, 0.14f + 0.04f * fbm(u, v, 34u), r)) * 0.85f;
+        if (split > 0.5f) return { 0.05f, 0.045f, 0.04f, split };
+        const float pale = std::max(edge, crush);
+        if (pale > split) return { 0.78f, 0.75f, 0.7f, pale };
+        return { 0.05f, 0.045f, 0.04f, split };
     }
     if (name == "hole") {
         // A bullet hole: a dark pit, a ring of torn grey, scorch round it.

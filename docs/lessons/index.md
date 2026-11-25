@@ -211,7 +211,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (18)
+### destruction (19)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -220,6 +220,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A charge on a wall throws its pieces out through the wall, not along it](destruction/blast-throws-pieces-out-not-along.md) | fix | 218, 225 | Chaos Buddies: a C4 broke a wall, but its pieces stayed where they were. Thrown straight out from the charge on the wall's face, they went along the wall into each other, the frame and the ground and stopped within 0.1 s. The heap's calming also slowed pieces still flying. |
 | [A bullet that goes through a pane breaks it where it hits](destruction/bullets-break-glass.md) | fix | 218, 218c | A bullet went through a glass pane (tracer line on to the floor) and the pane stayed whole, no hole, no shards. |
 | [A C4 charge has a blast radius, not only a hole](destruction/c4-blast-reaches-round-it.md) | fix | 218, 218e | A C4 charge cut an oval hole where it sat and hurt nothing else: pieces, crates and balls next to it stood still. |
+| [A charge stuck on a wall bursts its whole core, not a puncture](destruction/c4-bursts-its-whole-core.md) | fix | 218, 225 | PC batch 34 (CB, zz_c4): the C4 stuck, fireball and ring, but at most 5 pieces flew: more of a puncture than a burst. Only the bonds its impulse broke let go, and pieces further out got a push that faded to nothing at the edge. |
 | [A tool's foot rests on the highest thing under all of it, not under one ray](destruction/chisel-rests-on-top.md) | fix | 189 | The jackhammer's chisel went into the street instead of standing on top of it. It now rests on the highest surface under its whole foot and never sinks below it. |
 | [Cutting a piece that turns out not worth cutting must not pop dust it never pushed](destruction/dust-rollback-popped-too-many.md) | fix | 218, 218h | The destruction demo died after many explosions with munmap_chunk(): invalid pointer; the PC's address checking named RigidBreakables::cutChunk, a 12-byte write 12 bytes before a block, in dust.push_back. |
 | [A sledgehammer cracks a wall over a few hits, the last bursts it along the swing](destruction/hammer-cracks-then-bursts.md) | fix | 218, 225 | Chaos Buddies batch 30: a blast cracked a wall panel, its pieces stood where they were on the debris layer and the player walked 0.75 m into it. A hammer burst at radius 1 freed fewer than 3 pieces: thrown pieces caught on loose neighbours by friction and stopped in 0.1 s. |
@@ -234,12 +235,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Make things fall when what holds them goes (stress solver)](destruction/stress-solver-makes-things-fall.md) | technique | earlier | A flood fill lets a slab hang off one thin sliver forever. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
-### effects (15)
+### effects (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | ["Reactive" means motion you can see, caused by actions and wind](effects/reactive-means-visible-motion.md) | direction | 96, 96b | A reactive effect shows visible motion caused by what happens: an axe swing throws a gust, a run leaves a wake, the wind drifts it. A static cleared circle round the player is not reactive. |
 | [A carried flame rides with its torch; a lying piece is held by its long side](effects/carried-flames-follow-their-torch.md) | fix | 133j | In the dungeon the held torch's flame left a trail of 3-4 soft puffs while he ran, TorchStick_01 showed nothing in the hand, and close-ups needed the free camera by hand. |
+| [The crack decal has pale chipped edges, so it shows on a dark wall](effects/crack-decal-shows-on-dark-walls.md) | fix | 218, 225 | PC batch 34 (CB, zz_hammer): sledgehammer hits 1-4 showed dust but no crack growing. The game places the built-in 'crack' decal each hit, but it drew only thin near-black lines: on a dark red panel in shade they vanished. |
 | [Fire is a few soft tongues with a hot core, not many dots](effects/fire-is-tongues-not-dots.md) | fix | 203 | Kees: the fire looks like dots. The built-in fire, campfire and torch were 30 to 40 small round glows a second, each fading yellow to red on its own, so up close every one read as a separate dot. |
 | [A held flame burns in the basket, moves after the hand, and the bracket stays on the wall](effects/held-flames-burn-in-the-basket.md) | fix | 133k | From 133j's soucouyant run: on the Ornate_01/_02 torches the held flame floated a head's width above or beside the basket (the wall torches looked fine), TorchStick_01 was reported 0.83 m in front of the body, the props close shot was fully black and a grey block filled the hand camera on Ornate_02. |
 | [Ground mist from 1.02 ms to 0.26 ms of GPU](effects/mist-costs-a-quarter-ms.md) | fix | 96c | The ground mist cost 1.02 ms of GPU every frame, on every lit draw. |

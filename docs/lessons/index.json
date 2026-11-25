@@ -24,11 +24,11 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 18
+   "count": 19
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
-   "count": 15
+   "count": 16
   },
   "lighting": {
    "about": "lights, shadows, night, moods, global illumination",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 368,
+ "count": 370,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -777,11 +777,13 @@
    "destruction/blast-throws-pieces-out-not-along",
    "destruction/bullets-break-glass",
    "destruction/c4-blast-reaches-round-it",
+   "destruction/c4-bursts-its-whole-core",
    "destruction/dust-rollback-popped-too-many",
    "destruction/hammer-cracks-then-bursts",
    "destruction/piece-cap-per-breakable",
    "destruction/rubble-at-rest-is-solid",
    "destruction/whole-ground-breaks",
+   "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash",
    "network/hot-potato-no-dead-holder",
    "platforms/smaller-debug-info",
@@ -831,7 +833,9 @@
    "camera/chase-camera-fans-its-ray",
    "camera/first-person-eyes-sit-over-the-chest-front",
    "destruction/blast-throws-pieces-out-not-along",
+   "destruction/c4-bursts-its-whole-core",
    "destruction/hammer-cracks-then-bursts",
+   "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash"
   ],
   "229": [
@@ -4816,6 +4820,47 @@
    "words": 42
   },
   {
+   "id": "destruction/c4-bursts-its-whole-core",
+   "title": "A charge stuck on a wall bursts its whole core, not a puncture",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "218",
+    "225"
+   ],
+   "tags": [
+    "c4",
+    "charge",
+    "blast",
+    "wall",
+    "burst",
+    "pieces",
+    "thrown"
+   ],
+   "what": "PC batch 34 (CB, zz_c4): the C4 stuck, fireball and ring, but at most 5 pieces flew: more of a puncture than a burst. Only the bonds its impulse broke let go, and pieces further out got a push that faded to nothing at the edge.",
+   "why": "Kees: destruction feel, C4 throws pieces; far harder than the hammer.",
+   "how": "RigidBreakables::chargeCore (0.6): a charge with a push within blastContact of a piece clears every bond within 0.6 x its radius and throws all of that at its full push (as the hammer's directed burst does with burstCore); past the core the push fades as before.",
+   "purpose": "C4, grenades and any charge against a wall or slab.",
+   "kees": "C4 throws pieces",
+   "source": "Coordinator 2026-11-25 (b34 films). Test ScriptBreakables.AChargeOnAWallBurstsItsWholeCore: 18 of 19 pieces within 1.4 m fly with the core, 11 of 19 without.",
+   "settings": [
+    {
+     "name": "RigidBreakables::chargeCore",
+     "default": "0.6",
+     "range": "0-1 (share of the blast radius)",
+     "does": "how much round a charge against an object is cleared and thrown at full push"
+    }
+   ],
+   "related": [
+    "destruction/hammer-cracks-then-bursts",
+    "destruction/blast-throws-pieces-out-not-along"
+   ],
+   "path": "destruction/c4-bursts-its-whole-core.md",
+   "words": 90
+  },
+  {
    "id": "destruction/chisel-rests-on-top",
    "title": "A tool's foot rests on the highest thing under all of it, not under one ray",
    "area": "destruction",
@@ -6707,6 +6752,37 @@
    ],
    "path": "effects/carried-flames-follow-their-torch.md",
    "words": 340
+  },
+  {
+   "id": "effects/crack-decal-shows-on-dark-walls",
+   "title": "The crack decal has pale chipped edges, so it shows on a dark wall",
+   "area": "effects",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "218",
+    "225"
+   ],
+   "tags": [
+    "crack",
+    "decal",
+    "hammer",
+    "wall",
+    "visible",
+    "dark"
+   ],
+   "what": "PC batch 34 (CB, zz_hammer): sledgehammer hits 1-4 showed dust but no crack growing. The game places the built-in 'crack' decal each hit, but it drew only thin near-black lines: on a dark red panel in shade they vanished.",
+   "why": "Kees: a wall takes a few hits, the crack grows, then it bursts.",
+   "how": "Decals.cpp 'crack': a wider dark split with pale chipped edges either side (the material under the surface) and a crushed pale spot at the hit. The pale edge carries it on dark walls, the dark split on light ones. Don't tint it dark (a game's color multiplies the texture).",
+   "purpose": "Every crack decal: walls, glass, ground.",
+   "kees": "the crack grows",
+   "source": "Coordinator 2026-11-25 (b34 films); cloud close-up of the hammer hits.",
+   "related": [
+    "destruction/hammer-cracks-then-bursts"
+   ],
+   "path": "effects/crack-decal-shows-on-dark-walls.md",
+   "words": 56
   },
   {
    "id": "effects/fire-is-tongues-not-dots",
