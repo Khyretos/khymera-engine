@@ -212,6 +212,7 @@ add_executable(kke_tests
     test_editor_anim.cpp
     test_rml_patch.cpp
     test_prefab.cpp
+    test_shape_mesh.cpp
     test_interactions.cpp
     test_anim_edits.cpp
     test_cloth_edits.cpp

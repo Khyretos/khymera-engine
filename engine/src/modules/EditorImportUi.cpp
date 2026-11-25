@@ -63,9 +63,17 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
     }
     std::error_code ec;
     const std::string where = fs::relative(p.target, game, ec).generic_string();
+    // Its id at once (task 234): the registry gives every new file in the project its .meta beside it.
+    std::string idText;
+    if (scripts) {
+        AssetRegistry& ids = scripts->assetIds();
+        ids.scan(game, true);
+        if (const AssetRecord* rec = ids.findPath(where)) idText = ", id " + rec->id.str().substr(0, 8);
+    }
     char text[512];
-    std::snprintf(text, sizeof text, "Imported %s as %s%s%s", fs::path(path).filename().string().c_str(), where.c_str(),
-                  p.copies.size() > 1 ? (" with " + std::to_string(p.copies.size() - 1) + " file(s) it needs").c_str() : "", p.replaces ? " (replaced)" : "");
+    std::snprintf(text, sizeof text, "Imported %s as %s%s%s%s", fs::path(path).filename().string().c_str(), where.c_str(),
+                  p.copies.size() > 1 ? (" with " + std::to_string(p.copies.size() - 1) + " file(s) it needs").c_str() : "", p.replaces ? " (replaced)" : "",
+                  idText.c_str());
     if (message) *message = text;
     log::get(this->name())->info("{}", text);
     if (p.kind == assetimport::Kind::Model && scripts) {
@@ -160,14 +168,19 @@ void EditorModule::importWindow() {
     }
     if (ui::button(tb::Check, anyBlocked ? "Import the rest" : "Import", "Copy them into the game now. A file with a problem above stays in the list.")) {
         std::string last;
+        int done = 0;
         for (size_t i = 0; i < m_importRows.size();) {
             const ImportRow& r = m_importRows[i];
             std::string msg;
-            if (importNow(r.source, r.name, r.overwrite, &msg)) m_importRows.erase(m_importRows.begin() + std::ptrdiff_t(i));
-            else ++i;
+            if (importNow(r.source, r.name, r.overwrite, &msg)) {
+                m_importRows.erase(m_importRows.begin() + std::ptrdiff_t(i));
+                ++done;
+            } else {
+                ++i;
+            }
             last = msg;
         }
-        m_status = last;
+        m_status = done > 1 ? "Imported " + std::to_string(done) + " files into assets/ (the Project panel shows them). Last: " + last : last;
         m_statusUntil = float(gui::time()) + 6.0f;
     }
     gui::sameLine();

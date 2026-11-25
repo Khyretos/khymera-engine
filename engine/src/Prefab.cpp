@@ -62,6 +62,37 @@ std::string Prefab::uniqueName(const std::string& base) const {
         if (const std::string s = base + std::to_string(n); find(s) < 0) return s;
 }
 
+namespace {
+constexpr const char* kMotionNames[] = { "none", "static", "dynamic", "kinematic" };
+constexpr const char* kColliderNames[] = { "box", "sphere", "capsule", "mesh" };
+constexpr const char* kRoleNames[] = { "prop", "weapon", "tool", "interactable", "pickup" };
+static_assert(std::size(kMotionNames) == size_t(Motion::Count) && std::size(kColliderNames) == size_t(ColliderShape::Count) &&
+              std::size(kRoleNames) == size_t(Role::Count));
+template <typename E, size_t N>
+bool byName(const char* const (&names)[N], const std::string& text, E& out) {
+    for (size_t i = 0; i < N; ++i)
+        if (text == names[i]) {
+            out = E(i);
+            return true;
+        }
+    return false;
+}
+std::vector<std::string> stringsOf(const nlohmann::json& j, const char* key) {
+    std::vector<std::string> out;
+    if (const auto it = j.find(key); it != j.end() && it->is_array())
+        for (const auto& v : *it)
+            if (v.is_string()) out.push_back(v.get<std::string>());
+    return out;
+}
+} // namespace
+
+const char* motionName(Motion m) { return m < Motion::Count ? kMotionNames[size_t(m)] : "?"; }
+bool motionFromName(const std::string& n, Motion& out) { return byName(kMotionNames, n, out); }
+const char* colliderName(ColliderShape c) { return c < ColliderShape::Count ? kColliderNames[size_t(c)] : "?"; }
+bool colliderFromName(const std::string& n, ColliderShape& out) { return byName(kColliderNames, n, out); }
+const char* roleName(Role r) { return r < Role::Count ? kRoleNames[size_t(r)] : "?"; }
+bool roleFromName(const std::string& n, Role& out) { return byName(kRoleNames, n, out); }
+
 bool fromJson(const std::string& text, Prefab& out, std::string* error) {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
@@ -74,6 +105,43 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
     p.model = j.value("model", std::string());
     if (p.model.empty()) return fail("no \"model\" (what models.load takes)");
     p.about = j.value("about", std::string());
+    p.id = j.value("id", std::string());
+    if (const auto sj = j.find("shape"); sj != j.end() && sj->is_object()) {
+        p.shape.kind = sj->value("kind", std::string());
+        p.shape.size = vec3Of(*sj, "size", p.shape.size);
+        p.shape.segments = sj->value("segments", p.shape.segments);
+    }
+    if (const std::string role = j.value("role", std::string()); !role.empty() && !roleFromName(role, p.role))
+        return fail("unknown \"role\" \"" + role + "\" (prop, weapon, tool, interactable, pickup)");
+    if (const auto bj = j.find("body"); bj != j.end() && bj->is_object()) {
+        const std::string motion = bj->value("motion", std::string("static"));
+        if (!motionFromName(motion, p.body.motion)) return fail("\"body\": unknown \"motion\" \"" + motion + "\" (none, static, dynamic, kinematic)");
+        p.body.mass = bj->value("mass", p.body.mass);
+        p.body.friction = bj->value("friction", p.body.friction);
+        p.body.bounce = bj->value("bounce", p.body.bounce);
+    }
+    if (const auto cj = j.find("collider"); cj != j.end() && cj->is_object()) {
+        p.collider.on = true;
+        const std::string shape = cj->value("shape", std::string("box"));
+        if (!colliderFromName(shape, p.collider.shape)) return fail("\"collider\": unknown \"shape\" \"" + shape + "\" (box, sphere, capsule, mesh)");
+        p.collider.autoFit = cj->value("autoFit", p.collider.autoFit);
+        p.collider.center = vec3Of(*cj, "center", p.collider.center);
+        p.collider.halfSize = vec3Of(*cj, "halfSize", p.collider.halfSize);
+        p.collider.radius = cj->value("radius", p.collider.radius);
+        p.collider.halfHeight = cj->value("halfHeight", p.collider.halfHeight);
+    }
+    p.layers = stringsOf(j, "layers");
+    p.collidesWith = stringsOf(j, "collidesWith");
+    if (const auto tj = j.find("trigger"); tj != j.end() && tj->is_object()) {
+        p.trigger.on = true;
+        p.trigger.center = vec3Of(*tj, "center", p.trigger.center);
+        p.trigger.halfSize = vec3Of(*tj, "halfSize", p.trigger.halfSize);
+    }
+    if (const auto kj = j.find("breakable"); kj != j.end() && kj->is_object()) {
+        p.breakable.on = true;
+        p.breakable.hits = std::max(1, kj->value("hits", p.breakable.hits));
+    }
+    p.script = j.value("script", std::string());
     if (const auto parts = j.find("parts"); parts != j.end()) {
         if (!parts->is_array()) return fail("\"parts\" is not a list");
         for (const auto& pj : *parts) {
@@ -112,8 +180,43 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
 
 std::string toJson(const Prefab& prefab) {
     nlohmann::ordered_json j;
-    j["model"] = prefab.model;
+    // Read top to bottom: what it is, what it looks like, how physics sees it, what it does.
+    if (!prefab.id.empty()) j["id"] = prefab.id;
     if (!prefab.about.empty()) j["about"] = prefab.about;
+    j["role"] = roleName(prefab.role);
+    j["model"] = prefab.model;
+    if (!prefab.shape.empty()) {
+        nlohmann::ordered_json sj;
+        sj["kind"] = prefab.shape.kind;
+        sj["size"] = arrayOf(tidy(prefab.shape.size));
+        if (prefab.shape.segments != ShapeInfo{}.segments) sj["segments"] = prefab.shape.segments;
+        sj["madeBy"] = "engine/src/ShapeMesh.cpp"; // for people: the C++ that makes the mesh (read only)
+        j["shape"] = std::move(sj);
+    }
+    if (prefab.body.motion != Motion::None) {
+        nlohmann::ordered_json bj;
+        bj["motion"] = motionName(prefab.body.motion);
+        if (prefab.body.motion == Motion::Dynamic) bj["mass"] = tidy(prefab.body.mass);
+        bj["friction"] = tidy(prefab.body.friction);
+        bj["bounce"] = tidy(prefab.body.bounce);
+        j["body"] = std::move(bj);
+    }
+    if (prefab.collider.on) {
+        const ColliderInfo& c = prefab.collider;
+        nlohmann::ordered_json cj;
+        cj["shape"] = colliderName(c.shape);
+        cj["autoFit"] = c.autoFit;
+        cj["center"] = arrayOf(tidy(c.center));
+        if (c.shape == ColliderShape::Box) cj["halfSize"] = arrayOf(tidy(c.halfSize));
+        if (c.shape == ColliderShape::Sphere || c.shape == ColliderShape::Capsule) cj["radius"] = tidy(c.radius);
+        if (c.shape == ColliderShape::Capsule) cj["halfHeight"] = tidy(c.halfHeight);
+        j["collider"] = std::move(cj);
+    }
+    if (!prefab.layers.empty()) j["layers"] = prefab.layers;
+    if (!prefab.collidesWith.empty()) j["collidesWith"] = prefab.collidesWith;
+    if (prefab.trigger.on) j["trigger"] = { { "center", arrayOf(tidy(prefab.trigger.center)) }, { "halfSize", arrayOf(tidy(prefab.trigger.halfSize)) } };
+    if (prefab.breakable.on) j["breakable"] = { { "hits", prefab.breakable.hits } };
+    if (!prefab.script.empty()) j["script"] = prefab.script;
     nlohmann::ordered_json parts = nlohmann::ordered_json::array();
     const Part defaults;
     for (const Part& part : prefab.parts) {

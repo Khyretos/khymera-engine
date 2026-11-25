@@ -127,6 +127,8 @@ void EditorModule::trackNotes() {
 
 void EditorModule::frameStart(const UpdateContext& ctx) {
     trackNotes();
+    // What the editor placed holds still while it is open: a dynamic prefab falls in Play (ScriptPrefabBodies.cpp).
+    if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->setEditing(m_open);
     // Meshes modules draw themselves note this tick at their draw while the editor is open (kke/EditorWatch.h).
     if (m_open) editor::watch::tick();
     if (m_openAtStart) {
@@ -497,6 +499,17 @@ void EditorModule::bindLua() {
         lua_pushnumber(L, double(m_prefs.snapAngle));
         return 2;
     });
+    // editor.where(inst) -> pos: where any model stands now (tests and the console; models.position is for a script's own).
+    vm.registerFunction("editor", "where", [this](lua_State* L) {
+        auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+        const auto inst = ModelModule::InstanceId(luaL_checkinteger(L, 1));
+        if (!models || !models->instanceModel(inst)) {
+            lua_pushnil(L);
+            return 1;
+        }
+        ScriptVM::pushVec3(L, glm::vec3(models->transform(inst)[3]));
+        return 1;
+    });
     // editor.model([asset | step [, byPack]]) -> the asset Place and the controller's Y put down: sets it, or steps through the browser.
     vm.registerFunction("editor", "model", [this](lua_State* L) {
         if (lua_type(L, 1) == LUA_TSTRING) m_assetPicked = lua_tostring(L, 1);
@@ -844,7 +857,8 @@ void EditorModule::setOpen(bool open) {
 
 void EditorModule::onInput(const InputEvent& e) {
     if (isExportedGame()) return;
-    if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2 && !(m_open && m_treeFocused && m_hasSelection)) setOpen(!m_open);
+    if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2 && !(m_open && (m_treeFocused || m_inspectorFocused) && m_hasSelection))
+        setOpen(!m_open);
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
     if (m_open && e.type == EventType::FileDropped) queueImport(e.text);
 }
@@ -1152,14 +1166,89 @@ void EditorModule::inspectorPanel() {
         gameSettingsInspector();
     } else {
         const std::string title = selectedTitle(); // the mood row follows a mood switch
-        ui::heading(iconOf(m_selected), title.c_str());
+        // The top (Kees 2026-11-25): its name, editable by double-click or F2, with its ID small beside it and a copy
+        // button; no Identity section under it.
+        std::vector<editor::Prop> list = props(m_selected);
+        std::string id;
+        for (const editor::Prop& p : list)
+            if (p.section == "Identity" && p.name == "ID") id = editor::formatValue(p, p.get());
+        std::erase_if(list, [](const editor::Prop& p) { return p.section == "Identity"; });
+        inspectorTitle(title, id);
         hintsBar(m_selected); // what it is missing ("This character has no collider"), each with a button that adds it
-        const std::vector<editor::Prop> list = props(m_selected);
         if (list.empty()) gui::textDisabled("Nothing to show for this one (it may have just gone).");
+        // A model: where it stands first, then what it does (Components, + Add component), then the rest, as other editors do.
+        if (m_selected.kind == Item::Kind::Model) {
+            std::vector<editor::Prop> place, rest;
+            for (editor::Prop& p : list) (p.section == "Placement" || p.section == "Transform" ? place : rest).push_back(std::move(p));
+            propertyGrid(place, title);
+            componentsInspector(m_selected);
+            list = std::move(rest);
+        }
         propertyGrid(list, title);
         watchInspectorExtras(m_selected); // an effect's Play again and Stop, a script's Open and Reload
     }
     gui::end();
+}
+
+void EditorModule::inspectorTitle(const std::string& title, const std::string& id) {
+    namespace tb = ui::icons::tb;
+    const bool renamable = m_selected.kind == Item::Kind::Model && m_app && m_app->getModule<ModelModule>();
+    const bool focused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
+    m_inspectorFocused = focused;
+    if (renamable && focused && !m_inspRenaming && gui::isKeyPressed(Key::F2, false)) {
+        m_inspRenaming = true;
+        m_inspRenameFocus = true;
+        std::snprintf(m_inspRenameBuf, sizeof m_inspRenameBuf, "%s", title.c_str());
+    }
+    if (!renamable || m_inspRenameOf != m_selected.id) {
+        m_inspRenaming = m_inspRenaming && renamable && m_inspRenameOf == m_selected.id;
+        m_inspRenameOf = m_selected.id;
+    }
+    ui::icon(iconOf(m_selected), ui::colour(ui::Colour::Cyan));
+    gui::sameLine();
+    if (m_inspRenaming) {
+        if (m_inspRenameFocus) {
+            gui::setKeyboardFocusHere();
+            m_inspRenameFocus = false;
+            m_inspRenameWait = 3; // the box takes the keys a frame later: don't close it before
+        }
+        gui::setNextItemWidth(std::max(gui::fontSize() * 8.0f, gui::contentRegionAvail().x - gui::fontSize() * 7.0f));
+        const bool enter = gui::inputText("##inspName", m_inspRenameBuf, sizeof m_inspRenameBuf,
+                                          gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::AutoSelectAll);
+        ui::explain("Name", "Type its new name and press Enter (Escape keeps the old one). One undo step; Save keeps it.");
+        if (m_inspRenameWait > 0) --m_inspRenameWait;
+        if (enter) {
+            setModelName(m_selected.id, m_inspRenameBuf);
+            m_inspRenaming = false;
+        } else if (gui::isKeyPressed(Key::Escape, false) || (!gui::isItemActive() && m_inspRenameWait == 0)) {
+            m_inspRenaming = false;
+        }
+    } else {
+        ui::pushFont(ui::font(ui::Font::Heading));
+        gui::alignTextToFramePadding();
+        gui::textUnformatted(title.c_str());
+        gui::popFont();
+        if (renamable) {
+            if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
+                m_inspRenaming = true;
+                m_inspRenameFocus = true;
+                std::snprintf(m_inspRenameBuf, sizeof m_inspRenameBuf, "%s", title.c_str());
+            }
+            ui::explain(title.c_str(), "Its name. Double-click it (or press F2 here) to give it a name of your own; the scene tree shows it too.");
+        }
+    }
+    if (!id.empty()) {
+        // The ID, small and quiet, on the same line, the copy button level with it.
+        gui::sameLine();
+        gui::alignTextToFramePadding();
+        ui::pushFont(ui::font(ui::Font::Code));
+        gui::textDisabled("%s", id.size() > 8 ? (id.substr(0, 8) + "...").c_str() : id.c_str());
+        gui::popFont();
+        ui::explain("ID", ("Its ID " + id + ": a UUID that stays when it is renamed or moved. Scripts find it with scene.byId(id).").c_str());
+        gui::sameLine(0.0f, gui::style().itemInnerSpacing.x);
+        if (ui::iconButton(tb::Copy, "copy-id", "Copy its whole ID to the clipboard (for scene.byId in a script, or a note).")) gui::setClipboardText(id.c_str());
+    }
+    gui::separator();
 }
 
 void EditorModule::applyLight(const std::string& key, const LightOverride& o) {

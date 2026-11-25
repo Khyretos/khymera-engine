@@ -829,6 +829,7 @@ void EditorModule::gameSettingsInspector() {
     gui::textDisabled("Pick something in the scene tree on the left to see its live values here. With nothing picked, this shows the game's own settings.");
     gui::popTextWrapPos();
     ui::gap();
+    collisionLayersSettings(); // the collision layers' names (EditorAddUi.cpp)
     const size_t count = tune ? tune->list.size() : 0;
     char summary[32];
     std::snprintf(summary, sizeof summary, "%zu", count);
@@ -905,9 +906,14 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
         }
         // Two columns: the name, and the value right up to the panel's edge (in line with the
         // section bars). The reset arrow takes room at the value's end only while it shows.
-        if (gui::beginTable("props", 2, gui::TableFlags::SizingStretchProp)) {
-            gui::tableSetupColumn("name", gui::TableColumnFlags::WidthStretch, 0.4f);
-            gui::tableSetupColumn("value", gui::TableColumnFlags::WidthStretch, 0.6f);
+        // The names column has one width for every section (Kees 2026-11-25: "labels close to their fields, make the
+        // columns adjustable"): drag the line between names and values; the editor remembers it (prefs labelColumn).
+        const float fs = gui::fontSize();
+        const float labelW = std::clamp(m_prefs.labelColumn, 3.0f, 30.0f) * fs;
+        const glm::vec2 tableTop = gui::cursorScreenPos();
+        if (gui::beginTable("props", 2, gui::TableFlags::SizingFixedFit)) {
+            gui::tableSetupColumn("name", gui::TableColumnFlags::WidthFixed, labelW);
+            gui::tableSetupColumn("value", gui::TableColumnFlags::WidthStretch);
             for (size_t index : rows) {
                 const Prop& p = list[index];
                 gui::pushId(int(index));
@@ -1069,6 +1075,23 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                 gui::popId();
             }
             gui::endTable();
+            // The line between the names and the values: drag it to make the names column wider or narrower.
+            const glm::vec2 tableEnd = gui::cursorScreenPos();
+            const float lineX = tableTop.x + labelW + gui::style().cellPadding.x;
+            gui::setCursorScreenPos(glm::vec2(lineX - 3.0f, tableTop.y));
+            gui::invisibleButton("##labelSplit", glm::vec2(6.0f, std::max(1.0f, tableEnd.y - tableTop.y)));
+            const bool hot = gui::isItemHovered() || gui::isItemActive();
+            if (hot) gui::setMouseCursor(gui::Cursor::ResizeEW);
+            if (gui::isItemActive()) {
+                m_prefs.labelColumn = std::clamp(m_prefs.labelColumn + gui::mouseDelta().x / fs, 3.0f, 30.0f);
+                m_labelColumnDragged = true;
+            } else if (m_labelColumnDragged && !gui::isMouseDown(kke::MouseButton::Left)) {
+                m_labelColumnDragged = false;
+                editor::savePrefs(m_prefs); // remembered for the next start
+            }
+            if (hot) gui::windowDrawList().addLine(glm::vec2(lineX, tableTop.y), glm::vec2(lineX, tableEnd.y), ui::colour(ui::Colour::Lilac), 2.0f);
+            ui::explain("Column line", "Drag it left or right: the names column gets narrower or wider, in every section. The editor remembers it.");
+            gui::setCursorScreenPos(tableEnd);
         }
         ui::endSection();
         gui::popId();

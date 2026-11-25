@@ -2,6 +2,7 @@
   "modules": [
     "Settings",
     "Input",
+    "RigidBodies",
     "UI",
     "Audio",
     "Scripts",

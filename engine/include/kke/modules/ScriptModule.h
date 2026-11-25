@@ -300,6 +300,21 @@ public:
     bool prefabPartWorld(ModelModule::InstanceId instance, const std::string& part, glm::mat4& out) const;
     // How many copies of each prefab stand now.
     size_t prefabCopies(const std::string& name) const;
+    // Prefab components at run time (kke/Prefab.h "Components", ScriptPrefabBodies.cpp): a copy with a body stands in
+    // the physics. While the editor is open, copies the editor placed hold still where they were put (a dynamic one
+    // falls only in Play); when the editor comes back they go back there, as in other editors.
+    void setEditing(bool editing) { m_editing = editing; }
+    bool editing() const { return m_editing; }
+    // The physics body of a copy (RigidWorld::kNoBody: none), for the editor's collider outline and tests.
+    uint32_t prefabBody(ModelModule::InstanceId instance) const;
+    // The collision layers' names (game.json "collisionLayers"; "Default" when it has none), and their bit masks.
+    const std::vector<std::string>& collisionLayerNames();
+    uint32_t collisionMask(const std::vector<std::string>& names, uint32_t fallback); // unknown names are left out
+    void collisionLayersChanged() { m_layerNamesRead = false; } // the editor wrote game.json
+    // A built-in shape's model file (kke/ShapeMesh.h): writes <game>/<prefab.model> from prefab.shape. False and why.
+    bool writeShapeModel(const prefab::Prefab& prefab, std::string* why = nullptr);
+    // The prefab's model file changed (a new shape size): every copy draws the new one, under the same instance id.
+    void remakePrefabModel(const std::string& name);
     // What models.load would take to load this instance's model again: its
     // pack asset, or its path inside the game's folder; "" when neither.
     std::string assetOf(ModelModule::InstanceId instance); // scans the catalog on first use
@@ -640,6 +655,17 @@ private:
         std::vector<LivePart> parts;
         glm::mat4 placedAt{ 0.0f }; // where the parts were last put (they move only when it moves)
         int depth = 0;               // 0: placed by a script or the editor; 1+: inside another prefab (a Prefab part)
+        // Components (ScriptPrefabBodies.cpp).
+        uint32_t body = 0xffffffffu;       // RigidWorld::BodyId, kNoBody: none
+        glm::vec3 bodyScale{ 0.0f };       // the copy's scale the body was made for (made again when it changes)
+        glm::mat4 bodyAt{ 0.0f };          // where the body was last put from the model (held still or kinematic)
+        bool simulating = false;           // the body moves the model (dynamic, not held by the editor)
+        bool heldKinematic = false;        // a dynamic body the editor holds still, kinematic for now
+        glm::mat4 editAt{ 1.0f };          // where the editor had it when Play started: put back when the editor returns
+        std::vector<int> inside;           // trigger: what is in its area now (character ids, then -1 - body id)
+        bool entered = false;              // trigger: something came in this frame
+        int hitsLeft = -1;                 // breakable: hits to go (-1: not counted yet)
+        bool started = false;              // script: its start(copy) ran
     };
     std::vector<LivePrefab> m_livePrefabs;
     // Prefab parts (a prefab in a prefab) are made after the loop that asked for them, so m_livePrefabs never grows
@@ -656,6 +682,17 @@ private:
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files
     void makePrefabParts(LivePrefab& live);
+    void updatePrefabBodies(float dt);           // ScriptPrefabBodies.cpp
+    void dropPrefabBody(LivePrefab& live);
+    void makePrefabBody(LivePrefab& live, const prefab::Prefab& p);
+    void bindPrefabComponents();
+    bool m_editing = false;
+    std::vector<std::string> m_layerNames;
+    bool m_layerNamesRead = false;
+    // prefab.behaviour(name, {start, update, entered}): a prefab's script (its Script component), by prefab.
+    struct PrefabBehaviour { std::string source; int start = 0, update = 0, entered = 0; };
+    std::map<std::string, PrefabBehaviour> m_prefabBehaviours;
+    uint32_t layerMaskField(lua_State* L, int table, const char* key, uint32_t fallback);
     void dropPrefabParts(LivePrefab& live);
     void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)
     void unregisterPrefabThings(LivePrefab& live);

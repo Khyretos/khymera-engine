@@ -71,7 +71,11 @@ void EditorModule::hintsBar(const Item& item) {
     else if (f.character && models->instanceBounds(item.id, lo, hi)) f.collider = physicsHolds(m_app->getModule<RigidBodyModule>(), lo, hi);
     f.pickup = hasTag(e, "pickup") || hasTag(e, "inventory");
     f.grip = hasShape(e, interact::ShapeKind::Grab);
-    f.weapon = hasTag(e, "weapon") || editor::looksLikeWeapon(item.label) || editor::looksLikeWeapon(models->modelPath(models->instanceModel(item.id)));
+    // A weapon or a tool is what the game was told it is (Kees 2026-11-25: "how do you know it's a weapon?"): its prefab's
+    // Kind (Inspector > Components) or a "weapon" or "tool" tag. A name that sounds like one is not enough any more.
+    const std::string* prefabName = scripts->prefabOf(item.id);
+    const prefab::Prefab* pf = prefabName ? scripts->prefabs().get(*prefabName) : nullptr;
+    f.weapon = hasTag(e, "weapon") || hasTag(e, "tool") || (pf && (pf->role == prefab::Role::Weapon || pf->role == prefab::Role::Tool));
     f.forward = e && glm::any(glm::notEqual(e->forward, glm::vec3(0.0f)));
     const std::vector<editor::Hint> hints = editor::modelHints(f);
     if (hints.empty()) return;

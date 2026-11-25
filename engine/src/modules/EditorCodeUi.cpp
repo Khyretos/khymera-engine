@@ -56,6 +56,7 @@ struct CodeFile {
     std::string saved; // what is on disk as of the last read or write
     fs::file_time_type mtime{};
     bool markdown = false;
+    bool readOnly = false; // the engine's own source (Open source on a built-in shape): looked at, never written
     code::Lang lang = code::Lang::Plain;
     bool preview = true; // Markdown: the rendered side
     // The coloured view's cache: the state each line starts in, and where each line starts in `text`.
@@ -780,6 +781,13 @@ std::string EditorModule::currentCodeFile() {
     return c.current >= 0 && c.current < int(c.files.size()) ? c.files[size_t(c.current)].path : std::string();
 }
 
+bool EditorModule::openCodeReadOnly(const std::string& path, std::string* error) {
+    if (!openCode(path, error)) return false;
+    CodeState& c = code();
+    if (c.current >= 0 && c.current < int(c.files.size())) c.files[size_t(c.current)].readOnly = true;
+    return true;
+}
+
 bool EditorModule::openCode(const std::string& path, std::string* error) {
     CodeState& c = code();
     std::string why;
@@ -835,6 +843,11 @@ bool EditorModule::saveCode(std::string* message) {
     CodeState& c = code();
     if (c.current < 0 || c.current >= int(c.files.size())) return false;
     CodeFile& f = c.files[size_t(c.current)];
+    if (f.readOnly) {
+        c.status = fs::path(f.path).filename().string() + " is the engine's own code: it opens to be read, not changed here";
+        if (message) *message = c.status;
+        return false;
+    }
     std::ofstream out(f.path, std::ios::binary | std::ios::trunc);
     if (!out) {
         c.status = "can't write " + f.path;
@@ -1041,7 +1054,9 @@ void EditorModule::codePage() {
     gui::pushStyleVar(gui::StyleVar::FrameRounding, 0.0f);
     gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(fs * 0.3f, fs * 0.3f));
     gui::inputTextMultiline("##codeText", f.text, glm::vec2(editW - gutter, avail.y),
-                            gui::InputTextFlags::CallbackAlways | gui::InputTextFlags::CallbackEdit | gui::InputTextFlags::AllowTabInput, editCallback, &f);
+                            gui::InputTextFlags::CallbackAlways | gui::InputTextFlags::CallbackEdit | gui::InputTextFlags::AllowTabInput |
+                                (f.readOnly ? gui::InputTextFlags::ReadOnly : 0),
+                            editCallback, &f);
     // The text field draws no words of its own (the highlighted lines are drawn over it) and its hover shows the word under
     // the mouse, so it is named for the mouse tests here (readability crawl b33: "a field has no words and no tooltip").
     uiprobe::noteName("The file's text");

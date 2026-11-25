@@ -49,6 +49,7 @@ set(ENGINE_SOURCES
     src/LiveWatch.cpp
     src/UiPages.cpp
     src/Prefab.cpp
+    src/ShapeMesh.cpp
     src/PathTrace.cpp
     src/Interactions.cpp
     src/RmlPatch.cpp
@@ -520,7 +521,7 @@ set(ENGINE_SOURCES
     src/modules/EditorThingsUi.cpp
     src/modules/EditorLightsUi.cpp
     src/modules/EditorWatchUi.cpp
-    src/modules/EditorBuilderUi.cpp src/modules/EditorPrefabUi.cpp src/modules/EditorInteractUi.cpp src/modules/EditorSurfaceUi.cpp src/modules/EditorGeneratedUi.cpp src/modules/EditorBlueprintUi.cpp src/modules/EditorWorldBlueprintUi.cpp src/modules/EditorCityPlansUi.cpp
+    src/modules/EditorBuilderUi.cpp src/modules/EditorPrefabUi.cpp src/modules/EditorAddUi.cpp src/modules/EditorInteractUi.cpp src/modules/EditorSurfaceUi.cpp src/modules/EditorGeneratedUi.cpp src/modules/EditorBlueprintUi.cpp src/modules/EditorWorldBlueprintUi.cpp src/modules/EditorCityPlansUi.cpp
     src/modules/EditorEventsUi.cpp
     src/modules/EditorLodUi.cpp
     src/modules/EditorPathTraceUi.cpp
@@ -892,7 +893,7 @@ target_sources(kke_engine PRIVATE src/backends/PhysicsBackends.cpp)
 set_source_files_properties(src/backends/PhysicsBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KKE_PHYSICS_DEFAULT=\"${KKE_PHYSICS_BACKEND}\"")
 set_source_files_properties(src/backends/AudioBackends.cpp PROPERTIES COMPILE_DEFINITIONS "KKE_AUDIO_DEFAULT=\"${KKE_AUDIO_BACKEND}\"")
 if(KKE_ENABLE_JOLT)
-    target_sources(kke_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/BodyProxies.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
+    target_sources(kke_engine PRIVATE src/backends/jolt/JoltWorld.cpp src/backends/jolt/JoltLayerFilter.cpp src/BodyProxies.cpp src/RigidBreakables.cpp src/RigidBreakablesFracture.cpp src/MeltPieces.cpp src/Projectiles.cpp src/StuckRounds.cpp src/ShotTrails.cpp src/ScriptBreakables.cpp src/BulletDamage.cpp src/backends/jolt/JoltCloth.cpp src/Cloth.cpp src/Garment.cpp src/Hair.cpp src/Locomotion.cpp src/SceneLoader.cpp src/modules/RigidBodyModule.cpp src/modules/PhysicsBridgeModule.cpp src/WaterBodyLink.cpp
         src/net/WorldMoveCheck.cpp src/net/LevelSight.cpp src/net/LocomotionReplay.cpp)
     target_compile_definitions(kke_engine PUBLIC KKE_ENABLE_JOLT=1)
     target_link_libraries(kke_engine PUBLIC Jolt)
@@ -978,7 +979,7 @@ else()
 endif()
 
 if(ENGINE_ENABLE_LUA)
-    target_sources(kke_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptZones.cpp src/ScriptWires.cpp src/ScriptLevel.cpp src/ScriptParts.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/ScriptDep.cpp src/ScriptHearing.cpp src/ScriptCombat.cpp src/ScriptRagdoll.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptPrefabs.cpp src/modules/ScriptInteractions.cpp src/modules/ScriptSurfaces.cpp src/modules/ScriptIds.cpp src/modules/ScriptGraphs.cpp src/modules/ScriptPlay.cpp src/modules/ScriptGenPlace.cpp src/modules/ScriptCamera.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
+    target_sources(kke_engine PRIVATE src/ScriptVM.cpp src/LuaAux.cpp src/ScriptBehavior.cpp src/ScriptStateMachine.cpp src/ScriptTimeline.cpp src/ScriptZones.cpp src/ScriptWires.cpp src/ScriptLevel.cpp src/ScriptParts.cpp src/ScriptMusic.cpp src/ScriptWorld.cpp src/ScriptWeather.cpp src/ScriptWfc.cpp src/ScriptGen.cpp src/ScriptDep.cpp src/ScriptHearing.cpp src/ScriptCombat.cpp src/ScriptRagdoll.cpp src/ScriptVoxels.cpp src/ScriptWater.cpp src/ScriptCalls.cpp src/ScriptTables.cpp src/ScriptStore.cpp src/modules/ScriptModule.cpp src/modules/ScriptAnim.cpp src/modules/ScriptBindings.cpp src/modules/ScriptPrefabs.cpp src/modules/ScriptPrefabBodies.cpp src/modules/ScriptInteractions.cpp src/modules/ScriptSurfaces.cpp src/modules/ScriptIds.cpp src/modules/ScriptGraphs.cpp src/modules/ScriptPlay.cpp src/modules/ScriptGenPlace.cpp src/modules/ScriptCamera.cpp src/modules/ScriptProfile.cpp src/modules/ScriptLocale.cpp src/modules/ScriptSettings.cpp src/modules/ScriptReplication.cpp)
     if(KKE_ENABLE_NET AND NOT EMSCRIPTEN)
         target_sources(kke_engine PRIVATE src/server/ServerScripts.cpp)
     endif()
@@ -1172,6 +1173,12 @@ endif()
 option(KKE_CLOTH_STRICT_FP "Compile the cloth pass with -ffp-contract=off, to compare two builds bit for bit (docs/CLOTH.md)" OFF)
 if(KKE_CLOTH_STRICT_FP AND NOT MSVC)
     set_property(SOURCE src/backends/jolt/JoltCloth.cpp APPEND PROPERTY COMPILE_OPTIONS "-ffp-contract=off")
+endif()
+# Jolt is built without RTTI: a class derived from one of its classes must be too (JoltLayerFilter.h).
+if(MSVC)
+    set_property(SOURCE src/backends/jolt/JoltLayerFilter.cpp APPEND PROPERTY COMPILE_OPTIONS "/GR-")
+else()
+    set_property(SOURCE src/backends/jolt/JoltLayerFilter.cpp APPEND PROPERTY COMPILE_OPTIONS "-fno-rtti")
 endif()
 
 # ---------------------------------------------------------------------------

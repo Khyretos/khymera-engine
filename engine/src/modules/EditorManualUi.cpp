@@ -71,7 +71,7 @@ std::string decodeEntities(const std::string& s) {
             continue;
         }
         const size_t end = s.find(';', i);
-        if (end == std::string::npos || end - i > 8) {
+        if (end == std::string::npos || end - i > 10) {
             out += s[i];
             continue;
         }
@@ -82,7 +82,36 @@ std::string decodeEntities(const std::string& s) {
         else if (e == "quot") out += '"';
         else if (e == "#39" || e == "apos") out += '\'';
         else if (e == "nbsp") out += ' ';
-        else {
+        else if (e.size() > 1 && e[0] == '#') {
+            // A numbered character: "&#39;" or "&#x27;" (the book writes ' as &#x27;: "KKE&#x27;s", 2026-11-25
+            // picture). Written back as UTF-8.
+            const bool hex = e[1] == 'x' || e[1] == 'X';
+            const std::string digits = e.substr(hex ? 2 : 1);
+            unsigned long cp = 0;
+            bool ok = !digits.empty();
+            for (char c : digits) {
+                const int d = std::isdigit(static_cast<unsigned char>(c)) ? c - '0'
+                            : hex && std::isxdigit(static_cast<unsigned char>(c)) ? std::tolower(static_cast<unsigned char>(c)) - 'a' + 10
+                                                                                 : -1;
+                if (d < 0) ok = false;
+                else cp = cp * (hex ? 16u : 10u) + unsigned(d);
+            }
+            if (!ok || cp == 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) out += s.substr(i, end - i + 1);
+            else if (cp < 0x80) out += char(cp);
+            else if (cp < 0x800) {
+                out += char(0xC0 | (cp >> 6));
+                out += char(0x80 | (cp & 0x3F));
+            } else if (cp < 0x10000) {
+                out += char(0xE0 | (cp >> 12));
+                out += char(0x80 | ((cp >> 6) & 0x3F));
+                out += char(0x80 | (cp & 0x3F));
+            } else {
+                out += char(0xF0 | (cp >> 18));
+                out += char(0x80 | ((cp >> 12) & 0x3F));
+                out += char(0x80 | ((cp >> 6) & 0x3F));
+                out += char(0x80 | (cp & 0x3F));
+            }
+        } else {
             out += s.substr(i, end - i + 1);
         }
         i = end;

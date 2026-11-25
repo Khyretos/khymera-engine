@@ -90,7 +90,16 @@ public:
         // placed by position, rotation and scale. Empty = a shape of its own, as before.
         std::string shareKey;
         glm::vec3 scale{1.0f};               // any shape: scaled after it is built (negative = mirrored; Mesh only)
+        // Collision layers (a game's names for up to 32 bits, game.json "collisionLayers"; docs/PHYSICS.md "Collision layers"):
+        // two bodies touch only when each is on a layer the other collides with. The defaults (on layer 1, collides
+        // with all) touch everything, as bodies always did.
+        uint32_t layers = 1u;
+        uint32_t collidesWith = ~0u;
     };
+    // True when two bodies with these layers touch (BodyDesc::layers, collidesWith).
+    static bool layersTouch(uint32_t layersA, uint32_t withA, uint32_t layersB, uint32_t withB) {
+        return (layersA & withB) != 0 && (layersB & withA) != 0;
+    }
 
     // The world's settings: threads, body limit, gravity and the step rate.
     struct Settings {

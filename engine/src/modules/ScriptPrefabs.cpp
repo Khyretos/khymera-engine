@@ -259,6 +259,7 @@ void ScriptModule::unregisterPrefabThings(LivePrefab& live) {
 
 void ScriptModule::dropPrefabParts(LivePrefab& live) {
     unregisterPrefabThings(live);
+    dropPrefabBody(live); // made again by updatePrefabBodies when the prefab still has one
     auto* models = m_app->getModule<ModelModule>();
     auto* audio = m_app->getModule<AudioModule>();
     for (const LivePart& lp : live.parts) {
@@ -311,6 +312,7 @@ void ScriptModule::updatePrefabs(float dt) {
     auto* audio = m_app->getModule<AudioModule>();
     if (!models) return;
     reapPrefabs();
+    updatePrefabBodies(dt); // bodies, trigger areas and Script components first: a falling copy's parts follow it below
     for (auto it = m_livePrefabs.begin(); it != m_livePrefabs.end();) {
         LivePrefab& live = *it;
         const glm::mat4 at = models->transform(live.instance);
@@ -376,6 +378,7 @@ size_t ScriptModule::prefabCopies(const std::string& prefabName) const {
 void ScriptModule::bindPrefabs() {
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;
+    bindPrefabComponents(); // prefab.body, inside, hit, role, behaviour; physics.layer(s) (ScriptPrefabBodies.cpp)
     ScriptVM& vm = *m_vm;
     // prefab.spawn(name, {pos, yaw, scale}) -> instance id, or nil + reason.
     // The copy is a model like models.spawn's (models.move, models.remove work); its parts come with it.

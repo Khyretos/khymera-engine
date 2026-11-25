@@ -10,6 +10,27 @@
 --- copies go when it reloads.
 prefab = {}
 
+--- Call it from the prefab's script file (scripts/<prefab>.lua, made by + Add component > Script): start(copy) runs once per copy, update(copy, dt) every frame while the game plays, entered(copy, who) when something walks into its Trigger area (who as in prefab.inside). Saving the file again replaces the functions.
+---@param name string The prefab's name
+---@param fns table {start = fn, update = fn, entered = fn}, each optional
+function prefab.behaviour(name, fns) end
+
+--- The body physics.velocity, physics.impulse and the rest take. A copy gets one when its prefab has a Collider or a Rigid body (docs/EDITOR.md "Components"); while the editor is open a dynamic body is held still and falls when you press Play.
+---@param inst InstanceId A copy
+---@return integer|nil body Its body, or nil when it has none
+function prefab.body(inst) end
+
+--- Takes `hits` (1 when left out) from the copy's Breakable count (the prefab's "breakable".hits). At 0 the copy is removed with its parts and body.
+---@param inst InstanceId A copy
+---@param hits integer How many hits, 1 when left out
+---@return integer|nil left Hits left, or nil when it is not breakable
+function prefab.hit(inst, hits) end
+
+--- A list of tables, one per thing inside: {character = id} for a character, {body = id} for a physics body. Empty when nobody is in it or it has no Trigger area.
+---@param inst InstanceId A copy
+---@return table inside Who is inside
+function prefab.inside(inst) end
+
 --- Every prefab file in the game's prefabs/ folder that loaded, sorted.
 ---@return table names Prefab names
 function prefab.list() end
@@ -30,6 +51,11 @@ function prefab.parts(what) end
 ---@return Vec pos World position
 ---@return Vec forward The part's forward (+z), in the world
 function prefab.point(inst, part) end
+
+--- The prefab's Kind in the Inspector (its file's "role"). Grip warnings are only for weapons and tools.
+---@param what string|InstanceId A prefab name or a copy
+---@return string role prop, weapon, tool, interactable or pickup
+function prefab.role(what) end
 
 --- Like models.spawn, with the prefab's parts started and following it. Its bottom is not moved; pos is where the model's origin goes.
 ---@param name string The prefab (prefab.list)

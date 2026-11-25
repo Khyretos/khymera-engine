@@ -234,7 +234,10 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
                     const char* badge = nullptr, ui::Colour badgeColour = ui::Colour::Bad) {
     gui::pushId(id);
     const glm::vec2 at = gui::cursorScreenPos();
-    const bool pressed = gui::invisibleButton("##activity", glm::vec2(side, side));
+    // Its name is the button's label (hidden: the icon is drawn below), so screen readers and the mouse tests
+    // find "Scene", "Code", ... instead of an unnamed button (lessons gap G47).
+    const std::string label = std::string(what) + "##activity";
+    const bool pressed = gui::invisibleButton(label.c_str(), glm::vec2(side, side));
     const bool hovered = gui::isItemHovered();
     gui::DrawList dl = gui::windowDrawList();
     if (active) {
@@ -2225,6 +2228,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     Application& app = *m_app;
     // The toolbar: filter, collapse all, expand all.
     const float fs = gui::fontSize();
+    addButton(); // + Add: a cube, sphere, light... (EditorAddUi.cpp)
+    gui::sameLine();
     gui::setNextItemWidth(-(gui::frameHeight() + gui::style().itemSpacing.x) * 2.0f);
     gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
     ui::explain("Filter nodes", "Show only the nodes whose name has this text in it (any case). Groups with a match stay open.");
@@ -2587,6 +2592,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         }
         if (rowMenu) gui::openPopup("node");
         if (gui::beginPopupContextItem("node") || gui::beginPopup("node")) {
+            if (ui::beginMenu(tb::Plus, "Add", "Put something new in the scene: a cube, sphere, capsule, plane, cylinder, light, camera, empty or group (EditorAddUi.cpp).")) {
+                addMenuItems();
+                gui::endMenu();
+            }
+            gui::separator();
             if (item && ui::menuItem(tb::PointerSearch, "Show in Inspector", nullptr, false, "Pick it, so the inspector shows its values.")) {
                 m_selected = *item;
                 m_hasSelection = true;
@@ -2743,6 +2753,13 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         gui::textDisabled("%d more not listed (each group and folder shows its first %d). Type part of a name in Filter nodes to find one, or click it in the scene.",
                             hiddenRows, kMaxGroupRows);
         gui::popTextWrapPos();
+    }
+    // Right-click on the tree's empty space: Add, as on a row.
+    if (gui::beginPopupContextWindow("treeBlank", gui::PopupFlags::MouseButtonRight | gui::PopupFlags::NoOpenOverItems)) {
+        gui::textDisabled("Add to the scene");
+        gui::separator();
+        addMenuItems();
+        gui::endPopup();
     }
     gui::endChild();
 }

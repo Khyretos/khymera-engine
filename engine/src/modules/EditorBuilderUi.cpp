@@ -206,8 +206,29 @@ void EditorModule::restorePick(bool had, const Item& item) {
     m_hasSelection = true;
 }
 
-uint32_t EditorModule::placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees) {
+uint32_t EditorModule::placeAsset(const std::string& assetIn, const glm::vec3& atIn, float yawDegrees) {
     m_builderNote.clear();
+    // From + Add ("add:cube"): its prefab is made first, then a copy placed like any asset (EditorAddUi.cpp).
+    std::string asset = assetIn;
+    glm::vec3 at = atIn;
+    std::string addName;
+    if (asset.rfind("add:", 0) == 0) {
+        const std::string what = asset.substr(4);
+        std::string why;
+        asset = makeAddPrefab(what, &why);
+        if (asset.empty()) {
+            m_builderNote = "Could not add a " + what + ": " + why;
+            m_status = m_builderNote;
+            m_statusUntil = float(gui::time()) + 6.0f;
+            log::get(name())->warn("{}", m_builderNote);
+            return 0;
+        }
+        if (what == "light") at.y += 2.0f; // a lamp up high, a camera at eye height
+        if (what == "camera") at.y += 1.6f;
+        addName = asset.substr(7); // the scene tree says "Cube 2", not "cube2.obj #5"
+        if (!addName.empty()) addName[0] = char(std::toupper(static_cast<unsigned char>(addName[0])));
+        if (const size_t digit = addName.find_first_of("0123456789"); digit != std::string::npos) addName.insert(digit, " ");
+    }
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!scripts || !models) {
@@ -219,6 +240,7 @@ uint32_t EditorModule::placeAsset(const std::string& asset, const glm::vec3& at,
     p.position = at;
     p.yawDegrees = yawDegrees;
     std::string why;
+    if (!addName.empty()) scripts->setPlacedName(key, addName);
     const uint32_t inst = scripts->addEditorModel(key, asset, p, &why);
     if (!inst) {
         m_builderNote = "Could not place " + asset + ": " + why;

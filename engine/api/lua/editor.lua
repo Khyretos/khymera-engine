@@ -184,3 +184,8 @@ function editor.undo() end
 ---@return boolean shown Shown now
 function editor.visible(instance, on) end
 
+--- Unlike models.position, which is for a script's own models, this reads any model, the editor's placed ones too.
+---@param inst InstanceId A model
+---@return Vec|nil pos Its position, or nil when it is gone
+function editor.where(inst) end
+

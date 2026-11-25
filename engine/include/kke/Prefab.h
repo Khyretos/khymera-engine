@@ -57,11 +57,83 @@ struct Part {
     glm::mat4 local() const; // its place and turn in the model's space
 };
 
+// Components (the Inspector's "+ Add component", docs/EDITOR.md "Components"): what a copy does in the game, beside
+// what it looks like. Each one is off until added; a file without them loads as before.
+
+// What made the model when it is a built-in shape (kke/ShapeMesh.h): the editor makes the model file again from this.
+struct ShapeInfo {
+    std::string kind;          // "cube", "sphere", "capsule", "plane", "cylinder"; "" = the model is a file of its own
+    glm::vec3 size{ 1.0f };    // metres (kke::shapes::sizeMeaning)
+    int segments = 24;         // steps round a curve
+    bool empty() const { return kind.empty(); }
+};
+
+// How physics moves it. None: it has no body (a picture only, things pass through it).
+enum class Motion : uint8_t { None, Static, Dynamic, Kinematic, Count };
+const char* motionName(Motion motion);                    // "none", "static", "dynamic", "kinematic"
+bool motionFromName(const std::string& name, Motion& out);
+
+// The rigid body: how it moves and how heavy it is.
+struct BodyInfo {
+    Motion motion = Motion::None;
+    float mass = 1.0f;     // kg (dynamic)
+    float friction = 0.6f; // 0 ice .. 1 rubber
+    float bounce = 0.1f;   // 0 dead .. 1 a rubber ball
+};
+
+// Which shape the physics sees: a box, a ball, a capsule, or the model's own triangles (only for static and
+// kinematic bodies; a moving one then uses its box).
+enum class ColliderShape : uint8_t { Box, Sphere, Capsule, Mesh, Count };
+const char* colliderName(ColliderShape shape);
+bool colliderFromName(const std::string& name, ColliderShape& out);
+
+// The collision shape, in the model's own space (before the copy's scale).
+struct ColliderInfo {
+    bool on = false;
+    ColliderShape shape = ColliderShape::Box;
+    bool autoFit = true;           // follow the model's box: the sizes below are filled from it
+    glm::vec3 center{ 0.0f, 0.5f, 0.0f };
+    glm::vec3 halfSize{ 0.5f };    // Box
+    float radius = 0.5f;           // Sphere, Capsule
+    float halfHeight = 0.5f;       // Capsule: half its straight middle
+};
+
+// A trigger area: a box that notices who walks or falls into it (prefab.inside in Lua), without being solid.
+struct TriggerInfo {
+    bool on = false;
+    glm::vec3 center{ 0.0f, 0.5f, 0.0f };
+    glm::vec3 halfSize{ 0.75f };
+};
+
+// Breakable: it breaks after this many hits (game scripts hit it with prefab.hit; docs/EDITOR.md "Components").
+struct BreakableInfo {
+    bool on = false;
+    int hits = 5;
+};
+
+// What the thing is to the game: a prop, a weapon, a tool, something to use, something to pick up. The editor's grip
+// and forward warnings are only for weapons and tools.
+enum class Role : uint8_t { Prop, Weapon, Tool, Interactable, Pickup, Count };
+const char* roleName(Role role); // "prop", "weapon", ...
+bool roleFromName(const std::string& name, Role& out);
+
 // A prefab: a model and the named parts that belong to it.
 struct Prefab {
     std::string name;  // the file's name without .prefab.json
+    std::string id;    // its UUID (the same as its .meta file's), for people reading the file; "" when not given yet
     std::string model; // what models.load takes: "POLYGON_Dungeon/SM_Wep_Torch_01" or "models/lantern.glb"
     std::string about; // a line for people: what it is, what its parts are for
+    ShapeInfo shape;   // a built-in shape made the model
+    Role role = Role::Prop;
+    BodyInfo body;
+    ColliderInfo collider;
+    // Collision layers by name (game.json "collisionLayers"): the layers it is on and the ones it touches.
+    // Empty "layers": the first layer ("Default"); empty "collidesWith": every layer.
+    std::vector<std::string> layers;
+    std::vector<std::string> collidesWith;
+    TriggerInfo trigger;
+    BreakableInfo breakable;
+    std::string script; // a Lua file in scripts/ that runs for each copy (start(copy), update(copy, dt)); "" = none
     std::vector<Part> parts;
     // Wires inside the copy (docs/WIRES.md): "from" and "to" are part names or "self" (the copy); any other name is a
     // thing of the scene (a door). Each copy gets its own: part things are called "<copy>.<part>".

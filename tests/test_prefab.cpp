@@ -137,3 +137,47 @@ TEST(Prefab, APrefabInsideAPrefabReadsAndWritesBack) {
     EXPECT_FALSE(prefab::fromJson(R"({"model": "a", "parts": [{"name": "x", "kind": "prefab"}]})", p, &why)); // which prefab?
     EXPECT_NE(why.find("asset"), std::string::npos);
 }
+
+// Components (the Inspector's + Add component): written in reading order, read back the same; an unknown motion is refused.
+TEST(Prefab, ComponentsRoundTrip) {
+    prefab::Prefab p;
+    p.name = "cube";
+    p.id = "3f2b8c1e-5d4a-4e7b-9c3d-1a2b3c4d5e6f";
+    p.model = "assets/shapes/cube.obj";
+    p.shape.kind = "cube";
+    p.shape.size = glm::vec3(1.0f, 2.0f, 1.0f);
+    p.role = prefab::Role::Pickup;
+    p.body.motion = prefab::Motion::Dynamic;
+    p.body.mass = 12.5f;
+    p.collider.on = true;
+    p.collider.shape = prefab::ColliderShape::Capsule;
+    p.collider.autoFit = false;
+    p.collider.radius = 0.3f;
+    p.layers = { "Player" };
+    p.collidesWith = { "Default", "Player" };
+    p.trigger.on = true;
+    p.breakable.on = true;
+    p.breakable.hits = 3;
+    p.script = "scripts/cube.lua";
+    const std::string text = prefab::toJson(p);
+    EXPECT_LT(text.find("\"id\""), text.find("\"model\"")); // what it is first
+    EXPECT_NE(text.find("engine/src/ShapeMesh.cpp"), std::string::npos);
+    prefab::Prefab back;
+    back.name = "cube";
+    std::string why;
+    ASSERT_TRUE(prefab::fromJson(text, back, &why)) << why;
+    EXPECT_EQ(prefab::toJson(back), text);
+    EXPECT_EQ(back.body.motion, prefab::Motion::Dynamic);
+    EXPECT_FLOAT_EQ(back.body.mass, 12.5f);
+    EXPECT_EQ(back.collider.shape, prefab::ColliderShape::Capsule);
+    EXPECT_EQ(back.role, prefab::Role::Pickup);
+    EXPECT_EQ(back.collidesWith.size(), 2u);
+    EXPECT_EQ(back.breakable.hits, 3);
+    EXPECT_FALSE(prefab::fromJson(R"({"model":"m.obj","body":{"motion":"flying"}})", back, &why));
+    EXPECT_NE(why.find("flying"), std::string::npos);
+    // A file without components reads as before: no body, no collider, a prop.
+    ASSERT_TRUE(prefab::fromJson(R"({"model":"m.obj"})", back, &why));
+    EXPECT_EQ(back.body.motion, prefab::Motion::None);
+    EXPECT_FALSE(back.collider.on);
+    EXPECT_EQ(back.role, prefab::Role::Prop);
+}

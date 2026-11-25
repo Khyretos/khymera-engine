@@ -1396,6 +1396,9 @@ void ScriptModule::bindAll() {
             d.restitution = ScriptVM::fieldNumber(L, 1, "bounce", 0.1f);
             d.material = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "material", 0.0f)));
             if (ScriptVM::fieldBool(L, 1, "static", false)) d.motion = RigidWorld::Motion::Static;
+            // Collision layers by name or bit mask (game.json "collisionLayers"; physics.layer("Player") is the mask).
+            d.layers = layerMaskField(L, 1, "layers", 1u);
+            d.collidesWith = layerMaskField(L, 1, "collidesWith", ~0u);
             const float yaw = std::clamp(ScriptVM::fieldNumber(L, 1, "yaw", 0.0f), -3600.0f, 3600.0f); // a turned wall
             d.rotation = glm::angleAxis(glm::radians(yaw), glm::vec3(0, 1, 0));
             const glm::vec3 color = ScriptVM::fieldVec3(L, 1, "color", glm::vec3(0.8f));

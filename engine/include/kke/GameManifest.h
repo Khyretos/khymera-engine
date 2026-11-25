@@ -28,6 +28,9 @@ struct GameManifest {
     // are read (an empty list: none, the game uses only its own folder, as the starter kits do). Not listed: all.
     std::vector<std::string> packs;
     bool packsListed = false;
+    // The names of the collision layers (RigidWorld::BodyDesc::layers): bit 0 is the first name. Not listed: one layer,
+    // "Default". Set in the editor's Project settings; prefabs and physics.box{layers = ...} use the names.
+    std::vector<std::string> collisionLayers;
     std::string mood; // the look it starts with (assets/moods/<mood>.yaml: "studio", "playful"), "" for the program's own
     // Whether the program should run module `name`: listed in "modules", or no list at all.
     bool wants(const std::string& name) const;

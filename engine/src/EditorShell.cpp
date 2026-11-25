@@ -88,6 +88,7 @@ std::string Prefs::toJson() const {
     j["grid"] = grid;
     j["showMarkers"] = showMarkers;
     j["surfaceSnap"] = surfaceSnap;
+    j["labelColumn"] = labelColumn;
     j["snap"] = snap;
     j["snapMove"] = snapMove;
     j["snapAngle"] = snapAngle;
@@ -161,6 +162,8 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     get("grid", p.grid);
     get("showMarkers", p.showMarkers);
     get("surfaceSnap", p.surfaceSnap);
+    get("labelColumn", p.labelColumn);
+    p.labelColumn = std::clamp(p.labelColumn, 3.0f, 30.0f);
     get("snap", p.snap);
     get("snapMove", p.snapMove);
     get("snapAngle", p.snapAngle);

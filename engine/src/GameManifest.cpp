@@ -58,6 +58,10 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
         for (const auto& pack : json["packs"])
             if (pack.is_string()) manifest.packs.push_back(pack.get<std::string>());
     }
+    if (json.contains("collisionLayers") && json["collisionLayers"].is_array()) {
+        for (const auto& layer : json["collisionLayers"])
+            if (layer.is_string() && manifest.collisionLayers.size() < 32) manifest.collisionLayers.push_back(layer.get<std::string>());
+    }
     if (json.contains("modules") && json["modules"].is_array()) {
         manifest.modulesListed = true;
         for (const auto& mod : json["modules"]) {

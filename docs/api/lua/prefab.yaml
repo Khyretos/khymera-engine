@@ -52,3 +52,36 @@ functions:
     - {name: yaw, type: number, optional: true, default: "0", doc: "Turn about up, degrees"}
     - {name: scale, type: number, optional: true, default: "1", doc: "Uniform scale"}
   returns: [{name: inst, type: InstanceId|nil, doc: "The model"}, {name: why, type: string|nil, doc: "Why not (only with nil)"}]
+- name: body
+  tip: The physics body of a copy (its Rigid body or Collider component), or nil.
+  doc: "The body physics.velocity, physics.impulse and the rest take. A copy gets one when its prefab has a Collider or a Rigid body (docs/EDITOR.md \"Components\"); while the editor is open a dynamic body is held still and falls when you press Play."
+  params: [{name: inst, type: InstanceId, doc: "A copy"}]
+  returns: [{name: body, type: integer|nil, doc: "Its body, or nil when it has none"}]
+  errors: ["not a prefab copy"]
+- name: inside
+  tip: Who stands in a copy's Trigger area now.
+  doc: "A list of tables, one per thing inside: {character = id} for a character, {body = id} for a physics body. Empty when nobody is in it or it has no Trigger area."
+  params: [{name: inst, type: InstanceId, doc: "A copy"}]
+  returns: [{name: inside, type: table, doc: "Who is inside"}]
+  errors: ["not a prefab copy"]
+- name: hit
+  tip: Hits a Breakable copy; it breaks (goes) when its hits run out.
+  doc: "Takes `hits` (1 when left out) from the copy's Breakable count (the prefab's \"breakable\".hits). At 0 the copy is removed with its parts and body."
+  params:
+  - {name: inst, type: InstanceId, doc: "A copy"}
+  - {name: hits, type: integer, doc: "How many hits, 1 when left out"}
+  returns: [{name: left, type: integer|nil, doc: "Hits left, or nil when it is not breakable"}]
+  errors: ["not a prefab copy"]
+- name: role
+  tip: What a prefab is to the game - prop, weapon, tool, interactable or pickup.
+  doc: "The prefab's Kind in the Inspector (its file's \"role\"). Grip warnings are only for weapons and tools."
+  params: [{name: what, type: string|InstanceId, doc: "A prefab name or a copy"}]
+  returns: [{name: role, type: string, doc: "prop, weapon, tool, interactable or pickup"}]
+  errors: ["no prefab", "not a prefab copy"]
+- name: behaviour
+  tip: What every copy of a prefab does - its Script component's functions.
+  doc: "Call it from the prefab's script file (scripts/<prefab>.lua, made by + Add component > Script): start(copy) runs once per copy, update(copy, dt) every frame while the game plays, entered(copy, who) when something walks into its Trigger area (who as in prefab.inside). Saving the file again replaces the functions."
+  params:
+  - {name: name, type: string, doc: "The prefab's name"}
+  - {name: fns, type: table, doc: "{start = fn, update = fn, entered = fn}, each optional"}
+  returns: []

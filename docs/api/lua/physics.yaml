@@ -211,3 +211,13 @@ functions:
   doc: Removes one of this script's joints. A joint that is already gone is ignored.
   params: [{name: joint, type: Handle, doc: "From physics.joint"}]
   returns: []
+- name: layer
+  tip: The bit of a named collision layer, for physics.box layers and collidesWith.
+  doc: "Collision layers are named in game.json \"collisionLayers\" (Game settings > Collision layers in the editor): the first is 1, the second 2, then 4, 8... Add bits to put a body on several layers. A name that is not there gives 0."
+  params: [{name: name, type: string, doc: "A layer name from game.json"}]
+  returns: [{name: bit, type: integer, doc: "Its bit, 0 when there is no such layer"}]
+- name: layers
+  tip: The game's collision layer names, in order.
+  doc: "game.json \"collisionLayers\" (at most 32). Layer i (from 1) has the bit 2^(i-1)."
+  params: []
+  returns: [{name: names, type: table, doc: "The names"}]

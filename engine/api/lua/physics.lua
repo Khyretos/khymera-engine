@@ -53,6 +53,15 @@ function physics.joint(opts) end
 ---@return number value Degrees or metres
 function physics.jointValue(joint) end
 
+--- Collision layers are named in game.json "collisionLayers" (Game settings > Collision layers in the editor): the first is 1, the second 2, then 4, 8... Add bits to put a body on several layers. A name that is not there gives 0.
+---@param name string A layer name from game.json
+---@return integer bit Its bit, 0 when there is no such layer
+function physics.layer(name) end
+
+--- game.json "collisionLayers" (at most 32). Layer i (from 1) has the bit 2^(i-1).
+---@return table names The names
+function physics.layers() end
+
 --- "velocity": a hinge turns at target degrees a second (a slider moves at target m/s).
 --- "position": drives it to target degrees (slider: metres). "off" lets it go. maxForce caps its
 --- strength (N·m or N); left out, it is as strong as needed, which also pushes a velocity motor

@@ -1,4 +1,5 @@
 #include "JoltWorld.h"
+#include "JoltLayerFilter.h"
 #include "kke/RigidWorld.h"
 #include "kke/Profiler.h"
 #include "kke/KinematicDriver.h"
@@ -153,7 +154,9 @@ void initJoltOnce() {
 
 } // namespace
 
+
 struct JoltWorld::Impl : public JPH::ContactListener {
+    JPH::Ref<JPH::GroupFilter> layerFilter; // collision layers (JoltLayerFilter.cpp), made on first use (after Jolt's allocator is set)
     Settings settings;
     KinematicDriver kinematic; // moveKinematic's targets, applied by step() (kke/KinematicDriver.h)
     HairLod hairLod;       // RigidWorld::setHairLod, given to the cloth system once it exists
@@ -468,6 +471,11 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
     bcs.mLinearVelocity = toJ(d.velocity);
     bcs.mAngularVelocity = toJ(d.angularVelocity);
     bcs.mUserData = d.material;
+    // Collision layers: only bodies that leave the defaults carry the filter, so everything else costs what it did.
+    if ((d.layers != 1u || d.collidesWith != ~0u) && !m->layerFilter) m->layerFilter = makeJoltLayerFilter();
+    if (d.layers != 1u || d.collidesWith != ~0u)
+        bcs.mCollisionGroup = JPH::CollisionGroup(m->layerFilter, static_cast<JPH::CollisionGroup::GroupID>(d.layers),
+                                                  static_cast<JPH::CollisionGroup::SubGroupID>(d.collidesWith));
     if (bodyMotion == JPH::EMotionType::Dynamic) bcs.mMotionQuality = JPH::EMotionQuality::LinearCast; // no tunnelling for fast rocks
     if (d.mass > 0.0f && dynamic && !d.clothOnly) {
         bcs.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;

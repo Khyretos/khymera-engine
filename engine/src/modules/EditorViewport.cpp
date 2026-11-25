@@ -764,6 +764,7 @@ void EditorModule::sceneOverlay() {
     builderOverlay(dl, viewProj, rect);
     // A prefab copy's parts, as rings with their names (EditorPrefabUi.cpp).
     prefabOverlay(dl, viewProj, rect);
+    componentOverlay(dl, viewProj, rect); // the picked copy's collider (cyan) and trigger area (yellow) (EditorAddUi.cpp)
     interactOverlay(dl, viewProj, rect); // grab points (a ghost hand), sit areas, use zones (EditorInteractUi.cpp)
     assetOverlay(dl, viewProj, rect);    // the Assets view: the model's own axes, forward and up (EditorAssetUi.cpp)
     surfaceOverlay(dl, viewProj, rect); // the picked model's faces, front and back (EditorSurfaceUi.cpp)

@@ -635,6 +635,63 @@ Placed models are kept by Save in `editor_placed.json` under `added`
 same with `editor.add(asset, pos[, yaw])`, `editor.duplicate(inst)`,
 `editor.delete(inst)` and `editor.drop(inst)`.
 
+## Adding things (+ Add)
+
+The **+** button at the top of the scene tree (or right-click a row, or the tree's empty space, > **Add**) puts
+something new in the scene, where the middle of the scene view looks. Drag an entry from the menu into the scene
+view to put it where you let go.
+
+| Menu item | What it makes |
+|---|---|
+| Cube, Sphere, Capsule, Plane, Cylinder | a built-in shape with a collider (things stand on it and bump into it) |
+| Light | a point light 2 m up; its diamond marker shows in the editor only |
+| Camera | a place to look from, 1.6 m up; a script reads `prefab.point(copy, "view")` |
+| Empty | an invisible point (a marker in the editor only) |
+| Group | a new group in the scene tree, holding the picked model (or a new Empty) |
+| Model... | opens the Assets view: drag a model from there |
+| Viewport | three more views beside the scene view (top, front, side): Scene > Blueprint |
+
+Every added thing is a **prefab of its own** in the project, so you can see and change what it is:
+
+- `prefabs/cube.prefab.json` (then `cube2`, `cube3` ...): its `id` (also in its `.meta`), `role`, `model`,
+  `shape` (kind and size, and `madeBy`: the C++ that makes the mesh), `collider`, `layers` and the other
+  components, in plain JSON.
+- `assets/shapes/cube.obj`: the mesh, written by the engine (`engine/src/ShapeMesh.cpp`, `kke::shapes::make`) from
+  that size. Change **Size** in the Inspector and it is made again.
+
+In the Inspector, **Open source** opens the prefab's file in the Code view, and **Shape code (C++)** opens the
+engine's generator there, read only. Every shape stands on its origin (its bottom is at y = 0).
+
+## Components (+ Add component)
+
+The Inspector's **Components** section says what a thing does in the game. They belong to its prefab, so every
+copy has them; each change is saved to the prefab's file at once and is one undo step. **Add component** on a plain
+model makes it a prefab first.
+
+- **Kind**: Prop, Weapon, Tool, Interactable or Pickup (`"role"`). Only a Weapon or a Tool gets the grip and
+  forward hints; a name that sounds like a weapon is not enough any more.
+- **Rigid body**: **Type** Static (never moves), Dynamic (falls and is pushed; **Mass** in kg) or Kinematic (moved
+  by code, pushes what it meets), **Friction**, **Bounce**. A rigid body brings a collider with it.
+- **Collider**: **Shape** Box, Sphere, Capsule or Mesh (a moving body uses its box instead of the mesh), **Fit to
+  the model** (on: it follows the model's box), or **Middle** and **Half size** / **Radius** / **Half height** by
+  hand. A collider without a rigid body is a static solid. The picked copy's collider is a cyan wireframe in the
+  scene view.
+- **Collision layers**: a checkbox table, **Is on** and **Collides with**, one column per layer. Two things touch
+  only when each is on a layer the other collides with. The names are on the game's own page (pick nothing, or the
+  game's name at the top of the tree): **Collision layers**, kept in `game.json` as `"collisionLayers"`. In Lua:
+  `physics.box{ layers = "Player", collidesWith = {"Default", "Player"} }`, `physics.layer(name)`, `physics.layers()`.
+- **Trigger area**: a box that notices who walks or falls in (yellow wireframe). `prefab.inside(copy)` lists them.
+- **Script**: `scripts/<prefab>.lua`, made and opened for you: `prefab.behaviour(name, { start = fn(copy),
+  update = fn(copy, dt), entered = fn(copy, who) })`.
+- **Breakable**: **Hits**; `prefab.hit(copy)` counts one, and at 0 the copy goes.
+- **Sound**: a looping Sound part (its settings are under Prefab > Parts).
+
+**Play and the editor.** While the editor is open, everything the editor placed holds still where you put it (a
+dynamic body is held, so you can place it in the air). **Play** (F5) lets go: a dynamic cube falls onto the plane.
+**F2** brings the editor back and puts everything where it was, so you can try again. Copies a script made move
+whenever the game runs. A game whose `game.json` lists modules without `RigidBodies` has no physics: the
+Components section says so and **Turn on physics** adds it (restart the game).
+
 ## Prefabs (task 158-5)
 
 A prefab is a model with the things that belong to it: the light in a

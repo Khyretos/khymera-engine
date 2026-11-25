@@ -1,0 +1,815 @@
+// Adding things and components (Kees 2026-11-25: "how do you make a cube or a sphere and add physics and collisions?
+// Is it only through code?"; docs/EDITOR.md "Adding things" and "Components").
+//
+// "+ Add" (the scene tree's + button, right-click > Add, or a drag from the menu into the scene view) makes a cube,
+// sphere, capsule, plane, cylinder, light, camera or empty. Each one is a prefab of its own in the project:
+// prefabs/cube.prefab.json says what it is (its id, its shape and size, its collider, layers and role), and the
+// mesh is assets/shapes/cube.obj, which the engine's C++ (engine/src/ShapeMesh.cpp) writes from that size. Both show
+// in the Project panel; "Open source" opens the prefab's file in the Code view and the C++ beside it, read only.
+//
+// "+ Add component" in the Inspector gives a copy a rigid body (static, dynamic or kinematic, with its mass), a
+// collision shape (box, sphere, capsule or the mesh; fitted to the model or set by hand; drawn as a wireframe), a
+// trigger area, a script, a breakable count or a sound. Components are the prefab's, so every copy has them; each
+// change is saved to the file at once and is one undo step.
+#include "kke/modules/EditorModule.h"
+
+#include "kke/Application.h"
+#include "kke/AssetIds.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
+#include "kke/GameManifest.h"
+#include "kke/Gui.h"
+#include "kke/Log.h"
+#include "kke/ShapeMesh.h"
+#include "kke/UiProbe.h"
+#include "kke/Uuid.h"
+#include "kke/modules/ModelModule.h"
+#include "kke/modules/RigidBodyModule.h"
+#include "kke/modules/ScriptModule.h"
+
+#include "EditorWindows.h"
+#include "kke/EditorView.h"
+
+#include <nlohmann/json.hpp>
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+std::string docsRepoFile(const std::string& rel); // EditorDocsUi.cpp: a repository file this install has, or ""
+using Kind = EditorModule::Item::Kind;
+
+namespace {
+
+namespace tb = ui::icons::tb;
+namespace fs = std::filesystem;
+constexpr const char* kAssetPayload = "KKE_ASSET"; // the same as the Assets view's drags (EditorBuilderUi.cpp)
+
+// What "+ Add" offers, in menu order: its name in the menu, what the drag carries, its icon and what it is.
+struct AddEntry {
+    const char* label;
+    const char* what; // "cube" ... ; "" for a separator
+    ui::Icon icon;
+    const char* why;
+};
+const AddEntry kAddEntries[] = {
+    { "Cube", "cube", tb::Cube, "A 1 m box with a collider: a crate, a wall, a step. Its prefab is prefabs/cube.prefab.json." },
+    { "Sphere", "sphere", tb::Sphere, "A 1 m ball with a collider: a ball, a boulder, a planet." },
+    { "Capsule", "capsule", tb::Capsule, "A 2 m tall capsule with a collider: a stand-in for a person." },
+    { "Plane", "plane", tb::Square, "A flat 10 x 10 m floor with a collider, so things can stand and fall on it." },
+    { "Cylinder", "cylinder", tb::Cylinder, "A 1 m round post with a collider: a pillar, a barrel, a tower." },
+    { "", "", tb::Cube, "" },
+    { "Light", "light", tb::Bulb, "A point light 2 m up. Its marker shows in the editor only; the game sees the light." },
+    { "Camera", "camera", tb::Video, "A place to look from, 1.6 m up, facing +z. A script reads it with prefab.point(copy, \"view\")." },
+    { "Empty", "empty", tb::Point, "An invisible point (a marker in the editor only): to mark a spot, or to hang parts on." },
+    { "Group", "group", tb::FolderPlus, "A new group in the scene tree: the picked model goes into it (or a new Empty does)." },
+    { "", "", tb::Cube, "" },
+    { "Model...", "model", tb::Package, "A model file: opens the Assets view, where you drag one into the scene." },
+    { "Viewport", "viewport", tb::LayoutColumns, "Three more views of the scene beside this one (top, front, side): Scene > Blueprint." },
+};
+
+bool isShape(const std::string& what) {
+    shapes::Kind k;
+    return shapes::fromName(what, k) && k != shapes::Kind::Marker;
+}
+
+// The prefab's file and what it holds, before and after one change: one undo step, saved at once.
+struct PendingComponentEdit {
+    bool active = false;
+    prefab::Prefab before;
+    std::string what;
+};
+PendingComponentEdit g_compEdit;
+
+} // namespace
+
+// ---------------------------------------------------------------- + Add
+
+std::string EditorModule::makeAddPrefab(const std::string& what, std::string* why) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string folder = scripts ? scripts->gameFolder() : std::string();
+    if (folder.empty()) {
+        if (why) *why = "open a project first (File > Open Project): the new thing is kept in its folder";
+        return {};
+    }
+    prefab::Library& lib = scripts->prefabs();
+    lib.refresh();
+    std::error_code ec;
+    std::string name = what;
+    for (int n = 2; lib.get(name) || fs::exists(lib.fileOf(name), ec); ++n) name = what + std::to_string(n);
+    prefab::Prefab p;
+    p.name = name;
+    shapes::Kind kind = shapes::Kind::Marker;
+    if (isShape(what)) shapes::fromName(what, kind);
+    p.shape.kind = shapes::name(kind);
+    p.shape.size = shapes::defaultSize(kind);
+    p.model = "assets/shapes/" + (kind == shapes::Kind::Marker ? std::string("marker") : name) + ".obj";
+    if (kind != shapes::Kind::Marker) {
+        p.collider.on = true; // a shape is solid from the start, as in other editors; + Add component > Rigid body makes it fall
+        p.about = std::string("A ") + what + " made with + Add. Its mesh (" + p.model + ") is made by the engine from \"shape\"; "
+                  "the collider follows it. + Add component in the Inspector gives it a rigid body, a trigger area, a script...";
+    } else if (what == "light") {
+        prefab::Part light;
+        light.name = "light";
+        light.kind = prefab::PartKind::Light;
+        light.color = glm::vec3(1.0f, 0.9f, 0.75f);
+        light.intensity = 3.0f;
+        light.range = 8.0f;
+        p.parts.push_back(light);
+        p.about = "A point light made with + Add. The diamond marks it in the editor; the game shows only the light. "
+                  "Its colour, brightness and reach are the \"light\" part below.";
+    } else if (what == "camera") {
+        prefab::Part view;
+        view.name = "view";
+        view.kind = prefab::PartKind::Socket;
+        p.parts.push_back(view);
+        p.about = "A camera place made with + Add: the \"view\" part looks along +z. A script reads it with prefab.point(copy, \"view\").";
+    } else {
+        p.about = "An empty made with + Add: an invisible point the game does not draw. Hang parts on it, or find it from a script.";
+    }
+    p.id = Uuid::make().str();
+    std::string err;
+    if (!scripts->writeShapeModel(p, &err) || !lib.save(p, &err)) {
+        if (why) *why = err;
+        return {};
+    }
+    // Its UUID beside the file too (task 234), so the asset registry and the file say the same id.
+    assetids::write(lib.fileOf(name), *Uuid::parse(p.id));
+    lib.refresh();
+    log::get(this->name())->info("+ Add: made {} ({}) and its mesh {}", lib.fileOf(name).string(), p.shape.kind, p.model);
+    return "prefab:" + name;
+}
+
+uint32_t EditorModule::addThing(const std::string& what) {
+    m_builderNote.clear();
+    if (what == "model") {
+        runCommand("workspace.assets");
+        m_status = "Drag a model from Assets into the scene view (or double-click it).";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return 0;
+    }
+    if (what == "viewport") {
+        runCommand("scene.blueprint");
+        return 0;
+    }
+    if (what == "group") {
+        auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+        uint32_t into = m_hasSelection && m_selected.kind == Kind::Model ? m_selected.id : 0;
+        if (!into) into = placeAtViewCentre("add:empty");
+        if (!into || !models) return 0;
+        std::string group = "Group";
+        for (int n = 2; !models->inGroup(group).empty(); ++n) group = "Group " + std::to_string(n);
+        setModelGroup(into, group);
+        m_status = "Made the group " + group + " in the scene tree. Drag more into it with right-click > Put in group.";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return into;
+    }
+    return placeAtViewCentre("add:" + what);
+}
+
+void EditorModule::addMenuItems() {
+    for (const AddEntry& e : kAddEntries) {
+        if (!*e.what) {
+            gui::separator();
+            continue;
+        }
+        if (ui::menuItem(e.icon, e.label, nullptr, false, e.why)) addThing(e.what);
+        // Drag it out of the menu into the scene view: it lands where it is let go.
+        const bool drops = std::string(e.what) != "model" && std::string(e.what) != "viewport" && std::string(e.what) != "group";
+        if (drops && gui::beginDragDropSource()) {
+            const std::string payload = std::string("add:") + e.what;
+            gui::setDragDropPayload(kAssetPayload, payload.data(), payload.size());
+            gui::text("Add %s", e.label);
+            gui::textDisabled("Let go over the scene view");
+            gui::endDragDropSource();
+        }
+    }
+}
+
+void EditorModule::addButton() {
+    if (ui::iconButton(tb::Plus, "add", "+ Add: put a new cube, sphere, capsule, plane, cylinder, light, camera, empty or group in the scene "
+                                        "(or drag one from the menu into the scene view). Each one is a prefab in the project: open it from the Inspector."))
+        gui::openPopup("addThings");
+    if (gui::beginPopup("addThings")) {
+        gui::textDisabled("Add to the scene");
+        gui::separator();
+        addMenuItems();
+        gui::endPopup();
+    }
+}
+
+// ---------------------------------------------------------------- components
+
+void EditorModule::changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return;
+    const std::string prefabName = after.name;
+    auto apply = [this](const prefab::Prefab& p, bool shapeChanged) {
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!s) return;
+        s->prefabs().put(p);
+        std::string why;
+        if (shapeChanged && !p.shape.empty() && s->writeShapeModel(p, &why)) s->remakePrefabModel(p.name);
+        else s->prefabChanged(p.name);
+        if (!s->prefabs().save(p, &why)) log::get(name())->warn("prefab {} not saved: {}", p.name, why);
+        m_prefabsDirty.erase(p.name);
+    };
+    const bool shapeChanged = before.shape.size != after.shape.size || before.shape.kind != after.shape.kind || before.shape.segments != after.shape.segments;
+    apply(after, shapeChanged);
+    m_undo.push({ prefabName + ": " + what, [apply, before, shapeChanged] { apply(before, shapeChanged); },
+                  [apply, after, shapeChanged] { apply(after, shapeChanged); } });
+}
+
+// One field of a component changed: live while dragging or typing, one undo step and a save when it ends.
+void EditorModule::componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return;
+    if (changed && gui::isAnyItemActive()) {
+        if (!g_compEdit.active) g_compEdit = { true, now, what };
+        scripts->prefabs().put(next);
+        if (next.shape.size == now.shape.size) scripts->prefabChanged(next.name); // a new shape size waits for the drag to end
+        return;
+    }
+    if (changed) changePrefab(g_compEdit.active ? g_compEdit.before : now, next, what);
+    else if (g_compEdit.active && !gui::isAnyItemActive()) {
+        if (const prefab::Prefab* p = scripts->prefabs().get(g_compEdit.before.name)) changePrefab(g_compEdit.before, *p, g_compEdit.what);
+    } else {
+        return;
+    }
+    g_compEdit.active = false;
+}
+
+void EditorModule::componentsInspector(const Item& item) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models || item.kind != Kind::Model) return;
+    const float fs = gui::fontSize();
+    const std::string* namePtr = scripts->prefabOf(item.id);
+    const std::string prefabName = namePtr ? *namePtr : std::string();
+    prefab::Library& lib = scripts->prefabs();
+    const prefab::Prefab* p = prefabName.empty() ? nullptr : lib.get(prefabName);
+    char summary[96] = "";
+    if (p) {
+        int n = (p->body.motion != prefab::Motion::None) + p->collider.on + p->trigger.on + p->breakable.on + !p->script.empty();
+        for (const prefab::Part& part : p->parts) n += part.kind == prefab::PartKind::Sound;
+        std::snprintf(summary, sizeof summary, "%d, %s", n, prefab::roleName(p->role));
+    }
+    ui::Section sec(tb::Atom, "Components", true,
+                    "What it does in the game, beside how it looks: a rigid body, a collider, a trigger area, a script, breaking, a "
+                    "sound. They belong to its prefab, so every copy has them; a change is saved to the prefab's file at once.",
+                    p ? summary : nullptr);
+    if (!sec) return;
+
+    // + Add component first: a short Inspector (the Assistant docked below it) still shows it (falling-cube run, 2026-11-25).
+    if (ui::button(tb::Plus, "Add component", "Give it a rigid body, a collider, a trigger area, a script, breaking or a sound. It goes on its prefab, "
+                                               "so every copy has it."))
+        gui::openPopup("addComponent");
+    if (p) gui::sameLine();
+    // Open source: the prefab's file, and for a built-in shape the C++ that makes its mesh (read only).
+    if (p) {
+        const std::string file = lib.fileOf(prefabName).string();
+        if (ui::button(tb::FileCode, "Open source", ("Opens " + file + " in the Code view: its id, shape, size, collider, layers and "
+                                                     "components, as plain JSON. A change saved there shows here at once.").c_str()))
+            openCode(file);
+        if (!p->shape.empty()) {
+            gui::sameLine();
+            if (ui::button(tb::Code, "Shape code (C++)", "Opens engine/src/ShapeMesh.cpp, the engine's code that makes this mesh from its size, "
+                                                       "in the Code view, read only (it is the engine's, not the project's).")) {
+                const std::string cpp = docsRepoFile(shapes::sourceFile());
+                std::string why;
+                if (cpp.empty() || !openCodeReadOnly(cpp, &why)) {
+                    m_status = "This install has no engine source (engine/src/ShapeMesh.cpp): it comes with the source download.";
+                    m_statusUntil = float(gui::time()) + 6.0f;
+                }
+            }
+        }
+        gui::textDisabled("%s", fs::path(file).filename().string().c_str());
+        ui::tip(file.c_str());
+        if (!p->id.empty()) {
+            gui::sameLine();
+            gui::textDisabled("id %s", p->id.substr(0, 8).c_str());
+            ui::tip(("The prefab's id (" + p->id + "), also in its .meta file: it stays when the file is renamed.").c_str());
+        }
+    }
+
+    // Kind: what it is to the game. Grip and forward hints are only for weapons and tools.
+    {
+        static constexpr const char* kRoleLabel[] = { "Prop", "Weapon", "Tool", "Interactable", "Pickup" };
+        static constexpr const char* kRoleWhy[] = {
+            "Something that stands in the world: a crate, a rock, a wall. No hand checks.",
+            "Something to fight with: the editor checks it has a grip (where the hand holds it) and a forward (where its tip points).",
+            "Something to work with (a hammer, a torch): the same grip and forward checks as a weapon.",
+            "Something to use where it stands: a door, a lever, a chest. Scripts find it with interact.near.",
+            "Something to pick up and carry or put in a bag: coins, keys, food.",
+        };
+        const int role = p ? int(p->role) : 0;
+        ui::fieldLabel("Kind");
+        gui::setNextItemWidth(fs * 10.0f);
+        if (gui::beginCombo("##kind", kRoleLabel[role])) {
+            for (int r = 0; r < int(prefab::Role::Count); ++r) {
+                if (gui::selectable(kRoleLabel[r], r == role) && r != role) {
+                    if (!p) { // a plain model: its prefab first (the Kind is kept there)
+                        std::string msg;
+                        if (makePrefabFrom(item.id, &msg))
+                            if (const std::string* made = scripts->prefabOf(item.id)) p = lib.get(*made);
+                        if (!p) {
+                            m_status = msg;
+                            m_statusUntil = float(gui::time()) + 6.0f;
+                            break;
+                        }
+                    }
+                    prefab::Prefab next = *p;
+                    next.role = prefab::Role(r);
+                    changePrefab(*p, next, std::string("kind ") + kRoleLabel[r]);
+                    p = lib.get(next.name);
+                }
+                ui::explain(kRoleLabel[r], kRoleWhy[r]);
+            }
+            gui::endCombo();
+        }
+        ui::explain("Kind", "What it is to the game: Prop, Weapon, Tool, Interactable or Pickup. Only a Weapon or a Tool gets the grip and "
+                            "forward hints. Kept as \"role\" in its prefab.");
+    }
+    if (!p) {
+        ui::hint("Components belong to a prefab. + Add component makes this model a prefab first (prefabs/<name>.prefab.json), then adds it.");
+    }
+
+    // The components it has, each with its settings and a bin.
+    auto header = [&](ui::Icon icon, const char* title, const char* why) {
+        ui::gap();
+        ui::icon(icon, ui::colour(ui::Colour::Cyan));
+        gui::sameLine();
+        gui::textUnformatted(title);
+        ui::explain(title, why);
+        gui::sameLine(gui::contentRegionAvail().x + gui::cursorPosX() - fs * 1.6f);
+        gui::pushId(title);
+        const bool remove = ui::iconButton(tb::Trash, "remove", (std::string("Take the ") + title + " off this prefab (every copy). Ctrl+Z brings it back.").c_str());
+        gui::popId();
+        return remove;
+    };
+    if (p) {
+        prefab::Prefab next = *p;
+        bool changed = false;
+        std::string what;
+        auto mark = [&](bool c, const char* w) {
+            if (c) {
+                changed = true;
+                what = w;
+            }
+        };
+        // Shape: the built-in mesh's size.
+        if (!p->shape.empty() && p->shape.kind != "marker") {
+            ui::gap();
+            ui::icon(tb::Cube, ui::colour(ui::Colour::Cyan));
+            gui::sameLine();
+            gui::text("Shape: %s", p->shape.kind.c_str());
+            shapes::Kind k = shapes::Kind::Cube;
+            shapes::fromName(p->shape.kind, k);
+            ui::explain("Shape", "A built-in shape: the engine makes its mesh file from this size (Shape code shows how).");
+            ui::fieldLabel("Size");
+            gui::setNextItemWidth(-1.0f);
+            mark(gui::dragFloat3("##shapeSize", &next.shape.size.x, 0.01f, 0.01f, 1000.0f, "%.2f m"), "size");
+            ui::explain("Size", shapes::sizeMeaning(k));
+        }
+        // Rigid body.
+        if (p->body.motion != prefab::Motion::None) {
+            if (header(tb::Weight, "Rigid body", "How physics moves it: static never moves (a floor), dynamic falls and is pushed (a crate), "
+                                                 "kinematic moves only when a script or animation moves it, and pushes what it meets (a lift).")) {
+                next.body.motion = prefab::Motion::None;
+                mark(true, "remove rigid body");
+            }
+            static constexpr const char* kMotion[] = { "Static", "Dynamic", "Kinematic" };
+            static constexpr prefab::Motion kMotionOf[] = { prefab::Motion::Static, prefab::Motion::Dynamic, prefab::Motion::Kinematic };
+            int m = p->body.motion == prefab::Motion::Dynamic ? 1 : p->body.motion == prefab::Motion::Kinematic ? 2 : 0;
+            ui::fieldLabel("Type");
+            gui::setNextItemWidth(fs * 10.0f);
+            if (gui::beginCombo("##motion", kMotion[m])) {
+                for (int i = 0; i < 3; ++i)
+                    if (gui::selectable(kMotion[i], i == m) && i != m) {
+                        next.body.motion = kMotionOf[i];
+                        mark(true, kMotion[i]);
+                    }
+                gui::endCombo();
+            }
+            ui::explain("Type", "Static: never moves. Dynamic: falls and is pushed (press Play to see it fall). Kinematic: moved by code, pushes "
+                                "others. While the editor is open everything you placed holds still; Play lets it go, F2 puts it back.");
+            if (p->body.motion == prefab::Motion::Dynamic) {
+                ui::fieldLabel("Mass");
+                gui::setNextItemWidth(fs * 8.0f);
+                mark(gui::dragFloat("##mass", &next.body.mass, 0.05f, 0.01f, 100000.0f, "%.2f kg"), "mass");
+                ui::explain("Mass", "How heavy it is, in kilograms: a heavy one pushes a light one away. A 1 m wooden crate is about 500 kg.");
+            }
+            ui::fieldLabel("Friction");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##friction", &next.body.friction, 0.01f, 0.0f, 2.0f, "%.2f"), "friction");
+            ui::explain("Friction", "How much it grips what it slides on: 0 is ice, 0.6 wood on wood, 1 rubber.");
+            ui::fieldLabel("Bounce");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##bounce", &next.body.bounce, 0.01f, 0.0f, 1.0f, "%.2f"), "bounce");
+            ui::explain("Bounce", "How much it bounces back: 0 lands dead, 1 bounces as high as it fell.");
+        }
+        // Collider.
+        if (p->collider.on) {
+            if (header(tb::Box, "Collider", "The shape physics sees (drawn as a cyan wireframe on the picked copy). Without a rigid body it is "
+                                            "a solid that never moves, like a wall.")) {
+                next.collider.on = false;
+                mark(true, "remove collider");
+            }
+            static constexpr const char* kShape[] = { "Box", "Sphere", "Capsule", "Mesh" };
+            const int s = int(p->collider.shape);
+            ui::fieldLabel("Shape");
+            gui::setNextItemWidth(fs * 10.0f);
+            if (gui::beginCombo("##colShape", kShape[s])) {
+                for (int i = 0; i < int(prefab::ColliderShape::Count); ++i)
+                    if (gui::selectable(kShape[i], i == s) && i != s) {
+                        next.collider.shape = prefab::ColliderShape(i);
+                        mark(true, kShape[i]);
+                    }
+                gui::endCombo();
+            }
+            ui::explain("Shape", "Box: fastest, fits most things. Sphere: rolls. Capsule: a person, a pillar. Mesh: its own triangles, exact, "
+                                 "for things that don't move by themselves (a dynamic body uses its box instead).");
+            mark(gui::checkbox("Fit to the model", &next.collider.autoFit), "fit");
+            ui::explain("Fit to the model", "On: the collider follows the model's own box, also when its size changes. Off: set its middle and "
+                                            "size by hand below.");
+            gui::beginDisabled(next.collider.autoFit);
+            ui::fieldLabel("Middle");
+            gui::setNextItemWidth(-1.0f);
+            mark(gui::dragFloat3("##colCenter", &next.collider.center.x, 0.01f, -100.0f, 100.0f, "%.2f m"), "collider middle");
+            ui::explain("Middle", "Where its middle is, in metres from the model's origin (the origin is at the bottom of a built-in shape).");
+            if (p->collider.shape == prefab::ColliderShape::Box) {
+                ui::fieldLabel("Half size");
+                gui::setNextItemWidth(-1.0f);
+                mark(gui::dragFloat3("##colHalf", &next.collider.halfSize.x, 0.01f, 0.005f, 500.0f, "%.2f m"), "collider size");
+                ui::explain("Half size", "Half its width, height and depth, in metres (a 1 m box is 0.5 each way).");
+            }
+            if (p->collider.shape == prefab::ColliderShape::Sphere || p->collider.shape == prefab::ColliderShape::Capsule) {
+                ui::fieldLabel("Radius");
+                gui::setNextItemWidth(fs * 8.0f);
+                mark(gui::dragFloat("##colRadius", &next.collider.radius, 0.01f, 0.005f, 500.0f, "%.2f m"), "radius");
+                ui::explain("Radius", "Half its width, in metres.");
+            }
+            if (p->collider.shape == prefab::ColliderShape::Capsule) {
+                ui::fieldLabel("Half height");
+                gui::setNextItemWidth(fs * 8.0f);
+                mark(gui::dragFloat("##colHalfHeight", &next.collider.halfHeight, 0.01f, 0.0f, 500.0f, "%.2f m"), "half height");
+                ui::explain("Half height", "Half the straight part between its round ends, in metres.");
+            }
+            gui::endDisabled();
+        }
+        // Layers: which it is on and which it touches (only with a body or a collider).
+        if (p->body.motion != prefab::Motion::None || p->collider.on) {
+            ui::gap();
+            ui::icon(tb::Stack2, ui::colour(ui::Colour::Cyan));
+            gui::sameLine();
+            gui::textUnformatted("Collision layers");
+            ui::explain("Collision layers", "Two things touch only when each is on a layer the other collides with. Name the layers on the "
+                                            "game's own page (click the game's name at the top of the scene tree).");
+            const std::vector<std::string>& names = scripts->collisionLayerNames();
+            const std::vector<std::string> on = p->layers.empty() ? std::vector<std::string>{ names.front() } : p->layers;
+            auto has = [](const std::vector<std::string>& v, const std::string& n) { return std::find(v.begin(), v.end(), n) != v.end(); };
+            if (gui::beginTable("##layers", int(names.size()) + 1, gui::TableFlags::SizingFixedFit | gui::TableFlags::Borders)) {
+                gui::tableSetupColumn("", gui::TableColumnFlags::WidthFixed);
+                for (const std::string& n : names) gui::tableSetupColumn(n.c_str(), gui::TableColumnFlags::WidthFixed);
+                gui::tableHeadersRow();
+                for (int row = 0; row < 2; ++row) {
+                    gui::tableNextRow();
+                    gui::tableNextColumn();
+                    gui::alignTextToFramePadding();
+                    gui::textUnformatted(row == 0 ? "Is on" : "Collides with");
+                    ui::explain(row == 0 ? "Is on" : "Collides with", row == 0 ? "The layers this thing is on (at least one)." : "The layers it bumps into; untick one and it passes through things on it.");
+                    for (size_t i = 0; i < names.size(); ++i) {
+                        gui::tableNextColumn();
+                        gui::pushId(row * 64 + int(i));
+                        bool ticked = row == 0 ? has(on, names[i]) : (p->collidesWith.empty() || has(p->collidesWith, names[i]));
+                        if (gui::checkbox("##l", &ticked)) {
+                            if (row == 0) {
+                                std::vector<std::string> v;
+                                for (const std::string& n : names)
+                                    if (n == names[i] ? ticked : has(on, n)) v.push_back(n);
+                                if (!v.empty()) next.layers = v.size() == 1 && v[0] == names.front() ? std::vector<std::string>{} : v;
+                            } else {
+                                std::vector<std::string> v;
+                                for (const std::string& n : names)
+                                    if (n == names[i] ? ticked : (p->collidesWith.empty() || has(p->collidesWith, n))) v.push_back(n);
+                                next.collidesWith = v.size() == names.size() ? std::vector<std::string>{} : v;
+                                if (v.empty()) next.collidesWith = { "" }; // touches nothing: kept as a list with no layer in it
+                            }
+                            mark(true, "layers");
+                        }
+                        ui::explain(names[i].c_str(), row == 0 ? "Tick: it is on this layer." : "Tick: it bumps into things on this layer.");
+                        gui::popId();
+                    }
+                }
+                gui::endTable();
+            }
+        }
+        // Trigger area.
+        if (p->trigger.on) {
+            if (header(tb::LayersIntersect, "Trigger area", "A box that notices who walks or falls into it, without being solid (drawn as a "
+                                                            "yellow wireframe). Lua: prefab.inside(copy); a Script's entered(copy, who) runs when someone comes in.")) {
+                next.trigger.on = false;
+                mark(true, "remove trigger");
+            }
+            ui::fieldLabel("Middle");
+            gui::setNextItemWidth(-1.0f);
+            mark(gui::dragFloat3("##trCenter", &next.trigger.center.x, 0.01f, -100.0f, 100.0f, "%.2f m"), "trigger middle");
+            ui::explain("Middle", "Where its middle is, in metres from the model's origin.");
+            ui::fieldLabel("Half size");
+            gui::setNextItemWidth(-1.0f);
+            mark(gui::dragFloat3("##trHalf", &next.trigger.halfSize.x, 0.01f, 0.01f, 500.0f, "%.2f m"), "trigger size");
+            ui::explain("Half size", "Half its width, height and depth, in metres.");
+        }
+        // Breakable.
+        if (p->breakable.on) {
+            if (header(tb::Hammer, "Breakable", "It breaks (goes) after this many hits: a script hits it with prefab.hit(copy).")) {
+                next.breakable.on = false;
+                mark(true, "remove breakable");
+            }
+            ui::fieldLabel("Hits");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragInt("##hits", &next.breakable.hits, 0.1f, 1, 1000), "hits");
+            ui::explain("Hits", "How many hits it takes before it breaks.");
+        }
+        // Script.
+        if (!p->script.empty()) {
+            if (header(tb::FileCode, "Script", "A Lua file that says what every copy does: start(copy) once, update(copy, dt) every frame, "
+                                               "entered(copy, who) when someone walks into its trigger area.")) {
+                next.script.clear();
+                mark(true, "remove script");
+            }
+            gui::textUnformatted(p->script.c_str());
+            gui::sameLine();
+            if (ui::button(tb::Code, "Open", "Open the script in the Code view.")) openCode((fs::path(scripts->gameFolder()) / p->script).string());
+        }
+        for (const prefab::Part& part : p->parts)
+            if (part.kind == prefab::PartKind::Sound) {
+                ui::gap();
+                ui::icon(tb::Volume, ui::colour(ui::Colour::Cyan));
+                gui::sameLine();
+                gui::text("Sound: %s", part.asset.c_str());
+                ui::explain("Sound", "A sound that plays from it, looping (its settings are under Prefab > Parts below).");
+            }
+        componentEdit(*p, next, what, changed);
+        p = lib.get(next.name);
+    }
+
+    // A body with no physics to stand in: say so, with the fix (game.json "modules" lists what a game runs).
+    if (p && (p->body.motion != prefab::Motion::None || p->collider.on) && !m_app->getModule<RigidBodyModule>()) {
+        ui::gap();
+        ui::hint("This game runs without physics (its game.json \"modules\" has no RigidBodies), so its rigid bodies and colliders do nothing yet.");
+        if (ui::button(tb::Bolt, "Turn on physics", "Adds RigidBodies to game.json \"modules\". Then close the game and open it again (physics starts with the game).")) {
+            const fs::path file = fs::path(scripts->gameFolder()) / "game.json";
+            nlohmann::ordered_json j = nlohmann::ordered_json::object();
+            if (std::ifstream in(file); in) {
+                std::stringstream ss;
+                ss << in.rdbuf();
+                j = nlohmann::ordered_json::parse(ss.str(), nullptr, false);
+            }
+            if (j.is_object() && !(j.contains("modules") && j["modules"].is_array())) {
+                m_status = "game.json lists no modules, so it runs them all: this program was built without physics.";
+            } else if (j.is_object()) {
+                bool has = false;
+                for (const auto& m : j["modules"]) has |= m.is_string() && m.get<std::string>() == "RigidBodies";
+                if (!has) j["modules"].push_back("RigidBodies");
+                std::ofstream(file, std::ios::trunc) << j.dump(2) << "\n";
+                m_status = "Physics is on in game.json: close the game and open it again to start it.";
+            } else {
+                m_status = "game.json is not a JSON object: fix it in the Code view first.";
+            }
+            m_statusUntil = float(gui::time()) + 8.0f;
+        }
+    }
+
+    // + Add component's menu (its button is the first of the section, so it is seen without scrolling).
+    if (gui::beginPopup("addComponent")) {
+        struct C {
+            const char* label;
+            ui::Icon icon;
+            const char* why;
+        };
+        static const C kComponents[] = {
+            { "Rigid body", tb::Weight, "Physics moves it: dynamic falls and is pushed (with a mass), kinematic is moved by code, static stays." },
+            { "Collider", tb::Box, "A shape physics sees, so things stand on it and bump into it: a box, sphere, capsule or the mesh." },
+            { "Trigger area", tb::LayersIntersect, "A box that notices who walks into it, without being solid." },
+            { "Script", tb::FileCode, "A Lua file for what every copy does (scripts/<prefab>.lua, made and opened for you)." },
+            { "Breakable", tb::Hammer, "It breaks after a number of hits (prefab.hit in Lua)." },
+            { "Sound", tb::Volume, "A sound that plays from it, looping." },
+        };
+        for (const C& c : kComponents) {
+            const std::string label = c.label;
+            const bool has = p && ((label == "Rigid body" && p->body.motion != prefab::Motion::None) || (label == "Collider" && p->collider.on) ||
+                                   (label == "Trigger area" && p->trigger.on) || (label == "Script" && !p->script.empty()) ||
+                                   (label == "Breakable" && p->breakable.on));
+            gui::beginDisabled(has);
+            const bool chosen = ui::menuItem(c.icon, c.label, nullptr, has, has ? "It has one already." : c.why);
+            gui::endDisabled();
+            if (!chosen) continue;
+            if (!p) { // a plain model: a prefab first, then the component on it
+                std::string msg;
+                if (!makePrefabFrom(item.id, &msg)) {
+                    m_status = msg;
+                    m_statusUntil = float(gui::time()) + 6.0f;
+                    break;
+                }
+                const std::string* made = scripts->prefabOf(item.id);
+                p = made ? lib.get(*made) : nullptr;
+                if (!p) break;
+            }
+            prefab::Prefab next = *p;
+            if (label == "Rigid body") {
+                next.body.motion = prefab::Motion::Dynamic;
+                next.collider.on = true; // a body needs a shape: fitted to the model
+            } else if (label == "Collider") {
+                next.collider.on = true;
+            } else if (label == "Trigger area") {
+                next.trigger.on = true;
+                glm::vec3 lo(0.0f), hi(0.0f);
+                if (const ModelData* d = models->model(models->instanceModel(item.id)); d && d->boundsMax != d->boundsMin) {
+                    lo = d->boundsMin;
+                    hi = d->boundsMax;
+                    next.trigger.center = (lo + hi) * 0.5f;
+                    next.trigger.halfSize = glm::max((hi - lo) * 0.5f + glm::vec3(0.25f), glm::vec3(0.25f)); // a little round it
+                }
+            } else if (label == "Script") {
+                next.script = "scripts/" + next.name + ".lua";
+                const fs::path file = fs::path(scripts->gameFolder()) / next.script;
+                std::error_code ec;
+                if (!fs::exists(file, ec)) {
+                    fs::create_directories(file.parent_path(), ec);
+                    std::ofstream out(file);
+                    out << "-- " << next.name << ".lua: what every copy of the prefab \"" << next.name << "\" does (its Script component).\n"
+                        << "-- copy is the copy's model id: models.move, prefab.body, prefab.inside take it.\n"
+                        << "prefab.behaviour(\"" << next.name << "\", {\n"
+                        << "    start = function(copy)        -- once, when the copy is made (or this file is saved)\n"
+                        << "    end,\n"
+                        << "    update = function(copy, dt)   -- every frame while the game runs; dt is the seconds since the last\n"
+                        << "    end,\n"
+                        << "    entered = function(copy, who) -- something came into its trigger area: who.character or who.body\n"
+                        << "    end,\n"
+                        << "})\n";
+                }
+                openCode(file.string());
+            } else if (label == "Breakable") {
+                next.breakable.on = true;
+            } else if (label == "Sound") {
+                prefab::Part sound;
+                sound.kind = prefab::PartKind::Sound;
+                sound.name = next.uniqueName("sound");
+                sound.asset = "fire.torch";
+                next.parts.push_back(sound);
+            }
+            changePrefab(*p, next, "add " + label);
+            p = lib.get(next.name);
+        }
+        gui::endPopup();
+    }
+}
+
+// The collider and trigger area of the picked copy, as wireframes in the scene view.
+void EditorModule::componentOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models || !m_hasSelection || m_selected.kind != Kind::Model) return;
+    const std::string* name = scripts->prefabOf(m_selected.id);
+    const prefab::Prefab* p = name ? scripts->prefabs().get(*name) : nullptr;
+    if (!p || (!p->collider.on && p->body.motion == prefab::Motion::None && !p->trigger.on)) return;
+    const glm::mat4 at = models->transform(m_selected.id);
+    auto line = [&](const glm::vec3& a, const glm::vec3& b, uint32_t colour) {
+        glm::vec2 sa, sb;
+        if (editor::projectPoint(viewProj, rect, a, sa) && editor::projectPoint(viewProj, rect, b, sb)) dl.addLine(sa, sb, colour, 1.5f);
+    };
+    auto box = [&](const glm::mat4& m, const glm::vec3& centre, const glm::vec3& half, uint32_t colour) {
+        glm::vec3 c[8];
+        for (int i = 0; i < 8; ++i)
+            c[i] = glm::vec3(m * glm::vec4(centre + half * glm::vec3(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1), 1.0f));
+        static constexpr int kEdges[12][2] = { { 0, 1 }, { 2, 3 }, { 4, 5 }, { 6, 7 }, { 0, 2 }, { 1, 3 }, { 4, 6 }, { 5, 7 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
+        for (const auto& e : kEdges) line(c[e[0]], c[e[1]], colour);
+    };
+    auto ring = [&](const glm::mat4& m, const glm::vec3& centre, float r, int axis, uint32_t colour) {
+        constexpr int kSteps = 32;
+        glm::vec3 prev(0.0f);
+        for (int i = 0; i <= kSteps; ++i) {
+            const float a = 6.2831853f * float(i) / float(kSteps);
+            glm::vec3 o(0.0f);
+            o[(axis + 1) % 3] = std::cos(a) * r;
+            o[(axis + 2) % 3] = std::sin(a) * r;
+            const glm::vec3 w = glm::vec3(m * glm::vec4(centre + o, 1.0f));
+            if (i > 0) line(prev, w, colour);
+            prev = w;
+        }
+    };
+    if (p->collider.on || p->body.motion != prefab::Motion::None) {
+        const uint32_t cyan = ui::colour(ui::Colour::Cyan);
+        prefab::ColliderInfo c = p->collider;
+        const ModelData* d = models->model(models->instanceModel(m_selected.id));
+        if ((!c.on || c.autoFit) && d && d->boundsMax != d->boundsMin) {
+            glm::vec3 lo = d->boundsMin;
+            const glm::vec3 hi = d->boundsMax;
+            if (hi.y - lo.y < 0.02f) lo.y = hi.y - 0.1f;
+            c.center = (lo + hi) * 0.5f;
+            c.halfSize = glm::max((hi - lo) * 0.5f, glm::vec3(0.005f));
+            c.radius = c.shape == prefab::ColliderShape::Sphere ? std::max({ c.halfSize.x, c.halfSize.y, c.halfSize.z }) : std::max(c.halfSize.x, c.halfSize.z);
+            c.halfHeight = std::max(0.0f, c.halfSize.y - c.radius);
+        }
+        switch (c.shape) {
+        case prefab::ColliderShape::Sphere:
+            for (int axis = 0; axis < 3; ++axis) ring(at, c.center, c.radius, axis, cyan);
+            break;
+        case prefab::ColliderShape::Capsule:
+            for (float y : { -c.halfHeight, c.halfHeight }) ring(at, c.center + glm::vec3(0, y, 0), c.radius, 1, cyan);
+            for (int s = 0; s < 4; ++s) {
+                const glm::vec3 o = glm::vec3(s == 0 ? c.radius : s == 1 ? -c.radius : 0.0f, 0.0f, s == 2 ? c.radius : s == 3 ? -c.radius : 0.0f);
+                line(glm::vec3(at * glm::vec4(c.center + o + glm::vec3(0, -c.halfHeight, 0), 1)),
+                     glm::vec3(at * glm::vec4(c.center + o + glm::vec3(0, c.halfHeight, 0), 1)), cyan);
+            }
+            ring(at, c.center + glm::vec3(0, c.halfHeight + c.radius * 0.7f, 0), c.radius * 0.7f, 1, cyan);
+            ring(at, c.center - glm::vec3(0, c.halfHeight + c.radius * 0.7f, 0), c.radius * 0.7f, 1, cyan);
+            break;
+        default: box(at, c.center, c.halfSize, cyan); break;
+        }
+    }
+    if (p->trigger.on) box(at, p->trigger.center, p->trigger.halfSize, ui::colour(ui::Colour::Warn));
+}
+
+// ---------------------------------------------------------------- the game's collision layer names
+
+void EditorModule::collisionLayersSettings() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string folder = scripts ? scripts->gameFolder() : std::string();
+    if (folder.empty()) return;
+    const std::vector<std::string> names = scripts->collisionLayerNames();
+    char summary[16];
+    std::snprintf(summary, sizeof summary, "%zu", names.size());
+    if (!ui::section(tb::Stack2, "Collision layers", false,
+                     "The names of the game's collision layers (up to 32), kept in its game.json as \"collisionLayers\". A collider says which "
+                     "layers it is on and which it touches (Inspector > Components). The first one is where everything starts.",
+                     summary))
+        return;
+    std::vector<std::string> edited = names;
+    bool changed = false;
+    int remove = -1;
+    for (size_t i = 0; i < edited.size(); ++i) {
+        gui::pushId(int(i));
+        gui::alignTextToFramePadding();
+        gui::text("%zu", i + 1);
+        gui::sameLine(gui::fontSize() * 2.0f);
+        gui::setNextItemWidth(gui::fontSize() * 12.0f);
+        std::string text = edited[i];
+        if (gui::inputText("##name", text, gui::InputTextFlags::EnterReturnsTrue) && !text.empty() &&
+            std::find(edited.begin(), edited.end(), text) == edited.end()) {
+            edited[i] = text;
+            changed = true;
+        }
+        ui::explain("Layer name", "Its name: Player, Enemy, Debris... Enter keeps it. Prefabs name layers, so renaming one here leaves "
+                                  "prefabs that use the old name on no layer of that name until you tick it again.");
+        if (i > 0) {
+            gui::sameLine();
+            if (ui::iconButton(tb::Trash, "del", "Take this layer out of the list.")) remove = int(i);
+        }
+        gui::popId();
+    }
+    if (remove > 0) {
+        edited.erase(edited.begin() + remove);
+        changed = true;
+    }
+    gui::beginDisabled(edited.size() >= 32);
+    if (ui::button(tb::Plus, "Add layer", "A new collision layer (up to 32).")) {
+        std::string n = "Layer " + std::to_string(edited.size() + 1);
+        edited.push_back(n);
+        changed = true;
+    }
+    gui::endDisabled();
+    ui::endSection();
+    if (!changed) return;
+    // Into game.json, keeping everything else it says.
+    const fs::path file = fs::path(folder) / "game.json";
+    nlohmann::ordered_json j = nlohmann::ordered_json::object();
+    if (std::ifstream in(file); in) {
+        std::stringstream ss;
+        ss << in.rdbuf();
+        j = nlohmann::ordered_json::parse(ss.str(), nullptr, false);
+        if (j.is_discarded() || !j.is_object()) {
+            m_status = "game.json is not a JSON object, so the layers were not written: fix it in the Code view first.";
+            m_statusUntil = float(gui::time()) + 6.0f;
+            return;
+        }
+    }
+    j["collisionLayers"] = edited;
+    std::ofstream out(file, std::ios::trunc);
+    out << j.dump(2) << "\n";
+    scripts->collisionLayersChanged();
+    m_status = "Collision layers saved in game.json.";
+    m_statusUntil = float(gui::time()) + 4.0f;
+}
+
+} // namespace kke

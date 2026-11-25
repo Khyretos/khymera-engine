@@ -38,6 +38,9 @@
 
 
 namespace kke {
+namespace prefab {
+struct Prefab;
+}
 
 class ScriptTerrain;
 class ScriptTimeline;
@@ -477,6 +480,7 @@ private:
     void codePage();
     // The Code tab (158-19): open a text file of the game in a tab (false: unreadable or not text), save the shown one, and whether any has unsaved edits.
     bool openCode(const std::string& path, std::string* error = nullptr);
+    bool openCodeReadOnly(const std::string& path, std::string* error = nullptr); // shown, never saved (the engine's own source)
     // Opens a file by what it is: node graphs in the Graph tab, models, images and sounds in the Assets view (the browser is
     // filtered to its name), everything else as text in the Code tab. False when nothing could open it.
     bool openByKind(const std::string& path, std::string* error = nullptr);
@@ -942,6 +946,23 @@ private:
     // inspector (its parts, each picked to move with the gizmo), markers on
     // the parts in the scene view, Make prefab from a model, the prefabs in Assets.
     void prefabInspector(const Item& item);
+    // + Add and components (EditorAddUi.cpp): the scene tree's + button and right-click > Add, a new shape, light,
+    // camera or empty as a prefab of its own, the Inspector's Components with + Add component, their wireframes.
+    void addButton();
+    void addMenuItems();
+    uint32_t addThing(const std::string& what);                         // "cube" ... "viewport"
+    std::string makeAddPrefab(const std::string& what, std::string* why); // "prefab:<name>", "" (and why) when it can't
+    void componentsInspector(const Item& item);
+    void componentOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
+    void changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what);
+    void componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed);
+    void collisionLayersSettings(); // the game's page: the layers' names in game.json
+    void inspectorTitle(const std::string& title, const std::string& id); // the name (double-click or F2 renames), the ID and copy
+    bool m_inspectorFocused = false, m_inspRenaming = false, m_inspRenameFocus = false;
+    uint32_t m_inspRenameOf = 0;
+    int m_inspRenameWait = 0;
+    char m_inspRenameBuf[128] = {};
+    bool m_labelColumnDragged = false; // the Inspector's names column line is being dragged (EditorInspector.cpp)
     void prefabOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect);
     void prefabAssets();
     bool gizmoPrefabPart(uint32_t instance, GizmoTarget& out); // the picked part, when one is

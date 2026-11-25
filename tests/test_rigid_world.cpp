@@ -572,3 +572,24 @@ TEST(RigidWorld, SweptCapsuleFindsAThinWallABladeSwingsThrough) {
                      return m != kke::RigidWorld::Motion::Static;
                  }).hit);
 }
+
+// Collision layers (BodyDesc::layers, collidesWith; the Inspector's layer matrix): a box that does not collide with
+// the ground's layer falls through it; one on the default layers lands.
+TEST(RigidWorld, CollisionLayersLetABoxFallThroughWhatItDoesNotCollideWith) {
+    kke::RigidWorld w(single());
+    ground(w); // the default layers: on layer 1, collides with all
+    kke::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.5f);
+    d.position = glm::vec3(0.0f, 3.0f, 0.0f);
+    const auto lands = w.add(d);
+    d.position = glm::vec3(3.0f, 3.0f, 0.0f);
+    d.layers = 2u;        // on layer 2
+    d.collidesWith = 2u;  // touches only layer 2: not the ground
+    const auto falls = w.add(d);
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(lands).y, 0.5f, 0.05f);
+    EXPECT_LT(w.position(falls).y, -2.0f);
+    EXPECT_TRUE(kke::RigidWorld::layersTouch(1u, ~0u, 1u, ~0u));
+    EXPECT_FALSE(kke::RigidWorld::layersTouch(2u, 2u, 1u, ~0u));
+    EXPECT_FALSE(kke::RigidWorld::layersTouch(1u, ~0u, 2u, 2u)); // either side says no: no touch
+}
