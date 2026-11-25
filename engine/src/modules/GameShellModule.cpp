@@ -1949,6 +1949,7 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
 
 void GameShellModule::onInput(const kke::InputEvent& e) {
     if (!m_app) return;
+    if (blockKeys && blockKeys() && e.type != kke::EventType::MouseMove && e.type != kke::EventType::MouseUp) return;
     if (!m_capture.empty()) {
         captureEvent(e);
         return;

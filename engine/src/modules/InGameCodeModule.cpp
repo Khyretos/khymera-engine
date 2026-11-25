@@ -6,7 +6,9 @@
 #include "kke/InputEvent.h"
 #include "kke/Log.h"
 #include "kke/RmlTextSafety.h"
+#include "kke/Window.h"
 #include "kke/ScriptVM.h"
+#include "kke/modules/GameShellModule.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/ScriptModule.h"
 #include "kke/modules/UiModule.h"
@@ -121,6 +123,7 @@ std::string lineMarkup(const std::string& line, const std::vector<code::Span>& s
 
 std::vector<ModuleDependency> InGameCodeModule::dependencies() const {
     return { { std::type_index(typeid(UiModule)), true, "draws the editor" },
+             { std::type_index(typeid(GameShellModule)), false, "its menus stop hearing the keys while the editor is open" },
              { std::type_index(typeid(ScriptModule)), true, "the scripts it edits" },
              { std::type_index(typeid(InputModule)), false, "switches the game's controls off while it is open" },
              { std::type_index(typeid(VirtualInputModule)), false, "the on-screen keyboard (A in the text)" } };
@@ -129,6 +132,8 @@ std::vector<ModuleDependency> InGameCodeModule::dependencies() const {
 void InGameCodeModule::init(Application& app) {
     m_app = &app;
     if (auto* input = app.getModule<InputModule>()) input->addTouchHider([this] { return m_shown; });
+    // The title and pause menus must not act on the keys typed into the editor (Space or Enter would press Play).
+    if (auto* shell = app.getModule<GameShellModule>()) shell->blockKeys = [this] { return m_shown; };
 }
 
 void InGameCodeModule::refreshFiles() {
@@ -162,6 +167,8 @@ void InGameCodeModule::setGameInput(bool on) {
 void InGameCodeModule::show(bool on) {
     if (on == m_shown) return;
     m_shown = on;
+    // A real keyboard gives typed letters as text events only while the window asks for text input.
+    if (m_app) m_app->window().setTextInput(on);
     setGameInput(on ? false : true);
     if (on) {
         refreshFiles();

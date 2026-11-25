@@ -134,6 +134,9 @@ public:
     // True while the game may not be paused right now (a cutscene, a
     // loading screen, its own menu has the screen).
     std::function<bool()> blockPause;
+    // True while a tool over the game (the in-game code editor) owns the keyboard and the pad:
+    // the menus and the pause key hear nothing then.
+    std::function<bool()> blockKeys;
     // True while Start is the game's own button ("Start: race again" on a
     // results screen): then only Select and Esc open the pause menu.
     std::function<bool()> startIsTheGames;
