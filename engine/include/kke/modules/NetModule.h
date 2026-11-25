@@ -128,12 +128,18 @@ public:
     // The address and port in what was typed (the code itself for a join
     // code). False when the port isn't a number from 1 to 65535.
     static bool splitTypedAddress(const std::string& typed, std::string& address, uint16_t& port);
+    // Ends hosting or leaves the game (and its join code); back to offline.
     void leave();
+    // Offline, Host or Client.
     Role role() const { return m_role; }
     bool authority() const { return m_role != Role::Client; } // offline or host: this game's physics is the truth
+    // True while hosting, or joined and connected.
     bool connected() const;
+    // What the network is doing, in words (the panel's status line).
     const std::string& statusText() const { return m_status; }
+    // This game's player id from the host (0: the host itself, or offline).
     uint8_t localPlayerId() const;
+    // The game's id (NetConfig::gameId): only games with the same id join each other.
     const std::string& gameId() const { return m_config.gameId; }
 
     std::string playerName = "Player";
@@ -143,6 +149,7 @@ public:
     // Asks `directory` ("host:port") for this game's public servers; the
     // answer arrives over the next frames (directoryServers()).
     bool browseDirectory(const std::string& directory, std::string* error = nullptr);
+    // The servers the last browseDirectory answered with (empty until it answers).
     const std::vector<server::DirectoryEntry>& directoryServers() const;
     // Games on the LAN and on this PC (the panel's Search LAN, for a
     // game's own menu): searchLan() asks, answers come in over the next
@@ -187,21 +194,27 @@ public:
     uint8_t localPlayerId(int slot) const;
     bool isLocalPlayer(uint8_t playerId) const; // one of this screen's players (in a game)
     std::function<void(int slot, const glm::vec3&)> onLocalCorrection; // the host put a guest back there
+    // The other players in the game now (net::RemotePlayer).
     const std::vector<net::RemotePlayer>& remotePlayers() const { return m_remote; }
     // A body the same on every machine; returns its network id. Call in
     // the same order everywhere (e.g. right after spawning a level's crates).
     uint16_t replicateBody(RigidWorld::BodyId body);
     // The set changed (a level reset): forget them all, everywhere.
     void clearBodies();
+    // Sends a game event: the host to every player, a client to the host; nothing offline.
     void sendEvent(uint16_t kind, const std::vector<uint8_t>& payload);
     void relayEvent(const net::GameEventMsg& e); // host: pass a client's event on to the others
     void sendEventTo(uint8_t playerId, uint16_t kind, const std::vector<uint8_t>& payload); // host: to one player (a reply)
     // Host: groups and solidity (net::NetServer "groups"; docs/NETWORKING.md
     // "Groups"). No-ops elsewhere.
     void setPlayerGroup(uint8_t playerId, uint16_t group);
+    // Host: the player's group (0 by default, and elsewhere).
     uint16_t playerGroup(uint8_t playerId) const;
+    // Host: the other groups this player is also sent (a spectator watching a court).
     void showGroups(uint8_t playerId, std::vector<uint16_t> groups);
+    // Host: the group of a replicated body (spawned ones too).
     void setBodyGroup(uint16_t netId, uint16_t group);
+    // Host: whether the player's capsule pushes bodies (true by default; false for a spectator).
     void setSolid(uint8_t playerId, bool solid);
 
     // Called when a game event arrives.
@@ -222,6 +235,7 @@ public:
     // Call in the same order everywhere, like replicateBody. `handle` is
     // the breakable's id in `link`: a kke::RigidBreakables (pieces on
     // Jolt), or without `link` a FEMFX PhysicsModule handle.
+    // The same for a FEMFX breakable (a PhysicsModule handle).
     uint16_t replicateBreakable(uint32_t handle);
     uint16_t replicateBreakable(uint32_t handle, net::BreakableLink& link);
     void clearBreakables(); // the level's breakables are gone (spawned ones stay)
@@ -244,6 +258,7 @@ public:
     // Client: build / remove your copy. Listeners that don't know the
     // kind ignore it.
     void addSpawnListener(std::function<void(const net::SpawnMsg&)> listener) { m_spawnListeners.push_back(std::move(listener)); }
+    // Client: told when the host removes a spawned object.
     void addDespawnListener(std::function<void(uint16_t id)> listener) { m_despawnListeners.push_back(std::move(listener)); }
 
     // --- voice chat (docs/NETWORKING.md "Voice"; kke::VoiceModule captures and plays)
@@ -272,6 +287,7 @@ public:
     bool predicting() const { return m_prediction != nullptr; } // the host moves our player (input replay)
     // Add to the player's feet when drawing: hides a correction's jump.
     glm::vec3 playerDrawOffset() const;
+    // How many times the host corrected our predicted player (input replay); 0 when not predicting.
     size_t predictionCorrections() const;
 
     // --- movement checks (host)

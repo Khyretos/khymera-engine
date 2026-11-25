@@ -144,6 +144,7 @@ public:
         std::unique_ptr<ITransport> transport;
         std::function<bool(const std::string& address)> claims; // empty: claims nothing
     };
+    // Owns the members; member 0 is the primary.
     explicit MultiTransport(std::vector<Member> members);
     ~MultiTransport() override { close(); }
 
@@ -163,7 +164,9 @@ public:
     const std::vector<std::string>& warnings() const { return m_warnings; }
     // Which member a peer came through (0 = the primary); -1 if unknown.
     int memberOf(PeerId peer) const;
+    // Member `i` (0 .. memberCount() - 1).
     ITransport& member(size_t i) { return *m_members[i].transport; }
+    // How many transports it holds.
     size_t memberCount() const { return m_members.size(); }
 
 private:

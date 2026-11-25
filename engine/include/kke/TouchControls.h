@@ -77,10 +77,15 @@ public:
 
     // The game's layout; the shown one until the player edits theirs.
     void setDefaults(std::vector<TouchControl> controls);
+    // The game's layout as setDefaults gave it.
     const std::vector<TouchControl>& defaults() const { return m_defaults; }
+    // The layout shown now (the player's, or the defaults).
     const std::vector<TouchControl>& layout() const { return m_layout; }
+    // Shows this layout; every finger lets go first.
     void setLayout(std::vector<TouchControl> controls);
+    // Back to the game's layout, opacity and look speed (Reset in the editing bar).
     void resetToDefaults();
+    // True once setDefaults gave a layout.
     bool hasDefaults() const { return m_haveDefaults; }
     // The words on the buttons, by action, as the game says them right now
     // ("light the torch" on interact; task 131c): every button of the
@@ -89,6 +94,7 @@ public:
     // the words only: a finger on a button or a stick keeps holding it.
     // Kept for later layouts (a new guess, the player's saved one).
     void setButtonLabels(std::vector<std::pair<std::string, std::string>> labels);
+    // The words setButtonLabels gave, by action.
     const std::vector<std::pair<std::string, std::string>>& buttonLabels() const { return m_buttonLabels; }
 
     float opacity = 0.6f;  // of the drawn controls, 0.15..1
@@ -98,8 +104,11 @@ public:
 
     // ---- the screen, in pixels: the whole frame and its safe area
     void setScreen(const glm::vec2& size, const ScreenRect& safe);
+    // Where a control's centre is on screen, pixels (kept whole on screen).
     glm::vec2 centre(const TouchControl& c) const;
+    // A control's radius in pixels (its size is in short sides of the screen).
     float radius(const TouchControl& c) const;
+    // The safe area's shorter side, pixels: the unit control sizes are in.
     float shortSide() const;
     // The control under a point (sticks reach a little further than they
     // are drawn, so a thumb need not be exact), or -1. Never the look drag.
@@ -111,12 +120,17 @@ public:
     // ---- fingers, in pixels. Down returns true when the touch is the
     // controls' (then its moves and lift are too).
     bool fingerDown(uint64_t id, const glm::vec2& px);
+    // A finger moved; false when it isn't the controls'.
     bool fingerMove(uint64_t id, const glm::vec2& px);
+    // A finger lifted; false when it wasn't the controls'.
     bool fingerUp(uint64_t id);
+    // True while that finger is the controls'.
     bool owns(uint64_t id) const;
     // How many fingers the controls hold right now (sticks, buttons and look drags).
     size_t fingerCount() const { return m_fingers.size(); }
+    // fingerCount() as an int.
     int fingers() const { return static_cast<int>(m_fingers.size()); }
+    // Lets go of every finger and latched button (their actions are released).
     void releaseAll();
 
     // ---- what the fingers do
@@ -125,6 +139,7 @@ public:
     // A gamepad-axis source's value from the sticks (any device, full
     // range: the caller takes halves); 0 for everything else.
     float sourceValue(const InputSource& source) const;
+    // True while control `index` is pressed (a finger on it, or latched on).
     bool held(int index) const;
     // Buttons, axes and the look drag into `map` (call before its update;
     // dt in seconds since the last apply). Editing applies nothing.
@@ -134,20 +149,28 @@ public:
 
     // ---- editing: drag a control to move it; the rest goes through these
     void setEditing(bool editing);
+    // True while the player edits the layout.
     bool editing() const { return m_editing; }
+    // The control picked while editing, or -1.
     int selected() const { return m_selected; }
+    // Picks a control to edit (-1 or a bad index: none).
     void select(int index);
+    // Scales a control's size by `factor`, within the allowed sizes (not the look drag).
     void resize(int index, float factor);
+    // Gives a button another action.
     void setAction(int index, const std::string& action);
+    // Makes a button latch: a tap turns it on, the next off (crouch, sprint).
     void setLatch(int index, bool latch);
     // A new button in the middle of the screen, selected. Returns its index.
     int addButton(const std::string& action);
+    // Takes the control out of the layout.
     void remove(int index);
 
     // Saved: the layout (only when it differs from the defaults, so a
     // game's new defaults reach players who never edited), opacity and
     // look speed. load() drops buttons whose action the map doesn't have.
     nlohmann::json save() const;
+    // Reads what save() wrote; false when `j` is not an object.
     bool load(const nlohmann::json& j, const InputMap& map);
 
     // The control kind's name.
