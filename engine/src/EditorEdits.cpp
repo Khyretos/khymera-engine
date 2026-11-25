@@ -1,5 +1,7 @@
 #include "kke/EditorEdits.h"
 
+#include "kke/Uuid.h"
+
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
 
@@ -69,6 +71,7 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     hasWires = false;
     wires.clear();
     locked.clear();
+    ids.clear();
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
@@ -140,6 +143,13 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             groupInfo[path] = info;
         }
     }
+    if (j.contains("ids")) {
+        if (!j["ids"].is_object()) return fail("\"ids\" is not an object");
+        for (const auto& [key, id] : j["ids"].items()) {
+            if (!id.is_string() || !Uuid::looks(id.get<std::string>())) return fail("ids." + key + " is not a UUID");
+            ids[key] = id.get<std::string>();
+        }
+    }
     if (j.contains("locked")) {
         if (!j["locked"].is_array()) return fail("\"locked\" is not a list of keys");
         for (const auto& k : j["locked"]) {
@@ -203,6 +213,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
         }
         j["groupInfo"] = gi;
     }
+    if (!ids.empty()) j["ids"] = ids;
     if (hasWires) {
         WireSet set;
         set.wires = wires;

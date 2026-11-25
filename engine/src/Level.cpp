@@ -1,6 +1,7 @@
 #include "kke/Level.h"
 #include "kke/ModelAsset.h"
 #include "kke/Text.h"
+#include "kke/Uuid.h"
 #include "kke/Parse.h"
 
 #include <cctype>
@@ -67,7 +68,40 @@ bool readVec(const json& o, const char* key, glm::vec3& out) {
     }
     return true;
 }
+// A valid UUID in "id", else "" (a damaged id is replaced by ensureIds).
+std::string idFrom(const json& o) {
+    const std::string id = o.value("id", std::string());
+    const auto parsed = Uuid::parse(id);
+    return parsed ? parsed->str() : std::string();
+}
 } // namespace
+
+bool Level::ensureIds() {
+    bool changed = false;
+    std::set<std::string> seen;
+    auto fix = [&](std::string& id) {
+        if (id.empty() || !seen.insert(id).second) { // missing, or a copy of another's
+            do id = Uuid::make().str();
+            while (!seen.insert(id).second);
+            changed = true;
+        }
+    };
+    for (LevelBrush& b : brushes) fix(b.id);
+    for (LevelEntity& e : entities) fix(e.id);
+    return changed;
+}
+
+const LevelEntity* Level::findEntity(const std::string& id) const {
+    for (const LevelEntity& e : entities)
+        if (!id.empty() && e.id == id) return &e;
+    return nullptr;
+}
+
+const LevelBrush* Level::findBrush(const std::string& id) const {
+    for (const LevelBrush& b : brushes)
+        if (!id.empty() && b.id == id) return &b;
+    return nullptr;
+}
 
 std::string Level::toJson() const {
     json j;
@@ -76,6 +110,7 @@ std::string Level::toJson() const {
     j["brushes"] = json::array();
     for (const LevelBrush& b : brushes) {
         json o;
+        if (!b.id.empty()) o["id"] = b.id;
         if (!b.name.empty()) o["name"] = b.name;
         o["shape"] = levelShapeName(b.shape);
         o["pos"] = vec(b.position);
@@ -88,6 +123,7 @@ std::string Level::toJson() const {
     j["entities"] = json::array();
     for (const LevelEntity& e : entities) {
         json o;
+        if (!e.id.empty()) o["id"] = e.id;
         o["class"] = e.classname;
         o["pos"] = vec(e.position);
         if (e.yaw != 0.0f) o["yaw"] = e.yaw;
@@ -112,6 +148,7 @@ bool Level::fromJson(const std::string& text, std::string* error) {
             if (!o.is_object()) return fail("a brush is not an object");
             LevelBrush b;
             b.name = o.value("name", std::string());
+            b.id = idFrom(o);
             if (!levelShapeFromName(o.value("shape", std::string("box")), b.shape)) return fail("brush shape must be box, wedge, cylinder or stairs");
             if (!readVec(o, "pos", b.position) || !readVec(o, "size", b.size)) return fail("brush pos and size are [x, y, z]");
             b.yaw = o.value("yaw", 0.0f);
@@ -127,6 +164,7 @@ bool Level::fromJson(const std::string& text, std::string* error) {
         for (const json& o : *it) {
             if (!o.is_object()) return fail("an entity is not an object");
             LevelEntity e;
+            e.id = idFrom(o);
             e.classname = o.value("class", std::string());
             if (e.classname.empty()) return fail("an entity has no \"class\"");
             if (!readVec(o, "pos", e.position)) return fail("entity pos is [x, y, z]");

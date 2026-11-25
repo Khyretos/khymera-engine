@@ -1,5 +1,6 @@
 #include "SandboxModule.h"
 #include "kke/Parse.h"
+#include "kke/Uuid.h"
 #include "kke/RuntimeFolder.h"
 
 #include "kke/Application.h"
@@ -385,6 +386,7 @@ SandboxModule::Object* SandboxModule::spawnObject(const std::string& asset, cons
     Object o;
     o.id = id ? id : m_nextId++;
     m_nextId = std::max(m_nextId, o.id + 1);
+    o.uuid = kke::Uuid::make().str();
     o.asset = asset;
     o.pack = resolve(asset, pack)->pack; // loaded, so it resolves
     o.position = position;
@@ -540,7 +542,7 @@ SandboxModule::Snapshot SandboxModule::snapshot() const {
     for (const Object& o : m_objects)
         if (o.owner.empty()) // what graphs bring out comes and goes with them
             s.push_back({ o.id, o.asset, o.pack, o.texture, o.position, o.yawDegrees, o.scale, o.collision, o.fractureSeed,
-                          o.proxy && !o.autoBreak ? o.breakMaterial : -1, o.graph, o.script });
+                          o.proxy && !o.autoBreak ? o.breakMaterial : -1, o.graph, o.script, o.uuid });
     return s;
 }
 
@@ -584,6 +586,7 @@ void SandboxModule::restore(const Snapshot& s) {
         o->scale = st.scale;
         o->collision = st.collision;
         o->fractureSeed = st.fractureSeed;
+        if (!st.uuid.empty()) o->uuid = st.uuid;
         if (o->texture != st.texture) {
             o->texture = st.texture;
             m_models->setTextureOverride(o->instance, o->texture);
@@ -1650,6 +1653,7 @@ kke::SceneFile SandboxModule::toScene() const {
         if (!o.texture.empty()) so.texture = std::filesystem::path(o.texture).filename().string();
         if (o.proxy && o.breakMaterial >= 0 && !o.autoBreak) so.breakable = kke::breakPreset(static_cast<kke::BreakKind>(o.breakMaterial)).id;
         so.fractureSeed = o.fractureSeed;
+        so.id = o.uuid;
         so.graph = o.graph;
         so.script = o.script;
         scene.objects.push_back(std::move(so));
@@ -1736,6 +1740,7 @@ void SandboxModule::fromScene(const kke::SceneFile& scene) {
                 o->scale = so.scale.x;
                 o->collision = so.collision;
                 o->fractureSeed = so.fractureSeed;
+                if (gx == 0 && gz == 0 && !so.id.empty()) o->uuid = so.id; // a grid's other cells are new things
                 o->graph = so.graph;
                 o->script = so.script;
                 queuePlaced(o->id, o->position); // a loaded level puts its things down: recipes run (an animal becomes that animal)

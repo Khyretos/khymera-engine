@@ -157,7 +157,8 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_TEXTURE = 22,
     VT_BREAKABLE = 24,
     VT_FRACTURE_SEED = 26,
-    VT_GRAPH_JSON = 28
+    VT_GRAPH_JSON = 28,
+    VT_ID = 30
   };
   const ::flatbuffers::String *asset() const {
     return GetPointer<const ::flatbuffers::String *>(VT_ASSET);
@@ -198,6 +199,9 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *graph_json() const {
     return GetPointer<const ::flatbuffers::String *>(VT_GRAPH_JSON);
   }
+  const ::flatbuffers::String *id() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_ID);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -219,6 +223,8 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyField<uint32_t>(verifier, VT_FRACTURE_SEED, 4) &&
            VerifyOffset(verifier, VT_GRAPH_JSON) &&
            verifier.VerifyString(graph_json()) &&
+           VerifyOffset(verifier, VT_ID) &&
+           verifier.VerifyString(id()) &&
            verifier.EndTable();
   }
 };
@@ -266,6 +272,9 @@ struct SceneObjectBuilder {
   void add_graph_json(::flatbuffers::Offset<::flatbuffers::String> graph_json) {
     fbb_.AddOffset(SceneObject::VT_GRAPH_JSON, graph_json);
   }
+  void add_id(::flatbuffers::Offset<::flatbuffers::String> id) {
+    fbb_.AddOffset(SceneObject::VT_ID, id);
+  }
   explicit SceneObjectBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -291,8 +300,10 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObject(
     ::flatbuffers::Offset<::flatbuffers::String> texture = 0,
     ::flatbuffers::Offset<::flatbuffers::String> breakable = 0,
     uint32_t fracture_seed = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> graph_json = 0) {
+    ::flatbuffers::Offset<::flatbuffers::String> graph_json = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> id = 0) {
   SceneObjectBuilder builder_(_fbb);
+  builder_.add_id(id);
   builder_.add_graph_json(graph_json);
   builder_.add_fracture_seed(fracture_seed);
   builder_.add_breakable(breakable);
@@ -323,12 +334,14 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
     const char *texture = nullptr,
     const char *breakable = nullptr,
     uint32_t fracture_seed = 0,
-    const char *graph_json = nullptr) {
+    const char *graph_json = nullptr,
+    const char *id = nullptr) {
   auto asset__ = asset ? _fbb.CreateString(asset) : 0;
   auto pack__ = pack ? _fbb.CreateString(pack) : 0;
   auto texture__ = texture ? _fbb.CreateString(texture) : 0;
   auto breakable__ = breakable ? _fbb.CreateString(breakable) : 0;
   auto graph_json__ = graph_json ? _fbb.CreateString(graph_json) : 0;
+  auto id__ = id ? _fbb.CreateString(id) : 0;
   return kke::baked::CreateSceneObject(
       _fbb,
       asset__,
@@ -343,7 +356,8 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
       texture__,
       breakable__,
       fracture_seed,
-      graph_json__);
+      graph_json__,
+      id__);
 }
 
 struct SceneLight FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {

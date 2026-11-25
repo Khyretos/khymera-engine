@@ -1,0 +1,310 @@
+// Credit: see kke/Uuid.h.
+// Ids for everything (task 234, docs/UUIDS.md): the UUID of a placed thing and of an asset, and the Lua
+// calls that find one by its id:
+//
+//   scene.byId(id)   -> entity or nil     scene.idOf(thing) -> id         (things: models, lights)
+//   asset.byId(id)   -> asset  or nil     asset.idOf(path)  -> id         asset.list([kind]) -> assets
+//
+// Both results are small tables (id, kind, ...) with an `as` method that casts them to what a script can use:
+// `e:as("model")` is the thing for models.move, `e:as("script")` the script that placed it, `a:as("script")` a
+// script asset, `a:as("model")` a model asset for models.spawn. A cast to something it is not gives nil and why.
+#include "kke/modules/ScriptModule.h"
+
+#include "kke/Application.h"
+#include "kke/Log.h"
+#include "kke/ProjectRegistry.h"
+#include "kke/ScriptVM.h"
+#include "kke/modules/ModelModule.h"
+
+#include "kke/LuaAux.h"
+
+#include <lua.h>
+
+#include <filesystem>
+#include <string>
+#include <system_error>
+
+namespace kke {
+
+// ------------------------------------------------------------------------------------------ ids in C++
+
+Uuid ScriptModule::projectId() {
+    if (!m_projectId) {
+        // Made on first use in a folder that can be written (a developer's); a shipped game reads the one it shipped with.
+        const std::filesystem::path dir = gameFolder();
+        Uuid id = project::idOf(dir, true);
+        m_projectId = id; // nil when there is no .kke and none can be made: ids are then derived from the keys alone
+    }
+    return *m_projectId;
+}
+
+AssetRegistry& ScriptModule::assetIds() {
+    if (!m_assetIds) {
+        m_assetIds = std::make_unique<AssetRegistry>();
+        const AssetScanReport r = m_assetIds->scan(gameFolder(), true);
+        auto log = log::get(name());
+        if (r.created) log->info("asset ids: {} new, {} assets in {}", r.created, r.files, gameFolder());
+        for (const auto& d : r.duplicates)
+            log->warn("asset id {} was shared by {} files (a copy made outside the engine); {} got new ids", d.id, d.reissued.size() + 1, d.reissued.size());
+    }
+    return *m_assetIds;
+}
+
+namespace {
+// The script that placed something, as a path inside the scripts folder ("level.lua", "ai/guard.lua"); "editor" stays as it is.
+std::string scriptName(const std::string& source, const std::string& scriptsDir) {
+    if (source.empty() || source == "editor") return source;
+    std::error_code ec;
+    const std::string rel = std::filesystem::relative(source, scriptsDir, ec).generic_string();
+    if (ec || rel.empty() || rel.rfind("..", 0) == 0) return std::filesystem::path(source).filename().generic_string();
+    return rel;
+}
+
+// The id of a key: the saved one, else derived from the project's id and the key.
+std::string idForKey(const EditorOverrides& placed, const Uuid& project, const std::string& key) {
+    if (auto it = placed.ids.find(key); it != placed.ids.end()) return it->second;
+    return Uuid::derive(project, key).str();
+}
+} // namespace
+
+std::string ScriptModule::entityId(ModelModule::InstanceId instance) {
+    for (const ModelInstance& m : m_models)
+        if (m.id == instance && !m.key.empty()) return idForKey(m_placed, projectId(), m.key);
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!instance || !models || !models->instanceModel(instance)) return {};
+    auto it = m_transientIds.find(instance);
+    if (it == m_transientIds.end()) {
+        const Uuid id = Uuid::make();
+        it = m_transientIds.emplace(instance, id).first;
+        m_transientBack[id] = instance;
+    }
+    return it->second.str();
+}
+
+std::string ScriptModule::lightEntityId(int slot) {
+    const std::string key = lightKey(slot);
+    return key.empty() ? std::string() : idForKey(m_placed, projectId(), key);
+}
+
+ScriptModule::EntityRef ScriptModule::findEntity(const std::string& id) {
+    EntityRef out;
+    const auto parsed = Uuid::parse(id);
+    if (!parsed) return out;
+    out.id = parsed->str();
+    for (const ModelInstance& m : m_models) {
+        if (m.key.empty()) continue;
+        if (idForKey(m_placed, projectId(), m.key) == out.id) {
+            out.kind = EntityRef::Kind::Model;
+            out.instance = m.id;
+            out.key = m.key;
+            out.source = scriptName(m.source, m_dir);
+            out.stable = true;
+            return out;
+        }
+    }
+    for (const PlacedLight& p : m_placedLights) {
+        if (idForKey(m_placed, projectId(), p.key) == out.id) {
+            out.kind = EntityRef::Kind::Light;
+            out.slot = p.slot;
+            out.key = p.key;
+            out.source = scriptName(p.source, m_dir);
+            out.stable = true;
+            return out;
+        }
+    }
+    if (auto it = m_transientBack.find(*parsed); it != m_transientBack.end()) {
+        auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+        if (models && models->instanceModel(it->second)) {
+            out.kind = EntityRef::Kind::Model;
+            out.instance = it->second;
+        }
+    }
+    return out;
+}
+
+// ------------------------------------------------------------------------------------------ Lua
+
+namespace {
+
+constexpr const char* kEntityMeta = "kke.entity";
+constexpr const char* kAssetMeta = "kke.asset";
+
+// e:as(what)
+int castEntity(lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    const char* what = luaL_checkstring(L, 2);
+    lua_getfield(L, 1, "kind");
+    const std::string kind = lua_tostring(L, -1) ? lua_tostring(L, -1) : "";
+    lua_pop(L, 1);
+    const std::string want = what;
+    auto no = [&](const std::string& why) {
+        lua_pushnil(L);
+        lua_pushstring(L, why.c_str());
+        return 2;
+    };
+    if (want == "model" || want == "light") {
+        if (kind != want) return no("this is a " + kind + ", not a " + want);
+        lua_getfield(L, 1, "thing");
+        return 1;
+    }
+    if (want == "script") {
+        lua_getfield(L, 1, "script");
+        if (lua_isnil(L, -1)) return no("no script placed this (the editor or the engine did)");
+        lua_newtable(L);
+        lua_pushvalue(L, -2);
+        lua_setfield(L, -2, "file");
+        lua_getfield(L, 1, "id");
+        lua_setfield(L, -2, "entity");
+        return 1;
+    }
+    return no("cast to \"model\", \"light\" or \"script\"");
+}
+
+// a:as(what)
+int castAsset(lua_State* L) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    const char* what = luaL_checkstring(L, 2);
+    lua_getfield(L, 1, "kind");
+    const std::string kind = lua_tostring(L, -1) ? lua_tostring(L, -1) : "";
+    lua_pop(L, 1);
+    const std::string want = what;
+    if (want == "script" && kind == "script") {
+        lua_newtable(L);
+        lua_getfield(L, 1, "path");
+        lua_setfield(L, -2, "file");
+        lua_getfield(L, 1, "id");
+        lua_setfield(L, -2, "asset");
+        return 1;
+    }
+    if (want == "model" && kind == "model") {
+        lua_getfield(L, 1, "model"); // filled in by asset.byId (models.load's id), nil when it would not load
+        if (!lua_isnil(L, -1)) return 1;
+        lua_pop(L, 1);
+        lua_pushnil(L);
+        lua_getfield(L, 1, "why");
+        return 2;
+    }
+    if ((want == "image" || want == "sound" || want == "font" || want == "ui" || want == "scene" || want == "level" || want == "prefab" ||
+         want == "data") &&
+        kind == want) {
+        lua_getfield(L, 1, "path");
+        return 1;
+    }
+    lua_pushnil(L);
+    const std::string why = "this is a " + kind + " asset, not a " + want;
+    lua_pushstring(L, why.c_str());
+    return 2;
+}
+
+void makeMeta(lua_State* L, const char* name, lua_CFunction cast) {
+    if (luaL_newmetatable(L, name)) {
+        lua_newtable(L);
+        lua_pushcfunction(L, cast);
+        lua_setfield(L, -2, "as");
+        lua_setfield(L, -2, "__index");
+    }
+}
+
+} // namespace
+
+void ScriptModule::bindIds() {
+    ScriptVM& vm = *m_vm;
+
+    auto pushEntity = [this](lua_State* L, const EntityRef& e) {
+        lua_newtable(L);
+        lua_pushstring(L, e.id.c_str());
+        lua_setfield(L, -2, "id");
+        lua_pushstring(L, e.kind == EntityRef::Kind::Light ? "light" : "model");
+        lua_setfield(L, -2, "kind");
+        lua_pushinteger(L, e.kind == EntityRef::Kind::Light ? lua_Integer(e.slot) : lua_Integer(e.instance));
+        lua_setfield(L, -2, "thing");
+        lua_pushstring(L, e.key.c_str());
+        lua_setfield(L, -2, "key");
+        if (!e.source.empty() && e.source != "editor") {
+            lua_pushstring(L, e.source.c_str());
+            lua_setfield(L, -2, "script");
+        }
+        lua_pushboolean(L, e.stable);
+        lua_setfield(L, -2, "stable");
+        makeMeta(L, kEntityMeta, castEntity);
+        lua_setmetatable(L, -2);
+    };
+    auto pushAsset = [this](lua_State* L, const AssetRecord& r, bool withModel) {
+        lua_newtable(L);
+        const std::string id = r.id.str();
+        lua_pushstring(L, id.c_str());
+        lua_setfield(L, -2, "id");
+        lua_pushstring(L, r.kind.c_str());
+        lua_setfield(L, -2, "kind");
+        lua_pushstring(L, r.path.c_str());
+        lua_setfield(L, -2, "path");
+        const size_t slash = r.path.rfind('/');
+        const std::string file = slash == std::string::npos ? r.path : r.path.substr(slash + 1);
+        lua_pushstring(L, file.c_str());
+        lua_setfield(L, -2, "name");
+        if (withModel && r.kind == "model") {
+            std::string why;
+            const ModelModule::ModelId model = loadAsset(r.path, &why);
+            if (model) lua_pushinteger(L, lua_Integer(model));
+            else lua_pushnil(L);
+            lua_setfield(L, -2, "model");
+            if (!model) {
+                lua_pushstring(L, why.c_str());
+                lua_setfield(L, -2, "why");
+            }
+        }
+        makeMeta(L, kAssetMeta, castAsset);
+        lua_setmetatable(L, -2);
+    };
+
+    // scene.byId(id) -> entity, or nil when no thing has it now
+    vm.registerFunction("scene", "byId", [this, pushEntity](lua_State* L) {
+        const EntityRef e = findEntity(luaL_checkstring(L, 1));
+        if (e.kind == EntityRef::Kind::None) {
+            lua_pushnil(L);
+            return 1;
+        }
+        pushEntity(L, e);
+        return 1;
+    });
+    // scene.idOf(thing [, "light"]) -> id, or nil for a thing that does not exist
+    vm.registerFunction("scene", "idOf", [this](lua_State* L) {
+        const lua_Integer n = luaL_checkinteger(L, 1);
+        const bool light = lua_isstring(L, 2) && std::string(lua_tostring(L, 2)) == "light";
+        const std::string id = light ? lightEntityId(int(n)) : entityId(ModelModule::InstanceId(n));
+        if (id.empty()) lua_pushnil(L);
+        else lua_pushstring(L, id.c_str());
+        return 1;
+    });
+    // asset.byId(id) -> asset, or nil when this project has no asset with it
+    vm.registerFunction("asset", "byId", [this, pushAsset](lua_State* L) {
+        const AssetRecord* r = assetIds().find(std::string(luaL_checkstring(L, 1)));
+        if (!r) {
+            lua_pushnil(L);
+            return 1;
+        }
+        pushAsset(L, *r, true);
+        return 1;
+    });
+    // asset.idOf("assets/models/crate.glb") -> id, or nil when it is not an asset of this project
+    vm.registerFunction("asset", "idOf", [this](lua_State* L) {
+        const auto id = assetIds().idOf(luaL_checkstring(L, 1), true);
+        if (id) lua_pushstring(L, id->str().c_str());
+        else lua_pushnil(L);
+        return 1;
+    });
+    // asset.list([kind]) -> the project's assets (of that kind)
+    vm.registerFunction("asset", "list", [this, pushAsset](lua_State* L) {
+        const std::string kind = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+        lua_newtable(L);
+        lua_Integer i = 0;
+        for (const AssetRecord& r : assetIds().records()) {
+            if (!kind.empty() && r.kind != kind) continue;
+            pushAsset(L, r, false);
+            lua_rawseti(L, -2, ++i);
+        }
+        return 1;
+    });
+}
+
+} // namespace kke

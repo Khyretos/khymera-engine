@@ -4,12 +4,14 @@
 #include "kke/LiveWatch.h"
 #include "kke/ui/Element.h"
 #include "kke/AssetCatalog.h"
+#include "kke/AssetIds.h"
 #include "kke/AudioMixer.h"
 #include "kke/BackgroundJobs.h"
 #include "kke/EditorEdits.h"
 #include "kke/Interactions.h"
 #include "kke/Prefab.h"
 #include "kke/Module.h"
+#include "kke/Uuid.h"
 #include "kke/SceneLoader.h"
 #include "kke/ScriptBehavior.h"
 #include "kke/ScriptStateMachine.h"
@@ -48,6 +50,7 @@
 #include <map>
 #include <set>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -304,6 +307,28 @@ public:
         if (on) m_placed.locked.insert(key);
         else m_placed.locked.erase(key);
     }
+    // Entity ids (task 234, kke/Uuid.h, docs/UUIDS.md): the UUID of a model instance or a light. Placed things have a
+    // stable one (saved ids in editor_placed.json, else derived from the project's id and the key); anything else
+    // (a model C++ made, a spawn with no key) gets a random one for this run, which findEntity also answers.
+    // "" for an instance or slot that does not exist.
+    std::string entityId(ModelModule::InstanceId instance);
+    std::string lightEntityId(int slot);
+    // What an id stands for now.
+    struct EntityRef {
+        enum class Kind : uint8_t { None, Model, Light } kind = Kind::None;
+        ModelModule::InstanceId instance = 0; // Model
+        int slot = -1;                        // Light
+        std::string key;                      // "level.lua#3", "editor#2", "" when none
+        std::string source;                   // the script that placed it, or "editor"
+        std::string id;                       // the text form, as given
+        bool stable = false;                  // false: random for this run
+    };
+    // The thing with this id now (kind None when nothing has it).
+    EntityRef findEntity(const std::string& id);
+    // The project's own id (.kke/project.json; made on first use when the folder can be written).
+    Uuid projectId();
+    // The project's assets and their ids (kke/AssetIds.h), scanned on first use.
+    AssetRegistry& assetIds();
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now
@@ -491,6 +516,7 @@ private:
     void bindBreakables();
     void bindUi();
     void bindScenes();
+    void bindIds();        // scene.byId, asset.byId and friends (ScriptIds.cpp)
     void bindNet();
     void bindStore();
     void bindAudio(); // audio.sound/play/music/bus/duck (ScriptBindings.cpp)
@@ -540,6 +566,10 @@ private:
     storage::Store* m_sharedStore = nullptr;
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
+    std::optional<Uuid> m_projectId;                // entityId's namespace (ScriptIds.cpp)
+    std::map<ModelModule::InstanceId, Uuid> m_transientIds; // random ids of things with no key, for this run
+    std::map<Uuid, ModelModule::InstanceId> m_transientBack;
+    std::unique_ptr<AssetRegistry> m_assetIds;
     bool m_addedPlaced = false;                     // the editor's own models placed (first update)
     // Live reload of the data files (developer builds): the scene file (editor_placed.json) and things.json, by modification time.
     std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};

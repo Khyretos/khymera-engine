@@ -1691,6 +1691,7 @@ add_subdirectory(engine)
 # here — this tool is what lets that be measured honestly on whatever
 # hardware actually has more than one.
 add_subdirectory(tools/model_info)
+add_subdirectory(tools/registry)
 add_subdirectory(tools/gen) # kke_gen: ./kke gen dungeon --seed 42 (docs/WORLD_GENERATORS.md)
 add_subdirectory(tools/kit) # kke_kit: ./kke kit report POLYGON_Dungeon (docs/KITS.md)
 add_subdirectory(tools/dep) # kke_dep: ./kke dep check samples/dungeon-good.json (docs/DEPENDENCY_GRAPHS.md)

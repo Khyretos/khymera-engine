@@ -105,6 +105,11 @@ struct EditorOverrides {
         std::string script; // a Lua file in the scripts folder, "" for none (scripts call models.inGroup(name))
     };
     std::map<std::string, GroupInfo> groupInfo;
+    // The UUID of a thing by the keys above (task 234, kke/Uuid.h): "editor#3" -> "3f2b8c1e-...". Things the editor
+    // placed get a random one when they are made. Things a script placed need no entry: their id is derived from the
+    // project's id and the key (ScriptModule::entityId), the same on every run and every machine. An entry here wins,
+    // which is how an id survives when a script is edited and its keys move.
+    std::map<std::string, std::string> ids;
     // The scene's wires (task 77, docs/WIRES.md): saved with the scene so a level and its wiring stay together. When
     // `hasWires` is set they are the wires of the game (they replace wires.json, which older projects keep using).
     bool hasWires = false;

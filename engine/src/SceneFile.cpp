@@ -4,6 +4,7 @@
 #include "kke/DataFile.h"
 #include "kke/Hash.h"
 #include "kke/Log.h"
+#include "kke/Uuid.h"
 
 #include <nlohmann/json.hpp>
 
@@ -14,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <stdexcept>
 #include <system_error>
 #include <utility>
@@ -123,6 +125,7 @@ SceneFile parseScene(const nlohmann::json& j, const std::string& sourceName) {
         const std::string where = sourceName + ": objects[" + std::to_string(index++) + "]";
         SceneObject so;
         so.asset = o.value("asset", std::string());
+        if (const auto id = Uuid::parse(o.value("id", std::string()))) so.id = id->str(); // a damaged one is replaced by ensureIds
         if (so.asset.empty()) throw std::runtime_error(where + " has no \"asset\"");
         so.position = vec3(o.value("position", nlohmann::json()), glm::vec3(0.0f));
         so.yaw = datafile::number<float>(o, "yaw", 0.0f);
@@ -181,6 +184,7 @@ std::string SceneFile::toJson() const {
     nlohmann::ordered_json objs = nlohmann::ordered_json::array();
     for (const SceneObject& o : objects) {
         nlohmann::ordered_json e;
+        if (!o.id.empty()) e["id"] = o.id;
         e["asset"] = o.asset;
         e["position"] = arr(o.position);
         if (o.yaw != 0.0f) e["yaw"] = num(o.yaw);
@@ -303,6 +307,24 @@ std::map<std::string, int> SceneFile::assetsUsed() const {
     std::map<std::string, int> used;
     for (const SceneObject& o : objects) used[o.asset] += o.gridCount.x * o.gridCount.y;
     return used;
+}
+
+bool SceneFile::ensureIds() {
+    bool changed = false;
+    std::set<std::string> seen;
+    for (SceneObject& o : objects) {
+        if (!o.id.empty() && seen.insert(o.id).second) continue;
+        do o.id = Uuid::make().str();
+        while (!seen.insert(o.id).second);
+        changed = true;
+    }
+    return changed;
+}
+
+const SceneObject* SceneFile::findObject(const std::string& id) const {
+    for (const SceneObject& o : objects)
+        if (!id.empty() && o.id == id) return &o;
+    return nullptr;
 }
 
 size_t SceneFile::instanceCount() const {

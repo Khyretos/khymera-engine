@@ -57,6 +57,8 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Export a game for Windows, Linux or Android](howto/export-a-game.md)
 - [Send a game to a friend (export)](../EXPORT.md)
 - [Project isolation: a game reads only its own folder](../ISOLATION.md)
+- [UUIDs: a name that never changes (assets and placed things)](../UUIDS.md)
+- [The project registry: the hidden .kke folder, the analyzer, history](../PROJECT_REGISTRY.md)
 - [Use the manual and the API reference](howto/use-the-manual.md)
 
 ## The editor {icon=layout-dashboard}

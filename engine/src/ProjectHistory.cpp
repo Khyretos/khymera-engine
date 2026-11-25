@@ -1,0 +1,317 @@
+#include "kke/ProjectHistory.h"
+
+#include "kke/AssetIds.h"
+#include "kke/Hash.h"
+#include "kke/ProjectRegistry.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <set>
+#include <sstream>
+#include <system_error>
+
+namespace fs = std::filesystem;
+using json = nlohmann::json;
+
+namespace kke::project {
+
+namespace {
+
+constexpr uintmax_t kRotateAt = 5u * 1024u * 1024u;
+
+bool readAll(const fs::path& p, std::string& out) {
+    std::ifstream in(p, std::ios::binary);
+    if (!in) return false;
+    std::ostringstream ss;
+    ss << in.rdbuf();
+    out = ss.str();
+    return true;
+}
+
+bool writeAtomic(const fs::path& p, const std::string& text) {
+    std::error_code ec;
+    fs::create_directories(p.parent_path(), ec);
+    fs::path tmp = p;
+    tmp += ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        out << text;
+        if (!out) return false;
+    }
+    fs::rename(tmp, p, ec);
+    if (ec) {
+        fs::remove(tmp, ec);
+        return false;
+    }
+    return true;
+}
+
+std::string hashOf(const std::string& text) {
+    char buf[40];
+    std::snprintf(buf, sizeof buf, "%016llx%016llx", static_cast<unsigned long long>(hash64(text, 1)),
+                  static_cast<unsigned long long>(hash64(text, 0x5851f42d4c957f2dull)));
+    return buf;
+}
+
+bool safeRelative(const std::string& rel) {
+    if (rel.empty() || rel[0] == '/' || rel[0] == '\\' || rel.find(':') != std::string::npos) return false;
+    return rel.find("..") == std::string::npos;
+}
+
+fs::path objectFile(const fs::path& dir, const std::string& hash) { return kkeDir(dir) / "snapshots" / "objects" / hash.substr(0, 2) / hash; }
+fs::path indexFile(const fs::path& dir) { return kkeDir(dir) / "snapshots" / "index.jsonl"; }
+
+std::string compactId(const std::string& iso) { // 2026-11-25T00:12:03Z -> 20261125T001203Z
+    std::string out;
+    for (char c : iso)
+        if (c != '-' && c != ':') out += c;
+    return out;
+}
+
+} // namespace
+
+bool logEvent(const fs::path& projectDir, const std::string& event, const json& fields) {
+    if (!project::ensureInfo(projectDir)) return false;
+    json line = json::object();
+    line["t"] = nowIso();
+    line["event"] = event;
+    if (fields.is_object())
+        for (const auto& [k, v] : fields.items()) line[k] = v;
+    const fs::path file = kkeDir(projectDir) / "history.jsonl";
+    std::error_code ec;
+    if (fs::exists(file, ec) && fs::file_size(file, ec) > kRotateAt) { // one old file is kept
+        fs::rename(file, kkeDir(projectDir) / "history.1.jsonl", ec);
+    }
+    std::ofstream out(file, std::ios::binary | std::ios::app);
+    if (!out) return false;
+    out << line.dump() << "\n";
+    return bool(out);
+}
+
+std::vector<json> readHistory(const fs::path& projectDir, size_t count) {
+    std::vector<json> all;
+    std::ifstream in(kkeDir(projectDir) / "history.jsonl", std::ios::binary);
+    std::string line;
+    while (std::getline(in, line)) {
+        json j = json::parse(line, nullptr, false);
+        if (j.is_object()) all.push_back(std::move(j));
+    }
+    if (count && all.size() > count) all.erase(all.begin(), all.end() - static_cast<std::ptrdiff_t>(count));
+    return all;
+}
+
+namespace snapshots {
+
+bool wanted(const std::string& relative) {
+    if (!safeRelative(relative)) return false;
+    size_t start = 0;
+    while (true) { // no hidden or build folders on the way
+        const size_t slash = relative.find('/', start);
+        if (slash == std::string::npos) break;
+        if (assetids::skipFolder(relative.substr(start, slash - start))) return false;
+        start = slash + 1;
+    }
+    std::string name = relative.substr(relative.rfind('/') == std::string::npos ? 0 : relative.rfind('/') + 1);
+    for (char& c : name) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (name.empty() || name[0] == '.') return false;
+    static const std::set<std::string> exts = { ".lua", ".json", ".yml", ".yaml", ".rml", ".rcss", ".md", ".txt", ".meta", ".toml", ".glsl", ".cpp", ".h", ".hpp" };
+    const size_t dot = name.rfind('.');
+    return dot != std::string::npos && exts.count(name.substr(dot)) > 0;
+}
+
+namespace {
+
+std::vector<Version> readIndex(const fs::path& dir) {
+    std::vector<Version> out;
+    std::ifstream in(indexFile(dir), std::ios::binary);
+    std::string line;
+    while (std::getline(in, line)) {
+        const json j = json::parse(line, nullptr, false);
+        if (!j.is_object()) continue;
+        Version v;
+        v.time = j.value("t", std::string());
+        v.path = j.value("path", std::string());
+        v.hash = j.value("hash", std::string());
+        v.size = j.value("size", uintmax_t(0));
+        v.why = j.value("why", std::string());
+        if (!v.path.empty() && v.hash.size() == 32) out.push_back(std::move(v));
+    }
+    return out;
+}
+
+// Stores `text` as an object (once) and returns its hash; "" when it cannot be stored.
+std::string store(const fs::path& dir, const std::string& text) {
+    const std::string hash = hashOf(text);
+    const fs::path obj = objectFile(dir, hash);
+    std::error_code ec;
+    if (!fs::exists(obj, ec) && !writeAtomic(obj, text)) return {};
+    return hash;
+}
+
+} // namespace
+
+bool keep(const fs::path& dir, const std::string& relative, const std::string& why) {
+    if (!wanted(relative)) return false;
+    std::error_code ec;
+    const fs::path file = dir / relative;
+    if (!fs::is_regular_file(file, ec) || fs::file_size(file, ec) > kMaxFileBytes) return false;
+    std::string text;
+    if (!readAll(file, text)) return false;
+    if (!ensureInfo(dir)) return false;
+    const std::string hash = hashOf(text);
+    const std::vector<Version> have = versions(dir, relative);
+    if (!have.empty() && have.back().hash == hash) return false; // nothing new
+    if (store(dir, text).empty()) return false;
+    json j;
+    j["t"] = nowIso();
+    j["path"] = relative;
+    j["hash"] = hash;
+    j["size"] = text.size();
+    j["why"] = why;
+    std::ofstream out(indexFile(dir), std::ios::binary | std::ios::app);
+    if (!out) return false;
+    out << j.dump() << "\n";
+    return bool(out);
+}
+
+std::vector<Version> versions(const fs::path& dir, const std::string& relative) {
+    std::vector<Version> all = readIndex(dir);
+    if (!relative.empty()) std::erase_if(all, [&](const Version& v) { return v.path != relative; });
+    return all;
+}
+
+bool contentOf(const fs::path& dir, const Version& v, std::string& out) {
+    if (v.hash.size() != 32) return false;
+    if (!readAll(objectFile(dir, v.hash), out)) return false;
+    return hashOf(out) == v.hash; // a damaged copy is no copy
+}
+
+bool restore(const fs::path& dir, const Version& v, std::string* error) {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (!wanted(v.path)) return fail(v.path + " is not a file history keeps");
+    std::string text;
+    if (!contentOf(dir, v, text)) return fail("the kept copy of " + v.path + " is missing or damaged");
+    keep(dir, v.path, "before restore"); // so a restore can be undone
+    if (!writeAtomic(dir / v.path, text)) return fail("cannot write " + v.path);
+    logEvent(dir, "file.restored", { { "path", v.path }, { "from", v.time }, { "hash", v.hash } });
+    return true;
+}
+
+std::string takePoint(const fs::path& dir, const std::string& label) {
+    if (!ensureInfo(dir)) return {};
+    json files = json::object();
+    std::error_code ec;
+    for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        if (it->is_directory(ec)) {
+            if (assetids::skipFolder(it->path().filename().string())) it.disable_recursion_pending();
+            continue;
+        }
+        const std::string rel = fs::relative(it->path(), dir, ec).generic_string();
+        if (!wanted(rel) || !it->is_regular_file(ec) || fs::file_size(it->path(), ec) > kMaxFileBytes) continue;
+        std::string text;
+        if (!readAll(it->path(), text)) continue;
+        const std::string hash = store(dir, text);
+        if (!hash.empty()) files[rel] = hash;
+    }
+    const std::string now = nowIso();
+    std::string id = compactId(now);
+    for (int n = 2; fs::exists(kkeDir(dir) / "snapshots" / "points" / (id + ".json"), ec); ++n) id = compactId(now) + "-" + std::to_string(n);
+    json j;
+    j["id"] = id;
+    j["time"] = now;
+    j["label"] = label;
+    j["files"] = files;
+    if (!writeAtomic(kkeDir(dir) / "snapshots" / "points" / (id + ".json"), j.dump(1) + "\n")) return {};
+    logEvent(dir, "point.taken", { { "id", id }, { "label", label }, { "files", files.size() } });
+    return id;
+}
+
+std::vector<Point> points(const fs::path& dir) {
+    std::vector<Point> out;
+    std::error_code ec;
+    for (const auto& e : fs::directory_iterator(kkeDir(dir) / "snapshots" / "points", ec)) {
+        std::ifstream in(e.path(), std::ios::binary);
+        const json j = json::parse(in, nullptr, false);
+        if (!j.is_object() || !j.contains("files") || !j["files"].is_object()) continue;
+        Point p;
+        p.id = j.value("id", std::string());
+        p.time = j.value("time", std::string());
+        p.label = j.value("label", std::string());
+        p.files = j["files"].size();
+        if (!p.id.empty()) out.push_back(std::move(p));
+    }
+    std::sort(out.begin(), out.end(), [](const Point& a, const Point& b) { return a.id < b.id; });
+    return out;
+}
+
+namespace {
+bool loadPoint(const fs::path& dir, const std::string& id, json& out, std::string* error) {
+    if (id.empty() || id.find('/') != std::string::npos || id.find('\\') != std::string::npos || id.find("..") != std::string::npos) {
+        if (error) *error = "not a point id: " + id;
+        return false;
+    }
+    std::ifstream in(kkeDir(dir) / "snapshots" / "points" / (id + ".json"), std::ios::binary);
+    out = json::parse(in, nullptr, false);
+    if (!out.is_object() || !out.contains("files") || !out["files"].is_object()) {
+        if (error) *error = "no point " + id + " (kke history points lists them)";
+        return false;
+    }
+    return true;
+}
+} // namespace
+
+bool diffPoint(const fs::path& dir, const std::string& pointId, PointDiff& out, std::string* error) {
+    json p;
+    if (!loadPoint(dir, pointId, p, error)) return false;
+    out = {};
+    std::set<std::string> there;
+    for (const auto& [rel, h] : p["files"].items()) {
+        there.insert(rel);
+        std::error_code ec;
+        std::string text;
+        if (!fs::is_regular_file(dir / rel, ec) || !readAll(dir / rel, text)) out.missing.push_back(rel);
+        else if (hashOf(text) != h.get<std::string>()) out.changed.push_back(rel);
+    }
+    std::error_code ec;
+    for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+        if (it->is_directory(ec)) {
+            if (assetids::skipFolder(it->path().filename().string())) it.disable_recursion_pending();
+            continue;
+        }
+        const std::string rel = fs::relative(it->path(), dir, ec).generic_string();
+        if (wanted(rel) && it->is_regular_file(ec) && !there.count(rel)) out.added.push_back(rel);
+    }
+    std::sort(out.added.begin(), out.added.end());
+    return true;
+}
+
+int restorePoint(const fs::path& dir, const std::string& pointId, std::string* error) {
+    json p;
+    if (!loadPoint(dir, pointId, p, error)) return -1;
+    PointDiff d;
+    if (!diffPoint(dir, pointId, d, error)) return -1;
+    int back = 0;
+    for (const std::vector<std::string>* list : { &d.changed, &d.missing }) {
+        for (const std::string& rel : *list) {
+            Version v;
+            v.path = rel;
+            v.hash = p["files"][rel].get<std::string>();
+            v.time = p.value("time", std::string());
+            std::string why;
+            if (restore(dir, v, &why)) ++back;
+            else if (error && error->empty()) *error = why;
+        }
+    }
+    logEvent(dir, "point.restored", { { "id", pointId }, { "files", back } });
+    return back;
+}
+
+} // namespace snapshots
+
+} // namespace kke::project

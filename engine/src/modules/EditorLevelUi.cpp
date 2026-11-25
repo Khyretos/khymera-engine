@@ -4,6 +4,7 @@
 // of the ones before it; the 3D view shows the baked solid and Bake mesh writes it as <game>/levels/<name>.obj.
 #include "kke/modules/EditorModule.h"
 #include "kke/Steps.h"
+#include "kke/ProjectHistory.h"
 
 #include "EditorWindows.h"
 #include "kke/Application.h"
@@ -162,7 +163,17 @@ bool EditorModule::saveLevel(std::string* message) {
     LevelViewState& v = levelView();
     const std::string file = levelFile(gameFolderOf(*this, m_app), v.name);
     std::string why;
+    v.level.ensureIds(); // every brush and entity keeps one id for good (task 234)
+    // History (task 233): the level as it was is kept before the save, and the save is noted.
+    const std::filesystem::path game = gameFolderOf(*this, m_app);
+    std::error_code relErr;
+    const std::string rel = std::filesystem::relative(file, game, relErr).generic_string();
+    if (!relErr) project::snapshots::keep(game, rel, "before save");
     const bool ok = v.level.save(file, &why);
+    if (ok && !relErr) {
+        project::snapshots::keep(game, rel, "saved");
+        project::logEvent(game, "level.saved", { { "file", rel }, { "brushes", v.level.brushes.size() }, { "entities", v.level.entities.size() } });
+    }
     const std::string msg = ok ? "Saved level " + v.name + " (" + std::to_string(v.level.brushes.size()) + " brushes) to " + file : "Level not saved: " + why;
     if (ok) v.dirty = false;
     v.note = msg;

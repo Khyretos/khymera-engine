@@ -24,6 +24,7 @@ bool levelShapeFromName(const std::string& name, LevelShape& out);
 
 // One blockout shape of a level: its shape, place, size, turn and material.
 struct LevelBrush {
+    std::string id;              // its UUID (kke/Uuid.h), "" until Level::ensureIds; kept in the file
     std::string name;
     LevelShape shape = LevelShape::Box;
     glm::vec3 position{ 0.0f };  // the centre, metres
@@ -35,6 +36,7 @@ struct LevelBrush {
 
 // A point in a level that is not a shape: a player start, a light, a thing to spawn.
 struct LevelEntity {
+    std::string id;              // its UUID (kke/Uuid.h), "" until Level::ensureIds; kept in the file
     std::string classname;       // "info_player_start", "light", "item_key" ...
     glm::vec3 position{ 0.0f };
     float yaw = 0.0f;
@@ -63,6 +65,11 @@ struct Level {
     bool fromJson(const std::string& text, std::string* error = nullptr);
     // Reads a .level.json file; false (and `error`) when it fails.
     bool load(const std::string& file, std::string* error = nullptr);
+    // Gives every brush and entity without a UUID a new one (task 234); true when it changed any. Save calls it.
+    bool ensureIds();
+    // The entity or brush with this UUID, or null.
+    const LevelEntity* findEntity(const std::string& id) const;
+    const LevelBrush* findBrush(const std::string& id) const;
     // Writes a .level.json file; false (and `error`) when it fails.
     bool save(const std::string& file, std::string* error = nullptr) const;
 };

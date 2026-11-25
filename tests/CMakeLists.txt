@@ -263,6 +263,7 @@ add_executable(kke_tests
     test_script_zones.cpp
     test_script_wires.cpp
     test_level.cpp
+    test_ids.cpp
     test_csg.cpp
     test_hot_module.cpp
     test_hot_pe.cpp

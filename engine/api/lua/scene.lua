@@ -8,10 +8,23 @@
 --- can name a spawn point. A script can hold up to 64 scenes, and 8 background loads at a time.
 scene = {}
 
+--- Finds a placed model or light by its UUID (docs/UUIDS.md). The id of a thing a script placed comes from the project's id and the
+--- script's key, so it is the same on every run and every machine; a thing placed in the editor keeps the id it was given for good.
+--- Use it instead of remembering a number or a name: `scene.byId(id):as("model")` is the thing for models.move.
+---@param id Uuid The thing's UUID, from scene.idOf or the Inspector's ID row
+---@return Entity|nil entity nil when nothing has that id right now
+function scene.byId(id) end
+
 --- Cancels a scene.loadAsync of this script; its callback is not called.
 ---@param ticket integer From scene.loadAsync
 ---@return boolean cancelled False if it had finished or isn't this script's
 function scene.cancel(ticket) end
+
+--- The UUID of the model instance `thing` (models.spawn's number), or of the light in slot `thing` with kind "light" (docs/UUIDS.md).
+---@param thing integer A model instance, or a light's slot
+---@param kind? string "light" for a light's slot (default: a model)
+---@return Uuid|nil id nil when there is no such thing
+function scene.idOf(thing, kind) end
 
 --- Scene names from the game's scenes/ folder, the shared one and the installed packs, sorted, each once.
 ---@return string[] names Scene names

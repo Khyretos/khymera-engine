@@ -122,6 +122,7 @@ private:
 
     struct Object {
         uint32_t id = 0;
+        std::string uuid;         // its UUID (kke/Uuid.h): kept in the scene file, made when the object is
         std::string asset;        // catalog name, e.g. "SM_Prop_Crate_01"
         std::string pack;         // the pack it came from (names repeat across packs)
         glm::vec3 position{0.0f}; // bottom-center of its bounds
@@ -196,6 +197,7 @@ private:
         int breakMaterial;                    // -1: not breakable right now
         kke::NodeGraph graph;
         std::string script;
+        std::string uuid;
     };
     using Snapshot = std::vector<ObjectState>;
 

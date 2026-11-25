@@ -7,6 +7,25 @@ doc: |
   can name a spawn point. A script can hold up to 64 scenes, and 8 background loads at a time.
 page: docs/SCENES.md
 functions:
+- name: byId
+  tip: The placed thing with this UUID (a model or a light), or nil - the id survives renames and edits.
+  doc: |
+    Finds a placed model or light by its UUID (docs/UUIDS.md). The id of a thing a script placed comes from the project's id and the
+    script's key, so it is the same on every run and every machine; a thing placed in the editor keeps the id it was given for good.
+    Use it instead of remembering a number or a name: `scene.byId(id):as("model")` is the thing for models.move.
+  params: [{name: id, type: Uuid, doc: "The thing's UUID, from scene.idOf or the Inspector's ID row"}]
+  returns: [{name: entity, type: "Entity|nil", doc: "nil when nothing has that id right now"}]
+  example: |
+    local id = scene.idOf(crate)           -- keep this in a save file
+    local e = scene.byId(id)               -- later, even after a restart
+    if e then models.move(e:as("model"), Vec(0, 2, 0)) end
+- name: idOf
+  tip: The UUID of a placed model (or of a light, with "light") - or nil when there is no such thing.
+  doc: The UUID of the model instance `thing` (models.spawn's number), or of the light in slot `thing` with kind "light" (docs/UUIDS.md).
+  params:
+  - {name: thing, type: integer, doc: "A model instance, or a light's slot"}
+  - {name: kind, type: string, optional: true, doc: "\"light\" for a light's slot (default: a model)"}
+  returns: [{name: id, type: "Uuid|nil", doc: "nil when there is no such thing"}]
 - name: cancel
   tip: Drops a background load not handed over yet; true if it was found.
   doc: Cancels a scene.loadAsync of this script; its callback is not called.

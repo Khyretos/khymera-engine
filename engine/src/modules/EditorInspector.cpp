@@ -50,6 +50,7 @@ namespace {
 
 constexpr const char* kMoodKept = "Saved with the mood (Ctrl+S): written to the game's own copy in its moods folder.";
 constexpr const char* kLiveKept = "Live only: not saved. The game's code sets it again when it runs.";
+constexpr const char* kIdTip = "Its UUID: a name that never changes when the thing is renamed or moved. Scripts find it with scene.byId(id); the .kke registry and saved levels use it too.";
 constexpr const char* kPlacedKept = "Saved (Ctrl+S) in the scripts folder's editor_placed.json and used again on the next run.";
 
 glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
@@ -467,6 +468,11 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         auto* scripts = app->getModule<ScriptModule>();
         const std::string key = scripts ? scripts->lightKey(int(slot)) : std::string();
         auto at = [app, slot]() -> Light* { return lightAt(*app, slot); };
+        if (scripts && !key.empty()) {
+            // The light's UUID (task 234): scene.byId finds it from a script, and it stays when the script is edited.
+            out.push_back(readOnly("Identity", "ID", kIdTip, PropKind::Text, [scripts, slot] { return PropValue(scripts->lightEntityId(int(slot))); },
+                                   "Made from the project's id and where the script placed it; saved ids win."));
+        }
         out.push_back(readOnly("Light", "Type", "Directional lights shine the same way everywhere (like the sun); point lights shine from a place.",
                                PropKind::Text, [at] { return PropValue(std::string(at() && at()->isDirectional ? "directional" : "point")); },
                                "Fixed when the light is made."));
@@ -558,6 +564,12 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         const uint32_t id = item.id;
         auto* scripts = app->getModule<ScriptModule>();
         const std::string key = scripts ? scripts->placedKey(id) : std::string();
+        if (scripts) {
+            // The model's UUID (task 234): scene.byId finds it from a script. Things the engine itself made have one for this run only.
+            out.push_back(readOnly("Identity", "ID", kIdTip, PropKind::Text, [scripts, id] { return PropValue(scripts->entityId(id)); },
+                                   key.empty() ? "Not placed by a script or the editor: this id lasts until the game stops."
+                                               : "Made from the project's id and where the script placed it; saved ids win."));
+        }
         if (!key.empty()) {
             // Placed by a script: position, turn, scale, tint and shown are kept by Save.
             auto now = [models, id] {
@@ -853,6 +865,10 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                     gui::popTextWrapPos();
                     gui::popFont();
                     ui::explain(p.name.c_str(), why.c_str());
+                    if (p.name == "ID" && p.section == "Identity") { // the UUID can be copied for a script or a note
+                        gui::sameLine();
+                        if (ui::iconButton(tb::Copy, "copy-id", "Copy the UUID to the clipboard.")) gui::setClipboardText(editor::formatValue(p, now).c_str());
+                    }
                 } else {
                     const std::string unit = p.kind == PropKind::Angle && p.unit.empty() ? "deg" : p.unit;
                     const std::string fmt = std::string(p.speed < 0.001f ? "%.4f" : p.speed < 0.01f ? "%.3f" : "%.2f") + (unit.empty() ? "" : " " + unit);

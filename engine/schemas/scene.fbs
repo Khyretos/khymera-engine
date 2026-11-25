@@ -31,6 +31,7 @@ table SceneObject {
   breakable:string;
   fracture_seed:uint;
   graph_json:string;     // NodeGraph as its own JSON (small; parsed when present)
+  id:string;             // the object's UUID (task 234); absent in older files
 }
 
 table SceneLight {
