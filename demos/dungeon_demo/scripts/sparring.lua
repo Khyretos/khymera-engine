@@ -154,7 +154,7 @@ local bodyLoop = nil
 local foeDown, upUntil = false, 0
 local foeLook = nil -- where the partner faces now (eases toward you; task 196)
 local foeRag = "animated" -- the ragdoll's state last frame
-local trace, traceAt = opt("spar_trace") == "1", nil
+local trace, traceAt, beatAt = opt("spar_trace") == "1", nil, nil
 -- SPAR_FALL=facedown|faceup: a knockdown the same way every time, for a look at each get-up. A blow that only just
 -- puts the body down (a push under its balance's 4.5 m/s) crumples it whichever way its pose leans, so the way it
 -- lands is luck; this one is the push the physics tests use (JoltRagdoll.AFaceDownBodyGetsUpOnHandsAndKneesThenStands:
@@ -763,6 +763,14 @@ hook.Add("Think", "sparring.frame", function(dt)
   local now = kke.time()
   t0 = t0 or now
   local t = now - t0
+  -- SPAR_TRACE=1: a heartbeat every 2 s that says whether this hook still runs, with what dt, and what the fight waits for
+  -- (the PC run of 2026-11-25 went quiet at 34 s while frames kept drawing: paused, or a wait that never ends?).
+  if trace and now >= (beatAt or 0) then
+    beatAt = now + 2.0
+    local mi, fi = stateOf(me), stateOf(foe)
+    kke.log(string.format("spar: beat t %.1f dt %.3f me %s foe %s foeDown %s upIn %.1f script %d/%d foeScript %d/%d", t, dt, tostring(mi.state), tostring(fi.state),
+      tostring(foeDown), math.max(0, upUntil - now), scriptAt, #SCRIPT, foeAt, #FOE_SCRIPT))
+  end
   local pos, facing = player.position(), player.facing()
   combat.place(me, pos, facing)
   -- Task 196b: in the spar crouch (C / B) is the dodge, not the crouch toggle: you stay on your feet

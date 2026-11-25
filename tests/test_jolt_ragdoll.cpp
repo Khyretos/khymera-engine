@@ -539,10 +539,12 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
             // for a knee) must be on it to carry them. Frames with the pelvis between 35 and 70 cm and nothing within 12 cm of the floor count.
             {
                 float lowest = 1e9f;
-                for (const char* n : { "foot_l", "foot_r", "calf_l", "calf_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r" })
+                for (const char* n : { "calf_l", "calf_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r" })
                     if (d.findBody(n) >= 0) {
                         const glm::vec3 c = glm::vec3(now[static_cast<size_t>(d.findBody(n))][3]);
-                        lowest = std::min(lowest, c.y - ((slab > 0.0f && c.z > 1.45f && c.z < 3.0f) ? slab : 0.0f)); // height above the floor under that limb
+                        float above = c.y - ((slab > 0.0f && c.z > 1.45f && c.z < 3.0f) ? slab : 0.0f); // height above the floor under that limb
+                        if (n[0] == 'c') above -= 0.12f; // a calf standing flat-footed has its centre ~24 cm up (the model has no foot bodies): a calf at 24 cm is planted
+                        lowest = std::min(lowest, above);
                     }
                 const float py = now[static_cast<size_t>(d.findBody("pelvis"))][3].y;
                 if (py > 0.35f && py < 0.70f && lowest > 0.12f) ++floatFrames; // (standing, a calf centre is 25 cm up: not counted from 70 cm)
