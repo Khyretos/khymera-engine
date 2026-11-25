@@ -258,177 +258,181 @@ Still every frame. First **which way the bean faces** is remembered whenever the
 172. **Add Remember (age the arrow)** (section **Remember**). Type: **Name** `life`.
 173. **Add Across of a place (the arrow's column)** (section **Values**).
 174. **Add Up of a place (the arrow's row)** (section **Values**).
-175. **Add Tile of a map (the tile the arrow is in)** (section **2D**). Type: **Tile map** `1`.
-176. **Add Is the same (a wall?)** (section **Values**). Type: **B** `7`.
-177. **Add If (hit a wall?)** (section **Then**).
-178. **Add Remember (a wall ends the arrow)** (section **Remember**). Type: **Name** `life`; **Value** `0`.
-179. **Add Isometric screen place (where the arrow is drawn)** (section **2D**). Type: **Lift** `18`.
-180. **Add Remembered (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`.
-181. **Add Move a sprite (the arrow's picture)** (section **2D**).
-182. **Add Isometric angle of a direction (the way the arrow points)** (section **2D**).
-183. **Add Take away (the arrow's picture points up)** (section **Values**). Type: **B** `90`.
-184. **Add Turn a sprite (the arrow's picture)** (section **2D**).
-185. **Add Remembered (the arrow's life after the step)** (section **Remember**). Type: **Name** `life`; **Else** `0`.
-186. **Add Is less than (the arrow's time is up)** (section **Values**). Type: **B** `0.01`.
-187. **Add If (time up?)** (section **Then**).
-188. **Add Remove a 2D thing (the arrow's picture)** (section **2D**).
+175. **Add Map of a dungeon (the dungeon's map)** (section **2D**).
+176. **Add Wall tile of a dungeon (the dungeon's wall tile)** (section **2D**).
+177. **Add Tile of a map (the tile the arrow is in)** (section **2D**).
+178. **Add Is the same (a wall?)** (section **Values**).
+179. **Add If (hit a wall?)** (section **Then**).
+180. **Add Remember (a wall ends the arrow)** (section **Remember**). Type: **Name** `life`; **Value** `0`.
+181. **Add Isometric screen place (where the arrow is drawn)** (section **2D**). Type: **Lift** `18`.
+182. **Add Remembered (the arrow's picture)** (section **Remember**). Type: **Name** `arrowSprite`.
+183. **Add Move a sprite (the arrow's picture)** (section **2D**).
+184. **Add Isometric angle of a direction (the way the arrow points)** (section **2D**).
+185. **Add Take away (the arrow's picture points up)** (section **Values**). Type: **B** `90`.
+186. **Add Turn a sprite (the arrow's picture)** (section **2D**).
+187. **Add Remembered (the arrow's life after the step)** (section **Remember**). Type: **Name** `life`; **Else** `0`.
+188. **Add Is less than (the arrow's time is up)** (section **Values**). Type: **B** `0.01`.
+189. **Add If (time up?)** (section **Then**).
+190. **Add Remove a 2D thing (the arrow's picture)** (section **2D**).
 
 Now the wires for **the sword and the arrow**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-189. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Place** pin of **Length of a place (how far the arrows point)**.
-190. Drag from the **Length** pin of **Length of a place (how far the arrows point)** to the **A** pin of **Is more than (pointing anywhere)**.
-191. Drag from the **More?** pin of **Is more than (pointing anywhere)** to the **Is it so?** pin of **If (pointing?)**.
-192. Drag from the white pin of **Turn a sprite (the bean's picture)** to the white pin of **If (pointing?)**.
-193. Drag from the white pin of **If (pointing?)** to the white pin of **Remember (face the way it walks)**.
-194. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Value** pin of **Remember (face the way it walks)**.
-195. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **A** pin of **Times (0.6 ahead)**.
-196. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **A** pin of **Add (the sword's place on the grid)**.
-197. Drag from the **Result** pin of **Times (0.6 ahead)** to the **B** pin of **Add (the sword's place on the grid)**.
-198. Drag from the **Sum** pin of **Add (the sword's place on the grid)** to the **Ground place** pin of **Isometric screen place (where the sword is drawn)**.
-199. Drag from the **Value** pin of **Remembered (the sword's picture)** to the **Sprite** pin of **Move a sprite (the sword's picture)**.
-200. Drag from the **Screen place** pin of **Isometric screen place (where the sword is drawn)** to the **Where** pin of **Move a sprite (the sword's picture)**.
-201. Drag from the white pin of **Remember (face the way it walks)** to the white pin of **Move a sprite (the sword's picture)**.
-202. Drag from the white pin of **If (pointing?)** to the white pin of **Move a sprite (the sword's picture)**.
-203. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **Ground direction** pin of **Isometric angle of a direction (the way the sword points)**.
-204. Drag from the **Degrees** pin of **Isometric angle of a direction (the way the sword points)** to the **A** pin of **Take away (the picture points up)**.
-205. Drag from the white pin of **Move a sprite (the sword's picture)** to the white pin of **Turn a sprite (the sword's picture)**.
-206. Drag from the **Value** pin of **Remembered (the sword's picture)** to the **Sprite** pin of **Turn a sprite (the sword's picture)**.
-207. Drag from the **Left** pin of **Take away (the picture points up)** to the **Degrees** pin of **Turn a sprite (the sword's picture)**.
-208. Drag from the **Value** pin of **Remembered (the arrow's life)** to the **A** pin of **Is less than (no arrow in the air)**.
-209. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (J and no arrow)**.
-210. Drag from the **Less?** pin of **Is less than (no arrow in the air)** to the **B** pin of **Both (J and no arrow)**.
-211. Drag from the **Both?** pin of **Both (J and no arrow)** to the **Is it so?** pin of **If (shoot?)**.
-212. Drag from the white pin of **Turn a sprite (the sword's picture)** to the white pin of **If (shoot?)**.
-213. Drag from the white pin of **If (shoot?)** to the white pin of **Remember (the arrow starts at the bean)**.
-214. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **Value** pin of **Remember (the arrow starts at the bean)**.
-215. Drag from the white pin of **Remember (the arrow starts at the bean)** to the white pin of **Remember (the arrow goes the way the bean faces)**.
-216. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **Value** pin of **Remember (the arrow goes the way the bean faces)**.
-217. Drag from the white pin of **Remember (the arrow goes the way the bean faces)** to the white pin of **Remember (the arrow lives for a second)**.
-218. Drag from the white pin of **Remember (the arrow lives for a second)** to the white pin of **Show a sprite (the arrow's picture)**.
-219. Drag from the **Screen place** pin of **Isometric screen place (where the bean is drawn)** to the **Where** pin of **Show a sprite (the arrow's picture)**.
-220. Drag from the white pin of **Show a sprite (the arrow's picture)** to the white pin of **Remember (the arrow's picture)**.
-221. Drag from the **Sprite** pin of **Show a sprite (the arrow's picture)** to the **Value** pin of **Remember (the arrow's picture)**.
-222. Drag from the **Value** pin of **Remembered (the arrow's life (flying))** to the **A** pin of **Is more than (an arrow in the air)**.
-223. Drag from the **More?** pin of **Is more than (an arrow in the air)** to the **Is it so?** pin of **If (flying?)**.
-224. Drag from the white pin of **Remember (the arrow's picture)** to the white pin of **If (flying?)**.
-225. Drag from the white pin of **If (shoot?)** to the white pin of **If (flying?)**.
-226. Drag from the **Seconds** pin of **Every frame** to the **A** pin of **Times (12 metres a second)**.
-227. Drag from the **Value** pin of **Remembered (the arrow's direction)** to the **A** pin of **Times (the arrow's step)**.
-228. Drag from the **Result** pin of **Times (12 metres a second)** to the **B** pin of **Times (the arrow's step)**.
-229. Drag from the **Value** pin of **Remembered (the arrow's place)** to the **A** pin of **Add (the arrow's next place)**.
-230. Drag from the **Result** pin of **Times (the arrow's step)** to the **B** pin of **Add (the arrow's next place)**.
-231. Drag from the white pin of **If (flying?)** to the white pin of **Remember (the arrow's next place)**.
-232. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Value** pin of **Remember (the arrow's next place)**.
-233. Drag from the **Value** pin of **Remembered (the arrow's life (flying))** to the **A** pin of **Take away (the arrow's life, less this frame)**.
-234. Drag from the **Seconds** pin of **Every frame** to the **B** pin of **Take away (the arrow's life, less this frame)**.
-235. Drag from the white pin of **Remember (the arrow's next place)** to the white pin of **Remember (age the arrow)**.
-236. Drag from the **Left** pin of **Take away (the arrow's life, less this frame)** to the **Value** pin of **Remember (age the arrow)**.
-237. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Place** pin of **Across of a place (the arrow's column)**.
-238. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Place** pin of **Up of a place (the arrow's row)**.
-239. Drag from the **Across** pin of **Across of a place (the arrow's column)** to the **Column** pin of **Tile of a map (the tile the arrow is in)**.
-240. Drag from the **Up** pin of **Up of a place (the arrow's row)** to the **Row** pin of **Tile of a map (the tile the arrow is in)**.
-241. Drag from the **Tile** pin of **Tile of a map (the tile the arrow is in)** to the **A** pin of **Is the same (a wall?)**.
-242. Drag from the **Same?** pin of **Is the same (a wall?)** to the **Is it so?** pin of **If (hit a wall?)**.
-243. Drag from the white pin of **Remember (age the arrow)** to the white pin of **If (hit a wall?)**.
-244. Drag from the white pin of **If (hit a wall?)** to the white pin of **Remember (a wall ends the arrow)**.
-245. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Ground place** pin of **Isometric screen place (where the arrow is drawn)**.
-246. Drag from the white pin of **Remember (a wall ends the arrow)** to the white pin of **Move a sprite (the arrow's picture)**.
-247. Drag from the white pin of **If (hit a wall?)** to the white pin of **Move a sprite (the arrow's picture)**.
-248. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite** pin of **Move a sprite (the arrow's picture)**.
-249. Drag from the **Screen place** pin of **Isometric screen place (where the arrow is drawn)** to the **Where** pin of **Move a sprite (the arrow's picture)**.
-250. Drag from the **Value** pin of **Remembered (the arrow's direction)** to the **Ground direction** pin of **Isometric angle of a direction (the way the arrow points)**.
-251. Drag from the **Degrees** pin of **Isometric angle of a direction (the way the arrow points)** to the **A** pin of **Take away (the arrow's picture points up)**.
-252. Drag from the white pin of **Move a sprite (the arrow's picture)** to the white pin of **Turn a sprite (the arrow's picture)**.
-253. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite** pin of **Turn a sprite (the arrow's picture)**.
-254. Drag from the **Left** pin of **Take away (the arrow's picture points up)** to the **Degrees** pin of **Turn a sprite (the arrow's picture)**.
-255. Drag from the **Value** pin of **Remembered (the arrow's life after the step)** to the **A** pin of **Is less than (the arrow's time is up)**.
-256. Drag from the **Less?** pin of **Is less than (the arrow's time is up)** to the **Is it so?** pin of **If (time up?)**.
-257. Drag from the white pin of **Turn a sprite (the arrow's picture)** to the white pin of **If (time up?)**.
-258. Drag from the white pin of **If (time up?)** to the white pin of **Remove a 2D thing (the arrow's picture)**.
-259. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the arrow's picture)**.
+191. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Place** pin of **Length of a place (how far the arrows point)**.
+192. Drag from the **Length** pin of **Length of a place (how far the arrows point)** to the **A** pin of **Is more than (pointing anywhere)**.
+193. Drag from the **More?** pin of **Is more than (pointing anywhere)** to the **Is it so?** pin of **If (pointing?)**.
+194. Drag from the white pin of **Turn a sprite (the bean's picture)** to the white pin of **If (pointing?)**.
+195. Drag from the white pin of **If (pointing?)** to the white pin of **Remember (face the way it walks)**.
+196. Drag from the **Direction** pin of **Stick or arrows of an action** to the **Value** pin of **Remember (face the way it walks)**.
+197. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **A** pin of **Times (0.6 ahead)**.
+198. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **A** pin of **Add (the sword's place on the grid)**.
+199. Drag from the **Result** pin of **Times (0.6 ahead)** to the **B** pin of **Add (the sword's place on the grid)**.
+200. Drag from the **Sum** pin of **Add (the sword's place on the grid)** to the **Ground place** pin of **Isometric screen place (where the sword is drawn)**.
+201. Drag from the **Value** pin of **Remembered (the sword's picture)** to the **Sprite** pin of **Move a sprite (the sword's picture)**.
+202. Drag from the **Screen place** pin of **Isometric screen place (where the sword is drawn)** to the **Where** pin of **Move a sprite (the sword's picture)**.
+203. Drag from the white pin of **Remember (face the way it walks)** to the white pin of **Move a sprite (the sword's picture)**.
+204. Drag from the white pin of **If (pointing?)** to the white pin of **Move a sprite (the sword's picture)**.
+205. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **Ground direction** pin of **Isometric angle of a direction (the way the sword points)**.
+206. Drag from the **Degrees** pin of **Isometric angle of a direction (the way the sword points)** to the **A** pin of **Take away (the picture points up)**.
+207. Drag from the white pin of **Move a sprite (the sword's picture)** to the white pin of **Turn a sprite (the sword's picture)**.
+208. Drag from the **Value** pin of **Remembered (the sword's picture)** to the **Sprite** pin of **Turn a sprite (the sword's picture)**.
+209. Drag from the **Left** pin of **Take away (the picture points up)** to the **Degrees** pin of **Turn a sprite (the sword's picture)**.
+210. Drag from the **Value** pin of **Remembered (the arrow's life)** to the **A** pin of **Is less than (no arrow in the air)**.
+211. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (J and no arrow)**.
+212. Drag from the **Less?** pin of **Is less than (no arrow in the air)** to the **B** pin of **Both (J and no arrow)**.
+213. Drag from the **Both?** pin of **Both (J and no arrow)** to the **Is it so?** pin of **If (shoot?)**.
+214. Drag from the white pin of **Turn a sprite (the sword's picture)** to the white pin of **If (shoot?)**.
+215. Drag from the white pin of **If (shoot?)** to the white pin of **Remember (the arrow starts at the bean)**.
+216. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **Value** pin of **Remember (the arrow starts at the bean)**.
+217. Drag from the white pin of **Remember (the arrow starts at the bean)** to the white pin of **Remember (the arrow goes the way the bean faces)**.
+218. Drag from the **Value** pin of **Remembered (which way the bean faces)** to the **Value** pin of **Remember (the arrow goes the way the bean faces)**.
+219. Drag from the white pin of **Remember (the arrow goes the way the bean faces)** to the white pin of **Remember (the arrow lives for a second)**.
+220. Drag from the white pin of **Remember (the arrow lives for a second)** to the white pin of **Show a sprite (the arrow's picture)**.
+221. Drag from the **Screen place** pin of **Isometric screen place (where the bean is drawn)** to the **Where** pin of **Show a sprite (the arrow's picture)**.
+222. Drag from the white pin of **Show a sprite (the arrow's picture)** to the white pin of **Remember (the arrow's picture)**.
+223. Drag from the **Sprite** pin of **Show a sprite (the arrow's picture)** to the **Value** pin of **Remember (the arrow's picture)**.
+224. Drag from the **Value** pin of **Remembered (the arrow's life (flying))** to the **A** pin of **Is more than (an arrow in the air)**.
+225. Drag from the **More?** pin of **Is more than (an arrow in the air)** to the **Is it so?** pin of **If (flying?)**.
+226. Drag from the white pin of **Remember (the arrow's picture)** to the white pin of **If (flying?)**.
+227. Drag from the white pin of **If (shoot?)** to the white pin of **If (flying?)**.
+228. Drag from the **Seconds** pin of **Every frame** to the **A** pin of **Times (12 metres a second)**.
+229. Drag from the **Value** pin of **Remembered (the arrow's direction)** to the **A** pin of **Times (the arrow's step)**.
+230. Drag from the **Result** pin of **Times (12 metres a second)** to the **B** pin of **Times (the arrow's step)**.
+231. Drag from the **Value** pin of **Remembered (the arrow's place)** to the **A** pin of **Add (the arrow's next place)**.
+232. Drag from the **Result** pin of **Times (the arrow's step)** to the **B** pin of **Add (the arrow's next place)**.
+233. Drag from the white pin of **If (flying?)** to the white pin of **Remember (the arrow's next place)**.
+234. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Value** pin of **Remember (the arrow's next place)**.
+235. Drag from the **Value** pin of **Remembered (the arrow's life (flying))** to the **A** pin of **Take away (the arrow's life, less this frame)**.
+236. Drag from the **Seconds** pin of **Every frame** to the **B** pin of **Take away (the arrow's life, less this frame)**.
+237. Drag from the white pin of **Remember (the arrow's next place)** to the white pin of **Remember (age the arrow)**.
+238. Drag from the **Left** pin of **Take away (the arrow's life, less this frame)** to the **Value** pin of **Remember (age the arrow)**.
+239. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Place** pin of **Across of a place (the arrow's column)**.
+240. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Place** pin of **Up of a place (the arrow's row)**.
+241. Drag from the **Map** pin of **Map of a dungeon (the dungeon's map)** to the **Tile map** pin of **Tile of a map (the tile the arrow is in)**.
+242. Drag from the **Across** pin of **Across of a place (the arrow's column)** to the **Column** pin of **Tile of a map (the tile the arrow is in)**.
+243. Drag from the **Up** pin of **Up of a place (the arrow's row)** to the **Row** pin of **Tile of a map (the tile the arrow is in)**.
+244. Drag from the **Tile** pin of **Tile of a map (the tile the arrow is in)** to the **A** pin of **Is the same (a wall?)**.
+245. Drag from the **Wall tile** pin of **Wall tile of a dungeon (the dungeon's wall tile)** to the **B** pin of **Is the same (a wall?)**.
+246. Drag from the **Same?** pin of **Is the same (a wall?)** to the **Is it so?** pin of **If (hit a wall?)**.
+247. Drag from the white pin of **Remember (age the arrow)** to the white pin of **If (hit a wall?)**.
+248. Drag from the white pin of **If (hit a wall?)** to the white pin of **Remember (a wall ends the arrow)**.
+249. Drag from the **Sum** pin of **Add (the arrow's next place)** to the **Ground place** pin of **Isometric screen place (where the arrow is drawn)**.
+250. Drag from the white pin of **Remember (a wall ends the arrow)** to the white pin of **Move a sprite (the arrow's picture)**.
+251. Drag from the white pin of **If (hit a wall?)** to the white pin of **Move a sprite (the arrow's picture)**.
+252. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite** pin of **Move a sprite (the arrow's picture)**.
+253. Drag from the **Screen place** pin of **Isometric screen place (where the arrow is drawn)** to the **Where** pin of **Move a sprite (the arrow's picture)**.
+254. Drag from the **Value** pin of **Remembered (the arrow's direction)** to the **Ground direction** pin of **Isometric angle of a direction (the way the arrow points)**.
+255. Drag from the **Degrees** pin of **Isometric angle of a direction (the way the arrow points)** to the **A** pin of **Take away (the arrow's picture points up)**.
+256. Drag from the white pin of **Move a sprite (the arrow's picture)** to the white pin of **Turn a sprite (the arrow's picture)**.
+257. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite** pin of **Turn a sprite (the arrow's picture)**.
+258. Drag from the **Left** pin of **Take away (the arrow's picture points up)** to the **Degrees** pin of **Turn a sprite (the arrow's picture)**.
+259. Drag from the **Value** pin of **Remembered (the arrow's life after the step)** to the **A** pin of **Is less than (the arrow's time is up)**.
+260. Drag from the **Less?** pin of **Is less than (the arrow's time is up)** to the **Is it so?** pin of **If (time up?)**.
+261. Drag from the white pin of **Turn a sprite (the arrow's picture)** to the white pin of **If (time up?)**.
+262. Drag from the white pin of **If (time up?)** to the white pin of **Remove a 2D thing (the arrow's picture)**.
+263. Drag from the **Value** pin of **Remembered (the arrow's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the arrow's picture)**.
 
 ### Touching
 
 Still every frame, **Do it again** once per coin (how many coins there are is **How many in a list**): if the bean is closer than 0.8 metres to the coin's place on the grid and the coin is not taken yet, mark it taken, take its picture away and add one to the coins so far.
 
-260. **Add How many in a list (how many coins)** (section **Lists**).
-261. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
-262. **Add Do it again (once per coin)** (section **Then**).
-263. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
-264. **Add Item of a list (this coin's place)** (section **Lists**).
-265. **Add How far (bean to this coin)** (section **Values**).
-266. **Add Is less than (close to the coin)** (section **Values**). Type: **B** `0.8`.
-267. **Add Join words (this coin's name)** (section **Values**). Type: **A** `c`.
-268. **Add Remembered (is it taken?)** (section **Remember**). Type: **Else** `0`.
-269. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
-270. **Add Both (close and not taken)** (section **Values**).
-271. **Add If (pick it up?)** (section **Then**).
-272. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
-273. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
-274. **Add Item of a list (this coin's picture)** (section **Lists**).
-275. **Add Remove a 2D thing (the coin picture)** (section **2D**).
-276. **Add Add (one more)** (section **Values**). Type: **B** `1`.
-277. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`.
+264. **Add How many in a list (how many coins)** (section **Lists**).
+265. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
+266. **Add Do it again (once per coin)** (section **Then**).
+267. **Add Remembered (the coin places)** (section **Remember**). Type: **Name** `places`.
+268. **Add Item of a list (this coin's place)** (section **Lists**).
+269. **Add How far (bean to this coin)** (section **Values**).
+270. **Add Is less than (close to the coin)** (section **Values**). Type: **B** `0.8`.
+271. **Add Join words (this coin's name)** (section **Values**). Type: **A** `c`.
+272. **Add Remembered (is it taken?)** (section **Remember**). Type: **Else** `0`.
+273. **Add Is the same (not taken yet)** (section **Values**). Type: **B** `0`.
+274. **Add Both (close and not taken)** (section **Values**).
+275. **Add If (pick it up?)** (section **Then**).
+276. **Add Remember (mark it taken)** (section **Remember**). Type: **Value** `1`.
+277. **Add Remembered (the coin pictures)** (section **Remember**). Type: **Name** `coinPictures`.
+278. **Add Item of a list (this coin's picture)** (section **Lists**).
+279. **Add Remove a 2D thing (the coin picture)** (section **2D**).
+280. **Add Add (one more)** (section **Values**). Type: **B** `1`.
+281. **Add Remember (count it)** (section **Remember**). Type: **Name** `got`.
 
 Now the wires for **touching**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-278. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **How many in a list (how many coins)**.
-279. Drag from the **Count** pin of **How many in a list (how many coins)** to the **Times** pin of **Do it again (once per coin)**.
-280. Drag from the white pin of **Show text on screen (coins so far)** to the white pin of **Do it again (once per coin)**.
-281. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **Item of a list (this coin's place)**.
-282. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's place)**.
-283. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **From** pin of **How far (bean to this coin)**.
-284. Drag from the **Item** pin of **Item of a list (this coin's place)** to the **To** pin of **How far (bean to this coin)**.
-285. Drag from the **Metres** pin of **How far (bean to this coin)** to the **A** pin of **Is less than (close to the coin)**.
-286. Drag from the **Count** pin of **Do it again (once per coin)** to the **B** pin of **Join words (this coin's name)**.
-287. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remembered (is it taken?)**.
-288. Drag from the **Value** pin of **Remembered (is it taken?)** to the **A** pin of **Is the same (not taken yet)**.
-289. Drag from the **Less?** pin of **Is less than (close to the coin)** to the **A** pin of **Both (close and not taken)**.
-290. Drag from the **Same?** pin of **Is the same (not taken yet)** to the **B** pin of **Both (close and not taken)**.
-291. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
-292. Drag from the **Both?** pin of **Both (close and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
-293. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
-294. Drag from the white pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
-295. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Item of a list (this coin's picture)**.
-296. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's picture)**.
-297. Drag from the **Item** pin of **Item of a list (this coin's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the coin picture)**.
-298. Drag from the white pin of **Remember (mark it taken)** to the white pin of **Remove a 2D thing (the coin picture)**.
-299. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Add (one more)**.
-300. Drag from the white pin of **Remove a 2D thing (the coin picture)** to the white pin of **Remember (count it)**.
-301. Drag from the **Sum** pin of **Add (one more)** to the **Value** pin of **Remember (count it)**.
+282. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **How many in a list (how many coins)**.
+283. Drag from the **Count** pin of **How many in a list (how many coins)** to the **Times** pin of **Do it again (once per coin)**.
+284. Drag from the white pin of **Show text on screen (coins so far)** to the white pin of **Do it again (once per coin)**.
+285. Drag from the **Value** pin of **Remembered (the coin places)** to the **List** pin of **Item of a list (this coin's place)**.
+286. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's place)**.
+287. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **From** pin of **How far (bean to this coin)**.
+288. Drag from the **Item** pin of **Item of a list (this coin's place)** to the **To** pin of **How far (bean to this coin)**.
+289. Drag from the **Metres** pin of **How far (bean to this coin)** to the **A** pin of **Is less than (close to the coin)**.
+290. Drag from the **Count** pin of **Do it again (once per coin)** to the **B** pin of **Join words (this coin's name)**.
+291. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remembered (is it taken?)**.
+292. Drag from the **Value** pin of **Remembered (is it taken?)** to the **A** pin of **Is the same (not taken yet)**.
+293. Drag from the **Less?** pin of **Is less than (close to the coin)** to the **A** pin of **Both (close and not taken)**.
+294. Drag from the **Same?** pin of **Is the same (not taken yet)** to the **B** pin of **Both (close and not taken)**.
+295. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (pick it up?)**.
+296. Drag from the **Both?** pin of **Both (close and not taken)** to the **Is it so?** pin of **If (pick it up?)**.
+297. Drag from the **Words** pin of **Join words (this coin's name)** to the **Name** pin of **Remember (mark it taken)**.
+298. Drag from the white pin of **If (pick it up?)** to the white pin of **Remember (mark it taken)**.
+299. Drag from the **Value** pin of **Remembered (the coin pictures)** to the **List** pin of **Item of a list (this coin's picture)**.
+300. Drag from the **Count** pin of **Do it again (once per coin)** to the **Number** pin of **Item of a list (this coin's picture)**.
+301. Drag from the **Item** pin of **Item of a list (this coin's picture)** to the **Sprite or body** pin of **Remove a 2D thing (the coin picture)**.
+302. Drag from the white pin of **Remember (mark it taken)** to the white pin of **Remove a 2D thing (the coin picture)**.
+303. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Add (one more)**.
+304. Drag from the white pin of **Remove a 2D thing (the coin picture)** to the white pin of **Remember (count it)**.
+305. Drag from the **Sum** pin of **Add (one more)** to the **Value** pin of **Remember (count it)**.
 
 ### The door
 
 Last: if **E** was just pressed and the bean is within 2 metres of the door on the grid, check the coins: more than 4.5 shows `Level won!`, fewer shows `The door is locked: collect all 5 coins first!`.
 
-302. **Add Key was just pressed** (section **Keys**). Type: **Key** `E`.
-303. **Add Where the dungeon ends (the door on the grid)** (section **2D**).
-304. **Add How far (bean to the door)** (section **Values**).
-305. **Add Is less than (at the door)** (section **Values**). Type: **B** `2`.
-306. **Add Is more than (all five coins)** (section **Values**). Type: **B** `4.5`.
-307. **Add Both (E at the door)** (section **Values**).
-308. **Add If (knock on the door?)** (section **Then**).
-309. **Add If (all five coins?)** (section **Then**).
-310. **Add Show text on screen (won)** (section **Screen**). Type: **Name** `status`; **Text** `Level won!`; **Top (pixels)** `60`.
-311. **Add Show text on screen (locked)** (section **Screen**). Type: **Name** `status`; **Text** `The door is locked: collect all 5 coins first!`; **Top (pixels)** `60`.
+306. **Add Key was just pressed** (section **Keys**). Type: **Key** `E`.
+307. **Add Where the dungeon ends (the door on the grid)** (section **2D**).
+308. **Add How far (bean to the door)** (section **Values**).
+309. **Add Is less than (at the door)** (section **Values**). Type: **B** `2`.
+310. **Add Is more than (all five coins)** (section **Values**). Type: **B** `4.5`.
+311. **Add Both (E at the door)** (section **Values**).
+312. **Add If (knock on the door?)** (section **Then**).
+313. **Add If (all five coins?)** (section **Then**).
+314. **Add Show text on screen (won)** (section **Screen**). Type: **Name** `status`; **Text** `Level won!`; **Top (pixels)** `60`.
+315. **Add Show text on screen (locked)** (section **Screen**). Type: **Name** `status`; **Text** `The door is locked: collect all 5 coins first!`; **Top (pixels)** `60`.
 
 Now the wires for **the door**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-312. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **From** pin of **How far (bean to the door)**.
-313. Drag from the **Where** pin of **Where the dungeon ends (the door on the grid)** to the **To** pin of **How far (bean to the door)**.
-314. Drag from the **Metres** pin of **How far (bean to the door)** to the **A** pin of **Is less than (at the door)**.
-315. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Is more than (all five coins)**.
-316. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (E at the door)**.
-317. Drag from the **Less?** pin of **Is less than (at the door)** to the **B** pin of **Both (E at the door)**.
-318. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (knock on the door?)**.
-319. Drag from the **Both?** pin of **Both (E at the door)** to the **Is it so?** pin of **If (knock on the door?)**.
-320. Drag from the white pin of **If (knock on the door?)** to the white pin of **If (all five coins?)**.
-321. Drag from the **More?** pin of **Is more than (all five coins)** to the **Is it so?** pin of **If (all five coins?)**.
-322. Drag from the white pin of **If (all five coins?)** to the white pin of **Show text on screen (won)**.
-323. Drag from the white pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
+316. Drag from the **Where** pin of **Where is the body (the bean's place on the grid)** to the **From** pin of **How far (bean to the door)**.
+317. Drag from the **Where** pin of **Where the dungeon ends (the door on the grid)** to the **To** pin of **How far (bean to the door)**.
+318. Drag from the **Metres** pin of **How far (bean to the door)** to the **A** pin of **Is less than (at the door)**.
+319. Drag from the **Value** pin of **Remembered (coins so far)** to the **A** pin of **Is more than (all five coins)**.
+320. Drag from the **Pressed** pin of **Key was just pressed** to the **A** pin of **Both (E at the door)**.
+321. Drag from the **Less?** pin of **Is less than (at the door)** to the **B** pin of **Both (E at the door)**.
+322. Drag from the white pin of **Do it again (once per coin)** to the white pin of **If (knock on the door?)**.
+323. Drag from the **Both?** pin of **Both (E at the door)** to the **Is it so?** pin of **If (knock on the door?)**.
+324. Drag from the white pin of **If (knock on the door?)** to the white pin of **If (all five coins?)**.
+325. Drag from the **More?** pin of **Is more than (all five coins)** to the **Is it so?** pin of **If (all five coins?)**.
+326. Drag from the white pin of **If (all five coins?)** to the white pin of **Show text on screen (won)**.
+327. Drag from the white pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
 
-324. Press **Ctrl+S**. Name the graph `iso`: it is saved as `graphs/iso.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
-325. Press **Play** (**F5**). The diamond dungeon appears on a slate-blue background, the green bean in the first room, red beans in the other rooms, `Coins: 0` at the top left and Kenney's credit at the bottom left. **A D W S** (or the arrows) walk the bean along the grid, so it moves diagonally on the screen, and the walls stop it; each coin vanishes when touched and the line counts up; **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
+328. Press **Ctrl+S**. Name the graph `iso`: it is saved as `graphs/iso.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)). **[theory]**: the editor's save window is the first thing a click-through must confirm.
+329. Press **Play** (**F5**). The diamond dungeon appears on a slate-blue background, the green bean in the first room, red beans in the other rooms, `Coins: 0` at the top left and Kenney's credit at the bottom left. **A D W S** (or the arrows) walk the bean along the grid, so it moves diagonally on the screen, and the walls stop it; each coin vanishes when touched and the line counts up; **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project
 
@@ -490,6 +494,8 @@ The words in the third column are the node's own tooltip in the editor.
 | **Key was just pressed** (value) | Keys | Yes on the one frame a key goes down | in: **Key**; out: **Pressed** |
 | **Is less than** (value) | Values | Yes if A is smaller than B | in: **A**, **B**; out: **Less?** |
 | **Both** (value) | Values | Yes if A and B are both yes | in: **A**, **B**; out: **Both?** |
+| **Map of a dungeon** (value) | 2D | The tile map of a dungeon made in the 2D panel: give it to Tile of a map | in: **Dungeon**; out: **Map** |
+| **Wall tile of a dungeon** (value) | 2D | The tile number the dungeon uses for its walls (what Tile of a map says where there is a wall) | in: **Dungeon**; out: **Wall tile** |
 | **Tile of a map** (value) | 2D | Which tile is at this column and row of a map (0 is empty); the first column and row are 0 | in: **Tile map**, **Column**, **Row**; out: **Tile** |
 | **Is the same** (value) | Values | Yes if A and B are the same | in: **A**, **B**; out: **Same?** |
 | **Remove a 2D thing** (step) | 2D | Takes a sprite or a body away | in: **flow in**, **Sprite or body**; out: **flow out** |
@@ -555,7 +561,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       if (recall(me, "life", 0) > 0) then -- If
         remember(me, "arrowPlace", (recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))) -- Remember
         remember(me, "life", (recall(me, "life", 0) - e38.dt)) -- Remember
-        if (node.twodTile(1, node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == 7) then -- If
+        if (node.twodTile(node.dungeonMap("dungeon"), node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == node.dungeonWallTile("dungeon")) then -- If
           remember(me, "life", 0) -- Remember
           node.twodSpriteAt(recall(me, "arrowSprite", 0), node.isoScreen((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))), 18)) -- Move a sprite
           node.twodSpriteTurn(recall(me, "arrowSprite", 0), (node.isoAngle(recall(me, "arrowDir", 0)) - 90)) -- Turn a sprite
@@ -563,10 +569,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -582,10 +588,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -606,10 +612,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -625,10 +631,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -646,10 +652,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
         node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-        for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-          if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-            remember(me, ("c" .. tostring(i108)), 1) -- Remember
-            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+        for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+          if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+            remember(me, ("c" .. tostring(i110)), 1) -- Remember
+            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
             remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
           else
           end
@@ -667,7 +673,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       if (recall(me, "life", 0) > 0) then -- If
         remember(me, "arrowPlace", (recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))) -- Remember
         remember(me, "life", (recall(me, "life", 0) - e38.dt)) -- Remember
-        if (node.twodTile(1, node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == 7) then -- If
+        if (node.twodTile(node.dungeonMap("dungeon"), node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == node.dungeonWallTile("dungeon")) then -- If
           remember(me, "life", 0) -- Remember
           node.twodSpriteAt(recall(me, "arrowSprite", 0), node.isoScreen((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))), 18)) -- Move a sprite
           node.twodSpriteTurn(recall(me, "arrowSprite", 0), (node.isoAngle(recall(me, "arrowDir", 0)) - 90)) -- Turn a sprite
@@ -675,10 +681,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -694,10 +700,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -718,10 +724,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -737,10 +743,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -758,10 +764,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
         node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-        for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-          if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-            remember(me, ("c" .. tostring(i108)), 1) -- Remember
-            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+        for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+          if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+            remember(me, ("c" .. tostring(i110)), 1) -- Remember
+            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
             remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
           else
           end
@@ -788,7 +794,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       if (recall(me, "life", 0) > 0) then -- If
         remember(me, "arrowPlace", (recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))) -- Remember
         remember(me, "life", (recall(me, "life", 0) - e38.dt)) -- Remember
-        if (node.twodTile(1, node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == 7) then -- If
+        if (node.twodTile(node.dungeonMap("dungeon"), node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == node.dungeonWallTile("dungeon")) then -- If
           remember(me, "life", 0) -- Remember
           node.twodSpriteAt(recall(me, "arrowSprite", 0), node.isoScreen((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))), 18)) -- Move a sprite
           node.twodSpriteTurn(recall(me, "arrowSprite", 0), (node.isoAngle(recall(me, "arrowDir", 0)) - 90)) -- Turn a sprite
@@ -796,10 +802,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -815,10 +821,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -839,10 +845,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -858,10 +864,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -879,10 +885,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
         node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-        for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-          if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-            remember(me, ("c" .. tostring(i108)), 1) -- Remember
-            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+        for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+          if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+            remember(me, ("c" .. tostring(i110)), 1) -- Remember
+            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
             remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
           else
           end
@@ -900,7 +906,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       if (recall(me, "life", 0) > 0) then -- If
         remember(me, "arrowPlace", (recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))) -- Remember
         remember(me, "life", (recall(me, "life", 0) - e38.dt)) -- Remember
-        if (node.twodTile(1, node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == 7) then -- If
+        if (node.twodTile(node.dungeonMap("dungeon"), node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == node.dungeonWallTile("dungeon")) then -- If
           remember(me, "life", 0) -- Remember
           node.twodSpriteAt(recall(me, "arrowSprite", 0), node.isoScreen((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))), 18)) -- Move a sprite
           node.twodSpriteTurn(recall(me, "arrowSprite", 0), (node.isoAngle(recall(me, "arrowDir", 0)) - 90)) -- Turn a sprite
@@ -908,10 +914,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -927,10 +933,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -951,10 +957,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -970,10 +976,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -991,10 +997,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
         node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-        for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-          if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-            remember(me, ("c" .. tostring(i108)), 1) -- Remember
-            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+        for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+          if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+            remember(me, ("c" .. tostring(i110)), 1) -- Remember
+            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
             remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
           else
           end
@@ -1068,5 +1074,4 @@ What Lesson 3 (typed) does that this one can not (all for the node builders; see
 | Lesson 3 has | Here | Why |
 |---|---|---|
 | Red beans that chase, a bow in hand, a spear, arrows that hit red beans | a sword for show and one arrow at a time; the red beans only stand | the pieces exist (**For each**, **How far**, **Move a body**, lists of arrows) but it would double this lesson |
-| The wall tile and the map number come from the dungeon | typed: map `1`, wall `7` | the nodes **Map of a dungeon** and **Wall tile of a dungeon** fail in nodes-18 (G46); with them the graph needs no typed numbers |
 | Red beans hit you | not made | no health, as in Lesson 3 |

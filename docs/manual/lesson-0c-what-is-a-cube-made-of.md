@@ -1,8 +1,9 @@
 # Lesson 0c: what is a cube made of?
 
-**[theory]** Nobody has followed these steps in the editor yet. This lesson was written on 2026-11-25 from what the engine's code and files say *today* (the places are named so you can check them), and
-it says plainly where the editor can not yet show you what you need. Those places are gaps G40 to G45 in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
-It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a cube with the mouse. Time: about 20 minutes. Only the first part needs a line of code.
+**[theory]** Every step is **[theory]**: nobody has followed these steps in the editor yet. This lesson was written on 2026-11-25 from what the engine's code and files say *today* (the places are named so you can check them, and each button or row
+has its file and line in a hidden comment), and it says plainly where the editor can not yet show you what you need. Those places are gaps G40 to G45 in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
+Where a step will change once a gap is fixed, a box says "Coming soon" and what to do for now.
+It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a box and a ball with the **Make a box** and **Make a ball** nodes. Time: about 20 minutes. Only the first part needs a line of code.
 
 ## What the words mean
 
@@ -24,7 +25,7 @@ In a game's `scripts/main.lua` (Lesson 1 says how to open it), this line makes a
 local crate = physics.box { pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.6, 0.4, 0.2) }
 ```
 
-Read it in plain words: *make a box-shaped body whose middle starts 3 metres up, 1 metre wide, tall and deep, painted brown.* Everything you did with **+ Add > Cube** in Lesson 0b is in that line. The fields `physics.box` accepts
+Read it in plain words: *make a box-shaped body whose middle starts 3 metres up, 1 metre wide, tall and deep, painted brown.* What **Make a box** did in Lesson 0b is in that line (the node writes this very line for you: open its graph's **Show Lua** to see it). <!-- source: engine/src/modules/EditorGraphUi.cpp:915 Show Lua; GameNodes.cpp:464 --> The fields `physics.box` accepts
 (`docs/api/lua/physics.yaml`) are the cube's whole description:
 
 | Field | Plain meaning | Default |
@@ -41,15 +42,18 @@ Read it in plain words: *make a box-shaped body whose middle starts 3 metres up,
 | `color`, `visible`, `glass`, `cloudy` | how it looks (`visible = false` collides but is not drawn) | grey, shown |
 | `group` | multiplayer: only players who see this group get it. **This is not a collision layer.** | 0 |
 
-The editor has a shape's **collision shape** and **rigid body** as two pieces; in the engine they are one thing, the body, with its shape (here a box).
+In the engine a body and its shape are one thing: the body *has* a shape (here a box). There is no separate "collision shape" or "rigid body" button to click.
 
 ## 2. Look at it in the editor
 
-Press **Play** (or run the game in the editor) and look at the **Scene** list: the cube is there as `Body 12 (dynamic)`: its number and how it moves. Click it. The **Inspector** shows, read-only:
-**Moves** (static, kinematic or dynamic), **Centre**, **Half size**, **Velocity**, **Spin** and **Mass**. The Inspector says "Editing its shape and mass comes with the physics tools".
+The game runs inside the editor, so the **Scene** list shows the cube as `Body 12 (dynamic)`: its number and how it moves. <!-- source: engine/src/modules/EditorModule.cpp:911 --> Click it. The **Inspector** shows a **Physics body** group, read-only:
+**Moves** (static, kinematic or dynamic), **Centre**, **Half size**, **Velocity**, **Spin** and **Mass**. <!-- source: EditorInspector.cpp:714-729 --> Hover any of them: the Inspector says "Editing its shape and mass comes with the physics tools". <!-- source: EditorInspector.cpp:713 -->
 
-What you can **not** see there yet: its shape kind (a box?), its density, friction, bounce, material, collision layer, and *which line of which script made it*. Models in the Scene list do show a **Made by** row (the script and line); bodies do not.
-These are gaps G40 (a way to **View source** from a selected object) and G41 (the full description, editable, in the Inspector).
+What you can **not** see there yet: its shape kind (a box?), its density, friction, bounce, material, collision layer, and *which line of which script made it*. Models in the Scene list do show a **Made by** row (the script and line). <!-- source: EditorInspector.cpp:668 --> Bodies do not.
+
+> Coming soon (G40): a **Made by** row on bodies, and a **View source** button on any selected object that opens the script at that line in the Code view. For now: open the **Code** view and look for `physics.box` in `scripts/main.lua` yourself; with a graph, the order of the **Make a box** nodes is the order of the body numbers.
+
+> Coming soon (G41): the shape kind, density or weight, grip, bounce, material and layer as rows you can change. For now: change the number in the line of code (section 1's table) and press **Play** again; with a graph, change the node's own boxes (**Size**, **Where**, **Stays put**).
 
 ## 3. Where the cube is made in the engine
 
@@ -70,6 +74,8 @@ The physics library decides which pairs of bodies can touch with **object layers
 two internal flags for rubble and cloth.) A game that needs "enemies do not collide with each other" or "this wall lets bullets through" can not say so yet. This is gap G43: layers and masks in the body's description, in Lua, in scene and
 level data, a picker in the Inspector and a layer matrix in the project settings.
 
+> Coming soon (G43): a **layer** picker in the Inspector, a **collides with** list, and a layer matrix in the project settings. For now: nothing. You can not choose a layer anywhere; the only choice is **Stays put** (`static`).
+
 ## 5. A cube in a file
 
 A cube made by `physics.box` lives in code. The engine's files that describe objects are:
@@ -80,17 +86,32 @@ A cube made by `physics.box` lives in code. The engine's files that describe obj
 
 So there is no file you can open and edit that says "this is a dynamic box, 1 kilogram, bouncy, on this layer". That is gap G44: a file for a shape (or those fields on a scene object), and a way to save a made shape as one.
 
+> Coming soon (G44): a shape file you can open and edit (a dynamic box, 1 kilogram, bouncy, on this layer) and a **save as** in the Scene list. For now: the Level panel's `.level.json` (section 6) is the closest file; for physics, the line of code is the description.
+
 ## 6. Make it a different shape
 
-- **A ball:** change `physics.box { ... size = Vec(1, 1, 1) ... }` to `physics.sphere { pos = Vec(0, 3, 0), radius = 0.5, ... }`. Play: it rolls where the cube slid. (Same fields, with `radius` instead of `size`.)
-- **A wedge or a ramp:** the engine *can* make one (`BodyDesc::Shape::ConvexHull` takes a list of corner points: a wedge is a hull of six points), but **Lua does not offer it**: `physics` has only `box` and `sphere`, and `physics.box` can only be turned about *up* (`yaw`), never tilted. So a ramp can not be made from code
-  today. In the **Level panel** a brush can be a `wedge`, but a wedge there collides as **the box that holds it** (`docs/LEVEL.md` "Not yet"): a ball would hit a block, not roll down a slope. These are gaps G42 (a hull or wedge body, a capsule, and full rotation for a box in Lua) and G45 (wedges in levels collide exactly).
-- **Try it yourself, today:** the tilted floor of Lesson 0b *is* a ramp: tilt the plane with the **rotate tool**. That is the only ramp the mouse can make now.
+- **A ball:** change `physics.box { ... size = Vec(1, 1, 1) ... }` to `physics.sphere { pos = Vec(0, 3, 0), radius = 0.5, ... }`. Play: it rolls where the cube slid. (With nodes: **Make a ball** instead of **Make a box**.) <!-- source: GameNodes.cpp:468 -->
+- **A triangle (a wedge), the closest working way today:** the **Level** panel draws one. It is not a physics body yet. Steps:
+  1. Open the **Level** panel: it is a tab at the bottom of the **Scene** view. <!-- source: engine/src/modules/EditorViews.cpp:65 -->
+  2. Click **New** to start an empty level and type a **Name** (for example `ramp`). <!-- source: EditorLevelUi.cpp:566-572 -->
+  3. In the toolbar's drop-down (it says **Box**) choose **Wedge**. <!-- source: EditorLevelUi.cpp:101,535 -->
+  4. Click in the **Front** view (one of the four views **Top**, **Front**, **Side**, **3D**). A wedge is placed: in the **Front** and **Side** views it looks like a **triangle**. <!-- source: EditorLevelUi.cpp:641 -->
+  5. Click the wedge to pick it. The panel on the side shows its **Name**, **Shape** (box, wedge, cylinder, stairs), **Position**, **Size** and **Turn**. Change **Size** to make a long low slope. <!-- source: EditorLevelUi.cpp:1076-1093 -->
+  6. Click **Save** (or press **Ctrl+S**). It is written to `levels/ramp.level.json`. <!-- source: EditorLevelUi.cpp:608 -->
+  7. Check the **3D** view: with **Solid** on, the slope is drawn as a slope. <!-- source: EditorLevelUi.cpp:613 -->
+
+  Say it plainly: **this only draws and saves a triangle.** A script builds the level for the game with `blockout.boxes`, and a wedge there becomes **the box that holds it** (`docs/LEVEL.md` "Not yet"): a ball would hit a block, not roll down a slope. The real edit comes with G42 and G45.
+
+> Coming soon (G42): a hull or wedge body and a capsule in Lua (`physics.hull`, `physics.wedge`), and a full turn (pitch and roll) for a box. For now: the Level panel's wedge above for the picture, and `physics.box` with a `yaw` for a turned wall.
+
+> Coming soon (G45): wedges, cylinders and stairs in the Level panel collide exactly. For now: they collide as the box that holds them; for an exact ramp load the baked mesh (`blockout.bake` writes `levels/<name>.obj`).
+
+> Coming soon (G44): save a made shape as a file. For now: the `.level.json` file above is the only shape file the editor writes.
 
 ## What you learned
 
 A cube is not a file: it is a **body** (a shape, a way of moving, a weight, a grip) that one line of code, or a menu item, asks the physics world to make. The editor can show a body's size, speed and mass but not how it was made;
-the engine has collision layers but does not let you choose them; and the only shapes Lua can make are the box and the ball. The gaps below are what would change that.
+the engine has collision layers but does not let you choose them; and the only shapes Lua can make are the box and the ball; the closest to a triangle you can make today is a Level-panel wedge, which draws and saves but does not roll. The gaps below are what would change that.
 
 ## The gaps this lesson found (for the editor and engine threads)
 

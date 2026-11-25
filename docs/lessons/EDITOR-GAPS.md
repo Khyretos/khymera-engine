@@ -282,7 +282,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **G44, a file for a shape:** scene objects name pack models (`collision` mesh, box or none; no mass, motion, friction or layer), prefabs have only parts (light, effect, sound, model, socket, origin, prefab), level brushes have shape/pos/size/yaw/material. **Needed:** a shape file (or those fields on a scene object) and a "save as" from the Scene list.
 - **G45, wedges collide as boxes:** Level panel wedges, cylinders and stairs collide as the box that holds them (`docs/LEVEL.md` "Not yet"), so a ramp built there can not be rolled down. **Needed:** exact collision (a convex hull) for wedges at least.
 
-## G46: the dungeon map nodes fail at run time [found 2026-11-25, nodes-14 to nodes-18]
+## G46: the dungeon map nodes fail at run time [found 2026-11-25, nodes-14 to nodes-18; SOLVED in nodes-19, commit dd3f8920f: lesson 4 uses the real nodes]
 
 - **Repro:** a Blank project with an isometric dungeon made, and a graph using **Map of a dungeon**, **Wall tile of a dungeon** or **Floor tile of a dungeon** (series 2 lesson 4's arrow did): `tools/check_game` prints `kke_nodes:178: attempt to call a nil value (global 'dungeon')` every frame.
 - **Cause:** `node.dungeonMap`, `node.dungeonWallTile` and `node.dungeonFloorTile` in `engine/src/GameNodes.cpp` are defined (about line 204) before `local function dungeon(name)` (about line 250), so `dungeon` is a nil global inside them.

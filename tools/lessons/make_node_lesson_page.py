@@ -459,7 +459,6 @@ N4 = dict(
         "| Lesson 3 has | Here | Why |",
         "|---|---|---|",
         "| Red beans that chase, a bow in hand, a spear, arrows that hit red beans | a sword for show and one arrow at a time; the red beans only stand | the pieces exist (**For each**, **How far**, **Move a body**, lists of arrows) but it would double this lesson |",
-        "| The wall tile and the map number come from the dungeon | typed: map `1`, wall `7` | the nodes **Map of a dungeon** and **Wall tile of a dungeon** fail in nodes-18 (G46); with them the graph needs no typed numbers |",
         "| Red beans hit you | not made | no health, as in Lesson 3 |",
     ],
 )

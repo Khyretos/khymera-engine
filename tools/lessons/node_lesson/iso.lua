@@ -48,7 +48,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       if (recall(me, "life", 0) > 0) then -- If
         remember(me, "arrowPlace", (recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))) -- Remember
         remember(me, "life", (recall(me, "life", 0) - e38.dt)) -- Remember
-        if (node.twodTile(1, node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == 7) then -- If
+        if (node.twodTile(node.dungeonMap("dungeon"), node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == node.dungeonWallTile("dungeon")) then -- If
           remember(me, "life", 0) -- Remember
           node.twodSpriteAt(recall(me, "arrowSprite", 0), node.isoScreen((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))), 18)) -- Move a sprite
           node.twodSpriteTurn(recall(me, "arrowSprite", 0), (node.isoAngle(recall(me, "arrowDir", 0)) - 90)) -- Turn a sprite
@@ -56,10 +56,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -75,10 +75,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -99,10 +99,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -118,10 +118,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -139,10 +139,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
         node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-        for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-          if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-            remember(me, ("c" .. tostring(i108)), 1) -- Remember
-            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+        for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+          if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+            remember(me, ("c" .. tostring(i110)), 1) -- Remember
+            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
             remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
           else
           end
@@ -160,7 +160,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       if (recall(me, "life", 0) > 0) then -- If
         remember(me, "arrowPlace", (recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))) -- Remember
         remember(me, "life", (recall(me, "life", 0) - e38.dt)) -- Remember
-        if (node.twodTile(1, node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == 7) then -- If
+        if (node.twodTile(node.dungeonMap("dungeon"), node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == node.dungeonWallTile("dungeon")) then -- If
           remember(me, "life", 0) -- Remember
           node.twodSpriteAt(recall(me, "arrowSprite", 0), node.isoScreen((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))), 18)) -- Move a sprite
           node.twodSpriteTurn(recall(me, "arrowSprite", 0), (node.isoAngle(recall(me, "arrowDir", 0)) - 90)) -- Turn a sprite
@@ -168,10 +168,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -187,10 +187,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -211,10 +211,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -230,10 +230,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -251,10 +251,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
         node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-        for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-          if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-            remember(me, ("c" .. tostring(i108)), 1) -- Remember
-            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+        for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+          if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+            remember(me, ("c" .. tostring(i110)), 1) -- Remember
+            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
             remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
           else
           end
@@ -281,7 +281,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       if (recall(me, "life", 0) > 0) then -- If
         remember(me, "arrowPlace", (recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))) -- Remember
         remember(me, "life", (recall(me, "life", 0) - e38.dt)) -- Remember
-        if (node.twodTile(1, node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == 7) then -- If
+        if (node.twodTile(node.dungeonMap("dungeon"), node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == node.dungeonWallTile("dungeon")) then -- If
           remember(me, "life", 0) -- Remember
           node.twodSpriteAt(recall(me, "arrowSprite", 0), node.isoScreen((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))), 18)) -- Move a sprite
           node.twodSpriteTurn(recall(me, "arrowSprite", 0), (node.isoAngle(recall(me, "arrowDir", 0)) - 90)) -- Turn a sprite
@@ -289,10 +289,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -308,10 +308,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -332,10 +332,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -351,10 +351,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -372,10 +372,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
         node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-        for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-          if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-            remember(me, ("c" .. tostring(i108)), 1) -- Remember
-            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+        for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+          if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+            remember(me, ("c" .. tostring(i110)), 1) -- Remember
+            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
             remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
           else
           end
@@ -393,7 +393,7 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       if (recall(me, "life", 0) > 0) then -- If
         remember(me, "arrowPlace", (recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))) -- Remember
         remember(me, "life", (recall(me, "life", 0) - e38.dt)) -- Remember
-        if (node.twodTile(1, node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == 7) then -- If
+        if (node.twodTile(node.dungeonMap("dungeon"), node.partX((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12)))), node.partY((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))))) == node.dungeonWallTile("dungeon")) then -- If
           remember(me, "life", 0) -- Remember
           node.twodSpriteAt(recall(me, "arrowSprite", 0), node.isoScreen((recall(me, "arrowPlace", 0) + (recall(me, "arrowDir", 0) * (e38.dt * 12))), 18)) -- Move a sprite
           node.twodSpriteTurn(recall(me, "arrowSprite", 0), (node.isoAngle(recall(me, "arrowDir", 0)) - 90)) -- Turn a sprite
@@ -401,10 +401,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -420,10 +420,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -444,10 +444,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
             node.twodRemove(recall(me, "arrowSprite", 0)) -- Remove a 2D thing
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -463,10 +463,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
           else
             node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
             node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-            for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-              if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-                remember(me, ("c" .. tostring(i108)), 1) -- Remember
-                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+            for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+              if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+                remember(me, ("c" .. tostring(i110)), 1) -- Remember
+                node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
                 remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
               else
               end
@@ -484,10 +484,10 @@ hook.Add("Think", "graph:Iso#38", function(dt) local e38 = { dt = dt } -- Every 
       else
         node.twodCamera(node.isoScreen(node.twodBodyPosition(recall(me, "hero", 0)), 18), 10) -- 2D camera looks at
         node.hudText("coins", ("Coins: " .. tostring(recall(me, "got", 0))), 20, 20) -- Show text on screen
-        for i108 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
-          if (((node.listGet(recall(me, "places", 0), i108) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i108)), 0) == 0)) then -- If
-            remember(me, ("c" .. tostring(i108)), 1) -- Remember
-            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i108)) -- Remove a 2D thing
+        for i110 = 1, math.min(1000, math.floor(node.listCount(recall(me, "places", 0)))) do -- Do it again
+          if (((node.listGet(recall(me, "places", 0), i110) - node.twodBodyPosition(recall(me, "hero", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i110)), 0) == 0)) then -- If
+            remember(me, ("c" .. tostring(i110)), 1) -- Remember
+            node.twodRemove(node.listGet(recall(me, "coinPictures", 0), i110)) -- Remove a 2D thing
             remember(me, "got", (recall(me, "got", 0) + 1)) -- Remember
           else
           end

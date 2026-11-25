@@ -12,7 +12,7 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 > and why (step 9 shows how to read it).
 
 > [!NOTE]
-> You can also make a floor, a cube and a ball **without any code**, with the editor's **+ Add** menu: see [Lesson 0b: a cube, a ball and physics](lesson-0b-shapes-and-physics.md). This lesson makes them with a few lines of code, which is how you build a whole level with a loop.
+> You can also make a floor, a cube and a ball **without any code**, with the **Make a box** and **Make a ball** nodes of the Node Graph: see [Lesson 0b: a cube, a ball and physics](lesson-0b-shapes-and-physics.md). This lesson makes them with a few lines of code, which is how you build a whole level with a loop.
 
 ## What the words mean
 
