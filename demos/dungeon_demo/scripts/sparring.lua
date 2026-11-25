@@ -16,7 +16,7 @@
 --   BUILD=light|medium|heavy   your body (default medium); FOE_BUILD the partner's (default heavy)
 --   HAND=left       you are left-handed: every swing mirrored
 --   SPAR_CAM=follow the usual camera behind you in SPAR=auto (default: from the side, both bodies in view)
---   SPAR_CAM=close  the side camera at 2 m (a close look at a hit or a get-up; task 196b)
+--   SPAR_CAM=close  the side camera nearer, both fighters head to toe, standing back when one lies (a close look at a hit or a get-up; tasks 196b, 196c)
 --   SPAR_TRACE=1    the partner's ragdoll state, lean and balance in the log four times a second (196b)
 --   SPAR_BOT=1      joined online (task 181): you close in on the host's partner and swing by yourself
 --                   (a light every 1.6 s, from a side that changes), for tests and the two-window video
@@ -170,6 +170,21 @@ local function say(text)
 end
 local function stateOf(id) return combat.info(id) end
 
+-- Task 196c: the finisher ought to knock the partner down, but whether a swing connects (and with how much poise left) depends on
+-- where the bodies stand when it lands, which differs with the frame rate: the PC run (2026-11-21) never saw a fall in the fight, the
+-- fixed-step cloud run did. So the fight does not leave it to luck: if no fall has happened by now, the finisher's blow is what
+-- puts it down, through the same ragdoll.hit a connected knockdown makes. One real fall and get-up per fight, at any frame rate.
+local function finisherFall(from)
+  if client or not useRagdoll or not body then return end
+  if foeFallsSaid > 0 or foeDown then return end
+  local along = Vec(foePos.x - from.x, 0, foePos.z - from.z)
+  along = along:length() > 0.01 and along:normalized() or Vec(0, 0, 1)
+  local r = ragdoll.hit(body, foePos + Vec(0, 1.2, 0), along * 1.5 * PART_PUSH, { fall = true, from = from })
+  say(string.format("the partner's %s: %s (the finisher's blow: SPAR=auto always has one fall)", r.part or "body", r.reaction))
+  foeFallsSaid = ragdoll.info(body).falls
+  foeDown, bodyLoop = true, nil
+end
+
 local function playFoe(clipList, opts)
   if not body then return false end
   local c = clipFor(clipList, opts and opts.mirror)
@@ -249,11 +264,23 @@ end
 -- SPAR_CAM=follow keeps the usual camera.
 local ringLamp, ringTried = nil, false
 local sideCam = auto and opt("spar_cam") ~= "follow"
--- SPAR_CAM=close (task 196b): the side camera at 2 m, for a close look at a hit and a get-up.
-local camDist, camFov, camUp = 3.6, 50, 1.5
-if opt("spar_cam") == "close" then camDist, camFov, camUp = 2.0, 42, 1.3 end
+-- SPAR_CAM=close (task 196b): the side camera nearer, for a close look at a hit and a get-up. Task 196c: at 2 m the view was 1.5 m
+-- tall and cut the partner's head off, and the first fix (3 m) still cut the feet of the nearer one and a partner thrown back off the
+-- side. Now the distance follows the fighters: at fov 42 on 16:9 the view is 1.27 x the distance wide, so it stands back far enough
+-- for both plus 2.8 m (a body lying out), and never nearer than 3.4 m (2.6 m tall there: a 1.95 m partner head to toe, and the
+-- nearer fighter's feet, with room), looking at their middle (0.95 m up), the camera at 1.0 m.
+local camDist, camFov, camUp, camLook = 3.6, 50, 1.5, 1.0
+local closeCam = opt("spar_cam") == "close"
+if closeCam then camDist, camFov, camUp, camLook = 3.4, 42, 1.0, 0.95 end
 local function ring(pos)
-  local mid = (pos + foePos) * 0.5
+  -- Task 196c: a partner on the floor lies stretched out away from you, its feet at its fight position and its head 1.8 m on (the
+  -- ragdoll's root is the feet, so it can't say): the camera frames the middle of the body, not the feet.
+  local foeSpot = foePos
+  if sideCam and foeDown then
+    local away = Vec(foePos.x - pos.x, 0, foePos.z - pos.z)
+    if away:length() > 0.01 then foeSpot = foePos + away:normalized() * 1.1 end
+  end
+  local mid = (pos + foeSpot) * 0.5
   if not ringTried then
     ringTried = true
     ringLamp = light.point { pos = mid + Vec(0, 2.6, 0), color = Vec(1.0, 0.72, 0.45), intensity = 9, range = 7, shadows = false, inverseSquare = true }
@@ -264,7 +291,8 @@ local function ring(pos)
     local along = Vec(foePos.x - pos.x, 0, foePos.z - pos.z)
     along = along:length() > 0.01 and along:normalized() or Vec(0, 0, 1)
     local side_ = Vec(-along.z, 0, along.x)
-    camera.hold(mid + side_ * camDist + Vec(0, camUp, 0), mid + Vec(0, 1.0, 0), { fov = camFov, blend = 0 })
+    if closeCam then camDist = math.max(3.4, (Vec(foeSpot.x - pos.x, 0, foeSpot.z - pos.z):length() + 2.8) / 1.27) end
+    camera.hold(mid + side_ * camDist + Vec(0, camUp, 0), mid + Vec(0, camLook, 0), { fov = camFov, blend = 0 })
   end
 end
 
@@ -274,6 +302,7 @@ local SCRIPT = {
   { 1.0, "light", "right" }, { 1.25, "light", "left" }, { 1.5, "light", "top" },        -- light x3, right -> left -> overhead
   { 3.2, "heavy", "top" }, { 3.6, "heavy", "right" },                                  -- heavy x2
   { 5.6, "light", "left" }, { 5.85, "light", "right" }, { 6.1, "heavy", "top" },        -- light light heavy: the finisher
+  { 7.0, "knockdown" },                                                                  -- ...which must put the partner down once a fight (task 196c)
   { 8.2, "heavy", "right" }, { 8.3, "feint" }, { 8.45, "light", "left" },              -- a heavy feinted into a quick light
   { 10.0, "guard", "right" }, { 12.5, "guard" },                                        -- hold the guard while the partner swings
   { 13.5, "parry" },                                                                    -- raise it just before its blow: a parry
@@ -729,7 +758,8 @@ hook.Add("Think", "sparring.frame", function(dt)
       elseif what == "feint" then say(combat.feint(me) and "you feint" or "too late to feint")
       elseif what == "guard" then if s[3] then combat.block(me, true, s[3]) else combat.block(me, false) end
       elseif what == "parry" then parryArmed = true
-      elseif what == "dodge" then combat.dodge(me) end
+      elseif what == "dodge" then combat.dodge(me)
+      elseif what == "knockdown" then finisherFall(pos) end
       scriptAt = scriptAt + 1
       s = SCRIPT[scriptAt]
     end
