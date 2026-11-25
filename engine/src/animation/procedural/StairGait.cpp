@@ -369,9 +369,9 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     // Decided as the flight comes (not mid-flight: a hand-over through the speed ramp measured worse than either) and kept until
     // the flight is behind.
     {
-        const float limit = m_flightDepth * m_s.maxCadenceDown;
+        const float limit = m_down ? m_flightDepth * m_s.maxCadenceDown : 2.0f * m_flightDepth * m_s.maxCadence; // (the pace the gait's steps can follow)
         if (!stairs) m_jog = false;
-        else if (!m_active && !m_jog) m_jog = m_down && limit > 0.0f && m_speed > limit * 1.05f;
+        else if (!m_active && !m_jog) m_jog = limit > 0.0f && m_speed > limit * 1.05f; // (up too, 2026-11-25: a jog up is carried by the clip's legs, no cap on the pace)
         if (m_jog) stairs = false;
     }
     const bool feetApart = m_active && std::abs(m_foot[0].floor - m_foot[1].floor) > 0.5f * m_s.riserMin;

@@ -95,10 +95,16 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         for (float z = -3.0f; z <= 6.0f; z += 0.02f) std::printf(" %.2f:%.3f", z, groundY(z));
         std::printf("\n");
     }
+    double askedSum = 0.0, gotSum = 0.0;
     const int frames = still + static_cast<int>(sc.seconds * 60.0f);
     for (int f = 0; f < frames; ++f) {
         speed = f < still ? 0.0f : std::min(sc.speed, speed + sc.accel * dt);
+        const float asked = speed;
         if (const float limit = ik.stairSpeedLimit(); limit > 0.0f) speed = std::min(speed, std::max(limit, 0.3f)); // (the safety net of a game's controller: the legs are not asked for more than two treads a step)
+        if (f >= still) {
+            askedSum += double(asked);
+            gotSum += double(speed);
+        }
         pos.z += speed * dt;
         {
             // The body follows the capsule's step the way the shared player does it (PlayerBody, task 122i): on stairs it is drawn over
@@ -195,6 +201,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     }
     if (skel) std::fclose(skel);
     out = verify.report();
+    out.speedOfAsked = askedSum > 1e-6 ? gotSum / askedSum : 1.0;
     out.clipStepRate = ik.clipStepRate();
     return true;
 }

@@ -130,6 +130,7 @@ public:
         std::vector<Violation> violations; // worst first
         double speedKept = 1.0;     // fluidity: the hips' mean pace over the body's while it moved (1 = all of it)
         float speedKeptMin = 1.0f;  // the least, over about 0.1 s
+        double speedOfAsked = 1.0;  // (set by runLocomotionScenario) the pace the body kept over the pace asked for, a controller's stair cap counted as lost (1 = none lost)
         float stepEvenness = 1.0f;  // 1 - the spread of the times between landings over their mean (1: a steady rhythm)
         uint64_t steps = 0;         // landings timed at pace
         float clipStepRate = 0.0f;  // runLocomotionScenario: the clip's own steps a second as CharacterIk saw them

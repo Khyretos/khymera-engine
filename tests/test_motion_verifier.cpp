@@ -293,13 +293,16 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
         kke::MotionVerifier::Report r;
         ASSERT_TRUE(kke::runLocomotionScenario(ual(), s.scenario, r));
         const uint64_t twitch = r.count(K::Twitch), hardFrames = r.framesBad > 0 ? [&] { uint64_t h = 0; for (const auto& v : r.violations) if (v.kind != K::Twitch) h += v.frames; return h; }() : 0;
-        std::printf("[ suite ] %-28s %-10s %s hard %llu twitch %llu kept %.0f%% even %.0f%%\n", s.scenario.name.c_str(), kke::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
-                    (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0);
+        std::printf("[ suite ] %-28s %-10s %s hard %llu twitch %llu kept %.0f%% even %.0f%% of-asked %.0f%%\n", s.scenario.name.c_str(), kke::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
+                    (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0, r.speedOfAsked * 100.0);
         char row[400];
         std::snprintf(row, sizeof(row), "| %s | %s | %s | %llu | %llu | %.0f%% | %.0f%% |\n", s.scenario.name.c_str(), kke::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
                       (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0);
         md += row;
         md += "";
+        // No speed lost on stairs (Kees's rule), measured against the pace asked for, not a controller's cap: a jog up or down is
+        // carried by the clip's legs (StairGait jog latch), so nothing caps it.
+        if (s.tier != kke::SuiteScenario::Tier::Impossible) EXPECT_GE(r.speedOfAsked, 0.97) << s.scenario.name << ": the pace asked for was not kept";
         if (s.tier == kke::SuiteScenario::Tier::Ok) {
             // Down at a walk past what the gait follows (stairs-4) the clip's legs carry the flight: a foot half over an edge
             // (footing) is still open there (12 frames with the lock's edge fix, 54 before); anything else hard is a failure.
