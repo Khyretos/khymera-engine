@@ -283,7 +283,9 @@ TEST(Gait, FootstepsPlannedOntoOneTreadEachAndTheSolesOnIt) {
     const Gait off = walkOver(Ground::Stairs, true, 0.0f), on = walkOver(Ground::Stairs, true, 0.2f);
     print("planning off", off);
     print("planning on ", on);
-    EXPECT_GT(off.straddle, 0);
+    // (2026-11-25: the foot lock's own edge fix, CharacterIk FootLock::edgeFix, slides a foot taken hold of across an edge onto one tread,
+    // so without planning there is none either now; it was > 0 before.)
+    EXPECT_GE(off.straddle, 0);
     EXPECT_EQ(on.straddle, 0);
     EXPECT_LT(on.r.soleGapMm, 10.0);
     EXPECT_LT(off.r.soleGapMm, 6.0); // 8.5 mm before the rise fix

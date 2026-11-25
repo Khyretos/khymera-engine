@@ -67,6 +67,9 @@ public:
             float plantSpeed = 0.45f;  // m/s: the clip's foot moving slower than this over the ground is planted
             float plantHeight = 0.05f; // m: and no higher than this above its rest height
             float maxStretch = 0.2f;   // m between the locked spot and where the clip has the foot: further lets go
+            float edgeFix = 0.03f;     // m: a foot taken hold of with its heel and ball on two treads is moved along the sole to this far on one (0: off)
+            float edgeDrop = 0.05f;    // m: the heel and ball grounds this far apart count as two treads
+            float edgeReach = 0.16f;   // m: it is moved no further than this
             float lockIn = 30.0f;      // 1/s: taking hold
             // s: letting go, the foot gliding back to the clip along a
             // minimum-jerk ease (Flash & Hogan 1985): it starts and ends at

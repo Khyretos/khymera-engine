@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 // Learned from, written anew (nothing copied):
 // - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
 //   the critically damped spring in its half-life form.
@@ -719,6 +721,56 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 L.at = (L.weight > 0.0f ? placed + L.shift : placed) + L.balanced;
                 L.clipY = clipY;
                 L.settle = 0.0f;
+                // A foot taken hold of with its heel on one tread and its ball over the next (a stair's edge under the
+                // sole, 2026-11-25: jogging down, the held foot stood half off the edge for 0.6 s): moved along the sole until the
+                // ball (going down) or the heel (going up) is on the other's tread, 3 cm in. The hold fades in, so it is no jump.
+                if (f.edgeFix > 0.0f && ground && m_ball[i] >= 0) {
+                    glm::vec3 sole = ballNow - ankleNow;
+                    sole.y = 0.0f;
+                    const float soleLen = glm::length(sole);
+                    if (soleLen > 1e-3f) {
+                        const glm::vec3 dir = sole / soleLen;
+                        const glm::vec3 held = L.at + (ankleNow - placed); // the ankle's spot (L.at is the ball's when held by the ball)
+                        const glm::vec3 ankleAt = held, heelAt = ankleAt - dir * (0.54f * soleLen), ballAt = ankleAt + dir * soleLen;
+                        glm::vec3 hh, hb, n1, n2;
+                        if (ground(glm::vec3(heelAt.x, heelAt.y + 0.3f, heelAt.z), hh, n1) && ground(glm::vec3(ballAt.x, ballAt.y + 0.3f, ballAt.z), hb, n2) &&
+                            n1.y > 0.7f && n2.y > 0.7f && std::abs(hh.y - hb.y) > f.edgeDrop) {
+                            float lo = 0.0f, hi = 1.0f; // heel .. ball: where the ground changes
+                            for (int it = 0; it < 6; ++it) {
+                                const float m = 0.5f * (lo + hi);
+                                const glm::vec3 q = glm::mix(heelAt, ballAt, m);
+                                glm::vec3 hq, nq;
+                                const bool other = !ground(glm::vec3(q.x, q.y + 0.3f, q.z), hq, nq) || std::abs(hq.y - hh.y) > 0.04f;
+                                (other ? hi : lo) = m;
+                            }
+                            const float edgeAlong = (lo + hi) * 0.5f * glm::length(ballAt - heelAt); // from the heel
+                                            // Whichever is nearer: forward until the heel is on the ball's tread, or back until the ball is on the heel's.
+                            const float len = glm::length(ballAt - heelAt);
+                            const float fwd = edgeAlong + f.edgeFix, back = -(len - edgeAlong + f.edgeFix);
+                            // (heel and ball must then lie on one tread: else the other way, else not at all)
+                            auto flat = [&](float sh) {
+                                float y0 = 0.0f;
+                                for (int k = 0; k < 2; ++k) { // (the toes may overhang)
+                                    const glm::vec3 q = heelAt + dir * (sh + (k == 0 ? 0.0f : 0.54f * soleLen + soleLen));
+                                    glm::vec3 hq, nq;
+                                    if (!ground(glm::vec3(q.x, q.y + 0.3f, q.z), hq, nq) || nq.y < 0.7f) return false;
+                                    if (k == 0) y0 = hq.y;
+                                    else if (std::abs(hq.y - y0) > 0.04f) return false;
+                                }
+                                return true;
+                            };
+                            const bool fwdFirst = std::abs(fwd) <= std::abs(back);
+                            float shift = 0.0f;
+                            bool any = false;
+                            for (float sh : { fwdFirst ? fwd : back, fwdFirst ? back : fwd })
+                                if (!any && std::abs(sh) <= f.edgeReach && flat(sh)) {
+                                    shift = sh;
+                                    any = true;
+                                }
+                            if (any) L.at += dir * shift;
+                        }
+                    }
+                }
                 L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > maxStretch && !single ? LockState::Stepping : LockState::Locked;
                 L.step = 0.0f;
                 L.wait = 0.0f;

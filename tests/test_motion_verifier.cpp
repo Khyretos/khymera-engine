@@ -302,11 +302,11 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
         md += "";
         if (s.tier == kke::SuiteScenario::Tier::Ok) {
             // Down at a walk past what the gait follows (stairs-4) the clip's legs carry the flight: a foot half over an edge
-            // (footing) is still open there (54 frames); anything else hard is a failure.
+            // (footing) is still open there (12 frames with the lock's edge fix, 54 before); anything else hard is a failure.
             uint64_t footing = 0;
             for (const auto& v : r.violations) if (v.kind == K::Footing) footing += v.frames;
             EXPECT_EQ(hardFrames - footing, 0u) << s.scenario.name << ": " << r.text();
-            EXPECT_LE(footing, 60u) << s.scenario.name;
+            EXPECT_LE(footing, 20u) << s.scenario.name;
         }
     }
     md += "\nFilm recipes:\n";
@@ -347,7 +347,7 @@ TEST(MotionSuite, TheWalkDemoStairsDownKeepEachFootNearItsTread) {
                 for (const auto& v : r.violations) if (v.kind != kke::MotionVerifier::Kind::Twitch) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", kke::MotionVerifier::kindName(v.kind), v.part.c_str(), (unsigned long long)v.frames, (unsigned long long)v.firstFrame, double(v.worst), v.unit.c_str(), double(v.limit));
                 std::printf("\n");
             }
-            EXPECT_LE(hard, 140u) << name;
+            EXPECT_LE(hard, 100u) << name; // (the edge fix: was 140; worst measured 88)
             EXPECT_GE(r.stepEvenness, 0.9) << name;
             EXPECT_GE(r.speedKept, 0.97) << name << ": no speed lost on stairs";
         }
