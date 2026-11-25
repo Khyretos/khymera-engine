@@ -104,7 +104,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 <!-- LESSONS-INDEX-START -->
 <!-- Written by tools/lessons/lessons.py index. -->
 
-### feel (11)
+### feel (12)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -117,6 +117,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Best look that still holds 60 fps, then scale down](feel/performance-first-60-fps.md) | direction | rule, PF1 | Every default picks the best-looking mode that fits 16.7 ms a frame on the target machine. Lower presets step down from there; heavier modes are opt-in. |
 | [Proof tags: theory, proven, refactor](feel/proof-tags.md) | direction | rule | A claim that something works or is done carries a tag: [theory] (written, nobody followed the steps), [proven] (reproduced by following the steps, with a link to the proof) or [refactor] (was proven, then it or something it depends on changed). |
 | [A gun shoots along its barrel: turn it onto the crosshair, let the shot wait](feel/a-gun-shoots-along-its-barrel.md) | fix | 188 | Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned. |
+| [Split screen: a first-person player's folded head is hidden only in their own view](feel/first-person-head-only-in-your-own-view.md) | fix | 225 | In Chaos Buddies split screen, player 1 in first person was drawn headless in player 2's half. |
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 

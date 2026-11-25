@@ -608,7 +608,8 @@ const ModelData* ModelModule::model(ModelId id) const {
 std::vector<ModelModule::InstanceId> ModelModule::instanceIds() const {
     std::vector<InstanceId> ids;
     ids.reserve(m_instances.size());
-    for (const auto& [id, inst] : m_instances) ids.push_back(id);
+    for (const auto& [id, inst] : m_instances)
+        if (!inst.isTwin) ids.push_back(id); // setModifierViews' twins are the module's own, not the game's copies
     std::sort(ids.begin(), ids.end());
     return ids;
 }
@@ -797,6 +798,11 @@ DrawGroupKey ModelModule::drawKey(const Instance& inst) const {
 }
 
 void ModelModule::remove(InstanceId id) {
+    if (auto t = m_instances.find(id); t != m_instances.end() && t->second.twin) {
+        const InstanceId twin = t->second.twin; // setModifierViews' twin goes with it
+        t->second.twin = 0;
+        remove(twin);
+    }
     const auto it = m_instances.find(id);
     if (it == m_instances.end()) return;
     // Frames still in flight may draw its skinned vertex buffers: they go
@@ -1247,9 +1253,88 @@ void ModelModule::update(const UpdateContext& ctx) {
         if (!inst.modifier || !inst.worldOverride.empty() || inst.locals.empty()) continue;
         inst.modified.clear();
         std::vector<glm::mat4> world = currentBoneWorld(inst);
+        if (inst.modifierViews != ~0u) inst.unmodified = world; // the twin's pose (setModifierViews)
         inst.modifier(world, ctx.dt);
         inst.modified = std::move(world);
     }
+    syncTwins();
+}
+
+void ModelModule::setModifierViews(InstanceId id, uint32_t views) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || it->second.isTwin) return;
+    it->second.modifierViews = views;
+    if (views != ~0u) {
+        if (std::find(m_viewLimited.begin(), m_viewLimited.end(), id) == m_viewLimited.end()) m_viewLimited.push_back(id);
+        return;
+    }
+    it->second.drawViews = ~0u;
+    it->second.unmodified.clear();
+    if (const InstanceId twin = it->second.twin) {
+        it->second.twin = 0;
+        remove(twin);
+    }
+    m_viewLimited.erase(std::remove(m_viewLimited.begin(), m_viewLimited.end(), id), m_viewLimited.end());
+}
+
+uint32_t ModelModule::drawnInViews(InstanceId id) const {
+    auto it = m_instances.find(id);
+    return it == m_instances.end() ? 0u : it->second.drawViews;
+}
+
+// setModifierViews: while the screen is split, the copy is drawn only in its modifier's views and a twin, posed as the
+// clip has it (the pose before the modifier), in the others. One view: the copy everywhere, the twin hidden.
+void ModelModule::syncTwins() {
+    if (m_viewLimited.empty()) return;
+    const bool split = m_app && m_app->views().size() > 1;
+    for (size_t i = 0; i < m_viewLimited.size(); ++i) {
+        const InstanceId id = m_viewLimited[i];
+        auto it = m_instances.find(id);
+        if (it == m_instances.end()) {
+            m_viewLimited.erase(m_viewLimited.begin() + std::ptrdiff_t(i--));
+            continue;
+        }
+        // The modifier didn't run (a ragdoll's override drives it): nothing to split.
+        const bool posed = split && it->second.unmodified.size() == it->second.modified.size() && !it->second.unmodified.empty() &&
+                           it->second.worldOverride.empty();
+        if (!posed) {
+            it->second.drawViews = ~0u;
+            if (it->second.twin) setVisible(it->second.twin, false);
+            continue;
+        }
+        if (!it->second.twin || !m_instances.count(it->second.twin)) {
+            const InstanceId twin = spawn(it->second.model, it->second.transform);
+            if (!twin) continue;
+            it = m_instances.find(id); // spawning may have moved things round
+            it->second.twin = twin;
+            m_instances.at(twin).isTwin = true;
+        }
+        Instance& inst = it->second;
+        Instance& t = m_instances.at(inst.twin);
+        inst.drawViews = inst.modifierViews;
+        t.drawViews = ~inst.modifierViews;
+        if (t.transform != inst.transform) setTransform(inst.twin, inst.transform);
+        if (t.tint != inst.tint) setTint(inst.twin, inst.tint);
+        if (t.textureOverridePath != inst.textureOverridePath) setTextureOverride(inst.twin, inst.textureOverridePath);
+        if (t.visible != inst.visible) setVisible(inst.twin, inst.visible);
+        setBoneWorldOverride(inst.twin, inst.unmodified);
+    }
+}
+
+std::vector<ModelModule::Instance*> ModelModule::sitOutOfView(uint32_t view) {
+    std::vector<Instance*> out;
+    if (m_viewLimited.empty() || view >= 32) return out;
+    auto sitOut = [&](InstanceId id) {
+        auto it = m_instances.find(id);
+        if (it == m_instances.end() || !it->second.visible || (it->second.drawViews & (1u << view))) return;
+        it->second.visible = false;
+        out.push_back(&it->second);
+    };
+    for (InstanceId id : m_viewLimited) {
+        sitOut(id);
+        if (auto it = m_instances.find(id); it != m_instances.end() && it->second.twin) sitOut(it->second.twin);
+    }
+    return out;
 }
 
 void ModelModule::addClipEvent(ModelId model, int clip, float seconds, const std::string& name) {
@@ -2512,6 +2597,8 @@ void ModelModule::renderShadow(const ShadowRenderContext& ctx) {
                 it->second.visible = false;
                 sitOut.push_back(&it->second);
             }
+    // Split screen (setModifierViews): a copy drawn only in other views casts no shadow in this one either.
+    for (Instance* inst : sitOutOfView(ctx.viewIndex)) sitOut.push_back(inst);
     renderShadowPass(ctx);
     for (Instance* inst : sitOut) inst->visible = true;
 }
@@ -2705,6 +2792,13 @@ void ModelModule::buildPointBatches(const Frustum& f, const std::vector<PointCan
 }
 
 void ModelModule::render(const RenderContext& ctx) {
+    // Split screen (setModifierViews): the copies not drawn in this view sit it out.
+    const std::vector<Instance*> sitOut = ctx.viewCount > 1 ? sitOutOfView(ctx.viewIndex) : std::vector<Instance*>{};
+    renderView(ctx);
+    for (Instance* inst : sitOut) inst->visible = true;
+}
+
+void ModelModule::renderView(const RenderContext& ctx) {
     // Split screen: once per view; the stats add up the views.
     if (ctx.viewIndex == 0) {
         m_drawCalls = 0;

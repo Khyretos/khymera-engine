@@ -258,6 +258,15 @@ public:
     using PoseModifier = std::function<void(std::vector<glm::mat4>& modelSpaceBones, float dt)>;
     // Sets a function that changes the pose of a copy every frame, after the clip.
     void setPoseModifier(InstanceId instance, PoseModifier modifier);
+    // Split screen: the pose modifier shows only in these views (bit i = view i of Application::views()); every other
+    // view draws the copy as its clip poses it, without the modifier. A first-person body folds its head away in its
+    // owner's view only (kke::FirstPersonBody), and the other players see the whole body, head and all (Chaos Buddies
+    // 1.29). ~0u (the default) = every view; with one view it changes nothing. The other views' copy is a twin the
+    // module keeps in step (place, tint, shown, texture) and skins as well, so it costs one more skinning while the
+    // screen is split.
+    void setModifierViews(InstanceId instance, uint32_t views);
+    // The views the copy is drawn in now (bit i = view i): ~0u unless setModifierViews splits it.
+    uint32_t drawnInViews(InstanceId instance) const;
     // Jiggle on the skin itself (kke::JiggleSkin::offsets()): displaces
     // skinned vertices near each zone after skinning. Empty clears.
     void setSkinJiggle(InstanceId instance, std::vector<SkinJiggleOffset> zones);
@@ -510,6 +519,9 @@ public:
 private:
     // renderShadow's work for one view and cascade or light face, culled by the light's frustum.
     void renderShadowPass(const ShadowRenderContext& ctx);
+    void renderView(const RenderContext& ctx); // render() for one view, once the copies not in it sit out
+    void syncTwins();                                   // setModifierViews: twins in step, each copy's views set
+    std::vector<InstanceId> m_viewLimited;              // copies with setModifierViews
     // textureSet = this material's set 2 (surfaceSetFor); albedo = it has an
     // albedo texture (a texture override replaces only those).
     // cutout: ModelMaterial::alphaTest, so the shadow pass tests the albedo's alpha too.
@@ -621,6 +633,13 @@ private:
         std::vector<glm::mat4> worldOverride;
         PoseModifier modifier;
         std::vector<glm::mat4> modified;   // the modifier's result this frame
+        // setModifierViews: the views the modifier shows in, the pose before it (for the twin), the twin drawn in the
+        // other views, and the views this copy is drawn in (render() and renderShadow() leave it out of the rest).
+        uint32_t modifierViews = ~0u;
+        std::vector<glm::mat4> unmodified;
+        InstanceId twin = 0;
+        bool isTwin = false;
+        uint32_t drawViews = ~0u;
         std::vector<SkinJiggleOffset> skinJiggle;
         std::vector<SkinnedBuffers> skinned; // one per skinned mesh of the model
         std::vector<SkinnedBuffers> deformed; // one per mesh part while setDeformedVertices is active
@@ -943,6 +962,7 @@ private:
     std::unordered_map<std::string, ModelId> m_modelByPath;
     std::unordered_map<ModelId, std::unique_ptr<LoadedModel>> m_models;
     std::unordered_map<InstanceId, Instance> m_instances;
+    std::vector<Instance*> sitOutOfView(uint32_t view); // hides the copies not drawn in `view`; show them again after
     std::unordered_set<InstanceId> m_locked;                // setLocked
     std::unordered_map<InstanceId, std::string> m_groups; // setGroup: only the instances that have one
     std::unordered_map<InstanceId, std::string> m_names;  // setName: the same

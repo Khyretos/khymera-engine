@@ -441,6 +441,18 @@ lines). The UI overlay covers the whole window once. Limits: at most 4
 views, and the screen-space liquid surface (`FluidSurface`, melt demo)
 draws only without split screen.
 
+A first-person body (`kke/FirstPersonBody.h`) folds its head away so it
+doesn't fill its own camera. That fold is a pose modifier on the body's
+model, so on a split screen the other players would see it headless
+(Chaos Buddies 1.29). `ModelModule::setModifierViews(body, 1u << view)`
+keeps the modifier to the owner's view: the other views draw a twin the
+module keeps in step, posed as the clip has it, head and all (one more
+skinning while the screen is split; nothing with one view).
+```cpp
+models->setPoseModifier(body, [this](std::vector<glm::mat4>& bones, float) { fp.modify(bones, firstPerson); });
+models->setModifierViews(body, 1u << uint32_t(inputPlayer)); // player 1 is view 0, player 2 view 1
+```
+
 In `kke_demo` (Split screen panel, or `KKE_SPLIT=2..4`): players 2-4 each
 take the next controller, in the order they were plugged in; player 1
 keeps the keyboard, mouse and every controller nobody else took. A

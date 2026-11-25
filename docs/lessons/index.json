@@ -4,7 +4,7 @@
  "areas": {
   "feel": {
    "about": "cross-cutting rules for how every game looks, feels and runs",
-   "count": 11
+   "count": 12
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 385,
+ "count": 386,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -857,6 +857,7 @@
    "destruction/hammer-cracks-then-bursts",
    "effects/crack-decal-shows-on-dark-walls",
    "effects/hits-crack-charges-flash",
+   "feel/first-person-head-only-in-your-own-view",
    "physics/walk-tests-must-cross-the-pile"
   ],
   "229": [
@@ -7858,6 +7859,32 @@
    ],
    "path": "feel/every-effect-is-tunable.md",
    "words": 54
+  },
+  {
+   "id": "feel/first-person-head-only-in-your-own-view",
+   "title": "Split screen: a first-person player's folded head is hidden only in their own view",
+   "area": "feel",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-25",
+   "tasks": [
+    "225"
+   ],
+   "tags": [
+    "split-screen",
+    "first-person",
+    "head",
+    "pose",
+    "coop",
+    "views",
+    "model"
+   ],
+   "what": "In Chaos Buddies split screen, player 1 in first person was drawn headless in player 2's half.",
+   "why": "Kees: why is the head missing of the other character? The head fold that keeps your own camera clear is a pose change on the one drawn body, so every view saw it.",
+   "how": "ModelModule::setModifierViews(body, 1u << ownerView): the pose modifier draws only in the owner's view; a twin posed without it (the clip's pose) draws in the other views, in step with place, tint, texture and shown. render() and renderShadow() leave each out of the views it isn't for.",
+   "purpose": "Any game with full-body first person and split screen: each player sees the others whole.",
+   "path": "feel/first-person-head-only-in-your-own-view.md",
+   "words": 31
   },
   {
    "id": "feel/game-vision",
