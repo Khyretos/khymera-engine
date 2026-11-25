@@ -40,7 +40,7 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=shot` | With `COOP=2`: player 1 shoots player 2 three times from 6 m (first person, level); the log prints the health left (100, 88, 76, 64) |
 | `PROOF=wire` | The camera looks along the red wall top close up, then from the ground 12 m out: the barbed wire coils |
 | `PROOF=drone` | You launch a crate drone; the camera follows it fetching crates to the red pad; at 45 s a shot brings it down (with `RIVAL=0`) |
-| `PROOF=stones` | C4 on the blue wall with the rival just inside, the camera on the rival: set off at 6.5 s, flying stones knock it out (run it without `RIVAL=0`; film 12 s) |
+| `PROOF=stones` | C4 on the blue wall with the rival just inside, the camera on the rival: set off at 6.5 s, flying stones knock it out (run it without `RIVAL=0`; film 12 s). `FAR=1`: you and the rival 4.5 m inside, past the blast's reach, so only a stone can knock you out |
 | `PROOF=slap` | Slaps on the parked rival: a light one (a shove), one on the sweet spot (stunned), one at nobody (a miss: you stumble). Needs the rival: run it without `RIVAL=0` |
 | `PROOF=jump` | You jump on the open field (the jump pose) (with `RIVAL=0`) |
 | `RIVAL_DEBUG=1` | The rival logs its path and the wall boxes near it |

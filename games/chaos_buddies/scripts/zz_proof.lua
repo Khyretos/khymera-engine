@@ -372,7 +372,8 @@ if mode == "jump" then
   print("zz_proof.lua: jump proof")
   return
 end
---   KKE_OPTION_PROOF=stones  C4 on the blue outer wall with the rival standing
+--   KKE_OPTION_PROOF=stones  (FAR=1: you and the rival 4.5 m inside, past the blast)
+--                            C4 on the blue outer wall with the rival standing
 --                            just inside it (Kees 2026-11-24 22:05): you stick
 --                            the C4 on by hand, walk away, set it off (Q); the
 --                            stones fly in and a fast one knocks the rival out.
@@ -391,6 +392,15 @@ if mode == "stones" then
   local wall = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8
   local spot = wall + out * 1.4
   local t0, step, nextLog = kke.time(), 0, 0
+  -- KKE_OPTION_FAR=1 (TASKS 1.45): the rival and you stand 4.5 m inside, past the C4's
+  -- 3 m reach, where only the flying stones get there: a knock-out is a stone's
+  local far = kke.option and kke.option("far") == "1"
+  local rivalAt = far and (wall - out * 4.5 - side * 0.8) or (wall - out * 1.6)
+  if far then
+    hook.Add("BreakableHit", "cb.proof.stones.hit", function(at, velocity, h)
+      print(string.format("proof stones: a stone hit a body at %.1f m/s (%.0f J)", (h and h.speed) or 0, (h and h.energy) or 0))
+    end)
+  end
   hook.Add("CbHurt", "cb.proof.stones", function(who, amount, why) print("proof stones: hurt " .. tostring(who) .. " " .. tostring(amount) .. " " .. tostring(why)) end)
   hook.Add("Tick", "cb.proof.stones", function()
     local now = kke.time() - t0
@@ -398,7 +408,7 @@ if mode == "stones" then
       step = 1
       player.teleport(spot, out * -1)
       shared.cb.equip(me, "c4")
-      shared.cb.rivalPark(wall - out * 1.6, out, 30)
+      shared.cb.rivalPark(rivalAt, out, 30)
       if shared.cb.attack then shared.cb.attack("rival") end -- this early its spawn protection still holds: the stones would not count
       print("proof stones: at the blue wall with a C4, the rival just inside")
     elseif step == 1 and now >= 3 then
@@ -409,6 +419,7 @@ if mode == "stones" then
       if now >= 5.5 then
         player.steer(nil)
         step = 3
+        if far then player.teleport(wall - out * 4.5 + side * 0.8, out) end -- inside, facing the wall
       end
     elseif step == 3.5 and now >= 6.5 then
       step = 4
@@ -420,7 +431,7 @@ if mode == "stones" then
       -- is with the wall's inner face behind it (PC b34: the rival was off
       -- camera with a fixed shot)
       local r = shared.cb.rival and shared.cb.rival()
-      local at = r and r.pos or (wall - out * 1.6)
+      local at = r and r.pos or rivalAt
       local eye = at - out * 5.5 + side * 3.5 + Vec(0, 3.5, 0)
       local clear = camera.clear
       if clear then eye = clear(at + Vec(0, 1.2, 0), eye, { radius = 0.2, rays = 6 }) or eye end -- (nil on the PC b38 stopped the whole camera: the rival was never in frame)
