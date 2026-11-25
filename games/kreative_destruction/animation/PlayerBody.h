@@ -17,8 +17,9 @@
 
 #include "PlayerCrawl.h"
 #include "PlayerGestures.h"
-#include "PoseCheck.h"
-#include "TwoHandSwing.h"
+#include "kke/PoseCheck.h"
+#include "kke/TwoHandBody.h"
+#include "kke/TwoHandTool.h"
 
 #include <cstdint>
 #include <memory>
@@ -27,6 +28,10 @@
 #include <vector>
 
 namespace starter {
+
+// The two-handed tool's swing, holds and pose check are the engine's (shared with every game, 2026-11-25).
+using kke::PoseCheck;
+using kke::TwoHandSwing;
 
 // The player's body: Quaternius' CC0 mannequin (assets/animations/
 // UAL1_Standard.fbx, it ships with the engine) played by kke::AnimPlayer
@@ -122,6 +127,10 @@ public:
     PoseCheck& poseCheck() { return m_poseCheck; }
     bool swinging() const { return m_twoHand.active(); }
     void setCarryGuard(bool on) { carryGuard = on; } // B9: off while an aimed swing walks up
+    // Kees 2026-11-25: the two-handed hold follows the pace (standing, walking, running); in first person
+    // the shoulder rest (the others fill the view). The next swing's style: side (fire) or overhead (alt fire).
+    void setHoldView(bool firstPerson, float walkSpeed, float runSpeed) { m_holdFirstPerson = firstPerson; m_holdWalk = walkSpeed; m_holdRun = runSpeed; }
+    void setSwingStyle(TwoHandSwing::Style st) { if (!m_twoHand.active()) m_twoHand.setStyle(st); }
     float swingTime() const { return m_twoHand.t; } // seconds into the two-handed swing, -1 = none
     // Kreative Destruction D-44: the held tool goes on the back (true), the hands free to
     // carry; false takes it back into the hands.
@@ -411,6 +420,9 @@ private:
     // The held item and the hands that hold it (hold(), kke/Equipment.h), in PlayerBody.cpp.
     struct Held;
     std::unique_ptr<Held> m_held;
+    bool m_holdFirstPerson = false;
+    float m_holdWalk = 1.6f, m_holdRun = 4.0f; // m/s (the locomotion's, set by the game)
+    float m_holdPace = 0.0f; // eased 0 standing .. 1 walking .. 2 running
     bool m_visible = true; // the body is drawn (not first person)
     Weight m_weight;
     bool m_statsOn = false, m_popLog = false;
@@ -472,12 +484,12 @@ private:
     void checkTwoHandPose(const kke::Pose& pose);
     void openFingers(kke::Pose& pose, int side);
     void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
-    void bendForLowBlow(kke::Pose& pose, const kke::Locomotion& loco, const glm::mat4& toWorld);
     void carryClearOfWalls(const kke::Locomotion& loco, kke::RigidWorld& world, const glm::vec3& feet, float dt);
     bool carryGuard = true; // B9: off while an aimed swing walks up (PlayerModule): the swing starts from the plain carry
     float carryClearance = 0.3f; // m past the head's middle along the handle that must be clear of walls (B9: the head is 0.2 m across, its faces 0.12 m off the axis)
     glm::vec3 m_carryAwayWant{0.0f}, m_carryAwayNow{0.0f}; // B9: the way out of the wall, body axes
-    void twistSpine(kke::Pose& pose);
+    float m_steadyNow = 0.0f;  // 0..1, eased: how much of the walk/run clip's shoulder turn a two-handed hold takes out
+    float steadyShare = 0.85f; // of that turn taken out while carrying two-handed (1 = the shoulders stay square)
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;

@@ -1,0 +1,238 @@
+// Credit: original (turns about the body's axes applied in each bone's parent frame; no source needed).
+// The two-handed tool's body moves and hand targets, shared by every game (Kees 2026-11-25: one shared
+// sledgehammer animation set); moved here from games/kreative_destruction/animation/PlayerBody.cpp.
+#include "kke/TwoHandBody.h"
+
+#include <glm/gtc/quaternion.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace kke {
+
+namespace {
+
+int boneOf(const ModelData& m, const char* canonical) {
+    for (size_t b = 0; b < m.bones.size(); ++b)
+        if (canonicalBoneName(m.bones[b].name) == canonical) return static_cast<int>(b);
+    return -1;
+}
+
+} // namespace
+
+// D-43/D-46: turns the body about the vertical for the swing, hips first. Each bone takes its share
+// of the shoulders' turn as it is a little later in the swing for the bones further up (the pelvis
+// leads the chest, the chest the shoulders, the arms and the tool come last: the proximal-to-distal
+// sequence of a strike, docs/DECISIONS.md D-46). The thighs turn back by the pelvis's turn, so the feet
+// stay where they stand while the hips turn over them.
+void twistSpine(const ModelData& rig, Pose& pose, const TwoHandSwing& swing) {
+    static const char* const kBones[] = { "pelvis", "spine_01", "spine_02", "spine_03" };
+    static const float kShare[] = { 0.4f, 0.2f, 0.2f, 0.2f };
+    static const float kLead[] = { 0.09f, 0.06f, 0.03f, 0.0f }; // s ahead of the arms
+    float pelvisYaw = 0.0f;
+    for (int i = 0; i < 4; ++i) {
+        const float degrees = swing.twistAhead(kLead[i]) * kShare[i];
+        if (i == 0) pelvisYaw = degrees;
+        if (std::fabs(degrees) < 0.01f) continue;
+        const int b = boneOf(rig, kBones[i]);
+        if (b < 0 || static_cast<size_t>(b) >= pose.size()) continue;
+        const std::vector<glm::mat4> world = poseToModel(rig, pose);
+        const int parent = rig.bones[static_cast<size_t>(b)].parent;
+        glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
+        for (int k = 0; k < 3; ++k) pr[k] = glm::normalize(pr[k]);
+        const glm::quat pq = glm::normalize(glm::quat_cast(pr));
+        // D-51: TwoHandSwing's twist is in body space (x = right = cross(forward, up)), a mirror of the
+        // model's own axes, so + there (forward toward the right) is a turn the other way about the model's
+        // up. Before, the chest turned away from the hands: the right shoulder came forward into the wind-up
+        // (the hands 0.1 m from it) and the left went back (its hand 0.65 m off; measured, KKE swing log).
+        const glm::quat yaw = glm::angleAxis(glm::radians(-degrees), glm::vec3(0, 1, 0));
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * yaw * pq * pose[static_cast<size_t>(b)].r);
+    }
+    if (std::fabs(pelvisYaw) < 0.01f) return;
+    for (const char* thigh : { "thigh_l", "thigh_r" }) {
+        const int b = boneOf(rig, thigh);
+        if (b < 0 || static_cast<size_t>(b) >= pose.size()) continue;
+        const std::vector<glm::mat4> world = poseToModel(rig, pose);
+        const int parent = rig.bones[static_cast<size_t>(b)].parent;
+        glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
+        for (int k = 0; k < 3; ++k) pr[k] = glm::normalize(pr[k]);
+        const glm::quat pq = glm::normalize(glm::quat_cast(pr));
+        const glm::quat back = glm::angleAxis(glm::radians(pelvisYaw), glm::vec3(0, 1, 0));
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * back * pq * pose[static_cast<size_t>(b)].r);
+    }
+}
+
+// Kees 2026-11-25 (hold poses for walk and run): the walk and run clips turn the shoulders against the hips
+// with each step (the arms pumping); with a sledgehammer in both hands that turn swung each shoulder 0.2 m
+// back and forth (KKE swing log: the left 0.1 m ahead, then 0.1 m behind), so a hand was by turns at the end
+// of its arm and folded up at its shoulder (holds test, running: 84 of 140 frames with an arm fault). People
+// carrying something in both hands keep the chest square to it: spine_02/03 turn back by steadyShare of the
+// shoulder line's yaw off the body's facing, eased out while a swing turns the chest itself.
+float steadyChest(const ModelData& rig, Pose& pose, const TwoHandSwing& swing, glm::vec3 facing, const glm::mat4& toWorld, float steadyNow, float dt, float share) {
+    const float want = swing.active() ? 0.0f : 1.0f;
+    steadyNow += glm::clamp(want - steadyNow, -6.0f * dt, 6.0f * dt);
+    const float w = steadyNow * share;
+    if (w <= 0.001f) return steadyNow;
+    const int ul = boneOf(rig, "upperarm_l"), ur = boneOf(rig, "upperarm_r");
+    if (ul < 0 || ur < 0 || static_cast<size_t>(std::max(ul, ur)) >= pose.size()) return steadyNow;
+    glm::vec3 fwd = facing;
+    fwd.y = 0.0f;
+    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+    glm::mat3 toWorldR(toWorld);
+    for (int i = 0; i < 3; ++i) toWorldR[i] = glm::normalize(toWorldR[i]);
+    const std::vector<glm::mat4> model = poseToModel(rig, pose);
+    glm::vec3 across = toWorldR * (glm::vec3(model[static_cast<size_t>(ur)][3]) - glm::vec3(model[static_cast<size_t>(ul)][3]));
+    across.y = 0.0f;
+    if (glm::dot(across, across) < 1e-6f) return steadyNow;
+    across = glm::normalize(across);
+    // + = the right shoulder turned forward (a turn to the left about up).
+    const float yaw = std::atan2(glm::dot(glm::cross(right, across), up), glm::dot(right, across));
+    const glm::mat3 toModelR = glm::transpose(toWorldR);
+    const glm::vec3 axis = glm::normalize(toModelR * up);
+    static const char* const kBones[] = { "spine_02", "spine_03" };
+    for (const char* name : kBones) {
+        const int b = boneOf(rig, name);
+        if (b < 0 || static_cast<size_t>(b) >= pose.size()) continue;
+        const std::vector<glm::mat4> world = poseToModel(rig, pose);
+        const int parent = rig.bones[static_cast<size_t>(b)].parent;
+        glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
+        for (int c = 0; c < 3; ++c) pr[c] = glm::normalize(pr[c]);
+        const glm::quat pq = glm::normalize(glm::quat_cast(pr));
+        const glm::quat turn = glm::angleAxis(-yaw * w * 0.5f, axis);
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * turn * pq * pose[static_cast<size_t>(b)].r);
+    }
+    return steadyNow;
+}
+
+// M3k: a low blow: the spine bows forward at the hips and the pelvis drops (and goes back a little, the way
+// hips do in a squat) by TwoHandSwing's lowBow/lowDrop times lowNow(); CharacterIk keeps the feet on the
+// ground, so the knees bend. The same moves as the pick-up's bend (PlayerGestures).
+void bendForLowBlow(const ModelData& rig, Pose& pose, const TwoHandSwing& swing, glm::vec3 facing, const glm::mat4& toWorld) {
+    const float w = swing.lowNow();
+    if (w <= 0.001f) return;
+    glm::vec3 fwd = facing;
+    fwd.y = 0.0f;
+    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+    glm::mat3 toWorldR(toWorld);
+    const float scale = std::max(1e-6f, glm::length(toWorldR[0]));
+    for (int i = 0; i < 3; ++i) toWorldR[i] = glm::normalize(toWorldR[i]);
+    const glm::mat3 toModelR = glm::transpose(toWorldR);
+    // The bow: spine_01..03 share it (a + angle about -right tips the chest forward).
+    static const char* const kBones[] = { "spine_01", "spine_02", "spine_03" };
+    static const float kShare[] = { 0.4f, 0.35f, 0.25f };
+    const glm::vec3 axis = glm::normalize(toModelR * -right);
+    for (int i = 0; i < 3; ++i) {
+        const int b = boneOf(rig, kBones[i]);
+        if (b < 0 || static_cast<size_t>(b) >= pose.size()) continue;
+        const std::vector<glm::mat4> world = poseToModel(rig, pose);
+        const int parent = rig.bones[static_cast<size_t>(b)].parent;
+        glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
+        for (int c = 0; c < 3; ++c) pr[c] = glm::normalize(pr[c]);
+        const glm::quat pq = glm::normalize(glm::quat_cast(pr));
+        const glm::quat turn = glm::angleAxis(glm::radians(swing.lowBow * w * kShare[i]), axis);
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * turn * pq * pose[static_cast<size_t>(b)].r);
+    }
+    // The drop: the pelvis down and a little back.
+    const int pelvis = boneOf(rig, "pelvis");
+    if (pelvis < 0 || static_cast<size_t>(pelvis) >= pose.size()) return;
+    const float drop = swing.lowDrop * w;
+    const std::vector<glm::mat4> world = poseToModel(rig, pose);
+    const int parent = rig.bones[static_cast<size_t>(pelvis)].parent;
+    const glm::vec3 modelMove = toModelR * (-up * drop - fwd * (drop * 0.35f)) / scale;
+    const glm::vec3 local = parent >= 0 ? glm::vec3(glm::inverse(world[static_cast<size_t>(parent)]) * glm::vec4(modelMove, 0.0f)) : modelMove;
+    pose[static_cast<size_t>(pelvis)].t += local;
+}
+
+TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held, const TwoHandFrame& f) {
+    TwoHandTargets out;
+    const TwoHandSwing::Key k = swing.now();
+    glm::vec3 fwd = f.facing;
+    fwd.y = 0.0f;
+    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+    const glm::vec3 feet(f.toWorld[3]);
+    auto body = [&](const glm::vec3& v) { return right * v.x + up * v.y + fwd * v.z; };
+    // Taken out (raise 0..1): from hanging at the right side up to the pose.
+    const float r = std::clamp(f.raise, 0.0f, 1.0f);
+    const float t = r * r * (3.0f - 2.0f * r);
+    out.raised = t;
+    const glm::vec3 grip = glm::mix(feet + body({ 0.25f, 0.85f, 0.05f }), feet + body(k.grip), t);
+    const glm::vec3 handle = glm::normalize(glm::mix(up, body(k.handle), t));
+    glm::vec3 travel = body(k.face); // D-46: the face looks this way (it leads the head round the swing)
+    travel -= handle * glm::dot(travel, handle);
+    travel = glm::dot(travel, travel) > 1e-6f ? glm::normalize(travel) : glm::normalize(glm::cross(handle, right));
+    // The item's turn: its handle axis (the main grip's y) along `handle`, its face along `travel`.
+    const Equippable& item = *held.item;
+    const Equipment& equip = *held.equip;
+    const glm::mat4& gm = item.grips[0].frame;
+    const glm::mat4& lowGrip = item.grips[static_cast<size_t>(held.support)].frame;
+    const glm::vec3 a1 = glm::normalize(glm::vec3(gm[1]));
+    glm::vec3 a2 = held.face - a1 * glm::dot(held.face, a1);
+    a2 = glm::dot(a2, a2) > 1e-6f ? glm::normalize(a2) : glm::normalize(glm::cross(a1, glm::vec3(1, 0, 0)));
+    const glm::mat3 A(a1, a2, glm::cross(a1, a2));
+    const glm::mat3 B(handle, travel, glm::cross(handle, travel));
+    const glm::mat3 R = B * glm::transpose(A);
+    // Kees 2026-11-25 (the overhead swing): the top hand slides down the handle toward the lower one on the
+    // way down (TwoHandSwing::slideAt), as people do with a sledgehammer; `grip` is where that hand is, so
+    // the head goes out further. With the hands fixed 0.55 m apart the lower hand ended in the belly on a
+    // hit at the ground (the pose check: hand_l 0.15 m off its grip, 0.27 m from its shoulder).
+    const float slide = swing.slideNow();
+    glm::mat4 itemWorld(R);
+    itemWorld[3] = glm::vec4(grip - R * glm::mix(glm::vec3(gm[3]), glm::vec3(lowGrip[3]), slide), 1.0f);
+    const glm::mat4 inv = glm::inverse(f.toWorld);
+    // A hand's frame on the tool posed at `itemM` (model space): the lower hand at its grip, the top hand
+    // at its grip slid `slide` of the way to the lower one.
+    auto handOn = [&](int s, const glm::mat4& itemM) {
+        if (s != held.topSide) return equip.handFor(s, item, held.support, itemM);
+        glm::mat4 h = equip.handFor(s, item, 0, itemM);
+        if (slide > 0.0f) h[3] = glm::mix(h[3], equip.handFor(s, item, held.support, itemM)[3], slide);
+        return h;
+    };
+    // D-51 reach guard (the motion verifier and the pose check: a hand 26 cm off its grip in the deepest
+    // wind-up, the grip 0.66 m from a 0.55 m arm's shoulder): where a grip is further from its shoulder (as
+    // drawn last frame) than the arm reaches, the whole tool comes in toward that shoulder, so both hands
+    // stay on the handle. The swing's shape stays; only where it is moves, by what is out of reach.
+    if (f.armReach[0] > 0.0f && f.armReach[1] > 0.0f) {
+        for (int pass = 0; pass < 3; ++pass) {
+            glm::vec3 shift(0.0f);
+            for (int s = 0; s < 2; ++s) {
+                const glm::vec3 hand(f.toWorld * handOn(s, inv * itemWorld)[3]);
+                const glm::vec3 d = hand - f.shoulderWorld[s];
+                const float over = glm::length(d) - f.armReach[s];
+                if (over > 0.0f) shift -= glm::normalize(d) * over;
+            }
+            if (glm::dot(shift, shift) < 1e-8f) break;
+            itemWorld[3] += glm::vec4(shift, 0.0f);
+        }
+    }
+    out.itemWorld = itemWorld;
+    const glm::mat4 itemModel = inv * itemWorld;
+    // The elbows' hint goes with the hands (D-46): below each hand and out to its side, toward the
+    // body. A hint fixed to the body flipped the elbow over when the hands crossed in front in a swing
+    // (Kees: "the arms are flailing").
+    for (int s = 0; s < 2; ++s) {
+        const glm::mat4 hm = handOn(s, itemModel);
+        const glm::mat4 hw = f.toWorld * hm;
+        glm::mat3 rot(hw);
+        for (int c = 0; c < 3; ++c) rot[c] = glm::normalize(rot[c]);
+        out.hand[s] = glm::vec3(hw[3]);
+        out.handTurn[s] = glm::normalize(glm::quat_cast(rot));
+        out.elbow[s] = out.hand[s] + right * (s == 0 ? -0.25f : 0.25f) - up * 0.35f - fwd * 0.15f;
+        out.handModel[s] = glm::vec3(hm[3]);
+    }
+    // The tool from the lower hand's grip to the middle of its head, its handle's thickness: the part
+    // that can go through the body (the hands hold the rest), model space.
+    const glm::vec3 along = glm::normalize(glm::vec3(gm[1]));
+    out.toolModel = Capsule{ glm::vec3(itemModel * glm::vec4(glm::vec3(lowGrip[3]) + along * 0.05f, 1.0f)),
+                             glm::vec3(itemModel * glm::vec4(glm::vec3(gm[3]) + along * held.length, 1.0f)), 0.025f };
+    out.forwardModel = glm::mat3(inv) * fwd;
+    out.upModel = glm::mat3(inv) * up;
+    return out;
+}
+
+} // namespace kke

@@ -1638,6 +1638,35 @@ Learned from, written anew (nothing copied):
 - AgX: see engine/shaders/tonemap.glsl (Sobotka; Wrensch's minimal AgX, MIT).
 ```
 
+## `engine/include/kke/TwoHandTool.h`
+
+```text
+A long tool held in two hands (a sledgehammer), carried and swung (games/kreative_destruction/docs/DECISIONS.md D-43, D-46; shared with every game since 2026-11-25).
+
+Kees 2026-11-23: hold it with both hands, "at the base and a little bit higher"; "you swing from
+the hips, the first thing that moves when you hit with force is your hips"; "you always swing toward
+where you're looking": the blunt face meets the point the crosshair is on, facing it.
+
+So the tool is posed and the arms follow with IK. A pose (Key) is in the body's own space (x right,
+y up, z forward, metres from the feet): where the upper hand's grip is, which way the handle points
+(grip toward the head) and which way the striking face looks.
+
+The swing is aimed: start() gets the target point and the way the face must look there (into the
+surface). The contact pose follows from that: the head on the target, the face into it, the handle
+across it pointing to the top hand's side and up (D-51, Kees 18:46/18:49: you swing from the side of the
+hand that is on top, the most comfortable one, with the hips wound up as far as they go; the right hand
+on top: the head comes round from behind the right shoulder, the right side of the body, to the target
+in front, the hands to its left), the hands on the handle's other end. Wind-up and follow-through are
+that same pose turned about one axis (the handle x the face) through the chest: back 105 degrees (the
+head behind the top hand's shoulder, raised) and on 65 degrees past. Turning it rigidly keeps the face leading the head the whole way round (the face is
+always the way the head moves), and the head's path is one smooth arc, never a straight cut through
+the body. The hands go round only as far as the shoulders turn (D-51): the wrists and the handle do the rest.
+
+The body turns with it, hips first: twist(lead) is how far the shoulders are turned at t + lead,
+so the pelvis can be posed a few hundredths of a second ahead of the chest (the proximal-to-distal
+sequence: pelvis peaks before the trunk, about 33 ms in elite pitching, Leenen et al. 2022).
+```
+
 ## `engine/include/kke/VolumetricFog.h`
 
 ```text
@@ -2696,6 +2725,15 @@ this only changes how they are shaded.
 
 ```text
 RFC 1952: a 10-byte header, optional fields, then raw deflate.
+```
+
+## `engine/src/TwoHandBody.cpp`
+
+```text
+Credit: original (turns about the body's axes applied in each bone's parent frame; no source needed).
+The two-handed tool's body moves and hand targets, shared by every game (Kees 2026-11-25: one shared
+sledgehammer animation set); moved here from games/kreative_destruction/animation/PlayerBody.cpp.
+include "kke/TwoHandBody.h"
 ```
 
 ## `engine/src/VoxelField.cpp`

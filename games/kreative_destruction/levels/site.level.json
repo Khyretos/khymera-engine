@@ -76,21 +76,6 @@
         0.5,
         19.0
       ]
-    },
-    {
-      "name": "hut slab",
-      "shape": "box",
-      "material": "concrete",
-      "pos": [
-        0.0,
-        -0.242,
-        -5.0
-      ],
-      "size": [
-        4.6,
-        0.5,
-        3.6
-      ]
     }
   ],
   "entities": [
@@ -423,6 +408,34 @@
         "model": "SM_Prop_Fence_Wire_01",
         "to": "15 0 6",
         "gap": "6"
+      }
+    },
+    {
+      "class": "shop_computer",
+      "pos": [
+        -9.0,
+        0.0,
+        1.6
+      ],
+      "yaw": 0.0,
+      "props": {
+        "range": "1.8",
+        "desk": "0.9 0.9 0.6"
+      }
+    },
+    {
+      "class": "concrete_slab",
+      "pos": [
+        0.0,
+        0.004,
+        -5.0
+      ],
+      "yaw": 0.0,
+      "props": {
+        "name": "hut",
+        "size": "4.6 0.15 3.6",
+        "chunk": "0.35",
+        "material": "concrete"
       }
     }
   ]

@@ -27,11 +27,27 @@ B.impulsePerMomentum = 800 / (0.57 * 6.0)
 B.tools = {
   { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 0, power = 1,
     headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
-    steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0 },
+    steel = false, clip = "Sword_Attack", grip = 0.12, shake = 0.0,
+    about = "One hand, quick. Knocks planks loose a few at a time. You start with it." },
   { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4,
-    headMass = 4.5, headSpeed = 9.0, impulse = 20000, radius = 0.5, push = 6, every = 1.3, hitAt = 0.6, reach = 1.9, stamina = 6,
-    steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.15 },
+    -- Kees 2026-11-25 ("underwhelming, almost like the regular hammer"): more force alone broke no more
+    -- (151 bonds at 4x or 10x, the hit's area is what limits it), so the sledge reaches wider (radius 0.9 m)
+    -- and throws what it frees (push 22 m/s; 16 often only split the planks): one hit opens a hole with pieces up to tens of kg (cloud,
+    -- one hit each on the hut's back wall: the sledge freed 59 kg, biggest 19 kg; the claw 2 kg). smash: x the head's momentum.
+    headMass = 4.5, headSpeed = 9.0, impulse = 20000, smash = 4, radius = 0.9, push = 22, every = 1.3, hitAt = 0.6, reach = 1.9, stamina = 6,
+    steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.15,
+    about = "Two hands, slow, about 4 times the claw hammer's blow: a hit bursts a wall open. Costs more stamina." },
 }
+
+-- The shop (M7, scripts/shop.lua): every tool above with a price is for sale; these show greyed,
+-- "coming later", so you can see what the game grows into. Change a name or the line about it here.
+B.shopLater = {
+  { name = "Crowbar", about = "Pries boards and frames off whole instead of breaking them (later)." },
+  { name = "Jackhammer", about = "Breaks concrete and brick (later)." },
+  { name = "C4", about = "Blows a wall out from a distance (later)." },
+}
+-- How close (metres) you stand to the base's computer to use it, when the level's shop_computer has no range.
+B.shopRange = 1.8
 
 -- Strength makes every swing harder: power x (1 + strength / 20) (docs/SPEC.md).
 B.strengthBonus = function(strength) return 1 + strength / 20 end
@@ -60,7 +76,7 @@ B.walkBonus = function(speed) return (1 + speed / 100) / (1 + B.start.speed / 10
 
 -- The blow from the head's momentum (D-46); `impulse` above is only the fallback for a tool without a head.
 for _, t in ipairs(B.tools) do
-  if t.headMass and t.headSpeed then t.impulse = t.headMass * t.headSpeed * B.impulsePerMomentum end
+  if t.headMass and t.headSpeed then t.impulse = t.headMass * t.headSpeed * B.impulsePerMomentum * (t.smash or 1) end
 end
 
 shared.balance = B

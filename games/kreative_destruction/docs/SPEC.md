@@ -119,7 +119,7 @@ sledgehammer comes after about half the hut.
 | `scripts/carry.lua` | Use picks up / puts down, Throw throws, the carry limit (D-48) |
 | `scripts/tools_bar.lua` | The tool bar on the number keys (D-47) |
 | `src/CarryModule.cpp` | **New C++** (Lua can't reach breakable pieces): `carry.*` Lua table: `aim()` (the loose piece under the crosshair: mass, material, size), `pickUp()`, `drop()`, `throw(speed)`, `inside(boxMin, boxMax)` (pieces in the skip) and `take(piece)` (out of the world, for the payout). It uses only engine headers (`kke/RigidBreakables.h`, `kke/ScriptBreakables.h`, `kke/RigidWorld.h`) |
-| `animation/` | The template's body (walk, run, climb, hands on held things); `TwoHandSwing.h` + PlayerBody::poseTwoHands: the sledgehammer in two hands and its swing; stow on the back (D-43, D-44) |
+| `animation/` | The template's body (walk, run, climb, hands on held things); PlayerBody::poseTwoHands calls the engine's shared two-handed tool (kke/TwoHandTool.h: the swing keys, styles and holds; kke/TwoHandBody.h: the body's turns and the hands' targets; kke/PoseCheck.h), D-55; stow on the back (D-43, D-44) |
 
 **Engine requests** (go to the engine thread through the coordinator, not patched here):
 - E1: a Lua way to reach a breakable's loose pieces (what `src/CarryModule.cpp` does by hand), so

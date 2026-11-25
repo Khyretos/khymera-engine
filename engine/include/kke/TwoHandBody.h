@@ -1,0 +1,80 @@
+#pragma once
+
+#include "kke/AnimRig.h"
+#include "kke/BodyShape.h"
+#include "kke/Equipment.h"
+#include "kke/ModelAsset.h"
+#include "kke/TwoHandTool.h"
+
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+namespace kke {
+
+// A long tool in both hands (a sledgehammer): the body's part of carrying and swinging it, shared by every
+// game (Kees 2026-11-25: one sledgehammer animation set, no game-owned copies). TwoHandSwing
+// (kke/TwoHandTool.h) says where the tool is in body space each frame; these turn the bones for it and say
+// where the hands, elbows and the tool go. A game's own body (its walk, run and jump) calls them each frame
+// after the clips, in this order, then hands `hand`/`elbow`/`handTurn` to its arm IK (CharacterIk::hand) and
+// draws the tool at `itemWorld`:
+//
+//     swing.setHold(pace, firstPerson);  swing.advance(dt);
+//     steady = kke::steadyChest(rig, pose, swing, facing, toWorld, steady, dt);
+//     kke::twistSpine(rig, pose, swing);
+//     kke::bendForLowBlow(rig, pose, swing, facing, toWorld);
+//     const kke::TwoHandTargets t = kke::twoHandTargets(swing, held, frame);
+//
+// Bones are found by their canonical names (canonicalBoneName): pelvis, spine_01..03, thigh_l/r, upperarm_l/r.
+// `facing` is the body's forward in the world (Locomotion::facing()); `toWorld` the model's transform.
+
+// The walk and run clips turn the shoulders against the hips with each step; carrying in both hands people
+// keep the chest square to the tool. Turns spine_02/03 back by `share` of the shoulder line's yaw off
+// `facing`, eased out (6 per second) while a swing turns the chest itself. Pass the value it returned last
+// frame as `steadyNow` (start at 0).
+float steadyChest(const ModelData& rig, Pose& pose, const TwoHandSwing& swing, glm::vec3 facing, const glm::mat4& toWorld,
+                  float steadyNow, float dt, float share = 0.85f);
+// The swing turns the hips first and the chest after (TwoHandSwing::twistAhead): pelvis and spine_01..03,
+// the thighs turned back so the feet stay put.
+void twistSpine(const ModelData& rig, Pose& pose, const TwoHandSwing& swing);
+// A low blow (TwoHandSwing::lowNow): the spine bows at the hips and the pelvis drops (the feet's IK then
+// bends the knees).
+void bendForLowBlow(const ModelData& rig, Pose& pose, const TwoHandSwing& swing, glm::vec3 facing, const glm::mat4& toWorld);
+
+// What is held: the item with its grips (grips[0] the top hand's, grips[support] the lower hand's, at the
+// handle's end), the hands' equipment (palms), which hand is on top (0 left, 1 right), the item's own face
+// direction (its striking face, item space) and the length from grips[0] to the head's middle.
+struct TwoHandHeld {
+    const Equipment* equip = nullptr;
+    const Equippable* item = nullptr;
+    int topSide = 1;
+    int support = 1;
+    glm::vec3 face{ 0.0f, 0.0f, 1.0f };
+    float length = 0.7f;
+};
+// This frame: the body's facing and transform, how far the tool is taken out (0 hanging at the side .. 1 in
+// the hands), and the shoulders as drawn last frame with each arm's reach (the reach guard: a grip past
+// its arm's reach brings the whole tool in; armReach 0 turns it off).
+struct TwoHandFrame {
+    glm::vec3 facing{ 0.0f, 0.0f, -1.0f };
+    glm::mat4 toWorld{ 1.0f };
+    float raise = 1.0f;
+    glm::vec3 shoulderWorld[2]{};
+    float armReach[2] = { 0.0f, 0.0f };
+};
+// Where things go (world space unless it says model): the tool, each hand (0 left, 1 right) with its turn
+// and its elbow's hint (below the hand and out to its side), the hands in model space and the tool's
+// capsule (for PoseCheck::Wanted), the body's axes in model space, and `raised` (the eased raise; the
+// lower hand takes hold past 0.6, both hands count as on it at 1).
+struct TwoHandTargets {
+    glm::mat4 itemWorld{ 1.0f };
+    glm::vec3 hand[2]{};
+    glm::quat handTurn[2]{ glm::quat(1.0f, 0.0f, 0.0f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f) };
+    glm::vec3 elbow[2]{};
+    glm::vec3 handModel[2]{};
+    Capsule toolModel;
+    glm::vec3 forwardModel{ 0.0f, 0.0f, 1.0f }, upModel{ 0.0f, 1.0f, 0.0f };
+    float raised = 1.0f;
+};
+TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held, const TwoHandFrame& frame);
+
+} // namespace kke

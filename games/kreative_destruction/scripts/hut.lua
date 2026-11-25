@@ -65,6 +65,31 @@ local function part(pos, size, material, chunk, grain, extra)
   parts[#parts + 1] = p
 end
 
+-- The concrete slab the hut stands on (Kees 2026-11-25: "the wooden houses should stand on a concrete slab
+-- that can be broken as well for some money"; the overhead swing, alt fire, breaks it into chunks). It is
+-- the level's `concrete_slab` entity: its place is the middle of its underside, on the ground; props `size` "x y z" (metres; y is the thickness), `chunk` (the size it breaks into), `material`. Its own
+-- breakable structure, so it can go after the hut is down (or before: the hut keeps standing on the ground).
+local slab
+for _, e in ipairs(level.entities or {}) do
+  if e.class == "concrete_slab" then
+    local pr = e.props or {}
+    slab = { pos = e.pos, size = (shared.vecOf and shared.vecOf(pr.size, nil)) or Vec(4.6, 0.15, 3.6),
+      chunk = tonumber(pr.chunk) or 0.35, material = pr.material or "concrete", name = pr.name or "hut" }
+  end
+end
+if slab and (slab.name == "hut") then
+  local part = { pos = Vec(0, slab.size.y / 2, 0), size = slab.size, material = slab.material, chunk = slab.chunk, grain = "y" }
+  local slabId, whyNot = breakable.structure { pos = slab.pos, parts = { part }, exact = true, fracture = true, cell = 0.08 }
+  if slabId then
+    shared.structures = shared.structures or {}
+    shared.structures.slab = { id = slabId, origin = slab.pos, parts = { part } }
+    HUT.floor = slab.pos.y + slab.size.y - site.hut.y -- the hut stands on its top
+    print(("hut.lua: the concrete slab is down (%.1f x %.1f m, %.2f m thick)"):format(slab.size.x, slab.size.z, slab.size.y))
+  else
+    print("hut.lua: the slab could not be built: " .. tostring(whyNot))
+  end
+end
+
 local W, D, H, t = HUT.width, HUT.depth, HUT.height, HUT.wall
 local y0 = HUT.floor
 local hx, hz = W / 2, D / 2

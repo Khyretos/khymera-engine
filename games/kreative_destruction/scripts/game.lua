@@ -16,6 +16,9 @@
 --   site_spot            a place the other scripts use, by its `name` prop: base, ute, skip, foreman
 --   wood_hut             the breakable wooden hut (scripts/hut.lua): its place is the middle of its
 --                        floor; its props are its sizes in metres (width, depth, height, door_width...)
+--   concrete_slab        the breakable concrete slab under the hut (scripts/hut.lua): `size` "x y z" (y the
+--                        thickness), `chunk` (the size it breaks into), `material`; its place is the middle
+--                        of its underside
 --   structure_box        one more breakable box in a structure (scripts/hut.lua): `structure` (hut),
 --                        `size` "x y z", `material` (wood, steel, brick...), `grain` (x, y or z)
 --   prop                 a Synty model: `model` (its name in docs/ASSETS.md), the Turn (0, 90, 180,
@@ -23,6 +26,8 @@
 --                        the pack, `material` (Wood, Metal...), `solid` false to walk through,
 --                        `extras` "Model x y z" (a part the model file leaves out)
 --   fence_line           wire fence panels from it to `to` "x y z", with a `gap` (metres) in the middle
+--   shop_computer        the base's computer (scripts/shop.lua): `range` (metres you stand within to
+--                        use it), `desk` "x y z" (the desk's size)
 -- Change a thing in the panel, Save, and the game reloads the site.
 --
 -- Every model comes from shared.assets (scripts/00_assets.lua, docs/ASSETS.md). On a machine

@@ -1,7 +1,7 @@
 #pragma once
 
-#include <kke/AnimRig.h>
-#include <kke/BodyShape.h>
+#include "kke/AnimRig.h"
+#include "kke/BodyShape.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace starter {
+namespace kke {
 
 // A pose check for procedural animation (D-51). Kees 18:46/18:49: "make like a verification system where
 // you test the procedural animation ... if any impossible reached locations, or like the arm going
@@ -264,4 +264,4 @@ private:
     }
 };
 
-} // namespace starter
+} // namespace kke

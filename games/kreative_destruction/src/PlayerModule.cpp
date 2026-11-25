@@ -463,22 +463,27 @@ void PlayerModule::registerLua() {
         lua_pushstring(L, m_mannequin ? "not a loaded model (use models.load)" : "the player has no animated body (assets/animations missing)");
         return 2;
     });
-    // player.swing{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec} -> true: a swing of what both
+    // player.swing{seconds = 1.2, hitAt = 0.6, target = Vec, face = Vec, style = "side"} -> true: a swing of what both
     // hands hold (Kreative Destruction D-43, D-46); false when nothing is held in two hands. With
     // `target` (world, the crosshair's hit) the striking face meets that point looking `face` (into
     // the surface; default: from the player to the target): the body turns to its stance and, in the
-    // wind-up, steps there (up to 1 m) so the head reaches.
+    // wind-up, steps there (up to 1 m) so the head reaches. `style`: "side" (the level swing, fire) or
+    // "overhead" (up over the head and down, the back bowing at the hit: alt fire; Kees 2026-11-25).
     vm.registerFunction("player", "swing", [this](lua_State* L) {
         float seconds = 1.2f, hitAt = 0.6f;
+        std::string style = "side";
         glm::vec3 target(NAN), face(NAN);
         if (lua_istable(L, 1)) {
             seconds = kke::ScriptVM::fieldNumber(L, 1, "seconds", seconds);
             hitAt = kke::ScriptVM::fieldNumber(L, 1, "hitAt", hitAt);
             target = kke::ScriptVM::fieldVec3(L, 1, "target", target);
             face = kke::ScriptVM::fieldVec3(L, 1, "face", face);
+            style = kke::ScriptVM::fieldString(L, 1, "style", style);
         }
         if (!std::isfinite(seconds) || !std::isfinite(hitAt) || seconds <= 0.0f || hitAt <= 0.0f)
             return luaL_error(L, "player.swing: seconds and hitAt must be above 0");
+        if (style != "side" && style != "overhead") return luaL_error(L, "player.swing: style is \"side\" or \"overhead\", not '%s'", style.c_str());
+        if (m_mannequin && !m_stance) m_mannequin->setSwingStyle(style == "overhead" ? TwoHandSwing::Style::Overhead : TwoHandSwing::Style::Side);
         if (!m_mannequin || !m_loco) {
             lua_pushboolean(L, 0);
             return 1;
@@ -505,7 +510,7 @@ void PlayerModule::registerLua() {
         return 1;
     });
     // player.poseCheck(true) starts the pose check on the two-handed hold and swing (D-51,
-    // animation/PoseCheck.h); player.poseCheck() -> { frames = n, bad = frames with a fault, report =
+    // kke/PoseCheck.h); player.poseCheck() -> { frames = n, bad = frames with a fault, report =
     // "rule part amount at t s" lines, worst first }. A test fails the swing when bad > 0.
     vm.registerFunction("player", "poseCheck", [this](lua_State* L) {
         if (!m_mannequin) return 0;
@@ -649,8 +654,21 @@ void PlayerModule::registerLua() {
         m_jumpQueued = true;
         return 0;
     });
+    // player.captureMouse([on]) -> was it captured: on = the mouse turns the camera (the cursor hidden),
+    // off = a free cursor for clicking a panel (the shop, M7). A click in the view takes it back as usual.
+    vm.registerFunction("player", "captureMouse", [this](lua_State* L) {
+        const bool was = m_captured;
+        if (!lua_isnone(L, 1)) setCaptured(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, was);
+        return 1;
+    });
     // player.crouch(on): crouch (true) or stand where there is room (false), as the crouch button toggles it.
+    // player.crouch() alone -> whether the crouch is on (what one press of the button switches).
     vm.registerFunction("player", "crouch", [this](lua_State* L) {
+        if (lua_isnone(L, 1)) {
+            lua_pushboolean(L, m_crouchToggle);
+            return 1;
+        }
         m_crouchToggle = lua_toboolean(L, 1);
         return 0;
     });
@@ -919,6 +937,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     m_loco->update(li, dt);
     if (m_mannequin) m_mannequin->setCarryGuard(!m_stance); // B9: no lift while walking up to swing
+    if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == kke::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed);
     if (m_stance) {
         // D-51 (the motion verifier: hands 10 cm off the handle on the first frame of a swing at a wall 35
         // degrees off): the body turns to the stance at most 240 degrees a second, not in one frame.

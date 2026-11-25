@@ -157,7 +157,8 @@ end
 local ready = 0      -- seconds until the next swing may start
 local sinceSwing = 9 -- for the stamina refill
 
-local function swing()
+-- style: "side" (fire: the level swing) or "overhead" (alt fire: up over the head and down; Kees 2026-11-25).
+local function swing(style)
   local t = byId[S.tool]
   if not t or ready > 0 then return false end
   if shared.carrying and shared.carrying() then return false end -- the hands are full (carry.lua)
@@ -182,7 +183,7 @@ local function swing()
     -- no walk-up toward a point in the air).
   end
   local landing = false
-  if t.twoHands and player.swing and player.swing { seconds = t.every / B.speedBonus(S.speed), hitAt = t.hitAt, target = target, face = face } then
+  if t.twoHands and player.swing and player.swing { seconds = t.every / B.speedBonus(S.speed), hitAt = t.hitAt, target = target, face = face, style = style or "side" } then
     -- a two-handed swing, hips first, the face onto the target (D-43, D-46); it may walk up first,
     -- so the hit lands when the swing itself reaches hitAt (the Think hook below), not on a timer
     if player.swinging then
@@ -222,7 +223,10 @@ hook.Add("Think", "tools.input", function(dt)
   if sinceSwing > 1 then
     S.energy = math.min(B.staminaMax(S.stamina), S.energy + B.staminaRefill * dt)
   end
-  if input.pressed("fire") then swing() end
+  if not shared.panelOpen then -- a click on the shop is not a swing
+    if input.pressed("fire") then swing("side")
+    elseif input.pressed("aim") and byId[S.tool] and byId[S.tool].twoHands then swing("overhead") end -- alt fire (right mouse, LT)
+  end
   if input.pressed("tool.next") then cycle(1) end
   if input.pressed("tool.prev") then cycle(-1) end
 end)

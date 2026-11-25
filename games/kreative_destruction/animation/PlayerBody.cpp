@@ -1298,6 +1298,12 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), drawnFeet), glm::radians(yaw), glm::vec3(0, 1, 0)));
     // Touch-down: the pelvis takes the landing (falling speed from the height).
     if (loco.landed() && st == State::Ground) m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())));
+    { // the hold for the pace (Kees 2026-11-25), eased so the hands don't jump between holds
+        const float v = loco.groundSpeed(), walk = std::max(0.1f, m_holdWalk), run = std::max(walk + 0.1f, m_holdRun);
+        const float want = v <= walk ? v / walk : 1.0f + std::min(1.0f, (v - walk) / (run - walk));
+        m_holdPace += glm::clamp(want - m_holdPace, -2.5f * dt, 2.5f * dt);
+        m_twoHand.setHold(m_holdPace, m_holdFirstPerson);
+    }
     carryClearOfWalls(loco, world, feet, dt);
     pose(loco, world, id, dt);
     if (!m_statsOn && !m_popLog) return;
@@ -1650,6 +1656,7 @@ void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm:
     m_held->length = std::max(0.2f, length);
     m_held->faceOffset = std::clamp(faceOffset, 0.0f, 0.3f);
     m_twoHand.setSide(m_holdSide == 0 ? -1.0f : 1.0f); // D-51: the swing comes from the top hand's side
+    if (!m_twoHand.active()) m_twoHand.setStyle(m_twoHand.style);
     // On the back (D-44): the handle across it, the head up over the right shoulder, the
     // middle of the handle on the spine a few cm out (socket frame: y up, z out of the back).
     const glm::mat4& main = m_held->item.grips[0].frame;
@@ -1677,6 +1684,8 @@ float PlayerBody::twoHandFaceOffset() const { return twoHands() ? m_held->faceOf
 bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
     if (!twoHands() || m_held->stowed || m_held->lowering) return false;
     // D-46: aimed at the target (the crosshair's hit), else at a point ahead at chest height.
+    // The top hand slides toward the lower one in an overhead swing: the head is that much further from it at the hit.
+    m_twoHand.gripGap = glm::length(glm::vec3(m_held->item.grips[0].frame[3]) - glm::vec3(m_held->item.grips[static_cast<size_t>(m_held->support)].frame[3]));
     m_twoHand.aim(target ? *target : glm::vec3(0.35f * m_twoHand.side, 1.25f, 0.9f), face, m_held->length, m_held->faceOffset);
     m_twoHand.solid = target.has_value(); // aimed at a surface: the head stops on it (D-51)
     if (!target) m_twoHand.reached = true; // a swing through the air: the point ahead is only a direction, nothing to reach
@@ -1703,89 +1712,6 @@ void PlayerBody::stow(bool on) {
         m_held->equip.equip(holdSlot(), m_held->item, 0);
         m_held->raise = 0.3f; // brought round from the back, not snapped into the hands
     }
-}
-
-// D-43/D-46: turns the body about the vertical for the swing, hips first. Each bone takes its share
-// of the shoulders' turn as it is a little later in the swing for the bones further up (the pelvis
-// leads the chest, the chest the shoulders, the arms and the tool come last: the proximal-to-distal
-// sequence of a strike, docs/DECISIONS.md D-46). The thighs turn back by the pelvis's turn, so the feet
-// stay where they stand while the hips turn over them.
-void PlayerBody::twistSpine(kke::Pose& pose) {
-    static const char* const kBones[] = { "pelvis", "spine_01", "spine_02", "spine_03" };
-    static const float kShare[] = { 0.4f, 0.2f, 0.2f, 0.2f };
-    static const float kLead[] = { 0.09f, 0.06f, 0.03f, 0.0f }; // s ahead of the arms
-    float pelvisYaw = 0.0f;
-    for (int i = 0; i < 4; ++i) {
-        const float degrees = m_twoHand.twistAhead(kLead[i]) * kShare[i];
-        if (i == 0) pelvisYaw = degrees;
-        if (std::fabs(degrees) < 0.01f) continue;
-        const int b = boneNamed(m_rig, kBones[i]);
-        if (b < 0 || static_cast<size_t>(b) >= pose.size()) continue;
-        const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
-        const int parent = m_rig.bones[static_cast<size_t>(b)].parent;
-        glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
-        for (int k = 0; k < 3; ++k) pr[k] = glm::normalize(pr[k]);
-        const glm::quat pq = glm::normalize(glm::quat_cast(pr));
-        // D-51: TwoHandSwing's twist is in body space (x = right = cross(forward, up)), a mirror of the
-        // model's own axes, so + there (forward toward the right) is a turn the other way about the model's
-        // up. Before, the chest turned away from the hands: the right shoulder came forward into the wind-up
-        // (the hands 0.1 m from it) and the left went back (its hand 0.65 m off; measured, KKE swing log).
-        const glm::quat yaw = glm::angleAxis(glm::radians(-degrees), glm::vec3(0, 1, 0));
-        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * yaw * pq * pose[static_cast<size_t>(b)].r);
-    }
-    if (std::fabs(pelvisYaw) < 0.01f) return;
-    for (const char* thigh : { "thigh_l", "thigh_r" }) {
-        const int b = boneNamed(m_rig, thigh);
-        if (b < 0 || static_cast<size_t>(b) >= pose.size()) continue;
-        const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
-        const int parent = m_rig.bones[static_cast<size_t>(b)].parent;
-        glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
-        for (int k = 0; k < 3; ++k) pr[k] = glm::normalize(pr[k]);
-        const glm::quat pq = glm::normalize(glm::quat_cast(pr));
-        const glm::quat back = glm::angleAxis(glm::radians(pelvisYaw), glm::vec3(0, 1, 0));
-        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * back * pq * pose[static_cast<size_t>(b)].r);
-    }
-}
-
-// M3k: a low blow: the spine bows forward at the hips and the pelvis drops (and goes back a little, the way
-// hips do in a squat) by TwoHandSwing's lowBow/lowDrop times lowNow(); CharacterIk keeps the feet on the
-// ground, so the knees bend. The same moves as the pick-up's bend (PlayerGestures).
-void PlayerBody::bendForLowBlow(kke::Pose& pose, const kke::Locomotion& loco, const glm::mat4& toWorld) {
-    const float w = m_twoHand.lowNow();
-    if (w <= 0.001f) return;
-    glm::vec3 fwd = loco.facing();
-    fwd.y = 0.0f;
-    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
-    const glm::vec3 up(0.0f, 1.0f, 0.0f);
-    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
-    glm::mat3 toWorldR(toWorld);
-    const float scale = std::max(1e-6f, glm::length(toWorldR[0]));
-    for (int i = 0; i < 3; ++i) toWorldR[i] = glm::normalize(toWorldR[i]);
-    const glm::mat3 toModelR = glm::transpose(toWorldR);
-    // The bow: spine_01..03 share it (a + angle about -right tips the chest forward).
-    static const char* const kBones[] = { "spine_01", "spine_02", "spine_03" };
-    static const float kShare[] = { 0.4f, 0.35f, 0.25f };
-    const glm::vec3 axis = glm::normalize(toModelR * -right);
-    for (int i = 0; i < 3; ++i) {
-        const int b = boneNamed(m_rig, kBones[i]);
-        if (b < 0 || static_cast<size_t>(b) >= pose.size()) continue;
-        const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
-        const int parent = m_rig.bones[static_cast<size_t>(b)].parent;
-        glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
-        for (int c = 0; c < 3; ++c) pr[c] = glm::normalize(pr[c]);
-        const glm::quat pq = glm::normalize(glm::quat_cast(pr));
-        const glm::quat turn = glm::angleAxis(glm::radians(m_twoHand.lowBow * w * kShare[i]), axis);
-        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * turn * pq * pose[static_cast<size_t>(b)].r);
-    }
-    // The drop: the pelvis down and a little back.
-    const int pelvis = boneNamed(m_rig, "pelvis");
-    if (pelvis < 0 || static_cast<size_t>(pelvis) >= pose.size()) return;
-    const float drop = m_twoHand.lowDrop * w;
-    const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
-    const int parent = m_rig.bones[static_cast<size_t>(pelvis)].parent;
-    const glm::vec3 modelMove = toModelR * (-up * drop - fwd * (drop * 0.35f)) / scale;
-    const glm::vec3 local = parent >= 0 ? glm::vec3(glm::inverse(world[static_cast<size_t>(parent)]) * glm::vec4(modelMove, 0.0f)) : modelMove;
-    pose[static_cast<size_t>(pelvis)].t += local;
 }
 
 // B9 (the frames: the shouldered sledge's head 4 cm in a wall the body stood 0.5 m from): a ray from the
@@ -1821,100 +1747,58 @@ void PlayerBody::carryClearOfWalls(const kke::Locomotion& loco, kke::RigidWorld&
 // D-43: the tool posed in both hands (TwoHandSwing), the arms brought to it with IK.
 void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld) {
     m_twoHand.advance(m_dt);
-    const TwoHandSwing::Key k = m_twoHand.now();
-    twistSpine(pose);
-    bendForLowBlow(pose, loco, toWorld);
-    // The model's own frame (it may be scaled or turned): model space is what the body is posed in.
-    glm::vec3 fwd = loco.facing();
-    fwd.y = 0.0f;
-    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
-    const glm::vec3 up(0.0f, 1.0f, 0.0f);
-    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
-    const glm::vec3 feet(toWorld[3]);
-    auto body = [&](const glm::vec3& v) { return right * v.x + up * v.y + fwd * v.z; };
-    // Taken out (raise 0..1): from hanging at the right side up to the pose.
-    const float t = m_held->raise * m_held->raise * (3.0f - 2.0f * m_held->raise);
-    const glm::vec3 grip = glm::mix(feet + body({ 0.25f, 0.85f, 0.05f }), feet + body(k.grip), t);
-    const glm::vec3 handle = glm::normalize(glm::mix(up, body(k.handle), t));
-    glm::vec3 travel = body(k.face); // D-46: the face looks this way (it leads the head round the swing)
-    travel -= handle * glm::dot(travel, handle);
-    travel = glm::dot(travel, travel) > 1e-6f ? glm::normalize(travel) : glm::normalize(glm::cross(handle, right));
-    // The item's turn: its handle axis (the main grip's y) along `handle`, its face along `travel`.
-    const glm::mat4& gm = m_held->item.grips[0].frame;
-    const glm::vec3 a1 = glm::normalize(glm::vec3(gm[1]));
-    glm::vec3 a2 = m_held->face - a1 * glm::dot(m_held->face, a1);
-    a2 = glm::dot(a2, a2) > 1e-6f ? glm::normalize(a2) : glm::normalize(glm::cross(a1, glm::vec3(1, 0, 0)));
-    const glm::mat3 A(a1, a2, glm::cross(a1, a2));
-    const glm::mat3 B(handle, travel, glm::cross(handle, travel));
-    const glm::mat3 R = B * glm::transpose(A);
-    glm::mat4 itemWorld(R);
-    itemWorld[3] = glm::vec4(grip - R * glm::vec3(gm[3]), 1.0f);
-    const glm::mat4 inv = glm::inverse(toWorld);
-    // D-51 reach guard (the motion verifier and the pose check: a hand 26 cm off its grip in the deepest
-    // wind-up, the grip 0.66 m from a 0.55 m arm's shoulder): where a grip is further from its shoulder (as
-    // drawn last frame) than the arm reaches, the whole tool comes in toward that shoulder, so both hands
-    // stay on the handle. The swing's shape stays; only where it is moves, by what is out of reach.
-    if (m_armReach[0] > 0.0f && m_armReach[1] > 0.0f) {
-        for (int pass = 0; pass < 3; ++pass) {
-            glm::vec3 shift(0.0f);
-            for (int s = 0; s < 2; ++s) {
-                const int g = s == m_holdSide ? 0 : m_held->support;
-                const glm::vec3 hand(toWorld * m_held->equip.handFor(s, m_held->item, g, inv * itemWorld)[3]);
-                const glm::vec3 d = hand - m_shoulderWorld[s];
-                const float over = glm::length(d) - m_armReach[s];
-                if (over > 0.0f) shift -= glm::normalize(d) * over;
-            }
-            if (glm::dot(shift, shift) < 1e-8f) break;
-            itemWorld[3] += glm::vec4(shift, 0.0f);
-        }
-    }
-    // KKE_SWING_LOG=1: each frame of a two-handed swing, the swing's time and twist, its grip (body axes:
-    // x right, z forward, from the feet) and where the shoulders and hands are as drawn, with each hand's
-    // distance from its shoulder (D-51: this log found the chest turning the wrong way).
+    // The body's part and the hands' targets are the engine's (kke/TwoHandBody.h), shared with every game.
+    m_steadyNow = kke::steadyChest(m_rig, pose, m_twoHand, loco.facing(), toWorld, m_steadyNow, m_dt, steadyShare);
+    kke::twistSpine(m_rig, pose, m_twoHand);
+    kke::bendForLowBlow(m_rig, pose, m_twoHand, loco.facing(), toWorld);
+    kke::TwoHandHeld held;
+    held.equip = &m_held->equip;
+    held.item = &m_held->item;
+    held.topSide = m_holdSide;
+    held.support = m_held->support;
+    held.face = m_held->face;
+    held.length = m_held->length;
+    kke::TwoHandFrame frame;
+    frame.facing = loco.facing();
+    frame.toWorld = toWorld;
+    frame.raise = m_held->raise;
+    frame.shoulderWorld[0] = m_shoulderWorld[0];
+    frame.shoulderWorld[1] = m_shoulderWorld[1];
+    frame.armReach[0] = m_armReach[0];
+    frame.armReach[1] = m_armReach[1];
+    const kke::TwoHandTargets tg = kke::twoHandTargets(m_twoHand, held, frame);
+    // KKE_SWING_LOG=1: each frame of a two-handed swing (KKE_HOLD_LOG=1: also the carry), the swing's time
+    // and twist, its grip (body axes: x right, z forward, from the feet) and where the shoulders and hands
+    // are as drawn, with each hand's distance from its shoulder (D-51: this log found the chest turning the
+    // wrong way; 2026-11-25 it found the run clip turning the shoulders 0.2 m back and forth).
     static const bool swingLog = std::getenv("KKE_SWING_LOG") != nullptr;
-    if (swingLog && m_twoHand.active()) {
+    if (swingLog && (m_twoHand.active() || std::getenv("KKE_HOLD_LOG"))) {
+        const TwoHandSwing::Key k = m_twoHand.now();
+        const glm::vec3 feet(toWorld[3]);
+        const glm::vec3 flat(loco.facing().x, 0.0f, loco.facing().z);
+        const glm::vec3 fwd = glm::dot(flat, flat) > 1e-6f ? glm::normalize(flat) : glm::vec3(0, 0, -1);
+        const glm::vec3 right = glm::normalize(glm::cross(fwd, glm::vec3(0.0f, 1.0f, 0.0f)));
         auto bodyOf = [&](const glm::vec3& w) { const glm::vec3 d = w - feet; return glm::vec3(glm::dot(d, right), d.y, glm::dot(d, fwd)); };
-        glm::vec3 hs[2];
-        for (int s = 0; s < 2; ++s) hs[s] = bodyOf(glm::vec3(toWorld * m_held->equip.handFor(s, m_held->item, s == m_holdSide ? 0 : m_held->support, inv * itemWorld)[3]));
+        const glm::vec3 hl = bodyOf(tg.hand[0]), hr = bodyOf(tg.hand[1]);
         const glm::vec3 sl = bodyOf(m_shoulderWorld[0]), sr = bodyOf(m_shoulderWorld[1]);
         kke::log::get("Player")->info("swing t {:.2f} tw {:.0f} kgrip ({:.2f},{:.2f},{:.2f}) shL ({:.2f},{:.2f},{:.2f}) shR ({:.2f},{:.2f},{:.2f}) hL ({:.2f},{:.2f},{:.2f}) {:.2f} hR ({:.2f},{:.2f},{:.2f}) {:.2f} reach {:.2f}",
-            m_twoHand.t, k.twist, k.grip.x, k.grip.y, k.grip.z, sl.x, sl.y, sl.z, sr.x, sr.y, sr.z, hs[0].x, hs[0].y, hs[0].z, glm::length(hs[0] - sl), hs[1].x, hs[1].y, hs[1].z, glm::length(hs[1] - sr), m_armReach[0]);
+            m_twoHand.t, k.twist, k.grip.x, k.grip.y, k.grip.z, sl.x, sl.y, sl.z, sr.x, sr.y, sr.z, hl.x, hl.y, hl.z, glm::length(hl - sl), hr.x, hr.y, hr.z, glm::length(hr - sr), m_armReach[0]);
     }
-    m_held->posed = itemWorld; // the tool is drawn as posed; the hands go to its grips as near as the arms reach
-    const glm::mat4 itemModel = inv * itemWorld;
-    // The elbows' hint goes with the hands (D-46): below each hand and out to its side, toward the
-    // body. A hint fixed to the body flipped the elbow over when the hands crossed in front in a swing
-    // (Kees: "the arms are flailing").
-    auto handTo = [&](int side, int gripIndex) {
-        const glm::mat4 hw = toWorld * m_held->equip.handFor(side, m_held->item, gripIndex, itemModel);
-        glm::mat3 r(hw);
-        for (int c = 0; c < 3; ++c) r[c] = glm::normalize(r[c]);
-        const glm::vec3 hand(hw[3]);
-        const glm::vec3 elbow = hand + right * (side == 0 ? -0.25f : 0.25f) - up * 0.35f - fwd * 0.15f;
-        m_ik.hand(side == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, hand, elbow, glm::normalize(glm::quat_cast(r)));
-    };
+    m_held->posed = tg.itemWorld; // the tool is drawn as posed; the hands go to its grips as near as the arms reach
     // D-51: what was asked, for the pose check (model space).
     m_wanted = PoseCheck::Wanted{};
-    const glm::mat3 toModel(inv);
-    m_wanted.forward = toModel * fwd;
-    m_wanted.up = toModel * up;
+    m_wanted.forward = tg.forwardModel;
+    m_wanted.up = tg.upModel;
     m_wanted.reached = m_twoHand.reached || !m_twoHand.active();
     m_wanted.at = m_twoHand.active() ? m_twoHand.t : -1.0f;
-    {
-        const glm::mat4& top = m_held->item.grips[0].frame;
-        const glm::mat4& low = m_held->item.grips[static_cast<size_t>(m_held->support)].frame;
-        const glm::vec3 along = glm::normalize(glm::vec3(top[1]));
-        // The tool from the lower hand's grip to the middle of its head, its handle's thickness: the part
-        // that can go through the body (the hands hold the rest).
-        m_wanted.tool = kke::Capsule{ glm::vec3(itemModel * glm::vec4(glm::vec3(low[3]) + along * 0.05f, 1.0f)),
-                                      glm::vec3(itemModel * glm::vec4(glm::vec3(top[3]) + along * m_held->length, 1.0f)), 0.025f };
+    m_wanted.tool = tg.toolModel;
+    if (tg.raised >= 1.0f) { // the hands only count once it is up in them
+        m_wanted.hand[0] = tg.handModel[0];
+        m_wanted.hand[1] = tg.handModel[1];
     }
-    if (t >= 1.0f) { // the hands only count once it is up in them
-        m_wanted.hand[m_holdSide] = glm::vec3((m_held->equip.handFor(m_holdSide, m_held->item, 0, itemModel))[3]);
-        m_wanted.hand[1 - m_holdSide] = glm::vec3((m_held->equip.handFor(1 - m_holdSide, m_held->item, m_held->support, itemModel))[3]);
-    }
-    handTo(m_holdSide, 0); // the top hand (D-51)
-    if (t > 0.6f) handTo(1 - m_holdSide, m_held->support);
+    auto handTo = [&](int side) { m_ik.hand(side == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, tg.hand[side], tg.elbow[side], tg.handTurn[side]); };
+    handTo(m_holdSide); // the top hand (D-51)
+    if (tg.raised > 0.6f) handTo(1 - m_holdSide);
 }
 
 std::optional<glm::mat4> PlayerBody::heldTransform() const {

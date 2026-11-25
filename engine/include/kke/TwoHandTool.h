@@ -6,9 +6,9 @@
 #include <algorithm>
 #include <cmath>
 
-namespace starter {
+namespace kke {
 
-// A long tool held in two hands (a sledgehammer), carried and swung (docs/DECISIONS.md D-43, D-46).
+// A long tool held in two hands (a sledgehammer), carried and swung (games/kreative_destruction/docs/DECISIONS.md D-43, D-46; shared with every game since 2026-11-25).
 //
 // Kees 2026-11-23: hold it with both hands, "at the base and a little bit higher"; "you swing from
 // the hips, the first thing that moves when you hit with force is your hips"; "you always swing toward
@@ -71,6 +71,33 @@ struct TwoHandSwing {
         const glm::vec3 f = carryRest.face - carry.handle * glm::dot(carryRest.face, carry.handle);
         carry.face = glm::dot(f, f) > 1e-6f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, 1.0f);
     }
+    // Kees 2026-11-25 (reference pictures): how it is held depends on what the body does. Standing: low
+    // across the hips, the head out to the top hand's side; walking: diagonal across the body, the lower
+    // hand at the other hip and the head up by the top hand's shoulder; running: diagonal and high, the head
+    // up in front of the shoulder; holdShoulder (the D-51 shoulder rest) is for first person, where the
+    // others fill the view. Top hand on the right; setSide mirrors them.
+    static Key held(glm::vec3 grip, glm::vec3 handle) {
+        handle = glm::normalize(handle);
+        glm::vec3 f = glm::vec3(0.0f, 0.0f, 1.0f) - handle * handle.z;
+        if (glm::dot(f, f) < 1e-4f) f = glm::vec3(0.0f, 1.0f, 0.0f) - handle * handle.y;
+        return { grip, handle, glm::normalize(f), 0.0f };
+    }
+    Key holdIdle = held({ 0.16f, 1.0f, 0.34f }, { 0.95f, -0.1f, 0.2f });
+    Key holdWalk = held({ 0.16f, 1.18f, 0.30f }, { 0.45f, 0.82f, 0.10f });
+    Key holdRun = held({ 0.05f, 1.24f, 0.48f }, { 0.42f, 0.80f, 0.30f });
+    Key holdShoulder = carry;
+    float holdNow = 0.0f; // 0 standing, 1 walking, 2 running (eased by the body)
+    bool holdFirstPerson = false;
+    // Sets the carry from how fast the body moves (0 standing .. 1 walking .. 2 running) and the view.
+    void setHold(float pace, bool firstPerson) {
+        holdNow = glm::clamp(pace, 0.0f, 2.0f);
+        holdFirstPerson = firstPerson;
+        Key k = holdShoulder;
+        if (!firstPerson) k = holdNow <= 1.0f ? mix(holdIdle, holdWalk, smooth(holdNow)) : mix(holdWalk, holdRun, smooth(holdNow - 1.0f));
+        if (side < 0.0f) { k.grip.x = -k.grip.x; k.handle.x = -k.handle.x; k.face.x = -k.face.x; }
+        carryRest = k;
+        setCarryLift(carryLift);
+    }
     void setSide(float s) {
         s = s < 0.0f ? -1.0f : 1.0f;
         if (s == side) return;
@@ -82,6 +109,46 @@ struct TwoHandSwing {
         followGrip.x = -followGrip.x;
     }
 
+    // Kees 2026-11-25 (reference pictures): the main swing is HORIZONTAL: upright, a wide stance, the back
+    // only a little forward, the hands wound up at the top hand's shoulder and the head coming round level;
+    // a low target is reached by bending the knees more than the back. The OVERHEAD swing (alt fire) takes
+    // the head up over the head and down onto the target, the back bowing forward at the hit.
+    enum class Style { Side, Overhead };
+    struct StyleKeys {
+        float windupDegrees, followDegrees, windupTilt, windupTwist, followTwist;
+        glm::vec3 windupGrip, followGrip; // top hand on the right; mirrored for the left
+        float lowBowMin, lowBowMax, lowDropMax; // degrees bowed at the hit at least / for a low target, m the knees drop
+        float handleLean; // Overhead: radians the handle points up from level at the hit (toward the target)
+        float stanceReach; // m the hands are in front of the feet at the hit
+        float bowFrom;     // the bow comes in from this share of the way to the hit (0: over the whole wind-up)
+    };
+    StyleKeys sideKeys{ 105.0f, 65.0f, 0.5f, 55.0f, -45.0f, { 0.12f, 1.38f, 0.22f }, { -0.1f, 1.18f, 0.33f }, 0.0f, 15.0f, 0.35f, 0.0f, 0.46f, 0.0f };
+    StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.18f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 44.0f, 0.25f, 0.35f, 0.62f, 0.82f };
+    Style style = Style::Side;
+    float lowBowMin = 0.0f, handleLean = 0.0f;
+    float groundDip = 0.7f; // Overhead onto the ground: radians the handle points down at the hit (Kees's pictures: about 40 degrees)
+    void setStyle(Style st) {
+        style = st;
+        const StyleKeys& k = st == Style::Overhead ? overheadKeys : sideKeys;
+        windupDegrees = k.windupDegrees;
+        followDegrees = k.followDegrees;
+        windupTilt = k.windupTilt;
+        windupTwist = k.windupTwist;
+        followTwist = k.followTwist;
+        windupGrip = k.windupGrip;
+        followGrip = k.followGrip;
+        windupGrip.x *= side;
+        followGrip.x *= side;
+        lowBowMin = k.lowBowMin;
+        lowBowMax = k.lowBowMax;
+        lowDropMax = k.lowDropMax;
+        handleLean = k.handleLean;
+        stanceReach = k.stanceReach;
+        bowFrom = k.bowFrom;
+        slideMax = st == Style::Overhead ? overheadSlide : 0.0f;
+    }
+    float overheadSlide = 0.75f; // of the way from the top hand's grip to the lower hand's, slid by the hit (the hands ~0.14 m apart there)
+    float bowFrom = 0.0f;
     float windupDegrees = 105.0f;  // contact -> wound up, about the swing axis
     float followDegrees = 65.0f;   // contact -> followed through (a swing through the air)
     // D-51: an aimed swing at something solid stops there: the head does not go on through the wall (the pose check
@@ -113,6 +180,10 @@ struct TwoHandSwing {
         glm::vec3 flat(face.x, 0.0f, face.z);
         if (glm::dot(flat, flat) < 0.04f) flat = { 0.0f, 0.0f, 1.0f }; // hitting the floor: the swing still goes right to left
         flat = glm::normalize(flat);
+        if (style == Style::Overhead) { // the handle pointing at the target: handleLean (radians) up at a wall, groundDip down at the ground
+            const float a = face.y < -0.5f ? -groundDip : handleLean;
+            return glm::normalize(flat * std::cos(a) + glm::vec3(0.0f, std::sin(a), 0.0f));
+        }
         // To the top hand's side of the face (x is right), and up.
         glm::vec3 h = glm::normalize(glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), flat) * side + glm::vec3(0.0f, contactTilt, 0.0f));
         h = h - face * glm::dot(h, face);
@@ -124,13 +195,23 @@ struct TwoHandSwing {
         if (glm::dot(face, face) < 1e-8f) face = { 0.0f, 0.0f, 1.0f };
         face = glm::normalize(face);
         const glm::vec3 h = handleFor(face);
-        glm::vec3 grip = target - h * length - face * faceOffset;
+        // Overhead onto the ground (the handle groundDip below level at the hit): the wind-up goes that much
+        // further round, so the head still starts up behind the head (the frames: 110 degrees from a handle
+        // 40 degrees down left it up in front of the face, and the downswing pushed the hands back into it).
+        if (style == Style::Overhead) windupDegrees = overheadKeys.windupDegrees + (face.y < -0.5f ? glm::degrees(groundDip) : 0.0f);
+        if (style == Style::Overhead) { // the face looks down (and a little ahead) whatever it hits: a wall is struck from above
+            glm::vec3 flat(face.x, 0.0f, face.z);
+            flat = glm::dot(flat, flat) < 0.04f ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::normalize(flat);
+            const float a = face.y < -0.5f ? -groundDip : handleLean; // the face across the handle, looking down
+            face = glm::normalize(glm::vec3(0.0f, -std::cos(a), 0.0f) + flat * std::sin(a));
+        }
+        glm::vec3 grip = target - h * (length + gripGap * slideMax) - face * faceOffset; // slideMax: overhead, the top hand slid down
         reached = true;
         // M3k: a low target (the hands below lowFrom at the hit): the body bows at the hips and drops at the
         // knees, up to lowBowMax degrees and lowDropMax m at lowFull below lowFrom; the chest comes down and
         // forward with it, so the arms reach.
         const float need = glm::clamp((lowFrom - grip.y) / lowFull, 0.0f, 1.0f);
-        lowBow = need * lowBowMax;
+        lowBow = std::max(lowBowMin, need * lowBowMax);
         lowDrop = need * lowDropMax;
         const glm::vec3 out = grip - lowChest();
         if (const float d = glm::length(out); d > maxHandReach) { // the arms can't reach: the whole tool comes in, short of the target
@@ -155,7 +236,20 @@ struct TwoHandSwing {
         if (t < 0.0f || when < 0.0f || (lowBow <= 0.0f && lowDrop <= 0.0f)) return 0.0f;
         auto sm = [](float x) { x = glm::clamp(x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); };
         const float back = hitAt + throughSeconds;
-        return sm(when / std::max(0.05f, hitAt)) * (1.0f - sm((when - back) / std::max(0.05f, seconds - back)));
+        const float from = hitAt * bowFrom; // overhead: the body bows on the way down, not with the hands up
+        return sm((when - from) / std::max(0.05f, hitAt - from)) * (1.0f - sm((when - back) / std::max(0.05f, seconds - back)));
+    }
+    // Overhead: how far the top hand has slid down the handle toward the lower one (0..slideMax of the way):
+    // from slideFrom of hitAt to the hit, and back up as the tool returns to the carry.
+    float slideMax = 0.0f, slideFrom = 0.55f;
+    float gripGap = 0.0f; // m between the two hands' grips along the handle (the body sets it)
+    float slideNow() const { return slideAt(t); }
+    float slideAt(float when) const {
+        if (t < 0.0f || when < 0.0f || slideMax <= 0.0f) return 0.0f;
+        auto sm = [](float x) { x = glm::clamp(x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); };
+        const float back = hitAt + throughSeconds;
+        const float from = hitAt * slideFrom;
+        return slideMax * sm((when - from) / std::max(0.05f, hitAt - from)) * (1.0f - sm((when - back) / std::max(0.05f, seconds - back)));
     }
     glm::vec3 lowShift(float when) const { return when < 0.0f ? glm::vec3(0.0f) : (lowChest() - chest) * lowAt(when); }
     // The downswing's speed at the hit, degrees a second (it speeds up as 1 - x^2 over hitAt * 0.45 s).
@@ -191,7 +285,11 @@ struct TwoHandSwing {
             const float s = std::min(1.0f, -deg / windupDegrees);
             // M3k: the wind-up's and follow-through's places are for an upright chest: they come down and
             // forward with it when the body bows (the pose check saw the hand folded onto the shoulder).
-            g = glm::mix(atHit, windupGrip + lowShift(when), s);
+            // Overhead: the hands lead and the head lags (it whips over late): the hands come down ahead of the
+            // tool's turn (the frames: turned in step, the handle lay level at chest height half way down and
+            // the lower hand was pushed back into the face, 0.18 m off its grip).
+            const float sg = style == Style::Overhead ? s * s : s;
+            g = glm::mix(atHit, windupGrip + lowShift(when), sg);
             k.handle = glm::normalize(k.handle + glm::vec3(0.0f, windupTilt * s, 0.0f));
             k.face = glm::normalize(k.face - k.handle * glm::dot(k.face, k.handle));
             k.twist = contact.twist + (windupTwist * side - contact.twist) * s;
@@ -218,6 +316,15 @@ struct TwoHandSwing {
         return { a.grip + (b.grip - a.grip) * s, m[0], m[1], a.twist + (b.twist - a.twist) * s };
     }
 
+    // Back to the carry: the hands go to the carry's place for the chest where it is then, so while the
+    // body is still coming up from a low blow they come back with it (the pose check: the right upper
+    // arm 2.7 cm into the trunk at swing 1.02 s, waist hit: the hands were pulled toward the upright
+    // chest's shoulder while the chest was still bowed).
+    Key backToCarry(const Key& from, float x, float when) const {
+        Key k = mix(from, carry, smooth(x));
+        k.grip += lowShift(when) * smooth(x);
+        return k;
+    }
     // The pose at time `at` (seconds into the swing; < 0 or past the end = carried).
     Key at(float at) const {
         if (t < 0.0f || at < 0.0f || at >= seconds) return carry;
@@ -233,7 +340,7 @@ struct TwoHandSwing {
                 const float x = (at - hitAt) / (through - hitAt);
                 return around(-recoilDegrees * std::sin(x * 1.5707963f), at);
             }
-            return mix(around(-recoilDegrees, at), carry, smooth((at - through) / std::max(0.05f, seconds - through)));
+            return backToCarry(around(-recoilDegrees, at), (at - through) / std::max(0.05f, seconds - through), at);
         }
         const float follow = followThrough();
         const float out = hitAt + follow;
@@ -241,7 +348,7 @@ struct TwoHandSwing {
             const float x = (at - hitAt) / follow;
             return around(followDegrees * (2.0f * x - x * x), at);
         }
-        return mix(around(followDegrees, at), carry, smooth((at - out) / std::max(0.05f, seconds - out)));
+        return backToCarry(around(followDegrees, at), (at - out) / std::max(0.05f, seconds - out), at);
     }
     Key now() const { return at(t); }
     // D-51: the fastest the hands are meant to move round time `when` (within `window` s either side): metres a
@@ -271,4 +378,4 @@ struct TwoHandSwing {
     float twistAhead(float lead) const { return t < 0.0f ? carry.twist : at(std::min(t + lead, seconds - 1e-3f)).twist; }
 };
 
-} // namespace starter
+} // namespace kke

@@ -199,6 +199,7 @@ set(ENGINE_SOURCES
     src/VrmSprings.cpp
     src/AnimeRenderer.cpp
     src/animation/procedural/CharacterIk.cpp
+    src/TwoHandBody.cpp
     src/animation/procedural/StairGait.cpp
     src/Equipment.cpp
     src/EdgeFingers.cpp
