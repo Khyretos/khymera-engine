@@ -48,6 +48,26 @@ if mode == "hammer" then
   local t0, step, nextSwing, swings = kke.time(), 0, 0, 0
   -- the hole is open: stop swinging (PC MVP26: it kept swinging at the hole)
   hook.Add("CbWallBurst", "cb.proof.hammer", function() step = 9; print("proof hammer: the wall burst, done") end)
+  -- KKE_OPTION_WALK=1 (TASKS 1.36): after the burst, walk out over the broken pieces; the feet's height
+  -- is logged (they rise on a piece when the debris is solid to people)
+  local walkFrom
+  if kke.option and kke.option("walk") == "1" then
+    hook.Add("Tick", "cb.proof.hammer.walk", function()
+      if step ~= 9 then return end
+      walkFrom = walkFrom or kke.time() + 1.0
+      local t = kke.time() - walkFrom
+      if t < 0 then return end
+      if t < 4 then
+        player.steer(out * -1) -- into the hole, over the pieces
+        if math.floor(t * 4) ~= math.floor((t - 1 / 60) * 4) then
+          local p = player.position()
+          print(string.format("proof hammer: walking over the rubble, feet at %.2f %.2f %.2f", p.x, p.y, p.z))
+        end
+      else
+        player.steer(nil)
+      end
+    end)
+  end
   -- a work lamp over the spot (PC MVP26: under the PC's sky even the sunniest
   -- wall face filmed almost black); a site floodlight, as a demolition crew has
   if light and light.point then
@@ -200,6 +220,20 @@ if mode == "c4throw" then
       step = 2; shared.cb.useHeld("p1")
     elseif step == 2 and now >= 7 then
       step = 3; shared.cb.detonate("p1")
+    elseif step == 3 and now >= 10 and kke.option and kke.option("walk") == "1" then
+      -- KKE_OPTION_WALK=1 (TASKS 1.36): walk through the hole over the broken pieces; the feet's
+      -- height is logged (they rise on a piece when the debris is solid to people)
+      if now < 16 then
+        local to = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 - player.position()
+        to = Vec(to.x, 0, to.z)
+        player.steer(to:length() > 0.3 and to:normalized() or out * -1)
+        if math.floor(now * 4) ~= math.floor((now - 1 / 60) * 4) then
+          local p = player.position()
+          print(string.format("proof c4throw: walking over the rubble, feet at %.2f %.2f %.2f", p.x, p.y, p.z))
+        end
+      else
+        step = 4; player.steer(nil)
+      end
     end
   end)
   print("zz_proof.lua: c4throw proof")

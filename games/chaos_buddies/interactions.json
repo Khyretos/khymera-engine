@@ -1,10 +1,6 @@
 {
-  "POLYGON_Construction/SM_Tool_Hammer_Sledge": {
-    "tags": ["tool", "twoHands"],
-    "shapes": [
-      { "name": "top", "kind": "grab", "pos": [0, 0, -0.18], "rot": [0, -90, -90], "half": [0.018, 0.05, 0], "hand": "power", "hands": "right" },
-      { "name": "bottom", "kind": "grab", "pos": [0, 0, -0.43], "rot": [0, -90, -90], "half": [0.018, 0.05, 0], "hand": "power", "hands": "left" },
-      { "name": "face", "kind": "use", "pos": [0, 0.12, 0.4], "rot": [-90, 0, 0], "half": [0.04, 0.05, 0.0] }
-    ]
-  }
+  "POLYGON_BattleRoyale/SM_Prop_C4_01": {"shapes": [{"name": "grip", "kind": "grab", "pos": [0.0, 0.0203000009059906, 0.0], "half": [0.05000000074505806, 0.029999999329447746, 0.0], "hand": "pinch"}]},
+  "POLYGON_BattleRoyale/SM_Wep_Grenade_01": {"shapes": [{"name": "grip", "kind": "grab", "pos": [0.0, -0.008899999782443047, -0.00559999980032444], "half": [0.04309999942779541, 0.029999999329447746, 0.0], "hand": "power"}]},
+  "POLYGON_BattleRoyale/SM_Wep_Pistol_Heavy_01": {"shapes": [{"name": "grip", "kind": "grab", "pos": [0.0, -0.04610000178217888, 0.10090000182390213], "half": [0.023099999874830246, 0.029999999329447746, 0.0], "hand": "trigger"}]},
+  "POLYGON_Construction/SM_Tool_Hammer_Sledge": {"tags": ["tool", "twoHands"], "shapes": [{"name": "top", "kind": "grab", "pos": [0.0, 0.0, -0.18000000715255737], "rot": [0.0, -90.0, -90.0], "half": [0.017999999225139618, 0.05000000074505806, 0.0], "hand": "power", "hands": "right"}, {"name": "bottom", "kind": "grab", "pos": [0.0, 0.0, -0.4300000071525574], "rot": [0.0, -90.0, -90.0], "half": [0.017999999225139618, 0.05000000074505806, 0.0], "hand": "power", "hands": "left"}, {"name": "face", "kind": "use", "pos": [0.0, 0.11999999731779099, 0.4000000059604645], "rot": [-90.0, 0.0, 0.0], "half": [0.03999999910593033, 0.05000000074505806, 0.0]}]}
 }

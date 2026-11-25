@@ -436,7 +436,7 @@ void PlayerModule::registerLua() {
             lua_pushboolean(L, 0);
             return 1;
         }
-        if (!m_stance) m_mannequin->setSwingStyle(style == "overhead" ? kke::TwoHandSwing::Style::Overhead : kke::TwoHandSwing::Style::Side);
+        m_mannequin->setSwingStyle(style == "overhead" ? kke::TwoHandSwing::Style::Overhead : kke::TwoHandSwing::Style::Side);
         bool ok = false;
         if (std::isfinite(target.x) && std::isfinite(target.y) && std::isfinite(target.z)) {
             ok = aimedSwing(seconds, hitAt, target, face, true);
@@ -611,51 +611,28 @@ void PlayerModule::registerLua() {
     registerGesturesLua();
 }
 
-// The aimed swing (ported from Kreative Destruction's PlayerModule::aimedSwing, D-46/D-51).
+// The aimed swing: the engine's stance (kke::twoHandStance, shared with Kreative Destruction), walked or stepped to.
 bool PlayerModule::aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk) {
     if (!m_mannequin || !m_loco || !m_rigid) return false;
     const glm::vec3 feet = m_rigid->world().characterPosition(m_player);
-    if (!(std::isfinite(face.x) && glm::dot(face, face) > 1e-6f)) face = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
-    face = glm::normalize(face);
-    glm::vec3 flat(face.x, 0.0f, face.z);
-    if (glm::dot(flat, flat) < 0.04f) flat = m_loco->facing();
-    flat.y = 0.0f;
-    flat = glm::normalize(flat);
-    const glm::vec3 up(0.0f, 1.0f, 0.0f);
-    const kke::TwoHandSwing& swing = m_mannequin->twoHandSwing();
-    // Where the feet stand for facing `fb`: the contact pose's grip stanceReach in front of them.
-    auto standFor = [&](const glm::vec3& fb) {
-        const glm::vec3 rb = glm::cross(fb, up);
-        const glm::vec3 g = -swing.handleFor(glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb))) * m_mannequin->twoHandLength(); // grip relative to the target, body axes
-        // Less the face's own offset ahead of the handle (TwoHandSwing::aim does the same), else the
-        // feet stood that much too near and the hands met the target 0.11 m in front of the belly.
-        const glm::vec3 gripWorld = target + rb * g.x + up * g.y + fb * g.z - face * m_mannequin->twoHandFaceOffset();
-        glm::vec3 at = gripWorld - fb * swing.stanceReach;
-        at.y = feet.y;
-        return at;
-    };
-    // Square to the way the face looks (D-51). Tried (2026-11-24): turning up to 40 degrees to walk less put
-    // the wind-up's head through the swinger's own head (the swing plane tilts with the turn); square it is.
-    const glm::vec3 fb = flat;
-    glm::vec3 stand = standFor(flat);
-    const glm::vec3 rb = glm::cross(fb, up);
-    glm::vec3 step = stand - feet;
-    step.y = 0.0f;
-    const float d = glm::length(step);
+    // The stance and the body-space target are the engine's (kke/TwoHandBody.h twoHandStance), shared with
+    // every game. Square to the way the face looks (D-51). Tried (2026-11-24): turning up to 40 degrees to
+    // walk less put the wind-up's head through the swinger's own head (the swing plane tilts with the turn).
+    const kke::TwoHandStance st = kke::twoHandStance(m_mannequin->twoHandSwing(), feet, m_loco->facing(), target, face,
+                                                     m_mannequin->twoHandLength(), m_mannequin->twoHandFaceOffset());
+    const float d = st.distance;
     kke::log::get("Player")->info("aimed swing: the stance {:.2f} m from the feet ({})", d,
                                   walk && d > 0.5f && d < 3.0f ? "walks there first" : d > 0.2f ? "steps in the wind-up" : "stays");
+    glm::vec3 faceUse = face;
+    if (!(std::isfinite(faceUse.x) && glm::dot(faceUse, faceUse) > 1e-6f)) faceUse = target - (feet + glm::vec3(0.0f, 1.3f, 0.0f));
+    faceUse = glm::normalize(faceUse);
     if (walk && d > 0.5f && d < 3.0f) {
         if (!m_mannequin->twoHands()) return false;
-        m_stance = SwingStance{ fb, stand, 0.0f, PendingSwing{ seconds, hitAt, target, face, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f }, target };
+        m_stance = SwingStance{ st.facing, st.stand, 0.0f, PendingSwing{ seconds, hitAt, target, faceUse, d / (m_loco->settings().walkSpeed * 0.7f) + 1.0f }, target };
         return true;
     }
-    if (d > 0.5f) step *= 0.5f / d;            // one step at most
-    else if (d < 0.2f) step = glm::vec3(0.0f); // a shuffle this small is the arms' to take up
-    stand = feet + step;
-    const glm::vec3 rel = target - stand;
-    const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, glm::vec3(glm::dot(rel, rb), rel.y, glm::dot(rel, fb)),
-                                               glm::vec3(glm::dot(face, rb), face.y, glm::dot(face, fb)));
-    if (ok) m_stance = SwingStance{ fb, stand, std::max(0.1f, hitAt * 0.6f), std::nullopt, target };
+    const bool ok = m_mannequin->swingTwoHands(seconds, hitAt, st.targetBody, st.faceBody);
+    if (ok) m_stance = SwingStance{ st.facing, st.stepTo, std::max(0.1f, hitAt * 0.6f), std::nullopt, target };
     return ok;
 }
 
