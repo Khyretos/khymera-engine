@@ -93,7 +93,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
     twod.set(heroSprite, { pos = screen(hp) })
     if input.pressed("weapon.attack") and swing <= 0 and not won then
       swing = 0.3
-      if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 1.1), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.0 } end
+      if current == 2 then arrows[#arrows + 1] = { sprite = twod.sprite { atlas = "arrow", pos = screen(hp), size = Vec(0, 2.2), z = 4 }, pos = hp + facing * 0.6, dir = facing, life = 1.0 } end
     end
     local t = swing > 0 and (0.3 - swing) / 0.3 or 0
     if swing > 0 then swing = swing - dt end
