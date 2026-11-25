@@ -230,6 +230,9 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
     m_bodyRise = 0.0f;
     if (dt > 0.0f && m_stairsAge < 1e8f) m_stairsAge += dt;
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    // On a flight of stairs at a jog the body lags the treads (the capsule eases up): the toes' ground is further over the model's
+    // origin than a step; maxRaise alone made the probe drop it as a wall and clamped the foot 16 cm into the riser.
+    const float raiseMax = m_s.maxRaise + (m_stairsAge < 1.5f ? m_s.stairsRaiseExtra : 0.0f);
     const float maxTilt = glm::radians(m_s.maxTilt);
     glm::vec3 wantNormal[2] = { up, up };
     weight = glm::clamp(weight, 0.0f, 1.0f);
@@ -280,7 +283,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
             if (!ground(at + glm::vec3(0.0f, m_s.probeUp, 0.0f), hit, n)) continue;
             // Too high is a wall, not a floor for this foot; a hit where the
             // ray starts means it started inside something (toes in a wall).
-            if (hit.y > m_s.maxRaise + 0.05f || hit.y > at.y + m_s.probeUp - 0.01f) continue;
+            if (hit.y > raiseMax + 0.05f || hit.y > at.y + m_s.probeUp - 0.01f) continue;
             if (k < 3) {
                 probeHit[k] = hit;
                 probeNormal[k] = n;
@@ -383,7 +386,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         if (soleAbove[i] <= 0.02f) m_aheadFloor[i] = -1e9f; // planted: the swing is over
         else if (found[i] && m_aheadFloor[i] > floorOf[i]) floorOf[i] = m_aheadFloor[i];
         if (!found[i]) continue;
-        want[i] = glm::clamp(floorOf[i], -m_s.maxDrop, m_s.maxRaise);
+        want[i] = glm::clamp(floorOf[i], -m_s.maxDrop, raiseMax);
         if (m_s.soleSnap > 0.0f && soleAbove[i] < m_s.soleSnap) {
             const float t = glm::clamp(2.0f * soleAbove[i] / m_s.soleSnap - 1.0f, 0.0f, 1.0f); // 0 up to half, 1 at soleSnap
             snap[i] = soleAbove[i] * (1.0f - t * t * (3.0f - 2.0f * t)); // not the pelvis's business: a leg reaches 2 cm

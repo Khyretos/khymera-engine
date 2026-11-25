@@ -176,6 +176,7 @@ public:
     struct Settings {
         float maxDrop = 0.45f;    // how far the pelvis may go down
         float maxRaise = 0.45f;   // how far a foot may go up
+        float stairsRaiseExtra = 0.3f; // m more over a flight of stairs (the body lags the treads at a jog); 0 = none
         float probeUp = 0.5f;     // ground ray starts this far above the foot
         float smoothing = 14.0f;  // 1/s: how fast offsets follow the ground
         float maxTilt = 30.0f;    // degrees a foot may tilt to match a slope
