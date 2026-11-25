@@ -234,7 +234,7 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 - **Solved:** **Remove a box or ball**, **Where is the box or ball**, **Set box or ball speed**. Series 2 lesson 2: touched coins vanish (the test counts five removals; the real run shows three of five gone).
 - **Left:** no node changes a box's colour or size after it is made, and no node puts a box at a place (only speed).
 
-## G27: the Export Game window does not list games made with New project [found 2026-11-25, read from the code] [build 42: STILL THERE, seen with the mouse: 31 demos and games listed, the new project is not; the list code only reads the engine folder's demos and games] [build 43: SOLVED, seen with the mouse: the open project is picked and first in the list]
+## G27: the Export Game window does not list games made with New project [found 2026-11-25, read from the code] [build 42: STILL THERE, seen with the mouse: 31 demos and games listed, the new project is not; the list code only reads the engine folder's demos and games] [build 43: SOLVED, seen with the mouse: the open project is picked and first in the list] [build 44: SOLVED, mouse run: the open project is listed first and already picked]
 
 - **Repro (code):** `listProjects` in `engine/src/modules/EditorExportUi.cpp` keeps a project only when `!p.library && !p.target.empty() && p.scripts.empty()`. `ProjectList.cpp` gives a project that names a host (every Blank, 3D base and 2D kit project) `p.scripts = <project>/scripts`, so it is dropped.
 - **Expected:** File > Export Game lists the project you are in, and exports its host program with the project's own scripts and files.
@@ -359,17 +359,17 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** `1 target stopped`. By command: with Build it first, `Error: not a CMake build directory (missing CMakeCache.txt)`; without, `... has no bin/ folder: build the game first`.
 - **Needed:** export from a packaged build's own layout (games/, runtime/, no CMake tree), with the packaging tools shipped in it.
 
-## G59: an exported New project game is titled "Starter Game" [found 2026-11-25, build 42, headless] [build 43: STILL THERE: the exported game's window is titled Starter Game]
+## G59: an exported New project game is titled "Starter Game" [found 2026-11-25, build 42, headless] [build 43: STILL THERE: the exported game's window is titled Starter Game] [build 44: SOLVED: the exported game's window and title menu show the project's name (friend_dungeon)]
 
 - **Actual:** the exported 2D project's title menu says **Starter Game**, "Your game starts here" (the host program's title), not the project's name.
 - **Needed:** the project's name (or a title in its game.json) on the menu and the window.
 
-## G60: the dungeon kits' "No dungeon yet" note shows behind the exported game's title menu [found 2026-11-25, headless; the kits' own script] [build 43: SOLVED in the lessons kits (commit of 2026-11-25, in the next lessons bundle); build 43's own kits still have the old note]
+## G60: the dungeon kits' "No dungeon yet" note shows behind the exported game's title menu [found 2026-11-25, headless; the kits' own script] [build 43: SOLVED in the lessons kits (commit of 2026-11-25, in the next lessons bundle); build 43's own kits still have the old note] [build 44: still behind the title menu, its kits are older than the fix]
 
 - **Actual:** the kit script opens the note at load and closes it on the first game frame; the title menu holds the game, so a friend reads editor instructions behind the menu although a dungeon exists.
 - **Owner:** lessons kits (`kits/2d_*/scripts/dungeon_game.lua`): open the note only once a game frame has found no dungeon.
 
-## G61: Export Game opens taller than a 1920x1080 screen shows [found 2026-11-25, build 42] [build 43: STILL THERE: Export is below the window's edge when it opens]
+## G61: Export Game opens taller than a 1920x1080 screen shows [found 2026-11-25, build 42] [build 43: STILL THERE: Export is below the window's edge when it opens] [build 44: SOLVED, mouse run: Export stays at the bottom as the window opens]
 
 - **Actual:** Options and the Export button are below the window's bottom edge; a beginner sees only Game and Build for.
 - **Needed:** Export always visible (a footer), or the target list folded.
@@ -391,3 +391,8 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Step:** lesson 0e: five coins with **Trigger area** and **Kind** = **Pickup**, a goal, a counter and "You win!".
 - **Actual:** **Pickup** is only a label (`prefab.role`); a trigger area only calls a script; the Inspector has nothing that happens when something enters it, and there is no on-screen counter without `ui.open`.
 - **Needed:** components such as a "Collectable" (counts and disappears), a "Goal" (win when all are collected) and a counter that shows without code.
+
+## G65: the Export Game window is see-through [found 2026-11-25, builds 43 and 44, mouse run pictures]
+
+- **Actual:** the panels behind the Export window (the 2D tile pictures) show through its lower half, behind the target list and options; greyed entries become hard to read.
+- **Needed:** a solid window background.
