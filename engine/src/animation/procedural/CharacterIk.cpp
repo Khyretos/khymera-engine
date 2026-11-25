@@ -1037,7 +1037,9 @@ void CharacterIk::stairLegs(const ModelData& rig, Pose& pose, const glm::mat4& t
     auto needFor = [&](float reach) {
         float n = -1e9f;
         for (int i = 0; i < 2; ++i) {
-            if (anyPlanted && !m_stair.foot(i).planted) continue;
+            // (a swinging leg joins in as it comes down onto its tread: reach-limited 9 cm short at t 0.98, it was set down
+            // in one frame as it landed, stairs-2 f246: 590 m/s^2)
+            if (anyPlanted && !m_stair.foot(i).planted && m_stair.foot(i).t < 0.7f) continue;
             const glm::vec3 hip = positionOf(world[static_cast<size_t>(m_leg[i].upper)]);
             const float R = reach * m_legLength[i];
             const float h2 = (hip.x - target[i].x) * (hip.x - target[i].x) + (hip.z - target[i].z) * (hip.z - target[i].z);
