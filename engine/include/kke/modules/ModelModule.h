@@ -30,6 +30,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <utility>
 
@@ -389,6 +390,10 @@ public:
     std::vector<InstanceId> instanceIds() const;
     std::string modelPath(ModelId model) const;
     bool instanceVisible(InstanceId instance) const;
+    // Locked in the editor (task 40t): stays put and is not picked. Kept on the instance, so a model the game's C++
+    // spawned (no saved key) can be locked too; for the session only, a keyed model's lock is also saved in the level.
+    void setLocked(InstanceId instance, bool locked);
+    bool locked(InstanceId instance) const { return m_locked.count(instance) != 0; }
     glm::vec3 instanceTint(InstanceId instance) const;
     // A group (folder) the editor's scene tree files the instance under:
     // "Trees" or nested with slashes, "Town/Shop 3". Only a name, kept
@@ -841,6 +846,7 @@ private:
     std::unordered_map<std::string, ModelId> m_modelByPath;
     std::unordered_map<ModelId, std::unique_ptr<LoadedModel>> m_models;
     std::unordered_map<InstanceId, Instance> m_instances;
+    std::unordered_set<InstanceId> m_locked;                // setLocked
     std::unordered_map<InstanceId, std::string> m_groups; // setGroup: only the instances that have one
     std::unordered_map<InstanceId, const char*> m_spawnedBy; // Module::name() (a literal), dev builds
     std::vector<InstanceId> m_noPointShadow; // setPointShadowCaster(false)

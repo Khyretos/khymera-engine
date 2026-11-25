@@ -426,6 +426,8 @@ bool EditorModule::runCommand(const std::string& id) {
         setItemLocked(m_selected, id == "scene.lock");
         return true;
     }
+    // "scene.hide" / "scene.show": the Scene tree's eye on the picked thing.
+    if (id == "scene.hide" || id == "scene.show") return m_hasSelection && setItemHidden(m_selected, id == "scene.hide");
     // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
     if (id.rfind("scene.click=", 0) == 0) {
         const std::string arg = id.substr(12);
