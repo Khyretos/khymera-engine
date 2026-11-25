@@ -77,6 +77,7 @@ public:
     void renderUi() override; // RmlUi layout/animation tick — see the .cpp for why not update()
     bool playerUi() const override { return true; } // menus and HUDs: also in shipping builds
     void renderOverlay(const RenderContext& ctx) override;
+    bool overlayLast() const override { return true; } // the game's UI is drawn over everything else in the overlay
     void onInput(const InputEvent& event) override;
     // Controller navigation: the InputModule's ui.* actions become RmlUi
     // arrow/Enter/Tab keys (spatial navigation needs `nav: auto` in RCSS).

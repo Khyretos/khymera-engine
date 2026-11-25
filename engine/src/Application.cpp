@@ -2053,7 +2053,9 @@ void Application::drawGlFrame(float time) {
     // Over the window: the game's UI (renderOverlay: RmlUi's GL3 renderer), then the developer panels.
     rhi::GlDevice& gl = m_glFrame->device();
     gl.beginWindowOverlay(m_glFrame->windowWidth(), m_glFrame->windowHeight());
-    for (Module* m : m_initOrder) safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
+    for (const bool last : { false, true }) // the game's UI (overlayLast) over everything else
+        for (Module* m : m_initOrder)
+            if (m->overlayLast() == last) safeInvoke(m, "renderOverlay", [&] { m->renderOverlay(renderCtx); });
     m_debugUi->renderGl();
     gl.restoreState();
     if (m_glShots.empty()) {

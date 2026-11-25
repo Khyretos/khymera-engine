@@ -308,6 +308,9 @@ public:
     // the 3D part smaller. Same pipelines work: the pass is compatible
     // with render()'s. Depth starts cleared.
     virtual void renderOverlay(const RenderContext& /*ctx*/) {}
+    // True for a module whose renderOverlay must draw after every other module's (the game's UI): a 2D layer or a HUD of another module that
+    // happens to come later in the module list must not cover it. Default false.
+    virtual bool overlayLast() const { return false; }
     // The GL tier only: over the tone-mapped 8-bit picture, before the
     // window's UI (renderOverlay there draws with the UI's own GL renderers).
     // What draws in renderOverlay with the RHI on Vulkan draws here on GL.
