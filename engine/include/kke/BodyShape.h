@@ -99,8 +99,6 @@ struct BodyAvoid {
     float headTilt = 25.0f;      // degrees the head (its neck) may lean away from an arm reaching past it; 0 = never
     int iterations = 8;          // step 3/4 pushes at most (each moves the hand up to 5 cm)
     float maxShift = 0.4f;       // m the hand may move off its goal to clear the body (a climber's hand on a hold: small, and the body moves instead)
-    float swivelRate = 20.0f;    // degrees the elbow's extra turn may change a call (needs a state; 0 = no limit): a hand crossing the head otherwise flips it round in one frame
-    float shiftRate = 0.04f;    // m the hand's detour may change a call (needs a state; 0 = no limit); the arm may be in the body a few frames while these catch up
 };
 // Per arm, kept between frames by the caller.
 struct BodyAvoidState {
@@ -108,7 +106,6 @@ struct BodyAvoidState {
     glm::vec3 shift{0.0f};       // how far the hand had to move last frame (model space)
     float headTilt = 0.0f;       // how far the head leaned away (degrees), and which way
     glm::vec3 headAway{0.0f};
-    bool used = false;           // set by the solver once the fields above hold a frame (the rate limits start from them)
 };
 // What the arm solver did, and the extra elbow turn.
 struct BodyAvoidResult {
