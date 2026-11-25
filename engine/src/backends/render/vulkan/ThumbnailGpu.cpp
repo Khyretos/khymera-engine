@@ -46,7 +46,7 @@ private:
     VkDeviceSize hdrTileBytes() const { return tileBytes() * 2; } // the scene's HDR format: four half floats a pixel
 
     VulkanDevice& m_device;
-    uint32_t m_tile, m_atlasSize;
+    uint32_t m_tile;
     VkRenderPass m_pass = VK_NULL_HANDLE;
     Image m_atlas, m_scratchColor, m_scratchDepth;
     Image m_scratchMsaa; // with MSAA: the multisampled colour, resolved into m_scratchColor
@@ -61,7 +61,7 @@ private:
 
 VulkanThumbnailGpu::VulkanThumbnailGpu(Application& app, uint32_t tile, uint32_t atlas, uint32_t renders, uint32_t uploads, uint32_t frames,
                                        const Lighting& light)
-    : m_device(app.device()), m_tile(tile), m_atlasSize(atlas) {
+    : m_device(app.device()), m_tile(tile) {
     VulkanRenderer& r = app.vulkanRenderer();
     const VkFormat colorFormat = r.colorFormat(); // HDR scene light; tone mapped on the CPU after the read back
     const VkFormat depthFormat = r.depthFormat();

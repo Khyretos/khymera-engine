@@ -490,9 +490,9 @@ ModelData bakeLevel(const Level& level, std::string* report) {
     };
     struct VertexHash {
         size_t operator()(const VertexKey& k) const {
-            size_t h = 1469598103934665603ull;
-            for (int v : { k.p.x, k.p.y, k.p.z, k.n.x, k.n.y, k.n.z }) h = (h ^ size_t(uint32_t(v))) * 1099511628211ull;
-            return h;
+            uint64_t h = 1469598103934665603ull; // FNV-1a in 64 bits (size_t is 32 on the web: folded at the end)
+            for (int v : { k.p.x, k.p.y, k.p.z, k.n.x, k.n.y, k.n.z }) h = (h ^ uint32_t(v)) * 1099511628211ull;
+            return size_t(h ^ (h >> 32));
         }
     };
     std::vector<std::unordered_map<VertexKey, uint32_t, VertexHash>> shared(model.meshes.size());

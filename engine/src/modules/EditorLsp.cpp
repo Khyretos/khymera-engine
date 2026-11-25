@@ -457,7 +457,9 @@ void Client::requestHover(const std::string& path, int line, int col) {
 
 void Client::poll() {
     if (!m_running) return;
+#if defined(KKE_LSP_POSIX) || defined(_WIN32)
     char buf[16384];
+#endif
 #if defined(KKE_LSP_POSIX)
     for (;;) {
         const ssize_t n = recv(m_fd, buf, sizeof buf, MSG_DONTWAIT);

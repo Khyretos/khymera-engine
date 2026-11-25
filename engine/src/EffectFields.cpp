@@ -12,8 +12,6 @@ using T = EffectFieldType;
 
 namespace {
 
-constexpr float kInf = 1.0e6f;
-
 // Same order as the panel. fallback is what parseLayer uses when the key is missing.
 const EffectField kFields[] = {
     { "kind", T::Choice, "What", "Kind", "What a particle is: smoke (soft, lit), spark (a bright streak), glow (soft light, added), flake (a small solid card), ring (an expanding band).", 0, 0, 0, 0, "smoke,spark,glow,flake,ring" },

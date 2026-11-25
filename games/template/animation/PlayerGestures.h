@@ -180,7 +180,6 @@ private:
     float m_grabGap = -1.0f;
     // Smoothed layer weights (0..1) and the slope lean.
     float m_squeezeW = 0.0f, m_balanceW = 0.0f, m_touchW[2] = { 0.0f, 0.0f }, m_lean = 0.0f;
-    float m_squeezeSign = 1.0f;  // which way the shoulders turn (toward the wider side's back)
     glm::vec3 m_touchPoint[2]{};  // where each hand brushes the wall (world)
     glm::vec3 m_touchNormal[2]{};
     float m_slope = 0.0f;

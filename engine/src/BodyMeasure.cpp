@@ -142,7 +142,7 @@ BodyMeasure measurePoints(const std::vector<glm::vec3>& skin, const std::vector<
     return out;
 }
 
-BodyMeasurer::BodyMeasurer(const HumanPack& pack) : m_pack(&pack) {
+BodyMeasurer::BodyMeasurer(const HumanPack& pack) {
     const int g = pack.findGroup("body");
     if (g < 0) return;
     const HumanGroup& group = pack.groups()[static_cast<size_t>(g)];

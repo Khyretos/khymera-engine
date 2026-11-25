@@ -20,7 +20,7 @@ end
 settings()                                      -- declared now, so the editor lists them before a dungeon is made
 
 -- Until a dungeon exists (made in the 2D panel, Dungeon > Side-scroller > Make dungeon) the screen says what to do.
-local waiting = ui.open([[<rml><body><div style="position: absolute; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
+local waiting = ui.open([[<rml><head><style>body { width: 100%; height: 100%; font-family: Noto Sans; }</style></head><body><div style="position: absolute; display: block; top: 40%; left: 10%; width: 80%; font-size: 26dp; color: #2b2622; text-align: center;">
   No dungeon yet. Open the 2D panel (Ctrl+Shift+P, type 2D), add the tile picture, choose Side-scroller and press Make dungeon.</div></body></rml>]])
 
 local function start(d)                         -- d: the dungeon: start, exit, enemies, coins, walls, gravity

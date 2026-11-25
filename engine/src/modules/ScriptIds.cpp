@@ -213,7 +213,7 @@ void makeMeta(lua_State* L, const char* name, lua_CFunction cast) {
 void ScriptModule::bindIds() {
     ScriptVM& vm = *m_vm;
 
-    auto pushEntity = [this](lua_State* L, const EntityRef& e) {
+    auto pushEntity = [](lua_State* L, const EntityRef& e) {
         lua_newtable(L);
         lua_pushstring(L, e.id.c_str());
         lua_setfield(L, -2, "id");

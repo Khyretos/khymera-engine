@@ -102,8 +102,8 @@ private:
     void* m_toServer = nullptr;
     void* m_fromServer = nullptr;
 #else
-    int m_pid = -1;
-    int m_fd = -1;
+    [[maybe_unused]] int m_pid = -1; // not on the web: no language servers there
+    [[maybe_unused]] int m_fd = -1;
 #endif
 };
 

@@ -66,7 +66,7 @@ namespace {
 // ---- The start-up path: plain C, internal linkage (see the top) ----------
 
 constexpr const char* kDocsLink = "https://khyretos.github.io/kk-engine/PLATFORMS.html#cpus-without-avx2";
-constexpr const char* kTitle = "Kreative Kompas Engine: this CPU is too old for this build";
+[[maybe_unused]] constexpr const char* kTitle = "Kreative Kompas Engine: this CPU is too old for this build";
 
 struct FeatureName {
     uint32_t bit;
@@ -176,7 +176,7 @@ const char* envValue(char** env, const char* name) {
     return nullptr;
 }
 
-bool pretendOldCpu() {
+[[maybe_unused]] bool pretendOldCpu() {
     const char* v = envValue(startupEnv(), "KKE_PRETEND_OLD_CPU");
     return v && v[0] != '\0' && !(v[0] == '0' && v[1] == '\0');
 }
@@ -302,7 +302,7 @@ void showWindow(const char* text) {
     std::_Exit(kke::cpu::kCpuCheckExitCode);
 }
 
-void startupCheck(char** env) {
+[[maybe_unused]] void startupCheck(char** env) { // run before main() on x86 only
     // Only for the check itself: later, setenv() may move the C library's
     // environment, and the tests' calls must see that one.
     gStartupEnv = env;

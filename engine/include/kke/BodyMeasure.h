@@ -58,7 +58,6 @@ public:
     BodyMeasure measure(const Human& human) const;
 
 private:
-    const HumanPack* m_pack;
     std::vector<uint32_t> m_skin;  // pack vertices of the "body" group
     std::vector<uint8_t> m_isArm;  // per skin vertex, same order
 };
