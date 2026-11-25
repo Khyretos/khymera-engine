@@ -105,7 +105,7 @@ ShadowRayPass::ShadowRayPass(VulkanDevice& device, bool software) : m_device(dev
 
 ShadowRayPass::~ShadowRayPass() {
     VkDevice dev = m_device.device();
-    waitDeviceIdle(dev);
+    if (!m_gpuDone) waitDeviceIdle(dev);
     destroyImage();
     for (VkPipeline p : m_pipelines)
         if (p) vkDestroyPipeline(dev, p, nullptr);

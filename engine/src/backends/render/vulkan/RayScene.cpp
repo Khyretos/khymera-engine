@@ -45,7 +45,7 @@ RayScene::RayScene(VulkanDevice& device, Mode mode) : m_device(device) {
 
 RayScene::~RayScene() {
     KKE_PROFILE_SCOPE("ray scene: GPU wait");
-    waitDeviceIdle(m_device.device());
+    if (!m_gpuDone) waitDeviceIdle(m_device.device());
     for (Structure& s : m_geometries) destroy(s);
     for (auto& [frame, s] : m_retired) destroy(s);
     for (Top& t : m_top)

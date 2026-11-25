@@ -30,6 +30,8 @@ public:
     bool software() const { return m_software; }
     float lastMs() const { return m_lastMs; } // KKE_SHADOW_RAY_TIMING=1: the last 120 frames' average GPU time
     ~ShadowRayPass();
+    // Says the GPU is done with this pass (frames that could use it have finished): the destructor then skips its stop of the GPU.
+    void gpuIsDone() { m_gpuDone = true; }
     ShadowRayPass(const ShadowRayPass&) = delete;
     ShadowRayPass& operator=(const ShadowRayPass&) = delete;
 
@@ -51,6 +53,7 @@ public:
     glm::vec2 size() const { return glm::vec2(static_cast<float>(m_extent.width), static_cast<float>(m_extent.height)); }
 
 private:
+    bool m_gpuDone = false; // gpuIsDone()
     struct Image {
         VkImage image = VK_NULL_HANDLE;
         VmaAllocation alloc = VK_NULL_HANDLE;

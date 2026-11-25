@@ -44,6 +44,8 @@ public:
     // Different for every RayScene made (a new one may sit where an old one was).
     uint64_t id() const { return m_id; }
     ~RayScene();
+    // Says the GPU is done with this scene (frames that could use it have finished): the destructor then skips its stop of the GPU.
+    void gpuIsDone() { m_gpuDone = true; }
     RayScene(const RayScene&) = delete;
     RayScene& operator=(const RayScene&) = delete;
 
@@ -109,6 +111,7 @@ public:
     SoftwareBuffers softwareBuffers(uint32_t slot) const;
 
 private:
+    bool m_gpuDone = false; // gpuIsDone()
     struct Structure {
         std::unique_ptr<Buffer> buffer;
         VkAccelerationStructureKHR handle = VK_NULL_HANDLE;

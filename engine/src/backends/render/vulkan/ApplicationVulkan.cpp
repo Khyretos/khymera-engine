@@ -1338,9 +1338,16 @@ void Application::setShadowRays(ShadowRays mode, bool software) {
 void Application::resetRayScene() {
     // Ray query and software build different scenes: the next frame that traces makes the other kind.
     if (!m_rayScene && !m_shadowRayPass) return;
-    waitDeviceIdle(m_renderer->device().device());
-    m_shadowRayPass.reset();
-    m_rayScene.reset();
+    // Frames in flight may still trace the old scene: it goes to the device's deferred list, a few frames on, instead of after a stop
+    // of the GPU (task 123). Its destructor then has nothing to wait for.
+    auto pass = std::make_shared<BackendPtr<ShadowRayPass>>(std::move(m_shadowRayPass));
+    auto scene = std::make_shared<BackendPtr<RayScene>>(std::move(m_rayScene));
+    m_renderer->device().deferDestroy([pass, scene] {
+        if (*pass) (*pass)->gpuIsDone();
+        if (*scene) (*scene)->gpuIsDone();
+        pass->reset();
+        scene->reset();
+    });
     m_meshBox.reset();
     for (auto& slot : m_meshTriangles) slot.clear();
 }
