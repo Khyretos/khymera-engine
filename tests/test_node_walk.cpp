@@ -639,7 +639,7 @@ TEST(NodeWalk, ADungeonGameCanBeWrittenToAFolder) {
         ScriptTwoD two(nullptr);
         two.searchDirs = { root / "scripts" };
         std::string err;
-        ASSERT_TRUE(two.addProjectAtlas("tiles", "assets/hero.png", 56, &err)) << err;
+        ASSERT_TRUE(two.addProjectAtlas("tiles", "assets/kenney/tiles.png", 64, &err)) << err;
         ScriptTwoD::ProjectDungeon d;
         d.view = "side-scroller";
         d.seed = 5;
@@ -658,9 +658,17 @@ TEST(NodeWalk, ADungeonGameCanBeWrittenToAFolder) {
     ASSERT_TRUE(g.addVariable({ "hero", "number", "", true }, &why)) << why;
     ASSERT_TRUE(g.addVariable({ "platform", "number", "", true }, &why)) << why;
     const int start = add(g, lib, "When the game starts");
-    const int sheet = add(g, lib, "Load a sprite sheet");
-    g.find(sheet)->values = { { "name", "hero" }, { "image", "assets/hero.png" }, { "columns", "1" }, { "rows", "1" }, { "smooth", "yes" } };
+    auto sheetNode = [&](const char* name, const char* file) {
+        const int n = add(g, lib, "Load a sprite sheet");
+        g.find(n)->values = { { "name", name }, { "image", file }, { "columns", "1" }, { "rows", "1" }, { "smooth", "yes" } };
+        return n;
+    };
+    const int sheet = sheetNode("hero", "kenney/character_roundGreen.png");
+    const int redSheet = sheetNode("red", "kenney/character_roundRed.png");
+    const int coinSheet = sheetNode("coin", "kenney/tile_coin.png");
     wire(g, lib, start, ">", sheet, ">");
+    wire(g, lib, sheet, ">", redSheet, ">");
+    wire(g, lib, redSheet, ">", coinSheet, ">");
     // The hero: a body where the dungeon starts, and a sprite that follows it.
     const int where = add(g, lib, "Where the dungeon starts");
     g.find(where)->values = { { "name", "dungeon" } };
@@ -668,9 +676,9 @@ TEST(NodeWalk, ADungeonGameCanBeWrittenToAFolder) {
     g.find(body)->values = { { "size", "0.8 0.9 0" } };
     const int setHero = g.add("var:set:hero", { 0, 0 });
     const int heroSprite = add(g, lib, "Show a sprite");
-    g.find(heroSprite)->values = { { "size", "1.4 1.4 0" } };
+    g.find(heroSprite)->values = { { "size", "1.1 1.1 0" } };
     const int getHero0 = g.add("var:get:hero", { 0, 0 });
-    wire(g, lib, sheet, ">", body, ">");
+    wire(g, lib, coinSheet, ">", body, ">");
     wire(g, lib, where, "pos", body, "pos");
     wire(g, lib, body, ">", setHero, ">");
     wire(g, lib, body, "body", setHero, "value");
@@ -681,34 +689,33 @@ TEST(NodeWalk, ADungeonGameCanBeWrittenToAFolder) {
     const int platPos = add(g, lib, "Where the dungeon starts");
     g.find(platPos)->values = { { "name", "dungeon" } };
     const int platBody = add(g, lib, "Make a 2D body");
-    g.find(platBody)->values = { { "pos", "4 6 0" }, { "size", "3 0.4 0" }, { "fixed", "yes" } };
+    g.find(platBody)->values = { { "pos", "4 6 0" }, { "size", "1 1 0" }, { "fixed", "yes" } };
     const int platSprite = add(g, lib, "Show a sprite");
-    g.find(platSprite)->values = { { "pos", "4 6 0" }, { "size", "3 0.4 0" } };
+    g.find(platSprite)->values = { { "pos", "4 6 0" }, { "size", "1 1 0" }, { "atlas", "tiles" }, { "frame", "1" } };
     wire(g, lib, heroSprite, ">", platBody, ">");
     wire(g, lib, platBody, ">", platSprite, ">");
-    wire(g, lib, sheet, "atlas", platSprite, "atlas");
     (void)platPos;
     // Enemies and coins from the saved dungeon: one sprite each, for every place in the list.
     const int enemies = add(g, lib, "Enemy places of a dungeon");
     g.find(enemies)->values = { { "name", "dungeon" } };
     const int eachEnemy = add(g, lib, "For each");
     const int enemySprite = add(g, lib, "Show a sprite");
-    g.find(enemySprite)->values = { { "size", "0.8 0.8 0" } };
+    g.find(enemySprite)->values = { { "size", "0.9 0.9 0" } };
     wire(g, lib, platSprite, ">", eachEnemy, ">");
     wire(g, lib, enemies, "places", eachEnemy, "list");
     wire(g, lib, eachEnemy, "each", enemySprite, ">");
     wire(g, lib, eachEnemy, "item", enemySprite, "pos");
-    wire(g, lib, sheet, "atlas", enemySprite, "atlas");
+    wire(g, lib, redSheet, "atlas", enemySprite, "atlas");
     const int coins = add(g, lib, "Coin places of a dungeon");
     g.find(coins)->values = { { "name", "dungeon" } };
     const int eachCoin = add(g, lib, "For each");
     const int coinSprite = add(g, lib, "Show a sprite");
-    g.find(coinSprite)->values = { { "size", "0.4 0.4 0" } };
+    g.find(coinSprite)->values = { { "size", "0.6 0.6 0" } };
     wire(g, lib, eachEnemy, "done", eachCoin, ">");
     wire(g, lib, coins, "places", eachCoin, "list");
     wire(g, lib, eachCoin, "each", coinSprite, ">");
     wire(g, lib, eachCoin, "item", coinSprite, "pos");
-    wire(g, lib, sheet, "atlas", coinSprite, "atlas");
+    wire(g, lib, coinSheet, "atlas", coinSprite, "atlas");
     // Every frame: run with the stick, jump with Space, the camera on the hero.
     const int frame = add(g, lib, "Every frame");
     const int getHero = g.add("var:get:hero", { 0, 0 });
@@ -730,7 +737,7 @@ TEST(NodeWalk, ADungeonGameCanBeWrittenToAFolder) {
     g.find(jump)->values = { { "speed", "11" } };
     const int getHero2 = g.add("var:get:hero", { 0, 0 });
     const int cam = add(g, lib, "2D camera looks at");
-    g.find(cam)->values = { { "height", "14" } };
+    g.find(cam)->values = { { "height", "9" } };
     const int heroAt = add(g, lib, "Where is the body");
     const int getHero3 = g.add("var:get:hero", { 0, 0 });
     wire(g, lib, jumpKey, "pressed", ifJump, "yes");
