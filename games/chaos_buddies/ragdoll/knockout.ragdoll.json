@@ -1,0 +1,45 @@
+// Chaos Buddies' knockout (scripts/knockout.lua): the engine's humanoid, but down only about a
+// second (Kees 2026-11-25: "knocked down for just a second, not 4"): riseDelay 0.05, riseSeconds 0.4.
+// A person's powered ragdoll (task 196, kke/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions"):
+// the balance's numbers and every joint's muscle tone. The editor's Ragdoll panel (Window > Ragdoll)
+// edits and saves this file; ragdoll.setJoint changes a running game's.
+//
+// Muscle tone, after Kees's video "Improving ragdolls forever" (youtu.be/yY6vck8SuCY): a body is
+// never fully slack. Limp, every joint keeps `tone` of its muscle and springs softly (toneStiffness x
+// the drive's frequency) toward its rest: hinges `rest` degrees bent (knees ~12, elbows ~15), ball
+// joints the middle of their range; the fingers rest curled (fingerCurl, 0 open .. 1 a fist).
+//
+// Hinge ranges are degrees from straight (min below 0 = past straight, max = fully bent); ball
+// joints' swing (main way), side and twist are half angles. A person's ranges (kke::buildHumanoidRagdoll).
+//
+// The hit rules, in m/s of push at the struck part: under flinchShare x absorb only the part moves;
+// under absorb (x balance) the legs step to catch the body (stepTime s a step, at most maxStep m);
+// more falls loose. A braced guard takes braceAbsorb more, leans braceLean degrees into the blow and
+// slides back braceSlide x the push. Down, it lies riseDelay s still, then gets up in riseSeconds.
+// Task 196b: a flinch or a block is back with its clip within reactSeconds, a stagger within
+// staggerSeconds; meanwhile it turns back toward its attacker at turnRate degrees a second.
+{
+  "tone": 0.07,
+  "toneStiffness": 0.45,
+  "fingerCurl": 0.35,
+  "absorb": 4.5,
+  "flinchShare": 0.4,
+  "braceAbsorb": 2.6,
+  "braceSlide": 0.1,
+  "braceLean": 8,
+  "maxStep": 0.45,
+  "stepTime": 0.26,
+  "riseDelay": 0.05,
+  "riseSeconds": 0.4,
+  "reactSeconds": 0.5,
+  "staggerSeconds": 1.1,
+  "turnRate": 240,
+  "joints": {
+    "knee":     { "rest": 12, "tone": 0.08, "stiffness": 1.0, "min": -3, "max": 140 },
+    "elbow":    { "rest": 15, "tone": 0.06, "stiffness": 0.9, "min": -3, "max": 145 },
+    "hip":      { "tone": 0.08, "stiffness": 1.0, "swing": 70, "side": 35, "twist": 35 },
+    "shoulder": { "tone": 0.05, "stiffness": 0.8, "swing": 80, "side": 85, "twist": 60 },
+    "spine":    { "tone": 0.10, "stiffness": 1.1, "swing": 32.5, "side": 25, "twist": 30 },
+    "neck":     { "tone": 0.09, "stiffness": 1.0, "swing": 55, "side": 40, "twist": 70 }
+  }
+}

@@ -186,6 +186,14 @@ local knock = Vec(0, 0, 0)
 local nextSlap = 0
 local hint = nil       -- a sign over its head saying what it is doing
 
+-- For filmed proofs only (zz_proof.lua): stand here, facing `face`, for `seconds`.
+local parkedUntil = 0
+shared.cb.rivalPark = function(p, face, seconds)
+  pos = nav.nearest(p) or p
+  if face then yaw = math.deg(math.atan(face.x, face.z)) end
+  parkedUntil = kke.time() + (seconds or 10)
+end
+
 local function walk(dt)
   -- knock-back first: it slides along the mesh like a walk
   if knock:length() > 0.05 then
@@ -193,6 +201,7 @@ local function walk(dt)
     knock = knock * math.max(0, 1 - 4 * dt)
   end
   if state == "stunned" then return play("Idle_Loop") end
+  if kke.time() < parkedUntil then return play("Idle_Loop") end -- a proof put it somewhere (rivalPark)
   if goal and kke.time() - pathAt > RIVAL.repath then goTo(goal) end
   local c = path and path[corner]
   if not c then return play("Idle_Loop") end

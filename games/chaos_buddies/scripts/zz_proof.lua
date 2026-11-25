@@ -74,6 +74,61 @@ if mode == "jump" then
   print("zz_proof.lua: jump proof")
   return
 end
+--   KKE_OPTION_PROOF=stones  C4 on the blue outer wall with the rival standing
+--                            just inside it (Kees 2026-11-24 22:05): you stick
+--                            the C4 on by hand, walk away, set it off (Q); the
+--                            stones fly in and a fast one knocks the rival out.
+--                            The camera watches from high inside the base. Needs
+--                            the engine's flying stones (breakable.flying,
+--                            BreakableHit) for the knock-out itself.
+if mode == "stones" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.blue
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (base and me and shared.cb.equip and shared.cb.rivalPark) then
+    print("zz_proof.lua: stones proof needs the blue base, items.lua and the rival")
+    return
+  end
+  local out = base.gate.out
+  local side = Vec(-out.z, 0, out.x)
+  local wall = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8
+  local spot = wall + out * 1.4
+  local t0, step, nextLog = kke.time(), 0, 0
+  hook.Add("CbHurt", "cb.proof.stones", function(who, amount, why) print("proof stones: hurt " .. tostring(who) .. " " .. tostring(amount) .. " " .. tostring(why)) end)
+  hook.Add("Tick", "cb.proof.stones", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 10.5 then -- after the spawn protection
+      step = 1
+      player.teleport(spot, out * -1)
+      shared.cb.equip(me, "c4")
+      shared.cb.rivalPark(wall - out * 1.6, out, 30)
+      print("proof stones: at the blue wall with a C4, the rival just inside")
+    elseif step == 1 and now >= 11.5 then
+      step = 2
+      shared.cb.useHeld("p1")
+    elseif step == 2 then
+      player.steer(out)
+      if now >= 14 then
+        player.steer(nil)
+        step = 3
+        camera.hold(wall - out * 7 + side * 5 + Vec(0, 5, 0), wall - out * 1.2 + Vec(0, 1, 0), { blend = 0.5 }) -- inside, high: the rival and the wall's inner face
+      end
+    elseif step == 3 and now >= 15 then
+      step = 4
+      print("proof stones: set it off")
+      shared.cb.detonate("p1")
+    end
+    if step >= 4 and kke.time() >= nextLog then
+      nextLog = kke.time() + 0.5
+      local r = shared.cb.rival and shared.cb.rival()
+      local flying = rawget(breakable, "flying")
+      local n = 0
+      if flying then local ok, l = pcall(flying, 4); n = ok and type(l) == "table" and #l or 0 end
+      print(string.format("proof stones: t %.1f rival %s, %d stones flying%s", now, r and r.state or "-", n, flying and "" or " (no breakable.flying in this engine)"))
+    end
+  end)
+  print("zz_proof.lua: stones proof")
+  return
+end
 if mode == "knockout" then
   local t0, done, moved = kke.time(), false, false
   hook.Add("Tick", "cb.proof.knockout", function()

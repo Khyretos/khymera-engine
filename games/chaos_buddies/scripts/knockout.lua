@@ -26,7 +26,7 @@ local function ragdollFor(person)
   local body = person.body and person.body()
   if not body or not ragdoll then return nil end
   if bodies[person.id] ~= body then
-    local ok, why = ragdoll.add(body, { mass = 75 })
+    local ok, why = ragdoll.add(body, { mass = 75, tuning = "knockout" }) -- ragdoll/knockout.ragdoll.json: up again in about a second
     if not ok then
       print("knockout.lua: no ragdoll for " .. person.id .. " (" .. tostring(why) .. ")")
       return nil
@@ -51,7 +51,7 @@ shared.cb.knockOut = function(who, from, push, why)
   if shared.cb.dropCarried then shared.cb.dropCarried(who, dir * 2 + Vec(0, 2, 0)) end
   if person.loseGrip then person.loseGrip() end
   person.down(true)
-  ragdoll.hit(body, me + Vec(0, 1.3, 0), dir * math.max(push or 6, 4) + Vec(0, 1, 0), { fall = true, from = from })
+  ragdoll.hit(body, me + Vec(0, 1.3, 0), dir * math.max((push or 6) * 0.6, 4) + Vec(0, 1, 0), { fall = true, from = from })
   downs[who] = { at = kke.time(), body = body, why = why }
   if who == "p1" then
     -- player 1's camera swings out to the side of the fall and watches the
