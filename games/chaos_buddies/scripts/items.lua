@@ -2,7 +2,7 @@
 -- items.lua: the computers, item pickups and using the items (docs/SPEC.md
 -- section 3 rows 8 and 9, section 4; design/04 "The computer", design/05).
 --
--- At your team's computer, E (pad Y) opens the menu. 1 to 6, or Up/Down and
+-- At your team's computer, E (pad Y) opens the menu. 1 to 7, or Up/Down and
 -- Enter (pad d-pad up/down picks, right orders) order an item when the crates on your pad pay for it
 -- (costs in data/items.json); an item you can't pay for is greyed out and
 -- says how many crates are missing. The crates go and the item lies on the
@@ -21,8 +21,8 @@ if not bases then
   return
 end
 
-local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer" } -- menu order, keys 1 to 6
--- Keyboard: 1 to 6 order an item. Pad: up and down pick a card, right orders it (any number of items).
+local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer", "morning_star" } -- menu order, keys 1 to 7
+-- Keyboard: 1 to 7 order an item. Pad: up and down pick a card, right orders it (any number of items).
 
 -- The Synty model for an item (data/items.json "model"); said once in the
 -- log when it isn't installed, and the coloured stand-in is used.
@@ -91,7 +91,7 @@ local menu = ui.open([[
 </style></head>
 <body>
 <div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div id="cards1"></div>
-<div class="hint">1 to 6 orders (pad: up/down, right), E closes</div></div>
+<div class="hint">1 to 7 orders (pad: up/down, right), E closes</div></div>
 <div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div id="cards2"></div>
 <div class="hint">D-pad up/down picks, right orders, Y closes</div></div>
 </body>
@@ -636,6 +636,94 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
           local q = hand + (p - hand) * (i / n)
           f.links[#f.links + 1] = physics.sphere { pos = q, radius = 0.035, static = true, color = Vec(0.5, 0.5, 0.52) }
         end
+      end
+    end
+  end
+end)
+
+-- The morning star (Kees voice notes 2026-11-24, TASKS 1.35): a spiked head
+-- on a short chain. Hold fire and it whirls round over your head like a
+-- helicopter, the circle tipped toward the front; the longer it whirls (up to
+-- spin_s), the harder it hits. Let go: it swings out at the chain's full
+-- length (reach_m) toward the crosshair and smashes what is there.
+local star = {} -- person id -> {since, angle, head, links, swing}
+local STAR_GREY = Vec(0.42, 0.4, 0.38)
+local function starClear(st)
+  if st.head then physics.remove(st.head); st.head = nil end
+  for _, l in ipairs(st.links or {}) do physics.remove(l) end
+  st.links = {}
+end
+local function starDraw(st, hand, p)
+  starClear(st)
+  st.head = physics.sphere { pos = p, radius = 0.14, static = true, color = STAR_GREY }
+  for i = 2, 4 do -- (not the first: it would sit in the holder's own body)
+    st.links[#st.links + 1] = physics.sphere { pos = hand + (p - hand) * (i / 5), radius = 0.03, static = true, color = Vec(0.5, 0.5, 0.52) }
+  end
+end
+use.morning_star = function(person, it)
+  local st = star[person.id] or { links = {} }
+  star[person.id] = st
+  if st.swing then return false end
+  st.since, st.angle = kke.time(), 0
+  return false -- it hits on letting go (below)
+end
+-- For filmed proofs: whirl for `seconds`, then let go.
+shared.cb.starAs = function(pid, seconds)
+  local st = star[pid] or { links = {} }
+  star[pid] = st
+  if st.swing then return false end
+  st.since, st.angle, st.releaseAt = kke.time(), 0, kke.time() + (seconds or 1)
+  return true
+end
+local function starHit(person, it, at, dir, k)
+  local wall = shared.cb.rayParts and shared.cb.rayParts(person.pos() + Vec(0, 1.3, 0), dir, (it.reach_m or 2.6) + 0.3)
+  print(string.format("morning star: %s swings at %.0f%% strength%s", person.id, k * 100, wall and ", into a wall" or ""))
+  boom(wall and wall.pos or at, { blast_impulse = (it.blast_impulse or 4e5) * k, blast_radius = it.blast_radius or 0.7,
+    blast_push = (it.blast_push or 5) * k, radius_m = it.radius_m or 1.2, person = (it.person or 18) * k, body_push = (it.body_push or 9) * k,
+    fx = "dust" }, person.id, dir)
+  if fx then fx.play("stone_chips", wall and wall.pos or at, { normal = dir * -1, scale = 0.8 + k }) end
+  hook.Run("CbMelee", person.pos() + Vec(0, 1.2, 0), dir, it.reach_m or 2.6, (it.person or 18) * k, (it.blast_push or 5) * k, person.id)
+end
+hook.Add("Tick", "cb.items.star", function(dt)
+  for pid, st in pairs(star) do
+    local person = shared.cb.people[pid]
+    local h = held[pid]
+    local it = items.morning_star
+    if not person or not h or h.key ~= "morning_star" then
+      st.since, st.swing, st.releaseAt = nil, nil, nil
+      starClear(st)
+    else
+      local hand = person.pos() + Vec(0, 1.95, 0) + person.facing() * 0.15 -- above the head, clear of the body
+      if st.since then
+        -- whirling: a circle over the head, tipped 30 degrees toward the front
+        local held_s = kke.time() - st.since
+        st.angle = st.angle + dt * (6 + 8 * math.min(1, held_s / (it.spin_s or 1.2)))
+        local f = person.facing()
+        local side = Vec(-f.z, 0, f.x)
+        local r = (it.reach_m or 2.6) * 0.55
+        local fwd = math.cos(st.angle) * r
+        local p = hand + Vec(0, 0.35, 0) + side * (math.sin(st.angle) * r) + f * (fwd * 0.87) + Vec(0, -fwd * 0.5, 0)
+        starDraw(st, hand, p)
+        local let = st.releaseAt and kke.time() >= st.releaseAt or (not st.releaseAt and not person.held("fire"))
+        if let then
+          local target, dir = aimPoint(person, (it.reach_m or 2.6) + 4)
+          local flat = Vec(dir.x, 0, dir.z)
+          flat = flat:length() > 0.01 and flat:normalized() or f
+          local to = person.pos() + Vec(0, 1.2, 0) + flat * (it.reach_m or 2.6)
+          if target and (target - hand):length() < (it.reach_m or 2.6) + 1.2 then to = hand + (target - hand):normalized() * (it.reach_m or 2.6) end
+          st.swing = { from = p, to = to, t = 0, dir = flat, k = math.max(0.4, math.min(1, held_s / (it.spin_s or 1.2))) }
+          st.since, st.releaseAt = nil, nil
+          if person.strike then person.strike({ "Melee_Hook", "Punch_Cross" }, { rate = 1.2 }) end
+        end
+      elseif st.swing then
+        local sw = st.swing
+        sw.t = sw.t + dt
+        local out = 0.16
+        local u = sw.t < out and sw.t / out or math.max(0, 1 - (sw.t - out - 0.2) / 0.3)
+        if not sw.hit and sw.t >= out then sw.hit = true; starHit(person, it, sw.to, sw.dir, sw.k) end
+        local p = sw.from + (sw.to - sw.from) * math.min(1, u * 1.0)
+        if sw.t > out + 0.2 then p = hand + (sw.to - hand) * u end
+        if sw.t > out + 0.5 then st.swing = nil; starClear(st) else starDraw(st, hand, p) end
       end
     end
   end

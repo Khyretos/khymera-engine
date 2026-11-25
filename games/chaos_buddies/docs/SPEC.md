@@ -69,7 +69,7 @@ Right after the MVP: the **crate drone** (Kees 2026-11-23). Built at the compute
 | Use item | left mouse | right trigger |
 | Aim (over the shoulder) | right mouse | left trigger |
 | Camera distance close / mid / far | Mouse wheel (engine `camera.zoom`; C is crouch) | d-pad up |
-| Order an item (computer menu open) | 1 to 6, or Up/Down to pick and Enter | d-pad up/down picks, d-pad right orders |
+| Order an item (computer menu open) | 1 to 7, or Up/Down to pick and Enter | d-pad up/down picks, d-pad right orders |
 | Set off your C4 | Q | right bumper |
 | Swap weapon / tool | R | d-pad right |
 | Put your item away / take it out | G | left bumper |
