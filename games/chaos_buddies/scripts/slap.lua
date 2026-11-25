@@ -191,6 +191,14 @@ hook.Add("CbBlast", "cb.slap.people", function(at, radius, push, damage, who)
   shared.cb.each(function(person)
     local d = (person.pos() + Vec(0, 1, 0) - at):length()
     local amount = (theirs ~= person.team) and (damage or 0) * (1 - 0.5 * d / radius) or 0
-    if d < radius then hurt(person, at, push * (1 - d / radius), amount, "a blast") end
+    if d < radius then
+      local strength = push * (1 - d / radius)
+      hurt(person, at, strength, amount, "a blast")
+      -- TASKS 1.29: a strong blast close by throws the body as a ragdoll (the engine's powered ragdoll,
+      -- knockout.lua), own team too: explosives throw everyone, they only hurt the other side
+      if strength >= (S.blast_launch_push or 2) and shared.cb.knockOut then
+        shared.cb.knockOut(person.id, at, strength * 1.6, "a blast", math.min(6, strength * 0.8))
+      end
+    end
   end)
 end)

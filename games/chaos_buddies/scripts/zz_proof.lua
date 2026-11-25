@@ -206,6 +206,7 @@ if mode == "c4throw" then
   local out = base.gate.out
   local side = Vec(-out.z, 0, out.x)
   local spot = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8 + out * 6
+  local nearDone = false
   local t0, step = kke.time(), 0
   hook.Add("Tick", "cb.proof.c4throw", function()
     local now = kke.time() - t0
@@ -218,6 +219,10 @@ if mode == "c4throw" then
       player.view("third", -14) -- held until the throw (PC MVP24: the camera came back level and it flew high)
     elseif step == 1 and now >= 4 then
       step = 2; shared.cb.useHeld("p1")
+    elseif step == 2 and now >= 6.5 and not nearDone and kke.option and kke.option("near") == "1" then
+      -- KKE_OPTION_NEAR=1 (TASKS 1.29): stand 2.5 m from the charge when it goes off: the blast throws you as a ragdoll
+      nearDone = true
+      player.teleport(spot - out * 3.5, out * -1)
     elseif step == 2 and now >= 7 then
       step = 3; shared.cb.detonate("p1")
     elseif step == 3 and now >= 10 and kke.option and kke.option("walk") == "1" then

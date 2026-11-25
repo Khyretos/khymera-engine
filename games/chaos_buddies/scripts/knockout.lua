@@ -38,7 +38,8 @@ end
 
 shared.cb.isDown = function(who) return downs[who] ~= nil end
 
-shared.cb.knockOut = function(who, from, push, why)
+-- lift (optional): m/s up as well (a blast throws the body up, TASKS 1.29); a slap lifts 1
+shared.cb.knockOut = function(who, from, push, why, lift)
   local person = shared.cb.people and shared.cb.people[who]
   if not person or not person.playing() or downs[who] then return false end
   if (guard[who] or 0) > kke.time() then return false end
@@ -51,7 +52,7 @@ shared.cb.knockOut = function(who, from, push, why)
   if shared.cb.dropCarried then shared.cb.dropCarried(who, dir * 2 + Vec(0, 2, 0)) end
   if person.loseGrip then person.loseGrip() end
   person.down(true)
-  ragdoll.hit(body, me + Vec(0, 1.3, 0), dir * math.max((push or 6) * 0.6, 4) + Vec(0, 1, 0), { fall = true, from = from })
+  ragdoll.hit(body, me + Vec(0, 1.3, 0), dir * math.max((push or 6) * 0.6, 4) + Vec(0, lift or 1, 0), { fall = true, from = from })
   downs[who] = { at = kke.time(), body = body, why = why }
   if who == "p1" then
     -- player 1's camera swings out to the side of the fall and watches the

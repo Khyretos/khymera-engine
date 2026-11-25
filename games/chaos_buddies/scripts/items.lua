@@ -463,8 +463,9 @@ local function boom(pos, it, who, dir)
   if camera.shake then camera.shake(math.min(1, it.blast_impulse / 2e6), 0.5) end
   -- crates in reach fly, bodies are thrown (crates.lua, slap.lua, rival.lua)
   local reach = it.radius_m or it.blast_radius * 2
+  -- a blast ends the blaster's spawn protection first (rules), so it throws them too when they stand too near
+  if shared.cb.attack then shared.cb.attack(who) end
   hook.Run("CbBlast", pos, reach, it.body_push or it.blast_push, it.person, who)
-  if shared.cb.attack then shared.cb.attack(who) end -- ends their spawn protection (rules)
 end
 shared.cb.boom = boom -- the rival sets off its C4 with it
 
