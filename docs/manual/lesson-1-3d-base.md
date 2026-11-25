@@ -81,13 +81,13 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 
    ```lua
    -- The character: the mannequin and its animations.
-   local model = models.load("assets/animations/UAL1_Standard.fbx")
+   local model = assert(models.load("assets/animations/UAL1_Standard.fbx"))
    local clips = {}
    for _, full in ipairs(models.clips(model)) do clips[full:match("[^|]+$")] = full end
    local man = models.spawn(model, { pos = Vec(0, 0, 3) })
    ```
 
-   - `models.load(...)` reads the mannequin file (it comes with the engine).
+   - `models.load(...)` reads the mannequin file (it comes with the engine). `assert(...)` around it stops with a clear message if the file can't be read, and tells the editor that `model` is never empty (without it the **Problems** tab shows two yellow warnings).
    - `local clips = {}` makes an empty list we fill next. A **clip** is one animation: standing, walking, jumping.
    - The `for` line gives every clip a short name: the file calls one `Armature|Walk_Loop`, we want to say just `Walk_Loop`.
    - `models.spawn(model, ...)` puts one mannequin into the world, three metres back from the middle.
@@ -159,7 +159,7 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 
 11. **[proven]** Press **F2** to return to the editor. In your script change `physics.setVelocity` on the jump line to `physics.setVelocty` (take the second *i* out of *Velocity*). Save with **Ctrl+S**.
 12. **[proven]** Click **Play** and press **Space** to jump. The game stops doing what you want. Press **F2**.
-13. **[proven]** Look at the bottom of the editor and click the **Problems** tab. It has red rows (errors) and yellow rows (warnings). One yellow row says: `physics.setVelocty is not an engine function; did you mean physics.setVelocity?`. A red row from `main.lua` says: `attempt to call a nil value (field 'setVelocty')`, with the line number. The same red text is in the **Scripts (Lua)** panel beside it. (Other red rows from **VulkanDevice** are the editor's own, gap G51: ignore them.)
+13. **[proven]** Look at the bottom of the editor and click the **Problems** tab. (Build 45 or newer: in older builds the **Scripts (Lua)** panel can lie over the tab after **F2**, gap G54.) It has red rows (errors) and yellow rows (warnings). One yellow row says: `physics.setVelocty is not an engine function; did you mean physics.setVelocity?`. A red row from `main.lua` says: `attempt to call a nil value (field 'setVelocty')`, with the line number. The same red text is in the **Scripts (Lua)** panel beside it. (Other red rows from **VulkanDevice** are the editor's own, gap G51: ignore them.)
 
    ![The Problems tab with the misspelt name](lessons-media/lesson1-b41-problems.jpg)
    *The Problems tab and the Scripts panel after the mistake.*

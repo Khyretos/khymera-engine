@@ -328,7 +328,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** two yellow warnings on the mannequin lines (the clip handles); the game runs without a problem.
 - **Needed:** the API files' types allow what the engine accepts, or the lesson's code is changed with the engine thread.
 
-## G54: after Play and F2 the Scripts (Lua) panel lies over the Problems table [seen 2026-11-25, builds 41 and 42, 1920x1080 test window]
+## G54: after Play and F2 the Scripts (Lua) panel lies over the Problems table [seen 2026-11-25, builds 41 and 42, 1920x1080 test window] [build 44: the mouse-test replay saw it cover the whole Problems tab with the Files side bar open] [build 45: SOLVED, mouse run with the Files side bar open: after F2 Scripts (Lua) is docked again (Output says 'docked again'), the Problems tab is clear and a click on its row jumps to the line]
 
 - **Where:** the Code view, after Play (F5) and back with F2. Before the first Play the bottom area is one dock with tabs Scripts (Lua) | Problems | Output; afterwards Scripts (Lua) is a window of its own.
 - **Actual:** with Problems shown it lies over the right part of the table (about x 432 to 1463, y 748 to 1056): the rest of the Message column and Source, Module, Where and Times are hidden, and a click in the middle of a row hits the Scripts panel. The table shows faintly through it. Docked or floating is judged from pictures (own title bar, resize grip), not from the docking code. Picture: proof-lessons/g54-scripts-over-problems.png in the inbox.
