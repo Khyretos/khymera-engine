@@ -41,6 +41,7 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | 2D | Where the dungeon starts / ends, Enemy places of a dungeon, Coin places of a dungeon | A dungeon made in the 2D panel and saved: its places (lists for For each) |
 | 2D | 2D camera looks at | Points the 2D view at a place |
 | Screen | Show text on screen, Hide text, Show text again | A line of text in the corner; the same Name changes the same line |
+| Screen | Show a button, Hide a button, When a button is pressed | A button on the screen (Name, Words, place); pressing it starts the event "When a button is pressed", whose Name pin says which button (compare it with Is the same) |
 
 Show a sprite can follow a body (Follows body); Make a 2D body can stay put (a platform or wall); Load a sprite sheet has Smooth for painted pictures.
 Sprites and bodies are numbers: keep one in a number variable to use it in a later event.
@@ -63,4 +64,4 @@ out): rename, change the type, delete or add. Every change is one undo step.
 
 ## Not covered yet
 
-Tile maps (`twod.tilemap`) and clickable screen documents (`ui.onClick`) have no node yet.
+Clickable screen documents beyond the button node (`ui.onClick` on your own `.rml` page) have no node yet.

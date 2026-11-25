@@ -289,6 +289,26 @@ function node.hudShow(name)
   if h then ui.show(h, true) end
 end
 
+-- A button on the screen (ui.*, ui.onClick): one small document per name; pressing it runs the "ButtonPressed" event with its name.
+local buttons = {}
+function node.screenButton(name, text, x, y)
+  name = tostring(name)
+  local h = buttons[name]
+  if not h then
+    local rml = string.format('<rml><body><div id="b" style="position: absolute; left: %dpx; top: %dpx; padding: 8px 22px; color: white; background-color: #2f6fd6; border-radius: 10px; font-family: Noto Sans; font-size: 24px; white-space: nowrap; pointer-events: auto;"></div></body></rml>',
+      math.floor(x or 20), math.floor(y or 80))
+    h = ui.open(rml)
+    buttons[name] = h
+    ui.onClick(h, "b", function() hook.Run("ButtonPressed", { name = name }) end)
+  end
+  ui.text(h, "b", text)
+  ui.show(h, true)
+end
+function node.screenButtonHide(name)
+  local h = buttons[tostring(name)]
+  if h then ui.show(h, false) end
+end
+
 -- Things for play.* in a game with no palette (ScriptPlay.cpp): a person (the mannequin) and three props made of boxes and balls.
 local things, nextThing = {}, 1
 local PROPS = {
@@ -452,6 +472,9 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("pos", Vec, "At", "Vec(0, 5, 0)"), param("height", Number, "Height", "12") }),
         fn("hudText", "Show text on screen", "Screen", "Shows a line of text in the screen's corner; the same Name changes the same line (a score)",
            { param("name", Text, "Name", "\"score\""), param("text", "any", "Text", "\"Score 0\""), param("x", Number, "Left (pixels)", "20"), param("y", Number, "Top (pixels)", "20") }),
+        fn("screenButton", "Show a button", "Screen", "Shows a button on the screen; the same Name changes the same button. Pressing it starts When a button is pressed, with this Name",
+           { param("name", Text, "Name", "\"play\""), param("text", "any", "Words", "\"Play\""), param("x", Number, "Left (pixels)", "20"), param("y", Number, "Top (pixels)", "80") }),
+        fn("screenButtonHide", "Hide a button", "Screen", "Takes the button with this name off the screen (Show a button brings it back)", { param("name", Text, "Name", "\"play\"") }),
         fn("hudHide", "Hide text", "Screen", "Hides the line of text with this name", { param("name", Text, "Name", "\"score\"") }),
         fn("hudShow", "Show text again", "Screen", "Shows a hidden line of text again", { param("name", Text, "Name", "\"score\"") }),
         fn("partX", "Across of a place", "Values", "The across number of a place", { param("v", Vec, "Place") }, param("x", Number, "Across"), true),
@@ -508,7 +531,12 @@ std::vector<ApiEvent> gameApiEvents() {
     think.label = "Every frame";
     think.doc = "Runs once for every picture the game draws (about 60 times a second); Seconds is how long the last one took";
     think.fields = { param("dt", Number, "Seconds") };
-    return { think };
+    ApiEvent pressed;
+    pressed.name = "ButtonPressed";
+    pressed.label = "When a button is pressed";
+    pressed.doc = "Someone clicked or tapped a button made with Show a button; Name says which one (compare it with Is the same)";
+    pressed.fields = { param("name", Text, "Name") };
+    return { think, pressed };
 }
 
 } // namespace kke

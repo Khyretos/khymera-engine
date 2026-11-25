@@ -5,6 +5,7 @@
 // (check_game), so a lesson can not pass on paper and fail in the game.
 
 #include "kke/EditorGraph.h"
+#include "kke/GameNodes.h"
 #include "kke/LuaCheck.h"
 #include "kke/NodeGraph.h"
 #if KKE_ENABLE_LUA
@@ -982,6 +983,33 @@ TEST(NodeLesson, TheWalkGraphCompilesCleanAndSaysWhatTheLessonQuotes) {
     write(dir, "typed.txt", issues(ct));
     write(dir, "refused.txt", wired ? "connected\n" : "refused\n");
     write(dir, "nodes.json", nodesJson(w, l));
+}
+
+TEST(NodeLesson, AButtonOnTheScreenStartsTheEventThatNamesIt) {
+    // U4b: the graph shows a button, and "When a button is pressed" (with the button's Name) runs the chain after it.
+    const NodeLibrary l = lib();
+    Lesson t;
+    t.g.name = "Button";
+    const int start = t.node(l, "When the game starts");
+    const int show = t.node(l, "Show a button", { { "name", "go" }, { "text", "Go" } });
+    t.wire(l, start, ">", show, ">");
+    const int pressed = t.node(l, "When a button is pressed");
+    const int same = t.node(l, "Is the same", { { "b", "go" } });
+    t.wire(l, pressed, "name", same, "a");
+    const int branch = t.node(l, "If");
+    t.wire(l, pressed, ">", branch, ">");
+    t.wire(l, same, "yes", branch, "yes");
+    const int say = t.node(l, "Show text on screen", { { "name", "msg" }, { "text", "Pressed" } });
+    t.wire(l, branch, "then", say, ">");
+    CompileOptions o;
+    o.source = "graph:Button";
+    const CompiledGraph c = compileGraph(t.g, l, o);
+    ASSERT_TRUE(c.ok()) << issues(c) << c.lua;
+    EXPECT_TRUE(c.issues.empty()) << issues(c);
+    EXPECT_NE(c.lua.find("node.screenButton("), std::string::npos) << c.lua;
+    EXPECT_NE(c.lua.find("hook.Add(\"ButtonPressed\""), std::string::npos) << c.lua;
+    // The helper fires the event with the button's name.
+    EXPECT_NE(std::string(gameNodePrelude()).find("hook.Run(\"ButtonPressed\", { name = name })"), std::string::npos);
 }
 
 TEST(NodeLesson, TheSideGraphCompilesClean) {
