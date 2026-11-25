@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**503 headers, 10939 public declarations, 10930 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**503 headers, 10950 public declarations, 10941 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -61,7 +61,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ClothGpu.h` | The cloth protection pass's pair search on the GPU (docs/CLOTH.md, "On the GPU"): which vertices may touch which triangles and which edges… | 6 | 6 |
 | `CloudNoise.h` | The noise the volumetric clouds are cut from (the living sky, engine/shaders/lighting_ubo.glsl cloudVolumeDensity). | 4 | 4 |
 | `ClusteredLights.h` | Many lights without a deferred path (ENG-F08, kke::ClusterLightPass). | 11 | 11 |
-| `CodeCheck.h` | What the editor's Code tab knows about a file beyond its colours (kke/CodeSyntax.h): the problems in it (Lua from the Lua checker, JSON, YA… | 6 | 6 |
+| `CodeCheck.h` | What the editor's Code tab knows about a file beyond its colours (kke/CodeSyntax.h): the problems in it (Lua from the Lua checker, JSON, YA… | 7 | 7 |
 | `CodeSyntax.h` | Syntax colours for the editor's Code tab: which stretch of a line is a keyword, a string, a comment ... | 10 | 10 |
 | `ColorLut.h` | LUT colour grading (ENG-F10 part 2): a 3D lookup table in the .cube format colourists export from DaVinci Resolve, Photoshop or any grading… | 4 | 4 |
 | `Combat.h` | Melee combat as rules and data: attacks with wind-up, active and recovery phases, health, stamina, poise, blocking, parries, dodges and kno… | 104 | 104 |
@@ -73,7 +73,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `CrashReporter.h` | Crash reports (docs/CRASH_REPORTS.md). | 15 | 15 |
 | `Csg.h` | Solid modelling with polygons (task 158-39): join, cut and overlap closed shapes, the way a blockout carves a door out of a wall. | 8 | 8 |
 | `Csv.h` | CSV tables (the editor's table view of a .csv, docs/EDITOR.md "Tables"): rows of text cells, comma or semicolon separated, "quoted, with a… | 4 | 4 |
-| `DataFile.h` | Data files that can be JSON or YAML, interchangeably: pack.json or pack.yml, mods.json or mods.yaml, game.json or game.yml. | 29 | 29 |
+| `DataFile.h` | Data files that can be JSON or YAML, interchangeably: pack.json or pack.yml, mods.json or mods.yaml, game.json or game.yml. | 30 | 30 |
 | `DayNight.h` | A day/night clock (ENG-F82, docs/MOODS.md "Time of day"): the sun rises in the east, crosses the south and sets in the west; the sky, the s… | 12 | 12 |
 | `Decals.h` | Decals (ENG-F12): scorch marks, splats, cracks, bullet holes, paint and puddles laid onto whatever is there. | 14 | 14 |
 | `DemoControls.h` | The one control layout every demo shares (task 131, docs/INPUT.md "Demo controls"): the usual third-person game layout, so a player who kno… | 12 | 12 |
@@ -101,7 +101,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EditorMachine.h` | EditorMachine: the editor's State Machine panel without the drawing (docs/EDITOR.md "The State Machine panel"). | 17 | 17 |
 | `EditorProps.h` | Credit: see kke/EditorShell.h. | 10 | 10 |
 | `EditorShell.h` | Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, in… | 25 | 25 |
-| `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 113 | 113 |
+| `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 118 | 118 |
 | `EditorView.h` | Credit: see kke/EditorShell.h. | 22 | 22 |
 | `EditorWatch.h` | What the live editor can see that no module lists for it (task 158, docs/EDITOR.md "Effects, sounds, scripts and events"): every particle p… | 32 | 32 |
 | `EffectFields.h` | EffectFields: what the particle effect editor knows about one layer of an effect (task 158-37). | 11 | 11 |
@@ -219,7 +219,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `ModelCache.h` | The model cache (docs/OPTIMIZATION.md #53, docs/ASSETS.md "Model cache"): what kke::loadModel makes of an FBX file (meshes, skeleton, sampl… | 13 | 13 |
 | `ModelShape.h` | Where things sit on a model, measured from its vertices rather than its box (task 133h). | 9 | 9 |
 | `Mods.h` | The game's packs (ENG-G14, docs/MODDING.md "In a game"): what is in its mods/ and dlc/ folders, the player's choices (mods.json next to the… | 7 | 7 |
-| `Module.h` | kke::Module: the base of every engine and game system. | 36 | 36 |
+| `Module.h` | kke::Module: the base of every engine and game system. | 37 | 37 |
 | `Mood.h` | A mood: the sky, the sun, the fill light, fog, the colour look and exposure of a scene, in one small data file (JSON or YAML, kke::datafile… | 18 | 18 |
 | `Morph.h` | Blend shapes at runtime (ENG-F25, docs/FACIAL_ANIMATION.md). | 4 | 4 |
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
@@ -372,7 +372,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Tyre.h` | A tyre's life beyond its friction curve: how hot it is, how worn, how much air is in it, how load and the ground change its grip, and what'… | 31 | 31 |
 | `UiAccess.h` | The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen reader"): the UI's visible pages turned into a tree of named, roled n… | 7 | 7 |
 | `UiPages.h` | The engine's own UI pages (task 158-12): the menus every game gets (GameShellModule, "game_shell") and the demo panel (DemoPanelModule, "de… | 4 | 4 |
-| `UiProbe.h` | UI probe (tools/editor/uitest/README.md): what the editor's ImGui drew in the last frame, as a list of controls with their screen rectangle… | 13 | 13 |
+| `UiProbe.h` | UI probe (tools/editor/uitest/README.md): what the editor's ImGui drew in the last frame, as a list of controls with their screen rectangle… | 14 | 14 |
 | `UiProfile.h` | Which kind of screen and hands the game is played with. | 6 | 6 |
 | `UnityModelFind.h` | Task 175b: a model from a Unity Asset Store pack by name, for models.load("unity:<pack>/<name>"). | 4 | 4 |
 | `Upscale.h` | ENG-F14: CPU mirrors of engine/shaders/upscale_fsr1.glsl's maths (tests). | 3 | 3 |
@@ -453,7 +453,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real kke::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 110 | 110 |
+| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 111 | 111 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |
@@ -530,7 +530,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 |---|---|---|---|
 | `storage/MemoryStore.h` | Everything in memory, gone when it is (tests, a match nobody saves). | 2 | 2 |
 | `storage/PostgresStore.h` | A store in a PostgreSQL database (PostgreSQL licence, free): for a studio or community running many servers on one big shared database, wit… | 3 | 3 |
-| `storage/SqliteStore.h` | The built-in store: one SQLite file (public domain, https://sqlite.org), nothing to install or run. | 4 | 4 |
+| `storage/SqliteStore.h` | The built-in store: one SQLite file (public domain, https://sqlite.org), nothing to install or run. | 5 | 5 |
 | `storage/Store.h` | Where a game or a server keeps what outlives a session (docs/STORAGE.md): player progress, inventories, world saves, scores, bans. | 16 | 16 |
 | `storage/ValkeyStore.h` | A store on a Valkey server (BSD, https://valkey.io; Redis speaks the same protocol): fast shared state for several game servers, e.g. | 3 | 3 |
 
