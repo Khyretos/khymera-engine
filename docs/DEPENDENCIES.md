@@ -44,9 +44,14 @@ the engine the most**, which is usually but not always the newest.
   builds; [PLATFORMS.md](PLATFORMS.md#cpus-without-avx2) says how a
   developer rebuilds the engine for them.
 - **The same for the compiler.** Release builds are to use the compiler
-  and settings that make the engine fastest. Today they are still built
-  with GCC 13 and without link-time optimisation; moving them is planned
-  work. Measured on the same code and
+  and settings that make the engine fastest. Link-time optimisation (LTO) is
+  now an option, `-DKKE_ENABLE_LTO=ON` (task 112), and the optimised hardware
+  presets (`everything-release`, `steam-deck`, `handheld-pc`, `low-end-pc`)
+  turn it on; Debug builds, the web export, the Android presets, Jolt (its own
+  switch), the hot-reload libraries and `kke_cpu_check` stay without it. The
+  release builds that CI and the release workflow make are still GCC 13 without
+  it until the PC has timed it and the link warnings are settled; moving the
+  compiler to GCC 16 is planned work. Measured on the same code and
   machine (45 benchmarks, median of 5 runs each): GCC 16 runs the engine about
   4% faster than GCC 13, and GCC 16 with link-time optimisation about 8%
   faster.

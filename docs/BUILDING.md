@@ -168,6 +168,14 @@ units, give its private helpers names no other file uses, take it off the list a
 `-DKKE_WARNINGS_AS_ERRORS=ON`: any clash is then a compile error that names both files. The timed clean build with GCC 16, with and
 without the option, is the PC's to measure.
 
+### Link-time optimisation (release builds)
+
+`-DKKE_ENABLE_LTO=ON` optimises across the whole program (task 112): on GCC 16 about 8% faster and 5% smaller (the Lua, network
+snapshot and ray-cast work gain most), and the optimised hardware presets (`everything-release`, `steam-deck`, `handheld-pc`,
+`low-end-pc`) turn it on. Costs: the link takes minutes and a lot of memory (use `-j` with care on a small machine), and it is off in
+Debug, in the web build, in the Android presets and for the hot-reload libraries on purpose. Without a preset: `cmake -B build -G Ninja
+-DCMAKE_BUILD_TYPE=Release -DKKE_ENABLE_LTO=ON`.
+
 ### If Boost isn't found automatically (a known Arch/CGAL/CMake quirk)
 
 The tetrahedralizer's `CMakeLists.txt` now auto-detects the standard

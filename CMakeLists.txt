@@ -152,6 +152,7 @@ set_property(CACHE KKE_COVERAGE_TOOL PROPERTY STRINGS gcov llvm)
 option(KKE_WARNINGS_AS_ERRORS "GCC/Clang: fail the build on any -Wall -Wextra warning in the engine, games, tools or tests (third-party code excluded). CI turns this on." OFF)
 option(KKE_SHIPPING "Shipping build of a game: compiles out the developer tools players must not reach (debug panels, the Lua console, script hot reload, debug environment switches such as virtual input). See docs/ANTI_CHEAT.md." OFF)
 option(KKE_ENABLE_GPU_PROFILER "Request the VulkanProfiler layer (VK_LAYER_PROFILER_unified) at instance creation if installed. See docs/HISTORY.md 'GPU profiler (VulkanProfiler) integration'." OFF)
+option(KKE_ENABLE_LTO "Link-time optimisation of the whole program (task 112): about 8% faster and 5% smaller on GCC 16 (docs/DEPENDENCIES.md). Off by default (a link takes minutes and much memory); the release presets turn it on. Ignored in Debug and for the web build." OFF)
 
 if(KKE_ENABLE_COVERAGE)
     if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -197,6 +198,27 @@ elseif(EMSCRIPTEN)
     set(KKE_FEMFX_SIMD_FLAGS -msimd128 -fno-strict-aliasing)
 else()
     set(KKE_FEMFX_SIMD_FLAGS -fno-strict-aliasing)
+endif()
+
+# Link-time optimisation (task 112): for every target made after this point, vendored libraries included (Lua and RmlUi gain
+# the most). Jolt keeps its own switch (INTERPROCEDURAL_OPTIMIZATION OFF below). The hot-reload libraries and kke_cpu_check say OFF
+# on their own targets: a hot library must keep calling the game's copies of the engine's functions, and the CPU check must run
+# before any code the optimiser could move AVX2 into.
+if(KKE_ENABLE_LTO)
+    if(EMSCRIPTEN)
+        message(STATUS "KKE_ENABLE_LTO: not used for the web build")
+    elseif(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        message(STATUS "KKE_ENABLE_LTO: not used in a Debug build (it would only slow the link)")
+    else()
+        include(CheckIPOSupported)
+        check_ipo_supported(RESULT _kke_ipo_ok OUTPUT _kke_ipo_why LANGUAGES C CXX)
+        if(_kke_ipo_ok)
+            set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+            message(STATUS "KKE_ENABLE_LTO: link-time optimisation is on")
+        else()
+            message(WARNING "KKE_ENABLE_LTO is ON but this compiler cannot do it, so it stays off: ${_kke_ipo_why}")
+        endif()
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------

@@ -32,7 +32,8 @@
       "description": "Same as 'everything', but RelWithDebInfo (optimized, still has symbols) in its own build-release/ directory. Use this to judge performance -- the Debug build compiles engine code at -O0, which is fine for stepping through code but not representative of what a player would see. FEMFX itself is always optimized either way (see external/FEMFX/CMakeLists.txt).",
       "binaryDir": "${sourceDir}/build-release",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "KKE_ENABLE_LTO": "ON"
       }
     },
     {
@@ -43,6 +44,7 @@
       "binaryDir": "${sourceDir}/build-steam-deck",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "KKE_ENABLE_LTO": "ON",
         "KKE_DEFAULT_TARGET": "steam-deck",
         "CMAKE_C_FLAGS": "-march=znver2",
         "CMAKE_CXX_FLAGS": "-march=znver2"
@@ -56,6 +58,7 @@
       "binaryDir": "${sourceDir}/build-handheld-pc",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "KKE_ENABLE_LTO": "ON",
         "KKE_DEFAULT_TARGET": "handheld-pc",
         "CMAKE_C_FLAGS": "-march=x86-64-v3",
         "CMAKE_CXX_FLAGS": "-march=x86-64-v3"
@@ -69,6 +72,7 @@
       "binaryDir": "${sourceDir}/build-low-end-pc",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "KKE_ENABLE_LTO": "ON",
         "KKE_DEFAULT_TARGET": "desktop-low",
         "KKE_ENABLE_FEMFX": "OFF",
         "USE_SSE4_1": "OFF",
