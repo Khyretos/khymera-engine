@@ -66,6 +66,20 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         if (n == "calf_l") calfL = static_cast<int>(b);
         if (n == "calf_r") calfR = static_cast<int>(b);
     }
+    // KKE_VERIFY_SKELETON=<file>: every frame's bones (world) as a text file, for drawing the walk as
+    // a skeleton film (tools/verify_skeleton_film.py): "bones <n>", the parents, then "f <frame> <ground y under body> <feet down>" and n "x y z" lines.
+    std::FILE* skel = nullptr;
+    if (const char* sp = std::getenv("KKE_VERIFY_SKELETON")) {
+        std::string path = std::string(sp) + "." + sc.name; // one file a scenario
+        for (char& c : path)
+            if (c == ' ' || c == '+' || c == ',') c = '_';
+        skel = std::fopen(path.c_str(), "w");
+    }
+    if (skel) {
+        std::fprintf(skel, "bones %zu\n", rig.bones.size());
+        for (const auto& b : rig.bones) std::fprintf(skel, "%d ", b.parent);
+        std::fprintf(skel, "\nstairs %d %.4f %.4f %.4f\n", sc.stairs, sc.stepAt, sc.stepHeight, sc.tread);
+    }
     const int frames = still + static_cast<int>(sc.seconds * 60.0f);
     for (int f = 0; f < frames; ++f) {
         speed = f < still ? 0.0f : std::min(sc.speed, speed + sc.accel * dt);
@@ -96,6 +110,14 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         fr.ground = query; // and the footing checked against the steps
         fr.context = f < still ? "standing" : speed < sc.speed ? "speeding up" : "at pace";
         const bool bad = verify.feed(fr) > 0;
+        if (skel) {
+            const std::vector<glm::mat4> m = poseToModel(rig, p);
+            std::fprintf(skel, "f %d %.4f %d%d %.4f\n", f, groundY(pos.z), ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, pos.z);
+            for (const glm::mat4& b : m) {
+                const glm::vec3 w(toWorld * b[3]);
+                std::fprintf(skel, "%.4f %.4f %.4f\n", w.x, w.y, w.z);
+            }
+        }
         if (dump == 1 && bad)
             std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d: %s\n", sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY,
                         ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, verify.lastLine().c_str());
@@ -110,6 +132,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
                         cl.y, r.z, r.y, cr.z, cr.y, kl.x, kl.y, kl.z, kr.x, kr.y, kr.z, bad ? verify.lastLine().c_str() : "");
         }
     }
+    if (skel) std::fclose(skel);
     out = verify.report();
     return true;
 }
