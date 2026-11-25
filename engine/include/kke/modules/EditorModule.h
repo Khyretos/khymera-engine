@@ -194,6 +194,14 @@ public:
     // The selection as the Inspector title and the status bar show it now
     // (rowTitle: the mood row follows a mood switch).
     std::string selectedTitle() const;
+    // The status bar's last message (what Delete, Save, Duplicate... said), for the live link's ping: `serial` grows by one
+    // with each new message, `showing` while it is on screen. Tests read it instead of a picture of the bar.
+    struct Toast {
+        uint64_t serial = 0;
+        std::string text;
+        bool showing = false;
+    };
+    Toast toast() const;
     // Picks the first scene row whose label contains `text` (any case).
     bool select(const std::string& text);
 
@@ -733,6 +741,8 @@ private:
     std::string m_toastText;
     std::vector<std::string> m_notes;
     void trackNotes();
+    uint64_t m_statusToastSerial = 0; // toast(): one more each time m_status is shown anew
+    float m_toastSeenUntil = 0.0f;
     Item m_selected;
     bool m_hasSelection = false;
     char m_filter[64] = {};

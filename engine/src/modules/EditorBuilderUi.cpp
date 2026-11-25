@@ -465,8 +465,10 @@ bool EditorModule::deleteSelection() {
             if (auto* s = m_app->getModule<ScriptModule>()) s->removeEditorModel(key);
             m_hasSelection = false;
         };
+        const std::string label = m_selected.label;
         remove();
-        m_undo.push({ "Delete " + m_selected.label, add, remove });
+        m_undo.push({ "Delete " + label, add, remove });
+        m_builderNote = "Deleted " + label + ". Ctrl+Z brings it back.";
         return true;
     }
     if (!key.empty()) {
@@ -510,7 +512,8 @@ bool EditorModule::deleteSelection() {
                       models->setVisible(id, false);
                       m_hasSelection = false;
                   } });
-    m_builderNote = "The game's C++ code makes this one, so Delete hides it until the game stops.";
+    m_builderNote = "The game's C++ code makes " + picked.label + ", so Delete can't remove it: it is hidden instead, until the game stops "
+                    "(Ctrl+Z shows it again).";
     return true;
 }
 

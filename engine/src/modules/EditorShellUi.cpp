@@ -340,7 +340,23 @@ std::string gameName(Application& app) {
     // A project run by another game's program (a Lua game opened from the launcher): its own title, not the program's.
     if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project)
         if (const GameManifest m = currentProjectManifest(project); !m.title.empty()) return m.title;
-    if (const std::string& t = app.window().title(); !t.empty()) {
+    // A project opened from the launcher in the same program: its game.json's title (R9: a Blank project's root read
+    // "Kreative Kompas Engine", the launcher's window title).
+    if (auto* scripts = app.getModule<ScriptModule>(); scripts && !scripts->gameFolder().empty()) {
+        // Read once per folder (this runs every frame), again when game.json changes (a rename in Project settings).
+        static std::string folder, title;
+        static std::filesystem::file_time_type stamp;
+        std::error_code ec;
+        const std::string now = scripts->gameFolder();
+        const auto changed = std::filesystem::last_write_time(std::filesystem::path(now) / "game.json", ec);
+        if (now != folder || (!ec && changed != stamp)) {
+            folder = now;
+            stamp = ec ? std::filesystem::file_time_type{} : changed;
+            title = currentProjectManifest(now).title;
+        }
+        if (!title.empty()) return title;
+    }
+    if (const std::string& t = app.window().title(); !t.empty() && t != "Kreative Kompas Engine") {
         // "Kreative Kompas Engine - Crowds": the game's part only.
         std::string title = t;
         static constexpr std::string_view kEngine = "Kreative Kompas Engine - ";
@@ -1946,8 +1962,21 @@ void EditorModule::activityBar() {
     gui::popStyleColor();
 }
 
+EditorModule::Toast EditorModule::toast() const {
+    Toast t;
+    t.serial = m_statusToastSerial;
+    t.text = m_status;
+    t.showing = !m_status.empty() && float(gui::time()) < m_statusUntil;
+    return t;
+}
+
 void EditorModule::statusBar() {
     Application& app = *m_app;
+    // A new message (each one sets m_statusUntil anew, the same text twice too): the next toast serial.
+    if (!m_status.empty() && m_statusUntil != m_toastSeenUntil) {
+        m_toastSeenUntil = m_statusUntil;
+        ++m_statusToastSerial;
+    }
     const log::ProblemCounts c = log::problemCounts();
     const bool alarm = m_prefs.strict && (c.errors > 0 || c.warnings > 0);
     // A dark bar with a coloured top line: violet normally, red in strict mode
@@ -2342,6 +2371,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         gui::pushId(path.c_str());
         const bool selected = item && selectable(*item);
         const bool clicked = gui::selectable("##row", selected, gui::SelectableFlags::AllowOverlap | gui::SelectableFlags::AllowDoubleClick, glm::vec2(0.0f, rowH));
+        // The row's own right-click (b35 mouse test: on a model row the menu never opened, because a context menu takes the
+        // last control drawn, which on such a row is its padlock or eye button, not the row).
+        const bool rowMenu = gui::isItemHovered() && gui::isMouseReleased(kke::MouseButton::Right);
         const bool rowHovered = gui::isItemHovered();
         ui::hasTip(); // what the row is, below once its parts are drawn
         // The row draws its words itself: its name and tooltip go to the mouse tests here, on the row's own item
@@ -2549,7 +2581,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 else m_collapsed.insert(path);
             }
         }
-        if (gui::beginPopupContextItem("node")) {
+        if (rowMenu) gui::openPopup("node");
+        if (gui::beginPopupContextItem("node") || gui::beginPopup("node")) {
             if (item && ui::menuItem(tb::PointerSearch, "Show in Inspector", nullptr, false, "Pick it, so the inspector shows its values.")) {
                 m_selected = *item;
                 m_hasSelection = true;
@@ -2658,17 +2691,17 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "A copy beside it, kept by Save.")) {
                     m_selected = *item;
                     m_hasSelection = true;
-                    duplicateSelection();
+                    runCommand("edit.duplicate"); // as the key does: what it did shows in the status bar
                 }
                 if (ui::menuItem(tb::ArrowDown, "Drop to Surface", "End", false, "Straight down onto what is under it.")) {
                     m_selected = *item;
                     m_hasSelection = true;
-                    dropSelectionToSurface();
+                    runCommand("edit.dropToSurface"); // as the key does: what it did shows in the status bar
                 }
                 if (ui::menuItem(tb::Trash, "Delete", "Del", false, "Removes a model placed in the editor; hides one a script or the game's code makes.")) {
                     m_selected = *item;
                     m_hasSelection = true;
-                    deleteSelection();
+                    runCommand("edit.delete"); // as the key does: what it did shows in the status bar
                 }
             }
             gui::endPopup();

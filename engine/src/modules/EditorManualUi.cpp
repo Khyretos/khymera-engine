@@ -47,6 +47,7 @@ struct ManualState {
     int picked = -1;
     char filter[128] = {};
     bool searchText = false; // the filter looks inside the pages too (they are read once, then kept)
+    int show = 0;            // 0: all documents; 1: the manual's own pages only
 };
 
 ManualState& manual() {
@@ -91,9 +92,11 @@ std::string decodeEntities(const std::string& s) {
 
 // The page's <main> as the small Markdown markdownView draws. Tags it doesn't know are dropped, their text kept.
 std::string htmlToMarkdown(const std::string& html) {
-    size_t from = html.find("<main>"), to = html.rfind("</main>");
-    if (from == std::string::npos) from = 0;
-    else from += 6;
+    // The page's own text: what is inside <main ...> (the book's pages have <main id="content">), not its menu.
+    size_t from = html.find("<main"), to = html.rfind("</main>");
+    if (from != std::string::npos && from + 5 < html.size() && (html[from + 5] == '>' || html[from + 5] == ' ')) from = html.find('>', from);
+    else from = std::string::npos;
+    from = from == std::string::npos ? 0 : from + 1;
     if (to == std::string::npos || to < from) to = html.size();
     std::string out;
     bool pre = false;
@@ -123,11 +126,24 @@ std::string htmlToMarkdown(const std::string& html) {
                 if (std::isalnum(static_cast<unsigned char>(c))) name += char(std::tolower(static_cast<unsigned char>(c)));
                 else break;
             }
+            if (!close && (name == "script" || name == "style" || name == "head" || name == "nav")) {
+                // Not text: a page's scripts, styles, head (its title is shown above) and the site's menu. The page read
+                // "try{var t=localStorage..." at its top (cloud picture, 2026-11-25).
+                const size_t closing = html.find("</" + name, i);
+                if (closing == std::string::npos || closing >= to) break;
+                i = html.find('>', closing);
+                i = i == std::string::npos ? to : i + 1;
+                continue;
+            }
             if (name.size() == 2 && name[0] == 'h' && name[1] >= '1' && name[1] <= '6') {
                 if (!close) {
                     newline(2);
                     out += std::string(size_t(name[1] - '0'), '#') + " ";
                 } else {
+                    // The book's heading links ("I want to...#"): the "#" is a link to the heading, not words of it.
+                    while (!out.empty() && (out.back() == '#' || out.back() == ' ') && out.find_last_not_of("# ") != std::string::npos &&
+                           out[out.find_last_not_of("# ")] != '\n')
+                        out.pop_back();
                     newline(2);
                 }
             } else if (name == "p" || name == "div" || name == "ul" || name == "ol" || name == "blockquote") {
@@ -328,11 +344,17 @@ void EditorModule::manualPage() {
     ui::explain("Find a page", "Shows the pages whose title holds these letters; tick Inside pages to look in their text too.");
     gui::checkbox("Inside pages", &s.searchText);
     ui::tip("Also look in every page's text (the first time reads all pages, a second or two).");
+    // Which pages the list holds: every document that came with the engine, or the manual's own chapters.
+    gui::radioButton("All documents", &s.show, 0);
+    ui::tip("List every document that comes with the engine: the manual, the guides, the API pages and the notes.");
+    gui::radioButton("The manual", &s.show, 1); // under it: side by side they don't fit a narrow list
+    ui::tip("List only the manual's own chapters, the place to start reading.");
     gui::beginChild("##manualRows", glm::vec2(0.0f, 0.0f));
     const std::string q = lower(s.filter);
     std::string group = "\x01";
     for (size_t i = 0; i < s.pages.size(); ++i) {
         ManualPage& p = s.pages[i];
+        if (s.show == 1 && p.group != "manual") continue;
         if (!q.empty()) {
             bool hit = lower(p.title).find(q) != std::string::npos;
             if (!hit && s.searchText) {
@@ -344,7 +366,7 @@ void EditorModule::manualPage() {
         if (p.group != group) {
             group = p.group;
             gui::dummy(glm::vec2(0.0f, fs * 0.2f));
-            gui::textDisabled("%s", group == "manual" ? "The manual" : group.empty() ? "All documents" : group.c_str());
+            gui::textDisabled("%s", group == "manual" ? "The manual" : group.empty() ? "Other documents" : group.c_str());
         }
         gui::pushId(int(i));
         if (ui::selectable(p.file == s.folder / "manual" / "index.html" ? tb::Home : tb::FileText, p.title.c_str(), int(i) == s.picked,
