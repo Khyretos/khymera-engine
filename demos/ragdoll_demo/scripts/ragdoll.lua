@@ -9,7 +9,7 @@
 --   5  slope and ledge        slides down a slope and settles on a ledge
 --   6  eight bodies           the stress scene: eight bodies thrown by one blast (60+ fps)
 --
--- Keys: 1-6 or Tab / Page Up pick the scene, R plays it again, T slows time (1 / 0.25), F4 flies the camera
+-- Keys: 1-7 or Tab / Page Up pick the scene, R plays it again, T slows time (1 / 0.25), F4 flies the camera
 -- like a drone. Every effect is a setting (tune.*, the editor's game settings) and the body's joints are
 -- the editor's Ragdolls view. The README says what to look for.
 --
@@ -250,6 +250,25 @@ scenes[6] = {
   end },
 }
 
+scenes[7] = {
+  name = "Getting up",
+  hint = "Knocked flat on the back (left) and on the belly (right): each gets up its own way, hands and feet planted, weight carried.",
+  cam = { pos = Vec(7.5, 1.3, 0), look = Vec(0, 0.7, 0), fov = 45 },
+  build = function()
+    floor(30, 30, Vec(0, 0, 0))
+    S.people[1] = person(Vec(0, 0, -1.8), 0, Vec(0.55, 0.6, 0.95), "on the back")
+    S.people[2] = person(Vec(0, 0, 1.8), 0, Vec(0.95, 0.6, 0.3), "on the belly")
+  end,
+  at = { [0.5] = function()
+    local a, b = S.people[1], S.people[2]
+    -- Knocked backward (face up) and forward (face down): the same shove from opposite sides.
+    local pa, pb = models.position(a.inst), models.position(b.inst)
+    ragdoll.hit(a.inst, pa + Vec(0, 1.3, 0), Vec(0, 0.3, -4.5), { fall = true, from = pa + Vec(0, 1.3, 1.5) })
+    ragdoll.hit(b.inst, pb + Vec(0, 1.3, 0), Vec(0, 0.3, 4.5), { fall = true, from = pb + Vec(0, 1.3, -1.5) })
+    a.hit, b.hit = true, true
+  end },
+}
+
 -- ------------------------------------------------------------------ the muscle tone setting
 local baseTone = {}
 local function applyTone()
@@ -357,7 +376,7 @@ local function rml()
     <div id="bar">]] .. table.concat(tabs) .. [[<div class="tab" id="replay">R Again</div><div class="tab" id="slow">T Slow motion</div></div>
     <div id="info"><span id="name"></span><br/><span id="hint"></span></div>
     <div id="speed"></div>
-    <div id="keys">1-6 scene &#183; R again &#183; T slow motion &#183; F4 fly the camera like a drone &#183; mouse: click the tabs</div>
+    <div id="keys">1-7 scene &#183; R again &#183; T slow motion &#183; F4 fly the camera like a drone &#183; mouse: click the tabs</div>
   </body></rml>]]
 end
 
@@ -398,7 +417,7 @@ end
 input.define("rd.slow", "Slow motion on / off", "T")
 
 controls.prompts({ { "reset", "play it again" }, { "scene.next", "next scene" } })
-controls.note("1-6 pick the scene, T slow motion, F4 flies the camera like a drone")
+controls.note("1-7 pick the scene, T slow motion, F4 flies the camera like a drone")
 
 -- A click on the HUD: the picker, "again" and "slow motion" are real buttons.
 local function wireHud()

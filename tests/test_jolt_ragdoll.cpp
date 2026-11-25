@@ -523,7 +523,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
         std::printf("\n");
     }
     std::vector<glm::mat4> now;
-    int risingFrames = 0;
+    int risingFrames = 0, floatFrames = 0;
     float handY = 1e9f; // the lowest forearm while the body is on its hands and knees
     for (int f = 0; f < 900; ++f) {
         if (!w.ragdollTransforms(id, now)) break;
@@ -535,6 +535,18 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
         }
         if (r.state() == kke::PoweredRagdoll::State::Rising) {
             ++risingFrames;
+            // Grounded (Kees 22:36: "floaty, not grounded"): with the hips off the floor, some limb (a hand, a shin or a foot, a thigh
+            // for a knee) must be on it to carry them. Frames with the pelvis between 35 and 70 cm and nothing within 12 cm of the floor count.
+            {
+                float lowest = 1e9f;
+                for (const char* n : { "foot_l", "foot_r", "calf_l", "calf_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r" })
+                    if (d.findBody(n) >= 0) {
+                        const glm::vec3 c = glm::vec3(now[static_cast<size_t>(d.findBody(n))][3]);
+                        lowest = std::min(lowest, c.y - ((slab > 0.0f && c.z > 1.45f && c.z < 3.0f) ? slab : 0.0f)); // height above the floor under that limb
+                    }
+                const float py = now[static_cast<size_t>(d.findBody("pelvis"))][3].y;
+                if (py > 0.35f && py < 0.70f && lowest > 0.12f) ++floatFrames; // (standing, a calf centre is 25 cm up: not counted from 70 cm)
+            }
             if (r.rise() > 0.3f && r.rise() < 0.55f) handY = std::min(handY, now[static_cast<size_t>(d.findBody("lowerarm_l"))][3].y);
             if (std::getenv("KKE_RISE_REPORT") && risingFrames % 5 == 1) {
                 std::printf("rise f%d t %.2f rise %.2f:", risingFrames, double(r.rise()), double(r.rise()));
@@ -554,6 +566,8 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
         w.step(1.0f / 60.0f);
     }
     EXPECT_GT(risingFrames, 0);
+    std::printf("[ rise ] %s: %d of %d rising frames with the hips up and no limb near the floor\n", faceDownWanted ? "belly" : "back", floatFrames, risingFrames);
+    EXPECT_LE(floatFrames, 12) << "the body hung in the air: nothing carried the hips";
     EXPECT_EQ(r.faceUp(), !faceDownWanted) << "the fall went the wrong way for this test";
     ASSERT_TRUE(w.ragdollTransforms(id, now));
     const auto at = [&](const char* n) { return glm::vec3(now[static_cast<size_t>(d.findBody(n))][3]); };

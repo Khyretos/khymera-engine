@@ -28,7 +28,7 @@
   "maxStep": 0.45,
   "stepTime": 0.26,
   "riseDelay": 1.1,
-  "riseSeconds": 1.4,
+  "riseSeconds": 2.0,
   "reactSeconds": 0.5,
   "staggerSeconds": 1.1,
   "turnRate": 240,

@@ -81,6 +81,8 @@ bool parseRagdollTuning(const nlohmann::json& j, RagdollTuning& out, std::string
     s.stepTime = std::clamp(num(j, "stepTime", s.stepTime), 0.08f, 1.0f);
     s.riseDelay = std::clamp(num(j, "riseDelay", s.riseDelay), 0.0f, 10.0f);
     s.riseSeconds = std::clamp(num(j, "riseSeconds", s.riseSeconds), 0.3f, 5.0f);
+    s.getUpLean = num(j, "getUpLean", s.getUpLean);
+    s.getUpStagger = num(j, "getUpStagger", s.getUpStagger);
     s.pushOffGetUp = num(j, "pushOffGetUp", s.pushOffGetUp ? 1.0f : 0.0f) > 0.5f; // face up: hands push the hips up (1) or the hips slide (0)
     s.reactSeconds = std::clamp(num(j, "reactSeconds", s.reactSeconds), 0.1f, 5.0f);
     s.staggerSeconds = std::clamp(num(j, "staggerSeconds", s.staggerSeconds), 0.2f, 5.0f);
@@ -123,6 +125,8 @@ void ragdollTuningToJson(const RagdollTuning& t, nlohmann::json& j) {
     j["riseDelay"] = s.riseDelay;
     j["riseSeconds"] = s.riseSeconds;
     j["pushOffGetUp"] = s.pushOffGetUp ? 1 : 0;
+    j["getUpLean"] = s.getUpLean;
+    j["getUpStagger"] = s.getUpStagger;
     j["reactSeconds"] = s.reactSeconds;
     j["staggerSeconds"] = s.staggerSeconds;
     j["turnRate"] = s.turnRate;

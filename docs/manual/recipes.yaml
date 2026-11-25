@@ -480,6 +480,18 @@
   headers: [ProceduralAnim.h, CharacterIk.h]
   docs: [PROCEDURAL_ANIMATION.md, INPUT.md]
 
+- id: ragdoll_demo
+  kind: demo
+  want: "a person that falls, is hit, is thrown and gets up with physics instead of clips"
+  pitch: "A powered ragdoll: muscles hold the pose, physics takes over on a hit, and a state machine gets the body up from the back or the belly."
+  steps:
+    - "Add a ragdoll to a model with `ragdoll.add`; hit it with `ragdoll.hit` or `ragdoll.limp`."
+    - "Move the model to `ragdoll.info(body).feet` once the ragdoll lets go."
+    - "Tune the get-up in `assets/ragdoll/humanoid.ragdoll.json` (`riseSeconds`, `getUpLean`, `getUpStagger`)."
+    - "Scenes and settings are in `scripts/ragdoll.lua`."
+  headers: [PoweredRagdoll.h]
+  docs: [RAGDOLLS.md, PROCEDURAL_ANIMATION.md]
+
 - id: anim_demo
   kind: demo
   want: "a character with smooth locomotion, retargeted clips and tuned poses"

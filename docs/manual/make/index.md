@@ -24,6 +24,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [a menu-driven couch or online party game, race or time trial](climb_race.md) | `climb_race` | game |
 | [a mini Minecraft (dig, build and explore ground made of blocks or smooth voxels)](voxel_demo.md) | `voxel_demo` | demo |
 | [a party game of many short minigames (Fall Guys, Mario Party)](party.md) | `party` | game |
+| [a person that falls, is hit, is thrown and gets up with physics instead of clips](ragdoll_demo.md) | `ragdoll_demo` | demo |
 | [a pet, sidekick, horse or any follower you give orders to](pet_companion.md) | `pet_companion` | game |
 | [a pirate or naval game, sailing, anything that floats](sea_demo.md) | `sea_demo` | demo |
 | [a racing game (oval, drift, circuit)](racing.md) | `racing` | game |

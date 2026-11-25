@@ -196,6 +196,7 @@ systems ([docs/DEMO_COVERAGE.md](docs/DEMO_COVERAGE.md)).
 | `./kke demo unity_import` | Unity Asset Store packs as the engine reads them |
 | `./kke demo voxel` | Voxel worlds you dig and build in: a hill with caves, a sharp stone ruin, a block plot |
 | `./kke demo walk` | A walk where the body reacts to the world: dunes, stairs, a tight hallway, a narrow wall, a bell to reach, a lantern to pick up |
+| `./kke demo ragdoll` | Seven scenes of a powered ragdoll: stairs, a blast, a wall, hits, a ramp, eight bodies, and getting up from the back and the belly |
 | `./kke demo water` | Water breaking out of a tank |
 | `./kke demo wfc` | Wave Function Collapse builds a dungeon and a town block from Synty pieces while you watch, then you walk in it |
 | `./kke demo worlds` | Every way the engine builds worlds, one scene per algorithm: terrain, voxels, marching cubes, dual contouring, far land, WFC |

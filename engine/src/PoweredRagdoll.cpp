@@ -427,7 +427,7 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             //     straight down to the floor, the back level);
             //  2. the feet are drawn in and the body comes up out of that to standing: the pitch goes back, the legs
             //     blend to standing, the hips go back over the feet.
-            const float wQ = smooth(u / 0.45f), wS = smooth((u - 0.50f) / 0.50f);
+            const float wQ = smooth(u / 0.45f), wS = smooth((u - 0.58f) / 0.42f);
             const glm::vec3 pelvisStand = posOf(animTargets[static_cast<size_t>(m_pelvis)]);
             const glm::vec3 lyingPelvis = posOf(m_lying[static_cast<size_t>(m_pelvis)]);
             // The pitch that tips "up" toward where the head points (m_facing): about the body's side axis.
@@ -523,8 +523,33 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                 const glm::quat qc = arc(A0 - K0, A - K) * rotOf(animTargets[c]);
                 const glm::vec3 pt = glm::mix(posOf(m_lying[t]), 0.5f * (H + K), wQ), pc = glm::mix(posOf(m_lying[c]), 0.5f * (K + A), wQ);
                 const glm::quat st = glm::slerp(rotOf(m_lying[t]), qt, wQ), sc = glm::slerp(rotOf(m_lying[c]), qc, wQ);
-                m_targets[t] = compose(glm::slerp(st, rotOf(animTargets[t]), wS), glm::mix(pt, posOf(animTargets[t]), wS));
-                m_targets[c] = compose(glm::slerp(sc, rotOf(animTargets[c]), wS), glm::mix(pc, posOf(animTargets[c]), wS));
+                // The feet come in before the hips rise (a person on hands and knees puts a foot flat on the floor under the chest, then
+                // the other, and only then lifts the hips): each ankle goes from the kneeling shin to a spot on the floor in front of the
+                // stand's (the first foot further ahead, for balance), the knee solved from the hip (two-bone IK), the hips still low over
+                // them; as the hips and chest come up the first foot slides back under the body and the leg is the standing pose.
+                const float wF = i == 0 ? smooth((u - 0.28f) / 0.28f) : smooth((u - 0.28f - m_s.getUpStagger) / 0.28f);
+                glm::vec3 Ap = A0;                                                       // the standing ankle (floor level: the root stands on it)
+                Ap += m_facing * (i == 0 ? 0.28f : 0.10f) * (1.0f - wS);
+                Ap.y += 0.06f * std::sin(glm::pi<float>() * wF);                         // lifted, not slid
+                const glm::vec3 Aw = glm::mix(A, Ap, wF);
+                glm::vec3 dd = Aw - H;
+                const float distMin = std::sqrt(std::max(1e-4f, Lt * Lt + Lc * Lc - 2.0f * Lt * Lc * std::cos(glm::radians(40.0f))));
+                const float dist = std::max(distMin, std::min(glm::length(dd), Lt + Lc - 1e-3f));
+                dd = glm::normalize(dd);
+                const float aa = (Lt * Lt - Lc * Lc + dist * dist) / (2.0f * dist);
+                const float hh = std::sqrt(std::max(Lt * Lt - aa * aa, 0.0f));
+                glm::vec3 pole = m_facing + kUp * 0.3f;
+                pole -= dd * glm::dot(pole, dd);
+                pole = glm::length(pole) > 1e-3f ? glm::normalize(pole) : m_facing;
+                const glm::vec3 Kw = H + dd * aa + pole * hh, Awr = H + dd * dist;
+                const glm::quat qt2 = arc(K0 - H0, Kw - H) * rotOf(animTargets[t]);
+                const glm::quat qc2 = arc(A0 - K0, Awr - Kw) * rotOf(animTargets[c]);
+                const glm::vec3 pt2 = 0.5f * (H + Kw), pc2 = 0.5f * (Kw + Awr);
+                const glm::quat kt = glm::slerp(st, qt2, wF), kc = glm::slerp(sc, qc2, wF);
+                const glm::vec3 kpt = glm::mix(pt, pt2, wF), kpc = glm::mix(pc, pc2, wF);
+                const float wE = smooth((u - 0.92f) / 0.08f); // the last of it: exactly the standing pose
+                m_targets[t] = compose(glm::slerp(kt, rotOf(animTargets[t]), wE), glm::mix(kpt, posOf(animTargets[t]), wE));
+                m_targets[c] = compose(glm::slerp(kc, rotOf(animTargets[c]), wE), glm::mix(kpc, posOf(animTargets[c]), wE));
             }
             m_balance = std::max(0.5f * wQ, wS);
         } else if (m_lying.size() == nb && animTargets.size() == nb) {
@@ -560,6 +585,17 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                 m_targets[b] = compose(glm::slerp(rotOf(m_lying[b]), rotOf(animTargets[b]), kr), pos);
             }
             const glm::vec3 lyingPelvis = posOf(m_lying[static_cast<size_t>(m_pelvis)]);
+            // The upper body leans forward over the feet as the hips come over them (the squat: a person getting up from sitting
+            // puts the chest over the feet before the legs straighten), eased in with the scoot and out as the stand takes over.
+            if (m_s.getUpLean > 0.0f) {
+                const float lean = m_s.getUpLean * wH * (1.0f - wC); // degrees
+                const glm::vec3 pivot = posOf(m_targets[static_cast<size_t>(m_pelvis)]);
+                const glm::vec3 axis = glm::normalize(glm::cross(kUp, m_facing));
+                for (size_t b = 0; b < nb; ++b) {
+                    if (leg[b] || static_cast<int>(b) == m_pelvis || posOf(m_targets[b]).y < pivot.y + 0.05f) continue;
+                    m_targets[b] = turnAbout(m_targets[b], pivot, axis, lean);
+                }
+            }
             if (push) {
                 // The hips are pushed up in an arc: the pelvis rises 25 cm over the scoot (the bridge) and comes down to the stand's line, so it
                 // leaves the floor while it moves (it did not slide on the floor: the lower body held as one bunch).
