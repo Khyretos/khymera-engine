@@ -13064,6 +13064,7 @@ constexpr ApiEntry kEntries[] = {
     { "unbindGestures", "void unbindGestures(const std::string& action)", "Takes every gesture off the action.", "kke/modules/InputModule.h" },
     { "unbindRigidReplication", "void unbindRigidReplication()", "Stops sending the Jolt breakables to other players.", "kke/modules/ScriptModule.h" },
     { "uncook", "bool uncook(const std::vector<uint8_t>& cooked, std::vector<uint8_t>& out, std::string* error = nullptr)", "", "kke/CookedFile.h" },
+    { "uncoverProblems", "void uncoverProblems()", "View > Show Problems (Ctrl+Shift+M): a panel floating over the Problems tab goes in with it as a tab (b44 mouse test: the Scripts (Lua) panel lay over Proble...", "kke/modules/EditorModule.h" },
     { "underruns", "uint64_t underruns() const", "How many reads ran dry before close() (more samples were wanted than had come).", "kke/AudioMixer.h" },
     { "underruns", "virtual uint32_t underruns() const { return 0; }", "Times the device wanted sound and there was none (the browser counts them; others may say 0).", "kke/AudioBackend.h" },
     { "undo", "bool undo()", "Undoes the last step; false when there is none.", "kke/EditorEdits.h" },

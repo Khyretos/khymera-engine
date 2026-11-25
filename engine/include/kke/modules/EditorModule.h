@@ -744,6 +744,9 @@ private:
     // of the window (Prefs::panelLeft...), so a narrow window still has a
     // usable game view (task 150, editor::fitPanels).
     void fitPanelsToWindow();
+    // View > Show Problems (Ctrl+Shift+M): a panel floating over the Problems tab goes in with it as a tab (b44 mouse
+    // test: the Scripts (Lua) panel lay over Problems after Play and F2, and Ctrl+Shift+M could not bring it forward).
+    void uncoverProblems();
     // Draws properties in sections (EditorInspector.cpp), with undo steps
     // named "<what>: <property>". True when one changed this frame.
     bool propertyGrid(const std::vector<editor::Prop>& props, const std::string& what);
@@ -778,6 +781,8 @@ private:
     ScreenRect m_sceneRect; // the scene view in the frame's pixels (the game's area), set by centre()
     bool m_openAtStart = false; // KKE_EDITOR=1: open on the first frame, after every init (a demo panel hides the developer UI in its own init)
     char m_layoutName[48] = {};
+    char m_kitTitle[64] = {};        // File > Export as Starter Kit: its name
+    char m_kitDescription[256] = {}; // and what it starts a game with
     int m_openFrames = 0;
     UndoStack m_undo;
     mutable Mood m_moodOriginal;     // the mood as first seen: what the inspector's reset arrows go back to

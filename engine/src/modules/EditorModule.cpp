@@ -1099,6 +1099,26 @@ bool panelNode(const char* id, gui::Id central, gui::dock::Node& out) {
 
 } // namespace
 
+void EditorModule::uncoverProblems() {
+    if (!m_app) return;
+    const gui::Id space = m_app->debugUi().dockSpaceId();
+    const gui::Id problems = problemsDock();
+    gui::dock::Window p;
+    if (!problems || !gui::dock::window(gui::hash(kProblems), p)) return;
+    const int notPanel = gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::NoDocking;
+    gui::dock::Window w;
+    for (int wi = 0; gui::dock::windowAt(wi, w); ++wi) {
+        // A docked panel is drawn as a child of its dock's host: a child window with no dock is a real child window.
+        if (!w.active || w.dockHost || (w.flags & notPanel) || (w.dockId == 0 && (w.flags & gui::WindowFlags::ChildWindow)) || w.name[0] == '#' || std::strcmp(w.name, "Debug##Default") == 0 ||
+            std::strncmp(w.name, "WindowOverViewport", 18) == 0 || (w.dockId != 0 && gui::dock::nodeHolds(space, w.dockId)))
+            continue; // hidden, not a panel, or in the layout
+        const bool over = w.pos.x < p.pos.x + p.size.x && p.pos.x < w.pos.x + w.size.x && w.pos.y < p.pos.y + p.size.y && p.pos.y < w.pos.y + w.size.y;
+        if (!over) continue;
+        gui::dock::put(w.name, problems);
+        log::get(name())->info("Show Problems: '{}' lay over Problems, now a tab beside it", w.name);
+    }
+}
+
 void EditorModule::fitPanelsToWindow() {
     const unsigned dock = m_app->debugUi().dockSpaceId();
     gui::dock::Node root, central;
@@ -1572,13 +1592,26 @@ void EditorModule::renderUi() {
     }
     // Back from Play (F2): a panel that was docked when Play started and that the hidden layout let go of goes back
     // where it was, a few frames on, once the docks are up again. One a person pulled out before Play stays out.
+    // Not only a panel left floating: one whose dock was lost while the layout was hidden sits in a dock of its own over
+    // the others (b44, lesson 1 step 13: the Scripts (Lua) panel lay over the whole Problems tab), and one whose dock was
+    // split now shares it. Each goes back into its own dock when that is still a whole dock of the layout, else in with
+    // Problems: a tab, never over another panel.
     if (m_redockAfterPlay > 0 && --m_redockAfterPlay == 0) {
+        const gui::Id space = m_app->debugUi().dockSpaceId();
+        const auto inLayout = [space](gui::Id id) {
+            gui::dock::Node n;
+            return id != 0 && gui::dock::node(id, n) && n.leaf && !n.central && gui::dock::nodeHolds(space, id);
+        };
         gui::dock::Window w;
-        for (int wi = 0; gui::dock::windowAt(wi, w); ++wi)
-            if (const auto was = m_dockedBeforePlay.find(w.id); w.dockId == 0 && was != m_dockedBeforePlay.end()) {
-                gui::dock::put(w.name, was->second);
-                log::get(name())->info("back from Play: '{}' docked again", w.name);
-            }
+        for (int wi = 0; gui::dock::windowAt(wi, w); ++wi) {
+            const auto was = m_dockedBeforePlay.find(w.id);
+            // Nothing moves a panel while the layout is hidden: a dock that changed was changed by hiding it.
+            if (was == m_dockedBeforePlay.end() || (w.dockId == was->second && inLayout(w.dockId))) continue;
+            const gui::Id to = inLayout(was->second) ? was->second : problemsDock();
+            if (to == 0) continue;
+            gui::dock::put(w.name, to);
+            log::get(name())->info("back from Play: '{}' docked again{}", w.name, to == was->second ? "" : " (with Problems: its own dock was gone)");
+        }
     }
     if (m_openFrames < 3) ++m_openFrames;
     {

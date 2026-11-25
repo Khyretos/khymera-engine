@@ -343,6 +343,7 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     write(repo.root / "kits" / "3d_base" / "kit.json", R"({"title":"3D base","order":1,"from":"games/template","files":["scripts/main.lua"],"copy":["assets/animations/UAL1_Standard.fbx","assets/animations/not_here.fbx","assets/animations/only_in_root.fbx"]})");
     write(repo.root / "assets" / "animations" / "UAL1_Standard.fbx", "fbx");
     write(repo.root / "kits" / "3d_base" / "game.json", R"({"modules":["Scripts","Player"],"packs":[]})");
+    kke::setEnvironment("KKE_USER_KITS", (repo.root / "own_kits").string()); // none of this computer's own kits
     ASSERT_EQ(projects::kits(repo.root).size(), 2u);
     EXPECT_EQ(projects::kits(repo.root)[0].name, "blank");
     ASSERT_TRUE(projects::makeIn(repo.root, mine, "my_space_game", "My Space Game!", "", &why)) << why;
@@ -406,6 +407,58 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     EXPECT_EQ(projects::ago(1000, 1030), "just now");
     EXPECT_EQ(projects::ago(1000, 1000 + 7200), "2 hours ago");
     EXPECT_EQ(projects::ago(1000, 1000 + 86400 + 5), "yesterday");
+    kke::setEnvironment("KKE_USER_KITS", "");
+}
+
+// G66: File > Export as Starter Kit saves the open project as a kit of the person's own, and New project offers it.
+TEST(Projects, AProjectSavedAsAStarterKitStartsTheNextGame) {
+    TempRepo repo;
+    write(repo.root / "kits" / "blank" / "kit.json", R"({"title":"Blank","order":0})");
+    write(repo.root / "kits" / "blank" / "game.json", R"({"modules":["Scripts"],"packs":[]})");
+    const fs::path own = repo.root / "own_kits";
+    kke::setEnvironment("KKE_USER_KITS", own.string());
+    EXPECT_EQ(projects::ownKitsFolder(), own);
+    const fs::path game = repo.root / "mine" / "shooter";
+    write(game / "game.json", R"({"id":"local.shooter","title":"Shooter","modules":["Scripts","UI"],"packs":["kenney"],"tags":["2d"],"mood":"bright"})");
+    write(game / "README.md", "# Shooter\n");
+    write(game / "scripts" / "main.lua", "-- shoot\n");
+    write(game / "assets" / "hero.png", "png");
+    write(game / "assets" / "hero.png.meta", "{}");
+    write(game / ".kke" / "project.json", "{}");          // hidden: not in the kit
+    write(game / "logs" / "game.log", "log");              // build output: not in the kit
+    std::string why;
+    fs::path made;
+    EXPECT_FALSE(projects::exportKit(repo.root, game, own, "", "", &made, &why)); // a kit needs a name
+    EXPECT_FALSE(projects::exportKit(repo.root, game, own, "Blank", "", &made, &why)); // the engine's own kit keeps its name
+    ASSERT_TRUE(projects::exportKit(repo.root, game, own, "My Shooter", "A hero that shoots.", &made, &why)) << why;
+    EXPECT_EQ(made, own / "my_shooter");
+    EXPECT_TRUE(fs::exists(made / "scripts" / "main.lua"));
+    EXPECT_TRUE(fs::exists(made / "assets" / "hero.png.meta"));
+    EXPECT_FALSE(fs::exists(made / ".kke"));
+    EXPECT_FALSE(fs::exists(made / "logs"));
+    EXPECT_FALSE(fs::exists(made / "README.md"));
+    // Listed after the engine's kits, marked as one's own.
+    const std::vector<projects::Kit> kits = projects::kits(repo.root);
+    ASSERT_EQ(kits.size(), 2u);
+    EXPECT_EQ(kits[1].name, "my_shooter");
+    EXPECT_EQ(kits[1].title, "My Shooter");
+    EXPECT_EQ(kits[1].description, "A hero that shoots.");
+    EXPECT_TRUE(kits[1].own);
+    EXPECT_FALSE(kits[0].own);
+    // New project from it: the files and the game's modules, packs, tags and mood.
+    ASSERT_TRUE(projects::makeIn(repo.root, repo.root / "mine", "second", "Second", "my_shooter", &why)) << why;
+    EXPECT_EQ(readAll(repo.root / "mine" / "second" / "scripts" / "main.lua"), "-- shoot\n");
+    EXPECT_EQ(readAll(repo.root / "mine" / "second" / "assets" / "hero.png"), "png");
+    const kke::GameManifest m = kke::loadGameManifest((repo.root / "mine" / "second").string());
+    EXPECT_TRUE(m.wants("UI"));
+    ASSERT_EQ(m.packs.size(), 1u);
+    EXPECT_EQ(m.packs[0], "kenney");
+    // Exported again: the kit is the project as it is now (a removed file is gone from it too).
+    fs::remove(game / "assets" / "hero.png");
+    fs::remove(game / "assets" / "hero.png.meta");
+    ASSERT_TRUE(projects::exportKit(repo.root, game, own, "My Shooter", "", &made, &why)) << why;
+    EXPECT_FALSE(fs::exists(made / "assets" / "hero.png"));
+    kke::setEnvironment("KKE_USER_KITS", "");
 }
 
 TEST(Projects, TargetAndKinds) {

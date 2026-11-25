@@ -462,6 +462,12 @@ bool EditorModule::runCommand(const std::string& id) {
         scripts->consoleRun(line);
         return true;
     }
+    // "dock.lose=###Scripts (Lua)": that panel moved into a dock that is not part of the layout, as when the layout lost
+    // its dock while Play hid it (tests and pictures of the redock after Play, EditorModule.cpp).
+    if (id.rfind("dock.lose=", 0) == 0) {
+        gui::dock::put(id.substr(10).c_str(), gui::hash("kke.test.lostDock"));
+        return true;
+    }
     // "project.new=my_game": the Projects page's New game, Make (tests and pictures, EditorProjectsUi.cpp).
     if (id.rfind("project.new=", 0) == 0) {
         m_tab = Tab::Projects;
@@ -687,7 +693,7 @@ void EditorModule::registerCommands() {
     add("view.panel", "View", "Toggle Bottom Panel", "Ctrl+J", tb::LayoutBottombar, "Show or hide Problems, Output and the modules' panels at the bottom. (While you type in the Code view, Ctrl+J asks the AI about the lines instead.)",
         [this] { togglePanelArea(); });
     add("view.problems", "View", "Show Problems", "Ctrl+Shift+M", tb::AlertTriangle, "Every warning and error the engine and the game logged, counted.",
-        [this] { m_showProblems = true; m_prefs.showPanel = true; focusWindow(kProblems); });
+        [this] { m_showProblems = true; m_prefs.showPanel = true; uncoverProblems(); focusWindow(kProblems); });
     add("view.output", "View", "Show Output", "Ctrl+Shift+U", tb::FileText, "Every message the engine and the game logged, by module.",
         [this] { m_showOutput = true; m_prefs.showPanel = true; focusWindow(kOutput); });
     add("view.console", "View", "Show Lua Console", "Ctrl+`", tb::Terminal2, "The Lua console of the Scripts panel: run a line in the running game.", [this] {
@@ -1768,11 +1774,11 @@ void EditorModule::menuBar() {
         if (ui::beginMenu(tb::Box, "Import Starter Kit", "Add a starter kit to this game: the 3D base (a character and a small world) or the 2D base (a tile level and a hero). Your own files are never overwritten.")) {
             const std::filesystem::path repo = projects::findRepo(programsRoot());
             const std::filesystem::path project = currentProjectFolder();
-            const std::vector<projects::Kit> kits = repo.empty() ? std::vector<projects::Kit>{} : projects::kits(repo);
+            const std::vector<projects::Kit> kits = projects::kits(repo);
             if (kits.empty() || project.empty()) gui::textDisabled(project.empty() ? "No project is open." : "No kits/ folder next to this program.");
             for (const projects::Kit& k : kits) {
                 if (k.name == "blank") continue; // nothing to add
-                if (ui::menuItem(k.name == "2d_base" ? tb::LayoutGrid : tb::Cube, (k.title + "...").c_str(), nullptr, false, k.description.c_str())) {
+                if (ui::menuItem(k.own ? tb::Package : k.name == "2d_base" ? tb::LayoutGrid : tb::Cube, (k.title + "...").c_str(), nullptr, false, k.description.c_str())) {
                     std::string why;
                     if (projects::applyKit(repo, k.name, project, &why)) {
                         m_status = "Added the " + k.title + " kit. Restart the game (Play > Restart) to load what it adds to the game's modules.";
@@ -1781,6 +1787,46 @@ void EditorModule::menuBar() {
                         m_status = why;
                     }
                 }
+            }
+            gui::endMenu();
+        }
+        // G66: the open project saved as a starter kit of this person's own, offered by New project and Import Starter Kit
+        // from then on (projects::exportKit, kits/README.md).
+        if (ui::beginMenu(tb::PackageExport, "Export as Starter Kit",
+                          "Save this game as a starter kit of your own. New project then offers it as a start for other games, "
+                          "and File > Import Starter Kit adds it to a game you already have.")) {
+            const std::filesystem::path project = currentProjectFolder();
+            const std::filesystem::path into = projects::ownKitsFolder();
+            if (project.empty()) gui::textDisabled("No project is open.");
+            else {
+                if (!m_kitTitle[0]) std::snprintf(m_kitTitle, sizeof m_kitTitle, "%s", projects::titleOf(project.filename().string()).c_str());
+                gui::text("Kit name");
+                gui::setNextItemWidth(gui::fontSize() * 16.0f);
+                gui::inputTextWithHint("##kitTitle", "My starter kit", m_kitTitle, sizeof m_kitTitle);
+                ui::tip("The name New project shows on the kit's tile. The kit's folder is named after it.");
+                gui::text("What it starts a game with");
+                gui::setNextItemWidth(gui::fontSize() * 16.0f);
+                gui::inputTextWithHint("##kitDescription", "A hero, a level and its rules", m_kitDescription, sizeof m_kitDescription);
+                ui::tip("A sentence under the kit's name on New project, so you know later what is in it.");
+                const std::string folder = projects::folderNameOf(m_kitTitle);
+                gui::textDisabled("Saved in %s", (into / (folder.empty() ? std::string("...") : folder)).string().c_str());
+                gui::beginDisabled(folder.empty());
+                if (ui::button(tb::PackageExport, "Export kit",
+                               "Copy this game's files (all but game.json, README.md, hidden folders and build outputs) into the kit. A kit "
+                               "you exported before under this name is replaced.")) {
+                    std::filesystem::path made;
+                    std::string why;
+                    if (projects::exportKit(projects::findRepo(programsRoot()), project, into, m_kitTitle, m_kitDescription, &made, &why)) {
+                        m_status = std::string("Saved the starter kit \"") + m_kitTitle + "\" in " + made.string() + ". New project offers it now.";
+                        log::get("Editor")->info("export kit: {}", made.string());
+                        gui::closeCurrentPopup();
+                    } else {
+                        m_status = why;
+                        log::get("Editor")->info("export kit: not saved: {}", why);
+                    }
+                    m_statusUntil = float(gui::time()) + 8.0f;
+                }
+                gui::endDisabled();
             }
             gui::endMenu();
         }

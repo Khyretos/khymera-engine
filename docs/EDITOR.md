@@ -57,6 +57,14 @@ platform and the renderer are found by themselves.
   own files are never overwritten. A kit writes the game's `game.json`
   `"modules"` (no `"Player"`: no 3D character) and `"packs"` (an empty list:
   the game reads no shared asset packs, only its own folder).
+  **File > Export as Starter Kit** saves the open game as a kit of your own:
+  give it a name and a sentence about what it starts with, then **Export kit**.
+  It copies the game's files (all but `game.json`, `README.md`, hidden folders
+  such as `.kke/` and build outputs such as `logs/`) into your kits folder
+  (`~/.local/share/KreativeKompas/kits/<name>/` on Linux; `KKE_USER_KITS`
+  picks another), with the game's modules, packs, tags and mood. New project
+  then shows it after the engine's kits, and Import Starter Kit offers it too.
+  Exporting again under the same name replaces the old kit.
   A game can also give its own defaults for the player's settings in `game.json`
   `"settings"` (the shape of `settings.json`, e.g. `{"graphics": {"msaa": 2}}`).
   They replace the hardware target's defaults for that game; what the player

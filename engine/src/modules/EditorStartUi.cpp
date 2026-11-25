@@ -120,7 +120,7 @@ void load(StartState& s) {
     s.repo = projects::findRepo(s.programs);
     s.prefs = projects::readLauncher(launcherFile(), s.repo);
     s.opened = projects::readOpened(recentFile());
-    s.kits = s.repo.empty() ? std::vector<projects::Kit>{} : projects::kits(s.repo);
+    s.kits = projects::kits(s.repo);
     std::set<fs::path> hidden, seen;
     for (const fs::path& h : s.prefs.hidden) hidden.insert(canon(h));
     s.all.clear();
@@ -732,7 +732,7 @@ bool EditorModule::startScreen() {
             if (gui::beginTable("##kits", 2, gui::TableFlags::SizingStretchSame)) {
                 for (const projects::Kit& k : s.kits) {
                     gui::tableNextColumn();
-                    const ui::Icon icon = k.name == "blank" ? tb::File : k.name.rfind("2d", 0) == 0 ? tb::LayoutGrid : tb::Cube;
+                    const ui::Icon icon = k.own ? tb::Package : k.name == "blank" ? tb::File : k.name.rfind("2d", 0) == 0 ? tb::LayoutGrid : tb::Cube;
                     if (ui::tile(icon, k.title.c_str(), k.description.c_str(), s.newKit == k.name, k.description.c_str())) s.newKit = k.name;
                 }
                 gui::endTable();

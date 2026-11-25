@@ -14,3 +14,9 @@ Each kit is a folder: `kit.json` says what it is and which files it copies (`inc
 `from` + `files`, from elsewhere in the engine, and `copy`, files of the engine's `assets/` folder kept at the same place), and its `game.json` is merged into the project's: `modules` and
 `packs` are joined, so importing the 3D base into a 2D game adds the player and keeps the 2D. Files the project already
 has are never overwritten.
+
+**Your own kits.** **File > Export as Starter Kit** saves the open project as a kit in your own kits folder (the user
+data folder's `kits/`, `~/.local/share/KreativeKompas/kits/` on Linux, or the folder `KKE_USER_KITS` names). It is the
+same shape as these: a `kit.json` whose `include` lists every file of the project (not `game.json`, `README.md`, hidden
+folders or build outputs) and a `game.json` with the project's `modules`, `packs`, `tags` and `mood`. New project lists
+your kits after the engine's; a kit of yours never takes the name of one of the engine's (projects::exportKit).

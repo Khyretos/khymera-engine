@@ -100,6 +100,8 @@ std::vector<Project> scan(const std::filesystem::path& folder, const std::filesy
 
 // A new game's folder name from what a person typed as its name: "My Space Game!" -> "my_space_game".
 std::string folderNameOf(const std::string& title);
+// The other way: "my_game" -> "My Game" (a title for a folder that has none).
+std::string titleOf(const std::string& name);
 // Why `folder`/`name` can't be made ("" when it can): the same name rules as nameProblem, and nothing there yet.
 std::string nameProblemIn(const std::filesystem::path& folder, const std::string& name);
 // A starter kit (kits/<name>/, kits/README.md): what a new project starts with. Blank (nothing), 3D base (the
@@ -110,11 +112,24 @@ struct Kit {
     std::string description;
     std::filesystem::path dir;
     int order = 0;
+    bool own = false; // one this person made (File > Export as Starter Kit), in ownKitsFolder()
 };
-// The engine's kits, in their order (Blank first). Empty when the kits/ folder is missing.
+// Where this person's own starter kits go (File > Export as Starter Kit...): KKE_USER_KITS when set, else the user data
+// folder's kits/ (~/.local/share/KreativeKompas/kits/ on Linux). Empty when neither can be made.
+std::filesystem::path ownKitsFolder();
+// The engine's kits, in their order (Blank first), then this person's own kits (ownKitsFolder()). An own kit never
+// hides an engine kit of the same name.
 std::vector<Kit> kits(const std::filesystem::path& repo);
+// Saves `project` as a starter kit in `intoFolder` (ownKitsFolder()), named after `title` ("My Shooter" ->
+// my_shooter/): every file of the project but its game.json, README.md, hidden folders (.kke, .git) and build
+// outputs (AssetIds' skipFolder), listed in kit.json's "include"; its game.json's modules, packs, tags and mood in the
+// kit's game.json. An earlier kit of the same name in that folder is replaced. False and why when it can't (no title,
+// a name an engine kit has, nothing to save). `made` is the kit's folder.
+bool exportKit(const std::filesystem::path& repo, const std::filesystem::path& project, const std::filesystem::path& intoFolder,
+               const std::string& title, const std::string& description, std::filesystem::path* made, std::string* error);
 // Adds a kit to a project: copies its files (never over a file the project has) and joins its game.json into the
-// project's ("modules", "packs" and "tags" joined, "kits" notes it). The editor's File > Import Starter Kit... and New
+// project's ("modules", "packs" and "tags" joined, "kits" notes it). An engine kit (kits/<name>/) first, else one of this
+// person's own (ownKitsFolder()/<name>/). The editor's File > Import Starter Kit... and New
 // project. False and why when it can't.
 bool applyKit(const std::filesystem::path& repo, const std::string& kit, const std::filesystem::path& project, std::string* error);
 
