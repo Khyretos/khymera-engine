@@ -118,6 +118,12 @@ void WaterDemoModule::init(kke::Application& app) {
     applySurfaceSettings();
     m_spheres = std::make_unique<kke::SphereImpostorRenderer>(app);
     m_spray = std::make_unique<kke::FluidSprayRenderer>(app);
+    // Look checks (task 140b): KKE_WATER_SPRAY_OPACITY / _MIST / _SIZE / _STRETCH set the spray's sliders from the start, so a run can sweep them.
+    for (const auto& [name, field] : { std::pair<const char*, float*>{ "KKE_WATER_SPRAY_OPACITY", &m_spray->settings().opacity },
+                                       { "KKE_WATER_SPRAY_MIST", &m_spray->settings().mist },
+                                       { "KKE_WATER_SPRAY_SIZE", &m_spray->settings().size },
+                                       { "KKE_WATER_SPRAY_STRETCH", &m_spray->settings().stretch } })
+        if (const char* e = std::getenv(name)) *field = std::max(0.0f, static_cast<float>(kke::toDouble(e)));
     m_tank = std::make_unique<kke::DynamicMeshRenderer>(app);
     m_cube = std::make_unique<kke::DynamicMeshRenderer>(app);
     // What the editor's scene tree calls them.
