@@ -193,6 +193,13 @@ An item that is held in a hand says how in its `items.json` entry, in the item's
 - `forward`: the way the working end points (a rifle's muzzle, an axe's head, a blade's tip): `"+X"`, `"-Y"` ... or `[x, y, z]`.
 - `palm`: the way the palm faces through the handle (an axe's flat side). It is made square to `forward`.
 - `radius` and `length`: the handle's radius and half length; the fingers close round them.
+- `kind`: which fingers close. `"power"` (default): all four, for a handle, an axe, a ball. `"pinch"`: thumb and index finger only, for a
+  small thing (a key, a card). `"trigger"`: the index finger stays out along the frame and the other three close, for a rifle or pistol.
+- `boxes`: for a grip that is not a round handle (a pistol grip, a flat plate), a list of `{ "centre": [x, y, z], "half": [x, y, z] }` blocks in the item's space.
+  The fingers stop on the block's surface, like on the capsule. Each `half` size must be above 0.
+
+On a rig with a shared finger chain (Synty POLYGON has `IndexFinger_01..04` and one `Finger_01..04` for middle, ring and pinky) those three
+fingers curl together as one: `"pinch"` then curls that chain too, and `"trigger"` keeps only the index out.
 
 Not given: the item's origin, `+Y` forward, `+Z` palm, as before. For a model placed in the editor the same three things are in
 the Inspector under **Interactions > Held in a hand** (Points to, Top, Palm at, Turn grip to match, Flip) and in the Assets view

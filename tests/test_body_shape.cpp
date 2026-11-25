@@ -245,6 +245,81 @@ TEST(Equipment, FingersCloseOnAHandleWithoutGoingThroughIt) {
     }
 }
 
+// Grip kinds and boxes: pinch closes the thumb, index and middle finger only, trigger leaves the index finger out, a box stops the fingers.
+TEST(Equipment, GripKindsChooseWhichFingersClose) {
+    NEED_UAL();
+    const kke::AnimationSet set(ual());
+    const kke::HandRig h = kke::makeHandRig(ual(), false);
+    ASSERT_TRUE(h.valid());
+    auto bendOf = [&](const float* fingerClose, int f) {
+        Pose p = set.restPose();
+        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        const glm::mat4 palm = w[static_cast<size_t>(h.hand)] * h.palm;
+        const float radius = 0.016f;
+        const glm::vec3 axis = glm::normalize(glm::vec3(palm[1])), centre = glm::vec3(palm[3]) + glm::normalize(glm::vec3(palm[2])) * radius;
+        kke::GripSurface surface;
+        surface.capsules.push_back({ centre - axis * 0.08f, centre + axis * 0.08f, radius });
+        kke::wrapFingers(ual(), p, h, surface, 1.0f, 1.0f, fingerClose);
+        const std::vector<glm::mat4> after = kke::poseToModel(ual(), p);
+        const glm::vec3 a = pos(after, h.finger[f][0]), b = pos(after, h.finger[f][1]), c = pos(after, h.finger[f][2]);
+        return glm::degrees(std::acos(glm::clamp(glm::dot(glm::normalize(b - a), glm::normalize(c - b)), -1.0f, 1.0f)));
+    };
+    const float power[4] = { 1, 1, 1, 1 }, pinch[4] = { 1, 1, 0, 0 }, trigger[4] = { 0, 1, 1, 1 };
+    EXPECT_GT(bendOf(power, 3), bendOf(pinch, 3) + 20.0f) << "the little finger closes for power, not for pinch";
+    EXPECT_GT(bendOf(power, 0), bendOf(trigger, 0) + 10.0f) << "the index finger closes for power, not for trigger";
+    EXPECT_NEAR(bendOf(trigger, 1), bendOf(power, 1), 1.0f) << "the other fingers close the same";
+}
+
+TEST(Equipment, FingersStopAtABox) {
+    NEED_UAL();
+    const kke::AnimationSet set(ual());
+    const kke::HandRig h = kke::makeHandRig(ual(), false);
+    Pose p = set.restPose();
+    const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+    const glm::mat4 palm = w[static_cast<size_t>(h.hand)] * h.palm;
+    kke::GripSurface surface;
+    kke::GripSurface::Box box;
+    box.frame = glm::translate(glm::mat4(1.0f), glm::vec3(palm[3]) + glm::normalize(glm::vec3(palm[2])) * 0.03f);
+    box.half = glm::vec3(0.05f, 0.05f, 0.025f);
+    surface.boxes.push_back(box);
+    kke::wrapFingers(ual(), p, h, surface);
+    const std::vector<glm::mat4> after = kke::poseToModel(ual(), p);
+    const glm::mat4 inv = glm::inverse(box.frame);
+    for (int f = 1; f < 3; ++f)
+        for (int j = 0; j < 3; ++j) {
+            const glm::vec3 q = glm::vec3(inv * glm::vec4(pos(after, h.finger[f][j]), 1.0f));
+            const glm::vec3 d = glm::max(glm::abs(q) - box.half, glm::vec3(0.0f));
+            EXPECT_GT(glm::length(d), h.fingerRadius * 0.6f) << "finger " << f << " joint " << j << " went into the box";
+        }
+}
+
+TEST(Equipment, TwoFingerSyntyRigSharesOneChain) {
+    NEED_UAL();
+    kke::ModelData m = ual();
+    // Rename like Synty POLYGON: IndexFinger_0N, one Finger_0N for the other
+    // three, no ring or pinky bones.
+    for (auto& b : m.bones) {
+        std::string& n = b.name;
+        for (int k = 1; k <= 3; ++k) {
+            const std::string num = "_0" + std::to_string(k);
+            if (n.rfind("index" + num, 0) == 0) n = "IndexFinger" + num + n.substr(n.find(num) + 3);
+            else if (n.rfind("middle" + num, 0) == 0) n = "Finger" + num + n.substr(n.find(num) + 3);
+            else if (n.rfind("ring" + num, 0) == 0 || n.rfind("pinky" + num, 0) == 0) n = "Unused" + n;
+        }
+    }
+    const kke::HandRig h = kke::makeHandRig(m, false);
+    ASSERT_GE(h.finger[0][0], 0) << "IndexFinger found";
+    ASSERT_GE(h.finger[1][0], 0) << "Finger found as the middle";
+    EXPECT_EQ(h.finger[2][0], h.finger[1][0]) << "ring shares the chain";
+    EXPECT_EQ(h.finger[3][0], h.finger[1][0]) << "pinky shares the chain";
+    EXPECT_GT(h.knuckles, 0.0f) << "a palm, not the no-fingers fallback";
+    const kke::AnimationSet set(m);
+    kke::Pose p = set.restPose();
+    kke::wrapFingers(m, p, h, kke::GripSurface{});
+    const std::vector<glm::mat4> rest = kke::poseToModel(m, set.restPose()), after = kke::poseToModel(m, p);
+    EXPECT_GT(glm::length(pos(after, h.finger[1][2]) - pos(rest, h.finger[1][2])), 0.005f) << "the shared chain curls";
+}
+
 TEST(Equipment, ItemGoesWhereTheHandHoldsIt) {
     NEED_UAL();
     kke::Equipment eq(ual());

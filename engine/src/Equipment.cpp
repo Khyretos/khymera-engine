@@ -4,6 +4,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 namespace kke {
@@ -68,6 +69,11 @@ HandRig makeHandRig(const ModelData& model, bool left) {
     for (int f = 0; f < 4; ++f)
         for (int k = 0; k < 4; ++k) h.finger[f][k] = findBone(model, std::string(names[f]) + "_0" + std::to_string(k + 1) + side);
     for (int k = 0; k < 4; ++k) h.thumb[k] = findBone(model, "thumb_0" + std::to_string(k + 1) + side);
+    // Synty's two-finger rigs: one "Finger_0N" chain stands for middle, ring
+    // and pinky. They share it, and curl together.
+    for (int f = 2; f < 4; ++f)
+        if (h.finger[f][0] < 0 && h.finger[1][0] >= 0)
+            for (int k = 0; k < 4; ++k) h.finger[f][k] = h.finger[1][k];
 
     const std::vector<glm::mat4> rest = restWorld(model);
     auto at = [&](int b) { return positionOf(rest[static_cast<size_t>(b)]); };
@@ -151,7 +157,20 @@ namespace {
 constexpr float kFingerMax[3] = { 90.0f, 105.0f, 75.0f };
 constexpr float kThumbMax[3] = { 40.0f, 50.0f, 65.0f };
 
+// A segment (capsule `seg`) against a box: sampled along it, the distance from the point to the block under the radius.
+bool touchesBox(const Capsule& seg, const GripSurface::Box& b) {
+    const glm::mat4 inv = glm::inverse(b.frame);
+    for (int i = 0; i <= 4; ++i) {
+        const glm::vec3 p = glm::vec3(inv * glm::vec4(glm::mix(seg.a, seg.b, static_cast<float>(i) * 0.25f), 1.0f));
+        const glm::vec3 d = glm::max(glm::abs(p) - b.half, glm::vec3(0.0f));
+        if (glm::dot(d, d) < seg.radius * seg.radius) return true;
+    }
+    return false;
+}
+
 bool touches(const Capsule& seg, const GripSurface& s) {
+    for (const GripSurface::Box& b : s.boxes)
+        if (touchesBox(seg, b)) return true;
     for (const Capsule& c : s.capsules) {
         glm::vec3 dir;
         if (capsuleOverlap(seg, c, dir) > 0.0f) return true;
@@ -225,20 +244,25 @@ void curlToContact(const std::vector<glm::mat4>& world, Pose& pose, const ModelD
 
 } // namespace
 
-void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb) {
+void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb, const float* fingerClose) {
     if (!hand.valid() || close <= 0.0f) return;
     std::vector<glm::mat4> world = poseToModel(model, pose);
-    wrapFingers(model, pose, hand, surface, close, thumb, world);
+    wrapFingers(model, pose, hand, surface, close, thumb, world, fingerClose);
 }
 
 void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb,
-                 std::vector<glm::mat4>& world) {
+                 std::vector<glm::mat4>& world, const float* fingerClose) {
     if (!hand.valid() || close <= 0.0f) return;
     // Every finger reads the bones as they were before any curled (as one
     // pass over a copy of the skeleton would), then the hand's bones are
     // brought up to date once.
     const glm::vec3 palm = glm::normalize(rotationOf(world[static_cast<size_t>(hand.hand)]) * hand.palmNormal);
-    for (int f = 0; f < 4; ++f) curlToContact(world, pose, model, hand.finger[f], hand.fingerTip[f], palm, kFingerMax, close, hand.fingerRadius, surface);
+    for (int f = 0; f < 4; ++f) {
+        bool shared = false; // a chain several fingers share curls once
+        for (int g = 0; g < f; ++g) shared = shared || (hand.finger[f][0] >= 0 && hand.finger[f][0] == hand.finger[g][0]);
+        if (shared) continue;
+        curlToContact(world, pose, model, hand.finger[f], hand.fingerTip[f], palm, kFingerMax, close * (fingerClose ? fingerClose[f] : 1.0f), hand.fingerRadius, surface);
+    }
     if (thumb > 0.0f) curlToContact(world, pose, model, hand.thumb, hand.thumbTip, palm, kThumbMax, close * thumb, hand.fingerRadius * 1.1f, surface);
     updateModelBelow(model, pose, hand.hand, world);
 }
@@ -374,7 +398,30 @@ void Equipment::closeHand(const ModelData& model, Pose& pose, int side, float cl
     const glm::mat4 f = item * g.frame;
     GripSurface s;
     s.capsules.push_back({ glm::vec3(f * glm::vec4(0.0f, -g.halfLength, 0.0f, 1.0f)), glm::vec3(f * glm::vec4(0.0f, g.halfLength, 0.0f, 1.0f)), g.radius });
-    wrapFingers(model, pose, hr, s, close, 1.0f, world);
+    for (const ItemGrip::Box& b : g.boxes) s.boxes.push_back({ f * glm::translate(glm::mat4(1.0f), b.centre), b.half });
+    // Power: every finger. Pinch: thumb, index and middle finger (the others stay as animated). Trigger: the index finger stays out.
+    static constexpr float kPower[4] = { 1.0f, 1.0f, 1.0f, 1.0f }, kPinch[4] = { 1.0f, 1.0f, 0.0f, 0.0f }, kTrigger[4] = { 0.0f, 1.0f, 1.0f, 1.0f };
+    const float* fingers = g.kind == ItemGrip::Kind::Pinch ? kPinch : g.kind == ItemGrip::Kind::Trigger ? kTrigger : kPower;
+    wrapFingers(model, pose, hr, s, close, 1.0f, world, fingers);
+}
+
+bool gripKindFromName(const std::string& name, ItemGrip::Kind* out) {
+    std::string n;
+    for (const char c : name) n += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (n == "power") *out = ItemGrip::Kind::Power;
+    else if (n == "pinch") *out = ItemGrip::Kind::Pinch;
+    else if (n == "trigger") *out = ItemGrip::Kind::Trigger;
+    else return false;
+    return true;
+}
+
+const char* gripKindName(ItemGrip::Kind kind) {
+    switch (kind) {
+    case ItemGrip::Kind::Power: return "power";
+    case ItemGrip::Kind::Pinch: return "pinch";
+    case ItemGrip::Kind::Trigger: return "trigger";
+    }
+    return "power";
 }
 
 } // namespace kke

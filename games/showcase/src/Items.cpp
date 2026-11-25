@@ -177,6 +177,8 @@ void ShowcaseModule::buildLooks() {
             grip.frame = def.hold.frame();
             grip.radius = def.hold.radius;
             grip.halfLength = def.hold.length;
+            grip.kind = def.hold.kind;
+            grip.boxes = def.hold.boxes;
         }
         e.grips = { grip };
         const glm::vec3 centre = (l.lo + l.hi) * 0.5f;

@@ -183,3 +183,22 @@ TEST(Inventory, HoldRefusesWhatItCannotRead) {
     const glm::mat4 f = h.frame();
     EXPECT_NEAR(glm::dot(glm::vec3(f[1]), glm::vec3(f[2])), 0.0f, 1e-5f);
 }
+
+TEST(Inventory, HoldKindAndBoxesAreRead) {
+    ItemCatalog c;
+    std::string error;
+    ASSERT_TRUE(c.load(nlohmann::json::parse(R"({ "items": [ { "id": "gun", "equip": ["RightHand"],
+        "hold": { "forward": "+X", "palm": "-Z", "kind": "trigger", "boxes": [ { "centre": [0, 0.02, 0], "half": [0.05, 0.02, 0.01] } ] } } ] })"),
+                       &error))
+        << error;
+    const kke::ItemDef* d = c.find("gun");
+    ASSERT_NE(d, nullptr);
+    EXPECT_EQ(d->hold.kind, kke::ItemGrip::Kind::Trigger);
+    ASSERT_EQ(d->hold.boxes.size(), 1u);
+    EXPECT_FLOAT_EQ(d->hold.boxes[0].half.x, 0.05f);
+    ItemCatalog bad;
+    EXPECT_FALSE(bad.load(nlohmann::json::parse(R"({ "items": [ { "id": "a", "hold": { "kind": "fist" } } ] })"), &error));
+    EXPECT_NE(error.find("power"), std::string::npos) << error;
+    EXPECT_FALSE(bad.load(nlohmann::json::parse(R"({ "items": [ { "id": "b", "hold": { "boxes": [ { "centre": [0, 0, 0], "half": [0, 1, 1] } ] } } ] })"), &error));
+    EXPECT_NE(error.find("half"), std::string::npos) << error;
+}

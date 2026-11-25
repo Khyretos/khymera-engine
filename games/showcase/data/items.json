@@ -20,7 +20,7 @@
       "weight": 3.4,
       "color": [0.32, 0.27, 0.22],
       "equip": ["RightHand", "Back"],
-      "hold": { "forward": "+X", "palm": "-Z" },
+      "hold": { "forward": "+X", "palm": "-Z", "kind": "trigger" },
       "description": "Thirty rounds; hold the trigger and it keeps firing. Aim with LT or the right mouse button. Slung on your back it leaves your hands free."
     },
     {
@@ -31,7 +31,7 @@
       "weight": 0.9,
       "color": [0.25, 0.26, 0.28],
       "equip": ["RightHand", "HipRight", "HipLeft"],
-      "hold": { "forward": "+X", "palm": "-Z" },
+      "hold": { "forward": "+X", "palm": "-Z", "kind": "trigger" },
       "description": "Twelve rounds, one shot a pull. Wear it on a hip to keep it handy."
     },
     {

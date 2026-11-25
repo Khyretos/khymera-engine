@@ -143,6 +143,29 @@ bool ItemCatalog::load(const nlohmann::json& data, std::string* error) {
             if (!vec("point", d.hold.point)) return fail(d.id + ": hold \"point\" must be [x, y, z] metres");
             if (!vec("forward", d.hold.forward)) return fail(d.id + ": hold \"forward\" must be an axis (\"+Y\", \"-X\" ...) or [x, y, z]");
             if (!vec("palm", d.hold.palm)) return fail(d.id + ": hold \"palm\" must be an axis (\"+Z\" ...) or [x, y, z]");
+            if (h.contains("kind")) {
+                if (!h["kind"].is_string() || !gripKindFromName(h["kind"].get<std::string>(), &d.hold.kind))
+                    return fail(d.id + ": hold \"kind\" must be \"power\", \"pinch\" or \"trigger\"");
+            }
+            if (h.contains("boxes")) {
+                if (!h["boxes"].is_array()) return fail(d.id + ": hold \"boxes\" must be a list of { \"centre\": [x, y, z], \"half\": [x, y, z] }");
+                for (const nlohmann::json& b : h["boxes"]) {
+                    ItemGrip::Box box;
+                    bool good = b.is_object();
+                    for (const char* key : { "centre", "half" }) {
+                        if (!good) break;
+                        glm::vec3& out = key[0] == 'c' ? box.centre : box.half;
+                        good = b.contains(key) && b[key].is_array() && b[key].size() == 3;
+                        for (size_t k = 0; good && k < 3; ++k) {
+                            good = datafile::isNumber(b[key][k]);
+                            if (good) out[static_cast<int>(k)] = datafile::as<float>(b[key][k]);
+                        }
+                    }
+                    if (!good || box.half.x <= 0.0f || box.half.y <= 0.0f || box.half.z <= 0.0f)
+                        return fail(d.id + ": each hold box needs \"centre\": [x, y, z] and \"half\": [x, y, z] (metres, half-sizes above 0)");
+                    d.hold.boxes.push_back(box);
+                }
+            }
             try {
                 d.hold.radius = datafile::number<float>(h, "radius", d.hold.radius);
                 d.hold.length = datafile::number<float>(h, "length", d.hold.length);

@@ -72,19 +72,27 @@ struct GripSurface {
     struct Plane {
         glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f}; // normal out of the solid
     };
+    // A solid block: `frame` takes its local space (centred on the origin) to model space; half = half-sizes in metres.
+    struct Box {
+        glm::mat4 frame{1.0f};
+        glm::vec3 half{0.0f};
+    };
     std::vector<Capsule> capsules;
     std::vector<Plane> planes;
+    std::vector<Box> boxes;
 };
 // Curls each finger joint toward the palm, knuckle first, until that
 // finger touches the surface or reaches the joint's range (a person's:
 // about 90 degrees at the knuckle, 105 in the middle, 75 at the tip);
 // the thumb closes the same way, less far. `close` 0 = as animated,
 // 1 = closed to contact; `thumb` scales the thumb's share.
-void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close = 1.0f, float thumb = 1.0f);
+void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close = 1.0f, float thumb = 1.0f,
+                 const float* fingerClose = nullptr);
 // The same, given `world` = poseToModel(model, pose) and keeping it so
 // (kke::updateModelBelow).
+// `fingerClose`: four scales (index, middle, ring, pinky) of `close`, or null for 1 each: 0 leaves that finger as animated.
 void wrapFingers(const ModelData& model, Pose& pose, const HandRig& hand, const GripSurface& surface, float close, float thumb,
-                 std::vector<glm::mat4>& world);
+                 std::vector<glm::mat4>& world, const float* fingerClose = nullptr);
 
 // ---------------------------------------------------------------------
 enum class EquipSlot : uint8_t { LeftHand, RightHand, Back, HipLeft, HipRight, Head, Count };
@@ -105,7 +113,20 @@ struct ItemGrip {
     glm::mat4 frame{1.0f};
     float radius = 0.016f;       // m: the handle's
     float halfLength = 0.06f;    // m of handle either side of the palm
+    // How the fingers close: all of them (a handle), the thumb with the index and middle finger only (a ball's ring, an apple),
+    // or all but the index finger, which stays out for the trigger.
+    enum class Kind : uint8_t { Power, Pinch, Trigger };
+    Kind kind = Kind::Power;
+    // More solid the fingers must not go through, beside the handle's capsule: centre and half-sizes in the grip frame (metres).
+    struct Box {
+        glm::vec3 centre{0.0f}, half{0.0f};
+    };
+    std::vector<Box> boxes{};
 };
+// "power", "pinch" or "trigger" (any case); false for anything else.
+bool gripKindFromName(const std::string& name, ItemGrip::Kind* out);
+// The kind's name.
+const char* gripKindName(ItemGrip::Kind kind);
 
 // Something that can be equipped: its name, where it may go and how it is held.
 struct Equippable {

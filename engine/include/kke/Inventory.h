@@ -38,6 +38,8 @@ struct ItemHold {
     glm::vec3 palm{ 0.0f, 0.0f, 1.0f };
     float radius = 0.016f; // m: the handle's
     float length = 0.06f;  // m of handle either side of the palm
+    ItemGrip::Kind kind = ItemGrip::Kind::Power;  // "power", "pinch" or "trigger": which fingers close (kke/Equipment.h)
+    std::vector<ItemGrip::Box> boxes;             // "boxes": [{ "centre": [x,y,z], "half": [x,y,z] }]: more solid for the fingers, in the grip frame
     // The grip frame Equipment wants: origin at point, +Y along forward, +Z along palm (made square to forward).
     glm::mat4 frame() const;
 };
