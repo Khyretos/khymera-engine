@@ -213,17 +213,6 @@ bool dragVec3(const char* id, glm::vec3& v, float speed, float lo, float hi, con
     return changed;
 }
 
-// How colour numbers read, for every colour field in the Inspector (a chip beside each one switches them all):
-// 0-1 (what the shaders and Lua take), 0-255 (what paint programs show) or hex (#RRGGBB, what web pages use).
-// Kept for this run of the editor.
-int g_colourMode = 0;
-constexpr const char* kColourModeName[] = { "0-1", "0-255", "hex" };
-constexpr const char* kColourModeTip[] = {
-    "The colour's numbers run from 0 to 1 (what Lua and the shaders take). Click to read them as 0-255.",
-    "The colour's numbers run from 0 to 255 (what paint programs show). Click to read them as a hex code.",
-    "The colour as a hex code, #RRGGBB (what web pages use). Click to read the numbers from 0 to 1.",
-};
-
 // A colour: red, green and blue numbers marked in their own colour, then a
 // swatch that opens the picker (the wheel, hex, HSV). A chip before them picks how the numbers read (0-1, 0-255, hex).
 // These colours have no alpha (a light's colour is its colour; how much of it there is the intensity), the chip's tip says so.
@@ -232,26 +221,22 @@ bool dragColour(const char* id, glm::vec3& v, bool hdr, float max, Grab& grab) {
     const float gap = gui::style().itemInnerSpacing.x, swatch = gui::frameHeight();
     const float hi = hdr ? (max > 0.0f ? max : 100.0f) : 1.0f;
     bool changed = false;
-    const float chip = gui::calcTextSize("0-255").x + gui::style().framePadding.x * 2.0f;
-    if (gui::smallButton((std::string(kColourModeName[g_colourMode]) + "##mode").c_str())) g_colourMode = (g_colourMode + 1) % 3;
-    ui::tip((std::string(kColourModeTip[g_colourMode]) + " This colour has no alpha.").c_str());
-    gui::sameLine(0.0f, gap);
+    const float chip = gui::calcTextSize("0-255").x + gui::style().framePadding.x * 2.0f + gap;
     const float rest = valueWidth() - chip - gap;
-    if (g_colourMode == 0) {
+    const int mode = ui::colourNotation();
+    if (mode == 0) {
         changed = dragThree(v, rest - swatch - gap, 0.005f, 0.0f, hi, "%.2f", kColourNames, grab); // the picker shows more places
         gui::sameLine(0.0f, gap);
         const int flags = gui::ColorEditFlags::NoInputs | gui::ColorEditFlags::NoLabel | gui::ColorEditFlags::Float |
                           gui::ColorEditFlags::NoAlpha | (hdr ? gui::ColorEditFlags::HDR : 0);
         changed |= gui::colorEdit3("##pick", &v.x, flags);
         grab.note(3, "click for the colour picker");
+        ui::colourChip(false);
     } else {
         // 0-255 numbers, or the hex code, in the picker's own field (the swatch opens the wheel as before).
         gui::setNextItemWidth(rest);
-        const int flags = gui::ColorEditFlags::NoLabel | gui::ColorEditFlags::NoAlpha | gui::ColorEditFlags::NoOptions |
-                          (g_colourMode == 1 ? (gui::ColorEditFlags::Uint8 | gui::ColorEditFlags::DisplayRGB) : gui::ColorEditFlags::DisplayHex) |
-                          (hdr ? gui::ColorEditFlags::HDR : 0);
-        changed = gui::colorEdit3("##pick", &v.x, flags);
-        grab.note(3, g_colourMode == 1 ? "red, green, blue from 0 to 255" : "#RRGGBB");
+        changed = ui::colourEdit3("##pick", &v.x, hdr ? int(gui::ColorEditFlags::HDR) : 0);
+        grab.note(3, mode == 1 ? "red, green, blue from 0 to 255" : "#RRGGBB");
     }
     gui::popId();
     return changed;

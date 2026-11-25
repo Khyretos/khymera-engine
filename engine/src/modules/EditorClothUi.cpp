@@ -513,13 +513,13 @@ void EditorModule::clothPanel() {
     gui::separatorText("How it looks");
     ui::fieldLabel("Colour");
     gui::setNextItemWidth(-fs * 7.5f);
-    track(gui::colorEdit3("##Colour", &t.fabric.color.x));
+    track(ui::colourEdit3("##Colour", &t.fabric.color.x));
     ui::explain("Colour", "Its colour (sRGB, as a picker shows it).");
     slider("Roughness", &t.fabric.roughness, 0.0f, 1.0f, "%.2f", "Roughness", "Matte (1) to glossy (0).");
     slider("Sheen", &t.fabric.sheen, 0.0f, 1.0f, "%.2f", "Sheen", "The soft rim light fibres give: velvet and wool high.");
     ui::fieldLabel("Sheen colour");
     gui::setNextItemWidth(-fs * 7.5f);
-    track(gui::colorEdit3("##Sheen colour", &t.fabric.sheenColor.x));
+    track(ui::colourEdit3("##Sheen colour", &t.fabric.sheenColor.x));
     ui::explain("Sheen colour", "The rim light's colour.");
     const char* weaves[] = { "Plain", "Twill", "Satin", "Knit", "Net", "None" };
     ui::fieldLabel("Weave");

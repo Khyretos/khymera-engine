@@ -522,7 +522,7 @@ void EditorModule::effectsPanel() {
                     float a[3] = { 1, 1, 1 };
                     if (now.is_array() && now.size() == 3)
                         for (int i = 0; i < 3; ++i) a[i] = now[size_t(i)].get<float>();
-                    if (gui::colorEdit3("##v", a)) set(f.key, json::array({ a[0], a[1], a[2] }));
+                    if (ui::colourEdit3("##v", a)) set(f.key, json::array({ a[0], a[1], a[2] }));
                     break;
                 }
                 case EffectFieldType::ColourList:
@@ -536,7 +536,7 @@ void EditorModule::effectsPanel() {
                         if (list[i].is_array() && list[i].size() == 3)
                             for (int k = 0; k < 3; ++k) a[k] = list[i][size_t(k)].get<float>();
                         ui::fillNext(gui::calcTextSize("x").x + gui::style().framePadding.x * 2.0f + gui::style().itemSpacing.x);
-                        if (gui::colorEdit3("##c", a)) {
+                        if (ui::colourEdit3("##c", a)) {
                             list[i] = json::array({ a[0], a[1], a[2] });
                             changed = true;
                         }

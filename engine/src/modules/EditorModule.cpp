@@ -995,6 +995,7 @@ void EditorModule::renderUi() {
     if constexpr (dev::kEnabled) bindLua();
     if (!m_menuHooked) {
         m_prefs = editor::loadPrefs();
+        ui::setColourNotation(m_prefs.colourNotation);
         m_showInspector = m_prefs.showInspector;
         restorePanels();
         registerCommands();
@@ -1010,6 +1011,10 @@ void EditorModule::renderUi() {
     if (installerScreen()) return; // a download's first start: only the installer (EditorInstallerUi.cpp)
     if (startScreen()) return;     // started on its own: the projects to pick from (EditorStartUi.cpp)
     if (!m_open) return;
+    if (ui::colourNotation() != m_prefs.colourNotation) { // the chip beside a colour field switched them all: kept for the next run
+        m_prefs.colourNotation = ui::colourNotation();
+        editor::savePrefs(m_prefs);
+    }
     shortcuts();
     syncView(); // the view follows a page opened from elsewhere; the game panels follow the view (EditorViews.cpp)
     {

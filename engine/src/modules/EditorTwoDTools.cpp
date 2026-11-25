@@ -255,9 +255,9 @@ bool EditorModule::twodTools() {
                 int ppu = int(t->pixelsPerUnit());
                 if (gui::inputInt("##dungeonPpu", &ppu, 8, 32)) t->setPixelsPerUnit(float(std::clamp(ppu, 0, 512)));
                 ui::prop("Floor colour", "The colour the floor tile is drawn in. A light colour, so you can tell walls from floor at a glance. Press Make dungeon to apply.");
-                gui::colorEdit3("##dungeonFloorColour", &d.floorColour.x);
+                ui::colourEdit3("##dungeonFloorColour", &d.floorColour.x);
                 ui::prop("Wall colour", "The colour the wall tile is drawn in. A dark colour: walls and floor differ in colour and in brightness, so they can be told apart even without colour. Press Make dungeon to apply.");
-                gui::colorEdit3("##dungeonWallColour", &d.wallColour.x);
+                ui::colourEdit3("##dungeonWallColour", &d.wallColour.x);
                 ui::endProps();
             }
             if (ui::button(tb::Refresh, "New seed", "Pick another seed at random.")) d.seed = int((uint32_t(d.seed) * 1664525u + 1013904223u) % 100000u) + 1;

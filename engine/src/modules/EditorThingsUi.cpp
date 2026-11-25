@@ -140,7 +140,7 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     case FieldType::Colour: {
         glm::vec3 g = std::get<glm::vec3>(v);
-        if (gui::colorEdit3(label.c_str(), &g.x, gui::ColorEditFlags::Float)) {
+        if (ui::colourEdit3(label.c_str(), &g.x)) {
             v = g;
             changed = true;
         }

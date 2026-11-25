@@ -517,6 +517,49 @@ const char* g_tipLabel = nullptr; // the visible name of the control tip() is ca
 void pointHere(const char* label, const char* tipText, ImVec2 min, ImVec2 max);
 } // namespace
 
+namespace {
+int g_colourNotation = 0;
+constexpr const char* kNotationName[] = { "0-1", "0-255", "hex" };
+constexpr const char* kNotationTip[] = {
+    "The colour's numbers run from 0 to 1 (what Lua and the shaders take). Click to read them as 0-255.",
+    "The colour's numbers run from 0 to 255 (what paint programs show). Click to read them as a hex code.",
+    "The colour as a hex code (what web pages use). Click to read the numbers from 0 to 1.",
+};
+int notationFlags() {
+    namespace F = gui::ColorEditFlags;
+    switch (g_colourNotation) {
+    case 1: return F::Uint8 | F::DisplayRGB;
+    case 2: return F::DisplayHex;
+    default: return F::Float | F::DisplayRGB;
+    }
+}
+} // namespace
+
+void colourChip(bool alpha) {
+    gui::sameLine();
+    if (gui::smallButton((std::string(kNotationName[g_colourNotation]) + "##notation").c_str())) g_colourNotation = (g_colourNotation + 1) % 3;
+    tip((std::string(kNotationTip[g_colourNotation]) + (alpha ? " This colour has an alpha (how see-through it is)." : " This colour has no alpha.")).c_str());
+}
+
+int colourNotation() { return g_colourNotation; }
+void setColourNotation(int mode) { g_colourNotation = std::clamp(mode, 0, 2); }
+
+bool colourEdit3(const char* id, float* rgb, int extraFlags) {
+    gui::pushId(id);
+    const bool changed = gui::colorEdit3("##field", rgb, notationFlags() | gui::ColorEditFlags::NoAlpha | gui::ColorEditFlags::NoOptions | extraFlags);
+    colourChip(false);
+    gui::popId();
+    return changed;
+}
+
+bool colourEdit4(const char* id, float* rgba, int extraFlags) {
+    gui::pushId(id);
+    const bool changed = gui::colorEdit4("##field", rgba, notationFlags() | gui::ColorEditFlags::AlphaBar | gui::ColorEditFlags::NoOptions | extraFlags);
+    colourChip(true);
+    gui::popId();
+    return changed;
+}
+
 void tip(const char* text) {
     IM_ASSERT(text && *text && "every editor control says what it does");
     if (text && *text) tipaudit::noteTip(), uiprobe::noteTip(text);

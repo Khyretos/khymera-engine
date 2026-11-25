@@ -653,7 +653,7 @@ void EditorModule::timelinePanel() {
         if (tr.kind == ValueKind::Scalar) ve = gui::dragFloat("##v", &kk.value.x, 0.01f);
         else if (tr.kind == ValueKind::Vec3) ve = gui::dragFloat3("##v", &kk.value.x, 0.05f);
         else if (tr.kind == ValueKind::Quat) ve = gui::dragFloat4("##v", &kk.value.x, 0.01f);
-        else ve = gui::colorEdit4("##v", &kk.value.x);
+        else ve = ui::colourEdit4("##v", &kk.value.x);
         field(ve, "key value");
         ui::itemTip("The key's value: a number, a vector (x y z), a rotation (x y z w) or a colour.");
         gui::sameLine();
