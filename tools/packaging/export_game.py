@@ -667,6 +667,77 @@ def export_apk(build, game, out, version, say, cooked=None):
     return {"ok": True, "folder": str(apk.parent), "archive": str(apk), "files": 1, "bytes": size}
 
 
+def game_title(game):
+    """The name people see: game.json's title, else the program's name."""
+    folder = project_folder(game)
+    try:
+        return json.loads((folder / "game.json").read_text()).get("title") or game
+    except (OSError, ValueError, AttributeError):
+        return game
+
+
+def package_appimage(game, out, version, say, verify=False):
+    """One game's AppImage from its exported Linux folder (<out>/linux/<game>/), packed in the AppImage container."""
+    src = out / "linux" / game
+    if not (src / game).is_file():
+        raise ExportError(f"the AppImage is made from the Linux folder, and {src} has none: export for Linux first (tick Linux binary)")
+    if not shutil.which("docker"):
+        raise ExportError("an AppImage is packed in Docker, and docker is not installed: docs/BAKING.md \"Once: Docker\" says how")
+    target = out / "appimage" / f"{game}-{version}-x86_64.AppImage"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    say(f"packing {target.name} (tools/packaging/appimage_game.sh in the AppImage container)")
+    run_lines(["docker", "run", "--rm", "-v", f"{ROOT}:/src:ro", "-v", f"{out.resolve()}:/work", "--entrypoint", "/src/tools/packaging/appimage_game.sh",
+               "kke-build-appimage", "--runtime", "/opt/appimage/runtime-x86_64", "--out", f"/work/appimage/{target.name}", "--title", game_title(game),
+               f"/work/linux/{game}", game], say, "packing the AppImage")
+    if not target.is_file():
+        raise ExportError(f"appimage_game.sh finished but wrote no {target}")
+    if verify:
+        appimage_check(target, game, say)
+    size = target.stat().st_size
+    say(f"done: {target} ({size // (1024 * 1024)} MB)")
+    return {"ok": True, "folder": str(target.parent), "archive": str(target), "files": 1, "bytes": size}
+
+
+def appimage_check(image, game, say, frames=150):
+    """Runs the AppImage on its own (extracted, so no FUSE is needed) with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed: it must end
+    clean, say the editor is off, and read only inside itself or its data folder (~/.local/share/<game>)."""
+    tape = image.parent / f"{game}.f2.tape"
+    tape.write_text(F2_TAPE)
+    trace = image.parent / f"{game}.appimage.trace"
+    trace.unlink(missing_ok=True)
+    env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
+           "KKE_INPUT_PLAYBACK": str(tape), "KKE_ASSET_TRACE": str(trace), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1",
+           "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
+    r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(image), "--appimage-extract-and-run"], cwd="/", env=env, capture_output=True,
+                       text=True, timeout=600)
+    log = r.stdout + r.stderr
+    tape.unlink(missing_ok=True)
+    data = str(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / game)
+    outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
+               if not (t.startswith("/tmp/appimage_extracted") or t.startswith(data))]
+    bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l]
+    off = "the editor is not available in an exported game" in log
+    if r.returncode != 0 or outside or bad or not off:
+        raise ExportError(f"the AppImage of {game} is not clean (exit {r.returncode}; editor off: {off}; outside itself: {outside[:3]}; warnings: {bad[:3]})")
+    say(f"  AppImage check: {game} ran {frames} frames, no editor, every file inside itself or {data}, no warnings")
+
+
+def package_msi(game, out, version, say):
+    """One game's Windows installer (.msi) from its exported Windows folder (<out>/windows/<game>/), made by wixl in its container."""
+    src = out / "windows" / game
+    if not (src / f"{game}.exe").is_file():
+        raise ExportError(f"the installer is made from the Windows folder, and {src} has none: export for Windows first (tick Windows .exe)")
+    target = out / "msi" / f"{game}-{version}.msi"
+    say(f"packing {target.name} (tools/packaging/make_msi.py)")
+    run_lines([sys.executable, str(ROOT / "tools" / "packaging" / "make_msi.py"), "--folder", str(src), "--game", game, "--title", game_title(game),
+               "--version", version, "--out", str(target)], say, "making the installer")
+    if not target.is_file():
+        raise ExportError(f"make_msi.py finished but wrote no {target}")
+    size = target.stat().st_size
+    say(f"done: {target} ({size // (1024 * 1024)} MB)")
+    return {"ok": True, "folder": str(target.parent), "archive": str(target), "files": 1, "bytes": size}
+
+
 def default_trace_build():
     """The Linux build of this PC the art recording runs: build-release/ (or build/) when it holds programs, else this
     checkout's own container build (the recording reads plain files, so any build of this source will do)."""
@@ -854,7 +925,7 @@ def main(argv=None):
     ap.add_argument("--version", default="dev", help="put in README.txt: letters, digits, '.', '_', '-'")
     ap.add_argument("--rebuild", action="store_true", help="build the game's target first")
     ap.add_argument("--platform", default="host",
-                    help="host: the build this PC runs (default; its folder is this-pc/); linux, windows, android (built in Docker from any PC); a comma list, e.g. host,windows,android; or all")
+                    help="host: the build this PC runs (default; its folder is this-pc/); linux, windows, android (built in Docker from any PC); appimage (one file, from the Linux folder) and msi (a Windows installer, from the Windows folder); a comma list, e.g. host,windows,msi; or all")
     ap.add_argument("--assets", action="store_true", help="put the art and sounds this game opens inside it, cooked (private: for friends)")
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
@@ -872,7 +943,7 @@ def main(argv=None):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        tokens = ["host", "linux", "windows", "android"] if a.platform == "all" else a.platform.split(",")
+        tokens = ["host", "linux", "windows", "android", "appimage", "msi"] if a.platform == "all" else a.platform.split(",")
         plats = []  # (platform, folder label, explicit build or None)
         for t in tokens:
             if t == "host":  # the build the editor runs from, in its own folder next to the container builds'
@@ -880,9 +951,25 @@ def main(argv=None):
                 plats.append((host_platform(), "this-pc", Path(hb) if hb else default_trace_build()))
             elif t in ("linux", "windows", "android", "macos"):
                 plats.append((t, t, None))
+            elif t in ("appimage", "msi"):  # packed from the folder of the platform they are made of, which comes first
+                need = "linux" if t == "appimage" else "windows"
+                if not any(x[1] == need for x in plats):
+                    plats.append((need, need, None))
+                plats.append((t, t, None))
             else:
-                raise ExportError(f"--platform {t}: use host, linux, windows, android, a comma list of them, or all")
+                raise ExportError(f"--platform {t}: use host, linux, windows, android, appimage, msi, a comma list of them, or all")
         for plat, label, forced in plats:
+            if plat in ("appimage", "msi"):
+                for name in ([a.game] if a.game != "all" else sorted(programs((ROOT / "build-docker" / ("linux" if plat == "appimage" else "windows")) / "bin"))):
+                    say(f"== {name} for {label}")
+                    try:
+                        r = package_appimage(name, out, a.version, say, a.verify) if plat == "appimage" else package_msi(name, out, a.version, say)
+                    except ExportError as e:
+                        say(f"export: {name} for {label} failed: {e}")
+                        r = {"ok": False, "error": f"{name}: {e}"}
+                    r["label"] = label
+                    results.append(r)
+                continue
             docker_tree = ROOT / "build-docker" / plat
             if forced:
                 build = forced
