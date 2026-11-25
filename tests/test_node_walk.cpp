@@ -297,4 +297,122 @@ TEST(NodeWalk, AGraphThatBelongsToAModelFindsItAtEveryEvent) {
     const CompiledGraph c = compileGraph(g, lib, opts);
     EXPECT_NE(c.lua.find("me = node.owned(\"UAL1\")"), std::string::npos) << c.lua;
 }
+
+// ---- 2D nodes: a hero body that runs with the stick, with stand-in twod and input bindings.
+TEST(NodeWalk, TheTwoDNodesMakeABodyAndRunIt) {
+    const NodeLibrary lib = editor::graphLibrary({}, {});
+    for (const char* title : { "Action is held", "Action was just pressed", "Stick or arrows of an action", "2D background colour", "Load a sprite sheet",
+                               "Show a sprite", "Move a sprite", "Change sprite cell", "Play sprite animation", "Remove a 2D thing", "Make a 2D body",
+                               "Run with a body", "Jump with a body", "Speed of a body", "Where is the body", "Put a body at", "Body is on the ground",
+                               "Two bodies touch", "2D camera looks at", "Show text on screen", "Hide text", "Show text again" }) {
+        bool have = false;
+        for (const NodeDef& d : lib.nodes()) have = have || d.title == title;
+        EXPECT_TRUE(have) << title;
+    }
+    NodeGraph g;
+    g.name = "Hero";
+    std::string why;
+    ASSERT_TRUE(g.addVariable({ "hero", "number", "", true }, &why)) << why;
+    const int start = add(g, lib, "When the game starts");
+    const int make = add(g, lib, "Make a 2D body");
+    const int setHero = g.add("var:set:hero", { 0, 0 });
+    wire(g, lib, start, ">", make, ">");
+    wire(g, lib, make, ">", setHero, ">");
+    wire(g, lib, make, "body", setHero, "value");
+    const int frame = add(g, lib, "Every frame");
+    const int run = add(g, lib, "Run with a body");
+    const int getHero = g.add("var:get:hero", { 0, 0 });
+    const int stick = add(g, lib, "Stick or arrows of an action");
+    g.find(stick)->values = { { "name", "move" } };
+    const int across = add(g, lib, "Across of a place");
+    const int cam = add(g, lib, "2D camera looks at");
+    const int pos = add(g, lib, "Where is the body");
+    const int getHero2 = g.add("var:get:hero", { 0, 0 });
+    wire(g, lib, stick, "direction", across, "v");
+    wire(g, lib, getHero, "value", run, "body");
+    wire(g, lib, across, "x", run, "vx");
+    wire(g, lib, frame, ">", run, ">");
+    wire(g, lib, run, ">", cam, ">");
+    wire(g, lib, getHero2, "value", pos, "body");
+    wire(g, lib, pos, "pos", cam, "pos");
+    // The look: a background colour when the game starts, a line of text every frame.
+    const int back = add(g, lib, "2D background colour");
+    g.find(back)->values = { { "color", "0.2 0.5 0.3" } };
+    wire(g, lib, setHero, ">", back, ">");
+    const int hud = add(g, lib, "Show text on screen");
+    g.find(hud)->values = { { "name", "hello" }, { "text", "Hello from nodes" } };
+    wire(g, lib, cam, ">", hud, ">");
+    // A picture that follows the body: the sheet and the sprite when the game starts, moved to the body every frame.
+    ASSERT_TRUE(g.addVariable({ "pic", "number", "", true }, &why)) << why;
+    const int sheet = add(g, lib, "Load a sprite sheet");
+    g.find(sheet)->values = { { "name", "hero" }, { "image", "assets/hero.png" }, { "columns", "1" }, { "rows", "1" } };
+    const int show = add(g, lib, "Show a sprite");
+    g.find(show)->values = { { "pos", "0 3 0" }, { "size", "1.5 1.5 0" } };
+    const int setPic = g.add("var:set:pic", { 0, 0 });
+    wire(g, lib, back, ">", sheet, ">");
+    wire(g, lib, sheet, ">", show, ">");
+    wire(g, lib, sheet, "atlas", show, "atlas");
+    wire(g, lib, show, ">", setPic, ">");
+    wire(g, lib, show, "sprite", setPic, "value");
+    const int moveSprite = add(g, lib, "Move a sprite");
+    const int getPic = g.add("var:get:pic", { 0, 0 });
+    const int pos2 = add(g, lib, "Where is the body");
+    const int getHero3 = g.add("var:get:hero", { 0, 0 });
+    wire(g, lib, hud, ">", moveSprite, ">");
+    wire(g, lib, getPic, "value", moveSprite, "sprite");
+    wire(g, lib, getHero3, "value", pos2, "body");
+    wire(g, lib, pos2, "pos", moveSprite, "pos");
+    CompileOptions opts;
+    opts.source = "graph:Hero";
+    const CompiledGraph c = compileGraph(g, lib, opts);
+    for (const GraphIssue& i : c.issues) EXPECT_FALSE(i.error) << "node " << i.node << ": " << i.message;
+    ASSERT_TRUE(c.ok()) << c.lua;
+
+    if (const char* out = std::getenv("KKE_WRITE_HERO_GRAPH"); out && *out) std::ofstream(out, std::ios::binary) << g.toJson();
+    ScriptVM vm;
+    vm.registerFunction("twod", "background", [](lua_State*) { return 0; });
+    vm.registerFunction("twod", "atlas", [](lua_State* L) { lua_pushvalue(L, 1); return 1; });
+    vm.registerFunction("twod", "sprite", [](lua_State* L) { lua_pushinteger(L, 9); return 1; });
+    vm.registerFunction("twod", "set", [](lua_State*) { return 0; });
+    vm.registerFunction("ui", "open", [](lua_State* L) { lua_pushinteger(L, 3); return 1; });
+    vm.registerFunction("ui", "text", [](lua_State*) { return 0; });
+    double stickX = 0.0, runX = -99.0, camX = -99.0, camH = -99.0;
+    int bodies = 0;
+    vm.registerFunction("input", "axis", [&stickX](lua_State* L) {
+        lua_pushnumber(L, stickX);
+        lua_pushnumber(L, 0);
+        return 2;
+    });
+    vm.registerFunction("twod", "body", [&bodies](lua_State* L) {
+        ++bodies;
+        lua_pushinteger(L, 5);
+        return 1;
+    });
+    vm.registerFunction("twod", "velocity", [&runX](lua_State* L) {
+        if (lua_gettop(L) >= 2) runX = lua_tonumber(L, 2);
+        lua_pushnumber(L, 0);
+        lua_pushnumber(L, -1.5);
+        return 2;
+    });
+    vm.registerFunction("twod", "position", [](lua_State* L) {
+        lua_pushnumber(L, 4);
+        lua_pushnumber(L, 2);
+        return 2;
+    });
+    vm.registerFunction("twod", "camera", [&camX, &camH](lua_State* L) {
+        camX = lua_tonumber(L, 1);
+        camH = lua_tonumber(L, 3);
+        return 0;
+    });
+    ASSERT_TRUE(vm.reloadString(c.lua, "graph:Hero")) << (vm.errors().empty() ? "" : vm.errors().back().message) << "\n" << c.lua;
+    EXPECT_EQ(bodies, 1);
+    stickX = 1.0;
+    vm.callHook("Think", 0.016);
+    EXPECT_NEAR(runX, 1.0, 1e-9) << "the stick's across number runs the body";
+    EXPECT_NEAR(camX, 4.0, 1e-9) << "the camera looks at the body";
+    EXPECT_NEAR(camH, 12.0, 1e-9) << "the pin's default height";
+    stickX = -1.0;
+    vm.callHook("Think", 0.016);
+    EXPECT_NEAR(runX, -1.0, 1e-9);
+}
 #endif

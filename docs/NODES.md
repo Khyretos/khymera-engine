@@ -32,6 +32,14 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | Camera | Camera looks from, Camera follows, Camera back to the player | Camera control |
 | Lists | A new empty list, Add to a list, Item of a list, How many in a list | List type |
 | Flow | For each | Runs its chain once per item of a list |
+| Keys | Action is held / Action was just pressed / Stick or arrows of an action | The game's own named controls (move, jump...), 2D or 3D |
+| 2D | 2D background colour, Load a sprite sheet, Show a sprite, Move a sprite, Change sprite cell, Play sprite animation, Remove a 2D thing | Pictures on a 2D screen (across, up) |
+| 2D | Make a 2D body, Run with a body, Jump with a body, Speed of a body, Where is the body, Put a body at, Body is on the ground, Two bodies touch | Platformer bodies that fall and slide along tiles |
+| 2D | 2D camera looks at | Points the 2D view at a place |
+| Screen | Show text on screen, Hide text, Show text again | A line of text in the corner; the same Name changes the same line |
+
+Sprites and bodies are numbers: keep one in a number variable to use it in a later event.
+Text pins are typed without quotes (`move`, not `"move"`).
 
 Variable types now include model, instance (a shown copy) and list.
 

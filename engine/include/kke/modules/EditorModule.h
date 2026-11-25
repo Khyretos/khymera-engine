@@ -440,6 +440,9 @@ private:
     void graphLuaPanel(float width);
     void graphIssueStrip();
     bool graphInspector(); // the inspector while the Graph tab shows: the picked node
+    bool graphStep(const std::string& id);     // KKE_EDITOR_RUN steps for the graph view
+    void graphVariablesUi(GraphViewState& g);  // the graph's variables: add, rename, retype, delete
+    void graphBlockPinsUi(GraphViewState& g);  // the pins of the opened own block: add, rename, retype, delete
     GraphViewState& graphView() const;
     void animationPanel();
     void applyTallPanel();

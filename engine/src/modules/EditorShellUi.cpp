@@ -451,6 +451,7 @@ bool EditorModule::runCommand(const std::string& id) {
         return true;
     }
     if (id.rfind("health.open=", 0) == 0 || id.rfind("history.", 0) == 0) return projectStep(id);
+    if (id.rfind("graph.addvar=", 0) == 0 || id.rfind("graph.newblock=", 0) == 0 || id.rfind("graph.addpin=", 0) == 0) return graphStep(id);
     // "select=crate": picks the first scene thing with those words in its name (as the live link's select).
     if (id.rfind("select=", 0) == 0) return select(id.substr(7));
     // "scene.lock" / "scene.unlock": the Scene tree's padlock on the picked thing.

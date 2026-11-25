@@ -93,6 +93,12 @@ struct GraphViewState {
     bool addFromInput = false;
     std::string addBefore;
 
+    // The text field of the inspector being typed in (variables and block pins): which one, and what is typed so far.
+    std::string fieldKey;
+    std::string fieldText;
+    std::string inspectorError; // why the last variable or pin change was refused
+    char newVarName[48] = {};
+
     // Typing a pin's value on the canvas.
     struct ValueBox {
         int node = 0;
@@ -1769,6 +1775,214 @@ void EditorModule::graphIssueStrip() {
     }
 }
 
+
+// ---------------------------------------------------------------- variables and own-block pins in the inspector
+
+namespace {
+
+const char* const kTypeIds[] = { "number", "bool", "text", "vec", "thing", "block", "sound", "model", "instance", "list" };
+const char* const kTypeNames = "Number\0Yes or no\0Text\0Place (x y z)\0Thing\0Block\0Sound\0Model\0Shown model\0List\0";
+
+int typeIndex(const std::string& t) {
+    for (int i = 0; i < 10; ++i)
+        if (t == kTypeIds[i]) return i;
+    return 0;
+}
+
+// A one-line text box that keeps what is typed while it has focus; true on Enter with the text in `out`.
+bool editField(GraphViewState& g, const std::string& key, const std::string& current, std::string& out, float width) {
+    char tmp[96];
+    const bool mine = g.fieldKey == key;
+    snprintf(tmp, sizeof tmp, "%s", (mine ? g.fieldText : current).c_str());
+    gui::setNextItemWidth(width);
+    const bool enter = gui::inputText("##f", tmp, sizeof tmp, gui::InputTextFlags::EnterReturnsTrue);
+    if (gui::isItemActive()) {
+        g.fieldKey = key;
+        g.fieldText = tmp;
+    } else if (mine) {
+        g.fieldKey.clear();
+    }
+    if (enter) out = tmp;
+    return enter;
+}
+
+} // namespace
+
+void EditorModule::graphVariablesUi(GraphViewState& g) {
+    NodeGraph& graph = g.shown.graph;
+    const float fs = gui::fontSize();
+    auto apply = [&](const char* label, const std::string& before, bool ok, const std::string& why) {
+        if (ok) {
+            g.inspectorError.clear();
+            g.changed();
+            pushGraphStep(m_undo, m_graphView, label, before);
+        } else {
+            g.inspectorError = why;
+        }
+    };
+    ui::Section sec(tb::Variable, "Variables", true, "Named values the graph remembers (a score, a count). Each gets a Get and a Set node.");
+    if (!sec) return;
+    if (graph.variables.empty()) gui::textDisabled("None yet. Type a name below and press Add.");
+    for (size_t i = 0; i < graph.variables.size(); ++i) {
+        const GraphVariable v = graph.variables[i];
+        gui::pushId(int(i));
+        std::string typed;
+        if (editField(g, "var" + std::to_string(i) + "n", v.name, typed, fs * 8.0f) && typed != v.name) {
+            const std::string before = graph.toJson();
+            std::string why;
+            const bool ok = graph.renameVariable(v.name, typed, &why);
+            apply("Rename variable", before, ok, why);
+        }
+        ui::itemTip("The variable's name. Enter renames it everywhere it is used.");
+        gui::sameLine();
+        int ti = typeIndex(v.type);
+        gui::setNextItemWidth(fs * 8.0f);
+        if (gui::combo("##t", &ti, kTypeNames)) {
+            const std::string before = graph.toJson();
+            GraphVariable nv = v;
+            nv.type = kTypeIds[ti];
+            nv.start.clear();
+            std::string why;
+            const bool ok = graph.changeVariable(v.name, nv, &why);
+            apply("Change variable type", before, ok, why);
+        }
+        ui::itemTip("What the variable holds. Changing it clears its start value and takes off wires that no longer fit.");
+        if (i < graph.variables.size() && graph.variables[i].name == v.name) {
+            gui::textDisabled("starts as");
+            gui::sameLine();
+            if (editField(g, "var" + std::to_string(i) + "s", v.start, typed, fs * 8.0f)) {
+                const std::string before = graph.toJson();
+                GraphVariable nv = v;
+                nv.start = typed;
+                std::string why;
+                const bool ok = graph.changeVariable(v.name, nv, &why);
+                apply("Change variable start", before, ok, why);
+            }
+            ui::itemTip("The value it has when the game starts. Empty means the type's empty value (0, no, nothing).");
+            gui::sameLine();
+            bool shared = v.shared;
+            if (gui::checkbox("one for all", &shared)) {
+                const std::string before = graph.toJson();
+                GraphVariable nv = v;
+                nv.shared = shared;
+                std::string why;
+                const bool ok = graph.changeVariable(v.name, nv, &why);
+                apply("Change variable sharing", before, ok, why);
+            }
+            ui::itemTip("On: the whole graph has one value (a level's score). Off: each placed thing or model keeps its own.");
+            if (ui::button(tb::Trash, "Delete", "Take the variable away with its Get and Set nodes.")) {
+                const std::string before = graph.toJson();
+                graph.removeVariable(v.name);
+                apply("Delete variable", before, true, {});
+            }
+        }
+        gui::popId();
+        gui::separator();
+    }
+    gui::setNextItemWidth(fs * 10.0f);
+    gui::inputTextWithHint("##newvar", "New variable name", g.newVarName, sizeof g.newVarName);
+    ui::itemTip("Letters, digits, spaces and _. A number variable starting at 0 is made; change its type after.");
+    gui::sameLine();
+    if (ui::button(tb::Plus, "Add", "Make a variable with this name.")) {
+        const std::string before = graph.toJson();
+        GraphVariable nv;
+        nv.name = g.newVarName;
+        nv.start = "0";
+        std::string why;
+        const bool ok = graph.addVariable(nv, &why);
+        if (ok) g.newVarName[0] = 0;
+        apply("Add variable", before, ok, why);
+    }
+    if (!g.inspectorError.empty()) ui::message(ui::Colour::Bad, g.inspectorError.c_str());
+}
+
+void EditorModule::graphBlockPinsUi(GraphViewState& g) {
+    NodeGraph& graph = g.shown.graph;
+    const GraphBlock* block = graph.block(g.level);
+    if (!block) return;
+    const float fs = gui::fontSize();
+    const int bid = block->id;
+    ui::Section sec(tb::Plug, "Pins of this block", true, "The values this block takes in and gives out, as the nodes using it show them.");
+    if (!sec) return;
+    auto apply = [&](const char* label, const std::string& before, bool ok) {
+        if (ok) {
+            g.inspectorError.clear();
+            g.changed();
+            pushGraphStep(m_undo, m_graphView, label, before);
+        } else {
+            g.inspectorError = "That pin could not be changed.";
+        }
+    };
+    for (int side = 0; side < 2; ++side) {
+        const bool input = side == 0;
+        gui::textDisabled(input ? "Values in" : "Values out");
+        const std::vector<PinDef> pins = input ? block->inputs : block->outputs;
+        if (pins.empty()) gui::textDisabled("none");
+        for (size_t i = 0; i < pins.size(); ++i) {
+            const PinDef pd = pins[i];
+            gui::pushId(side * 1000 + int(i));
+            std::string typed;
+            if (editField(g, "pin" + std::to_string(side) + "_" + std::to_string(i), pd.label, typed, fs * 7.0f) && !typed.empty()) {
+                const std::string before = graph.toJson();
+                apply("Rename block pin", before, graph.setBlockPin(bid, input, pd.name, pd.type, typed));
+            }
+            ui::itemTip("What the pin is called on the block.");
+            gui::sameLine();
+            int ti = typeIndex(pd.type);
+            gui::setNextItemWidth(fs * 7.0f);
+            if (gui::combo("##t", &ti, kTypeNames)) {
+                const std::string before = graph.toJson();
+                apply("Change block pin type", before, graph.setBlockPin(bid, input, pd.name, kTypeIds[ti], pd.label));
+            }
+            ui::itemTip("What the pin carries. Changing it takes off wires that no longer fit.");
+            gui::sameLine();
+            if (ui::button(tb::Trash, "Delete", "Take the pin off the block, with its wires.")) {
+                const std::string before = graph.toJson();
+                apply("Delete block pin", before, graph.removeBlockPin(bid, input, pd.name));
+            }
+            gui::popId();
+        }
+        if (ui::button(tb::Plus, input ? "Add a value in" : "Add a value out", "Gives the block one more value, a number to start with; change its type and name above.")) {
+            const std::string before = graph.toJson();
+            const std::string name = graph.addBlockPin(bid, input, "number", input ? "In" : "Out");
+            apply(input ? "Add block input" : "Add block output", before, !name.empty());
+        }
+    }
+    if (!g.inspectorError.empty()) ui::message(ui::Colour::Bad, g.inspectorError.c_str());
+}
+
+// Steps for KKE_EDITOR_RUN (pictures and tests), after "graph.new": "graph.addvar=score:number:0" adds a variable (name:type:start),
+// "graph.newblock=Bonk" makes an own block and opens it, "graph.addpin=in" or "graph.addpin=out" gives the opened block a value in or out.
+bool EditorModule::graphStep(const std::string& id) {
+    GraphViewState& g = graphView();
+    if (!g.has) return false;
+    NodeGraph& graph = g.shown.graph;
+    const std::string before = graph.toJson();
+    auto done = [&](const char* label) {
+        g.changed();
+        pushGraphStep(m_undo, m_graphView, label, before);
+        return true;
+    };
+    if (id.rfind("graph.addvar=", 0) == 0) {
+        const std::string spec = id.substr(13);
+        const size_t a = spec.find(':'), b = a == std::string::npos ? a : spec.find(':', a + 1);
+        GraphVariable v;
+        v.name = spec.substr(0, a);
+        if (a != std::string::npos) v.type = spec.substr(a + 1, b == std::string::npos ? b : b - a - 1);
+        if (b != std::string::npos) v.start = spec.substr(b + 1);
+        return graph.addVariable(v) && done("Add variable");
+    }
+    if (id.rfind("graph.newblock=", 0) == 0) {
+        g.level = graph.newBlock(id.substr(15));
+        return g.level != 0 && done("Make block");
+    }
+    if (id == "graph.addpin=in" || id == "graph.addpin=out") {
+        const bool in = id == "graph.addpin=in";
+        return g.level != 0 && !graph.addBlockPin(g.level, in, "number", in ? "In" : "Out").empty() && done("Add block pin");
+    }
+    return false;
+}
+
 // ---------------------------------------------------------------- the inspector while the graph shows
 
 bool EditorModule::graphInspector() {
@@ -1816,6 +2030,9 @@ bool EditorModule::graphInspector() {
             gui::text("%zu", graph.variables.size());
             gui::endTable();
         }
+        gui::dummy(glm::vec2(0, fs * 0.4f));
+        graphVariablesUi(g);
+        if (g.level != 0) graphBlockPinsUi(g);
         if (g.selected.size() > 1) {
             gui::dummy(glm::vec2(0, fs * 0.4f));
             gui::text("%zu nodes picked", g.selected.size());

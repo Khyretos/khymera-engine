@@ -109,6 +109,92 @@ function node.cameraBehind(inst, distance, height)
 end
 function node.cameraRelease() camera.release() end
 
+-- Actions and sticks (the controls the player set up), for 2D and 3D alike.
+function node.actionHeld(name) return input.held(tostring(name)) end
+function node.actionPressed(name) return input.pressed(tostring(name)) end
+function node.stick(name)
+  local x, y = input.axis(tostring(name))
+  return Vec(x or 0, y or 0, 0)
+end
+
+-- 2D: sprites, bodies and the camera (twod.*). Numbers stand for the sprite or body made.
+function node.twodBackground(color) twod.background(color.x, color.y, color.z) end
+function node.twodAtlas(name, image, columns, rows) return twod.atlas(name, image, math.floor(columns), math.floor(rows)) end
+function node.twodSprite(atlas, frame, pos, size)
+  return twod.sprite { atlas = atlas, frame = math.floor(frame or 0), pos = Vec(pos.x, pos.y), size = Vec(size.x, size.y) }
+end
+function node.twodSpriteAt(sprite, pos) if sprite then twod.set(sprite, { pos = Vec(pos.x, pos.y) }) end end
+function node.twodSpriteFrame(sprite, frame, flip)
+  if sprite then twod.set(sprite, { frame = math.floor(frame or 0), flip = flip and true or false }) end
+end
+function node.twodPlay(sprite, frames, fps)
+  if not sprite then return end
+  local list = {}
+  for n in tostring(frames):gmatch("%d+") do list[#list + 1] = tonumber(n) end
+  twod.animate(sprite, { frames = list, fps = fps or 8, loop = true })
+end
+function node.twodRemove(id) if id then twod.remove(id) end end
+function node.twodBody(pos, size, solid)
+  return twod.body { pos = Vec(pos.x, pos.y), size = Vec(size.x, size.y), solid = solid ~= false }
+end
+function node.twodRun(body, vx)
+  if not body then return end
+  local _, cy = twod.velocity(body)
+  twod.velocity(body, vx or 0, cy)
+end
+function node.twodJump(body, speed)
+  if not body then return end
+  local state = twod.state(body)
+  if state and state.ground then
+    local cx = twod.velocity(body)
+    twod.velocity(body, cx, speed or 8)
+  end
+end
+function node.twodVelocity(body)
+  if not body then return Vec(0, 0, 0) end
+  local x, y = twod.velocity(body)
+  return Vec(x, y, 0)
+end
+function node.twodBodyPosition(body)
+  if not body then return Vec(0, 0, 0) end
+  local x, y = twod.position(body)
+  return Vec(x, y, 0)
+end
+function node.twodMoveBody(body, pos) if body then twod.position(body, pos.x, pos.y) end end
+function node.twodOnGround(body)
+  local state = body and twod.state(body)
+  return state and state.ground and true or false
+end
+function node.twodTouching(a, b)
+  for _, pair in ipairs(twod.overlaps()) do
+    if (pair[1] == a and pair[2] == b) or (pair[1] == b and pair[2] == a) then return true end
+  end
+  return false
+end
+function node.twodCamera(pos, height) twod.camera(pos.x, pos.y, height or 12) end
+
+-- Text on the screen (ui.*): one small document per name, made the first time.
+local hud = {}
+function node.hudText(name, text, x, y)
+  name = tostring(name)
+  local h = hud[name]
+  if not h then
+    local rml = string.format('<rml><body><div id="t" style="position: absolute; left: %dpx; top: %dpx; color: white; font-family: Noto Sans; font-size: 26px;"></div></body></rml>',
+      math.floor(x or 20), math.floor(y or 20))
+    h = ui.open(rml)
+    hud[name] = h
+  end
+  ui.text(h, "t", text)
+end
+function node.hudHide(name)
+  local h = hud[tostring(name)]
+  if h then ui.show(h, false) end
+end
+function node.hudShow(name)
+  local h = hud[tostring(name)]
+  if h then ui.show(h, true) end
+end
+
 function node.newList() return {} end
 function node.listAdd(list, item)
   list = list or {}
@@ -133,6 +219,43 @@ std::vector<ApiFunction> gameApiFunctions() {
         fn("walkDirection", "Walk direction (W A S D)", "Keys",
            "Where the walking keys or the left stick point: a place with across (right is plus) and along (forward is minus), up is 0", {},
            param("direction", Vec, "Direction"), true),
+        fn("actionHeld", "Action is held", "Keys", "Yes while an action of the game's controls is held (move_left, jump...)", { param("name", Text, "Action", "\"jump\"") },
+           param("held", Bool, "Held"), true),
+        fn("actionPressed", "Action was just pressed", "Keys", "Yes on the one frame an action goes down", { param("name", Text, "Action", "\"jump\"") },
+           param("pressed", Bool, "Pressed"), true),
+        fn("stick", "Stick or arrows of an action", "Keys", "Where a stick or the arrow keys of an action point: across (right is plus) and up (up is plus)",
+           { param("name", Text, "Action", "\"move\"") }, param("direction", Vec, "Direction"), true),
+        fn("twodBackground", "2D background colour", "2D", "Fills the screen with a colour first (for a 2D game with no 3D world); each part is between 0 and 1",
+           { param("color", Vec, "Colour", "Vec(0.2, 0.3, 0.4)") }),
+        fn("twodAtlas", "Load a sprite sheet", "2D", "Names a picture cut into columns and rows of cells, so cells can be drawn as sprites",
+           { param("name", Text, "Name", "\"hero\""), param("image", Text, "Picture file", "\"assets/sprites/hero.png\""), param("columns", Number, "Columns", "1"),
+             param("rows", Number, "Rows", "1") }, param("atlas", Text, "Sheet")),
+        fn("twodSprite", "Show a sprite", "2D", "Draws one cell of a sheet at a place (across, up) with a size, and gives back the sprite to change later",
+           { param("atlas", Text, "Sheet", "\"hero\""), param("frame", Number, "Cell", "0"), param("pos", Vec, "Where", "Vec(0, 0, 0)"), param("size", Vec, "Size", "Vec(1, 1, 0)") },
+           param("sprite", Number, "Sprite")),
+        fn("twodSpriteAt", "Move a sprite", "2D", "Puts a sprite at a place (across, up)", { param("sprite", Number, "Sprite"), param("pos", Vec, "Where") }),
+        fn("twodSpriteFrame", "Change sprite cell", "2D", "Shows another cell of the sheet, turned the other way round if Mirror is yes",
+           { param("sprite", Number, "Sprite"), param("frame", Number, "Cell", "0"), param("flip", Bool, "Mirror", "false") }),
+        fn("twodPlay", "Play sprite animation", "2D", "Shows these cells one after the other, again and again (cells written like 0 1 2 3)",
+           { param("sprite", Number, "Sprite"), param("frames", Text, "Cells", "\"0 1 2 3\""), param("fps", Number, "Per second", "8") }),
+        fn("twodRemove", "Remove a 2D thing", "2D", "Takes a sprite or a body away", { param("id", Number, "Sprite or body") }),
+        fn("twodBody", "Make a 2D body", "2D", "A box that falls, slides along the tiles and never goes through walls; a body that is not solid only senses touching (coins, doors)",
+           { param("pos", Vec, "Where", "Vec(0, 3, 0)"), param("size", Vec, "Size", "Vec(0.8, 0.9, 0)"), param("solid", Bool, "Solid", "true") }, param("body", Number, "Body")),
+        fn("twodRun", "Run with a body", "2D", "Sets how fast a body goes across, in units a second (negative is left); falling and jumping are left alone",
+           { param("body", Number, "Body"), param("vx", Number, "Across", "0") }),
+        fn("twodJump", "Jump with a body", "2D", "Throws a body upwards when it stands on the ground; does nothing in the air", { param("body", Number, "Body"), param("speed", Number, "Speed", "8") }),
+        fn("twodVelocity", "Speed of a body", "2D", "How fast a body goes now: across and up", { param("body", Number, "Body") }, param("speed", Vec, "Speed"), true),
+        fn("twodBodyPosition", "Where is the body", "2D", "Where a body stands now (across, up)", { param("body", Number, "Body") }, param("pos", Vec, "Where"), true),
+        fn("twodMoveBody", "Put a body at", "2D", "Puts a body at a place (across, up)", { param("body", Number, "Body"), param("pos", Vec, "Where") }),
+        fn("twodOnGround", "Body is on the ground", "2D", "Yes while a body stands on the ground", { param("body", Number, "Body") }, param("ground", Bool, "On ground"), true),
+        fn("twodTouching", "Two bodies touch", "2D", "Yes when a body that is not solid (a coin) overlaps another body this step", { param("a", Number, "First body"), param("b", Number, "Second body") },
+           param("touching", Bool, "Touching"), true),
+        fn("twodCamera", "2D camera looks at", "2D", "Points the 2D view at a place (across, up), showing this many units from top to bottom",
+           { param("pos", Vec, "At", "Vec(0, 5, 0)"), param("height", Number, "Height", "12") }),
+        fn("hudText", "Show text on screen", "Screen", "Shows a line of text in the screen's corner; the same Name changes the same line (a score)",
+           { param("name", Text, "Name", "\"score\""), param("text", "any", "Text", "\"Score 0\""), param("x", Number, "Left (pixels)", "20"), param("y", Number, "Top (pixels)", "20") }),
+        fn("hudHide", "Hide text", "Screen", "Hides the line of text with this name", { param("name", Text, "Name", "\"score\"") }),
+        fn("hudShow", "Show text again", "Screen", "Shows a hidden line of text again", { param("name", Text, "Name", "\"score\"") }),
         fn("partX", "Across of a place", "Values", "The across number of a place", { param("v", Vec, "Place") }, param("x", Number, "Across"), true),
         fn("partY", "Up of a place", "Values", "The up number of a place", { param("v", Vec, "Place") }, param("y", Number, "Up"), true),
         fn("partZ", "Along of a place", "Values", "The along number of a place", { param("v", Vec, "Place") }, param("z", Number, "Along"), true),

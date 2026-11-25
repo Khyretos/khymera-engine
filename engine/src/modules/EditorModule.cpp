@@ -1383,7 +1383,8 @@ void EditorModule::renderUi() {
         sideBar(items);
         projectPanel();
     }
-    if (m_view == Workspace::Scene || m_view == Workspace::Animation || m_view == Workspace::Assets || m_view == Workspace::Ui) {
+    if (m_view == Workspace::Scene || m_view == Workspace::Animation || m_view == Workspace::Assets || m_view == Workspace::Ui ||
+        (m_view == Workspace::Graph && m_tab == Tab::Graph)) { // the Node Graph page: a picked node, the variables, a block's pins
         KKE_PROFILE_SCOPE("Editor.inspector");
         inspectorPanel();
     }
