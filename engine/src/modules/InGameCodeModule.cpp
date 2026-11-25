@@ -407,7 +407,14 @@ void InGameCodeModule::onInput(const InputEvent& e) {
 void InGameCodeModule::frameStart(const UpdateContext& ctx) {
     bindLua();
     m_clock += double(ctx.dt);
-    m_started = true;
+    if (!m_started) {
+        m_started = true;
+        // show() before the first frame (from main()) ran before init: the window and the controls are reachable only now.
+        if (m_shown) {
+            m_app->window().setTextInput(true);
+            setGameInput(false);
+        }
+    }
     if (!m_shown) return;
     // Shown before the page system ran (show() in main()): build the page now.
     if (!m_doc) {
