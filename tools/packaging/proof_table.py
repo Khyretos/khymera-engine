@@ -16,6 +16,7 @@ It only reports what the logs of a real run say, and what files exist in --out: 
 """
 import argparse
 import ast
+import json
 import re
 import sys
 from pathlib import Path
@@ -67,6 +68,7 @@ def main():
     ap.add_argument("--logs", nargs="*", default=[], help="export tool logs, oldest first")
     ap.add_argument("--windows-verify", help="the log export-win-verify.py wrote")
     ap.add_argument("--msi-verify", help="the log export-msi-verify.py wrote")
+    ap.add_argument("--web-results", help='one JSON line per web export opened in a browser: {"name": ..., "pass": true, "note": "..."}')
     ap.add_argument("--report", required=True, help="the Markdown file to write")
     ap.add_argument("--title", default="One folder per game: the proof table")
     a = ap.parse_args()
@@ -75,6 +77,12 @@ def main():
     logs = scan_logs(a.logs)
     win = dict_lines(a.windows_verify)
     msi = dict_lines(a.msi_verify)
+    web = {}
+    for line in Path(a.web_results).read_text(encoding="utf-8").splitlines() if a.web_results else []:
+        if line.startswith("{"):
+            r = json.loads(line)
+            web[r["name"]] = r
+    games = sorted(set(games) | set(web))
     cells, notes = {}, {}
 
     def note(game, text):
@@ -153,7 +161,11 @@ def main():
     for g in games:
         zipf = out / "web" / f"{g}.zip"
         r = logs.get((g, "web"))
-        if r and r[0] == "fail":
+        w = web.get(g)
+        if w:
+            cells[g, "web"] = "pass" if w.get("pass") else "fail"
+            note(g, f"Web: {w.get('note', '')}")
+        elif r and r[0] == "fail":
             cells[g, "web"] = "fail"
             note(g, f"Web: {r[1]}")
         elif zipf.is_file():
@@ -185,7 +197,9 @@ def main():
               "the folder and the shortcuts.",
               "- **not run, no GPU:** the test PCs only have software rendering; the biggest games (crowds, biomes, character creator, "
               "destruction ...) do not run there in useful time. Their start-up form (one window, log folder, no console) was still checked.",
-              "- **Web, -:** no web build was made yet (it needs the Emscripten build, which has not run on this PC); the export itself is in place.",
+              "- **Web, pass:** the web zip was served by tools/packaging/web/serve.py and opened in headless Chromium (software WebGL2): "
+              "the game ran 60 frames or more with no error in the browser's console, and the picture was looked at.",
+              "- **Web, -:** not exported for the web in this run.",
               "- **-:** that game has no file for this target."]
     if any(notes.values()):
         lines += ["", "## Notes on the cells that are not a plain pass", ""]
