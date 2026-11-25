@@ -951,6 +951,8 @@ FetchContent_Declare(
     GIT_TAG        v1.6.0
     GIT_SHALLOW    TRUE
     SOURCE_SUBDIR  kke-not-a-dir # sources only; see above
+    # Emscripten's clang warning in dtNavMesh::init (see the script).
+    PATCH_COMMAND  ${CMAKE_COMMAND} -DRECAST_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/build-setup/cmake/patch_recast.cmake
 )
 FetchContent_MakeAvailable(recastnavigation)
 file(GLOB KKE_RECAST_SOURCES
