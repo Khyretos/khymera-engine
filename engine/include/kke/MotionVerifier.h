@@ -69,7 +69,12 @@ public:
         float stepLate = 1.6f;       // x the usual time between landings: a step this much later is held back
         float pauseTime = 0.35f;     // s both feet may stand together at pace (a walk's double support is about 0.1-0.2 s)
         float edgeDrop = 0.05f;      // m: a standing foot whose heel and ball have ground this far apart under them is half off an edge
-        TwitchMeter::Limits twitch;
+        // The twitch reference is the joint's own smoothed path (TwitchMeter::Limits::smoothed); false: the clip's motion.
+        TwitchMeter::Limits twitch = [] {
+            TwitchMeter::Limits l;
+            l.smoothed = true;
+            return l;
+        }();
     };
 
     // One thing the body should do this frame, checked against where it went.

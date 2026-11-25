@@ -395,7 +395,7 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             //  2. the feet come in along the floor, the knees up (each leg a two-bone chain from its hip to
             //     the ankle's spot near the hips, the knee up);
             //  3. the hips go over the feet and up to the standing pose.
-            const float wA = smooth(u / 0.30f), wB = smooth((u - 0.30f) / 0.25f), wC = smooth((u - 0.55f) / 0.45f), wH = smooth((u - 0.40f) / 0.35f);
+            const float wA = smooth(u / 0.30f), wB = smooth((u - 0.25f) / 0.25f), wH = smooth((u - 0.30f) / 0.32f), wC = smooth((u - 0.62f) / 0.38f);
             const glm::vec3 pelvisStand = posOf(animTargets[static_cast<size_t>(m_pelvis)]);
             const glm::vec3 shift = posOf(m_lying[static_cast<size_t>(m_pelvis)]) - pelvisStand; // the standing pose sat on the pelvis
             // The legs' bodies (not the pelvis, not the legs themselves) first: seated = standing shifted, lying to it by wA, then to standing by wC.
@@ -458,7 +458,7 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                 m_targets[c] = compose(glm::slerp(sc, rotOf(animTargets[c]), wC), glm::mix(pc, posOf(animTargets[c]), wC));
             }
             // The torso is helped up while it sits up; the pelvis is lifted only when the hips go over the feet.
-            m_balance = std::max(0.5f * wA, wC);
+            m_balance = std::max(0.5f * wA, std::max(wH, wC));
         }
         for (size_t j = 0; j < m_strength.size(); ++j) {
             const float tone = m_desc.joints[j].tone >= 0.0f ? m_desc.joints[j].tone : m_s.tone;

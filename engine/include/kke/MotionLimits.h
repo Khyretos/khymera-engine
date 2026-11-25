@@ -140,6 +140,14 @@ public:
     struct Limits {
         float speed = 2.5f;  // m/s (4 cm a frame at 60 fps)
         float accel = 60.0f; // m/s^2
+        // The reference (2026-11-25, Kees via the coordinator: "measure the twitch on the final bone positions relative to a
+        // smoothed version of themselves"): false = the joint's motion against the clip's own (a joint may move as the
+        // clip does, no faster, no sharper); true = against the joint's OWN motion smoothed over 2 x `window` + 1 frames: a
+        // pop is what a joint does that its own smooth path does not (the clip is not needed, IK moves count for what they
+        // are: smooth or not). It judges the frame `window` frames back, and reports it when fed.
+        bool smoothed = false;
+        int window = 3;      // frames each side of the frame judged (3 at 60 fps: 0.1 s)
+        bool minusClip = true; // smoothed: the same deviation of the clip's joint is taken off (a foot strike is a kink in the clip itself), what is left is what the layers added
     };
     // One joint's twitch numbers: its worst and typical speed and acceleration.
     struct Joint {
@@ -170,6 +178,7 @@ public:
     // clip's joints go through the same toWorld, so the body's own walk
     // and turn are the clip's motion too and do not count.
     void feed(const ModelData& rig, const Pose& clip, const Pose& pose, float dt, const glm::mat4& toWorld = glm::mat4(1.0f));
+    // (Limits::smoothed: `clip` is not used.)
     void skipNext() { m_have = 0; }  // a teleport: no speed across it
     void clear();
 
@@ -188,6 +197,11 @@ private:
         int bone = -1;
         glm::vec3 last{0.0f}, last2{0.0f};         // the drawn joint, world
         glm::vec3 lastClip{0.0f}, last2Clip{0.0f}; // the clip's
+        std::vector<glm::vec3> hist;                // smoothed mode: the last 2 x window + 1 drawn positions
+        glm::vec3 dev1{0.0f}, dev2{0.0f};           // smoothed mode: the last two deviations from the smoothed path
+        std::vector<glm::vec3> histClip;            // smoothed mode with minusClip: the clip's positions
+        glm::vec3 cdev1{0.0f}, cdev2{0.0f};
+        int devHave = 0;
         std::vector<float> speeds, accels; // a histogram would do; a tour is a few thousand frames
         Joint j;
     };
