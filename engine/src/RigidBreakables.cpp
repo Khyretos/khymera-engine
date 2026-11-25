@@ -897,23 +897,38 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
         // broke are split afterwards, once each.
         std::vector<BodyId> toSplit;
         std::vector<glm::vec3> splitAt;
-        // A charge against the object (within blastContact m of one of its pieces) and throwing (push):
-        // it clears every bond within chargeCore x its radius, so the middle goes out as a burst of pieces,
-        // not a puncture of the few its impulse broke (PC batch 34: a C4 on a CB panel threw at most 5).
+        // A charge against the object or near it (within its reach: Blast::reach, else chargeReach x its radius,
+        // of one of its pieces) and throwing (push): it clears every bond within its core and throws that, so the
+        // middle goes out as a burst of pieces, not a puncture of the few its impulse broke (PC batch 34: a C4 on
+        // a CB panel threw at most 5). Stuck on (blastContact) the core is chargeCore x its radius round the charge;
+        // further off (a C4 that landed on the ground by the wall) it is round the nearest piece and shrinks to
+        // half at the edge of the reach.
         std::vector<char> contact(blasts.size(), 0);
-        if (chargeCore > 0.0f && blastContact > 0.0f)
+        std::vector<glm::vec3> coreAt(blasts.size(), glm::vec3(0.0f));
+        std::vector<float> coreR(blasts.size(), 0.0f);
+        if (chargeCore > 0.0f)
             for (size_t i = 0; i < blasts.size(); ++i) {
                 const Blast& b = blasts[i];
                 if (b.push <= 0.0f || glm::dot(b.dir, b.dir) > 0.0f) continue;
+                const float reach = std::max(blastContact, b.reach >= 0.0f ? b.reach : chargeReach * b.radius);
+                float nearest = 1e30f;
+                glm::vec3 nearestAt(0.0f);
                 for (const Piece& p : o.bodies) {
                     const glm::mat4 m = m_world.transform(p.body);
-                    for (uint32_t c : p.chunks)
-                        if (glm::length(glm::vec3(m * glm::vec4(o.fracture.chunks[c].centre, 1.0f)) - b.point) < blastContact) {
-                            contact[i] = 1;
-                            break;
+                    for (uint32_t c : p.chunks) {
+                        const glm::vec3 at = glm::vec3(m * glm::vec4(o.fracture.chunks[c].centre, 1.0f));
+                        const float d = glm::length(at - b.point);
+                        if (d < nearest) {
+                            nearest = d;
+                            nearestAt = at;
                         }
-                    if (contact[i]) break;
+                    }
                 }
+                if (nearest >= reach) continue;
+                contact[i] = 1;
+                const float off = std::clamp((nearest - blastContact) / std::max(reach - blastContact, 1e-3f), 0.0f, 1.0f);
+                coreAt[i] = off > 0.0f ? nearestAt : b.point;
+                coreR[i] = chargeCore * b.radius * (1.0f - 0.5f * off);
             }
         for (const Piece& p : o.bodies) {
             const glm::mat4 inv = glm::inverse(m_world.transform(p.body));
@@ -925,7 +940,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 // within burstCore x its radius goes, so what breaks off leaves as a hole, not a piece
                 // pushed into the rim of its own socket (it stopped in one step there, 2026-11-24).
                 if (glm::dot(b.dir, b.dir) > 0.0f && burstCore > 0.0f) n += o.fracture.damage(local, 1e30f, b.radius * burstCore, p.chunks);
-                else if (contact[bi]) n += o.fracture.damage(local, 1e30f, b.radius * chargeCore, p.chunks);
+                else if (contact[bi]) n += o.fracture.damage(glm::vec3(inv * glm::vec4(coreAt[bi], 1.0f)), 1e30f, coreR[bi], p.chunks);
                 if (n && (toSplit.empty() || toSplit.back() != p.body)) {
                     toSplit.push_back(p.body);
                     splitAt.push_back(b.point);
@@ -965,7 +980,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                         mean += at * w;
                         mass += w;
                     }
-                if (nearest < blastContact && round.size() >= 3 && mass > 0.0f) {
+                if ((nearest < blastContact || contact[bi]) && round.size() >= 3 && mass > 0.0f) {
                     mean /= mass;
                     glm::mat3 cov(0.0f);
                     for (const auto& [at, w] : round) {
@@ -1008,7 +1023,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                     // pieces everywhere"; they all went out the far face, unseen from where it was thrown):
                     // every chargeBack-th share back out of the charge's own face, and all of it up a little
                     // (chargeLift) so it flies further before it lands.
-                    else if (contact[bi] && dist <= chargeCore * b.radius && chargeBack > 0.0f) {
+                    else if (contact[bi] && glm::length(at - coreAt[bi]) <= coreR[bi] && chargeBack > 0.0f) {
                         backDebt += chargeBack;
                         if (backDebt >= 1.0f) {
                             backDebt -= 1.0f;
@@ -1022,13 +1037,14 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
                 // A directed burst, and a charge against the object, throw their whole core at the same speed
                 // (faster ones behind ran into slower ones ahead and both stopped); elsewhere less the further
                 // from the hit.
-                const float core = swing ? burstCore * b.radius : contact[bi] ? chargeCore * b.radius : 0.0f;
-                const float speed = dist <= core ? b.push : b.push * (1.0f - (dist - core) / std::max(b.radius - core, 1e-3f));
+                const bool inCore = contact[bi] && glm::length(at - coreAt[bi]) <= coreR[bi];
+                const float core = swing ? burstCore * b.radius : 0.0f;
+                const float speed = dist <= core || inCore ? b.push : b.push * (1.0f - (dist - core) / std::max(b.radius - core, 1e-3f));
                 m_world.addImpulse(p.body, dir * (m_world.mass(p.body) * speed), at);
                 // A burst keeps its pieces going for burstHold s: the neighbours they leave (still in the wall,
                 // touching on every face) held them by friction where they stood (cloud frames 2026-11-25: of 7
                 // pieces round a hammer's last hit, 2 fell back on the hammer's side and 1 never moved).
-                if ((swing || (contact[bi] && dist <= core)) && burstHold > 0.0f) m_bursting.push_back({ p.body, dir, speed, burstHold });
+                if ((swing || inCore) && burstHold > 0.0f) m_bursting.push_back({ p.body, dir, speed, burstHold });
                 // Thrown fast, a single piece flies as rubble (through the loose pieces round it, which
                 // would hold it by friction where it stood: hammer bursts stopped in 0.1 s) and becomes
                 // solid again where it lands (solidAfter).

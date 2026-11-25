@@ -26,15 +26,20 @@ functions:
   stability: experimental
 - name: blast
   tip: An explosion at pos that breaks bonds, and with push throws the loose pieces away.
-  doc: Breaks bonds of rigid breakables within radius, as an explosion would. With push, the pieces that came loose are thrown away from pos (push m/s at the centre, less towards the edge); other bodies aren't pushed (use physics.impulse for those).
+  doc: |
+    Breaks bonds of rigid breakables within radius, as an explosion would. With push, the pieces that came loose are
+    thrown away from pos (push m/s at the centre, less towards the edge); other bodies aren't pushed (use
+    physics.impulse for those). A charge with push that has an object's piece within its reach (0.65 x radius, or
+    {reach = m} as the 5th argument) bursts that object: its core goes out whole, both ways, even from the ground
+    a little way off a wall (smaller the further off).
   params:
   - {name: pos, type: Vec, doc: "Centre of the blast"}
   - {name: radius, type: number, doc: "Metres, above 0 and at most 100"}
   - {name: impulse, type: number, optional: true, default: "400", doc: "Strength, newton-seconds"}
   - {name: push, type: number, optional: true, default: "0", doc: "How fast loose pieces are thrown, m/s at the centre (0..100)"}
-  - {name: dir, type: Vec, optional: true, doc: "The way the freed pieces go (a hammer's swing), spread a little round it. Without: out of the object (a charge on a wall's face throws them out the far face; one inside, out of both faces)"}
+  - {name: dir, type: Vec, optional: true, doc: "The way the freed pieces go (a hammer's swing), spread a little round it. Without: out of the object (a charge on a wall's face throws them out the far face; one inside, out of both faces). Or a table {dir = Vec, reach = m}"}
   returns: [{name: broken, type: integer, doc: "How many bonds broke"}]
-  errors: ["radius not above 0 or above 100"]
+  errors: ["radius not above 0 or above 100", "reach over 100"]
   example: |
     breakable.blast(pos, 3)
     for _, b in ipairs(nearby) do physics.impulse(b, (physics.position(b) - pos):normalized() * 50) end

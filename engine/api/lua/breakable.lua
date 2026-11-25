@@ -15,12 +15,16 @@ breakable = {}
 ---@return string|nil reason When the FEMFX scene is full
 function breakable.ball(opts) end
 
---- Breaks bonds of rigid breakables within radius, as an explosion would. With push, the pieces that came loose are thrown away from pos (push m/s at the centre, less towards the edge); other bodies aren't pushed (use physics.impulse for those).
+--- Breaks bonds of rigid breakables within radius, as an explosion would. With push, the pieces that came loose are
+--- thrown away from pos (push m/s at the centre, less towards the edge); other bodies aren't pushed (use
+--- physics.impulse for those). A charge with push that has an object's piece within its reach (0.65 x radius, or
+--- {reach = m} as the 5th argument) bursts that object: its core goes out whole, both ways, even from the ground
+--- a little way off a wall (smaller the further off).
 ---@param pos Vec Centre of the blast
 ---@param radius number Metres, above 0 and at most 100
 ---@param impulse? number Strength, newton-seconds (default 400)
 ---@param push? number How fast loose pieces are thrown, m/s at the centre (0..100) (default 0)
----@param dir? Vec The way the freed pieces go (a hammer's swing), spread a little round it. Without: out of the object (a charge on a wall's face throws them out the far face; one inside, out of both faces)
+---@param dir? Vec The way the freed pieces go (a hammer's swing), spread a little round it. Without: out of the object (a charge on a wall's face throws them out the far face; one inside, out of both faces). Or a table {dir = Vec, reach = m}
 ---@return integer broken How many bonds broke
 function breakable.blast(pos, radius, impulse, push, dir) end
 

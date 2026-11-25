@@ -766,6 +766,47 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
     EXPECT_GE(furthest, 5.0f) << "far out";
 }
 
+// Coordinator 2026-11-25 (b34): a C4 thrown at a wall can land on the ground by it, and then it only cracked the wall.
+// Within its reach (chargeReach 0.65 x radius: 1.56 m for the C4) it still bursts the wall, round the wall's
+// nearest piece, a smaller core the further off. {reach = 0} in Lua turns that off for one blast.
+TEST(ScriptBreakables, AChargeOnTheGroundByAWallStillBurstsIt) {
+    auto thrown = [](const char* opts) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::ScriptBreakables sb(w);
+        kke::ScriptVM vm;
+        sb.bind(vm);
+        EXPECT_TRUE(vm.runString(kCbWall, "level.lua"));
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+            }
+        };
+        step(90);
+        const uint32_t id = 1;
+        const kke::RigidFracture* f = sb.rigid().fracture(id);
+        std::vector<glm::vec3> before;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c)
+            before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
+        // On the ground 1.3 m in front of the wall's face side (-z), as a C4 that missed the wall lands.
+        std::string lua = std::string("breakable.blast(Vec(0, 0.1, -1.3), 2.4, 3000000, 9") + (opts ? std::string(", ") + opts : "") + ")";
+        EXPECT_TRUE(vm.runString(lua, "level.lua")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+        step(90);
+        int moved = 0;
+        for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            if (sb.rigid().bodyOf(id, c) == kke::RigidWorld::kNoBody) { ++moved; continue; }
+            const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f));
+            if (glm::length(at - before[c]) > 1.0f) ++moved;
+        }
+        return moved;
+    };
+    const int burst = thrown(nullptr), crack = thrown("{ reach = 0 }"), near = thrown("{ reach = 3 }");
+    std::printf("[ c4 ground ] pieces moved over 1 m: %d within its reach, %d with reach 0, %d with reach 3 m\n", burst, crack, near);
+    EXPECT_GE(burst, 4) << "a charge on the ground 1.3 m off the wall still throws its pieces";
+    EXPECT_GT(burst, crack + 2) << "more than without the reach";
+}
+
 // PC batch 30 (2026-11-24, CB): a blast inside a wall panel (zz_rubble.lua: at the panel's middle,
 // radius 1.6 m, 4e6, push 8) left the cracked pieces standing, and the player walked half into them:
 // pieces that came loose in place were on the debris layer, and pressed together in the frame they

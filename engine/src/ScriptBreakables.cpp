@@ -458,7 +458,21 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         const float push = std::clamp(float(luaL_optnumber(L, 4, 0.0)), 0.0f, 100.0f);
         // dir (optional): the way what it frees goes (a hammer's swing); without, out of the object.
         RigidBreakables::Blast blast{ at, float(luaL_optnumber(L, 3, 400.0)), radius, push };
-        if (!lua_isnoneornil(L, 5)) blast.dir = ScriptVM::toVec3(L, 5);
+        // 5th: dir as a Vec, or a table {dir = Vec, reach = m} (reach: how near the object must be for the
+        // charge to burst it, RigidBreakables::chargeReach; default 0.65 x radius).
+        auto has = [L](const char* key) {
+            lua_getfield(L, 5, key);
+            const bool there = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+            return there;
+        };
+        if (lua_istable(L, 5) && (has("reach") || has("dir"))) {
+            blast.dir = ScriptVM::fieldVec3(L, 5, "dir", glm::vec3(0.0f));
+            blast.reach = float(ScriptVM::fieldNumber(L, 5, "reach", -1.0f));
+            if (blast.reach > 100.0f) return luaL_error(L, "breakable.blast: reach %f is over 100 metres", double(blast.reach));
+        } else if (!lua_isnoneornil(L, 5)) {
+            blast.dir = ScriptVM::toVec3(L, 5);
+        }
         if (!(glm::dot(blast.dir, blast.dir) < 1e12f)) blast.dir = glm::vec3(0.0f); // NaN or huge: none
         lua_pushinteger(L, lua_Integer(m_rigid.blast(std::vector<RigidBreakables::Blast>{ blast })));
         return 1;

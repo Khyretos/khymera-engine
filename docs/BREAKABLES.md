@@ -307,6 +307,18 @@ of a second (Kees 2026-11-24: "the pieces break and they just stay static").
 A blast starts the heap's settling over, and calming never slows a piece
 still flying faster than 3 x `settleFlying`.
 
+A charge with a push near a wall bursts it, not only cracks it (2026-11-25,
+PC batch 34: a C4 threw at most 5 pieces). Stuck on (within `blastContact`),
+it clears every bond within `chargeCore` (0.6) x its radius and throws that
+whole core at its full push; `chargeBack` (0.4) of it goes back out of the
+charge's own face, the rest through the wall, all lifted by `chargeLift`
+(0.35). A charge a little way off (a C4 that landed on the ground by the
+wall) still counts while one of the wall's pieces is within `chargeReach`
+(0.65) x its radius: 1.56 m for a C4 of 2.4 m, 0.91 m for a grenade of
+1.4 m. Its core is then round the wall's nearest piece and shrinks to half
+at the edge of the reach. Per charge: `breakable.blast(pos, radius,
+impulse, push, {reach = m})`; `{reach = 0}` only cracks.
+
 Flying pieces are on the debris layer, which characters walk through, so
 the engine looks for hits itself: `RigidBreakables::flying(minSpeed)` lists
 the fast pieces, and each step a piece meeting a character's capsule at

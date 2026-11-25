@@ -222,6 +222,9 @@ public:
         // Not zero: the way the pieces it frees go (a sledgehammer's swing), spread a little
         // round it, instead of out of the object from the charge.
         glm::vec3 dir{0.0f};
+        // How near (m) one of an object's pieces must be for this charge to burst it (see chargeReach);
+        // below 0: chargeReach x radius.
+        float reach = -1.0f;
     };
     // Breaks things with blasts; returns how many broke.
     size_t blast(const std::vector<Blast>& blasts);
@@ -356,6 +359,11 @@ public:
     // ... and of that core this share goes back out of the charge's own face (toward whoever set it), the rest
     // out the far face, all of it lifted by chargeLift (up, per unit out) so it flies further: pieces everywhere.
     float chargeBack = 0.4f;
+    // A charge counts as against an object when one of its pieces is within this share of the charge's radius
+    // (a C4, radius 2.4 m: 1.56 m; a grenade, 1.4 m: 0.91 m): a C4 that landed on the ground by a wall still
+    // bursts it, its core round the wall's nearest piece, shrinking to half at the edge of the reach.
+    // Blast::reach sets it per charge in metres. Never less than blastContact.
+    float chargeReach = 0.65f;
     float chargeLift = 0.35f;
     // ... and keeps what it throws going its way for this long (s), so the neighbours it leaves can't
     // hold it by friction where it stood. 0 = only the push.

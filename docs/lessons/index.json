@@ -4899,9 +4899,9 @@
    "source": "Coordinator 2026-11-25 (b34 films). Test ScriptBreakables.AChargeOnAWallBurstsItsWholeCore: 19 of 19 pieces within 1.4 m fly with the core (11 without); 7 land over 1.5 m out on the charge's side, 12 through the wall, the furthest 12.9 m (without: 0, 12, 5.3 m).",
    "settings": [
     {
-     "name": "RigidBreakables::chargeCore / chargeBack / chargeLift",
-     "default": "0.6 / 0.4 / 0.35",
-     "range": "0-1 / 0-1 / 0-1",
+     "name": "RigidBreakables::chargeCore / chargeBack / chargeLift / chargeReach",
+     "default": "0.6 / 0.4 / 0.35 / 0.65",
+     "range": "0-1 / 0-1 / 0-1 / 0-1 (share of the radius; Blast::reach in m per charge)",
      "does": "how much round a charge against an object is cleared and thrown at full push; the share of it thrown back toward the setter; how much it is lifted"
     }
    ],
@@ -4910,7 +4910,7 @@
     "destruction/blast-throws-pieces-out-not-along"
    ],
    "path": "destruction/c4-bursts-its-whole-core.md",
-   "words": 141
+   "words": 215
   },
   {
    "id": "destruction/chisel-rests-on-top",
