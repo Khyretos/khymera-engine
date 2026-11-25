@@ -699,6 +699,143 @@ if(NOT KKE_PLATFORM_BACKEND_SOURCES)
 endif()
 
 add_library(kke_engine STATIC ${ENGINE_SOURCES} ${ENGINE_HEADERS} ${KKE_PLATFORM_BACKEND_SOURCES})
+if(KKE_UNITY_BUILD)
+    # Task 110: combined units of 16 files for clean builds and CI. A file that cannot share a unit (helpers or types in its anonymous
+    # namespace named like another file's, a header library's implementation, a type with internal linkage in a class) is built on its
+    # own: the list below. Trim it by renaming a file's private helpers; docs/BUILDING.md "Unity build" says how.
+    set(KKE_UNITY_SKIP
+        src/AnimEdits.cpp
+        src/AnimPlayer.cpp
+        src/AnimRig.cpp
+        src/AnimeRenderer.cpp
+        src/AssetCatalog.cpp
+        src/BodyShape.cpp
+        src/CameraDirector.cpp
+        src/CameraRig.cpp
+        src/ClimbWall.cpp
+        src/ClothEdits.cpp
+        src/CodeCheck.cpp
+        src/CodeSyntax.cpp
+        src/DayNight.cpp
+        src/Decals.cpp
+        src/DepGraph.cpp
+        src/DepLayout.cpp
+        src/EdgeFingers.cpp
+        src/Equipment.cpp
+        src/HairEdits.cpp
+        src/Haptics.cpp
+        src/HardwareTarget.cpp
+        src/Hitboxes.cpp
+        src/HumanEyes.cpp
+        src/HumanPack.cpp
+        src/KnownPacks.cpp
+        src/Level.cpp
+        src/LightProbes.cpp
+        src/LogoIntro.cpp
+        src/MpmWaterGpu.cpp
+        src/MusicDirector.cpp
+        src/OrderScript.cpp
+        src/PlayScript.cpp
+        src/PoweredRagdoll.cpp
+        src/ProbeTransfer.cpp
+        src/ProceduralAnim.cpp
+        src/ReverbZones.cpp
+        src/Rollback.cpp
+        src/RulesScript.cpp
+        src/ScriptBehavior.cpp
+        src/ScriptCombat.cpp
+        src/ScriptGen.cpp
+        src/ScriptMusic.cpp
+        src/ScriptStateMachine.cpp
+        src/ScriptTimeline.cpp
+        src/SpriteCatalog.cpp
+        src/StylizedHuman.cpp
+        src/Timeline.cpp
+        src/TuneScript.cpp
+        src/Vrm.cpp
+        src/VrmClothes.cpp
+        src/VrmSprings.cpp
+        src/Weather.cpp
+        src/WorldFonts.cpp
+        src/ZoneEdits.cpp
+        src/ai/Clips.cpp
+        src/ai/Emotion.cpp
+        src/ai/NavMesh.cpp
+        src/ai/Perception.cpp
+        src/ai/Species.cpp
+        src/ai/Utility.cpp
+        src/animation/procedural/CharacterIk.cpp
+        src/animation/procedural/FootPlacer.cpp
+        src/animation/procedural/HeldArm.cpp
+        src/animation/procedural/MotionVerifier.cpp
+        src/animation/procedural/StairGait.cpp
+        src/backends/enet/EnetTransport.cpp
+        src/backends/jolt/JoltWorld.cpp
+        src/backends/render/vulkan/DecalTextures.cpp
+        src/backends/render/vulkan/Fsr2Pass.cpp
+        src/backends/render/vulkan/HiZOcclusion.cpp
+        src/backends/render/vulkan/PathTracePass.cpp
+        src/backends/render/vulkan/ReflectionPass.cpp
+        src/backends/render/vulkan/ShadingRatePass.cpp
+        src/backends/render/vulkan/ShadowRayPass.cpp
+        src/backends/render/vulkan/VirtualTexture.cpp
+        src/backends/render/vulkan/VulkanRenderer.cpp
+        src/backends/render/vulkan/vma_impl.cpp
+        src/backends/sdl/Localization.cpp
+        src/live/LiveServer.cpp
+        src/modules/CharacterCreatorModule.cpp
+        src/modules/EditorAddUi.cpp
+        src/modules/EditorAnimUi.cpp
+        src/modules/EditorBlueprintUi.cpp
+        src/modules/EditorBuilderUi.cpp
+        src/modules/EditorClipUi.cpp
+        src/modules/EditorCodeUi.cpp
+        src/modules/EditorCrowdUi.cpp
+        src/modules/EditorGraphUi.cpp
+        src/modules/EditorInspector.cpp
+        src/modules/EditorInstallerUi.cpp
+        src/modules/EditorInteractUi.cpp
+        src/modules/EditorLodUi.cpp
+        src/modules/EditorLookUi.cpp
+        src/modules/EditorMachineUi.cpp
+        src/modules/EditorManualUi.cpp
+        src/modules/EditorPrefabUi.cpp
+        src/modules/EditorProcessUi.cpp
+        src/modules/EditorProjectsUi.cpp
+        src/modules/EditorShellUi.cpp
+        src/modules/EditorStartUi.cpp
+        src/modules/EditorSurfaceUi.cpp
+        src/modules/EditorTwoDTools.cpp
+        src/modules/EditorTwoDUi.cpp
+        src/modules/EditorUiTab.cpp
+        src/modules/EditorViews.cpp
+        src/modules/EditorWatchUi.cpp
+        src/modules/EditorWeatherUi.cpp
+        src/modules/EditorWorldBlueprintUi.cpp
+        src/modules/GameShellModule.cpp
+        src/modules/InteractionModule.cpp
+        src/modules/LiveLinkModule.cpp
+        src/modules/LoadingBarModule.cpp
+        src/modules/LobbyModule.cpp
+        src/net/Relay.cpp
+        src/net/RollbackLink.cpp
+        src/net/SecureTransport.cpp
+        src/net/SyncedTables.cpp
+        src/net/TapeTransport.cpp
+        src/net/WebSocketTransport.cpp
+        src/rhi/GlDevice.cpp
+        src/server/CrashInbox.cpp
+        src/server/Leaderboard.cpp
+        src/ui/FormPanel.cpp
+        src/ui/GraphEditor.cpp
+        src/ui/PlayPalette.cpp
+        third_party_impl/cgltf.cpp
+        third_party_impl/stb_image.cpp
+        third_party_impl/stb_image_write.cpp
+    )
+    set_source_files_properties(${KKE_UNITY_SKIP} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+    set_target_properties(kke_engine PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 16)
+endif()
 
 # The Kreative Kompas logo as the window/taskbar icon: the PNG is embedded
 # into the engine at configure time (re-run automatically when it changes),
@@ -1223,3 +1360,13 @@ endif()
 # has the check already).
 target_link_libraries(kke_engine INTERFACE
     "$<$<STREQUAL:$<TARGET_PROPERTY:TYPE>,EXECUTABLE>:$<TARGET_OBJECTS:kke_cpu_check>;$<TARGET_OBJECTS:kke_cpu_built>>")
+
+# Task 110: generated sources (tables of embedded files with a struct of the same name, icons) stay out of the unity units.
+if(KKE_UNITY_BUILD)
+    get_target_property(_kke_unity_sources kke_engine SOURCES)
+    foreach(_src IN LISTS _kke_unity_sources)
+        if(_src MATCHES "/generated/")
+            set_source_files_properties(${_src} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+        endif()
+    endforeach()
+endif()

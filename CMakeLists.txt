@@ -136,6 +136,7 @@ option(KKE_ENABLE_JOLT "Build the Jolt Physics rigid-body/collision layer (MIT):
 set(KKE_PHYSICS_BACKEND "jolt" CACHE STRING "Physics backend a world uses unless a game or KKE_PHYSICS says another (docs/BACKEND-MODULE-GUIDE.md): jolt")
 set(KKE_AUDIO_BACKEND "miniaudio" CACHE STRING "Audio backend the engine uses unless KKE_AUDIO_BACKEND is set in the environment (docs/BACKEND-MODULE-GUIDE.md): miniaudio")
 option(KKE_ENABLE_FEMFX "Build the vendored, patched AMD FEMFX deformable-physics library. See docs/HISTORY.md 'Physics: AMD FEMFX integration'." OFF)
+option(KKE_UNITY_BUILD "Compile the engine library in combined units of 16 files: a clean build is faster, a one-file edit slower (the whole unit recompiles). For clean builds and CI, not for day-to-day work (docs/BUILDING.md \"Unity build\")." OFF)
 option(KKE_ENABLE_COVERAGE "Instrument builds for code coverage (gcc/clang --coverage). See docs/HISTORY.md 'Test suite & coverage'." OFF)
 set(KKE_COVERAGE_TOOL "gcov" CACHE STRING "With KKE_ENABLE_COVERAGE: gcov (gcc/clang --coverage, what CI's lcov report reads) or llvm (clang source-based coverage of this project's own code only, read by tools/coverage/report.py; docs/COVERAGE.md).")
 set_property(CACHE KKE_COVERAGE_TOOL PROPERTY STRINGS gcov llvm)

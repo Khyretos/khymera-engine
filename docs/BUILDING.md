@@ -140,6 +140,18 @@ The write guard allows the temp folder by design. The test stands in a "program 
 (a RAM disk under `/tmp`, as in the cloud) used to make it fail. It now puts the stand-in at the filesystem root in that case. Running as root changes
 nothing here: the guard is the engine's own check, not the filesystem's.
 
+### Unity build (clean builds and CI only)
+
+`-DKKE_UNITY_BUILD=ON` (off by default; the normal build is exactly as before) compiles the engine library in combined units of 16
+files. A clean build of the engine library is faster (the cpp-usage audit measured 281 s down to 159 s on 4 cores with 59 files left
+out; with the longer list below the gain is smaller, and not measured yet), but changing one `.cpp` recompiles its whole unit (about
+9 s became 20 s), so use it for a clean build or CI and leave it off for day-to-day work. About 130 of the engine's 430 files stay out of the units and build on their own (`KKE_UNITY_SKIP` in
+`engine/CMakeLists.txt`): they have private helpers or types named like another file's (`lower`, `positionOf`, `Reader`, `Writer`,
+`colourVec`...), a header library's implementation, or a type with internal linkage inside a class. To bring a file back into the
+units, give its private helpers names no other file uses, take it off the list and build with the option on and
+`-DKKE_WARNINGS_AS_ERRORS=ON`: any clash is then a compile error that names both files. The timed clean build with GCC 16, with and
+without the option, is the PC's to measure.
+
 ### If Boost isn't found automatically (a known Arch/CGAL/CMake quirk)
 
 The tetrahedralizer's `CMakeLists.txt` now auto-detects the standard
