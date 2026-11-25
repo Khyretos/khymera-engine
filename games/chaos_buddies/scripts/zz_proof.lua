@@ -60,6 +60,8 @@ if mode == "hammer" then
       player.teleport(spot + out * 2.5, out * -1)
       shared.cb.equip(me, "sledgehammer")
       print("proof hammer: walking up to the wall with a sledgehammer")
+      -- KKE_OPTION_VIEW=first: filmed from the eyes (TASKS 1.52, the crosshair stays on the aimed spot)
+      if kke.option and kke.option("view") == "first" then player.view("first", 0) end
     elseif step == 1 then
       player.steer(out * -1)
       if (player.position() - spot):length() < 0.4 or now > 3.5 then

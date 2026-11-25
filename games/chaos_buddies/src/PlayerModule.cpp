@@ -908,7 +908,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         }
         updatePosture(li, dt);
     }
-    if (m_rig.mode == kke::CameraRig::Mode::FirstPerson && !m_stance) m_loco->setFacing(m_rig.forward());
+    if (m_rig.mode == kke::CameraRig::Mode::FirstPerson && !m_stance && m_fpTurnBack <= 0.0f) m_loco->setFacing(m_rig.forward());
     // The aimed swing: walk up to the stance (then swing), or step there in the wind-up; faced its way.
     if (m_stance && m_stance->pending) {
         glm::vec3 to = m_stance->feet - world.characterPosition(m_player);
@@ -948,6 +948,33 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
             m_loco->setFacing(glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now);
         } else {
             m_loco->setFacing(want);
+        }
+        // TASKS 1.52 (KD D-51 (i)): the stance stands beside the aimed point, so in first person the view
+        // would turn with the body and the hit land out of sight: the eyes stay on the aimed point, at most
+        // 240 degrees a second.
+        if (m_rig.mode == kke::CameraRig::Mode::FirstPerson && m_rig.eyePoint) {
+            const glm::vec3 look = m_stance->target - *m_rig.eyePoint;
+            if (glm::dot(look, look) > 0.01f) {
+                const glm::vec3 dir = glm::normalize(look);
+                const float wantYaw = glm::degrees(std::atan2(dir.x, -dir.z));
+                const float wantPitch = glm::degrees(std::asin(std::clamp(dir.y, -1.0f, 1.0f)));
+                const float stepMax = 240.0f * dt;
+                m_rig.yaw += std::clamp(std::remainder(wantYaw - m_rig.yaw, 360.0f), -stepMax, stepMax);
+                m_rig.pitch = std::clamp(m_rig.pitch + std::clamp(wantPitch - m_rig.pitch, -stepMax, stepMax), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
+            }
+        }
+        m_fpTurnBack = 0.6f;
+    } else if (m_rig.mode == kke::CameraRig::Mode::FirstPerson && m_fpTurnBack > 0.0f) {
+        // after the swing the body turns back to the view at most 240 degrees a second, not in one frame
+        m_fpTurnBack -= dt;
+        glm::vec3 want = m_rig.forward(), now = m_loco->facing();
+        want.y = now.y = 0.0f;
+        if (glm::dot(want, want) > 1e-6f && glm::dot(now, now) > 1e-6f) {
+            want = glm::normalize(want);
+            now = glm::normalize(now);
+            const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
+            const float stepMax = glm::radians(240.0f) * dt;
+            m_loco->setFacing(glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now);
         }
     }
     if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == kke::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed); // the two-handed hold for the pace

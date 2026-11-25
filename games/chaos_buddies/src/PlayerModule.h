@@ -194,6 +194,7 @@ private:
     };
     bool aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk);
     std::optional<SwingStance> m_stance;
+    float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()
     // Full-body first person (Kees 2026-11-24, kke/FirstPersonBody.h): the eyes of the drawn body,
