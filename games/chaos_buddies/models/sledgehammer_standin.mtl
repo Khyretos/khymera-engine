@@ -1,0 +1,6 @@
+# Chaos Buddies stand-in sledgehammer, CC0 (tools/make_sledge_standin.py)
+newmtl wood
+Kd 0.55 0.36 0.18
+
+newmtl steel
+Kd 0.32 0.33 0.36

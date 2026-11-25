@@ -11,6 +11,8 @@
 #include "kke/PosePops.h"
 #include "kke/ProceduralAnim.h"
 #include "kke/RigidWorld.h"
+#include "kke/TwoHandBody.h"
+#include "kke/TwoHandTool.h"
 #include "kke/modules/ModelModule.h"
 
 #include "PlayerCrawl.h"
@@ -94,6 +96,22 @@ public:
     // body leans against it and the arm stops swinging (CharacterIk::holdSteady). Default 1.5 kg.
     void setHeldWeight(float kg) { m_heldKg = std::max(0.0f, kg); }
     int heldHand() const { return m_holdSide; }
+    // The sledgehammer in both hands (Kees 2026-11-25: one shared sledgehammer animation set, no game
+    // copies): the engine's kke::TwoHandSwing carries and swings it and kke/TwoHandBody.h turns the body,
+    // as in Kreative Destruction (its PlayerBody holdTwoHands / swingTwoHands / poseTwoHands, D-43..D-51).
+    // After hold(): the lower hand at `support` (item space), the head's striking face looks `face`,
+    // `length` m from the upper grip to the head's middle. Lua: player.hold(m, {twoHands = true, support}).
+    void holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length = 0.7f, float faceOffset = 0.0f);
+    bool twoHands() const;
+    // A two-handed swing (seconds in all, the head lands hitAt in), aimed at `target` (body axes from the
+    // feet: x right, y up, z forward) with the face looking `face`; else at chest height ahead. Lua: player.swing.
+    bool swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target = std::nullopt,
+                       const glm::vec3& face = glm::vec3(0.0f, 0.0f, 1.0f));
+    bool swinging() const { return m_twoHand.active(); }
+    float swingTime() const { return m_twoHand.t; } // seconds into the swing, -1 = none
+    void setSwingStyle(kke::TwoHandSwing::Style st) { if (!m_twoHand.active()) m_twoHand.setStyle(st); }
+    // The carry for the pace (stand, walk, run) and the view: the game's walk and run speeds.
+    void setHoldView(bool firstPerson, float walkSpeed, float runSpeed) { m_holdFirstPerson = firstPerson; m_holdWalk = walkSpeed; m_holdRun = runSpeed; }
     // The held item's ModelModule instance (0 = none): combat.wield reads its blade from it.
     kke::ModelModule::InstanceId heldInstance() const;
     // Task 196: a turn of the held item in its own space (about its handle), laid on after the hand
@@ -433,6 +451,16 @@ private:
     float m_hangInsideBefore = 0.0f, m_hangReachBefore = 0.0f; // cm, the clip's own (stats)
     float m_armLength[2] = { 0.0f, 0.0f }; // shoulder to wrist
     int m_handBone[2] = { -1, -1 };
+    // The two-handed carry and swing (engine kke::TwoHandSwing, shared with Kreative Destruction).
+    void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
+    kke::TwoHandSwing m_twoHand;
+    glm::vec3 m_shoulderWorld[2]{};             // the shoulders as drawn last frame (the reach guard)
+    float m_armReach[2] = { 0.0f, 0.0f };       // and how far each arm reaches, m
+    int m_armBones[2][2] = { { -2, -2 }, { -2, -2 } }; // upper arm, forearm per side (-2: not looked up yet)
+    float m_steadyNow = 0.0f;                   // 0..1 eased: how much of the clip's shoulder turn the hold takes out
+    bool m_holdFirstPerson = false;
+    float m_holdWalk = 1.6f, m_holdRun = 4.0f;  // m/s (the game's, setHoldView)
+    float m_holdPace = 0.0f;                    // eased 0 standing .. 1 walking .. 2 running
     std::optional<kke::Capsule> m_heldCapsule; // the carried thing, hand space (task 122c)
     glm::mat4 m_heldAdjust{1.0f};               // task 196: setHeldAdjust
     float m_carryInsideWorst = 0.0f;          // mm

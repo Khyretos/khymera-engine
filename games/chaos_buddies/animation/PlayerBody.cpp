@@ -139,6 +139,11 @@ struct PlayerBody::Held {
     glm::quat handTurn{1.0f, 0.0f, 0.0f, 0.0f};
     float handoff = -1.0f; // s into the hand-over (-1: none, or not started)
     float handoffSeconds = 0.35f;
+    int support = -1;             // the lower hand's grip (item.grips), -1 = one hand (holdTwoHands)
+    float length = 0.7f;          // the upper grip -> the middle of the head (m)
+    float faceOffset = 0.0f;      // the striking face ahead of the handle's axis (m)
+    glm::vec3 face{ 0.0f, 0.0f, 1.0f }; // model space, the way the head's face looks
+    std::optional<glm::mat4> posed; // where poseTwoHands put the tool this frame (world): drawn there
 };
 
 PlayerBody::PlayerBody() : m_fingers(std::make_unique<Fingers>()), m_held(std::make_unique<Held>()) {}
@@ -1209,6 +1214,12 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
     m_models->setTransform(m_instance, glm::rotate(glm::translate(glm::mat4(1.0f), drawnFeet), glm::radians(yaw), glm::vec3(0, 1, 0)));
     // Touch-down: the pelvis takes the landing (falling speed from the height).
     if (loco.landed() && st == State::Ground) m_ik.land(std::sqrt(2.0f * 9.81f * std::max(0.0f, loco.fallHeight())));
+    { // the two-handed hold for the pace (Kees 2026-11-25: walk and run holds), eased so the hands don't jump
+        const float v = loco.groundSpeed(), walk = std::max(0.1f, m_holdWalk), run = std::max(walk + 0.1f, m_holdRun);
+        const float want = v <= walk ? v / walk : 1.0f + std::min(1.0f, (v - walk) / (run - walk));
+        m_holdPace += glm::clamp(want - m_holdPace, -2.5f * dt, 2.5f * dt);
+        m_twoHand.setHold(m_holdPace, m_holdFirstPerson);
+    }
     pose(loco, world, id, dt);
     if (!m_statsOn && !m_popLog) return;
     m_poseSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -1533,9 +1544,81 @@ void PlayerBody::hold(kke::ModelModule::ModelId model, const glm::mat4& grip, fl
     m_held->item.name = "held";
     m_held->item.slots = kke::slotBit(holdSlot());
     m_held->item.grips = { g };
+    m_held->support = -1;
+    m_twoHand.t = -1.0f;
     m_held->equip.unequip(kke::EquipSlot::LeftHand);
     m_held->equip.unequip(kke::EquipSlot::RightHand);
     m_held->equip.equip(holdSlot(), m_held->item, 0);
+}
+
+// The two-handed tool (after Kreative Destruction's PlayerBody::holdTwoHands, D-43/D-51).
+void PlayerBody::holdTwoHands(const glm::mat4& support, float radius, const glm::vec3& face, float length, float faceOffset) {
+    if (!m_held->model || m_held->item.grips.empty()) return;
+    // The lower hand's palm faces the other way round the handle (as a bat is held).
+    const glm::mat4 flip = glm::rotate(glm::mat4(1.0f), glm::pi<float>(), glm::vec3(0, 1, 0));
+    kke::ItemGrip g;
+    g.name = "support";
+    g.frame = support * flip;
+    g.radius = std::max(0.005f, radius);
+    g.halfLength = 0.05f;
+    if (m_held->item.grips.size() > 1) m_held->item.grips.resize(1);
+    m_held->item.grips.push_back(g);
+    m_held->item.slots = kke::kBothHands;
+    m_held->support = 1;
+    m_held->face = glm::length(face) > 1e-5f ? glm::normalize(face) : glm::vec3(0, 0, 1);
+    m_held->length = std::max(0.2f, length);
+    m_held->faceOffset = std::clamp(faceOffset, 0.0f, 0.3f);
+    m_twoHand.setSide(m_holdSide == 0 ? -1.0f : 1.0f); // the swing comes from the top hand's side
+    if (!m_twoHand.active()) m_twoHand.setStyle(m_twoHand.style);
+    m_held->equip.unequip(kke::EquipSlot::LeftHand);
+    m_held->equip.unequip(kke::EquipSlot::RightHand);
+    m_held->equip.equip(holdSlot(), m_held->item, 0);
+}
+
+bool PlayerBody::twoHands() const { return m_held->model && m_held->support >= 0; }
+
+bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
+    if (!twoHands() || m_held->lowering) return false;
+    // The top hand slides toward the lower one in an overhead swing: the head is that much further from it at the hit.
+    m_twoHand.gripGap = glm::length(glm::vec3(m_held->item.grips[0].frame[3]) - glm::vec3(m_held->item.grips[static_cast<size_t>(m_held->support)].frame[3]));
+    m_twoHand.aim(target ? *target : glm::vec3(0.35f * m_twoHand.side, 1.25f, 0.9f), face, m_held->length, m_held->faceOffset);
+    m_twoHand.solid = target.has_value(); // aimed at a surface: the head stops on it
+    if (!target) m_twoHand.reached = true; // through the air: the point ahead is only a direction
+    m_twoHand.start(seconds, hitAt);
+    m_limiter.unlimited(m_twoHand.seconds); // a swing is faster than the walk's arm limits
+    return true;
+}
+
+// The tool posed in both hands (engine kke/TwoHandBody.h, the order its header gives), the arms to it with IK.
+void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld) {
+    m_twoHand.advance(m_dt);
+    m_steadyNow = kke::steadyChest(m_rig, pose, m_twoHand, loco.facing(), toWorld, m_steadyNow, m_dt);
+    kke::twistSpine(m_rig, pose, m_twoHand);
+    kke::bendForLowBlow(m_rig, pose, m_twoHand, loco.facing(), toWorld);
+    kke::TwoHandHeld held;
+    held.equip = &m_held->equip;
+    held.item = &m_held->item;
+    held.topSide = m_holdSide;
+    held.support = m_held->support;
+    held.face = m_held->face;
+    held.length = m_held->length;
+    kke::TwoHandFrame frame;
+    frame.facing = loco.facing();
+    frame.toWorld = toWorld;
+    frame.raise = m_held->raise;
+    for (int s = 0; s < 2; ++s) {
+        frame.shoulderWorld[s] = m_shoulderWorld[s];
+        frame.armReach[s] = m_armReach[s];
+    }
+    const kke::TwoHandTargets tg = kke::twoHandTargets(m_twoHand, held, frame);
+    m_held->posed = tg.itemWorld; // drawn as posed; the hands go to its grips as near as the arms reach
+    auto handTo = [&](int side) {
+        const auto ik = side == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right;
+        m_ik.hand(ik, tg.hand[side], tg.elbow[side], tg.handTurn[side]);
+        m_ik.holdSteady(ik, m_heldKg * 0.5f); // TASKS 1.30: each hand takes half the weight
+    };
+    handTo(m_holdSide); // the top hand
+    if (tg.raised > 0.6f) handTo(1 - m_holdSide);
 }
 
 std::optional<glm::mat4> PlayerBody::heldTransform() const {
@@ -1568,6 +1651,10 @@ void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
     const State st = loco.state();
     if (st != State::Ground && st != State::Air) return;
     const glm::mat4 toWorld = m_models->transform(m_instance);
+    if (m_held->support >= 0) { // in both hands (the shared two-handed tool)
+        poseTwoHands(loco, pose, toWorld);
+        return;
+    }
     // Task 175b: a swing (strike()) moves the arm, the item in its hand. Before, the carry's IK
     // held the hand up where a torch is carried and only the empty other arm swung. Now the IK's
     // goal is the clip's own hand (where the swing puts it this frame), so the arm follows the
@@ -1682,6 +1769,31 @@ float PlayerBody::heldInBody(const kke::Pose& pose) const {
 void PlayerBody::placeHeld(const kke::Pose& pose) {
     if (!m_held->instance) return;
     const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
+    // Each shoulder as drawn and how far its arm reaches (95% of its length), for poseTwoHands' reach guard.
+    if (m_held->support >= 0 && m_models) {
+        const glm::mat4 toWorld = m_models->transform(m_instance);
+        for (int s = 0; s < 2; ++s) {
+            if (m_armBones[s][0] == -2) {
+                m_armBones[s][0] = boneNamed(m_rig, s == 0 ? "upperarm_l" : "upperarm_r");
+                m_armBones[s][1] = boneNamed(m_rig, s == 0 ? "lowerarm_l" : "lowerarm_r");
+            }
+            const int up = m_armBones[s][0], lo = m_armBones[s][1], hb = m_handBone[s];
+            if (up < 0 || lo < 0 || hb < 0) continue;
+            const glm::vec3 sh(toWorld * world[size_t(up)][3]), el(toWorld * world[size_t(lo)][3]), ha(toWorld * world[size_t(hb)][3]);
+            m_shoulderWorld[s] = sh;
+            m_armReach[s] = 0.95f * (glm::length(el - sh) + glm::length(ha - el));
+        }
+    }
+    if (m_held->support >= 0 && m_held->posed) { // in both hands, as posed
+        m_held->world = *m_held->posed;
+        m_held->posed.reset();
+        m_heldCapsule.reset();
+        m_ik.settings().avoid.held.clear();
+        m_held->placed = true;
+        m_models->setTransform(m_held->instance, m_held->world);
+        m_models->setVisible(m_held->instance, m_visible);
+        return;
+    }
     m_held->world = m_models->transform(m_instance) * m_held->equip.itemTransform(holdSlot(), world);
     // Task 122c (the lantern went through her chest as she lifted it): the
     // item as a capsule in the hand's space, which the arm solver keeps out

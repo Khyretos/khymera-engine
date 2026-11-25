@@ -359,7 +359,8 @@ local function showHand(person)
     return
   end
   local it = items[h.key]
-  local m = model(it.model)
+  -- our own plain stand-in (models/, CC0) when the pack's model is not installed
+  local m = model(it.model) or (it.standin and model(it.standin))
   local opts = { low = it.hold_low or false, kg = it.kg or 1.5 }
   if twoHanded(person, it) then
     -- both hands on the handle, the shared hold (Kreative Destruction's: the editor's grips
