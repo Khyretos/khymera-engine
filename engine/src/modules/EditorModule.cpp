@@ -95,7 +95,38 @@ void EditorModule::shutdown() {
     m_app->setCameraOverride(std::nullopt);
 }
 
+EditorModule::Note EditorModule::lastStatus() const {
+    return { m_status, m_statusSerial, !m_status.empty() && float(gui::time()) < m_statusUntil };
+}
+
+EditorModule::Note EditorModule::lastToast() const { return { m_toastText, m_toastSerial, m_toastNew > 0 && gui::time() < m_toastUntil }; }
+
+// Every set of m_status also sets m_statusUntil to a fresh time, so a change of it is a new note, even with the same words.
+void EditorModule::trackNotes() {
+    auto keep = [this](const std::string& text) {
+        m_notes.push_back(text);
+        if (m_notes.size() > 12) m_notes.erase(m_notes.begin());
+    };
+    if (m_statusUntil != m_statusSeenUntil || m_status != m_statusSeenText) {
+        m_statusSeenUntil = m_statusUntil;
+        m_statusSeenText = m_status;
+        if (!m_status.empty()) {
+            ++m_statusSerial;
+            keep(m_status);
+        }
+    }
+    if (m_toastNew > 0) {
+        const std::string text = m_toastNew == 1 ? "A new error. Click to see it in Problems." : std::to_string(m_toastNew) + " new errors. Click to see them in Problems.";
+        if (text != m_toastText || m_toastSerial == 0) {
+            m_toastText = text;
+            ++m_toastSerial;
+            keep(text);
+        }
+    }
+}
+
 void EditorModule::frameStart(const UpdateContext& ctx) {
+    trackNotes();
     // Meshes modules draw themselves note this tick at their draw while the editor is open (kke/EditorWatch.h).
     if (m_open) editor::watch::tick();
     if (m_openAtStart) {

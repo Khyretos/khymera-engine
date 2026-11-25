@@ -1,4 +1,6 @@
 #include <atomic>
+#include <thread>
+#include <future>
 #include <cctype>
 #include <chrono>
 #include <deque>
@@ -303,6 +305,18 @@ bool parseLocation(const std::string& text, std::string* file, int* line) {
 void shutdown() {
     spdlog::shutdown(); // flushes every registered logger and joins the thread pool
     g_initialized = false;
+}
+
+bool shutdownWithin(int milliseconds) {
+    auto done = std::make_shared<std::promise<void>>();
+    std::future<void> finished = done->get_future();
+    std::thread([done] {
+        spdlog::shutdown();
+        done->set_value();
+    }).detach(); // detached: if the logger is stuck, this thread is too, and the caller ends the process
+    if (finished.wait_for(std::chrono::milliseconds(milliseconds)) != std::future_status::ready) return false;
+    g_initialized = false;
+    return true;
 }
 
 } // namespace kke::log

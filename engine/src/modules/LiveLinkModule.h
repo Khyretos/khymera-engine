@@ -45,6 +45,9 @@ public:
     void frameStart(const UpdateContext& ctx) override;
     void shutdown() override;
 
+    // Starts listening now, before any module exists (Application's constructor): the first things a test sends, a ping, are
+    // answered from the socket's own thread with the stage the program is in. init() takes this server over. Safe to call twice.
+    static void startEarly();
     // The port it listens on (0: not listening).
     uint16_t port() const;
     // The launcher opening a project (U-FAIL 5, 2026-11-25): it lets go of its port before the project's program starts, so

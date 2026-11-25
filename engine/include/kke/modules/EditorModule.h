@@ -97,6 +97,20 @@ public:
 
     // True when the editor is open.
     bool open() const { return m_open; }
+    // What the editor last said to the person (the mouse tests and the live link read the words): the status line in the menu
+    // bar and the red "new errors" note. `serial` counts up with every new note, so a test sees one that repeats an old text;
+    // `showing` is whether it is on screen now.
+    struct Note {
+        std::string text;
+        uint32_t serial = 0;
+        bool showing = false;
+    };
+    // The menu bar's status line, as the person last saw it.
+    Note lastStatus() const;
+    // The red "new errors" note.
+    Note lastToast() const;
+    // The last dozen notes of both kinds, oldest first.
+    const std::vector<std::string>& recentNotes() const { return m_notes; }
     // Opens or closes the editor.
     void setOpen(bool open);
 
@@ -712,6 +726,12 @@ private:
     bool m_moodEdited = false;       // the mood changed since the last save
     std::string m_status;            // the last save's result, shown in the menu bar
     float m_statusUntil = 0.0f;
+    float m_statusSeenUntil = -1.0f; // m_statusUntil as noteStatus() last saw it: a change is a new note
+    std::string m_statusSeenText;
+    uint32_t m_statusSerial = 0, m_toastSerial = 0;
+    std::string m_toastText;
+    std::vector<std::string> m_notes;
+    void trackNotes();
     Item m_selected;
     bool m_hasSelection = false;
     char m_filter[64] = {};

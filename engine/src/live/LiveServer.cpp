@@ -2,7 +2,11 @@
 #include "LiveServer.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstring>
+#include <mutex>
+#include <thread>
 #include <utility>
 
 #if defined(__EMSCRIPTEN__)
@@ -19,6 +23,11 @@ uint16_t LiveServer::port() const { return 0; }
 std::vector<Request> LiveServer::poll() { return {}; }
 bool LiveServer::reply(uint64_t, const std::string&) { return false; }
 size_t LiveServer::clients() const { return 0; }
+void LiveServer::setEarlyPing(std::function<std::string(double)>, double) {}
+void setStage(const char*) {}
+const char* stage() { return ""; }
+void noteFrame(uint64_t) {}
+uint64_t frameNow() { return 0; }
 } // namespace kke::live
 #else
 
@@ -75,7 +84,28 @@ struct Client {
 
 } // namespace
 
+namespace {
+std::atomic<const char*> g_stage{ "starting" };
+std::atomic<uint64_t> g_frame{ 0 };
+int64_t nowNs() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+} // namespace
+
+void setStage(const char* literal) { g_stage.store(literal ? literal : ""); }
+const char* stage() { return g_stage.load(); }
+void noteFrame(uint64_t frame) { g_frame.store(frame); }
+uint64_t frameNow() { return g_frame.load(); }
+
 struct LiveServer::Impl {
+    std::mutex mu;                       // the clients, the queue and the early ping
+    std::thread thread;
+    std::atomic<bool> stop{ false };
+    std::vector<Request> queue;          // read by the thread, taken by poll()
+    std::atomic<int64_t> lastPollNs{ 0 }; // when the main thread last called poll(); 0: never
+    std::function<std::string(double)> earlyPing;
+    double stalledAfter = 0.5;
+    int64_t startNs = nowNs();
+
+    void pump(); // accept and read; needs mu
     Socket listener = kBad;
     uint16_t port = 0;
     uint64_t nextId = 1;
@@ -83,6 +113,8 @@ struct LiveServer::Impl {
     bool started = false;
 
     ~Impl() {
+        stop = true;
+        if (thread.joinable()) thread.join();
         for (Client& c : clients) closeSocket(c.socket);
         if (listener != kBad) closeSocket(listener);
 #if defined(_WIN32)
@@ -124,6 +156,15 @@ bool LiveServer::listen(uint16_t first, int tries, std::string* error) {
         if (::bind(s, reinterpret_cast<const sockaddr*>(&a), sizeof a) == 0 && ::listen(s, 4) == 0 && nonBlocking(s)) {
             m->listener = s;
             m->port = port;
+            m->thread = std::thread([impl = m.get()] {
+                while (!impl->stop.load()) {
+                    {
+                        std::lock_guard<std::mutex> lock(impl->mu);
+                        impl->pump();
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                }
+            });
             return true;
         }
         closeSocket(s);
@@ -133,11 +174,29 @@ bool LiveServer::listen(uint16_t first, int tries, std::string* error) {
 }
 
 uint16_t LiveServer::port() const { return m->port; }
-size_t LiveServer::clients() const { return m->clients.size(); }
+size_t LiveServer::clients() const {
+    std::lock_guard<std::mutex> lock(m->mu);
+    return m->clients.size();
+}
+
+void LiveServer::setEarlyPing(std::function<std::string(double)> make, double stalledAfter) {
+    std::lock_guard<std::mutex> lock(m->mu);
+    m->earlyPing = std::move(make);
+    m->stalledAfter = stalledAfter;
+}
 
 std::vector<Request> LiveServer::poll() {
     std::vector<Request> out;
     if (m->listener == kBad) return out;
+    std::lock_guard<std::mutex> lock(m->mu);
+    m->lastPollNs.store(nowNs());
+    m->pump(); // what arrived since the thread last looked
+    out.swap(m->queue);
+    return out;
+}
+
+void LiveServer::Impl::pump() {
+    auto* m = this;
     for (;;) {
         const Socket c = ::accept(m->listener, nullptr, nullptr);
         if (c == kBad) break;
@@ -164,7 +223,16 @@ std::vector<Request> LiveServer::poll() {
             std::string line = c.in.substr(0, nl);
             if (!line.empty() && line.back() == '\r') line.pop_back();
             c.in.erase(0, nl + 1);
-            if (!line.empty()) out.push_back({ c.id, std::move(line) });
+            if (line.empty()) continue;
+            // `ping` while the main thread is not polling: answered here, with where the program is.
+            const int64_t last = m->lastPollNs.load();
+            const double stalled = double((last ? nowNs() - last : nowNs() - m->startNs)) * 1e-9;
+            if (m->earlyPing && line.size() < 96 && line.find("\"ping\"") != std::string::npos && (last == 0 || stalled > m->stalledAfter)) {
+                const std::string answer = m->earlyPing(stalled) + "\n";
+                (void)::send(c.socket, answer.data(), static_cast<int>(answer.size()), kSendFlags);
+                continue;
+            }
+            m->queue.push_back({ c.id, std::move(line) });
         }
         if (c.in.size() > kMaxLine) {
             closeSocket(c.socket);
@@ -173,10 +241,10 @@ std::vector<Request> LiveServer::poll() {
     }
     // Clients that left: their requests read above still get handled (their replies go nowhere).
     m->clients.erase(std::remove_if(m->clients.begin(), m->clients.end(), [](const Client& c) { return c.socket == kBad; }), m->clients.end());
-    return out;
 }
 
 bool LiveServer::reply(uint64_t client, const std::string& line) {
+    std::lock_guard<std::mutex> lock(m->mu);
     for (Client& c : m->clients) {
         if (c.id != client) continue;
         std::string data = line + "\n";

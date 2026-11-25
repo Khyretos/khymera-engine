@@ -195,6 +195,22 @@ picture to the model.
 **Tabs:** ImGui lays a docked tab bar out one frame late, so a tab that just appeared or moved has the wrong
 rectangle for a frame. `ui_items` says `"tabsSettled": false` then; ask again (the Python driver does, up to 8 times).
 
+**While the program is starting or busy.** The link listens as soon as the program starts, before the window's GPU
+and the modules are made, and a small thread of its own answers `ping` when the main thread is not looking (not yet, or for
+more than half a second):
+
+```json
+{"ok":true,"early":true,"ready":false,"program":"starting","stage":"Editor","frame":0,"stalled":3.4,"port":7357}
+```
+
+`stage` is the module starting (or whose `frameStart` is running), `frame` the frames so far, `stalled` the seconds since
+the main loop last answered. A test waits for `"ready"` to be missing or `true` (the normal answer has no `early`), and when it
+times out it can say where the program was. Every other request waits for the main thread, as before. [theory]
+
+**What the editor last said.** Every editor answer carries `status` (the menu bar's line), `toast` (the red "new errors"
+note), each `{"text", "serial", "showing"}` (`serial` goes up with every new note, so a repeated text is still seen), and
+`notes`, the last dozen of both, oldest first. [theory]
+
 ### Doing in the editor what Kees does by hand
 
 The editor's views (the left icon bar: Scene, Code, Graph, Procedural,

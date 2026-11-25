@@ -21,6 +21,7 @@
 #include "SkyRenderer.h"
 #include "kke/modules/EditorModule.h"
 #include "modules/LiveLinkModule.h"
+#include "live/LiveServer.h"
 #include "kke/modules/DroneCameraModule.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/ThumbnailModule.h"
@@ -176,6 +177,9 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     // exists, so every relative path the engine opens afterwards resolves.
     : m_window(enterRuntimeDirectoryThen(title), width, height), m_fixedDt(1.0f / fixedUpdateHz) {
     log::init(title);
+    // The live link listens before anything heavy starts (the GPU, the modules), so a test that started this program can ping it
+    // and read how far it got, instead of waiting on a program that is only slow.
+    if (dev::flag("KKE_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();
     m_title = title;
     markStart("the window library and the window opened");
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -444,7 +448,13 @@ Application::~Application() {
         log::get("PipelineCache")->info("{} pipelines built this run in {:.0f} ms", ps.built, ps.buildMs);
     }
     quitStep("flushing the log");
-    log::shutdown(); // flush the async queue before the process exits
+    if (!log::shutdownWithin(2000)) { // flush the async queue before the process exits, but never wait for it for ever
+        // The logger's thread is stuck in a write to stdout that nobody reads (a pipe left unread): what is left to do is
+        // end the process; the engine, the GPU and every module are already shut down by now.
+        std::fprintf(stderr, "[kke][warning]: the log could not be flushed within 2 s (is the program's output being read?); ending the process\n");
+        std::fflush(stderr);
+        std::_Exit(0);
+    }
 
     // The modules' destructors (worker threads join here: physics, skinning,
     // networking, audio), one at a time so a stuck one is named; then the
@@ -1014,6 +1024,7 @@ void Application::run() {
         // module that doesn't follow that pattern could still misbehave
         // on destruction. Fault isolation reduces this risk; it can't
         // eliminate it for code this engine doesn't control.
+        live::setStage(m->name()); // what a ping says while this module starts up
         safeInvoke(m, "init", [&] { m->init(*this); });
         initMs.push_back(msSince(initStart, BenchClock::now()));
         m_loadProgress.finished(step, initMs.back());
@@ -1358,7 +1369,12 @@ void Application::run() {
         joinLiveLightProbes(); // its rays read the physics world, which the steps below change
         {
             UpdateContext frameCtx{ dt, totalTime };
-            for (Module* m : m_initOrder) safeInvoke(m, "frameStart", [&] { m->frameStart(frameCtx); });
+            live::noteFrame(live::frameNow() + 1);
+            for (Module* m : m_initOrder) {
+                live::setStage(m->name()); // a long frame says whose frameStart it is in
+                safeInvoke(m, "frameStart", [&] { m->frameStart(frameCtx); });
+            }
+            live::setStage("running");
         }
 
         uint32_t stepCap = m_maxFixedStepsPerFrame;

@@ -99,5 +99,9 @@ bool parseLocation(const std::string& text, std::string* file, int* line);
 // does this — since async logging means a message can still be sitting
 // unwritten in the queue when main() returns otherwise.
 void shutdown();
+// The same, but gives up after `milliseconds` and returns false: the logger's thread writes to stdout, and when that is a pipe
+// nobody reads (a test harness that started the program) the write never returns and shutdown() waited for it forever (the
+// "stuck while flushing the log" of a quit under load). After a false the logger thread is still stuck: end the process.
+bool shutdownWithin(int milliseconds);
 
 } // namespace kke::log

@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -63,9 +64,14 @@ LiveLinkModule::~LiveLinkModule() = default;
 
 uint16_t LiveLinkModule::port() const { return m_server ? m_server->port() : 0; }
 
-void LiveLinkModule::init(Application& app) {
-    m_app = &app;
-    const char* v = dev::env("KKE_LIVE");
+namespace {
+// The server started by startEarly(), until a LiveLinkModule takes it.
+std::unique_ptr<live::LiveServer>& earlyServer() {
+    static std::unique_ptr<live::LiveServer> s;
+    return s;
+}
+
+std::unique_ptr<live::LiveServer> listenNow(const char* owner, const char* v) {
     uint16_t first = live::kDefaultPort;
     const bool asked = v && kke::toInt(v) > 1;
     if (asked) first = static_cast<uint16_t>(kke::toInt(v)); // KKE_LIVE=<port>
@@ -80,20 +86,45 @@ void LiveLinkModule::init(Application& app) {
             ok = server->listen(first, 1, &error);
         }
         if (!ok) {
-            // Not given up yet: the program that has it may be closing slowly (a launcher saving and stopping its workers).
-            log::get(name())->warn("live link: port {} was asked for (KKE_LIVE) but is still taken after 5 s: {}. Trying again for a "
-                                   "minute; close the other editor or game that has it, or ask for another port.",
-                                   first, error);
-            m_retryPort = first;
-            m_retryLeft = 60.0;
-            return;
+            // Not given up yet: the program that has it may be closing slowly (a launcher saving and stopping its workers);
+            // the module tries again for a minute (m_retryPort).
+            log::get(owner)->warn("live link: port {} was asked for (KKE_LIVE) but is still taken after 5 s: {}. Trying again for a "
+                                  "minute; close the other editor or game that has it, or ask for another port.",
+                                  first, error);
+            return nullptr;
         }
     } else if (!server->listen(first, live::kPortsTried, &error)) {
-        log::get(name())->warn("not listening: {}", error);
+        log::get(owner)->warn("not listening: {}", error);
+        return nullptr;
+    }
+    // Before the module (and the editor) exist this is all a ping can say: the stage, how far, how long nothing has looked.
+    const int port = server->port();
+    server->setEarlyPing([port](double stalled) {
+        return json{ { "ok", true }, { "early", true }, { "ready", false }, { "program", "starting" }, { "stage", live::stage() }, { "frame", live::frameNow() },
+                     { "stalled", std::round(stalled * 10.0) / 10.0 }, { "port", port } }.dump();
+    });
+    log::get(owner)->info("live link on 127.0.0.1:{} (./kke live ping)", server->port());
+    return server;
+}
+} // namespace
+
+void LiveLinkModule::startEarly() {
+    if (earlyServer()) return;
+    earlyServer() = listenNow("LiveLink", dev::env("KKE_LIVE"));
+}
+
+void LiveLinkModule::init(Application& app) {
+    m_app = &app;
+    if (earlyServer()) {
+        m_server = std::move(earlyServer());
         return;
     }
-    log::get(name())->info("live link on 127.0.0.1:{} (./kke live ping)", server->port());
-    m_server = std::move(server);
+    const char* v = dev::env("KKE_LIVE");
+    m_server = listenNow(name(), v);
+    if (!m_server && v && kke::toInt(v) > 1) { // the asked-for port is still held: try again for a minute (update())
+        m_retryPort = static_cast<uint16_t>(kke::toInt(v));
+        m_retryLeft = 60.0;
+    }
 }
 
 void LiveLinkModule::shutdown() { m_server.reset(); }
@@ -450,6 +481,11 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         static_assert(std::size(kViews) == size_t(EditorModule::Workspace::Count), "one name per editor view");
         r["view"] = kViews[size_t(editor->workspace())];
         r["selected"] = editor->selectedTitle();
+        // The words the editor last said (the status line, the red note), so a test can check them.
+        const EditorModule::Note status = editor->lastStatus(), toast = editor->lastToast();
+        r["status"] = { { "text", status.text }, { "serial", status.serial }, { "showing", status.showing } };
+        r["toast"] = { { "text", toast.text }, { "serial", toast.serial }, { "showing", toast.showing } };
+        r["notes"] = editor->recentNotes();
     };
     if (what == "ping") {
         const char* project = dev::env("KKE_PROJECT_DIR");
