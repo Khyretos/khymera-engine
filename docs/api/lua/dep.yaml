@@ -117,3 +117,33 @@ functions:
     }, { health = 0.9, load = { fight = 0.8 } })
     print(c.option) -- torches
     graph = c.graph
+- name: mission
+  tip: Makes a whole dungeon mission from rewrite rules (acts, keys, lessons, a boss).
+  doc: |
+    A mission grammar (kke/MissionGrammar.h, after Dormans 2010) makes the graph of what the player must do and
+    get, from rules kept as data. The built-in grammar lays three acts (a one-act dungeon for the easy tier), a
+    threshold guardian, a mid-boss whose tool the boss needs, key and lock rules (the key sits behind a test) and a
+    learn, repeat, combine, test chain for each skill. Foes grow with the act and with the players; from two players each
+    act gets an optional co-op chest. A mission is kept only when dep.check passes, else the next seed is tried.
+    `tight` lists the edges whose child must stand behind its parent in the space. Give `grammar` (a table or
+    JSON/YAML text, see docs/DEPENDENCY_GRAPHS.md) to use your own rules.
+  params:
+  - name: opts
+    type: table
+    optional: true
+    doc: "Options"
+    fields:
+    - {name: tier, type: string, optional: true, default: "\"medium\"", doc: "easy, medium, hard, epic or custom"}
+    - {name: players, type: integer, optional: true, default: "1", doc: "How many play (1-8)"}
+    - {name: seed, type: integer, optional: true, default: "1", doc: "The same seed gives the same mission"}
+    - {name: target, type: integer, optional: true, default: "from the tier", doc: "How many steps"}
+    - {name: tries, type: integer, optional: true, default: "60", doc: "Seeds tried before giving up"}
+    - {name: grammar, type: "table|string", optional: true, default: "the built-in one", doc: "Your own rules"}
+  returns:
+  - name: mission
+    type: table
+    doc: "{ok, error, attempts, levels, graph, tight = {{from, to}}, log = {rule names}, text}"
+  errors: ["players outside 1-8", "a grammar that is not a table or JSON/YAML text", "a rule the grammar reader refuses"]
+  example: |
+    local m = dep.mission({ tier = "hard", players = 2, seed = 7 })
+    if m.ok then print(#m.graph.nodes .. " steps in " .. m.levels .. " acts") end

@@ -3,6 +3,7 @@
 //   local r = dep.check({ goal = "boss", nodes = {...}, edges = {...} }, { players = 2 })
 //   if not r.ok then print(r.text) end
 #include "kke/DepGraph.h"
+#include "kke/MissionGrammar.h"
 #include "kke/RoomChoice.h"
 #include "kke/DataFile.h"
 #include "kke/LuaAux.h"
@@ -143,6 +144,39 @@ void bindLua(ScriptVM& vm) {
         nlohmann::json out = {{"option", c.option}, {"score", c.score}, {"changed", c.changed},
                               {"rejected", nlohmann::json::array()}, {"graph", toJson(resolver.graph())}};
         for (const auto& [n, why] : c.rejected) out["rejected"].push_back({{"option", n}, {"why", why}});
+        pushJson(L, out);
+        return 1;
+    });
+    // dep.mission([opts]) -> {ok, error, attempts, levels, graph, tight, log, text}
+    vm.registerFunction("dep", "mission", [](lua_State* L) {
+        mission::Options opt;
+        mission::Grammar grammar = mission::defaultGrammar();
+        if (lua_istable(L, 1)) {
+            const nlohmann::json o = ScriptVM::toJson(L, 1);
+            opt.tier = o.value("tier", opt.tier);
+            opt.players = o.value("players", 1);
+            if (opt.players < 1 || opt.players > 8) luaL_error(L, "dep.mission: players is 1 to 8");
+            opt.seed = o.value("seed", static_cast<uint64_t>(1));
+            opt.target = o.value("target", 0);
+            opt.tries = o.value("tries", 60);
+            if (o.contains("grammar")) {
+                nlohmann::json data = o["grammar"];
+                if (data.is_string()) {
+                    std::string why;
+                    if (!datafile::parseAny(data.get<std::string>(), data, &why)) luaL_error(L, "dep.mission: the grammar text is not JSON or YAML: %s", why.c_str());
+                }
+                std::string why;
+                if (!mission::fromJson(data, grammar, &why)) luaL_error(L, "dep.mission: %s", why.c_str());
+            }
+        }
+        const mission::Mission m = mission::generate(grammar, opt);
+        nlohmann::json out = {{"ok", m.ok}, {"error", m.error}, {"attempts", m.attempts}, {"levels", m.levels},
+                              {"log", m.log}, {"tight", nlohmann::json::array()}};
+        for (const auto& [a, b] : m.tight) out["tight"].push_back({{"from", a}, {"to", b}});
+        if (m.ok) {
+            out["graph"] = toJson(m.graph);
+            out["text"] = m.report.text(m.graph);
+        }
         pushJson(L, out);
         return 1;
     });

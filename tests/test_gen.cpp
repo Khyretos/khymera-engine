@@ -434,3 +434,24 @@ TEST(ScriptGen, StartRunsOnAWorkerAndCallsBack) {
     EXPECT_EQ(polled, "true");
     EXPECT_EQ(f.gen.running(), 0u);
 }
+
+TEST(ScriptGen, AMissionComesFromTheGrammarThroughLua) {
+    LuaFixture f;
+    ASSERT_TRUE(f.run(R"(
+      local m = dep.mission({ tier = "hard", players = 2, seed = 7 })
+      ok = tostring(m.ok)
+      acts = tostring(m.levels)
+      checked = tostring(dep.check(m.graph).ok)
+      local small = dep.mission({ tier = "easy", seed = 1 })
+      oneAct = tostring(small.levels)
+      local own = dep.mission({ grammar = { start = "A", terminals = { S = { kind = "start" }, G = { kind = "goal" } },
+        rules = { { lhs = "A", nodes = { "S", "G" }, edges = { { 0, 1 } } } } } })
+      mine = tostring(own.ok) .. " " .. #own.graph.nodes
+    )")) << f.error();
+    EXPECT_EQ(f.str("ok"), "true");
+    EXPECT_EQ(f.str("acts"), "3");
+    EXPECT_EQ(f.str("checked"), "true");
+    EXPECT_EQ(f.str("oneAct"), "1");
+    EXPECT_EQ(f.str("mine"), "true 2");
+    EXPECT_FALSE(f.run(R"(dep.mission({ players = 12 }))"));
+}

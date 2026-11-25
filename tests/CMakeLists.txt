@@ -150,6 +150,7 @@ add_executable(kke_tests
     test_depscene.cpp
     test_deplayout.cpp
     test_roomchoice.cpp
+    test_missiongrammar.cpp
     test_dungeon_rules.cpp
     test_script_fired_by.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityGen.cpp

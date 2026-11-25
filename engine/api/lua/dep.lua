@@ -52,3 +52,14 @@ function dep.json(graph) end
 ---@return table kinds {nodes = {"start", "goal", ...}, edges = {"needs", "uses", "unlocks", "leads-to"}}
 function dep.kinds() end
 
+--- A mission grammar (kke/MissionGrammar.h, after Dormans 2010) makes the graph of what the player must do and
+--- get, from rules kept as data. The built-in grammar lays three acts (a one-act dungeon for the easy tier), a
+--- threshold guardian, a mid-boss whose tool the boss needs, key and lock rules (the key sits behind a test) and a
+--- learn, repeat, combine, test chain for each skill. Foes grow with the act and with the players; from two players each
+--- act gets an optional co-op chest. A mission is kept only when dep.check passes, else the next seed is tried.
+--- `tight` lists the edges whose child must stand behind its parent in the space. Give `grammar` (a table or
+--- JSON/YAML text, see docs/DEPENDENCY_GRAPHS.md) to use your own rules.
+---@param opts? {tier?: string, players?: integer, seed?: integer, target?: integer, tries?: integer, grammar?: table|string} Options
+---@return table mission {ok, error, attempts, levels, graph, tight = {{from, to}}, log = {rule names}, text}
+function dep.mission(opts) end
+

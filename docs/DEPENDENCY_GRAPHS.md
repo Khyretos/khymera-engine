@@ -121,6 +121,38 @@ player or act), with a matrix and a time view, checks it on every change and off
 fixes; kids mode refuses loops. `dep::fromLayout` turns a generated dungeon into a graph. See
 [EDITOR.md](EDITOR.md) "Dependencies" and `kke/DepLayout.h`.
 
+## Mission grammar (task 213)
+
+`kke/MissionGrammar.h` makes the mission of a dungeon from rewrite rules kept as data (after Dormans 2010: the
+mission is made apart from the space). A rule replaces one symbol with a small graph, and a mission is built from the
+start symbol until only terminals are left; the terminals become `kke::dep` nodes.
+
+```lua
+local m = dep.mission({ tier = "hard", players = 2, seed = 7 })   -- m.graph passed dep.check
+```
+
+- **Rules** (JSON/YAML): `lhs` (the symbol), `nodes`, `edges` (`[from, to]` or `{from, to, kind, tight}`), `entry` and
+  `exit` (which new nodes take over the edges into and out of the old one; a key-lock rule has two entries: the test
+  that gives the key, and the lock on the way), `weight`, `grow`, `newSkill`, `minSkills`/`maxSkills`, level and size limits.
+- **Built-in grammar** (`dep::mission::defaultGrammar()`, `mission::toJson` to start your own): a start rule with
+  three acts (a one-act dungeon below a size of 26 steps), a threshold guardian, a mid-boss whose tool the boss needs, the
+  act rules (a task, a task then more, or a key-lock around more), the task rules (fight, torches, plate, explore) and
+  the skill chain *learn in a safe room, use again twice, combine with the older skill, prove it against a foe*
+  (kihon, kihon-kata, kata, kumite). Every skill's steps are in that order in the graph (tested).
+- **Size and tiers.** The size asked for is four steps for every room of the tier (`roomsFor`, which grows with the players, task
+  210); under it, symbols that can grow do, at it only rules without `grow` run, so every derivation ends. `validate()`
+  proves each symbol can end and names a bad rule.
+- **Rising difficulty.** A node has a level (its act). A fight has `amount + perLevel * level` foes, times
+  `1 + 0.5 (players - 1)`; minutes grow 10 per cent a level.
+- **Co-op is optional.** From two players each act gets one chest with `minPlayers = 2` that nothing waits for.
+- **Tight edges.** `Mission::tight` lists the edges whose child must stand behind its parent in the space (the key behind its
+  test), for the space mapper.
+- A mission is kept only when `dep::check` passes; the next seed is tried otherwise. The same grammar, options and seed
+  give the same mission, and `Mission::log` lists the rules that fired.
+
+[theory]: the built-in rules and the four-steps-a-room scale are first guesses; none has been played. The mapping of a
+mission onto a space (213b) is a separate step.
+
 ## Rooms that choose (task 216)
 
 A graph may hold **slots**: placeholders for "an obstacle here" or "a reward here" that are not decided when the
