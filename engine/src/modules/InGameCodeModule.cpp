@@ -79,6 +79,13 @@ const char* tokClass(code::Tok t) {
     }
 }
 
+// Escaped for the page with every space kept: RmlUi drops a space at the edge of a span even under white-space: pre.
+std::string keepSpaces(const std::string& text) {
+    std::string out;
+    for (const char c : escapeRmlText(text)) out += c == ' ' ? std::string("&nbsp;") : std::string(1, c);
+    return out;
+}
+
 // One line as markup: coloured, with the cursor drawn as a block when `cursorCol` is set.
 std::string lineMarkup(const std::string& line, const std::vector<code::Span>& spans, long cursorCol) {
     std::string out;
@@ -88,14 +95,14 @@ std::string lineMarkup(const std::string& line, const std::vector<code::Span>& s
         // the cursor splits a stretch in two
         auto plain = [&](size_t a, size_t b) {
             if (b <= a) return;
-            const std::string text = escapeRmlText(line.substr(a, b - a));
+            const std::string text = keepSpaces(line.substr(a, b - a));
             out += *cls ? std::string("<span class=\"") + cls + "\">" + text + "</span>" : text;
         };
         if (cursorCol >= 0 && size_t(cursorCol) >= from && size_t(cursorCol) < to) {
             plain(from, size_t(cursorCol));
             size_t e = size_t(cursorCol) + 1;
             while (e < to && (static_cast<unsigned char>(line[e]) & 0xC0) == 0x80) ++e;
-            out += "<span class=\"cur\">" + escapeRmlText(line.substr(size_t(cursorCol), e - size_t(cursorCol))) + "</span>";
+            out += "<span class=\"cur\">" + keepSpaces(line.substr(size_t(cursorCol), e - size_t(cursorCol))) + "</span>";
             plain(e, to);
         } else {
             plain(from, to);
@@ -474,7 +481,7 @@ void InGameCodeModule::redraw() {
             if (i < m_top) continue;
             std::snprintf(no, sizeof(no), "%4zu ", i + 1);
             const bool cur = !m_listFocus && i == m_buffer.cursorLine();
-            markup += "<div class=\"ln" + std::string(errLines.count(int(i) + 1) ? " err" : "") + "\" data-l=\"" + std::to_string(i) + "\"><span class=\"no\">" + no + "</span>" +
+            markup += "<div class=\"ln" + std::string(errLines.count(int(i) + 1) ? " err" : "") + "\" data-l=\"" + std::to_string(i) + "\"><span class=\"no\">" + keepSpaces(no) + "</span>" +
                       lineMarkup(m_buffer.line(i), spans, cur ? long(m_buffer.cursorCol()) : -1) + "</div>";
         }
         if (m_open.empty()) markup = "<div class=\"ln\"><span class=\"no\">Pick a script on the left (A).</span></div>";
