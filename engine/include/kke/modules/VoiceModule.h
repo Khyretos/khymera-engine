@@ -211,7 +211,7 @@ private:
     };
     // A voice frame from the network into its speaker's jitter buffer (not while voice chat is off).
     void onVoice(const net::VoiceMsg& m);
-    bool startCapture(); // the microphone (miniaudio; the browser's own in a web build)
+    [[nodiscard]] bool startCapture(); // the microphone (miniaudio; the browser's own in a web build)
     // Closes the microphone.
     void stopCapture();
     // The game thread's part: decide (Plan), hand over or run the pass,

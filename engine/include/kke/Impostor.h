@@ -54,7 +54,7 @@ void impostorFrameBasis(const glm::vec3& towardsCamera, glm::vec3& right, glm::v
 ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& options = {});
 
 // <base>.impostor.png (colour), <base>.impostor_normal.png (normals) and <base>.impostor.json (frames, centre, radius).
-bool saveImpostor(const ImpostorAtlas& atlas, const std::filesystem::path& base, std::string* error = nullptr);
+[[nodiscard]] bool saveImpostor(const ImpostorAtlas& atlas, const std::filesystem::path& base, std::string* error = nullptr);
 
 // The files of an impostor.
 struct ImpostorFiles {
@@ -64,6 +64,6 @@ struct ImpostorFiles {
     float radius = 0.0f;
 };
 // The baked impostor of a model file: `<dir>/<stem>.impostor.json` for each dir in order, then beside the model.
-std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile, const std::vector<std::filesystem::path>& dirs);
+[[nodiscard]] std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile, const std::vector<std::filesystem::path>& dirs);
 
 } // namespace kke

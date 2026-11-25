@@ -26,6 +26,6 @@ private:
 };
 
 // Counters are stored as decimal text in every backend; shared parsing.
-std::optional<int64_t> parseCounter(const std::string& text);
+[[nodiscard]] std::optional<int64_t> parseCounter(const std::string& text);
 
 } // namespace kke::storage

@@ -70,8 +70,8 @@ public:
     // A reply as bytes.
     static std::vector<uint8_t> encodeReply(const Reply& r);
     // nullopt: malformed (they come off the network).
-    static std::optional<Call> decodeCall(const std::vector<uint8_t>& bytes);
-    static std::optional<Reply> decodeReply(const std::vector<uint8_t>& bytes);
+    [[nodiscard]] static std::optional<Call> decodeCall(const std::vector<uint8_t>& bytes);
+    [[nodiscard]] static std::optional<Reply> decodeReply(const std::vector<uint8_t>& bytes);
 
     // How this machine reaches the others; unset parts are absent.
     struct Link {

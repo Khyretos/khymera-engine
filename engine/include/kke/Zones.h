@@ -123,9 +123,9 @@ struct ZoneEdits {
     // The edits as zones.json text.
     std::string toJson() const;
     // Reads zones.json text; false (and `error`) when it is not valid.
-    bool fromJson(const std::string& text, std::string* error = nullptr);
-    bool load(const std::string& file, std::string* error = nullptr); // a missing file is no edits
-    bool save(const std::string& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
+    [[nodiscard]] bool load(const std::string& file, std::string* error = nullptr); // a missing file is no edits
+    [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
     // `desc` as the edits say it should be (by name); false when none apply.
     bool apply(ZoneDesc& desc) const;
     bool empty() const { return added.empty() && changed.empty(); }

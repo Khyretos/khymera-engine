@@ -549,7 +549,7 @@ void InputModule::updateTouch(double now) {
         log::get(name())->info("touch controls: {}", shown);
         if (!m_touchSaved.empty()) {
             const nlohmann::json j = nlohmann::json::parse(m_touchSaved, nullptr, false);
-            if (!j.is_discarded()) m_touch.load(j, *m_maps[0]);
+            if (!j.is_discarded() && !m_touch.load(j, *m_maps[0])) log::get(name())->warn("the saved touch layout does not fit this game: the default layout stays");
         }
     }
     const bool enabled = touchEnabled();
@@ -752,16 +752,13 @@ bool InputModule::save() const {
     nlohmann::json j{ { "version", 2 }, { "devices", m_devices.saveDevices() }, { "players", nlohmann::json::array() } };
     for (const auto& m : m_maps) j["players"].push_back(m->save());
     j["touch"] = m_touch.save();
-    const std::string target = datafile::saveTarget(m_path).string(); // input.yml stays YAML
-    const std::string tmp = target + ".tmp";
-    {
-        std::ofstream f(tmp, std::ios::trunc);
-        if (!f) return false;
-        f << datafile::dump(j, datafile::formatOf(target).value_or(datafile::Format::Json));
-        if (!f) return false;
-    }
-    std::remove(target.c_str());
-    return std::rename(tmp.c_str(), target.c_str()) == 0; // no half-written file on a crash
+    const std::filesystem::path target = datafile::saveTarget(m_path); // input.yml stays YAML
+    // Written next to it and moved over it: the old bindings stay whole until the new file is complete (they used to be
+    // removed first, so a failed rename lost both).
+    std::string error;
+    if (datafile::saveFile(target, j, &error)) return true;
+    log::get(name())->warn("could not save the controls to {}: {}", target.string(), error);
+    return false;
 }
 
 void InputModule::frameStart(const UpdateContext& ctx) {

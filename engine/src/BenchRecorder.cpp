@@ -1,5 +1,6 @@
 #include "kke/BenchRecorder.h"
 #include "kke/Text.h"
+#include "kke/Log.h"
 #include "kke/Platform.h"
 #include "kke/BenchmarkReport.h"
 #include "kke/FrameStats.h"
@@ -116,7 +117,8 @@ std::optional<BenchRecorder::Options> BenchRecorder::fromEnvironment() {
     if (platform::environment("KKE_BENCH_SHOTS") == "0") o.screenshots = false;
     // KKE_BENCH_HITCH=<factor>:<ms>: a finer hitch rule, e.g. 1.1:2 with vsync on finds the frames that
     // just miss 16.7 ms (task 148); the default 2:8 only finds the big ones.
-    if (const std::string s = platform::environment("KKE_BENCH_HITCH"); !s.empty()) parseHitchRule(s.c_str(), o);
+    if (const std::string s = platform::environment("KKE_BENCH_HITCH"); !s.empty() && !parseHitchRule(s.c_str(), o))
+        log::get("Bench")->warn("KKE_BENCH_HITCH \"{}\" is not a hitch rule: ignored", s);
     return o;
 }
 

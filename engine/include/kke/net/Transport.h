@@ -126,7 +126,7 @@ public:
         std::vector<uint8_t> data;
     };
     // Claims a port; false when taken.
-    bool bind(uint16_t port);
+    [[nodiscard]] bool bind(uint16_t port);
     // Releases a port.
     void unbind(uint16_t port);
     // A port nobody has.

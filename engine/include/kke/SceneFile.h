@@ -148,7 +148,7 @@ struct SceneFile {
     std::string bake(uint64_t sourceHash = 0) const;
     // Reads .kkb bytes, verified first (a .kkb may come from a stranger's
     // mod): false with `error` for a damaged, foreign or older-format file.
-    static bool fromBaked(const void* data, size_t size, SceneFile& out, std::string* error = nullptr, uint64_t* sourceHash = nullptr);
+    [[nodiscard]] static bool fromBaked(const void* data, size_t size, SceneFile& out, std::string* error = nullptr, uint64_t* sourceHash = nullptr);
     // Where a scene file's baked twin lives: "forest.scene.json" (or .yml,
     // .yaml) -> "forest.scene.kkb".
     static std::string bakedPath(const std::string& sceneFile);

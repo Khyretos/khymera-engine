@@ -290,7 +290,7 @@ public:
     // Exits everything (hooks run); start() begins again from the initial states.
     void stop();
     // True between start() and stop().
-    bool started() const { return m_started; }
+    [[nodiscard]] bool started() const { return m_started; }
 
     // Handles `event` now, or right after the hook that sent it. False when
     // the machine has no such event or the queue is full (kMaxQueue).
@@ -338,11 +338,11 @@ public:
     // Saves where the machine is, to put back later.
     Snapshot capture() const;
     // False (and nothing changed) when the snapshot is for another shape.
-    bool restore(const Snapshot& s);
+    [[nodiscard]] bool restore(const Snapshot& s);
     // Where the machine is, as JSON (load puts it back).
     nlohmann::json save() const;
     // Puts back what save() wrote; false with `error` for JSON that isn't one.
-    bool load(const nlohmann::json& j, std::string& error);
+    [[nodiscard]] bool load(const nlohmann::json& j, std::string& error);
 
     // Counters for tests and the profiler.
     uint64_t transitionsTaken() const { return m_taken; }

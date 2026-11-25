@@ -28,6 +28,6 @@ bool active();
 void noteTip();        // the last item drawn has a tooltip (call right after the item, hovered or not)
 std::vector<Gap> gaps(); // controls seen without a tooltip, sorted by panel then label
 size_t controlsSeen();
-bool writeReport(const std::string& file, std::string* summary = nullptr);
+[[nodiscard]] bool writeReport(const std::string& file, std::string* summary = nullptr);
 
 } // namespace kke::tipaudit

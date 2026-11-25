@@ -259,7 +259,7 @@ public:
     // ---- data
     nlohmann::json toJson() const;
     // False with a path to the mistake ("tracks[1].keys[0]: needs t").
-    static bool fromJson(const nlohmann::json& j, Timeline& out, std::string* error = nullptr);
+    [[nodiscard]] static bool fromJson(const nlohmann::json& j, Timeline& out, std::string* error = nullptr);
 
     Timeline();
     ~Timeline();

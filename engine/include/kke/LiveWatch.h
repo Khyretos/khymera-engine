@@ -160,11 +160,11 @@ void setClothEdits(std::shared_ptr<const ClothEdits> edits);
 const std::shared_ptr<const ClothEdits>& clothEdits();
 // Reads `file` (a missing one is no edits) and sets what it holds. false
 // (and `error`) when it can't be read: the edits are left as they were.
-bool loadClothEdits(const std::string& file, std::string* error = nullptr);
+[[nodiscard]] bool loadClothEdits(const std::string& file, std::string* error = nullptr);
 // The same for hair (kke/HairEdits.h, editor_hair.json): RigidWorld::addHair lays them over every hair with an edited name.
 void setHairEdits(std::shared_ptr<const HairEdits> edits);
 const std::shared_ptr<const HairEdits>& hairEdits();
-bool loadHairEdits(const std::string& file, std::string* error = nullptr);
+[[nodiscard]] bool loadHairEdits(const std::string& file, std::string* error = nullptr);
 
 // A clip's motion-warp track as the game baked it (the vault, a mantle; kke/MotionWarp.h), so the editor's clip
 // viewer can show its path, windows and contacts and move them (task 46b; the moves are AnimEdits warpWindows and

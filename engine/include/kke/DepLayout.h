@@ -153,7 +153,7 @@ struct Fix {
 // Every fix offered for the report's problems, in problem order (a few per problem at most).
 std::vector<Fix> fixesFor(const Graph& graph, const Report& report);
 // Applies one; false (with `error`) when the fix no longer fits the graph.
-bool apply(Graph& graph, const Fix& fix, std::string* error = nullptr);
+[[nodiscard]] bool apply(Graph& graph, const Fix& fix, std::string* error = nullptr);
 
 // The graph again without one edge or one node (and its edges); -1 keeps everything.
 Graph without(const Graph& graph, int node, int edge);

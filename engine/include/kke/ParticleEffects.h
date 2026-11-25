@@ -162,7 +162,7 @@ private:
     };
     void takeBorn();
     // This frame's buffer of a kind's records up to date; false when it has none.
-    bool syncGpu(Kind kind, uint32_t frame);
+    [[nodiscard]] bool syncGpu(Kind kind, uint32_t frame);
     void drawGpu(const RenderContext& ctx, Kind kind);
     Pipeline& gpuPipeline(Kind kind);
     // ENG-F11: steps the stepped particles before the 3D pass (Application::addFrameCompute).

@@ -106,6 +106,6 @@ struct LdtkProject {
 
 // Loads a .ldtk project, its separate level files too. False with `error`
 // saying what is wrong.
-bool loadLdtk(const std::filesystem::path& file, const TiledReader& read, LdtkProject& out, std::string& error);
+[[nodiscard]] bool loadLdtk(const std::filesystem::path& file, const TiledReader& read, LdtkProject& out, std::string& error);
 
 } // namespace kke

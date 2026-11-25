@@ -46,7 +46,7 @@ public:
     // Attaches to the window. False when there is no AccessKit, no window, or it failed.
     bool start(const Window* window);
     void stop();
-    bool started() const;
+    [[nodiscard]] bool started() const;
     // A screen reader (or another assistive tool) has asked for the tree.
     bool active() const;
 

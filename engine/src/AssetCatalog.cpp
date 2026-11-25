@@ -282,7 +282,8 @@ AssetCatalog AssetCatalog::scan(const std::string& rootPath, const CatalogScanOp
         std::sort(materialLists.begin(), materialLists.end());
         if (!materialLists.empty()) {
             auto list = std::make_shared<MaterialList>();
-            for (const fs::path& file : materialLists) readMaterialList(file.string(), *list);
+            for (const fs::path& file : materialLists)
+                if (!readMaterialList(file.string(), *list)) log::get("Assets")->warn("could not read the material list {}", file.string()); // its materials are missing from the catalog
             pack.materialList = std::move(list);
             for (const fs::path& img : images) {
                 pack.images.try_emplace(lower(img.filename().string()), img.string());

@@ -59,7 +59,7 @@ public:
     // on the main thread): begin(), then buildMore() until it returns true. Until then empty().
     void begin(const LightProbeGrid& grid, const ProbeScene& scene, const ProbeBakeSettings& settings, const ProbeTransferSettings& transfer = {});
     bool buildMore(const LightProbeGrid& grid, const ProbeScene& scene, size_t probes); // traces up to `probes` more probes; true once built
-    bool building() const { return m_next < m_buildProbes; }
+    [[nodiscard]] bool building() const { return m_next < m_buildProbes; }
     float buildProgress() const { return m_buildProbes ? static_cast<float>(m_next) / static_cast<float>(m_buildProbes) : 1.0f; }
 
     // True when it has nothing.

@@ -123,8 +123,8 @@ struct EditorOverrides {
     // In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_placed.json"; }
     // Missing file: empty and true. A damaged one: false and why.
-    bool load(const std::filesystem::path& file, std::string* error = nullptr);
-    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
 };
 
 // A placement matrix (translate * rotate about y * scale) taken apart.

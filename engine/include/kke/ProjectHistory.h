@@ -50,7 +50,7 @@ std::vector<Version> versions(const std::filesystem::path& projectDir, const std
 // The text of a kept version; false when the content is gone.
 bool contentOf(const std::filesystem::path& projectDir, const Version& v, std::string& out);
 // Puts a file back as it was in `v`: its current content is kept first ("before restore"). False and why on failure.
-bool restore(const std::filesystem::path& projectDir, const Version& v, std::string* error = nullptr);
+[[nodiscard]] bool restore(const std::filesystem::path& projectDir, const Version& v, std::string* error = nullptr);
 
 // One thing that was inside a JSON file (a placed model under "added", a light, a brush) and is gone from it now.
 struct LostPart {
@@ -64,7 +64,7 @@ std::vector<LostPart> lostParts(const std::filesystem::path& projectDir, const s
 // False and why when no kept version has it or the file cannot be read or written.
 // `fromTime` (a LostPart/changedParts time) names the version to take it from and puts every section's copy of the thing back, even
 // where the file still has one (a moved thing); empty = the newest version that has it, and only what is missing comes back.
-bool restorePart(const std::filesystem::path& projectDir, const std::string& relative, const std::string& pointer, std::string* error = nullptr, const std::string& fromTime = {});
+[[nodiscard]] bool restorePart(const std::filesystem::path& projectDir, const std::string& relative, const std::string& pointer, std::string* error = nullptr, const std::string& fromTime = {});
 // Things the file still has but a kept version had differently (a moved model, a recoloured light): the pointer of the first section
 // holding it and the newest version that differs. One thing = one row; at most `limit`. Empty for a file that is not JSON.
 std::vector<LostPart> changedParts(const std::filesystem::path& projectDir, const std::string& relative, size_t limit = 200);

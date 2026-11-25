@@ -81,7 +81,7 @@ public:
     void edited(const Terrain::Rect& r) { touched(r); }
     // Keeps the brush work (heights, paint, holes) in terrain_editor.kkterrain in the game's folder; terrain.create
     // puts it back on the land it makes when the size and place match. `where` names the file.
-    bool saveEdits(std::string* where = nullptr, std::string* error = nullptr) const;
+    [[nodiscard]] bool saveEdits(std::string* where = nullptr, std::string* error = nullptr) const;
     // Where the brush work is kept: the game's folder (or the working folder) / terrain_editor.kkterrain.
     std::filesystem::path editsFile() const;
     uint32_t collisionBody() const { return m_body; }

@@ -45,7 +45,7 @@ struct ScriptTune {
     bool set(const std::string& key, double value, std::string* error = nullptr);
     // Back to the script's default: the key leaves tuning.json.
     bool reset(const std::string& key, std::string* error = nullptr);
-    bool save(std::string* error = nullptr) const;
+    [[nodiscard]] bool save(std::string* error = nullptr) const;
 };
 
 // Reads <folder>/tuning.json (or .yml): 0 when there is none, -1 with `error` when it can't be read, else how many values.

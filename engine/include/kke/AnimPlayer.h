@@ -414,7 +414,7 @@ public:
     //        "fades": [{"from": "run", "to": "jump", "fade": 0.05}]}
     // Returns false (and says why in `error`) for text that doesn't parse;
     // unknown fields are errors too, so a typo shows.
-    bool loadTransitions(const std::string& json, std::string* error = nullptr);
+    [[nodiscard]] bool loadTransitions(const std::string& json, std::string* error = nullptr);
 
     // ---- running
     float speed = 1.0f;                 // the whole player

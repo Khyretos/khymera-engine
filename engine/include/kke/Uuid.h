@@ -37,7 +37,7 @@ struct Uuid {
     // "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" (lower case).
     std::string str() const;
     // Reads the 36-character form (either case); nullopt for anything else, including the nil id.
-    static std::optional<Uuid> parse(std::string_view text);
+    [[nodiscard]] static std::optional<Uuid> parse(std::string_view text);
     // True when `text` is a UUID in the 36-character form.
     static bool looks(std::string_view text);
 

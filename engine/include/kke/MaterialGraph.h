@@ -47,7 +47,7 @@ struct Part {
 };
 // A graph from parts and wires ("bricks.mask -> tone.t"), laid out left to right by how far each part is from the
 // output, so the editor shows it tidy. False with `error` on an unknown type or pin, or a wire that doesn't fit.
-bool fromParts(const std::string& name, const std::vector<Part>& parts, const std::vector<std::string>& wires, NodeGraph& out,
+[[nodiscard]] bool fromParts(const std::string& name, const std::vector<Part>& parts, const std::vector<std::string>& wires, NodeGraph& out,
                std::string* error = nullptr);
 
 // True when a kke.graph JSON text is a material graph ("kind": "material").
@@ -90,6 +90,6 @@ struct Files {
 };
 // Writes the maps of `name` into `folder` (made when missing): five PNGs, <name>.mtl and preview.obj. False with
 // `error` when a file can't be written.
-bool writeMaps(const Maps& maps, const std::filesystem::path& folder, const std::string& name, Files* files, std::string* error);
+[[nodiscard]] bool writeMaps(const Maps& maps, const std::filesystem::path& folder, const std::string& name, Files* files, std::string* error);
 
 } // namespace kke::matgraph

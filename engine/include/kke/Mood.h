@@ -68,13 +68,13 @@ float azimuthOf(const glm::vec3& towardsSun);
 
 // Reads a mood from parsed data. `baseDir` resolves relative sky image
 // paths. False with `error` for a bad value (the message names the field).
-bool parseMood(const nlohmann::json& data, const std::filesystem::path& baseDir, Mood& out, std::string* error = nullptr);
+[[nodiscard]] bool parseMood(const nlohmann::json& data, const std::filesystem::path& baseDir, Mood& out, std::string* error = nullptr);
 
 // Finds a mood by name ("golden_hour") or path ("moods/my_mood.yaml"):
 // a path as given, then moods/<name> next to the running game, then
 // assets/moods/<name>. Nothing with `error` when it isn't there or
 // doesn't parse.
-std::optional<Mood> loadMood(const std::string& nameOrPath, std::string* error = nullptr);
+[[nodiscard]] std::optional<Mood> loadMood(const std::string& nameOrPath, std::string* error = nullptr);
 
 // Who asks for a mood (Application::setMood). The game: its C++ setMood or
 // Lua mood.set. A tool: the editor's Lighting panel, KKE_EDITOR_LOOK, undo.
@@ -106,7 +106,7 @@ const std::filesystem::path& gameMoodFolder();
 // offset, power and saturation) and the LUT. Colours are written "#rrggbb"
 // (sRGB) when they fit in 0..1, else [r, g, b] (linear). YAML only. False
 // with `error` when it can't.
-bool saveMoodChanges(const Mood& edited, const std::filesystem::path& to, std::string* error = nullptr);
+[[nodiscard]] bool saveMoodChanges(const Mood& edited, const std::filesystem::path& to, std::string* error = nullptr);
 
 // Sky images and colour LUTs a mood in `moodDir` can name, as it would name
 // them (no extension), sorted: next to the mood, in skies/ (luts/) beside its

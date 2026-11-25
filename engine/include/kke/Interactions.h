@@ -152,7 +152,7 @@ bool inside(const glm::mat4& instance, const Shape& shape, const glm::vec3& worl
 
 // The whole file: asset -> entry. Unknown keys are skipped, a bad shape is
 // refused with the reason (the file then loads nothing, so nothing half-works).
-bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::string* error = nullptr);
 std::string toJson(const std::map<std::string, Entry>& entries);
 
 // <game>/interactions.json, read on first use and again when it changes.
@@ -166,7 +166,7 @@ public:
     const std::map<std::string, Entry>& all() const { return m_entries; }
     const std::string& problem() const { return m_problem; } // why the file did not load ("" = fine)
     uint64_t generation() const { return m_generation; } // goes up on every change (a put, a changed file read again)
-    bool save(std::string* error = nullptr);
+    [[nodiscard]] bool save(std::string* error = nullptr);
 
 private:
     std::filesystem::path m_file;

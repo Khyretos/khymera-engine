@@ -879,7 +879,7 @@ void EditorModule::machineDocStep(MachineViewState& v) {
     } else if (step == "save") {
         std::error_code ec;
         kke::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
-        v.doc->save(v.docPath, error);
+        if (!v.doc->save(v.docPath, error) && error.empty()) error = "could not save " + v.docPath;
     }
     if (!error.empty()) log::get(name())->warn("State machine step {}: {}", step, error);
     v.fitPending = true;

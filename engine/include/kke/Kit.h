@@ -147,9 +147,9 @@ Grip gripFromShape(const std::vector<glm::vec3>& points, const Grip& byName);
 
 // format "kke.kit" v1; keys and numbers written the same way every time (diff-friendly).
 std::string toJson(const Kit& kit);
-bool fromJson(const std::string& text, Kit& out, std::string* error = nullptr);
-bool load(const std::filesystem::path& file, Kit& out, std::string* error = nullptr);
-bool save(const Kit& kit, const std::filesystem::path& file, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const std::string& text, Kit& out, std::string* error = nullptr);
+[[nodiscard]] bool load(const std::filesystem::path& file, Kit& out, std::string* error = nullptr);
+[[nodiscard]] bool save(const Kit& kit, const std::filesystem::path& file, std::string* error = nullptr);
 
 // ---------------------------------------------------------------- asking
 

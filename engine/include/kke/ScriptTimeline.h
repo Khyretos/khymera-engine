@@ -42,7 +42,7 @@ public:
     bool stop(int id);
     // Writes timeline `id` as JSON: to the file it was loaded from, else to timelines/timeline<id>.json in the game's
     // folder. `where` names the file.
-    bool save(int id, std::string* where = nullptr, std::string* error = nullptr);
+    [[nodiscard]] bool save(int id, std::string* where = nullptr, std::string* error = nullptr);
 
     // How many timelines there are.
     size_t count() const { return m_timelines.size(); }

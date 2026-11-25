@@ -19,7 +19,7 @@ public:
     // first time the window opens; size 0 lets it fit its contents. begin() returns false when the window is folded: still call end().
     static bool begin(const std::string& title, bool* open = nullptr, glm::vec2 pos = { 0, 0 }, glm::vec2 size = { 0, 0 });
     // Same, but pos and size are applied every frame (the window can't be moved away).
-    static bool beginFixed(const std::string& title, glm::vec2 pos, glm::vec2 size);
+    [[nodiscard]] static bool beginFixed(const std::string& title, glm::vec2 pos, glm::vec2 size);
     static void end();
     static bool appearing(); // the window opened this frame
 

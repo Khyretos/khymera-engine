@@ -36,18 +36,18 @@ namespace kke::datafile {
 enum class Format : uint8_t { Json, Yaml };
 
 // By extension: .json, .yml, .yaml (any case). Nothing for others.
-std::optional<Format> formatOf(const std::filesystem::path& file);
+[[nodiscard]] std::optional<Format> formatOf(const std::filesystem::path& file);
 
 // Reads text in a format into JSON data; false (with a reason) when it is wrong.
-bool parse(const std::string& text, Format format, nlohmann::json& out, std::string* error = nullptr);
+[[nodiscard]] bool parse(const std::string& text, Format format, nlohmann::json& out, std::string* error = nullptr);
 // Writes data as text in a format.
 std::string dump(const nlohmann::json& data, Format format);
 
 // Reads one file, format from its extension.
-bool loadFile(const std::filesystem::path& file, nlohmann::json& out, std::string* error = nullptr);
+[[nodiscard]] bool loadFile(const std::filesystem::path& file, nlohmann::json& out, std::string* error = nullptr);
 // Writes one file (format from its extension) via a temporary file and a
 // rename, so a crash never leaves half a file.
-bool saveFile(const std::filesystem::path& file, const nlohmann::json& data, std::string* error = nullptr);
+[[nodiscard]] bool saveFile(const std::filesystem::path& file, const nlohmann::json& data, std::string* error = nullptr);
 
 // <folder>/<stem>.json, .yml and .yaml: the ones that exist, in that order.
 std::vector<std::filesystem::path> variants(const std::filesystem::path& folder, const std::string& stem);
@@ -65,7 +65,7 @@ struct Loaded {
 // Loads <folder>/<stem> in whichever format is there, as described above.
 // False with `error` when there's none, or the one that wins can't be
 // read (an older, readable twin is not used behind the author's back).
-bool load(const std::filesystem::path& folder, const std::string& stem, Loaded& out, std::string* error = nullptr);
+[[nodiscard]] bool load(const std::filesystem::path& folder, const std::string& stem, Loaded& out, std::string* error = nullptr);
 
 // Where to save <folder>/<stem> so the next load reads it back: the file
 // load() would use, or <stem>.json when there's none yet.
@@ -83,7 +83,7 @@ std::string text(const nlohmann::json& object, const char* key, const std::strin
 // Text whose format isn't known (a reader's fromJson(text)): JSON first,
 // with // comments allowed, then YAML. The error is the JSON one when the
 // text starts like JSON ('{' or '['), the YAML one otherwise.
-bool parseAny(const std::string& text, nlohmann::json& out, std::string* error = nullptr);
+[[nodiscard]] bool parseAny(const std::string& text, nlohmann::json& out, std::string* error = nullptr);
 
 // What is wrong with YAML text, where (1-based line and column, 0 when unknown) and why; false when it parses.
 // For the built-in file checker (kke/CodeCheck.h): yaml-cpp stays in this one file.
@@ -97,11 +97,11 @@ std::filesystem::path resolve(const std::filesystem::path& file);
 // Reads resolve(file) whole. true and `text` when it was there and
 // readable; false otherwise (`exists` says which: a missing file is
 // usually fine, an unreadable one isn't). `used` gets the path read.
-bool readText(const std::filesystem::path& file, std::string& text, bool* exists = nullptr, std::filesystem::path* used = nullptr);
+[[nodiscard]] bool readText(const std::filesystem::path& file, std::string& text, bool* exists = nullptr, std::filesystem::path* used = nullptr);
 
 // readText + parseAny. False when the file is missing (`exists` false,
 // `error` empty), unreadable or broken (`error` names the file and why).
-bool loadPath(const std::filesystem::path& file, nlohmann::json& out, std::string* error = nullptr, bool* exists = nullptr,
+[[nodiscard]] bool loadPath(const std::filesystem::path& file, nlohmann::json& out, std::string* error = nullptr, bool* exists = nullptr,
               std::filesystem::path* used = nullptr);
 
 // Where a writer should save `file` so the next read gets it back: the
@@ -127,7 +127,7 @@ std::string nameOf(const std::filesystem::path& file, const std::string& kind);
 // `v` as a number: a JSON number, or text in any number spelling (decimals,
 // exponents, signs, .5, 5., 0x1F, 0o17). Nothing for anything else, and for
 // .inf, .nan and values too big for a double.
-std::optional<double> numberOf(const nlohmann::json& v);
+[[nodiscard]] std::optional<double> numberOf(const nlohmann::json& v);
 // numberOf(v) has a value.
 bool isNumber(const nlohmann::json& v);
 

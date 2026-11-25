@@ -46,10 +46,10 @@ public:
     // The lists as JSON.
     std::string toJson() const;
     // Keeps what it could read; "where: what" lines in `errors` for the rest.
-    bool fromJson(const std::string& text, std::vector<std::string>& errors);
+    [[nodiscard]] bool fromJson(const std::string& text, std::vector<std::string>& errors);
     // A missing file is an empty list (true). Errors are reported, never thrown.
     bool load(const std::string& path, std::vector<std::string>& errors);
-    bool save(const std::string& path, std::string* error = nullptr) const;
+    [[nodiscard]] bool save(const std::string& path, std::string* error = nullptr) const;
 
 private:
     std::vector<std::string> m_admins, m_allow;

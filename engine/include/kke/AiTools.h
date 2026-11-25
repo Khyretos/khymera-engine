@@ -61,7 +61,7 @@ int suggest(const std::string& path, int line, int endLine, const std::string& n
 std::vector<Suggestion> suggestions(bool pendingOnly = true);
 const Suggestion* findSuggestion(int id);
 // The file's text with the suggestion applied; false (and *error) when the old lines changed since or the id is not pending.
-bool applySuggestion(int id, const std::string& currentText, std::string* result, std::string* error);
+[[nodiscard]] bool applySuggestion(int id, const std::string& currentText, std::string* result, std::string* error);
 void markSuggestion(int id, Suggestion::State state);
 
 // One row of the diff to draw: ' ' same, '-' removed, '+' added (line by line, longest common lines kept).

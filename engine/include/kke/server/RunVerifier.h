@@ -56,11 +56,11 @@ struct VerdictSummary {
     std::vector<std::string> problems;
 };
 // Reads a verdict from JSON; none (with a reason) when it is wrong.
-std::optional<VerdictSummary> parseVerdict(const std::string& json, std::string* error = nullptr);
+[[nodiscard]] std::optional<VerdictSummary> parseVerdict(const std::string& json, std::string* error = nullptr);
 
 // The run's score on this board from its confirmed claims: the best of its
 // score claims whose setup (`require`) matches. nullopt and `why` when none does.
-std::optional<int32_t> scoreOnBoard(const VerifiedBoard& board, const std::vector<VerdictClaim>& claims, std::string& why);
+[[nodiscard]] std::optional<int32_t> scoreOnBoard(const VerifiedBoard& board, const std::vector<VerdictClaim>& claims, std::string& why);
 
 // The queue: runs wait in order, `jobs` of them verify at once on worker
 // threads, each in its own process. Results are collected with poll().

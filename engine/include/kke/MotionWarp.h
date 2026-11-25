@@ -81,7 +81,7 @@ struct WarpTrack {
     //  "contacts": [{"limb": "handL", "start": 0, "end": 0.5, "offset": [x, y, z]}, ...]}
     // Missing fields keep their value, unknown ones are errors (a typo
     // shows), windows come out sorted.
-    bool fromJson(const std::string& json, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const std::string& json, std::string* error = nullptr);
     std::string toJson() const;
 };
 
@@ -104,7 +104,7 @@ WarpTrack bakeWarpTrack(const AnimationSet& set, const ModelData& model, int cli
 // `limbs`: hand_l, hand_r, foot_l, foot_r bones (-1 = none). Replaces
 // track.path (and contacts); read the clip before anything comes out.
 // False when no limb ever holds on (the path is left alone).
-bool bakeContactPath(WarpTrack& track, const AnimationSet& set, const ModelData& model, int clip, int pelvis, const int limbs[4],
+[[nodiscard]] bool bakeContactPath(WarpTrack& track, const AnimationSet& set, const ModelData& model, int clip, int pelvis, const int limbs[4],
                      float floorY, float topY, float edgeY);
 
 // Vault windows for a track nobody has set any for, from its own path:

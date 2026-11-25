@@ -730,7 +730,10 @@ float ScriptTwoD::cellAspect(int atlas) const {
 
 void ScriptTwoD::update(float dt) {
     m_time += dt;
-    if (!m_projectLoaded && !searchDirs.empty()) loadProject(nullptr); // the project's own tilemaps (twod_project.json), once
+    if (!m_projectLoaded && !searchDirs.empty()) { // the project's own tilemaps (twod_project.json), once
+        std::string why;
+        if (!loadProject(&why)) log::get("ScriptTwoD")->warn("twod_project.json: {}", why);
+    }
     syncIsoViews();                                                    // an isometric dungeon's picture follows its collision grid
     for (Sprite& s : m_sprites) {
         if (s.animating) {
@@ -1981,7 +1984,10 @@ int ScriptTwoD::aseprite(lua_State* L, const std::string& source) {
 void ScriptTwoD::bind(ScriptVM& vm) {
     auto src = [&vm] { return vm.currentSource(); };
     // The project's own tilemaps and tile pictures (twod_project.json) are there before any script runs: a script may name them at once.
-    if (!m_projectLoaded && !searchDirs.empty()) loadProject(nullptr);
+    if (!m_projectLoaded && !searchDirs.empty()) {
+        std::string why;
+        if (!loadProject(&why)) log::get("ScriptTwoD")->warn("twod_project.json: {}", why);
+    }
     // twod.camera(x, y [, height]): what the view looks at, `height` world units tall (12)
     vm.registerFunction("twod", "camera", [this](lua_State* L) {
         if (lua_gettop(L) >= 2) {

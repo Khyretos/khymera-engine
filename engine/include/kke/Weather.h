@@ -97,7 +97,7 @@ public:
     // numbers in at once, without the events of a change: the editor's live tuning.
     bool retuneType(const WeatherType& type, std::string* error = nullptr);
     // { "types": [ {name, clouds, ...} ], "transitions": { "clear": { "partly_cloudy": 3 } } }
-    bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
 
     // ---- changing
     // Blends to a type over `seconds` (0: at once). False for an unknown name.

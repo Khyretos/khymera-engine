@@ -91,7 +91,7 @@ struct Built {
 
 // False with a reason for a recipe that can't be built (an unknown piece in
 // a rule, a sample with ragged rows, a size of 0, ...).
-bool build(const Recipe& recipe, Built& out, std::string& error);
+[[nodiscard]] bool build(const Recipe& recipe, Built& out, std::string& error);
 
 // Solves it here (call from a worker for anything big).
 Outcome solve(const Built& built);

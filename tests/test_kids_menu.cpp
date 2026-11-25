@@ -56,7 +56,7 @@ TEST(KidsMenu, ARaceIsMadeAndWonWithAPadOnly) {
     run.signal("area", "tower");
     EXPECT_EQ(run.outcome(), "win");
     ProcessRun late(p);
-    late.start();
+    ASSERT_TRUE(late.start());
     late.update(141.0);
     EXPECT_EQ(late.outcome(), "lose");
 }

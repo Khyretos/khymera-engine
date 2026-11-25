@@ -53,9 +53,9 @@ public:
 
     // ---- loading
     // One language. A file for a language already loaded adds to it.
-    bool loadJson(std::string_view json, std::string* error = nullptr);
+    [[nodiscard]] bool loadJson(std::string_view json, std::string* error = nullptr);
     // One language from a JSON file; false (and why, in `error`) when it can't be read or parsed.
-    bool loadFile(const std::string& path, std::string* error = nullptr);
+    [[nodiscard]] bool loadFile(const std::string& path, std::string* error = nullptr);
     // Every *.json in the folder; returns how many loaded (errors, one line each, in `error`).
     int loadFolder(const std::string& folder, std::string* error = nullptr);
     // Forgets every loaded language and the missing-key list.

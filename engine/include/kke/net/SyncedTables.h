@@ -133,7 +133,7 @@ public:
     // source; its rows come back as changes, then Ready.
     uint32_t watch(const std::string& table, const TableFilter& filter);
     void stop(uint32_t watch);
-    bool ready(uint32_t watch) const;
+    [[nodiscard]] bool ready(uint32_t watch) const;
     const std::map<std::string, std::string>* rows(uint32_t watch) const; // key -> row
 
     // The server's kTableRows payloads.
@@ -185,9 +185,9 @@ struct Subscribe {
     TableFilter filter;
 };
 // Reads a Subscribe from bytes; empty when they are not one.
-std::optional<Subscribe> decodeSubscribe(const std::vector<uint8_t>& bytes, const TableLimits& limits);
+[[nodiscard]] std::optional<Subscribe> decodeSubscribe(const std::vector<uint8_t>& bytes, const TableLimits& limits);
 // Reads a uint32_t from bytes; empty when they are not one.
-std::optional<uint32_t> decodeUnsubscribe(const std::vector<uint8_t>& bytes);
+[[nodiscard]] std::optional<uint32_t> decodeUnsubscribe(const std::vector<uint8_t>& bytes);
 std::vector<uint8_t> error(uint32_t sub, const std::string& why); // a kTableRows payload refusing a watch
 struct RowOp {
     uint32_t sub = 0;
@@ -195,7 +195,7 @@ struct RowOp {
     std::string key, row;
 };
 // nullopt: damaged (the whole payload is dropped).
-std::optional<std::vector<RowOp>> decodeRows(const std::vector<uint8_t>& bytes);
+[[nodiscard]] std::optional<std::vector<RowOp>> decodeRows(const std::vector<uint8_t>& bytes);
 } // namespace tables_wire
 
 } // namespace kke::net

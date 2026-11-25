@@ -61,11 +61,11 @@ public:
     // Writes `data` to `slot` (1-64 characters: letters, digits, space _ - .),
     // replacing what was there. False with a reason: a bad name, too much
     // data, kMaxSlots slots already used, or the store failed.
-    bool write(const std::string& slot, const std::string& data, const std::string& title, double playSeconds, std::string* error = nullptr);
+    [[nodiscard]] bool write(const std::string& slot, const std::string& data, const std::string& title, double playSeconds, std::string* error = nullptr);
     // What `slot` holds, or nothing with a reason (empty, damaged). The
     // version is the one it was saved with; the caller decides what to do
     // with an older or newer one.
-    std::optional<SaveFile> read(const std::string& slot, std::string* error = nullptr);
+    [[nodiscard]] std::optional<SaveFile> read(const std::string& slot, std::string* error = nullptr);
     // Every slot's info, newest first (damaged ones are left out).
     std::vector<SaveInfo> list();
     bool remove(const std::string& slot, std::string* error = nullptr);
@@ -77,7 +77,7 @@ public:
     std::function<void(const std::string& slot)> onRemoved;
     // The slot's whole file (to upload one that was written before the hook
     // was set), or nothing.
-    std::optional<std::string> fileOf(const std::string& slot);
+    [[nodiscard]] std::optional<std::string> fileOf(const std::string& slot);
     // A file from elsewhere (a download): kept in its slot when it is intact
     // and saved later than what the slot holds (or the slot is empty).
     enum class Import : uint8_t { Taken, Older, Damaged, Failed };
@@ -85,7 +85,7 @@ public:
 
     // The file format, for tests and tools.
     static std::string encode(const SaveInfo& info, const std::string& data);
-    static std::optional<SaveFile> decode(const std::string& file, std::string* error = nullptr);
+    [[nodiscard]] static std::optional<SaveFile> decode(const std::string& file, std::string* error = nullptr);
     static bool validSlot(const std::string& slot);
     static uint32_t crc32(const void* data, size_t size);
 

@@ -1,4 +1,5 @@
 #include "kke/PartSync.h"
+#include "kke/Log.h"
 #include <cstring>
 
 #include <algorithm>
@@ -376,8 +377,11 @@ bool Sync::decode(const std::vector<uint8_t>& bytes, Store& guest, std::string* 
         if (!r.read(nameChanged, 1)) return fail("cut short");
         std::string name;
         if (nameChanged && !r.text(name)) return fail("cut short");
-        if (mode == 1) guest.createWithId(ThingId(id), name);
-        else if (nameChanged) guest.rename(ThingId(id), name);
+        if (mode == 1) {
+            if (!guest.createWithId(ThingId(id), name)) log::get("PartSync")->warn("a new thing {} came but this side already has it (or the id is 0)", id);
+        } else if (nameChanged) {
+            if (!guest.rename(ThingId(id), name)) log::get("PartSync")->warn("a rename came for thing {} that this side does not have", id);
+        }
         uint64_t changes;
         if (!r.varint(changes)) return fail("cut short");
         for (uint64_t c = 0; c < changes; ++c) {

@@ -147,7 +147,7 @@ public:
     // much faster or slower than real time the frames are drawn.
     static bool wantsDevice(bool openDevice, const char* audioEnv, const char* fixedDtEnv);
     // Whether recordings are decoded on the worker: only with a device, never in a fixed-step run.
-    static bool decodesOnWorker(bool wanted, bool deviceRunning, const char* fixedDtEnv);
+    [[nodiscard]] static bool decodesOnWorker(bool wanted, bool deviceRunning, const char* fixedDtEnv);
     // The audio materials impacts and footsteps are played by.
     AudioMaterialTable& materials() { return m_materials; }
     // The synthesized impact sounds, cached per material.
@@ -257,7 +257,7 @@ public:
     // be written.
     bool stopRecording();
     // Whether startRecording() is recording.
-    bool recording() const { return !m_recordPath.empty(); }
+    [[nodiscard]] bool recording() const { return !m_recordPath.empty(); }
 
     // Returns 0..1, how much sound gets from `source` to `listener`.
     std::function<float(const glm::vec3& listener, const glm::vec3& source)> occlusionQuery;
@@ -300,7 +300,7 @@ private:
     uint32_t playTracked(VoiceDesc d);
     // The library's file for `event` into `d` (sound, gain, pitch); false
     // when it has none (logged once).
-    bool fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d);
+    [[nodiscard]] bool fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d);
     // Loads the sound library (settings, KKE_SOUNDS_DIR, or the one next to the program); logs why when there is none.
     void loadLibrary();
 
@@ -357,7 +357,7 @@ private:
     };
     std::unordered_map<std::string, Loading> m_loading;
     // Whether recordings are decoded on the worker now (see decodesOnWorker).
-    bool loadsOnWorker() const;
+    [[nodiscard]] bool loadsOnWorker() const;
     // Starts decoding `path` on the worker, or joins the decode already running.
     LoadingHandle loadOnWorker(const std::string& path);
     // Moves finished decodes into the cache; failed files are logged and not tried again.

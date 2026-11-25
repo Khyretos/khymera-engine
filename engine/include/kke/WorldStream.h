@@ -62,7 +62,7 @@ class StreamBackend {
 public:
     virtual ~StreamBackend() = default;
     // Starts loading the cell (in the background or at once). False (with a reason) when it cannot start.
-    virtual bool begin(const StreamCell& cell, std::string* error) = 0;
+    [[nodiscard]] virtual bool begin(const StreamCell& cell, std::string* error) = 0;
     // Ready when it is loaded and can be added to the world; Failed (with a reason) if it will never be.
     virtual CellLoad poll(const StreamCell& cell, std::string* error) = 0;
     // The cell is ready: put it in the world (on the main thread).
@@ -177,7 +177,7 @@ public:
     // 0..1: of the cells that must be loaded (inside requiredRadius of a focus, persistent, forced), how many are.
     float progress() const;
     // Every cell that must be loaded is (a persistent or forced cell that has failed for good does not count).
-    bool ready() const;
+    [[nodiscard]] bool ready() const;
     // The distance from the nearest focus to the cell's edge (huge with no focus).
     float distance(const std::string& name) const;
     // The loaded/unloaded/failed events since the last call, oldest first; the list is emptied. At most 100000 are kept.

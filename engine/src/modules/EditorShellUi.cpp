@@ -1453,7 +1453,7 @@ void EditorModule::problemsPanel() {
             } else if (!sl.safe.empty()) {
                 if (ui::button(tb::Tool, sl.safe[0].title.c_str(),
                                "Apply this fix to the level's grid. It was tried first: with it the level passes every rule of its book. The fixed rows reach the game through rulebook.fixedRows."))
-                    rulebook::applySoftLockFix(sl.id);
+                    if (!rulebook::applySoftLockFix(sl.id)) m_status = "That fix could not be applied.";
             } else if (!sl.fixes.empty()) {
                 ui::hint(("No fix can be applied by a click (it changes the level design): " + sl.fixes[0]).c_str());
             }

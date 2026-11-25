@@ -286,7 +286,7 @@ void reportSoftLocks(const std::string& source, const Grid& grid, const Book& bo
 std::vector<SoftLockProblem> softLockProblems();
 // Applies the first safe fix of problem `id` to its grid, re-checks and marks it fixed (it stays listed, saying so, until its
 // source reports again). False when the id is unknown or no safe fix exists. `title` gets what was done.
-bool applySoftLockFix(int id, std::string* title = nullptr);
+[[nodiscard]] bool applySoftLockFix(int id, std::string* title = nullptr);
 // Forgets every listed soft lock.
 void clearSoftLockProblems();
 

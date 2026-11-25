@@ -60,13 +60,13 @@ TEST(ProcessRun, EitherTakesTheWayWhoseFactHolds) {
     {
         ProcessRun run(p);
         run.facts()["score"] = 12;
-        run.start();
+        ASSERT_TRUE(run.start());
         EXPECT_EQ(run.outcome(), "win");
     }
     {
         ProcessRun run(p);
         run.facts()["score"] = 3;
-        run.start();
+        ASSERT_TRUE(run.start());
         EXPECT_EQ(run.outcome(), "lose");
     }
 }
@@ -77,7 +77,7 @@ TEST(ProcessRun, ParallelSplitJoinWaitsForEveryWay) {
                               { { "id", "j" }, { "kind", "all" } },    { { "id", "w" }, { "kind", "win" } } },
                             { E("s", "a"), E("a", "m1"), E("a", "m2"), E("m1", "j"), E("m2", "j"), E("j", "w") });
     ProcessRun run(p);
-    run.start();
+    ASSERT_TRUE(run.start());
     EXPECT_TRUE(at(run, "m1"));
     EXPECT_TRUE(at(run, "m2"));
     run.signal("message", "one");
@@ -91,7 +91,7 @@ TEST(ProcessRun, FirstLetsTheFastestWayWinAndCancelsTheOthers) {
                               { { "id", "m" }, { "kind", "message" }, { "name", "go" } }, { { "id", "w" }, { "kind", "win" } }, { { "id", "l" }, { "kind", "lose" } } },
                             { E("s", "f"), E("f", "t"), E("f", "m"), E("t", "l"), E("m", "w") });
     ProcessRun run(p);
-    run.start();
+    ASSERT_TRUE(run.start());
     run.signal("message", "go");
     EXPECT_EQ(run.outcome(), "win"); // the timer lost the race and never fires
 }
@@ -103,7 +103,7 @@ TEST(ProcessRun, CollectCountsAndDestroyReadsAPercent) {
                               { { "id", "w" }, { "kind", "win" } } },
                             { E("s", "c"), E("c", "d"), E("d", "w") });
     ProcessRun run(p);
-    run.start();
+    ASSERT_TRUE(run.start());
     run.signal("collect", "gem", 5); // wrong item
     run.signal("collect", "coin", 2);
     EXPECT_TRUE(at(run, "c"));
@@ -121,7 +121,7 @@ TEST(ProcessRun, AFailureTakesTheRecoverEdgeOrLosesTheGame) {
                             { E("s", "t"), E("t", "w"), R("t", "r", "die"), E("r", "t") });
     Counting host;
     ProcessRun run(p, &host);
-    run.start();
+    ASSERT_TRUE(run.start());
     run.fail("die");
     EXPECT_EQ(host.steps, 1);
     EXPECT_TRUE(run.running());
@@ -137,7 +137,7 @@ TEST(ProcessRun, AStepThatFailsRecoversForError) {
     Counting host;
     host.failNext = true;
     ProcessRun run(p, &host);
-    run.start();
+    ASSERT_TRUE(run.start());
     EXPECT_EQ(run.outcome(), "lose");
 }
 
@@ -150,7 +150,7 @@ TEST(ProcessRun, AnActRunsItsOwnDiagramThenCarriesOn) {
                               { { "id", "w" }, { "kind", "win" } } },
                             { E("s", "act"), E("as", "am"), E("am", "aw"), E("act", "w") });
     ProcessRun run(p);
-    run.start();
+    ASSERT_TRUE(run.start());
     EXPECT_TRUE(at(run, "am"));
     run.signal("message", "inner");
     EXPECT_EQ(run.outcome(), "win");
@@ -169,7 +169,7 @@ TEST(ProcessRun, ALoopAsksAgainUntilItsConditionHolds) {
     } host;
     ProcessRun run(p, &host);
     host.run = &run;
-    run.start();
+    ASSERT_TRUE(run.start());
     for (int i = 0; i < 10 && run.running(); ++i) run.update(0.016);
     EXPECT_EQ(run.outcome(), "win");
     EXPECT_EQ(run.facts()["n"], 3);
@@ -180,7 +180,7 @@ TEST(ProcessRun, SavesAndLoadsHalfWayThrough) {
                               { { "id", "t" }, { "kind", "timer" }, { "seconds", 4 } }, { { "id", "w" }, { "kind", "win" } } },
                             { E("s", "c"), E("c", "t"), E("t", "w") });
     ProcessRun a(p);
-    a.start();
+    ASSERT_TRUE(a.start());
     a.signal("collect", "coin", 2);
     a.facts()["score"] = 7;
     const json saved = a.saveState();
@@ -204,7 +204,7 @@ TEST(ProcessRun, SavesAndLoadsHalfWayThrough) {
 TEST(ProcessRun, ReportsWhatHappenedInOrder) {
     const Process p = build({ { { "id", "s" }, { "kind", "start" } }, { { "id", "w" }, { "kind", "win" } } }, json::array({ E("s", "w") }));
     ProcessRun run(p);
-    run.start();
+    ASSERT_TRUE(run.start());
     const std::vector<ProcessEvent> events = run.takeEvents();
     ASSERT_FALSE(events.empty());
     EXPECT_EQ(events.front().kind, ProcessEvent::Kind::Entered);

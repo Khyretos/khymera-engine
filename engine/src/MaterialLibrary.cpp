@@ -424,7 +424,7 @@ bool MaterialLibrary::add(const nlohmann::json& materials, std::string* error) {
     if (!validate(materials, error)) return false;
     for (auto it = materials.begin(); it != materials.end(); ++it) {
         MaterialInfo m;
-        parseOne(it.key(), it.value(), m_materials, m, nullptr);
+        if (!parseOne(it.key(), it.value(), m_materials, m, nullptr)) continue; // validate() above passed, so this is only a guard
         if (!m_materials.count(m.id)) m_order.push_back(m.id);
         m_materials[m.id] = std::move(m);
     }

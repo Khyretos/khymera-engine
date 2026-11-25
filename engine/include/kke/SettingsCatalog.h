@@ -95,7 +95,7 @@ const std::vector<int>& frameCapChoices();
 int nearestFrameCap(float fps);
 
 // "1920x1080" -> 1920, 1080; false for anything else. "auto" is no size (0 x 0).
-bool parseResolution(std::string_view text, int& width, int& height);
+[[nodiscard]] bool parseResolution(std::string_view text, int& width, int& height);
 std::string resolutionText(int width, int height); // "auto" for 0 x 0
 
 // Settings > Controls as the input maps' player feel (InputMap::PlayerFeel).

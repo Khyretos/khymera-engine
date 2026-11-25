@@ -21,7 +21,7 @@ public:
     /// True for the rest of a remembered press: drop the event. The release ends the bookkeeping.
     bool leftover(const SDL_Event& e);
     /// True for the event that begins a press (key down without repeat, mouse button down, finger down).
-    static bool beginsPress(const SDL_Event& e);
+    [[nodiscard]] static bool beginsPress(const SDL_Event& e);
 
 private:
     std::vector<uint64_t> m_fingers;

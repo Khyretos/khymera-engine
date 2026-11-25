@@ -36,9 +36,9 @@ public:
     ProcessEdit();
     // Starts over with a small valid game (start, then win), or with a diagram (checked: false and why when it is none).
     void reset(const std::string& name = "My game");
-    bool open(const std::string& file, std::string* error = nullptr);
-    bool save(const std::string& file, std::string* error = nullptr);
-    bool load(const nlohmann::json& j, std::string* error = nullptr);
+    [[nodiscard]] bool open(const std::string& file, std::string* error = nullptr);
+    [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr);
+    [[nodiscard]] bool load(const nlohmann::json& j, std::string* error = nullptr);
     // A sample to learn from: "good" (collect coins and reach the exit before a timer runs out) or "broken" (an
     // exclusive choice into a join that waits for both ways: the check says why it can never finish). False for
     // another name.

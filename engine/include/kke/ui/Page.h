@@ -123,10 +123,10 @@ public:
     void onChange(const std::string& name, std::function<void(const Value&)> fn);
 
     // Reads the .rml (a path under the game's folder, or an absolute path). False, with a warning in the log, when it can't.
-    bool load(const std::string& path);
+    [[nodiscard]] bool load(const std::string& path);
     // The same with markup made in code; `name` is what the log calls it and where its relative paths (images, style sheets) start.
-    bool loadText(const std::string& markup, const std::string& name);
-    bool loaded() const;
+    [[nodiscard]] bool loadText(const std::string& markup, const std::string& name);
+    [[nodiscard]] bool loaded() const;
     // The loaded page's elements (kke/ui/Element.h), for what values and handlers don't cover. Empty before load().
     Document document() const;
 

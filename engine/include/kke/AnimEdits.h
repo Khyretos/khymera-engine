@@ -92,10 +92,10 @@ struct AnimEdits {
     // In the scripts folder, like editor_placed.json: the build copies it with the scripts.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_animation.json"; }
     // A missing file: empty and true. A damaged one: false and why (and nothing changes).
-    bool load(const std::filesystem::path& file, std::string* error = nullptr);
-    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
     std::string toJson() const;
-    bool fromJson(const std::string& text, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
 
     // The edit of a clip by name, or null.
     const ClipEdit* clip(const std::string& name) const;

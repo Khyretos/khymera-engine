@@ -207,7 +207,7 @@ public:
     ~NetServer();
 
     // Opens the transport on `port`; the host's own player is id 0.
-    bool start(uint16_t port, const std::string& hostName, const std::string& hostCharacter, std::string* error = nullptr);
+    [[nodiscard]] bool start(uint16_t port, const std::string& hostName, const std::string& hostCharacter, std::string* error = nullptr);
     // Tells every client the host ended the game, then closes the transport.
     void stop();
     // True between start() and stop().
@@ -463,7 +463,7 @@ public:
     ~NetClient();
 
     // Connects to a server; false (with a reason) when it can't start.
-    bool connect(const std::string& address, uint16_t port, const std::string& name, const std::string& character,
+    [[nodiscard]] bool connect(const std::string& address, uint16_t port, const std::string& name, const std::string& character,
                  std::string* error = nullptr);
     // Leaves the server.
     void disconnect();

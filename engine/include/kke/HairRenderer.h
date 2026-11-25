@@ -89,7 +89,7 @@ private:
     void prepare(uint32_t frame);
     uint32_t vertexCount() const;
     void chooseDetail(float pixel, const glm::vec3& camera);
-    bool ready() const;
+    [[nodiscard]] bool ready() const;
 
     Application& m_app;
     HairStrands m_strands;

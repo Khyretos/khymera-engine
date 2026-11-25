@@ -69,7 +69,7 @@ struct Prefs {
     std::string toJson() const;
     // Unknown keys are ignored and missing ones keep their defaults; false
     // (and the reason in `error`) when the text isn't a JSON object.
-    static bool fromJson(const std::string& text, Prefs& out, std::string* error = nullptr);
+    [[nodiscard]] static bool fromJson(const std::string& text, Prefs& out, std::string* error = nullptr);
 };
 // How wide the side bar and the inspector are, and how tall the bottom panel
 // is, in a dock space `width` x `height` pixels big (task 150). The game view

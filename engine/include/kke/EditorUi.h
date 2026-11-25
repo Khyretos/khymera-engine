@@ -237,7 +237,7 @@ void panelEdges();
 bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* tooltip); // TreePop() when true
 // A menu entry with its shortcut text on the right; true when chosen.
 bool menuItem(Icon icon, const char* label, const char* shortcut, bool selected, const char* tooltip);
-bool beginMenu(Icon icon, const char* label, const char* tooltip); // EndMenu() when true
+[[nodiscard]] bool beginMenu(Icon icon, const char* label, const char* tooltip); // EndMenu() when true
 void heading(Icon icon, const char* text); // a section title in the heading font
 // A title over a list or a group (Kees 2026-11-24: "everything that is a title should be distinguishable"): the
 // heading font, bold, on a tinted band the width of the column, so it never reads as one of the items under it.
@@ -308,7 +308,7 @@ void setIconOverrides(IconOverrides overrides);
 // The icon colours from data in use now.
 const IconOverrides& iconOverrides();
 // "#RRGGBB" or "#RRGGBBAA" as a packed colour (sRGB as written, like rgba()); false when it isn't one.
-bool parseHexColour(std::string_view text, uint32_t* out);
+[[nodiscard]] bool parseHexColour(std::string_view text, uint32_t* out);
 
 // How much room the layout leaves (rule 9): Normal breathes, Compact puts
 // more on screen (smaller paddings, spacing, indent and gaps between the big
@@ -367,7 +367,7 @@ private:
 // font sizes) and a value column that takes the rest. prop() starts a row
 // and makes the next widget fill its cell. False from beginProps: don't
 // call prop() or endProps().
-bool beginProps(const char* id);
+[[nodiscard]] bool beginProps(const char* id);
 // Starts a row: its name with the tooltip in the label column; the next widget fills the value cell.
 void prop(const char* name, const char* tooltip);
 // Ends the rows beginProps started.
@@ -403,7 +403,7 @@ void setFieldLabelColumn(float fonts);
 // Keeps the next item on this line when `nextWidth` pixels are left, else starts a new line.
 void sameLineIfFits(float nextWidth);
 // Starts a grid of tiles (see tile above); at most `maxColumns` across.
-bool beginTileGrid(const char* id, float minTileFonts = 14.0f, int maxColumns = 4);
+[[nodiscard]] bool beginTileGrid(const char* id, float minTileFonts = 14.0f, int maxColumns = 4);
 // Moves to the next cell of the grid, before each tile.
 void tileGridNext();
 // Ends the grid (only when beginTileGrid returned true).

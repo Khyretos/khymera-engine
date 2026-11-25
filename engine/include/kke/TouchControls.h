@@ -171,7 +171,7 @@ public:
     // look speed. load() drops buttons whose action the map doesn't have.
     nlohmann::json save() const;
     // Reads what save() wrote; false when `j` is not an object.
-    bool load(const nlohmann::json& j, const InputMap& map);
+    [[nodiscard]] bool load(const nlohmann::json& j, const InputMap& map);
 
     // The control kind's name.
     static const char* kindName(TouchControl::Kind kind);

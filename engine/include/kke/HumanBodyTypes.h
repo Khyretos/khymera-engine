@@ -37,12 +37,12 @@ bool isBuildSlider(const HumanModifier& m);
 
 // What a woman's body of this type is held to; none for types without
 // proportion targets (and for every man for now).
-std::optional<BodyTargets> bodyTargets(std::string_view bodyType);
+[[nodiscard]] std::optional<BodyTargets> bodyTargets(std::string_view bodyType);
 
 // Sets the build sliders for the body type, cut for the human's gender,
 // then fits the proportions when the type has targets. False when the
 // name is no body type.
-bool applyBodyType(Human& human, std::string_view bodyType);
+[[nodiscard]] bool applyBodyType(Human& human, std::string_view bodyType);
 
 // Holds an already shaped woman to the type's targets (a random person
 // built from a scaled body type). Does nothing for a man or a type with

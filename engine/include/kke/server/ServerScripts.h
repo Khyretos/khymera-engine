@@ -95,7 +95,7 @@ public:
     // Loads the folder's server scripts. A script that fails is reported
     // and skipped (the others still run); false only when the folder
     // can't be read at all.
-    bool load(std::string* error = nullptr);
+    [[nodiscard]] bool load(std::string* error = nullptr);
     // Once per server tick, before the world steps: the Tick hook and the
     // players' capsules.
     void tick(float dt, uint64_t tickIndex);
@@ -118,7 +118,7 @@ public:
     //                   players built during play) are rebuilt for their
     //                   script, which gets the Restore(id, kind, key) hook.
     std::string saveWorld() const;
-    bool restoreWorld(const std::string& json, std::string* error = nullptr);
+    [[nodiscard]] bool restoreWorld(const std::string& json, std::string* error = nullptr);
     size_t restoredCount() const { return m_restoredCount; }
 
     // From the server: a player came or went; a script message or call

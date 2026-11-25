@@ -149,7 +149,7 @@ public:
     // (ws://relay:27970/join/<code>/<game>); the relay joins for them and
     // passes the game's (still encrypted) messages on. A taken TCP port only
     // costs the browsers: see browserError().
-    bool start(uint16_t port, size_t slots, std::string* error = nullptr, bool browsers = true);
+    [[nodiscard]] bool start(uint16_t port, size_t slots, std::string* error = nullptr, bool browsers = true);
     // Closes the bridge and the sockets.
     void stop();
     // Whether the sockets are open.

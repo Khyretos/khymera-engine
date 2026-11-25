@@ -173,7 +173,7 @@ struct Prefab {
 // JSON in and out. A part with an unknown kind, or a file without a model,
 // is refused with the reason; unknown keys are kept out quietly so newer
 // files still load. Writing sorts nothing: parts stay in the author's order.
-bool fromJson(const std::string& text, Prefab& out, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const std::string& text, Prefab& out, std::string* error = nullptr);
 std::string toJson(const Prefab& prefab);
 
 // Where a part is in the world, for a copy standing at `instance`.
@@ -191,7 +191,7 @@ public:
     std::vector<std::string> names() const;
     const std::map<std::string, std::string>& problems() const { return m_problems; } // file -> why it did not load
     // Writes the prefab to <folder>/<name>.prefab.json (making the folder) and keeps it.
-    bool save(const Prefab& prefab, std::string* error = nullptr);
+    [[nodiscard]] bool save(const Prefab& prefab, std::string* error = nullptr);
     std::filesystem::path fileOf(const std::string& name) const { return m_folder / (name + ".prefab.json"); }
     // Changed in memory (the editor): the copies follow at once, Save writes it.
     void put(const Prefab& prefab) { m_prefabs[prefab.name] = prefab; }

@@ -32,8 +32,8 @@ std::string defaultFolder();
 // Installs the handlers (SIGSEGV, SIGABRT, SIGFPE, SIGILL, SIGBUS, std::terminate).
 // False when the platform has no support, the folder can't be made, or it is
 // already installed.
-bool install(const Options& options);
-bool installed();
+[[nodiscard]] bool install(const Options& options);
+[[nodiscard]] bool installed();
 // Puts the old handlers back (tests).
 void uninstall();
 
@@ -65,6 +65,6 @@ int sendPending(const std::string& folder);
 // a call while one is going does nothing. False when it didn't start one.
 bool sendPendingInBackground(const std::string& folder);
 // True while a background send is going (tests wait on it).
-bool sending();
+[[nodiscard]] bool sending();
 
 } // namespace kke::crash

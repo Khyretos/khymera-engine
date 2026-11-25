@@ -111,9 +111,9 @@ using TiledReader = std::function<std::optional<std::string>(const std::filesyst
 
 // Loads a .tmx or .tmj map (by its extension, else by its first character).
 // False with `error` saying what is wrong.
-bool loadTiledMap(const std::filesystem::path& file, const TiledReader& read, TiledMap& out, std::string& error);
+[[nodiscard]] bool loadTiledMap(const std::filesystem::path& file, const TiledReader& read, TiledMap& out, std::string& error);
 
 // "#rrggbb" / "#aarrggbb" (Tiled's order) as 0..1 RGBA, the values as written (sRGB).
-std::optional<glm::vec4> parseTiledColor(const std::string& text);
+[[nodiscard]] std::optional<glm::vec4> parseTiledColor(const std::string& text);
 
 } // namespace kke

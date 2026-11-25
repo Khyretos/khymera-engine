@@ -45,7 +45,7 @@ const char* toString(Kind k);
 struct Version {
     int major = 0, minor = 0, patch = 0;
     // Reads a version like "1.2.3"; empty when it is not one.
-    static std::optional<Version> parse(const std::string& s);
+    [[nodiscard]] static std::optional<Version> parse(const std::string& s);
     // The version as text.
     std::string str() const;
     auto operator<=>(const Version&) const = default;
@@ -64,9 +64,9 @@ struct Dependency {
     std::string op;               // "" when any version will do
     Version version;
     // Reads a dependency like "core >= 1.2"; empty (with a reason) when it is not one.
-    static std::optional<Dependency> parse(const std::string& s, std::string* error = nullptr);
+    [[nodiscard]] static std::optional<Dependency> parse(const std::string& s, std::string* error = nullptr);
     // True when a version satisfies it.
-    bool accepts(const Version& v) const;
+    [[nodiscard]] bool accepts(const Version& v) const;
     // The dependency as text.
     std::string str() const;
 };
@@ -114,11 +114,11 @@ constexpr const char* kManifestStem = "pack"; // pack.json, pack.yml or pack.yam
 
 // Parses a pack.json (or the same in YAML); false with `error` (naming the file) when it's not
 // valid JSON, misses id/title, or has a bad version or dependency.
-bool parseManifest(const std::string& json, PackManifest& out, std::string* error = nullptr);
-bool parseManifestData(const nlohmann::json& data, PackManifest& out, std::string* error = nullptr);
+[[nodiscard]] bool parseManifest(const std::string& json, PackManifest& out, std::string* error = nullptr);
+[[nodiscard]] bool parseManifestData(const nlohmann::json& data, PackManifest& out, std::string* error = nullptr);
 // pack.json, pack.yml or pack.yaml; when there's more than one and they
 // differ, the newest wins and `warning` says so (kke/DataFile.h).
-bool loadManifest(const std::filesystem::path& packFolder, PackManifest& out, std::string* error = nullptr, std::string* warning = nullptr);
+[[nodiscard]] bool loadManifest(const std::filesystem::path& packFolder, PackManifest& out, std::string* error = nullptr, std::string* warning = nullptr);
 std::string toJson(const PackManifest& m);
 
 // Something a scan or a resolve wants the player (or modder) to know.
@@ -160,14 +160,14 @@ struct ModList {
     // The list as JSON.
     std::string toJson() const;
     // Reads the list from JSON; false (with a reason) when it is wrong.
-    static bool fromJson(const std::string& json, ModList& out, std::string* error = nullptr);
+    [[nodiscard]] static bool fromJson(const std::string& json, ModList& out, std::string* error = nullptr);
     // JSON or YAML by the file's extension; datafile::saveTarget() says
     // which of mods.json / mods.yml the player already has.
-    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
     // `file` names the list (".../mods.json"); mods.yml or mods.yaml next
     // to it work the same, the newest winning when they differ. None at
     // all is an empty list (not an error).
-    static bool load(const std::filesystem::path& file, ModList& out, std::string* error = nullptr);
+    [[nodiscard]] static bool load(const std::filesystem::path& file, ModList& out, std::string* error = nullptr);
 };
 
 // What the player owns. Where it comes from is the game's choice: a

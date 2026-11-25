@@ -210,9 +210,9 @@ public:
     // strings and tables of those, nested up to 16 deep, at most `maxBytes`.
     // False with a reason for anything else (functions, cycles, too big),
     // or for bytes that aren't a valid encoding (they came off the network).
-    static bool encodeValue(lua_State* L, int index, std::string& out, std::string& error, size_t maxBytes = 1024);
+    [[nodiscard]] static bool encodeValue(lua_State* L, int index, std::string& out, std::string& error, size_t maxBytes = 1024);
     // Pushes the value encodeValue wrote; false with a reason (nothing pushed) for bad bytes.
-    static bool decodeValue(lua_State* L, const std::string& bytes, std::string& error);
+    [[nodiscard]] static bool decodeValue(lua_State* L, const std::string& bytes, std::string& error);
     // A string as encodeValue writes it, without a Lua state.
     static std::string encodeString(const std::string& text);
 

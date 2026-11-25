@@ -437,12 +437,12 @@ public:
     // Pop out: starts the chat in a window of its own (KKE_EDITOR_PAGE=assistant).
     void popOutAssistant();
     // The installer screen (EditorInstallerUi.cpp): a download's first start (KKE_INSTALLER=1) shows it instead of the editor.
-    bool installerActive();
+    [[nodiscard]] bool installerActive();
     // Draws the installer screen; true while it is shown.
-    bool installerScreen();
-    bool startScreenActive(); // the start screen: started on its own or with a folder to open (EditorStartUi.cpp)
+    [[nodiscard]] bool installerScreen();
+    [[nodiscard]] bool startScreenActive(); // the start screen: started on its own or with a folder to open (EditorStartUi.cpp)
     // Draws the start screen; true while it is shown.
-    bool startScreen();
+    [[nodiscard]] bool startScreen();
     // Sends what was said (typed, or `audio`: a .wav the speech server transcribes) as the next turn.
     void assistantStart(const std::string& said, const std::string& audio);
     // F1: the Docs panel on the word at the Code view's cursor, or on the picked node's function in the Node Graph view.
@@ -886,7 +886,7 @@ private:
     bool runHint(const std::string& id);
     // A model with bones that no character controller carries (player false), or the one a controller carries (player
     // true): the first by instance id, for KKE_EDITOR_SELECT=@character / @player (EditorHintsUi.cpp).
-    std::optional<uint32_t> findCharacter(bool player);
+    [[nodiscard]] std::optional<uint32_t> findCharacter(bool player);
     double m_lastClickAt = -1.0;          // a second click on the same model soon after: a double-click (opens the Assets view)
     uint32_t m_lastClickModel = 0;
     bool m_showProblems = true, m_showOutput = true;

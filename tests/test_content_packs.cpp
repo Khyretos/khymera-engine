@@ -368,11 +368,11 @@ TEST(ContentPacks, OfficialKeyStopsModsPosingAsDlc) {
         write(root / "pack.json", "{\"id\": \"" + id + "\", \"title\": \"x\", \"kind\": \"dlc\"}");
         write(root / "maps" / "m.json", "{}");
         seal::Manifest m;
-        seal::build(root, m);
+        EXPECT_TRUE(seal::build(root, m));
         seal::sign(m, keys.secret);
-        seal::save(m, root / seal::kSealFileName);
+        EXPECT_TRUE(seal::save(m, root / seal::kSealFileName));
         packs::PackManifest p;
-        packs::loadManifest(root, p);
+        EXPECT_TRUE(packs::loadManifest(root, p));
         return p;
     };
     packs::ResolveOptions o;

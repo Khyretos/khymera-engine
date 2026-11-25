@@ -68,7 +68,7 @@ struct PlayOrder {
     // {"name": ..., "steps": [...]}, the shape saved next to the level.
     nlohmann::json toJson() const;
     // Reads what toJson wrote; false (with the reason in *error) when the shape is wrong.
-    bool fromJson(const nlohmann::json& data, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const nlohmann::json& data, std::string* error = nullptr);
 };
 
 // Plays the order through the graph. "" when every step could be done at its turn and the last one is the goal;

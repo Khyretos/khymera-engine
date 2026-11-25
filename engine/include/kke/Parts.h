@@ -77,20 +77,20 @@ enum class Change : uint8_t { ThingAdded, ThingRemoved, PartAdded, PartSet, Part
 class Store {
 public:
     // --- kinds
-    bool registerKind(KindDesc kind);                  // false: the name is taken or a field is wrong (reason in `why`)
+    [[nodiscard]] bool registerKind(KindDesc kind);                  // false: the name is taken or a field is wrong (reason in `why`)
     const KindDesc* kind(const std::string& name) const;
     std::vector<std::string> kindNames() const;        // in the order registered
     std::string lastProblem;                           // why the last call that returned false did
 
     // --- things
     ThingId create(const std::string& name = {});
-    bool createWithId(ThingId id, const std::string& name); // a thing another machine made
+    [[nodiscard]] bool createWithId(ThingId id, const std::string& name); // a thing another machine made
     bool destroy(ThingId id);
     const Thing* get(ThingId id) const;
     ThingId find(const std::string& name) const;       // 0: none
     std::vector<ThingId> ids() const;
     size_t size() const { return m_things.size(); }
-    bool rename(ThingId id, const std::string& name);
+    [[nodiscard]] bool rename(ThingId id, const std::string& name);
 
     // --- parts. Values are fitted to their fields; a field the kind does not have is refused (an `open` kind takes it).
     bool addPart(ThingId id, const std::string& kind, const std::map<std::string, Value>& values = {});
@@ -106,9 +106,9 @@ public:
 
     // --- saving: every thing and part as JSON (floats at full precision), and back. Replaces what the store has.
     std::string toJson() const;
-    bool fromJson(const std::string& text, std::string* error = nullptr);
-    bool load(const std::string& file, std::string* error = nullptr);
-    bool save(const std::string& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
+    [[nodiscard]] bool load(const std::string& file, std::string* error = nullptr);
+    [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
     void clearThings();
 
     // Told after every change (a module makes the real object: a zone, a light, a model).

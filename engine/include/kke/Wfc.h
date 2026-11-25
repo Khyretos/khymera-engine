@@ -200,7 +200,7 @@ public:
     // The constraint's name, for logs.
     virtual const char* name() const = 0;
     // Applies the constraint to the solver; false when it cannot be met.
-    virtual bool apply(Solver& solver) = 0;
+    [[nodiscard]] virtual bool apply(Solver& solver) = 0;
 };
 
 // What a solve did: choices made, choices undone, tries and time.
@@ -279,7 +279,7 @@ private:
         int cell, tile;
     };
     // Applies the setup and removes tiles with no support at a neighbour; false when that already empties a cell.
-    bool begin();
+    [[nodiscard]] bool begin();
     bool banNow(int cell, int tile); // removes, decrements supports, queues; false on an emptied cell
     // Puts a banned tile back (undoing a ban when backtracking).
     void unban(int cell, int tile);

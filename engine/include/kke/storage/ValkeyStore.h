@@ -30,7 +30,7 @@ public:
     ValkeyStore& operator=(const ValkeyStore&) = delete;
 
     // Connects to the server at the URL; false (with a reason) on failure.
-    bool open(const std::string& url, std::string* error = nullptr);
+    [[nodiscard]] bool open(const std::string& url, std::string* error = nullptr);
     // Disconnects.
     void close();
 
@@ -46,7 +46,7 @@ private:
     using Args = std::vector<std::string>;
     // One command; the reply (freed by the caller via Reply), or null with lastError set.
     redisReply* command(const Args& args);
-    bool connect();
+    [[nodiscard]] bool connect();
     struct Pending { bool erase; std::string value; };
 
     std::recursive_mutex m_mutex;

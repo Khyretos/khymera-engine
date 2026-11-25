@@ -52,7 +52,7 @@ public:
     // Adds the effects in a data file (a map of name -> effect, JSON or
     // YAML), replacing any of the same name. False with `error` if it
     // can't be read or any effect in it is wrong (then none are added).
-    bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
     bool add(const nlohmann::json& effects, std::string* error = nullptr);
     // Checks a map of effects without adding them (a tool, a test, a mod
     // loader): false with `error` naming the effect and what's wrong.
@@ -248,7 +248,7 @@ public:
 private:
     void applyEditsTo(const std::vector<std::string>& names); // the saved edits, to these effects (all when empty)
     // With `file` and `text` (what was read), errors start "file:line: ".
-    static bool parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error,
+    [[nodiscard]] static bool parseEffects(const nlohmann::json& effects, std::map<std::string, Effect>& out, std::string* error,
                              const std::filesystem::path& file = {}, const std::string& text = {});
     void commit(std::map<std::string, Effect>& parsed);  // adds what parseEffects read, then the editor's saved changes
     void install(std::map<std::string, Effect>& parsed); // adds them as they are

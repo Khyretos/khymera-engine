@@ -21,7 +21,7 @@ public:
     using Render = std::function<void(float* out, int frames)>;
     virtual ~AudioOutput() = default;
     // False, and a reason, when there is no device (a server, a container): the game then runs silent.
-    virtual bool start(int sampleRate, Render render, std::string* why) = 0;
+    [[nodiscard]] virtual bool start(int sampleRate, Render render, std::string* why) = 0;
     // Stops the sound and closes the device. Safe to call twice.
     virtual void stop() = 0;
     // What the player hears it on ("Speakers (PulseAudio)").
@@ -36,7 +36,7 @@ public:
     using Samples = std::function<void(const float* mono, int frames)>;
     virtual ~AudioInput() = default;
     // Starts the microphone; false (with a reason) on failure.
-    virtual bool start(int sampleRate, Samples onSamples, std::string* why) = 0;
+    [[nodiscard]] virtual bool start(int sampleRate, Samples onSamples, std::string* why) = 0;
     // Stops the microphone.
     virtual void stop() = 0;
     // The microphone's name.
@@ -57,7 +57,7 @@ struct AudioBackend {
 // Backends by name: "miniaudio" (desktop), "webaudio" (browser, with miniaudio's decoder), or one you register from a module's init
 // before the audio starts. The one used: the KKE_AUDIO_BACKEND environment variable, else the build's default
 // (CMake KKE_AUDIO_BACKEND; the browser build says "webaudio"). Docs: docs/BACKENDS.md, docs/BACKEND-MODULE-GUIDE.md.
-bool registerAudioBackend(const std::string& name, AudioBackend backend); // false: the name is taken
+[[nodiscard]] bool registerAudioBackend(const std::string& name, AudioBackend backend); // false: the name is taken
 std::vector<std::string> audioBackendNames();
 std::string defaultAudioBackend();
 
@@ -67,6 +67,6 @@ std::unique_ptr<AudioOutput> makeAudioOutput();
 std::unique_ptr<AudioInput> makeAudioInput();
 
 // WAV, FLAC, MP3 or Ogg Vorbis bytes to mono floats at `sampleRate`. False and a reason when it can't be read.
-bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why);
+[[nodiscard]] bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why);
 
 } // namespace kke

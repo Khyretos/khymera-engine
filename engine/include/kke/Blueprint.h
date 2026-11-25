@@ -113,7 +113,7 @@ bool changeFromName(const std::string& name, Change& out);
 // wall): e.g. from parseEdgeKey. False (and why) when the key names nothing.
 bool edit(const Document& doc, Edits& edits, const std::string& key, Change change, std::string* why = nullptr);
 // "e:0:3,4:n" -> the edge (a wall); false when it is not an edge key.
-bool parseEdgeKey(const std::string& key, Edge& out);
+[[nodiscard]] bool parseEdgeKey(const std::string& key, Edge& out);
 
 // The wall place nearest a point on the floor (the layout's own space, x and z), as its key: the side of the
 // cell under it, when the point lies within `reach` cells of that side; "" off the grid or in a cell's middle.
@@ -129,7 +129,7 @@ int stateOf(const Document& base, const Edits& edits, const std::string& key);
 // The document as JSON.
 std::string toJson(const Document& doc);
 // Reads a document from JSON; false (with a reason) when it is wrong.
-bool fromJson(const std::string& text, Document& out, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const std::string& text, Document& out, std::string* error = nullptr);
 // The edits as JSON.
 std::string editsToJson(const Edits& edits);
 // Reads edits from JSON; false (with a reason) when it is wrong.

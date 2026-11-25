@@ -41,7 +41,7 @@ struct ClusterGrid {
 
 // "24x14x32" (cells across, down, deep), optionally "@4" for the first slice's end in metres
 // (KKE_CLUSTER_GRID); nullopt for anything else. Each count is 1..128 (deep: 2..128).
-std::optional<ClusterGrid> parseClusterGrid(const std::string& text);
+[[nodiscard]] std::optional<ClusterGrid> parseClusterGrid(const std::string& text);
 
 // One light for the clustered pass: its place, colour and range.
 struct ClusterLight {

@@ -29,7 +29,7 @@ enum class Lock : unsigned char { None, Key, Rusty, Barred };
 // The lock's name.
 const char* toString(Lock lock);
 // Finds a lock from its name; false when unknown.
-bool parseLock(const std::string& name, Lock& out);
+[[nodiscard]] bool parseLock(const std::string& name, Lock& out);
 
 // A door: its hinge, size, angle and lock.
 struct Door {

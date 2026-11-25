@@ -16,7 +16,7 @@ namespace kke {
 
 // The number at the start of `text`, or nothing when there is none.
 template <class T>
-std::optional<T> parseNumber(std::string_view text) {
+[[nodiscard]] std::optional<T> parseNumber(std::string_view text) {
     while (!text.empty() && (text.front() == ' ' || text.front() == '\t' || text.front() == '\n' || text.front() == '\r')) text.remove_prefix(1);
     if (!text.empty() && text.front() == '+') text.remove_prefix(1);
     T value{};
@@ -28,7 +28,7 @@ std::optional<T> parseNumber(std::string_view text) {
 // Reads one number off the front of `text` and moves `text` past it; nothing (and `text` unchanged) when there is none.
 // Reading "3,4,5" is takeNumber, takeChar(',') three times.
 template <class T>
-std::optional<T> takeNumber(std::string_view& text) {
+[[nodiscard]] std::optional<T> takeNumber(std::string_view& text) {
     std::string_view rest = text;
     while (!rest.empty() && (rest.front() == ' ' || rest.front() == '\t')) rest.remove_prefix(1);
     if (!rest.empty() && rest.front() == '+') rest.remove_prefix(1);
@@ -64,7 +64,7 @@ inline int parseFloats(const char* text, float* out, int count, char separator =
 }
 
 // "#rrggbb" as three 0-255 numbers; false when the text is not that.
-inline bool parseHexColor(std::string_view text, int& r, int& g, int& b) {
+[[nodiscard]] inline bool parseHexColor(std::string_view text, int& r, int& g, int& b) {
     if (text.size() != 7 || text[0] != '#') return false;
     int channels[3] = {};
     for (int i = 0; i < 3; ++i) {

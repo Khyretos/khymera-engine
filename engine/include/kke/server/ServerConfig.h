@@ -63,7 +63,7 @@ struct ServerConfig {
 
     // Each returns false and appends "where: what" lines to `errors` for
     // what it couldn't use; what it could use is applied either way.
-    bool loadJson(const std::string& text, std::vector<std::string>& errors);
+    [[nodiscard]] bool loadJson(const std::string& text, std::vector<std::string>& errors);
     bool loadFile(const std::string& path, std::vector<std::string>& errors); // a missing file is fine: defaults
     bool applyEnv(const std::function<const char*(const char*)>& getenv, std::vector<std::string>& errors);
     // argv without the program name: --name X --port N --max-players N

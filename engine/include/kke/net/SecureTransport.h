@@ -51,7 +51,7 @@ struct ServerIdentity {
     static ServerIdentity fromSecret(const std::array<uint8_t, 32>& secret);
     // Loads the key in `path` (64 hex characters), or makes one there
     // (owner-only permissions) when the file doesn't exist.
-    static bool loadOrCreate(const std::string& path, ServerIdentity& out, std::string* error = nullptr);
+    [[nodiscard]] static bool loadOrCreate(const std::string& path, ServerIdentity& out, std::string* error = nullptr);
     // Short form to compare by eye: "3f9a-c2e1-77b0-19d4".
     std::string fingerprint() const;
 };
@@ -73,7 +73,7 @@ public:
     // (nullopt: any key).
     void expectServerKey(const std::optional<std::array<uint8_t, 32>>& key) { m_expectedKey = key; }
     // Client: the key of the server we're connected to (after Connected).
-    std::optional<std::array<uint8_t, 32>> serverKey(PeerId peer) const;
+    [[nodiscard]] std::optional<std::array<uint8_t, 32>> serverKey(PeerId peer) const;
     // Why the last connection failed at this layer ("" = it didn't).
     const std::string& failure() const { return m_failure; }
 

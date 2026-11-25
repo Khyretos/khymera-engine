@@ -77,7 +77,7 @@ struct LifePlace {
     bool interior = false;
     std::vector<int> beds;
     // True when the place is open at that minute of the day.
-    bool openAt(int minute) const;
+    [[nodiscard]] bool openAt(int minute) const;
 };
 
 // Jobs a place offers: `count` people working start..end on the days in `days` (bit 0 Monday).
@@ -191,7 +191,7 @@ public:
     // and must be the same when loading); load also puts the town's walkers
     // where the people are.
     std::string save() const;
-    bool load(const std::string& data, CrowdTown& town, std::string* error = nullptr);
+    [[nodiscard]] bool load(const std::string& data, CrowdTown& town, std::string* error = nullptr);
     uint64_t stateHash() const;
 
 private:

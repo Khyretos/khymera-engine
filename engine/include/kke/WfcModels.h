@@ -185,7 +185,7 @@ public:
     bool apply(Solver& solver) override;
 
 private:
-    bool connects(const Solver& s, int cell, int dir) const;
+    [[nodiscard]] bool connects(const Solver& s, int cell, int dir) const;
     std::vector<int> m_tiles;
     std::vector<uint8_t> m_in;
     std::vector<int> m_ends;

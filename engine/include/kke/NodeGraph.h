@@ -152,7 +152,7 @@ struct NodeGraph {
     // characters, the type isn't one, or the start value isn't of that type.
     bool addVariable(const GraphVariable& v, std::string* error = nullptr);
     // Renames it and every Get/Set block of it.
-    bool renameVariable(const std::string& from, const std::string& to, std::string* error = nullptr);
+    [[nodiscard]] bool renameVariable(const std::string& from, const std::string& to, std::string* error = nullptr);
     // Changes its type, start value or sharing (the name stays); links that
     // no longer fit are taken off. False and why for a bad type or value.
     bool changeVariable(const std::string& name, const GraphVariable& v, std::string* error = nullptr);

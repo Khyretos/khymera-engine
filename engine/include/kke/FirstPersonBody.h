@@ -60,8 +60,8 @@ public:
     // Finds the head bone: a bone named "head" in any case, also after a prefix
     // ("mixamorig:Head", "DEF-head"), not "headtop" or "head_end". False when
     // the model has none (the camera then stays at the feet plus eye height).
-    bool attach(const ModelData& model);
-    bool attached() const { return m_head >= 0; }
+    [[nodiscard]] bool attach(const ModelData& model);
+    [[nodiscard]] bool attached() const { return m_head >= 0; }
     int headBone() const { return m_head; }
     // Bones folded with the head: the head and everything under it.
     const std::vector<int>& foldedBones() const { return m_under; }

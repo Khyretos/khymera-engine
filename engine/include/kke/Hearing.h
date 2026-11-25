@@ -39,7 +39,7 @@ enum class PortalState : unsigned char { Open, Closed, Window, Sealed };
 // The state's name.
 const char* toString(PortalState state);
 // Finds a state from its name; false when unknown.
-bool parsePortalState(const std::string& name, PortalState& out);
+[[nodiscard]] bool parsePortalState(const std::string& name, PortalState& out);
 
 // A box of space, such as a room, that sound stays in.
 struct Zone {

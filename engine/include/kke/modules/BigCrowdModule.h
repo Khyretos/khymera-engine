@@ -141,7 +141,7 @@ public:
     // The counts.
     const Stats& stats() const { return m_stats; }
     // True when it is ready to draw.
-    bool ready() const { return m_ready; }
+    [[nodiscard]] bool ready() const { return m_ready; }
 
 private:
     // One added body: its bake, colour variants, layers in the texture array, and where it starts in the shared buffers.

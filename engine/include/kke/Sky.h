@@ -313,7 +313,7 @@ public:
     const SkyEnvironment& resolve(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient);
     // Waits for reflections being built on the worker and takes them (tests, screenshots).
     void finish();
-    bool building() const;
+    [[nodiscard]] bool building() const;
     void setAsync(bool on) { m_async = on; }
 
 private:

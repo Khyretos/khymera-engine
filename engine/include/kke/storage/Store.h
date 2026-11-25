@@ -43,13 +43,13 @@ public:
     // Saves a value under a key in a collection; false on failure.
     virtual bool put(const std::string& collection, const std::string& key, const std::string& value) = 0;
     // nullopt: not there (lastError() empty) or it couldn't be read (lastError() says why).
-    virtual std::optional<std::string> get(const std::string& collection, const std::string& key) = 0;
+    [[nodiscard]] virtual std::optional<std::string> get(const std::string& collection, const std::string& key) = 0;
     virtual bool erase(const std::string& collection, const std::string& key) = 0;
     // Keys starting with `prefix`, in key order, at most `limit`.
     virtual std::vector<Item> list(const std::string& collection, const std::string& prefix = {}, size_t limit = 1000) = 0;
     // Adds `delta` to a counter (a missing one is 0) and returns the new
     // value; nullopt if the value there isn't a number.
-    virtual std::optional<int64_t> increment(const std::string& collection, const std::string& key, int64_t delta) = 0;
+    [[nodiscard]] virtual std::optional<int64_t> increment(const std::string& collection, const std::string& key, int64_t delta) = 0;
     // All of `fn`'s writes happen, or none do (fn returned false, or a
     // write failed). Other threads' calls wait until it's done.
     virtual bool transaction(const std::function<bool()>& fn) = 0;

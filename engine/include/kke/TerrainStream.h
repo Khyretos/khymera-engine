@@ -112,7 +112,7 @@ public:
     // How much of the needed terrain is loaded, 0 to 1.
     float progress() const { return m_streamer.progress(); }
     // True when the terrain near the focus points is loaded.
-    bool ready() const { return m_streamer.ready(); }
+    [[nodiscard]] bool ready() const { return m_streamer.ready(); }
     // Counts of loads, unloads and failures.
     const StreamStats& stats() const { return m_streamer.stats(); }
     uint64_t chunksCut() const { return m_chunksCut.load(); } // meshes made on workers so far

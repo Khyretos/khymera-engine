@@ -81,7 +81,7 @@ public:
     void beginTick();
     // The next input to play now, if one may be: call until false.
     bool next(InputFrame& out);
-    bool started() const { return m_started; }
+    [[nodiscard]] bool started() const { return m_started; }
     // The tick of the last input played: what the server's state is "after".
     uint32_t lastPlayed() const { return m_last; }
     size_t buffered() const { return m_queue.size(); }

@@ -47,20 +47,36 @@ much as to AI agents. Read it once before your first change.
    warning is fixed at its cause, never silenced with a pragma, a cast
    that hides a real problem, or a flag. The same goes for the runtime
    log: a new warning or error line in a demo's output is a bug.
-3. **Small, verified slices.** One PR does one thing and leaves the
+3. **A result that means "it worked" is not ignored (`[[nodiscard]]`).**
+   A function returning `bool` (true = it worked) or `std::optional` for a
+   load, save, open, start, listen, connect, send, parse or restore is
+   declared `[[nodiscard]]`, so a failed save can't pass silently; the
+   compiler (GCC 13, clang 18) fails the build on a call that drops the
+   answer. Do not silence it with a cast. Look at the answer: report it,
+   return it, or log it. Two kinds of function are *not* marked, and say
+   so in a comment: those that report their own failure (they log or set
+   the status line, so a button that calls them has nothing more to do) and
+   those whose `bool` is only information ("did anything change", "was it
+   handled"). A test calls such a function inside `ASSERT_TRUE`/`EXPECT_TRUE`.
+   In the rare case the answer is deliberately thrown away, write
+   `static_cast<void>(call())` with a comment saying why, as
+   `tests/test_mocap.cpp` does for chopped files that must fail to parse.
+   Graphics-style `begin*` calls whose `end*` must run either way are not
+   marked.
+4. **Small, verified slices.** One PR does one thing and leaves the
    engine working. A 200-line PR with a test gets reviewed today; a
    3000-line one waits.
-4. **Keep the docs true.** If your change alters what a system does,
+5. **Keep the docs true.** If your change alters what a system does,
    update its file in [docs/](index.md) and its row in
    [docs/ROADMAP.md](ROADMAP.md). A defect you found but didn't fix goes in
    [docs/BUGS.md](BUGS.md). A fix to how something looks, feels or performs
    also gets a lesson in [docs/lessons/](lessons/index.md) (what, why, how,
    the settings that worked), so the next game starts from it.
-5. **Performance is a feature.** KKE's promise is that it runs on a
+6. **Performance is a feature.** KKE's promise is that it runs on a
    1-core, 2 GB machine with no GPU. If your change touches a hot path,
    run the benchmark suite before and after (below) and put both
    numbers in the PR.
-6. **No third-party assets you can't redistribute.** Synty and other
+7. **No third-party assets you can't redistribute.** Synty and other
    paid packs are never committed; demos that use them fall back to a
    "not found" screen. New dependencies must be MIT/BSD/Apache/zlib-style
    licensed (no GPL): KKE powers games people sell.

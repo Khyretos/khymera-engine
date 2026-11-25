@@ -57,7 +57,7 @@ std::string folder();
 std::string pathFor(const std::string& modelPath, const std::vector<uint8_t>& bytes, const ModelLoadOptions& options);
 
 // False when the file is missing, from another engine version, or damaged.
-bool read(const std::string& path, Baked& out);
+[[nodiscard]] bool read(const std::string& path, Baked& out);
 
 // Written to a temporary name and renamed, so a crash leaves no half file.
 bool write(const std::string& path, const Baked& baked);
@@ -71,7 +71,7 @@ std::vector<LodLevel> lodChain(const ModelMesh& mesh, const LodSettings& setting
 
 // The bytes read() takes (tests).
 std::vector<uint8_t> serialize(const Baked& baked);
-bool deserialize(const std::vector<uint8_t>& bytes, Baked& out);
+[[nodiscard]] bool deserialize(const std::vector<uint8_t>& bytes, Baked& out);
 
 // The file helpers the engine's disk caches share (pipelines too): a whole
 // file, empty when missing; and a write to a temporary name then renamed,

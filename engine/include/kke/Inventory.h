@@ -74,7 +74,7 @@ public:
     const std::vector<ItemDef>& all() const { return m_items; }
     // Adds every item of `data` ({ "items": [...] }); false with `error`
     // at the first bad one (the items before it stay added).
-    bool load(const nlohmann::json& data, std::string* error = nullptr);
+    [[nodiscard]] bool load(const nlohmann::json& data, std::string* error = nullptr);
 
 private:
     std::vector<ItemDef> m_items;

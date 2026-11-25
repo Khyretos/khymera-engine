@@ -19,7 +19,7 @@ public:
     // What changed in `store` since the last encode, as bytes (empty when nothing did).
     std::vector<uint8_t> encode(const Store& store);
     // Applies bytes to a store with the same kinds registered. False when they are cut short or name an unknown kind.
-    static bool decode(const std::vector<uint8_t>& bytes, Store& guest, std::string* error = nullptr);
+    [[nodiscard]] static bool decode(const std::vector<uint8_t>& bytes, Store& guest, std::string* error = nullptr);
 
     // How big the last encode was, and what it was spent on (kind name -> bytes, rounded up per record).
     size_t lastBytes() const { return m_lastBytes; }

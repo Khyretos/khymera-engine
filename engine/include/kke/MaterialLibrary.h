@@ -111,7 +111,7 @@ public:
     /// Fields left out keep the built-in material's value when it replaces one, else the defaults; "like: brick"
     /// starts from another material. False with `error` when the file can't be read or a material in it is wrong
     /// (then none are added).
-    bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
     /// The same from data already read.
     bool add(const nlohmann::json& materials, std::string* error = nullptr);
     /// Checks a map of materials without adding them: false with `error` naming the material and what's wrong.
@@ -144,7 +144,7 @@ public:
     void setBodyLookup(std::function<std::string(uint32_t body)> lookup) { m_lookup = std::move(lookup); }
 
 private:
-    bool parseOne(const std::string& id, const nlohmann::json& v, const std::map<std::string, MaterialInfo>& known, MaterialInfo& out,
+    [[nodiscard]] bool parseOne(const std::string& id, const nlohmann::json& v, const std::map<std::string, MaterialInfo>& known, MaterialInfo& out,
                   std::string* error) const;
     std::map<std::string, MaterialInfo> m_materials;
     std::vector<std::string> m_order;

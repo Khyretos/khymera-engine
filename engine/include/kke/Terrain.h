@@ -106,7 +106,7 @@ public:
     // Replaces every height from a greyscale image (8- or 16-bit PNG, ...):
     // black is 0, white is `height` metres; resampled to the grid. False
     // with `error` when it can't be read.
-    bool loadImage(const std::filesystem::path& file, float height, std::string* error = nullptr);
+    [[nodiscard]] bool loadImage(const std::filesystem::path& file, float height, std::string* error = nullptr);
     void fill(float h);
     // One tile of a world without edges (ENG-F78, kke::TerrainStream): the same noise as generate(), but read at world
     // positions and scaled by a fixed rule instead of to this tile's own lowest and highest point, so neighbouring tiles
@@ -286,7 +286,7 @@ public:
     // textures) and rock rule, every height, every painted weight and the
     // holes, so sculpting, painting and cutting survive. Files from before
     // holes and textures still load.
-    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
     // Null (and why) when it can't be read or isn't one.
     static std::unique_ptr<Terrain> load(const std::filesystem::path& file, std::string* error = nullptr);
 

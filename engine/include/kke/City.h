@@ -127,9 +127,9 @@ public:
     // ---- files
     nlohmann::json toJson() const;
     // False with the reason when the data is wrong.
-    static bool fromJson(const nlohmann::json& j, City& out, std::string* error = nullptr);
-    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
-    static bool load(const std::filesystem::path& file, City& out, std::string* error = nullptr);
+    [[nodiscard]] static bool fromJson(const nlohmann::json& j, City& out, std::string* error = nullptr);
+    [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+    [[nodiscard]] static bool load(const std::filesystem::path& file, City& out, std::string* error = nullptr);
 
     static constexpr size_t kMaxNodes = 3000, kMaxBlocks = 1500, kMaxLotsPerBlock = 400;
 

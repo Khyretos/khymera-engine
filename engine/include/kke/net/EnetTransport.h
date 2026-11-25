@@ -86,7 +86,7 @@ public:
     // --- relay datagrams (RawSocket)
     // A client's socket before connect(), so a join code's lookup and
     // punches go out from the port the connection will use.
-    bool open(std::string* error = nullptr) { return ensureClientHost(error); }
+    [[nodiscard]] bool open(std::string* error = nullptr) { return ensureClientHost(error); }
     // One datagram from the game's own socket; false when not open, the address is unknown, or the send failed.
     bool sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) override;
     // A host name as an IPv4 address ("" when it can't be found; may block on DNS).

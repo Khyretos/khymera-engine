@@ -30,9 +30,9 @@ struct WireSet {
     // The set as wires.json text.
     std::string toJson() const;
     // Reads wires.json text; false (and `error`) when it is not valid.
-    bool fromJson(const std::string& text, std::string* error = nullptr);
-    bool load(const std::string& file, std::string* error = nullptr); // a missing file is no wires
-    bool save(const std::string& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
+    [[nodiscard]] bool load(const std::string& file, std::string* error = nullptr); // a missing file is no wires
+    [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
     // The Lua these wires mean (wire.on / wire.send), for reading and for pasting into a script.
     std::string toLua() const;
     bool empty() const { return wires.empty(); }

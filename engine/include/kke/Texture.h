@@ -87,7 +87,7 @@ private:
     void loadFile(const std::string& filePath, bool srgb);
     // False when the file isn't a KTX2 this colour space can use (the
     // caller falls back to the source image), with the reason.
-    bool loadKtx2(const std::string& ktxPath, bool srgb, std::string& why);
+    [[nodiscard]] bool loadKtx2(const std::string& ktxPath, bool srgb, std::string& why);
     void createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool srgb);
     std::string cachePath(const std::string& filePath, const std::vector<uint8_t>& bytes, bool srgb) const;
     void createFromPixels(const uint8_t* rgbaPixels, uint32_t width, uint32_t height, bool srgb = true);

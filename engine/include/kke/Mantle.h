@@ -103,7 +103,7 @@ struct MantleSet {
     //   "keys": [[time, position, xy, z, height], ...], "follow": "curve" or "warp",
     //   "warp": {WarpTrack's JSON}}, "high": {..}, "fallingCatch": {..}, "fromHang": {..}}
     // Missing fields keep their value; unknown fields are errors (a typo shows).
-    bool fromJson(const std::string& json, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const std::string& json, std::string* error = nullptr);
     std::string toJson() const;
 };
 

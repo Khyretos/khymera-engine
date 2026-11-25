@@ -66,7 +66,7 @@ struct Manifest {
 // Hashes every regular file under `root` (recursively, symlinks not
 // followed, the seal file itself skipped). False with `error` when the
 // folder or a file can't be read.
-bool build(const std::filesystem::path& root, Manifest& out, std::string* error = nullptr);
+[[nodiscard]] bool build(const std::filesystem::path& root, Manifest& out, std::string* error = nullptr);
 
 // The exact bytes that are signed: format line, then "path\thash\n" per
 // file in path order. Stable across platforms.
@@ -82,9 +82,9 @@ bool signatureValid(const Manifest& m, const PublicKey& publicKey);
 
 // kke.seal is JSON: {"format": "kke-seal-1", "files": {path: hex}, "signature": hex}.
 std::string toJson(const Manifest& m);
-bool fromJson(const std::string& json, Manifest& out, std::string* error = nullptr);
-bool save(const Manifest& m, const std::filesystem::path& file, std::string* error = nullptr);
-bool load(const std::filesystem::path& file, Manifest& out, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const std::string& json, Manifest& out, std::string* error = nullptr);
+[[nodiscard]] bool save(const Manifest& m, const std::filesystem::path& file, std::string* error = nullptr);
+[[nodiscard]] bool load(const std::filesystem::path& file, Manifest& out, std::string* error = nullptr);
 
 // What a check found: the seal, the signature, and files changed, missing or added.
 struct Report {
@@ -106,7 +106,7 @@ std::string toHex(const uint8_t* data, size_t size);
 // A fixed array as hex text.
 template <size_t N> std::string toHex(const std::array<uint8_t, N>& a) { return toHex(a.data(), N); }
 // False when `hex` isn't exactly 2*N hex digits.
-bool fromHex(const std::string& hex, uint8_t* out, size_t size);
+[[nodiscard]] bool fromHex(const std::string& hex, uint8_t* out, size_t size);
 template <size_t N> bool fromHex(const std::string& hex, std::array<uint8_t, N>& out) { return fromHex(hex, out.data(), N); }
 
 } // namespace kke::seal

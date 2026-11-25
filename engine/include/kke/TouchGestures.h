@@ -75,7 +75,7 @@ struct TouchGesture {
     glm::vec2 pos{0.0f}; // where it started (a swipe) or happened
     static const char* name(Kind kind); // "tap", "swipe_up", ...
     // The kind with this name ("hold" too, for long_press); false when unknown.
-    static bool fromName(const std::string& name, Kind& kind);
+    [[nodiscard]] static bool fromName(const std::string& name, Kind& kind);
 };
 
 // Turns touches into taps, double taps and holds.

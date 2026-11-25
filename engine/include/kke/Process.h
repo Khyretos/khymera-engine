@@ -83,7 +83,7 @@ struct Process {
 
     const ProcessNode* find(const std::string& id) const; // the node with that id, or null
     // Reads the JSON of docs/plans/gpmn.md section 6. False with `error` for something that is not a diagram.
-    static bool fromJson(const nlohmann::json& j, Process& out, std::string* error = nullptr);
+    [[nodiscard]] static bool fromJson(const nlohmann::json& j, Process& out, std::string* error = nullptr);
     nlohmann::json toJson() const;
 
     // The checks of docs/plans/gpmn.md section 4. Empty when the diagram is good.

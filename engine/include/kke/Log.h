@@ -92,7 +92,7 @@ ProblemCounts problemCounts();
 void clearProblems();
 // Finds "path/file.ext:123" in a message (Lua's "game.lua:12: attempt to...",
 // "[string \"x\"]:3:" chunks are skipped). False when there is none.
-bool parseLocation(const std::string& text, std::string* file, int* line);
+[[nodiscard]] bool parseLocation(const std::string& text, std::string* file, int* line);
 
 // Flushes every logger's queued messages and joins the background
 // thread. Call before process exit — Application's destructor already

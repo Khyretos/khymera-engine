@@ -46,7 +46,7 @@ constexpr size_t kJoinCodeLength = 6;
 std::string newJoinCode(); // random ("" when the system has no secure random source)
 // What a player typed -> the code: case, dashes and spaces don't matter;
 // O reads as 0, I and L as 1. nullopt when it isn't a code.
-std::optional<std::string> normalizeJoinCode(const std::string& typed);
+[[nodiscard]] std::optional<std::string> normalizeJoinCode(const std::string& typed);
 std::string formatJoinCode(const std::string& code); // "K7MQ2P" -> "K7M-Q2P"
 
 // "K7M-Q2P" (the game's default relay) or "K7M-Q2P@relay.example.org[:port]".
@@ -56,12 +56,12 @@ struct JoinTarget {
     uint16_t relayPort = kDefaultRelayPort;
 };
 // `defaultRelay` "host[:port]", used when the text names none.
-std::optional<JoinTarget> parseJoinTarget(const std::string& text, const std::string& defaultRelay, std::string* error = nullptr);
+[[nodiscard]] std::optional<JoinTarget> parseJoinTarget(const std::string& text, const std::string& defaultRelay, std::string* error = nullptr);
 // A code (with or without a relay) rather than an address: for one box
 // that takes either.
 bool looksLikeJoinCode(const std::string& text);
 // "relay.example.org" or "relay.example.org:27970" -> host and port (kDefaultRelayPort when none).
-bool parseRelayAddress(const std::string& text, std::string& host, uint16_t& port);
+[[nodiscard]] bool parseRelayAddress(const std::string& text, std::string& host, uint16_t& port);
 
 // ---- the game socket's side door
 
@@ -71,7 +71,7 @@ class RawSocket {
 public:
     virtual ~RawSocket() = default;
     // Sends one datagram from the game's own socket.
-    virtual bool sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) = 0;
+    [[nodiscard]] virtual bool sendRaw(const std::string& host, uint16_t port, const std::vector<uint8_t>& data) = 0;
     // A name to the address datagrams from it will carry ("relay.example.org"
     // -> "203.0.113.7"); "" when it can't be found. May block (DNS).
     virtual std::string resolve(const std::string& host) { return host; }
@@ -178,7 +178,7 @@ struct Leave {
 // True when a datagram is one of the relay's.
 bool isRelayDatagram(const uint8_t* data, size_t size);
 // Which kind of relay datagram it is, if it is one.
-std::optional<Type> typeOf(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Type> typeOf(const std::vector<uint8_t>& d);
 
 // Turns a Register into bytes.
 std::vector<uint8_t> encode(const Register& m);
@@ -207,31 +207,31 @@ std::vector<uint8_t> encode(const Matched& m);
 // Turns a Leave into bytes.
 std::vector<uint8_t> encode(const Leave& m);
 // nullopt: not that message, damaged, or out of range (it came off the network).
-std::optional<Register> decodeRegister(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Register> decodeRegister(const std::vector<uint8_t>& d);
 // Reads a Registered from bytes (nullopt as above).
-std::optional<Registered> decodeRegistered(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Registered> decodeRegistered(const std::vector<uint8_t>& d);
 // Reads a Lookup from bytes (nullopt as above).
-std::optional<Lookup> decodeLookup(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Lookup> decodeLookup(const std::vector<uint8_t>& d);
 // Reads a Found from bytes (nullopt as above).
-std::optional<Found> decodeFound(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Found> decodeFound(const std::vector<uint8_t>& d);
 // Reads a Refused from bytes (nullopt as above).
-std::optional<Refused> decodeRefused(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Refused> decodeRefused(const std::vector<uint8_t>& d);
 // Reads an Introduce from bytes (nullopt as above).
-std::optional<Introduce> decodeIntroduce(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Introduce> decodeIntroduce(const std::vector<uint8_t>& d);
 // Reads a Punch from bytes (nullopt as above).
-std::optional<Punch> decodePunch(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Punch> decodePunch(const std::vector<uint8_t>& d);
 // Reads an Open from bytes (nullopt as above).
-std::optional<Open> decodeOpen(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Open> decodeOpen(const std::vector<uint8_t>& d);
 // Reads a Bye from bytes (nullopt as above).
-std::optional<Bye> decodeBye(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Bye> decodeBye(const std::vector<uint8_t>& d);
 // Reads a Queue from bytes (nullopt as above).
-std::optional<Queue> decodeQueue(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Queue> decodeQueue(const std::vector<uint8_t>& d);
 // Reads a Queued from bytes (nullopt as above).
-std::optional<Queued> decodeQueued(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Queued> decodeQueued(const std::vector<uint8_t>& d);
 // Reads a Matched from bytes (nullopt as above).
-std::optional<Matched> decodeMatched(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Matched> decodeMatched(const std::vector<uint8_t>& d);
 // Reads a Leave from bytes (nullopt as above).
-std::optional<Leave> decodeLeave(const std::vector<uint8_t>& d);
+[[nodiscard]] std::optional<Leave> decodeLeave(const std::vector<uint8_t>& d);
 
 } // namespace relay
 
@@ -252,7 +252,7 @@ public:
         relay::Token secret{};
     };
     // Starts registering with the relays; false (with a reason) when it can't.
-    bool start(const std::vector<std::string>& relays, const std::string& game, const relay::Key& serverKey, const Saved* saved = nullptr,
+    [[nodiscard]] bool start(const std::vector<std::string>& relays, const std::string& game, const relay::Key& serverKey, const Saved* saved = nullptr,
                std::string* error = nullptr);
     void stop(); // says bye, so the code frees at once
     // Call every frame with the time: re-registers with every relay every 10 s and forgets relayed players after an hour.
@@ -261,7 +261,7 @@ public:
     void onDatagram(const std::string& host, uint16_t port, const std::vector<uint8_t>& data);
 
     // True once a relay has handed out a code.
-    bool registered() const { return m_confirmed; }
+    [[nodiscard]] bool registered() const { return m_confirmed; }
     const std::string& code() const { return m_code; } // once registered()
     // What players type: "K7M-Q2P" plus "@relay" when it isn't the only relay they'd know.
     std::string joinText() const;
@@ -300,7 +300,7 @@ public:
     // Uses `socket` for every datagram; it must outlive the join.
     explicit RelayJoin(RawSocket& socket) : m_socket(socket) {}
     // Starts joining a code or address.
-    bool start(const JoinTarget& target, const std::string& game, double now, std::string* error = nullptr);
+    [[nodiscard]] bool start(const JoinTarget& target, const std::string& game, double now, std::string* error = nullptr);
     // Call every frame with the time.
     void update(double now);
     // Hand it every relay datagram that arrives.

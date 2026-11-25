@@ -164,7 +164,7 @@ public:
     // for one frame per swipe (and the touch prompts show the swipe).
     const std::vector<TouchGesture>& gestures() const { return m_gestureEvents; }
     // Binds a gesture by name ("tap", "swipe_up", ...; kke/TouchGestures.h) to an action; false for an unknown name or an empty action.
-    bool bindGesture(const std::string& gesture, const std::string& action);
+    [[nodiscard]] bool bindGesture(const std::string& gesture, const std::string& action);
     // Takes every gesture off the action.
     void unbindGestures(const std::string& action);
     // What turns fingers into gestures, to tune (kke/TouchGestures.h).
@@ -189,7 +189,7 @@ public:
     // Writes every player's bindings, the devices and the touch layout to path(); false when the file can't be written.
     bool save() const;
     // Reads path() over the defaults; false when there is no file or it can't be read (the defaults stay).
-    bool load();
+    [[nodiscard]] bool load();
     // The input file.
     const std::string& path() const { return m_path; }
 

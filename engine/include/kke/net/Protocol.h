@@ -434,11 +434,11 @@ std::vector<uint8_t> encode(MessageType type, Msg& msg) {
 }
 
 // The type of a packet, or nullopt if it has none we know.
-std::optional<MessageType> peekType(const uint8_t* data, size_t size);
+[[nodiscard]] std::optional<MessageType> peekType(const uint8_t* data, size_t size);
 
 // Reads a Msg from bytes; empty when they are not one.
 template <typename Msg>
-std::optional<Msg> decode(MessageType expected, const uint8_t* data, size_t size) {
+[[nodiscard]] std::optional<Msg> decode(MessageType expected, const uint8_t* data, size_t size) {
     ReadStream r(data, size);
     uint32_t type = r.readBits(5);
     if (!r.ok() || type != static_cast<uint32_t>(expected)) return std::nullopt;

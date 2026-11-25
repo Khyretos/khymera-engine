@@ -53,7 +53,7 @@ public:
     // True when it works.
     bool ok() const { return m_dec != nullptr; }
     // Each fills `out` with kFrameSamples; false (and silence) on a damaged frame.
-    bool decode(const std::vector<uint8_t>& frame, float* out);
+    [[nodiscard]] bool decode(const std::vector<uint8_t>& frame, float* out);
     // A lost frame: rebuilt from the next frame's redundancy when given,
     // otherwise Opus's best guess from what came before.
     bool conceal(const std::vector<uint8_t>* next, float* out);

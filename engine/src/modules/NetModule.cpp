@@ -398,7 +398,7 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
         const auto target = net::parseJoinTarget(address, relay, &err);
         if (target && raw && raw->open(&err)) {
             byCode = std::make_unique<net::RelayJoin>(*raw);
-            byCode->start(*target, m_config.gameId, now(), &err);
+            if (!byCode->start(*target, m_config.gameId, now(), &err)) byCode.reset(); // `err` says why; no half-started join is kept
         }
 #else
         // A browser can't punch or speak ENet: the relay joins for it and passes

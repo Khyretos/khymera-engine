@@ -61,7 +61,7 @@ public:
     // Loads the save folder's files and the scene, opens the sockets.
     // false: it can't run; `errors` says why. Problems it can run with
     // (a damaged ban entry) are logged as warnings.
-    bool start(std::vector<std::string>& errors);
+    [[nodiscard]] bool start(std::vector<std::string>& errors);
     // One pass at `now` (seconds): script ticks, the game, the link, relay and directory, then position tracking, autosave and backups when due.
     void update(double now);
     // Tells the players, saves, closes. Safe to call twice.
@@ -72,7 +72,7 @@ public:
     // One console line ("help" lists them); what to print back.
     std::string command(const std::string& line);
     // Saves access, leaderboards, players and the world now; false with `error`.
-    bool save(std::string* error = nullptr);
+    [[nodiscard]] bool save(std::string* error = nullptr);
     // A copy of the store in <saveDir>/backups now, keeping the newest
     // config().backups; the file's path, or "" with `error`.
     std::string backup(std::string* error = nullptr);
@@ -88,7 +88,7 @@ public:
         glm::vec3 position{ 0.0f };     // where they were when they left
     };
     // The record of a player by name, if one exists.
-    std::optional<PlayerRecord> playerRecord(const std::string& name);
+    [[nodiscard]] std::optional<PlayerRecord> playerRecord(const std::string& name);
 
     std::function<void(const std::string& line)> log;  // info
     std::function<void(const std::string& line)> warn; // something to look at

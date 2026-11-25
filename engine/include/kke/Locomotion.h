@@ -279,7 +279,7 @@ private:
     void startHang(const Obstacle& o);
     // A mid-air grab of an edge the probe can't stand on (a thin wall's
     // top, a ledge too high to climb straight): hang from it.
-    bool tryHang(const Input& in);
+    [[nodiscard]] bool tryHang(const Input& in);
     // Drops from the hang (a little push off the wall, no coyote jump).
     void letGo();
     // Jumps back off the wall from the hang.
@@ -288,15 +288,15 @@ private:
     // along the wall) or straight up (side = 0). False = none in reach.
     bool findLeap(const glm::vec3& side, glm::vec3& outFeet, glm::vec3& outEdge, glm::vec3& outNormal) const;
     // Leaps to the edge findLeap finds toward `side`, when there is room on the way.
-    bool tryLeap(const glm::vec3& side);
+    [[nodiscard]] bool tryLeap(const glm::vec3& side);
     // Moves a leap along its arc to the next edge.
     void updateLeap();
     // Wall climb from the ground; hang vault from a hang.
-    bool tryWallClimb(const Input& in);
+    [[nodiscard]] bool tryWallClimb(const Input& in);
     // From a hang on a thin wall with a floor beyond: over the top and down. False when it can't.
-    bool tryHangVault();
+    [[nodiscard]] bool tryHangVault();
     // Wall run.
-    bool tryWallRun(const Input& in);
+    [[nodiscard]] bool tryWallRun(const Input& in);
     // Runs along the wall: a wall jump, or off it when it ends, slows or the player lets go.
     void updateWallRun(const Input& in, float dt);
     // Off the wall into the air at `velocity`.
@@ -310,11 +310,11 @@ private:
     bool findEdge(const glm::vec3& feet, const glm::vec3& normal, float topY, glm::vec3& outFeet, glm::vec3& outEdge,
                   glm::vec3& outNormal) const;
     // Looks where the player steers and starts a vault, climb or hang when heading into one.
-    bool tryTraversal(const Input& in, const Sensor& sensor, bool inAir);
+    [[nodiscard]] bool tryTraversal(const Input& in, const Sensor& sensor, bool inAir);
     // Starts a vault or climb over `o` (a climb in the ALS style mantles).
     void startTraversal(State s, const Obstacle& o);
     // Starts the ALS-style mantle onto `o`'s top; false for a ledge moving too fast.
-    bool startMantle(const Obstacle& o, bool inAir, bool fromHang);
+    [[nodiscard]] bool startMantle(const Obstacle& o, bool inAir, bool fromHang);
     // Moves the mantle on toward its target (which rides along with a moving ledge).
     void updateMantle(float dt);
     // Where the mantle ends now: feet and facing, moved with the ledge under it.

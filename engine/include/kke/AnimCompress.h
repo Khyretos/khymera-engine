@@ -80,7 +80,7 @@ public:
     std::vector<uint8_t> serialize() const;
     // False with a reason for bytes that are not a packed clip (nothing is
     // trusted: sizes, orders and ranges are all checked).
-    static bool deserialize(const std::vector<uint8_t>& bytes, PackedClip& out, std::string* error = nullptr);
+    [[nodiscard]] static bool deserialize(const std::vector<uint8_t>& bytes, PackedClip& out, std::string* error = nullptr);
 
     static constexpr size_t kMaxFrames = 65535; // key frames are 16 bits
 

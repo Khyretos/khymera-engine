@@ -24,7 +24,7 @@ public:
     SqliteStore& operator=(const SqliteStore&) = delete;
 
     // Makes the file (and its folder) if needed.
-    bool open(const std::string& path, std::string* error = nullptr);
+    [[nodiscard]] bool open(const std::string& path, std::string* error = nullptr);
     void close();
     const std::string& path() const { return m_path; }
 

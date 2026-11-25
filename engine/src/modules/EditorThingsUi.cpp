@@ -240,8 +240,8 @@ void EditorModule::thingsPanel() {
         change();
         const std::string after = store.toJson();
         v.dirty = true;
-        m_undo.push({ label, [this, before] { auto* sc = m_app->getModule<ScriptModule>(); if (sc) { sc->things().store().fromJson(before); thingsView().dirty = true; } },
-                      [this, after] { auto* sc = m_app->getModule<ScriptModule>(); if (sc) { sc->things().store().fromJson(after); thingsView().dirty = true; } } });
+        m_undo.push({ label, [this, before] { auto* sc = m_app->getModule<ScriptModule>(); if (sc) { if (!sc->things().store().fromJson(before)) m_status = "Undo could not put the things back."; thingsView().dirty = true; } },
+                      [this, after] { auto* sc = m_app->getModule<ScriptModule>(); if (sc) { if (!sc->things().store().fromJson(after)) m_status = "Redo could not put the things back."; thingsView().dirty = true; } } });
     };
 
     ui::beginSplit("##thingsSplit", 22.0f, 0.4f);
@@ -302,8 +302,7 @@ void EditorModule::thingsPanel() {
         if (ui::beginProps("##thingName")) {
             ui::prop("Name", "What thing.find looks for; a zone part is a wire thing with this name (docs/WIRES.md).");
             if (gui::inputText("##thingname", nm, sizeof nm)) {
-                store.rename(id, nm);
-                v.dirty = true;
+                if (store.rename(id, nm)) v.dirty = true; // false: the thing is gone
             }
             ui::endProps();
         }

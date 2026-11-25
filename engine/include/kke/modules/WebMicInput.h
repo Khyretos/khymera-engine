@@ -32,7 +32,7 @@ public:
 
     // From the main thread. False when the page has no getUserMedia or
     // AudioWorklet (http:// pages other than localhost have no microphone).
-    bool start(int sampleRate, std::string* error = nullptr);
+    [[nodiscard]] bool start(int sampleRate, std::string* error = nullptr);
     void stop();
     // Hands every sample that arrived since the last call to `take`.
     void drain(const std::function<void(const float* samples, size_t count)>& take);

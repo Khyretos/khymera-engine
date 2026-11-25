@@ -232,9 +232,9 @@ TEST(Bvh, SaysWhatIsWrongWithALine) {
     for (size_t i = 1; i <= kBvhMaxJoints + 1; ++i) many += "JOINT J" + std::to_string(i) + "\n{\nOFFSET 0 0 0\nCHANNELS 1 Xrotation\n}\n";
     many += "}\nMOTION\n";
     bad(many, "more than 512 joints");
-    // no crash on chopped files at every length
+    // no crash on chopped files at every length; most of them fail to parse, which is expected, so the answer is deliberately not looked at
     const std::string good = kBvh;
-    for (size_t n = 0; n < good.size(); n += 7) EXPECT_NO_FATAL_FAILURE(parseBvh(good.substr(0, n), m, &error)) << n;
+    for (size_t n = 0; n < good.size(); n += 7) EXPECT_NO_FATAL_FAILURE(static_cast<void>(parseBvh(good.substr(0, n), m, &error))) << n;
 }
 
 TEST(Bvh, LoadsThroughLoadModelAndReportsAMissingFile) {

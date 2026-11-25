@@ -1,4 +1,5 @@
 #include "kke/Parts.h"
+#include "kke/Log.h"
 #include "kke/Isolation.h"
 
 #include <nlohmann/json.hpp>
@@ -459,7 +460,7 @@ bool Store::fromJson(const std::string& text, std::string* error) {
     }
     clearThings();
     for (Read& r : read) {
-        createWithId(r.id, r.name);
+        if (!createWithId(r.id, r.name)) continue; // a twin of an earlier id (or id 0): its parts would have joined the first thing
         Thing& t = m_things[r.id];
         for (Part& p : r.parts) {
             const std::string kindName = p.kind;
@@ -530,12 +531,16 @@ FieldDesc choice(const char* name, std::vector<std::string> options, const char*
 
 void registerBuiltinKinds(Store& store) {
     using FT = FieldType;
+    auto registerKind = [&store](KindDesc kind) { // a built-in kind that does not register is a bug in this table: say so
+        const std::string name = kind.name;
+        if (!store.registerKind(std::move(kind))) log::get("Parts")->error("built-in part kind \"{}\" did not register: {}", name, store.lastProblem);
+    };
     KindDesc t;
     t.name = "transform";
     t.tip = "Where the thing is: its place, turn and size. Its other parts (a model, a light, a trigger area) follow it.";
     t.fields = { field("pos", FT::Vec3, glm::vec3(0.0f), "The place, in metres.", -4096, 4096, 20, "m"), field("yaw", FT::Float, 0.0, "Turn about up.", -180, 180, 12, "deg"),
                  field("scale", FT::Float, 1.0, "Size, 1 is as made.", 0.01, 100, 12) };
-    store.registerKind(t);
+    registerKind(t);
     KindDesc m;
     m.name = "model";
     m.tip = "A model standing at the thing's place.";
@@ -543,21 +548,21 @@ void registerBuiltinKinds(Store& store) {
                  field("visible", FT::Bool, true, "Shown or hidden.") };
     m.fields[0].syncBits = 1; // sent whole
     m.fields[2].syncBits = 1;
-    store.registerKind(m);
+    registerKind(m);
     KindDesc b;
     b.name = "body";
     b.tip = "A physics body: its shape and weight (the physics system keeps the real body).";
     b.fields = { choice("shape", { "box", "sphere", "capsule" }, "The shape."), field("size", FT::Vec3, glm::vec3(1.0f), "Box: width, height, depth; sphere and capsule: radius in x, capsule height in y.", 0.01, 500, 16, "m"),
                  field("mass", FT::Float, 1.0, "Kilograms; 0 never moves.", 0, 100000, 16, "kg"), field("static", FT::Bool, false, "Fixed in place.") };
     b.fields[3].syncBits = 1;
-    store.registerKind(b);
+    registerKind(b);
     KindDesc l;
     l.name = "light";
     l.tip = "A point light at the thing's place.";
     l.fields = { field("color", FT::Colour, glm::vec3(1.0f, 0.72f, 0.42f), "The light's colour.", 0, 1, 8), field("intensity", FT::Float, 2.0, "How bright.", 0, 50, 12), field("range", FT::Float, 6.0, "Where it fades out, in metres.", 0.1, 500, 12, "m"),
                  field("shadows", FT::Bool, false, "Casts shadows (costs more).") };
     l.fields[3].syncBits = 1;
-    store.registerKind(l);
+    registerKind(l);
     KindDesc z;
     z.name = "zone";
     z.tip = "A trigger area at the thing's place (docs/ZONES.md): tells when something goes in and comes out.";
@@ -566,12 +571,12 @@ void registerBuiltinKinds(Store& store) {
                  field("enabled", FT::Bool, true, "A switched-off zone holds nothing.") };
     z.fields[4].syncBits = 1;
     z.fields[5].syncBits = 1;
-    store.registerKind(z);
+    registerKind(z);
     KindDesc s;
     s.name = "state";
     s.tip = "Script state: any field a script sets (numbers, words, yes or no, vectors), kept with the thing and sent with it.";
     s.open = true;
-    store.registerKind(s);
+    registerKind(s);
 }
 
 } // namespace kke::parts

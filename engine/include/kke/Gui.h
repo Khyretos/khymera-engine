@@ -760,7 +760,7 @@ void setScrollY(float y); // scrolls the current window to y
 void setScrollHereY(float centerRatio = 0.5f); // scrolls so the cursor sits at that share of the window's height (0.5: the middle)
 
 // A bar along one edge of the screen (activity bar, status bar): Dir::Left, Dir::Down... Pair with end().
-bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags);
+[[nodiscard]] bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags);
 Id dockSpace(Id id, Vec2 size = Vec2(0.0f), int dockNodeFlags = 0); // a dock space filling size in the current window: panels dock into it
 Id dockSpaceOverViewport(Id id = 0, int dockNodeFlags = 0); // a dock space over the whole screen (id 0: one made up)
 
@@ -921,7 +921,7 @@ void forgetTexture(const rhi::Texture& texture);
 // multiplies it. Nothing but the space when `texture` is 0. Use DrawList::addImage to place one freely.
 void image(TextureId texture, Vec2 size, Vec2 uvMin = Vec2(0.0f), Vec2 uvMax = Vec2(1.0f), uint32_t tint = 0xFFFFFFFFu);
 // Starts a drop-down list showing `preview`; true while it is open: draw its choices (selectable) and call endCombo().
-bool beginCombo(const char* label, const char* preview, int comboFlags = 0);
+[[nodiscard]] bool beginCombo(const char* label, const char* preview, int comboFlags = 0);
 // Ends the drop-down list beginCombo() opened (only when it returned true).
 void endCombo();
 // A drop-down list of `count` names; `*current` is the chosen index. True when the choice changes.
@@ -1046,11 +1046,11 @@ private:
 };
 
 // Starts the menu bar along the top of the screen; true when it is shown: add menus and call endMainMenuBar().
-bool beginMainMenuBar();
+[[nodiscard]] bool beginMainMenuBar();
 // Ends the screen's menu bar (only when beginMainMenuBar() returned true).
 void endMainMenuBar();
 // A menu in a menu bar or a submenu; true while open: add menu items and call endMenu().
-bool beginMenu(const char* label, bool enabled = true);
+[[nodiscard]] bool beginMenu(const char* label, bool enabled = true);
 // Ends the menu beginMenu() opened (only when it returned true).
 void endMenu();
 // A menu item; true when chosen. `shortcut` is only shown (the keys are handled elsewhere), `selected` shows a tick.
@@ -1063,13 +1063,13 @@ void openPopup(const char* id, int popupFlags = 0);
 // The same, by id (gui::id).
 void openPopup(Id id, int popupFlags = 0);
 // Draws the popup `id` while it is open; true while open: draw its contents and call endPopup().
-bool beginPopup(const char* id, int windowFlags = 0);
+[[nodiscard]] bool beginPopup(const char* id, int windowFlags = 0);
 // A popup window that blocks everything behind it (a question, a dialog) with a title; `open` shows a close button.
-bool beginPopupModal(const char* name, bool* open = nullptr, int windowFlags = 0);
+[[nodiscard]] bool beginPopupModal(const char* name, bool* open = nullptr, int windowFlags = 0);
 // Opens a popup on right click of the last widget and draws it while open; true while open (call endPopup()).
-bool beginPopupContextItem(const char* id = nullptr, int popupFlags = 0);
+[[nodiscard]] bool beginPopupContextItem(const char* id = nullptr, int popupFlags = 0);
 // Opens a popup on right click in the window's empty space and draws it while open; true while open (call endPopup()).
-bool beginPopupContextWindow(const char* id = nullptr, int popupFlags = 0);
+[[nodiscard]] bool beginPopupContextWindow(const char* id = nullptr, int popupFlags = 0);
 // Ends a popup (only when its begin returned true).
 void endPopup();
 // Closes the popup being drawn (after a choice in it).
@@ -1080,7 +1080,7 @@ bool isPopupOpen(const char* id, int popupFlags = 0);
 // Starts a tooltip next to the mouse: draw any widgets in it, then endTooltip(). True when it is shown.
 bool beginTooltip();
 // A tooltip for the last widget, only while it is hovered long enough; true then (call endTooltip()).
-bool beginItemTooltip();
+[[nodiscard]] bool beginItemTooltip();
 // Ends a tooltip (only when its begin returned true).
 void endTooltip();
 // A text tooltip next to the mouse this frame, formatted like printf.
@@ -1089,18 +1089,18 @@ void setTooltip(const char* fmt, ...) KKE_GUI_FMT(1);
 void setItemTooltip(const char* fmt, ...) KKE_GUI_FMT(1);
 
 // Starts a row of tabs; true when shown: add tabs (beginTabItem) and call endTabBar().
-bool beginTabBar(const char* id, int tabBarFlags = 0);
+[[nodiscard]] bool beginTabBar(const char* id, int tabBarFlags = 0);
 // Ends the row of tabs (only when beginTabBar() returned true).
 void endTabBar();
 // A tab; true while it is the chosen one: draw its page and call endTabItem(). `open` shows a close button.
-bool beginTabItem(const char* label, bool* open = nullptr, int tabItemFlags = 0);
+[[nodiscard]] bool beginTabItem(const char* label, bool* open = nullptr, int tabItemFlags = 0);
 // Ends the chosen tab's page (only when beginTabItem() returned true).
 void endTabItem();
 // A tab that acts as a button (a "+" tab); true when clicked.
 bool tabItemButton(const char* label, int tabItemFlags = 0);
 
 // Starts a table of `columns` columns (gui::TableFlags: borders, resizing, sorting, scrolling); true when shown: add rows and call endTable().
-bool beginTable(const char* id, int columns, int tableFlags = 0, Vec2 outerSize = Vec2(0.0f), float innerWidth = 0.0f);
+[[nodiscard]] bool beginTable(const char* id, int columns, int tableFlags = 0, Vec2 outerSize = Vec2(0.0f), float innerWidth = 0.0f);
 // Ends the table (only when beginTable() returned true).
 void endTable();
 // Names a column and sets how it sizes (fixed width in points, or a weight of the rest); call once per column after beginTable().
@@ -1179,13 +1179,13 @@ void setClipboardText(const char* text); // puts text on the system clipboard
 // ---- drag and drop
 
 // Starts dragging from the last widget once the mouse is dragged off it; true while dragging: call setDragDropPayload(), draw a preview, then endDragDropSource().
-bool beginDragDropSource(int dragDropFlags = 0);
+[[nodiscard]] bool beginDragDropSource(int dragDropFlags = 0);
 // What is dragged: `size` bytes copied from `data`, of `type` (a name of up to 32 letters that targets accept). Call inside beginDragDropSource().
 bool setDragDropPayload(const char* type, const void* data, size_t size, int cond = 0);
 // Ends the drag source (only when beginDragDropSource() returned true).
 void endDragDropSource();
 // Makes the last widget a place things can be dropped on; true while something is dragged over it: call acceptDragDropPayload(), then endDragDropTarget().
-bool beginDragDropTarget();
+[[nodiscard]] bool beginDragDropTarget();
 // Ends the drop target (only when beginDragDropTarget() returned true).
 void endDragDropTarget();
 // What is being dragged, as acceptDragDropPayload()/dragDropPayload() give it.
@@ -1193,7 +1193,7 @@ struct Payload {
     const void* data = nullptr;
     int size = 0;
 };
-bool acceptDragDropPayload(const char* type, Payload& out, int dragDropFlags = 0); // dropped here this frame
+[[nodiscard]] bool acceptDragDropPayload(const char* type, Payload& out, int dragDropFlags = 0); // dropped here this frame
 bool dragDropPayload(const char* type, Payload* out = nullptr); // something of that type is being dragged now
 
 // ---- drawing

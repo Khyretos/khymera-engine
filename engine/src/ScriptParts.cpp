@@ -228,7 +228,10 @@ bool ScriptParts::reloadFile(const std::string& file, std::string* error) {
     // Read it into a store of its own first, so a broken file changes nothing.
     parts::Store scratch;
     for (const std::string& k : m_store.kindNames())
-        if (!scratch.kind(k)) scratch.registerKind(*m_store.kind(k));
+        if (!scratch.kind(k) && !scratch.registerKind(*m_store.kind(k))) {
+            if (error) *error = "part kind \"" + k + "\": " + scratch.lastProblem;
+            return false;
+        }
     if (!scratch.load(file, error)) return false;
     std::vector<ThingId> mine;
     for (ThingId id : m_store.ids())

@@ -415,7 +415,7 @@ private:
     // The bindings table's cell: binding `slot` of `action` on `cls`, or a dash.
     std::string slotText(const std::string& action, DeviceClass cls, int slot) const;
     // True on the full-screen controls page: the bindings table.
-    bool bindingsView() const { return m_wide && m_page == Page::Controls; }
+    [[nodiscard]] bool bindingsView() const { return m_wide && m_page == Page::Controls; }
     // The bindings table's title and its keyboard / controller tabs.
     std::string bindingsHeadRml() const;
     // A picture of the touch controls as laid out on a phone held sideways.

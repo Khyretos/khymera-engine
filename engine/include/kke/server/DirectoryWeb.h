@@ -52,7 +52,7 @@ public:
     DirectoryWebListener& operator=(const DirectoryWebListener&) = delete;
 
     // Starts listening for browsers on a port.
-    bool start(uint16_t port, std::string* error = nullptr);
+    [[nodiscard]] bool start(uint16_t port, std::string* error = nullptr);
     // Stops listening.
     void stop();
     // True while it listens.

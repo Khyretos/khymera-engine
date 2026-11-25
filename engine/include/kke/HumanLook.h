@@ -57,7 +57,7 @@ HumanLook lookFromMhm(const std::string& mhm);
 // changed sliders, 250 for a random person with 130. Tied to the pack's slider list:
 // another pack refuses it instead of building a different body.
 std::string shareCode(const HumanLook& look, const HumanPack& pack);
-bool fromShareCode(const std::string& code, const HumanPack& pack, HumanLook& look, std::string* error = nullptr);
+[[nodiscard]] bool fromShareCode(const std::string& code, const HumanPack& pack, HumanLook& look, std::string* error = nullptr);
 // A look rounded the way the share code rounds it: what other players
 // will see. Apply this to the player's own body too, so it matches theirs.
 HumanLook quantised(const HumanLook& look, const HumanPack& pack);

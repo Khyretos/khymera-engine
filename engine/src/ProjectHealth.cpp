@@ -214,7 +214,10 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
     // The program's own files (the build tree, the download) are not a project: no ids or .meta files are made there (R7).
     const bool fix = opt.fix && !project::insideProgramFiles(dir);
     if (opt.fix && !fix) sink.add(Severity::Info, "H051", "", "these are the program's own files, not a project folder of yours: nothing was written here");
-    if (fix) project::ensureInfo(dir);
+    if (fix) {
+        std::string infoError;
+        if (!project::ensureInfo(dir, &infoError)) sink.add(Severity::Warning, "H014", ".kke/project.json", "could not write the project's id file: " + infoError);
+    }
     report.projectId = project::idOf(dir, false).isNil() ? std::string() : project::idOf(dir, false).str();
     if (report.projectId.empty()) sink.add(Severity::Info, "H050", "", "this project has no .kke/project.json yet");
 

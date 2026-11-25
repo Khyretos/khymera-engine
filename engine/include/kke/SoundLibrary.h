@@ -78,9 +78,9 @@ public:
     // when the data isn't a mapping; refused files are not an error
     // (refused() lists them).
     // `file`: where `data` came from, so a bad value is named with its line.
-    bool load(const nlohmann::json& data, const std::filesystem::path& root, std::string* error = nullptr, const std::filesystem::path& file = {});
+    [[nodiscard]] bool load(const nlohmann::json& data, const std::filesystem::path& root, std::string* error = nullptr, const std::filesystem::path& file = {});
     // A mapping file (.yaml, .yml, .json); the root is its folder.
-    bool loadFile(const std::filesystem::path& file, std::string* error = nullptr);
+    [[nodiscard]] bool loadFile(const std::filesystem::path& file, std::string* error = nullptr);
     void clear();
 
     // The mapping on this machine: $KKE_SOUNDS_DIR/sound_events.yaml (or

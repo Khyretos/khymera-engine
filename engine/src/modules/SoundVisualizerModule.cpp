@@ -107,13 +107,10 @@ bool SoundVisualizerModule::save() const {
         v["categories"][soundCategoryName(SoundCategory(c))] = {{"show", settings.showCategory[c]}, {"color", {col.r, col.g, col.b}}};
     }
     j["soundVisualizer"] = v;
-    const std::string tmp = target + ".tmp";
-    {
-        std::ofstream out(tmp);
-        if (!out) return false;
-        out << datafile::dump(j, datafile::formatOf(target).value_or(datafile::Format::Json));
-    }
-    return std::rename(tmp.c_str(), target.c_str()) == 0;
+    std::string error;
+    if (datafile::saveFile(target, j, &error)) return true; // written beside it and moved over it
+    log::get(name())->warn("could not save the sound visualizer settings to {}: {}", target, error);
+    return false;
 }
 
 namespace {

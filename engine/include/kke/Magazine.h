@@ -36,7 +36,7 @@ struct Magazine {
     Magazine(int cap, float reload) : capacity(cap), reloadSeconds(reload) {}
 
     // True while reloading.
-    bool reloading() const { return reloadLeft > 0.0f; }
+    [[nodiscard]] bool reloading() const { return reloadLeft > 0.0f; }
     // True when there are no rounds.
     bool empty() const { return loaded <= 0; }
     // True when it is full.
@@ -47,7 +47,7 @@ struct Magazine {
 
     // Starts a reload: false when it's already reloading, full, or there is
     // nothing in `reserve` to load.
-    bool startReload(int reserve) {
+    [[nodiscard]] bool startReload(int reserve) {
         if (reloading() || full() || reserve <= 0) return false;
         reloadLeft = std::max(reloadSeconds, 1e-4f);
         return true;
@@ -81,7 +81,7 @@ struct Magazine {
         return 0;
     }
     // update() began a reload by itself this call (play the reload sound).
-    bool reloadStarted() const { return started; }
+    [[nodiscard]] bool reloadStarted() const { return started; }
 
 private:
     bool started = false;

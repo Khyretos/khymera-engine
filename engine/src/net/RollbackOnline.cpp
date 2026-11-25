@@ -89,7 +89,10 @@ bool RollbackOnline::host(const std::string& name, std::string* error) {
         return false;
     }
     startLink();
-    m_link->listen(name);
+    if (!m_link->listen(name)) {
+        m_status = "can't host: the link is busy";
+        return false;
+    }
     m_status = "hosting on port " + std::to_string(port());
     startRelayHost();
     return true;
@@ -200,8 +203,8 @@ void RollbackOnline::updateFromTape() {
         if (tapeLine("mm host")) { // seat 0: we host
             m_config.tape.take();
             startLink();
-            m_link->listen(m_name);
-            m_matchHosting = true;
+            if (m_link->listen(m_name)) m_matchHosting = true;
+            else m_status = "can't host: the link is busy";
         } else if (tapeLine("mm search")) { // the match fell apart: back to searching
             m_config.tape.take();
             m_link.reset();
@@ -268,9 +271,12 @@ void RollbackOnline::update(double now) {
             if (m_search->seat() == 0 && !m_link) { // we host this one
                 note("mm host");
                 startLink();
-                m_link->listen(m_name);
-                startRelayHost();
-                m_matchHosting = true;
+                if (m_link->listen(m_name)) {
+                    startRelayHost();
+                    m_matchHosting = true;
+                } else {
+                    m_status = "can't host: the link is busy";
+                }
             }
             if (m_matchHosting && m_relayHost && m_relayHost->registered()) m_search->setHostCode(m_relayHost->code());
             m_status = m_search->status();

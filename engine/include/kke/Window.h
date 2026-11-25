@@ -110,7 +110,7 @@ public:
     bool backendForced() const { return m_backendForced; }
     // The device for backend() would not start: makes the window again for
     // the next API in the start order. False when there is none left.
-    bool openNextBackend();
+    [[nodiscard]] bool openNextBackend();
     // Automatic (no choice made): Application may weigh a CPU-only Vulkan against GL on the GPU.
     bool backendAuto() const { return m_backendAuto; }
     // Makes the window again for `backend` (back to Vulkan after that GL weighing).
@@ -292,7 +292,7 @@ public:
 
 private:
     void loadVulkanLibrary();
-    bool open(GpuBackend backend);
+    [[nodiscard]] bool open(GpuBackend backend);
 
     SDL_Window* m_window = nullptr;
     struct AppliedMode {

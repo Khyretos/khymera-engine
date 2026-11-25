@@ -31,7 +31,7 @@ public:
     // Unplugs it (the destructor does this too).
     void detach();
     // True while it is plugged in.
-    bool attached() const { return m_joystick != nullptr; }
+    [[nodiscard]] bool attached() const { return m_joystick != nullptr; }
 
     // Moves a stick or trigger: -1..1 (triggers 0..1).
     void setAxis(PadAxis axis, float value);

@@ -57,7 +57,7 @@ struct MaterialList {
 // Adds what `in` lists to `into`.
 void parseMaterialList(std::istream& in, MaterialList& into);
 // The same from a file; false when it can't be read.
-bool readMaterialList(const std::string& path, MaterialList& into);
+[[nodiscard]] bool readMaterialList(const std::string& path, MaterialList& into);
 
 // The image (file name, as listed) a slot draws on a part, or "" when it
 // draws none the engine can use: "Albedo" for plain materials; for

@@ -38,11 +38,11 @@ public:
     static MachineDoc blank(const std::string& name);
     // Reads and checks a file. The result is in the flat form Definition::toJson writes (transitions listed at the top).
     // False with `error` set ("states[2]: ...") and `out` untouched.
-    static bool load(const std::string& path, MachineDoc& out, std::string& error);
+    [[nodiscard]] static bool load(const std::string& path, MachineDoc& out, std::string& error);
     // The same from text already in memory.
-    static bool parse(const std::string& text, MachineDoc& out, std::string& error);
+    [[nodiscard]] static bool parse(const std::string& text, MachineDoc& out, std::string& error);
     // Writes the machine (indented, ends with a newline). Clears dirty().
-    bool save(const std::string& path, std::string& error);
+    [[nodiscard]] bool save(const std::string& path, std::string& error);
 
     // The machine as it would be saved (the flat form, transitions at the top).
     const nlohmann::json& spec() const { return m_spec; }

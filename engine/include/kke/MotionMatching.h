@@ -75,7 +75,7 @@ public:
     // Mixamo's LeftFoot...), the hips ("pelvis"). False with `error` when they are missing or no clip has frames.
     // The trajectory comes from root motion (AnimationSet::extractRootMotion), else the hips' drift, else (a clip played
     // in place) the pace its planted foot slides back at.
-    bool build(const AnimationSet& set, const ModelData& model, const DatabaseOptions& options, std::string& error);
+    [[nodiscard]] bool build(const AnimationSet& set, const ModelData& model, const DatabaseOptions& options, std::string& error);
 
     // Frames in the database.
     int frameCount() const { return int(m_entries.size()); }
@@ -105,7 +105,7 @@ public:
     // itself (root motion, hips) or stands.
     glm::vec3 pace(int clip) const { return clip >= 0 && size_t(clip) < m_pace.size() ? m_pace[size_t(clip)] : glm::vec3(0.0f); }
     // True once build() has succeeded.
-    bool ready() const { return !m_entries.empty(); }
+    [[nodiscard]] bool ready() const { return !m_entries.empty(); }
     // The fastest any frame travels over the path ahead (m/s): the matcher's own velocity never runs past it (task 46d-b).
     float topSpeed() const { return m_topSpeed; }
     // How low the clips ever put each foot's ankle and ball (model space y, m): the floor they stand on (task 46d-d).

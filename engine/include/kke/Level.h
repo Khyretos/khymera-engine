@@ -66,16 +66,16 @@ struct Level {
     // The level as JSON text.
     std::string toJson() const;
     // Reads JSON text; false (and `error`) when it is not valid.
-    bool fromJson(const std::string& text, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
     // Reads a .level.json file; false (and `error`) when it fails.
-    bool load(const std::string& file, std::string* error = nullptr);
+    [[nodiscard]] bool load(const std::string& file, std::string* error = nullptr);
     // Gives every brush and entity without a UUID a new one (task 234); true when it changed any. Save calls it.
     bool ensureIds();
     // The entity or brush with this UUID, or null.
     const LevelEntity* findEntity(const std::string& id) const;
     const LevelBrush* findBrush(const std::string& id) const;
     // Writes a .level.json file; false (and `error`) when it fails.
-    bool save(const std::string& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
 };
 
 // A value snapped to the grid (a grid of 0 or less leaves it alone).
@@ -128,6 +128,6 @@ std::vector<LevelProblem> levelProblems(const Level& level, float cell = 0.5f);
 // The .map text TrenchBroom writes (Quake and Valve 220 formats) as a level. Each brush is the convex shape its planes
 // cut out, kept as the box that holds it (so a sloped brush becomes its bounding box; the report says how many). Quake
 // units are scaled by `scale` (1/32 m by default) and turned from Z up to Y up. `report` gets what was skipped.
-bool importMap(const std::string& text, Level& out, std::string* error = nullptr, std::vector<std::string>* report = nullptr, float scale = 1.0f / 32.0f);
+[[nodiscard]] bool importMap(const std::string& text, Level& out, std::string* error = nullptr, std::vector<std::string>* report = nullptr, float scale = 1.0f / 32.0f);
 
 } // namespace kke

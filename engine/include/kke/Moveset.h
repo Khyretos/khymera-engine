@@ -138,8 +138,8 @@ struct Weapon {
 
 // Reads a weapon from JSON or YAML (assets/combat/*.combo.json). False with
 // the reason in `error` if it isn't one.
-bool loadWeapon(const std::string& text, Weapon& out, std::string* error = nullptr);
-bool loadWeaponFile(const std::filesystem::path& file, Weapon& out, std::string* error = nullptr);
+[[nodiscard]] bool loadWeapon(const std::string& text, Weapon& out, std::string* error = nullptr);
+[[nodiscard]] bool loadWeaponFile(const std::filesystem::path& file, Weapon& out, std::string* error = nullptr);
 // Every *.combo.json / *.combo.yml in a folder, by name.
 std::vector<Weapon> loadWeapons(const std::filesystem::path& folder, std::vector<std::string>* errors = nullptr);
 

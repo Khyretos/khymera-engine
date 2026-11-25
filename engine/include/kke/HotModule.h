@@ -80,7 +80,7 @@ public:
     // Loads the file, or the new build of it. The new library is opened and checked first: on any problem `error`
     // says what and the old module keeps running. Then the old module's state is saved (HotReloadable), `retire` runs
     // on it (Module::shutdown), it is destroyed, the new one made, `start` runs on it (init) and it gets the state.
-    bool load(std::string* error = nullptr, const std::function<void(Module&)>& retire = {}, const std::function<void(Module&)>& start = {});
+    [[nodiscard]] bool load(std::string* error = nullptr, const std::function<void(Module&)>& retire = {}, const std::function<void(Module&)>& start = {});
     // True when the file on disk is newer than the build loaded and has stayed the same for `settle` (the linker is
     // done writing it). Checks the disk at most every 0.25 s.
     bool changed(std::chrono::milliseconds settle = std::chrono::milliseconds(300));
@@ -125,7 +125,7 @@ public:
     // Why the last load failed (empty when it worked).
     const std::string& lastError() const { return m_error; }
     // Added by the engine for KKE_HOT_MODULES, not by the game.
-    bool fromEnvironment() const { return m_fromEnvironment; }
+    [[nodiscard]] bool fromEnvironment() const { return m_fromEnvironment; }
 
     // The module inside's dependencies (none when it did not load).
     std::vector<ModuleDependency> dependencies() const override;

@@ -73,7 +73,7 @@ public:
     RollbackOnlineConfig& config() { return m_config; }
 
 private:
-    bool openTransport(bool listen, uint16_t port, std::string* error);
+    [[nodiscard]] bool openTransport(bool listen, uint16_t port, std::string* error);
     void startLink();
     void startRelayHost();
     void connectJoined();

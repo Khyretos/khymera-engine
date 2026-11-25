@@ -45,7 +45,7 @@ public:
     // same speed) alone so the sun doesn't stutter.
     void applySync(const Sync& s, float tolerance = 0.05f);
     static std::vector<uint8_t> encode(const Sync& s);
-    static bool decode(const std::vector<uint8_t>& bytes, Sync& out);
+    [[nodiscard]] static bool decode(const std::vector<uint8_t>& bytes, Sync& out);
     size_t skyUpdates() const { return m_skyUpdates; }
 
     float skyInterval = 0.5f;

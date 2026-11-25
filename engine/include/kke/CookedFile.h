@@ -28,7 +28,7 @@ inline constexpr char kMagic[8] = { 'K', 'K', 'E', 'C', 'O', 'O', 'K', '2' };
 // can't be read, or it is cooked for another build or damaged.
 // With KKE_ASSET_TRACE=<file> set, every path read is appended to that
 // file (tools/packaging/bake_with_art.sh records which art a game uses).
-bool readAssetFile(const std::string& path, std::vector<uint8_t>& out, std::string* error = nullptr);
+[[nodiscard]] bool readAssetFile(const std::string& path, std::vector<uint8_t>& out, std::string* error = nullptr);
 
 // Files that exist only in memory, such as the images inside a .glb
 // (kke/ModelAsset.h names them "<model file>#<name>"). readAssetFile()

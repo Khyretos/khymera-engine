@@ -241,7 +241,7 @@ public:
     const GenOrigin* generatedBy(ModelModule::InstanceId instance) const; // null: no generator placed it
     size_t generatedCount(const std::string& fingerprint) const;          // pieces of that world still standing
     // Writes the editor's edits to editor_placed.json in the scripts folder (keeping the old file in the history); `where` gets the file.
-    bool savePlacedOverrides(std::string* where, std::string* error);
+    [[nodiscard]] bool savePlacedOverrides(std::string* where, std::string* error);
     // Scenes made in the editor (ScriptEditorScenes.cpp; File > New / Open / Save Scene, game.json "startScene", Lua
     // scene.switch): the things placed in the editor belong to the open scene and are saved in
     // <project>/scenes/<name>.scene.json; what scripts place stays in editor_placed.json for every scene.
@@ -254,7 +254,7 @@ public:
     std::vector<std::string> projectScenes() const;                     // the project's scenes, by name, A to Z
     static bool validSceneName(const std::string& name);                // letters, digits, _ and -; not empty
     // Writes the things (things.json) and remembers it, so the live reload does not take the editor's own save for an outside edit.
-    bool saveThings(std::string* error);
+    [[nodiscard]] bool saveThings(std::string* error);
     // One building model (task 158-9, kke/Blueprint.h, ScriptGenPlace.cpp): a world gen.place put down keeps
     // its generator's blueprint and the hand edits laid over it (<game folder>/blueprints/<generator>-<seed>.json,
     // read again each time it is placed, so they survive regenerating). The editor's plans and 3D view edit it.
@@ -340,7 +340,7 @@ public:
     uint32_t collisionMask(const std::vector<std::string>& names, uint32_t fallback); // unknown names are left out
     void collisionLayersChanged() { m_layerNamesRead = false; } // the editor wrote game.json
     // A built-in shape's model file (kke/ShapeMesh.h): writes <game>/<prefab.model> from prefab.shape. False and why.
-    bool writeShapeModel(const prefab::Prefab& prefab, std::string* why = nullptr);
+    [[nodiscard]] bool writeShapeModel(const prefab::Prefab& prefab, std::string* why = nullptr);
     // The prefab's model file changed (a new shape size): every copy draws the new one, under the same instance id.
     void remakePrefabModel(const std::string& name);
     // What models.load would take to load this instance's model again: its
@@ -365,7 +365,7 @@ public:
     // Loads a model as models.load does (a pack's asset, then a path in the game's folder); 0 and `why` when it can't.
     ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr);
     // The same lookup as loadAsset (a pack's asset, then a path in the game's folder or the runtime folder), but the model's data stays in memory instead of going to the GPU (HLOD baking). False with `why` when not found.
-    bool loadAssetData(const std::string& asset, ModelData& out, std::string* why = nullptr);
+    [[nodiscard]] bool loadAssetData(const std::string& asset, ModelData& out, std::string* why = nullptr);
     // The files a relative asset path can mean, in the order loadAsset tries them, each once and only those that
     // exist: a pack's copy, the game's folder, the scripts folder (KKE_SCRIPTS_DIR), "scripts/..." under the
     // scripts folder, the runtime folder. Empty for a name that is not a safe relative path.
@@ -442,7 +442,7 @@ public:
     // tune.*: the game settings scripts declare (kke/TuneScript.h), which the Inspector edits; null before init.
     ScriptTune* tuning() { return m_tune.get(); }
     // Saves mods().list and loads and unloads scripts to match; false and `error` when it can't.
-    bool applyMods(std::string* error = nullptr);
+    [[nodiscard]] bool applyMods(std::string* error = nullptr);
     // The game's own folder: the one holding scriptsDir() (games/<game>
     // while you develop, games/<game> next to the executable when shipped).
     // Its models/ folder joins the asset catalog and its assets/scenes/ folder is

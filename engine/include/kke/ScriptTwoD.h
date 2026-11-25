@@ -149,7 +149,7 @@ public:
     // Where the tile edits are written, beside the scripts: tilemap_edits.json.
     std::filesystem::path mapEditsFile() const;
     // Writes every layer's tiles to mapEditsFile(); a layer made again (same script, same order) gets them back. False with `error` set when it cannot.
-    bool saveMapEdits(std::string* where = nullptr, std::string* error = nullptr) const;
+    [[nodiscard]] bool saveMapEdits(std::string* where = nullptr, std::string* error = nullptr) const;
 
 
     // ---- Project tilemaps: made in the editor, kept in the project (docs/TWO_D.md "Project tilemaps"; task LESSONS, G1 and G2).
@@ -177,9 +177,9 @@ public:
     // The project tilemap's name for a layer id, "" for a layer a script made.
     std::string projectMapName(int id) const;
     // Writes twod_project.json (atlases, tilemaps with their tiles and solid flags); false with `error` set when it cannot.
-    bool saveProject(std::string* where = nullptr, std::string* error = nullptr) const;
+    [[nodiscard]] bool saveProject(std::string* where = nullptr, std::string* error = nullptr) const;
     // Reads twod_project.json when there is one (once, at the game's start; the first update does it): false with `error` set when the file is bad.
-    bool loadProject(std::string* error = nullptr);
+    [[nodiscard]] bool loadProject(std::string* error = nullptr);
 
     // ---- Project dungeons (G5): the engine's own dungeon generator (kke/Gen.h) drawn into a project tilemap, with the places a game needs.
     // Settings in, results out. `rooms` are in cells (y up from the lower left, as Tilemap); every list is the same for the same seed.
@@ -344,9 +344,9 @@ private:
     // Copies each top-down layer's tiles into its isometric view.
     void syncIsoViews();
     // Fills (or makes anew at a new size) the dungeon's tilemap from `open` (true: floor), with its colours, view and camera; false with why.
-    bool applyDungeon(ProjectDungeon& d, int w, int h, const std::function<bool(int, int)>& open, std::string* error);
+    [[nodiscard]] bool applyDungeon(ProjectDungeon& d, int w, int h, const std::function<bool(int, int)>& open, std::string* error);
     // A side-view dungeon: chambers in a row with tunnels and platforms, all from the seed.
-    bool buildSideDungeon(ProjectDungeon& d, const std::vector<int>& roomWidths, std::string* error);
+    [[nodiscard]] bool buildSideDungeon(ProjectDungeon& d, const std::vector<int>& roomWidths, std::string* error);
     bool m_projectLoaded = false;
     struct Gpu;
     void addMap(MapLayer&& m); // keeps it; a saved edit of the same layer is put back
@@ -377,7 +377,7 @@ private:
     // Makes the editor's saved shapes for a script's maps (once per script).
     void loadSavedShapes(const std::string& source);
     // A saved position for the Nth light or sprite a script made (tilemap_edits.json "marks"), or none.
-    bool savedMarkPosition(const std::string& kind, const std::string& source, size_t index, glm::vec2& out) const;
+    [[nodiscard]] bool savedMarkPosition(const std::string& kind, const std::string& source, size_t index, glm::vec2& out) const;
     // The tiles' shadow edges, kept until a colliding map changes.
     mutable std::vector<glm::vec2> m_tileEdges;
     mutable std::vector<std::pair<const Tilemap*, uint32_t>> m_tileEdgeVersions;

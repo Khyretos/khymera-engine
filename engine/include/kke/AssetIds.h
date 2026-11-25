@@ -36,9 +36,9 @@ bool skipFolder(const std::string& name);
 // "crate.glb" -> "crate.glb.meta".
 std::filesystem::path sidecarOf(const std::filesystem::path& asset);
 // The id in an asset's sidecar; nullopt when there is none or it is damaged (`damaged` says which).
-std::optional<Uuid> read(const std::filesystem::path& asset, bool* damaged = nullptr);
+[[nodiscard]] std::optional<Uuid> read(const std::filesystem::path& asset, bool* damaged = nullptr);
 // Writes the sidecar (atomically). False and why when the folder cannot be written.
-bool write(const std::filesystem::path& asset, const Uuid& id, std::string* error = nullptr);
+[[nodiscard]] bool write(const std::filesystem::path& asset, const Uuid& id, std::string* error = nullptr);
 
 } // namespace assetids
 
@@ -80,7 +80,7 @@ public:
     const AssetRecord* findPath(const std::string& relative) const;
     const std::vector<AssetRecord>& records() const { return m_records; }
     // The id of the asset at this path, made (and written) when it has none yet. nullopt for a non-asset or an unwritable folder.
-    std::optional<Uuid> idOf(const std::string& relative, bool create = true);
+    [[nodiscard]] std::optional<Uuid> idOf(const std::string& relative, bool create = true);
     // Moves or renames an asset with its sidecar, so its id survives. False and why when it cannot.
     bool move(const std::string& from, const std::string& to, std::string* error = nullptr);
 

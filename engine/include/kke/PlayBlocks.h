@@ -85,7 +85,7 @@ struct DoorSwing {
     float openDegrees = 90.0f;
     float degreesPerSecond = 200.0f;
     // True when the door is open.
-    bool open() const { return target != 0.0f; }
+    [[nodiscard]] bool open() const { return target != 0.0f; }
     // Opens or closes the door.
     void setOpen(bool open) { target = open ? openDegrees : 0.0f; }
     // Moves toward the target; true while it is moving.
@@ -163,7 +163,7 @@ public:
     glm::vec3 pivotFor(const glm::vec3& target, const glm::vec3& forward) const;
 
     // Starts a swing; false (and nothing changes) if one is still going.
-    bool start(const glm::vec3& pivot, const glm::vec3& forward);
+    [[nodiscard]] bool start(const glm::vec3& pivot, const glm::vec3& forward);
     // Advances time. Returns true while the bat is out (swing + hold).
     bool update(float dt);
 

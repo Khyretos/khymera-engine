@@ -87,7 +87,7 @@ public:
     bool host(uint16_t port, const std::string& name, std::string* error = nullptr);
     // Seat 0 on a transport the caller already made listen (host() it with room for
     // players - 1 + maxSpectators peers): matchmaking hosts on the socket the relay saw.
-    bool listen(const std::string& name);
+    [[nodiscard]] bool listen(const std::string& name);
     // A seat (or, with `spectate`, or when the match is full or running, a place to watch).
     bool join(const std::string& address, uint16_t port, const std::string& name, bool spectate = false, std::string* error = nullptr);
     // Every frame (or every tick): sends and receives. Cheap.

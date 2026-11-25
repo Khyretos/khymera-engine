@@ -78,8 +78,8 @@ const char* toString(NodeKind kind);
 // The edge kind's name.
 const char* toString(EdgeKind kind);
 // False for an unknown name. "item"/"items", "leads-to"/"leadsTo"/"leads_to" are all fine.
-bool parseNodeKind(const std::string& name, NodeKind& out);
-bool parseEdgeKind(const std::string& name, EdgeKind& out);
+[[nodiscard]] bool parseNodeKind(const std::string& name, NodeKind& out);
+[[nodiscard]] bool parseEdgeKind(const std::string& name, EdgeKind& out);
 
 // One node: its id, kind and label, whether one of its needs is enough, and whether it is optional.
 struct Node {
@@ -152,8 +152,8 @@ private:
 // ---------------------------------------------------------------- JSON and DOT
 
 // Reads the format above. False with `error` naming the node or edge at fault.
-bool fromJson(const nlohmann::json& data, Graph& out, std::string* error = nullptr);
-bool loadFile(const std::filesystem::path& file, Graph& out, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const nlohmann::json& data, Graph& out, std::string* error = nullptr);
+[[nodiscard]] bool loadFile(const std::filesystem::path& file, Graph& out, std::string* error = nullptr);
 nlohmann::json toJson(const Graph& graph);
 
 struct Report;

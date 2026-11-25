@@ -40,8 +40,8 @@ struct CrashResult {
 std::vector<CrashUpload> splitCrash(const std::string& file, uint32_t upload, const std::string& contents);
 std::vector<uint8_t> encode(const CrashUpload& m);
 std::vector<uint8_t> encode(const CrashResult& m);
-std::optional<CrashUpload> decodeCrashUpload(const std::vector<uint8_t>& payload);
-std::optional<CrashResult> decodeCrashResult(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<CrashUpload> decodeCrashUpload(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<CrashResult> decodeCrashResult(const std::vector<uint8_t>& payload);
 
 // Where the server keeps what it was sent, and how much it takes. Plain file
 // work, no networking: DedicatedServer feeds it, tests call it directly.
@@ -56,7 +56,7 @@ public:
     // Only what a game's reporter writes: crash-<digits>-<digits>.txt or .dmp.
     static bool validFileName(const std::string& file);
     // Refuses (and says why) a name that isn't a report's or a size past the limits, before the parts come.
-    std::optional<std::string> refuse(const std::string& file, size_t bytes) const;
+    [[nodiscard]] std::optional<std::string> refuse(const std::string& file, size_t bytes) const;
     // Writes it as <folder>/<YYYY-MM-DD>/<player>/<file>; returns that path, or "" and `why` when it couldn't.
     std::string store(const std::string& player, const std::string& file, const std::string& contents, uint64_t unixTime, std::string* why = nullptr);
     // Bytes in the folder now (counted once, then kept up to date by store()).

@@ -26,7 +26,7 @@ public:
 
     // "host:port" (or host: port 27960). false and `error` when the address
     // is no good; the rest (connecting, refusals) shows in state().
-    bool start(const std::string& address, const std::string& gameId, const std::string& playerName, const std::string& board,
+    [[nodiscard]] bool start(const std::string& address, const std::string& gameId, const std::string& playerName, const std::string& board,
                const std::string& replayText, std::string* error = nullptr);
     void update(double now); // seconds, any clock that goes up
     void cancel();

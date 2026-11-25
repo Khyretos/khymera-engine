@@ -68,9 +68,9 @@ public:
     bool showPanel = false;
 
     // Reads the settings from a file.
-    bool load();
+    bool load(); // false: no file or a bad one (logged); the defaults stay
     // Saves the settings to a file.
-    bool save() const;
+    bool save() const; // false is logged
 
     // Where a sound at `azimuth` lands on the ring (screen pixels): exposed
     // for tests; 0 = straight up, +pi/2 = right.

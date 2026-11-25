@@ -23,7 +23,7 @@ public:
     UdpSocket& operator=(const UdpSocket&) = delete;
 
     // port 0 = any free port.
-    bool open(uint16_t port, std::string* error = nullptr);
+    [[nodiscard]] bool open(uint16_t port, std::string* error = nullptr);
     void close();
     bool isOpen() const { return m_socket != kNone; }
     uint16_t port() const { return m_port; }
@@ -46,7 +46,7 @@ class DirectoryService {
 public:
     // UDP `port`; browsers ask on TCP with the same number unless `browsers`
     // is false (a TCP port that's taken only costs the browsers: see webError()).
-    bool start(uint16_t port, std::string* error = nullptr, bool browsers = true);
+    [[nodiscard]] bool start(uint16_t port, std::string* error = nullptr, bool browsers = true);
     void stop();
     bool running() const { return m_socket.isOpen(); }
     bool takesBrowsers() const { return m_web && m_web->running(); }
@@ -71,7 +71,7 @@ private:
 class DirectoryPublisher {
 public:
     ~DirectoryPublisher() { stop(); }
-    bool start(const std::vector<std::string>& directories, std::string* error = nullptr); // "host:port" each
+    [[nodiscard]] bool start(const std::vector<std::string>& directories, std::string* error = nullptr); // "host:port" each
     void stop(); // says bye
     void setEntry(const DirectoryEntry& e) { m_entry = e; }
     void update(double now);

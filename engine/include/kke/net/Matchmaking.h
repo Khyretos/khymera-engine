@@ -50,7 +50,7 @@ public:
     ~MatchSearch() { cancel(); }
 
     // Starts a search.
-    bool start(const MatchRequest& request, double now, std::string* error = nullptr);
+    [[nodiscard]] bool start(const MatchRequest& request, double now, std::string* error = nullptr);
     // Keeps it running; call every frame with the time.
     void update(double now);
     // Gives it an answer that arrived from the relay.

@@ -74,12 +74,12 @@ public:
     // The line formats, for tests and tools.
     static std::string eventLine(uint64_t poll, const NetEvent& e);
     // nullopt for a line that isn't an event line.
-    static std::optional<NetEvent> parseEventLine(const std::string& line, uint64_t& poll);
+    [[nodiscard]] static std::optional<NetEvent> parseEventLine(const std::string& line, uint64_t& poll);
     static std::string base64(const uint8_t* data, size_t size);
     static bool unbase64(const std::string& text, std::vector<uint8_t>& out);
 
 private:
-    bool recordingNow() const { return m_inner && m_io.write && (!m_io.recording || m_io.recording()); }
+    [[nodiscard]] bool recordingNow() const { return m_inner && m_io.write && (!m_io.recording || m_io.recording()); }
     void wrong(const std::string& what);
 
     ITransport* m_inner = nullptr;

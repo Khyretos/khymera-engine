@@ -40,7 +40,7 @@ struct Condition {
     bool test(const Facts& facts) const;
     std::string toString() const; // "fuel > 0", "damage <= max_damage"
     // Parses "fact op number" or "fact op fact", op one of < <= == != >= >.
-    static bool parse(const std::string& text, Condition& out, std::string* error = nullptr);
+    [[nodiscard]] static bool parse(const std::string& text, Condition& out, std::string* error = nullptr);
 };
 
 // A rule: when its conditions hold, its requirements must hold too.
@@ -82,7 +82,7 @@ public:
     // {"rules": [{"name": "...", "when": ["flying == 1"], "require": ["fuel > 0"]}]}
     std::string toJson() const;
     // Replaces the rules; false (rules unchanged) with `error` on any bad rule.
-    bool loadJson(const std::string& json, std::string* error = nullptr);
+    [[nodiscard]] bool loadJson(const std::string& json, std::string* error = nullptr);
 
 private:
     std::vector<Rule> m_rules;

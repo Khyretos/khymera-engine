@@ -52,7 +52,7 @@ public:
     void setHost(ProcessHost* host) { m_host = host; } // who carries out the steps (null: nobody, for tests)
 
     // Puts the first token on the Start. False when the diagram has none, or it is running already.
-    bool start();
+    [[nodiscard]] bool start();
     // Time passes (timers).
     void update(double dt);
     // Something happened in the game: `kind` is an event kind ("area", "collect", "defeat", "destroy",
@@ -80,7 +80,7 @@ public:
 
     // The state as JSON, and back: tokens, counters, waits, facts, outcome.
     nlohmann::json saveState() const;
-    bool loadState(const nlohmann::json& state, std::string* error = nullptr);
+    [[nodiscard]] bool loadState(const nlohmann::json& state, std::string* error = nullptr);
 
 private:
     struct Token {

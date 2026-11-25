@@ -266,9 +266,10 @@ bool restore(DepView& v, std::vector<std::string>& from, std::vector<std::string
     if (from.empty()) return false;
     to.push_back(dep::toJson(v.graph).dump());
     dep::Graph g;
-    dep::fromJson(nlohmann::json::parse(from.back()), g);
+    const bool read = dep::fromJson(nlohmann::json::parse(from.back()), g);
     from.pop_back();
-    v.graph = std::move(g);
+    if (!read) log::get("Editor")->warn("the kept dependency graph does not read back: the graph stays as it is"); // it was written by toJson just above
+    else v.graph = std::move(g);
     v.dirty = true;
     return true;
 }

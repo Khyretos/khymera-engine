@@ -70,7 +70,7 @@ void allowWritesIn(const std::filesystem::path& folder);
 // Disarms the guard and forgets the allowed folders and refusals (tests).
 void unguardWrites();
 // True while the guard is armed.
-bool writesGuarded();
+[[nodiscard]] bool writesGuarded();
 // The project the guard was armed with (empty when none or not armed).
 std::filesystem::path guardedProject();
 // Asked before a write. True when the guard is not armed or `file` lies in an allowed folder.

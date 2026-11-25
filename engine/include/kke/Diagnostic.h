@@ -28,7 +28,7 @@ enum class Severity : uint8_t {
 
 // "error", "warning", "info", "hint" (the editor and the JSON use these).
 std::string_view severityName(Severity s);
-std::optional<Severity> severityFromName(std::string_view name);
+[[nodiscard]] std::optional<Severity> severityFromName(std::string_view name);
 
 // A range of text: from a line and column to another.
 struct TextRange {

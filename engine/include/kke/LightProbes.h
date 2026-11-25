@@ -197,8 +197,8 @@ public:
     static glm::vec3 evaluate(const Coeffs& c, const glm::vec3& n);
 
     // A small binary file (.kkprobes): dims, min, cell, then the probes.
-    bool save(const std::string& path) const;
-    bool load(const std::string& path);
+    [[nodiscard]] bool save(const std::string& path) const;
+    [[nodiscard]] bool load(const std::string& path);
 
     // The same directions every bake (golden-angle spiral).
     static std::vector<glm::vec3> directions(int count);

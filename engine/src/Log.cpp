@@ -129,7 +129,7 @@ protected:
                 p.level = e.level;
                 p.module = e.module;
                 p.text = e.text;
-                parseLocation(p.text, &p.file, &p.line);
+                if (!parseLocation(p.text, &p.file, &p.line)) { p.file.clear(); p.line = 0; } // no "file:line" in the text
                 p.count = 1;
                 p.first = p.last = e.seconds;
                 p.lastSeq = e.seq;

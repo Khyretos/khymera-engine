@@ -70,11 +70,11 @@ Check verify(const License& l, const seal::PublicKey& publicKey, const std::stri
 // The licence as JSON.
 std::string toJson(const License& l);
 // Reads a licence from JSON; false (with a reason) when it is wrong.
-bool fromJson(const std::string& json, License& out, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const std::string& json, License& out, std::string* error = nullptr);
 // Saves a licence to a file.
-bool save(const License& l, const std::filesystem::path& file, std::string* error = nullptr);
+[[nodiscard]] bool save(const License& l, const std::filesystem::path& file, std::string* error = nullptr);
 // Reads a licence from a file.
-bool load(const std::filesystem::path& file, License& out, std::string* error = nullptr);
+[[nodiscard]] bool load(const std::filesystem::path& file, License& out, std::string* error = nullptr);
 
 // Loads `file` and verifies it for this machine and the current time; a
 // missing or unreadable file is Malformed with the reason.

@@ -265,7 +265,9 @@ bool savePrefs(const Prefs& prefs) {
     if (path.empty()) return false;
     kke::isolation::ofstream out(path, std::ios::trunc);
     out << prefs.toJson();
-    return bool(out);
+    if (out) return true;
+    log::get("Editor")->warn("could not save the editor settings to {}", path.string()); // the callers only toggle a switch: the log is where it shows
+    return false;
 }
 
 void Commands::add(Command c) {

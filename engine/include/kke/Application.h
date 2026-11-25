@@ -197,7 +197,7 @@ struct Light {
 // "agx", "aces", "reinhard" or "none" (any case); nullopt for anything else. Used by
 // the KKE_TONEMAP override, which forces one curve over whatever the game
 // picked, to compare them.
-std::optional<ToneMapper> parseToneMapper(const std::string& name);
+[[nodiscard]] std::optional<ToneMapper> parseToneMapper(const std::string& name);
 
 // All the lights of a frame: the key lights with shadows, the sun, sky, fog and weather.
 struct Lighting {
@@ -408,7 +408,7 @@ public:
     // its results handed over a little each frame (the crowd demo's town).
     void reportLoading(float fraction, const std::string& what = {});
     // True while the load screen (logo and progress bar) is on screen.
-    bool loadScreenShown() const { return m_loadIntro != nullptr; }
+    [[nodiscard]] bool loadScreenShown() const { return m_loadIntro != nullptr; }
     // The same load screen in the middle of a game (task 217b), for main-thread
     // work that can't be split up and takes long enough to look like a freeze
     // (the crowd demo's island raised again on Tab): the logo and the bar come
@@ -557,7 +557,7 @@ public:
     // ray-traced reflections are on, kke::DynamicMeshRenderer::draw records
     // itself here and the frame's ray scene takes it in (classic: its
     // triangles; KKE: a box round them). A renderer going away forgets itself.
-    bool recordingRays() const { return m_recordRays; }
+    [[nodiscard]] bool recordingRays() const { return m_recordRays; }
     // Adds a mesh drawn this frame to what rays see (DynamicMeshRenderer::draw calls it while recordingRays()).
     void recordRayDraw(DynamicMeshRenderer* mesh, const glm::mat4& model) { m_rayDraws.push_back({ mesh, model }); }
     // Drops a mesh renderer from the ray scene (it is going away).
@@ -832,7 +832,7 @@ public:
     //                              before, or nullptr (none due yet, or none left)
     //   takeReplayData(s)          moves past it (and records it again
     //                              when this session is recorded too)
-    bool recordingReplayData() const;
+    [[nodiscard]] bool recordingReplayData() const;
     // Adds a line (no line breaks) to stream `stream` of the replay at this frame.
     void recordReplayData(const std::string& stream, const std::string& line);
     // True when the replay being played has lines of `stream`.
@@ -1122,7 +1122,7 @@ private:
     int m_nextEventClaim = 1;
     // Sorts the modules so each starts after the ones it depends on.
     void resolveInitOrder();
-    bool startGpu();           // the constructor's choice of API: true for Vulkan (docs/plans/rhi.md R4)
+    [[nodiscard]] bool startGpu();           // the constructor's choice of API: true for Vulkan (docs/plans/rhi.md R4)
     void startGlTier(bool es); // the constructor's GL branch (kke/GlFrame.h)
     void stopGlTier();         // undoes it, for the next API when GL won't start
     // Draws one frame on the GL tier.
@@ -1135,7 +1135,7 @@ private:
     };
     // Draws one frame on Vulkan and returns where its time went.
     VulkanFrameTimes drawVulkanFrame(float dt, bool advancingThisFrame);
-    bool startVulkan(const std::string& title); // the constructor's Vulkan half; false on the GL tier
+    [[nodiscard]] bool startVulkan(const std::string& title); // the constructor's Vulkan half; false on the GL tier
     void startVulkanResources();               // shadow maps, default material, developer UI
     // Points the shadow map's descriptor set at its image (again after
     // ShadowMap::setTiles recreated it).
@@ -1346,7 +1346,7 @@ private:
     std::unique_ptr<Mood> m_mood;
     std::string m_moodOverride; // KKE_MOOD
     // setMood (the game) and pickMood (a tool): kke::moodToLoad decides.
-    bool loadMoodFor(const std::string& nameOrPath, MoodAsker from, std::string* error);
+    [[nodiscard]] bool loadMoodFor(const std::string& nameOrPath, MoodAsker from, std::string* error);
     // Real shadow mapping infrastructure -- see kke::ShadowMap's own
     // class comment for the full scope (single directional light, one
     // shadow-casting pass, no PCF/soft shadows yet). The descriptor set

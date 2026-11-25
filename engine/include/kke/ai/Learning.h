@@ -68,9 +68,9 @@ public:
 
     // ---- Saving (the examples too, so it can go on learning)
     nlohmann::json toJson() const;
-    bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
-    bool save(const std::filesystem::path& file, std::string* error = nullptr) const; // .json or .yml by extension
-    bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
+    [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const; // .json or .yml by extension
+    [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
 
 private:
     struct Example {

@@ -199,7 +199,7 @@ public:
     // Adds a stinger by its name.
     bool defineStinger(const MusicStingerDef& stinger, std::string* error = nullptr);
     // { "segments": [...], "transitions": [...], "stingers": [...] }
-    bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
     // True when a segment of this name is defined.
     bool hasSegment(const std::string& name) const { return m_segments.count(name) != 0; }
     // The segment of this name, or null.

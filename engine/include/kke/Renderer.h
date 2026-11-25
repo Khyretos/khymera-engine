@@ -223,7 +223,7 @@ public:
     // headset or frame generation (they need the whole image).
     void setDisplayRect(std::optional<PixelRect> rect) { m_displayRectWanted = rect; }
     // The rect in use this frame (nullopt: the whole window).
-    virtual std::optional<PixelRect> displayRect() const = 0;
+    [[nodiscard]] virtual std::optional<PixelRect> displayRect() const = 0;
 
     // Multisample anti-aliasing for the 3D pass: 1 (off), 2, 4 or 8,
     // clamped to what the device supports. Must be set before any scene

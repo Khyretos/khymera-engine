@@ -23,7 +23,7 @@ namespace kke::shapes {
 enum class Kind : uint8_t { Cube, Sphere, Capsule, Plane, Cylinder, Triangle, Marker, Count };
 
 const char* name(Kind kind);                          // "cube", "sphere", ...
-bool fromName(const std::string& text, Kind& out);    // false: not a built-in shape
+[[nodiscard]] bool fromName(const std::string& text, Kind& out);    // false: not a built-in shape
 // The size a new one gets (metres: width x, height y, depth z): a 1 m cube, a 1 m ball, a 2 m capsule, a 10 m floor.
 glm::vec3 defaultSize(Kind kind);
 // A line for people: what the size means for this shape.

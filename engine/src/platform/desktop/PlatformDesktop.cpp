@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include "kke/Log.h"
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -586,6 +587,7 @@ std::string environment(const char* name) {
 bool openUrl(const std::string& url, std::string* error) {
     if (SDL_OpenURL(url.c_str())) return true;
     if (error) *error = SDL_GetError();
+    log::get("Platform")->warn("could not open {}: {}", url, SDL_GetError()); // most callers are a button with nothing more to do
     return false;
 }
 

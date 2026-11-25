@@ -32,7 +32,7 @@ struct Image {
 bool isKtx2(const uint8_t* bytes, size_t size);
 // False (with `error`) when the bytes aren't a KTX2 file this subset
 // reads, or a level is cut short.
-bool read(const uint8_t* bytes, size_t size, Image& out, std::string* error = nullptr);
+[[nodiscard]] bool read(const uint8_t* bytes, size_t size, Image& out, std::string* error = nullptr);
 // A complete file: header, level index, data format descriptor, then the
 // levels smallest first, as the format wants.
 std::vector<uint8_t> write(const Image& image);

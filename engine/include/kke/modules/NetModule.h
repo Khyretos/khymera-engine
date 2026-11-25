@@ -142,7 +142,7 @@ public:
     Role role() const { return m_role; }
     bool authority() const { return m_role != Role::Client; } // offline or host: this game's physics is the truth
     // True while hosting, or joined and connected.
-    bool connected() const;
+    [[nodiscard]] bool connected() const;
     // What the network is doing, in words (the panel's status line).
     const std::string& statusText() const { return m_status; }
     // This game's player id from the host (0: the host itself, or offline).

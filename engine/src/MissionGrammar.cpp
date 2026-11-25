@@ -1,6 +1,7 @@
 #include "kke/MissionGrammar.h"
 
 #include "kke/DungeonRules.h"
+#include "kke/Log.h"
 #include "kke/Random.h"
 
 #include <nlohmann/json.hpp>
@@ -216,7 +217,7 @@ const Grammar& defaultGrammar() {
     static const Grammar g = [] {
         Grammar out;
         std::string why;
-        fromJson(nlohmann::json::parse(kDefault), out, &why);
+        if (!fromJson(nlohmann::json::parse(kDefault), out, &why)) log::get("Mission")->error("the built-in grammar does not load: {}", why);
         return out;
     }();
     return g;
@@ -413,7 +414,7 @@ Mission generate(const Grammar& grammar, const Options& options) {
             if (!w.alive) continue;
             const Terminal& t = grammar.terminals.at(w.symbol);
             Node node;
-            parseNodeKind(t.kind, node.kind);
+            if (!parseNodeKind(t.kind, node.kind)) log::get("Mission")->warn("terminal {} has the unknown kind \"{}\"", w.symbol, t.kind); // the node keeps its default kind
             const int n = ++counter[w.symbol];
             node.id = node.kind == NodeKind::Start ? "start" : lower(w.symbol) + "-" + std::to_string(n);
             node.label = w.label;

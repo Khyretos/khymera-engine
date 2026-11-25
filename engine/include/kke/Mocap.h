@@ -59,7 +59,7 @@ constexpr size_t kBvhMaxJoints = 512;
 constexpr size_t kBvhMaxFrames = 200000;
 
 // False with a reason (and the line) for text that is not a BVH file.
-bool parseBvh(const std::string& text, BvhMotion& out, std::string* error = nullptr);
+[[nodiscard]] bool parseBvh(const std::string& text, BvhMotion& out, std::string* error = nullptr);
 
 // How to import a BVH: the units and the bone names.
 struct BvhImportOptions {

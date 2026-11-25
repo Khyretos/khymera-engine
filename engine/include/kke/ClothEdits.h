@@ -39,10 +39,10 @@ struct ClothEdits {
     // Where the edits live for a game: <scriptsDir>/editor_cloth.json.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_cloth.json"; }
     // load: a missing file is no edits and not an error.
-    bool load(const std::filesystem::path& file, std::string* error = nullptr);
-    bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
+    [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
     std::string toJson() const;
-    bool fromJson(const std::string& text, std::string* error = nullptr);
+    [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
     // The edit for this description's name over it; false when there is none (or it has no name).
     bool apply(ClothDesc& desc) const;
 };

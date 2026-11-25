@@ -28,6 +28,6 @@ struct ColorLut {
 
 // Reads .cube text (LUT_3D_SIZE, optional TITLE and DOMAIN_MIN/MAX, then
 // size^3 lines of three numbers). False with a message on a bad file.
-bool parseCubeLut(const std::string& text, ColorLut& out, std::string& error);
+[[nodiscard]] bool parseCubeLut(const std::string& text, ColorLut& out, std::string& error);
 
 } // namespace kke

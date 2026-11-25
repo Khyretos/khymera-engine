@@ -146,7 +146,7 @@ public:
     // Grab the rock from standing (or hanging) with the feet at `feet`:
     // each hand takes the best hold within reach above, each foot the best
     // foothold under the body. False = nothing to hold on to here.
-    bool start(const glm::vec3& feet);
+    [[nodiscard]] bool start(const glm::vec3& feet);
     // Moves hands, feet and hips for this frame's input; stamina, lunges, falls and the mantle run here.
     void update(const Input& input, float dt);
     // Standing (not climbing): stamina comes back at `perSecond`.

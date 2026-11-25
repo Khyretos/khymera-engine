@@ -540,7 +540,10 @@ bool EditorModule::processAction(const char* action) {
         auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
         if (!scripts || scripts->processes().ids().empty()) return false;
         v.live = scripts->processes().ids().front();
-        if (const Process* shown = scripts->processes().process(v.live)) v.edit.load(shown->toJson());
+        if (const Process* shown = scripts->processes().process(v.live)) {
+            std::string why;
+            if (!v.edit.load(shown->toJson(), &why)) log::get(name())->warn("the process could not be shown for editing: {}", why);
+        }
         v.scope.clear();
         v.selected.clear();
         v.fit = true;
@@ -630,7 +633,10 @@ void EditorModule::processPanel() {
                     const std::string name = "Watch " + std::to_string(id) + "  " + scripts->processes().fileOf(id);
                     if (gui::selectable(name.c_str(), v.live == id)) {
                         v.live = id;
-                        if (const Process* shown = scripts->processes().process(id)) v.edit.load(shown->toJson());
+                        if (const Process* shown = scripts->processes().process(id)) {
+                            std::string why;
+                            if (!v.edit.load(shown->toJson(), &why)) log::get("Editor")->warn("the process could not be shown for editing: {}", why);
+                        }
                         v.scope.clear();
                         v.selected.clear();
                         v.fit = true;

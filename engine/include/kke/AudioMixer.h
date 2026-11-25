@@ -38,7 +38,7 @@ public:
         m_ready.store(true, std::memory_order_release);
     }
     // True when the sound has finished loading.
-    bool ready() const { return m_ready.load(std::memory_order_acquire); }
+    [[nodiscard]] bool ready() const { return m_ready.load(std::memory_order_acquire); }
     // The sound, once ready() (null before, and when it would not load).
     SoundHandle sound() const { return ready() ? m_sound : nullptr; }
 

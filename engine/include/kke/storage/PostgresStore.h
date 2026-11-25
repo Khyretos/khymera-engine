@@ -25,7 +25,7 @@ public:
     PostgresStore& operator=(const PostgresStore&) = delete;
 
     // Connects to the database at the URL; false (with a reason) on failure.
-    bool open(const std::string& url, std::string* error = nullptr);
+    [[nodiscard]] bool open(const std::string& url, std::string* error = nullptr);
     // Disconnects.
     void close();
 

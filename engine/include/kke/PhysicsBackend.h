@@ -369,7 +369,7 @@ public:
 // environment variable, else the build's default (CMake KKE_PHYSICS_BACKEND).
 using PhysicsFactory = std::function<std::unique_ptr<PhysicsBackend>(const RigidWorld::Settings&)>;
 // Adds a backend under `name`; false when the name is taken.
-bool registerPhysicsBackend(const std::string& name, PhysicsFactory factory);
+[[nodiscard]] bool registerPhysicsBackend(const std::string& name, PhysicsFactory factory);
 // The names of the backends this build has.
 std::vector<std::string> physicsBackendNames();
 // The build's default backend's name (CMake KKE_PHYSICS_BACKEND, "jolt").

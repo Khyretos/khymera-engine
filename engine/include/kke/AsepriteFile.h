@@ -41,7 +41,7 @@ struct AsepriteFile {
 };
 
 // Reads one from its bytes; false with `error` saying what is wrong.
-bool readAseprite(std::span<const uint8_t> bytes, AsepriteFile& out, std::string& error);
+[[nodiscard]] bool readAseprite(std::span<const uint8_t> bytes, AsepriteFile& out, std::string& error);
 
 // The frames side by side in a sheet (`columns` across, as many rows as it
 // takes), for an atlas: width * columns by height * rows pixels.

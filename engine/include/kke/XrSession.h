@@ -144,12 +144,12 @@ public:
     // unchanged (sRGB stays sRGB).
     // `gpu` is the render backend's (its own header defines it: the device and queue the headset draws with).
     struct GpuBinding;
-    bool bind(const GpuBinding& gpu, std::string* error);
+    [[nodiscard]] bool bind(const GpuBinding& gpu, std::string* error);
 
     // The start of a frame: runtime events, then (while the session runs)
     // xrWaitFrame, xrBeginFrame and this frame's eye and hand poses.
     // Returns true when the frame should be drawn into the headset.
-    bool beginFrame();
+    [[nodiscard]] bool beginFrame();
     bool frameBegun() const;
     bool shouldRender() const;
     // Copies the frame's picture into this frame's eye images, one rectangle per eye (the render backend's ImageCopy:

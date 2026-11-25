@@ -26,10 +26,10 @@ struct Mods {
     // Works the plan out again (after a change to the list).
     void resolve();
     // Writes mods.json.
-    bool save(std::string* error = nullptr) const;
+    [[nodiscard]] bool save(std::string* error = nullptr) const;
     // Why a pack isn't mounted ("" when it is).
     std::string whyNot(const std::string& id) const;
-    bool mounted(const std::string& id) const;
+    [[nodiscard]] bool mounted(const std::string& id) const;
     // A data file ("scripts/game.lua", any case) from the highest mounted
     // pack that has it, else empty.
     std::filesystem::path packFile(const std::string& dataPath) const { return packFiles.resolve(dataPath); }

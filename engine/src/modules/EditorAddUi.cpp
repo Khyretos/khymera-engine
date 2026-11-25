@@ -137,7 +137,7 @@ std::string EditorModule::makeAddPrefab(const std::string& what, std::string* wh
     prefab::Prefab p;
     p.name = name;
     shapes::Kind kind = shapes::Kind::Marker;
-    if (isShape(what)) shapes::fromName(what, kind);
+    if (isShape(what) && !shapes::fromName(what, kind)) kind = shapes::Kind::Marker;
     p.shape.kind = shapes::name(kind);
     p.shape.size = shapes::defaultSize(kind);
     p.model = "assets/shapes/" + (kind == shapes::Kind::Marker ? std::string("marker") : name) + ".obj";
@@ -180,7 +180,7 @@ std::string EditorModule::makeAddPrefab(const std::string& what, std::string* wh
         return {};
     }
     // Its UUID beside the file too (task 234), so the asset registry and the file say the same id.
-    assetids::write(lib.fileOf(name), *Uuid::parse(p.id));
+    if (!assetids::write(lib.fileOf(name), *Uuid::parse(p.id))) log::get(this->name())->warn("could not write the id file beside {}: Project Health can make it (Fix ids)", name);
     lib.refresh();
     ++m_projectFilesSerial;
     log::get(this->name())->info("+ Add: made {} ({}) and its mesh {}", lib.fileOf(name).string(), p.shape.kind, p.model);
@@ -413,7 +413,7 @@ void EditorModule::componentsInspector(const Item& item) {
             gui::sameLine();
             gui::textUnformatted("Shape");
             shapes::Kind k = shapes::Kind::Cube;
-            shapes::fromName(p->shape.kind, k);
+            if (!shapes::fromName(p->shape.kind, k)) k = shapes::Kind::Cube; // an unknown name shows as a cube
             ui::explain("Shape", "A built-in shape: the engine makes its mesh file from its kind and size (Shape code (C++) shows how).");
             // Its kind, to pick: a cube becomes a triangle (lesson 0c) with one click, its file and collider following.
             ui::fieldLabel("Kind of shape");

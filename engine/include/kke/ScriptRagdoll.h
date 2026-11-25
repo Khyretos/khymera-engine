@@ -51,13 +51,13 @@ struct RagdollTuning {
     std::map<std::string, RagdollJointTuning> joints;
 };
 // Reads / writes a tuning file (JSON or YAML, assets/ragdoll/*.ragdoll.json).
-bool parseRagdollTuning(const nlohmann::json& j, RagdollTuning& out, std::string* error = nullptr);
+[[nodiscard]] bool parseRagdollTuning(const nlohmann::json& j, RagdollTuning& out, std::string* error = nullptr);
 // Writes a tuning as the file's JSON.
 void ragdollTuningToJson(const RagdollTuning& t, nlohmann::json& out);
 // Reads a tuning file (JSON or YAML).
-bool loadRagdollTuning(const std::filesystem::path& file, RagdollTuning& out, std::string* error = nullptr);
+[[nodiscard]] bool loadRagdollTuning(const std::filesystem::path& file, RagdollTuning& out, std::string* error = nullptr);
 // Writes a tuning file.
-bool saveRagdollTuning(const std::filesystem::path& file, const RagdollTuning& t, std::string* error = nullptr);
+[[nodiscard]] bool saveRagdollTuning(const std::filesystem::path& file, const RagdollTuning& t, std::string* error = nullptr);
 // The tuning laid onto a built ragdoll (hinge ranges relative to each joint's straight).
 void applyRagdollTuning(RagdollDesc& desc, const RagdollTuning& t);
 // What a desc has now, as tuning (every joint, for the editor's table).
@@ -97,7 +97,7 @@ public:
     // Puts the edited tuning's muscles and hit rules on a physical body at once; the limits wait for its next ragdoll.
     void retune(uint32_t instance);
     // Writes the body's tuning to the first folder (the game's); every body using that name takes it.
-    bool saveTuning(uint32_t instance, std::filesystem::path* written, std::string* error);
+    [[nodiscard]] bool saveTuning(uint32_t instance, std::filesystem::path* written, std::string* error);
     // The editor's tests (task 196b): knock the body down (limp now, it gets up by itself) or hit
     // its chest from the front with `push` m/s (the hit rules decide: flinch, stagger or fall).
     // False when the game has no ragdoll physics or the body no humanoid skeleton.
@@ -127,7 +127,7 @@ private:
     // The body for the Lua argument at `index`; a Lua error naming `fn` when it has none.
     Body* body(lua_State* L, int index, const char* fn);
     // Builds the humanoid ragdoll from the model's pose now, tuned, in the physics; false when the rig lacks a bone.
-    bool start(Body& b, ModelModule& models, IRagdollPhysics& physics);
+    [[nodiscard]] bool start(Body& b, ModelModule& models, IRagdollPhysics& physics);
     // Destroys the physics ragdoll and gives the bones back to the animation.
     void stop(Body& b, ModelModule& models, IRagdollPhysics* physics);
     // Where the ragdoll's root is, turned to its facing, at the instance's own scale.

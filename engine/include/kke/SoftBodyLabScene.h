@@ -95,7 +95,7 @@ enum class Case : uint8_t { ShieldBlock, SwordOnArm, Arrow, All };
 const char* caseName(Case c);
 const char* caseLabel(Case c);  // for a panel ("Sword on the shield")
 // Reads a case by its name; false for an unknown one.
-bool parseCase(const std::string& text, Case& out);
+[[nodiscard]] bool parseCase(const std::string& text, Case& out);
 
 // A camera position for the lab (cameraShot() below).
 struct Shot {
@@ -155,9 +155,9 @@ public:
     // finishes a build still going. Parts appear in the same order as build().
     void beginBuild();
     // Spawns up to `parts` more parts; true once everyone is there.
-    bool buildSome(int parts);
+    [[nodiscard]] bool buildSome(int parts);
     // True while a build spread over frames is not finished.
-    bool building() const { return m_buildNext < m_buildJobs; }
+    [[nodiscard]] bool building() const { return m_buildNext < m_buildJobs; }
     // Removes every person and part, and stops the case.
     void clear();
     // Starts a case on every person (restarts it if running).

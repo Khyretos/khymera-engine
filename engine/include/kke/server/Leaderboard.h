@@ -41,7 +41,7 @@ public:
     bool submit(const std::string& board, const std::string& player, int32_t score, uint64_t time);
     std::vector<Entry> top(const std::string& board, size_t count) const;
     // 1-based rank, if the player is on the board.
-    std::optional<size_t> rank(const std::string& board, const std::string& player) const;
+    [[nodiscard]] std::optional<size_t> rank(const std::string& board, const std::string& player) const;
     void setLowerIsBetter(const std::string& board, bool lower);
     // A shared leaderboard's copy (docs/SERVER_HOSTING.md "Shared
     // leaderboards"): the board's entries become these, best first.
@@ -56,14 +56,14 @@ public:
     // The boards as JSON text.
     std::string toJson() const;
     // Reads boards from JSON text; false with the reasons in `errors`.
-    bool fromJson(const std::string& text, std::vector<std::string>& errors);
+    [[nodiscard]] bool fromJson(const std::string& text, std::vector<std::string>& errors);
     // Reads boards from a file; false with the reasons in `errors`.
     bool load(const std::string& path, std::vector<std::string>& errors);
-    bool save(const std::string& path, std::string* error = nullptr); // clears dirty
+    [[nodiscard]] bool save(const std::string& path, std::string* error = nullptr); // clears dirty
     // The same JSON as one value in a store (collection "server", key
     // "leaderboards"). load: false with `exists` = false when it isn't there.
     bool load(storage::Store& store, std::vector<std::string>& errors, bool* exists = nullptr);
-    bool save(storage::Store& store, std::string* error = nullptr); // clears dirty
+    [[nodiscard]] bool save(storage::Store& store, std::string* error = nullptr); // clears dirty
 
 private:
     struct Board {
@@ -182,15 +182,15 @@ std::vector<uint8_t> encode(const ServiceReply& m);
 // Turns a ServiceWelcome into bytes.
 std::vector<uint8_t> encode(const ServiceWelcome& m);
 // Reads a ServiceHello from bytes; empty when they are not one.
-std::optional<ServiceHello> decodeServiceHello(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<ServiceHello> decodeServiceHello(const std::vector<uint8_t>& payload);
 // Reads a ServiceSubmit from bytes; empty when they are not one.
-std::optional<ServiceSubmit> decodeServiceSubmit(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<ServiceSubmit> decodeServiceSubmit(const std::vector<uint8_t>& payload);
 // Reads a ServiceQuery from bytes; empty when they are not one.
-std::optional<ServiceQuery> decodeServiceQuery(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<ServiceQuery> decodeServiceQuery(const std::vector<uint8_t>& payload);
 // Reads a ServiceReply from bytes; empty when they are not one.
-std::optional<ServiceReply> decodeServiceReply(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<ServiceReply> decodeServiceReply(const std::vector<uint8_t>& payload);
 // Reads a ServiceWelcome from bytes; empty when they are not one.
-std::optional<ServiceWelcome> decodeServiceWelcome(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<ServiceWelcome> decodeServiceWelcome(const std::vector<uint8_t>& payload);
 
 // Turns a LeaderboardSubmit into bytes.
 std::vector<uint8_t> encode(const LeaderboardSubmit& m);
@@ -199,18 +199,18 @@ std::vector<uint8_t> encode(const LeaderboardQuery& m);
 // Turns a LeaderboardReply into bytes.
 std::vector<uint8_t> encode(const LeaderboardReply& m);
 // Reads a LeaderboardSubmit from bytes; empty when they are not one.
-std::optional<LeaderboardSubmit> decodeLeaderboardSubmit(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<LeaderboardSubmit> decodeLeaderboardSubmit(const std::vector<uint8_t>& payload);
 // Reads a LeaderboardQuery from bytes; empty when they are not one.
-std::optional<LeaderboardQuery> decodeLeaderboardQuery(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<LeaderboardQuery> decodeLeaderboardQuery(const std::vector<uint8_t>& payload);
 // Reads a LeaderboardReply from bytes; empty when they are not one.
-std::optional<LeaderboardReply> decodeLeaderboardReply(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<LeaderboardReply> decodeLeaderboardReply(const std::vector<uint8_t>& payload);
 // Turns a RunUpload into bytes.
 std::vector<uint8_t> encode(const RunUpload& m);
 // Turns a RunResult into bytes.
 std::vector<uint8_t> encode(const RunResult& m);
 // Reads a RunUpload from bytes; empty when they are not one.
-std::optional<RunUpload> decodeRunUpload(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<RunUpload> decodeRunUpload(const std::vector<uint8_t>& payload);
 // Reads a RunResult from bytes; empty when they are not one.
-std::optional<RunResult> decodeRunResult(const std::vector<uint8_t>& payload);
+[[nodiscard]] std::optional<RunResult> decodeRunResult(const std::vector<uint8_t>& payload);
 
 } // namespace kke::server

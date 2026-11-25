@@ -101,7 +101,7 @@ struct Grammar {
 };
 
 // Reads the format above. False with `error` naming the rule at fault.
-bool fromJson(const nlohmann::json& data, Grammar& out, std::string* error = nullptr);
+[[nodiscard]] bool fromJson(const nlohmann::json& data, Grammar& out, std::string* error = nullptr);
 // The grammar as JSON (to save or edit).
 nlohmann::json toJson(const Grammar& grammar);
 // The built-in grammar: three acts, a threshold guardian, a mid-boss with an item the boss needs, key-lock

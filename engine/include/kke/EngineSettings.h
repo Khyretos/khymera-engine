@@ -252,6 +252,6 @@ EngineSettings settingsFromJson(const std::string& json, const EngineSettings& d
 // the file is missing or unreadable — a first run has no file yet.
 EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut = nullptr,
                                 const EngineSettings& defaults = EngineSettings{});
-bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
+[[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
 
 } // namespace kke

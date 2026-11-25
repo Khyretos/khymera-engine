@@ -86,14 +86,14 @@ public:
 
     // Builds from triangles (three indices each). False with a reason
     // when nothing walkable came out or Recast failed.
-    bool build(std::span<const glm::vec3> vertices, std::span<const uint32_t> indices, const NavMeshSettings& settings = {},
+    [[nodiscard]] bool build(std::span<const glm::vec3> vertices, std::span<const uint32_t> indices, const NavMeshSettings& settings = {},
                std::string* error = nullptr);
     bool valid() const;
     const NavMeshSettings& settings() const;
 
     // The same level as tiles that obstacles can change (DynamicNavSettings).
     // Queries work as on a built one. False with a reason as build().
-    bool buildDynamic(std::span<const glm::vec3> vertices, std::span<const uint32_t> indices, const NavMeshSettings& settings = {},
+    [[nodiscard]] bool buildDynamic(std::span<const glm::vec3> vertices, std::span<const uint32_t> indices, const NavMeshSettings& settings = {},
                       const DynamicNavSettings& dynamic = {}, std::string* error = nullptr);
     bool dynamic() const;
 
@@ -119,7 +119,7 @@ public:
     // Detour's own binary (fast to load; cache it next to a level). Built
     // meshes only: a dynamic one is empty (build it again from the level).
     std::vector<uint8_t> save() const;
-    bool load(std::span<const uint8_t> data, std::string* error = nullptr);
+    [[nodiscard]] bool load(std::span<const uint8_t> data, std::string* error = nullptr);
 
     // The closest point on the mesh within `searchExtents` (half sizes).
     bool nearestPoint(const glm::vec3& p, glm::vec3& out, const glm::vec3& searchExtents = { 2.0f, 4.0f, 2.0f }) const;
