@@ -195,6 +195,23 @@ const char* kindExplain(Kind k) {
     return "";
 }
 
+// A kind's heading in the scene tree (b43 crawl: "Models" only said what one model is): what is in it and how to add one.
+std::string kindGroupExplain(Kind k) {
+    switch (k) {
+    case Kind::Model:
+        return "Every model in the world. To add one: + Add at the top of this list (a cube, a sphere, a light...), or drag a model file from "
+               "the Project panel or the Assets view into the scene view. Click one to pick it and change it in the Inspector; F2 renames it.";
+    case Kind::Light: return "Every light in the scene. To add one: + Add > Light at the top of this list. Click one to change its colour and strength.";
+    case Kind::Body:
+        return "Everything physics moves or bumps into. To give a model a body: pick it, then + Add component > Rigid body in the Inspector "
+               "(a collider alone makes a wall that never moves).";
+    case Kind::Sound: return "The sounds playing now. A script plays one with audio.play; + Add component > Sound in the Inspector plays one from a model.";
+    case Kind::Script: return "The game's Lua scripts. Double-click one in the Project panel to open it in the Code view; it reloads when you save.";
+    default: break;
+    }
+    return std::string("All of them, grouped. ") + kindExplain(k);
+}
+
 // Whether a status-bar or toolbar item was clicked, as a borderless button.
 bool flatButton(ui::Icon icon, const char* label, const char* what, const char* explanation, uint32_t iconTint = 0) {
     gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
@@ -246,6 +263,13 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
     if (active) {
         dl.addRectFilled(at, glm::vec2(at.x + side, at.y + side), ui::colour(ui::Colour::Panel));
         dl.addRectFilled(at, glm::vec2(at.x + std::round(side * 0.06f), at.y + side), ui::colour(hue));
+    } else if (hovered) {
+        // Under the mouse: a soft square behind the icon and a hand pointer, so it reads as a button (b43 crawl: only the
+        // icon's grey got a little lighter).
+        const float inset = std::round(side * 0.1f);
+        dl.addRectFilled(glm::vec2(at.x + inset, at.y + inset), glm::vec2(at.x + side - inset, at.y + side - inset), ui::colour(ui::Colour::Panel),
+                         std::round(side * 0.12f));
+        gui::setMouseCursor(gui::Cursor::Hand);
     }
     // Tabler icons from the bar's own font, drawn at the size they were baked
     // at: scaling a baked glyph up blurs it.
@@ -2401,7 +2425,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         ui::hasTip(); // what the row is, below once its parts are drawn
         // The row draws its words itself: its name and tooltip go to the mouse tests here, on the row's own item
         // (they read no names and no tooltips on the scene tree's rows, mouse tests b34).
-        auto rowWhy = [&]() -> const char* {
+        auto rowWhy = [&]() -> std::string {
             if (item) return kindExplain(item->kind);
             if (i == 0) return "The running game. Its parts are grouped by kind below, live: they change as the game runs. Click it to see the game's "
                                "own settings (weapons, jump, speed...) in the Inspector.";
@@ -2411,7 +2435,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             Kind kindOfGroup = Kind::Module;
             for (int k = 0; k < int(Kind::Module); ++k)
                 if (n.label == kindGroup(Kind(k))) kindOfGroup = Kind(k);
-            return kindExplain(kindOfGroup);
+            return kindGroupExplain(kindOfGroup);
         };
         if (uiprobe::active()) {
             uiprobe::noteName(n.label.c_str());
@@ -2534,7 +2558,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (count[0]) dl.addText(glm::vec2(textX + gui::calcTextSize(n.label.c_str()).x + fs * 0.5f, midY - fs * 0.5f), ui::colour(ui::Colour::Muted), count);
         dl.popClipRect();
         // Tooltips: what it is, and how to use it.
-        if (rowHovered) ui::explain(n.label.c_str(), rowWhy());
+        if (rowHovered) ui::explain(n.label.c_str(), rowWhy().c_str());
         // Godot's script mark: code runs this model; a click shows that script.
         if (scripted) {
             const float side = gui::frameHeight();
