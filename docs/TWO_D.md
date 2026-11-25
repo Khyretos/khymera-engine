@@ -15,7 +15,8 @@ the width follows the window.
 ## Art
 
 `twod.atlas(name, "tiles.png", columns, rows)` names an image in the
-game's folder (next to the scripts, then beside the game) cut into a grid
+game's folder (next to the scripts, then beside the game, in `assets/`, then in
+`assets/textures/`, where the editor's Import puts pictures) cut into a grid
 of `columns` x `rows` cells. Cell 0 is the top-left, then left to right,
 top to bottom. Pixel art is drawn crisp (nearest pixel); pass
 `{smooth = true}` for painted art.

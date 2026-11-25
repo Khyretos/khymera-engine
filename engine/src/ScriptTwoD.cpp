@@ -2012,6 +2012,9 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         std::vector<std::filesystem::path> dirs = searchDirs;
         dirs.push_back(projectFolder());
         dirs.push_back(projectFolder() / "assets");
+        // Where Import puts a picture (AssetImport: assets/textures/), so twod.atlas("hero", "hero.png") finds an imported
+        // hero.png with no folder in front (G69: the lesson's imported pictures were not found).
+        dirs.push_back(projectFolder() / "assets" / "textures");
         for (const std::filesystem::path& dir : dirs)
             if (std::filesystem::is_regular_file(dir / image, ec)) {
                 found = dir / image;
@@ -2019,7 +2022,8 @@ void ScriptTwoD::bind(ScriptVM& vm) {
             }
         if (found.empty()) {
             lua_pushnil(L);
-            lua_pushfstring(L, "no image '%s' in the game's folders", image.c_str());
+            lua_pushfstring(L, "no image '%s' in the game's folders (scripts/, the game's folder, assets/ and assets/textures/, where Import puts pictures)",
+                            image.c_str());
             return 2;
         }
         Atlas a;

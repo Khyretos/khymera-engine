@@ -372,15 +372,23 @@ void folderList(EditorModule& editorModule, Application* app, StartState& s) {
     (void)editorModule;
     const float fs = gui::fontSize();
     auto row = [&](ui::Icon icon, const std::string& full, size_t count, bool on, const char* tip) {
-        // A long folder name is cut with "..." before the count, never under it (the full name is in the tip).
-        std::string name = full;
+        // A long folder name goes on to a second line at a space, before the count, never under it: the whole name shows
+        // (b46 mouse test: "Kreative Kompas Proj..." hid which folder it was). A word longer than the room is cut with "...".
         const float room = gui::contentRegionAvail().x - gui::calcTextSize(std::to_string(count).c_str()).x - fs * 2.6f;
-        if (gui::calcTextSize(name.c_str()).x > room) {
-            while (!name.empty() && gui::calcTextSize((name + "...").c_str()).x > room) {
-                name.pop_back();
-                while (!name.empty() && (static_cast<unsigned char>(name.back()) & 0xC0) == 0x80) name.pop_back();
+        auto cut = [&](std::string line) {
+            if (gui::calcTextSize(line.c_str()).x <= room) return line;
+            while (!line.empty() && gui::calcTextSize((line + "...").c_str()).x > room) {
+                line.pop_back();
+                while (!line.empty() && (static_cast<unsigned char>(line.back()) & 0xC0) == 0x80) line.pop_back();
             }
-            name += "...";
+            return line + "...";
+        };
+        std::string name = full;
+        if (gui::calcTextSize(name.c_str()).x > room) {
+            size_t at = std::string::npos; // the last space where the first line still fits
+            for (size_t sp = name.find(' '); sp != std::string::npos; sp = name.find(' ', sp + 1))
+                if (gui::calcTextSize(name.substr(0, sp).c_str()).x <= room) at = sp;
+            name = at == std::string::npos ? cut(name) : name.substr(0, at) + "\n" + cut(name.substr(at + 1));
         }
         const bool hit = ui::selectable(icon, name.c_str(), on, tip);
         // How many games, right-aligned and dimmed, so the names line up.

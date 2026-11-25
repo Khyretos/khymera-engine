@@ -268,13 +268,15 @@ void EditorModule::componentsInspector(const Item& item) {
     const prefab::Prefab* p = prefabName.empty() ? nullptr : lib.get(prefabName);
     char summary[96] = "";
     if (p) {
-        int n = (p->body.motion != prefab::Motion::None) + p->collider.on + p->trigger.on + p->breakable.on + !p->script.empty();
+        // Every component the Add component menu offers (G70: Player control and Follow camera were left out of the count).
+        int n = (p->body.motion != prefab::Motion::None) + p->collider.on + p->trigger.on + p->breakable.on + !p->script.empty() + p->player.on +
+                p->followCamera.on;
         for (const prefab::Part& part : p->parts) n += part.kind == prefab::PartKind::Sound;
         std::snprintf(summary, sizeof summary, "%d, %s", n, prefab::roleName(p->role));
     }
     ui::Section sec(tb::Atom, "Components", true,
                     "What it does in the game, beside how it looks: a rigid body, a collider, a trigger area, a script, breaking, a "
-                    "sound. They belong to its prefab, so every copy has them; a change is saved to the prefab's file at once.",
+                    "sound, player control, a follow camera. The number counts them. They belong to its prefab, so every copy has them; a change is saved to the prefab's file at once.",
                     p ? summary : nullptr);
     if (!sec) return;
 

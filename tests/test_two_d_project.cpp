@@ -753,6 +753,22 @@ TEST(TwoDProjectScripts, TheDungeonAndTheTilePictureAreThereWhenTheScriptStarts)
     )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 }
 
+// G69: a picture brought in with Import lands in assets/textures/ (AssetImport): a script names it with no folder in front.
+TEST(TwoDProject, AnImportedPictureIsFoundByItsNameAlone) {
+    Project p;
+    fs::create_directories(p.root / "assets" / "textures");
+    Project::writeBmp(p.root / "assets" / "textures" / "hero.bmp", 16, 16);
+    kke::ScriptVM vm;
+    kke::ScriptTwoD t(nullptr);
+    p.attach(t);
+    t.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(twod.atlas("hero", "hero.bmp", 1, 1))
+        local ok, why = twod.atlas("ghost", "ghost.bmp", 1, 1)
+        assert(ok == nil and why:find("assets/textures/", 1, true), why)
+    )", "game.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+}
+
 // A helper, not a test: with KKE_WRITE_FIXTURE_DIR set it writes a project (a tile picture and a dungeon of KKE_FIXTURE_VIEW) so the kit scripts can be
 // run headless on a real dungeon (tools/check_game with KKE_PROJECT_DIR). Skipped otherwise.
 TEST(TwoDFixtures, WriteAProjectForThePictures) {

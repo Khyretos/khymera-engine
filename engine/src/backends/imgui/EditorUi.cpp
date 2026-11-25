@@ -346,7 +346,10 @@ void overlay(Icon ic, const char* label, float x, ImU32 textColour) {
     const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
     ImFont* f = ImGui::GetFont();
     const float fs = ImGui::GetFontSize();
-    const float y = std::round((mn.y + mx.y - fs) * 0.5f);
+    const char* end = ImGui::FindRenderedTextEnd(label);
+    // A label of two lines (the launcher's long folder names) is centred as a whole, its icon beside the first line.
+    const float textH = end != label ? std::max(fs, ImGui::CalcTextSize(label, end).y) : fs;
+    const float y = std::round((mn.y + mx.y - textH) * 0.5f);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     float at = mn.x + x;
     if (ic.code) {
@@ -354,7 +357,6 @@ void overlay(Icon ic, const char* label, float x, ImU32 textColour) {
         dl->AddText(f, fs, ImVec2(at, y), iconTint(), g.s);
         at += f->CalcTextSizeA(fs, FLT_MAX, 0.0f, g.s).x + ImGui::GetStyle().ItemInnerSpacing.x;
     }
-    const char* end = ImGui::FindRenderedTextEnd(label);
     if (end != label) dl->AddText(f, fs, ImVec2(at, y), textColour, label, end);
     uiprobe::noteName(label);
 }
@@ -1034,7 +1036,7 @@ void selectedMark() {
 bool selectable(Icon ic, const char* label, bool selected, const char* tooltip) {
     pushFont(fontFor(ic.set));
     ImGui::PushID(label);
-    const bool pressed = ImGui::Selectable("##row", selected, 0, ImVec2(0.0f, ImGui::GetFontSize()));
+    const bool pressed = ImGui::Selectable("##row", selected, 0, ImVec2(0.0f, std::max(ImGui::GetFontSize(), ImGui::CalcTextSize(label, nullptr, true).y)));
     ImGui::PopID();
     if (selected) selectedMark();
     // A little in from the row's edge: a list without window padding cut the icon's left side off (Kees, the Systems list).
