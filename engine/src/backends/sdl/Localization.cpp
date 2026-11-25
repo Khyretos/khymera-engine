@@ -1,4 +1,5 @@
 #include "kke/Localization.h"
+#include "kke/Isolation.h"
 #include "kke/Parse.h"
 
 #include "kke/Bidi.h"
@@ -317,7 +318,7 @@ bool Localization::loadJson(std::string_view text, std::string* error) {
 }
 
 bool Localization::loadFile(const std::string& path, std::string* error) {
-    std::ifstream in(path, std::ios::binary);
+    isolation::ifstream in(path, std::ios::binary);
     if (!in) {
         if (error) *error = "can't read " + path;
         return false;

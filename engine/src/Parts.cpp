@@ -1,4 +1,5 @@
 #include "kke/Parts.h"
+#include "kke/Isolation.h"
 
 #include <nlohmann/json.hpp>
 
@@ -473,7 +474,7 @@ bool Store::fromJson(const std::string& text, std::string* error) {
 bool Store::load(const std::string& file, std::string* error) {
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true; // no file: no things
-    std::ifstream in(file, std::ios::binary);
+    isolation::ifstream in(file, std::ios::binary);
     if (!in) {
         if (error) *error = file + ": can't open";
         return false;

@@ -1,4 +1,5 @@
 #include "kke/Mood.h"
+#include "kke/Isolation.h"
 
 #include "kke/Application.h"
 #include "kke/Concat.h"
@@ -522,7 +523,7 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
     {
         // Closed before the rename below: `to` is often this same file, and
         // Windows won't replace a file that is still open.
-        std::ifstream in(edited.file, std::ios::binary);
+        isolation::ifstream in(edited.file, std::ios::binary);
         if (!in) return fail(edited.file.string() + ": can't read");
         for (std::string line; std::getline(in, line);) {
             if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -646,7 +647,7 @@ std::shared_ptr<const ColorLut> findMoodLut(const std::string& name, const fs::p
             found = c;
             break;
         }
-    std::ifstream in(found, std::ios::binary);
+    isolation::ifstream in(found, std::ios::binary);
     if (found.empty() || !in) {
         if (error) *error = "lut: no " + file + " in assets/luts or next to the mood";
         return nullptr;

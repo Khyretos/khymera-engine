@@ -1,4 +1,5 @@
 #include "kke/ScriptLevel.h"
+#include "kke/Isolation.h"
 
 #include "kke/Hlod.h"
 #include "kke/Level.h"
@@ -157,7 +158,7 @@ void bindLevelLua(ScriptVM& vm, const std::function<std::string()>& gameFolder, 
         const std::string in = levelFile(gameFolder(), luaL_checkstring(L, 1));
         const std::string out = levelFile(gameFolder(), luaL_checkstring(L, 2));
         const float scale = float(luaL_optnumber(L, 3, 1.0 / 32.0));
-        std::ifstream f(in, std::ios::binary);
+        isolation::ifstream f(in, std::ios::binary);
         if (!f) kke::luaError(L, "blockout.importMap: can't open %s", in.c_str());
         std::stringstream ss;
         ss << f.rdbuf();

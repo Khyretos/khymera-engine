@@ -1,4 +1,5 @@
 #include "kke/Prefab.h"
+#include "kke/Isolation.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -172,7 +173,7 @@ bool Library::refresh() {
             const auto time = entry.last_write_time(ec);
             seen[name] = time;
             if (auto t = m_times.find(name); t != m_times.end() && t->second == time) continue;
-            std::ifstream in(entry.path(), std::ios::binary);
+            isolation::ifstream in(entry.path(), std::ios::binary);
             std::stringstream ss;
             ss << in.rdbuf();
             Prefab p;

@@ -1,5 +1,6 @@
 // Movesets: weapons, combo tables, builds and the combo runner (kke/Moveset.h, task 175).
 #include "kke/Moveset.h"
+#include "kke/Isolation.h"
 
 #include "kke/DataFile.h"
 
@@ -291,7 +292,7 @@ bool loadWeapon(const std::string& textIn, Weapon& out, std::string* error) {
 }
 
 bool loadWeaponFile(const std::filesystem::path& file, Weapon& out, std::string* error) {
-    std::ifstream f(file, std::ios::binary);
+    isolation::ifstream f(file, std::ios::binary);
     if (!f) {
         if (error) *error = "can't read " + file.string();
         return false;

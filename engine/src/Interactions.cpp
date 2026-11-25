@@ -1,4 +1,5 @@
 #include "kke/Interactions.h"
+#include "kke/Isolation.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -239,7 +240,7 @@ bool Table::refresh() {
     if (m_read && time == m_time) return false;
     m_read = true;
     m_time = time;
-    std::ifstream in(m_file, std::ios::binary);
+    isolation::ifstream in(m_file, std::ios::binary);
     std::stringstream ss;
     ss << in.rdbuf();
     std::map<std::string, Entry> entries;

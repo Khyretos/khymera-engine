@@ -1,4 +1,5 @@
 #include "kke/ScriptTwoD.h"
+#include "kke/Isolation.h"
 #include "kke/Index.h"
 #include "kke/LuaAux.h"
 
@@ -252,7 +253,7 @@ void ScriptTwoD::addMap(MapLayer&& m) {
     const std::filesystem::path file = mapEditsFile();
     if (std::filesystem::is_regular_file(file, ec)) {
         try {
-            std::ifstream in(file);
+            isolation::ifstream in(file);
             const nlohmann::json j = nlohmann::json::parse(in);
             for (const auto& l : j.value("layers", nlohmann::json::array())) {
                 if (l.value("source", "") != std::filesystem::path(m.source).filename().string() || l.value("index", -1) != index) continue;
@@ -441,7 +442,7 @@ void ScriptTwoD::loadSavedShapes(const std::string& source) {
     const std::filesystem::path file = mapEditsFile();
     if (!std::filesystem::is_regular_file(file, ec)) return;
     try {
-        std::ifstream in(file);
+        isolation::ifstream in(file);
         const nlohmann::json j = nlohmann::json::parse(in);
         const std::string name = std::filesystem::path(source).filename().string();
         for (const auto& e : j.value("shapes", nlohmann::json::array())) {
@@ -490,7 +491,7 @@ bool ScriptTwoD::savedMarkPosition(const std::string& kind, const std::string& s
     const std::filesystem::path file = mapEditsFile();
     if (!std::filesystem::is_regular_file(file, ec)) return false;
     try {
-        std::ifstream in(file);
+        isolation::ifstream in(file);
         const nlohmann::json j = nlohmann::json::parse(in);
         const std::string name = std::filesystem::path(source).filename().string();
         for (const auto& e : j.value("marks", nlohmann::json::array())) {
@@ -1206,7 +1207,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
     const TiledReader read = [this](const std::filesystem::path& p) -> std::optional<std::string> {
         std::error_code e;
         if (!inGameFolder(p) || !std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > (64u << 20)) return std::nullopt;
-        std::ifstream in(p, std::ios::binary);
+        isolation::ifstream in(p, std::ios::binary);
         if (!in) return std::nullopt;
         return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     };
@@ -1283,7 +1284,7 @@ int ScriptTwoD::tiled(lua_State* L, const std::string& source) {
     const std::string fileName = std::filesystem::path(file).filename().string();
     if (std::error_code eec; std::filesystem::is_regular_file(mapEditsFile(), eec)) {
         try {
-            std::ifstream in(mapEditsFile());
+            isolation::ifstream in(mapEditsFile());
             const nlohmann::json j = nlohmann::json::parse(in);
             for (const auto& e : j.value("objects", nlohmann::json::array())) {
                 if (e.value("file", "") != fileName) continue;
@@ -1647,7 +1648,7 @@ int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
     const TiledReader read = [this](const std::filesystem::path& p) -> std::optional<std::string> {
         std::error_code e;
         if (!inGameFolder(p) || !std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > (64u << 20)) return std::nullopt;
-        std::ifstream in(p, std::ios::binary);
+        isolation::ifstream in(p, std::ios::binary);
         if (!in) return std::nullopt;
         return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     };
@@ -1867,7 +1868,7 @@ namespace {
 std::optional<std::vector<uint8_t>> readBytes(const std::filesystem::path& p, size_t most) {
     std::error_code e;
     if (!std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > most) return std::nullopt;
-    std::ifstream in(p, std::ios::binary);
+    isolation::ifstream in(p, std::ios::binary);
     if (!in) return std::nullopt;
     return std::vector<uint8_t>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }

@@ -1,4 +1,5 @@
 #include "kke/Zones.h"
+#include "kke/Isolation.h"
 
 #include <nlohmann/json.hpp>
 
@@ -87,7 +88,7 @@ bool ZoneEdits::load(const std::string& file, std::string* error) {
         changed.clear();
         return true;
     }
-    std::ifstream in(file, std::ios::binary);
+    isolation::ifstream in(file, std::ios::binary);
     if (!in) {
         if (error) *error = "can't read " + file;
         return false;

@@ -1,4 +1,5 @@
 #include "kke/MaterialList.h"
+#include "kke/Isolation.h"
 
 #include <algorithm>
 #include <cctype>
@@ -92,7 +93,7 @@ void parseMaterialList(std::istream& in, MaterialList& into) {
 }
 
 bool readMaterialList(const std::string& path, MaterialList& into) {
-    std::ifstream in(path, std::ios::binary);
+    isolation::ifstream in(path, std::ios::binary);
     if (!in) return false;
     parseMaterialList(in, into);
     return true;

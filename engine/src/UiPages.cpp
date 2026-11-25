@@ -1,4 +1,5 @@
 #include "kke/UiPages.h"
+#include "kke/Isolation.h"
 
 #include "kke/DevTools.h"
 
@@ -22,7 +23,7 @@ std::string sourcePath(std::string_view name) {
 
 std::string text(std::string_view name) {
     if (const std::string path = sourcePath(name); !path.empty()) {
-        std::ifstream in(path, std::ios::binary);
+        isolation::ifstream in(path, std::ios::binary);
         std::stringstream ss;
         ss << in.rdbuf();
         if (in && !ss.str().empty()) return ss.str();

@@ -1,4 +1,5 @@
 #include "kke/ScriptMusic.h"
+#include "kke/Isolation.h"
 #include "kke/LuaAux.h"
 
 #include "kke/ScriptVM.h"
@@ -93,7 +94,7 @@ void ScriptMusic::bind(ScriptVM& vm) {
     vm.registerFunction("music", "load", [this, fail](lua_State* L) {
         const std::string path = inside(m_folder, luaL_checkstring(L, 1));
         if (path.empty()) return fail(L, "the file must be inside the game's folder");
-        std::ifstream in(path, std::ios::binary);
+        isolation::ifstream in(path, std::ios::binary);
         if (!in) return fail(L, path + ": can't open");
         std::stringstream ss;
         ss << in.rdbuf();

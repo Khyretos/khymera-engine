@@ -1,4 +1,5 @@
 #include "kke/ScriptVM.h"
+#include "kke/Isolation.h"
 #include "kke/Text.h"
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
@@ -645,7 +646,7 @@ void ScriptVM::pushEnv(const std::string& source) {
 }
 
 bool ScriptVM::runFile(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    isolation::ifstream in(path, std::ios::binary);
     if (!in) {
         reportError(path, "cannot open file");
         return false;

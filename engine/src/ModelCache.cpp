@@ -1,4 +1,5 @@
 #include "kke/ModelCache.h"
+#include "kke/Isolation.h"
 
 #include "kke/CookedFile.h"
 #include "kke/Hash.h"
@@ -132,7 +133,7 @@ std::string pathFor(const std::string& modelPath, const std::vector<uint8_t>& by
     key.pod(static_cast<uint8_t>(options.clipList));
     // The clip list cuts the clips: a changed list is a different model.
     if (options.clipList) {
-        std::ifstream list(clipListPath(modelPath), std::ios::binary);
+        isolation::ifstream list(clipListPath(modelPath), std::ios::binary);
         const std::string text{ std::istreambuf_iterator<char>(list), std::istreambuf_iterator<char>() };
         key.pod(static_cast<uint64_t>(text.size()));
         key.raw(text.data(), text.size());
@@ -275,7 +276,7 @@ bool deserialize(const std::vector<uint8_t>& bytes, Baked& out) {
 }
 
 std::vector<uint8_t> readAll(const std::string& path) {
-    std::ifstream in(path, std::ios::binary | std::ios::ate);
+    isolation::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in) return {};
     const std::streamoff size = in.tellg();
     if (size <= 0) return {};

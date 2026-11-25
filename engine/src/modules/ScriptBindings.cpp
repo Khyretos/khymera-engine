@@ -14,6 +14,7 @@
 // - Paths a script names stay inside the game's folders: no absolute
 //   paths, no "..".
 #include "kke/GameManifest.h"
+#include "kke/Isolation.h"
 #include "kke/Text.h"
 #include "kke/DevTools.h"
 #include "kke/LuaAux.h"
@@ -521,7 +522,7 @@ void ScriptModule::bindModels() {
             const std::string file = lua_tostring(L, index);
             if (!safeRelativePath(file)) kke::luaError(L, "%s: '%s' is not a path inside the game's folder", what, file.c_str());
             const std::filesystem::path path = std::filesystem::path(gameFolder()) / file;
-            std::ifstream in(path, std::ios::binary);
+            isolation::ifstream in(path, std::ios::binary);
             if (!in) kke::luaError(L, "%s: can't read %s", what, path.generic_string().c_str());
             std::stringstream text;
             text << in.rdbuf();
@@ -1168,7 +1169,7 @@ void ScriptModule::bindUi() {
         if (!safeRelativePath(name)) return luaL_error(L, "ui.load: '%s' must be a relative path inside the scripts folder", name.c_str());
         const std::filesystem::path own = std::filesystem::path(m_dir) / name;
         const std::filesystem::path file = uiFile(own.string()); // a pack's document first
-        std::ifstream in(file, std::ios::binary);
+        isolation::ifstream in(file, std::ios::binary);
         if (!in) {
             lua_pushnil(L);
             lua_pushfstring(L, "can't open '%s' in %s", name.c_str(), m_dir.c_str());

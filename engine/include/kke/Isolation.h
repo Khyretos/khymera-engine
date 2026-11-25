@@ -13,6 +13,7 @@
 //           fails loudly instead of loading a file only this PC has.
 
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -36,5 +37,20 @@ bool check(const std::string& path, std::string* why = nullptr);
 
 // Every offender seen so far (each path once), in the order they were read.
 std::vector<std::string> offenders();
+
+// A drop-in std::ifstream for the files a game reads (data, levels, moods, scenes, scripts, UI pages...): it asks check()
+// first and, when the guard refuses, does not open the file (the stream is simply in its failed state, as for a missing
+// file). Same constructor arguments: a path, string or C string and the open mode.
+class ifstream : public std::ifstream {
+public:
+    ifstream() = default;
+    // Opens `file` unless the isolation guard refuses it.
+    template <class Path>
+    explicit ifstream(const Path& file, std::ios_base::openmode openMode = std::ios_base::in) {
+        const std::filesystem::path p(file);
+        if (check(p.string())) open(p, openMode);
+        else setstate(std::ios_base::failbit);
+    }
+};
 
 } // namespace kke::isolation

@@ -2,6 +2,7 @@
 // - Perlin 2002, "Improving Noise" (SIGGRAPH 2002): the improved fade curve and gradient noise.
 // - Worley 1996, "A Cellular Texture Basis Function" (SIGGRAPH 1996): cell (Worley) noise.
 #include "kke/Terrain.h"
+#include "kke/Isolation.h"
 
 #include "kke/Index.h"
 #include "kke/RigidWorld.h"
@@ -276,7 +277,7 @@ std::unique_ptr<Terrain> Terrain::load(const std::filesystem::path& file, std::s
         if (error) *error = file.string() + ": " + why;
         return nullptr;
     };
-    std::ifstream f(file, std::ios::binary);
+    isolation::ifstream f(file, std::ios::binary);
     if (!f) return fail("can't be opened");
     const auto get = [&](void* p, size_t n) { return static_cast<bool>(f.read(static_cast<char*>(p), static_cast<std::streamsize>(n))); };
     char magic[sizeof(kTerrainMagic)] = {};

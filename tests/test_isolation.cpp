@@ -2,6 +2,7 @@
 
 #include "kke/CookedFile.h"
 #include "kke/Isolation.h"
+#include "kke/ScriptVM.h"
 
 #include <filesystem>
 #include <fstream>
@@ -72,4 +73,41 @@ TEST(Isolation, StrictRefusesAFileOutsideTheProjectAndSaysWhy) {
     EXPECT_FALSE(cooked::readAssetFile((f.outside / "shared.png").string(), bytes, &why));
     EXPECT_NE(why.find("outside"), std::string::npos);
     EXPECT_EQ(isolation::offenders().size(), 1u);
+}
+
+TEST(Isolation, TheDropInIfstreamOpensInsideAndFailsOutsideInStrictMode) {
+    Folders f;
+    isolation::configure(isolation::Mode::Strict, { f.project });
+    isolation::ifstream own(f.project / "assets" / "own.png", std::ios::binary);
+    EXPECT_TRUE(own.is_open());
+    isolation::ifstream outside((f.outside / "shared.png").string(), std::ios::binary);
+    EXPECT_FALSE(outside.is_open());
+    EXPECT_FALSE(outside.good());
+    EXPECT_EQ(isolation::offenders().size(), 1u);
+}
+
+TEST(Isolation, AuditLetsTheIfstreamReadAndRecordsIt) {
+    Folders f;
+    isolation::configure(isolation::Mode::Audit, { f.project });
+    isolation::ifstream outside((f.outside / "shared.png").string().c_str(), std::ios::binary);
+    EXPECT_TRUE(outside.is_open());
+    EXPECT_EQ(isolation::offenders().size(), 1u);
+}
+
+TEST(Isolation, ALuaFileOutsideTheProjectIsNotRunInStrictMode) {
+    Folders f;
+    std::ofstream(f.outside / "evil.lua") << "ran = true";
+    std::ofstream(f.project / "good.lua") << "ran = true";
+    isolation::configure(isolation::Mode::Strict, { f.project });
+    ScriptVM vm;
+    EXPECT_FALSE(vm.runFile((f.outside / "evil.lua").string()));
+    EXPECT_TRUE(vm.runFile((f.project / "good.lua").string()));
+}
+
+// Lua itself has no way to read a file: dofile, loadfile, load, require, io, os and package are all gone
+// (ScriptVM.SandboxHasNoFileOrOsAccess); the only file a script causes to be read is through the engine's
+// functions above, which ask the guard.
+TEST(Isolation, LuaCannotReachTheFilesystemItself) {
+    ScriptVM vm;
+    EXPECT_TRUE(vm.runString("ok = (dofile == nil) and (loadfile == nil) and (require == nil) and (load == nil) and (io == nil) and (os == nil) and (package == nil)"));
 }

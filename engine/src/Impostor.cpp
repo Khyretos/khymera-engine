@@ -1,4 +1,5 @@
 #include "kke/Impostor.h"
+#include "kke/Isolation.h"
 
 #include "kke/Index.h"
 
@@ -239,7 +240,7 @@ std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile
         const std::filesystem::path meta = dir / (stem + ".impostor.json");
         if (!std::filesystem::is_regular_file(meta, ec)) continue;
         try {
-            std::ifstream in(meta);
+            isolation::ifstream in(meta);
             const nlohmann::json j = nlohmann::json::parse(in);
             if (j.value("kind", "") != "kke.impostor" || j.value("version", 0) != 1) continue;
             ImpostorFiles f;

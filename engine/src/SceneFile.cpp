@@ -1,4 +1,5 @@
 #include "kke/SceneFile.h"
+#include "kke/Isolation.h"
 
 #include "kke/Concat.h"
 #include "kke/DataFile.h"
@@ -269,7 +270,7 @@ SceneFile SceneFile::load(const std::string& path, LoadInfo* info) {
     const bool haveText = datafile::readText(path, text, nullptr, &used);
     const std::string kkb = bakedPath(haveText ? used.string() : path);
     std::string bytes;
-    if (std::ifstream in{kkb, std::ios::binary}) {
+    if (isolation::ifstream in{kkb, std::ios::binary}) {
         bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
         SceneFile baked;
         std::string why;

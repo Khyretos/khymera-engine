@@ -1,4 +1,5 @@
 #include "kke/DataFile.h"
+#include "kke/Isolation.h"
 #include "kke/Log.h"
 
 #include <yaml-cpp/yaml.h>
@@ -174,7 +175,7 @@ std::string versionKey(const std::vector<fs::path>& files) {
 }
 
 bool readWhole(const fs::path& file, std::string& text) {
-    std::ifstream f(file, std::ios::binary);
+    isolation::ifstream f(file, std::ios::binary);
     if (!f) return false;
     std::stringstream ss;
     ss << f.rdbuf();
@@ -242,7 +243,7 @@ bool loadFile(const fs::path& file, json& out, std::string* error) {
         fail(error, file.string() + ": not a .json, .yml or .yaml file");
         return false;
     }
-    std::ifstream f(file, std::ios::binary);
+    isolation::ifstream f(file, std::ios::binary);
     if (!f) {
         fail(error, "can't read " + file.string());
         return false;

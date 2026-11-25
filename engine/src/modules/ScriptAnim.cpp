@@ -5,6 +5,7 @@
 // script with fades, layers, masks, mixers, parameters and events.
 
 #include "kke/LuaAux.h"
+#include "kke/Isolation.h"
 #include "kke/Text.h"
 #include "kke/modules/ScriptModule.h"
 
@@ -427,7 +428,7 @@ void ScriptModule::bindAnim() {
         const size_t first = text.find_first_not_of(" \t\r\n");
         if (first == std::string::npos || text[first] != '{') {
             if (!scriptPath(text)) return luaL_error(L, "anim.transitions: '%s' must be a file inside the game's folder", text.c_str());
-            std::ifstream in(std::filesystem::path(gameFolder()) / text, std::ios::binary);
+            isolation::ifstream in(std::filesystem::path(gameFolder()) / text, std::ios::binary);
             if (!in) {
                 lua_pushnil(L);
                 lua_pushfstring(L, "can't read %s", text.c_str());

@@ -1,4 +1,5 @@
 #include "kke/Level.h"
+#include "kke/Isolation.h"
 #include "kke/ModelAsset.h"
 #include "kke/Text.h"
 #include "kke/Uuid.h"
@@ -179,7 +180,7 @@ bool Level::fromJson(const std::string& text, std::string* error) {
 }
 
 bool Level::load(const std::string& file, std::string* error) {
-    std::ifstream in(file, std::ios::binary);
+    isolation::ifstream in(file, std::ios::binary);
     if (!in) {
         if (error) *error = file + ": can't open";
         return false;

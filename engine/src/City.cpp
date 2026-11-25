@@ -1,4 +1,5 @@
 #include "kke/City.h"
+#include "kke/Isolation.h"
 #include "kke/Steps.h"
 #include "kke/Random.h"
 
@@ -671,7 +672,7 @@ bool City::save(const std::filesystem::path& file, std::string* error) const {
 }
 
 bool City::load(const std::filesystem::path& file, City& out, std::string* error) {
-    std::ifstream in(file, std::ios::binary);
+    isolation::ifstream in(file, std::ios::binary);
     if (!in) {
         if (error) *error = file.string() + ": can't open";
         return false;

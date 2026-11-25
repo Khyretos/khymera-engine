@@ -1,5 +1,6 @@
 // Credit: see kke/LightProbes.h.
 #include "kke/LightProbes.h"
+#include "kke/Isolation.h"
 
 #include "kke/Index.h"
 
@@ -453,7 +454,7 @@ bool LightProbeGrid::save(const std::string& path) const {
 }
 
 bool LightProbeGrid::load(const std::string& path) {
-    std::ifstream f(path, std::ios::binary);
+    isolation::ifstream f(path, std::ios::binary);
     char magic[sizeof(kMagic)] = {};
     int32_t dims[3] = {};
     float box[6] = {};

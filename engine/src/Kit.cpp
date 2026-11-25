@@ -6,6 +6,7 @@
 // grid cells, the pivot and the sockets. Synty names its pieces this way in every POLYGON pack;
 // the rules are written anew here from the packs' file lists (no tool's rules copied).
 #include "kke/Kit.h"
+#include "kke/Isolation.h"
 #include "kke/Parse.h"
 
 #include "kke/ModelShape.h"
@@ -918,7 +919,7 @@ bool fromJson(const std::string& text, Kit& out, std::string* error) {
 }
 
 bool load(const std::filesystem::path& file, Kit& out, std::string* error) {
-    std::ifstream in(file, std::ios::binary);
+    isolation::ifstream in(file, std::ios::binary);
     if (!in) {
         if (error) *error = "can't open " + file.string();
         return false;

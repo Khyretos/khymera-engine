@@ -1,4 +1,5 @@
 #include "kke/ModelAsset.h"
+#include "kke/Isolation.h"
 #include "kke/Parse.h"
 
 #include "kke/Mocap.h"
@@ -311,7 +312,7 @@ struct ClipCut {
 // file then loads with its takes as they are).
 std::vector<ClipCut> readClipList(const std::string& listPath) {
     std::vector<ClipCut> cuts;
-    std::ifstream in(listPath, std::ios::binary);
+    isolation::ifstream in(listPath, std::ios::binary);
     if (!in) return cuts;
     const nlohmann::json doc = nlohmann::json::parse(in, nullptr, false);
     if (!doc.is_object() || !doc.contains("clips") || !doc["clips"].is_array()) return cuts;
