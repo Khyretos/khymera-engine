@@ -95,7 +95,9 @@ Link manual pages as docs/... paths: the editor opens them in its Manual tab. Ga
 never change the engine itself. The project: {project}; its name for tools such as run, project and files is `{name}`. \
 Other games in the project list are only examples to read, never to change. To add behaviour, write a NEW Lua file in the \
 project's scripts/ folder with `write` (every scripts/*.lua runs, so a new file is the safe way); to change what is there, `edit` it. \
-Look things up briefly (a few calls), then do the work."""
+Look things up briefly (a few calls), then do the work. If the job needs C++ (the engine, or a game's src/ folder: how fast the player walks, \
+for example, is a C++ value) do not try to change it: say so, name the file that holds it, and offer the nearest thing Lua can do. \
+Never say you read a file when the read failed."""
 
 
 class Fail(Exception):
@@ -205,6 +207,78 @@ def post(url, body, key, timeout, content_type="application/json", headers=None)
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         reason = getattr(e, "reason", e)
         raise Fail(f"can't reach {url.split('/v')[0]}: {reason}. Is the model server running? (docs/ASSISTANT.md)") from e
+
+
+def plain_error(text, what):
+    """A connection problem in plain words with the next thing to do (what: 'model', 'speech server' or 'MCP server')."""
+    t = str(text)
+    m = re.search(r"said (\d{3})", t)
+    code = int(m.group(1)) if m else 0
+    if code in (401, 403):
+        return f"The {what} refused the key ({code}). Check the key file: the key alone on one line, no quotes, no spaces, and the right key for this server."
+    if code == 404:
+        return (f"The {what} answered 404: nothing is at that address. The address usually ends in /v1 (some servers /v3), "
+                "without /chat/completions after it; for a model, check the model's name too.")
+    if code == 429:
+        return f"The {what} says you are asking too often or are out of credit (429). Wait a minute, or check your account."
+    if code >= 500:
+        return f"The {what} had an error of its own ({code}). Look at its window or log; often the model is still loading."
+    if code:
+        return f"The {what} answered {code}: {t[:200]}"
+    if re.search(r"timed out|timeout", t, re.I):
+        return f"The {what} did not answer in time. A big local model can take a minute to load the first time: try again."
+    if re.search(r"refused|Errno 111|unreachable|Name or service|getaddrinfo|resolve|no route", t, re.I):
+        return f"Can't reach the {what}. Is it running, and is the address in the config right (docs/ASSISTANT.md)? A server on another PC needs that PC on."
+    return t[:300]
+
+
+def test_connection(cfg, project=None, timeout=20):
+    """One line per thing the config names: each chat model answers, the speech server takes a sound, each MCP server lists its tools.
+    Returns [{name, ok, text}]. Nothing is changed, nothing is printed that is an address or a key."""
+    out = []
+    for model in [m for m in cfg["models"] if "chat" in (m.get("roles") or ["chat"])]:
+        label = f"Model {model.get('name')}"
+        try:
+            ask = ask_anthropic if model.get("provider") == "anthropic" else ask_openai
+            said = ask({**model, "timeout": min(float(model.get("timeout", timeout)), timeout), "maxTokens": 16}, secret(model),
+                       [{"role": "user", "content": "Say OK."}], []).get("content", "")
+            out.append({"name": label, "ok": True, "text": f"answered: {str(said).strip()[:60] or '(empty, but connected)'}"})
+        except (Fail, kke_agent.Fail) as e:
+            out.append({"name": label, "ok": False, "text": plain_error(e, "model server")})
+    speech = (cfg.get("speech") or [None])[0]
+    if speech:
+        import struct
+        import tempfile
+        import wave
+        label = f"Speech {speech.get('name')}"
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "silence.wav"
+            with wave.open(str(f), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(16000)
+                w.writeframes(struct.pack("<h", 0) * 8000)
+            try:
+                transcribe({"speech": [{**speech, "timeout": min(float(speech.get("timeout", timeout)), timeout)}]}, f)
+                out.append({"name": label, "ok": True, "text": "took a sound and answered"})
+            except (Fail, kke_agent.Fail) as e:
+                out.append({"name": label, "ok": False, "text": plain_error(e, "speech server")})
+    else:
+        out.append({"name": "Speech", "ok": True, "text": "none set up: the microphone button stays off (optional, docs/setup/assistant-local.md)"})
+    servers = [s for s in cfg.get("mcpServers") or [] if s.get("command") or s.get("url") or s.get("urlFile")]
+    for spec in servers:
+        label = f"MCP {spec.get('name')}"
+        srv = McpServer(spec) if spec.get("command") else McpHttpServer(spec)
+        try:
+            srv.start()
+            out.append({"name": label, "ok": True, "text": f"{len(srv.tools)} tools"})
+        except (Fail, kke_agent.Fail, ValueError, KeyError) as e:
+            out.append({"name": label, "ok": False, "text": plain_error(e, "MCP server")})
+        finally:
+            srv.stop()
+    if not servers:
+        out.append({"name": "MCP", "ok": True, "text": "none set up: fine, the engine's own tools are always there. The assistant works better with the engine's MCP server (docs/setup/assistant-mcp.md)"})
+    return out
 
 
 def tool_specs(extra, live=True):
@@ -359,6 +433,11 @@ class Guard:
 
     def before(self, name, args):
         if name == "new":
+            if self.project:
+                # Trial 1: asked for "a coin", the model made a whole new game next to the open one and edited games/my_games.cmake. The open
+                # project is the person's game: more things go INTO it. Another game is made with the editor's New project, not by the assistant.
+                raise Fail("new: a project is open, so a new game is not made. Add to the open project instead: write a new file in its scripts/ "
+                           "folder. (To start another game the person uses File > New project in the editor.)")
             if self.confirm != "never":
                 self.ask(f"Make a new game '{args.get('name')}' in games/?")
             return
@@ -436,6 +515,29 @@ def undo_last(project):
     return done
 
 
+def own_paths(project, args):
+    """A model names files the way the project shows them (scripts/game.lua, graphs/a.json, project/scripts): the engine's tools want the
+    path from the engine folder. A path that is not there but is in the open project is handed on in full."""
+    if not project:
+        return args
+    p = pathlib.Path(project).resolve()
+    out = dict(args)
+    for key in ("path", "file", "name"):
+        v = out.get(key)
+        if not isinstance(v, str) or not v:
+            continue
+        v = v.strip()
+        if key == "name" and "/" not in v and "." not in v and (not (p / v).is_dir() or any(x["name"] == v for x in kke_agent.all_projects())):
+            continue  # a bare name is a project's, unless it is a folder of the open project that no project is called
+        if (ROOT / v).exists() and not (key == "name" and (ROOT / v).resolve() != p and not (ROOT / v).is_dir()):
+            continue
+        for cand in (v, v[len(p.name) + 1:] if v.startswith(p.name + "/") else None):
+            if cand and (p / cand).exists():
+                out[key] = os.path.relpath(p / cand, ROOT)
+                break
+    return out
+
+
 def own_project_name(project, args):
     """The tools take a project by its name: "." , the folder path or an empty name (what a model writes for "the open project") mean it."""
     if not project or not isinstance(args.get("name"), str):
@@ -466,7 +568,7 @@ def lua_problem(project, name, args):
 def run_engine_tool(name, args, project, live_port, guard=None):
     if name not in TOOLS:
         raise Fail(f"no tool '{name}'")
-    args = own_project_name(project, args)
+    args = own_paths(project, own_project_name(project, args))
     (guard or Guard(project, "never")).before(name, args)
     if name in EDITOR_ONLY and live_port and not args.get("port"):
         args = {**args, "port": live_port}
@@ -513,6 +615,10 @@ class McpServer:
     def stop(self):
         if self.proc:
             self.proc.terminate()
+            for pipe in (self.proc.stdin, self.proc.stdout):
+                if pipe:
+                    pipe.close()
+            self.proc.wait()
 
 
 class McpHttpServer:
@@ -694,7 +800,7 @@ def thinks(model):
     return "api.openai.com" in endpoint(model, "")
 
 
-def turn(cfg, model, said, project, live_port, steps=16, answer=None):
+def turn(cfg, model, said, project, live_port, steps=24, answer=None):
     key = secret(model)
     budget = request_budget(model)
     guard = Guard(project, str(cfg.get("confirm", "ask")), answer)
@@ -774,7 +880,17 @@ def turn(cfg, model, said, project, live_port, steps=16, answer=None):
                 emit("result", name=name, ok=ok, text=text[:600])
                 history.append({"role": "tool", "tool_call_id": c.get("id", name), "name": name, "content": text})
         else:
-            emit("reply", text="I stopped after many steps; tell me how to go on.")
+            # Out of steps: one more question with no tools, so the person gets what was done and what is open instead of a bare "stopped".
+            history.append({"role": "user", "content": "You are out of steps. In a few plain sentences: what you changed (file names), what works, "
+                                                       "what does not or is not checked, and what I should ask next."})
+            try:
+                msg = (ask_anthropic if model.get("provider") == "anthropic" else ask_openai)(
+                    model, key, fit([{"role": "system", "content": system}] + history, budget), [])
+                history.append({"role": "assistant", "content": msg.get("content") or ""})
+                said_back = (msg.get("content") or "").strip()
+            except (Fail, kke_agent.Fail):
+                said_back = ""
+            emit("reply", text=("I ran out of steps. " + said_back) if said_back else "I stopped after many steps; tell me how to go on.")
     finally:
         save_chat(project, history)
         for s in servers:
@@ -790,6 +906,7 @@ def main(argv=None):
     ap.add_argument("--live", type=int, default=0, help="the open editor's live link port, for the live tool")
     ap.add_argument("--models", action="store_true", help="list the config's models as JSON")
     ap.add_argument("--check", action="store_true", help="ask the model one short question")
+    ap.add_argument("--test", action="store_true", help="test every connection the config names (models, speech, MCP) and say what is wrong in plain words")
     ap.add_argument("--undo", action="store_true", help="put back every file the assistant's last turn changed")
     ap.add_argument("--yes", action="store_true", help="say yes to every question (replacing files, new games)")
     ap.add_argument("--ask-panel", action="store_true", help="ask through the editor's panel (ask events, answer-<n> files)")
@@ -815,6 +932,11 @@ def main(argv=None):
             f = chat_file(a.project)
             if f.is_file():
                 f.rename(f.with_name(f"chat-{time.strftime('%Y%m%d-%H%M%S')}.json"))
+            emit("done")
+            return 0
+        if a.test:
+            for r in test_connection(cfg, a.project):
+                emit("test", **r)
             emit("done")
             return 0
         model = pick_model(cfg, a.model)

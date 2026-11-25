@@ -86,6 +86,7 @@ struct AssistantState {
     int askId = 0;       // the assistant waits for a yes or no (a whole file replaced, a new game)
     std::string askText;
     std::future<std::string> setupRun; // setUp's model list, read on a worker: the editor never waits for Python
+    std::future<std::string> testRun;  // the Test connection button's answer (kke_assistant.py --test), read on a worker
     std::unique_ptr<platform::Process> popOut; // the chat in its own window (Pop out); the panel waits while it runs
     bool alone = false;                         // this program is that window (KKE_EDITOR_PAGE=assistant)
     uint16_t editorPort = 0;                    // alone: the editor's live link, which its tools and Show me work on
@@ -104,7 +105,7 @@ std::string scriptIn(const fs::path& repo) { return (repo / "tools" / "agent" / 
 std::string script(const AssistantState& s) { return scriptIn(s.repo); }
 
 // Runs the assistant script once and waits for it (the model list: quick, no network).
-std::string runIn(const fs::path& repo, std::vector<std::string> args) {
+std::string runIn(const fs::path& repo, std::vector<std::string> args, int maxSpins = 2000) {
     platform::ProcessSpec spec;
     spec.args = { python(), "-X", "utf8", scriptIn(repo) };
     spec.args.insert(spec.args.end(), args.begin(), args.end());
@@ -114,7 +115,7 @@ std::string runIn(const fs::path& repo, std::vector<std::string> args) {
     auto p = platform::Process::start(spec, &error);
     if (!p) return {};
     char buf[4096];
-    for (int spins = 0; spins < 2000; ++spins) {
+    for (int spins = 0; spins < maxSpins; ++spins) {
         for (size_t n; (n = p->readOutput(buf, sizeof buf)) > 0;) out.append(buf, n);
         if (p->finished()) break;
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -412,6 +413,27 @@ void EditorModule::assistantPanel() {
         gui::end();
         return;
     }
+    // The answer of the Test connection button: one line per model, speech server and MCP server, in plain words.
+    if (s.testRun.valid() && s.testRun.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+        const std::string out = s.testRun.get();
+        std::istringstream rows(out);
+        bool any = false;
+        for (std::string row; std::getline(rows, row);) {
+            const nlohmann::json j = nlohmann::json::parse(row, nullptr, false);
+            if (!j.is_object()) continue;
+            if (j.value("type", "") == "test") {
+                any = true;
+                const bool ok = j.value("ok", false);
+                s.lines.push_back({ ok ? Line::Kind::Reply : Line::Kind::Error,
+                                    std::string(ok ? "OK: " : "Problem: ") + j.value("name", std::string("?")) + ": " + j.value("text", std::string()), {} });
+            } else if (j.value("type", "") == "error") {
+                any = true;
+                s.lines.push_back({ Line::Kind::Error, j.value("text", std::string("the config could not be read")), {} });
+            }
+        }
+        if (!any) s.lines.push_back({ Line::Kind::Error, "The connection test gave no answer. Is Python installed? (docs/setup/assistant-frontier.md)", {} });
+        s.scrollDown = true;
+    }
     // The model, a new conversation, the config.
     const bool running = s.process != nullptr;
     gui::beginDisabled(running);
@@ -421,7 +443,7 @@ void EditorModule::assistantPanel() {
     gui::dock::Window self;
     const bool floating = !s.alone && gui::dock::window(gui::hash(kAssistant), self) && self.dockId == 0;
     if (!s.alone && !floating && self.dockId != 0) s.lastDock = self.dockId;
-    const float buttonsW = (s.alone ? 4.0f : floating ? 6.0f : 5.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
+    const float buttonsW = (s.alone ? 5.0f : floating ? 7.0f : 6.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
     const bool narrowRow = gui::contentRegionAvail().x - buttonsW < fs * 9.0f;
     gui::setNextItemWidth(narrowRow ? -1.0f : -buttonsW);
     if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
@@ -465,6 +487,18 @@ void EditorModule::assistantPanel() {
     gui::endDisabled();
     gui::sameLine();
     if (ui::iconButton(tb::Refresh, "reload", "Read the config again (after you change it).")) setUp(s, m_app);
+    gui::sameLine();
+    gui::beginDisabled(s.testRun.valid());
+    if (ui::iconButton(tb::PlugConnected, "testconnection",
+                       "Test connection: asks each model one short question, sends the speech server a second of silence and starts each MCP server, "
+                       "then says in plain words what works and what does not (docs/setup/assistant-frontier.md).")) {
+        std::vector<std::string> args = { "--test" };
+        if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
+        s.lines.push_back({ Line::Kind::Reply, "Testing the connections...", {} });
+        s.scrollDown = true;
+        s.testRun = std::async(std::launch::async, [repo = s.repo, args] { return runIn(repo, args, 20000); });
+    }
+    gui::endDisabled();
     if (!s.alone) {
         gui::sameLine();
         if (ui::iconButton(tb::WindowMaximize, "popout",
@@ -479,7 +513,7 @@ void EditorModule::assistantPanel() {
         }
     }
     if (!s.config.empty() && s.config.filename() == "assistant.example.yaml")
-        ui::hint("Using the example config (Ollama on this PC). Copy it to ~/.config/kke/assistant.yaml to set your own models.");
+        ui::hint("Using the example config (Ollama on this PC). To set your own: docs/setup/assistant-frontier.md (a hosted AI, easy) or docs/setup/assistant-local.md (advanced).");
     // The conversation.
     const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs;
     gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);

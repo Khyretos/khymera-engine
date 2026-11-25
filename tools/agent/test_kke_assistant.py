@@ -186,6 +186,23 @@ class Assistant(unittest.TestCase):
             self.assertEqual((game / "main.lua").read_text(), "print('old')\n")
             self.assertFalse((game / "new.lua").exists())
 
+    def test_trial_1_pickup_cannot_make_a_game_or_edit_the_build_lists(self):
+        """Trial 1 (pickup): the assistant made games/coin_pickup with `new` and edited games/my_games.cmake. Both are refused, even with yes to everything."""
+        with tempfile.TemporaryDirectory() as tmp:
+            game = pathlib.Path(tmp)
+            guard = kke_assistant.Guard(game, "never", lambda q: True, stamp="t2")
+            with self.assertRaises(kke_assistant.Fail) as c:
+                guard.before("new", {"name": "coin_pickup"})
+            self.assertIn("project is open", str(c.exception))
+            self.assertFalse((kke_assistant.ROOT / "games" / "coin_pickup").exists())
+            for bad in ("games/my_games.cmake", "games/template/scripts/game.lua", "CMakeLists.txt", "engine/CMakeLists.txt", "../outside.lua"):
+                for tool in ("write", "edit", "append", "set"):
+                    with self.assertRaises(kke_assistant.Fail, msg=(tool, bad)):
+                        guard.before(tool, {"path": bad, "text": "x"})
+        # With no project open, making a game still waits for a yes (and a no stops it).
+        with self.assertRaises(kke_assistant.Fail):
+            kke_assistant.Guard(None, "ask", lambda q: False).before("new", {"name": "x"})
+
     def test_claude_through_the_messages_api(self):
         history = [{"role": "system", "content": "be brief"}, {"role": "user", "content": "hi"},
                    {"role": "assistant", "content": "", "tool_calls": [{"id": "t1", "type": "function", "function": {"name": "docs", "arguments": "{\"words\": \"x\"}"}},
@@ -308,3 +325,73 @@ class OpenProject(unittest.TestCase):
             self.assertIsNone(kke_assistant.lua_problem("/tmp", "read", {"path": "scripts/a.lua"}))
         finally:
             kke_assistant.kke_agent.call = real
+
+
+class ConnectionTest(unittest.TestCase):
+    def serve(self, status):
+        class H(BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                if self.path.endswith("/chat/completions"):
+                    self.wfile.write(json.dumps({"choices": [{"message": {"content": "OK"}}]}).encode())
+                else:
+                    self.wfile.write(json.dumps({"text": ""}).encode())
+
+            def log_message(self, *a):
+                pass
+        srv = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return f"http://127.0.0.1:{srv.server_port}/v1"
+
+    def cfg(self, base, **more):
+        return {"models": [{"name": "M", "provider": "openai", "model": "m", "apiBase": base}],
+                "speech": [{"name": "S", "provider": "openai", "model": "whisper-1", "apiBase": base}], **more}
+
+    def test_everything_answers(self):
+        r = kke_assistant.test_connection(self.cfg(self.serve(200)), None, timeout=5)
+        self.assertEqual([x["ok"] for x in r], [True, True, True])
+        self.assertIn("answered: OK", r[0]["text"])
+
+    def test_key_refused_is_said_in_plain_words(self):
+        r = kke_assistant.test_connection(self.cfg(self.serve(401)), None, timeout=5)
+        self.assertFalse(r[0]["ok"])
+        self.assertIn("refused the key", r[0]["text"])
+        self.assertNotIn("127.0.0.1", r[0]["text"])
+
+    def test_wrong_address_and_nothing_running(self):
+        self.assertIn("nothing is at that address", kke_assistant.test_connection(self.cfg(self.serve(404)), None, 5)[0]["text"])
+        r = kke_assistant.test_connection(self.cfg("http://127.0.0.1:1/v1"), None, 5)
+        self.assertIn("Is it running", r[0]["text"])
+        self.assertNotIn("127.0.0.1", r[0]["text"])
+
+    def test_the_engine_mcp_server_starts_and_lists_tools(self):
+        spec = {"name": "kke", "command": sys.executable, "args": [str(kke_assistant.ROOT / "tools" / "agent" / "kke_mcp.py")]}
+        r = kke_assistant.test_connection(self.cfg(self.serve(200), mcpServers=[spec]), None, 5)
+        mcp = [x for x in r if x["name"] == "MCP kke"][0]
+        self.assertTrue(mcp["ok"], mcp)
+        self.assertRegex(mcp["text"], r"^\d+ tools$")
+        self.assertGreater(int(mcp["text"].split()[0]), 10)
+
+
+class OwnPaths(unittest.TestCase):
+    def test_project_relative_paths_reach_the_engine_tools(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "tools" / "agent") as tmp:
+            p = pathlib.Path(tmp)
+            (p / "scripts").mkdir()
+            (p / "scripts" / "game.lua").write_text("x")
+            (p / "graphs").mkdir()
+            (p / "graphs" / "g.json").write_text("{}")
+            rel = p.relative_to(kke_assistant.ROOT).as_posix()
+            f = lambda **a: kke_assistant.own_paths(str(p), a)
+            self.assertEqual(f(path="scripts/game.lua")["path"], rel + "/scripts/game.lua")
+            self.assertEqual(f(path=p.name + "/graphs/g.json")["path"], rel + "/graphs/g.json")
+            self.assertEqual(f(name="scripts")["name"], rel + "/scripts")
+            self.assertEqual(f(path="docs/ASSISTANT.md")["path"], "docs/ASSISTANT.md")  # the engine's own file stays
+            self.assertEqual(f(path="scripts/nothing.lua")["path"], "scripts/nothing.lua")
+            self.assertEqual(f(name="coin_pickup")["name"], "coin_pickup")

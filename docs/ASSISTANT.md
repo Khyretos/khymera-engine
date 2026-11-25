@@ -27,6 +27,10 @@ starts in the background, so the editor never waits for it.
 
 ## Set it up once
 
+New to this? Three step-by-step guides, in the manual: [connect a hosted AI with an API key (easy)](setup/assistant-frontier.md),
+[advanced: a model and speech on your own computer](setup/assistant-local.md) and [advanced: the engine MCP server](setup/assistant-mcp.md)
+(the assistant works better when it is available). The panel's **Test connection** button (the plug) says what works and what does not.
+
 The assistant talks to any model you run yourself:
 
 - **Ollama** on this PC (no set-up beyond `ollama pull <model>`);
