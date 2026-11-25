@@ -428,3 +428,66 @@ TEST(RuleBook, AFinishableMapHasNoWayToGetStuck) {
     const Analysis a = analyse(m, book("static"), {});
     EXPECT_TRUE(softLocks(m, book("static"), a).empty());
 }
+
+namespace {
+// A hall with one bomb and two cracked walls: one leads to a closet, one to the end.
+Grid twoWallsOneBomb() {
+    Grid g;
+    g.rows = { "#####", "#.b.#", "#=#=#", "#.#.#", "#.#.#", "#####" };
+    g.start = { 1, 1 };
+    g.end = { 3, 4 };
+    g.bombsAPickup = 1;
+    return g;
+}
+} // namespace
+
+TEST(RuleBook, ASoftLockInAGridGetsASafeFixToApply) {
+    Grid g = twoWallsOneBomb();
+    const PlanResult before = checkGrid(g, book("static"));
+    ASSERT_FALSE(before.ok) << before.report.text();
+    const std::vector<GridFix> fixes = gridFixes(g, book("static"));
+    ASSERT_FALSE(fixes.empty());
+    EXPECT_EQ(fixes[0].glyph, g.glyphs.flower);
+    EXPECT_NE(fixes[0].title.find("bomb flower"), std::string::npos) << fixes[0].title;
+    EXPECT_EQ(g.at(fixes[0].cell), '.') << "a plain floor cell";
+    applyGridFix(g, fixes[0]);
+    const PlanResult after = checkGrid(g, book("static"));
+    EXPECT_TRUE(after.ok) << after.report.text();
+    EXPECT_TRUE(gridFixes(g, book("static")).empty());
+}
+
+TEST(RuleBook, AGridThatCannotGetStuckHasNoFixes) {
+    Grid g;
+    g.rows = { "#####", "#...#", "#####" };
+    g.start = { 1, 1 };
+    g.end = { 3, 1 };
+    EXPECT_TRUE(gridFixes(g, book("static")).empty());
+}
+
+TEST(RuleBook, TheEditorsProblemListHoldsASoftLockAndItsFixButton) {
+    clearSoftLockProblems();
+    reportSoftLocks("level", twoWallsOneBomb(), book("static"));
+    std::vector<SoftLockProblem> list = softLockProblems();
+    ASSERT_EQ(list.size(), 1u);
+    EXPECT_EQ(list[0].source, "level");
+    EXPECT_FALSE(list[0].cause.empty());
+    EXPECT_FALSE(list[0].safe.empty());
+    // The same source reporting again replaces its entry.
+    reportSoftLocks("level", twoWallsOneBomb(), book("static"));
+    EXPECT_EQ(softLockProblems().size(), 1u);
+    std::string title;
+    ASSERT_TRUE(applySoftLockFix(softLockProblems()[0].id, &title));
+    EXPECT_NE(title.find("bomb flower"), std::string::npos) << title;
+    list = softLockProblems();
+    EXPECT_TRUE(list[0].fixed);
+    EXPECT_TRUE(checkGrid(list[0].grid, book("static")).ok);
+    EXPECT_FALSE(applySoftLockFix(list[0].id)) << "a fix applies once";
+    EXPECT_FALSE(applySoftLockFix(9999));
+    // A source whose grid can no longer get stuck drops off the list.
+    Grid fine;
+    fine.rows = { "#####", "#...#", "#####" };
+    fine.start = { 1, 1 };
+    fine.end = { 3, 1 };
+    reportSoftLocks("level", fine, book("static"));
+    EXPECT_TRUE(softLockProblems().empty());
+}

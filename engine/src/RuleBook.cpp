@@ -464,6 +464,8 @@ std::vector<SoftLock> softLocks(const Map& map, const Book& book, const Analysis
         for (int p = 0; p < map.places; ++p)
             if (inRegion[static_cast<size_t>(p)]) names.push_back(map.placeName(p));
         const std::string where = listText(names);
+        for (int p = 0; p < map.places; ++p)
+            if (inRegion[static_cast<size_t>(p)]) lock.region.push_back(p);
         const std::string item = a.usedUpItem.empty() ? "item" : a.usedUpItem;
 
         std::vector<std::string> blocked, fixKey, fixItem, fixBomb, fixBack;
@@ -484,10 +486,12 @@ std::vector<SoftLock> softLocks(const Map& map, const Book& book, const Analysis
             std::string needs;
             if (searcher.usedUpBit[wi] >= 0 || w.usesUp) {
                 needs = "a " + item;
+                lock.remedies.push_back({ "items", 0 });
                 fixBomb.push_back("Put more " + item + "s where you can still get them, in " + where + " (a pickup, or a refill that gives them again each visit), so " +
                                   wayText(map, w) + " can still be opened, or give the way on a second route.");
             } else if (w.lock > 0) {
                 needs = "a level " + std::to_string(w.lock) + " key";
+                lock.remedies.push_back({ "key", w.lock });
                 fixKey.push_back("Put a level " + std::to_string(w.lock) + " key in " + where + ", or take the lock off " + wayText(map, w) + ".");
             } else if (!w.needs.empty()) {
                 needs = "the " + w.needs;
@@ -805,6 +809,108 @@ PlanResult checkGrid(const Grid& grid, const Book& book) {
             else if (c == grid.glyphs.outside) ++r.outside;
         }
     return r;
+}
+
+void applyGridFix(Grid& grid, const GridFix& fix) {
+    grid.set(fix.cell, fix.glyph);
+    if (fix.glyph == grid.glyphs.key) grid.keys.push_back({ fix.cell, fix.level });
+}
+
+std::vector<GridFix> gridFixes(const Grid& grid, const Book& book, size_t most) {
+    std::vector<GridFix> out;
+    std::vector<int> cellPlace;
+    const Map map = mapOf(grid, book, &cellPlace);
+    const Report report = check(map, book);
+    const std::vector<SoftLock> locks = softLocks(map, book, report.full, most);
+    const GridGlyphs& gl = grid.glyphs;
+    auto plain = [&](glm::ivec2 c) {
+        const char ch = grid.at(c);
+        return ch != gl.rock && ch != gl.key && ch != gl.bomb && ch != gl.flower && ch != gl.cracked && ch != gl.crawl &&
+               ch != gl.outside && !isDoor(ch) && c != grid.start && c != grid.end && grid.walkable(ch);
+    };
+    for (const SoftLock& lock : locks) {
+        for (const SoftLock::Remedy& rem : lock.remedies) {
+            const bool key = rem.kind == "key";
+            int tried = 0;
+            bool done = false;
+            for (int y = 0; y < grid.height() && !done && tried < 8; ++y)
+                for (int x = 0; x < grid.width() && !done && tried < 8; ++x) {
+                    const glm::ivec2 c{ x, y };
+                    const size_t id = static_cast<size_t>(y * grid.width() + x);
+                    if (id >= cellPlace.size() || cellPlace[id] < 0 || !plain(c)) continue;
+                    if (std::find(lock.region.begin(), lock.region.end(), cellPlace[id]) == lock.region.end()) continue;
+                    ++tried;
+                    GridFix f;
+                    f.cell = c;
+                    f.glyph = key ? gl.key : gl.flower;
+                    f.level = rem.level;
+                    Grid copy = grid;
+                    applyGridFix(copy, f);
+                    if (!checkGrid(copy, book).ok) continue;
+                    const std::string at = "(" + std::to_string(x) + ", " + std::to_string(y) + ")";
+                    f.title = key ? "Put a level " + std::to_string(rem.level) + " key at " + at : "Put a bomb flower at " + at;
+                    f.why = lock.cause;
+                    out.push_back(std::move(f));
+                    done = true;
+                }
+        }
+    }
+    return out;
+}
+
+namespace {
+std::mutex& problemMutex() {
+    static std::mutex m;
+    return m;
+}
+std::vector<SoftLockProblem>& problemList() {
+    static std::vector<SoftLockProblem> list;
+    return list;
+}
+} // namespace
+
+void reportSoftLocks(const std::string& source, const Grid& grid, const Book& book) {
+    const Map map = mapOf(grid, book);
+    const Report report = check(map, book);
+    const std::vector<SoftLock> locks = softLocks(map, book, report.full, 1);
+    const std::vector<GridFix> safe = gridFixes(grid, book, 3);
+    std::lock_guard lock(problemMutex());
+    static int nextId = 1;
+    auto& list = problemList();
+    list.erase(std::remove_if(list.begin(), list.end(), [&](const SoftLockProblem& p) { return p.source == source; }), list.end());
+    if (locks.empty()) return;
+    SoftLockProblem p;
+    p.id = nextId++;
+    p.source = source;
+    p.cause = locks[0].cause;
+    p.trace = locks[0].trace;
+    p.fixes = locks[0].fixes;
+    p.safe = safe;
+    p.grid = grid;
+    p.book = book.name;
+    list.push_back(std::move(p));
+}
+
+std::vector<SoftLockProblem> softLockProblems() {
+    std::lock_guard lock(problemMutex());
+    return problemList();
+}
+
+bool applySoftLockFix(int id, std::string* title) {
+    std::lock_guard lock(problemMutex());
+    for (SoftLockProblem& p : problemList()) {
+        if (p.id != id || p.safe.empty() || p.fixed) continue;
+        applyGridFix(p.grid, p.safe[0]);
+        if (title) *title = p.safe[0].title;
+        p.fixed = true;
+        return true;
+    }
+    return false;
+}
+
+void clearSoftLockProblems() {
+    std::lock_guard lock(problemMutex());
+    problemList().clear();
 }
 
 namespace {

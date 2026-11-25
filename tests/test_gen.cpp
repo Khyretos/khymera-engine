@@ -4,6 +4,7 @@
 #include "kke/Gen.h"
 #include "kke/LuaAux.h"
 #include "kke/SceneFile.h"
+#include "kke/RuleBook.h"
 #include "kke/ScriptGen.h"
 #include "kke/ScriptVM.h"
 
@@ -349,6 +350,34 @@ TEST(ScriptGen, PlacementsCarryTheirStoryToLua) {
     EXPECT_FALSE(f.str("rule").empty());
     EXPECT_NE(f.str("source").find("WFC tile"), std::string::npos) << f.str("source");
     EXPECT_EQ(f.str("cell"), "true");
+}
+
+TEST(ScriptGen, SoftLockFixesReachLuaAndTheProblemList) {
+    rulebook::clearSoftLockProblems();
+    LuaFixture f;
+    ASSERT_TRUE(f.run(R"(
+      local rows = { "#####", "#.b.#", "#=#=#", "#.#.#", "#.#.#", "#####" }
+      local opts = { start = {2, 2}, finish = {4, 5}, name = "lvl", bombs = 1 }
+      stuck = tostring(not rulebook.check(rows, opts).ok)
+      local fx = rulebook.fixes(rows, opts)
+      count = tostring(#fx)
+      title = fx[1] and fx[1].title or ""
+      local r = rulebook.fix(rows, opts)
+      after = tostring(r.ok) .. " " .. #r.applied
+      early = tostring(rulebook.fixedRows("lvl"))
+    )")) << f.error();
+    EXPECT_EQ(f.str("stuck"), "true");
+    EXPECT_NE(f.str("count"), "0");
+    EXPECT_NE(f.str("title").find("bomb flower"), std::string::npos) << f.str("title");
+    EXPECT_EQ(f.str("after"), "true 1");
+    EXPECT_EQ(f.str("early"), "nil");
+    const auto list = rulebook::softLockProblems();
+    ASSERT_EQ(list.size(), 1u);
+    EXPECT_EQ(list[0].source, "lvl");
+    ASSERT_TRUE(rulebook::applySoftLockFix(list[0].id));
+    ASSERT_TRUE(f.run(R"(fixed = tostring(#rulebook.fixedRows("lvl")))")) << f.error();
+    EXPECT_EQ(f.str("fixed"), "6");
+    rulebook::clearSoftLockProblems();
 }
 
 TEST(ScriptGen, MistakesSayWhatIsAllowed) {

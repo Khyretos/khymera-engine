@@ -7,6 +7,7 @@
 // status bar, and the command palette.
 
 #include "kke/modules/EditorModule.h"
+#include "kke/RuleBook.h"
 #include "kke/ListStep.h"
 #include "kke/Parse.h"
 #include "kke/Platform.h"
@@ -1295,7 +1296,8 @@ void EditorModule::problemsPanel() {
     // Nothing logged and nothing found in the scripts: say so, and offer the check (rule 12).
     bool anyCode = false;
     for (const Diagnostic& d : codeRows) anyCode = anyCode || d.severity != Severity::Hint;
-    if (all.empty() && !anyCode) {
+    const std::vector<rulebook::SoftLockProblem> softLocks = rulebook::softLockProblems();
+    if (all.empty() && !anyCode && softLocks.empty()) {
         ui::emptyState(tb::CircleCheck, "No problems", "No warnings or errors were logged, and the open files and scripts check clean.");
         if (ui::button(tb::ListCheck, "Check scripts", "Check every Lua script of the game with the Lua checker and list what it finds here."))
             runCommand("problems.checkScripts");
@@ -1362,6 +1364,40 @@ void EditorModule::problemsPanel() {
             gui::textColored(colourVec(ui::Colour::Lilac), "%s:%d", std::filesystem::path(d.file).filename().string().c_str(), d.range.line);
             gui::popFont();
             ui::explain("Where it is", d.file.c_str());
+            gui::tableNextColumn();
+            gui::popId();
+        }
+        // Level soft locks (task 212b): a level a player can get stuck in, with a button for the fix that is safe to apply.
+        for (const rulebook::SoftLockProblem& sl : softLocks) {
+            if (!m_showWarnings || (!m_problemModule.empty() && m_problemModule != "Level")) continue;
+            const std::string text = (sl.fixed ? "Fixed: " : "Soft lock: ") + sl.cause;
+            if (!filter.empty() && lowerCase(text + " " + sl.source + " level").find(filter) == std::string::npos) continue;
+            ++shown;
+            gui::tableNextRow();
+            gui::pushId(sl.id + 2000000);
+            gui::tableNextColumn();
+            ui::icon(sl.fixed ? tb::CircleCheck : tb::AlertTriangle, ui::colour(sl.fixed ? ui::Colour::Good : (m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn)));
+            gui::tableNextColumn();
+            ui::pushFont(ui::font(ui::Font::Code));
+            ui::wrappedRow(text.c_str());
+            gui::popFont();
+            ui::explain("Soft lock", (sl.trace + (sl.fixes.empty() ? std::string() : "To fix it: " + sl.fixes[0])).c_str());
+            if (sl.fixed) {
+                ui::hint(("Fixed in the checked grid. The game picks it up with rulebook.fixedRows(\"" + sl.source + "\").").c_str());
+            } else if (!sl.safe.empty()) {
+                if (ui::button(tb::Tool, sl.safe[0].title.c_str(),
+                               "Apply this fix to the level's grid. It was tried first: with it the level passes every rule of its book. The fixed rows reach the game through rulebook.fixedRows."))
+                    rulebook::applySoftLockFix(sl.id);
+            } else if (!sl.fixes.empty()) {
+                ui::hint(("No fix can be applied by a click (it changes the level design): " + sl.fixes[0]).c_str());
+            }
+            gui::tableNextColumn();
+            gui::textColored(colourVec(ui::Colour::Lilac), "rule book");
+            ui::explain("Source: rule book", "The level's rule book found a way to get stuck (rulebook.check).");
+            gui::tableNextColumn();
+            gui::textDisabled("Level");
+            gui::tableNextColumn();
+            gui::textColored(colourVec(ui::Colour::Lilac), "%s", sl.source.c_str());
             gui::tableNextColumn();
             gui::popId();
         }

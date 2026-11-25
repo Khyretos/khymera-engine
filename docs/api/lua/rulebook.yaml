@@ -57,9 +57,43 @@ functions:
   doc: Reads the glyphs plan writes; keys = {{x, y, level = 2}} says which level each K is (1 when left out).
   params:
   - {name: rows, type: "string[]", doc: "The map"}
-  - {name: opts, type: table, doc: "start, finish, book, keys"}
+  - {name: opts, type: table, doc: "start, finish, book, keys, bombs (what one b pickup gives, default 2), name (the Problems row, default Lua)"}
   returns: [{name: result, type: table, doc: "As plan's"}]
   errors: ["rows that are not strings", "no rule book of that name"]
   example: |
     local r = rulebook.check({ "#####", "#S.E#", "#####" }, { start = { 2, 2 }, finish = { 4, 2 } })
     print(r.ok, r.report)
+- name: fixes
+  tip: The safe fixes for the ways a map can get a player stuck (a bomb flower or a key to put down).
+  doc: |
+    Each fix was tried on a copy of the map: with it the map passes every rule of its book. Empty when nothing can get stuck or
+    only a design change would cure it (check's report says which). Cells are numbered from 1. See docs/RULE_BOOKS.md "The fix button".
+  params:
+  - {name: rows, type: "string[]", doc: "The map"}
+  - {name: opts, type: table, doc: "start, finish, book, keys, bombs"}
+  returns: [{name: fixes, type: table, doc: "{{title, x, y, glyph, level, why}, ...}"}]
+  errors: ["rows that are not strings", "no rule book of that name"]
+  example: |
+    for _, f in ipairs(rulebook.fixes(rows, { start = { 2, 2 }, finish = { 4, 5 }, bombs = 1 })) do print(f.title) end
+- name: fix
+  tip: Applies the safe fixes one by one and checks the map again.
+  doc: At most 8 fixes. The result is check's, plus applied, the titles of the fixes made.
+  params:
+  - {name: rows, type: "string[]", doc: "The map"}
+  - {name: opts, type: table, doc: "start, finish, book, keys, bombs"}
+  returns: [{name: result, type: table, doc: "As check's, plus applied = {title, ...}"}]
+  errors: ["rows that are not strings", "no rule book of that name"]
+  example: |
+    local r = rulebook.fix(rows, { start = { 2, 2 }, finish = { 4, 5 }, bombs = 1 })
+    print(r.ok, #r.applied)
+- name: fixedRows
+  tip: The map after the editor's Fix button was pressed for the soft lock listed under that name.
+  doc: |
+    check lists a map that can get a player stuck in the editor's Problems panel under opts.name. When the Fix button there is pressed
+    this returns the fixed rows; until then nil. A game that checks its level polls it and rebuilds from the rows.
+  params:
+  - {name: name, type: string, doc: "The name given to check"}
+  returns: [{name: rows, type: "string[]|nil", doc: "The fixed map, or nil"}]
+  example: |
+    local fixed = rulebook.fixedRows("level")
+    if fixed then rebuild(fixed) end

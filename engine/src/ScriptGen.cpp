@@ -244,6 +244,7 @@ const rulebook::Book& readGrid(lua_State* L, rulebook::Grid& grid) {
         }
         lua_pop(L, 1);
     }
+    if (opts) grid.bombsAPickup = std::max(1, optField(L, opts, "bombs", grid.bombsAPickup)); // bombs one 'b' pickup gives
     const std::string name = opts ? optText(L, opts, "book", "static") : "static";
     const rulebook::Book* book = rulebook::findBook(name);
     if (!book) {
@@ -349,12 +350,69 @@ void bindRuleBook(ScriptVM& vm) {
         pushPlan(L, grid, r);
         return 1;
     });
-    // rulebook.check(rows, {start, finish, book, keys = {{x, y, level = n}}})
+    // rulebook.fixes(rows, {start, finish, book, keys}) -> {{title, x, y, glyph, level, why}}: the safe fixes of the grid's soft locks
+    // (each already tried: the grid passes every rule with it). Empty when there is nothing to fix.
+    vm.registerFunction("rulebook", "fixes", [](lua_State* L) {
+        rulebook::Grid grid;
+        const rulebook::Book& book = readGrid(L, grid);
+        const auto fixes = rulebook::gridFixes(grid, book);
+        lua_createtable(L, static_cast<int>(fixes.size()), 0);
+        for (size_t i = 0; i < fixes.size(); ++i) {
+            lua_newtable(L);
+            setString(L, "title", fixes[i].title);
+            setInt(L, "x", fixes[i].cell.x + 1);
+            setInt(L, "y", fixes[i].cell.y + 1);
+            setString(L, "glyph", std::string(1, fixes[i].glyph));
+            setInt(L, "level", fixes[i].level);
+            setString(L, "why", fixes[i].why);
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+        }
+        return 1;
+    });
+    // rulebook.fix(rows, {...}) -> like rulebook.check, after applying the safe fixes one by one (at most 8); `applied` lists their titles.
+    vm.registerFunction("rulebook", "fix", [](lua_State* L) {
+        rulebook::Grid grid;
+        const rulebook::Book& book = readGrid(L, grid);
+        std::vector<std::string> applied;
+        for (int round = 0; round < 8; ++round) {
+            const auto fixes = rulebook::gridFixes(grid, book, 1);
+            if (fixes.empty()) break;
+            rulebook::applyGridFix(grid, fixes[0]);
+            applied.push_back(fixes[0].title);
+        }
+        pushPlan(L, grid, rulebook::checkGrid(grid, book));
+        lua_createtable(L, static_cast<int>(applied.size()), 0);
+        for (size_t i = 0; i < applied.size(); ++i) {
+            lua_pushstring(L, applied[i].c_str());
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+        }
+        lua_setfield(L, -2, "applied");
+        return 1;
+    });
+    // rulebook.check(rows, {start, finish, book, bombs, name, keys = {{x, y, level = n}}})
     vm.registerFunction("rulebook", "check", [](lua_State* L) {
         rulebook::Grid grid;
         const rulebook::Book& book = readGrid(L, grid);
         const rulebook::PlanResult r = rulebook::checkGrid(grid, book);
+        // A grid that can get stuck is listed in the editor's Problems (with a Fix button) under opts.name, else "Lua".
+        rulebook::reportSoftLocks(lua_istable(L, 2) ? optText(L, 2, "name", "Lua") : "Lua", grid, book);
         pushPlan(L, grid, r);
+        return 1;
+    });
+    // rulebook.fixedRows(name) -> rows or nil: the grid of the problem listed under `name` after the editor's Fix button was pressed.
+    // A game that checks its level with rulebook.check({..., name = "level"}) polls this and rebuilds when it is not nil.
+    vm.registerFunction("rulebook", "fixedRows", [](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        for (const rulebook::SoftLockProblem& p : rulebook::softLockProblems()) {
+            if (p.source != name || !p.fixed) continue;
+            lua_createtable(L, static_cast<int>(p.grid.rows.size()), 0);
+            for (size_t i = 0; i < p.grid.rows.size(); ++i) {
+                lua_pushlstring(L, p.grid.rows[i].data(), p.grid.rows[i].size());
+                lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+            }
+            return 1;
+        }
+        lua_pushnil(L);
         return 1;
     });
 }

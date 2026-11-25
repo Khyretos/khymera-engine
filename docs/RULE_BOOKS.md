@@ -96,3 +96,22 @@ that cannot be finished at all has no soft lock (nothing was lost): `end-reachab
 before (`Analysis::parent` and `via` now keep how each state was reached), so a level the check passes costs nothing more. Plan:
 research/puzzle-dependency-graphs.md section 5; the idea (the fewest moves to a dead end, from the reachability search) is the soft-lock
 check speedrun and randomizer logic checkers run, written anew.
+
+### The fix button (task 212b)
+
+The plain-words fixes are advice. For a grid (the Grid layer) some of them are also data, and those can be applied:
+
+- `gridFixes(grid, book)` turns a soft lock's remedies into `GridFix`es: put a bomb flower (a refill that gives bombs again each visit)
+  or the missing key on a plain floor cell of the area the player is stuck in. Each fix is tried on a copy of the grid and kept only when
+  the copy passes **every** rule of its book, so applying one is safe by construction. A fix that changes the design (make a drop work
+  both ways, take a lock off, move an item) is never offered as a button; the advice still lists it.
+- `applyGridFix(grid, fix)` puts the glyph on the cell (and a key's level on the key list).
+- Lua: `rulebook.fixes(rows, opts)` lists the safe fixes (`title, x, y, glyph, level, why`, cells 1-based); `rulebook.fix(rows, opts)` applies
+  them one by one (at most 8) and returns the checked result with `applied`, the titles.
+- Editor: `rulebook.check(rows, {name = "level", ...})` also lists the grid's soft lock in the Problems panel (module "Level", source
+  "rule book") with the cause, the trace in its tooltip and a button with the first safe fix. Pressing it applies the fix to the checked
+  grid and marks the row Fixed; the game gets the fixed rows with `rulebook.fixedRows("level")` (nil until then) and rebuilds from them.
+  A source that checks again replaces its row; a grid that cannot get stuck any more drops it.
+
+Not done: writing the fixed rows back into a level file (the editor does not know where a game keeps its rows), and fixes for maps that
+are not grids.

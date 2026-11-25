@@ -22,9 +22,28 @@ function rulebook.books() end
 
 --- Reads the glyphs plan writes; keys = {{x, y, level = 2}} says which level each K is (1 when left out).
 ---@param rows string[] The map
----@param opts table start, finish, book, keys
+---@param opts table start, finish, book, keys, bombs (what one b pickup gives, default 2), name (the Problems row, default Lua)
 ---@return table result As plan's
 function rulebook.check(rows, opts) end
+
+--- At most 8 fixes. The result is check's, plus applied, the titles of the fixes made.
+---@param rows string[] The map
+---@param opts table start, finish, book, keys, bombs
+---@return table result As check's, plus applied = {title, ...}
+function rulebook.fix(rows, opts) end
+
+--- check lists a map that can get a player stuck in the editor's Problems panel under opts.name. When the Fix button there is pressed
+--- this returns the fixed rows; until then nil. A game that checks its level polls it and rebuilds from the rows.
+---@param name string The name given to check
+---@return string[]|nil rows The fixed map, or nil
+function rulebook.fixedRows(name) end
+
+--- Each fix was tried on a copy of the map: with it the map passes every rule of its book. Empty when nothing can get stuck or
+--- only a design change would cure it (check's report says which). Cells are numbered from 1. See docs/RULE_BOOKS.md "The fix button".
+---@param rows string[] The map
+---@param opts table start, finish, book, keys, bombs
+---@return table fixes {{title, x, y, glyph, level, why}, ...}
+function rulebook.fixes(rows, opts) end
 
 --- Same rows, options and seed: the same result. keys, cracked and shortcuts left out take the book's
 --- (3, 1, 1 for static). free lists the glyphs it may put things on (default ".,"); the start and the

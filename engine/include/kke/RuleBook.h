@@ -140,6 +140,13 @@ struct SoftLock {
     std::string trace;                 // the steps, numbered, in plain words
     std::string cause;                 // why the end is out of reach from there
     std::vector<std::string> fixes;    // what to change, in plain words, most useful first
+    std::vector<int> region;           // the places you can still reach from the stuck state
+    // What to add so the end is in reach again, as data (a tool can act on it): "items" (a refill of the used-up item) or "key" (of `level`).
+    struct Remedy {
+        std::string kind;
+        int level = 0;
+    };
+    std::vector<Remedy> remedies;      // most useful first
     std::string text() const;          // trace, cause and fixes as one message
 };
 
@@ -243,6 +250,44 @@ struct PlanResult {
 // The grid must have a start and an end on open cells joined by open cells. Same grid, book
 // and options: the same result.
 PlanResult plan(Grid& grid, const Book& book, const PlanOptions& options = {});
+
+// A change to a grid that gets rid of a soft lock (task 212b): put one thing on a plain floor cell.
+struct GridFix {
+    std::string title; // what the button says: "Put a bomb flower at (4, 7)"
+    glm::ivec2 cell{ 0 };
+    char glyph = 'f';  // the grid's flower glyph or key glyph
+    int level = 0;     // a key's level
+    std::string why;   // the soft lock it cures, one line
+};
+
+// The fixes for the soft locks of a grid, each tried on a copy and kept only when the copy passes every rule of the book (so
+// applying one is safe). Empty when the grid has no soft lock or no data-level fix cures it (then softLocks() still says what to change).
+std::vector<GridFix> gridFixes(const Grid& grid, const Book& book, size_t most = 3);
+// Applies a fix: puts its glyph on its cell (and a key's level on the grid's key list).
+void applyGridFix(Grid& grid, const GridFix& fix);
+
+// A soft lock the editor lists in Problems (task 212b): what is wrong, in plain words, and the safe fix its button applies.
+struct SoftLockProblem {
+    int id = 0;
+    std::string source;              // who asked: the script or the name the Lua call gave
+    std::string cause, trace;        // as in SoftLock
+    std::vector<std::string> fixes;  // the plain-words fixes, most useful first
+    std::vector<GridFix> safe;       // the ones that can be applied by a click (may be empty)
+    Grid grid;                       // the grid as it was checked
+    std::string book;
+    bool fixed = false;              // a fix was applied: `grid` is the fixed grid
+};
+
+// Records the soft locks of a grid under `source` (replacing what that source listed before; a grid with none clears it).
+// Called by the Lua checks; the editor's Problems list reads them.
+void reportSoftLocks(const std::string& source, const Grid& grid, const Book& book);
+// The listed soft locks, oldest first.
+std::vector<SoftLockProblem> softLockProblems();
+// Applies the first safe fix of problem `id` to its grid, re-checks and marks it fixed (it stays listed, saying so, until its
+// source reports again). False when the id is unknown or no safe fix exists. `title` gets what was done.
+bool applySoftLockFix(int id, std::string* title = nullptr);
+// Forgets every listed soft lock.
+void clearSoftLockProblems();
 
 // The grid as a Map: one place a connected open area between gates; the gates as ways. With
 // `cellPlace`, which place each cell is in (-1 rock or gate), rows first.
