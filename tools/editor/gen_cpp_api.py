@@ -40,6 +40,10 @@ def scan(path):
     rel = os.path.relpath(path, INCLUDE).replace(os.sep, "/")
     out = []
     ns = "kke"
+    # Namespaces opened in this header, with the brace depth they opened at: a name declared after the closing
+    # brace belongs to the namespace outside again (`namespace script_net { struct BodySpawn; }` is one line).
+    ns_stack = []
+    depth = 0
     comment = []
     enum_of = None  # the enum whose values we are inside
     enum_doc = ""   # its comment: a value with none of its own is shown as "One of <enum>: <its comment>"
@@ -53,9 +57,15 @@ def scan(path):
             if text:
                 comment.append(text)
             continue
+        delta = line.count("{") - line.count("}")
         m = NS_RE.match(raw)
         if m:
+            ns_stack.append((ns, depth))
             ns = m.group(1)
+        depth += delta
+        while ns_stack and depth <= ns_stack[-1][1]:
+            ns = ns_stack.pop()[0]
+        if m:
             comment = []
             continue
         doc = " ".join(comment)
