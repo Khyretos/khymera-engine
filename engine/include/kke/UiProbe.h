@@ -55,6 +55,7 @@ void stop();
 bool active();
 void noteName(const char* text); // the last item shows this text (ui::button and friends call it)
 void noteTip(const char* text); // the last item drawn has this tooltip (ui::tip and friends call it)
+void noteTipFor(unsigned id, const char* text); // the item with this ImGui id has this tooltip (a docked panel's tab, ui::tabTips)
 void harvestText();             // after ImGui::Render(): read this frame's text runs from the draw lists (a no-op when off)
 std::vector<TextRun> textRuns(); // the last harvested frame
 std::vector<Item> items();      // the last complete frame

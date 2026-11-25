@@ -26,6 +26,7 @@
 #include "kke/EditorUi.h"
 #include "kke/Log.h"
 #include "kke/RuntimeFolder.h"
+#include "kke/UiProbe.h"
 
 #include "kke/Gui.h"
 #include <nlohmann/json.hpp>
@@ -958,13 +959,13 @@ void EditorModule::codePage() {
         // An empty page says why and offers what fills it (docs/editor-ui-guidelines.md rule 12).
         ui::emptyState(tb::Code, "No file open",
                        "Double-click a script, scene, UI file or note in Files; it opens here in a tab, in colour, ready to type in.");
-        if (ui::button(tb::Files, "Show Files", "Opens the side bar on the game's folder (scripts, scenes, models, moods), so you can pick a file to edit when none is open.")) runCommand("view.files");
+        if (ui::button(tb::Files, "Show Files", "Opens the game's folder in the side bar: double-click a script there to open it here.")) runCommand("view.files");
         gui::sameLine();
         if (ui::button(tb::ListCheck, "Check scripts", "Check every Lua script of the game and list what it finds in Problems."))
             runCommand("problems.checkScripts");
         if (!c.status.empty()) ui::message(ui::Colour::Bad, c.status.c_str());
         ui::gap();
-        if (ui::section(tb::InfoCircle, "What the Code tab does", false, "What the Code tab checks and offers while you type: problems underlined, completion under the cursor and docs on hover. Open it to read how each works.")) {
+        if (ui::section(tb::InfoCircle, "What the Code tab does", false, "Click to open a short list of what the Code tab does while you type: it checks the script, suggests words and shows what a function does.")) {
             ui::hint("Lua, C++, JSON, YAML, RML and Markdown open in colour; Markdown also shows a preview beside the text. Problems are underlined "
                      "as you type (hover one to read it) and listed in Problems: Lua, JSON, YAML, RML, RCSS, C++ and SQL are checked with nothing to install. Ctrl+I asks the AI to change the selected lines (it shows a diff to Accept or Reject); Ctrl+J asks "
                      "about them in the chat. Completion pops up under the cursor (Ctrl+Space takes the first); "
@@ -1029,6 +1030,12 @@ void EditorModule::codePage() {
     gui::pushStyleVar(gui::StyleVar::FramePadding, glm::vec2(fs * 0.3f, fs * 0.3f));
     gui::inputTextMultiline("##codeText", f.text, glm::vec2(editW - gutter, avail.y),
                             gui::InputTextFlags::CallbackAlways | gui::InputTextFlags::CallbackEdit | gui::InputTextFlags::AllowTabInput, editCallback, &f);
+    // The text field draws no words of its own (the highlighted lines are drawn over it) and its hover shows the word under
+    // the mouse, so it is named for the mouse tests here (readability crawl b33: "a field has no words and no tooltip").
+    uiprobe::noteName("The file's text");
+    uiprobe::noteTip("The open file's text: click to place the cursor and type to change it. Ctrl+S saves it to the game's "
+                     "folder; Ctrl+Space suggests a word; hold the mouse on a word to read what it does.");
+    ui::hasTip();
     gui::popStyleVar(3);
     gui::popStyleColor(3);
     const bool textHovered = gui::isItemHovered(gui::HoveredFlags::ForTooltip);

@@ -140,6 +140,7 @@ struct Probe {
     // frame and of the one before: a test waits until none moved (tabsSettled).
     std::vector<std::pair<ImGuiID, ImRect>> tabsNow, tabsBefore;
     bool tabMoved = false;
+    std::pair<ImGuiID, size_t> pendingTab{ 0, 0 }; // the tab named last, waiting for ImGui to place it (placed())
 };
 Probe& probe() {
     static Probe p;
@@ -161,6 +162,7 @@ void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags f
         p.tabsBefore = std::move(p.tabsNow);
         p.tabsNow.clear();
         p.tabMoved = false;
+        p.pendingTab = { 0, 0 };
     }
     if (std::strcmp(label, "#COLLAPSE") == 0 || std::strcmp(label, "#CLOSE") == 0 || std::strcmp(label, "##<") == 0 || std::strcmp(label, "##>") == 0 ||
         std::strcmp(label, "##v") == 0)
@@ -187,18 +189,37 @@ void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags f
     vis.ClipWithFull(clip);
     it.visible = vis.GetWidth() > 1.0f && vis.GetHeight() > 1.0f && (vis.Min.x < vis.Max.x);
     it.x0 = vis.Min.x, it.y0 = vis.Min.y, it.x1 = vis.Max.x, it.y1 = vis.Max.y;
-    {
-        if (ImGui::FindWindowByName(label) && !(flags & (ImGuiItemStatusFlags_Inputable | ImGuiItemStatusFlags_Checkable | ImGuiItemStatusFlags_Openable))) {
-            p.tabsNow.emplace_back(id, r);
-            const auto before = std::find_if(p.tabsBefore.begin(), p.tabsBefore.end(), [id](const auto& t) { return t.first == id; });
-            const bool empty = r.GetWidth() < 1.0f || r.GetHeight() < 1.0f;
-            if (empty || before == p.tabsBefore.end() || std::abs(before->second.Min.x - r.Min.x) > 0.5f || std::abs(before->second.Min.y - r.Min.y) > 0.5f ||
-                std::abs(before->second.Max.x - r.Max.x) > 0.5f)
-                p.tabMoved = true;
-        }
-    }
+    // ImGui names a tab before it places it (TabItemEx reports the label, then calls ItemAdd), so the rectangle known
+    // here is the item before it: placed() below gives the tab its own when ItemAdd comes. Without that each tab
+    // carried its left neighbour's place, and a click "on Output" landed on Problems (mouse crawl, b33 step 71).
+    if (it.kind == std::string("tab")) p.pendingTab = { id, p.cur.size() };
     p.cur.push_back(std::move(it));
     p.rects.push_back(r);
+}
+
+void placed(ImGuiContext& g, ImGuiID id, const ImRect& r) {
+    Probe& p = probe();
+    if (!p.on || id == 0 || p.pendingTab.first != id || g.FrameCount != p.frame || p.pendingTab.second >= p.cur.size()) return;
+    Item& it = p.cur[p.pendingTab.second];
+    if (it.id != id) return;
+    p.rects[p.pendingTab.second] = r;
+    ImGuiWindow* w = g.CurrentWindow;
+    const ImGuiWindow* top = w && w->RootWindow ? w->RootWindow : w;
+    ImRect clip = w ? w->ClipRect : ImRect(0, 0, 0, 0);
+    if (!w || (top && top->Hidden) || w->SkipItems) clip = ImRect(0, 0, 0, 0);
+    ImRect vis = r;
+    vis.ClipWithFull(clip);
+    it.visible = vis.GetWidth() > 1.0f && vis.GetHeight() > 1.0f && (vis.Min.x < vis.Max.x);
+    it.x0 = vis.Min.x, it.y0 = vis.Min.y, it.x1 = vis.Max.x, it.y1 = vis.Max.y;
+    // A tab hidden this frame is added with an empty rectangle first, then (when shown) with its own: the last one counts.
+    auto now = std::find_if(p.tabsNow.begin(), p.tabsNow.end(), [id](const auto& t) { return t.first == id; });
+    if (now == p.tabsNow.end()) p.tabsNow.emplace_back(id, r);
+    else now->second = r;
+    const auto before = std::find_if(p.tabsBefore.begin(), p.tabsBefore.end(), [id](const auto& t) { return t.first == id; });
+    const bool empty = r.GetWidth() < 1.0f || r.GetHeight() < 1.0f;
+    if (empty || before == p.tabsBefore.end() || std::abs(before->second.Min.x - r.Min.x) > 0.5f || std::abs(before->second.Min.y - r.Min.y) > 0.5f ||
+        std::abs(before->second.Max.x - r.Max.x) > 0.5f)
+        p.tabMoved = true;
 }
 
 bool tabsSettled() { return !probe().tabMoved; }
@@ -221,6 +242,13 @@ void noteTip(const char* text) {
     p.tips.push_back({ g->LastItemData.ID, g->CurrentWindow, g->LastItemData.Rect, text });
 }
 
+void noteTipFor(unsigned id, const char* text) {
+    Probe& p = probe();
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!p.on || !g || !text || id == 0 || g->FrameCount != p.frame) return;
+    p.tips.push_back({ ImGuiID(id), nullptr, ImRect(), text });
+}
+
 void start() {
     Probe& p = probe();
     p.on = true;
@@ -240,11 +268,16 @@ namespace {
 void assign(std::string Item::*field, std::vector<Item>& out, const std::vector<ImRect>& rects, const std::vector<TipRec>& recs) {
     for (size_t i = 0; i < out.size(); ++i) {
         float best = 1e30f;
+        bool byId = false;
+        // The last note for the item's own id wins: ui::toggle(what, why) notes the title first (ui::tip) and the whole
+        // tooltip after it (ui::explain); taking the first one gave the mouse tests titles only (b33 tooltip crawl).
         for (const TipRec& t : recs) {
             if (t.id == out[i].id) {
                 out[i].*field = t.text;
-                break;
+                byId = true;
+                continue;
             }
+            if (byId) continue;
             ImRect around = t.rect;
             around.Expand(1.0f);
             if (!around.Contains(rects[i])) continue;
@@ -373,8 +406,13 @@ std::vector<std::string> openPopups() {
 
 // ---------------------------------------------------------------- ImGui's hooks
 
-void ImGuiTestEngineHook_ItemAdd(ImGuiContext*, ImGuiID, const ImRect&, const ImGuiLastItemData*) {}
-namespace kke::uiprobe { void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags flags); }
+namespace kke::uiprobe {
+void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags flags);
+void placed(ImGuiContext& g, ImGuiID id, const ImRect& r);
+} // namespace kke::uiprobe
+void ImGuiTestEngineHook_ItemAdd(ImGuiContext* ctx, ImGuiID id, const ImRect& bb, const ImGuiLastItemData*) {
+    if (ctx) kke::uiprobe::placed(*ctx, id, bb);
+}
 
 void ImGuiTestEngineHook_ItemInfo(ImGuiContext* ctx, ImGuiID id, const char* label, ImGuiItemStatusFlags flags) {
     auto& s = kke::tipaudit::state();

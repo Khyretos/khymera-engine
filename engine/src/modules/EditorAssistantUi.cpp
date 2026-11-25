@@ -455,7 +455,7 @@ void EditorModule::assistantPanel() {
         static constexpr const char* kTry[] = { "What is my game missing?", "Where is the graph viewer?", "Add a jump pad near the start",
                                                 "Make the player run faster" };
         for (const char* t : kTry) {
-            if (ui::button(tb::Message, t, "Ask this.")) assistantStart(t, {});
+            if (ui::button(tb::Message, t, "Ask the assistant this question: its answer appears above, and nothing in your game changes until you accept it.")) assistantStart(t, {});
         }
     }
     gui::pushTextWrapPos(0.0f);
@@ -569,7 +569,7 @@ void EditorModule::assistantPanel() {
         }
     } else {
         gui::beginDisabled(!s.input[0]);
-        if (ui::iconButton(tb::Send, "send", "Send (Enter).") || (enter && s.input[0])) {
+        if (ui::iconButton(tb::Send, "send", "Send", "Sends what you typed to the assistant (Enter does the same); its answer appears above.", "Enter") || (enter && s.input[0])) {
             assistantStart(s.input, {});
             s.input[0] = 0;
         }

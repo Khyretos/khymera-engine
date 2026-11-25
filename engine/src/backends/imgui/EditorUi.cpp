@@ -832,7 +832,15 @@ const char* revealing() { return g_reveal.name.c_str(); }
 
 void explain(const char* what, const char* explanation, const char* shortcut) {
     IM_ASSERT(what && *what && "every editor control says what it does");
-    if (what && *what) tipaudit::noteTip(), uiprobe::noteTip(what);
+    if (what && *what) {
+        tipaudit::noteTip();
+        if (uiprobe::active()) { // the mouse tests read the whole tooltip, not just its title line
+            std::string all = what;
+            if (explanation && *explanation) all += std::string(all.back() == '.' ? " " : ". ") + explanation;
+            if (shortcut && *shortcut) all += std::string(" (") + shortcut + ")";
+            uiprobe::noteTip(all.c_str());
+        }
+    }
     if (what && *what) revealHere(what, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (what && *what) pointHere(what, explanation, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
     if (!what || !*what || !ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip) || !ImGui::BeginTooltip()) return;
@@ -850,6 +858,69 @@ void explain(const char* what, const char* explanation, const char* shortcut) {
     }
     ImGui::PopTextWrapPos();
     ImGui::EndTooltip();
+}
+
+namespace {
+struct TabTip {
+    std::string what, explanation;
+};
+std::vector<std::pair<std::string, TabTip>>& tabTipList() {
+    static std::vector<std::pair<std::string, TabTip>> list;
+    return list;
+}
+const TabTip* tabTipOf(const char* name) {
+    const char* hash = std::strstr(name, "###");
+    const std::string_view id = hash ? std::string_view(hash) : std::string_view(name);
+    for (const auto& [key, tip] : tabTipList())
+        if (key == id || key == name) return &tip;
+    return nullptr;
+}
+} // namespace
+
+void tabTip(const char* windowId, const char* what, const char* explanation) {
+    if (!windowId || !*windowId || !what || !*what) return;
+    for (auto& [key, tip] : tabTipList())
+        if (key == windowId) {
+            tip = { what, explanation ? explanation : "" };
+            return;
+        }
+    tabTipList().push_back({ windowId, { what, explanation ? explanation : "" } });
+}
+
+void tabTips() {
+    ImGuiContext* g = ImGui::GetCurrentContext();
+    if (!g) return;
+    // Called before or after the panels of the frame begin, so it goes by what they were last frame: a tab's hover is
+    // ImGui's hovered id of the frame before, and it counts from when the mouse came onto that tab.
+    static ImGuiID hoveredTab = 0;
+    static double hoveredSince = 0.0;
+    const ImGuiID nowHovered = g->HoveredIdPreviousFrame;
+    if (nowHovered != hoveredTab) hoveredTab = nowHovered, hoveredSince = ImGui::GetTime();
+    // A copy: BeginTooltip below can add a window to g->Windows, which would leave this loop reading freed memory.
+    const std::vector<ImGuiWindow*> windows(g->Windows.begin(), g->Windows.end());
+    for (ImGuiWindow* w : windows) {
+        // Every tab on a shown tab bar, picked or not (DockTabIsVisible is only the picked one's).
+        ImGuiDockNode* node = w->DockNode;
+        if (!node || !node->TabBar || node->IsHiddenTabBar() || !(w->Active || w->WasActive) || w->TabId == 0) continue;
+        const TabTip* t = tabTipOf(w->Name);
+        if (!t) continue;
+        std::string all = t->what;
+        if (!t->explanation.empty()) all += (all.back() == '.' ? " " : ". ") + t->explanation;
+        uiprobe::noteTipFor(w->TabId, all.c_str());
+        // Hovered the usual tooltip time, nothing dragged: the tab's own tooltip, like ui::explain draws one.
+        if (hoveredTab != w->TabId || ImGui::GetTime() - hoveredSince < g->Style.HoverDelayNormal || ImGui::IsMouseDragging(ImGuiMouseButton_Left)) continue;
+        if (!ImGui::BeginTooltip()) continue;
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28.0f);
+        ImGui::TextUnformatted(t->what.c_str());
+        if (!t->explanation.empty()) {
+            ImGui::Separator();
+            ImGui::PushStyleColor(ImGuiCol_Text, colour(Colour::Muted));
+            ImGui::TextUnformatted(t->explanation.c_str());
+            ImGui::PopStyleColor();
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
+    }
 }
 
 bool button(Icon ic, const char* label, const char* tooltip) {
@@ -1116,7 +1187,10 @@ bool countButton(Icon ic, int count, Colour c, const char* id, const char* toolt
         countBadge(dl, at, h, ic, count, c, c == Colour::Warn ? colour(Colour::Night) : IM_COL32_WHITE);
         if (ImGui::IsItemHovered()) dl->AddRect(at, ImVec2(at.x + w, at.y + h), IM_COL32_WHITE, h * 0.5f, 1.5f);
     } else {
-        dl->AddRect(at, ImVec2(at.x + w, at.y + h), colour(Colour::Muted, 0.6f), h * 0.5f);
+        // With none to show it still opens Problems, so under the mouse it lights up like a button (readability crawl b33).
+        const bool hovered = ImGui::IsItemHovered();
+        if (hovered) dl->AddRectFilled(at, ImVec2(at.x + w, at.y + h), ImGui::GetColorU32(ImGuiCol_ButtonHovered), h * 0.5f);
+        dl->AddRect(at, ImVec2(at.x + w, at.y + h), hovered ? ImGui::GetColorU32(ImGuiCol_Text) : colour(Colour::Muted, 0.6f), h * 0.5f, hovered ? 1.5f : 1.0f);
         float x = at.x + size * 0.5f;
         const float y = std::round(at.y + (h - size) * 0.5f);
         ImFont* f = gui::imFont(fontFor(ic.set));
@@ -1401,6 +1475,7 @@ bool section(Icon ic, const char* title, bool defaultOpen, const char* tooltip, 
     uiprobe::noteName(title);
     // The tooltip of the header row (the last item is the invisible button).
     tipaudit::noteTip();
+    if (tooltip && *tooltip) uiprobe::noteTip(tooltip); // the mouse tests read it too (readability crawl b33: "Prefabs has no tooltip")
     ImGui::PopFont();
     if (tooltip && *tooltip && hovered && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) gui::setTooltip("%s", tooltip);
     if (open) {
@@ -1617,7 +1692,15 @@ bool message(Colour status, const char* text, bool clickable) {
     const float height = std::max(size.y, fs) + st.FramePadding.y * 2.0f;
     ImDrawList* dl = w->DrawList;
     ImGui::PushID(text);
-    const bool clicked = ImGui::InvisibleButton("##message", ImVec2(width, height)) && clickable;
+    // Only a message that does something is a button; a plain one is room on the panel, so a mouse test does not take
+    // it for a control with no words (readability crawl b33, the Assets side bar).
+    bool clicked = false;
+    if (clickable) {
+        clicked = ImGui::InvisibleButton("##message", ImVec2(width, height));
+        uiprobe::noteName(text);
+    } else {
+        ImGui::Dummy(ImVec2(width, height));
+    }
     ImGui::PopID();
     const bool lit = clickable && ImGui::IsItemHovered();
     dl->AddRectFilled(pos, ImVec2(pos.x + width, pos.y + height), colour(status, lit ? 0.28f : 0.14f), st.FrameRounding);

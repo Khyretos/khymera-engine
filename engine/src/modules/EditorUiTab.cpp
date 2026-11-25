@@ -20,6 +20,7 @@
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorUi.h"
+#include "kke/UiProbe.h"
 #include "kke/Log.h"
 #include "kke/RmlPatch.h"
 #include "kke/UiProfile.h"
@@ -561,7 +562,11 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                     const std::string name = docLabel(doc);
                     const glm::vec2 rowAt = gui::cursorScreenPos();
                     if (gui::selectable("##page", s.picked == doc, 0, glm::vec2(nameW, 0.0f))) s.picked = doc;
-                    ui::tip(name.c_str());
+                    {
+                        const std::string pageTip = name + ": a page of the game's UI. Click to pick it and change it in the Inspector; the "
+                                                           "small buttons show or hide it and move it in front of or behind the others.";
+                        ui::tip(pageTip.c_str());
+                    }
                     {
                         gui::DrawList ndl = gui::windowDrawList();
                         ndl.pushClipRect(rowAt, glm::vec2(rowAt.x + nameW - fs * 0.2f, rowAt.y + gui::frameHeight()), true);
@@ -582,12 +587,12 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                         ui::tip(tip);
                         return hit;
                     };
-                    if (small("eye", doc.visible() ? tb::Eye : tb::EyeOff, doc.visible(), "Show or hide this page (as ui.show / ui.hide do).")) {
+                    if (small("eye", doc.visible() ? tb::Eye : tb::EyeOff, doc.visible(), "Show or hide this page in the game, as ui.show and ui.hide do from a script.")) {
                         if (doc.visible()) doc.hide();
                         else doc.show(true);
                     }
-                    if (small("front", tb::ArrowUp, true, "Bring this page to the front.")) toFront = doc;
-                    if (small("back", tb::ArrowDown, true, "Send this page to the back.")) toBack = doc;
+                    if (small("front", tb::ArrowUp, true, "Bring this page to the front: it draws over the other pages.")) toFront = doc;
+                    if (small("back", tb::ArrowDown, true, "Send this page to the back: the other pages draw over it.")) toBack = doc;
                     gui::popId();
                 }
                 if (toFront) toFront.toFront();
@@ -636,8 +641,14 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 if (openTo.count(doc)) gui::setNextItemOpen(true); // after the icon: any item takes the "next item" setting
                 const bool open = gui::treeNodeEx("##doc", f, "%s", docLabel(doc).c_str());
                 if (gui::isItemClicked() && !gui::isItemToggledOpen()) s.picked = doc;
-                ui::tip(fileOf(doc).empty() ? (scriptOf(doc).empty() ? "A page made in code (no file)." : "Opened by a script with ui.open: its RML is in the script.")
-                                            : fileOf(doc).c_str());
+                {
+                    const std::string where = fileOf(doc).empty()
+                                                  ? (scriptOf(doc).empty() ? std::string("A page the game's code builds (it has no .rml file).")
+                                                                           : std::string("A page a script opens with ui.open: its RML is in that script."))
+                                                  : "The page from " + fileOf(doc) + ".";
+                    const std::string tipText = where + " Click it to list its parts and pick one to change; the arrow opens it here.";
+                    ui::tip(tipText.c_str());
+                }
                 if (open) {
                     for (size_t i = 0; i < doc.root().childCount(); ++i) node(doc.root().child(i));
                     gui::treePop();
@@ -674,6 +685,11 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
         }
         gui::setCursorScreenPos(lo);
         gui::invisibleButton("##uiframe", glm::vec2(view.z, view.w), gui::ButtonFlags::MouseButtonLeft);
+        // The frame itself: no tooltip under the mouse (the picked part's box and handles are there), but it is named and
+        // explained for the mouse tests and Search Everything (readability crawl: a button with no words and no tooltip).
+        uiprobe::noteName("The game's screen");
+        uiprobe::noteTip("The game's screen with its pages on top: click a part of a page to pick it, then drag its box or "
+                         "handles to move or size it. The Inspector shows the picked part's settings.");
         ui::hasTip(); // the element under the mouse and its page (below)
         const bool hovered = gui::isItemHovered();
         // Every visible element's box, smallest under the mouse found on the way.

@@ -1249,7 +1249,22 @@ void EditorModule::problemsPanel() {
         gui::tableSetupColumn("Module", gui::TableColumnFlags::WidthStretch, 1.2f);
         gui::tableSetupColumn("Where", gui::TableColumnFlags::WidthStretch, 1.4f);
         gui::tableSetupColumn("Times", gui::TableColumnFlags::WidthFixed, gui::fontSize() * 4.0f);
-        gui::tableHeadersRow();
+        // The header row by hand, so each column says what it holds (readability crawl b33: the headers had no tooltip).
+        static constexpr const char* kHeads[] = { "##level", "Message", "Source", "Module", "Where", "Times" };
+        static constexpr const char* kHeadTips[] = {
+            "Red: an error, something failed. Yellow: a warning, something was worked around. Click to sort by it.",
+            "What went wrong, in words. Click a row to jump to where it happened; click here to sort by it.",
+            "Where it came from: a script, a data file, the UI or the engine. Click to sort by it.",
+            "The part of the engine that reported it (the name in the log line's [brackets]). Click to sort by it.",
+            "The file and line, or the thing in the scene, that caused it. Click a row to go there.",
+            "How many times the same problem came in since it was first listed. Click to sort by it.",
+        };
+        gui::tableNextRow(gui::TableRowFlags::Headers);
+        for (int col = 0; col < 6; ++col) {
+            if (!gui::tableSetColumnIndex(col)) continue;
+            gui::tableHeader(kHeads[col]);
+            ui::tip(kHeadTips[col]);
+        }
         // The Code tab's rows: one per problem in a script, data or UI file; a click opens it on that line.
         for (size_t i = 0; i < codeRows.size(); ++i) {
             const Diagnostic& d = codeRows[i];
@@ -1549,7 +1564,7 @@ void EditorModule::playControls() {
     gui::sameLine();
     if (app.isPaused()) {
         const Tint t(ui::Colour::Good);
-        if (ui::iconButton(tb::PlayerPlay, "play", "Play: the game runs again.")) app.setPaused(false);
+        if (ui::iconButton(tb::PlayerPlay, "play", "Play: the paused game runs again from where it stopped (F5).")) app.setPaused(false);
     } else {
         const Tint t(ui::Colour::Warn);
         if (ui::iconButton(tb::PlayerPause, "pause", "Pause: the game stops but stays drawn, so it can be looked at.")) app.setPaused(true);
@@ -1703,7 +1718,7 @@ void EditorModule::menuBar() {
         item("palette.open");
         gui::endMenu();
     }
-    if (ui::beginMenu({}, "View", "Shows or hides the editor's panels (scene tree, inspector, problems, output, code and every tool window) and moves the layout back to its default when you pick Reset Layout.")) {
+    if (ui::beginMenu({}, "View", "Show or hide panels (side bar, inspector, bottom panel, every tool window) and save or bring back a panel layout.")) {
         item("palette.open");
         item("palette.goto");
         gui::separator();
@@ -1778,7 +1793,7 @@ void EditorModule::menuBar() {
             runCommand("problems.pauseOnError");
         gui::endMenu();
     }
-    if (ui::beginMenu({}, "Help", "Opens the welcome page, the list of every command with its shortcut, and the manual, so you can look something up without leaving the editor.")) {
+    if (ui::beginMenu({}, "Help", "Open the manual (Shift+F1), the list of every command, or the welcome page. Your game is not changed.")) {
         item("help.manual");
         item("docs.help");
         item("view.docs");
@@ -1790,17 +1805,24 @@ void EditorModule::menuBar() {
     // Undo, redo and save, then the command centre in the middle: a search
     // box that opens the palette, with play, pause and step beside it.
     gui::separator();
-    gui::beginDisabled(!m_undo.canUndo());
-    if (ui::iconButton(tb::ArrowBackUp, "undo", ("Undo the last edit" + (m_undo.canUndo() ? ": " + m_undo.undoLabel() : std::string(" (nothing to undo yet)")) + ". Shortcut Ctrl+Z; the edit goes back to how it was before.").c_str())) undo();
-    gui::endDisabled();
-    gui::beginDisabled(!m_undo.canRedo());
-    if (ui::iconButton(tb::ArrowForwardUp, "redo", ("Redo " + m_undo.redoLabel() + " (Ctrl+Y)").c_str())) redo();
-    gui::endDisabled();
-    if (ui::iconButton(tb::DeviceFloppy, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Nothing to save: every edit is already written. When you change something this lights up, and Ctrl+S writes it.")) save();
+    {
+        const std::string undoWhat = "Undo " + m_undo.undoLabel(), redoWhat = "Redo " + m_undo.redoLabel();
+        gui::beginDisabled(!m_undo.canUndo());
+        if (ui::iconButton(tb::ArrowBackUp, "undo", undoWhat.c_str(),
+                           "Takes back your last change in the scene, as if you had not made it. Grey when there is nothing to take back.", "Ctrl+Z"))
+            undo();
+        gui::endDisabled();
+        gui::beginDisabled(!m_undo.canRedo());
+        if (ui::iconButton(tb::ArrowForwardUp, "redo", redoWhat.c_str(),
+                           "Puts back the change you just took back with Undo. Grey when there is nothing to put back.", "Ctrl+Y"))
+            redo();
+        gui::endDisabled();
+    }
+    if (ui::iconButton(tb::DeviceFloppy, "save", m_undo.dirty() ? "Save the edits (Ctrl+S): placed models go to editor_placed.json in the scripts folder." : "Save (Ctrl+S): nothing to save now, every change is already in the game's files.")) save();
     if (m_undo.dirty()) {
         gui::sameLine(0.0f, 0.0f);
         ui::icon(tbf::Circle, ui::colour(ui::Colour::Warn));
-        ui::tip("Unsaved edits.");
+        ui::tip("Unsaved edits: press Save (Ctrl+S) or they are gone when you close the editor.");
     }
     const float fs = gui::fontSize();
     const float boxW = std::min(fs * 26.0f, gui::windowWidth() * 0.32f);
@@ -1825,13 +1847,13 @@ void EditorModule::menuBar() {
     const float w = side * 3.0f + gui::style().itemSpacing.x * 3.0f;
     gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w));
     const Tint layoutTint(ui::Colour::Slate);
-    ui::toggle(m_prefs.showSideBar ? tb::LayoutSidebar : tb::LayoutSidebarInactive, "##sidebar", &m_prefs.showSideBar, "Shows or hides the side bar on the left (scene tree, files, search, systems), so the game view gets more room when it is hidden. Shortcut Ctrl+B.");
-    ui::toggle(m_prefs.showPanel ? tb::LayoutBottombar : tb::LayoutBottombarInactive, "##panel", &m_prefs.showPanel, "Shows or hides the bottom panel (Problems, Output and the module panels), so the game view gets more room when it is hidden. Shortcut Ctrl+J.");
+    ui::toggle(m_prefs.showSideBar ? tb::LayoutSidebar : tb::LayoutSidebarInactive, "##sidebar", &m_prefs.showSideBar, "Side bar", "Show or hide the side bar on the left (scene tree, files, search). Hiding it gives the scene view more room.", "Ctrl+B");
+    ui::toggle(m_prefs.showPanel ? tb::LayoutBottombar : tb::LayoutBottombarInactive, "##panel", &m_prefs.showPanel, "Bottom panel", "Show or hide the bottom panel (Problems, Output, the script console). Hiding it gives the scene view more room.", "Ctrl+J");
     if (m_prefs.showPanel != (m_showProblems || m_showOutput)) {
         m_prefs.showPanel = !m_prefs.showPanel; // let the command do the module panels too
         togglePanelArea();
     }
-    ui::toggle(m_showInspector ? tb::LayoutSidebarRight : tb::LayoutSidebarRightInactive, "##inspector", &m_showInspector, "Shows or hides the inspector on the right, which lists the picked thing's values, so the game view gets more room when it is hidden. Shortcut Ctrl+Alt+B.");
+    ui::toggle(m_showInspector ? tb::LayoutSidebarRight : tb::LayoutSidebarRightInactive, "##inspector", &m_showInspector, "Inspector", "Show or hide the inspector on the right, where the picked thing's settings are. Hiding it gives the scene view more room.", "Ctrl+Alt+B");
     gui::endMainMenuBar();
 }
 
@@ -1996,6 +2018,32 @@ void EditorModule::statusBar() {
     gui::popStyleVar(3);
     gui::popStyleColor(2);
     errorToast(c.errors);
+    // The docked panels' tabs say what each panel is for (mouse crawl b33: the tabs had no tooltip at all).
+    static const bool tabTipsKept = [] {
+        ui::tabTip(kProject, "Project: the game's folder",
+                   "Every file of the game: scripts, scenes, models, sounds. Double-click a script to open it in the Code view; drag a model into the scene.");
+        ui::tabTip(kInspector, "Inspector: the picked thing's settings",
+                   "Shows what you picked in the scene tree or the scene view. Change a value here and the game changes at once (Ctrl+Z undoes it).");
+        ui::tabTip(kAssistant, "Assistant: ask the AI helper",
+                   "Type a question about your game or ask for a change; it can point at panels and open files for you. Nothing changes until you accept it.");
+        ui::tabTip(kProblems, "Problems: what is wrong right now",
+                   "Errors (red) and warnings (yellow) from scripts and the engine. Click a row to jump to the line or the thing that caused it.");
+        ui::tabTip(kOutput, "Output: every message of this run",
+                   "The full log, newest at the bottom: what loaded, what a script printed, what went wrong. Use it when Problems is not enough.");
+        ui::tabTip(kDocs, "Docs: the manual and the functions",
+                   "Read the manual inside the editor, or look up a Lua function with its parameters and an example. Nothing in your game changes.");
+        ui::tabTip(kAsset, "Asset: the picked model",
+                   "The model picked in the Assets view: its preview, its size, which way is forward, and where hands grip it. Changes are saved with the model.");
+        ui::tabTip("###Scripts (Lua)", "Scripts (Lua): the script console",
+                   "What the game's scripts printed and the errors they hit. Type a line of Lua at the bottom to run it in the running game.");
+        ui::tabTip("###Performance", "Performance: where the frame time goes",
+                   "How long each part of a frame took, in milliseconds. Use it when the game feels slow to see which part to make cheaper.");
+        ui::tabTip("###Rigid bodies (Jolt)", "Rigid bodies: the physics",
+                   "Every body the physics moves: how many there are, which are awake, and their shapes. Use it when something falls through or never stops.");
+        return true;
+    }();
+    (void)tabTipsKept;
+    ui::tabTips();
 }
 
 // A new error says so for a few seconds, bottom right above the status bar (Kees 2026-11-24: "make people aware that
@@ -2072,6 +2120,11 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
     A a = A(std::clamp(m_prefs.activity, 0, int(A::Count) - 1));
     if (std::find(shown.begin(), shown.end(), a) == shown.end()) a = shown.front();
     const std::string title = std::string(ui::utf8(kIcons[int(a)]).s) + "  " + kViewNames[int(m_view)] + kSideBar;
+    {
+        const std::string what = std::string(kViewNames[int(m_view)]) + " side bar: " + kTitles[int(a)];
+        const std::string why = std::string(kWhy[int(a)]) + (shown.size() > 1 ? " The small icons along its top switch what it lists." : "");
+        ui::tabTip(kSideBar, what.c_str(), why.c_str());
+    }
     placeNextDebugWindowHint();
     bool open = true;
     if (gui::begin(title.c_str(), &open)) {
@@ -2087,8 +2140,9 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
                 gui::popId();
                 gui::sameLine();
             }
-            gui::textDisabled("%s", kTitles[int(a)]);
-            gui::separator();
+            gui::newLine();
+            // What the side bar lists now, as a real heading (readability crawl b33: dim text the size of the rows under it).
+            ui::heading(kIcons[int(a)], kTitles[int(a)]);
         }
         switch (a) {
         case A::Scene: sceneTree(items); break;
@@ -2825,7 +2879,7 @@ void EditorModule::systemsView() {
             bool shown = m->uiVisible();
             gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             const Tint eyeTint(shown ? ui::Colour::Mist : ui::Colour::Muted);
-            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", shown ? "Hide this system's developer panel." : "Show this system's developer panel."))
+            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", shown ? "Hide this system's developer panel: its window closes; the system keeps running." : "Show this system's developer panel: its window opens with its settings and numbers."))
                 m->setUiVisible(!shown);
             gui::popStyleColor();
         }

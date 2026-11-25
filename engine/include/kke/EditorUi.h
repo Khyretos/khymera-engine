@@ -165,6 +165,10 @@ void setColourNotation(int mode);
 // A longer tooltip for the last item: what it is (one line, white) and an
 // explanation under it (dimmed, wrapped), plus an optional shortcut.
 void explain(const char* what, const char* explanation, const char* shortcut = nullptr);
+// The tooltip of a docked panel's tab ("###Output" or a whole window name): what the panel is and what it is for.
+// ImGui draws the tabs itself, so they are kept here and shown by tabTips(), which the editor calls once a frame.
+void tabTip(const char* windowId, const char* what, const char* explanation);
+void tabTips();
 // Search Everything (158-40i): point at one named part of a panel. The next ui::section, ui::explain or ui::fieldLabel
 // drawn with that name (any case, "##id" ignored) opens (a section), scrolls into view and is outlined for a couple of
 // seconds; a name no panel draws within five seconds is dropped. An empty name clears it.
