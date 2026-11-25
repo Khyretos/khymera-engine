@@ -15,14 +15,12 @@ the mouse and clicked like a person.
    | Where | What it shows |
    |---|---|
    | top right | **New project** and **Open folder...** |
-   | left | **Your projects** (**Recent**, **All projects**) and **Project folders** (your own **Kreative Kompas Projects** folder, **Engine games**, **Add a folder...**) |
+   | left | **Your projects** (**Recent**, **All projects**) and **Project folders** (your own **Kreative Kompas Projects** folder, **Add a folder...**) |
    | middle, the first time | **Welcome! Let's make your first game.** with **Make my first game**, and a line saying the finished games and demos are separate downloads |
    | right | **Pick a game**: click a game's card to see it here, double-click to open it |
 
 ![The launcher the first time: Welcome in the middle, New project top right](lessons-media/lesson0-b54-download-launcher.jpg)
-*The launcher of the editor download the first time (batch 54, a test without the mouse)*
-
-**Engine games** holds **Starter Game**: the program that runs the games you make. You do not need to open it.
+*The launcher of the editor download the first time (batch 54, a test without the mouse). **Retake on the next build:** newer downloads show one row less on the left.* <!-- retake: the launcher no longer lists the program that runs the projects -->
 
 ## Make a project
 

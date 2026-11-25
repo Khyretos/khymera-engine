@@ -193,7 +193,7 @@ A project with one script of about 30 lines: a floor, five steps, a mannequin th
 
 ## What is not there yet (so you are not surprised)
 
-- **No real character controller in Lua.** The engine's own walking (vaulting fences, climbing ledges, stepping up stairs) is in C++ and the starter game; from Lua we steer a ball. The ball can roll on steps and slopes; that is gap G18 in [the gaps list](../lessons/EDITOR-GAPS.md).
+- **No real character controller in Lua.** The engine's own walking (vaulting fences, climbing ledges, stepping up stairs) is in C++ (the **3D base** kit has it); from Lua we steer a ball. The ball can roll on steps and slopes; that is gap G18 in [the gaps list](../lessons/EDITOR-GAPS.md).
 - **The world is typed here on purpose.** The editor's **+** menu can add shapes one by one ([Lesson 0b](lesson-0b-shapes-and-physics.md)); code is how you build many with a loop.
 - **Saving this as your own starter kit** from the editor is not a button yet.
 
