@@ -121,16 +121,16 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 
 ## A real run, on a Blank project
 
-`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless with **W** held (`tools/check_game`, software graphics) and takes pictures. It fails if the run reports an error or the pictures are the same. Looked at on 2026-11-25:
+`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless (`tools/check_game`, software graphics) with an input tape that holds **W** for a number of *game frames* (the game runs 1/60 s a frame, so a busy computer can not change what happens) and takes pictures. It fails if the run reports an error or the first and last pictures are the same. Looked at on 2026-11-25:
 
-![frame 100: the orange-and-purple mannequin walks away from the camera across the green floor towards five orange steps, mid-stride](lessons-media/lesson-n1-walk-1.jpg)
-*frame 100: the orange-and-purple mannequin walks away from the camera across the green floor towards five orange steps, mid-stride*
+![frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera still catching up behind it](lessons-media/lesson-n1-walk-1.jpg)
+*frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera still catching up behind it*
 
-![frame 1000: the mannequin has reached the steps and is on the fourth one, its feet on the step top, the camera behind it](lessons-media/lesson-n1-walk-2.jpg)
-*frame 1000: the mannequin has reached the steps and is on the fourth one, its feet on the step top, the camera behind it*
+![frame 200: the mannequin is on the steps, a few steps up, small at the top of the staircase](lessons-media/lesson-n1-walk-2.jpg)
+*frame 200: the mannequin is on the steps, a few steps up, small at the top of the staircase*
 
-![frame 1900: the mannequin stands on the top steps, climbed all the way up: the steps lifted it, nothing stopped it](lessons-media/lesson-n1-walk-3.jpg)
-*frame 1900: the mannequin stands on the top steps, climbed all the way up: the steps lifted it, nothing stopped it*
+![frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, the camera settled behind it: the steps lifted it up](lessons-media/lesson-n1-walk-3.jpg)
+*frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, the camera settled behind it: the steps lifted it up*
 
 ## What each node does, in plain words
 

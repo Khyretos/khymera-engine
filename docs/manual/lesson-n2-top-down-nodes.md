@@ -249,13 +249,13 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 
 ## A real run, on a Blank project
 
-`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The headless key presses move the hero only a little each, so the pictures show the hero part way along the coin line, not the door; **the rules themselves (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:
+`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The tape holds **W** for 1.5 s and presses **E** at frame 150, so the pictures show the whole game: the coins gone, the line `Coins: 5` and `Level won!`. **The rules themselves also (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:
 
-![frame 600: the room seen from above while the camera is still swinging round; `Coins: 2` in the top left on one line, the dark door at the top, two coins gone and three left, the mannequin beside them](lessons-media/lesson-n2-room-1.jpg)
-*frame 600: the room seen from above while the camera is still swinging round; `Coins: 2` in the top left on one line, the dark door at the top, two coins gone and three left, the mannequin beside them*
+![frame 90 (W held since frame 30): the hero has walked along the line of coins towards the dark door; `Coins: 5` in the top left and all five coin balls gone](lessons-media/lesson-n2-room-1.jpg)
+*frame 90 (W held since frame 30): the hero has walked along the line of coins towards the dark door; `Coins: 5` in the top left and all five coin balls gone*
 
-![frame 1400: the camera 8 metres above the hero; `Coins: 2` in the top left, two of the five coin balls gone and three left, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor](lessons-media/lesson-n2-room-2.jpg)
-*frame 1400: the camera 8 metres above the hero; `Coins: 2` in the top left, two of the five coin balls gone and three left, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor*
+![frame 330 (E pressed at frame 150): the hero stands at the door, and the top left says `Coins: 5` and `Level won!`](lessons-media/lesson-n2-room-2.jpg)
+*frame 330 (E pressed at frame 150): the hero stands at the door, and the top left says `Coins: 5` and `Level won!`*
 
 ## What each node does, in plain words
 

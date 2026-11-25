@@ -5,7 +5,7 @@
 
 1. kke_tests writes the lesson graphs (NodeLesson tests, KKE_WRITE_LESSON_DIR): walk (lesson n1) and dungeon (lesson n2);
 2. for each, a Blank project is made in a temp folder (kits/blank) with the graph in its graphs/ folder;
-3. tools/check_game runs it headless with keys held (W for walk; W then E for dungeon) and takes pictures;
+3. tools/check_game runs it headless with an input tape (keys held for a number of game frames, so load does not change what happens) and takes pictures;
 4. it fails when a run reports an error, when a picture is missing or when the two walk pictures are the same (the model did not move).
 The pictures are left in --out (default: a temp folder, printed) for a person to look at: this checks that the game runs, not that it looks right.
 """
@@ -35,10 +35,19 @@ try:
     r = subprocess.run([str(build / "bin" / "tests" / "kke_tests"), "--gtest_filter=NodeLesson.*"], env=env, capture_output=True, text=True)
     if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists() or not (written / "side.graph.json").exists():
         sys.exit("the NodeLesson test failed:\n" + r.stdout[-2000:])
+    # Key presses are tapes (docs/TEST_HARNESS.md "Tapes"): each event plays in the game frame written here, and the game runs 1/60 s a
+    # frame, so what the hero does does not depend on how busy the machine is. USB scancodes: A 4, D 7, E 8, W 26, Space 44.
+    def hold(scancode, key, down, up):
+        return [f"{down} keydown {scancode} {key} 0 0", f"{up} keyup {scancode} {key} 0 0"]
+    W, D, E, SPACE = (26, ord("w")), (7, ord("d")), (8, ord("e")), (44, 32)
     runs = [
-        ("walk", ["w"] * 45, [("early", 100), ("mid", 1000), ("steps", 1900)], 2000, True),
-        ("dungeon", ["w"] * 10 + ["e"] * 2, [("early", 600), ("settled", 1400)], 1500, False),
-        ("side", ["d"] * 12 + ["space"] + ["d"] * 12 + ["space"] + ["d"] * 12, [("early", 120), ("mid", 500), ("late", 880)], 900, True),
+        # walk: W held from frame 30 to 226; the mannequin (speed 3) reaches the first step near frame 166, step 3 near 200 and the top
+        # step (height 1.0) near 222; then it stands there while the camera settles (frame 330)
+        ("walk", hold(*W, 30, 226), [("early", 60), ("mid", 200), ("steps", 330)], 340, True),
+        # dungeon: W for 1.5 s (all five coins, close to the door), then E at frame 150; the camera settles by frame 330
+        ("dungeon", hold(*W, 30, 120) + hold(*E, 150, 152), [("early", 90), ("won", 330)], 340, False),
+        # side: D held from frame 30 (5 units a second): all five coins by frame 128, then Space at frame 135 for a jump beside the red bean
+        ("side", hold(*D, 30, 128) + hold(*SPACE, 135, 137), [("early", 40), ("mid", 100), ("late", 150)], 160, True),
     ]
     for name, keys, shots, frames, must_move in runs:
         project = tmp / f"project-{name}"
@@ -61,8 +70,10 @@ try:
             shutil.copy(fx / "twod_project.json", project / "twod_project.json")
         shutil.copy(written / f"{name}.graph.json", project / "graphs" / f"{name}.graph.json")
         pics = {label: out / f"{name}-{label}.png" for label, _ in shots}
+        tape = project / "keys.tape"
+        tape.write_text("kke-input-tape 1\n" + "\n".join(keys) + "\n")
         cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", str(build / "bin"), "--scripts", str(project / "scripts"),
-               "--frames", str(frames), "--keys", " ".join(keys), "--shots", ",".join(f"{f}:{pics[label]}" for label, f in shots),
+               "--frames", str(frames), "--replay", str(tape), "--shots", ",".join(f"{f}:{pics[label]}" for label, f in shots),
                "--headless", "--seconds", "1200"]
         r = subprocess.run(cmd, env=dict(os.environ, KKE_PROJECT_DIR=str(project)), capture_output=True, text=True, timeout=1500)
         text = r.stdout + r.stderr

@@ -290,16 +290,16 @@ Now the wires for **the red bean**. Drag from a pin to another pin. A pin that c
 
 ## A real run, on a Blank project
 
-`tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with **D** held and **Space** pressed twice, and fails on an error or when the pictures do not change. Looked at on 2026-11-25:
+`tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with an input tape (**D** held from frame 30 to 128, **Space** at frame 135) and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:
 
-![frame 120: a brick floor on a slate-blue background; the green bean runs towards the red bean, `Coins: 3` in the top left, two coin discs still ahead; Kenney's credit at the bottom left](lessons-media/lesson-n3-side-1.jpg)
-*frame 120: a brick floor on a slate-blue background; the green bean runs towards the red bean, `Coins: 3` in the top left, two coin discs still ahead; Kenney's credit at the bottom left*
+![frame 40: a brick floor on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left](lessons-media/lesson-n3-side-1.jpg)
+*frame 40: a brick floor on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left*
 
-![frame 500: `Coins: 5`, all five coins taken; the camera has followed the bean along the floor to the red bean at the far end](lessons-media/lesson-n3-side-2.jpg)
-*frame 500: `Coins: 5`, all five coins taken; the camera has followed the bean along the floor to the red bean at the far end*
+![frame 100 (D held since frame 30): the camera has followed the bean along the floor; `Coins: 3`, two coin discs still ahead, the red bean beyond them](lessons-media/lesson-n3-side-2.jpg)
+*frame 100 (D held since frame 30): the camera has followed the bean along the floor; `Coins: 3`, two coin discs still ahead, the red bean beyond them*
 
-![frame 880: the bean stands next to the red bean at the end of the chamber, `Coins: 5`; nothing moves because the key presses ended](lessons-media/lesson-n3-side-3.jpg)
-*frame 880: the bean stands next to the red bean at the end of the chamber, `Coins: 5`; nothing moves because the key presses ended*
+![frame 150: `Coins: 5`; the bean is in the air, jumping (Space at frame 135) beside the red bean, which it has not touched](lessons-media/lesson-n3-side-3.jpg)
+*frame 150: `Coins: 5`; the bean is in the air, jumping (Space at frame 135) beside the red bean, which it has not touched*
 
 ## What each node does, in plain words
 

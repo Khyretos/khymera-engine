@@ -239,11 +239,11 @@ N1 = dict(
         "Animation and camera": "The same every-frame chain goes on: if you are pointing anywhere (the length of the direction is more than 0.1) play the walk animation, otherwise the idle one, then the camera follows the mannequin.",
     },
     play="A green floor, five orange steps and the mannequin appear. Hold **W**: the mannequin walks forward, its legs move, and the camera follows. Let go: it stands still, breathing. **[theory]** for the clicks; the game itself is proven below.",
-    run="`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless with **W** held (`tools/check_game`, software graphics) and takes pictures. It fails if the run reports an error or the pictures are the same. Looked at on 2026-11-25:",
+    run="`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless (`tools/check_game`, software graphics) with an input tape that holds **W** for a number of *game frames* (the game runs 1/60 s a frame, so a busy computer can not change what happens) and takes pictures. It fails if the run reports an error or the first and last pictures are the same. Looked at on 2026-11-25:",
     pictures=[
-        ("lesson-n1-walk-1", "frame 100: the orange-and-purple mannequin walks away from the camera across the green floor towards five orange steps, mid-stride"),
-        ("lesson-n1-walk-2", "frame 1000: the mannequin has reached the steps and is on the fourth one, its feet on the step top, the camera behind it"),
-        ("lesson-n1-walk-3", "frame 1900: the mannequin stands on the top steps, climbed all the way up: the steps lifted it, nothing stopped it"),
+        ("lesson-n1-walk-1", "frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera still catching up behind it"),
+        ("lesson-n1-walk-2", "frame 200: the mannequin is on the steps, a few steps up, small at the top of the staircase"),
+        ("lesson-n1-walk-3", "frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, the camera settled behind it: the steps lifted it up"),
     ],
     read=[
         "- `start1()` is the first chain (**When the game starts**). `node.makeBox(...)` is **Make a box**: place, size, colour, and whether it stays put.",
@@ -290,10 +290,10 @@ N2 = dict(
         "The door": "Last, once per frame: if **E** was just pressed and the hero is within 2 metres of the door, check the coins: more than 4.5 (all five) shows `Level won!`; fewer shows `The door is locked: collect all 5 coins first!`. Both go to the same line of text, called `status`.",
     },
     play="A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.",
-    run="`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The headless key presses move the hero only a little each, so the pictures show the hero part way along the coin line, not the door; **the rules themselves (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:",
+    run="`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The tape holds **W** for 1.5 s and presses **E** at frame 150, so the pictures show the whole game: the coins gone, the line `Coins: 5` and `Level won!`. **The rules themselves also (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:",
     pictures=[
-        ("lesson-n2-room-1", "frame 600: the room seen from above while the camera is still swinging round; `Coins: 2` in the top left on one line, the dark door at the top, two coins gone and three left, the mannequin beside them"),
-        ("lesson-n2-room-2", "frame 1400: the camera 8 metres above the hero; `Coins: 2` in the top left, two of the five coin balls gone and three left, the mannequin on the coin line, the dark door at the top, brown walls around the cream floor"),
+        ("lesson-n2-room-1", "frame 90 (W held since frame 30): the hero has walked along the line of coins towards the dark door; `Coins: 5` in the top left and all five coin balls gone"),
+        ("lesson-n2-room-2", "frame 330 (E pressed at frame 150): the hero stands at the door, and the top left says `Coins: 5` and `Level won!`"),
     ],
     read=[
         "- The first chain is `start1()`: `node.makeBox(...)` for the floor, the walls and the door; `node.listAdd(node.newList(), ...)` builds the coin list one place at a time; `remember(me, \"coins\", ...)` keeps it; the `for _, it21 in ipairs(...)` loop is **For each**.",
@@ -356,11 +356,11 @@ N3 = dict(
         "The red bean": "Last: if the bean touches the red bean, **Put a body at** sends it back to the start.",
     },
     play="The brick chamber appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.",
-    run="`tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with **D** held and **Space** pressed twice, and fails on an error or when the pictures do not change. Looked at on 2026-11-25:",
+    run="`tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with an input tape (**D** held from frame 30 to 128, **Space** at frame 135) and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:",
     pictures=[
-        ("lesson-n3-side-1", "frame 120: a brick floor on a slate-blue background; the green bean runs towards the red bean, `Coins: 3` in the top left, two coin discs still ahead; Kenney's credit at the bottom left"),
-        ("lesson-n3-side-2", "frame 500: `Coins: 5`, all five coins taken; the camera has followed the bean along the floor to the red bean at the far end"),
-        ("lesson-n3-side-3", "frame 880: the bean stands next to the red bean at the end of the chamber, `Coins: 5`; nothing moves because the key presses ended"),
+        ("lesson-n3-side-1", "frame 40: a brick floor on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left"),
+        ("lesson-n3-side-2", "frame 100 (D held since frame 30): the camera has followed the bean along the floor; `Coins: 3`, two coin discs still ahead, the red bean beyond them"),
+        ("lesson-n3-side-3", "frame 150: `Coins: 5`; the bean is in the air, jumping (Space at frame 135) beside the red bean, which it has not touched"),
     ],
     read=[
         "- `node.twodAtlas(...)` is **Load a sprite sheet**, `node.twodBody(pos, size, solid)` is **Make a 2D body**, `node.twodSprite(...)` is **Show a sprite**; they give back numbers that the graph remembers.",
