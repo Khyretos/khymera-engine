@@ -115,14 +115,21 @@ hook.Add("CbSlap", "cb.knockout.slap", function(from, dir, push, _, reach, who)
   end)
 end)
 
--- A wall stone that hits a person fast. The engine's fast-debris hook
--- (asked of the engine thread, 2026-11-24) runs "BreakableHit" with where
--- it hit, the piece's velocity and what it hit; until it is in a base this
--- never fires and stones only push.
-hook.Add("BreakableHit", "cb.knockout.stone", function(pos, velocity)
-  if not velocity or velocity:length() < K.stone_mps then return end
+-- A wall stone that hits a person fast. The engine runs "BreakableHit"
+-- (pos, velocity, h) when a breakable piece of at least 4 m/s and 15 J hits
+-- a physics character (h = {character, speed, mass, energy, breakable}).
+-- Our own floor: stone_mps in match.json. The person is whoever stands
+-- nearest the hit (within 1.2 m of their middle).
+hook.Add("BreakableHit", "cb.knockout.stone", function(pos, velocity, h)
+  local speed = (h and h.speed) or (velocity and velocity:length()) or 0
+  if speed < K.stone_mps then return end
+  local best, bestD = nil, 1.2
   shared.cb.each(function(person)
-    local off = person.pos() + Vec(0, 0.9, 0) - pos
-    if off:length() < 1.0 then shared.cb.knockOut(person.id, pos - velocity:normalized(), velocity:length(), "a flying stone") end
+    local d = (person.pos() + Vec(0, 0.9, 0) - pos):length()
+    if d < bestD then best, bestD = person, d end
   end)
+  if best then
+    local back = velocity and velocity:length() > 0.01 and velocity:normalized() or Vec(0, 0, 1)
+    shared.cb.knockOut(best.id, pos - back, math.min(speed, 12), "a flying stone")
+  end
 end)

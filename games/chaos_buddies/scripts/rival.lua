@@ -468,6 +468,31 @@ local function hit(push, from, big)
     if inst then play(clips.Hit_Chest and "Hit_Chest" or "Idle_Loop") end
   end
 end
+shared.cb.rivalHit = function(push, from, big) hit(push, from, big) end
+
+-- Flying wall stones (Kees 2026-11-24, design/05): the rival is no physics
+-- character, so the engine's BreakableHit never names it; it asks for the
+-- fast pieces (breakable.flying) and one close to its middle stuns it like
+-- a big slap. No health is lost.
+local STONE_MPS = ((cb.data("match") or {}).knockout or {}).stone_mps or 6
+timer.Create("cb.rival.stones", 0.05, 0, function()
+  -- (rawget: breakable.flying comes with the engine's rubble bundle; until
+  -- it is in a base there is none and nothing happens)
+  local flying = rawget(breakable, "flying")
+  if pos.y < -50 or state == "stunned" or not flying then return end -- (y -100: it stepped aside for player 2)
+  local ok, list = pcall(flying, STONE_MPS)
+  if not ok or type(list) ~= "table" then return end
+  local middle = pos + Vec(0, 0.9, 0)
+  for _, piece in ipairs(list) do
+    local p = piece.pos or piece.position
+    if p and (p - middle):length() < 0.8 then
+      local v = piece.velocity or Vec(0, 0, 0)
+      print(string.format("rival: hit by a flying stone at %.1f m/s", v:length()))
+      shared.cb.rivalHit(math.min(v:length(), 12), p - (v:length() > 0.01 and v:normalized() or Vec(0, 0, 1)), true)
+      return
+    end
+  end
+end)
 
 hook.Add("CbSlap", "cb.rival", function(from, dir, push, _, reach, who)
   if who == "rival" then return end
