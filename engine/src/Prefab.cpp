@@ -347,10 +347,10 @@ std::vector<std::string> Library::names() const {
 
 bool Library::save(const Prefab& prefab, std::string* error) {
     std::error_code ec;
-    std::filesystem::create_directories(m_folder, ec);
+    kke::isolation::makeFolders(m_folder, ec);
     const std::filesystem::path file = fileOf(prefab.name);
     {
-        std::ofstream out(file, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
         out << toJson(prefab);
         if (!out) {
             if (error) *error = "could not write " + file.string();

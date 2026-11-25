@@ -211,7 +211,7 @@ ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& op
 bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std::string* error) {
     const int n = a.size();
     const std::string colour = base.string() + ".impostor.png", normals = base.string() + ".impostor_normal.png";
-    if (n <= 0 || !stbi_write_png(colour.c_str(), n, n, 4, a.albedo.data(), n * 4) || !stbi_write_png(normals.c_str(), n, n, 4, a.normal.data(), n * 4)) {
+    if (n <= 0 || !kke::isolation::checkWrite(colour) || !kke::isolation::checkWrite(normals) || !stbi_write_png(colour.c_str(), n, n, 4, a.albedo.data(), n * 4) || !stbi_write_png(normals.c_str(), n, n, 4, a.normal.data(), n * 4)) {
         if (error) *error = "can't write " + colour;
         return false;
     }
@@ -223,7 +223,7 @@ bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std
                                { "radius", a.radius },
                                { "albedo", std::filesystem::path(colour).filename().string() },
                                { "normal", std::filesystem::path(normals).filename().string() } };
-    std::ofstream out(base.string() + ".impostor.json");
+    kke::isolation::ofstream out(base.string() + ".impostor.json");
     out << j.dump(2) << "\n";
     if (!out) {
         if (error) *error = "can't write " + base.string() + ".impostor.json";

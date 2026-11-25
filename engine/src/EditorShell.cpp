@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/EditorShell.h"
 #include "kke/UserData.h"
 
@@ -238,8 +239,8 @@ std::filesystem::path layoutPath(const std::filesystem::path& userFolder, const 
     const std::filesystem::path mine = userFolder / "layout.ini";
     std::error_code ec;
     if (!std::filesystem::exists(mine, ec) && !programLayout.empty() && std::filesystem::is_regular_file(programLayout, ec)) {
-        std::filesystem::create_directories(userFolder, ec);
-        std::filesystem::copy_file(programLayout, mine, ec);
+        kke::isolation::makeFolders(userFolder, ec);
+        std::filesystem::copy_file(programLayout, mine, ec); // R7 allowed: into the user's own settings folder
         if (ec) log::get("Editor")->info("layout: started without {} ({})", programLayout.string(), ec.message());
     }
     return mine;
@@ -262,7 +263,7 @@ Prefs loadPrefs() {
 bool savePrefs(const Prefs& prefs) {
     const std::filesystem::path path = prefsPath();
     if (path.empty()) return false;
-    std::ofstream out(path, std::ios::trunc);
+    kke::isolation::ofstream out(path, std::ios::trunc);
     out << prefs.toJson();
     return bool(out);
 }

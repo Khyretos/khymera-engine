@@ -237,7 +237,7 @@ constexpr char kTerrainMagic[8] = { 'K', 'K', 'T', 'E', 'R', 'R', 'N', '2' };
 } // namespace
 
 bool Terrain::save(const std::filesystem::path& file, std::string* error) const {
-    std::ofstream f(file, std::ios::binary);
+    kke::isolation::ofstream f(file, std::ios::binary);
     if (!f) {
         if (error) *error = "can't write " + file.string();
         return false;

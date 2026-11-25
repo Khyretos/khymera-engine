@@ -2100,7 +2100,7 @@ The track view: a ruler across the top, then one row for each track (its keys ar
 | Key camera / Record | Key the game camera (tracks `camera.position` and `camera.target`) at the playhead; Record does it every quarter second while the timeline plays, so you fly the camera in play and edit the keys afterwards. |
 | Length, wrap | The timeline's length and once / loop / pingpong. |
 | Save timeline | Writes the JSON back to the file `timeline.load` read, or `timelines/timeline<id>.json` in the game's scripts folder for one made in Lua. The editor's normal Save does it too. |
-| Render to video | Writes `renders/timeline<id>/shots.txt` (one picture a frame, fixed 30 fps) and shows the command line: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=<id>:0:play KKE_FIXED_DT=30 KKE_SHOTS=@<plan> ...` and the ffmpeg line that makes the mp4. |
+| Render to video | Writes `renders/timeline<id>/shots.txt` in the game's folder (one picture a frame, fixed 30 fps) and shows the command line: `KKE_EDITOR=1 KKE_EDITOR_TIMELINE=<id>:0:play KKE_FIXED_DT=30 KKE_SHOTS=@<plan> ...` and the ffmpeg line that makes the mp4. |
 
 Every change is one undo step (a drag is one step, Record is one step). Undo puts the timeline back as it was (`Timeline::copyDataFrom`) and the game sees the values again. The edit calls are on `kke::Timeline`: `removeKey`, `removeTrack`, `moveKey`, `moveEvent`, `moveMarker`, `eventAt`, `markerAt`, `spanAt`, `clipAt`; the editor's list and transport are on `ScriptTimeline` (`ids`, `seek`, `play`, `pause`, `stop`, `save`).
 

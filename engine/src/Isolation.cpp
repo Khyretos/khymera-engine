@@ -3,6 +3,7 @@
 #include "kke/Log.h"
 #include "kke/Platform.h"
 #include "kke/RuntimeFolder.h"
+#include "kke/UserData.h"
 
 #include <algorithm>
 #include <fstream>
@@ -149,6 +150,130 @@ bool check(const std::string& path, std::string* why) {
         return false;
     }
     return true;
+}
+
+namespace {
+
+struct Writes {
+    std::mutex mutex;
+    bool armed = false;
+    fs::path project;
+    std::vector<fs::path> allowed;
+    std::set<std::string> seen;
+    std::vector<std::string> refused;
+};
+
+Writes& writes() {
+    static Writes w;
+    return w;
+}
+
+// The user's own folders: the editor's settings and layouts (the parent of every userDataFolder), the engine's cache
+// and the temp folder. Never the program's folder, never the source tree.
+std::vector<fs::path> userWriteFolders() {
+    std::vector<fs::path> out;
+    if (const std::string data = userDataFolder("editor"); !data.empty()) out.push_back(normal(fs::path(data)).parent_path());
+    if (const std::string cache = platform::userCacheDir(); !cache.empty()) out.push_back(normal(fs::path(cache) / "kk-engine"));
+    for (const fs::path& own : engineFolders()) out.push_back(normal(own));
+    std::error_code ec;
+    if (const fs::path tmp = fs::temp_directory_path(ec); !ec && !tmp.empty()) out.push_back(normal(tmp));
+    return out;
+}
+
+} // namespace
+
+void guardWrites(const fs::path& project) {
+    Writes& w = writes();
+    std::lock_guard<std::mutex> lock(w.mutex);
+    w.armed = true;
+    w.project = project.empty() ? fs::path() : normal(project);
+    if (w.allowed.empty()) w.allowed = userWriteFolders(); // folders added by allowWritesIn stay when another project opens
+}
+
+void allowWritesIn(const fs::path& folder) {
+    if (folder.empty()) return;
+    Writes& w = writes();
+    std::lock_guard<std::mutex> lock(w.mutex);
+    w.allowed.push_back(normal(folder));
+}
+
+void unguardWrites() {
+    Writes& w = writes();
+    std::lock_guard<std::mutex> lock(w.mutex);
+    w.armed = false;
+    w.project.clear();
+    w.allowed.clear();
+    w.seen.clear();
+    w.refused.clear();
+}
+
+bool writesGuarded() {
+    Writes& w = writes();
+    std::lock_guard<std::mutex> lock(w.mutex);
+    return w.armed;
+}
+
+fs::path guardedProject() {
+    Writes& w = writes();
+    std::lock_guard<std::mutex> lock(w.mutex);
+    return w.armed ? w.project : fs::path();
+}
+
+bool checkWrite(const fs::path& file, std::string* why) {
+    Writes& w = writes();
+    std::lock_guard<std::mutex> lock(w.mutex);
+    if (!w.armed) return true;
+    const fs::path p = normal(file);
+    if (!w.project.empty() && inside(p, { w.project })) return true;
+    if (inside(p, w.allowed)) return true;
+    const std::string text = w.project.empty()
+        ? "Not written: " + p.string() + ". No project is open, and the editor writes only into the open project."
+        : "Not written: " + p.string() + " is outside the project " + w.project.string() +
+              ". The editor writes only into the open project (docs/ISOLATION.md).";
+    if (why) *why = text;
+    if (w.seen.insert(p.string()).second) {
+        w.refused.push_back(p.string());
+        log::get("Isolation")->warn("{}", text);
+    }
+    return false;
+}
+
+std::vector<std::string> refusedWrites() {
+    Writes& w = writes();
+    std::lock_guard<std::mutex> lock(w.mutex);
+    return w.refused;
+}
+
+bool makeFolders(const fs::path& folder, std::error_code& ec) {
+    ec.clear();
+    if (!checkWrite(folder / ".")) {
+        ec = std::make_error_code(std::errc::permission_denied);
+        return false;
+    }
+    return fs::create_directories(folder, ec);
+}
+
+bool rename(const fs::path& from, const fs::path& to, std::error_code& ec) {
+    ec.clear();
+    if (!checkWrite(from) || !checkWrite(to)) {
+        ec = std::make_error_code(std::errc::permission_denied);
+        return false;
+    }
+    fs::rename(from, to, ec);
+    return !ec;
+}
+
+bool copyFile(const fs::path& from, const fs::path& to, std::error_code& ec) {
+    return copyFile(from, to, fs::copy_options::none, ec);
+}
+
+bool copyFile(const fs::path& from, const fs::path& to, fs::copy_options options, std::error_code& ec) {
+    ec.clear();
+    if (!checkWrite(to)) {
+        ec = std::make_error_code(std::errc::permission_denied);
+        return false;
+    }
+    return fs::copy_file(from, to, options, ec);
 }
 
 std::vector<std::string> offenders() {

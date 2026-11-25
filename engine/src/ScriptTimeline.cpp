@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/ScriptTimeline.h"
 #include "kke/LuaAux.h"
 
@@ -313,8 +314,8 @@ bool ScriptTimeline::save(int id, std::string* where, std::string* error) {
         return false;
     }
     std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
-    std::ofstream out(path, std::ios::binary);
+    kke::isolation::makeFolders(std::filesystem::path(path).parent_path(), ec);
+    kke::isolation::ofstream out(path, std::ios::binary);
     if (!out) {
         if (error) *error = path + ": can't write";
         return false;

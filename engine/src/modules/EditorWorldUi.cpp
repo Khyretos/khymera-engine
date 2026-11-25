@@ -13,6 +13,7 @@
 // same calls the mouse uses: focus:x:z, unfocus, pick:x0:z0:x1:z1 (metres: every cell the box touches), none, force,
 // release, pin, unpin, budget:N (the most cells loaded at once), loadradius:m, streamopen (opens the Stream budget list), layer:name (the picked cells join it), layeroff:name, layeron:name, region:name (the picked cells
 // become a region), regionload:name, regionrelease:name, save, load, undo, redo, controls:on|off, fit.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Parse.h"
 
@@ -250,7 +251,7 @@ bool EditorModule::worldSave(std::string* message) {
         j["stream"] = { { "loadRadius", c.loadRadius }, { "unloadRadius", c.unloadRadius }, { "requiredRadius", c.requiredRadius }, { "maxLoaded", c.maxLoaded }, { "maxLoading", c.maxLoading }, { "maxStartsPerUpdate", c.maxStartsPerUpdate } };
     }
     const std::filesystem::path file = editsPath(scripts);
-    std::ofstream out(file);
+    kke::isolation::ofstream out(file);
     if (!out) {
         if (message) *message = "World not saved: cannot write " + file.string();
         return false;

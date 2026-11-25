@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/AnimEdits.h"
 
 #include "kke/AnimRig.h"
@@ -280,7 +281,7 @@ bool AnimEdits::save(const std::filesystem::path& file, std::string* error) cons
     // Written next to it first, then moved over it: a crash halfway leaves the old one.
     const std::filesystem::path tmp = file.string() + ".tmp";
     {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             if (error) *error = tmp.string() + ": can't be written";
             return false;
@@ -292,7 +293,7 @@ bool AnimEdits::save(const std::filesystem::path& file, std::string* error) cons
         }
     }
     std::error_code ec;
-    std::filesystem::rename(tmp, file, ec);
+    kke::isolation::rename(tmp, file, ec);
     if (ec) {
         if (error) *error = file.string() + ": " + ec.message();
         std::filesystem::remove(tmp, ec);

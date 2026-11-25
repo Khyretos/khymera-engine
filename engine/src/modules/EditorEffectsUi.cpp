@@ -3,6 +3,7 @@
 // forces, trails and what it spawns when a particle dies. The fields come from kke/EffectFields.h, every edit is checked
 // by the engine's own loader first (a wrong value is refused and named), the effect changes live everywhere it plays,
 // Play shows it in the scene, Undo goes back, Save writes editor_effects.json next to the game's scripts.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
@@ -289,8 +290,8 @@ void EditorModule::effectsTick() {
         if (scripts) {
             const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
             std::error_code ec;
-            fs::create_directories(file.parent_path(), ec);
-            std::ofstream out(file);
+            kke::isolation::makeFolders(file.parent_path(), ec);
+            kke::isolation::ofstream out(file);
             out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
             v.dirty = false;
             log::get(name())->info("Effects saved: {}", file.string());
@@ -360,8 +361,8 @@ void EditorModule::effectsPanel() {
     if (ui::button(tb::DeviceFloppy, "Save", "Writes the effects you changed to editor_effects.json next to the game's scripts; the game loads them every run.") && canSave) {
         const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
         std::error_code ec;
-        fs::create_directories(file.parent_path(), ec);
-        std::ofstream out(file);
+        kke::isolation::makeFolders(file.parent_path(), ec);
+        kke::isolation::ofstream out(file);
         out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
         if (out) {
             v.dirty = false;

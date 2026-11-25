@@ -6,6 +6,9 @@
 
 #include <filesystem>
 #include <fstream>
+#include <regex>
+#include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 using namespace kke;
@@ -152,4 +155,85 @@ TEST(IsolationWrites, ASampleOpenedFromOutsideIsSavedAsACopyInTheProject) {
     EXPECT_FALSE(isolation::saveTarget(project, copy.string()).empty()) << "the copy's place is one Save may write";
     // A file already in the project is saved where it is.
     EXPECT_EQ(isolation::saveCopyIn(project, "dependencies", project / "levels" / "a.json"), (project / "levels" / "a.json").lexically_normal());
+}
+
+// The write guard (R7): armed, a write lands only in the project or the user's own folders; the program's folder is refused.
+TEST(IsolationWrites, TheArmedGuardRefusesTheProgramsFolder) {
+    const fs::path root = fs::temp_directory_path() / "kke_iso_guard";
+    fs::remove_all(root);
+    const fs::path project = root / "my_game";
+    const fs::path program = fs::current_path() / "kke_iso_guard_program"; // like build/bin: not the temp folder
+    fs::create_directories(project);
+    isolation::unguardWrites();
+    EXPECT_TRUE(isolation::checkWrite(program / "samples" / "x.json")) << "not armed: nothing is checked (a game)";
+    isolation::guardWrites(project);
+    EXPECT_TRUE(isolation::writesGuarded());
+    {
+        isolation::ofstream in(project / "dependencies.json");
+        in << "{}\n";
+        EXPECT_TRUE(in.good());
+    }
+    EXPECT_TRUE(fs::exists(project / "dependencies.json"));
+    {
+        isolation::ofstream out(program / "samples" / "dungeon-broken.json");
+        out << "{}\n";
+        EXPECT_FALSE(out.good()) << "a write into the program's folder must fail";
+    }
+    EXPECT_FALSE(fs::exists(program / "samples" / "dungeon-broken.json"));
+    std::error_code ec;
+    EXPECT_FALSE(isolation::makeFolders(program / "samples", ec));
+    EXPECT_FALSE(fs::exists(program)) << "not even an empty folder";
+    std::string why;
+    EXPECT_FALSE(isolation::checkWrite(program / "probes" / "a.kkprobes", &why));
+    EXPECT_NE(why.find("outside the project"), std::string::npos) << why;
+    EXPECT_FALSE(isolation::refusedWrites().empty());
+    // The temp folder is the user's own (dumps, renders made by tools); a folder named on the command line is allowed.
+    EXPECT_TRUE(isolation::checkWrite(fs::temp_directory_path() / "kke_dump.txt"));
+    isolation::allowWritesIn(program / "shots");
+    EXPECT_TRUE(isolation::checkWrite(program / "shots" / "a.png"));
+    EXPECT_FALSE(isolation::checkWrite(program / "a.png"));
+    // No project open: only the user's own folders.
+    isolation::guardWrites({});
+    EXPECT_FALSE(isolation::checkWrite(program / "my_game" / "b.json"));
+    isolation::unguardWrites();
+    fs::remove_all(root);
+}
+
+// Every editor panel and every file format the editor saves writes through the guard: no raw std::ofstream, fopen for
+// writing, rename, copy or create_directories in them. A line that writes into the user's own folders on purpose says
+// "R7 allowed". A new raw writer in one of these files fails here.
+TEST(IsolationWrites, NoRawWritersInTheEditor) {
+    const fs::path src = fs::path(KKE_SOURCE_DIR) / "engine" / "src";
+    std::vector<fs::path> files;
+    for (const auto& e : fs::directory_iterator(src / "modules")) {
+        const std::string n = e.path().filename().string();
+        if (n.rfind("Editor", 0) == 0 && e.path().extension() == ".cpp" && n != "EditorExportUi.cpp") files.push_back(e.path()); // the export writes where the person exports to
+    }
+    ASSERT_GT(files.size(), 40u);
+    for (const char* saver : { "AnimEdits.cpp", "AssetIds.cpp", "City.cpp", "ClothEdits.cpp", "DataFile.cpp", "EditorEdits.cpp", "EditorShell.cpp",
+                               "HairEdits.cpp", "Hlod.cpp", "Impostor.cpp", "Interactions.cpp", "Kit.cpp", "Level.cpp", "LightProbes.cpp", "MachineDoc.cpp",
+                               "MaterialGraph.cpp", "Mood.cpp", "Parts.cpp", "Prefab.cpp", "ProcessEdit.cpp", "ProjectHistory.cpp", "SceneFile.cpp",
+                               "ScriptTimeline.cpp", "ScriptTwoDProject.cpp", "Terrain.cpp", "WavFile.cpp", "Wires.cpp", "ZoneEdits.cpp" })
+        files.push_back(src / saver);
+    files.push_back(src / "modules" / "ScriptPrefabBodies.cpp");
+    const std::regex raw(R"((std::ofstream|fopen\s*\([^;]*"[wa]|(fs|std::filesystem)::(rename|copy_file|copy|create_directories)\s*\())");
+    std::vector<std::string> found;
+    for (const fs::path& f : files) {
+        std::ifstream in(f);
+        ASSERT_TRUE(in) << f;
+        std::string line;
+        int n = 0;
+        while (std::getline(in, line)) {
+            ++n;
+            const size_t comment = line.find("//");
+            const std::string code = comment == std::string::npos ? line : line.substr(0, comment);
+            if (line.find("R7 allowed") != std::string::npos) continue;
+            if (std::regex_search(code, raw)) found.push_back(f.filename().string() + ":" + std::to_string(n) + ": " + line);
+            if (code.find("stbi_write_") != std::string::npos && code.find("checkWrite") == std::string::npos)
+                found.push_back(f.filename().string() + ":" + std::to_string(n) + ": a picture written without isolation::checkWrite");
+        }
+    }
+    std::string list;
+    for (const std::string& s : found) list += "\n  " + s;
+    EXPECT_TRUE(found.empty()) << "write through kke::isolation (ofstream, makeFolders, checkWrite):" << list;
 }

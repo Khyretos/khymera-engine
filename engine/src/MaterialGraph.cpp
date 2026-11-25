@@ -1,5 +1,6 @@
 // Material graph (task 220b, kke/MaterialGraph.h, docs/MATERIAL_GRAPH.md): node types, check, bake, files.
 // Credit: see kke/MaterialGraph.h (Learned from: Perlin 2002, Worley 1996, Quilez, Jarzynski & Olano 2020, Sobel 1968).
+#include "kke/Isolation.h"
 #include "kke/MaterialGraph.h"
 
 #include <nlohmann/json.hpp>
@@ -660,7 +661,7 @@ std::string previewObj(const std::string& name) {
 }
 
 bool writeText(const std::filesystem::path& file, const std::string& text, std::string* error) {
-    std::ofstream f(file, std::ios::binary);
+    kke::isolation::ofstream f(file, std::ios::binary);
     f << text;
     if (!f) {
         if (error) *error = "can't write " + file.generic_string();
@@ -677,7 +678,7 @@ bool writeMaps(const Maps& maps, const std::filesystem::path& folder, const std:
         return false;
     }
     std::error_code ec;
-    std::filesystem::create_directories(folder, ec);
+    kke::isolation::makeFolders(folder, ec);
     Files f;
     f.albedo = folder / "albedo.png";
     f.normal = folder / "normal.png";
@@ -691,7 +692,7 @@ bool writeMaps(const Maps& maps, const std::filesystem::path& folder, const std:
         { &f.albedo, &maps.albedo }, { &f.normal, &maps.normal }, { &f.roughness, &maps.roughness }, { &f.metallic, &maps.metallic }, { &f.emission, &maps.emission }
     };
     for (const auto& [path, pixels] : images)
-        if (!stbi_write_png(path->string().c_str(), n, n, 4, pixels->data(), n * 4)) {
+        if (!kke::isolation::checkWrite(*path) || !stbi_write_png(path->string().c_str(), n, n, 4, pixels->data(), n * 4)) {
             if (error) *error = "can't write " + path->generic_string();
             return false;
         }

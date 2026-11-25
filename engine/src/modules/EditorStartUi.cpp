@@ -12,6 +12,7 @@
 // page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
 // contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, a scan
 // folder of projects, open a folder, make a new one with a name, an icon per project.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "../ProjectList.h"
@@ -771,7 +772,8 @@ bool EditorModule::startScreen() {
         if (make && problem.empty()) {
             std::string error;
             std::error_code ec;
-            fs::create_directories(where, ec);
+            kke::isolation::allowWritesIn(fs::path(where) / slug); // a new project, made where the person chose
+            fs::create_directories(where, ec); // R7 allowed: the folder the person picked for new projects
             if (projects::makeIn(s.repo, where, slug, s.newName, s.newKit, &error)) {
                 gui::closeCurrentPopup();
                 if (std::find(s.prefs.folders.begin(), s.prefs.folders.end(), where) == s.prefs.folders.end()) {

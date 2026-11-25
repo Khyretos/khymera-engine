@@ -9,6 +9,7 @@
 // calls (setAutoLod, setLodBias, setLodFade, setImpostors, lodOf,
 // lodCensus (every copy's level as the view drew it, GPU-culled ones too), lodFadingNow,
 // impostorsLastFrame); the LOD and simplify code itself is not touched.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
@@ -402,7 +403,7 @@ bool EditorModule::lodBakePickedCard() {
     const auto t0 = std::chrono::steady_clock::now();
     const std::filesystem::path folder = std::filesystem::path(scripts->projectFolder()) / "impostors";
     std::error_code ec;
-    std::filesystem::create_directories(folder, ec);
+    kke::isolation::makeFolders(folder, ec);
     std::string error;
     if (!saveImpostor(bakeImpostor(*data), folder / std::filesystem::path(file).stem(), &error)) {
         m_lodNote = "Not baked: " + error;

@@ -1,4 +1,5 @@
 // Credit: see kke/EditorShell.h.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/MaterialLibrary.h"
 #include "kke/RuntimeFolder.h"
@@ -132,6 +133,18 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
     if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->setEditing(m_open);
     // Meshes modules draw themselves note this tick at their draw while the editor is open (kke/EditorWatch.h).
     if (m_open) editor::watch::tick();
+    // R7: once the editor is open it writes only into the open project (kke/Isolation.h). Armed again when the project
+    // changes (the Projects page opens another one).
+    if (m_open) {
+        static std::string guarded = "\x01"; // nothing yet
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        std::string project = scripts ? scripts->projectFolder() : std::string();
+        if (project.empty()) project = currentProjectFolder().string();
+        if (project != guarded || !isolation::writesGuarded()) {
+            guarded = project;
+            isolation::guardWrites(project);
+        }
+    }
     if (m_openAtStart) {
         m_openAtStart = false;
         setOpen(true);
@@ -225,12 +238,13 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
                 spec.resize(colon);
             }
             m_dumpPath = spec;
+            isolation::allowWritesIn(std::filesystem::absolute(spec).parent_path()); // asked for by name on the command line
         }
     }
     if (m_dumpAt >= 0 && m_dumpFrames++ == m_dumpAt) {
         watchRefresh();
         const std::string text = dumpScene();
-        std::ofstream f(m_dumpPath, std::ios::binary);
+        kke::isolation::ofstream f(m_dumpPath, std::ios::binary);
         f << text;
         const size_t counts = text.find("counts:");
         const std::string summary = counts == std::string::npos ? std::string() : text.substr(counts, text.find('\n', counts) - counts);
@@ -703,8 +717,8 @@ std::string EditorModule::attachGroupScript(const std::string& path) {
     const std::filesystem::path file = std::filesystem::path(s->projectFolder()) / gi.script;
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) {
-        std::filesystem::create_directories(file.parent_path(), ec);
-        std::ofstream out(file, std::ios::binary);
+        kke::isolation::makeFolders(file.parent_path(), ec);
+        kke::isolation::ofstream out(file, std::ios::binary);
         out << "-- The script of the group \"" << path << "\" (id " << id << "), made by the editor's Scene tree.\n"
             << "-- It runs for everything in the group: models.inGroup(GROUP) lists them, a group inside it included.\n"
             << "-- Rename the group in the editor? Change GROUP here too (the editor's Scene tree shows the group's name).\n"
@@ -1018,7 +1032,7 @@ bool EditorModule::saveLayout(const std::string& name) const {
     if (dir.empty() || !validLayoutName(name)) return false;
     size_t size = 0;
     const char* ini = gui::saveIniSettings(&size);
-    std::ofstream f(dir / (name + ".ini"), std::ios::binary);
+    kke::isolation::ofstream f(dir / (name + ".ini"), std::ios::binary);
     f.write(ini, std::streamsize(size));
     return bool(f);
 }
@@ -1109,6 +1123,20 @@ bool panelNode(const char* id, gui::Id central, gui::dock::Node& out) {
 }
 
 } // namespace
+
+bool EditorModule::hiddenWithColumn(const char* panel, const char* column, bool columnShown) {
+    static gui::Id remembered[2] = { 0, 0 }; // the side bar's column, the inspector's
+    gui::Id& col = remembered[std::strcmp(column, kSideBar) == 0 ? 0 : 1];
+    if (!m_app) return false;
+    gui::dock::Node central;
+    if (!gui::dock::centralNode(m_app->debugUi().dockSpaceId(), central)) return false;
+    if (columnShown) {
+        if (gui::dock::Node n; panelNode(column, central.id, n)) col = n.id;
+        return false;
+    }
+    gui::dock::Window w;
+    return col != 0 && gui::dock::window(gui::hash(panel), w) && w.dockId != 0 && gui::dock::nodeHolds(col, w.dockId);
+}
 
 void EditorModule::uncoverProblems() {
     if (!m_app) return;
@@ -1553,6 +1581,7 @@ void EditorModule::renderUi() {
         if (const char* b = dev::env("KKE_EDITOR_BLUEPRINT"); b && (*b == '1' || *b == '0')) m_prefs.blueprint = (*b == '1');
         if (const char* audit = dev::env("KKE_EDITOR_TIP_AUDIT"); audit && *audit) {
             m_tipAuditPath = audit;
+            isolation::allowWritesIn(std::filesystem::absolute(audit).parent_path()); // asked for by name on the command line
             m_tipAuditStep = 0;
             tipaudit::start();
         }

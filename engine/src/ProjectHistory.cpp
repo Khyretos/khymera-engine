@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/ProjectHistory.h"
 
 #include "kke/AssetIds.h"
@@ -34,15 +35,15 @@ bool readAll(const fs::path& p, std::string& out) {
 
 bool writeAtomic(const fs::path& p, const std::string& text) {
     std::error_code ec;
-    fs::create_directories(p.parent_path(), ec);
+    kke::isolation::makeFolders(p.parent_path(), ec);
     fs::path tmp = p;
     tmp += ".tmp";
     {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         out << text;
         if (!out) return false;
     }
-    fs::rename(tmp, p, ec);
+    kke::isolation::rename(tmp, p, ec);
     if (ec) {
         fs::remove(tmp, ec);
         return false;
@@ -84,9 +85,9 @@ bool logEvent(const fs::path& projectDir, const std::string& event, const json& 
     const fs::path file = kkeDir(projectDir) / "history.jsonl";
     std::error_code ec;
     if (fs::exists(file, ec) && fs::file_size(file, ec) > kRotateAt) { // one old file is kept
-        fs::rename(file, kkeDir(projectDir) / "history.1.jsonl", ec);
+        kke::isolation::rename(file, kkeDir(projectDir) / "history.1.jsonl", ec);
     }
-    std::ofstream out(file, std::ios::binary | std::ios::app);
+    kke::isolation::ofstream out(file, std::ios::binary | std::ios::app);
     if (!out) return false;
     out << line.dump() << "\n";
     return bool(out);
@@ -172,7 +173,7 @@ bool keep(const fs::path& dir, const std::string& relative, const std::string& w
     j["hash"] = hash;
     j["size"] = text.size();
     j["why"] = why;
-    std::ofstream out(indexFile(dir), std::ios::binary | std::ios::app);
+    kke::isolation::ofstream out(indexFile(dir), std::ios::binary | std::ios::app);
     if (!out) return false;
     out << j.dump() << "\n";
     return bool(out);

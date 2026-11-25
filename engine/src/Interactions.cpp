@@ -394,9 +394,9 @@ bool Table::save(std::string* error) {
         return false;
     }
     std::error_code ec;
-    if (m_file.has_parent_path()) std::filesystem::create_directories(m_file.parent_path(), ec);
+    if (m_file.has_parent_path()) kke::isolation::makeFolders(m_file.parent_path(), ec);
     {
-        std::ofstream out(m_file, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(m_file, std::ios::binary | std::ios::trunc);
         out << toJson(m_entries);
         if (!out) {
             if (error) *error = "could not write " + m_file.string();

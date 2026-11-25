@@ -6,6 +6,7 @@
 // kept there, so things still land on it), and a dynamic one starts moving only when the editor steps aside (Play,
 // F5). When the editor comes back (F2) it goes back to where it was put, so a test can be run again and again. Copies
 // a script made are the game's own: they move whenever the game runs.
+#include "kke/Isolation.h"
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/Application.h"
@@ -546,7 +547,7 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
     }
     const std::filesystem::path file = std::filesystem::path(folder) / p.model;
     std::error_code ec;
-    std::filesystem::create_directories(file.parent_path(), ec);
+    kke::isolation::makeFolders(file.parent_path(), ec);
     char header[512];
     std::snprintf(header, sizeof header,
                   "%s, %.3g x %.3g x %.3g m: made by the engine (%s, kke::shapes::make) for prefabs/%s.prefab.json.\n"
@@ -556,20 +557,20 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
     // Its colour in a .mtl beside it, written once (a colour changed there by hand stays when the size changes).
     const std::filesystem::path mtl = std::filesystem::path(file).replace_extension(".mtl");
     if (!std::filesystem::exists(mtl, ec)) {
-        std::ofstream out(mtl, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(mtl, std::ios::binary | std::ios::trunc);
         out << shapes::mtlText(shapes::defaultColour(kind), "The colour of " + file.filename().string() + " (Kd: red, green, blue, 0 to 1).");
     }
     const std::string text = shapes::toObj(shapes::make(kind, p.shape.size, p.shape.segments), header, mtl.filename().string());
     const std::filesystem::path temp = file.string() + ".new";
     {
-        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
         out << text;
         if (!out) {
             if (why) *why = "could not write " + file.string();
             return false;
         }
     }
-    std::filesystem::rename(temp, file, ec);
+    kke::isolation::rename(temp, file, ec);
     if (ec) {
         if (why) *why = "could not write " + file.string() + ": " + ec.message();
         return false;

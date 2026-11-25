@@ -4,6 +4,7 @@
 // node search), with the graph checker's findings drawn on the nodes they
 // are about and the Lua it becomes beside it. The layout, hit testing and
 // file reading are in kke/EditorGraph.h (tested); this file draws.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Parse.h"
 
@@ -313,10 +314,10 @@ std::string pinType(const NodeGraph& g, const NodeLibrary& lib, int node, const 
 
 bool writeFile(const std::filesystem::path& to, const std::string& text, std::string& error) {
     std::error_code ec;
-    std::filesystem::create_directories(to.parent_path(), ec);
+    kke::isolation::makeFolders(to.parent_path(), ec);
     const std::filesystem::path tmp = to.string() + ".tmp";
     {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             error = "can't write " + tmp.string();
             return false;
@@ -327,7 +328,7 @@ bool writeFile(const std::filesystem::path& to, const std::string& text, std::st
             return false;
         }
     }
-    std::filesystem::rename(tmp, to, ec);
+    kke::isolation::rename(tmp, to, ec);
     if (ec) {
         error = "can't replace " + to.string() + ": " + ec.message();
         return false;
@@ -634,7 +635,7 @@ bool EditorModule::saveGraph(std::string* message) {
         if (!to.empty()) {
             std::string why;
             std::error_code mk;
-            std::filesystem::create_directories(to.parent_path(), mk);
+            kke::isolation::makeFolders(to.parent_path(), mk);
             if (writeFile(to, g.material ? matgraph::toJson(g.shown.graph) : g.shown.graph.toJson(), why)) {
                 ok = true;
                 const bool copy = !g.shown.ownFile;

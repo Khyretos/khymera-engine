@@ -609,14 +609,14 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
         if (fresh || differs(edited.fog.sunScatter, was.sunScatter)) setYaml(lines, "fog", "sunScatter", number(edited.fog.sunScatter));
     }
     std::error_code ec;
-    fs::create_directories(to.parent_path(), ec);
+    kke::isolation::makeFolders(to.parent_path(), ec);
     const fs::path temp = to.string() + ".tmp";
     {
-        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
         for (const std::string& line : lines) out << line << '\n';
         if (!out) return fail(temp.string() + ": can't write");
     }
-    fs::rename(temp, to, ec);
+    kke::isolation::rename(temp, to, ec);
     if (ec) return fail(to.string() + ": " + ec.message());
     return true;
 }

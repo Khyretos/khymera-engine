@@ -1,6 +1,7 @@
 // Project tilemaps: the atlases and tilemaps a person makes in the editor's 2D panel (no script needed), kept in twod_project.json
 // beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
 // Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
+#include "kke/Isolation.h"
 #include "kke/ScriptTwoD.h"
 
 #include "kke/DevTools.h"
@@ -168,7 +169,7 @@ bool ScriptTwoD::saveProject(std::string* where, std::string* error) const {
                              { "enemyCells", cells(d.enemies) }, { "coinCells", cells(d.coinCells) } });
     }
     const std::filesystem::path file = projectFile();
-    std::ofstream out(file);
+    kke::isolation::ofstream out(file);
     if (!out) {
         if (error) *error = "cannot write " + file.string();
         return false;

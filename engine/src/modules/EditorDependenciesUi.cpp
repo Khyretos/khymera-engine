@@ -282,8 +282,8 @@ bool depSaveFile(DepView& v) {
         return false;
     }
     std::error_code ec;
-    if (p.has_parent_path()) fs::create_directories(p.parent_path(), ec);
-    std::ofstream out(p);
+    if (p.has_parent_path()) kke::isolation::makeFolders(p.parent_path(), ec);
+    kke::isolation::ofstream out(p);
     out << dep::toJson(v.graph).dump(2) << "\n";
     v.note = out ? "Saved " + p.string() : "Could not write " + p.string();
     if (out) v.changed = false;
@@ -1017,13 +1017,14 @@ void EditorModule::dependenciesPanel() {
         if (ui::iconButton(tb::Reload, "##depRedo", "Redo (Ctrl+Y).")) restore(v, v.redo, v.undo);
         gui::endDisabled();
 
-        gui::sameLine(0.0f, fs * 1.5f);
-        if (ui::selectable(tb::Hierarchy2, "Graph", v.view == View::Graph, "The graph, laid out by itself: layers left to right, crossings swept out, lanes as bands.")) v.view = View::Graph;
+        // The views, lanes and kids mode on a second row: on one row the bar was wider than a docked panel and the
+        // lanes drop-down was cut off at the right edge (U3 b47), where it could not be clicked.
+        if (bool on = v.view == View::Graph; ui::toggle(tb::Hierarchy2, "Graph", &on, "The graph, laid out by itself: layers left to right, crossings swept out, lanes as bands.")) v.view = View::Graph;
         if (!v.kids) {
             gui::sameLine();
-            if (ui::selectable(tb::Table, "Matrix", v.view == View::Matrix, "The dependency matrix (DSM): who needs whom, in play order.")) v.view = View::Matrix;
+            if (bool on = v.view == View::Matrix; ui::toggle(tb::Table, "Matrix", &on, "The dependency matrix (DSM): who needs whom, in play order.")) v.view = View::Matrix;
             gui::sameLine();
-            if (ui::selectable(tb::ChartBar, "Time", v.view == View::Time, "The time view: when each step can start at the earliest, and the critical path.")) v.view = View::Time;
+            if (bool on = v.view == View::Time; ui::toggle(tb::ChartBar, "Time", &on, "The time view: when each step can start at the earliest, and the critical path.")) v.view = View::Time;
             gui::sameLine();
             gui::setNextItemWidth(fs * 7.0f);
             int lanes = static_cast<int>(v.lanes);

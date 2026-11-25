@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/AssetIds.h"
 
 #include "kke/ProjectHistory.h"
@@ -102,7 +103,7 @@ bool write(const fs::path& asset, const Uuid& id, std::string* error) {
     fs::path tmp = side;
     tmp += ".tmp";
     {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             if (error) *error = "cannot write " + side.string();
             return false;
@@ -114,7 +115,7 @@ bool write(const fs::path& asset, const Uuid& id, std::string* error) {
         }
     }
     std::error_code ec;
-    fs::rename(tmp, side, ec);
+    kke::isolation::rename(tmp, side, ec);
     if (ec) {
         fs::remove(tmp, ec);
         if (error) *error = "cannot write " + side.string();
@@ -265,14 +266,14 @@ bool AssetRegistry::move(const std::string& from, const std::string& to, std::st
         return fail(to + " would no longer be an asset (its file type): the id could not stay with it");
     // Make sure the id exists first so it moves along.
     const std::optional<Uuid> id = idOf(from, true);
-    if (dst.has_parent_path()) fs::create_directories(dst.parent_path(), ec);
-    fs::rename(src, dst, ec);
+    if (dst.has_parent_path()) kke::isolation::makeFolders(dst.parent_path(), ec);
+    kke::isolation::rename(src, dst, ec);
     if (ec) return fail("cannot move " + from + ": " + ec.message());
     if (id) {
-        fs::rename(assetids::sidecarOf(src), assetids::sidecarOf(dst), ec);
+        kke::isolation::rename(assetids::sidecarOf(src), assetids::sidecarOf(dst), ec);
         if (ec) { // put the file back rather than leave it without its id
             std::error_code undo;
-            fs::rename(dst, src, undo);
+            kke::isolation::rename(dst, src, undo);
             return fail("cannot move the .meta of " + from + ": " + ec.message());
         }
         for (AssetRecord& r : m_records)

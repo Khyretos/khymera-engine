@@ -6,6 +6,7 @@
 // state to go there. Scripts' machines (fsm.*) and the ones games name
 // (kke/LiveWatch.h) are listed. The layout and sums are in
 // kke/EditorMachine.h (tested); this file draws.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Steps.h"
 
@@ -874,7 +875,7 @@ void EditorModule::machineDocStep(MachineViewState& v) {
         m_inspectorSceneLabel = selectedLabel();
     } else if (step == "save") {
         std::error_code ec;
-        std::filesystem::create_directories(std::filesystem::path(v.docPath).parent_path(), ec);
+        kke::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
         v.doc->save(v.docPath, error);
     }
     if (!error.empty()) log::get(name())->warn("State machine step {}: {}", step, error);
@@ -896,7 +897,7 @@ void EditorModule::machineDocSide() {
     };
     if (ui::button(tb::DeviceFloppy, "Save", "Writes the machine to its file (animation/<name>.fsm.json in the game's folder).")) {
         std::error_code ec;
-        std::filesystem::create_directories(std::filesystem::path(v.docPath).parent_path(), ec);
+        kke::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
         std::string error;
         if (doc.save(v.docPath, error)) {
             v.docError.clear();

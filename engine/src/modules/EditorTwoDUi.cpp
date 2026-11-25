@@ -9,6 +9,7 @@
 // calls the mouse uses: layer:N (the Nth tilemap layer), tile:n, tool:paint|erase|fill|rect|pick, paint:x:y, erase:x:y,
 // fill:x:y, rect:x1:y1:x2:y2 (cells, y up, from the lower left), solid:on|off (for the tile picked), marks:on|off,
 // lightmove:N:x:y, spritemove:N:x:y, objsel:name, objmove:name:x:y (cells), objdel:name, objadd:name:x:y, shapebox:x1:y1:x2:y2, shapecircle:x:y:r, shapepoly:x_y:x_y:x_y, shapedel:N, ruleadd:p.p.p.p.p.p.p.p.p:out, ruleclear, rulesopen (opens the rules list), rulesapply, rulessave, rulesload, controls:on|off (off leaves the map alone in the window, for pictures), undo, redo, save, fit.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Index.h"
 #include "kke/Parse.h"
@@ -173,7 +174,7 @@ bool EditorModule::twodRulesApply() {
 bool EditorModule::twodRulesSave(std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::filesystem::path file = std::filesystem::path(scripts ? scripts->scriptsDir() : ".") / "autotile_rules.json";
-    std::ofstream out(file);
+    kke::isolation::ofstream out(file);
     if (!out) {
         if (message) *message = "Rules not saved: cannot write " + file.string();
         return false;

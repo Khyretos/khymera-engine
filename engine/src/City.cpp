@@ -657,8 +657,8 @@ bool City::fromJson(const json& j, City& out, std::string* error) {
 
 bool City::save(const std::filesystem::path& file, std::string* error) const {
     std::error_code ec;
-    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
-    std::ofstream out(file, std::ios::binary);
+    if (file.has_parent_path()) kke::isolation::makeFolders(file.parent_path(), ec);
+    kke::isolation::ofstream out(file, std::ios::binary);
     if (!out) {
         if (error) *error = file.string() + ": can't write";
         return false;

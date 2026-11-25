@@ -106,7 +106,7 @@ bool ZoneEdits::load(const std::string& file, std::string* error) {
 bool ZoneEdits::save(const std::string& file, std::string* error) const {
     const std::string tmp = file + ".tmp";
     {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) {
             if (error) *error = "can't write " + tmp;
             return false;
@@ -118,7 +118,7 @@ bool ZoneEdits::save(const std::string& file, std::string* error) const {
         }
     }
     std::error_code ec;
-    std::filesystem::rename(tmp, file, ec);
+    kke::isolation::rename(tmp, file, ec);
     if (ec) {
         if (error) *error = "can't replace " + file + ": " + ec.message();
         return false;

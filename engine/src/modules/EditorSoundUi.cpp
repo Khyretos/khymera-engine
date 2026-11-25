@@ -2,6 +2,7 @@
 // its settings (a number, or a link to another node that moves it), add and remove nodes, press Play to hear it,
 // see its wave, and Save it as sounds/<name>.sound.json in the game's folder. Every edit is checked by
 // kke::sound::check() first; a problem is named and nothing changes.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "EditorWindows.h"
@@ -453,8 +454,8 @@ void EditorModule::soundGraphTick() {
         }
     } else if (step == "save") {
         std::error_code ec;
-        fs::create_directories(fs::path(v.path).parent_path(), ec);
-        std::ofstream out(v.path);
+        kke::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
+        kke::isolation::ofstream out(v.path);
         out << v.graph.dump(2) << "\n";
         v.dirty = false;
         log::get(name())->info("Sound graph saved: {}", v.path);
@@ -515,8 +516,8 @@ void EditorModule::soundGraphPanel() {
     }
     if (ui::button(tb::DeviceFloppy, "Save", "Writes sounds/<name>.sound.json in the game's folder.")) {
         std::error_code ec;
-        fs::create_directories(fs::path(v.path).parent_path(), ec);
-        std::ofstream out(v.path);
+        kke::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
+        kke::isolation::ofstream out(v.path);
         out << v.graph.dump(2) << "\n";
         if (out) {
             v.dirty = false;

@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/MachineDoc.h"
 
 #include <algorithm>
@@ -111,7 +112,7 @@ bool MachineDoc::save(const std::string& path, std::string& error) {
         error = e;
         return false;
     }
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    kke::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
     if (!out) {
         error = "cannot write " + path;
         return false;

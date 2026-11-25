@@ -239,7 +239,7 @@ A second little page: the top line (weapon, coins, red beans left), a red note l
 
 ```lua
   local facing = Vec(1, 0)                        -- which way the hero looks
-  local swing, won, hint = 0, false, 0
+  local swing, won, hint = 0.0, false, 0.0   -- 0.0, not 0: they count seconds, so they hold fractions
   local arrows = {}
 
   local function beat(e)                          -- a red bean is beaten: its picture goes and its body is parked far away
@@ -542,7 +542,7 @@ local function start(d)                         -- d: the dungeon: start, exit, 
   </body></rml>]])
 
   local facing = Vec(1, 0)                        -- which way the hero looks
-  local swing, won, hint = 0, false, 0
+  local swing, won, hint = 0.0, false, 0.0   -- 0.0, not 0: they count seconds, so they hold fractions
   local arrows = {}
 
   local function beat(e)                          -- a red bean is beaten: its picture goes and its body is parked far away

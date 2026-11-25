@@ -11,6 +11,7 @@
 // deletekey:T:I, event:seconds:name, marker:seconds:name, keycamera, record:frames, undo, redo, save, render, scrub:seconds.
 // KKE_EDITOR_TIMELINE=<id>[:<seconds>[:play][:select]] opens the panel on that timeline, scrubbed to that time
 // (or playing), with the second key of the first track selected for :select.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Parse.h"
 
@@ -836,8 +837,9 @@ void EditorModule::timelineRender(std::string* message) {
     constexpr int kFps = 30;
     const int frames = std::max(1, int(std::ceil(tl->duration() * float(kFps))) + 1);
     std::error_code ec;
-    const std::filesystem::path dir = std::filesystem::path("renders") / ("timeline" + std::to_string(m_tlId));
-    std::filesystem::create_directories(dir, ec);
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::filesystem::path dir = std::filesystem::path(scripts ? scripts->projectFolder() : std::string()) / "renders" / ("timeline" + std::to_string(m_tlId)); // in the game's folder (R7)
+    kke::isolation::makeFolders(dir, ec);
     std::string plan;
     const int first = 22; // KKE_EDITOR_TIMELINE starts the timeline after 20 editor frames; picture i is taken i frames later
     for (int i = 0; i < frames; ++i) {
@@ -846,7 +848,7 @@ void EditorModule::timelineRender(std::string* message) {
         plan += line;
     }
     const std::filesystem::path planFile = dir / "shots.txt";
-    std::ofstream out(planFile, std::ios::binary);
+    kke::isolation::ofstream out(planFile, std::ios::binary);
     out << plan;
     out.close();
     if (!out) {

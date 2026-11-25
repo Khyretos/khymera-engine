@@ -12,6 +12,7 @@
 // picked element to move it, its corner to size it; add elements from the
 // palette. Changes show at once and Save writes them into the .rml files as
 // small edits (kke/RmlPatch.h), so the files stay as their author wrote them.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Parse.h"
 
@@ -425,7 +426,7 @@ bool EditorModule::saveUi(std::string* message) {
         }
     }
     for (const auto& [path, text] : files) {
-        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
         out << text;
         if (!out) {
             if (message) *message = "Could not write " + path;

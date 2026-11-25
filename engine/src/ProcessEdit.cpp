@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/ProcessEdit.h"
 
 #include <algorithm>
@@ -234,7 +235,7 @@ bool ProcessEdit::open(const std::string& file, std::string* error) {
 }
 
 bool ProcessEdit::save(const std::string& file, std::string* error) {
-    std::ofstream out(file, std::ios::binary);
+    kke::isolation::ofstream out(file, std::ios::binary);
     if (!out) {
         if (error) *error = file + ": can't write";
         return false;

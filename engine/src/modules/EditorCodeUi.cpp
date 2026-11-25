@@ -7,6 +7,7 @@
 // from the engine's Lua and C++ API, completion (Ctrl+Space) from the engine's names and, when they are
 // installed, clangd and lua-language-server over LSP (EditorLsp.h, task 52).
 // Tabs, unsaved marks, Ctrl+S, revert, reload when the file changed on disk.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Steps.h"
 #include "kke/Parse.h"
@@ -750,7 +751,7 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
         return true;
     }
     if (step == "save") {
-        std::ofstream out(f.path, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
         out << f.text;
         out.close(); // written out before the time is read, or the file looks changed on disk right after
         f.saved = f.text;
@@ -858,7 +859,7 @@ bool EditorModule::saveCode(std::string* message) {
         if (message) *message = c.status;
         return false;
     }
-    std::ofstream out(f.path, std::ios::binary | std::ios::trunc);
+    kke::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
     if (!out) {
         c.status = "can't write " + f.path;
         if (message) *message = c.status;

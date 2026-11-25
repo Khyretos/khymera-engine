@@ -431,7 +431,7 @@ float LightProbeGrid::sunShareAt(const glm::vec3& position) const {
 }
 
 bool LightProbeGrid::save(const std::string& path) const {
-    std::ofstream f(path, std::ios::binary);
+    kke::isolation::ofstream f(path, std::ios::binary);
     if (!f || m_probes.empty()) return false;
     f.write(kMagic, sizeof(kMagic));
     const int32_t dims[3] = { m_dims.x, m_dims.y, m_dims.z };

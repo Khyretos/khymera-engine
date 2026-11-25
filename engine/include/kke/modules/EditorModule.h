@@ -760,6 +760,11 @@ private:
     // View > Show Problems (Ctrl+Shift+M): a panel floating over the Problems tab goes in with it as a tab (b44 mouse
     // test: the Scripts (Lua) panel lay over Problems after Play and F2, and Ctrl+Shift+M could not bring it forward).
     void uncoverProblems();
+    // G88: a panel docked in the side bar's column (the Project panel) or the inspector's (the Assistant) hides with
+    // that side, so hiding the side bar or the inspector gives the whole column to the main view. A floating panel,
+    // or one the person docked elsewhere, stays. `column` is kSideBar or kInspector; its column is remembered while
+    // it shows (a hidden window's dock can't be asked).
+    bool hiddenWithColumn(const char* panel, const char* column, bool columnShown);
     // Draws properties in sections (EditorInspector.cpp), with undo steps
     // named "<what>: <property>". True when one changed this frame.
     bool propertyGrid(const std::vector<editor::Prop>& props, const std::string& what);

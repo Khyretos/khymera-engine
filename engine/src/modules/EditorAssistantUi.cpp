@@ -4,6 +4,7 @@
 // for people, the editor and agents); this panel types or records what you say, runs it and shows what it does.
 // The set-up is one YAML file listing your models, speech server and MCP servers, the way Continue (continue.dev,
 // Apache-2.0) sets up its models; Copilot Chat's side panel in VS Code is the layout idea.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "../ProjectList.h"
@@ -231,7 +232,7 @@ void readEvents(AssistantState& s) {
 }
 
 bool writeWav(const fs::path& file, const std::vector<float>& mono) {
-    std::ofstream out(file, std::ios::binary);
+    kke::isolation::ofstream out(file, std::ios::binary);
     if (!out) return false;
     auto u32 = [&](uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
     auto u16 = [&](uint16_t v) { out.write(reinterpret_cast<const char*>(&v), 2); };
@@ -368,6 +369,9 @@ void EditorModule::assistantPanel() {
     AssistantState& s = state();
     readEvents(s); // a turn keeps going with the panel closed
     if (!m_prefs.showAssistant) return;
+    // G88: docked under the inspector, it hides with it (Ctrl+Alt+B gives the column to the main view) and is back,
+    // with the conversation, when the inspector shows again. Floating, it stays.
+    if (hiddenWithColumn(kAssistant, kInspector, m_showInspector)) return;
     if (!s.listed) setUp(s, m_app);
     const float fs = gui::fontSize();
     const std::string title = std::string(ui::utf8(tb::Robot).s) + "  Assistant" + kAssistant;
@@ -580,7 +584,7 @@ void EditorModule::assistantPanel() {
     if (s.askId > 0 && running) {
         ui::message(ui::Colour::Warn, s.askText.c_str());
         auto answer = [&](const char* word) {
-            std::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << word;
+            kke::isolation::ofstream(s.project / ".kke" / "assistant" / ("answer-" + std::to_string(s.askId))) << word;
             s.lines.push_back({ Line::Kind::Result, s.askText, std::strcmp(word, "yes") == 0 ? "allowed" : "refused", std::strcmp(word, "yes") == 0 });
             s.askId = 0;
         };
@@ -639,7 +643,7 @@ void EditorModule::assistantPanel() {
         s.mic.reset();
         const fs::path wav = (s.project.empty() ? s.repo : s.project) / ".kke" / "assistant" / "said.wav";
         std::error_code ec;
-        fs::create_directories(wav.parent_path(), ec);
+        kke::isolation::makeFolders(wav.parent_path(), ec);
         if (samples.size() < kMicRate / 4) s.lines.push_back({ Line::Kind::Error, "Nothing was heard: hold on a little longer.", {} });
         else if (!writeWav(wav, samples)) s.lines.push_back({ Line::Kind::Error, "Can't write " + wav.string(), {} });
         else assistantStart({}, wav.string());

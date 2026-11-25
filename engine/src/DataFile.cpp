@@ -266,14 +266,14 @@ bool saveFile(const fs::path& file, const json& data, std::string* error) {
     }
     const fs::path tmp = fs::path(file).concat(".tmp");
     {
-        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f || !(f << dump(data, *format))) {
             fail(error, "can't write " + tmp.string());
             return false;
         }
     }
     std::error_code ec;
-    fs::rename(tmp, file, ec);
+    kke::isolation::rename(tmp, file, ec);
     if (ec) {
         fail(error, "can't replace " + file.string() + ": " + ec.message());
         return false;

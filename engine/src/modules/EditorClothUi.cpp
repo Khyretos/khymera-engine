@@ -257,7 +257,8 @@ void EditorModule::clothPanel() {
                 break;
             }
         if (!c.want.empty() && ++c.wantFrames > 600) {
-            log::get(name())->warn("Cloth panel: no cloth named like '{}' turned up", c.want);
+            // "*" is the panel opened from the menu: a project with none is calm (the panel says so), not a warning.
+            if (c.want != "*") log::get(name())->warn("Cloth panel: no cloth named like '{}' turned up", c.want);
             c.want.clear();
         }
     }

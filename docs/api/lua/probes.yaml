@@ -93,7 +93,7 @@ functions:
   params: []
   returns: [{name: progress, type: number|nil, doc: "0..1, or nil"}]
 - name: save
-  tip: Saves the probes as probes/<name>.kkprobes; returns the path, or nil and why.
+  tip: Saves the probes as probes/<name>.kkprobes in the game's folder; the path, or nil and why.
   doc: Writes the grid to probes/<name>.kkprobes; move it beside a scene to ship it.
   params: [{name: name, type: string, doc: "A plain name"}]
   returns:

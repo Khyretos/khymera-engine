@@ -1,3 +1,4 @@
+#include "kke/Isolation.h"
 #include "kke/WavFile.h"
 
 #include <cerrno>
@@ -20,7 +21,7 @@ bool writeWav(const std::string& path, const float* interleaved, size_t sampleCo
     const uint64_t bytes = uint64_t(sampleCount) * 2;
     if (bytes > 0xFFFFFFFFull - 36) return fail("too long for a WAV file (4 GB)");
 
-    std::ofstream f(path, std::ios::binary | std::ios::trunc);
+    kke::isolation::ofstream f(path, std::ios::binary | std::ios::trunc);
     if (!f) return fail("can't open '" + path + "' for writing: " + std::strerror(errno));
     auto u32 = [&](uint32_t v) {
         const unsigned char b[4] = {uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), uint8_t(v >> 24)};

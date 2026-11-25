@@ -1,6 +1,7 @@
 // Sound preview and the table view (docs/EDITOR.md "Sounds and tables"): double-clicking a sound in the Files list plays it and
 // opens a small player (Play, Stop, length); double-clicking a .csv opens it as a table of cells you can edit, add rows and
 // columns to, and save (kke/Csv.h).
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
@@ -124,7 +125,7 @@ void EditorModule::mediaWindows() {
         gui::textDisabled("%zu rows, %zu columns%s", m.table.size(), csv::columns(m.table), m.tableDirty ? ", not saved" : "");
         const size_t cols = std::max<size_t>(csv::columns(m.table), 1);
         if (ui::button(tb::DeviceFloppy, "Save##table", "Write the table back to the file.")) {
-            std::ofstream out(m.tablePath, std::ios::binary | std::ios::trunc);
+            kke::isolation::ofstream out(m.tablePath, std::ios::binary | std::ios::trunc);
             out << csv::write(m.table, m.separator);
             m.tableDirty = !out.good();
             m.tableNote = out.good() ? "Saved " + m.tablePath : "Not saved: can't write " + m.tablePath;

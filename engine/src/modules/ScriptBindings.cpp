@@ -2829,12 +2829,14 @@ void ScriptModule::bindWindow() {
         m_app->setLightProbes(LightProbeGrid{});
         return 0;
     });
-    // probes.save(name) -> path (probes/<name>.kkprobes); probes.load(name): the scenes folders first (a game ships them beside its scenes), then probes/.
+    // probes.save(name) -> path (<game>/probes/<name>.kkprobes); probes.load(name): the scenes folders first (a game ships them beside its scenes), then <game>/probes/.
     vm.registerFunction("probes", "save", [this, plainName](lua_State* L) {
         const std::string name = plainName(L, "probes.save");
         std::error_code ec;
-        std::filesystem::create_directories("probes", ec);
-        const std::string path = "probes/" + name + ".kkprobes";
+        // In the game's own folder (R7), not in the folder the program runs in.
+        const std::filesystem::path dir = projectFolder().empty() ? std::filesystem::path("probes") : std::filesystem::path(projectFolder()) / "probes";
+        std::filesystem::create_directories(dir, ec);
+        const std::string path = (dir / (name + ".kkprobes")).string();
         if (!m_app->lightProbes().save(path)) {
             lua_pushnil(L);
             lua_pushstring(L, m_app->lightProbes().empty() ? "no light probes to save" : ("can't write " + path).c_str());
@@ -2847,6 +2849,7 @@ void ScriptModule::bindWindow() {
         const std::string name = plainName(L, "probes.load");
         std::vector<std::filesystem::path> where;
         for (const std::string& dir : sceneFolders()) where.push_back(std::filesystem::path(dir) / (name + ".kkprobes"));
+        if (!projectFolder().empty()) where.push_back(std::filesystem::path(projectFolder()) / "probes" / (name + ".kkprobes"));
         where.push_back(std::filesystem::path("probes") / (name + ".kkprobes"));
         for (const std::filesystem::path& file : where) {
             LightProbeGrid g;

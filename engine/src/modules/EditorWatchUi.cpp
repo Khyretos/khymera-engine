@@ -15,6 +15,7 @@
 // (rates, speeds, sizes, colours) change live everywhere that effect plays;
 // Copy as YAML gives the effect with the changes, for the game's effects file.
 
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Platform.h"
 
@@ -1184,8 +1185,8 @@ bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::strin
         ++saved;
     }
     std::error_code ec;
-    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
-    std::ofstream out(file);
+    if (file.has_parent_path()) kke::isolation::makeFolders(file.parent_path(), ec);
+    kke::isolation::ofstream out(file);
     out << all.dump(2) << "\n";
     if (!out) {
         if (message) *message = "Not saved: could not write " + file.string();

@@ -4,6 +4,7 @@
 // file on its line. History is time travel for one file: every version the editor kept when it saved
 // ("before save"), with a button that puts the file back as it was. Restoring is one undo step (Edit > Undo
 // puts the newer text back), and the panel says in plain words that git stays the real backup.
+#include "kke/Isolation.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/modules/EditorModule.h"
 
@@ -55,7 +56,7 @@ bool readText(const fs::path& p, std::string& out) {
 }
 
 bool writeText(const fs::path& p, const std::string& text) {
-    std::ofstream out(p, std::ios::binary | std::ios::trunc);
+    kke::isolation::ofstream out(p, std::ios::binary | std::ios::trunc);
     if (!out) return false;
     out << text;
     return bool(out);
@@ -438,7 +439,7 @@ void EditorModule::fixProjectIds() {
                 for (const auto& [rel, text] : other) { // made by the fix: not in the state we go back to
                     if (from.count(rel)) continue;
                     std::error_code ec;
-                    fs::remove(fs::path(folder) / rel, ec);
+                    if (kke::isolation::checkWrite(fs::path(folder) / rel)) fs::remove(fs::path(folder) / rel, ec);
                 }
                 health().have = false; // the panel reads the folder again
             };
@@ -601,7 +602,7 @@ bool EditorModule::restoreProjectPoint(const std::string& pointId) {
             const auto it = state.find(f);
             if (it == state.end()) {
                 std::error_code ec;
-                fs::remove(p, ec);
+                if (kke::isolation::checkWrite(p)) fs::remove(p, ec);
             } else {
                 project::snapshots::keep(folder, f, "before undo or redo of a restore point");
                 writeText(p, it->second);

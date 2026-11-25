@@ -936,8 +936,8 @@ bool load(const std::filesystem::path& file, Kit& out, std::string* error) {
 
 bool save(const Kit& kit, const std::filesystem::path& file, std::string* error) {
     std::error_code ec;
-    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
-    std::ofstream out(file, std::ios::binary | std::ios::trunc);
+    if (file.has_parent_path()) kke::isolation::makeFolders(file.parent_path(), ec);
+    kke::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
     if (!out) {
         if (error) *error = "can't write " + file.string();
         return false;

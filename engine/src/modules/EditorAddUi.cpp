@@ -11,6 +11,7 @@
 // collision shape (box, sphere, capsule or the mesh; fitted to the model or set by hand; drawn as a wireframe), a
 // trigger area, a script, a breakable count or a sound. Components are the prefab's, so every copy has them; each
 // change is saved to the file at once and is one undo step.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "kke/Application.h"
@@ -631,7 +632,7 @@ void EditorModule::componentsInspector(const Item& item) {
                 bool has = false;
                 for (const auto& m : j["modules"]) has |= m.is_string() && m.get<std::string>() == "RigidBodies";
                 if (!has) j["modules"].push_back("RigidBodies");
-                std::ofstream(file, std::ios::trunc) << j.dump(2) << "\n";
+                kke::isolation::ofstream(file, std::ios::trunc) << j.dump(2) << "\n";
                 m_status = "Physics is on in game.json: close the game and open it again to start it.";
             } else {
                 m_status = "game.json is not a JSON object: fix it in the Code view first.";
@@ -698,8 +699,8 @@ void EditorModule::componentsInspector(const Item& item) {
                 const fs::path file = fs::path(scripts->projectFolder()) / next.script;
                 std::error_code ec;
                 if (!fs::exists(file, ec)) {
-                    fs::create_directories(file.parent_path(), ec);
-                    std::ofstream out(file);
+                    kke::isolation::makeFolders(file.parent_path(), ec);
+                    kke::isolation::ofstream out(file);
                     out << "-- " << next.name << ".lua: what every copy of the prefab \"" << next.name << "\" does (its Script component).\n"
                         << "-- copy is the copy's model id: models.move, prefab.body, prefab.inside take it.\n"
                         << "prefab.behaviour(\"" << next.name << "\", {\n"
@@ -883,7 +884,7 @@ void EditorModule::collisionLayersSettings() {
         }
     }
     j["collisionLayers"] = edited;
-    std::ofstream out(file, std::ios::trunc);
+    kke::isolation::ofstream out(file, std::ios::trunc);
     out << j.dump(2) << "\n";
     scripts->collisionLayersChanged();
     m_status = "Collision layers saved in game.json.";

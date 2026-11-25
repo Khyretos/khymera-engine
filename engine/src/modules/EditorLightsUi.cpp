@@ -15,6 +15,7 @@
 // through the level, kept live, or relit every frame: instant bounce) and
 // the light portals (windows that let the sky into a room). The probes and
 // portals are drawn in the scene view while this view shows.
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 
 #include "EditorLookRows.h"
@@ -587,8 +588,10 @@ void EditorModule::giPanel() {
         gui::beginDisabled(app->lightProbes().empty() || c.saveName[0] == 0);
         if (ui::button(tb::DeviceFloppy, "Save", "Writes the probes as they are now, so the game can load them instead of baking.")) {
             std::error_code ec;
-            std::filesystem::create_directories("probes", ec);
-            const std::string path = std::string("probes/") + c.saveName + ".kkprobes";
+            auto* scripts = app->getModule<ScriptModule>();
+            const std::filesystem::path dir = std::filesystem::path(scripts ? scripts->projectFolder() : std::string()) / "probes"; // in the game's folder (R7)
+            kke::isolation::makeFolders(dir, ec);
+            const std::string path = (dir / (std::string(c.saveName) + ".kkprobes")).string();
             say(app->lightProbes().save(path) ? "Saved " + path + " (probes.load(\"" + c.saveName + "\"))" : "Not saved: " + path);
         }
         gui::endDisabled();

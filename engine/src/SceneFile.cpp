@@ -247,14 +247,14 @@ void SceneFile::save(const std::string& path) const {
     std::filesystem::path tmp = target;
     tmp += ".tmp";
     {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
         if (!out) throw std::runtime_error(path + ": can't write (is the folder there and writable?)");
         out << text;
         out.flush();
         if (!out) throw std::runtime_error(path + ": write failed (disk full?)");
     }
     std::error_code ec;
-    std::filesystem::rename(tmp, target, ec);
+    kke::isolation::rename(tmp, target, ec);
     if (ec) {
         std::filesystem::remove(tmp, ec);
         throw std::runtime_error(path + ": can't replace the file: " + ec.message());

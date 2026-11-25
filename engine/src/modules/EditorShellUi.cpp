@@ -6,6 +6,7 @@
 // inspector (EditorModule.cpp), Problems and Output in the bottom panel, the
 // status bar, and the command palette.
 
+#include "kke/Isolation.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/RuleBook.h"
 #include "kke/ListStep.h"
@@ -487,7 +488,8 @@ bool EditorModule::runCommand(const std::string& id) {
         const std::filesystem::path where = prefs.folders.empty() ? projects::myProjectsFolder() : prefs.folders.front();
         std::string why;
         std::error_code ec;
-        std::filesystem::create_directories(where, ec);
+        kke::isolation::allowWritesIn(std::filesystem::path(where) / slug); // a new project, made where the person chose
+        std::filesystem::create_directories(where, ec); // R7 allowed: the folder the person picked for new projects
         if (!projects::makeIn(repo, where, slug, std::string(), kit, &why))
             log::get("Editor")->error("project.makekit={}: {}", arg, why);
         else log::get("Editor")->info("project.makekit: made {} from the {} kit", (where / slug).string(), kit.empty() ? "blank" : kit);
@@ -757,7 +759,15 @@ void EditorModule::registerCommands() {
     add("view.ui", "View", "UI", "Ctrl+Shift+U", tb::Browser,
         "The UI tab: the game's RmlUi pages on a real screen shape (phone, monitor), their elements, styles and files; move, size, add and Save.", tab(Tab::Ui));
     add("ui.toggle", "View", "Show or Hide Game UI", "", tb::Eye, "Draw the game's RmlUi pages over the game, or hide them to see the game alone.",
-        [this] { setGameUiShown(!gameUiShown()); });
+        [this] {
+            setGameUiShown(!gameUiShown());
+            // Say what happened: a game with no UI pages changes nothing on screen (U3 b47).
+            auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
+            const size_t pages = ui ? ui->documents().size() : 0;
+            m_status = pages == 0 ? std::string("Game UI ") + (gameUiShown() ? "shown" : "hidden") + ": this game has no UI pages yet (View > UI makes one)."
+                                  : std::string("Game UI ") + (gameUiShown() ? "shown: " : "hidden: ") + std::to_string(pages) + " page" + (pages == 1 ? "" : "s") + ".";
+            m_statusUntil = float(gui::time()) + 5.0f;
+        });
     add("view.animation", "View", "Animation", "", tb::User,
         "The Animation panel: a character's layers, clips, blends, mixers and events, live, with freeze, scrub and slow motion.", [this] { showAnimation(); });
     add("view.machine", "View", "State Machine", "", tb::Hierarchy,
@@ -2337,6 +2347,7 @@ void EditorModule::sideBar(const std::vector<Item>& items) {
 void EditorModule::projectPanel() {
     // The Code and UI views list the folder in the side bar: one list of files at a time.
     if (!m_prefs.showProject || m_view == Workspace::Code || m_view == Workspace::Ui) return;
+    if (hiddenWithColumn(kProject, kSideBar, m_prefs.showSideBar)) return; // G88: Ctrl+B hides the whole left column
     const std::string title = std::string(ui::utf8(tb::Files).s) + "  Project" + kProject;
     placeNextDebugWindowHint();
     bool open = true;
@@ -2989,8 +3000,8 @@ void EditorModule::filesView() {
             std::error_code ec;
             if (std::filesystem::exists(file, ec)) m_newScriptProblem = "scripts/" + slug + ".lua is already there. Pick another name.";
             else {
-                std::filesystem::create_directories(file.parent_path(), ec);
-                std::ofstream(file) << "-- " << slug << ".lua: runs when the game starts, like every script in scripts/, and again\n"
+                kke::isolation::makeFolders(file.parent_path(), ec);
+                kke::isolation::ofstream(file) << "-- " << slug << ".lua: runs when the game starts, like every script in scripts/, and again\n"
                                        "-- each time you save it. Help > Manual (Shift+F1), \"Scripting\", has every Lua function.\n\n"
                                        "print(\"" << slug << ".lua is running\")\n\n"
                                        "-- Something every frame while the game runs (dt: the seconds since the last frame):\n"

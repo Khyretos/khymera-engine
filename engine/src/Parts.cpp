@@ -486,17 +486,17 @@ bool Store::load(const std::string& file, std::string* error) {
 
 bool Store::save(const std::string& file, std::string* error) const {
     std::error_code ec;
-    if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) std::filesystem::create_directories(parent, ec);
+    if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) kke::isolation::makeFolders(parent, ec);
     const std::string temp = file + ".tmp";
     {
-        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        kke::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
         out << toJson();
         if (!out) {
             if (error) *error = temp + ": can't write";
             return false;
         }
     }
-    std::filesystem::rename(temp, file, ec);
+    kke::isolation::rename(temp, file, ec);
     if (ec) {
         if (error) *error = file + ": " + ec.message();
         return false;
