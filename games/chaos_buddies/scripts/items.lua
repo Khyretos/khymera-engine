@@ -2,7 +2,7 @@
 -- items.lua: the computers, item pickups and using the items (docs/SPEC.md
 -- section 3 rows 8 and 9, section 4; design/04 "The computer", design/05).
 --
--- At your team's computer, E (pad Y) opens the menu. 1 to 7, or Up/Down and
+-- At your team's computer, E (pad Y) opens the menu. 1 to 8, or Up/Down and
 -- Enter (pad d-pad up/down picks, right orders) order an item when the crates on your pad pay for it
 -- (costs in data/items.json); an item you can't pay for is greyed out and
 -- says how many crates are missing. The crates go and the item lies on the
@@ -21,8 +21,8 @@ if not bases then
   return
 end
 
-local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer", "morning_star" } -- menu order, keys 1 to 7
--- Keyboard: 1 to 7 order an item. Pad: up and down pick a card, right orders it (any number of items).
+local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer", "morning_star", "drone" } -- menu order, keys 1 to 8
+-- Keyboard: 1 to 8 order an item. Pad: up and down pick a card, right orders it (any number of items).
 
 -- The Synty model for an item (data/items.json "model"); said once in the
 -- log when it isn't installed, and the coloured stand-in is used.
@@ -91,7 +91,7 @@ local menu = ui.open([[
 </style></head>
 <body>
 <div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div id="cards1"></div>
-<div class="hint">1 to 7 orders (pad: up/down, right), E closes</div></div>
+<div class="hint">1 to 8 orders (pad: up/down, right), E closes</div></div>
 <div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div id="cards2"></div>
 <div class="hint">D-pad up/down picks, right orders, Y closes</div></div>
 </body>
@@ -755,6 +755,13 @@ hook.Add("Tick", "cb.items.star", function(dt)
     end
   end
 end)
+
+-- The crate drone (D13, drone.lua): use it and it takes off from above your
+-- head; it is gone from your hands. One a team: a second waits in your hands.
+use.drone = function(person, it)
+  if not shared.cb.launchDrone then return false end
+  return shared.cb.launchDrone(person.team, person.pos() + Vec(0, 2.2, 0) + person.facing() * 0.5, person.id)
+end
 
 -- The velocity that lands a throw from `from` on `to` with this flat speed.
 local function lob(from, to, speed)

@@ -71,7 +71,7 @@ Status: [x] done, [ ] open, [~] in progress, (Kees) needs his answer or look-OK.
 - [ ] 1.22 Allies at the computer (Kees mentioned "an ally"): design/03 recruits, after the MVP.
 
 ## Right after the MVP
-- [ ] 2.0 Crate drone (Spy_Kit SK_Prop_Drone_01): built at the computer, flies one crate at a time to the pad, very fragile (D13).
+- [ ] 2.0 Crate drone (Spy_Kit SK_Prop_Drone_01): built at the computer, flies one crate at a time to the pad, very fragile (D13). BUILT 2026-11-25 (scripts/drone.lua, items.json "drone", key 8, 2 crates, tool slot): use it and it takes off; it climbs to 6.5 m, flies to the nearest loose crate, lowers, hooks it, carries it over the walls to your pad and lets it down, again and again; any slap, shot, swing or blast within 0.9 m brings it down, it drops its crate and crashes. One a team. Cloud run (PROOF=drone): log "takes off", "lifts a crate", "sets a crate on its pad", "lifts a crate", then "down (a shot)", "wrecked"; frames show it hovering over the red base and carrying a crate over the field. The stand-in box (yellow for red) only drew once it was made again less often. [theory] until the PC films it with the Spy Kit model.
 
 ## Later (design/07 milestones, each after Kees's OK on the one before)
 - [ ] M0.5 Player ragdoll (engine 196 leftover)

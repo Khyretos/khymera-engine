@@ -35,8 +35,9 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=fpdown` | First person looking 60 degrees down, standing and then walking: no collar or chest in the way |
 | `PROOF=meteor` | A meteor hammer throw at full length (yellow ring, full strength), then a short one (white ring, half) (with `RIVAL=0`) |
 | `PROOF=star` | At the red wall with a morning star: a short whirl (weak), then a full one, each let go at the wall (with `RIVAL=0`) |
-| `PROOF=stones` | C4 on the blue wall with the rival just inside: flying stones knock it out (needs the engine's flying stones) |
-| `PROOF=slap` | Slaps on the parked rival: a light one (a shove), one on the sweet spot (stunned), one at nobody (a miss: you stumble) |
+| `PROOF=drone` | You launch a crate drone; the camera follows it fetching crates to the red pad; at 45 s a shot brings it down (with `RIVAL=0`) |
+| `PROOF=stones` | C4 on the blue wall with the rival just inside, the camera on the rival: flying stones knock it out (needs the engine's flying stones; run it without `RIVAL=0`) |
+| `PROOF=slap` | Slaps on the parked rival: a light one (a shove), one on the sweet spot (stunned), one at nobody (a miss: you stumble). Needs the rival: run it without `RIVAL=0` |
 | `PROOF=jump` | You jump on the open field (the jump pose) (with `RIVAL=0`) |
 | `RIVAL_DEBUG=1` | The rival logs its path and the wall boxes near it |
 

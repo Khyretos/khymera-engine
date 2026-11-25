@@ -106,6 +106,39 @@ if mode == "menu" then
   print("zz_proof.lua: menu proof")
   return
 end
+--   KKE_OPTION_PROOF=drone   you (player 1) launch a crate drone at 2 s; the
+--                            camera follows it from behind and above while it
+--                            fetches crates to the red pad; at 45 s a shot
+--                            (as a pistol's) brings it down. Run with RIVAL=0.
+if mode == "drone" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.equip and shared.cb.drones) then print("zz_proof.lua: drone proof needs items.lua and drone.lua"); return end
+  local t0, step = kke.time(), 0
+  if ui.crosshair then ui.crosshair(false) end
+  hook.Add("Tick", "cb.proof.drone", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      shared.cb.equip(me, "drone")
+    elseif step == 1 and now >= 2 then
+      step = 2
+      shared.cb.useHeld("p1")
+    elseif step == 2 and now >= 45 then
+      step = 3
+      local d = shared.cb.drones.red
+      if d then hook.Run("CbShot", d.pos + Vec(0.05, 0, 0), Vec(1, 0, 0), 12, "p2") end
+    end
+    local d = shared.cb.drones.red
+    if d then
+      local back = Vec(math.sin(math.rad(d.yaw)), 0, math.cos(math.rad(d.yaw)))
+      camera.hold(d.pos - back * 6 + Vec(0, 3.5, 0), d.pos - Vec(0, 0.6, 0), { blend = 0 })
+    elseif step >= 3 then
+      camera.release()
+    end
+  end)
+  print("zz_proof.lua: drone proof")
+  return
+end
 --   KKE_OPTION_PROOF=star    you (player 1) at the red outer wall with a
 --                            morning star: a short whirl (0.5 s, weak), then a
 --                            full one (1.5 s), each let go at the wall.
@@ -234,12 +267,23 @@ if mode == "stones" then
       if now >= 14 then
         player.steer(nil)
         step = 3
-        camera.hold(wall - out * 7 + side * 5 + Vec(0, 5, 0), wall - out * 1.2 + Vec(0, 1, 0), { blend = 0.5 }) -- inside, high: the rival and the wall's inner face
       end
-    elseif step == 3 and now >= 15 then
+    elseif step == 3.5 and now >= 15 then
       step = 4
       print("proof stones: set it off")
       shared.cb.detonate("p1")
+    end
+    if step >= 3 then
+      -- inside, high and to the side, looking at the rival where it really
+      -- is with the wall's inner face behind it (PC b34: the rival was off
+      -- camera with a fixed shot)
+      local r = shared.cb.rival and shared.cb.rival()
+      local at = r and r.pos or (wall - out * 1.6)
+      local eye = at - out * 5.5 + side * 3.5 + Vec(0, 3.5, 0)
+      local clear = rawget(camera, "clear")
+      if clear then eye = clear(at + Vec(0, 1.2, 0), eye, { radius = 0.2, rays = 6 }) end
+      camera.hold(eye, at + out * 0.6 + Vec(0, 1.0, 0), { blend = 0 })
+      if step == 3 then step = 3.5 end
     end
     if step >= 4 and kke.time() >= nextLog then
       nextLog = kke.time() + 0.5
@@ -260,7 +304,7 @@ end
 if mode == "slap" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.slapAs and shared.cb.rivalPark) then
-    print("zz_proof.lua: slap proof needs slap.lua and the rival")
+    print("zz_proof.lua: slap proof needs slap.lua and the rival (run it WITHOUT KKE_OPTION_RIVAL=0)")
     return
   end
   local at, face = Vec(-6, 0, 12), Vec(1, 0, 0)
