@@ -72,6 +72,46 @@ class ExportGame(unittest.TestCase):
         self.assertEqual(export_game.needs_packs("unity_import_demo"), "Unity Asset Store packs")
         self.assertEqual(export_game.needs_packs("anim_demo"), "")
 
+    def test_no_temporary_folder_is_left_behind(self):
+        out = Path(self.tmp.name) / "dist"
+        (out / "_tmp").mkdir(parents=True)  # an older version's empty leftover
+        before = os.environ.get("TMPDIR")
+        code, _, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        self.assertFalse((out / "_tmp").exists())
+        self.assertEqual(os.environ.get("TMPDIR"), before)
+        code, _, _ = self.run_export_for("no_such_game")  # a failed export
+        self.assertNotEqual(code, 0)
+        self.assertFalse((out / "_tmp").exists())
+        code, _, _ = self.run_export("--platform", "toaster")  # refused before anything is made
+        self.assertNotEqual(code, 0)
+        self.assertFalse((out / "_tmp").exists())
+
+    def test_a_tool_that_cannot_start_or_a_fault_leaves_no_temporary_folder(self):
+        out = Path(self.tmp.name) / "dist"
+        seen = []
+
+        def broken(*args, **kwargs):
+            seen.append(Path(os.environ["TMPDIR"]))
+            (seen[-1] / "half-done").write_text("x")
+            raise FileNotFoundError("docker")
+
+        real, export_game.export = export_game.export, broken
+        try:
+            code, _, _ = self.run_export()
+        finally:
+            export_game.export = real
+        self.assertNotEqual(code, 0)
+        self.assertEqual(seen[0].parent, out / "_tmp")
+        self.assertFalse((out / "_tmp").exists())
+
+    def test_another_runs_files_in_tmp_stay(self):
+        out = Path(self.tmp.name) / "dist"
+        touch(out / "_tmp" / "run-other" / "busy")
+        code, _, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        self.assertEqual([p.name for p in (out / "_tmp").iterdir()], ["run-other"])
+
     def test_the_manual_goes_in_only_when_asked(self):
         code, out, printed = self.run_export()
         self.assertEqual(code, 0, printed)

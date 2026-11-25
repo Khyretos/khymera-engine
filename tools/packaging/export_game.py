@@ -33,15 +33,18 @@ prints a JSON line at the end ({"ok", "folder", "archive", "files", "bytes"} or 
 "error"}); with --platform all or --game all it holds "results": [...].
 """
 import argparse
+import contextlib
 import json
 import os
 import platform as host
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
 import time
 import zipfile
@@ -1100,7 +1103,6 @@ def clean_cache_env():
     """XDG_CACHE_HOME for a check run: an empty cache folder, like a friend's PC has. The engine's model cache of this PC remembers the
     paths of textures it found while developing (the global assets/), and an exported game that hits such an entry would read them.
     The folder is removed by cleanup_temp() once the game's export is through."""
-    import tempfile
     d = tempfile.mkdtemp(prefix="kke-check-cache-")
     _TEMP_DIRS.append(d)
     return {"XDG_CACHE_HOME": d}
@@ -1108,7 +1110,6 @@ def clean_cache_env():
 
 def scratch_env():
     """TMPDIR for an AppImage run: the AppImage unpacks itself there (hundreds of MB), removed by cleanup_temp()."""
-    import tempfile
     d = tempfile.mkdtemp(prefix="kke-appimage-")
     _TEMP_DIRS.append(d)
     return {"TMPDIR": d}
@@ -1117,6 +1118,38 @@ def scratch_env():
 def cleanup_temp():
     while _TEMP_DIRS:
         shutil.rmtree(_TEMP_DIRS.pop(), ignore_errors=True)
+
+
+def remove_if_empty(folder):
+    try:
+        folder.rmdir()
+    except OSError:  # not there, or something in it
+        pass
+
+
+@contextlib.contextmanager
+def scratch_folder(out):
+    """<out>/_tmp/run-*: every temporary file of this run (the check runs' caches, an AppImage unpacked for its check, emcc
+    and cmake scratch), on the disk the export goes to: /tmp is often RAM, and one AppImage unpacks to 300 MB. TMPDIR points
+    there while the run lasts. It is removed at the end, however the run ends, and _tmp with it when nothing else is in it
+    (another export into the same folder keeps its own run-*). An empty _tmp an older version left goes too."""
+    top = out / "_tmp"
+    remove_if_empty(top)
+    top.mkdir(parents=True, exist_ok=True)
+    run = Path(tempfile.mkdtemp(prefix="run-", dir=top))
+    before = os.environ.get("TMPDIR")
+    os.environ["TMPDIR"] = str(run)
+    tempfile.tempdir = None
+    try:
+        yield run
+    finally:
+        if before is None:
+            os.environ.pop("TMPDIR", None)
+        else:
+            os.environ["TMPDIR"] = before
+        tempfile.tempdir = None
+        shutil.rmtree(run, ignore_errors=True)
+        remove_if_empty(top)
 
 
 def lavapipe_env():
@@ -1329,6 +1362,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     say = (lambda m: print(m, flush=True))
     results = []
+    ending = contextlib.ExitStack()  # what has to happen however the run ends
     try:
         if not all(c.isalnum() or c in "._-" for c in a.version):
             raise ExportError(f"version '{a.version}' may only hold letters, digits, '.', '_' and '-'")
@@ -1345,13 +1379,7 @@ def main(argv=None):
         except OSError as e:
             raise ExportError(f"can't write into {out} ({e.strerror or e}): choose another folder under Into (--out). A folder a Docker build made "
                               "belongs to the administrator") from e
-        # Every temporary file of this run (the check runs' caches, an AppImage unpacked for its check, emcc and cmake scratch) goes under
-        # <out>/_tmp, on the disk the export goes to: /tmp is often RAM, and one AppImage unpacks to 300 MB.
-        import tempfile
-        scratch = out / "_tmp"
-        scratch.mkdir(parents=True, exist_ok=True)
-        os.environ["TMPDIR"] = str(scratch)
-        tempfile.tempdir = None
+        ending.enter_context(scratch_folder(out))
         tokens = ["host", "linux", "windows", "android", "appimage", "msi"] if a.platform == "all" else a.platform.split(",")
         plats = []  # (platform, folder label, explicit build or None)
         for t in tokens:
@@ -1438,11 +1466,18 @@ def main(argv=None):
         print(f"export: {e}", file=sys.stderr, flush=True)
         results = [{"ok": False, "error": str(e)}]
         ok = False
+    finally:
+        ending.close()
     result = dict(results[0]) if len(results) == 1 else {"ok": ok, "results": results, "folder": str(Path(a.out)), "archive": "", "files": len(results), "bytes": 0}
     if a.json:
         print(json.dumps(result), flush=True)
     return 0 if ok else 1
 
 
+def stop(signum, frame):
+    raise SystemExit(128 + signum)  # as an exception, so the run's folders are still tidied
+
+
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, stop)
     sys.exit(main())
