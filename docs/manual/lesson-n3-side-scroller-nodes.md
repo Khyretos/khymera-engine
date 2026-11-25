@@ -1,7 +1,6 @@
 # Series 2, lesson 3: a small 2D side game with nodes
 
-**[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
-its pictures were looked at.
+**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 50 editor. The pictures came in by dragging them onto the window (the **Import** button's own file window is **[theory]**; the download from kenney.nl was not tested). The saved graph `graphs/side.graph.json` matched this page (77 of 77 nodes, 103 of 103 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play the bean walked right, picked up three coins (**Coins: 3**), jumped and walked back. **[theory]**: the red bean sending you home, and the three mistakes on purpose further down.
 What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
 and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
@@ -49,9 +48,9 @@ The editor opens on your empty project. You will not use the Code view in this l
 
 ## Build the graph
 
-11. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
+11. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas.
 12. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `side` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)
-13. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets the whole window. The same buttons bring them back.
+13. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets taller. The same buttons bring them back. (The **Project** and **Assistant** panels stay where they are, gap G84; closing them with their **x** to make the canvas wider too is **[theory]**.)
 
 Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.
 
@@ -292,7 +291,27 @@ Now the wires for **the red bean**. Drag from a pin to another pin. A pin that c
 193. Drag from the **Place** pin of **Place (back to the start)** to the **Where** pin of **Put a body at (the hero)**.
 
 194. Press **Ctrl+S**. The graph is saved as `graphs/side.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-195. Press **Play** (**F5**). The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.
+195. Press **Play** (**F5**). The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit low on the left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. 
+
+## What it looked like (the click-through)
+
+![Make dungeon, Side-scroller view: chambers of plank walls in the game view](lessons-media/lesson-n3-b50-ground.jpg)
+*Make dungeon, Side-scroller view: chambers of plank walls in the game view*
+
+![The finished graph after Ctrl+S: No problems; the status line at the bottom names graphs/side.graph.json](lessons-media/lesson-n3-b50-graph.jpg)
+*The finished graph after Ctrl+S: No problems; the status line at the bottom names graphs/side.graph.json*
+
+![Play: the green bean on the floor, five coins in a row, the red bean at the far end, Coins: 0](lessons-media/lesson-n3-b50-play-start.jpg)
+*Play: the green bean on the floor, five coins in a row, the red bean at the far end, Coins: 0*
+
+![After D: the camera followed the bean, three coins gone, Coins: 3; the white words have a dark edge](lessons-media/lesson-n3-b50-play-coins.jpg)
+*After D: the camera followed the bean, three coins gone, Coins: 3; the white words have a dark edge*
+
+![Space: the bean in the air above the floor](lessons-media/lesson-n3-b50-play-jump.jpg)
+*Space: the bean in the air above the floor*
+
+![After A: the bean walked back to the left; the red bean further off](lessons-media/lesson-n3-b50-play-back.jpg)
+*After A: the bean walked back to the left; the red bean further off*
 
 ## A real run, on a Blank project
 
@@ -472,7 +491,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 
 ## What you have
 
-A Blank project with the ground from the 2D panel and one graph, `graphs/side.graph.json`: a bean that runs and jumps with the Kenney art, five coins that vanish and count, a red bean that sends you home, a following camera and the credit on screen. **[theory]** for the clicks, proven for the graph.
+A Blank project with the ground from the 2D panel and one graph, `graphs/side.graph.json`: a bean that runs and jumps with the Kenney art, five coins that vanish and count, a red bean that sends you home, a following camera and the credit on screen. Built by mouse on build 50.
 
 ## What is not there yet (so you are not surprised)
 

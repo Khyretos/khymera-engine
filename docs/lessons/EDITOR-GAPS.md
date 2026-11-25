@@ -475,7 +475,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   after the tab was first drawn is not listed until the project is opened again.
 - **Needed:** rescan after an import (`m_projectFilesSerial`). Lessons 2, 3 and 5 import before they open the tab.
 
-## G79: "Show text on screen" is white with no shadow or box [found 2026-11-25, build 48, headless pictures] [fixed in build 50 (a dark edge and a Colour pin on Show text on screen): not seen yet]
+## G79: "Show text on screen" is white with no shadow or box [found 2026-11-25, build 48, headless pictures] [solved in build 50 (a dark edge and a Colour pin on Show text on screen); proven 2026-11-25: n3 mouse run on build 50, Coins and credit readable, picture looked at]
 
 - **Actual:** node lesson n4's `Coins: 3` (`node.hudText`, `GameNodes.cpp`: `color: white`, 26 px, nothing behind it) is nearly invisible over the
   cream dungeon floor.
@@ -488,3 +488,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   Node Graph tab still shows **New graph**.
 - **Needed:** the picker shows the graph's name (or its file).
 
+## G84 (provisional): hiding the side bar and the inspector does not make the node canvas wider [proven 2026-11-25, build 50, mouse-run picture]
+
+- **Step:** node lessons n2 to n4, **Make room** for a big graph: click **Side bar**, **Bottom panel** and **Inspector** at the top right.
+- **Actual:** the canvas gets taller (the bottom panel goes), but the **Project** panel keeps the left column and the **Assistant** panel the right
+  one, so the canvas stays as wide as before.
+- **Needed:** one way to give the canvas the whole window, or the side bar and inspector buttons freeing their column.

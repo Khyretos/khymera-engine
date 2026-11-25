@@ -118,7 +118,7 @@ def page(cfg):
     w(f"{step}. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `{cfg['file']}` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)")
     step += 1
     if len(nodes) > 40:
-        w(f"{step}. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets the whole window. The same buttons bring them back.")
+        w(f"{step}. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets taller. The same buttons bring them back. (The **Project** and **Assistant** panels stay where they are, gap G84; closing them with their **x** to make the canvas wider too is **[theory]**.)")
         step += 1
     w("")
     w("Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.")
@@ -396,8 +396,17 @@ N3 = dict(
         "Touching": "Still every frame, **Do it again** five times, once per coin. If the bean touches the coin and the coin is not taken yet: mark it taken, park the coin's body far away, take its picture away, add one to the coins so far.",
         "The red bean": "Last: if the bean touches the red bean, **Put a body at** sends it back to the start.",
     },
-    play="The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit at the bottom left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. **[theory]** for the clicks; the game itself is proven below.",
+    play="The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit low on the left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. ",
     run="`tools/lessons/check_node_lessons.py` makes the ground with the same editor code that **Make dungeon** uses (the `TwoDFixtures` test writes the `twod_project.json`), puts the graph in a Blank project, runs the game headless with an input tape (**D** held from frame 30 to 128, **Space** at frame 135) and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:",
+    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 50 editor. The pictures came in by dragging them onto the window (the **Import** button's own file window is **[theory]**; the download from kenney.nl was not tested). The saved graph `graphs/side.graph.json` matched this page (77 of 77 nodes, 103 of 103 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play the bean walked right, picked up three coins (**Coins: 3**), jumped and walked back. **[theory]**: the red bean sending you home, and the three mistakes on purpose further down.",
+    clicked_pictures=[
+        ("lesson-n3-b50-ground", "Make dungeon, Side-scroller view: chambers of plank walls in the game view"),
+        ("lesson-n3-b50-graph", "The finished graph after Ctrl+S: No problems; the status line at the bottom names graphs/side.graph.json"),
+        ("lesson-n3-b50-play-start", "Play: the green bean on the floor, five coins in a row, the red bean at the far end, Coins: 0"),
+        ("lesson-n3-b50-play-coins", "After D: the camera followed the bean, three coins gone, Coins: 3; the white words have a dark edge"),
+        ("lesson-n3-b50-play-jump", "Space: the bean in the air above the floor"),
+        ("lesson-n3-b50-play-back", "After A: the bean walked back to the left; the red bean further off"),
+    ],
     pictures=[
         ("lesson-n3-side-1", "frame 40: a floor of brown plank blocks on a slate-blue background; the green bean at the left, five coin discs in a row and the red bean at the far right; `Coins: 0` top left, Kenney's credit bottom left"),
         ("lesson-n3-side-2", "frame 100 (D held since frame 30): the camera has followed the bean along the floor; `Coins: 3`, two coin discs still ahead, the red bean beyond them"),
@@ -421,7 +430,7 @@ N3 = dict(
     m2_fix="Type `9` again. The red goes away.",
     m3_do="Drag from the **Touching** pin of **Two bodies touch (hero and this coin)** (a yes/no) to the **Across** pin of **Run with a body** (a number).",
     m3_why="The editor does not let a yes/no into a number slot.",
-    have="A Blank project with the ground from the 2D panel and one graph, `graphs/side.graph.json`: a bean that runs and jumps with the Kenney art, five coins that vanish and count, a red bean that sends you home, a following camera and the credit on screen. **[theory]** for the clicks, proven for the graph.",
+    have="A Blank project with the ground from the 2D panel and one graph, `graphs/side.graph.json`: a bean that runs and jumps with the Kenney art, five coins that vanish and count, a red bean that sends you home, a following camera and the credit on screen. Built by mouse on build 50.",
     missing=[
         "What Lesson 4 (typed) does that this one can not, and the gap each one is (all for the node builders; see [the gaps list](../lessons/EDITOR-GAPS.md)):",
         "",
