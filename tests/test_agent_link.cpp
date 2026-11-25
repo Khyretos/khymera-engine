@@ -5,6 +5,7 @@
 
 #include "../engine/src/ProjectList.h"
 #include "kke/GameManifest.h"
+#include "kke/RuntimeFolder.h"
 #include "../engine/src/live/LiveServer.h"
 #include "../engine/src/modules/LiveLinkModule.h"
 
@@ -12,6 +13,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -226,12 +228,13 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     write(repo.root / "kits" / "blank" / "kit.json", R"({"title":"Blank","order":0})");
     write(repo.root / "kits" / "blank" / "game.json", R"({"modules":["Scripts","UI"],"packs":[]})");
     write(repo.root / "kits" / "blank" / "scripts" / "main.lua", "-- empty\n");
-    write(repo.root / "kits" / "3d_base" / "kit.json", R"({"title":"3D base","order":1,"from":"games/template","files":["scripts/main.lua"],"copy":["assets/animations/UAL1_Standard.fbx","assets/animations/not_here.fbx"]})");
+    write(repo.root / "kits" / "3d_base" / "kit.json", R"({"title":"3D base","order":1,"from":"games/template","files":["scripts/main.lua"],"copy":["assets/animations/UAL1_Standard.fbx","assets/animations/not_here.fbx","assets/animations/only_in_root.fbx"]})");
     write(repo.root / "assets" / "animations" / "UAL1_Standard.fbx", "fbx");
     write(repo.root / "kits" / "3d_base" / "game.json", R"({"modules":["Scripts","Player"],"packs":[]})");
     ASSERT_EQ(projects::kits(repo.root).size(), 2u);
     EXPECT_EQ(projects::kits(repo.root)[0].name, "blank");
     ASSERT_TRUE(projects::makeIn(repo.root, mine, "my_space_game", "My Space Game!", "", &why)) << why;
+    EXPECT_TRUE(fs::exists(mine / "my_space_game" / ".kke" / "project.json")); // its registry from the start
     // Blank: its one script, no player, no packs, no template.
     EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
     EXPECT_FALSE(fs::exists(mine / "my_space_game" / "src"));
@@ -243,7 +246,14 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
         EXPECT_TRUE(m.packs.empty());
     }
     // The 3D base imported later: the player joins, the blank script stays as it was.
+    // A file the repository does not have comes from KKE_ASSET_ROOT (or the program's runtime folder) instead.
+    write(repo.root / "elsewhere" / "assets" / "animations" / "only_in_root.fbx", "root");
+    const char* hadRoot = std::getenv("KKE_ASSET_ROOT");
+    const std::string oldRoot = hadRoot ? hadRoot : "";
+    kke::setEnvironment("KKE_ASSET_ROOT", (repo.root / "elsewhere").string());
     ASSERT_TRUE(projects::applyKit(repo.root, "3d_base", mine / "my_space_game", &why)) << why;
+    kke::setEnvironment("KKE_ASSET_ROOT", oldRoot); // empty: as if not set
+    EXPECT_EQ(readAll(mine / "my_space_game" / "assets" / "animations" / "only_in_root.fbx"), "root");
     EXPECT_EQ(readAll(mine / "my_space_game" / "scripts" / "main.lua"), "-- empty\n");
     EXPECT_TRUE(kke::loadGameManifest((mine / "my_space_game").string()).wants("Player"));
     EXPECT_EQ(readAll(mine / "my_space_game" / "assets" / "animations" / "UAL1_Standard.fbx"), "fbx"); // the character's model comes with the kit

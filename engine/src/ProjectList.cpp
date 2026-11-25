@@ -1,6 +1,7 @@
 // Projects (ProjectList.h).
 #include "ProjectList.h"
 #include "kke/Platform.h"
+#include "kke/ProjectRegistry.h"
 
 #include "kke/RuntimeFolder.h"
 
@@ -616,10 +617,22 @@ bool applyKit(const std::filesystem::path& repo, const std::string& kitName, con
     // "copy": files of the engine's own asset folders, each into the project at the same place (the 3D base's character
     // and animations: assets/animations/UAL1_Standard.fbx). The project then owns them (docs/ISOLATION.md). A file this
     // machine doesn't have is skipped: the game says so on start (PlayerBody), the kit does not fail.
+    // The file is looked for in the repository, then in the folder KKE_ASSET_ROOT names, then in the program's own
+    // runtime folder (a packaged editor: play/runtime/assets/... holds it even when the repository it was pointed at
+    // does not, mouse test 2026-11-25: a new 3D base had no model).
     if (about.contains("copy") && about["copy"].is_array())
-        for (const auto& f : about["copy"])
-            if (f.is_string() && fs::exists(repo / f.get<std::string>(), ec) && !copyOne(repo / f.get<std::string>(), f.get<std::string>()))
-                return fail("couldn't copy " + f.get<std::string>() + ": " + ec.message());
+        for (const auto& f : about["copy"]) {
+            if (!f.is_string()) continue;
+            const std::string rel = f.get<std::string>();
+            std::vector<fs::path> where = { repo / rel };
+            if (const char* root = std::getenv("KKE_ASSET_ROOT"); root && *root) where.push_back(fs::path(root) / rel);
+            if (const char* runtime = runtimeBasePath()) where.push_back(fs::path(runtime) / rel);
+            for (const fs::path& from : where) {
+                if (!fs::is_regular_file(from, ec)) continue;
+                if (!copyOne(from, rel)) return fail("couldn't copy " + rel + ": " + ec.message());
+                break;
+            }
+        }
     if (!about.contains("include") && !about.contains("files") && fs::is_directory(kit / "scripts", ec)) // a kit that is its scripts/ folder
         for (fs::directory_iterator it(kit / "scripts", ec), end; !ec && it != end; it.increment(ec))
             copyOne(it->path(), fs::path("scripts") / it->path().filename());
@@ -669,7 +682,15 @@ bool makeIn(const std::filesystem::path& repo, const std::filesystem::path& fold
     std::ofstream(dir / "game.json") << j.dump(2) << "\n";
     std::ofstream(dir / "README.md") << "# " << shown << "\n\nMade with Kreative Kompas. Its level, rules and controls are the Lua files in\n"
                                         "scripts/; they reload while the game runs. Its pictures, models and sounds go in assets/.\n";
-    return applyKit(repo, kit.empty() ? "blank" : kit, dir, error);
+    if (!applyKit(repo, kit.empty() ? "blank" : kit, dir, error)) return false;
+    // Its .kke/ registry from the start (the project's id, kke/ProjectRegistry.h), not only from its first save: tools and
+    // the analyzer find a new project as they find any other (mouse test 2026-11-25).
+    std::string why;
+    if (!project::ensureInfo(dir, &why)) {
+        if (error) *error = "couldn't make " + (dir / ".kke").string() + ": " + why;
+        return false;
+    }
+    return true;
 }
 
 bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error) {
