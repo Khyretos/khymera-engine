@@ -135,7 +135,6 @@ option(KKE_ENABLE_BOX3D "Fetch and build Box3D (MIT, Erin Catto's 3D physics eng
 option(KKE_ENABLE_JOLT "Build the Jolt Physics rigid-body/collision layer (MIT): static world collision, rigid bodies, character controller. See docs/ACTION_PLAN.md 1.1." ON)
 set(KKE_PHYSICS_BACKEND "jolt" CACHE STRING "Physics backend a world uses unless a game or KKE_PHYSICS says another (docs/BACKEND-MODULE-GUIDE.md): jolt")
 set(KKE_AUDIO_BACKEND "miniaudio" CACHE STRING "Audio backend the engine uses unless KKE_AUDIO_BACKEND is set in the environment (docs/BACKEND-MODULE-GUIDE.md): miniaudio")
-option(KKE_ENABLE_FEMFX "Build the vendored, patched AMD FEMFX deformable-physics library. See docs/HISTORY.md 'Physics: AMD FEMFX integration'." OFF)
 option(KKE_UNITY_BUILD "Compile the engine library in combined units of 16 files: a clean build is faster, a one-file edit slower (the whole unit recompiles). For clean builds and CI, not for day-to-day work (docs/BUILDING.md \"Unity build\")." OFF)
 
 # On by default (task 15j): tennis' rubber ball and the physics, sea, jiggle and melt demos need it, and a default build that leaves
