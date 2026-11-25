@@ -474,6 +474,22 @@ def lessonT(r):
 LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3}
 
 
+def pick_port(low=7600, high=7899):
+    """A free live-link port for this run, chosen at random in low..high (the launcher and the other mouse tests keep to their own ports)."""
+    import random
+    import socket
+    ports = list(range(low, high + 1))
+    random.shuffle(ports)
+    for port in ports:
+        with socket.socket() as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+        return port
+    sys.exit(f"no free port between {low} and {high}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("lesson", choices=sorted(LESSONS))
@@ -482,8 +498,10 @@ def main():
     ap.add_argument("--root", required=True)
     ap.add_argument("--repo", default=None)
     ap.add_argument("--bin", default=None)
-    ap.add_argument("--port", type=int, default=7411)
+    ap.add_argument("--port", type=int, default=0, help="the editor's live-link port; 0 (the default) picks a free random one in 7600-7899 for this run")
     a = ap.parse_args()
+    a.port = a.port or pick_port()
+    print("live-link port for this run:", a.port, flush=True)
     sys.path.insert(0, os.path.abspath(a.uitest))
     import driver  # noqa: E402
     if os.environ.get("UITEST_DISPLAY") != "DP-3":
@@ -521,11 +539,26 @@ def main():
         LESSONS[a.lesson](r)
         (out / f"gaps-lesson{a.lesson}.json").write_text(json.dumps(r.gaps, indent=1))
     finally:
+        # close what this run opened, and only that (the pids Open in editor started), even when the run failed
+        import time
         for pid in OPENED:
             try:
                 os.kill(pid, signal.SIGTERM)
             except OSError:
                 pass
+        deadline = time.time() + 8
+        for pid in OPENED:
+            while time.time() < deadline:
+                try:
+                    os.kill(pid, 0)
+                except OSError:
+                    break
+                time.sleep(0.3)
+            else:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except OSError:
+                    pass
         sess.stop()
         if shared:
             driver.kkui.release("lessons_shots")
