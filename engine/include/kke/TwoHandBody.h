@@ -75,6 +75,7 @@ struct TwoHandTargets {
     glm::vec3 forwardModel{ 0.0f, 0.0f, 1.0f }, upModel{ 0.0f, 1.0f, 0.0f };
     float raised = 1.0f;
 };
+// Where both hands, the chest and the hips go this frame for a two-handed swing.
 TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held, const TwoHandFrame& frame);
 
 } // namespace kke

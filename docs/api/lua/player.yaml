@@ -86,6 +86,11 @@ functions:
     doc: Facing direction
   source: games/chaos_buddies/src/PlayerModule.cpp:441
   stability: experimental
+- name: captureMouse
+  tip: Lets the mouse turn the camera (true) or frees the cursor for a panel.
+  doc: A click in the view takes the mouse back as usual. Leave the value out to only read it.
+  params: [{name: on, type: boolean, optional: true, doc: "Capture (true) or free (false)"}]
+  returns: [{name: was, type: boolean, doc: "Was it captured before"}]
 - name: freeMouse
   tip: Shows the mouse pointer for a menu (no mouse look), or gives the mouse back.
   doc: true frees the pointer so a menu's cards take clicks; false gives the mouse back to the camera if it had it before.

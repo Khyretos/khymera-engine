@@ -14,6 +14,7 @@
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
 #include "kke/ShapeMesh.h"
+#include "kke/net/ScriptSpawns.h"
 #include "kke/modules/ModelModule.h"
 #include "kke/modules/RigidBodyModule.h"
 

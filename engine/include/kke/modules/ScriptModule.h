@@ -318,6 +318,7 @@ public:
         bool sphere = false;
         float density = 0.0f;
     };
+    // Fills out which script line made a physics body; false when no script made it.
     bool scriptBody(uint32_t body, ScriptBodyInfo& out) const;
     // The collision layers' names (game.json "collisionLayers"; "Default" when it has none), and their bit masks.
     const std::vector<std::string>& collisionLayerNames();

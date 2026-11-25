@@ -294,7 +294,7 @@ public:
         uint32_t layers = 1u, collidesWith = ~0u;
     };
     Surface surface(BodyId body) const; // a body that isn't there: the defaults
-    void setSurface(BodyId body, const Surface& s);
+    void setSurface(BodyId body, const Surface& s); // sets a body's friction, bounce and material now
     // Straight there, no sweep (teleport; kinematic bodies after a jump).
     void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation);
 

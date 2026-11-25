@@ -119,7 +119,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A gun shoots along its barrel: turn it onto the crosshair, let the shot wait](feel/a-gun-shoots-along-its-barrel.md) | fix | 188 | Shots went off in another direction than the gun: the bullet flew muzzle to crosshair while the barrel pointed where the arm clip put it, and from the hip the shot left before the arms raised the gun and the body turned. |
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 
-### animation (45)
+### animation (46)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|

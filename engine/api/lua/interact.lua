@@ -56,7 +56,7 @@ function interact.near(pos, radius, tag) end
 
 --- A list of tables {name, kind, pos, forward, up, half, hand, hands} in the file's order; kind is grab, sit
 --- or use; forward is the shape's +z (a palm comes from it, a sitter faces it), up its +y (a handle's axis);
---- half its half size scaled with the model; hand (grabs only) is power, pinch, two_hands, by_leg or by_handle.
+--- half its half size scaled with the model; hand (grabs only) is power, pinch, two_hands, by_leg, by_handle or trigger (index finger out, for a gun).
 ---@param inst InstanceId The model
 ---@param kind? string Only grab, sit or use
 ---@return table shapes The shapes (empty when it has none)

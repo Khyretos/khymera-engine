@@ -10,6 +10,11 @@ player = {}
 ---@return integer inst Model instance id; nil without a body
 function player.body() end
 
+--- A click in the view takes the mouse back as usual. Leave the value out to only read it.
+---@param on? boolean Capture (true) or free (false)
+---@return boolean was Was it captured before
+function player.captureMouse(on) end
+
 --- A cube of `size` metres drawn in front of the chest, locked to the body, hands on its sides. Chaos Buddies spins a physics crate in the hands.
 ---@param size? number Cube size (m); nil lets go
 ---@param color? Vec RGB 0 to 1 (default (0.78, 0.3, 0.22))

@@ -44,6 +44,7 @@ struct PoseCheck {
         float wristSlack = 0.5f;        // degrees: the IK holds a wrist at its stop, a hair past it in float
         kke::ArmLimits arm;
     };
+    // One thing the check found wrong in a pose: what, which bone, how far.
     struct Fault {
         std::string rule;   // hand, reach, elbow, across, behind, wrist, through
         std::string part;   // hand_r, forearm_l, tool ...
@@ -79,6 +80,7 @@ struct PoseCheck {
     std::vector<Fault> worst; // one per rule and part, the worst seen
     std::vector<Fault> last;  // this frame's
 
+    // Starts a new run of checks (clears the faults so far).
     void start() {
         on = true;
         frames = badFrames = 0;
@@ -95,7 +97,7 @@ struct PoseCheck {
         for (int s = 0; s < 2; ++s) {
             const Arm& a = arms[s];
             if (!valid(a, rest.size())) continue;
-            const glm::vec3 sh(rest[size_t(a.upper)][3]), el(rest[size_t(a.lower)][3]), ha(rest[size_t(a.hand)][3]);
+            const glm::vec3 sh(rest[size_t(a.upper)][3]), el(rest[size_t(a.lower)][3]), ha(rest[size_t(a.hand)][3]); // pose check helper
             armLength[s] = glm::length(el - sh) + glm::length(ha - el);
             restWrist[size_t(s)] = local(rest, a.lower, a.hand);
             if (glm::length(ha - el) > 1e-4f) forearmAxis[size_t(s)] = glm::normalize(glm::inverse(turn(rest[size_t(a.lower)])) * (ha - el));
@@ -126,7 +128,7 @@ struct PoseCheck {
         for (int s = 0; s < 2; ++s) {
             const Arm& a = arms[s];
             if (!valid(a, pose.size())) continue;
-            const glm::vec3 sh(pose[size_t(a.upper)][3]), el(pose[size_t(a.lower)][3]), ha(pose[size_t(a.hand)][3]);
+            const glm::vec3 sh(pose[size_t(a.upper)][3]), el(pose[size_t(a.lower)][3]), ha(pose[size_t(a.hand)][3]); // pose check helper
             if (w.hand[s]) {
                 const float off = glm::length(ha - *w.hand[s]);
                 if (off > settings.handTolerance) {
@@ -160,8 +162,8 @@ struct PoseCheck {
             glm::quat d = local(pose, a.lower, a.hand) * glm::inverse(restWrist[size_t(s)]);
             if (d.w < 0.0f) d = -d;
             const glm::vec3 ax = forearmAxis[size_t(s)];
-            const glm::vec3 v(d.x, d.y, d.z);
-            glm::quat tw(d.w, ax * glm::dot(v, ax));
+            const glm::vec3 v(d.x, d.y, d.z); // pose check helper
+            glm::quat tw(d.w, ax * glm::dot(v, ax)); // pose check helper
             tw = glm::dot(tw, tw) > 1e-12f ? glm::normalize(tw) : glm::quat(1, 0, 0, 0);
             const glm::quat bend = d * glm::inverse(tw);
             const float twistDeg = angleOf(tw), bendDeg = angleOf(bend);
@@ -233,24 +235,24 @@ struct PoseCheck {
     }
 
 private:
-    static bool valid(const Arm& a, size_t n) {
+    static bool valid(const Arm& a, size_t n) { // pose check helper
         return a.upper >= 0 && a.lower >= 0 && a.hand >= 0 && size_t(a.upper) < n && size_t(a.lower) < n && size_t(a.hand) < n;
     }
-    static glm::quat local(const std::vector<glm::mat4>& m, int parent, int child) {
-        glm::mat3 a(m[size_t(parent)]), b(m[size_t(child)]);
+    static glm::quat local(const std::vector<glm::mat4>& m, int parent, int child) { // pose check helper
+        glm::mat3 a(m[size_t(parent)]), b(m[size_t(child)]); // pose check helper
         for (int k = 0; k < 3; ++k) {
             a[k] = glm::normalize(a[k]);
             b[k] = glm::normalize(b[k]);
         }
         return glm::normalize(glm::quat_cast(glm::transpose(a) * b));
     }
-    static glm::quat turn(const glm::mat4& m) {
-        glm::mat3 r(m);
+    static glm::quat turn(const glm::mat4& m) { // pose check helper
+        glm::mat3 r(m); // pose check helper
         for (int k = 0; k < 3; ++k) r[k] = glm::normalize(r[k]);
         return glm::normalize(glm::quat_cast(r));
     }
-    static float angleOf(const glm::quat& q) { return glm::degrees(2.0f * std::acos(std::clamp(std::fabs(q.w), 0.0f, 1.0f))); }
-    static float degreesBetween(const glm::vec3& a, const glm::vec3& b) {
+    static float angleOf(const glm::quat& q) { return glm::degrees(2.0f * std::acos(std::clamp(std::fabs(q.w), 0.0f, 1.0f))); } // pose check helper
+    static float degreesBetween(const glm::vec3& a, const glm::vec3& b) { // pose check helper
         return glm::degrees(std::acos(std::clamp(glm::dot(glm::normalize(a), glm::normalize(b)), -1.0f, 1.0f)));
     }
     void add(const char* rule, const std::string& part, float amount, float at, const std::string& note = {}) {
