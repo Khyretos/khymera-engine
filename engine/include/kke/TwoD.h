@@ -34,6 +34,7 @@ public:
     glm::vec2 origin() const { return m_origin; } // world position of cell (0, 0)'s lower-left corner
 
     uint16_t at(int x, int y) const; // 0 outside
+    // Sets one cell's tile (0 empty); ignored outside the map.
     void set(int x, int y, uint16_t tile);
     // Rows as text, the top row first: each character a tile from `legend`
     // ('.' or ' ' = empty); unknown characters are empty. Resizes the map.
@@ -41,23 +42,29 @@ public:
 
     // Which tiles collide (by tile id). All non-empty tiles by default.
     void setSolid(uint16_t tile, bool solid);
+    // Whether a tile id collides (0 never does).
     bool solid(uint16_t tile) const;
+    // Whether the tile in a cell collides.
     bool solidAt(int x, int y) const { return solid(at(x, y)); }
     // Tiles one-way platforms: solid only from above (you jump up through them).
     void setOneWay(uint16_t tile, bool oneWay);
+    // Whether a tile id is a one-way platform.
     bool oneWay(uint16_t tile) const;
     // Slope tiles: solid below a straight line from `left` to `right`, the
     // heights (0..1 of a tile) at the tile's left and right edges. A 45-degree
     // ramp up to the right is (0, 1); a gentle one over two tiles is (0, 0.5)
     // then (0.5, 1). Bodies walk up and down them; their high side is a wall.
     void setSlope(uint16_t tile, float left, float right);
+    // Makes a tile id flat again.
     void clearSlope(uint16_t tile);
+    // Whether a tile id is a slope, with its left and right heights.
     bool slope(uint16_t tile, glm::vec2* leftRight = nullptr) const;
     // Height in world units of a slope cell's surface at world x (clamped to the cell).
     float slopeSurface(int x, int y, float worldX) const;
 
     // World <-> cell.
     glm::ivec2 cellAt(const glm::vec2& world) const;
+    // A cell's lower-left corner in the world.
     glm::vec2 cellMin(int x, int y) const { return m_origin + glm::vec2(float(x), float(y)) * m_tile; }
 
     // The solid tiles merged into as few rectangles as possible (greedy rows
@@ -67,6 +74,7 @@ public:
     // Everything solid as convex polygons (counter-clockwise): the merged
     // boxes, then one polygon per slope tile. What the rigid bodies collide with.
     struct Shape { std::vector<glm::vec2> points; bool oneWay = false; };
+    // The shapes, in that order.
     std::vector<Shape> solidShapes() const;
 
     // Changes whenever a tile or a tile's kind changes (to rebuild collision built from it).
@@ -75,6 +83,7 @@ public:
     // Flipped tiles (as drawn): 1 mirrored left-right, 2 upside down, 4 over
     // the diagonal (Tiled's three flip bits; with 1 and 2 that turns a tile).
     void setFlip(int x, int y, uint8_t flip);
+    // A cell's flip bits (0 when none).
     uint8_t flip(int x, int y) const;
 
     // Animated tiles: a tile shows `frames[i]` for `seconds[i]` in turn
@@ -84,7 +93,9 @@ public:
         std::vector<float> seconds;
     };
     void setAnimation(uint16_t tile, Animation animation); // no frames: stops it
+    // The tile drawn for `tile` at `time` seconds (its animation's frame, or itself).
     uint16_t shown(uint16_t tile, float time) const;
+    // Whether any tile is animated.
     bool animated() const { return !m_anims.empty(); }
 
     // The atlas cell of a tile (0-based) and its UV rectangle (u0, v0, u1, v1; v down).
@@ -100,6 +111,7 @@ private:
     std::vector<uint8_t> m_flips;    // per cell, empty until a tile is flipped
     std::vector<std::pair<uint16_t, Animation>> m_anims;
     uint32_t m_version = 0;
+    // A tile id's solid, one-way and slope bits (an unset non-empty tile: solid).
     uint8_t flags(uint16_t tile) const;
 };
 
@@ -112,7 +124,9 @@ struct SpriteAnim {
 
     // The atlas cell at `time` seconds since it started.
     int frameAt(float time) const;
+    // Seconds the whole animation takes once.
     float length() const;
+    // Whether a non-looping animation has played to the end.
     bool finished(float time) const { return !loop && time >= length(); }
 };
 
@@ -175,8 +189,11 @@ public:
     const std::vector<Push>& pushes() const { return m_pushes; }
 
     int add(const Body2D& body); // returns its id: body.id if set (> 0) and free, else the next one
+    // Takes the body with this id out of the world.
     void remove(int id);
+    // The body with this id; null when there is none.
     Body2D* find(int id);
+    // Every body.
     const std::vector<Body2D>& bodies() const { return m_bodies; }
 
     // Advances every movable body by dt against the map (may be null) and
@@ -185,6 +202,7 @@ public:
     void step(float dt, const Tilemap* map);
     // Several tilemaps at once (a Tiled map's layers, a level plus a breakable wall).
     void step(float dt, std::span<const Tilemap* const> maps);
+    // The pairs of bodies (ids) overlapping after the last step, where at least one is not solid.
     const std::vector<std::pair<int, int>>& overlaps() const { return m_overlaps; }
 
     // The first thing a ray from `from` along `dir` (up to `length`) hits: a
@@ -194,6 +212,7 @@ public:
                  int* bodyId = nullptr) const;
 
 private:
+    // Moves a body along one axis (0 x, 1 y) in small steps against the tiles, climbing up to `stepUp` (a slope).
     void moveAxis(Body2D& b, int axis, float amount, std::span<const Tilemap* const> maps, float stepUp);
     std::vector<Body2D> m_bodies;
     std::vector<Obstacle> m_obstacles;

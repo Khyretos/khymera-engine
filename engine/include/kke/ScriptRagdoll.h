@@ -52,8 +52,11 @@ struct RagdollTuning {
 };
 // Reads / writes a tuning file (JSON or YAML, assets/ragdoll/*.ragdoll.json).
 bool parseRagdollTuning(const nlohmann::json& j, RagdollTuning& out, std::string* error = nullptr);
+// Writes a tuning as the file's JSON.
 void ragdollTuningToJson(const RagdollTuning& t, nlohmann::json& out);
+// Reads a tuning file (JSON or YAML).
 bool loadRagdollTuning(const std::filesystem::path& file, RagdollTuning& out, std::string* error = nullptr);
+// Writes a tuning file.
 bool saveRagdollTuning(const std::filesystem::path& file, const RagdollTuning& t, std::string* error = nullptr);
 // The tuning laid onto a built ragdoll (hinge ranges relative to each joint's straight).
 void applyRagdollTuning(RagdollDesc& desc, const RagdollTuning& t);
@@ -74,18 +77,24 @@ public:
     void setFolders(std::vector<std::filesystem::path> folders);
     // Every frame after the scripts' Think.
     void update(float dt);
+    // Drops the bodies a script (`source`) added, ending their ragdolls.
     void release(const std::string& source);
+    // How many bodies scripts have added.
     size_t count() const { return m_bodies.size(); }
 
     // For the editor's Ragdoll panel (EditorRagdollUi.cpp): the bodies, their tuning (changed in
     // place; retune() puts the muscles on a physical body at once, the limits with its next ragdoll)
     // and saving it as the game's file (<game>/ragdoll/<name>.ragdoll.json, read first from then on).
     std::vector<uint32_t> instances() const;
+    // A body's tuning, changed in place; null for an unknown instance.
     RagdollTuning* bodyTuning(uint32_t instance);
+    // The tuning file name a body uses ("humanoid" by default; "" for an unknown instance).
     std::string tuningName(uint32_t instance) const;
+    // The body's state as text ("animated" while it has no ragdoll; "" for an unknown instance).
     std::string stateName(uint32_t instance) const;
     // The joints as the next fall builds them (the built ragdoll's while physical).
     RagdollDesc joints(uint32_t instance);
+    // Puts the edited tuning's muscles and hit rules on a physical body at once; the limits wait for its next ragdoll.
     void retune(uint32_t instance);
     // Writes the body's tuning to the first folder (the game's); every body using that name takes it.
     bool saveTuning(uint32_t instance, std::filesystem::path* written, std::string* error);
@@ -93,14 +102,17 @@ public:
     // its chest from the front with `push` m/s (the hit rules decide: flinch, stagger or fall).
     // False when the game has no ragdoll physics or the body no humanoid skeleton.
     bool knockDown(uint32_t instance);
+    // See knockDown().
     bool testHit(uint32_t instance, float push);
 
 private:
+    // One body a script added: its model, rig, mass, tuning, the powered ragdoll and its leg chains.
     struct Body {
         uint32_t instance = 0;
         std::string source;
         const ModelData* rig = nullptr;
         float mass = 75.0f;
+        // Its tuning (from the named file, then ragdoll.setJoint).
         RagdollTuning tuning;
         PoweredRagdoll powered;
         RagdollSkinBinding binding;
@@ -108,16 +120,25 @@ private:
         HandRig hands[2];
         int legUpper[2] = { -1, -1 }, legLower[2] = { -1, -1 }, legEnd[2] = { -1, -1 };
         glm::vec3 modelFront{0.0f, 0.0f, 1.0f};
+        // The tuning file it uses.
         std::string tuningName = "humanoid";
         int falls = 0, steps = 0, rises = 0;
     };
+    // The body for the Lua argument at `index`; a Lua error naming `fn` when it has none.
     Body* body(lua_State* L, int index, const char* fn);
+    // Builds the humanoid ragdoll from the model's pose now, tuned, in the physics; false when the rig lacks a bone.
     bool start(Body& b, ModelModule& models, IRagdollPhysics& physics);
+    // Destroys the physics ragdoll and gives the bones back to the animation.
     void stop(Body& b, ModelModule& models, IRagdollPhysics* physics);
+    // Where the ragdoll's root is, turned to its facing, at the instance's own scale.
     glm::mat4 rootMatrix(const Body& b) const;
+    // The clip's bone targets for the muscles (the feet moved to the stepping's targets while reacting).
     std::vector<glm::mat4> animTargets(Body& b, ModelModule& models, std::vector<glm::mat4>* animModel);
+    // Poses the model from the ragdoll's bodies; bones no body carries keep the clip's pose.
     void skin(Body& b, ModelModule& models, const std::vector<glm::mat4>& bodies, const std::vector<glm::mat4>& animModel);
+    // A tuning by name: loaded once from the first folder that has it; null (with the reason) when none does.
     const RagdollTuning* tuning(const std::string& name, std::string* error);
+    // The joints the body has (the built ragdoll's while physical, else built from the pose and tuning now).
     RagdollDesc descOf(Body& b);
 
     std::map<uint32_t, Body> m_bodies;

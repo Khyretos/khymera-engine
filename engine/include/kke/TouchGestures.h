@@ -19,8 +19,11 @@ namespace kke {
 // axes, so pinch and twist aren't skewed by the screen's aspect).
 class TouchGestures {
 public:
+    // A finger landed (a repeated down just moves it); a second one starts multi-touch.
     void fingerDown(uint64_t id, const glm::vec2& pos);
+    // A finger moved: adds to this frame's pan, pinch and twist when it is one of the first two.
     void fingerMove(uint64_t id, const glm::vec2& pos);
+    // A finger lifted; multi-touch ends when none are left.
     void fingerUp(uint64_t id);
     void clear();                     // e.g. the window lost focus
 
@@ -41,7 +44,9 @@ public:
     Frame take();
 
 private:
+    // One finger down: its id and where it is.
     struct Finger { uint64_t id; glm::vec2 pos; };
+    // The finger with this id; null when it isn't down.
     Finger* find(uint64_t id);
 
     std::vector<Finger> m_fingers; // in the order they landed; the first two make the gesture
@@ -63,10 +68,13 @@ private:
 // A finger that becomes part of a two-finger gesture (pinch, twist) makes
 // none of the one-finger ones.
 struct TouchGesture {
+    // What the finger did (see the list above).
     enum class Kind : uint8_t { Tap, DoubleTap, LongPress, SwipeUp, SwipeDown, SwipeLeft, SwipeRight, TwoFingerTap };
+    // Which gesture this is.
     Kind kind = Kind::Tap;
     glm::vec2 pos{0.0f}; // where it started (a swipe) or happened
     static const char* name(Kind kind); // "tap", "swipe_up", ...
+    // The kind with this name ("hold" too, for long_press); false when unknown.
     static bool fromName(const std::string& name, Kind& kind);
 };
 
@@ -91,18 +99,22 @@ public:
     // A finger lifted.
     void fingerUp(uint64_t id, double t);
     void update(double t); // long presses fire here
+    // Forgets every finger and anything not yet taken.
     void clear();
     // What was recognised since the last take(), in order.
     std::vector<TouchGesture> take();
 
 private:
+    // One finger being watched: where it started and is, when it landed, and what it already did.
     struct Track {
         uint64_t id;
         glm::vec2 start, pos;
         double down;
         bool moved = false, longFired = false, paired = false;
     };
+    // The track for this finger; null when it isn't down.
     Track* find(uint64_t id);
+    // Adds a recognised gesture for take().
     void emit(TouchGesture::Kind kind, const glm::vec2& pos);
 
     std::vector<Track> m_tracks;
