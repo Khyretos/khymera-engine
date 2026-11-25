@@ -66,6 +66,8 @@ struct TwoHandSwing {
         if (carryLift <= 0.0f) return;
         const glm::vec3 lifted = glm::normalize(glm::vec3(0.0f, 1.0f, 0.05f) + carryAway * 0.55f);
         carry.handle = glm::normalize(glm::mix(carryRest.handle, lifted, carryLift));
+        // Upright, the lower hand sits further down the handle: the hands come up and in a little so it stays in reach.
+        carry.grip = carryRest.grip + glm::vec3(0.0f, 0.07f, -0.05f) * carryLift;
         const glm::vec3 f = carryRest.face - carry.handle * glm::dot(carryRest.face, carry.handle);
         carry.face = glm::dot(f, f) > 1e-6f ? glm::normalize(f) : glm::vec3(0.0f, 0.0f, 1.0f);
     }

@@ -1752,7 +1752,7 @@ void PlayerBody::twistSpine(kke::Pose& pose) {
 // upright (TwoHandSwing::setCarryLift), easing in and out, so the head stays out of it. Only between swings.
 void PlayerBody::carryClearOfWalls(const kke::Locomotion& loco, kke::RigidWorld& world, const glm::vec3& feet, float dt) {
     float want = 0.0f;
-    if (twoHands() && !m_twoHand.active()) {
+    if (carryGuard && twoHands() && !m_twoHand.active()) {
         glm::vec3 fwd = loco.facing();
         fwd.y = 0.0f;
         fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);

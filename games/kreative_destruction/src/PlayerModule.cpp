@@ -918,6 +918,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         li.goUp = false;
     }
     m_loco->update(li, dt);
+    if (m_mannequin) m_mannequin->setCarryGuard(!m_stance); // B9: no lift while walking up to swing
     if (m_stance) {
         // D-51 (the motion verifier: hands 10 cm off the handle on the first frame of a swing at a wall 35
         // degrees off): the body turns to the stance at most 240 degrees a second, not in one frame.
