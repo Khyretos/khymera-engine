@@ -235,7 +235,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 434
+       "line": 441
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
@@ -3088,7 +3088,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 424
+       "line": 431
       }
      ]
     },
@@ -4039,7 +4039,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 415
+       "line": 422
       }
      ]
     },
@@ -5763,7 +5763,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 431
+       "line": 438
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
@@ -8612,7 +8612,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 478
+       "line": 485
       }
      ]
     },
@@ -8679,7 +8679,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 487
+       "line": 494
       }
      ]
     },
@@ -16030,6 +16030,10 @@
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 410
+      },
+      {
+       "path": "games/chaos_buddies/scripts/items.lua",
+       "line": 233
       }
      ]
     },
@@ -17013,7 +17017,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 999
+       "line": 1007
       }
      ]
     },
@@ -33869,7 +33873,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 266
+       "line": 273
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
