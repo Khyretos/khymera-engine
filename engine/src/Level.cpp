@@ -490,7 +490,8 @@ ModelData bakeLevel(const Level& level, std::string* report) {
     };
     struct VertexHash {
         size_t operator()(const VertexKey& k) const {
-            uint64_t h = 1469598103934665603ull; // FNV-1a in 64 bits (size_t is 32 on the web: folded at the end)
+            // Learned from: Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/, public domain).
+            uint64_t h = 1469598103934665603ull; // in 64 bits: size_t is 32 on the web, so it is folded at the end
             for (int v : { k.p.x, k.p.y, k.p.z, k.n.x, k.n.y, k.n.z }) h = (h ^ uint32_t(v)) * 1099511628211ull;
             return size_t(h ^ (h >> 32));
         }

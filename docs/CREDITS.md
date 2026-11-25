@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**176 files cited, 0 still to trace** (the list is in
+**177 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2542,6 +2542,12 @@ Learned from, written anew (nothing copied):
   the critically damped spring in its half-life form.
 - Bollo 2018, "Inertialization: High-Performance Animation Transitions in Gears of War" (GDC 2018): see kke/Inertialization.h.
 include "kke/Inertialization.h"
+```
+
+## `engine/src/Level.cpp`
+
+```text
+Learned from: Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/, public domain).
 ```
 
 ## `engine/src/LodChain.cpp`
