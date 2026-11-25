@@ -317,6 +317,7 @@ local function setState(s, text)
   if state ~= s then
     state = s
     say(text)
+    print(string.format("rival: %.1f s %s (%s)", kke.time(), s, tostring(text))) -- a log of its plan (TASKS 1.11)
   end
 end
 
