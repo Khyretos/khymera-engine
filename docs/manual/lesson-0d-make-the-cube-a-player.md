@@ -58,7 +58,7 @@ input.define("go.near", "Come near", "Down")
         camera.hold(here + Vec(0, 6, 9), here, { blend = 0 })
 ```
 
-Do not select all the text and replace it: in builds 40 to 42 that hid the code page (gap G49).
+Before build 44, do not select all the text and replace it: that hid the code page (gap G49, seen on builds 40 to 42; solved in 44).
 ![cube.lua with the lines typed in](lessons-media/lesson0d-typed.jpg)
 *cube.lua with the lines typed in*
 
@@ -143,4 +143,4 @@ These runs used a scene made by the check (the floor and the cube placed by two 
 
 ## What you have
 
-A cube you steer with the arrows, that jumps only from the ground, followed by the camera: your first player. Next: [Lesson 1](lesson-1-3d-base.md) gives you a character that walks.
+A cube you steer with the arrows, that jumps only from the ground, followed by the camera: your first player. Next: [Lesson 0e](lesson-0e-goal-and-score.md) adds coins, a score and a goal.

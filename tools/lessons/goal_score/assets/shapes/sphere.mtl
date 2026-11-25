@@ -1,0 +1,5 @@
+# The colour of sphere.obj: what the lesson's Tint makes of it.
+newmtl shape
+Kd 1.000 0.800 0.150
+Ks 0.1 0.1 0.1
+Ns 32

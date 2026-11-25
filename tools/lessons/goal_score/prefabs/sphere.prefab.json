@@ -1,0 +1,29 @@
+{
+  "id": "5b0d0c11-7e1e-4c53-9b3a-0e0000000003",
+  "about": "A fixture for lesson 0e's check: the sphere as + Add writes it, its Collider taken off, with Trigger area and Script.",
+  "role": "pickup",
+  "model": "assets/shapes/sphere.obj",
+  "shape": {
+    "kind": "sphere",
+    "size": [
+      1,
+      1,
+      1
+    ],
+    "madeBy": "engine/src/ShapeMesh.cpp"
+  },
+  "trigger": {
+    "center": [
+      0,
+      0.5,
+      0
+    ],
+    "halfSize": [
+      0.75,
+      0.75,
+      0.75
+    ]
+  },
+  "script": "scripts/sphere.lua",
+  "parts": []
+}

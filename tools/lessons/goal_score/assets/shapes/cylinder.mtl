@@ -1,0 +1,5 @@
+# The colour of cylinder.obj: what the lesson's Tint makes of it.
+newmtl shape
+Kd 0.250 0.800 0.350
+Ks 0.1 0.1 0.1
+Ns 32

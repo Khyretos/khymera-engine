@@ -295,7 +295,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** floor and cube are drawn in exactly the same flat grey with no shading in the game (a Blank project's mood is "none"), so a cube on the plane is invisible: the Play pictures show one even grey floor and no cube, while the physics reports it at y 0. In the editor only the cyan selection wireframe shows it.
 - **Needed (editor thread):** a new shape gets its own colour or a lit default material, or a Blank project gets a light so faces differ. For now lesson 0b gives each shape a **Tint**.
 
-## G49: replacing all the text in the Code view hides the code page and the side panels [found 2026-11-25, build 40, test driver, two runs; STILL THERE on build 41 (Ctrl+A, Delete); still on build 42] [build 43: not rechecked]
+## G49: replacing all the text in the Code view hides the code page and the side panels [found 2026-11-25, build 40, test driver, two runs; STILL THERE on build 41 (Ctrl+A, Delete); still on build 42] [build 43: not rechecked] [build 44: SOLVED, mouse run: Ctrl+A then Delete leaves an empty page, Ctrl+Z restores, typing over the selection works; Problems empty]
 
 - **Repro:** Blank project > Code view > click in main.lua's text > Ctrl+A > Delete (also Backspace, also typing over the selection).
 - **Expected:** the file is empty (or holds the new text) and the editor stays as it was.
@@ -385,3 +385,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Step:** lesson 0d, Play, tap **Space** so briefly that the press and the release arrive in the same frame (a test tool's single "key" action does this; a very quick tap during a slow frame could).
 - **Actual:** nothing happens: `input.pressed("jump")` never turns true (headless: the cube at rest stays at 0.48; the same key held for one frame jumps to 1.65). `InputDevices.cpp` keeps only whether a key is down when the frame reads it; the live link's `ui_input {"key": ...}` (`LiveLinkModule.cpp`) sends down and up in one frame.
 - **Needed:** remember "went down this frame" until the actions have been read, for keys, mouse and pad buttons. Until then a test presses, waits and lets go (`keydown`, `wait`, `keyup`).
+
+## G64: no way without code to count pickups, hide a picked-up thing or show a message [found 2026-11-25, source; lesson 0e]
+
+- **Step:** lesson 0e: five coins with **Trigger area** and **Kind** = **Pickup**, a goal, a counter and "You win!".
+- **Actual:** **Pickup** is only a label (`prefab.role`); a trigger area only calls a script; the Inspector has nothing that happens when something enters it, and there is no on-screen counter without `ui.open`.
+- **Needed:** components such as a "Collectable" (counts and disappears), a "Goal" (win when all are collected) and a counter that shows without code.

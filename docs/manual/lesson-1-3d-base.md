@@ -36,8 +36,8 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 
 ## Build the world
 
-> [!WARNING]
-> In builds 40 and 41, selecting all the text in the Code view (**Ctrl+A**) and deleting or replacing it **hides the code page and the side panels** (gap G49, seen in test runs on 2026-11-25). Until it is fixed, do not clear the file: type your lines **under** what is already there.
+> [!NOTE]
+> From build 44 you may select everything in the Code view (**Ctrl+A**) and delete or retype it; **Ctrl+Z** brings it back (checked with the mouse on 2026-11-25). In builds before 44 that hid the code page and the side panels (gap G49, seen on builds 40 to 42): there, leave the lines that are in the file and type yours **under** them.
 
 6. **[proven]** **Make the floor.** Click below the last line of the file (the few lines already there can stay: they only print a hello message), press **Enter** twice and type:
 
