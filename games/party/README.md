@@ -51,6 +51,7 @@ ignores them):
 | `KKE_PARTY_GAME=<id>` | One game: play only this minigame (ids below), again and again, skipping the menu |
 | `KKE_PARTY_VOTE=1` | Pick each game by vote (the menu's Next game: Vote) |
 | `KKE_PARTY_LOBBY=0` | Skip the start menu: player 1 and the CPU beans start at once |
+| `KKE_PARTY_WAIT=N` | With `KKE_NET=host` and no menu (demos, films): wait for N other players before the show starts (default 1, gives up after 20 s). The show must start after the net module has hosted, or the beans have no player ids and the other machines see an empty track |
 | `KKE_PARTY_CPUS=<n>` | How many CPU beans (0 to 5) |
 | `KKE_PARTY_ROUNDS=<n>` | Rounds in the show |
 | `KKE_PARTY_SEED=<n>` | The show's seed (the playlist and every level) |
@@ -458,3 +459,9 @@ Pitfalls the code shows:
 | [Shatter.h](Shatter.h), [Shatter.cpp](Shatter.cpp) | Cutting a pane into Voronoi shards |
 | [CMakeLists.txt](CMakeLists.txt) | The executable and the files copied next to it |
 | [game.json](game.json) | The marketplace listing |
+
+## Two clients on one machine, headless (2-client check)
+`tools/party_two_clients.sh [build dir] [seconds]` runs a host and a guest (Obstacle Dash, autopilot) and checks the guest's log for
+`party: net: round N game: B beans, R remote drawn` (a line a second while a round is on); it fails when the guest never draws another
+bean. On the software rasteriser a frame takes about a second, so it proves the roster and the draw, not the moving parts: for those
+film two windows on a PC. Do not pin the window (`KKE_WINDOW`): the two never connected then.

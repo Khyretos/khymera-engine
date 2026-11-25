@@ -226,6 +226,9 @@ private:
     bool m_wasOnline = false;
     uint32_t m_netRound = 0;               // +1 each round the host builds (Round::round)
     uint32_t m_sentRound = 0xffffffffu;    // host: the last Round sent
+    bool m_deferStart = false;             // KKE_NET demo start: waiting for the net role (and, hosting, the players)
+    int m_waitPlayers = 1;                 // KKE_PARTY_WAIT: players the demo host waits for before it starts
+    float m_deferTime = 0.0f, m_reportAt = 0.0f;
     std::string m_lastNetStatus;
     bool m_netApplying = false;            // applying another machine's event: don't send it back
 

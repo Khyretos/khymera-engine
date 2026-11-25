@@ -48,6 +48,12 @@ void PartyModule::setupNet() {
         std::string who = "Player " + std::to_string(id);
         for (const kke::net::RemotePlayer& p : m_net->remotePlayers())
             if (p.id == id) who = p.name;
+        if (joined && m_game && m_phase != Phase::Lobby) {
+            // Someone joins a show that is running: they watch it (they are in from the next party); the round and the phase were
+            // sent before they came, so send them again.
+            m_sentRound = 0xffffffffu;
+            sendRound();
+        }
         if (!m_lobby) return;
         if (joined && m_phase != Phase::Lobby) m_lobby->lobby().toast(who + " joined online: in from the next party", 5.0f);
         else if (joined) m_lobby->lobby().toast(who + " joined online", 4.0f);
@@ -445,6 +451,30 @@ void PartyModule::updateNet(float dt) {
             m_lastNetStatus = status;
             m_lobby->setTitle("PARTY", status);
         }
+    }
+    // A line a second in the log while a round is on: how many beans are here and how many of them are other machines' (the
+    // 2-client check, tools/party_two_clients.sh, counts these on the guest).
+    if (isOnline && m_game && m_phase != Phase::Lobby && m_netTime >= m_reportAt) {
+        m_reportAt = m_netTime + 1.0f;
+        int remoteDrawn = 0;
+        for (const Bean& b : m_beans) remoteDrawn += b.remote && !b.hidden ? 1 : 0;
+        kke::log::get(name())->info("party: net: round {} {}: {} beans, {} remote drawn", m_netRound, m_game ? m_game->id() : "-", m_beans.size(), remoteDrawn);
+    }
+    if (m_deferStart) {
+        m_deferTime += dt;
+        const bool waited = m_deferTime > 20.0f;
+        if (netClient() && m_net->connected()) {                                      // the host's round builds our show (applyRound)
+            m_deferStart = false;
+            if (m_lobby && m_lobby->isOpen()) m_lobby->close();
+        }
+        else if (netHost() && (static_cast<int>(m_net->remotePlayers().size()) >= m_waitPlayers || waited)) {
+            m_deferStart = false;
+            startParty();
+        } else if (!isOnline && m_deferTime > 5.0f) {                                // no network: on our own
+            m_deferStart = false;
+            startParty();
+        } else if (netClient() && waited) m_deferStart = false;
+        if (m_deferStart) return;
     }
     if (!isOnline) return;
     syncNetPlayers();

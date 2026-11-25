@@ -96,8 +96,16 @@ void PartyModule::init(kke::Application& app) {
     setupPause();
     buildBeans(wantedRoster());
     buildHud();
-    if (!m_lobby || !m_lobby->isOpen()) startParty();
-    else m_app->setMood(m_mood = "sunset");
+    if (!m_lobby || !m_lobby->isOpen()) {
+        // Hosting or joining by KKE_NET (demos, films, the 2-client check): the net module says which in its first frame, so the show
+        // starts then, not now: beans built before it have no player ids and the other machines would see an empty track
+        // (b37 2-client film, 2026-11-25). The host waits for KKE_PARTY_WAIT players (default 1, 20 s), a joiner for the host's round.
+        const char* net = kke::dev::env("KKE_NET");
+        if (net && *net && m_net) {
+            m_deferStart = true;
+            if (const char* w = kke::dev::env("KKE_PARTY_WAIT")) m_waitPlayers = std::max(0, std::atoi(w));
+        } else startParty();
+    } else m_app->setMood(m_mood = "sunset");
 }
 
 void PartyModule::shutdown() {
@@ -541,6 +549,7 @@ void PartyModule::update(const kke::UpdateContext& ctx) {
     kke::InputMap& p1 = m_input->map(0);
     if (p1.pressed("panels")) m_app->setPanelsVisible(!m_app->panelsVisible());
     updateNet(dt);
+    if (m_deferStart) return; // (KKE_NET: the show starts when the net module has said which it is)
     m_status.clear();
     m_phaseTime += dt;
     m_flashTime = std::max(0.0f, m_flashTime - dt);
