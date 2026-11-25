@@ -1,0 +1,75 @@
+#include <gtest/gtest.h>
+
+#include "kke/CookedFile.h"
+#include "kke/Isolation.h"
+
+#include <filesystem>
+#include <fstream>
+
+namespace fs = std::filesystem;
+using namespace kke;
+
+namespace {
+struct Folders {
+    fs::path root, project, outside;
+    Folders() {
+        root = fs::temp_directory_path() / "kke_isolation_test";
+        fs::remove_all(root);
+        project = root / "game";
+        outside = root / "shared";
+        fs::create_directories(project / "assets");
+        fs::create_directories(outside);
+        std::ofstream(project / "assets" / "own.png", std::ios::binary) << "own";
+        std::ofstream(outside / "shared.png", std::ios::binary) << "shared";
+    }
+    ~Folders() {
+        isolation::reset();
+        fs::remove_all(root);
+    }
+};
+} // namespace
+
+TEST(Isolation, InsideMeansUnderAnAllowedFolderNotJustSharingAPrefix) {
+    const std::vector<fs::path> allowed = { "/p/game" };
+    EXPECT_TRUE(isolation::inside("/p/game/assets/a.png", allowed));
+    EXPECT_TRUE(isolation::inside("/p/game/../game/x.png", allowed));
+    EXPECT_FALSE(isolation::inside("/p/game2/a.png", allowed));
+    EXPECT_FALSE(isolation::inside("/p/game/../shared/a.png", allowed));
+    EXPECT_FALSE(isolation::inside("/p/a.png", allowed));
+}
+
+TEST(Isolation, OffReadsAnythingAndRecordsNothing) {
+    Folders f;
+    isolation::configure(isolation::Mode::Off, { f.project });
+    std::vector<uint8_t> bytes;
+    EXPECT_TRUE(cooked::readAssetFile((f.outside / "shared.png").string(), bytes));
+    EXPECT_TRUE(isolation::offenders().empty());
+}
+
+TEST(Isolation, AuditReadsButListsTheOffenderOnceAndWritesTheReport) {
+    Folders f;
+    const fs::path report = f.root / "report.txt";
+    isolation::configure(isolation::Mode::Audit, { f.project }, report.string());
+    std::vector<uint8_t> bytes;
+    EXPECT_TRUE(cooked::readAssetFile((f.project / "assets" / "own.png").string(), bytes));
+    EXPECT_TRUE(cooked::readAssetFile((f.outside / "shared.png").string(), bytes));
+    EXPECT_TRUE(cooked::readAssetFile((f.outside / "shared.png").string(), bytes));
+    ASSERT_EQ(isolation::offenders().size(), 1u);
+    EXPECT_NE(isolation::offenders()[0].find("shared.png"), std::string::npos);
+    std::ifstream in(report);
+    std::string line, extra;
+    std::getline(in, line);
+    EXPECT_FALSE(std::getline(in, extra));
+    EXPECT_NE(line.find("shared.png"), std::string::npos);
+}
+
+TEST(Isolation, StrictRefusesAFileOutsideTheProjectAndSaysWhy) {
+    Folders f;
+    isolation::configure(isolation::Mode::Strict, { f.project });
+    std::vector<uint8_t> bytes;
+    std::string why;
+    EXPECT_TRUE(cooked::readAssetFile((f.project / "assets" / "own.png").string(), bytes, &why));
+    EXPECT_FALSE(cooked::readAssetFile((f.outside / "shared.png").string(), bytes, &why));
+    EXPECT_NE(why.find("outside"), std::string::npos);
+    EXPECT_EQ(isolation::offenders().size(), 1u);
+}

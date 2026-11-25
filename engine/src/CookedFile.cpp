@@ -1,4 +1,5 @@
 #include "kke/CookedFile.h"
+#include "kke/Isolation.h"
 #include "kke/Platform.h"
 #include "kke/PackSeal.h"
 
@@ -136,6 +137,10 @@ bool readAssetFile(const std::string& path, std::vector<uint8_t>& out, std::stri
             out = it->second;
             return true;
         }
+    }
+    if (std::string why; !isolation::check(path, &why)) { // a game reads only its own folder (R7)
+        if (error) *error = why;
+        return false;
     }
     std::ifstream in(path, std::ios::binary | std::ios::ate); // narrow, like the loaders it replaces
     if (!in) {

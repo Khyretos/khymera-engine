@@ -209,7 +209,19 @@ std::vector<std::string> ScriptModule::sceneFolders() const {
 void ScriptModule::startCatalogScan() {
     if (m_catalogJob.valid()) return;
     // Where to look is worked out here, on the main thread; the worker only reads folders.
-    std::string root = findAssetFolder("assets/synty", {"KKE_ASSETS_DIR", "KKE_SYNTY_DIR"}, baseDir());
+    // R7 project isolation: the catalog is the open project's own assets/synty (copies it owns, tools/project/isolate.py
+    // makes them), never the repository's shared folder. A project with no copies has no packs and says how to get them.
+    std::string root;
+    {
+        std::string project = gameFolder();
+        if (const char* dir = dev::env("KKE_PROJECT_DIR"); dir && *dir) project = dir;
+        std::error_code rootError;
+        const std::filesystem::path own = std::filesystem::path(project) / "assets" / "synty";
+        if (!project.empty() && std::filesystem::is_directory(own, rootError)) root = own.string();
+        else if (!project.empty())
+            log::get(name())->warn("this project has no assets/synty of its own, so it has no packs: python3 tools/project/isolate.py NAME copies "
+                                   "the ones it uses (docs/ISOLATION.md)");
+    }
     // Only the packs the game lists in its game.json "packs" (Kees 2026-11-24: a project reads only what it uses; an empty
     // list, as the starter kits have, reads none: the game has only its own folder).
     CatalogScanOptions options;

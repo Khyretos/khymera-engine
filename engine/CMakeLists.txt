@@ -205,6 +205,7 @@ set(ENGINE_SOURCES
     src/PoweredRagdoll.cpp
     src/ClimbWall.cpp
     src/CookedFile.cpp
+    src/Isolation.cpp
     src/Climber.cpp
     src/Combat.cpp
     src/Moveset.cpp

@@ -42,8 +42,10 @@ let the editor catalog every pack in the repository when it opened a project.
 | 1. Audit (this page) | done |
 | 2. Every game owns its copies (only what it uses) | **next**: the export already records exactly what each game opens (`tools/export --assets`); the same list drives the copy into `games/<name>/assets/` |
 | 3. Remove the fallback | **done for exported games**: the export writes `runtime/isolated`; an isolated program ignores the asset settings, `KKE_ASSET_ROOT` and the walk up the folders (`isolatedProject()` in `kke/RuntimeFolder.h`). `KKE_ISOLATE=1` turns it on for any program. The development tree still falls back until step 2 has moved every game |
+| 3b. The runtime guard | **done**: `kke/Isolation.h`; every art, sound and animation read (`cooked::readAssetFile`) asks it first. Allowed: the project's own folder and the engine's `runtime/` folder, nothing else. `KKE_ISOLATE_AUDIT=<file>` (audit: the read goes ahead, each outside file is logged once and written to the file) and `KKE_ISOLATE=1` / an export (strict: the read is refused and says why). Unit tests `Isolation.*` |
 | 4. A test that fails when a project opens a file outside its folder | **done for exports**: `tools/export NAME --assets --verify` (Linux) starts the finished folder on its own with `KKE_ASSET_TRACE` and fails on any file outside it or any warning; the Windows check does the same on the Windows PC. For projects in the development tree it comes with step 2 |
-| 5. The editor catalogs only the open project's folder | with the editor thread |
+| 5. The editor catalogs only the open project's folder | **done**: the catalog scans the project's own `assets/synty` (the copies it owns), never the repository's; a project with no copies has no packs and the log says `python3 tools/project/isolate.py NAME` fixes that |
+| 6. The audit over every game and demo | `python3 tools/project/isolation_audit.py` runs each program with the guard in audit mode, lists the offenders in `dist/isolation/audit.md` and exits 1 when there is one; `--fix` runs isolate.py for each offender and audits again |
 
 ## For you
 
