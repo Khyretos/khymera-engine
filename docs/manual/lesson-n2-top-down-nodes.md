@@ -132,14 +132,14 @@ Now the wires for **walking**. Drag from a pin to another pin. A pin that cannot
 
 ### Animation and the camera from above
 
-Still every frame: play the walk or idle animation, and hold the camera 14 metres above the hero looking down at them. That is what makes it a top-down game.
+Still every frame: play the walk or idle animation, and hold the camera 8 metres above the hero looking down at them. That is what makes it a top-down game.
 
 81. **Add Length of a place** (section **Values**).
 82. **Add Is more than** (section **Values**). Type: **B** `0.1`.
 83. **Add If (walking?)** (section **Then**).
 84. **Add Play animation (walking)** (section **Models**). Type: **Animation** `Walk_Loop`.
 85. **Add Play animation (standing)** (section **Models**). Type: **Animation** `Idle_Loop`.
-86. **Add Place (14 metres up)** (section **Values**). Type: **Across** `0`; **Up** `14`; **Along** `0.5`.
+86. **Add Place (8 metres up)** (section **Values**). Type: **Across** `0`; **Up** `8`; **Along** `0.5`.
 87. **Add Add (the camera place)** (section **Values**).
 88. **Add Camera looks from** (section **Camera**).
 
@@ -154,7 +154,7 @@ Now the wires for **animation and the camera from above**. Drag from a pin to an
 95. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Play animation (walking)**.
 96. Drag from the **Value** pin of **Remembered (the hero)** to the **Copy** pin of **Play animation (standing)**.
 97. Drag from the **Where** pin of **Where is the model (the hero)** to the **A** pin of **Add (the camera place)**.
-98. Drag from the **Place** pin of **Place (14 metres up)** to the **B** pin of **Add (the camera place)**.
+98. Drag from the **Place** pin of **Place (8 metres up)** to the **B** pin of **Add (the camera place)**.
 99. Drag from the **Sum** pin of **Add (the camera place)** to the **From** pin of **Camera looks from**.
 100. Drag from the **Where** pin of **Where is the model (the hero)** to the **At** pin of **Camera looks from**.
 101. Drag from the white pin of **Play animation (walking)** to the white pin of **Camera looks from**.
@@ -235,11 +235,11 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 
 `tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The headless key presses move the hero only a little each, so the pictures show the room and the hero on the line of coins, not the door opening; **the rules themselves (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`**, which plays the Lua the graph becomes. Looked at on 2026-11-25:
 
-![frame 600: a square room seen from above, cream floor, brown walls, a dark door at the top, five yellow balls in a line and the tiny orange mannequin among them; the room is still swinging round as the camera settles](lessons-media/lesson-n2-room-1.jpg)
-*frame 600: a square room seen from above, cream floor, brown walls, a dark door at the top, five yellow balls in a line and the tiny orange mannequin among them; the room is still swinging round as the camera settles*
+![frame 600: the room seen from above while the camera is still settling: cream floor, brown walls, five yellow balls in a line and the orange mannequin among them](lessons-media/lesson-n2-room-1.jpg)
+*frame 600: the room seen from above while the camera is still settling: cream floor, brown walls, five yellow balls in a line and the orange mannequin among them*
 
-![frame 2350: the same room straight above: the camera has settled, the five coins in a line down the middle, the hero on the line, the door at the top](lessons-media/lesson-n2-room-2.jpg)
-*frame 2350: the same room straight above: the camera has settled, the five coins in a line down the middle, the hero on the line, the door at the top*
+![frame 1400: the camera has settled 8 metres above the hero: the dark door at the top, five yellow coins in a line, and the mannequin (head, shoulders and arms) standing among them; the brown walls frame the room](lessons-media/lesson-n2-room-2.jpg)
+*frame 1400: the camera has settled 8 metres above the hero: the dark door at the top, five yellow coins in a line, and the mannequin (head, shoulders and arms) standing among them; the brown walls frame the room*
 
 ## What each node does, in plain words
 
@@ -312,7 +312,7 @@ hook.Add("Think", "graph:Dungeon#26", function(dt) local e26 = { dt = dt } -- Ev
   node.moveModel(recall(me, "man", 0), (node.modelPosition(recall(me, "man", 0)) + (node.walkDirection() * (e26.dt * 3))), node.walkDirection()) -- Move a model
   if (node.length(node.walkDirection()) > 0.1) then -- If
     node.playClip(recall(me, "man", 0), "Walk_Loop", true) -- Play animation
-    node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 14, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
+    node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
     for i42 = 1, math.min(1000, math.floor(5)) do -- Do it again
       if (((node.listGet(recall(me, "coins", 0), i42) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i42)), 0) == 0)) then -- If
         remember(me, ("c" .. tostring(i42)), 1) -- Remember
@@ -326,7 +326,7 @@ hook.Add("Think", "graph:Dungeon#26", function(dt) local e26 = { dt = dt } -- Ev
     end
   else
     node.playClip(recall(me, "man", 0), "Idle_Loop", true) -- Play animation
-    node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 14, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
+    node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
     for i42 = 1, math.min(1000, math.floor(5)) do -- Do it again
       if (((node.listGet(recall(me, "coins", 0), i42) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i42)), 0) == 0)) then -- If
         remember(me, ("c" .. tostring(i42)), 1) -- Remember
@@ -346,7 +346,7 @@ start1()
 How to read it:
 
 - The first chain is `start1()`: `node.makeBox(...)` for the floor, the walls and the door; `node.listAdd(node.newList(), ...)` builds the coin list one place at a time; `remember(me, "coins", ...)` keeps it; the `for _, it21 in ipairs(...)` loop is **For each**.
-- `hook.Add("Think", ...)` is **Every frame**. `node.cameraLook(modelPosition + Vec(0, 14, 0.5), modelPosition)` is **Camera looks from**: 14 metres up, half a metre back, looking at the hero.
+- `hook.Add("Think", ...)` is **Every frame**. `node.cameraLook(modelPosition + Vec(0, 8, 0.5), modelPosition)` is **Camera looks from**: 8 metres up, half a metre back, looking at the hero.
 - `for i42 = 1, 5 do ... end` is **Do it again**, and `i42` is the number of the coin. `("c" .. tostring(i42))` is **Join words**: the name `c1`, `c2`... under which each taken coin is remembered.
 - `recall(me, "got", 0) > 4.5` is **Is more than** on the coins so far: more than 4.5 means all five. `node.keyPressed("E")` is **Key was just pressed**.
 - You will see the same `if ... then ... else ... end` appear twice in the every-frame part: the editor repeats what comes after a fork in both of its ways. That is normal.

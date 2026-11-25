@@ -235,7 +235,7 @@ TopDown buildTopDown(const NodeLibrary& l) {
     t.wire(l, branch, "else", playIdle, ">");
     t.wire(l, man, "value", playWalk, "instance");
     t.wire(l, man, "value", playIdle, "instance");
-    const int high = t.node(l, "Place", { { "x", "0" }, { "y", "14" }, { "z", "0.5" } }, "14 metres up");
+    const int high = t.node(l, "Place", { { "x", "0" }, { "y", "8" }, { "z", "0.5" } }, "8 metres up");
     const int from = t.node(l, "Add", {}, "the camera place");
     t.wire(l, where, "pos", from, "a");
     t.wire(l, high, "pos", from, "b");

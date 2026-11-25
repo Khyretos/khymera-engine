@@ -274,19 +274,19 @@ N2 = dict(
     groups={
         "The room": "The first chain runs once. It makes the floor, four walls and a door (boxes), builds a list of five coin places and remembers it, makes a yellow ball at every place in the list (**For each**), then loads the mannequin, shows it at the near end of the room and remembers it.",
         "Walking": "The every-frame chain: ask the keys which way you point, work out the next place the hero stands, move it there.",
-        "Animation and the camera from above": "Still every frame: play the walk or idle animation, and hold the camera 14 metres above the hero looking down at them. That is what makes it a top-down game.",
+        "Animation and the camera from above": "Still every frame: play the walk or idle animation, and hold the camera 8 metres above the hero looking down at them. That is what makes it a top-down game.",
         "Coins": "Still every frame, **Do it again** five times, once per coin. For each coin: if the hero is closer than 0.8 metres and that coin has not been taken yet, mark it taken (a remembered `c1`, `c2`...) and add one to the coins so far (a remembered `got`).",
         "The door": "Last, once per frame: if **E** was just pressed, the hero is within 2 metres of the door and the coins so far are more than 4.5 (all five), make a big green ball above the door as the win signal.",
     },
     play="A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above. **W** walks the hero along the line of coins; **E** at the door with all five coins makes a green ball appear. **[theory]** for the clicks; the game itself is proven below.",
     run="`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The headless key presses move the hero only a little each, so the pictures show the room and the hero on the line of coins, not the door opening; **the rules themselves (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`**, which plays the Lua the graph becomes. Looked at on 2026-11-25:",
     pictures=[
-        ("lesson-n2-room-1", "frame 600: a square room seen from above, cream floor, brown walls, a dark door at the top, five yellow balls in a line and the tiny orange mannequin among them; the room is still swinging round as the camera settles"),
-        ("lesson-n2-room-2", "frame 2350: the same room straight above: the camera has settled, the five coins in a line down the middle, the hero on the line, the door at the top"),
+        ("lesson-n2-room-1", "frame 600: the room seen from above while the camera is still settling: cream floor, brown walls, five yellow balls in a line and the orange mannequin among them"),
+        ("lesson-n2-room-2", "frame 1400: the camera has settled 8 metres above the hero: the dark door at the top, five yellow coins in a line, and the mannequin (head, shoulders and arms) standing among them; the brown walls frame the room"),
     ],
     read=[
         "- The first chain is `start1()`: `node.makeBox(...)` for the floor, the walls and the door; `node.listAdd(node.newList(), ...)` builds the coin list one place at a time; `remember(me, \"coins\", ...)` keeps it; the `for _, it21 in ipairs(...)` loop is **For each**.",
-        "- `hook.Add(\"Think\", ...)` is **Every frame**. `node.cameraLook(modelPosition + Vec(0, 14, 0.5), modelPosition)` is **Camera looks from**: 14 metres up, half a metre back, looking at the hero.",
+        "- `hook.Add(\"Think\", ...)` is **Every frame**. `node.cameraLook(modelPosition + Vec(0, 8, 0.5), modelPosition)` is **Camera looks from**: 8 metres up, half a metre back, looking at the hero.",
         "- `for i42 = 1, 5 do ... end` is **Do it again**, and `i42` is the number of the coin. `(\"c\" .. tostring(i42))` is **Join words**: the name `c1`, `c2`... under which each taken coin is remembered.",
         "- `recall(me, \"got\", 0) > 4.5` is **Is more than** on the coins so far: more than 4.5 means all five. `node.keyPressed(\"E\")` is **Key was just pressed**.",
         "- You will see the same `if ... then ... else ... end` appear twice in the every-frame part: the editor repeats what comes after a fork in both of its ways. That is normal.",

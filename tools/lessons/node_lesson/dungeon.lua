@@ -27,7 +27,7 @@ hook.Add("Think", "graph:Dungeon#26", function(dt) local e26 = { dt = dt } -- Ev
   node.moveModel(recall(me, "man", 0), (node.modelPosition(recall(me, "man", 0)) + (node.walkDirection() * (e26.dt * 3))), node.walkDirection()) -- Move a model
   if (node.length(node.walkDirection()) > 0.1) then -- If
     node.playClip(recall(me, "man", 0), "Walk_Loop", true) -- Play animation
-    node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 14, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
+    node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
     for i42 = 1, math.min(1000, math.floor(5)) do -- Do it again
       if (((node.listGet(recall(me, "coins", 0), i42) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i42)), 0) == 0)) then -- If
         remember(me, ("c" .. tostring(i42)), 1) -- Remember
@@ -41,7 +41,7 @@ hook.Add("Think", "graph:Dungeon#26", function(dt) local e26 = { dt = dt } -- Ev
     end
   else
     node.playClip(recall(me, "man", 0), "Idle_Loop", true) -- Play animation
-    node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 14, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
+    node.cameraLook((node.modelPosition(recall(me, "man", 0)) + Vec(0, 8, 0.5)), node.modelPosition(recall(me, "man", 0))) -- Camera looks from
     for i42 = 1, math.min(1000, math.floor(5)) do -- Do it again
       if (((node.listGet(recall(me, "coins", 0), i42) - node.modelPosition(recall(me, "man", 0))):length() < 0.8) and (recall(me, ("c" .. tostring(i42)), 0) == 0)) then -- If
         remember(me, ("c" .. tostring(i42)), 1) -- Remember
