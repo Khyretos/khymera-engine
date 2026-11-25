@@ -3,6 +3,7 @@ in an install is Lua only (tools/agent/kke_agent.py)."""
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -108,6 +109,32 @@ class Layout(unittest.TestCase):
         got = self.with_source(self.fake_source(git=False), payload=True)
         self.assertIn("games/mine/notes-of-this-pc.txt", got)  # no list of the repository's files to go by
         self.assertEqual([f for f in got if "assets/" in f], [])
+
+    def test_the_kits_own_sounds_go_in_and_other_sounds_stay_out(self):
+        for git in (True, False):
+            with self.subTest(git=git):
+                src = self.fake_source(git=False)
+                ours = ("kits/3d_base/assets/sounds/kenney/step.ogg", "kits/3d_base/assets/sounds/kenney/License-impact.txt")
+                theirs = ("kits/3d_base/assets/sounds/paid.ogg", "games/template/assets/sounds/kenney/a.ogg")
+                for rel in ours + theirs:
+                    (src / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (src / rel).write_text("a sound")
+                if git:
+                    subprocess.run(["git", "init", "-q", str(src)], check=True)
+                    subprocess.run(["git", "-C", str(src), "add", "kits", "games/template/game.json"], check=True)
+                    (src / "kits/3d_base/assets/sounds/kenney/added-on-this-pc.ogg").write_text("not for anyone else")
+                got = self.with_source(src, payload=True, editor_only=True)
+                self.assertEqual([f for f in got if "sounds/" in f], sorted(ours))
+                shutil.rmtree(src)
+                shutil.rmtree(self.out, ignore_errors=True)
+
+    def test_every_file_a_shipped_kit_lists_is_in_the_payload(self):
+        """The real kits, laid out as a download: New project copies each file kit.json lists, and fails on a missing one."""
+        out = pathlib.Path(self.tmp.name) / "kits-out"
+        install_layout.copy_tree(install_layout.ROOT / "kits", out, sources=True, kits=True)
+        missing = [f"{kit.parent.name}: {name}" for kit in sorted(out.glob("*/kit.json"))
+                   for name in json.loads(kit.read_text()).get("include", []) if not (kit.parent / name).is_file()]
+        self.assertEqual(missing, [])
 
     def test_the_editors_own_download_has_no_games_or_demos(self):
         got = self.with_source(self.fake_source(git=True), payload=True, editor_only=True)

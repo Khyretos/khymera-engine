@@ -44,6 +44,9 @@ BIN_LEFT_OUT = {"tests"}
 # Folders under a project's assets/ that hold art or sounds from packs on this PC (licensed, or filled in by
 # tools/project/isolate.py): never part of an install, whatever a checkout holds.
 PACK_FOLDERS = {"synty", "animations", "sounds", "unity-store", "mixamo", "zips", "incoming"}
+# The one exception: the starter kits' own CC0 sounds, <kit>/assets/sounds/kenney/ (in the repository, with their licence files).
+# Without them New project fails for every kit that lists a sound.
+KIT_SOUNDS = ("assets", "sounds", "kenney")
 
 LAUNCHER = """#!/usr/bin/env bash
 # Kreative Kompas, installed (docs/INSTALL.md): ./kke editor opens the editor on its project list; ./kke shows the rest.
@@ -127,17 +130,17 @@ def from_a_pack(rel):
     return any(a == "assets" and b in PACK_FOLDERS for a, b in zip(parts, parts[1:]))
 
 
-def copy_tree(src, dst, skip=(), keep_existing=False, sources=False):
+def copy_tree(src, dst, skip=(), keep_existing=False, sources=False, kits=False):
     """Copies src into dst. keep_existing: files already in dst stay as they are (the person's own). sources: src is part of
     the engine's source: only the repository's own files go (never what this PC added beside them: pack art, saves), and
-    no pack folder under assets/."""
+    no pack folder under assets/. kits: src is the starter kits' folder, whose KIT_SOUNDS ship."""
     known = tracked_files(src) if sources else None
     folders = {p for f in known for p in f.parents} if known is not None else set()
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src)
         if rel.parts and rel.parts[0] in skip or "__pycache__" in rel.parts or rel.name.startswith(".kke"):
             continue
-        if sources and from_a_pack(rel):
+        if sources and from_a_pack(rel) and not (kits and rel.parts[1:4] == KIT_SOUNDS):
             continue
         if known is not None and path not in (folders if path.is_dir() and not path.is_symlink() else known):
             continue
@@ -200,7 +203,7 @@ def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False, edit
     log("starter kits -> kits/")
     if (out / "kits").exists():
         shutil.rmtree(out / "kits")  # the engine's own: replaced on update
-    copy_tree(ROOT / "kits", out / "kits", sources=True)
+    copy_tree(ROOT / "kits", out / "kits", sources=True, kits=True)
     if demos:
         log("demos -> demos/")
         copy_tree(ROOT / "demos", out / "demos", keep_existing=True, sources=True)

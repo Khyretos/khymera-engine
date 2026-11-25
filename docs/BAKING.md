@@ -71,6 +71,8 @@ a few GB for Android); later bakes reuse them.
 4. **Linux download**: `tools/packaging/package.sh` (licences, symbol
    stripping, the check that refuses raw paid art, the check that every
    library the demos need exists).
+   Then, on the editor's download unpacked, `tools/packaging/check_kits_in_download.py <folder>`: every starter kit
+   makes a project and opens it with only the download in sight. Look at its pictures; a failure stops the release.
 5. **AppImage**: the Linux download as one file
    (`tools/packaging/appimage.sh` in `build-setup/docker/appimage.Dockerfile`). Inside
    is exactly the `.tar.gz`'s folder, so the same demos and art.

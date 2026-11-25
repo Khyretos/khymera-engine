@@ -25,6 +25,9 @@ python3 -W error -m unittest discover -s tools/docs_site -p 'test_offline_manual
 A build takes a few seconds. Every page has its Markdown beside it (`page.md` next to `page.html`), and
 `llms.txt` lists the book for AI tools; `tools/docs_site/llms.py OUT` writes `llms-full.txt`.
 
+A batch that packages the editor also runs `tools/packaging/check_kits_in_download.py` on the packaged folder
+([QUALITY.md](QUALITY.md)): the starter kits must work with nothing but the download.
+
 ## Add a page
 
 1. Write it as Markdown under `docs/` (a how-to goes in `docs/manual/howto/`).
