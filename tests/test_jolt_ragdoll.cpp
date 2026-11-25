@@ -488,7 +488,7 @@ TEST(JoltRagdoll, ABigBlowFallsAndSaysWhy) {
 // The get-up (2026-11-25, CB: "the ragdoll get-up floats for a moment"): down by a big blow, lying, up again.
 // KKE_RISE_REPORT=1 prints every 5th frame of the rise: the pelvis, the lowest foot and hand, the chest.
 namespace {
-void riseFrom(bool faceDownWanted, float slab = 0.0f) {
+void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
     kke::RigidWorld w(single());
     ground(w);
     if (slab > 0.0f) { // a raised floor ahead (z 1.45 to 3): the hands of a face-down get-up land on it
@@ -501,7 +501,12 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f) {
     const kke::RagdollDesc d = humanoid(glm::vec3(0, 0.02f, 0));
     auto id = w.addRagdoll(d, glm::vec3(0.0f));
     ASSERT_TRUE(id);
-    kke::PoweredRagdoll r(d);
+    kke::PoweredRagdoll r(d, [&] {
+        kke::PoweredRagdollSettings st;
+        st.pushOffGetUp = pushOff;
+        if (pushOff) st.riseSeconds = 1.0f;
+        return st;
+    }());
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
     if (slab > 0.0f) r.setFloorQuery([slab](const glm::vec3& p) { return p.z > 1.45f && p.z < 3.0f ? slab : 0.0f; });
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
@@ -562,6 +567,8 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f) {
 } // namespace
 
 TEST(JoltRagdoll, AFallenBodyRisesOnItsFeetNotInTheAir) { riseFrom(false); }
+
+TEST(JoltRagdoll, AFallenBodyPushesOffWithItsHandsAndStandsInASecond) { riseFrom(false, 0.0f, true); }
 
 TEST(JoltRagdoll, AFaceDownBodyGetsUpOnHandsAndKneesThenStands) { riseFrom(true); }
 

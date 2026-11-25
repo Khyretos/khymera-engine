@@ -94,6 +94,7 @@ struct PoweredRagdollSettings {
     float calmTilt = 18.0f;
     float riseDelay = 1.1f;       // s lying still before getting up
     float stillSpeed = 0.35f;     // m/s the pelvis may still move and count as still
+    bool pushOffGetUp = false;    // face up: sit up with the feet drawn in, the hands plant beside the hips and push the hips up in an arc over the feet (false: the 2026-11-25 slide: the hips scoot over the floor)
     float riseSeconds = 1.8f;     // s from lying to standing: sitting up (30 %), the feet in (25 %), the hips over them and up (45 %)
     float settleSeconds = 0.25f;  // s the skin blends back to the clip
     float assist = 1.0f;          // the balance assist on pelvis and chest at full balance
