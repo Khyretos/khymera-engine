@@ -1,0 +1,30 @@
+{
+  "id": "5b0d0c11-7e1e-4c53-9b3a-0d0000000003",
+  "about": "A fixture for lesson 0d's check: the shape as + Add writes it.",
+  "role": "prop",
+  "model": "assets/shapes/cube2.obj",
+  "shape": {
+    "kind": "cube",
+    "size": [
+      1,
+      1,
+      1
+    ],
+    "madeBy": "engine/src/ShapeMesh.cpp"
+  },
+  "collider": {
+    "shape": "box",
+    "autoFit": true,
+    "center": [
+      0,
+      0.5,
+      0
+    ],
+    "halfSize": [
+      0.5,
+      0.5,
+      0.5
+    ]
+  },
+  "parts": []
+}

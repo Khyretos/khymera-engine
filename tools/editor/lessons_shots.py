@@ -730,8 +730,15 @@ class Lab:
             self.ed.settle(10)
         return self.field(name)
 
+    def project_file(self, *parts):
+        """A file of the project the opened editor works in (read only)."""
+        env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+        return pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0]).joinpath(*parts)
+
     def tint(self, rgb, step):
         """The Inspector's Tint row (three numbers beside the "0-1" button): types a colour."""
+        if os.environ.get("LESSONS_NOTINT"):
+            return False
         marks = [i for i in self.vis() if "inspector" in i.window.lower() and i.text == "0-1"]
         if not marks:
             self.scroll_field("Mass")
@@ -871,6 +878,22 @@ def lessonB40(r):
             if three:
                 lab.number(three[axis], value, f"step 8: sphere Position {'XYZ'[axis]} = {value}")
         lab.say(f"sphere placed at {lab.where(sphere[0])}")
+        fit = lab.scroll_field("Fit to the model")
+        if fit:
+            r.banner("step 11: Collider Shape = Sphere")
+            r.ed.click_at(1704, fit[0].centre[1] - 29)   # the Shape list sits one row above the tick box (a list box does not tell its name)
+            r.ed.settle(10)
+            r.shot("collider-menu")
+            if lab.press(lab.named("Sphere", popup=True), "step 11: choose Sphere", "'Sphere' in the Collider Shape list"):
+                r.ed.settle(40)
+                r.shot("collider-sphere")
+        else:
+            lab.dump("no-fit")
+            r.gap("step 11: Collider Shape", "the Collider rows", "no 'Fit to the model' found")
+        try:
+            lab.say("prefabs/sphere.prefab.json collider: " + str(json.loads(lab.project_file("prefabs", "sphere.prefab.json").read_text()).get("collider")))
+        except (OSError, ValueError) as why:
+            lab.say(f"could not read the sphere's prefab: {why}")
         if lab.tint(("0.6", "0.3", "0.9"), "step 8b: colour the sphere (Tint)"):
             r.shot("sphere-coloured")
         r.shot("sphere-placed")
@@ -904,6 +927,62 @@ def lessonB40(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
+def script_body_steps(r, lab):
+    """Lesson 0c "A cube a script made": the live Bounce row, View source, Save as prefab (button and right-click)."""
+    bounce = lab.scroll_field("Bounce")
+    if bounce and lab.number(bounce[0], "0.9", "script cube step 4: Bounce 0.9"):
+        r.shot("body-bounce-live")
+    elif not bounce:
+        # the live rows' boxes do not tell their names to the test link: click the Bounce box where the picture shows it
+        r.banner("script cube step 4: Bounce box")
+        r.ed.click_at(1770, 345, button=1)
+        r.ed.click_at(1770, 345, button=1)
+        r.ed.settle(10)
+        r.ed.key("a", "ctrl")
+        r.ed.type("0.9")
+        r.ed.key("Return")
+        r.ed.settle(30)
+        r.shot("body-bounce-live")
+    lab.say("body rows on screen: " + str(sorted({i.tip.split(".")[0] for i in lab.vis() if "inspector" in i.window.lower() and i.tip})[:30]))
+    if lab.scroll_to("View source", "script cube step 3"):
+        r.shot("body-made-by")
+        if lab.press(lab.named("View source", popup=False), "script cube step 3: View source", "a 'View source' button"):
+            r.ed.settle(60)
+            r.shot("view-source")
+            r.click("Scene", step="back to the Scene view")
+            r.ed.settle(30)
+    else:
+        r.gap("script cube step 3", "a 'View source' button on the script's body", "not found")
+    body = lab.row(begins="Body ", ends="(dynamic)")
+    if lab.press(body, "script cube step 5: click the body again", "the body row"):
+        r.ed.settle(20)
+    if lab.scroll_to("Save as prefab", "script cube step 5") and lab.press(lab.named("Save as prefab", popup=False), "script cube step 5: Save as prefab", "'Save as prefab'"):
+        r.ed.settle(60)
+        r.shot("saved-as-prefab")
+    else:
+        r.gap("script cube step 5", "a 'Save as prefab' button", "not found or not pressable")
+    try:
+        files = sorted(f.name for f in lab.project_file("prefabs").glob("*.prefab.json"))
+        lab.say("prefab files after the button: " + str(files))
+        for f in files:
+            lab.say(f"{f}: " + lab.project_file("prefabs", f).read_text())
+    except OSError as why:
+        lab.say(f"no prefabs folder: {why}")
+    body = lab.row(begins="Body ", ends="(dynamic)")
+    if body:
+        r.banner("script cube step 5: right-click the row")
+        r.ed.click_at(body[0].rect[0] + 28, body[0].centre[1], button=3)
+        r.ed.settle(15)
+        r.shot("row-menu")
+        if lab.press(lab.named("Save as Prefab", popup=True), "script cube step 5: right-click > Save as Prefab", "'Save as Prefab' in the row menu"):
+            r.ed.settle(40)
+            r.shot("saved-from-menu")
+            try:
+                lab.say("prefab files after the menu: " + str(sorted(f.name for f in lab.project_file("prefabs").glob("*.prefab.json"))))
+            except OSError as why:
+                lab.say(f"no prefabs folder: {why}")
+
+
 def lessonC40(r):
     """Lesson 0c sections 1 to 3: the one line of code, then the cube's Inspector, Open source and Shape code, and what a script-made body shows."""
     lab = Lab(r)
@@ -931,6 +1010,8 @@ def lessonC40(r):
         r.shot("script-body-inspector")
         lab.dump("script-body")
         lab.say("script body inspector texts: " + str(sorted({i.text for i in lab.vis() if "inspector" in i.window.lower() and i.text})[:40]))
+        if os.environ.get("LESSONS_ADD2"):
+            script_body_steps(r, lab)
     # section 2: a cube made with + Add
     cube = lab.add("Cube", "section 2: + Add > Cube")
     if cube and lab.rigid_body("section 2: Add component > Rigid body"):
@@ -967,32 +1048,211 @@ def lessonC40(r):
 
 
 def lessonG49(r):
-    """The Code view: type ONE letter at the end of main.lua; what is left on screen, and what the editor's own Problems and log say."""
+    """The Code view: Ctrl+A then Delete, undo, Ctrl+A then typing, in a new project; is the code page still there, and what Problems says."""
     lab = Lab(r)
     if not new_blank(r, "code_view_edit"):
         return
     if not r.click("Code", step="the Code view"):
         return
     r.ed.settle(30)
-    r.ed.click_at(900, 380)
-    r.ed.settle(10)
-    r.shot("cursor-at-end")
-    r.ed.type("x")
-    r.ed.settle(30)
-    r.shot("one-letter-typed")
-    lab.say(f"after typing one letter: controls named main.lua on screen: {len(r.ed.frame().find(text='main.lua'))}; hover {r.ed.frame().hover}")
-    lab.say("problems: " + json.dumps(r.ed.problems(), default=str)[:3000])
-    lab.say("log: " + " || ".join(str(l) for l in r.ed.log_lines(200) if any(w in str(l).lower() for w in ("error", "assert", "imgui", "warn")))[:3000])
-    if r.click("Scene", step="back to the Scene view"):
+    for tag, act in (("delete", lambda: r.ed.key("Delete")), ("type", lambda: r.ed.type("-- replaced"))):
+        r.ed.click_at(900, 380)
+        r.ed.settle(10)
+        r.ed.key("a", "ctrl")
+        r.ed.settle(5)
+        r.shot(f"{tag}-selected")
+        act()
         r.ed.settle(30)
-        r.shot("scene-after")
-    if r.click("Code", step="the Code view again"):
+        r.shot(f"{tag}-after")
+        there = len(r.ed.frame().find(text="main.lua"))
+        lab.say(f"after Ctrl+A then {tag}: controls named main.lua on screen: {there}; hover {r.ed.frame().hover.get('item')}")
+        if not there:
+            break
+        r.ed.key("z", "ctrl")
         r.ed.settle(30)
-        r.shot("code-again")
+    e, w, rows = r.ed.problems()
+    lab.say(f"problems: {e} errors, {w} warnings: " + " | ".join(str(p.get("text"))[:200] for p in rows))
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49}
+def lesson1_full(r):
+    """Lesson 1 (coding) from Blank to the end on a build with + Add: the lesson's four code blocks typed line by line into main.lua, Play with held
+    keys, the deliberate mistake found through Problems and fixed, and the no-code cube. What is on disk and where the camera is are read, never set."""
+    import re
+    lab = Lab(r)
+    if not new_blank(r, "my_first_3d"):
+        return
+
+    def project():
+        env = open(f"/proc/{OPENED[-1]}/environ", "rb").read().decode(errors="replace")
+        return pathlib.Path(env.split("KKE_PROJECT_DIR=", 1)[1].split("\0", 1)[0])
+
+    def saved():
+        return (project() / "scripts" / "main.lua").read_text()
+
+    def camera():
+        out = lab.lua("local p = camera.position(); print('UT', p.x, p.y, p.z)")
+        m = re.search(r"UT[\s,]+(-?[\d.e+-]+)[\s,]+(-?[\d.e+-]+)[\s,]+(-?[\d.e+-]+)", out)
+        return tuple(round(float(g), 2) for g in m.groups()) if m else out[:120]
+
+    def problems():
+        e, w, rows = r.ed.problems()
+        return f"{e} errors, {w} warnings: " + " | ".join(f"{p.get('module')}: {str(p.get('text'))[:200]}" for p in rows)
+
+    def hold(key, frames):
+        r.ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 5}], timeout=120.0)
+
+    def end_of_text():
+        r.ed.click_at(900, 600)
+        r.ed.settle(8)
+        r.ed.key("End", "ctrl")
+        r.ed.settle(5)
+
+    def play(step):
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        return lab.press(got, step, "the green Play button")
+
+    if not r.click("Code", step="step 5: the Code view"):
+        return
+    r.ed.settle(30)
+    r.shot("code-view")
+    lab.say("step 5, Code view: main.lua controls on screen: " + str(len(r.ed.frame().find(text="main.lua"))) + "; problems " + problems())
+    blocks = lesson_code_blocks()[:4]
+    names = ["floor", "steps", "mannequin", "movement"]
+    for n, (name, block) in enumerate(zip(names, blocks)):
+        end_of_text()
+        r.ed.key("Return")
+        r.ed.key("Return")
+        for line in block.split("\n"):
+            if line:
+                r.ed.type(line)
+            r.ed.key("Return")
+        r.ed.settle(20)
+        r.shot(f"typed-{name}")
+        r.ed.key("s", "ctrl")
+        r.ed.settle(90)
+        text = saved()
+        want = [l.strip() for l in block.split("\n") if l.strip()]
+        have = [l.strip() for l in text.split("\n") if l.strip()]
+        ok = any(have[i:i + len(want)] == want for i in range(len(have)))
+        lab.say(f"block '{name}' on disk exactly as typed: {ok}; file {len(text)} bytes; problems {problems()}")
+        if not ok:
+            (r.out / f"main-after-{name}.lua").write_text(text)
+        r.shot(f"saved-{name}")
+        if r.click("Scene", step="look at the game view"):
+            r.ed.settle(60)
+            r.shot(f"view-{name}")
+            lab.say(f"after '{name}': camera {camera()}, scene rows {[o.get('name') for o in r.ed.objects('').get('objects', [])][:14]}")
+            r.click("Code", step="back to the Code view")
+            r.ed.settle(30)
+    (r.out / "main-after-lesson.lua").write_text(saved())
+    # step 10: Play, walk, jump
+    if play("step 10: Play"):
+        r.ed.settle(90)
+        r.shot("play-start")
+        a = camera()
+        hold("W", 45)
+        r.shot("play-walked")
+        b = camera()
+        hold("W", 60)
+        r.shot("play-steps")
+        c = camera()
+        r.ed.input([{"keydown": "Space"}, {"wait": 3}, {"keyup": "Space"}, {"wait": 12}])
+        d = camera()
+        r.shot("play-jump")
+        r.ed.settle(60)
+        hold("D", 40)
+        r.shot("play-turned")
+        lab.say(f"step 10 camera: start {a}, after W {b}, after more W {c}, in the jump {d}, after D {camera()}; problems {problems()}")
+        r.ed.key("F2")
+        r.ed.settle(40)
+        r.shot("play-back")
+    # step 11: the mistake: take the second i out of Velocity on the jump line
+    jump = "physics.setVelocity(ball, Vec(x * 4, 5, -y * 4))"
+
+    def edit_jump(fix):
+        r.click("Code", step="the Code view")
+        r.ed.settle(30)
+        lines = saved().split("\n")
+        want = jump.replace("setVelocity", "setVelocty") if fix else jump
+        at = next((i for i, l in enumerate(lines) if want in l), None)
+        if at is None:
+            r.gap("step 11" if not fix else "step 14", f"the line {want}", "not in main.lua")
+            return False
+        end_of_text()
+        for _ in range(len(lines) - 1 - at):
+            r.ed.key("Up")
+        r.ed.key("End")
+        col = lines[at].index("setVeloc") + len("setVeloc") + (0 if fix else 1)   # after "setVeloc" + the i to take out
+        for _ in range(len(lines[at]) - col):
+            r.ed.key("Left")
+        if fix:
+            r.ed.type("i")
+        else:
+            r.ed.key("Backspace")
+        r.ed.settle(15)
+        r.shot("mistake-fixed" if fix else "mistake-made")
+        r.ed.key("s", "ctrl")
+        r.ed.settle(90)
+        good = jump if fix else jump.replace("setVelocity", "setVelocty")
+        lab.say(f"after {'fixing' if fix else 'breaking'} the line, on disk: {good in saved()}; problems {problems()}")
+        return True
+
+    if edit_jump(False):
+        if play("step 12: Play"):
+            r.ed.settle(60)
+            hold("Space", 4)
+            r.ed.settle(40)
+            r.shot("mistake-playing")
+            lab.say("step 12 after Space: " + problems())
+            r.ed.key("F2")
+            r.ed.settle(40)
+            r.shot("mistake-back")
+        tab = [i for i in lab.vis() if i.text == "Problems" or i.label.endswith("Problems") or i.tip.startswith("Problems")]
+        if lab.press(tab, "step 13: the Problems tab", "a Problems tab at the bottom"):
+            r.ed.settle(30)
+            r.shot("problems-tab")
+            lab.dump("problems-tab")
+            lab.say("step 13 rows: " + str([i.tip[:90] for i in lab.vis() if i.tip.endswith("Click to open the file on this line.")][:6]))
+            if not any("setVelocty" in i.tip for i in lab.vis()):
+                lab.press([i for i in lab.vis() if i.tip.startswith("Show warnings")], "step 13: hide the yellow warnings", "the warnings button of the Problems tab")
+                r.ed.settle(20)
+                r.shot("problems-errors-only")
+                lab.dump("problems-errors-only")
+                lab.say("step 13 rows, warnings hidden: " + str([i.tip[:110] for i in lab.vis() if "Click to" in i.tip and i.centre[1] > 800][:14]))
+            row = [i for i in lab.vis() if "setVelocty" in i.text or "setVelocty" in i.tip or "setVelocty" in i.label]
+            if lab.press(row, "step 14: click the red entry", "a Problems row naming setVelocty"):
+                r.ed.settle(40)
+                r.shot("problems-jumped")
+                lab.say("step 14, after the click on the entry: main.lua on screen " + str(len(r.ed.frame().find(text="main.lua"))))
+        if edit_jump(True):
+            if play("step 14: Play again"):
+                r.ed.settle(60)
+                a = camera()
+                r.ed.input([{"keydown": "Space"}, {"wait": 3}, {"keyup": "Space"}, {"wait": 12}])
+                b = camera()
+                r.shot("fixed-jump")
+                r.ed.settle(40)
+                lab.say(f"step 14 fixed: camera before the jump {a}, in the jump {b}; problems {problems()}")
+                r.ed.key("F2")
+                r.ed.settle(40)
+                r.shot("fixed-back")
+    # steps 15 to 17: a cube that falls, no code
+    r.click("Scene", step="step 15: the Scene view")
+    r.ed.settle(40)
+    cube = lab.add("Cube", "step 15: + Add > Cube")
+    if cube:
+        three = lab.triple(None)
+        if three and lab.number(three[1], "3", "step 16: Position Y 3"):
+            r.shot("cube-at-3")
+        lab.rigid_body("step 16: Rigid body")
+        if lab.tint(("1", "0.55", "0.1"), "step 17: Tint"):
+            r.shot("cube-coloured")
+        lab.play("step17", [("cube", cube[0])], "step 17: Play")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full}
 
 
 def pick_port(low=7600, high=7899):

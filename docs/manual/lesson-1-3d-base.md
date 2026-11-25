@@ -1,7 +1,6 @@
 # Lesson 1: build the 3D base game from nothing (coding)
 
-**[theory]** Nobody has followed these steps in the editor yet. Every step below becomes **[proven]** only after a mouse-driven
-run did it and its pictures were looked at. Where a step names something the editor may not do yet, it says so.
+**[proven]** on a step means: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did it in the build 41 editor, and its pictures were looked at. It typed every code block line by line; each block was read back from `main.lua` and matched exactly. **[theory]** means not done that way.
 
 You will start with an empty project and end with a small 3D world you walk around in: a floor, five steps up, and a mannequin
 you steer with the keyboard. You type a little code. Every line is explained in plain words, and one line is broken on purpose
@@ -9,7 +8,7 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 
 > [!TIP]
 > Type the code exactly as shown, spaces and all. If something goes wrong, the **Problems** tab at the bottom tells you which line
-> and why (step 9 shows how to read it).
+> and why (step 13 shows how to read it).
 
 > [!NOTE]
 > You can also make a floor, a cube and a ball **without any code**, with the editor's **+** (Add) button on the Scene tree: see [Lesson 0b: a cube, a ball and physics](lesson-0b-shapes-and-physics.md). This lesson makes them with a few lines of code, which is how you build a whole level with a loop.
@@ -26,18 +25,21 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 
 ## Steps
 
-1. **Start the editor** and look at the launcher (the page called Kreative Kompas). Click **New project**.
-2. In the box that opens, click the **Name** field and type `my_first_3d`.
-3. Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
-4. Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows your project's name and, under it, a **Camera**. (Seen on build 40 on 2026-11-25 in the lesson 0b test run; older builds also list a **Mood** and the **Lights**.)
-5. **Open the script.** Click the `</>` icon at the left edge (the Code view). The **Files** list shows `assets`, `scripts`, `game.json` and `README.md`. Click the little **arrow** beside `scripts` to open that folder, then double-click **main.lua**. It holds a few comment lines and a `hook.Add("Init"...)` that prints a hello. (Until you open a file the middle of the Code view says **No file open**: nothing you type goes anywhere.)
+1. **[proven]** **Start the editor** and look at the launcher (the page called Kreative Kompas). Click **New project**.
+2. **[proven]** In the box that opens, click the **Name** field and type `my_first_3d`.
+3. **[proven]** Under **Start with**, click **Blank**. (Blank means no character and no world: exactly what we want.)
+4. **[proven]** Click **Make and open**. The editor opens on your empty project, with the game view in the middle. The Scene list on the left shows your project's name and, under it, a **Camera** (a **Sun** appears under **Lights** once there is something to light).
+5. **[proven]** **Open the script.** Click the `</>` icon at the left edge (the Code view). **main.lua** opens in the middle; the **Files** list on the left shows it inside the `scripts` folder. It holds a few comment lines and a `hook.Add("Init"...)` that prints a hello. (If the middle says **No file open**, click the arrow beside `scripts` and double-click **main.lua**.)
+
+   ![The Code view with main.lua open](lessons-media/lesson1-b41-code-view.jpg)
+   *The Code view: main.lua is open.*
 
 ## Build the world
 
 > [!WARNING]
-> In build 40, selecting all the text in the Code view (**Ctrl+A**) and deleting or replacing it **hides the code page and the side panels** (gap G49, seen in a test run on 2026-11-25). Until it is fixed, do not clear the file: type your lines **under** what is already there.
+> In builds 40 and 41, selecting all the text in the Code view (**Ctrl+A**) and deleting or replacing it **hides the code page and the side panels** (gap G49, seen in test runs on 2026-11-25). Until it is fixed, do not clear the file: type your lines **under** what is already there.
 
-6. **Make the floor.** Click below the last line of the file (the few lines already there can stay: they only print a hello message), press **Enter** twice and type:
+6. **[proven]** **Make the floor.** Click below the last line of the file (the few lines already there can stay: they only print a hello message), press **Enter** twice and type:
 
    ```lua
    -- The floor: a wide, flat, solid box.
@@ -49,9 +51,13 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
    - `size = Vec(40, 0.4, 40)` is how big: 40 wide, 0.4 tall, 40 deep. Wide and thin: a floor.
    - `static = true` means it never moves (a floor must not fall).
    - `color = Vec(...)` is its colour as red, green and blue between 0 and 1: a soft green.
-   Press **Ctrl+S** to save. The game reloads by itself; the game view shows a green floor.
+   Press **Ctrl+S** to save. The game reloads by itself. Click the game icon at the top of the left edge (the Scene view): the game view shows a green floor. Click `</>` to come back.
 
-7. **Make the steps.** Press **Enter** twice at the end and type:
+   ![The green floor in the Scene view](lessons-media/lesson1-b41-floor.jpg)
+   *The green floor in the Scene view*
+
+
+7. **[proven]** **Make the steps.** Press **Enter** twice at the end and type:
 
    ```lua
    -- Five steps up, each a little taller than the one before.
@@ -65,9 +71,13 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
    - `-3 - i * 0.8` puts each step a little further forward (negative is forward), so they form a staircase.
    Save with **Ctrl+S**: orange steps appear.
 
+   ![Five orange steps](lessons-media/lesson1-b41-steps.jpg)
+   *Five orange steps*
+
+
 ## Add the character
 
-8. **Put the mannequin in.** Press **Enter** twice and type:
+8. **[proven]** **Put the mannequin in.** Press **Enter** twice and type:
 
    ```lua
    -- The character: the mannequin and its animations.
@@ -85,7 +95,7 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
 
 ## Make it move
 
-9. **Type the movement.** Press **Enter** twice and type this whole block:
+9. **[proven]** **Type the movement.** Press **Enter** twice and type this whole block:
 
    ```lua
    -- The body: an invisible ball. It is what bumps into the floor and the steps.
@@ -129,25 +139,47 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
    - `camera.hold(...)` keeps the camera above and behind the ball.
    Save with **Ctrl+S**.
 
-10. **Play.** Click the green **Play** button at the top (or press **F5**). The game gets the whole window. Walk with **W A S D**, jump with **Space**, climb the steps. **F2** brings the editor back.
+10. **[proven]** **Play.** Click the green **Play** button at the top (or press **F5**). The game gets the whole window. Walk with **W A S D**, jump with **Space**, climb the steps. **F2** brings the editor back.
+
+   ![Playing: the floor, the steps and the mannequin](lessons-media/lesson1-b41-play.jpg)
+   *Playing: the floor, the steps and the mannequin*
+
+   In the test run, holding **W** walked the mannequin up onto the steps and **D** turned it to the right.
+
+   ![On top of the steps](lessons-media/lesson1-b41-climbed.jpg)
+   *On top of the steps*
+
+
+   ![Walking to the right](lessons-media/lesson1-b41-turned.jpg)
+   *Walking to the right*
+
+   **Space**: the jump was checked without the editor, by running the same script for 160 frames: the ball under the mannequin went from height 0.38 up to 1.60 and back down to 0.38. In the editor's pictures the jump is hard to see, because the camera rises with you.
 
 ## Make a mistake on purpose, and fix it
 
-11. Press **F2** to return to the editor. In your script change `physics.setVelocity` on the jump line to `physics.setVelocty` (take the second *i* out of *Velocity*). Save with **Ctrl+S**.
-12. Click **Play** and press **Space** to jump. The game stops doing what you want. Press **F2**.
-13. Look at the bottom of the editor and click the **Problems** tab. It shows a red entry: the **file** (`main.lua`), the **line number** and a message that says the function **`setVelocty`** does not exist (it is something like "attempt to call a nil value (field 'setVelocty')": the first run of this lesson records the exact words).
-14. **Click the red entry.** The editor jumps to that line. Read the name in the message and the name in your line: one letter is missing. Put the *i* back, save, and press **Play**: jumping works again, and the Problems tab is empty.
+11. **[proven]** Press **F2** to return to the editor. In your script change `physics.setVelocity` on the jump line to `physics.setVelocty` (take the second *i* out of *Velocity*). Save with **Ctrl+S**.
+12. **[proven]** Click **Play** and press **Space** to jump. The game stops doing what you want. Press **F2**.
+13. **[proven]** Look at the bottom of the editor and click the **Problems** tab. It has red rows (errors) and yellow rows (warnings). One yellow row says: `physics.setVelocty is not an engine function; did you mean physics.setVelocity?`. A red row from `main.lua` says: `attempt to call a nil value (field 'setVelocty')`, with the line number. The same red text is in the **Scripts (Lua)** panel beside it. (Other red rows from **VulkanDevice** are the editor's own, gap G51: ignore them.)
+
+   ![The Problems tab with the misspelt name](lessons-media/lesson1-b41-problems.jpg)
+   *The Problems tab and the Scripts panel after the mistake.*
+
+14. **[theory]** for the click: click the row and the editor jumps to that line (in the test run the Scripts panel lay over the middle of the row, gap G54: click near the row's left end). **[proven]**: put the *i* back, save and press **Play**: the game runs with no new script error.
 
 > [!NOTE]
 > Reading the message is the skill: it names the file, the line and the thing that does not exist. Most mistakes (a missing letter, a wrong name) show up exactly like this.
 
 ## Extra, no code: make a cube that falls
 
-**[theory]** (needs build b40 or newer; the same clicks are **[proven]** in a Blank project in [Lesson 0b](lesson-0b-shapes-and-physics.md), not in this world.) You do not need any code to add one more thing to this world:
+**[proven]** on build 41. You do not need any code to add one more thing to this world:
 
-15. Press **F2** if the game is running. In the Scene tree click the **+** button (left of **Filter nodes**) and choose **Cube**.
-16. In the Inspector type `3` into the **Y** number of its **Position**, click **Add component** and choose **Rigid body**. Leave **Type** on **Dynamic**.
-17. Give it a colour so you can see it: type `1`, `0.55`, `0.1` in its **Tint** boxes. Then click **Play** (**F5**): the cube falls onto your floor. **F2** brings you back; the cube is where you put it.
+15. **[proven]** Press **F2** if the game is running. In the Scene tree click the **+** button (left of **Filter nodes**) and choose **Cube**.
+16. **[proven]** In the Inspector type `3` into the **Y** number of its **Position**, click **Add component** and choose **Rigid body**. Leave **Type** on **Dynamic**.
+17. **[proven]** Click **Play** (**F5**): the orange cube falls onto your floor (in the test run from height 3 to 0). **F2** brings you back; the cube is at 3 again.
+
+   ![The cube has fallen in front of the steps](lessons-media/lesson1-b41-cube.jpg)
+   *The cube has fallen in front of the steps*
+
 
 [Lesson 0b](lesson-0b-shapes-and-physics.md) does this slowly, step by step, and shows the mistake to look for if the cube hangs in the air.
 
@@ -158,7 +190,7 @@ A project with one script of about 30 lines: a floor, five steps, a mannequin th
 ## What is not there yet (so you are not surprised)
 
 - **No real character controller in Lua.** The engine's own walking (vaulting fences, climbing ledges, stepping up stairs) is in C++ and the starter game; from Lua we steer a ball. The ball can roll on steps and slopes; that is gap G18 in [the gaps list](../lessons/EDITOR-GAPS.md).
-- **No menu to add a box.** There is no Add > Box in the editor yet, so the world is typed. That is why this lesson is "coding".
+- **The world is typed here on purpose.** The editor's **+** menu can add shapes one by one ([Lesson 0b](lesson-0b-shapes-and-physics.md)); code is how you build many with a loop.
 - **Saving this as your own starter kit** from the editor is not a button yet.
 
 Next: [Lesson 2: a 2D game with Kenney art](lesson-2-kenney-game.md).

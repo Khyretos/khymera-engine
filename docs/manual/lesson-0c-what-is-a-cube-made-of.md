@@ -1,6 +1,6 @@
 # Lesson 0c: what is a cube made of?
 
-**[proven]** on a step means: on 2026-11-25 a test with the real mouse did it in the build 40 editor on a new Blank project, and its pictures were looked at. **[theory]** means nobody has done it that way yet. **Waiting for build** means the step needs a newer editor than build 40.
+**[proven]** on a step means: on 2026-11-25 a test with the real mouse did it in the build 41 editor on a new Blank project, and its pictures were looked at. **[theory]** means nobody has done it that way yet. 
 This lesson was written from what the engine's code and files say (the places are named so you can check them, and buttons and rows have their file and line in hidden comments), and it says plainly where the editor can not yet do what you need. Those places are gaps in [the gaps list](../lessons/EDITOR-GAPS.md), for the editor and engine threads.
 It follows [Lesson 0b](lesson-0b-shapes-and-physics.md), where you made a plane, a cube and a sphere with **+ Add** and **Add component**. Time: about 20 minutes. Only some parts need a line of code.
 
@@ -135,20 +135,35 @@ What the Inspector of a body made by a *script* (`physics.box`) shows is differe
 
 ### A cube a script made, and how to keep it
 
-Put the line from section 1 into `scripts/main.lua` and press **Play** (**F5**), then **F2** to come back to the editor: the game keeps running inside it, and the Scene tree lists its bodies. <!-- source (editor-add2-on-3313, b8abd2220): docs/EDITOR.md "Bodies a script made" -->
+Put the line from section 1 into `scripts/main.lua`; the game runs inside the editor, so the Scene tree lists its bodies. <!-- source: docs/EDITOR.md "Bodies a script made" -->
 
-1. **[proven]** The cube is in the Scene tree under **Physics bodies**, named like `Body 8388608 (dynamic)` (the number is the engine's; yours may differ). Click it. The Inspector's **Physics body** group shows **Moves** (dynamic), **Centre**, **Half size** (0.5, 0.5, 0.5), **Velocity**, **Spin** and **Mass** (500.0 kg: 1 cubic metre at a density of 500), all greyed: in build 40 you can only look. <!-- source: EditorModule.cpp:911 (the name), EditorShellUi.cpp:155 "Physics bodies" -->
+1. **[proven]** The cube is in the Scene tree under **Physics bodies**, named like `Body 8388608 (dynamic)` (the number is the engine's; yours may differ). Click it. The Inspector's **Physics body** group shows **Moves**, **Centre**, **Half size**, **Velocity**, **Spin**, **Mass** (500.0 kg: 1 cubic metre at a density of 500), then **Friction**, **Bounce**, **Material**, **Layer**, **Collides with**, **Shape** (`box (physics.box)`) and **Density**. <!-- source: EditorModule.cpp (the name); EditorInspector.cpp (the rows) -->
 
-![A script's cube in build 40: the Physics body rows, read only](lessons-media/lesson0c-script-body.jpg)
-*A script's cube in build 40: the Physics body rows, read only*
+![A script's cube: its Physics body rows, Made by main.lua line 1, View source, Save as prefab](lessons-media/lesson0c-script-body.jpg)
+*A script's cube: its Physics body rows, Made by main.lua line 1, View source, Save as prefab*
 
-2. **Waiting for build** (steps 2 to 6 need the editor build after 40). At the bottom of the Inspector it says **Made by main.lua line 1** (the script and the line that made it). <!-- source: EditorAddUi.cpp bodyInspectorExtras, the "Made by %s" line -->
-3. Click **View source**: the Code view opens `main.lua` at that line, so you can change the shape, size or density *for good*. <!-- source: EditorAddUi.cpp bodyInspectorExtras "View source" -> showCodeAt -->
-4. In the **Physics body** group the rows **Friction**, **Bounce**, **Material** and **Layer** can be changed while the game runs (a **Layer** is picked by name; **Collides with** is only shown). **They are live only**: when the script reloads it makes the body again from its own line, so a change you want to keep goes in the line (or into a prefab, next step). **Shape** and **Density** come from that line. <!-- source: EditorInspector.cpp (Physics body: Friction, Bounce, Material, Layer, Collides with) -->
-5. Click **Save as prefab** (or right-click the row and choose **Save as Prefab**): the cube is saved as `prefabs/cube.prefab.json` (`cube2` if `cube` exists), with its shape and size, a collider, its rigid body (**Type**, mass), friction, bounce and layers. <!-- source: EditorAddUi.cpp prefabFromBody; EditorShellUi.cpp:2641 "Save as Prefab" -->
-6. Place copies with **+** > **Model...** or by dragging the file from the Project panel. Each copy is a thing made with **+ Add**: edit it in the Inspector, with no code (section 2 above). <!-- source: the "Save as prefab" tip in EditorAddUi.cpp -->
+2. **[proven]** At the bottom of the Inspector it says **Made by main.lua line 1** (the script and the line that made it).
+3. **[proven]** Click **View source**: the Code view opens `main.lua` at that line, so you can change the shape, size or density *for good*.
 
-When that build is here, the two gaps are answered: a script-made body now says which line made it and opens it (G40), its grip and bounce can be tried live (G41), and it can be kept as a file (G44, first part).
+![View source opens main.lua at the line that made the cube](lessons-media/lesson0c-view-source.jpg)
+*View source opens main.lua at the line that made the cube*
+
+4. **[proven]** for **Bounce**: double-click its box, type `0.9`, press **Enter**. **Friction**, **Material** and **Layer** change the same way (**[theory]**; **Collides with** is only shown). **They are live only**: when the script reloads it makes the body again from its own line, so a change you want to keep goes in the line, or into a prefab (next step). **Shape** and **Density** come from that line.
+
+![Bounce typed to 0.90: live only, the tip says so](lessons-media/lesson0c-body-bounce.jpg)
+*Bounce typed to 0.90: live only, the tip says so*
+
+5. **[proven]** Click **Save as prefab** (or right-click the row and choose **Save as Prefab**): the cube is saved as `prefabs/cube.prefab.json` (a second save becomes `cube2.prefab.json`). The status bar at the bottom says so. The file holds its shape and size, a collider, its rigid body (`"motion": "dynamic"`, `"mass": 500`), friction and bounce, and an `about` line saying which script line it came from.
+
+![Saved cube.prefab.json: the status bar says where it went](lessons-media/lesson0c-saved-prefab.jpg)
+*Saved cube.prefab.json: the status bar says where it went*
+
+![Right-click on the row: Save as Prefab](lessons-media/lesson0c-row-menu.jpg)
+*Right-click on the row: Save as Prefab*
+
+6. **[theory]** Place copies with **+** > **Model...** or by dragging the file from the Project panel. Each copy is a thing made with **+ Add**: edit it in the Inspector, with no code (section 2 above).
+
+So a script-made body says which line made it and opens it (G40), its grip and bounce can be tried live (G41), and it can be kept as a file (G44, first part).
 
 ## 3. Where the cube is made in the engine
 

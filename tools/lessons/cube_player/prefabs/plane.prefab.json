@@ -1,0 +1,30 @@
+{
+  "id": "5b0d0c11-7e1e-4c53-9b3a-0d0000000002",
+  "about": "A fixture for lesson 0d's check: the shape as + Add writes it.",
+  "role": "prop",
+  "model": "assets/shapes/plane.obj",
+  "shape": {
+    "kind": "plane",
+    "size": [
+      10,
+      0,
+      10
+    ],
+    "madeBy": "engine/src/ShapeMesh.cpp"
+  },
+  "collider": {
+    "shape": "box",
+    "autoFit": true,
+    "center": [
+      0,
+      -0.05,
+      0
+    ],
+    "halfSize": [
+      5,
+      0.05,
+      5
+    ]
+  },
+  "parts": []
+}

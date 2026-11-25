@@ -1,0 +1,131 @@
+# Lesson 0d: make the cube a player
+
+**Needs build b41 or newer.** Every click on this page is **[theory]**: nobody has done them with the mouse yet. The script itself is checked: `tools/lessons/check_cube_player.py` runs the script from this page, in a game without the editor,, with recorded key presses, and reads where the cube is (the numbers are under "Check it").
+
+You start where [Lesson 0b](lesson-0b-shapes-and-physics.md) ended: a floor and a cube with a **Rigid body** (**Type** **Dynamic**) at height 3. You make a cube **yours**: the arrow keys push it around, **Space** makes it jump, and the camera follows it. Time: about 20 minutes. You type one short script.
+
+## What the words mean
+
+| Word | Plain meaning |
+|---|---|
+| **Script** | A text file of instructions the game follows while it runs. |
+| **Copy** | One cube standing in the scene. The script is written once and runs for every cube made from the same file. |
+| **Body** | The physics world's name for the cube it looks after. |
+| **Speed** | Called *velocity* in code: how fast and which way a body moves, in metres a second. |
+| **x, y, z** | The three ways: **x** across, **y** up, **z** towards you (minus is away). |
+
+## Is there a way without code?
+
+Not for the cube you added, yet. The editor has no **Player** kind (the **Kind** list is Prop, Weapon, Tool, Interactable, Pickup: <!-- source: EditorAddUi.cpp "Kind" -->), and the Node Graph has no node that picks up a cube you added with **+ Add**.
+
+> Coming soon (G55): a way to say "this thing is moved by the player" without code. For now: the short script below. (The Node Graph can move a box that the graph itself makes, with **Key is held down** and **Set box or ball speed**: that is the way of [the node lessons](lessons-series2-nodes.md), not of this cube.)
+
+## Why the script makes its own cube
+
+The editor offers **Add component** > **Script** on the cube from Lesson 0b. In builds 40 and 41 such a script **cannot push that cube**: `physics.setVelocity` answers `physics: ... is not a body spawned by a script` (gap G57, found by running exactly that). So for now the script makes the player cube itself, and you take the old one out of the scene. Your floor stays.
+
+> Coming soon (G57): the script of an added cube moves that cube (**Add component** > **Script**, with `prefab.body(cube)`). For now: the steps below.
+
+## Take the old cube away
+
+1. **[theory]** Open your project from Lesson 0b. Click **Cube** in the Scene list.
+2. **[theory]** Press the **Delete** key. The cube goes (the status bar says so; **Ctrl+Z** would bring it back). Press **Ctrl+S**. <!-- source: EditorBuilderUi.cpp "Deleted ... Ctrl+Z brings it back." -->
+
+## Type the player
+
+3. **[theory]** Click the `</>` icon (the Code view). **main.lua** opens.
+4. **[theory]** Click below the last line, press **Enter** twice and type this. (Do not select all and replace: in builds 40 and 41 that hides the code page, gap G49.)
+
+```lua
+input.define("go.left", "Go left", "Left")
+input.define("go.right", "Go right", "Right")
+input.define("go.away", "Go away", "Up")
+input.define("go.near", "Come near", "Down")
+
+local cube = physics.box { pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(0.9, 0.42, 0.16) }
+
+hook.Add("Tick", "player", function(dt)
+    local here = physics.position(cube)
+    local speed = physics.velocity(cube)
+    local x, z = 0, 0
+    if input.held("go.left") then x = x - 4 end
+    if input.held("go.right") then x = x + 4 end
+    if input.held("go.away") then z = z - 4 end
+    if input.held("go.near") then z = z + 4 end
+    local under = physics.raycast(here - Vec(0, 0.52, 0), Vec(0, -1, 0), 0.1)
+    local up = speed.y
+    if under and input.pressed("jump") then up = 5 end
+    physics.setVelocity(cube, Vec(x, up, z))
+    camera.hold(here + Vec(0, 6, 9), here, { blend = 0 })
+end)
+```
+
+5. **[theory]** Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. The **arrow keys** push it around; **Space** makes it jump. **F2** brings the editor back.
+
+## Line by line
+
+| Line | In plain words |
+|---|---|
+| `input.define("go.left", "Go left", "Left")` | "There is an action called *go.left*, on the **Left** arrow key." Players can change the key in the settings. The next three lines do the other arrows. |
+| `local cube = physics.box { ... }` | Make a cube: its middle 3 metres up, 1 metre each way, orange. `cube` is how we talk about it. |
+| `hook.Add("Tick", "player", function(dt) ... end)` | Do what is inside again and again while the game runs. `dt` is the time since the last turn (not needed here). |
+| `local here = physics.position(cube)` | Where the cube's middle is now. |
+| `local speed = physics.velocity(cube)` | How fast it moves now. |
+| `local x, z = 0, 0` | Start with: not pushed anywhere. |
+| the four `if input.held(...)` lines | While an arrow is held down, ask for 4 metres a second that way. Left and right change `x`; up and down change `z`. |
+| `local under = physics.raycast(...)` | Shoot a very short line straight down from just below the cube. If it hits something, the cube stands on it. |
+| `local up = speed.y` | Keep the up-and-down speed the cube already has: that is what gravity is doing. |
+| `if under and input.pressed("jump") then up = 5 end` | Only when the cube stands on something and **Space** was pressed this moment: go up at 5 metres a second. |
+| `physics.setVelocity(cube, Vec(x, up, z))` | Push: give the cube the new speed. Walls still stop it, because the physics does the moving. |
+| `camera.hold(here + Vec(0, 6, 9), here, { blend = 0 })` | Keep the camera 6 metres up and 9 metres back from the cube, looking at it. `blend = 0` means: be there at once, not gliding over. |
+
+## Make a mistake on purpose, and fix it
+
+The most common mistake is to throw away the up-and-down speed.
+
+1. **[theory]** Change the line `local up = speed.y` into:
+
+```lua
+        local up = 0
+```
+
+2. **[theory]** Save and press **Play**. The cube **floats**: it only sinks very slowly (in the check run from 3.00 to 2.76 in a second and a half), because every turn you tell it "your up-and-down speed is zero", which throws away what gravity added. **Space** does nothing either: the cube is not standing on anything.
+![With the mistake: the cube floats above the floor](lessons-media/lesson0d-mistake-after-right.jpg)
+*With the mistake: the cube floats above the floor*
+
+3. **[theory]** Put `local up = speed.y` back, save, press **Play**: it falls and jumps again.
+
+The lesson: when you set a body's speed, **keep the part you do not mean to change**.
+
+## The camera
+
+The last line of the script follows the cube. Change `Vec(0, 6, 9)` to look from somewhere else: `Vec(0, 12, 0.1)` looks almost straight down.
+
+> Coming soon (G56): a camera from **+** > **Camera** that follows a thing, set in the Inspector. For now: the `camera.hold` line.
+
+## Check it
+
+What the check run found (`tools/lessons/check_cube_player.py`, game frames at 60 a second, no editor, no picture of the keys):
+
+| What was pressed | What the cube did |
+|---|---|
+| nothing at first | fell from height 3.00 and rested at 0.49 (its middle: the cube is 1 metre tall) |
+| **Right** held for 60 turns (one second) | moved across from 0.00 to 3.83, then stopped when the key was let go |
+| **Space**, and **Space** again while in the air | went up from 0.49 to 1.70 and landed at 0.48; the second press did nothing |
+| **Right** with a second cube in the way | stopped at 2.03, against the other cube |
+
+
+![After holding Right: the cube has moved and the camera followed](lessons-media/lesson0d-move-after-right.jpg)
+*After holding Right: the cube has moved and the camera followed*
+
+![Space: the cube in the air, its shadow below](lessons-media/lesson0d-move-jump.jpg)
+*Space: the cube in the air, its shadow below*
+
+![A second cube in the way: the player stops against it](lessons-media/lesson0d-wall-after-right.jpg)
+*A second cube in the way: the player stops against it*
+
+These runs used a scene made by the check (the floor spawned by one script line, not by clicking); the keys were played back from a recording.
+
+## What you have
+
+A cube you steer with the arrows, that jumps only from the ground, followed by the camera: your first player. Next: [Lesson 1](lesson-1-3d-base.md) gives you a character that walks.

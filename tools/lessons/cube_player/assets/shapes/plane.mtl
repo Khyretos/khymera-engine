@@ -1,0 +1,5 @@
+# The colour of plane.obj.
+newmtl shape
+Kd 0.45 0.48 0.5
+Ks 0.1 0.1 0.1
+Ns 32

@@ -1,0 +1,5 @@
+# The colour of cube2.obj (Kd: red, green, blue, 0 to 1).
+newmtl shape
+Kd 0.900 0.420 0.160
+Ks 0.1 0.1 0.1
+Ns 32
