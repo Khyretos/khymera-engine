@@ -1241,10 +1241,13 @@ void EditorModule::inspectorPanel() {
     // Fields outside the property grid (Components, the grip editor) start their values on the grid's column line, so
     // dragging that line moves every section's values (propertyGrid's table puts a cell padding either side of it).
     ui::setFieldLabelColumn(std::clamp(m_prefs.labelColumn, 3.0f, 30.0f) + 2.0f * gui::style().cellPadding.x / gui::fontSize());
+    if (m_hasSelection || !m_inspectGroup.empty()) m_inspectFile.clear(); // a scene item or group picked after the file wins
     if (graphInspector()) {
         // The Graph tab shows: its picked node.
     } else if (animInspector() || machineInspector() || clipInspector()) {
         // A state picked in the Animation or State Machine panel, a bone, fix or note in the clip viewer.
+    } else if (!m_hasSelection && !m_inspectFile.empty() && fileInspector()) {
+        // A file picked in the Project panel.
     } else if (!m_hasSelection && !m_inspectGroup.empty()) {
         groupInspector();
     } else if (!m_hasSelection) {

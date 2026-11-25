@@ -481,6 +481,20 @@ private:
     void sideBar(const std::vector<Item>& items);
     void sceneTree(const std::vector<Item>& items);
     void filesView();
+    // The Project panel's file browser (EditorFilesUi.cpp): tiles, previews, drag into the scene, a menu per kind, the
+    // Inspector on a file.
+    std::string fileKind(const std::string& path) const;
+    ui::Icon fileKindIcon(const std::string& path) const;
+    const std::vector<std::string>& fileHead(const std::string& path);
+    std::string filePlaceable(const std::string& path) const;
+    bool filePicture(const std::string& path, glm::vec2 lo, glm::vec2 hi, ui::Icon fallback, uint32_t tint);
+    void fileHoverPreview(const std::string& path);
+    void fileDragSource(const std::string& path);
+    void fileMenuItems(const std::string& path);
+    void fileTiles(const std::string& root, const std::vector<std::pair<std::string, bool>>& entries);
+    void inspectFile(const std::string& path);
+    bool fileInspector();
+    std::string fileProjectRoot() const; // the open project's folder (KKE_PROJECT_DIR, else the game's)
     void projectPanel(); // the Project panel: filesView in its own dockable window
     void searchView(const std::vector<Item>& items);
     void systemsView();
@@ -1172,6 +1186,13 @@ private:
     char m_outputFilter[64] = {};
     char m_search[96] = {};
     std::string m_fileSelected;
+    std::set<std::string> m_openFileFolders; // the Project tree's open folders (the scripts folder starts open)
+    bool m_fileFoldersStarted = false;
+    bool m_showMetaFiles = false;            // .meta files (the editor's own notes next to a file) listed in the Project tree
+    bool m_fileTilesView = false;            // the Project panel shows the open folder as tiles (thumbnails), not the tree
+    float m_fileTileFonts = 5.0f;            // a tile's picture side, in font heights (the size slider)
+    std::string m_fileFolder;                // the folder the tiles show ("" = the project's folder)
+    std::string m_inspectFile;               // the file the Inspector shows (picked in the Project panel); "" for none
     int m_fileScrollDir = 0;    // Up (-1) or Down (+1) moved the selection: scroll it into view, 0 when it is
     int m_fileScrollTries = 0;
     bool m_runsDone = false;              // KKE_EDITOR_RUN ran

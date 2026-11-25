@@ -1,0 +1,359 @@
+// The Project panel's file browser beyond the tree (Kees 2026-11-25: "in most editors you can make the icons bigger and/or show
+// them as thumbnails ... by hovering over it you get a preview of what that file is ... if you click on it you see it in the
+// Inspector, you should be able to easily drag it into the scene ... and its own right menu"):
+//   - Tiles: the open folder as a grid of thumbnails (pictures as themselves, models rendered, other files by their icon), with a
+//     size slider, like Unity's Project window and Godot's FileSystem dock in thumbnail mode.
+//   - A hover preview for every file: the picture, the model, a script's or text file's first lines, a sound's length.
+//   - A click shows the file in the Inspector: a bigger preview, what it is, and what can be done with it.
+//   - Models and prefabs drag into the scene view (the Assets view's drop: they land where they are let go).
+//   - Right-click: what fits the kind of file (place, open, play, copy the path).
+#include "kke/modules/EditorModule.h"
+
+#include "../ProjectList.h"
+#include "EditorWindows.h"
+#include "kke/EditorIcons.h"
+#include "kke/EditorUi.h"
+#include "kke/Gui.h"
+#include "kke/ModelAsset.h"
+#include "kke/UiProbe.h"
+#include "kke/modules/ScriptModule.h"
+#include "kke/modules/ThumbnailModule.h"
+#include "kke/DevTools.h"
+#include "kke/EditorGraph.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace kke {
+
+namespace tb = ui::icons::tb;
+namespace fs = std::filesystem;
+
+// The picture's size in pixels (EditorTwoDTools.cpp, where stb_image is); false when it can't be read.
+bool editorImageSize(const std::string& path, int& width, int& height);
+
+namespace {
+
+constexpr const char* kAssetPayload = "KKE_ASSET"; // the Assets view's drop into the scene (EditorBuilderUi.cpp)
+
+std::string lowerExt(const std::string& path) {
+    std::string e = fs::path(path).extension().string();
+    std::transform(e.begin(), e.end(), e.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    return e;
+}
+
+bool endsWith(const std::string& s, const char* tail) {
+    const size_t n = std::char_traits<char>::length(tail);
+    return s.size() >= n && s.compare(s.size() - n, n, tail) == 0;
+}
+
+} // namespace
+
+// What a file is, for the browser: "folder", "picture", "model", "animation", "sound", "script", "scene", "prefab", "text",
+// or "file".
+std::string EditorModule::fileKind(const std::string& path) const {
+    std::error_code ec;
+    if (fs::is_directory(path, ec)) return "folder";
+    const std::string name = fs::path(path).filename().string();
+    if (endsWith(name, ".scene.json") || endsWith(name, ".scene.yml") || endsWith(name, ".scene.yaml")) return "scene";
+    if (endsWith(name, ".prefab.json")) return "prefab";
+    const std::string k = projects::kindOf(path);
+    const std::string ext = lowerExt(path);
+    if (k == "textures") return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga" ? "picture" : "texture";
+    if (k == "models") return "model";
+    if (k == "animations") return "animation";
+    if (k == "sounds") return "sound";
+    if (k == "scripts") return "script";
+    if (k == "data" || k == "docs" || k == "code" || k == "ui" || k == "shaders" || k == "build") return "text";
+    return "file";
+}
+
+// The first lines of a text file, for its preview (kept per file until the files are read again).
+const std::vector<std::string>& EditorModule::fileHead(const std::string& path) {
+    static std::map<std::string, std::vector<std::string>> cache;
+    static uint32_t seen = 0;
+    if (seen != m_projectFilesSerial) {
+        seen = m_projectFilesSerial;
+        cache.clear();
+    }
+    auto it = cache.find(path);
+    if (it != cache.end()) return it->second;
+    std::vector<std::string> lines;
+    std::ifstream in(path);
+    std::string line;
+    while (lines.size() < 14 && std::getline(in, line)) {
+        if (line.size() > 90) line = line.substr(0, 87) + "...";
+        for (char& c : line)
+            if (c == '\t') c = ' ';
+        lines.push_back(line);
+    }
+    return cache.emplace(path, std::move(lines)).first->second;
+}
+
+// What the scene view's drop places for this file ("" when it can't be placed): a model by its path in the game's folder,
+// a prefab by its name.
+std::string EditorModule::filePlaceable(const std::string& path) const {
+    const std::string kind = fileKind(path);
+    if (kind == "prefab") {
+        std::string n = fs::path(path).filename().string();
+        return "prefab:" + n.substr(0, n.size() - std::char_traits<char>::length(".prefab.json"));
+    }
+    if (kind != "model") return {};
+    std::error_code ec;
+    const fs::path rel = fs::relative(path, fileProjectRoot(), ec);
+    if (ec || rel.empty() || rel.string().rfind("..", 0) == 0) return {};
+    return rel.generic_string();
+}
+
+// The picture of a file, drawn into [lo, hi] keeping its shape: a picture as itself, a model as its thumbnail, else its icon.
+// True when a picture was drawn (not just the icon).
+bool EditorModule::filePicture(const std::string& path, glm::vec2 lo, glm::vec2 hi, ui::Icon fallback, uint32_t tint) {
+    gui::DrawList dl = gui::windowDrawList();
+    const std::string kind = fileKind(path);
+    const glm::vec2 box = hi - lo;
+    auto fit = [&](float w, float h, glm::vec2& a, glm::vec2& b) {
+        const float s = std::min(box.x / std::max(w, 1.0f), box.y / std::max(h, 1.0f));
+        const glm::vec2 size(std::floor(w * s), std::floor(h * s));
+        a = lo + (box - size) * 0.5f;
+        b = a + size;
+    };
+    if (kind == "picture") {
+        if (const gui::TextureId tex = gui::imageFile(path)) {
+            int w = 1, h = 1;
+            if (!editorImageSize(path, w, h)) w = h = 1;
+            glm::vec2 a, b;
+            fit(float(w), float(h), a, b);
+            dl.addRectFilled(a, b, ui::rgba(40, 40, 48, 255)); // under see-through pixels
+            dl.addImage(tex, a, b);
+            return true;
+        }
+    } else if (kind == "model") {
+        if (auto* thumbs = m_app ? m_app->getModule<ThumbnailModule>() : nullptr) {
+            const ThumbnailModule::View v = thumbs->get(path, "game", [] { return ModelLoadOptions{}; });
+            if (v.state == ThumbnailModule::State::Ready && v.texture) {
+                glm::vec2 a, b;
+                fit(1.0f, 1.0f, a, b);
+                dl.addImage(v.texture, a, b, v.uv0, v.uv1);
+                return true;
+            }
+        }
+    }
+    // Its icon, as big as the box allows.
+    const float size = std::min(box.x, box.y) * 0.6f;
+    gui::Font* font = ui::fontFor(fallback.set);
+    const auto glyph = ui::utf8(fallback);
+    const glm::vec2 g = gui::fontTextSize(font, size, glyph.s);
+    dl.addText(font, size, lo + (box - g) * 0.5f, tint, glyph.s);
+    return false;
+}
+
+// The hover preview: called right after the file's row or tile, while the mouse rests on it.
+void EditorModule::fileHoverPreview(const std::string& path) {
+    if (!gui::isItemHovered(gui::HoveredFlags::DelayNormal)) return;
+    const std::string kind = fileKind(path);
+    if (kind == "folder") return;
+    if (!gui::beginTooltip()) return;
+    const float fs = gui::fontSize();
+    gui::text("%s", fs::path(path).filename().string().c_str());
+    if (kind == "picture" || kind == "model") {
+        const glm::vec2 at = gui::cursorScreenPos();
+        const float side = fs * 12.0f;
+        gui::dummy(glm::vec2(side, side));
+        filePicture(path, at, at + glm::vec2(side), tb::File, gui::colorU32(gui::StyleColor::Text));
+        if (kind == "picture") {
+            int w = 0, h = 0;
+            if (editorImageSize(path, w, h)) gui::textDisabled("%d x %d pixels", w, h);
+        }
+    } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
+        ui::pushFont(ui::font(ui::Font::Code));
+        for (const std::string& line : fileHead(path)) gui::textUnformatted(line.empty() ? " " : line.c_str());
+        gui::popFont();
+    } else if (kind == "sound") {
+        gui::textDisabled("A sound. Double-click or right-click > Play to hear it.");
+    }
+    std::error_code ec;
+    const auto bytes = fs::file_size(path, ec);
+    if (!ec) gui::textDisabled("%.1f kB", double(bytes) / 1024.0);
+    gui::endTooltip();
+}
+
+// A model or prefab file dragged out of the Project panel: dropped on the scene view it is placed there.
+void EditorModule::fileDragSource(const std::string& path) {
+    const std::string q = filePlaceable(path);
+    if (q.empty() || !gui::beginDragDropSource()) return;
+    gui::setDragDropPayload(kAssetPayload, q.data(), q.size());
+    gui::text("Place %s", fs::path(path).filename().string().c_str());
+    gui::textDisabled("Let go over the scene view");
+    gui::endDragDropSource();
+}
+
+// The file's right-click menu: what fits its kind, then the path.
+void EditorModule::fileMenuItems(const std::string& path) {
+    const std::string kind = fileKind(path);
+    const std::string q = filePlaceable(path);
+    if (!q.empty() && ui::menuItem(tb::Cube, "Place in Scene", nullptr, false, "Puts a copy in the middle of the scene view. Dragging it onto the scene view puts it where you let go."))
+        placeAtViewCentre(q);
+    if (kind == "model" && ui::menuItem(tb::Box, "Show in Assets", nullptr, false, "Opens the Assets view on this model: its axes, grips and what it is for."))
+        openByKind(path);
+    if (kind == "sound" && ui::menuItem(tb::PlayerPlay, "Play", nullptr, false, "Plays the sound once, here in the editor.")) previewSound(path);
+    if (kind == "picture" && ui::menuItem(tb::Photo, "Show in Inspector", nullptr, false, "Shows the picture big in the Inspector, with its size."))
+        inspectFile(path);
+    if (kind == "script" && ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens it in the Code view to read and change; it runs again when you save."))
+        openCode(path);
+    if ((kind == "text" || kind == "scene" || kind == "prefab" || kind == "file") &&
+        ui::menuItem(tb::FileArrowRight, "Open in Code Editor", nullptr, false, "Opens the file's text in the Code tab: edit it and save."))
+        openCode(path);
+    if (editor::mayHoldGraphs(path) &&
+        ui::menuItem(tb::GitFork, "Open in Node Graph", nullptr, false, "Show the file's graphs (a scene's level graph and recipes, a block's recipe) in the Node Graph tab."))
+        openGraph(path);
+    gui::separator();
+    if (ui::menuItem(tb::InfoCircle, "Show in Inspector", nullptr, false, "Shows what the file is in the Inspector, with a preview.") && kind != "picture") inspectFile(path);
+    if (ui::menuItem(tb::Copy, "Copy Path", nullptr, false, "Copies the file's path inside the game (assets/...), as scripts name it.")) {
+        std::error_code ec;
+        const fs::path rel = fs::relative(path, fileProjectRoot(), ec);
+        gui::setClipboardText((ec || rel.empty() ? fs::path(path) : rel).generic_string().c_str());
+    }
+}
+
+void EditorModule::inspectFile(const std::string& path) {
+    m_inspectFile = path;
+    m_hasSelection = false; // the Inspector shows the file now (like picking a file in Unity's Project window)
+    m_inspectGroup.clear();
+    if (!m_showInspector) m_showInspector = true;
+    focusWindow(editor_windows::kInspector);
+}
+
+// The Inspector on a file picked in the Project panel: a big preview, what it is, and its buttons.
+bool EditorModule::fileInspector() {
+    if (m_inspectFile.empty()) return false;
+    std::error_code ec;
+    if (!fs::exists(m_inspectFile, ec)) {
+        m_inspectFile.clear();
+        return false;
+    }
+    const std::string& path = m_inspectFile;
+    const std::string kind = fileKind(path);
+    const float fs = gui::fontSize();
+    const fs::path rel = fs::relative(path, fileProjectRoot(), ec);
+    ui::heading(kind == "picture" ? tb::Photo : kind == "model" ? tb::Cube : kind == "sound" ? tb::Volume : kind == "script" ? tb::FileCode : tb::File,
+                fs::path(path).filename().string().c_str());
+    const auto bytes = fs::file_size(path, ec);
+    gui::textDisabled("%s, %.1f kB", (ec ? fs::path(path) : rel).generic_string().c_str(), double(bytes) / 1024.0);
+    ui::explain("Where it is", "Its place inside the game's folder: scripts name it so (models.load, audio.play, ...).");
+    const char* what = kind == "picture"   ? "A picture: a tile sheet, a texture or a menu image."
+                       : kind == "texture" ? "A texture for models, in a GPU format."
+                       : kind == "model"   ? "A 3D model. Drag it onto the scene view, or press Place in Scene."
+                       : kind == "animation" ? "An animation file: moves for a character's bones. Give it to a character in the Animation view."
+                       : kind == "sound"   ? "A sound. Play hears it; a Sound component or audio.play in a script plays it in the game."
+                       : kind == "script"  ? "A Lua script: it runs when the game starts, and again each time you save it."
+                       : kind == "scene"   ? "A scene: a level's placed models, lights and spawn point."
+                       : kind == "prefab"  ? "A prefab: a model with its parts (collider, sound, script) to place many times."
+                                           : "A file of the game.";
+    gui::pushTextWrapPos(0.0f);
+    gui::textUnformatted(what);
+    gui::popTextWrapPos();
+    ui::gap();
+    if (kind == "picture" || kind == "model") {
+        const float side = std::min(gui::contentRegionAvail().x, fs * 18.0f);
+        const glm::vec2 at = gui::cursorScreenPos();
+        gui::dummy(glm::vec2(side, side));
+        ui::explain("Preview", kind == "picture" ? "The picture as it is in the file." : "The model as the Assets view draws it.");
+        filePicture(path, at, at + glm::vec2(side), tb::File, gui::colorU32(gui::StyleColor::Text));
+        if (int w = 0, h = 0; kind == "picture" && editorImageSize(path, w, h)) gui::textDisabled("%d x %d pixels", w, h);
+    } else if (kind == "script" || kind == "text" || kind == "scene" || kind == "prefab") {
+        gui::beginChild("##fileHead", glm::vec2(0.0f, fs * 16.0f), gui::ChildFlags::Borders);
+        ui::pushFont(ui::font(ui::Font::Code));
+        for (const std::string& line : fileHead(path)) gui::textUnformatted(line.empty() ? " " : line.c_str());
+        gui::popFont();
+        gui::endChild();
+        ui::explain("First lines", "The start of the file. Open it to read and change all of it.");
+    }
+    ui::gap();
+    const std::string q = filePlaceable(path);
+    if (!q.empty() && ui::button(tb::Cube, "Place in Scene##fileInspect", "Puts a copy in the middle of the scene view.")) placeAtViewCentre(q);
+    if (kind == "sound" && ui::button(tb::PlayerPlay, "Play##fileInspect", "Plays the sound once, here in the editor.")) previewSound(path);
+    if (kind != "picture" && kind != "model" && kind != "sound" && kind != "texture" && kind != "animation" &&
+        ui::button(tb::FileArrowRight, "Open##fileInspect", "Opens it in the Code view (a graph file in the Node Graph view).")) openByKind(path);
+    if ((kind == "model" || kind == "picture" || kind == "animation") && ui::button(tb::Box, "Show in Assets##fileInspect", "Opens the Assets view on it."))
+        openByKind(path);
+    return true;
+}
+
+// The open folder as tiles: its folders first (double-click goes in), then its files with their pictures.
+void EditorModule::fileTiles(const std::string& root, const std::vector<std::pair<std::string, bool>>& entries) {
+    const float fs = gui::fontSize();
+    const float side = std::round(fs * std::clamp(m_fileTileFonts, 3.0f, 12.0f));
+    const float pad = fs * 0.35f;
+    const float tileW = side + pad * 2.0f, tileH = side + pad * 2.0f + gui::textLineHeightWithSpacing();
+    const float avail = gui::contentRegionAvail().x;
+    const int columns = std::max(1, int((avail + gui::style().itemSpacing.x) / (tileW + gui::style().itemSpacing.x)));
+    int col = 0;
+    std::string enter;
+    for (const auto& [path, folder] : entries) {
+        if (col > 0) gui::sameLine();
+        gui::pushId(path.c_str());
+        const glm::vec2 lo = gui::cursorScreenPos();
+        const bool picked = m_fileSelected == path;
+        if (gui::selectable("##tile", picked, gui::SelectableFlags::AllowDoubleClick, glm::vec2(tileW, tileH))) {
+            m_fileSelected = path;
+            if (!folder) inspectFile(path);
+        }
+        const std::string name = fs::path(path).filename().string();
+        if (uiprobe::active()) uiprobe::noteName(name.c_str());
+        ui::explain(name.c_str(), folder ? "A folder: double-click to go in." : "Click to see it in the Inspector, double-click to open it, drag a model into the scene, right-click for more.");
+        if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
+            if (folder) enter = path;
+            else openByKind(path);
+        }
+        if (!folder) {
+            fileHoverPreview(path);
+            fileDragSource(path);
+            if (gui::beginPopupContextItem("tileMenu")) {
+                fileMenuItems(path);
+                gui::endPopup();
+            }
+        }
+        const ui::Icon icon = folder ? tb::Folder : fileKindIcon(path);
+        const uint32_t tint = folder ? ui::colour(ui::Colour::Orange) : ui::iconColour(gui::colorU32(gui::StyleColor::Text));
+        filePicture(path, lo + glm::vec2(pad), lo + glm::vec2(pad + side), icon, tint);
+        // The name under it, cut to the tile.
+        gui::DrawList dl = gui::windowDrawList();
+        std::string shown = name;
+        while (shown.size() > 3 && gui::calcTextSize(shown.c_str()).x > tileW - pad) shown = shown.substr(0, shown.size() - 4) + "..";
+        const float tw = gui::calcTextSize(shown.c_str()).x;
+        dl.addText(glm::vec2(lo.x + (tileW - tw) * 0.5f, lo.y + pad * 2.0f + side), gui::colorU32(gui::StyleColor::Text), shown.c_str());
+        gui::popId();
+        col = (col + 1) % columns;
+    }
+    if (entries.empty()) gui::textDisabled("This folder is empty.");
+    if (!enter.empty()) m_fileFolder = enter;
+    (void)root;
+}
+
+std::string EditorModule::fileProjectRoot() const {
+    if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) return project;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    return scripts ? scripts->projectFolder() : std::string();
+}
+
+ui::Icon EditorModule::fileKindIcon(const std::string& path) const {
+    const std::string kind = fileKind(path);
+    if (kind == "picture" || kind == "texture") return tb::Photo;
+    if (kind == "model") return tb::Cube;
+    if (kind == "animation") return tb::Run;
+    if (kind == "sound") return tb::Volume;
+    if (kind == "script") return tb::FileCode;
+    if (kind == "scene") return tb::Map;
+    if (kind == "prefab") return tb::Box;
+    if (kind == "text") return tb::FileText;
+    return tb::File;
+}
+
+} // namespace kke

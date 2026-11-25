@@ -58,6 +58,12 @@ ToolsState& state() {
 
 } // namespace
 
+// A picture's size in pixels, read from its header only (the Project panel's tiles and previews keep its shape).
+bool editorImageSize(const std::string& path, int& width, int& height) {
+    int n = 0;
+    return stbi_info(path.c_str(), &width, &height, &n) != 0 && width > 0 && height > 0;
+}
+
 bool EditorModule::ProjectPictures::refresh(const fs::path& project, uint32_t filesSerial, bool again) {
     if (!again && project == folder && filesSerial == serial) return false;
     const std::string picked = pick >= 0 && size_t(pick) < files.size() ? files[size_t(pick)] : std::string();

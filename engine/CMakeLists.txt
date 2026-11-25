@@ -493,6 +493,7 @@ set(ENGINE_SOURCES
     src/ProjectList.cpp
     src/Installer.cpp
     src/modules/EditorShellUi.cpp
+    src/modules/EditorFilesUi.cpp
     src/modules/EditorInspector.cpp
     src/modules/EditorViewport.cpp
     src/modules/EditorAnimUi.cpp

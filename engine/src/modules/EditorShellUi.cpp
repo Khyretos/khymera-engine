@@ -3036,6 +3036,25 @@ void EditorModule::filesView() {
         m_newScriptProblem.clear();
         gui::openPopup("newScript");
     }
+    gui::sameLine();
+    gui::checkbox("Show .meta##showMeta", &m_showMetaFiles);
+    ui::tip("Lists the .meta files too: the editor's own notes next to each file (its ID, how it is imported). They are hidden "
+            "because you never need to open them; they move and get renamed with their file.");
+    // List or tiles (Kees 2026-11-25: "make the icons bigger and/or show them as thumbnails"), like Unity's Project window.
+    {
+        bool tree = !m_fileTilesView;
+        if (ui::toggle(tb::ListTree, "##filesTree", &tree, "List", "The folders as a tree: click a folder to open it.")) m_fileTilesView = !tree;
+        gui::sameLine();
+        bool tiles = m_fileTilesView;
+        if (ui::toggle(tb::LayoutGrid, "##filesTiles", &tiles, "Tiles", "One folder at a time as tiles: pictures and models show as "
+                                                                       "themselves. Double-click a folder to go in.")) m_fileTilesView = tiles;
+        if (m_fileTilesView) {
+            gui::sameLine();
+            gui::setNextItemWidth(gui::fontSize() * 7.0f);
+            gui::sliderFloat("##tileSize", &m_fileTileFonts, 3.0f, 12.0f, "Size %.0f");
+            ui::explain("Tile size", "How big each tile's picture is (in text lines, 3 to 12). Bigger shows more of a picture; smaller fits more files.");
+        }
+    }
     if (gui::beginPopup("newScript")) {
         gui::text("Script name");
         if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
@@ -3079,10 +3098,25 @@ void EditorModule::filesView() {
     }
     gui::separator();
     gui::beginChild("files");
+    // The rows are drawn like the Scene tree's (Kees 2026-11-25: the arrows did not line up and the text and icons looked
+    // smaller than the scene tree's): one height, the same slots for arrow, icon and name, the same font, one indent per
+    // level. .meta files (the editor's own notes next to a file) are left out unless asked for.
+    const float fs = gui::fontSize();
+    const float rowH = std::round(fs * 1.5f), indentW = fs * 1.0f;
+    constexpr float kArrowW = 1.0f, kIconL = 1.1f, kIconW = 1.3f, kTextL = 2.6f;
+    if (!m_fileFoldersStarted) { // the game's scripts folder starts open: a beginner's first look shows main.lua (lesson 1)
+        m_fileFoldersStarted = true;
+        m_openFileFolders.insert((std::filesystem::path(root) / "scripts").string());
+    }
+    auto shownRows = [&](const std::string& dir) {
+        std::vector<FileRow> out;
+        for (const FileRow& f : listFolder(dir))
+            if (m_showMetaFiles || f.folder || std::filesystem::path(f.name).extension() != ".meta") out.push_back(f);
+        return out;
+    };
     std::function<void(const std::string&, int)> folder = [&](const std::string& dir, int depth) {
         if (depth > 8) return;
-        const std::vector<FileRow>& rows = listFolder(dir);
-        // Folders come first (listFolder sorts them so); the files after them go through a list clipper, so a
+        const std::vector<FileRow> rows = shownRows(dir);        // Folders come first (listFolder sorts them so); the files after them go through a list clipper, so a
         // folder of thousands of files draws only the rows in view (task 113).
         size_t firstFile = 0;
         while (firstFile < rows.size() && rows[firstFile].folder) ++firstFile;
@@ -3103,57 +3137,72 @@ void EditorModule::filesView() {
         auto row = [&](const FileRow& f) {
             gui::pushId(f.path.c_str());
             char tip[512];
-            if (f.folder) {
-                std::snprintf(tip, sizeof tip, "Folder %s: click it to show or hide the files inside it; double-click a file to open it in the Code tab.", f.path.c_str());
-                // The game's scripts folder starts open: a beginner's first look shows main.lua (lesson 1 click-through).
-                const bool scriptsDir = f.name == "scripts" && std::filesystem::path(f.path).parent_path() == std::filesystem::path(root);
-                // A click anywhere on the row opens or closes it and picks it (U3 sweep b47: a click on "assets" showed nothing).
-                const bool open = gui::treeNodeEx("##dir", gui::TreeNodeFlags::SpanAvailWidth | (m_fileSelected == f.path ? gui::TreeNodeFlags::Selected : 0) |
-                                                               (scriptsDir ? gui::TreeNodeFlags::DefaultOpen : 0));
-                if (gui::isItemClicked()) m_fileSelected = f.path;
-                const glm::vec2 mn = gui::itemRectMin();
-                const float fs = gui::fontSize();
-                const ui::Icon ic = fileIcon(f, open);
-                gui::windowDrawList().addText(ui::fontFor(ic.set), fs, glm::vec2(mn.x + fs * 1.6f, mn.y + gui::style().framePadding.y),
-                                                    ui::iconColour(ui::colour(fileHue(f))), ui::utf8(ic).s);
-                gui::windowDrawList().addText(glm::vec2(mn.x + fs * 3.0f, mn.y + gui::style().framePadding.y), gui::colorU32(gui::StyleColor::Text), f.name.c_str());
-                ui::explain(f.name.c_str(), tip);
-                if (open) {
-                    if (listFolder(f.path).empty()) { // open but empty: say so, so the click shows something
-                        gui::indent(gui::fontSize() * 1.1f);
-                        gui::pushTextWrapPos(0.0f);
-                        gui::textDisabled("Empty. Assets > Import (or a file dropped on the window) puts files here.");
-                        gui::popTextWrapPos();
-                        gui::unindent(gui::fontSize() * 1.1f);
-                    } else {
-                        folder(f.path, depth + 1);
-                    }
-                    gui::treePop();
-                }
-            } else {
-                const bool graphs = editor::mayHoldGraphs(f.path);
+            const bool graphs = !f.folder && editor::mayHoldGraphs(f.path);
+            std::error_code relEc;
+            const std::string relPath = std::filesystem::relative(f.path, root, relEc).generic_string();
+            const char* shownPath = relEc || relPath.empty() ? f.path.c_str() : relPath.c_str();
+            if (f.folder)
+                std::snprintf(tip, sizeof tip, "Folder %s: click it to show or hide the files inside it.", shownPath);
+            else
                 std::snprintf(tip, sizeof tip,
-                              graphs ? "%s, %s. Holds node graphs: double-click opens them in the Node Graph tab; right-click opens it in the Code tab or copies the path."
-                                     : "%s, %s. Double-click opens it (text in the Code tab; models, images and sounds in the Assets view); right-click copies the path.",
-                              f.path.c_str(), sizeText(f.bytes).c_str());
-                gui::indent(gui::fontSize() * 1.1f);
-                const Tint t(fileHue(f));
-                if (ui::selectable(fileIcon(f, false), f.name.c_str(), m_fileSelected == f.path, tip)) m_fileSelected = f.path;
-                if (m_fileScrollDir != 0 && m_fileSelected == f.path) { // drawn: bring it fully into view, then stop
-                    const glm::vec2 top = gui::windowPos();
-                    if (gui::itemRectMin().y < top.y || gui::itemRectMax().y > top.y + gui::windowHeight()) gui::setScrollHereY(m_fileScrollDir > 0 ? 1.0f : 0.0f);
-                    m_fileScrollDir = 0;
+                              graphs ? "%s, %s. Click shows it in the Inspector; double-click opens its node graphs in the Node Graph tab; right-click for more."
+                                     : "%s, %s. Click shows it in the Inspector; double-click opens it (text in the Code tab; models, images and sounds in the "
+                                       "Assets view); a model drags onto the scene view; right-click for more.",
+                              shownPath, sizeText(f.bytes).c_str());
+            const bool open = f.folder && m_openFileFolders.count(f.path) > 0;
+            const glm::vec2 start = gui::cursorScreenPos();
+            const float x = start.x + float(depth) * indentW;
+            const float midY = std::round(start.y + rowH * 0.5f);
+            const bool picked = m_fileSelected == f.path;
+            // A click anywhere on the row picks it and, on a folder, opens or closes it (U3 sweep b47: a click on "assets" showed nothing).
+            if (gui::selectable("##row", picked, gui::SelectableFlags::AllowDoubleClick, glm::vec2(0.0f, rowH))) {
+                m_fileSelected = f.path;
+                if (f.folder) {
+                    if (open) m_openFileFolders.erase(f.path);
+                    else m_openFileFolders.insert(f.path);
+                } else {
+                    inspectFile(f.path);
                 }
-                if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
-                    openByKind(f.path);
-                }
-                gui::unindent(gui::fontSize() * 1.1f);
-                if (gui::beginPopupContextItem("file")) {
-                    if (ui::menuItem(tb::Copy, "Copy Path", nullptr, false, "Copy the file's path.")) gui::setClipboardText(f.path.c_str());
-                    if (graphs && ui::menuItem(tb::GitFork, "Open in Node Graph", nullptr, false, "Show the file's graphs (a scene's level graph and recipes, a block's recipe) in the Node Graph tab."))
-                        openGraph(f.path);
-                    if (ui::menuItem(tb::FileArrowRight, "Open in Code Editor", nullptr, false, "Open the file's text in the Code tab: edit it and save.")) openCode(f.path);
-                    gui::endPopup();
+            }
+            if (picked) ui::selectedMark();
+            ui::explain(f.name.c_str(), tip);
+            if (uiprobe::active()) uiprobe::noteName(f.name.c_str());
+            if (!f.folder) {
+                fileHoverPreview(f.path);
+                fileDragSource(f.path);
+            }
+            if (!f.folder && gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) openByKind(f.path);
+            if (m_fileScrollDir != 0 && picked && !f.folder) { // drawn: bring it fully into view, then stop
+                const glm::vec2 top = gui::windowPos();
+                if (gui::itemRectMin().y < top.y || gui::itemRectMax().y > top.y + gui::windowHeight()) gui::setScrollHereY(m_fileScrollDir > 0 ? 1.0f : 0.0f);
+                m_fileScrollDir = 0;
+            }
+            gui::DrawList dl = gui::windowDrawList();
+            if (f.folder) {
+                const float arrowSize = fs * 0.8f;
+                dl.addArrow(glm::vec2(x + (fs * kArrowW - arrowSize) * 0.5f, midY - arrowSize * 0.5f), ui::colour(ui::Colour::Muted),
+                            open ? gui::Dir::Down : gui::Dir::Right, 0.8f);
+            }
+            const ui::Icon ic = fileIcon(f, open);
+            gui::Font* iconFont = ui::fontFor(ic.set);
+            const auto glyph = ui::utf8(ic);
+            const float glyphW = gui::fontTextSize(iconFont, fs, glyph.s).x;
+            dl.addText(iconFont, fs, glm::vec2(std::round(x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f)), midY - fs * 0.5f),
+                       ui::iconColour(ui::colour(fileHue(f))), glyph.s);
+            dl.addText(glm::vec2(x + fs * kTextL, midY - gui::textLineHeight() * 0.5f), gui::colorU32(gui::StyleColor::Text), f.name.c_str());
+            if (!f.folder && gui::beginPopupContextItem("file")) {
+                fileMenuItems(f.path);
+                gui::endPopup();
+            }
+            if (open) {
+                if (shownRows(f.path).empty()) { // open but empty: say so, so the click shows something
+                    gui::indent(float(depth + 1) * indentW + fs * kTextL);
+                    gui::pushTextWrapPos(0.0f);
+                    gui::textDisabled("Empty. Assets > Import (or a file dropped on the window) puts files here.");
+                    gui::popTextWrapPos();
+                    gui::unindent(float(depth + 1) * indentW + fs * kTextL);
+                } else {
+                    folder(f.path, depth + 1);
                 }
             }
             gui::popId();
@@ -3169,8 +3218,38 @@ void EditorModule::filesView() {
         gui::setScrollY(std::max(0.0f, gui::scrollY() + float(m_fileScrollDir) * gui::frameHeightWithSpacing()));
         if (++m_fileScrollTries > 4000) m_fileScrollDir = 0; // never loop on a row that is not in the list
     } else m_fileScrollTries = 0;
-    folder(root, 0);
-    if (listFolder(root).empty()) gui::textDisabled("This folder is empty.");
+    if (m_fileTilesView) {
+        std::error_code ec;
+        if (m_fileFolder.empty() || !std::filesystem::is_directory(m_fileFolder, ec) ||
+            std::filesystem::relative(m_fileFolder, root, ec).generic_string().rfind("..", 0) == 0)
+            m_fileFolder = root;
+        // Where the tiles are: the folder's path, each part a button back to it, and Up.
+        const std::filesystem::path rel = std::filesystem::relative(m_fileFolder, root, ec);
+        gui::beginDisabled(m_fileFolder == root);
+        if (ui::iconButton(tb::ArrowUp, "folderUp", "Up", "Go to the folder this one is in.")) m_fileFolder = std::filesystem::path(m_fileFolder).parent_path().string();
+        gui::endDisabled();
+        gui::sameLine();
+        std::filesystem::path at(root);
+        if (gui::smallButton(std::filesystem::path(root).filename().string().c_str())) m_fileFolder = root;
+        ui::tip("The game's own folder.");
+        if (!ec && rel != ".")
+            for (const auto& part : rel) {
+                at /= part;
+                gui::sameLine();
+                gui::textDisabled("/");
+                gui::sameLine();
+                gui::pushId(at.string().c_str());
+                if (gui::smallButton(part.string().c_str())) m_fileFolder = at.string();
+                ui::tip("Go back to this folder.");
+                gui::popId();
+            }
+        std::vector<std::pair<std::string, bool>> entries;
+        for (const FileRow& f : shownRows(m_fileFolder)) entries.emplace_back(f.path, f.folder);
+        fileTiles(root, entries);
+    } else {
+        folder(root, 0);
+        if (shownRows(root).empty()) gui::textDisabled("This folder is empty.");
+    }
     gui::endChild();
 }
 
