@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**519 headers, 11250 public declarations, 11241 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**519 headers, 11255 public declarations, 11246 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -114,7 +114,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EngineSettings.h` | Credit: see kke/Smaa.h. | 15 | 15 |
 | `EngineSound.h` | A car's sound, synthesized: the engine and the tyres, from nothing but the revs, the throttle and how much the tyres slide. | 14 | 14 |
 | `EnvMap.h` | Learned from, written anew (nothing copied): Karis 2013, "Real Shading in Unreal Engine 4" (SIGGRAPH 2013, Physically Based Shading course)… | 12 | 12 |
-| `Equipment.h` | Equipment: things a character holds or wears, on named places of its skeleton, the way Unreal's skeletal-mesh sockets and the slot grids of… | 33 | 33 |
+| `Equipment.h` | Equipment: things a character holds or wears, on named places of its skeleton, the way Unreal's skeletal-mesh sockets and the slot grids of… | 38 | 38 |
 | `FaceRig.h` | Facial animation on blend shapes (ENG-F25, docs/FACIAL_ANIMATION.md): the weights of a face's morph targets from what you say you want (an… | 21 | 21 |
 | `FirstPersonBody.h` | Full-body first person (Kees 2026-11-24): the camera sits at the eyes of the drawn body, the way third-person games do their first-person v… | 11 | 11 |
 | `FloatingBodies.h` | Rigid bodies that float, bob, roll and sink in kke::OceanWaves. | 14 | 14 |
