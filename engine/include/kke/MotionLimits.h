@@ -58,8 +58,8 @@ struct JointRate {
 
 // Keeps joints from turning faster than a human can.
 class PoseRateLimiter {
-// The limits for each part of the body.
 public:
+    // The limits for each part of the body.
     struct Settings {
         bool on = true;
         JointRate spine{3.5f, 30.0f};    // spine_01..05 (the chest turns slowly)
@@ -82,8 +82,11 @@ public:
         int worstBone = -1;
     };
 
+    // Not set up (valid() is false) until made from a rig.
     PoseRateLimiter() = default;
+    // Limits for every bone of `rig`, with the default settings.
     explicit PoseRateLimiter(const ModelData& rig);
+    // The same with your own settings.
     PoseRateLimiter(const ModelData& rig, const Settings& settings);
     // True when it is set up.
     bool valid() const { return !m_rate.empty(); }
@@ -112,6 +115,7 @@ public:
     static JointRate rateFor(const std::string& canonical, const Settings& s, bool* limited = nullptr);
 
 private:
+    // Gives each bone of `rig` its limit, by its canonical name.
     void build(const ModelData& rig);
 
     Settings m_s;
@@ -137,6 +141,7 @@ private:
 // in one frame at 60 fps, never faster than an arm can change direction".
 class TwitchMeter {
 public:
+    // When a joint counts as twitching.
     struct Limits {
         float speed = 2.5f;  // m/s (4 cm a frame at 60 fps)
         float accel = 60.0f; // m/s^2
@@ -180,10 +185,12 @@ public:
     void feed(const ModelData& rig, const Pose& clip, const Pose& pose, float dt, const glm::mat4& toWorld = glm::mat4(1.0f));
     // (Limits::smoothed: `clip` is not used.)
     void skipNext() { m_have = 0; }  // a teleport: no speed across it
+    // Forgets every number measured so far; the watched joints stay.
     void clear();
 
     // Every watched joint, worst first (by acceleration over its limit).
     std::vector<Joint> report() const;
+    // Frames fed so far.
     uint64_t frames() const { return m_frames; }
     // Frames where any joint went past a limit.
     uint64_t framesOver() const { return m_framesOver; }
@@ -193,6 +200,7 @@ public:
     float worstAccel() const; // m/s^2
 
 private:
+    // One watched joint: its recent positions and every speed and acceleration measured.
     struct Track {
         int bone = -1;
         glm::vec3 last{0.0f}, last2{0.0f};         // the drawn joint, world
@@ -223,6 +231,7 @@ private:
 // checks). Reports per single-support phase how far the standing foot went.
 class StanceSlideMeter {
 public:
+    // The standing foot's travel over the single-support phases measured.
     struct Result {
         int phases = 0;          // single-support phases that ended
         double meanCm = 0.0;     // standing foot's travel per phase, on average
@@ -232,8 +241,11 @@ public:
     };
     // footWorld: the ankle (or sole) of each foot, drawn; down: the clip has it planted.
     void feed(const glm::vec3 footWorld[2], const bool down[2], float dt);
+    // A teleport: the phase going on is not counted.
     void skipNext() { m_phase = -1; }
+    // The numbers so far.
     Result result() const;
+    // Starts over.
     void clear() { *this = StanceSlideMeter{}; }
 
 private:
@@ -256,6 +268,7 @@ private:
 //    less their rest heights (the mesh's sole at rest).
 class GaitMeter {
 public:
+    // The walk's numbers so far.
     struct Result {
         uint64_t frames = 0;           // walking frames measured
         double pelvisLowCm = 0.0;      // mean, + = lower than the idle
@@ -278,11 +291,14 @@ public:
     // `forward`: the way it walks (world, flat); `walking` false skips the frame.
     void feed(const ModelData& rig, const Pose& pose, const glm::mat4& toWorld, const bool planted[2], const glm::vec3& forward, bool walking,
               const Ground& ground);
+    // The numbers so far.
     Result result() const;
+    // Forgets every number measured so far; the rig's bones stay.
     void clear();
     // The last fed frame's standing soles (task 122h, to find where the gap comes from): foot
     // 0 left / 1 right, the gap (mm, + = floating), the ground hit and the knee angle (degrees).
     struct Sample { int foot = 0; float gapMm = 0.0f; glm::vec3 at{0.0f}; float kneeDeg = 0.0f; };
+    // The standing soles of the last frame fed.
     const std::vector<Sample>& lastFrame() const { return m_last; }
 
 private:
@@ -320,6 +336,7 @@ float clipStrideSpeed(const ModelData& rig, const AnimationSet& set, int clip);
 // way they already do. A limb that cannot reach straightens toward it.
 class RetargetPins {
 public:
+    // Which ends are pinned and how far.
     struct Settings {
         bool feet = true, hands = true;
         float weight = 1.0f; // 0 = the plain retarget, 1 = ends exactly on the source's
@@ -331,11 +348,13 @@ public:
     bool valid() const { return m_count > 0; }
     // After retarget.apply(sourceLocals, targetLocals): the target's limbs to the source's ends.
     void apply(const ModelData& source, const std::vector<glm::mat4>& sourceLocals, const ModelData& target, std::vector<glm::mat4>& targetLocals) const;
+    // Its settings, to read or change.
     Settings& settings() { return m_s; }
     // The largest distance a pinned end was from the source's before (m, target space), last apply().
     float lastGap() const { return m_lastGap; }
 
 private:
+    // One limb: the source's and the target's chain, and whether it is a leg.
     struct Limb {
         TwoBoneChain source, target;
         bool foot = false;

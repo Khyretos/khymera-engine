@@ -96,6 +96,7 @@ public:
     // Neck and head of a QuadrupedBones rig (Quaternius names by default).
     static LookAt quadruped(const ModelData& model, const QuadrupedBones& bones = QuadrupedBones{},
                             const Settings& settings = Settings{});
+    // True when the chain has a head bone to turn.
     bool valid() const { return !m_chain.empty() && m_chain.back().bone >= 0; }
 
     // `target` in model space; nullptr = nothing to look at (back to
@@ -104,6 +105,7 @@ public:
 
     float yawDegrees() const { return m_yaw; }     // current, smoothed, + = to the character's left
     float pitchDegrees() const { return m_pitch; } // + = up
+    // Its settings, to read or change.
     Settings& settings() { return m_s; }
 
 private:
@@ -158,13 +160,16 @@ public:
 
     // `target` in model space, nullptr = nothing to look at (the clip's own look comes back).
     void apply(const ModelData& model, Pose& pose, const glm::vec3* target, float dt);
+    // Forgets the current look direction and fades the layer out, so the next apply starts fresh.
     void reset();
 
     // The eyes' point and the way they look, model space, as `pose` has them.
     void view(const ModelData& model, const Pose& pose, glm::vec3& eye, glm::vec3& forward) const;
     // Degrees between the view and the target after the last apply (180 with no target).
     float error() const { return m_error; }
+    // How strongly the layer is applied now, 0..1 (it fades in and out at blendRate).
     float weight() const { return m_weight; }
+    // Its settings, to read or change.
     Settings& settings() { return m_s; }
 
 private:
@@ -370,6 +375,7 @@ public:
     const Settings& settings() const { return m_s; }
 
 private:
+    // Per-leg bookkeeping for the swing in progress.
     struct LegState {
         glm::vec3 from{0.0f};  // where the swing started
         glm::vec3 ground{0.0f}; // the foot's point on the ground (no swing arc)
@@ -378,6 +384,7 @@ private:
     };
     glm::vec3 stepTarget(int i, const glm::mat4& body, const glm::vec3& velocity, float turnRate, float ahead,
                          const SurfaceQuery& ground, glm::vec3& normal) const;
+    // Works out the drawn body (height, bob, pitch, roll, lean) from the feet; fills bodyPose().
     void updateBody(const glm::mat4& body, const glm::vec3& velocity, float turnRate, float dt);
 
     std::vector<LegDesc> m_legs;
@@ -515,6 +522,7 @@ struct ActiveRagdollSettings {
 // while physical() is true (poseFromRagdoll).
 class ActiveRagdoll {
 public:
+    // Animated: the clip drives; Active: physics follows the clip; Fallen: limp; GettingUp: blending back to the clip.
     enum class State : uint8_t { Animated, Active, Fallen, GettingUp };
 
     using Settings = ActiveRagdollSettings;
@@ -528,7 +536,9 @@ public:
     // e.g. instanceTransform * poseToModel), through the binding the skin
     // uses (bindSkeletonToRagdoll).
     void setTargets(const RagdollSkinBinding& binding, const std::vector<glm::mat4>& boneWorld);
+    // Body targets given directly, one world transform per ragdoll body.
     void setTargets(std::vector<glm::mat4> bodyWorld) { m_targets = std::move(bodyWorld); }
+    // The body targets set last (world, one per ragdoll body).
     const std::vector<glm::mat4>& targets() const { return m_targets; }
 
     // A push (m/s, like IRagdollPhysics::pushRagdollBody) on one body:
@@ -550,12 +560,15 @@ public:
     // GettingUp: 0..1 blend from the ragdoll pose back to the clip
     // (blendPoses(ragdollPose, animPose, getUpBlend())).
     float getUpBlend() const;
+    // Muscle strength of one joint now, 0 = limp .. 1 = full.
     float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; }
+    // Balance now, 0..1; it drops with pushes and recovers over time.
     float balance() const { return m_balance; }
     // Seconds in the current state.
     float stateTime() const { return m_time; }
 
 private:
+    // Switches to state `s` and restarts the state timer.
     void enter(State s);
     RagdollDesc m_desc;
     Settings m_s;

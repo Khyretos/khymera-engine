@@ -38,6 +38,7 @@ public:
         std::string code;     // "nl", "pt-BR", "ar"
         std::string name;     // in its own words: "Nederlands"
         std::string fallback; // asked next for a missing string (default: the language without its region, then the default language)
+        // Written right to left (Arabic, Hebrew, Persian): display() reorders its text.
         bool rtl = false;
         std::vector<std::string> fonts; // font files this language needs (the UI loads them as fallback faces)
         std::string decimal = ".", group = ",";
@@ -53,22 +54,29 @@ public:
     // ---- loading
     // One language. A file for a language already loaded adds to it.
     bool loadJson(std::string_view json, std::string* error = nullptr);
+    // One language from a JSON file; false (and why, in `error`) when it can't be read or parsed.
     bool loadFile(const std::string& path, std::string* error = nullptr);
     // Every *.json in the folder; returns how many loaded (errors, one line each, in `error`).
     int loadFolder(const std::string& folder, std::string* error = nullptr);
+    // Forgets every loaded language and the missing-key list.
     void clear();
 
     // ---- the language
     // The language every missing string falls back to before showing its key.
     void setDefaultLanguage(const std::string& code);
+    // The language set by setDefaultLanguage().
     const std::string& defaultLanguage() const { return m_default; }
     // "pt-BR" finds "pt-BR", else "pt". False (and no change) when neither is loaded.
     // "pseudo" is always there: every string stretched and accented, to see what a
     // translation would do to a layout before there is one.
     bool setLanguage(const std::string& code);
+    // The language in use now ("en" until setLanguage() changes it).
     const std::string& language() const { return m_language; }
+    // True when the language in use is written right to left.
     bool rtl() const;
+    // Every loaded language, with its rules.
     std::vector<Language> languages() const;
+    // One loaded language's rules, or nullptr when it isn't loaded.
     const Language* info(const std::string& code) const;
     // The system's languages, most preferred first ("nl-NL", "en-US"): SDL's
     // list, or the LC_ALL / LANG environment where SDL has none.
@@ -86,6 +94,7 @@ public:
     std::string plural(const std::string& key, double n, const Args& args = {}) const;
     // The form named by `choice`, else "other".
     std::string select(const std::string& key, const std::string& choice, const Args& args = {}) const;
+    // True when the key has a string in the current language or one it falls back to.
     bool has(const std::string& key) const;
     // n written for the language: 1,234.5 / 1.234,5 / 1 234,5 / ١٬٢٣٤٫٥. decimals < 0: as many as it needs (up to 3).
     std::string number(double n, int decimals = -1) const;
@@ -104,6 +113,7 @@ public:
     // ---- checking a translation
     // Keys asked for that no language had, since clear() or the last forgetMissing().
     std::vector<std::string> missingKeys() const;
+    // Empties the list missingKeys() returns.
     void forgetMissing();
     // Keys of the default language that `code` does not have.
     std::vector<std::string> untranslated(const std::string& code) const;
@@ -113,21 +123,29 @@ public:
     // ---- change
     // Called after setLanguage() changes the language (the UI re-translates). Returns an id.
     int onChange(std::function<void()> callback);
+    // Stops calling the callback onChange() returned `id` for.
     void removeOnChange(int id);
 
 private:
+    // One key's string, or its plural / select forms.
     struct Entry {
         std::string text;                         // a plain string
         std::map<std::string, std::string> forms; // plural or select forms ("other" always there)
     };
+    // One loaded language: its rules and its strings.
     struct Table {
         Language info;
         std::map<std::string, Entry> entries;
     };
+    // Languages to look in for a string, in order: the current one, its fallback, its base, then the default.
     std::vector<const Table*> chain() const;
+    // The code without its region: "pt-BR" -> "pt".
     static std::string baseCode(const std::string& code);
+    // `text` with its {name} placeholders filled from `args`.
     std::string fill(const std::string& text, const Args& args, const Table* language) const;
+    // `n` written with the language's decimal and group marks and digits.
     std::string formatNumber(double n, int decimals, const Table* language) const;
+    // The loaded table for `code`, or nullptr.
     const Table* table(const std::string& code) const;
 
     mutable std::mutex m_mutex;
