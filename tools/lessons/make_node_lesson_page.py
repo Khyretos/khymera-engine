@@ -83,6 +83,8 @@ def page(cfg):
     w("What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),")
     w("and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see \"A real run\" below). Every node name, pin and message on this page comes from that.")
     w("")
+    w("**Needs build b49 or newer** (a graph can be named, and the search puts an exact name first).")
+    w("")
     for line in cfg["intro"]:
         w(line)
     w("")
@@ -113,6 +115,8 @@ def page(cfg):
     w("")
     w(f"{step}. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas." + ("" if cfg.get("clicked") else " **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them."))
     step += 1
+    w(f"{step}. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `{cfg['file']}` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)")
+    step += 1
     w("")
     w("Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.")
     w("")
@@ -130,8 +134,6 @@ def page(cfg):
             typedv = [q for q in n["inputs"] if q["typed"]]
             if typedv:
                 line += " Type: " + "; ".join(f"**{q['label']}** `{q['typed']}`" for q in typedv) + "."
-            if n["title"] == "Remember":
-                line += " (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)"
             w(line)
             step += 1
         w("")
@@ -145,14 +147,10 @@ def page(cfg):
             a, b = label(f[0], f[1], "outputs"), label(t[0], t[1], "inputs")
             def pin(x):
                 return "white pin" if x is None else f"white **{x[:-1]}** pin" if x.endswith("\x00") else f"**{x}** pin"
-            if by_id[f[0]]["title"] == "Load a model" and f[1] == "model":
-                # G75: the long default file name in Load a model's File box covers its own Model pin, and a press there opens the box
-                w(f"{step}. Drag from the {pin(b)} of **{name(t[0])}** back to the {pin(a)} of **{name(f[0])}** (start at this end: the long file name on **{name(f[0])}** covers its own pin, so a press there opens the file box; gap G75).")
-            else:
-                w(f"{step}. Drag from the {pin(a)} of **{name(f[0])}** to the {pin(b)} of **{name(t[0])}**.")
+            w(f"{step}. Drag from the {pin(a)} of **{name(f[0])}** to the {pin(b)} of **{name(t[0])}**.")
             step += 1
         w("")
-    w(f"{step}. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).")
+    w(f"{step}. Press **Ctrl+S**. The graph is saved as `graphs/{cfg['file']}.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).")
     step += 1
     w(f"{step}. Press **Play** (**F5**). {cfg['play']}")
     w("")
@@ -269,19 +267,19 @@ N1 = dict(
         "Walking": "The second chain runs every frame (about 60 times a second). **Walk a model on the ground** does the whole walk: you give it the mannequin, the way the keys point, a speed and the time the last frame took, and it stands the mannequin on the floor, stops it at walls and lifts it up steps (as high as half a metre).",
         "Animation and camera": "The same every-frame chain goes on: if you are pointing anywhere (the length of the direction is more than 0.1) play the walk animation, otherwise the idle one, then the camera follows the mannequin.",
     },
-    play="The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. **The camera trails far behind** on build 47 and 48 (gap G77): the mannequin can walk partly or wholly out of the picture, and the camera takes many seconds to catch up. **F2** brings the editor back.",
-    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 47 editor. The saved graph matched this page's (23 of 23 nodes, 32 of 32 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play (the graph panel itself shows 12 yellow warnings, gap G76), and the pictures were looked at. **[theory]**: the three mistakes on purpose further down.",
+    play="The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. The camera follows behind it. **F2** brings the editor back.",
+    clicked="**[proven]** on build 47 (2026-11-25, real mouse and keyboard): the same graph, built from the launcher to **Ctrl+S** and **Play**, saved with all 23 nodes and 32 wires as the page says. **[theory]** until the build 49 rerun: the **Name** step, saving as `graphs/walk.graph.json`, and the following camera in Play. **[theory]**: the three mistakes on purpose further down.",
     clicked_pictures=[
         ("lesson-n1-b47-graph", "The finished graph after Ctrl+S: 0 errors, and 12 yellow warnings about 'node' that you can ignore (gap G76); the status line at the bottom names the saved file"),
         ("lesson-n1-b47-play-start", "Play: the mannequin on the green floor, before any key; the steps are not in view yet"),
         ("lesson-n1-b47-play-steps", "After W: the mannequin's legs are on the orange steps, its upper body already above the picture because the camera lags (G77)"),
         ("lesson-n1-b47-play-side", "After D: the mannequin stands beside the five steps, seen from the side"),
     ],
-    run="`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless (`tools/check_game`, software graphics) with an input tape that holds **W** for a number of *game frames* (the game runs 1/60 s a frame, so a busy computer can not change what happens) and takes pictures. It fails if the run reports an error or the first and last pictures are the same. Looked at on 2026-11-25:",
+    run="`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless (`tools/check_game`, software graphics) with an input tape that holds **W** for a number of *game frames* (the game runs 1/60 s a frame, so a busy computer can not change what happens) and takes pictures. It fails if the run reports an error or the first and last pictures are the same. Looked at on 2026-11-25 (build 49):",
     pictures=[
-        ("lesson-n1-walk-1", "frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera still catching up behind it"),
-        ("lesson-n1-walk-2", "frame 200: the mannequin is on the steps, a few steps up, small at the top of the staircase"),
-        ("lesson-n1-walk-3", "frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, small because the camera is still trailing far behind (gap G77): the steps lifted it up"),
+        ("lesson-n1-walk-1", "frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera close behind it"),
+        ("lesson-n1-walk-2", "frame 200: the mannequin is on the steps, part of the way up, the camera following behind and above"),
+        ("lesson-n1-walk-3", "frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top: the steps lifted it up"),
     ],
     read=[
         "- `start1()` is the first chain (**When the game starts**). `node.makeBox(...)` is **Make a box**: place, size, colour, and whether it stays put.",
@@ -327,7 +325,7 @@ N2 = dict(
         "Coins": "Still every frame, **Do it again** five times, once per coin. For each coin: if the hero is closer than 0.8 metres and that coin has not been taken yet, mark it taken (a remembered `c1`, `c2`...), take its ball away so it vanishes, and add one to the coins so far (a remembered `got`).",
         "The door": "Last, once per frame: if **E** was just pressed and the hero is within 2 metres of the door, check the coins: more than 4.5 (all five) shows `Level won!`; fewer shows `The door is locked: collect all 5 coins first!`. Both go to the same line of text, called `status`.",
     },
-    play="A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. On build 47 and 48 the camera trails behind the hero (gap G77): give it a moment. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.",
+    play="A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.",
     run="`tools/lessons/check_node_lessons.py` runs this graph too: in a Blank project, headless, with **W** held and then **E**. It fails if the run reports an error. The tape holds **W** for 1.5 s and presses **E** at frame 150, so the pictures show the whole game: the coins gone, the line `Coins: 5` and `Level won!`. **The rules themselves also (all five coins, E at the door, the door shut without them) are proven frame by frame by the test `NodeLesson.TheDungeonRulesWorkInTheLuaItBecomes`** (coins vanish and count, `Level won!`, `The door is locked`), which plays the Lua the graph becomes. Looked at on 2026-11-25:",
     pictures=[
         ("lesson-n2-room-1", "frame 90 (W held since frame 30): the hero has walked along the line of coins towards the dark door; `Coins: 5` in the top left and all five coin balls gone"),

@@ -1,8 +1,10 @@
 # Series 2, lesson 1: the 3D base with the node editor
 
-**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 47 editor. The saved graph matched this page's (23 of 23 nodes, 32 of 32 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play (the graph panel itself shows 12 yellow warnings, gap G76), and the pictures were looked at. **[theory]**: the three mistakes on purpose further down.
+**[proven]** on build 47 (2026-11-25, real mouse and keyboard): the same graph, built from the launcher to **Ctrl+S** and **Play**, saved with all 23 nodes and 32 wires as the page says. **[theory]** until the build 49 rerun: the **Name** step, saving as `graphs/walk.graph.json`, and the following camera in Play. **[theory]**: the three mistakes on purpose further down.
 What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library (`tests/test_node_lesson.cpp`),
 and `tools/lessons/check_node_lessons.py` runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
+
+**Needs build b49 or newer** (a graph can be named, and the search puts an exact name first).
 
 This is the node-editor twin of [Lesson 1](lesson-1-3d-base.md). **No typed code at all:** the floor, five steps, the mannequin, walking with W A S D,
 the walk and idle animations and a camera that follows are all nodes. The game turns the graph into Lua and runs it (you can look: **Show Lua**).
@@ -34,6 +36,7 @@ The editor opens on your empty project. You will not use the Code view in this l
 ## Build the graph
 
 5. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas.
+6. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `walk` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)
 
 Add a node: press **Space** (or Tab, or right-click on empty canvas). A search box opens. Type part of the node's name, use the arrow keys and press **Enter**. The node appears where the mouse was. To type a value, click the box next to a pin and type it (`0 -0.2 0` means a place: across 0, up -0.2, along 0). Nodes with the same name are told apart by the words in brackets: remember where you put each one. If the boxes do not fit, roll the mouse wheel over the canvas to zoom out.
 
@@ -41,83 +44,83 @@ Add a node: press **Space** (or Tab, or right-click on empty canvas). A search b
 
 The first chain runs once, when the game starts: it makes the floor, the five steps (the **Do it again** node runs its **Each** way five times, and its **Count** says which step it is on, 1 to 5), then loads the mannequin, shows it, and remembers it.
 
-6. **Add When the game starts** (section **When**).
-7. **Add Make a box (the floor)** (section **Make**). Type: **Where** `0 -0.2 0`; **Size** `40 0.4 40`; **Colour** `0.35 0.45 0.35`.
-8. **Add Do it again** (section **Then**). Type: **Times** `5`.
-9. **Add Times (step: up)** (section **Values**). Type: **B** `0.1`.
-10. **Add Times (step: height)** (section **Values**). Type: **B** `0.2`.
-11. **Add Times (step: forward)** (section **Values**). Type: **B** `0.8`.
-12. **Add Take away (step: along)** (section **Values**). Type: **A** `-3`.
-13. **Add Place (step: where)** (section **Values**). Type: **Across** `0`.
-14. **Add Place (step: size)** (section **Values**). Type: **Across** `3`; **Along** `0.8`.
-15. **Add Make a box (a step)** (section **Make**). Type: **Colour** `0.8 0.5 0.2`.
-16. **Add Load a model** (section **Models**).
-17. **Add Show a model** (section **Models**). Type: **Where** `0 0 3`.
-18. **Add Remember** (section **Remember**). Type: **Name** `man`. (The list shows **Remembered** first: press the **Down** arrow once to pick **Remember**; gap G74.)
+7. **Add When the game starts** (section **When**).
+8. **Add Make a box (the floor)** (section **Make**). Type: **Where** `0 -0.2 0`; **Size** `40 0.4 40`; **Colour** `0.35 0.45 0.35`.
+9. **Add Do it again** (section **Then**). Type: **Times** `5`.
+10. **Add Times (step: up)** (section **Values**). Type: **B** `0.1`.
+11. **Add Times (step: height)** (section **Values**). Type: **B** `0.2`.
+12. **Add Times (step: forward)** (section **Values**). Type: **B** `0.8`.
+13. **Add Take away (step: along)** (section **Values**). Type: **A** `-3`.
+14. **Add Place (step: where)** (section **Values**). Type: **Across** `0`.
+15. **Add Place (step: size)** (section **Values**). Type: **Across** `3`; **Along** `0.8`.
+16. **Add Make a box (a step)** (section **Make**). Type: **Colour** `0.8 0.5 0.2`.
+17. **Add Load a model** (section **Models**).
+18. **Add Show a model** (section **Models**). Type: **Where** `0 0 3`.
+19. **Add Remember** (section **Remember**). Type: **Name** `man`.
 
 Now the wires for **the world**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-19. Drag from the white pin of **When the game starts** to the white pin of **Make a box (the floor)**.
-20. Drag from the white pin of **Make a box (the floor)** to the white pin of **Do it again**.
-21. Drag from the **Count** pin of **Do it again** to the **A** pin of **Times (step: up)**.
-22. Drag from the **Count** pin of **Do it again** to the **A** pin of **Times (step: height)**.
-23. Drag from the **Count** pin of **Do it again** to the **A** pin of **Times (step: forward)**.
-24. Drag from the **Result** pin of **Times (step: forward)** to the **B** pin of **Take away (step: along)**.
-25. Drag from the **Result** pin of **Times (step: up)** to the **Up** pin of **Place (step: where)**.
-26. Drag from the **Left** pin of **Take away (step: along)** to the **Along** pin of **Place (step: where)**.
-27. Drag from the **Result** pin of **Times (step: height)** to the **Up** pin of **Place (step: size)**.
-28. Drag from the white **Each** pin of **Do it again** to the white pin of **Make a box (a step)**.
-29. Drag from the **Place** pin of **Place (step: where)** to the **Where** pin of **Make a box (a step)**.
-30. Drag from the **Place** pin of **Place (step: size)** to the **Size** pin of **Make a box (a step)**.
-31. Drag from the white **Done** pin of **Do it again** to the white pin of **Load a model**.
-32. Drag from the white pin of **Load a model** to the white pin of **Show a model**.
-33. Drag from the **Model** pin of **Show a model** back to the **Model** pin of **Load a model** (start at this end: the long file name on **Load a model** covers its own pin, so a press there opens the file box; gap G75).
-34. Drag from the white pin of **Show a model** to the white pin of **Remember**.
-35. Drag from the **Copy** pin of **Show a model** to the **Value** pin of **Remember**.
+20. Drag from the white pin of **When the game starts** to the white pin of **Make a box (the floor)**.
+21. Drag from the white pin of **Make a box (the floor)** to the white pin of **Do it again**.
+22. Drag from the **Count** pin of **Do it again** to the **A** pin of **Times (step: up)**.
+23. Drag from the **Count** pin of **Do it again** to the **A** pin of **Times (step: height)**.
+24. Drag from the **Count** pin of **Do it again** to the **A** pin of **Times (step: forward)**.
+25. Drag from the **Result** pin of **Times (step: forward)** to the **B** pin of **Take away (step: along)**.
+26. Drag from the **Result** pin of **Times (step: up)** to the **Up** pin of **Place (step: where)**.
+27. Drag from the **Left** pin of **Take away (step: along)** to the **Along** pin of **Place (step: where)**.
+28. Drag from the **Result** pin of **Times (step: height)** to the **Up** pin of **Place (step: size)**.
+29. Drag from the white **Each** pin of **Do it again** to the white pin of **Make a box (a step)**.
+30. Drag from the **Place** pin of **Place (step: where)** to the **Where** pin of **Make a box (a step)**.
+31. Drag from the **Place** pin of **Place (step: size)** to the **Size** pin of **Make a box (a step)**.
+32. Drag from the white **Done** pin of **Do it again** to the white pin of **Load a model**.
+33. Drag from the white pin of **Load a model** to the white pin of **Show a model**.
+34. Drag from the **Model** pin of **Load a model** to the **Model** pin of **Show a model**.
+35. Drag from the white pin of **Show a model** to the white pin of **Remember**.
+36. Drag from the **Copy** pin of **Show a model** to the **Value** pin of **Remember**.
 
 ### Walking
 
 The second chain runs every frame (about 60 times a second). **Walk a model on the ground** does the whole walk: you give it the mannequin, the way the keys point, a speed and the time the last frame took, and it stands the mannequin on the floor, stops it at walls and lifts it up steps (as high as half a metre).
 
-36. **Add Every frame** (section **When**).
-37. **Add Remembered (the model)** (section **Remember**). Type: **Name** `man`.
-38. **Add Walk direction (W A S D)** (section **Keys**).
-39. **Add Walk a model on the ground (the mannequin)** (section **Models**). Type: **Speed** `3`.
+37. **Add Every frame** (section **When**).
+38. **Add Remembered (the model)** (section **Remember**). Type: **Name** `man`.
+39. **Add Walk direction (W A S D)** (section **Keys**).
+40. **Add Walk a model on the ground (the mannequin)** (section **Models**). Type: **Speed** `3`.
 
 Now the wires for **walking**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-40. Drag from the white pin of **Every frame** to the white pin of **Walk a model on the ground (the mannequin)**.
-41. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Walk a model on the ground (the mannequin)**.
-42. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Direction** pin of **Walk a model on the ground (the mannequin)**.
-43. Drag from the **Seconds** pin of **Every frame** to the **Seconds** pin of **Walk a model on the ground (the mannequin)**.
+41. Drag from the white pin of **Every frame** to the white pin of **Walk a model on the ground (the mannequin)**.
+42. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Walk a model on the ground (the mannequin)**.
+43. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Direction** pin of **Walk a model on the ground (the mannequin)**.
+44. Drag from the **Seconds** pin of **Every frame** to the **Seconds** pin of **Walk a model on the ground (the mannequin)**.
 
 ### Animation and camera
 
 The same every-frame chain goes on: if you are pointing anywhere (the length of the direction is more than 0.1) play the walk animation, otherwise the idle one, then the camera follows the mannequin.
 
-44. **Add Length of a place** (section **Values**).
-45. **Add Is more than** (section **Values**). Type: **B** `0.1`.
-46. **Add If** (section **Then**).
-47. **Add Play animation (walking)** (section **Models**). Type: **Animation** `Walk_Loop`.
-48. **Add Play animation (standing)** (section **Models**). Type: **Animation** `Idle_Loop`.
-49. **Add Camera follows** (section **Camera**).
+45. **Add Length of a place** (section **Values**).
+46. **Add Is more than** (section **Values**). Type: **B** `0.1`.
+47. **Add If** (section **Then**).
+48. **Add Play animation (walking)** (section **Models**). Type: **Animation** `Walk_Loop`.
+49. **Add Play animation (standing)** (section **Models**). Type: **Animation** `Idle_Loop`.
+50. **Add Camera follows** (section **Camera**).
 
 Now the wires for **animation and camera**. Drag from a pin to another pin. A pin that cannot take the wire fades while you drag: that is the editor saying *no*.
 
-50. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Place** pin of **Length of a place**.
-51. Drag from the **Length** pin of **Length of a place** to the **A** pin of **Is more than**.
-52. Drag from the white pin of **Walk a model on the ground (the mannequin)** to the white pin of **If**.
-53. Drag from the **More?** pin of **Is more than** to the **Is it so?** pin of **If**.
-54. Drag from the white **Yes** pin of **If** to the white pin of **Play animation (walking)**.
-55. Drag from the white **No** pin of **If** to the white pin of **Play animation (standing)**.
-56. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (walking)**.
-57. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (standing)**.
-58. Drag from the white pin of **Play animation (walking)** to the white pin of **Camera follows**.
-59. Drag from the white pin of **Play animation (standing)** to the white pin of **Camera follows**.
-60. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Camera follows**.
+51. Drag from the **Direction** pin of **Walk direction (W A S D)** to the **Place** pin of **Length of a place**.
+52. Drag from the **Length** pin of **Length of a place** to the **A** pin of **Is more than**.
+53. Drag from the white pin of **Walk a model on the ground (the mannequin)** to the white pin of **If**.
+54. Drag from the **More?** pin of **Is more than** to the **Is it so?** pin of **If**.
+55. Drag from the white **Yes** pin of **If** to the white pin of **Play animation (walking)**.
+56. Drag from the white **No** pin of **If** to the white pin of **Play animation (standing)**.
+57. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (walking)**.
+58. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Play animation (standing)**.
+59. Drag from the white pin of **Play animation (walking)** to the white pin of **Camera follows**.
+60. Drag from the white pin of **Play animation (standing)** to the white pin of **Camera follows**.
+61. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Camera follows**.
 
-61. Press **Ctrl+S**. The graph is saved as `graphs/new_graph.graph.json` in your project (the editor has no way to give it another name yet, gap G73), and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-62. Press **Play** (**F5**). The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. **The camera trails far behind** on build 47 and 48 (gap G77): the mannequin can walk partly or wholly out of the picture, and the camera takes many seconds to catch up. **F2** brings the editor back.
+62. Press **Ctrl+S**. The graph is saved as `graphs/walk.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
+63. Press **Play** (**F5**). The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. The camera follows behind it. **F2** brings the editor back.
 
 ## What it looked like (the click-through)
 
@@ -135,16 +138,16 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 
 ## A real run, on a Blank project
 
-`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless (`tools/check_game`, software graphics) with an input tape that holds **W** for a number of *game frames* (the game runs 1/60 s a frame, so a busy computer can not change what happens) and takes pictures. It fails if the run reports an error or the first and last pictures are the same. Looked at on 2026-11-25:
+`tools/lessons/check_node_lessons.py` writes this graph with the test, puts it in a Blank project's `graphs/` folder, runs the game headless (`tools/check_game`, software graphics) with an input tape that holds **W** for a number of *game frames* (the game runs 1/60 s a frame, so a busy computer can not change what happens) and takes pictures. It fails if the run reports an error or the first and last pictures are the same. Looked at on 2026-11-25 (build 49):
 
-![frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera still catching up behind it](lessons-media/lesson-n1-walk-1.jpg)
-*frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera still catching up behind it*
+![frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera close behind it](lessons-media/lesson-n1-walk-1.jpg)
+*frame 60 (W held since frame 30): the orange-and-purple mannequin walks across the green floor towards the five orange steps, the camera close behind it*
 
-![frame 200: the mannequin is on the steps, a few steps up, small at the top of the staircase](lessons-media/lesson-n1-walk-2.jpg)
-*frame 200: the mannequin is on the steps, a few steps up, small at the top of the staircase*
+![frame 200: the mannequin is on the steps, part of the way up, the camera following behind and above](lessons-media/lesson-n1-walk-2.jpg)
+*frame 200: the mannequin is on the steps, part of the way up, the camera following behind and above*
 
-![frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, small because the camera is still trailing far behind (gap G77): the steps lifted it up](lessons-media/lesson-n1-walk-3.jpg)
-*frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top, small because the camera is still trailing far behind (gap G77): the steps lifted it up*
+![frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top: the steps lifted it up](lessons-media/lesson-n1-walk-3.jpg)
+*frame 330 (W let go at frame 226): the mannequin stands on the top step, feet on the step top: the steps lifted it up*
 
 ## What each node does, in plain words
 

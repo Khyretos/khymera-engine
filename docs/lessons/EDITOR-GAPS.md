@@ -457,7 +457,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the graph panel lists L113 warnings on node steps (12 warnings on the finished walk graph) although the engine's own `node.*` helpers are what the graph calls.
 - **Needed:** the checker knows `node`; zero warnings on a correct graph.
 
-## G77: a camera that a script holds every frame barely moves [proven 2026-11-25: source read, headless run, mouse-run pictures]
+## G77: a camera that a script holds every frame barely moves [proven 2026-11-25: source read, headless run, mouse-run pictures] [fixed in build 49, commit b91d87087; headless on build 49: lesson 1 as typed (no blend = 0) keeps the camera 0 across, 3 up, 5.07 back while walking; n1 walk pictures looked at; mouse Play pending]
 
 - **Step:** node lesson n1 (**Camera follows**) and n2 (**Camera looks from**) in Play; lesson 1 as typed until now (`camera.hold` in a Tick hook).
 - **Expected:** the camera stays behind and above the player.

@@ -2095,6 +2095,21 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None):
         return
     ax0, ay0, ax1, ay1 = area[0].rect
     lab.say(f"canvas on screen: {[round(v) for v in (ax0, ay0, ax1, ay1)]}")
+    m = re.search(r"\*\*Name the graph\.\*\*.*?type `(.+?)`", text)
+    if m:
+        label = [i for i in lab.vis() if i.text.strip() == "Name" and i.centre[0] > ax1]
+        lab.say(f"naming: a Name label in the inspector: {[(i.window, [round(v) for v in i.rect]) for i in label]}")
+        if label:
+            ed.click_at(int(label[0].rect[2] + 60), int(label[0].centre[1]))
+            ed.settle(8)
+            ed.key("a", "ctrl")
+            ed.type(m[1])
+            press = [{"keydown": "Return"}, {"wait": 2}, {"keyup": "Return"}, {"wait": 6}]
+            ed.input(press)
+            ed.settle(10)
+            r.shot("named")
+        else:
+            r.gap("Name the graph", "a Name box in the inspector", "no 'Name' label right of the canvas")
     notches = 3
     ed.wheel(int((ax0 + ax1) / 2), int((ay0 + ay1) / 2), -notches)
     ed.settle(15)
@@ -2142,7 +2157,8 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None):
                 q = d["inputs"][i]
                 w += space + font.getlength(shown_label(q))
                 if q["type"] != "flow" and (node, q["name"]) not in wired:
-                    w += pad + max(value_min, font.getlength(typed.get((node, q["name"]), "")) + pad)
+                    shown = typed.get((node, q["name"])) or q["default"] or "?"
+                    w += pad + min(max(value_min, font.getlength(shown) + pad), round(fs * 16))
             if i < len(d["outputs"]):
                 w += 2 * pad + font.getlength(shown_label(d["outputs"][i])) + space
             widest = max(widest, w)
@@ -2168,9 +2184,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None):
             ed.type(re.sub(r" \(.*\)$", "", nm) if by_name.get(nm, {}).get("role") else nm)
             ed.settle(8)
             if re.sub(r" \(.*\)$", "", nm) == "Remember":
-                r.shot(f"step{num}-search-remember")
-                press_key("Down")   # the list offers Remembered first; Remember is the next one
-                r.shot(f"step{num}-search-remember-down")
+                r.shot(f"step{num}-search-remember")   # batch 49: the exact title comes first (G74)
             if n_add in (1, 4, 6):
                 r.shot(f"step{num}-search-typed")
             press_key("Return")
