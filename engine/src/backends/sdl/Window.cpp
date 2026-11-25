@@ -732,4 +732,9 @@ void Window::setTextInput(bool on) {
     else SDL_StopTextInput(m_window);
 }
 
+void Window::setTitle(const std::string& title) {
+    m_title = title;
+    if (m_window) SDL_SetWindowTitle(m_window, m_title.c_str());
+}
+
 } // namespace kke

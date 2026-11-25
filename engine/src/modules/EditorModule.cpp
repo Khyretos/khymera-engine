@@ -816,7 +816,8 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
     if (!m_app) return;
     Application& app = *m_app;
     out.push_back({ Item::Kind::Camera, 0, "Camera" });
-    out.push_back({ Item::Kind::Look, 0, rowTitle({ Item::Kind::Look, 0, {} }, app.mood()) });
+    // No mood (the Blank kit): no row for one; the Look view adds one (Kees 2026-11-25: nothing in a Blank it did not add).
+    if (!app.mood().name.empty()) out.push_back({ Item::Kind::Look, 0, rowTitle({ Item::Kind::Look, 0, {} }, app.mood()) });
     const Lighting& l = app.lighting();
     for (int i = 0; i < Lighting::kMaxLights; ++i)
         if (l.lights[size_t(i)].enabled)

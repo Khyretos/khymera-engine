@@ -159,8 +159,10 @@ public:
     // Ends the run loop after this frame, as closing the window would
     // (a demo's scripted tour finishing, a Quit button).
     void requestClose() { m_shouldClose = true; }
-    // The title it was made with (the game's name).
+    // The title it was made with (the game's name), or the one setTitle gave it.
     const std::string& title() const { return m_title; }
+    // A new title for the window (a Lua project run by the starter game's program shows its own name, not "Starter Game").
+    void setTitle(const std::string& title);
     // The window's size in points, the same space the mouse is in (0, 0 when there is none).
     void size(int& width, int& height) const;
     // Mouse captured: the cursor hides and stays put, and MouseMove keeps giving dx, dy (mouse look).

@@ -24,6 +24,14 @@ in its Lighting panel, or one `KKE_EDITOR_LOOK` names, always switches.
 So `KKE_MOOD=night KKE_EDITOR_LOOK=dusk` opens on night and then shows
 dusk ([EDITOR.md](EDITOR.md)).
 
+A Lua game run from the launcher names its mood in `game.json` (`"mood": "studio"`).
+`"mood": "none"` (what the **Blank** starter kit writes) means no mood at all: no
+sky, sun, fill light, fog or colour look, only a plain even light so what you
+place still shows, and no Mood or Sun rows in the editor's scene tree. Add one
+later with `mood.set` or the editor's Look view. Such a game's window and title
+screen also show its own `title` and `description`, not those of the program
+that runs it.
+
 ## The moods that come with the engine
 
 | Mood | What it looks like | Sky | Sound |

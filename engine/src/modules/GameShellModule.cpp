@@ -8,6 +8,8 @@
 #include "kke/UiPages.h"
 #include "kke/modules/GameShellModule.h"
 
+#include "kke/GameManifest.h"
+
 #include "kke/Application.h"
 #include "kke/DevTools.h"
 #include "kke/GlFrame.h"
@@ -806,6 +808,15 @@ void GameShellModule::definePauseAction() {
 
 void GameShellModule::init(Application& app) {
     m_app = &app;
+    // A Lua project run by another game's program (the launcher's Blank, 3D base ...): its own name and line on the title,
+    // not the program's ("Starter Game", "Your game starts here").
+    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project) {
+        const GameManifest m = currentProjectManifest(project);
+        if (!m.title.empty()) {
+            m_title = m.title;
+            m_subtitle = m.description;
+        }
+    }
     m_input = app.getModule<InputModule>();
     definePauseAction();
     m_lobby = app.getModule<LobbyModule>();

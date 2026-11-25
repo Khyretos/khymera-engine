@@ -193,7 +193,11 @@ void ScriptModule::init(Application& app) {
     // program's: game.json "mood" (the starter kits say "studio" or "playful").
     if (const char* project = dev::env("KKE_PROJECT_DIR"); project && *project) {
         const GameManifest manifest = currentProjectManifest(gameFolder());
-        if (!manifest.mood.empty()) {
+        // Its own name on the window, not the program's ("Starter Game").
+        if (!manifest.title.empty()) app.window().setTitle(manifest.title);
+        // "none" (the Blank kit, Kees 2026-11-25): no mood and no lights it did not add, only a plain even light.
+        if (manifest.mood == "none") app.clearMood();
+        else if (!manifest.mood.empty()) {
             std::string why;
             if (!app.setMood(manifest.mood, &why)) log::get(name())->warn("game.json mood '{}' not used: {}", manifest.mood, why);
         }

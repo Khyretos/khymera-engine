@@ -667,6 +667,21 @@ bool Application::setMood(const std::string& nameOrPath, std::string* error) {
     return loadMoodFor(nameOrPath, MoodAsker::Game, error);
 }
 
+void Application::clearMood() {
+    if (!m_moodOverride.empty()) return; // KKE_MOOD stands in for every mood the game asks for (docs/MOODS.md)
+    const Lighting plain;
+    m_lighting.sky = plain.sky;
+    m_lighting.fog = plain.fog;
+    m_lighting.grade = plain.grade;
+    m_lighting.lut = nullptr;
+    m_lighting.exposure = 1.0f;
+    m_lighting.lights[0].enabled = false;
+    m_lighting.lights[1].enabled = false;
+    m_lighting.ambientColor = glm::vec3(0.55f);
+    *m_mood = Mood{};
+    log::get("Application")->info("no mood: a plain even light (game.json \"mood\": \"none\")");
+}
+
 bool Application::pickMood(const std::string& nameOrPath, std::string* error) {
     return loadMoodFor(nameOrPath, MoodAsker::Tool, error);
 }

@@ -499,6 +499,9 @@ public:
     // on any game without editing it: setMood then keeps KKE_MOOD's mood
     // (true, nothing changes).
     bool setMood(const std::string& nameOrPath, std::string* error = nullptr);
+    // No mood at all (game.json "mood": "none", the Blank kit): no sky, sun, fill, fog or colour look, only a plain even
+    // light (Lighting::ambientColor) so what is placed still shows. KKE_MOOD, when set, still wins.
+    void clearMood();
     // A tool's pick (the editor: its Lighting panel, KKE_EDITOR_LOOK, undo):
     // like setMood, but it switches even with KKE_MOOD set, since it is the
     // person's own choice (kke::moodToLoad has the rule).
