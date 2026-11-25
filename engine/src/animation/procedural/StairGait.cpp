@@ -132,7 +132,12 @@ int StairGait::treadAt(float s) const {
 float StairGait::floorUnder(const glm::vec3& ankle, const glm::vec3& dir, const Ground& ground, bool* ok) const {
     float best = -1e9f;
     bool any = false;
-    const float at[3] = { -m_s.heelBack, 0.5f * (m_s.toeFront - m_s.heelBack), m_s.toeFront };
+    // (the heel sample 0.3 of the way in from the heel's end: a heel hanging 1-2 cm over the riser's edge behind it was lifted 13 cm
+    // by the sample, then set down in one frame, 460 m/s^2 in the calf going down; stairs-2 f244-250)
+    // (and the toe sample 2.5 cm in from the tip: a toe 2 cm past the planned tread's end, the sampled edge being off by a ray's width,
+    // lifted the landing foot 17 cm over the tread until the landing, then dropped it in one frame; stairs-1 f162, 550 m/s^2)
+    const float toe = m_s.toeFront - 0.025f;
+    const float at[3] = { -0.7f * m_s.heelBack, 0.5f * (toe - 0.7f * m_s.heelBack), toe };
     for (float s : at) {
         const glm::vec3 p = ankle + dir * s;
         glm::vec3 hit;
