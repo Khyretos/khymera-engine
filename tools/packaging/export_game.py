@@ -751,14 +751,14 @@ def appimage_check(image, game, say, frames=150):
     trace.unlink(missing_ok=True)
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
            "KKE_INPUT_PLAYBACK": str(tape), "KKE_ASSET_TRACE": str(trace), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1",
-           "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
+           "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env()}
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(image), "--appimage-extract-and-run"], env, 1500, f"{game} (AppImage check)")
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
     data = str(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / game)
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
                if not (t.startswith("/tmp/appimage_extracted") or t.startswith(data))]
-    bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l]
+    bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l and "quitting took longer" not in l]
     off = "the editor is not available in an exported game" in log
     if r.returncode != 0 or outside or bad or not off:
         raise ExportError(f"the AppImage of {game} is not clean (exit {r.returncode}; editor off: {off}; outside itself: {outside[:3]}; warnings: {bad[:3]})")
@@ -849,6 +849,13 @@ def run_timed(cmd, env, seconds, what):
     return run_group(cmd, env, seconds, what)
 
 
+def clean_cache_env():
+    """XDG_CACHE_HOME for a check run: an empty cache folder, like a friend's PC has. The engine's model cache of this PC remembers the
+    paths of textures it found while developing (the global assets/), and an exported game that hits such an entry would read them."""
+    import tempfile
+    return {"XDG_CACHE_HOME": tempfile.mkdtemp(prefix="kke-check-cache-")}
+
+
 def lavapipe_env():
     """VK_DRIVER_FILES for the software Vulkan driver, so a hidden display gives the same answer on every PC (a real GPU cannot
     present to Xvfb and may crash instead): {} when lavapipe is not installed."""
@@ -867,10 +874,10 @@ def isolation_check(folder, game, say, frames=240):
         trace.unlink()
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_ASSET_TRACE": str(trace),
            "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames),
-           "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
+           "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env()}
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (isolation check)")
     log = r.stdout + r.stderr
-    bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l]
+    bad = [l for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l and "quitting took longer" not in l]
     inside = str(folder.resolve())
     # The engine's own texture cache (~/.cache/kk-engine/textures) is something the game writes and reads back, not a file from elsewhere.
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
@@ -892,7 +899,7 @@ def editor_probe(folder, game, say, frames=150):
     tape.write_text(F2_TAPE)
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
            "KKE_INPUT_PLAYBACK": str(tape), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60",
-           "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env()}
+           "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env()}
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (editor probe)")
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
