@@ -165,6 +165,9 @@ public:
     using UiHitTest = std::function<bool(float nx, float ny)>;
     // Sets what tells whether the pointer is over the interface.
     void setUiHitTest(UiHitTest test) { m_uiHit = std::move(test); }
+    // The touch controls (stick, buttons, look) take no finger that lands below this height (0..1 of the window, -1: none): an
+    // on-screen keyboard there gets its fingers, not the stick (VirtualInputModule).
+    void setTouchControlsAbove(float y) { m_touchBelow = y; }
 
     // The bindings now are the defaults (Reset goes back to them), then the
     // player's file is loaded over them. Safe to call again after more
@@ -292,6 +295,7 @@ private:
     TouchLayoutOptions m_touchOptions;
     std::vector<std::function<bool()>> m_touchHiders;
     UiHitTest m_uiHit;
+    float m_touchBelow = -1.0f; // see setTouchControlsAbove
     bool m_cursorFree = false;      // setCursorFree
     bool m_cursorWasGrabbed = false; // the game had the mouse when it was freed: given back after
     bool m_mouseMasked = false;     // mouse buttons and motion reach no action (free, or the click that ended it is still down)

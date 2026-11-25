@@ -2,7 +2,7 @@
 
 Task 231. For phones, kiosks, streaming and players without a keyboard or pad. Run so far (headless, Xvfb, software rendering, 2026-11-25): the key logic has
 unit tests; the keyboard drew five labelled rows in the starter game (`KKE_VKEYBOARD=1`) and, opened with the pad's A over the
-code editor, mouse clicks on its keys typed `hi` and a new line into the editor. Frames were looked at: the letters, symbols (`123`) and Game (Esc, F1-F12, Tab, Home, End, arrows, Ctrl, Alt) layers all draw, and a tap on Shift lights it, types one capital and lets go by itself. Run later, with mouse clicks and held button on Xvfb (frames looked at): holding `<-` erased ten typed letters by repeat (a few at first, all by two seconds, stopping on release); `Caps` then two taps on `a` typed `AA`, `Caps` off typed `a`; `Game` layer, `Ctrl` (lights yellow), back to letters, `s` saved the file (title lost "not saved") and typed no `s`, and `Ctrl` let go by itself. Not run: a real touch screen (the keys read the UI's pointer, so a touch screen works through SDL's mouse emulation, one finger at a time: two fingers at once, such as Shift while pressing a letter, is not handled, use the sticky Shift), a real controller, Alt with a key.
+code editor, mouse clicks on its keys typed `hi` and a new line into the editor. Frames were looked at: the letters, symbols (`123`) and Game (Esc, F1-F12, Tab, Home, End, arrows, Ctrl, Alt) layers all draw, and a tap on Shift lights it, types one capital and lets go by itself. Run later, with mouse clicks and held button on Xvfb (frames looked at): holding `<-` erased ten typed letters by repeat (a few at first, all by two seconds, stopping on release); `Caps` then two taps on `a` typed `AA`, `Caps` off typed `a`; `Game` layer, `Ctrl` (lights yellow), back to letters, `s` saved the file (title lost "not saved") and typed no `s`, and `Ctrl` let go by itself. Not run: a real touch screen (the keys read the UI's pointer, so a touch screen works through SDL's mouse emulation, one finger at a time: two fingers at once, such as Shift while pressing a letter, is now handled through touch events; unit-tested and run with scripted fingers on Xvfb, not yet on a real touch screen), a real controller, Alt with a key.
 
 Second game (2026-11-25, Xvfb, software rendering): the Duel game adds the same module (`KKE_VKEYBOARD=1` opens the keyboard). The keyboard drew over the ring, and a mouse click on its Esc key opened Duel's Paused menu, so the key reaches a second game as a real key press. Frames looked at.
 
@@ -29,9 +29,11 @@ From Lua (docs/api/lua/vkeyboard.yaml, vpad.yaml): `vkeyboard.show(true)`, `vkey
 * **Sticky modifiers.** One tap on Shift, Ctrl or Alt holds it for the next key; a second quick tap on Shift locks it; a tap on a
   lit one turns it off. With Ctrl or Alt on, a letter sends its key and no text. Caps changes the case of letters only.
 * **Repeat.** Backspace and the arrows repeat after 0.4 s, every 0.05 s.
-* **Pointers.** The mouse and the first finger (SDL makes it a mouse) press keys through the page's mouse events; a button let go
-  anywhere ends the press. More than one finger on the keyboard at once is not wired yet (`VirtualKeyboard::press` takes a finger
-  id, the page does not pass it).
+* **Pointers.** The mouse is pointer 0 and each finger is its own pointer (finger id + 1), read from the touch events, so several
+  fingers can press keys at once. A finger on the keyboard never also presses as SDL's emulated mouse. Shift, Ctrl and Alt held by
+  one finger stay on while another finger types and let go when that finger lifts; a quick tap is still sticky for one key. The
+  touch controls (stick, buttons) give up the area under an open keyboard (`InputModule::setTouchControlsAbove`). A finger that
+  slides off a key does not press the next one, except that a held modifier is kept.
 * **The controller.** The touch controls already exist (docs/TOUCH.md: a stick, a look drag, buttons from the game's actions,
   pause). `showPad(true)` / `vpad.show(true)` forces them on whatever the player uses; `VirtualPad` (kke/VirtualPad.h) is the other
   thing, a fake SDL pad for tests.
@@ -46,5 +48,5 @@ From Lua (docs/api/lua/vkeyboard.yaml, vpad.yaml): `vkeyboard.show(true)`, `vkey
 
 ## Not done
 
-Multi-finger typing, a hardware-style key click or haptics, other layouts than QWERTY, swipe typing, and showing it from the
+A hardware-style key click or haptics, other layouts than QWERTY, swipe typing, and showing it from the
 editor's Play. A game that wants it hidden under a text field should move its field up: the keyboard covers the bottom 40%.

@@ -150,3 +150,89 @@ TEST(VirtualKeyboard, LayersSwitch) {
     EXPECT_TRUE(VirtualKeyboard::layerFromName("game", &l));
     EXPECT_FALSE(VirtualKeyboard::layerFromName("klingon", &l));
 }
+
+// Two fingers: Shift under one, letters under the other (the phone case: a finger is a pointer of its own, not "the mouse").
+TEST(VirtualKeyboard, ShiftHeldByOneFingerCapitalsEveryLetterOfTheOther) {
+    Rec r;
+    const int shift = r.find("Shift"), a = r.find("a"), b = r.find("b");
+    r.kb.press(1, shift); // finger 1 on Shift, held
+    r.log.clear();
+    r.kb.press(2, a);
+    r.kb.release(2);
+    r.kb.press(2, b);
+    r.kb.release(2);
+    EXPECT_NE(r.joined().find("t:A"), std::string::npos);
+    EXPECT_NE(r.joined().find("t:B"), std::string::npos) << "Shift stays on for the second letter: " << r.joined();
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Once) << "still on while the finger is down";
+    EXPECT_EQ(r.joined().find("-" + k(Key::LeftShift)), std::string::npos) << "no Shift key-up yet";
+    r.kb.release(1); // the Shift finger lifts after typing
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Off);
+    EXPECT_NE(r.joined().find("-" + k(Key::LeftShift)), std::string::npos);
+    // A letter now is lower case.
+    r.log.clear();
+    r.kb.press(2, a);
+    r.kb.release(2);
+    EXPECT_NE(r.joined().find("t:a"), std::string::npos);
+}
+
+TEST(VirtualKeyboard, ShiftTappedAndLiftedWithNothingTypedWaitsForTheNextKey) {
+    Rec r;
+    const int shift = r.find("Shift"), a = r.find("a");
+    r.kb.press(1, shift);
+    r.kb.release(1); // lifted, nothing typed while it was down: still pending (the one-handed way)
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Once);
+    r.kb.press(2, a);
+    r.kb.release(2);
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Off);
+}
+
+TEST(VirtualKeyboard, TwoFingersHoldTwoKeysAtOnceAndLetGoSeparately) {
+    Rec r;
+    const int w = r.find("w"), d = r.find("d");
+    r.kb.press(1, w);
+    r.kb.press(2, d); // a second finger must not let go of the first finger's key
+    EXPECT_TRUE(r.kb.held(w));
+    EXPECT_TRUE(r.kb.held(d));
+    EXPECT_EQ(r.kb.keyHeldBy(1), w);
+    EXPECT_EQ(r.kb.keyHeldBy(2), d);
+    r.kb.release(1);
+    EXPECT_FALSE(r.kb.held(w));
+    EXPECT_TRUE(r.kb.held(d));
+    r.kb.release(2);
+    EXPECT_FALSE(r.kb.held(d));
+    EXPECT_EQ(r.kb.keyHeldBy(2), -1);
+}
+
+TEST(VirtualKeyboard, CtrlHeldByOneFingerMakesTheOtherFingersKeysShortcuts) {
+    Rec r;
+    r.kb.setLayer(VirtualKeyboard::Layer::Game);
+    const int ctrl = r.find("Ctrl");
+    ASSERT_GE(ctrl, 0);
+    r.kb.setLayer(VirtualKeyboard::Layer::Letters);
+    r.kb.setLayer(VirtualKeyboard::Layer::Game);
+    r.kb.press(1, ctrl); // held on the Game layer; the layer switch keeps modifiers on
+    r.kb.setLayer(VirtualKeyboard::Layer::Letters);
+    const int s = r.find("s");
+    r.log.clear();
+    r.kb.press(2, s);
+    r.kb.release(2);
+    EXPECT_EQ(r.joined().find("t:s"), std::string::npos) << "Ctrl on: the key goes out, no text";
+    EXPECT_NE(r.joined().find("+" + k(Key::S)), std::string::npos);
+    EXPECT_EQ(r.kb.ctrl(), VirtualKeyboard::Mod::Once) << "still held by the finger";
+    r.kb.release(1);
+    EXPECT_EQ(r.kb.ctrl(), VirtualKeyboard::Mod::Off);
+}
+
+TEST(VirtualKeyboard, ASlidingFingerMovesToTheNextKeyButAModifierFingerStays) {
+    Rec r;
+    const int a = r.find("a"), s = r.find("s");
+    r.kb.press(1, a);
+    EXPECT_EQ(r.kb.keyHeldBy(1), a);
+    r.kb.press(1, s); // the module does this when the finger slides onto s
+    EXPECT_FALSE(r.kb.held(a));
+    EXPECT_TRUE(r.kb.held(s));
+    r.kb.release(1);
+    const int shift = r.find("Shift");
+    r.kb.press(3, shift);
+    EXPECT_EQ(r.kb.keyHeldBy(3), -1) << "a modifier is not a held key: sliding must not re-press it";
+}

@@ -631,6 +631,7 @@ bool InputModule::claimTouchControls(const kke::InputEvent& e) {
     // The controls are drawn over the game's HUD, so a control under the
     // finger wins over a HUD prompt; while editing, the edit bar wins.
     auto onUi = [&](glm::vec2 n) {
+        if (m_touchBelow >= 0.0f && n.y >= m_touchBelow) return true; // an on-screen keyboard's place: the controls take nothing there
         return m_uiHit && m_uiHit(n.x, n.y) && (m_touch.editing() || m_touch.controlAt(n * frame) < 0);
     };
     constexpr uint64_t kMouse = ~uint64_t{ 0 }; // the real mouse, while editing

@@ -77,6 +77,8 @@ public:
     // A pointer (a finger id, 0 for the mouse) goes down on a key, or lifts. Down on a new key while one is held moves on.
     void press(uint64_t pointer, int index);
     void release(uint64_t pointer);
+    // The key (not a modifier) this pointer holds down now, -1 for none: a finger that slides onto another key moves on.
+    int keyHeldBy(uint64_t pointer) const;
     // The same by position.
     void pointerDown(uint64_t pointer, float x, float y, float width, float height, float gap = 4.0f);
     void pointerUp(uint64_t pointer) { release(pointer); }
@@ -104,12 +106,20 @@ private:
         int index = -1;
         double heldFor = 0.0, nextRepeat = 0.0;
     };
+    // A modifier whose key a pointer still holds down: while it is down the modifier stays on for every key typed (Shift under one
+    // finger, letters under another); letting go after typing turns it off, letting go with nothing typed leaves it for the next key.
+    struct ModHold {
+        uint64_t pointer = 0;
+        bool down = false, used = false;
+    };
+    ModHold m_hold[3]; // Shift, Ctrl, Alt
     struct Tap {
         Key key;
         int frames;
     };
     void rebuild();
     void modPress(Mod& m, Key key, bool doubleTapLocks);
+    void holdMod(int which, uint64_t pointer, Mod now);
     void setMod(Mod& m, Mod to, Key key);
     void emitKey(Key key, bool down);
     std::string textOf(const KeyDef& k) const;

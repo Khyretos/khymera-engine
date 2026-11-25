@@ -200,10 +200,14 @@ void VirtualKeyboard::modPress(Mod& m, Key key, bool doubleTapLocks) {
 }
 
 void VirtualKeyboard::afterKey() {
-    // One-shot modifiers are spent by the key that used them.
-    if (m_shift == Mod::Once) setMod(m_shift, Mod::Off, Key::LeftShift);
-    if (m_ctrl == Mod::Once) setMod(m_ctrl, Mod::Off, Key::LeftCtrl);
-    if (m_alt == Mod::Once) setMod(m_alt, Mod::Off, Key::LeftAlt);
+    // One-shot modifiers are spent by the key that used them, unless a finger still holds the modifier's key down.
+    Mod* mods[3] = { &m_shift, &m_ctrl, &m_alt };
+    const Key modKeys[3] = { Key::LeftShift, Key::LeftCtrl, Key::LeftAlt };
+    for (int i = 0; i < 3; ++i) {
+        if (*mods[i] != Mod::Once) continue;
+        if (m_hold[i].down) m_hold[i].used = true;
+        else setMod(*mods[i], Mod::Off, modKeys[i]);
+    }
 }
 
 void VirtualKeyboard::press(uint64_t pointer, int index) {
@@ -213,10 +217,17 @@ void VirtualKeyboard::press(uint64_t pointer, int index) {
     switch (k.kind) {
     case Kd::Shift:
         modPress(m_shift, Key::LeftShift, true);
+        holdMod(0, pointer, m_shift);
         m_sinceShiftTap = 0.0;
         return;
-    case Kd::Ctrl: modPress(m_ctrl, Key::LeftCtrl, false); return;
-    case Kd::Alt: modPress(m_alt, Key::LeftAlt, false); return;
+    case Kd::Ctrl:
+        modPress(m_ctrl, Key::LeftCtrl, false);
+        holdMod(1, pointer, m_ctrl);
+        return;
+    case Kd::Alt:
+        modPress(m_alt, Key::LeftAlt, false);
+        holdMod(2, pointer, m_alt);
+        return;
     case Kd::Caps:
         m_caps = !m_caps;
         ++m_serial;
@@ -234,7 +245,27 @@ void VirtualKeyboard::press(uint64_t pointer, int index) {
     if (k.kind == Kd::Char && m_ctrl == Mod::Off && m_alt == Mod::Off && m_sink.text) m_sink.text(textOf(k));
 }
 
+void VirtualKeyboard::holdMod(int which, uint64_t pointer, Mod now) {
+    m_hold[which] = { pointer, now != Mod::Off, false }; // pressed it off again: nothing to hold
+}
+
+int VirtualKeyboard::keyHeldBy(uint64_t pointer) const {
+    for (const Down& d : m_down)
+        if (d.pointer == pointer) return d.index;
+    return -1;
+}
+
 void VirtualKeyboard::release(uint64_t pointer) {
+    // The finger that held a modifier lets go: it is spent if a key was typed meanwhile, else it waits for the next key.
+    Mod* mods[3] = { &m_shift, &m_ctrl, &m_alt };
+    const Key modKeys[3] = { Key::LeftShift, Key::LeftCtrl, Key::LeftAlt };
+    for (int i = 0; i < 3; ++i) {
+        ModHold& h = m_hold[i];
+        if (!h.down || h.pointer != pointer) continue;
+        h.down = false;
+        if (h.used && *mods[i] == Mod::Once) setMod(*mods[i], Mod::Off, modKeys[i]);
+        h.used = false;
+    }
     for (size_t i = 0; i < m_down.size();) {
         if (m_down[i].pointer != pointer) {
             ++i;
@@ -299,6 +330,7 @@ void VirtualKeyboard::releaseAll() {
     setMod(m_shift, Mod::Off, Key::LeftShift);
     setMod(m_ctrl, Mod::Off, Key::LeftCtrl);
     setMod(m_alt, Mod::Off, Key::LeftAlt);
+    for (ModHold& h : m_hold) h = ModHold{};
 }
 
 } // namespace kke

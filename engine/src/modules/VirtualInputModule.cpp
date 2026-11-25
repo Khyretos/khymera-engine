@@ -86,16 +86,8 @@ void VirtualInputModule::build() {
     if (m_doc) m_doc.close();
     m_doc = ui->loadText(markupFor(m_kb, m_height), "virtual_keyboard");
     if (!m_doc) return;
-    // Pressing a key and letting go anywhere ends it (a finger that slides off still lets go).
-    m_doc.root().listen("mousedown", [this](const ui::ElementEvent& e) {
-        if (e.button != 0 || !e.target) return;
-        for (ui::Element t = e.target(); t; t = t.parent()) // the key under the pointer (its label is a child)
-            if (t.hasAttribute("data-vk")) {
-                m_kb.press(0, t.attributeInt("data-vk", -1));
-                return;
-            }
-    });
-    m_doc.root().listen("mouseup", [this](const ui::ElementEvent&) { m_kb.release(0); });
+    // Keys are pressed from onInput (a mouse or each finger on its own, by position), not from this page's mouse events: a finger
+    // also makes a mouse press, which would press a second time, and the mouse is one pointer, so a second finger would be lost.
     m_drawnSerial = 0;
     m_drawnKeys = m_kb.keys().size();
     m_shown ? m_doc.show() : m_doc.hide();
@@ -127,9 +119,15 @@ void VirtualInputModule::redraw() {
     m_drawnSerial = m_kb.serial();
 }
 
+void VirtualInputModule::shareScreen() {
+    // The touch controls (stick, buttons) sit under the keyboard's keys: they take no finger there while it is open.
+    if (auto* input = m_app ? m_app->getModule<InputModule>() : nullptr) input->setTouchControlsAbove(m_shown ? 1.0f - m_height : -1.0f);
+}
+
 void VirtualInputModule::showKeyboard(bool on) {
     if (on == m_shown) return;
     m_shown = on;
+    shareScreen();
     if (!on) m_kb.releaseAll();
     if (on && !m_doc) build();
     if (m_doc) on ? m_doc.show() : m_doc.hide();
@@ -138,6 +136,7 @@ void VirtualInputModule::showKeyboard(bool on) {
 
 void VirtualInputModule::setKeyboardHeight(float share) {
     m_height = std::clamp(share, 0.2f, 0.7f);
+    shareScreen();
     if (m_doc) build();
 }
 
@@ -149,6 +148,7 @@ void VirtualInputModule::showPad(bool on) {
 
 void VirtualInputModule::frameStart(const UpdateContext& ctx) {
     bindLua();
+    shareScreen(); // a keyboard asked for before the app started (main() calls showKeyboard) had no input module to tell
     m_kb.tick(double(ctx.dt));
     if (m_auto && gui::hasContext()) {
         const bool typing = gui::wantTextInput();
@@ -165,13 +165,57 @@ void VirtualInputModule::frameStart(const UpdateContext& ctx) {
     }
 }
 
+int VirtualInputModule::keyAtWindowPoint(float nx, float ny) const {
+    if (!m_shown) return -1;
+    const float top = 1.0f - m_height;
+    if (nx < 0.0f || nx > 1.0f || ny < top || ny > 1.0f) return -1;
+    constexpr float W = 1000.0f, H = 300.0f; // the same box and gap markupFor lays the keys out in
+    return m_kb.keyAt(nx * W, (ny - top) / m_height * H, W, H, 6.0f);
+}
+
 void VirtualInputModule::onInput(const InputEvent& event) {
-    // The button let go off the keyboard's page (a slide off a key) must not leave the key held.
-    if (event.type == EventType::MouseUp && event.button == MouseButton::Left) m_kb.release(0);
+    // Pointer 0 is the mouse, a finger is its id + 1. A finger's mouse copy (fromTouch) is ignored: the finger itself presses.
+    auto windowPoint = [this](float x, float y, bool normalized, float& nx, float& ny) {
+        if (normalized) {
+            nx = x;
+            ny = y;
+            return true;
+        }
+        int w = 0, h = 0;
+        if (m_app) m_app->window().size(w, h);
+        if (w <= 0 || h <= 0) return false;
+        nx = x / float(w);
+        ny = y / float(h);
+        return true;
+    };
+    float nx = 0.0f, ny = 0.0f;
+    switch (event.type) {
+    case EventType::MouseDown:
+        if (event.button == MouseButton::Left && !event.fromTouch && windowPoint(event.x, event.y, false, nx, ny)) m_kb.press(0, keyAtWindowPoint(nx, ny));
+        break;
+    case EventType::MouseUp:
+        // The button let go anywhere (a slide off a key) must not leave the key held.
+        if (event.button == MouseButton::Left && !event.fromTouch) m_kb.release(0);
+        break;
+    case EventType::TouchDown:
+        if (windowPoint(event.x, event.y, true, nx, ny)) m_kb.press(event.finger + 1, keyAtWindowPoint(nx, ny));
+        break;
+    case EventType::TouchMove:
+        // A finger that slides from one key to another moves on (a modifier under a finger stays where it is).
+        if (const uint64_t pointer = event.finger + 1; m_kb.keyHeldBy(pointer) >= 0 && windowPoint(event.x, event.y, true, nx, ny)) {
+            const int now = keyAtWindowPoint(nx, ny);
+            if (now != m_kb.keyHeldBy(pointer)) m_kb.press(pointer, now);
+        }
+        break;
+    case EventType::TouchUp: m_kb.release(event.finger + 1); break;
+    default: break;
+    }
 }
 
 void VirtualInputModule::shutdown() {
     m_kb.releaseAll();
+    m_shown = false;
+    shareScreen();
     if (m_doc) m_doc.close();
 }
 
