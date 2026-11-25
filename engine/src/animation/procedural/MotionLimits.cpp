@@ -236,10 +236,11 @@ void TwitchMeter::feed(const ModelData& rig, const Pose& clip, const Pose& pose,
                 cm /= static_cast<float>(n);
                 cd = t.histClip[n / 2] - cm;
             }
-            d -= cd; // (zero without minusClip)
+            // (minusClip: the clip's deviation is measured the same way and only what the drawn joint has MORE of counts:
+            // subtracting the vectors would count a clip pop the layers smoothed away as a twitch of the drawn joint.)
             float frameSpeed = 0.0f, frameAccel = 0.0f;
             if (t.devHave >= 1) {
-                frameSpeed = glm::length(d - t.dev1) / dt;
+                frameSpeed = std::max(0.0f, glm::length(d - t.dev1) - (m_limits.minusClip ? glm::length(cd - t.cdev1) : 0.0f)) / dt;
                 t.speeds.push_back(frameSpeed);
                 t.j.worstSpeed = std::max(t.j.worstSpeed, frameSpeed);
                 if (frameSpeed > m_limits.speed) {
@@ -248,7 +249,7 @@ void TwitchMeter::feed(const ModelData& rig, const Pose& clip, const Pose& pose,
                 }
             }
             if (t.devHave >= 2) {
-                frameAccel = glm::length(d - 2.0f * t.dev1 + t.dev2) / (dt * dt);
+                frameAccel = std::max(0.0f, glm::length(d - 2.0f * t.dev1 + t.dev2) - (m_limits.minusClip ? glm::length(cd - 2.0f * t.cdev1 + t.cdev2) : 0.0f)) / (dt * dt);
                 t.accels.push_back(frameAccel);
                 if (frameAccel > t.j.worstAccel) {
                     t.j.worstAccel = frameAccel;
@@ -267,6 +268,8 @@ void TwitchMeter::feed(const ModelData& rig, const Pose& clip, const Pose& pose,
             }
             t.dev2 = t.dev1;
             t.dev1 = d;
+            t.cdev2 = t.cdev1;
+            t.cdev1 = cd;
             t.devHave = std::min(2, t.devHave + 1);
         }
         if (over) ++m_framesOver;
