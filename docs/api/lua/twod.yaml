@@ -108,7 +108,7 @@ functions:
   returns:
   - name: dungeon
     type: table
-    doc: '{map = layer id, view = "top-down"|"isometric"|"side-scroller", gravity = true for the side-scroller, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why'
+    doc: '{map = layer id, floorTile, wallTile (the tile numbers), view = "top-down"|"isometric"|"side-scroller", gravity = true for the side-scroller, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why'
   errors:
   - There is no dungeon of that name in this project
   example: |

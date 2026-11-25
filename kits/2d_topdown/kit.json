@@ -1,0 +1,6 @@
+{
+  "title": "2D top-down dungeon",
+  "description": "Kenney's Scribble Dungeons art for a top-down dungeon: the tile sheet and the bean figures, a sword and a bow. Make a dungeon in the 2D panel, then the game in scripts/dungeon_game.lua walks, fights and collects in it.",
+  "order": 3,
+  "include": ["scripts/dungeon_game.lua", "scripts/kenney/green_character.png", "scripts/kenney/green_hand.png", "scripts/kenney/red_character.png", "scripts/kenney/weapon_sword.png", "scripts/kenney/weapon_bow.png", "scripts/kenney/weapon_arrow.png", "scripts/kenney/License.txt", "assets/kenney/tilesheet.png", "assets/kenney/License.txt", "CREDITS.md"]
+}

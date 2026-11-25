@@ -1978,6 +1978,8 @@ int ScriptTwoD::aseprite(lua_State* L, const std::string& source) {
 
 void ScriptTwoD::bind(ScriptVM& vm) {
     auto src = [&vm] { return vm.currentSource(); };
+    // The project's own tilemaps and tile pictures (twod_project.json) are there before any script runs: a script may name them at once.
+    if (!m_projectLoaded && !searchDirs.empty()) loadProject(nullptr);
     // twod.camera(x, y [, height]): what the view looks at, `height` world units tall (12)
     vm.registerFunction("twod", "camera", [this](lua_State* L) {
         if (lua_gettop(L) >= 2) {
@@ -2004,7 +2006,11 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         if (!plainPath(image)) return luaL_error(L, "twod.atlas: image '%s' must be a relative path inside the game's folder", image.c_str());
         std::filesystem::path found;
         std::error_code ec;
-        for (const std::filesystem::path& dir : searchDirs)
+        // The script's folders, then the project's own folder and its assets/ (what Assets > Import and the 2D panel's Tile picture use).
+        std::vector<std::filesystem::path> dirs = searchDirs;
+        dirs.push_back(projectFolder());
+        dirs.push_back(projectFolder() / "assets");
+        for (const std::filesystem::path& dir : dirs)
             if (std::filesystem::is_regular_file(dir / image, ec)) {
                 found = dir / image;
                 break;
@@ -2151,6 +2157,10 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         lua_setfield(L, -2, "view");
         lua_pushboolean(L, found->gravity);
         lua_setfield(L, -2, "gravity");
+        lua_pushinteger(L, found->floorTile);
+        lua_setfield(L, -2, "floorTile");
+        lua_pushinteger(L, found->wallTile);
+        lua_setfield(L, -2, "wallTile");
         lua_pushinteger(L, found->seed);
         lua_setfield(L, -2, "seed");
         lua_pushinteger(L, found->width);

@@ -72,7 +72,7 @@ function twod.contacts() end
 --- start, the exit, every room, 2 enemies in each room but the first and the coins, all the same for the same seed. This gives them as
 --- world positions (cell centres). The tilemap is a project tilemap of the same name and is drawn and collides with no script.
 ---@param name string The dungeon's name in the 2D panel
----@return table dungeon {map = layer id, view = "top-down"|"isometric"|"side-scroller", gravity = true for the side-scroller, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why
+---@return table dungeon {map = layer id, floorTile, wallTile (the tile numbers), view = "top-down"|"isometric"|"side-scroller", gravity = true for the side-scroller, seed, width, height, tile, start = Vec, exit = Vec, rooms = {{pos, size}, ...}, enemies = {Vec, ...}, coins = {Vec, ...}}, or nil and why
 function twod.dungeon(name) end
 
 --- At a point it also turns it.
