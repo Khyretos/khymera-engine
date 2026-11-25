@@ -803,6 +803,13 @@ bool button(Icon ic, const char* label, const char* tooltip) {
     return pressed;
 }
 
+float buttonWidth(Icon ic, const char* label) {
+    pushFont(fontFor(ic.set));
+    const float w = contentSize(ic, label).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+    ImGui::PopFont();
+    return w;
+}
+
 bool iconButton(Icon ic, const char* id, const char* tooltip) {
     pushFont(fontFor(ic.set));
     const float side = ImGui::GetFrameHeight();
@@ -954,6 +961,100 @@ void titleBand(Icon ic, const char* text) {
     dl->PopClipRect();
     ImGui::Dummy(ImVec2(w, h + fs * 0.15f));
     ImGui::PopFont();
+}
+
+namespace {
+// One count badge for a tab: an icon and the number on a filled pill (white on red, dark on yellow).
+float countBadgeWidth(Icon ic, int n, float size) {
+    const std::string t = std::to_string(n);
+    return std::round(size * 0.5f + gui::imFont(fontFor(ic.set))->CalcTextSizeA(size, FLT_MAX, 0.0f, utf8(ic).s).x + size * 0.2f +
+                      ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0.0f, t.c_str()).x + size * 0.5f);
+}
+void countBadge(ImDrawList* dl, ImVec2 pos, float h, Icon ic, int n, Colour c, ImU32 ink) {
+    const float size = h * 0.72f;
+    const float w = countBadgeWidth(ic, n, size);
+    dl->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + h), colour(c), h * 0.5f);
+    float x = pos.x + size * 0.5f;
+    const float y = std::round(pos.y + (h - size) * 0.5f);
+    ImFont* f = gui::imFont(fontFor(ic.set));
+    const Utf8 g = utf8(ic);
+    dl->AddText(f, size, ImVec2(x, y), ink, g.s);
+    x += f->CalcTextSizeA(size, FLT_MAX, 0.0f, g.s).x + size * 0.2f;
+    const std::string t = std::to_string(n);
+    dl->AddText(ImGui::GetFont(), size, ImVec2(x, y), ink, t.c_str());
+}
+} // namespace
+
+bool countButton(Icon ic, int count, Colour c, const char* id, const char* tooltip) {
+    const float fs = ImGui::GetFontSize();
+    const float h = std::round(fs * 1.15f);
+    const float size = h * 0.72f;
+    const float w = countBadgeWidth(ic, count, size);
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const ImVec2 at(pos.x, pos.y + std::round((ImGui::GetFrameHeight() - h) * 0.5f));
+    const bool hit = ImGui::InvisibleButton(id, ImVec2(w, ImGui::GetFrameHeight()));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    if (count > 0) {
+        countBadge(dl, at, h, ic, count, c, c == Colour::Warn ? colour(Colour::Night) : IM_COL32_WHITE);
+        if (ImGui::IsItemHovered()) dl->AddRect(at, ImVec2(at.x + w, at.y + h), IM_COL32_WHITE, h * 0.5f, 1.5f);
+    } else {
+        dl->AddRect(at, ImVec2(at.x + w, at.y + h), colour(Colour::Muted, 0.6f), h * 0.5f);
+        float x = at.x + size * 0.5f;
+        const float y = std::round(at.y + (h - size) * 0.5f);
+        ImFont* f = gui::imFont(fontFor(ic.set));
+        dl->AddText(f, size, ImVec2(x, y), colour(Colour::Muted), utf8(ic).s);
+        x += f->CalcTextSizeA(size, FLT_MAX, 0.0f, utf8(ic).s).x + size * 0.2f;
+        dl->AddText(ImGui::GetFont(), size, ImVec2(x, y), colour(Colour::Muted), "0");
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    g_tipLabel = id;
+    tip(tooltip);
+    return hit;
+}
+
+std::string tabTitle(const char* title, const char* id, int errors, int warnings) {
+    std::string out = title;
+    const float fs = ImGui::GetFontSize();
+    float room = 0.0f;
+    const float size = fs * 0.72f;
+    if (errors > 0) room += countBadgeWidth(icons::tb::CircleX, errors, size) + fs * 0.3f;
+    if (warnings > 0) room += countBadgeWidth(icons::tb::AlertTriangle, warnings, size) + fs * 0.3f;
+    if (room > 0.0f) {
+        const float space = std::max(1.0f, ImGui::CalcTextSize(" ").x);
+        out.append(size_t(std::ceil(room / space)) + 1, ' ');
+    }
+    return out + "###" + id;
+}
+
+void tabBadges(int errors, int warnings) {
+    if (errors <= 0 && warnings <= 0) return;
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    ImRect r;
+    ImDrawList* dl = nullptr;
+    if (w->DockIsActive && w->DockNode && w->DockNode->HostWindow) {
+        r = w->DC.DockTabItemRect;
+        dl = w->DockNode->HostWindow->DrawList;
+    } else if (!(w->Flags & ImGuiWindowFlags_NoTitleBar)) {
+        r = w->TitleBarRect();
+        dl = ImGui::GetForegroundDrawList(w->Viewport);
+    }
+    if (!dl || r.GetWidth() <= 0.0f) return;
+    const float fs = ImGui::GetFontSize();
+    const float h = std::min(r.GetHeight() - 4.0f, std::round(fs * 1.15f));
+    const float size = h * 0.72f;
+    float x = r.Max.x - fs * 0.3f;
+    // From the right: warnings, then errors to their left (the close button sits on the right only while hovered).
+    const float y = std::round(r.Min.y + (r.GetHeight() - h) * 0.5f);
+    if (w->DockIsActive) x -= fs * 1.0f; // the tab's close cross
+    if (warnings > 0) {
+        x -= countBadgeWidth(icons::tb::AlertTriangle, warnings, size);
+        countBadge(dl, ImVec2(x, y), h, icons::tb::AlertTriangle, warnings, Colour::Warn, colour(Colour::Night));
+        x -= fs * 0.25f;
+    }
+    if (errors > 0) {
+        x -= countBadgeWidth(icons::tb::CircleX, errors, size);
+        countBadge(dl, ImVec2(x, y), h, icons::tb::CircleX, errors, Colour::Bad, IM_COL32_WHITE);
+    }
 }
 
 float badgeWidth(Icon ic, const char* text) {

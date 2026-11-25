@@ -3137,7 +3137,8 @@ bool ScriptModule::loadAssetData(const std::string& name, ModelData& out, std::s
     return false;
 }
 
-ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why) {
+ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why,
+                                                     ModelModule::ModelId loaded) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) return 0;
     ModelModule::InstanceId inst = 0;
@@ -3145,7 +3146,7 @@ ModelModule::InstanceId ScriptModule::addEditorModel(const std::string& key, con
         inst = spawnPrefab(asset.substr(7), composePlacement(at), "editor", why);
         if (!inst) return 0;
     } else {
-        const ModelModule::ModelId model = loadAsset(asset, why);
+        const ModelModule::ModelId model = loaded && !models->modelPath(loaded).empty() ? loaded : loadAsset(asset, why);
         if (!model) return 0;
         inst = models->spawn(model, composePlacement(at));
         if (!inst) {

@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cfloat>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -172,6 +173,32 @@ std::string EditorModule::stepPickedAsset(int step, bool pack) {
     return cat.assets[size_t(rows[size_t(at)])].name;
 }
 
+EditorModule::Item EditorModule::modelItem(uint32_t instance) const {
+    Item item{ Kind::Model, instance, "model #" + std::to_string(instance) };
+    if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr) {
+        const std::string path = models->modelPath(models->instanceModel(instance));
+        const size_t slash = path.find_last_of("/\\");
+        if (!path.empty()) item.label = path.substr(slash == std::string::npos ? 0 : slash + 1) + " #" + std::to_string(instance);
+    }
+    return item;
+}
+
+void EditorModule::pickModelItem(uint32_t instance) {
+    m_selected = modelItem(instance);
+    m_hasSelection = true;
+}
+
+void EditorModule::restorePick(bool had, const Item& item) {
+    // A model that is gone meanwhile (deleted, its script ran again) is not picked: nothing is better than a stale id.
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!had || (item.kind == Kind::Model && (!models || !models->instanceModel(item.id)))) {
+        m_hasSelection = false;
+        return;
+    }
+    m_selected = item;
+    m_hasSelection = true;
+}
+
 uint32_t EditorModule::placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees) {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -196,16 +223,19 @@ uint32_t EditorModule::placeAsset(const std::string& asset, const glm::vec3& at,
         p.position.y += at.y - lo.y;
         applyPlacement(key, p);
     }
+    // Undo puts back what was picked before; redo picks the model again (Kees 2026-11-24: Ctrl+Z after an edit lost the pick).
+    const bool hadPick = m_hasSelection;
+    const Item before = m_selected;
     m_undo.push({ "Place " + asset,
-                  [this, key] {
+                  [this, key, hadPick, before] {
                       if (auto* s = m_app->getModule<ScriptModule>()) s->removeEditorModel(key);
-                      m_hasSelection = false;
+                      restorePick(hadPick, before);
                   },
                   [this, key, asset, p] {
-                      if (auto* s = m_app->getModule<ScriptModule>()) s->addEditorModel(key, asset, p);
+                      if (auto* s = m_app->getModule<ScriptModule>())
+                          if (const uint32_t again = s->addEditorModel(key, asset, p)) pickModelItem(again);
                   } });
-    m_selected = Item{ Kind::Model, inst, asset };
-    m_hasSelection = true;
+    pickModelItem(inst);
     return inst;
 }
 
@@ -217,8 +247,14 @@ bool EditorModule::duplicateSelection() {
         m_builderNote = "Duplicate works on a model (pick one in the scene or the tree).";
         return false;
     }
+    // Where the time goes, in the log (the mouse tests saw one Ctrl+D take seconds): each part in ms.
+    using Clock = std::chrono::steady_clock;
+    const Clock::time_point t0 = Clock::now();
+    auto ms = [](Clock::time_point a, Clock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
     const uint32_t id = m_selected.id;
+    const ModelModule::ModelId model = models->instanceModel(id); // the copy draws the same model: never read from disk again
     const std::string asset = scripts->assetOf(id);
+    const Clock::time_point tAsset = Clock::now();
     if (asset.empty()) {
         m_builderNote = "This model was made in code (no file to load again), so it can't be copied here.";
         return false;
@@ -235,24 +271,34 @@ bool EditorModule::duplicateSelection() {
     const std::string group = models->group(id);
     if (!group.empty()) scripts->setPlacedGroup(key, group);
     std::string why;
-    const uint32_t inst = scripts->addEditorModel(key, asset, p, &why);
+    const Clock::time_point tPlace = Clock::now();
+    const uint32_t inst = scripts->addEditorModel(key, asset, p, &why, model);
     if (!inst) {
         m_builderNote = "Could not copy it: " + why;
         return false;
     }
+    const Clock::time_point tSpawn = Clock::now();
+    // Undo removes the copy and picks the original again; redo makes the copy again and picks it, as Ctrl+D did.
+    const Item original = m_selected;
     m_undo.push({ "Duplicate " + m_selected.label,
-                  [this, key] {
+                  [this, key, original] {
                       if (auto* s = m_app->getModule<ScriptModule>()) s->removeEditorModel(key);
-                      m_hasSelection = false;
+                      restorePick(true, original);
                   },
-                  [this, key, asset, p, group] {
+                  [this, key, asset, p, group, model] {
                       if (auto* s = m_app->getModule<ScriptModule>()) {
                           if (!group.empty()) s->setPlacedGroup(key, group);
-                          s->addEditorModel(key, asset, p);
+                          if (const uint32_t again = s->addEditorModel(key, asset, p, nullptr, model)) pickModelItem(again);
                       }
                   } });
-    m_selected = Item{ Kind::Model, inst, asset };
-    m_hasSelection = true;
+    const Clock::time_point tUndo = Clock::now();
+    pickModelItem(inst); // the copy, named as the Scene tree names it ("SM_Rock_Pile_01.fbx #12"), not the asset
+    const Clock::time_point tEnd = Clock::now();
+    const double total = ms(t0, tEnd);
+    const std::string line = fmt::format("Duplicate {} as {}: {:.1f} ms (find its asset {:.1f}, place {:.1f}, copy {:.1f}, undo step {:.1f}, pick {:.1f})",
+                                         original.label, m_selected.label, total, ms(t0, tAsset), ms(tAsset, tPlace), ms(tPlace, tSpawn), ms(tSpawn, tUndo), ms(tUndo, tEnd));
+    if (total > 100.0) log::get(name())->warn("{} - slow, please report", line);
+    else log::get(name())->info("{}", line);
     return true;
 }
 

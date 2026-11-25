@@ -4,6 +4,7 @@
 // and scale the selection with undo and snapping, and a free camera flies
 // around without the game knowing. The math is in kke/EditorView.h.
 #include "kke/modules/EditorModule.h"
+#include "kke/GameManifest.h"
 #include "kke/InputEvent.h"
 #include "kke/InputKeys.h"
 #include "kke/Platform.h"
@@ -196,7 +197,15 @@ bool EditorModule::claimEvent(const InputEvent& e) {
         case kke::Key::R: setTool(Tool::Scale); return true;
         case kke::Key::T: m_local = !m_local; return true;
         case kke::Key::Keypad7: topView(); return true; // as in Blender: the plan from above
-        default: return false;
+        default:
+            // Any other key over the scene in Edit: the game may not see it while an editor panel has the keyboard. Say how
+            // to play, at most every 15 s.
+            if (!m_app->isPaused() && gui::time() - m_playHintAt > 15.0) {
+                m_playHintAt = gui::time();
+                m_status = "The editor has the keys. Ctrl+G hands the mouse and keys to the game in this view; F5 plays it in the whole window.";
+                m_statusUntil = float(gui::time()) + 6.0f;
+            }
+            return false;
         }
     }
     default: return false;
@@ -623,6 +632,12 @@ void EditorModule::sceneToolbar() {
                    "Ctrl+G"))
         setGameInput(game);
     ui::popIconTint();
+    // While the game runs and the editor has the keys, say how to hand them over (lessons thread: game keys did nothing
+    // and nothing said why).
+    if (!m_gameInput && m_app && !m_app->isPaused() && gui::contentRegionAvail().x > gui::fontSize() * 14.0f) {
+        gui::sameLine();
+        ui::hintf("To play here: Ctrl+G (F5: full window)");
+    }
 }
 
 // ---------------------------------------------------------------- drawing
@@ -655,8 +670,13 @@ void EditorModule::sceneOverlay() {
     };
     const Camera& cam = m_app->camera();
 
-    // The grid on the ground (y = 0), over the picture: it has no depth, so it shows through hills.
-    if (m_prefs.grid) {
+    // The grid on the ground (y = 0), over the picture: it has no depth, so it shows through hills. Not in a 2D game
+    // (game.json tag "2d"): there is no ground, and the lines ran across the tile level (PC check, 2026-11-24).
+    static const bool flat = [] {
+        const GameManifest m = currentProjectManifest({});
+        return std::find(m.tags.begin(), m.tags.end(), "2d") != m.tags.end();
+    }();
+    if (m_prefs.grid && !flat) {
         const float step = editor::gridStep(cam.position.y);
         constexpr int kLines = 40;
         const float cx = std::round(cam.position.x / step) * step, cz = std::round(cam.position.z / step) * step;

@@ -24,6 +24,7 @@
 #include "kke/EditorIconsNerd.h"
 #include "kke/EditorShell.h"
 #include "kke/EditorUi.h"
+#include "kke/GameManifest.h"
 #include "kke/RuntimeFolder.h"
 #include "kke/Log.h"
 #include "kke/LogoMesh.h"
@@ -312,6 +313,9 @@ std::string sizeText(uintmax_t bytes) {
 
 // The game's name: its window title ("Starter Game"), else its folder's name.
 std::string gameName(Application& app) {
+    // A project run by another game's program (a Lua game opened from the launcher): its own title, not the program's.
+    if (const char* project = std::getenv("KKE_PROJECT_DIR"); project && *project)
+        if (const GameManifest m = currentProjectManifest(project); !m.title.empty()) return m.title;
     if (const std::string& t = app.window().title(); !t.empty()) {
         // "Kreative Kompas Engine - Crowds": the game's part only.
         std::string title = t;
@@ -874,7 +878,7 @@ void EditorModule::registerCommands() {
         m_statusUntil = float(gui::time()) + 6.0f;
         m_showProblems = true;
     });
-    add("problems.strict", "Problems", "Toggle Strict Mode", "", tb::Shield, "Strict: warnings count as errors, and the status bar turns red on any problem.",
+    add("problems.strict", "Problems", "Toggle Strict Mode", "", tb::Shield, "Strict mode treats every warning as an error: warnings show red, count in the error badge, can pause the game (with Pause on error), and the status bar turns red while any is listed. Use it before you share or export a game; leave it off while trying things out.",
         [this] { m_prefs.strict = !m_prefs.strict; keepPrefs(); });
     add("problems.pauseOnError", "Problems", "Toggle Pause on Error", "", tb::MessageDots,
         "Pause the game when a new error comes in (in strict mode, a new warning too).", [this] { m_prefs.pauseOnError = !m_prefs.pauseOnError; keepPrefs(); });
@@ -1061,10 +1065,12 @@ void EditorModule::problemsPanel() {
     }
     const std::vector<Diagnostic> codeRows = codeProblems(code());
     const DiagnosticCounts codeCounts = countDiagnostics(codeRows);
-    char title[96];
-    std::snprintf(title, sizeof title, "%s  Problems (%u)###Problems", ui::utf8(tb::AlertTriangle).s,
-                  counts.errors + counts.warnings + unsigned(codeCounts.errors + codeCounts.warnings));
-    if (!gui::begin(title, &m_showProblems)) {
+    // The counts as a red and a yellow badge on the tab, not "(3)" (Kees 2026-11-24).
+    const int tabErrors = int(counts.errors) + codeCounts.errors, tabWarnings = int(counts.warnings) + codeCounts.warnings;
+    const std::string title = ui::tabTitle((std::string(ui::utf8(tb::AlertTriangle).s) + "  Problems").c_str(), "Problems", tabErrors, tabWarnings);
+    const bool problemsOpen = gui::begin(title.c_str(), &m_showProblems);
+    ui::tabBadges(tabErrors, tabWarnings);
+    if (!problemsOpen) {
         gui::end();
         return;
     }
@@ -1092,7 +1098,7 @@ void EditorModule::problemsPanel() {
     ui::explain("Module", "Show the problems of one module only (the name in the log line's [brackets]).");
     ui::sameLineIfFits(fs * 5.0f);
     ui::pushIconTint(ui::colour(ui::Colour::Lilac));
-    if (ui::toggle(tb::Shield, "Strict", &m_prefs.strict, "Strict mode: warnings count as errors and the status bar turns red on any problem."))
+    if (ui::toggle(tb::Shield, "Strict", &m_prefs.strict, "Strict mode treats every warning as an error: warnings show red, count in the error badge, can pause the game (with Pause on error), and the status bar turns red while any is listed. Use it before you share or export a game; leave it off while trying things out."))
         keepPrefs();
     ui::popIconTint();
     ui::sameLineIfFits(fs * 6.0f);
@@ -1481,7 +1487,7 @@ void kompasLogo(float size, int colours) {
     // proper filter (colours kept exactly, edges not darkened). The size made just below this one is drawn pixel for
     // pixel, centred, when it is close (sharp); else the next size up is shrunk a little.
     {
-        static const int made[] = { 32, 40, 48, 56, 64, 72, 80, 96, 128, 160, 192, 256, 512, 1024 };
+        static const int made[] = { 16, 20, 24, 28, 32, 40, 48, 56, 64, 72, 80, 96, 128, 160, 192, 256, 512, 1024 };
         int pick = 1024;
         float drawn = size;
         for (int px : made)
@@ -1524,7 +1530,7 @@ void kompasLogo(float size, int colours) {
 void EditorModule::menuBar() {
     Application& app = *m_app;
     if (!gui::beginMainMenuBar()) return;
-    editor::kompasLogo(gui::frameHeight() * 0.9f, -1);
+    editor::kompasLogo(std::round(gui::frameHeight()), -1); // whole pixels: a size made for it is drawn 1:1
     ui::explain("Kreative Kompas editor", "The editor runs on top of the game: F2 shows and hides it, and the game keeps running underneath.");
     auto item = [this](const char* id) {
         const editor::Command* c = m_commands.find(id);
@@ -1791,27 +1797,22 @@ void EditorModule::statusBar() {
         gui::windowDrawList().addRectFilled(wp, glm::vec2(wp.x + gui::windowWidth(), wp.y + 2.0f),
                                                   ui::colour(alarm ? ui::Colour::Bad : ui::Colour::Violet));
         gui::setCursorPosY(3.0f);
-        char text[96];
-        // Left: problems, strict, play state, the selection.
-        std::snprintf(text, sizeof text, "%u", c.errors);
-        const bool openProblems1 = flatButton(tb::CircleX, text, "Errors",
-                                              "Distinct errors logged so far: something failed. Click to show Problems (Ctrl+Shift+M).",
-                                              ui::colour(c.errors ? ui::Colour::Bad : ui::Colour::Muted));
+        // Left: problems as a red and a yellow badge (Kees 2026-11-24), strict, play state, the selection.
+        const bool openProblems1 = ui::countButton(tb::CircleX, int(c.errors), ui::Colour::Bad, "Errors",
+                                                   "Errors: something failed. Click to show them in Problems (Ctrl+Shift+M).");
         gui::sameLine();
-        std::snprintf(text, sizeof text, "%u", c.warnings);
-        const bool openProblems2 = flatButton(tb::AlertTriangle, text, "Warnings",
-                                              "Distinct warnings logged so far: zero is the rule. Click to show Problems.",
-                                              ui::colour(c.warnings ? (m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn) : ui::Colour::Muted));
+        const bool openProblems2 = ui::countButton(tb::AlertTriangle, int(c.warnings), m_prefs.strict ? ui::Colour::Bad : ui::Colour::Warn, "Warnings",
+                                                   "Warnings: something was worked around and should be fixed (zero is the rule). Click to show them in Problems.");
         if (openProblems1 || openProblems2) runCommand("view.problems");
         gui::sameLine();
         if (m_prefs.strict) {
             if (flatButton(tb::Shield, "Strict", "Strict mode is on",
-                           "Warnings count as errors, and this bar turns red while any problem is listed. Click to turn it off.", ui::colour(ui::Colour::Lilac)))
+                           "Every warning counts as an error: it shows red and this bar turns red while any problem is listed. Click to go back to warnings in yellow that do not stop you.", ui::colour(ui::Colour::Lilac)))
                 runCommand("problems.strict");
             gui::sameLine();
         }
         if (m_prefs.pauseOnError) {
-            if (flatButton(tb::MessageDots, "Pause on error", "Pause on error is on", "A new error pauses the game. Click to turn it off.",
+            if (flatButton(tb::MessageDots, "Pause on error", "Pause on error is on", "A new error pauses the game so what went wrong stays on screen; press Play or F5 to go on. Click to let the game keep running on errors.",
                            ui::colour(ui::Colour::Bad)))
                 runCommand("problems.pauseOnError");
             gui::sameLine();
@@ -1862,6 +1863,44 @@ void EditorModule::statusBar() {
     }
     gui::end();
     gui::popStyleVar(3);
+    gui::popStyleColor(2);
+    errorToast(c.errors);
+}
+
+// A new error says so for a few seconds, bottom right above the status bar (Kees 2026-11-24: "make people aware that
+// there's an error going on"). Click it to see it in Problems.
+void EditorModule::errorToast(uint32_t errors) {
+    const double now = gui::time();
+    if (errors > m_toastSeenErrors) {
+        m_toastNew += errors - m_toastSeenErrors;
+        m_toastUntil = now + 6.0;
+    }
+    m_toastSeenErrors = errors;
+    if (now >= m_toastUntil) {
+        m_toastNew = 0;
+        return;
+    }
+    const float fs = gui::fontSize();
+    const gui::Viewport* vp = gui::mainViewport();
+    gui::setNextWindowPos(vp->pos + vp->size - glm::vec2(fs * 1.0f, fs * 2.6f), 0, glm::vec2(1.0f, 1.0f));
+    gui::setNextWindowBgAlpha(0.96f);
+    gui::pushStyleColor(gui::StyleColor::WindowBg, ui::colour(ui::Colour::Panel));
+    gui::pushStyleColor(gui::StyleColor::Border, ui::colour(ui::Colour::Bad));
+    gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 2.0f);
+    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::AlwaysAutoResize | gui::WindowFlags::NoSavedSettings |
+                      gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoNav | gui::WindowFlags::NoDocking;
+    if (gui::begin("##errorToast", nullptr, flags)) {
+        ui::countButton(tb::CircleX, int(m_toastNew), ui::Colour::Bad, "##toastBadge", "New errors since this note appeared.");
+        gui::sameLine();
+        const std::string text = m_toastNew == 1 ? "A new error. Click to see it in Problems." : std::to_string(m_toastNew) + " new errors. Click to see them in Problems.";
+        gui::textUnformatted(text.c_str());
+        if (gui::isWindowHovered() && gui::isMouseClicked(kke::MouseButton::Left)) {
+            runCommand("view.problems");
+            m_toastUntil = 0.0;
+        }
+    }
+    gui::end();
+    gui::popStyleVar();
     gui::popStyleColor(2);
 }
 
@@ -2746,19 +2785,26 @@ void EditorModule::settingsPage() {
     gui::textDisabled("Kept in %s, shared by every game.", editor::prefsPath().string().c_str());
     gui::dummy(glm::vec2(0, fs * 0.5f));
     bool changed = false;
-    auto row = [&](const char* name, const char* why) {
+    // Every setting says the same four things (Kees 2026-11-24: "don't just say on and off, explain what it does"):
+    // what it does, when you would change it, its default and why, and its unit. On the name's (i) and on its control.
+    std::string rowTip;
+    auto row = [&](const char* name, const char* what, const char* when, const char* byDefault) {
+        rowTip = std::string(what) + "\n\nWhen to change it: " + when + "\n\nDefault: " + byDefault;
         gui::tableNextRow();
         gui::tableNextColumn();
         gui::alignTextToFramePadding();
         gui::textUnformatted(name);
-        ui::explain(name, why);
+        gui::sameLine();
+        ui::info(name, rowTip.c_str());
         gui::tableNextColumn();
     };
     if (gui::beginTable("settings", 2, gui::TableFlags::SizingStretchProp | gui::TableFlags::RowBg)) {
         gui::tableSetupColumn("name", gui::TableColumnFlags::WidthFixed, fs * 14.0f);
         gui::tableSetupColumn("value", gui::TableColumnFlags::WidthStretch);
-        row("Text font", "The panels' letters. Inter is drawn for screens and easy to read at small sizes. Fira Code is monospaced (every letter the "
-                         "same width). Noto Sans is the game menus' font. Code, values and the console always use Fira Code. Applies at the next start.");
+        row("Text font", "The letters of the editor's panels, menus and tooltips. Code, numbers and the console always use Fira Code. "
+                         "Your game's own menus are not changed. Takes effect the next time the editor starts.",
+            "When the letters are hard for you to read, or you like a different shape.",
+            "Inter: made for screens, easy to read at small sizes.");
         int face = int(m_prefs.textFace);
         static constexpr const char* faces[] = { "Inter", "Fira Code", "Noto Sans" };
         static constexpr const char* faceWhy[] = { "Easy to read: an interface font with tall lowercase letters and open shapes.",
@@ -2777,9 +2823,11 @@ void EditorModule::settingsPage() {
             gui::sameLine();
             gui::textColored(colourVec(ui::Colour::Info), "restart the game to see it");
         }
-        row("Theme", "The editor's colours and shape. Kreative Kompas is the engine's own look. The others are there for anyone who would rather "
-                     "have something else: the same look on a light background, the plain light and dark greys most programs use, and a square "
-                     "grey one like a 1990s desktop. Changes at once.");
+        row("Theme", "The editor's colours and corner shapes: the panels, buttons and menus. Your game looks the same in every theme. "
+                     "Kreative Kompas is the engine's own dark look; there is the same look on a light background, plain light and dark greys "
+                     "like most programs, and a square grey one like a 1990s desktop. Changes at once.",
+            "When you work in a bright room (a light theme), or the purple tones tire your eyes.",
+            "Kreative Kompas: the dark look every picture in the manual shows, so what you see matches the lessons.");
         {
             const ui::Theme now = ui::theme(); // what is on screen (KKE_EDITOR_THEME may differ from the saved one)
             ui::fillNext();
@@ -2794,11 +2842,13 @@ void EditorModule::settingsPage() {
                 }
                 gui::endCombo();
             }
-            ui::tip("Pick the editor's look.");
+            ui::tip(rowTip.c_str());
         }
-        row("Icons", "Monochrome (the default): every icon white, calmer, and the look of every proof picture; what a thing is still shows in "
-                     "its icon's shape and its name. Colourful: icons tinted by what they are (lights orange, cameras magenta, errors red). "
-                     "Your own icon colours go in prefs.json as iconColours (docs/EDITOR.md). Changes at once.");
+        row("Icons", "The colour of the small pictures on buttons, in the Scene tree and in menus. Monochrome draws every icon white; what a "
+                     "thing is still shows in its icon's shape and its name. Colourful tints them by what they are (lights orange, cameras "
+                     "magenta, errors red). Your own colours go in prefs.json as iconColours (docs/EDITOR.md). Changes at once.",
+            "Colourful helps you find a kind of thing in a long list at a glance.",
+            "Monochrome: calmer, and the look of every picture in the manual.");
         {
             const ui::IconTheme now = ui::iconTheme(); // KKE_EDITOR_ICONS or a picture run may differ from the saved one
             for (int k = 0; k < int(ui::IconTheme::Count); ++k) {
@@ -2807,7 +2857,7 @@ void EditorModule::settingsPage() {
                 bool on = t == now;
                 const bool mono = t == ui::IconTheme::Monochrome;
                 if (ui::toggle(mono ? tb::Circle : tb::Palette, ui::iconThemeName(t), &on,
-                               mono ? "Every icon white (the default)." : "Icons in colour, by kind and status.") &&
+                               mono ? "Every icon white. Warnings and errors keep their yellow and red." : "Icons tinted by what they are: lights orange, cameras magenta, errors red.") &&
                     t != now) {
                     m_prefs.iconTheme = ui::iconThemeId(t);
                     ui::setIconTheme(t);
@@ -2815,8 +2865,10 @@ void EditorModule::settingsPage() {
                 }
             }
         }
-        row("Density", "Normal leaves room around everything. Compact puts more on screen: smaller paddings, spacing and gaps between the "
-                       "panels, nothing moves. Changes at once.");
+        row("Density", "How much empty room the editor leaves around buttons, rows and panels. Compact makes the gaps and the padding inside "
+                       "buttons smaller, so more rows fit in a panel; text keeps its size and no panel moves. Changes at once.",
+            "Compact on a small screen (a laptop), or when you want long lists to show more rows.",
+            "Normal: easier to click, and what the manual's pictures show.");
         {
             const ui::Density now = ui::density();
             for (int k = 0; k < int(ui::Density::Count); ++k) {
@@ -2824,7 +2876,7 @@ void EditorModule::settingsPage() {
                 if (k) gui::sameLine();
                 bool on = d == now;
                 if (ui::toggle(k == 0 ? tb::Minimize : tb::Maximize, ui::densityName(d), &on,
-                               k == 0 ? "Room to breathe." : "More on screen.") &&
+                               k == 0 ? "Normal: the usual gaps around buttons and rows. Bigger targets to click." : "Compact: smaller gaps and padding, so more rows fit. Text keeps its size.") &&
                     d != now) {
                     m_prefs.density = ui::densityId(d);
                     ui::setDensity(d);
@@ -2832,13 +2884,17 @@ void EditorModule::settingsPage() {
                 }
             }
         }
-        row("Text size", "Makes every text, button and gap bigger or smaller together, from 80% to 200%. The graphs zoom on "
-                         "their own too (mouse wheel). Applies when the slider is let go.");
+        row("Text size", "Makes every letter, button and gap of the editor bigger or smaller together, in percent of the normal size "
+                         "(80% to 200%, in steps of 10). Your game is not scaled. The graphs also zoom on their own with the mouse wheel. "
+                         "Applies when you let go of the slider.",
+            "Bigger on a high-resolution screen or when reading is tiring; smaller to fit more on a small screen.",
+            "100%.");
         {
             static int percent = 0;
             if (!gui::isAnyItemActive() || percent == 0) percent = int(std::lround(ui::textZoom() * 100.0f));
             gui::setNextItemWidth(gui::fontSize() * 16.0f);
-            gui::sliderInt("##textZoom", &percent, 80, 200, "%d%%");
+            gui::sliderInt("Text size##textZoom", &percent, 80, 200, "%d%%");
+            ui::tip(rowTip.c_str());
             if (gui::isItemDeactivatedAfterEdit()) {
                 percent = (percent + 5) / 10 * 10;
                 m_prefs.textZoom = ui::clampTextZoom(float(percent) / 100.0f);
@@ -2853,31 +2909,48 @@ void EditorModule::settingsPage() {
                 changed = true;
             }
         }
-        row("Strict mode", "Warnings count as errors: they show red, and the status bar turns red while any problem is listed. Zero warnings is the engine's rule.");
+        row("Strict mode", "Treats every warning as an error. A warning is a message that something is probably wrong but the game still runs "
+                           "(a missing sound file, a texture the wrong size). With strict mode on, warnings show red in Problems, count in the "
+                           "red error badge, can pause the game (with Pause on error), and the status bar turns red while any is listed.",
+            "Turn it on when you want a clean game with no warnings at all, for example before you share or export it. Leave it off "
+            "while you are trying things out and warnings are expected.",
+            "Off: warnings show yellow and do not stop you. (The engine itself is kept at zero warnings.)");
         {
             const Tint t(ui::Colour::Lilac);
-            changed |= ui::toggle(tb::Shield, m_prefs.strict ? "On##strict" : "Off##strict", &m_prefs.strict, "Turn strict mode on or off.");
+            changed |= ui::toggle(tb::Shield, m_prefs.strict ? "On##strict" : "Off##strict", &m_prefs.strict, rowTip.c_str());
         }
-        row("Pause on error", "A new error pauses the game (in strict mode a new warning too), so what went wrong is still on screen.");
+        row("Pause on error", "Pauses the game the moment a new error comes in (with strict mode on, a new warning too), so what went wrong is "
+                              "still on screen. The status bar says which message paused it; press Play or F5 to go on.",
+            "Turn it on to catch a problem that flashes by, like a script error in the middle of a fight. Off when errors are expected "
+            "and pausing gets in the way.",
+            "Off: the game keeps running and the error waits in Problems.");
         {
             const Tint t(ui::Colour::Bad);
-            changed |= ui::toggle(tb::MessageDots, m_prefs.pauseOnError ? "On##pause" : "Off##pause", &m_prefs.pauseOnError, "Turn pause on error on or off.");
+            changed |= ui::toggle(tb::MessageDots, m_prefs.pauseOnError ? "On##pause" : "Off##pause", &m_prefs.pauseOnError, rowTip.c_str());
         }
-        row("Game in its own view", "On: the game draws only in the middle, between the panels, at that size, and its menus keep inside it. "
-                                    "Off: it draws over the whole window, under the panels, as before (and its own clicks land where they always did).");
+        row("Game in its own view", "Where the game is drawn while the editor is open. On: only in the middle space between the panels, at that "
+                                    "size, like a TV screen inside the editor; its menus and HUD stay inside it. Off: the game fills the whole "
+                                    "window and the panels float over it. Changes at once.",
+            "Off when you want to see the game at its full window size behind the panels, or a game's own mouse clicks need the whole window.",
+            "On: nothing of the game hides behind a panel, and what you see is what the player's window would show.");
         {
             const Tint t(ui::Colour::Cyan);
-            changed |= ui::toggle(tb::Minimize, m_prefs.sceneView ? "On##view" : "Off##view", &m_prefs.sceneView,
-                                  "Turn the game's own view on or off. Applies at once.");
+            changed |= ui::toggle(tb::Minimize, m_prefs.sceneView ? "On##view" : "Off##view", &m_prefs.sceneView, rowTip.c_str());
         }
-        row("Frame budget", "The frame time the status bar compares against. 16.7 ms is 60 frames a second; the engine's default target.");
+        row("Frame budget", "The frame rate you aim for, used only to colour the frame time in the status bar: green while a frame takes "
+                            "less than 80% of the budget, yellow up to the budget, red over it. It does not limit or change the game's or "
+                            "the editor's real frame rate. Shown as frames per second (fps) and as the time one frame may take in "
+                            "milliseconds (ms): 60 fps is 16.7 ms per frame, 30 fps is 33.3 ms.",
+            "Set it to the frame rate your players' screens show: 60 for most monitors, 120 or 144 for fast gaming screens, 30 for a slow phone.",
+            "60 fps (16.7 ms): the engine's target, smooth on most screens.");
         float fps = 1000.0f / m_prefs.budgetMs;
         gui::setNextItemWidth(fs * 16.0f);
-        if (gui::sliderFloat("##fps", &fps, 20.0f, 240.0f, "%.0f fps")) {
+        if (gui::sliderFloat("Frame budget##fps", &fps, 20.0f, 240.0f, "%.0f fps")) {
             m_prefs.budgetMs = 1000.0f / std::max(fps, 1.0f);
             changed = true;
         }
-        ui::explain("Target frame rate", "Drag to set the frame rate the budget is for; double-click to type it.");
+        ui::explain("Frame budget", "Drag to set the frame rate you aim for (fps); Ctrl+click or double-click to type it. The status bar's "
+                                    "frame time turns yellow near it and red over it. It does not limit the game.");
         gui::sameLine();
         gui::textDisabled("%.1f ms", double(m_prefs.budgetMs));
         for (float f : { 30.0f, 60.0f, 120.0f, 144.0f }) {
@@ -2888,10 +2961,17 @@ void EditorModule::settingsPage() {
                 m_prefs.budgetMs = 1000.0f / f;
                 changed = true;
             }
-            ui::tip("Set the budget for this frame rate.");
+            ui::tip(f == 30.0f ? "Aim for 30 frames a second (33.3 ms each): slow phones and handhelds."
+                    : f == 60.0f ? "Aim for 60 frames a second (16.7 ms each): most screens. The default."
+                    : f == 120.0f ? "Aim for 120 frames a second (8.3 ms each): fast screens."
+                                  : "Aim for 144 frames a second (6.9 ms each): gaming monitors.");
         }
-        row("Layout", "Where the panels are. The layout on screen is kept next to the game (imgui.ini); named layouts are in the View menu.");
-        if (ui::button(tb::LayoutColumns, "Reset layout", "Put every panel back where it starts.")) runCommand("layout.reset");
+        row("Layout", "Where every panel sits and how big it is. The editor remembers it next to the game (imgui.ini). You can save named "
+                      "layouts in View > Layout.",
+            "Reset it when a panel got lost, closed or dragged somewhere you can't find.",
+            "The layout the editor starts with, the one the manual's pictures show.");
+        if (ui::button(tb::LayoutColumns, "Reset layout", "Puts every panel back where it was when the editor first started. Your games and "
+                                                          "settings are not touched; only the panels move. Ctrl+Z does not undo this.")) runCommand("layout.reset");
         gui::endTable();
     }
     if (changed) keepPrefs();

@@ -22,10 +22,12 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <thread>
 #include <string>
 #include <utility>
 
@@ -61,10 +63,25 @@ void LiveLinkModule::init(Application& app) {
     m_app = &app;
     const char* v = dev::env("KKE_LIVE");
     uint16_t first = live::kDefaultPort;
-    if (v && kke::toInt(v) > 1) first = static_cast<uint16_t>(kke::toInt(v)); // KKE_LIVE=<port>
+    const bool asked = v && kke::toInt(v) > 1;
+    if (asked) first = static_cast<uint16_t>(kke::toInt(v)); // KKE_LIVE=<port>
     auto server = std::make_unique<live::LiveServer>();
     std::string error;
-    if (!server->listen(first, live::kPortsTried, &error)) {
+    if (asked) {
+        // A port asked for by name is that port or nothing (a test talks to it: another port would answer for the wrong
+        // window). The launcher that started this project may still hold it for a moment while it closes: wait up to 5 s.
+        bool ok = server->listen(first, 1, &error);
+        for (int tries = 0; !ok && tries < 50; ++tries) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            ok = server->listen(first, 1, &error);
+        }
+        if (!ok) {
+            log::get(name())->error("live link: port {} was asked for (KKE_LIVE) but is taken: {}. Close the other editor or game "
+                                    "that has it, or ask for another port.",
+                                    first, error);
+            return;
+        }
+    } else if (!server->listen(first, live::kPortsTried, &error)) {
         log::get(name())->warn("not listening: {}", error);
         return;
     }

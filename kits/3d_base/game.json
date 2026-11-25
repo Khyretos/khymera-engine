@@ -1,4 +1,16 @@
 {
-  "modules": ["Settings", "Input", "RigidBodies", "Models", "UI", "Audio", "Scripts", "Player", "Stats", "GameShell"],
-  "packs": []
+  "modules": [
+    "Settings",
+    "Input",
+    "RigidBodies",
+    "Models",
+    "UI",
+    "Audio",
+    "Scripts",
+    "Player",
+    "Stats",
+    "GameShell"
+  ],
+  "packs": [],
+  "mood": "playful"
 }

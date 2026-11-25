@@ -15,6 +15,7 @@
 #include <ctime>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <memory>
@@ -24,6 +25,12 @@
 #include <thread>
 
 namespace kke::projects {
+
+namespace {
+// What one run of a program was told for itself (pictures, recorded input, a frame to quit at, editor commands to run): a
+// program it starts (a project from the launcher, the launcher from File > Open Another Project) starts without them.
+constexpr const char* kRunOnlyEnvironment[] = { "KKE_SHOTS", "KKE_INPUT_PLAYBACK", "KKE_INPUT_RECORD", "KKE_QUIT_AT_FRAME", "KKE_EDITOR_RUN" };
+} // namespace
 
 namespace fs = std::filesystem;
 
@@ -418,9 +425,16 @@ bool open(const Project& project, std::string* error) {
     spec.args = { project.program.string() };
     spec.workingFolder = project.program.parent_path().string();
     spec.detached = true; // it keeps running on its own
-    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", "1" }, { "KKE_PROJECT_DIR", project.dir.string() } };
+    // The live link: the port this program was asked for (KKE_LIVE=<port>, a test or ./kke live driving the launcher) is
+    // handed on, so the project answers on it once the launcher has closed (LiveLinkModule waits for the port); else any.
+    std::string live = "1";
+    if (const char* asked = std::getenv("KKE_LIVE"); asked && std::atoi(asked) > 1) live = asked;
+    spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_LIVE", live }, { "KKE_PROJECT_DIR", project.dir.string() } };
     if (!project.scripts.empty()) spec.setEnvironment.emplace_back("KKE_SCRIPTS_DIR", project.scripts.string());
-    spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" }; // the project opens on its scene, not on the start screen
+    // The project opens on its scene, not on the start screen; a picture run's or a test's settings stay with the launcher
+    // (else the game would take the launcher's pictures, replay its recorded input or quit at its frame).
+    spec.unsetEnvironment = { "KKE_EDITOR_PAGE", "KKE_OPEN" };
+    spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));
     std::string why;
     if (!platform::Process::start(spec, &why)) {
         if (error) *error = "can't start " + spec.args[0] + ": " + why;
@@ -443,12 +457,20 @@ bool openLauncher(std::string* error) {
         if (error) *error = "this program's file was not found";
         return false;
     }
+    // The editor's own program when it is there (bin/editor/kke_editor next to bin/games/): the launcher at its compact size,
+    // with no game behind it. Else this program again, on its launcher page.
+    {
+        std::filesystem::path editor = self.parent_path().parent_path() / "editor" / "kke_editor";
+        editor.replace_extension(self.extension()); // ".exe" on Windows
+        if (std::filesystem::is_regular_file(editor, ec)) self = editor;
+    }
     platform::ProcessSpec spec;
     spec.args = { self.string() };
     spec.workingFolder = self.parent_path().string();
     spec.detached = true;
     spec.setEnvironment = { { "KKE_EDITOR", "1" }, { "KKE_EDITOR_PAGE", "projects" } };
-    spec.unsetEnvironment = { "KKE_PROJECT_DIR", "KKE_OPEN", "KKE_SCRIPTS_DIR", "KKE_EDITOR_RUN" };
+    spec.unsetEnvironment = { "KKE_PROJECT_DIR", "KKE_OPEN", "KKE_SCRIPTS_DIR" };
+    spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));
     std::string why;
     if (!platform::Process::start(spec, &why)) {
         if (error) *error = "can't start " + spec.args[0] + ": " + why;
@@ -607,6 +629,7 @@ bool applyKit(const std::filesystem::path& repo, const std::string& kitName, con
     join("modules");
     join("packs");
     join("tags");
+    if (add.is_object() && add.contains("mood") && add["mood"].is_string() && !game.contains("mood")) game["mood"] = add["mood"];
     if (!game.contains("kits") || !game["kits"].is_array()) game["kits"] = nlohmann::ordered_json::array();
     if (std::find(game["kits"].begin(), game["kits"].end(), kitName) == game["kits"].end()) game["kits"].push_back(kitName);
     if (!game.contains("host") && !fs::exists(project / "CMakeLists.txt", ec)) game["host"] = "starter_game";

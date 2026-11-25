@@ -24,7 +24,7 @@ The Kreative Kompas logo and banner (Kreative Kompas's own, committed):
   logo is built from it: run `tools/branding/make_logo_outlines.py` after
   changing it (regenerates `engine/src/LogoOutlines.inc`).
 - `logo-128.png` — embedded into the engine as every window's icon
-- `logo-32.png` ... `logo-256.png` — the logo at each size the editor draws it (the launcher, the menu bar), each shrunk from `logo-1024.png` with a proper filter (premultiplied alpha: colours kept, edges not darkened)
+- `logo-16.png` ... `logo-256.png` — the logo at each size the editor draws it (the launcher, the menu bar), each shrunk from `logo-1024.png` with a proper filter (premultiplied alpha: colours kept, edges not darkened)
   (`engine/CMakeLists.txt`); `kk-engine.ico` + `kk-engine.rc` give the
   Windows `.exe` files the same icon.
 - `logo-512.png`, `logo-1024.png`, `banner.png` — README and store art.

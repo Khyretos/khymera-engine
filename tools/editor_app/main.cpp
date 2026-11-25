@@ -4,6 +4,7 @@
 // opens that project straight away. Before this, kke_editor was the showcase under another name, so the showcase's
 // whole world loaded behind the launcher.
 #include "kke/Application.h"
+#include "kke/Branding.h"
 #include "kke/modules/InputModule.h"
 #include "kke/modules/SettingsModule.h"
 #include "kke/modules/UiModule.h"
@@ -22,7 +23,9 @@ int main() {
 #endif
     }
     try {
-        kke::Application app("Kreative Kompas", 1440, 900);
+        // The launcher's size (Kees 2026-11-24: "a launcher should be compact", about 480p, half a 720p screen); the
+        // window can be made bigger. Each project opens in its own window at its own size.
+        kke::Application app(kke::branding::kEngineName, 854, 480);
         app.addModule<kke::SettingsModule>("settings.json");
         app.addModule<kke::InputModule>("input.json");
         app.addModule<kke::UiModule>();

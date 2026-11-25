@@ -1647,7 +1647,8 @@ uint64_t Application::guiImage(const std::string& path) {
     if (const auto it = m_guiImages.find(path); it != m_guiImages.end()) return it->second.id;
     GuiImage image;
     try {
-        image.texture = std::make_unique<Texture>(gpu(), path);
+        // As the target wants it (DebugUi::targetIsSrgb): an sRGB texture for an sRGB swapchain, plain data for a UNORM one.
+        image.texture = m_debugUi->targetIsSrgb() ? std::make_unique<Texture>(gpu(), path) : std::make_unique<Texture>(gpu(), path, Texture::LinearData{});
     } catch (const std::exception& e) {
         log::get("Application")->warn("image {} for a panel: {}", path, e.what());
     }

@@ -41,6 +41,12 @@ public:
     DebugUi(const DebugUi&) = delete;
     DebugUi& operator=(const DebugUi&) = delete;
 
+    // True when the panels' target encodes to sRGB itself (an sRGB swapchain): a picture shown in a panel is then an sRGB
+    // texture (sampled as linear, encoded again on the way out). False for a UNORM (10-bit) target or the GL back buffer:
+    // there the picture's stored values must reach the screen as they are, so it is uploaded as plain (UNORM) data.
+    // Kees 2026-11-24 on the PC's 10-bit screen: the logo came out too deep (decoded twice).
+    bool targetIsSrgb() const { return m_linear; }
+
     // Call once per frame before building any ImGui:: UI calls.
     // `safe` = the part of the `frameW` x `frameH` pixel frame the panels
     // keep to (Application::uiSafeRect): it becomes ImGui's work area, so

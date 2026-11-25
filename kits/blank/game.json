@@ -1,4 +1,12 @@
 {
-  "modules": ["Settings", "Input", "UI", "Audio", "Scripts", "GameShell"],
-  "packs": []
+  "modules": [
+    "Settings",
+    "Input",
+    "UI",
+    "Audio",
+    "Scripts",
+    "GameShell"
+  ],
+  "packs": [],
+  "mood": "studio"
 }
