@@ -26,7 +26,17 @@ local mode = kke.option and kke.option("proof")
 --                            chip and crack it, the 5th bursts it (Kees
 --                            2026-11-24 22:47). Run it with KKE_OPTION_RIVAL=0.
 if mode == "hammer" then
-  local base = shared.cb and shared.cb.bases and shared.cb.bases.red -- its outside is in the sun
+  -- the base whose gate wall faces the sun most (PC MVP24: the red wall's
+  -- face was in deep shadow and the film was dark); clock.sun() is the
+  -- sky's own sun, red when there is none
+  local bases = shared.cb and shared.cb.bases or {}
+  local base = bases.red
+  local sunTo = clock and clock.sun and clock.sun() or nil
+  if sunTo and bases.blue then
+    local function lit(b) return b and (b.gate.out.x * sunTo.x + b.gate.out.z * sunTo.z) or -2 end
+    if lit(bases.blue) > lit(bases.red) then base = bases.blue end
+    print(string.format("proof hammer: sun from %.2f %.2f %.2f; the %s wall faces it most", sunTo.x, sunTo.y, sunTo.z, base == bases.blue and "blue" or "red"))
+  end
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (base and me and shared.cb.equip) then
     print("zz_proof.lua: hammer proof needs the red base and items.lua")
@@ -40,12 +50,12 @@ if mode == "hammer" then
     local now = kke.time() - t0
     if step == 0 and now >= 1 then
       step = 1
-      player.teleport(spot + out * 6, out * -1)
+      player.teleport(spot + out * 2.5, out * -1)
       shared.cb.equip(me, "sledgehammer")
-      print("proof hammer: walking up to the red wall with a sledgehammer")
+      print("proof hammer: walking up to the wall with a sledgehammer")
     elseif step == 1 then
       player.steer(out * -1)
-      if (player.position() - spot):length() < 0.4 or now > 6 then
+      if (player.position() - spot):length() < 0.4 or now > 3.5 then
         player.steer(nil)
         step, nextSwing = 2, kke.time() + 0.6
       end
@@ -146,6 +156,8 @@ if mode == "c4throw" then
       player.teleport(spot, out * -1)
       shared.cb.equip(me, "c4")
       player.view("third", -14) -- the crosshair on the grass just in front of the wall
+    elseif step == 1 and now < 4 then
+      player.view("third", -14) -- held until the throw (PC MVP24: the camera came back level and it flew high)
     elseif step == 1 and now >= 4 then
       step = 2; shared.cb.useHeld("p1")
     elseif step == 2 and now >= 7 then
@@ -302,22 +314,23 @@ if mode == "stones" then
   hook.Add("CbHurt", "cb.proof.stones", function(who, amount, why) print("proof stones: hurt " .. tostring(who) .. " " .. tostring(amount) .. " " .. tostring(why)) end)
   hook.Add("Tick", "cb.proof.stones", function()
     local now = kke.time() - t0
-    if step == 0 and now >= 10.5 then -- after the spawn protection
+    if step == 0 and now >= 2 then -- early: the PC film is about 16 s (MVP24 ended before the blast); attacking ends the protection
       step = 1
       player.teleport(spot, out * -1)
       shared.cb.equip(me, "c4")
       shared.cb.rivalPark(wall - out * 1.6, out, 30)
+      if shared.cb.attack then shared.cb.attack("rival") end -- this early its spawn protection still holds: the stones would not count
       print("proof stones: at the blue wall with a C4, the rival just inside")
-    elseif step == 1 and now >= 11.5 then
+    elseif step == 1 and now >= 3 then
       step = 2
       shared.cb.useHeld("p1")
     elseif step == 2 then
       player.steer(out)
-      if now >= 14 then
+      if now >= 5.5 then
         player.steer(nil)
         step = 3
       end
-    elseif step == 3.5 and now >= 15 then
+    elseif step == 3.5 and now >= 6.5 then
       step = 4
       print("proof stones: set it off")
       shared.cb.detonate("p1")
@@ -329,7 +342,7 @@ if mode == "stones" then
       local r = shared.cb.rival and shared.cb.rival()
       local at = r and r.pos or (wall - out * 1.6)
       local eye = at - out * 5.5 + side * 3.5 + Vec(0, 3.5, 0)
-      local clear = rawget(camera, "clear")
+      local clear = camera.clear
       if clear then eye = clear(at + Vec(0, 1.2, 0), eye, { radius = 0.2, rays = 6 }) end
       camera.hold(eye, at + out * 0.6 + Vec(0, 1.0, 0), { blend = 0 })
       if step == 3 then step = 3.5 end
@@ -337,7 +350,7 @@ if mode == "stones" then
     if step >= 4 and kke.time() >= nextLog then
       nextLog = kke.time() + 0.5
       local r = shared.cb.rival and shared.cb.rival()
-      local flying = rawget(breakable, "flying")
+      local flying = breakable.flying
       local n = 0
       if flying then local ok, l = pcall(flying, 4); n = ok and type(l) == "table" and #l or 0 end
       print(string.format("proof stones: t %.1f rival %s, %d stones flying%s", now, r and r.state or "-", n, flying and "" or " (no breakable.flying in this engine)"))
@@ -524,7 +537,7 @@ hook.Add("Tick", "cb.proof", function(dt)
   -- (PC MVP14 at 170 s). Passing through loose pieces is the engine's camera
   -- collision (engine thread).
   local target
-  local clear = rawget(camera, "clear") -- the engine's camera test (rubble v3, batch 35): poles, cracks, solid pieces
+  local clear = camera.clear -- the engine's camera test: poles, cracks, solid pieces
   if clear then
     target = math.max(0.6, (clear(head, want, { radius = 0.2, rays = 6 }) - head):length())
   else

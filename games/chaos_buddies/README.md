@@ -29,7 +29,7 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `VIEW=first`, `PITCH=-80` | Starts in first person, looking down |
 | `PROOF=chase` | The camera follows the rival from behind its shoulder, the way a player sees it (for videos) |
 | `PROOF=wire` | You try to climb the red wall, first bare, then from crate steps into the barbed wire (with `RIVAL=0`) |
-| `PROOF=hammer` | You walk up to the red wall with a sledgehammer and swing: 4 hits crack it, the 5th bursts it (with `RIVAL=0`) |
+| `PROOF=hammer` | You walk up to the outer wall that faces the sun (red or blue) with a sledgehammer and swing every 1.4 s on one spot: 4 hits crack it, the 5th bursts it at about 10 s (with `RIVAL=0`; film 15 s) |
 | `PROOF=knockout` | At 11 s a full slap knocks you out: the body falls as a ragdoll and gets up by itself (with `RIVAL=0`) |
 | `PROOF=bazooka` | You stand 14 m from the red wall with a bazooka and fire both rockets at it (with `RIVAL=0`) |
 | `PROOF=fpdown` | First person looking 60 degrees down, standing and then walking: no collar or chest in the way |
@@ -39,7 +39,7 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=shot` | With `COOP=2`: player 1 shoots player 2 three times from 6 m (first person, level); the log prints the health left (100, 88, 76, 64) |
 | `PROOF=wire` | The camera looks along the red wall top close up, then from the ground 12 m out: the barbed wire coils |
 | `PROOF=drone` | You launch a crate drone; the camera follows it fetching crates to the red pad; at 45 s a shot brings it down (with `RIVAL=0`) |
-| `PROOF=stones` | C4 on the blue wall with the rival just inside, the camera on the rival: flying stones knock it out (needs the engine's flying stones; run it without `RIVAL=0`) |
+| `PROOF=stones` | C4 on the blue wall with the rival just inside, the camera on the rival: set off at 6.5 s, flying stones knock it out (run it without `RIVAL=0`; film 12 s) |
 | `PROOF=slap` | Slaps on the parked rival: a light one (a shove), one on the sweet spot (stunned), one at nobody (a miss: you stumble). Needs the rival: run it without `RIVAL=0` |
 | `PROOF=jump` | You jump on the open field (the jump pose) (with `RIVAL=0`) |
 | `RIVAL_DEBUG=1` | The rival logs its path and the wall boxes near it |

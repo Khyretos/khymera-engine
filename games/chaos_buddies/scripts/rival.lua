@@ -485,9 +485,9 @@ shared.cb.rivalHit = function(push, from, big) hit(push, from, big) end
 -- a big slap. No health is lost.
 local STONE_MPS = ((cb.data("match") or {}).knockout or {}).stone_mps or 6
 timer.Create("cb.rival.stones", 0.05, 0, function()
-  -- (rawget: breakable.flying comes with the engine's rubble bundle; until
-  -- it is in a base there is none and nothing happens)
-  local flying = rawget(breakable, "flying")
+  -- (breakable.flying, engine rubble; plain indexing: rawget missed it, the
+  -- binding sits behind the table's __index, PC MVP24)
+  local flying = breakable.flying
   if pos.y < -50 or state == "stunned" or not flying then return end -- (y -100: it stepped aside for player 2)
   local ok, list = pcall(flying, STONE_MPS)
   if not ok or type(list) ~= "table" then return end

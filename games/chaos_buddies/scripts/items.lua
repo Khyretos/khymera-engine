@@ -418,7 +418,7 @@ local function boom(pos, it, who, dir)
     -- an explosion (Kees 2026-11-24): the demolition effect (fireball, chunks, dust; batch 35, else
     -- the plain explosion), a flash that lights the scene, the bang and the rubble falling after it
     if fx and not fx.play("demolition", pos, { scale = 1.3 }) then fx.play("explosion", pos) end
-    local flash = light and rawget(light, "flash") -- (batch 35; the API index doesn't know it yet)
+    local flash = light and light.flash
     if flash then flash { pos = pos + Vec(0, 0.5, 0), color = Vec(1, 0.8, 0.55), intensity = 14, range = 18, seconds = 0.4 } end
     if audio then
       if not audio.event("explosion", { pos = pos }) then audio.impact(pos, "Stone", 1) end
@@ -443,11 +443,22 @@ local use = {}
 -- design/05 "How a wall breaks"): each hit chips stone and dust off it and
 -- its crack grows; the last one bursts it, the pieces flying out away from
 -- the hammer. Anything else (a crate, the ground) takes the hit at once.
-local hammered = {} -- wall part -> {hits, cracks = {decal ids}}
-local function hammerWall(at, normal, part, it, who, swing)
-  local h = hammered[part] or { hits = 0, cracks = {} }
-  hammered[part] = h
-  h.hits = h.hits + 1
+local hammered = {} -- hammered spots: {at, hits, cracks = {decal ids}}
+local SPOT_M = 0.7 -- m: a hit this near an earlier one is the same spot
+local function hammeredNear(at)
+  for _, e in ipairs(hammered) do if (e.at - at):length() < SPOT_M then return e end end
+end
+local function hammerWall(at, normal, it, who, swing)
+  -- hits count per spot, not per wall part (PC MVP24: the crosshair's ray
+  -- met a neighbouring part or a cracked stone after a hit, so the count
+  -- started again and the 5th hit never came): a hit within SPOT_M of an
+  -- earlier one on this wall adds to it (Kees: hitting the same spot cracks it more)
+  local h = hammeredNear(at)
+  if not h then
+    h = { hits = 0, cracks = {}, at = at }
+    hammered[#hammered + 1] = h
+  end
+  h.at = h.at + (at - h.at) * (1 / (h.hits + 1)) -- the spot's middle
   local need = it.hits_to_break or 5
   if fx then
     -- chips and dust spray back at the hitter, more as the crack grows (the engine's wall_crack
@@ -457,6 +468,7 @@ local function hammerWall(at, normal, part, it, who, swing)
     end
     fx.play("dust", at, { normal = normal, scale = 0.5 + 0.1 * h.hits })
   end
+  h.hits = h.hits + 1
   if h.hits < need then
     -- the wall really cracks a little further each hit: bonds break round the
     -- spot, nothing is thrown (crack_* in items.json; from the engine
@@ -473,7 +485,7 @@ local function hammerWall(at, normal, part, it, who, swing)
   end
   -- the last hit: the cracks go with the stones, which burst out
   if decal then for _, id in ipairs(h.cracks) do decal.remove(id) end end
-  hammered[part] = nil
+  for i, e in ipairs(hammered) do if e == h then table.remove(hammered, i) break end end
   print(string.format("sledgehammer: hit %d of %d, the wall part bursts", h.hits, need))
   -- just inside the face it was hit on, so the stones go out the far side
   -- and round the hammer; dust and stone, no fireball
@@ -506,7 +518,11 @@ use.sledgehammer = function(person, it)
   person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1 })
   -- the head lands a beat after the swing starts, where the crosshair was
   if wall then
-    timer.Simple(0.25, function() hammerWall(wall.pos, wall.normal, wall.part, it, person.id, dir) end)
+    timer.Simple(0.25, function() hammerWall(wall.pos, wall.normal, it, person.id, dir) end)
+  elseif at and hammeredNear(at.pos) then
+    -- a cracked stone of a spot being hammered (it stands proud of the wall
+    -- now): still that spot's next hit (PC MVP24: it was a fresh hit, so no burst)
+    timer.Simple(0.25, function() hammerWall(at.pos, at.normal or dir * -1, it, person.id, dir) end)
   elseif at then
     timer.Simple(0.25, function() boom(at.pos, it, person.id) end)
   end
