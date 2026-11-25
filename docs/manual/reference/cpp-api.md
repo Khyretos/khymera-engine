@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**516 headers, 11187 public declarations, 11178 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**517 headers, 11197 public declarations, 11188 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -104,7 +104,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EditorMachine.h` | EditorMachine: the editor's State Machine panel without the drawing (docs/EDITOR.md "The State Machine panel"). | 17 | 17 |
 | `EditorProps.h` | Credit: see kke/EditorShell.h. | 10 | 10 |
 | `EditorShell.h` | Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, in… | 25 | 25 |
-| `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 121 | 121 |
+| `EditorUi.h` | The look of the developer UI and the live editor (ED4, docs/EDITOR.md): the kk theme and four more to choose from (Theme below; night and p… | 123 | 123 |
 | `EditorView.h` | Credit: see kke/EditorShell.h. | 22 | 22 |
 | `EditorWatch.h` | What the live editor can see that no module lists for it (task 158, docs/EDITOR.md "Effects, sounds, scripts and events"): every particle p… | 32 | 32 |
 | `EffectFields.h` | EffectFields: what the particle effect editor knows about one layer of an effect (task 158-37). | 11 | 11 |
@@ -181,10 +181,11 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Interactions.h` | Interactions (task 158-6, docs/EDITOR.md "Interactions"): what a thing is for and where a body meets it. | 39 | 39 |
 | `InteriorColor.h` | Credit: idea only (a product feature, no code taken): the "inner material" of RayFire's fracture tools. | 4 | 4 |
 | `Inventory.h` | A grid inventory, the Escape from Tarkov / Resident Evil kind (Kees, 2026-09-28): every item takes a rectangle of cells (a pistol 2 x 1, a… | 30 | 30 |
-| `Isolation.h` | Isolation: the runtime guard behind "a game reads only its own folder" (R7, docs/ISOLATION.md). | 8 | 8 |
+| `Isolation.h` | Isolation: the runtime guard behind "a game reads only its own folder" (R7, docs/ISOLATION.md). | 9 | 9 |
 | `Isosurface.h` | Isosurface: turns one chunk of a kke::voxel::Field into triangles (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). | 12 | 12 |
 | `JigglePhysics.h` | Learned from, written anew (nothing copied): Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by… | 55 | 55 |
 | `KidsMenu.h` | The kids' build menu (task 209g, docs/PROCESS.md "The kids' menu"): pick a goal, change a few numbers and names, and the game's process dia… | 15 | 15 |
+| `KinematicDriver.h` | Moves kinematic bodies by the PHYSICS step, not by the caller's frame (task 218-15). | 6 | 6 |
 | `Kit.h` | Kit tags (task 171, docs/KITS.md; plan research/souls-dungeon-tools.md section 3 "Kit tagger"): every piece of an asset pack tagged once, s… | 39 | 39 |
 | `KnownPacks.h` | Which art pack a folder holds, whatever the folder is called. | 15 | 15 |
 | `Ktx2.h` | KTX 2.0 (Khronos' GPU texture container), the subset the engine cooks and reads (ENG-F60): one 2D image with its mips, no layers, faces or… | 8 | 8 |
@@ -381,7 +382,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Tyre.h` | A tyre's life beyond its friction curve: how hot it is, how worn, how much air is in it, how load and the ground change its grip, and what'… | 31 | 31 |
 | `UiAccess.h` | The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen reader"): the UI's visible pages turned into a tree of named, roled n… | 7 | 7 |
 | `UiPages.h` | The engine's own UI pages (task 158-12): the menus every game gets (GameShellModule, "game_shell") and the demo panel (DemoPanelModule, "de… | 4 | 4 |
-| `UiProbe.h` | UI probe (tools/editor/uitest/README.md): what the editor's ImGui drew in the last frame, as a list of controls with their screen rectangle… | 14 | 14 |
+| `UiProbe.h` | UI probe (tools/editor/uitest/README.md): what the editor's ImGui drew in the last frame, as a list of controls with their screen rectangle… | 15 | 15 |
 | `UiProfile.h` | Which kind of screen and hands the game is played with. | 6 | 6 |
 | `UnityModelFind.h` | Task 175b: a model from a Unity Asset Store pack by name, for models.load("unity:<pack>/<name>"). | 4 | 4 |
 | `Upscale.h` | ENG-F14: CPU mirrors of engine/shaders/upscale_fsr1.glsl's maths (tests). | 3 | 3 |

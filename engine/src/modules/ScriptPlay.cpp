@@ -11,7 +11,7 @@
 #include "kke/ScriptVM.h"
 
 #if KKE_ENABLE_LUA
-#include <lauxlib.h>
+#include "kke/LuaAux.h"
 #include <lua.h>
 #endif
 

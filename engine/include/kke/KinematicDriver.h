@@ -20,6 +20,7 @@
 
 namespace kke {
 
+// Remembers each kinematic body's latest target and hands the backend a velocity before every physics step.
 class KinematicDriver {
 public:
     // The newest target wins (calls between two steps replace each other); `dt` is how long the caller wants to take to get there.
@@ -30,8 +31,11 @@ public:
         e.remaining = std::max(dt, 0.0f);
         e.fresh = true;
     }
+    // Drops the body's target (it was removed or made dynamic).
     void forget(uint32_t body) { m_targets.erase(body); }
+    // Drops every target (the world was cleared).
     void clear() { m_targets.clear(); }
+    // True when no body has a target to reach.
     bool empty() const { return m_targets.empty(); }
 
     // Called by the backend before a step of `stepDt`: for each body with a target, `move(body, position, rotation, time)` gets the
