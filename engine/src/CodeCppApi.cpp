@@ -8118,6 +8118,7 @@ constexpr ApiEntry kEntries[] = {
     { "peerFor", "PeerId peerFor(uint16_t port, uint32_t connection) const", "", "kke/net/Transport.h" },
     { "PeerStats", "struct kke::net::PeerStats", "How a connection is doing: round-trip time, loss and bytes moved.", "kke/net/Transport.h" },
     { "pellet", "static Type pellet() { return Type{ 0.0035f, 0.006f, 20.0f, 2.0f, 2 }; }", "a shotgun pellet", "kke/Projectiles.h" },
+    { "pelvisIndex", "int pelvisIndex() const { return m_pelvis; }", "the pelvis part's index (-1: none), for traces and tests", "kke/PoweredRagdoll.h" },
     { "pelvisOffset", "float pelvisOffset() const { return m_pelvisOffset; }", "", "kke/AnimRig.h" },
     { "pending", "bool pending() const { return !m_moves.empty() || !m_copies.empty(); }", "True when copies are waiting.", "kke/GeometryArena.h" },
     { "Pending", "kke::CellLoad::Pending", "One of kke::CellLoad: How a cell load is going: pending, ready or failed.", "kke/WorldStream.h" },

@@ -26024,7 +26024,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:497"
+      "engine/src/ScriptRagdoll.cpp:504"
      ],
      "stability": "stable",
      "example": "ragdoll.add(foe, {mass = 80})",
@@ -26104,7 +26104,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:552"
+      "engine/src/ScriptRagdoll.cpp:559"
      ],
      "stability": "stable",
      "example": "local r = ragdoll.hit(foe, Vec(0, 1, 0), Vec(0, 0, -2), {brace = 1})\nprint(r.reaction)\n",
@@ -26145,7 +26145,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:626"
+      "engine/src/ScriptRagdoll.cpp:633"
      ],
      "stability": "stable",
      "example": "local s = ragdoll.info(foe)\nif s.physical then print(s.state, s.feet) end\n",
@@ -26183,7 +26183,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:663"
+      "engine/src/ScriptRagdoll.cpp:670"
      ],
      "stability": "stable"
     },
@@ -26204,7 +26204,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:614"
+      "engine/src/ScriptRagdoll.cpp:621"
      ],
      "stability": "stable"
     },
@@ -26225,7 +26225,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:542"
+      "engine/src/ScriptRagdoll.cpp:549"
      ],
      "stability": "stable",
      "examples": [
@@ -26262,7 +26262,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:695"
+      "engine/src/ScriptRagdoll.cpp:702"
      ],
      "stability": "stable",
      "example": "ragdoll.setJoint(foe, \"knee_l\", {rest = 14, tone = 0.1})"

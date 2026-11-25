@@ -166,7 +166,7 @@ public:
     float balance() const { return m_balance; }
     float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; }
     float stateTime() const { return m_time; }
-    int pelvisIndex() const { return m_pelvis; }
+    int pelvisIndex() const { return m_pelvis; } // the pelvis part's index (-1: none), for traces and tests
     // Reacting: how long this reaction may last (reactSeconds or staggerSeconds).
     float reactBudget() const { return m_budget; }
     // The torso's lean from its target (degrees), as the last update measured it.
