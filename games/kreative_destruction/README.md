@@ -21,6 +21,7 @@ Start switches for films and tests (environment variables):
 | Switch | What it does |
 |---|---|
 | `KKE_OPTION_GIVE=sledge` | Starts with these tools owned and the first in your hands (a comma list of tool ids from `scripts/00_balance.lua`: `claw`, `sledge`, ...) |
+| `KKE_OPTION_HOLD=diagonal` | The sledge's standing hold, to compare: `low` (today's, across the hips), `diagonal` (both hands across the body, the head low in front), `shoulder` (upright by the right shoulder) |
 | `KKE_OPTION_VIEW=first` | Starts in first person (`KKE_OPTION_PITCH=-60` looks down) |
 
 ## Read first

@@ -147,7 +147,18 @@ struct PlayerBody::Held {
     std::optional<glm::mat4> posed; // D-43: where poseTwoHands put the tool this frame (world): drawn there
 };
 
-PlayerBody::PlayerBody() : m_fingers(std::make_unique<Fingers>()), m_held(std::make_unique<Held>()) {}
+PlayerBody::PlayerBody() : m_fingers(std::make_unique<Fingers>()), m_held(std::make_unique<Held>()) {
+    // Kees 2026-11-25 (item 2.1: "give me 2 screenshots so I can see"): the standing hold to choose from.
+    // KKE_OPTION_HOLD=low (today's: low across the hips, the head out to the right), diagonal (both hands
+    // across the body, the head low in front by the left foot) or shoulder (the walking hold, standing).
+    if (const char* h = std::getenv("KKE_OPTION_HOLD"); h && *h) {
+        const std::string hold(h);
+        if (hold == "diagonal") m_twoHand.holdIdle = TwoHandSwing::held({ 0.0f, 1.10f, 0.36f }, { -0.72f, -0.38f, 0.58f });
+        else if (hold == "shoulder") m_twoHand.holdIdle = m_twoHand.holdWalk;
+        else if (hold != "low") kke::log::get("Player")->warn("KKE_OPTION_HOLD={}: not a hold (low, diagonal or shoulder)", hold);
+        kke::log::get("Player")->info("standing hold: {}", hold);
+    }
+}
 
 bool PlayerBody::holding() const { return m_held->model != 0; }
 

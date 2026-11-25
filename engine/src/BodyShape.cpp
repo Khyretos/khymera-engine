@@ -602,8 +602,27 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         }
     }
     res.penetration = depth;
+    // Rate limits: swivel, and the hand's detour, move toward what this frame wants a little at a time
+    // (frame to frame the choices flip together when a hand crosses the head: an elbow of 1000-3800 m/s^2).
+    // The arm may be a little in the body while they catch up; the head lean already moves in steps.
+    // A detour bigger than the hand may ever make (a teleport moved the body between the frames) is not rate-limited:
+    // the limit would hold the hand metres off its goal for a hundred calls.
+    const float bigDetour = avoid.maxShift + 0.1f;
+    if (state && state->used && glm::length(state->detour) <= bigDetour && glm::length(goal.hand - goalIn.hand) <= bigDetour) {
+        const float sr = avoid.swivelRate, hr = avoid.shiftRate;
+        if (sr > 0.0f) chosen = state->swivel + glm::clamp(chosen - state->swivel, -sr, sr);
+        if (hr > 0.0f) {
+            const glm::vec3 want = goal.hand - goalIn.hand;
+            glm::vec3 d = want - state->detour;
+            const float dl = glm::length(d);
+            if (dl > hr) d *= hr / dl;
+            goal.hand = goalIn.hand + state->detour + d;
+            res.moved = res.moved || glm::length(goal.hand - goalIn.hand) > 1e-5f;
+        }
+    }
     goal.swivelOffset = goalIn.swivelOffset + chosen;
     res.swivel = chosen;
+    const glm::vec3 detourNow = goal.hand - goalIn.hand; // before what the hand holds pushes it
 
     // 4. The arm, then whatever it holds kept out of the body.
     res.arm = solveHumanArm(model, pose, arm, goal, limits, world);
@@ -639,6 +658,8 @@ BodyAvoidResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm
         state->headTilt = res.headTilt;
         state->headAway = headAway;
         state->shift = goal.hand - goalIn.hand;
+        state->detour = detourNow;
+        state->used = true;
     }
     res.penetration = armPenetration(world, arm, body, avoid);
     return res;
