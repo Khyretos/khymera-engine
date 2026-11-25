@@ -493,6 +493,18 @@
   headers: [AnimRig.h, Animator.h, ProceduralAnim.h, AnimPlayer.h]
   docs: [ANIMATION_PLAYER.md, MOVEMENT.md, PROCEDURAL_ANIMATION.md, INPUT.md]
 
+- id: retarget_proof
+  kind: demo
+  want: "playing a clip made for one skeleton on a body with differently named bones"
+  pitch: "Clips from UAL2, Mixamo and Mesh2Motion on two bodies side by side, with the bones mapped by name and then by shape."
+  steps:
+    - "Map both rigs to the humanoid slots with `kke::autoMapHumanoid` (names first, then the skeleton's shape)."
+    - "Retarget every clip with `kke::retargetBySlots`, whatever the bones are called."
+    - "Change the slot names in a rig profile (`assets/rigs/humanoid.json`) instead of in code."
+  lua: []
+  headers: [BoneAutoMap.h, AnimRig.h]
+  docs: [MOVEMENT.md]
+
 - id: unity_import_demo
   kind: demo
   want: "using Unity Asset Store packs in your game"

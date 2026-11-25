@@ -43,6 +43,7 @@ Pick the kind of game you want to make. Each page says which demo or game alread
 | [fire, smoke, impacts, weather, magic and celebrations](particles_demo.md) | `particles_demo` | demo |
 | [lava, honey, mud, melting ice or chocolate, things that burn away](melt_demo.md) | `melt_demo` | demo |
 | [planes, spacecraft, boats, any fast 3D vehicle](flying_demo.md) | `flying_demo` | demo |
+| [playing a clip made for one skeleton on a body with differently named bones](retarget_proof.md) | `retarget_proof` | demo |
 | [secondary motion (jelly, soft bodies on characters, hair and belly that lag and settle)](jiggle_demo.md) | `jiggle_demo` | demo |
 | [soft, bendy and breakable objects (jelly, wood that splinters, crash damage)](physics_demo.md) | `physics_demo` | demo |
 | [the shared parts of a "tell others what to do" game](command_kit.md) | `command_kit` | game |
