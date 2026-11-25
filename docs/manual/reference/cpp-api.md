@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**529 headers, 11500 public declarations, 11495 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**530 headers, 11509 public declarations, 11504 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -186,6 +186,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Isolation.h` | Isolation: the runtime guard behind "a game reads only its own folder" (R7, docs/ISOLATION.md). | 24 | 24 |
 | `Isosurface.h` | Isosurface: turns one chunk of a kke::voxel::Field into triangles (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). | 12 | 12 |
 | `JigglePhysics.h` | Learned from, written anew (nothing copied): Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by… | 55 | 55 |
+| `JsonForm.h` | A JSON file as a form (CB TASKS 1.32, rule R1: every number a game reads is editable in the editor). | 8 | 8 |
 | `KidsMenu.h` | The kids' build menu (task 209g, docs/PROCESS.md "The kids' menu"): pick a goal, change a few numbers and names, and the game's process dia… | 15 | 15 |
 | `KinematicDriver.h` | Moves kinematic bodies by the PHYSICS step, not by the caller's frame (task 218-15). | 6 | 6 |
 | `Kit.h` | Kit tags (task 171, docs/KITS.md; plan research/souls-dungeon-tools.md section 3 "Kit tagger"): every piece of an asset pack tagged once, s… | 39 | 39 |
@@ -273,7 +274,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `PoseCheck.h` | A pose check for procedural animation (D-51). | 9 | 9 |
 | `PosePops.h` | Finds pose pops: a bone that turns further in one frame than a body can (an arm that flips round, a knee that snaps the other way). | 14 | 14 |
 | `PoweredRagdoll.h` | A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a… | 45 | 45 |
-| `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 39 | 39 |
+| `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 40 | 40 |
 | `Printf.h` | printf-style formatting into a std::string, with the format string checked by the compiler against the arguments (-Wformat). | 1 | 1 |
 | `ProbeMeshScene.h` | The level's own meshes for the light probe bake (ENG-F15): every triangle of the models placed, each with the colour of its surface (the ma… | 8 | 8 |
 | `ProbeTransfer.h` | Instant bounce (ENG-F01, docs/RENDERING_PRINCIPLES.md "Instant bounce"): light probes relit in full every frame from what their rays saw on… | 16 | 16 |

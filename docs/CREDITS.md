@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**183 files cited, 0 still to trace** (the list is in
+**184 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2669,6 +2669,15 @@ Learned from, written anew (nothing copied):
   the critically damped spring in its half-life form.
 - Bollo 2018, "Inertialization: High-Performance Animation Transitions in Gears of War" (GDC 2018): see kke/Inertialization.h.
 include "kke/Inertialization.h"
+```
+
+## `engine/src/JsonForm.cpp`
+
+```text
+A JSON file as a form: a small reader that keeps where each value sits in
+the text, so the editor can change one number without rewriting the file
+(kke/JsonForm.h). Grammar after RFC 8259 (https://www.rfc-editor.org/rfc/rfc8259).
+include "kke/JsonForm.h"
 ```
 
 ## `engine/src/Level.cpp`

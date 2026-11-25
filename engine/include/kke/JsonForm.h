@@ -15,8 +15,17 @@
 // This is how the games' data files already document themselves.
 namespace kke::jsonform {
 
+// One JSON value as read: its kind, where it sits in the text, and its members.
 struct Node {
-    enum class Kind { Object, Array, Number, String, Bool, Null };
+    // What the value is.
+    enum class Kind {
+        Object, // { ... }
+        Array,  // [ ... ]
+        Number, // 12, 0.5
+        String, // "text"
+        Bool,   // true / false
+        Null    // null
+    };
     Kind kind = Kind::Null;
     std::string key;       // in an object: the member's name; in an array: empty
     size_t start = 0;      // where the value starts in the text

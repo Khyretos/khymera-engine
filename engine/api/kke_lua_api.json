@@ -181,6 +181,10 @@
       {
        "path": "docs/cookbook/recipes/replay.lua",
        "line": 39
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 26
       }
      ]
     },
@@ -5460,7 +5464,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 177
+       "line": 185
       }
      ]
     },
@@ -6951,7 +6955,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 56
+       "line": 64
       }
      ]
     },
@@ -20741,7 +20745,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 501
+       "line": 509
       }
      ]
     }
@@ -23554,7 +23558,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 623
+       "line": 631
       }
      ]
     },
@@ -23803,7 +23807,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 391
+       "line": 399
       }
      ]
     },
@@ -24214,7 +24218,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 548
+       "line": 556
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -24626,7 +24630,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 106
+       "line": 114
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -35089,7 +35093,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 280
+       "line": 288
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
