@@ -831,7 +831,7 @@ void EditorModule::graphToolbar() {
     }
 
     // Which graph: the picker.
-    const std::string current = g.has ? std::string(ui::utf8(tb::GitFork).s) + "  " + g.shown.label + (g.dirty ? std::string("  ") + ui::utf8(tbf::Circle).s : std::string())
+    const std::string current = g.has ? std::string(ui::utf8(tb::GitFork).s) + "  " + (g.shown.graph.name.empty() ? g.shown.label : g.shown.graph.name) + (g.dirty ? std::string("  ") + ui::utf8(tbf::Circle).s : std::string())
                                       : std::string(ui::utf8(tb::GitFork).s) + "  Open a graph";
     gui::setNextItemWidth(fs * 16.0f);
     if (gui::beginCombo("##graphPick", current.c_str(), gui::ComboFlags::HeightLarge)) {
