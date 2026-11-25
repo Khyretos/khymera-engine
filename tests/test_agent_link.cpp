@@ -181,6 +181,26 @@ TEST(Projects, ABuildFolderElsewhereFindsItsSourceThroughTheCMakeCache) {
     fs::remove_all(build, ec);
 }
 
+TEST(Projects, APackageFindsItsBundledGamesNextToThePrograms) {
+    // A download's folder: the programs (editor/, games/ with the built games) and the installer's payload in install/,
+    // no source folder and no KKE_REPO (coordinator 2026-11-25: a packaged editor listed "0 games").
+    const fs::path pkg = fs::temp_directory_path() / ("kke_pkg_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(pkg / "editor");
+    write(pkg / "games" / "climb_race", "program");
+    write(pkg / "install" / "games" / "climb_race" / "game.json", "{}");
+    write(pkg / "install" / "AGENT-RULES.md", "rules");
+    EXPECT_EQ(projects::findRepo(pkg / "editor"), pkg / "install");
+    // install_layout.py's own layout: the programs in bin/, the games beside it.
+    const fs::path out = fs::temp_directory_path() / ("kke_out_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(out / "bin" / "editor");
+    write(out / "games" / "template" / "game.json", "{}");
+    write(out / "AGENT-RULES.md", "rules");
+    EXPECT_EQ(projects::findRepo(out / "bin" / "editor"), out);
+    std::error_code ec;
+    fs::remove_all(pkg, ec);
+    fs::remove_all(out, ec);
+}
+
 TEST(Projects, RecentProjectsNewestFirst) {
     TempRepo repo;
     const fs::path file = repo.root / "prefs" / "recent.json";

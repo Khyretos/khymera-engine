@@ -117,6 +117,7 @@ void LiveLinkModule::init(Application& app) {
     m_app = &app;
     if (earlyServer()) {
         m_server = std::move(earlyServer());
+        if (const char* v = dev::env("KKE_LIVE"); v && kke::toInt(v) > 1) uiprobe::start();
         return;
     }
     const char* v = dev::env("KKE_LIVE");
@@ -125,6 +126,9 @@ void LiveLinkModule::init(Application& app) {
         m_retryPort = static_cast<uint16_t>(kke::toInt(v));
         m_retryLeft = 60.0;
     }
+    // A port asked for by name means a test or an agent drives this window: list the controls from the first frame, so its
+    // first ui_items already holds the whole page (it came back empty while the probe started: launcher cards "missing").
+    if (m_server && v && kke::toInt(v) > 1) uiprobe::start();
 }
 
 void LiveLinkModule::shutdown() { m_server.reset(); }
@@ -588,7 +592,8 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         return r.dump();
     }
     if (what == "ui_items") { // every control the editor drew last frame, with its rectangle (kke/UiProbe.h)
-        if (!uiprobe::active()) uiprobe::start();
+        const bool fresh = !uiprobe::active(); // just started: nothing drawn has been seen yet, ask again next frame
+        if (fresh) uiprobe::start();
         const auto items = uiprobe::items();
         json list = json::array();
         for (const uiprobe::Item& it : items)
@@ -601,6 +606,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
                    { "hover", { { "window", h.window }, { "item", h.itemLabel }, { "itemWindow", h.itemWindow }, { "wantMouse", h.wantMouse }, { "wantKeyboard", h.wantKeyboard },
                                 { "textActive", h.textActive }, { "mouse", { h.mouseX, h.mouseY } } } },
                    { "display", { h.displayW, h.displayH } } };
+        if (fresh) r["fresh"] = "the control list started with this question: ask again next frame for the whole page";
         editorState(r);
         if (!arg.empty()) { // a file for a long list
             std::ofstream f(arg, std::ios::binary);

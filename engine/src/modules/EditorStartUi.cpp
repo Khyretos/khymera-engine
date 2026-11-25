@@ -26,6 +26,7 @@
 #include "kke/Log.h"
 #include "kke/Platform.h"
 #include "kke/RuntimeFolder.h"
+#include "kke/UiProbe.h"
 #include "kke/Window.h"
 
 #include <algorithm>
@@ -295,6 +296,8 @@ bool card(StartState& s, const projects::Project& p, float width, float headingS
     const glm::vec2 at = gui::cursorScreenPos();
     gui::pushId(p.dir.string().c_str());
     const bool clicked = gui::invisibleButton("##card", glm::vec2(width, height));
+    // The card draws its words itself, so the mouse tests get its name here (its tooltip is below).
+    uiprobe::noteName(p.title.c_str());
     const bool hovered = gui::isItemHovered();
     *doubleClicked = hovered && gui::isMouseDoubleClicked(kke::MouseButton::Left);
     if (hovered) gui::setMouseCursor(gui::Cursor::Hand);
@@ -811,7 +814,8 @@ bool EditorModule::startScreen() {
     if (!welcomeOnly) {
     gui::setNextItemWidth(std::max(fs * 8.0f, gui::contentRegionAvail().x - fs * 9.0f - gui::frameHeight() - 2.0f * gui::style().itemSpacing.x));
     gui::inputTextWithHint("##startFilter", "Find a game (name, tag, idea)", s.filter, sizeof s.filter);
-    ui::explain("Find", "Shows the games whose name, title, tags or description hold these letters.");
+    uiprobe::noteName("Find a game");
+    ui::explain("Find a game", "Type part of a name, tag or idea: the list below shows only the games whose name, title, tags or description hold these letters.");
     gui::sameLine();
     gui::setNextItemWidth(fs * 9.0f);
     {

@@ -39,6 +39,7 @@ struct Project {
 
 // The engine's source folder: KKE_REPO, else the first folder up from `from`
 // (the programs' folder) that holds demos/, games/ and engine/include/kke/. Empty when none.
+// A package without a source folder: its install/ payload (or the install folder above bin/). Empty when none.
 std::filesystem::path findRepo(const std::filesystem::path& from);
 // The kke_add_game() target a CMakeLists.txt names ("${GAME_NAME}" read from its set()), or "".
 std::string targetOf(const std::string& cmakeText);
