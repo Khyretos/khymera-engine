@@ -64,7 +64,12 @@ void ScriptModule::bindCamera() {
     vm.registerFunction("camera", "toScreen", [this](lua_State* L) {
         const glm::vec3 p = ScriptVM::toVec3(L, 1);
         const Camera& c = shownCamera();
-        const float aspect = m_app ? m_app->renderer().aspectRatio() : 16.0f / 9.0f;
+        float aspect = 16.0f / 9.0f;
+        if (m_app && !m_app->glTier()) aspect = m_app->renderer().aspectRatio();
+        else if (m_app) { // the GL tier (and the web) has no Renderer: the window's picture
+            const glm::uvec2 size = m_app->frameSize();
+            if (size.x && size.y) aspect = float(size.x) / float(size.y);
+        }
         const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);
         const glm::mat4 proj = glm::perspective(glm::radians(c.fovDegrees), aspect, std::max(0.01f, c.nearPlane), std::max(c.nearPlane + 0.1f, c.farPlane));
         const glm::vec4 clip = proj * view * glm::vec4(p, 1.0f);

@@ -2735,13 +2735,17 @@ void ModelModule::render(const RenderContext& ctx) {
         Pipeline* shadedPipe = prepass ? m_instancedAfterPrepassPipeline.get() : m_instancedPipeline.get();
         // 148b: where Models.render spends its GPU time: the prepass, the copies drawn from the GPU's list, and the rest.
         std::optional<Renderer::GpuZone> zone;
-        if (prepass) zone.emplace(m_app->renderer(), m_app->gpuZoneId("models: depth prepass"));
+        // Vulkan only: the GL tier (and the web) has no Renderer to time them with (calling it there is a crash).
+        const auto timeGpu = [&](const char* name) {
+            if (!m_app->glTier()) zone.emplace(m_app->renderer(), m_app->gpuZoneId(name));
+        };
+        if (prepass) timeGpu("models: depth prepass");
         if (prepass) {
             m_prepassPipeline->bind(*ctx.list);
             ctx.list->bindGroups(*m_prepassPipeline, 0, std::span<const rhi::BindGroup>(sets, 4));
             drawGpuCulled(*ctx.list, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr, m_prepassPipeline.get(), true);
         }
-        zone.emplace(m_app->renderer(), m_app->gpuZoneId("models: copies from the GPU list"));
+        timeGpu("models: copies from the GPU list");
         if (m_gpuCulling) {
             shadedPipe->bind(*ctx.list);
             ctx.list->bindGroups(*shadedPipe, 0, std::span<const rhi::BindGroup>(sets, 4));
@@ -2749,7 +2753,7 @@ void ModelModule::render(const RenderContext& ctx) {
         const bool gpu = drawGpuCulled(*ctx.list, ctx.viewIndex * (1 + ShadowMap::kCascades), false, nullptr, shadedPipe);
         // Their cross-fades: the level each fading copy leaves, in the pixels the new one has not taken yet.
         if (gpu && ctx.viewIndex == 0 && m_gpuFadePass != ~0u) drawGpuCulled(*ctx.list, m_gpuFadePass, false, nullptr);
-        zone.emplace(m_app->renderer(), m_app->gpuZoneId("models: CPU batches, single models, cards"));
+        timeGpu("models: CPU batches, single models, cards");
         const int cardLod = impostorLevel();
         m_cardDraws.clear();
         m_cardData.clear();
