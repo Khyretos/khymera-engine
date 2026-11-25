@@ -376,6 +376,12 @@ void BigCrowdModule::buildBodies() {
     uint32_t w = 1, h = 1;
     for (size_t i = 0; i < m_layerPaths.size(); ++i) {
         if (m_layerPaths[i].empty()) continue;
+        if (uint32_t pw = 0, ph = 0; crowdPalette(m_layerPaths[i], images[i], pw, ph)) { // a body in flat colours
+            sizes[i] = glm::uvec2(pw, ph);
+            w = std::max(w, pw);
+            h = std::max(h, ph);
+            continue;
+        }
         int iw = 0, ih = 0, n = 0;
         stbi_uc* px = loadAssetImage(m_layerPaths[i], &iw, &ih, &n, 4);
         if (!px) {

@@ -111,6 +111,11 @@ struct CrowdBakeOptions {
 // (Malbers' "Bear Idle.FBX", "Bear Walk.FBX", ...). Clips keep their names.
 ModelData withClipsFrom(const ModelData& body, const std::vector<const ModelData*>& sources);
 
+// A body drawn in its materials' flat colours (no part has a texture, e.g. Quaternius' farm animals) gets
+// CrowdBodyBake::albedo "palette:RRGGBB,...": one column a material, its vertices' UVs on it. This is that picture
+// (RGBA8, sRGB as ModelMaterial::baseColor is drawn). False for any other name.
+bool crowdPalette(const std::string& albedo, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height);
+
 // A body ready for the GPU. Faces +Z with its feet at y = 0, in metres.
 struct CrowdBodyBake {
     std::string name;
@@ -126,7 +131,7 @@ struct CrowdBodyBake {
     // (row r of the 3x4 matrix: x' = dot(row0, vec4(p, 1)) ...).
     std::vector<glm::vec4> palette;
     std::array<CrowdClipBake, kCrowdActions> clips;
-    std::string albedo;   // the body's texture as the file names it ("" = none)
+    std::string albedo;   // the body's texture as the file names it ("" = none), or crowdPalette()'s "palette:..." name
     float height = 1.8f;  // standing, metres
     float radius = 1.0f;  // a sphere round (0, height / 2, 0) holding every pose (culling)
     // The card: views x views directions, cardPoses poses side by side.

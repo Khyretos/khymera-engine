@@ -14,6 +14,8 @@ endforeach()
 
 # The edge's animals (data/wildlife.json: which models and clips from the Unity packs).
 engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/wildlife.json games/crowd_demo/data/wildlife.json)
+# The animals a sent copy draws: Quaternius' CC0 farm animals (cooked into the export with the packs' art).
+engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/wildlife_shipped.json games/crowd_demo/data/wildlife_shipped.json)
 engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/crowd_demo/game.json)
 # The town's pieces (ModelModule) and the people (BigCrowdModule).
 foreach(shader model.vert model_instanced.vert depth_prepass_instanced.vert depth_prepass.frag impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert

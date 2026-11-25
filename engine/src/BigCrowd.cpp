@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <queue>
@@ -34,6 +35,10 @@ std::string clipKey(const std::string& name) {
     const size_t bar = name.find_last_of('|');
     return lower(bar == std::string::npos ? name : name.substr(bar + 1));
 }
+
+constexpr const char* kPalettePrefix = "palette:";
+constexpr size_t kMaxPaletteColours = 64;
+constexpr uint32_t kPaletteCell = 16; // texels a colour, each way
 
 // A clip name's held frame: "IdleToLay@end" is the clip's last frame as a still pose (1), "@start" its first (-1), else 0.
 int heldFrame(std::string& key) {
@@ -142,6 +147,25 @@ const std::vector<std::string>& crowdClipNames(CrowdAction a) {
         { "swim", "swim_loop", "swimming" },
     } };
     return names[static_cast<size_t>(a)];
+}
+
+bool crowdPalette(const std::string& albedo, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height) {
+    const std::string prefix = kPalettePrefix;
+    if (albedo.rfind(prefix, 0) != 0) return false;
+    std::vector<std::array<uint8_t, 3>> colours;
+    for (size_t at = prefix.size(); at < albedo.size(); at += 7) { // "rrggbb," each
+        unsigned r = 0, g = 0, b = 0;
+        if (at + 6 > albedo.size() || std::sscanf(albedo.c_str() + at, "%2x%2x%2x", &r, &g, &b) != 3) return false;
+        colours.push_back({ static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b) });
+    }
+    if (colours.empty() || colours.size() > kMaxPaletteColours) return false;
+    width = kPaletteCell * static_cast<uint32_t>(colours.size());
+    height = kPaletteCell;
+    rgba.assign(size_t(width) * height * 4, 255);
+    for (uint32_t y = 0; y < height; ++y)
+        for (uint32_t x = 0; x < width; ++x)
+            std::copy_n(colours[x / kPaletteCell].begin(), 3, rgba.begin() + static_cast<std::ptrdiff_t>((size_t(y) * width + x) * 4));
+    return true;
 }
 
 bool crowdActionMoves(CrowdAction a) {
@@ -345,7 +369,24 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
         rig.animations = retargetAnimations(clipSource, body, match);
     }
 
-    // The mesh: every skinned part as one (Synty people are one part on one atlas).
+    // The mesh: every skinned part as one (Synty people are one part on one atlas). With no texture anywhere, the
+    // parts' flat colours become one picture: a column a material.
+    bool textured = false, coloured = false;
+    for (const ModelMesh& m : body.meshes) {
+        if (!m.skinned || m.material >= body.materials.size()) continue;
+        textured = textured || !body.materials[m.material].albedoTexture.empty();
+        coloured = coloured || body.materials[m.material].baseColor != glm::vec3(1.0f);
+    }
+    const bool palette = !textured && coloured && body.materials.size() <= kMaxPaletteColours;
+    if (palette) {
+        b.albedo = kPalettePrefix;
+        for (size_t i = 0; i < body.materials.size(); ++i) {
+            const glm::vec3 rgb = glm::clamp(body.materials[i].baseColor, 0.0f, 1.0f) * 255.0f + 0.5f;
+            char hex[8];
+            std::snprintf(hex, sizeof hex, "%02x%02x%02x", static_cast<int>(rgb.r), static_cast<int>(rgb.g), static_cast<int>(rgb.b));
+            b.albedo += std::string(i ? "," : "") + hex;
+        }
+    }
     for (const ModelMesh& m : body.meshes) {
         if (!m.skinned) continue;
         const uint32_t base = static_cast<uint32_t>(b.vertices.size());
@@ -353,7 +394,9 @@ CrowdBodyBake bakeCrowdBody(const ModelData& body, const ModelData& clipSource, 
             CrowdVertex c;
             c.position = v.position;
             c.normal = v.normal;
-            c.uv = v.uv;
+            c.uv = palette && m.material < body.materials.size()
+                       ? glm::vec2((static_cast<float>(m.material) + 0.5f) / static_cast<float>(body.materials.size()), 0.5f)
+                       : v.uv;
             // Weights to bytes summing to 255 (the biggest takes the rounding).
             const float sum = v.weights.x + v.weights.y + v.weights.z + v.weights.w;
             int total = 0, biggest = 0;

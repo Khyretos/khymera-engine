@@ -391,3 +391,17 @@ TEST(Wildlife, NoSpeciesUsesItsClipFileAsItsBody) {
         if (d.id == "horse") { EXPECT_NE(d.model.find("_Rig.fbx"), std::string::npos) << "the horse's skin is in SKM_Horse_Rig.fbx"; }
     }
 }
+
+// What a sent copy draws: only the CC0 farm animals, from the packs folder.
+TEST(Wildlife, TheShippedAnimalsAreTheFarmOnes) {
+    WildManifest m;
+    std::string error;
+    ASSERT_TRUE(loadWildManifest(std::string(KKE_SOURCE_DIR) + "/demos/crowd_demo/data/wildlife_shipped.json", m, &error)) << error;
+    EXPECT_EQ(m.assets, "synty");
+    ASSERT_EQ(m.species.size(), 4u);
+    for (const WildSpeciesDef& d : m.species) {
+        EXPECT_EQ(d.lives, "farm") << d.id;
+        EXPECT_EQ(d.model.rfind("Farm Animals Animated  by Quaternius/FBX/", 0), 0u) << d.model;
+    }
+    EXPECT_EQ(manifest().assets, "unity-store"); // the developer's own packs
+}

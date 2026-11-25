@@ -71,6 +71,14 @@ bears, foxes, rabbits, raccoons, a cougar, squirrels, beavers): each with
 its hours, needs and feelings. Grazers crop the grass, hunters kill and drag
 their kills home, rabbits and foxes go underground, wolves howl at dusk.
 
+A sent copy can't carry the Unity packs. It shows the farm only: sheep, cows,
+pigs and horses from Quaternius' Farm Animal Pack
+([quaternius.com/packs/farmanimal.html](https://quaternius.com/packs/farmanimal.html),
+CC0), listed in [data/wildlife_shipped.json](data/wildlife_shipped.json). The
+pack goes in `assets/synty/Farm Animals Animated  by Quaternius/`; the export
+cooks the four animals it opens. Sheep and pigs have no walk clip, so they hop.
+A PC without the Unity packs shows the same.
+
 **Plane (stress)**: 1,000 to 2,000,000 people moved by one compute pass.
 Collision on: everyone keeps out of the others' way through a grid of 1 m
 cells. Scenario "Two crowds cross": half start on each side and walk through
@@ -189,6 +197,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/C
 | `KKE_MOON_LIGHT=<x>` / `KKE_MOON_SKY=<x>` | times the moon's light / the moonlit sky's glow (1; 0 to 3) |
 | `KKE_TOWN_FLATS=0` | the flats without furniture |
 | `KKE_UNITY_DIR=<folder>` | the Unity packs (else assets/unity-store) |
+| `KKE_WILD_SOURCE=shipped` | the CC0 farm animals a sent copy shows, even with the Unity packs here (the export records with this) |
 | `KKE_CROWD_WORLD=0` | the plane without the world round it |
 | `KKE_CROWD_ISLAND=0` | no island: the flat ground of before |
 | `KKE_CROWD_WEATHER=<name>` | clear, partly_cloudy, overcast, rain, storm or fog |

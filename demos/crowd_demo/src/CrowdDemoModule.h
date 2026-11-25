@@ -193,6 +193,7 @@ private:
 
     // The wild edge.
     std::string m_unityDir;
+    std::string m_wildDir; // where the manifest's animals are: the Unity packs, or the packs folder (the CC0 ones)
     WildManifest m_wildManifest;
     std::vector<Wildlife::Kind> m_wildKinds;
     WildEdge m_edge;

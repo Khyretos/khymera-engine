@@ -47,11 +47,12 @@ struct WildSpeciesDef {
 };
 
 struct WildManifest {
+    std::string assets = "unity-store"; // the folder under assets/ its paths are in ("assets": "synty" in the shipped one)
     std::vector<WildSpeciesDef> species;
 };
 
-// Reads data/wildlife.json: "{forest}" and "{polyperfect}" in paths become the
-// folders it names. Action keys: idle, walk, trot, run, swim, eat, drink,
+// Reads data/wildlife.json (or wildlife_shipped.json): "{forest}" and the like in
+// paths become the folders its top-level strings name. Action keys: idle, walk, trot, run, swim, eat, drink,
 // sleep, rest (lying down), sit, look, sniff, groom, call, attack, die.
 bool loadWildManifest(const std::string& file, WildManifest& out, std::string* error = nullptr);
 // Which crowd action a manifest key fills (Count for an unknown key).

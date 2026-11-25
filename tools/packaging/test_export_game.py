@@ -58,6 +58,17 @@ class ExportGame(unittest.TestCase):
             code = export_game.main(["--build", str(self.build), "--game", "kke_demo", "--out", str(out), "--version", "t1", "--json", *extra])
         return code, out, buf.getvalue()
 
+    def test_the_recording_run_takes_the_games_own_settings(self):
+        proj = Path(self.tmp.name) / "rec"
+        touch(proj / "game.json", '{"recordEnv": {"KKE_WILD_SOURCE": "shipped", "PATH": "/nowhere"}}')
+        export_game.use_project_folder("kke_demo", proj)
+        try:
+            self.assertEqual(export_game.record_env("kke_demo"), {"KKE_WILD_SOURCE": "shipped"})
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+        self.assertEqual(export_game.record_env("crowd_demo"), {"KKE_WILD_SOURCE": "shipped"})
+        self.assertEqual(export_game.record_env("anim_demo"), {})
+
     def test_a_game_that_only_shows_paid_packs_says_so(self):
         proj = Path(self.tmp.name) / "window"
         touch(proj / "game.json", '{"needsPacks": "Unity Asset Store packs"}')

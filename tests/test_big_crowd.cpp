@@ -259,6 +259,50 @@ TEST(BigCrowd, PeopleKeepTheirDistance) {
     EXPECT_GT(closest, 0.15f);
 }
 
+TEST(BigCrowd, ABodyInFlatColoursGetsAPalettePicture) {
+    kke::ModelData body = ual();
+    ASSERT_FALSE(body.materials.empty());
+    for (kke::ModelMaterial& m : body.materials) m.albedoTexture.clear();
+    body.materials.front().baseColor = glm::vec3(1.0f, 0.0f, 0.0f);
+    kke::CrowdBakeOptions o;
+    o.cardSize = 8;
+    const kke::CrowdBodyBake b = kke::bakeCrowdBody(body, ual(), o);
+    ASSERT_EQ(b.albedo.rfind("palette:ff0000", 0), 0u) << b.albedo;
+    std::vector<uint8_t> rgba;
+    uint32_t w = 0, h = 0;
+    ASSERT_TRUE(kke::crowdPalette(b.albedo, rgba, w, h));
+    ASSERT_EQ(rgba.size(), size_t(w) * h * 4);
+    EXPECT_EQ(w, h * body.materials.size()); // a square cell a material
+    EXPECT_EQ(rgba[0], 255);
+    EXPECT_EQ(rgba[1], 0);
+    // Every vertex looks at the middle of its own material's column.
+    size_t at = 0;
+    for (const kke::ModelMesh& mesh : body.meshes) {
+        if (!mesh.skinned) continue;
+        const float u = (static_cast<float>(mesh.material) + 0.5f) / static_cast<float>(body.materials.size());
+        for (size_t i = 0; i < mesh.vertices.size(); ++i, ++at) ASSERT_FLOAT_EQ(b.vertices[at].uv.x, u);
+    }
+    EXPECT_EQ(at, b.vertices.size());
+    EXPECT_FALSE(kke::crowdPalette("textures/person.png", rgba, w, h));
+    EXPECT_FALSE(kke::crowdPalette("palette:12", rgba, w, h));
+}
+
+// With the packs folder: Quaternius' CC0 farm animals bake as the sent crowd demo draws them.
+TEST(BigCrowd, BakesAFarmAnimalIfInstalled) {
+    const fs::path cow = fs::path(KKE_SOURCE_DIR) / "assets/synty/Farm Animals Animated  by Quaternius/FBX/Cow.fbx";
+    if (!fs::exists(cow)) GTEST_SKIP() << "Quaternius' farm animals not installed";
+    const kke::ModelData body = kke::loadModel(cow.string());
+    kke::CrowdBakeOptions o;
+    o.cardSize = 8;
+    o.height = 1.5f;
+    o.clipNames[static_cast<size_t>(kke::CrowdAction::Walk)] = { "WalkSlow" };
+    const kke::CrowdBodyBake b = kke::bakeCrowdBody(body, body, o);
+    EXPECT_EQ(b.albedo.rfind("palette:", 0), 0u) << b.albedo;
+    EXPECT_NEAR(b.height, 1.5f, 0.1f);
+    EXPECT_GT(b.clips[0].frames, 0u);
+    EXPECT_GT(b.clips[static_cast<size_t>(kke::CrowdAction::Walk)].frames, 1u);
+}
+
 // With the pack: a POLYGON City person takes the library's clips.
 TEST(BigCrowd, BakesACityCharacterIfInstalled) {
     const fs::path chr = fs::path(KKE_SOURCE_DIR) / "assets/synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Jock.fbx";

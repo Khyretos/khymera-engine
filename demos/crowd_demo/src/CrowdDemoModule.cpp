@@ -159,13 +159,19 @@ void CrowdDemoModule::findAssets() {
     const std::string animDir = kke::findAssetFolder("assets/animations", { "KKE_ANIMATIONS_DIR" }, base ? base : "");
     if (!animDir.empty()) m_ualFile = (fs::path(animDir) / "UAL1_Standard.fbx").string();
     m_city = !m_packDir.empty() && m_catalog.find("SM_Env_Road_01") && m_catalog.find("SK_Character_Male_Hoodie");
-    // The wild edge's animals: Kees's Unity Asset Store packs, unpacked (never in the repo).
+    // The wild edge's animals: the Unity Asset Store packs you unpacked (never in the repo). A game you send can't carry
+    // those, so it (and a PC without them) draws Quaternius' CC0 farm animals from the packs folder instead
+    // (data/wildlife_shipped.json). KKE_WILD_SOURCE=shipped picks them here too: the export records what a sent copy opens.
     m_unityDir = kke::findAssetFolder("assets/unity-store", { "KKE_UNITY_DIR" }, base ? base : "");
     {
+        const char* source = std::getenv("KKE_WILD_SOURCE");
+        const bool shipped = kke::isExportedGame() || m_unityDir.empty() || (source && std::string_view(source) == "shipped");
         std::error_code ec;
         const std::string data = (!kke::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? CROWD_DATA_SOURCE : CROWD_DATA_INSTALLED;
         std::string error;
-        if (!loadWildManifest(data + "/wildlife.json", m_wildManifest, &error)) kke::log::get(name())->warn("wildlife: {}", error);
+        if (!loadWildManifest(data + (shipped ? "/wildlife_shipped.json" : "/wildlife.json"), m_wildManifest, &error))
+            kke::log::get(name())->warn("wildlife: {}", error);
+        m_wildDir = m_wildManifest.assets == "synty" ? m_packDir : m_unityDir;
     }
     kke::log::get(name())->info("POLYGON City {} (asset folder '{}'), animation library '{}'", m_city ? "found" : "NOT found", m_packDir, m_ualFile);
 }
@@ -239,8 +245,13 @@ void CrowdDemoModule::bakeAnimals() {
     auto log = kke::log::get(name());
     const size_t n = m_wildManifest.species.size();
     m_wildKinds.assign(n, {});
-    if (m_unityDir.empty()) {
-        log->info("wildlife: no Unity packs (assets/unity-store or KKE_UNITY_DIR): the animals are simulated, not drawn");
+    std::error_code found;
+    const bool any = !m_wildDir.empty() && std::any_of(m_wildManifest.species.begin(), m_wildManifest.species.end(), [&](const WildSpeciesDef& d) {
+        return fs::exists(fs::path(m_wildDir) / d.model, found);
+    });
+    if (!any) {
+        log->info("wildlife: no animal models (the Unity packs in assets/unity-store, or assets/synty/Farm Animals Animated  by Quaternius): "
+                  "the animals are simulated, not drawn");
         return;
     }
     std::vector<kke::CrowdBodyBake> bakes(n);
@@ -252,7 +263,7 @@ void CrowdDemoModule::bakeAnimals() {
         kke::TaskPool pool(std::max(1, static_cast<int>(std::thread::hardware_concurrency()) - 2));
         pool.run(n, [&](size_t i) {
             const WildSpeciesDef& d = m_wildManifest.species[i];
-            const std::string model = (fs::path(m_unityDir) / d.model).string();
+            const std::string model = (fs::path(m_wildDir) / d.model).string();
             std::error_code ec;
             if (d.model.empty() || !fs::exists(model, ec)) {
                 errors[i] = "no " + d.model;
@@ -264,7 +275,7 @@ void CrowdDemoModule::bakeAnimals() {
                 // A clip file that won't load costs only its own clips, never the animal.
                 std::vector<kke::ModelData> files;
                 for (const std::string& pattern : d.clips)
-                    for (const std::string& f : wildGlob(m_unityDir, pattern)) {
+                    for (const std::string& f : wildGlob(m_wildDir, pattern)) {
                         try {
                             files.push_back(loadWildClips(f));
                         } catch (const std::exception& e) {
@@ -283,7 +294,7 @@ void CrowdDemoModule::bakeAnimals() {
                 bakes[i] = kke::bakeCrowdBody(full, full, o);
                 bakes[i].name = d.id;
                 for (const std::string& t : d.textures) {
-                    const std::string tex = (fs::path(m_unityDir) / t).string();
+                    const std::string tex = (fs::path(m_wildDir) / t).string();
                     if (fs::exists(tex, ec)) variants[i].push_back(tex);
                 }
             } catch (const std::exception& e) {

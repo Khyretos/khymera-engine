@@ -1,0 +1,11 @@
+{
+  "_doc": "The animals a sent copy of the crowd demo draws (and a PC without the Unity packs): Quaternius' Farm Animal Pack, CC0 (quaternius.com/packs/farmanimal.html), its FBX files with their own clips. Sheep and pigs have only Idle and Jump, so they hop. Paths are under assets/synty.",
+  "assets": "synty",
+  "farm": "Farm Animals Animated  by Quaternius/FBX",
+  "species": [
+    {"id": "sheep", "count": 18, "groups": 1, "lives": "farm", "height": 1.0, "model": "{farm}/Sheep.fbx", "actions": {"idle": ["Idle"], "walk": ["WalkSlow", "Walk", "Jump"], "run": ["Run", "Jump"], "die": ["Death"]}, "speeds": {"walk": 1.1, "run": 5.5}},
+    {"id": "cow", "count": 8, "groups": 1, "lives": "farm", "height": 1.5, "model": "{farm}/Cow.fbx", "actions": {"idle": ["Idle"], "walk": ["WalkSlow", "Walk", "Jump"], "run": ["Run", "Jump"], "die": ["Death"]}, "speeds": {"walk": 1.0, "run": 4.0}},
+    {"id": "pig", "count": 6, "groups": 1, "lives": "farm", "height": 0.8, "model": "{farm}/Pig.fbx", "actions": {"idle": ["Idle"], "walk": ["WalkSlow", "Walk", "Jump"], "run": ["Run", "Jump"], "die": ["Death"]}, "speeds": {"walk": 0.9, "run": 3.5}},
+    {"id": "horse", "count": 4, "groups": 1, "lives": "farm", "height": 1.8, "model": "{farm}/Horse.fbx", "actions": {"idle": ["Idle"], "walk": ["WalkSlow", "Walk", "Jump"], "run": ["Run", "Jump"], "die": ["Death"]}, "speeds": {"walk": 1.5, "run": 8.0}}
+  ]
+}

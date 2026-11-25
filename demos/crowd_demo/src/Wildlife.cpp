@@ -92,8 +92,10 @@ bool loadWildManifest(const std::string& file, WildManifest& out, std::string* e
         return false;
     }
     std::vector<std::pair<std::string, std::string>> folders;
-    for (const char* key : { "forest", "polyperfect" })
-        if (j.contains(key) && j[key].is_string()) folders.emplace_back(std::string("{") + key + "}", j[key].get<std::string>());
+    out.assets = j.value("assets", std::string("unity-store"));
+    for (auto it = j.begin(); it != j.end(); ++it) // "forest": "..." names {forest}
+        if (it->is_string() && it.key() != "assets" && it.key().rfind('_', 0) != 0)
+            folders.emplace_back("{" + it.key() + "}", it->get<std::string>());
     auto path = [&](std::string p) {
         for (const auto& [from, to] : folders) p = replaceAll(p, from, to);
         return p;

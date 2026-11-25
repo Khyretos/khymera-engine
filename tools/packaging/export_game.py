@@ -303,6 +303,17 @@ class AccessWatch:
         os.close(self.fd)
 
 
+def record_env(game):
+    """game.json "recordEnv": settings for the art recording run, so it opens what the sent game will open (a demo that
+    draws other art in an export, e.g. CC0 animals where this PC has paid ones)."""
+    folder = project_folder(game)
+    try:
+        env = json.loads((folder / "game.json").read_text()).get("recordEnv") if folder else None
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return {str(k): str(v) for k, v in env.items() if str(k).startswith("KKE_")} if isinstance(env, dict) else {}
+
+
 def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scripts=None):
     """Runs `game` from `build` (a Linux tree of this PC) for `seconds` in a hidden display. Fills trace_file with every
     art file it opened and returns the AccessWatch of watch_dir (the files and folders of runtime/ it touched)."""
@@ -319,6 +330,7 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scri
         "SDL_JOYSTICK_IGNORE_DEVICES": "0x057e/0x0337",
     })
     env.update(suite_env(bin_dir, game))
+    env.update(record_env(game))
     if scripts:  # a game of scripts runs as that project, with its game.json (a 2D game loads no 3D character, so its clips are not art it uses)
         env["KKE_PROJECT_DIR"] = str(Path(scripts).parent)
     env.pop("WAYLAND_DISPLAY", None)
