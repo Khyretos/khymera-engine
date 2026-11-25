@@ -305,6 +305,8 @@ public:
     // feet tread by tread, not where the clip has them down), elsewhere the clip's. The meters (foot
     // slide, the gait's knees and soles) count with this: counting the clip's flags measured the
     // stair feet mid-swing as "standing" (the 122i PC run: 14-44 cm of "slide").
+    // The quickest body speed the stair gait's legs can follow on the flight under the character (m/s), 0 when not on stairs.
+    float stairSpeedLimit() const { return m_stair.weight() > 0.0f ? m_stair.speedLimit() : 0.0f; }
     float stairFootWeight(Side side) const { return m_stair.weight() > 0.0f ? m_stairFootW[side] : 0.0f; }
     // The clip's own steps a second, from its foot landings (0 until two have been seen); the stair gait takes it with StairGait::Settings::cadenceFromClip.
     float clipStepRate() const { return m_clipStepRate; }

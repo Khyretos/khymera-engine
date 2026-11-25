@@ -97,6 +97,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     const int frames = still + static_cast<int>(sc.seconds * 60.0f);
     for (int f = 0; f < frames; ++f) {
         speed = f < still ? 0.0f : std::min(sc.speed, speed + sc.accel * dt);
+        if (const float limit = ik.stairSpeedLimit(); limit > 0.0f) speed = std::min(speed, std::max(limit, 0.3f)); // (a game's controller keeps to what the legs can follow)
         pos.z += speed * dt;
         drawnY += (groundY(pos.z) - drawnY) * (1.0f - std::exp(-14.0f * dt)); // the body follows the capsule's step
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(pos.x, drawnY, pos.z)), glm::radians(-modelYaw), glm::vec3(0, 1, 0));

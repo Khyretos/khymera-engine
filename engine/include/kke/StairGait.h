@@ -65,6 +65,7 @@ public:
         float maxReach = 0.96f;   // share of legLength a landing may need from the hip
         float stepCrouch = 0.12f; // m the hips may go down for a step (more is a lunge: a nearer tread instead)
         bool cadenceFromClip = false; // CharacterIk: the steps a second are the clip's own (its foot landings), not `cadence`
+        float maxCadence = 3.2f;  // the most steps a second a person takes on stairs (speedLimit)
         float cadence = 2.6f;     // steps a second up or down stairs: a step covers as many treads as that pace needs (1 or 2)
         float stepToSpeed = 0.35f; // m/s: under it both feet stand on each tread
         float swingShare = 0.8f;  // the swing lasts this share of the body's time over the step
@@ -131,6 +132,9 @@ public:
 
     // 0 = the walk clip's feet, 1 = the stair gait's (eased in and out).
     float weight() const { return m_weight; }
+    // The quickest body speed (m/s) the legs can follow on these stairs (steps a second x the treads a step x the tread's depth); 0 when
+    // not known. A game's controller keeps the body under it: faster than the feet can step, the legs stretch past their range.
+    float speedLimit() const { return m_speedLimit; }
     bool active() const { return m_active; }
     // Handing the feet back to the clip (off the stairs, a jump, switched off).
     bool fadingOut() const { return m_fadingOut; }
@@ -174,6 +178,7 @@ private:
 
     Settings m_s;
     Foot m_foot[2];
+    float m_speedLimit = 0.0f;
     float m_weight = 0.0f;
     bool m_active = false;
     bool m_down = false;

@@ -163,6 +163,7 @@ bool StairGait::planStep(int i, float speed, bool force) {
     // running), never fewer than one (the legs pass each other) nor more than two.
     const int nextTread = std::min(frontTread + 1, static_cast<int>(m_treads.size()) - 1);
     const float depth = std::clamp(m_treads[static_cast<size_t>(nextTread)].s1 - m_treads[static_cast<size_t>(nextTread)].s0, 0.2f, 0.6f);
+    m_speedLimit = (m_down ? 1.0f : 2.0f) * depth * m_s.maxCadence;
     int n = std::clamp(static_cast<int>(std::lround(speed / (m_s.cadence * depth))), 1, 2);
     // The first step off a floor goes onto the first tread (the floor is not a tread to count from).
     if (m_treads[static_cast<size_t>(frontTread)].s1 - m_treads[static_cast<size_t>(frontTread)].s0 > 0.9f) n = 1;
