@@ -472,6 +472,7 @@ private:
     void checkTwoHandPose(const kke::Pose& pose);
     void openFingers(kke::Pose& pose, int side);
     void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
+    void bendForLowBlow(kke::Pose& pose, const kke::Locomotion& loco, const glm::mat4& toWorld);
     void carryClearOfWalls(const kke::Locomotion& loco, kke::RigidWorld& world, const glm::vec3& feet, float dt);
     bool carryGuard = true; // B9: off while an aimed swing walks up (PlayerModule): the swing starts from the plain carry
     float carryClearance = 0.3f; // m past the head's middle along the handle that must be clear of walls (B9: the head is 0.2 m across, its faces 0.12 m off the axis)

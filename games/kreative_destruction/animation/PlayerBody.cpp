@@ -1747,6 +1747,47 @@ void PlayerBody::twistSpine(kke::Pose& pose) {
     }
 }
 
+// M3k: a low blow: the spine bows forward at the hips and the pelvis drops (and goes back a little, the way
+// hips do in a squat) by TwoHandSwing's lowBow/lowDrop times lowNow(); CharacterIk keeps the feet on the
+// ground, so the knees bend. The same moves as the pick-up's bend (PlayerGestures).
+void PlayerBody::bendForLowBlow(kke::Pose& pose, const kke::Locomotion& loco, const glm::mat4& toWorld) {
+    const float w = m_twoHand.lowNow();
+    if (w <= 0.001f) return;
+    glm::vec3 fwd = loco.facing();
+    fwd.y = 0.0f;
+    fwd = glm::dot(fwd, fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0, 0, -1);
+    const glm::vec3 up(0.0f, 1.0f, 0.0f);
+    const glm::vec3 right = glm::normalize(glm::cross(fwd, up));
+    glm::mat3 toWorldR(toWorld);
+    const float scale = std::max(1e-6f, glm::length(toWorldR[0]));
+    for (int i = 0; i < 3; ++i) toWorldR[i] = glm::normalize(toWorldR[i]);
+    const glm::mat3 toModelR = glm::transpose(toWorldR);
+    // The bow: spine_01..03 share it (a + angle about -right tips the chest forward).
+    static const char* const kBones[] = { "spine_01", "spine_02", "spine_03" };
+    static const float kShare[] = { 0.4f, 0.35f, 0.25f };
+    const glm::vec3 axis = glm::normalize(toModelR * -right);
+    for (int i = 0; i < 3; ++i) {
+        const int b = boneNamed(m_rig, kBones[i]);
+        if (b < 0 || static_cast<size_t>(b) >= pose.size()) continue;
+        const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
+        const int parent = m_rig.bones[static_cast<size_t>(b)].parent;
+        glm::mat3 pr = parent >= 0 ? glm::mat3(world[static_cast<size_t>(parent)]) : glm::mat3(1.0f);
+        for (int c = 0; c < 3; ++c) pr[c] = glm::normalize(pr[c]);
+        const glm::quat pq = glm::normalize(glm::quat_cast(pr));
+        const glm::quat turn = glm::angleAxis(glm::radians(m_twoHand.lowBow * w * kShare[i]), axis);
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(pq) * turn * pq * pose[static_cast<size_t>(b)].r);
+    }
+    // The drop: the pelvis down and a little back.
+    const int pelvis = boneNamed(m_rig, "pelvis");
+    if (pelvis < 0 || static_cast<size_t>(pelvis) >= pose.size()) return;
+    const float drop = m_twoHand.lowDrop * w;
+    const std::vector<glm::mat4> world = kke::poseToModel(m_rig, pose);
+    const int parent = m_rig.bones[static_cast<size_t>(pelvis)].parent;
+    const glm::vec3 modelMove = toModelR * (-up * drop - fwd * (drop * 0.35f)) / scale;
+    const glm::vec3 local = parent >= 0 ? glm::vec3(glm::inverse(world[static_cast<size_t>(parent)]) * glm::vec4(modelMove, 0.0f)) : modelMove;
+    pose[static_cast<size_t>(pelvis)].t += local;
+}
+
 // B9 (the frames: the shouldered sledge's head 4 cm in a wall the body stood 0.5 m from): a ray from the
 // top hand along the carried handle, past the head; a wall nearer than that lifts the handle toward
 // upright (TwoHandSwing::setCarryLift), easing in and out, so the head stays out of it. Only between swings.
@@ -1782,6 +1823,7 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
     m_twoHand.advance(m_dt);
     const TwoHandSwing::Key k = m_twoHand.now();
     twistSpine(pose);
+    bendForLowBlow(pose, loco, toWorld);
     // The model's own frame (it may be scaled or turned): model space is what the body is posed in.
     glm::vec3 fwd = loco.facing();
     fwd.y = 0.0f;
@@ -2408,7 +2450,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             const kke::RigidWorld::RayHit h = world.raycast(base + glm::vec3(0.0f, m_idlePelvisY, 0.0f), glm::vec3(0, 1, 0), headroom);
             if (h.hit) w *= std::clamp((m_idlePelvisY + h.distance - headroom * 0.9f) / (headroom * 0.1f), 0.0f, 1.0f);
         }
-        tall.weight = w * (1.0f - std::clamp(std::max(m_wantCrouch, m_wantCrawl), 0.0f, 1.0f));
+        tall.weight = w * (1.0f - std::clamp(std::max(m_wantCrouch, m_wantCrawl), 0.0f, 1.0f)) * (1.0f - m_twoHand.lowNow()); // M3k: a low blow bends the knees
     }
     // Task 122c: the run's steps as long as the ground it covers (the walk's already are: strideRate).
     m_ik.settings().strideScale = st == State::Ground && !(clipFeet && contactOn) ? m_strideWarp : 1.0f;

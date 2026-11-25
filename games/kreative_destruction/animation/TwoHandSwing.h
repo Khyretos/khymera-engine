@@ -43,7 +43,7 @@ struct TwoHandSwing {
     // the view): carried on the top hand's shoulder, the hands in front of the chest and the head up behind
     // the shoulder at about shoulder height, the handle resting over it, clear of the face and out of a first-person view; also a short way
     // into the wind-up, which is over that shoulder too.
-    Key carry{ { 0.14f, 1.3f, 0.25f }, glm::normalize(glm::vec3(0.36f, 0.5f, -0.79f)), glm::normalize(glm::vec3(0.0f, 0.9f, 0.45f)), 0.0f };
+    Key carry{ { 0.14f, 1.3f, 0.33f }, glm::normalize(glm::vec3(0.36f, 0.5f, -0.79f)), glm::normalize(glm::vec3(0.0f, 0.9f, 0.45f)), 0.0f };
     // Where the top hand goes, in the chest's own frame (x right, about the spine; turned with the shoulders):
     // wound up close in front of the top hand's shoulder (a batter's hands at the back shoulder), followed
     // through low in front of the other side. Mirrored for a left hand on top.
@@ -126,15 +126,38 @@ struct TwoHandSwing {
         const glm::vec3 h = handleFor(face);
         glm::vec3 grip = target - h * length - face * faceOffset;
         reached = true;
-        const glm::vec3 out = grip - chest;
+        // M3k: a low target (the hands below lowFrom at the hit): the body bows at the hips and drops at the
+        // knees, up to lowBowMax degrees and lowDropMax m at lowFull below lowFrom; the chest comes down and
+        // forward with it, so the arms reach.
+        const float need = glm::clamp((lowFrom - grip.y) / lowFull, 0.0f, 1.0f);
+        lowBow = need * lowBowMax;
+        lowDrop = need * lowDropMax;
+        const glm::vec3 out = grip - lowChest();
         if (const float d = glm::length(out); d > maxHandReach) { // the arms can't reach: the whole tool comes in, short of the target
-            grip = chest + out * (maxHandReach / d);
+            grip = lowChest() + out * (maxHandReach / d);
             reached = false;
         }
         const float twist = glm::degrees(std::atan2(grip.x, std::max(0.1f, grip.z))) * 0.6f;
         contact = { grip, h, face, twist };
         axis = glm::normalize(glm::cross(h, face)); // turning +angle about it takes the handle toward the face
     }
+    // M3k: how low the body goes for this swing (aim() sets them) and where the chest is then (body space).
+    float lowFrom = 1.05f, lowFull = 0.45f, lowBowMax = 45.0f, lowDropMax = 0.28f;
+    float lowBow = 0.0f, lowDrop = 0.0f;
+    float spineLength = 0.4f; // m from the hips' bend to the chest point
+    glm::vec3 lowChest() const {
+        const float b = glm::radians(lowBow);
+        return chest + glm::vec3(0.0f, -lowDrop - spineLength * (1.0f - std::cos(b)), spineLength * std::sin(b) - lowDrop * 0.35f);
+    }
+    // 0..1: how far into the low pose the body is now: in over the wind-up to the hit, out as the tool returns.
+    float lowNow() const { return lowAt(t); }
+    float lowAt(float when) const {
+        if (t < 0.0f || when < 0.0f || (lowBow <= 0.0f && lowDrop <= 0.0f)) return 0.0f;
+        auto sm = [](float x) { x = glm::clamp(x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); };
+        const float back = hitAt + throughSeconds;
+        return sm(when / std::max(0.05f, hitAt)) * (1.0f - sm((when - back) / std::max(0.05f, seconds - back)));
+    }
+    glm::vec3 lowShift(float when) const { return when < 0.0f ? glm::vec3(0.0f) : (lowChest() - chest) * lowAt(when); }
     // The downswing's speed at the hit, degrees a second (it speeds up as 1 - x^2 over hitAt * 0.45 s).
     float hitSpeed() const { return 2.0f * windupDegrees / std::max(0.05f, hitAt * 0.45f); }
     // How long the follow-through takes in the air: it starts at hitSpeed() and slows evenly to a stop at
@@ -152,7 +175,7 @@ struct TwoHandSwing {
     }
 
     // The contact pose turned `deg` about the swing axis (- = back into the wind-up).
-    Key around(float deg) const {
+    Key around(float deg, float when = -1.0f) const {
         const glm::quat q = glm::angleAxis(glm::radians(deg), axis);
         Key k;
         k.handle = glm::normalize(q * contact.handle);
@@ -166,13 +189,15 @@ struct TwoHandSwing {
         glm::vec3 g = atHit;
         if (deg < 0.0f) { // the wind-up: the handle tilted up, the face still leading
             const float s = std::min(1.0f, -deg / windupDegrees);
-            g = glm::mix(atHit, windupGrip, s);
+            // M3k: the wind-up's and follow-through's places are for an upright chest: they come down and
+            // forward with it when the body bows (the pose check saw the hand folded onto the shoulder).
+            g = glm::mix(atHit, windupGrip + lowShift(when), s);
             k.handle = glm::normalize(k.handle + glm::vec3(0.0f, windupTilt * s, 0.0f));
             k.face = glm::normalize(k.face - k.handle * glm::dot(k.face, k.handle));
             k.twist = contact.twist + (windupTwist * side - contact.twist) * s;
         } else {
             const float s = std::min(1.0f, deg / followDegrees);
-            g = glm::mix(atHit, followGrip, s);
+            g = glm::mix(atHit, followGrip + lowShift(when), s);
             k.twist = contact.twist + (followTwist * side - contact.twist) * s;
         }
         k.grip = glm::angleAxis(glm::radians(k.twist), glm::vec3(0.0f, 1.0f, 0.0f)) * g; // + twist = right (z toward +x)
@@ -198,25 +223,25 @@ struct TwoHandSwing {
         if (t < 0.0f || at < 0.0f || at >= seconds) return carry;
         const float wind = hitAt * 0.55f;
         const float through = hitAt + throughSeconds;
-        if (at < wind) return mix(carry, around(-windupDegrees), smooth(at / wind));
+        if (at < wind) return mix(carry, around(-windupDegrees, at), smooth(at / wind));
         if (at < hitAt) { // speeding up into the hit
             const float x = (at - wind) / (hitAt - wind);
-            return around(-windupDegrees * (1.0f - x * x));
+            return around(-windupDegrees * (1.0f - x * x), at);
         }
         if (solid) { // D-51: a wall stops the head: it bounces back off it a little, then the tool comes back to the carry
             if (at < through) {
                 const float x = (at - hitAt) / (through - hitAt);
-                return around(-recoilDegrees * std::sin(x * 1.5707963f));
+                return around(-recoilDegrees * std::sin(x * 1.5707963f), at);
             }
-            return mix(around(-recoilDegrees), carry, smooth((at - through) / std::max(0.05f, seconds - through)));
+            return mix(around(-recoilDegrees, at), carry, smooth((at - through) / std::max(0.05f, seconds - through)));
         }
         const float follow = followThrough();
         const float out = hitAt + follow;
         if (at < out) { // slowing down after it, from the speed it hit with (D-51: the motion verifier saw a jump in speed at the hit)
             const float x = (at - hitAt) / follow;
-            return around(followDegrees * (2.0f * x - x * x));
+            return around(followDegrees * (2.0f * x - x * x), at);
         }
-        return mix(around(followDegrees), carry, smooth((at - out) / std::max(0.05f, seconds - out)));
+        return mix(around(followDegrees, at), carry, smooth((at - out) / std::max(0.05f, seconds - out)));
     }
     Key now() const { return at(t); }
     // D-51: the fastest the hands are meant to move round time `when` (within `window` s either side): metres a
