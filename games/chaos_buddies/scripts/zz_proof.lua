@@ -369,10 +369,16 @@ hook.Add("Tick", "cb.proof", function(dt)
   -- they kept the eye so close the rival's back filled a third of the frame
   -- (PC MVP14 at 170 s). Passing through loose pieces is the engine's camera
   -- collision (engine thread).
-  local hit = physics.raycast(head, dir, len)
-  local part = shared.cb.rayParts and shared.cb.rayParts(head, dir, len)
-  local d = math.min(hit and hit.distance or len, part and not part.inside and part.distance or len)
-  local target = d < len and math.max(0.6, d - 0.3) or len
+  local target
+  local clear = rawget(camera, "clear") -- the engine's camera test (rubble v3, batch 35): poles, cracks, solid pieces
+  if clear then
+    target = math.max(0.6, (clear(head, want, { radius = 0.2, rays = 6 }) - head):length())
+  else
+    local hit = physics.raycast(head, dir, len)
+    local part = shared.cb.rayParts and shared.cb.rayParts(head, dir, len)
+    local d = math.min(hit and hit.distance or len, part and not part.inside and part.distance or len)
+    target = d < len and math.max(0.6, d - 0.3) or len
+  end
   -- in at once, back out gently to the normal distance (the list thread:
   -- after the breach it stayed so close the rival's back filled the frame)
   dist = math.min(target, (dist or target) + 2.5 * (dt or 1 / 60))
