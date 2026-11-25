@@ -47,6 +47,7 @@ struct ServerIdentity {
 
     // From the OS's secure random source; false when there is none.
     static bool generate(ServerIdentity& out, std::string* error = nullptr);
+    // The pair for `secret` (the public key worked out from it).
     static ServerIdentity fromSecret(const std::array<uint8_t, 32>& secret);
     // Loads the key in `path` (64 hex characters), or makes one there
     // (owner-only permissions) when the file doesn't exist.
@@ -66,6 +67,7 @@ public:
 
     // Server: who we are (without one, host() makes a throwaway identity).
     void setIdentity(const ServerIdentity& id) { m_identity = id; m_hasIdentity = true; }
+    // Server: the identity in use.
     const ServerIdentity& identity() const { return m_identity; }
     // Client: the next connect() only accepts a server with this key
     // (nullopt: any key).
@@ -76,19 +78,30 @@ public:
     const std::string& failure() const { return m_failure; }
 
     size_t rejectedPackets() const { return m_rejected; }   // failed checks (tampered, replayed, junk)
+    // Peers dropped for a failed handshake.
     size_t failedHandshakes() const { return m_failedHandshakes; }
     double handshakeTimeout = 5.0;                         // seconds a peer may take to finish it
     size_t maxBadPackets = 20;                             // per peer, then it's dropped
 
+    // Hosts on `inner`; makes a throwaway identity first when none was set.
     bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override;
+    // Connects on `inner`; the handshake starts once it connects (with the key expectServerKey set).
     PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override;
+    // Encrypts and sends (dropped for a peer whose handshake isn't done).
     void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
+    // Wipes the peer's keys and disconnects it.
     void disconnect(PeerId peer) override;
+    // Runs the handshakes, decrypts and checks packets, and drops peers that time out or send too much junk.
     void poll(std::vector<NetEvent>& out) override;
+    // The inner transport's stats for the peer.
     PeerStats stats(PeerId peer) const override { return m_inner.stats(peer); }
+    // The inner transport's address for the peer.
     std::string address(PeerId peer) const override { return m_inner.address(peer); }
+    // The inner transport's port.
     uint16_t port() const override { return m_inner.port(); }
+    // Wipes every peer's keys and closes the inner transport.
     void close() override;
+    // The inner transport's name.
     const char* backendName() const override { return m_inner.backendName(); }
     using ITransport::send;
 
@@ -96,7 +109,9 @@ public:
     static constexpr size_t kOverhead = 1 + 8 + 16;
 
 private:
+    // Where a peer's handshake is.
     enum class State : uint8_t { ClientWaiting, ClientSentHello, ServerWaiting, Ready };
+    // One peer: its handshake state, throwaway and session keys, counters and bad-packet count.
     struct Peer {
         State state = State::ServerWaiting;
         std::array<uint8_t, 32> ephemeralSecret{}, ephemeralPublic{};
@@ -109,11 +124,17 @@ private:
         size_t bad = 0;
         std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now();
     };
+    // A packet from a peer: the handshake while it runs, then decrypted and checked data.
     void onReceived(PeerId id, Peer& p, const NetEvent& e, std::vector<NetEvent>& out);
+    // Server: answers a client hello; false when it is malformed or weak.
     bool serverHandshake(PeerId id, Peer& p, const std::vector<uint8_t>& hello);
+    // Client: checks the server's hello (and its key, when one is expected) and derives the session keys.
     bool clientHandshake(Peer& p, const std::vector<uint8_t>& hello);
+    // Client: sends a fresh throwaway key.
     void sendClientHello(PeerId id, Peer& p);
+    // Drops the peer (its keys wiped); `tellAbove` reports Disconnected to the layer above.
     void fail(PeerId id, const std::string& why, std::vector<NetEvent>& out, bool tellAbove);
+    // Wipes the peer's secret and session keys.
     static void wipe(Peer& p);
 
     ITransport& m_inner;

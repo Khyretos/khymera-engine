@@ -40,13 +40,21 @@ class InputModule;
 // KKE_VIRTUAL_INPUT=pad,pad for screenshots of a full lobby).
 class LobbyModule : public Module {
 public:
+    // Keeps its looks and settings in `path` (load() and save()).
     explicit LobbyModule(std::string path = "lobby.json");
+    // Default.
     ~LobbyModule() override;
+    // "Lobby".
     const char* name() const override { return "Lobby"; }
+    // Input (required: joining and picking) and UI (the menu and toasts).
     std::vector<ModuleDependency> dependencies() const override;
+    // Hides the touch sticks while the lobby has the screen and builds the menu.
     void init(Application& app) override;
+    // Reads the controllers (joins, leaves, presses), runs the lobby, keeps players' devices assigned and redraws the menu when it changed.
     void update(const UpdateContext& ctx) override;
+    // A tap or click on a row or key, and typing into a text row.
     void onInput(const InputEvent& event) override;
+    // Closes the menu document.
     void shutdown() override;
 
     // The lobby.
@@ -58,12 +66,15 @@ public:
     // The menu screen: open, or closed for the game (toasts still show,
     // and controllers can still join).
     void open();
+    // Closes the menu (see open()).
     void close();
+    // Whether the menu is open.
     bool isOpen() const { return m_lobby.isOpen(); }
     // Hidden and deaf while another menu has the screen (GameShellModule's
     // title and pause menu): no presses reach the lobby, and the press
     // that closes that menu doesn't land here either.
     void setSuspended(bool suspended);
+    // Whether another menu has the screen (see setSuspended).
     bool suspended() const { return m_suspended; }
 
     // One InputModule player per joined seat, in seat order, each on its
@@ -73,6 +84,7 @@ public:
     void applyInput();
     // The InputModule player of a seat since the last applyInput (-1: none).
     int playerOf(int seat) const;
+    // How many InputModule players applyInput() made.
     int players() const { return static_cast<int>(m_applied.size()); }
 
     // Flight sticks (and any other joystick SDL doesn't know as a gamepad:
@@ -81,6 +93,7 @@ public:
     // through the rows. Off by default (a flight stick has no business in
     // a climbing game); call before the first frame.
     void setFlightSticks(bool enabled) { m_flightSticks = enabled; }
+    // Whether flight sticks take seats.
     bool flightSticks() const { return m_flightSticks; }
     // Is this device one the lobby seats (a gamepad; a joystick with
     // setFlightSticks)?
@@ -92,19 +105,27 @@ public:
     bool save() const;
 
 private:
+    // A pad's (or the keyboard's) buttons held last frame and the time to the next direction repeat.
     struct Held {
         unsigned bits = 0;
         float repeat = 0.0f;
     };
+    // Lists the connected pads and keyboards/mice; controllers that came or went join or leave.
     void readDevices(float dt);
+    // The lobby's presses from the buttons down now: new ones and taps, directions repeating while held (after 0.4 s, every 0.14 s).
     Lobby::Press pressFrom(unsigned now, Held& held, unsigned tapped, float dt) const;
+    // Gives each applied player its seat's devices.
     void assignDevices();
+    // Loads the lobby page (when the UI runs).
     void buildUi();
+    // Fills the page from the lobby when it or the prompts changed.
     void refreshUi();
     void updateOnline(); // the other machines' players (NetModule) into the lobby
     // Button prompts (Xelu glyphs, kke/ButtonPrompts.h) as RmlUi markup.
     PromptStyle seatStyle(int seat) const;
+    // A named button's picture for `style`, as RmlUi markup.
     std::string glyph(PromptStyle style, const std::string& name) const;
+    // `text` with its {action} prompts as pictures for `style`.
     std::string promptText(PromptStyle style, const std::string& text) const;
 
     std::string m_path;
@@ -125,27 +146,33 @@ private:
     void noteJoinDevice(const InputDevices::Device& d); // "press A" / "pull the trigger" for this one
     std::string m_title, m_subtitle;
 
+    // One row of a seat's card as the page shows it.
     struct RowView {
         std::string label, value, swatch = "#00000000"; // swatch: always a colour (RmlUi styles hidden rows too)
         bool hasSwatch = false;
         bool focused = false, action = false, start = false, arrows = false;
         bool empty = false; // a text row showing its placeholder
     };
+    // One key of the on-screen keyboard.
     struct KeyView {
         std::string label;
         bool focused = false, wide = false;
     };
+    // One row of those keys.
     struct KeyRowView {
         std::vector<KeyView> keys;
     };
+    // One seat's card: who is there, on what device, and their rows.
     struct SeatView {
         bool joined = false, you = false, unplugged = false, waiting = false;
         std::string name, device, accent, prompt;
         std::vector<RowView> rows;
     };
+    // A player on another machine.
     struct OnlineView {
         std::string name, tag, look, accent;
     };
+    // Everything the page shows.
     struct View {
         bool open = true;
         std::vector<OnlineView> online;

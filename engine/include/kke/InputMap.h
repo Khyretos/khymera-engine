@@ -257,8 +257,6 @@ private:
     float shaped(const Binding& b, float v) const;
     // Whether a double-tap binding shares this one's source and modifiers.
     bool hasDoubleTapSibling(size_t index) const;
-    // Declared only: nothing defines or calls it.
-    void rebuildIndex();
 
     // An on-screen button's state (touch controls).
     struct ScreenButton { bool down = false, tapped = false; };

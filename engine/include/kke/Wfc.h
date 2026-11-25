@@ -100,6 +100,7 @@ public:
     // Cells left out (mask[cell] == 0) are not part of the grid: they get no
     // tile and are nobody's neighbour. Empty mask = every cell.
     void setMask(std::vector<uint8_t> mask);
+    // Whether `cell` is part of the grid (see setMask).
     bool active(int cell) const { return m_mask.empty() || m_mask[static_cast<size_t>(cell)] != 0; }
     // On the outer edge of the grid on any axis that doesn't wrap (the mask
     // doesn't count: a hole's edge is not the border).
@@ -142,6 +143,7 @@ public:
 
     // Optional names, for messages, files and Lua ("" when unnamed).
     void setName(int tile, std::string name);
+    // A tile's name ("" when unnamed or out of range).
     const std::string& name(int tile) const;
     int find(const std::string& name) const; // -1 if no tile has it
 
@@ -150,10 +152,13 @@ public:
     const std::vector<int>& compatible(int dir, int tile) const;
 
 private:
+    // Where the bit for (a, dir, b) is in m_bits.
     size_t bit(int a, int dir, int b) const {
         return (static_cast<size_t>(dir) * static_cast<size_t>(m_tiles) + static_cast<size_t>(a)) * static_cast<size_t>(m_tiles) + static_cast<size_t>(b);
     }
+    // Sets or clears one rule bit (the neighbour lists are built again on next use).
     void set(size_t i, bool on);
+    // Builds the neighbour lists compatible() returns.
     void build() const;
     int m_tiles = 0, m_dirs = 0;
     std::vector<uint64_t> m_bits; // [dir][a][b]
@@ -210,6 +215,7 @@ struct Stats {
 // Solves a grid: fills cells one at a time, spreading what each choice rules out.
 class Solver {
 public:
+    // Solves `topology` with `rules`; the setup below comes before the first step.
     Solver(const Topology& topology, const Rules& rules, Options options = {});
     ~Solver();
     Solver(const Solver&) = delete;
@@ -225,6 +231,7 @@ public:
     bool restrictBorder(const std::vector<int>& tiles);
     // `tiles` may not be used anywhere on the border.
     bool banBorder(const std::vector<int>& tiles);
+    // A rule of the whole grid, checked as the solver propagates (kept on restarts).
     void addConstraint(std::shared_ptr<Constraint> constraint);
 
     // ---- solving
@@ -235,17 +242,22 @@ public:
     // Steps for at most `ms` milliseconds (always at least one step), so a
     // game can fill a grid a bit every frame. Restarts like run().
     Status runFor(double ms);
+    // Running, Done or Failed.
     Status status() const { return m_status; }
     // Starts over: the setup kept, a fresh try (the next derived seed).
     void restart();
 
     // ---- the state (also while running, for step mode and the editor view)
     const Topology& topology() const { return m_topo; }
+    // The rules it solves with.
     const Rules& rules() const { return m_rules; }
+    // Whether `tile` is still possible in `cell`.
     bool possible(int cell, int tile) const;
+    // How many tiles are still possible in `cell`.
     int possibleCount(int cell) const { return m_count[static_cast<size_t>(cell)]; }
     // The one tile left in `cell`, or -1 while it has more (or none).
     int decided(int cell) const;
+    // The cell's weighted Shannon entropy (0 once decided).
     double entropy(int cell) const;
     // A tile per cell, -1 where undecided or masked out.
     std::vector<int> result() const;
@@ -253,28 +265,40 @@ public:
     // fill: replay it). Cells that were already forced by the setup or
     // propagation come in the order they became single.
     const std::vector<int>& order() const { return m_order; }
+    // Tries, steps, bans, backtracks and time so far.
     const Stats& stats() const { return m_stats; }
+    // The options it was made with.
     const Options& options() const { return m_opt; }
     // Why the last try failed ("" while it hasn't).
     const std::string& failure() const { return m_failure; }
 
 private:
+    // A choice made: the cell, the tile, and where the trail stood before it (to undo it).
     struct Decision {
         size_t trailMark;
         int cell, tile;
     };
+    // Applies the setup and removes tiles with no support at a neighbour; false when that already empties a cell.
     bool begin();
     bool banNow(int cell, int tile); // removes, decrements supports, queues; false on an emptied cell
+    // Puts a banned tile back (undoing a ban when backtracking).
     void unban(int cell, int tile);
     bool propagate();               // queue + constraints until stable
-    bool contradiction(const char* why);
+    // Undoes the last choice and forbids it, until propagation holds; false when out of choices or backtracks.
     bool backtrackOnce();
+    // The undecided cell with the lowest entropy (or fewest tiles, or the first: Options::pick), noise breaking ties.
     int pickCell();
+    // A tile of `cell`, picked at random by weight.
     int pickTile(int cell);
+    // A fresh try: every cell has every tile, the random numbers start from `seed`.
     void resetState(uint64_t seed);
+    // Adds `cell` to order() the first time it is decided.
     void noteDecided(int cell);
+    // Restarts while tries are left, else Failed (keeping the first reason).
     Status tryFailed(const char* why);
+    // Done: the order is tidied.
     Status finish();
+    // The seed of try `attempt`: Options::seed first, then derived ones.
     uint64_t seedFor(int attempt) const;
 
     Topology m_topo;

@@ -55,16 +55,26 @@ class InputModule;
 // its HUD already does).
 class DemoControlsModule : public Module {
 public:
+    // Shared: the demo uses the shared actions (the default). Own: a vehicle demo keeps its own layout; only the bar key is added and clashes audited.
     enum class Layout : uint8_t { Shared, Own };
+    // With `layout`; the actions are defined in init().
     explicit DemoControlsModule(Layout layout = Layout::Shared);
+    // Closes the bar if shutdown() never ran.
     ~DemoControlsModule() override;
+    // "DemoControls".
     const char* name() const override { return "DemoControls"; }
     bool drawsOnGlTier() const override { return true; } // the bar is RmlUi
+    // The bar is part of the game's own screen.
     bool playerUi() const override { return true; }
+    // Input (required: the actions and button pictures), UI (the bar) and scripts (controls.* in Lua).
     std::vector<ModuleDependency> dependencies() const override;
+    // Defines the shared actions (or only the bar key with Layout::Own) for every player and registers the Lua functions.
     void init(Application& app) override;
+    // Applies relabels and touch buttons, stores the defaults, turns on an orbit camera's walk controls, logs the audit, builds the bar.
     void afterInit(Application& app) override;
+    // Notes where a click started, H switches the bar, lights pressed prompts, updates the touch buttons, writes the report once, draws the bar.
     void frameStart(const UpdateContext& ctx) override;
+    // Closes the bar.
     void shutdown() override;
 
     // What the d-pad left/right, Q and the number keys walk through.
@@ -122,13 +132,16 @@ public:
     // or the settings panel has the controls, and for a mouse click that
     // landed on one.
     bool pressed(const std::string& action) const;
+    // The same while it is held.
     bool held(const std::string& action) const;
 
     // The bar: shown (the default), small (only "H controls") or hidden
     // (a cutscene, a capture). H switches big and small. A touch screen
     // starts with none (shownBar()).
     enum class Bar : uint8_t { Full, Small, Hidden };
+    // Shows the bar big, small or not at all (also on a touch screen).
     void setBar(Bar b);
+    // The bar as set (see shownBar for what is drawn).
     Bar bar() const { return m_bar; }
     // What is drawn: bar(), except none on a touch screen unless setBar()
     // or KKE_CONTROLS_BAR chose one (the touch buttons have labels).
@@ -144,34 +157,46 @@ public:
     // controls.note("text with {action} pictures") its line (nil: none),
     // controls.pressed(action) is pressed(). The C++ side of the same:
     void setScriptPrompts(std::vector<std::pair<std::string, std::string>> prompts);
+    // The script's line on the bar ("": none).
     void setScriptNote(std::string text) { m_scriptNote = std::move(text); }
 
 private:
+    // A button on the bar: its action, its words, when it shows and what it runs.
     struct Prompt {
         std::string action, label;
         std::function<bool()> when;
         std::function<void()> run;
     };
+    // A line on the bar, fixed or made each frame, shown while `when` says so.
     struct Note {
         std::string text;
         std::function<bool()> when;
         std::function<std::string()> make; // set: the text, made each frame
     };
+    // A picker (items or scenes): its names and how to read and set the choice.
     struct List {
         std::string title;
         std::vector<std::string> names;
         std::function<int()> get;
         std::function<void(int)> set;
         std::function<bool()> when;
+        // Whether the picker shows now.
         bool used() const { return !names.empty() && get && set && (!when || when()); }
     };
+    // Loads the bar's document (once the UI runs).
     void build();
+    // Sets the bar's markup when it changed; at the top on a touch screen.
     void draw();
+    // KKE_CONTROLS_REPORT=<file>: every binding and the audit's findings.
     void writeReport() const;
+    // Whether the mouse is over a menu or the settings panel.
     bool mouseOnUi() const;
     bool typing() const;                // a text box has the keyboard
+    // Whether a mouse button is down (the window's state, so replays match).
     bool mouseButtonDown(int button) const;
+    // Whether `action` is held by a mouse button whose click began on a menu.
     bool clickOnUi(const std::string& action) const;
+    // The bar as RML: basics, pickers, prompts and notes (small: only the bar key).
     std::string barRml() const;
 
     Application* m_app = nullptr;
@@ -181,9 +206,11 @@ private:
     std::vector<std::pair<std::string, std::string>> m_scriptPrompts; // setScriptPrompts (action, label)
     std::vector<float> m_scriptLit;
     std::string m_scriptNote;
+    // controls.prompts, controls.note and controls.pressed for Lua.
     void registerLua();
     std::vector<std::string> m_shared;
     std::vector<std::pair<std::string, std::string>> m_labels; // relabel(), applied again once the actions exist
+    // Puts relabel()'s labels on every player's actions.
     void applyLabels();
     List m_items, m_scenes;
     Layout m_layout = Layout::Shared;
@@ -193,7 +220,9 @@ private:
     ui::Element m_barEl = nullptr;
     std::string m_shown;
     std::vector<float> m_lit; // per prompt: seconds it stays lit after a press
+    // The touch buttons for what the demo shows now (its prompts' actions).
     void updateTouchButtons();
+    // Hands the touch button list to InputModule.
     void applyTouchButtons();
     bool m_touchOwn = false;                // touchButtons() gave the list
     std::vector<std::string> m_touchShown;  // the list given to InputModule last

@@ -44,12 +44,19 @@ class BigCrowdModule : public Module {
 public:
     BigCrowdModule();
     ~BigCrowdModule() override;
+    // "BigCrowd".
     const char* name() const override { return "BigCrowd"; }
+    // Makes the GPU layouts, pipelines and compute passes (Vulkan with drawIndirectFirstInstance only; off otherwise, with a warning).
     void init(Application& app) override;
+    // Counts the time the crowd moves by and the stats.
     void update(const UpdateContext& ctx) override;
+    // Uploads this frame's people (or moves the plane on the GPU) and culls them per view and shadow cascade into draw lists.
     void computeEveryFrame(const ComputeContext& ctx) override;
+    // Draws the culled people, each level of detail with one indirect draw per body.
     void render(const RenderContext& ctx) override;
+    // Draws the people into a cascade (its own list) or a point light's faces (the first view's nearest level).
     void renderShadow(const ShadowRenderContext& ctx) override;
+    // Waits for the GPU and frees every buffer, texture and pipeline.
     void shutdown() override;
 
     // ---- bodies (before anyone is shown; adding one later rebuilds the GPU copies)
@@ -59,16 +66,20 @@ public:
     // The textures beside `albedo` named like it with another number and
     // letter (Synty's "..._01_A.png" -> 01_A .. 04_C), `albedo` first.
     static std::vector<std::string> variantsOf(const std::string& albedo);
+    // How many bodies were added.
     size_t bodyCount() const { return m_bodies.size(); }
+    // One body's bake.
     const CrowdBodyBake& body(size_t i) const { return m_bodies[i].bake; }
     // Per body: how many colour variants (layers) it has.
     std::vector<uint32_t> variantCounts() const;
+    // Removes everyone and every body (waits for the GPU first).
     void clearBodies();
 
     // ---- people
     // This frame's people, as the CPU moves them (CrowdTown::write): their
     // `layer` is the body's own variant number. Replaces the plane.
     void setPeople(const std::vector<CrowdAgentGpu>& people);
+    // The stress plane: how many people, how dense, how they move, and what stands among them.
     struct Plane {
         uint32_t count = 10000;
         float density = 0.35f;       // people per square metre
@@ -87,9 +98,12 @@ public:
     };
     // The stress plane: `count` people the GPU moves itself. Replaces setPeople.
     void startPlane(const Plane& plane);
+    // The plane's side in metres (from count and density).
     float planeSide() const { return m_planeSide; }
     void stop(); // nobody
+    // How many people there are now.
     uint32_t people() const { return m_count; }
+    // Whether the GPU moves them (the plane) rather than setPeople.
     bool onPlane() const { return m_plane; }
 
     // ---- what it costs
@@ -130,6 +144,7 @@ public:
     bool ready() const { return m_ready; }
 
 private:
+    // One added body: its bake, colour variants, layers in the texture array, and where it starts in the shared buffers.
     struct BodyEntry {
         CrowdBodyBake bake;
         std::vector<std::string> variants;
@@ -137,20 +152,33 @@ private:
         uint32_t vertexBase = 0, indexBase = 0, paletteBase = 0;
     };
     struct Layered; // a texture array (in the .cpp)
+    // Frees a texture array.
     void destroyLayered(Layered& l);
+    // A texture array from `layers` (w x h RGBA each), optionally sRGB, mipmapped, nearest-filtered.
     Layered makeLayered(const std::vector<std::vector<uint8_t>>& layers, uint32_t w, uint32_t h, bool srgb, bool mips, bool nearest);
     void buildBodies();      // the shared buffers and textures from m_bodies
+    // Frees the shared body buffers and textures.
     void destroyBodies();
+    // Grows the people buffers to hold `count` people over `passes` passes (waits for the GPU and makes them anew).
     void ensurePeopleBuffers(uint32_t count, uint32_t passes);
+    // Copies `bytes` into `to` through a staging buffer, waiting for it.
     void uploadNow(Buffer& to, const void* data, uint64_t bytes);
+    // Points the descriptor sets at the current buffers and textures.
     void writeSets();
+    // The draw pipelines: the mesh levels, the cards and the shadow pass.
     void createPipelines();
+    // The compute pipelines: the plane's simulation and the culling.
     void createCompute();
+    // Records the plane's simulation: grid the people, keep their distance, move them.
     void recordSim(rhi::CommandList& list);
+    // Records the culling: each person into its level's list for each pass, with the draw counts.
     void recordCull(rhi::CommandList& list, uint32_t passes);
+    // Records the indirect draws of levels `firstLevel`..`lastLevel` of `pass`.
     void drawLevels(rhi::CommandList& list, uint32_t pass, int firstLevel, int lastLevel);
+    // Motion vectors for FSR: each person's own movement and pose, the first view's mesh levels.
     void recordMotion(const Renderer::ObjectMotionPass& pass);
     void waitGpu(); // until the GPU is done with every buffer (before they are freed)
+    // Views times (one plus the shadow cascades): the passes culled each frame.
     uint32_t passCount() const;
 
     Application* m_app = nullptr;
@@ -180,6 +208,7 @@ private:
     std::unique_ptr<Buffer> m_obstacles, m_obstacleCells; // Plane::obstacles, and per cell the nearest one (index + 1, 0 none)
     uint32_t m_cellsX = 0, m_cellsZ = 0, m_cellCap = 8;
     float m_cell = 1.0f;
+    // Per frame in flight: the staging upload and the stats readback.
     struct Frame {
         std::unique_ptr<Buffer> staging, readback;
         uint32_t stagingCapacity = 0;

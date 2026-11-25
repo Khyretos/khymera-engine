@@ -323,8 +323,6 @@ public:
 
 private:
     std::string m_envMode;  // KKE_NET, acted on in the first frameStart (after every module's init set its players up)
-    // Declared only: nothing defines or calls it.
-    void openTransport();
     // Puts a kinematic capsule where each remote player is (removes those who left).
     void syncRemoteCapsules(float dt);
     void pollBreaks();                         // host: send what broke
