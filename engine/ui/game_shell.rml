@@ -7,10 +7,10 @@
         div { display: block; }
         /* A dark panel behind the title and the rows: a light level (2D paper, snow) never washes them out. */
         #menu { position: absolute; left: 6%; top: 7%; width: 440dp; max-width: 86%; max-height: 78%; overflow-y: auto;
-                padding: 16dp 20dp 12dp 20dp; border-radius: 12dp; background-color: #05070ed9; }
+                padding: 16dp 20dp 12dp 20dp; border-radius: 12dp; background-color: #05070ef5; }
         #brand { font-size: 13dp; letter-spacing: 6dp; color: #ffcf5c; }
         #title { font-size: 44dp; font-weight: bold; line-height: 50dp; margin: 4dp 0 2dp 0; }
-        #subtitle { font-size: 15dp; color: #aab3cc; margin-bottom: 16dp; }
+        #subtitle { font-size: 15dp; color: #d6dcef; margin-bottom: 16dp; }
         .item { display: flow-root; width: 380dp; max-width: 96%; padding: 9dp 20dp; margin: 4dp 0; font-size: 17dp; color: #d6dcef; cursor: pointer;
                 border-left: 3dp #00000000; border-radius: 0 6dp 6dp 0;
                 decorator: linear-gradient(90deg, #1b2440cc, #1b244000);
@@ -54,7 +54,7 @@
         #tabs .key { display: inline-block; margin: 0 6dp 0 2dp; }
         #tabs .key img { font-size: 14dp; }
         #about { position: absolute; left: 8%; bottom: 8%; width: 56%; font-size: 15dp; color: #e8ecf4; font-effect: outline( 1dp #05070e ); }
-        #hint { position: absolute; left: 6%; bottom: 3%; font-size: 14dp; color: #e8ecf4; padding: 4dp 10dp; border-radius: 6dp; background-color: #05070ed9; }
+        #hint { position: absolute; left: 6%; bottom: 3%; font-size: 14dp; color: #e8ecf4; padding: 4dp 10dp; border-radius: 6dp; background-color: #05070ef5; }
         #hint:empty { display: none; }
         #hint img { font-size: 14dp; }
         #capture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; background-color: #05070ecc; }
