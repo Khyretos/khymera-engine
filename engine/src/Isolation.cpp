@@ -37,7 +37,7 @@ fs::path normal(const fs::path& p) {
     return (ec ? p : abs).lexically_normal();
 }
 
-// Works the mode and folders out from the environment, once.
+
 void init(State& s) {
     if (s.ready) return;
     s.ready = true;
@@ -54,6 +54,7 @@ void init(State& s) {
         s.allowed.push_back(normal(runtime));
         if (isExportedGame()) s.allowed.push_back(normal(fs::path(runtime).parent_path())); // the exported game's own folder
     }
+    for (const fs::path& own : engineFolders()) s.allowed.push_back(normal(own));
     // A proof folder run with KKE_SCRIPTS_DIR is its own project too.
     if (const std::string scripts = platform::environment("KKE_SCRIPTS_DIR"); !scripts.empty()) s.allowed.push_back(normal(fs::path(scripts).parent_path()));
 }
@@ -68,6 +69,14 @@ bool inside(const fs::path& path, const std::vector<fs::path>& allowed) {
         if (!rel.empty() && *rel.begin() != "..") return true;
     }
     return false;
+}
+
+std::vector<fs::path> engineFolders() {
+    // The engine's own cache (compiled pipelines): the engine writes it, not the game, so it is not a project leak.
+    std::vector<fs::path> out;
+    if (const std::string cache = platform::userCacheDir(); !cache.empty()) out.push_back(fs::path(cache) / "kk-engine");
+    if (const std::string pipelines = platform::environment("KKE_PIPELINE_CACHE"); !pipelines.empty() && pipelines != "0") out.push_back(pipelines);
+    return out;
 }
 
 void configure(Mode mode, std::vector<fs::path> allowed, const std::string& reportFile) {

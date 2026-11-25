@@ -29,6 +29,9 @@ bool inside(const std::filesystem::path& path, const std::vector<std::filesystem
 void configure(Mode mode, std::vector<std::filesystem::path> allowed, const std::string& reportFile = {});
 void reset();
 
+// Folders the engine itself reads and writes outside any project (its pipeline cache): never a leak, always allowed.
+std::vector<std::filesystem::path> engineFolders();
+
 // The mode in force now.
 Mode mode();
 

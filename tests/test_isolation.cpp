@@ -111,3 +111,14 @@ TEST(Isolation, LuaCannotReachTheFilesystemItself) {
     ScriptVM vm;
     EXPECT_TRUE(vm.runString("ok = (dofile == nil) and (loadfile == nil) and (require == nil) and (load == nil) and (io == nil) and (os == nil) and (package == nil)"));
 }
+
+TEST(Isolation, TheEnginesOwnPipelineCacheIsNotAProjectLeak) {
+    Folders f;
+    const std::vector<fs::path> own = isolation::engineFolders();
+    ASSERT_FALSE(own.empty());
+    const fs::path pipelines = own.front() / "pipelines" / "gpu.bin";
+    EXPECT_TRUE(isolation::inside(pipelines, own)) << "the engine's cache is not the game's file";
+    isolation::configure(isolation::Mode::Audit, { f.project });
+    EXPECT_TRUE(isolation::check((f.outside / "shared.png").string()));
+    EXPECT_EQ(isolation::offenders().size(), 1u) << "anything else outside is still caught";
+}

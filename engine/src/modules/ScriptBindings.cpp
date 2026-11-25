@@ -223,7 +223,7 @@ void ScriptModule::startCatalogScan() {
         const std::filesystem::path own = std::filesystem::path(project) / "assets" / "synty";
         if (!project.empty() && std::filesystem::is_directory(own, rootError)) root = own.string();
         else if (!project.empty())
-            log::get(name())->warn("this project has no assets/synty of its own, so it has no packs: python3 tools/project/isolate.py NAME copies "
+            log::get(name())->info("this project has no assets/synty of its own, so it has no packs: python3 tools/project/isolate.py NAME copies "
                                    "the ones it uses (docs/ISOLATION.md)");
     }
     // Only the packs the game lists in its game.json "packs" (Kees 2026-11-24: a project reads only what it uses; an empty
