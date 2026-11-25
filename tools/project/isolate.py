@@ -133,11 +133,11 @@ def copy_sounds(proj, name, trace, say):
     return copied
 
 
-def isolate(name, assets_dir, say, seconds=40):
+def isolate(name, assets_dir, say, seconds, build):
     proj = project_dir(name)
     out = ROOT / "dist" / "isolate"
     out.mkdir(parents=True, exist_ok=True)
-    tb = eg.default_trace_build()
+    tb = build
     work = out / name
     work.mkdir(parents=True, exist_ok=True)
     trace_file = work / "art.trace"
@@ -162,33 +162,58 @@ def isolate(name, assets_dir, say, seconds=40):
     return proj
 
 
-def check(name, say, frames=300):
-    """Runs the game isolated and lists what it could not find (with this checkout's own container build when it has one:
-    it must hold the isolation code, which an older build tree does not)."""
-    tb = ROOT / "build-docker" / "linux" if (ROOT / "build-docker" / "linux" / "bin").is_dir() else eg.default_trace_build()
+def problem_lines(log):
+    """A run's warning, error and missing-asset lines without their times and folders, so two runs can be compared."""
+    out = []
+    for line in log.splitlines():
+        if "llvmpipe" in line or "quitting took longer" in line or "[Isolation]" in line and "/kk-engine/" in line:
+            continue
+        if re.search(r"\]\[(warning|error|critical)\]", line) or re.search(r"stand-in|could not read|not found|not installed|missing|no such file", line, re.I):
+            text = line.split("]: ", 1)[-1]
+            out.append(re.sub(r"(?:/[^\s'\"]+)+/", "", re.sub(r"\d+(\.\d+)? ?(ms|s|MB)\b", "N", text))[:200])
+    return out
+
+
+def run_once(exe, name, isolated, frames):
+    """One run of the game in a hidden display with an empty cache folder (like another PC): isolated, or as a developer runs it."""
     env = dict(os.environ)
     for k in list(env):
-        if k.startswith("KKE_") and k not in ("KKE_ASSET_ROOT",):
+        if k.startswith("KKE_"):
             env.pop(k)
-    env.update({"KKE_ISOLATE": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1",
-                "KKE_FULL_SPEED_IN_BACKGROUND": "1", "SDL_VIDEO_DRIVER": "x11", "SDL_AUDIODRIVER": "dummy", "KKE_WINDOW": "1280x720", **eg.lavapipe_env()})
-    env.pop("KKE_ASSET_ROOT", None)
+    env.update({"KKE_REPO": str(ROOT), "KKE_ISOLATE": "1" if isolated else "0", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_MAIN_MENU": "0",
+                "KKE_SKIP_INTRO": "1", "KKE_FULL_SPEED_IN_BACKGROUND": "1", "SDL_VIDEO_DRIVER": "x11", "SDL_AUDIODRIVER": "dummy", "KKE_WINDOW": "1280x720",
+                **eg.lavapipe_env(), **eg.clean_cache_env()})
+    if not isolated:
+        env.update({"KKE_ASSET_ROOT": str(ASSET_ROOT), "KKE_ASSETS_DIR": str(ASSET_ROOT / "assets" / "synty"),
+                    "KKE_ANIMATIONS_DIR": str(ASSET_ROOT / "assets" / "animations"), "KKE_SOUNDS_DIR": str(ASSET_ROOT / "assets" / "sounds")})
     env.pop("WAYLAND_DISPLAY", None)
-    exe = next((tb / "bin" / k / name for k in ("games", "demos") if (tb / "bin" / k / name).is_file()), None)
-    if exe is None:
-        raise SystemExit(f"isolate: {name} is not built in {tb}")
     try:
-        r = eg.run_group(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 900, f"{name} (isolated run)", cwd=str(exe.parent))
+        return eg.run_group(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 900, f"{name} ({'isolated' if isolated else 'developer'} run)",
+                            cwd=str(exe.parent))
+    finally:
+        eg.cleanup_temp()
+
+
+def check(name, say, build, frames=300):
+    """Runs the game twice, as a developer runs it and isolated, and lists what only the isolated run complains about: what the
+    project's own folder lacks."""
+    exe = next((build / "bin" / k / name for k in ("games", "demos") if (build / "bin" / k / name).is_file()), None)
+    if exe is None:
+        raise SystemExit(f"isolate: {name} is not built in {build}")
+    try:
+        base = run_once(exe, name, False, frames)
+        r = run_once(exe, name, True, frames)
     except eg.ExportError as e:
-        say(f"  {name}: {e}")
+        say(f"  {name}: FAIL: {e}")
         return False
-    log = r.stdout + r.stderr
-    bad = [l.split("]: ", 1)[-1][:200] for l in log.splitlines() if re.search(r"\]\[(warning|error|critical)\]", l) and "llvmpipe" not in l]
-    miss = [l[:200] for l in log.splitlines() if re.search(r"stand-in|could not read|not found|missing|no such file", l, re.I)]
-    say(f"  {name}: exit {r.returncode}; {len(bad)} warning/error line(s); {len(miss)} missing-asset line(s)")
-    for l in (bad + miss)[:8]:
-        say("    " + l)
-    return r.returncode == 0 and not bad and not miss
+    known = set(problem_lines(base.stdout + base.stderr))
+    new = [line for line in dict.fromkeys(problem_lines(r.stdout + r.stderr)) if line not in known]
+    ok = r.returncode == 0 and not new
+    say(f"  {name}: {'PASS' if ok else 'FAIL'}: exit {r.returncode} (developer run {base.returncode}); {len(new)} line(s) only the isolated run has; "
+        f"{len(known)} the developer run has too")
+    for line in new[:8]:
+        say("    " + line)
+    return ok
 
 
 def main():
@@ -197,20 +222,23 @@ def main():
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--check", action="store_true", help="run it isolated and say what is missing (needs the project's assets/ filled)")
     ap.add_argument("--assets-dir", default=None)
+    ap.add_argument("--build", default=None, help="the Linux build that records and checks (default: this checkout's build-docker/linux, else build-release or build)")
     ap.add_argument("--seconds", type=int, default=40)
     a = ap.parse_args()
     say = lambda m: print(m, flush=True)  # noqa: E731
     assets_dir = Path(a.assets_dir or os.environ.get("KKE_ASSETS_DIR") or ASSET_ROOT / "assets" / "synty")
-    names = sorted(eg.programs(eg.default_trace_build() / "bin")) if a.all else [a.name]
+    own = ROOT / "build-docker" / "linux"
+    build = Path(a.build).resolve() if a.build else own if (own / "bin").is_dir() else eg.default_trace_build()
+    names = sorted(eg.programs(build / "bin")) if a.all else [a.name]
     if not names or names == [None]:
         ap.error("name a project, or --all")
     ok = True
     for n in names:
         try:
             if a.check:
-                ok = check(n, say) and ok
+                ok = check(n, say, build) and ok
             else:
-                isolate(n, assets_dir, say, a.seconds)
+                isolate(n, assets_dir, say, a.seconds, build)
         except SystemExit as e:
             say(str(e))
             ok = False

@@ -54,13 +54,14 @@ void init(State& s) {
         s.allowed.push_back(normal(runtime));
         if (isExportedGame()) {
             s.allowed.push_back(normal(fs::path(runtime).parent_path())); // the exported game's own folder
-            // An AppImage runs the game from ~/.local/share/<game>, whose entries link to the files inside it: that folder is the game's own, and what the engine rebuilds in the user cache is not a project file.
+            // An AppImage runs the game from ~/.local/share/<game>, whose entries link to the files inside it: that folder is the game's own.
             std::error_code cwdError;
             if (const fs::path here = fs::current_path(cwdError); !cwdError) s.allowed.push_back(normal(here));
-            if (const std::string cache = platform::userCacheDir(); !cache.empty()) s.allowed.push_back(normal(fs::path(cache) / "kk-engine"));
         }
     }
     for (const fs::path& own : engineFolders()) s.allowed.push_back(normal(own));
+    // What the engine rebuilds in the user's cache (models, pipelines) is not a project file.
+    if (const std::string cache = platform::userCacheDir(); !cache.empty()) s.allowed.push_back(normal(fs::path(cache) / "kk-engine"));
     // A proof folder run with KKE_SCRIPTS_DIR is its own project too.
     if (const std::string scripts = platform::environment("KKE_SCRIPTS_DIR"); !scripts.empty()) s.allowed.push_back(normal(fs::path(scripts).parent_path()));
 }
