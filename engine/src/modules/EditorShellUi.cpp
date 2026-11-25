@@ -2098,6 +2098,9 @@ void EditorModule::statusBar() {
     errorToast(c.errors);
     // The docked panels' tabs say what each panel is for (mouse crawl b33: the tabs had no tooltip at all).
     static const bool tabTipsKept = [] {
+        // Every panel of the views (Lighting, 2D, Effects...) says what it is from its row in viewWindows(); the ones below
+        // put their own, longer words over it (b43: the 2D tab had no tooltip and an empty tip for the mouse tests).
+        viewTabTips();
         ui::tabTip(kProject, "Project: the game's folder",
                    "Every file of the game: scripts, scenes, models, sounds. Double-click a script to open it in the Code view; drag a model into the scene.");
         ui::tabTip(kInspector, "Inspector: the picked thing's settings",

@@ -809,6 +809,7 @@ private:
     std::vector<Module*> m_viewHidden;    // module panels the view hid, shown again in a view that has them
     struct ViewWindow;                    // EditorViews.cpp: which window belongs to which view
     static std::span<const ViewWindow> viewWindows();
+    static void viewTabTips(); // each view panel's tab tooltip from its row in viewWindows()
     void rememberPanels();     // which view windows are open, into m_prefs.panels (kept in prefs.json)
     void restorePanels();      // and back, at the first frame
     void syncView();                      // once a frame, before the panels

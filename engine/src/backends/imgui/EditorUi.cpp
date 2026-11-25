@@ -911,12 +911,15 @@ void tabTips() {
     for (ImGuiWindow* w : windows) {
         // Every tab on a shown tab bar, picked or not (DockTabIsVisible is only the picked one's).
         ImGuiDockNode* node = w->DockNode;
-        if (!node || !node->TabBar || node->IsHiddenTabBar() || !(w->Active || w->WasActive) || w->TabId == 0) continue;
+        if (!node || !node->TabBar || w->TabId == 0) continue;
         const TabTip* t = tabTipOf(w->Name);
         if (!t) continue;
         std::string all = t->what;
         if (!t->explanation.empty()) all += (all.back() == '.' ? " " : ". ") + t->explanation;
+        // The mouse tests and the AI read the tip in every view, also for a tab whose panel this view does not show this
+        // frame (b43: Project Health's tab had an empty tip in the Code and Assets views); only the drawn tooltip waits for a shown tab.
         uiprobe::noteTipFor(w->TabId, all.c_str());
+        if (node->IsHiddenTabBar() || !(w->Active || w->WasActive)) continue;
         // Hovered the usual tooltip time, nothing dragged: the tab's own tooltip, like ui::explain draws one.
         if (hoveredTab != w->TabId || ImGui::GetTime() - hoveredSince < g->Style.HoverDelayNormal || ImGui::IsMouseDragging(ImGuiMouseButton_Left)) continue;
         if (!ImGui::BeginTooltip()) continue;

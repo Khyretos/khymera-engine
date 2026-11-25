@@ -48,6 +48,10 @@ struct EditorModule::ViewWindow {
     bool EditorModule::*shown; // its open flag (a tool picked in the strip is opened)
 };
 
+void EditorModule::viewTabTips() {
+    for (const ViewWindow& w : viewWindows()) ui::tabTip(w.id, w.name, w.tip);
+}
+
 std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
     using namespace editor_windows;
     using E = EditorModule;

@@ -13419,6 +13419,7 @@ constexpr ApiEntry kEntries[] = {
     { "ViewSection", "struct kke::ViewSection", "A titled group of rows, for tests and tools.", "kke/modules/DemoPanelModule.h" },
     { "viewSize", "glm::vec2 viewSize() const", "The UI it is in: its size in pixels, and how many pixels a dp is.", "kke/ui/Element.h" },
     { "viewStrip", "bool viewStrip()", "the strip over the middle for Code, Graph and Procedural; false: not drawn", "kke/modules/EditorModule.h" },
+    { "viewTabTips", "static void viewTabTips()", "each view panel's tab tooltip from its row in viewWindows()", "kke/modules/EditorModule.h" },
     { "viewTools", "void viewTools()", "the side bar of Graph and Procedural: their tools", "kke/modules/EditorModule.h" },
     { "viewWindows", "static std::span<const ViewWindow> viewWindows()", "", "kke/modules/EditorModule.h" },
     { "Violation", "struct kke::Violation", "One violation of one kind on one body part: how often, the worst, and what to tune.", "kke/MotionVerifier.h" },
