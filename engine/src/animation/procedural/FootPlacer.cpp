@@ -279,6 +279,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         glm::vec3 probeHit[3]{}, probeNormal[3] = { up, up, up };
         backOff[i] = glm::vec3(0.0f);
         bool probeOk[3] = { false, false, false };
+        bool freshAhead = false; // the look-ahead sees a riser above the foot right now
         for (int k = 0; k < count; ++k) {
             const glm::vec3 at = k == 0 && count == 1 ? feet[i] : points[k];
             glm::vec3 hit, n;
@@ -315,7 +316,10 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
                     const float onPlane = ballHit.y - (ballNormal.x * d.x + ballNormal.z * d.z) / ballNormal.y;
                     step = hit.y > onPlane + 0.04f;
                 }
-                if (step) m_aheadFloor[i] = std::max(m_aheadFloor[i], hit.y);
+                if (step) {
+                    m_aheadFloor[i] = std::max(m_aheadFloor[i], hit.y);
+                    freshAhead = hit.y > at.y + 0.02f;
+                }
             }
         }
         // Task 122c: on a slope the foot's floor is the plane under its ball,
@@ -381,7 +385,7 @@ void FootPlacer::apply(const ModelData& model, Pose& pose, const SurfaceQuery& g
         // by now. Kept to the end of the swing, a step seen 0.3 s ahead (the
         // next tread, or the one after) put the foot down on air over the
         // one it landed on, 20 cm up (Kees: "walks like a kid" on the stairs).
-        if (m_haveLastFoot && dt > 0.0f && m_s.lookAheadUntilDown && (clipFeet[i].y - m_lastFoot[i].y) / dt < -0.05f) m_aheadFloor[i] = -1e9f;
+        if (m_haveLastFoot && dt > 0.0f && m_s.lookAheadUntilDown && (clipFeet[i].y - m_lastFoot[i].y) / dt < -0.05f && !freshAhead) m_aheadFloor[i] = -1e9f;
         // Task 122g: on stairs the planned landing's tread is where the swing goes (a step seen 0.3 s
         // ahead lifted the foot to the tread after it, and it came down late, landing 5-10 cm over the step).
         if (m_planFloorOk[i] && soleAbove[i] > 0.02f) m_aheadFloor[i] = m_planFloor[i];
