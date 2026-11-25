@@ -26,8 +26,6 @@ function breakable.blast(pos, radius, impulse, push, dir) end
 
 --- A breakable box. The material picks its weight, strength, look and default fracture pattern.
 --- It can't break for the first arm seconds, so it can settle where it was placed.
---- `model` is an id from models.load: the box is drawn as that model (fitted to size) while it is whole, and as its
---- own pieces once it breaks. Other players see the plain box.
 ---@param opts {pos?: Vec, size?: Vec, model?: integer, material?: string, pattern?: string, chunk?: number, arm?: number, velocity?: Vec, strength?: number, seed?: integer, cells?: Vec} The box
 ---@return Handle|nil id The breakable's id
 ---@return string|nil reason When the physics world is full
