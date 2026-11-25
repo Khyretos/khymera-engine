@@ -1,0 +1,16 @@
+table: vpad
+module: VirtualInputModule
+tip: The on-screen controller (stick, buttons, look drag) on a computer with a keyboard and mouse.
+doc: The touch controls (docs/TOUCH.md) normally show only once a finger touches the screen. vpad.show(true) shows them whatever the player uses, so the controller can be tried or streamed with the mouse; false lets the engine follow the player's device again. Needs a kke::VirtualInputModule.
+page: docs/VIRTUAL_INPUT.md
+functions:
+- name: show
+  tip: Shows or hides the on-screen controller; returns whether it is forced on.
+  doc: Leaving the argument out only reads.
+  params: [{name: on, type: boolean, optional: true, doc: "Force the touch controls on (true) or follow the device (false)"}]
+  returns: [{name: shown, type: boolean, doc: "Forced on now"}]
+- name: shown
+  tip: Whether the on-screen controller is forced on.
+  doc: True after vpad.show(true).
+  params: []
+  returns: [{name: shown, type: boolean, doc: "Forced on now"}]

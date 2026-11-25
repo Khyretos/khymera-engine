@@ -90,6 +90,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 
 - [Scripting in Lua](../SCRIPTING.md)
 - [Checking Lua scripts](../LUA_CHECK.md)
+- [The built-in file checker](../CODE_CHECK.md)
 - [Data files (JSON and YAML)](../DATA_FILES.md)
 - [State machines](../STATE_MACHINES.md)
 - [Game processes](../PROCESS.md)
@@ -156,6 +157,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [2D games](../TWO_D.md)
 - [Input, screens and sound](../INPUT.md)
   - [Touch controls](../TOUCH.md)
+  - [Virtual keyboard and controller](../VIRTUAL_INPUT.md)
   - [Menus, pause and settings](../GAME_SHELL.md)
   - [Start menu and joining](../LOBBY.md)
   - [Languages and right to left](../LOCALIZATION.md)

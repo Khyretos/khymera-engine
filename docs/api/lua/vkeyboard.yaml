@@ -1,0 +1,40 @@
+table: vkeyboard
+module: VirtualInputModule
+tip: An on-screen keyboard - show it, switch its layer, press keys from code.
+doc: The on-screen keyboard (docs/VIRTUAL_INPUT.md). Its keys go out as real key events and typed text, so games and text fields hear them like a keyboard's. Needs a kke::VirtualInputModule in the game.
+page: docs/VIRTUAL_INPUT.md
+functions:
+- name: show
+  tip: Shows or hides the keyboard along the bottom of the screen; returns whether it is shown.
+  doc: Leaving the argument out only reads. Hiding lets go of every key it holds.
+  params: [{name: on, type: boolean, optional: true, doc: "Show (true) or hide (false)"}]
+  returns: [{name: shown, type: boolean, doc: "Shown now"}]
+- name: toggle
+  tip: Shows the keyboard when it is hidden and hides it when it is shown.
+  doc: The same as show with the opposite of what shown says.
+  params: []
+  returns: [{name: shown, type: boolean, doc: "Shown now"}]
+- name: shown
+  tip: Whether the keyboard is on screen.
+  doc: True while it is shown.
+  params: []
+  returns: [{name: shown, type: boolean, doc: "Shown now"}]
+- name: layer
+  tip: Switches the keys to letters, symbols or game (Esc, F-keys, arrows); returns it.
+  doc: Shift, Ctrl and Alt that are on stay on across layers.
+  params: [{name: name, type: string, optional: true, doc: "letters, symbols or game"}]
+  returns: [{name: layer, type: string, doc: "The layer shown now"}]
+  errors: ["letters, symbols or game"]
+- name: tap
+  tip: Presses a key for one frame, as a tap would, with the text it types (none by default).
+  doc: The key is named as in input.* ("A", "Space", "F5", "Left Shift"). A game reading the key held sees it for one frame.
+  params:
+  - {name: key, type: string, doc: "The key's name"}
+  - {name: text, type: string, optional: true, doc: "The text to type with it"}
+  returns: []
+  errors: ["no key named 'x'"]
+- name: type
+  tip: Types text, one tap per character.
+  doc: Letters, digits and spaces also press their key; every other character is typed as text only. A newline presses Return.
+  params: [{name: text, type: string, doc: "What to type"}]
+  returns: []

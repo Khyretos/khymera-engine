@@ -1,0 +1,47 @@
+# Virtual input: the on-screen keyboard and controller [theory]
+
+Task 231. For phones, kiosks, streaming and players without a keyboard or pad. Nothing was run on a screen yet: the key logic
+has unit tests; the drawing and the real key events are untested.
+
+## In a game
+
+```cpp
+app.addModule<kke::InputModule>("input.json");
+app.addModule<kke::UiModule>();
+auto& virt = app.addModule<kke::VirtualInputModule>();   // kke/modules/VirtualInputModule.h
+virt.showKeyboard(true);   // a keyboard along the bottom (40% of the window; setKeyboardHeight)
+virt.showPad(true);        // the touch controls, even with a keyboard and mouse
+virt.setAutoShow(true);    // the keyboard opens when a text field takes the keyboard (touch games)
+```
+
+From Lua (docs/api/lua/vkeyboard.yaml, vpad.yaml): `vkeyboard.show(true)`, `vkeyboard.layer("game")`, `vkeyboard.tap("F5")`,
+`vkeyboard.type("hello")`, `vpad.show(true)`.
+
+## What it does
+
+* **Real keys.** Every key goes out through `Window::injectKey` and `injectText`, so a game reading `W` held, a text field typing
+  and a shortcut with Ctrl all work without change. A key is held as long as the pointer is on it; a tap from code holds one frame.
+* **Layers.** `letters` (QWERTY, digits, Shift, Caps, Enter, Backspace, space, Esc), `symbols` (the punctuation), `game` (Esc,
+  F1-F12, Tab, Ins/Home/PgUp/Del/End/PgDn, Ctrl, Alt, Shift, the arrows). Switching a layer keeps Shift, Ctrl and Alt on.
+* **Sticky modifiers.** One tap on Shift, Ctrl or Alt holds it for the next key; a second quick tap on Shift locks it; a tap on a
+  lit one turns it off. With Ctrl or Alt on, a letter sends its key and no text. Caps changes the case of letters only.
+* **Repeat.** Backspace and the arrows repeat after 0.4 s, every 0.05 s.
+* **Pointers.** The mouse and the first finger (SDL makes it a mouse) press keys through the page's mouse events; a button let go
+  anywhere ends the press. More than one finger on the keyboard at once is not wired yet (`VirtualKeyboard::press` takes a finger
+  id, the page does not pass it).
+* **The controller.** The touch controls already exist (docs/TOUCH.md: a stick, a look drag, buttons from the game's actions,
+  pause). `showPad(true)` / `vpad.show(true)` forces them on whatever the player uses; `VirtualPad` (kke/VirtualPad.h) is the other
+  thing, a fake SDL pad for tests.
+
+## Pieces
+
+| Piece | Where |
+|---|---|
+| Key logic, layers, layout, hit test | `kke/VirtualKeyboard.h`, `engine/src/VirtualKeyboard.cpp` (no UI, no SDL) |
+| Module, drawing (markup in the engine's UI facade), Lua | `kke/modules/VirtualInputModule.h`, `engine/src/modules/VirtualInputModule.cpp` |
+| Tests | `tests/test_virtual_keyboard.cpp` |
+
+## Not done
+
+Multi-finger typing, a hardware-style key click or haptics, other layouts than QWERTY, swipe typing, and showing it from the
+editor's Play. A game that wants it hidden under a text field should move its field up: the keyboard covers the bottom 40%.

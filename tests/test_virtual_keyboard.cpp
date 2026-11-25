@@ -1,0 +1,152 @@
+// The on-screen keyboard's logic (kke/VirtualKeyboard.h): keys held while pressed, sticky modifiers, layers, repeat, hit testing.
+#include "kke/VirtualKeyboard.h"
+
+#include <gtest/gtest.h>
+
+#include <string>
+#include <vector>
+
+using namespace kke;
+
+namespace {
+struct Rec {
+    std::vector<std::string> log;
+    VirtualKeyboard kb;
+    Rec() {
+        VirtualKeyboard::Sink s;
+        s.key = [this](Key k, bool down) { log.push_back(std::string(down ? "+" : "-") + std::to_string(int(k))); };
+        s.text = [this](const std::string& t) { log.push_back("t:" + t); };
+        kb.setSink(s);
+    }
+    int find(const std::string& label) const {
+        for (size_t i = 0; i < kb.keys().size(); ++i)
+            if (kb.keys()[i].label == label) return int(i);
+        return -1;
+    }
+    std::string joined() const {
+        std::string out;
+        for (const auto& l : log) out += l + " ";
+        return out;
+    }
+};
+std::string k(Key key) { return std::to_string(int(key)); }
+} // namespace
+
+TEST(VirtualKeyboard, KeyHeldWhileDownAndTextOnce) {
+    Rec r;
+    const int w = r.find("w");
+    ASSERT_GE(w, 0);
+    r.kb.press(1, w);
+    EXPECT_EQ(r.joined(), "+" + k(Key::W) + " t:w ");
+    EXPECT_TRUE(r.kb.held(w));
+    r.kb.release(1);
+    EXPECT_EQ(r.joined(), "+" + k(Key::W) + " t:w -" + k(Key::W) + " ");
+    EXPECT_FALSE(r.kb.held(w));
+}
+
+TEST(VirtualKeyboard, ShiftIsOneShotAndDoubleTapLocks) {
+    Rec r;
+    const int shift = r.find("Shift"), a = r.find("a");
+    r.kb.press(1, shift);
+    r.kb.release(1);
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Once);
+    EXPECT_EQ(r.kb.labelOf(a), "A");
+    r.log.clear();
+    r.kb.press(2, a);
+    r.kb.release(2);
+    EXPECT_NE(r.joined().find("t:A"), std::string::npos);
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Off); // spent
+    EXPECT_EQ(r.joined().back(), ' ');
+    EXPECT_NE(r.joined().find("-" + k(Key::LeftShift)), std::string::npos);
+    // double tap: locked
+    r.kb.press(1, shift);
+    r.kb.release(1);
+    r.kb.tick(0.1);
+    r.kb.press(1, shift);
+    r.kb.release(1);
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Locked);
+    r.kb.press(2, a);
+    r.kb.release(2);
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Locked); // stays
+    r.kb.press(1, shift);
+    r.kb.release(1);
+    EXPECT_EQ(r.kb.shift(), VirtualKeyboard::Mod::Off);
+}
+
+TEST(VirtualKeyboard, CtrlSendsTheKeyButNoText) {
+    Rec r;
+    r.kb.setLayer(VirtualKeyboard::Layer::Game);
+    const int ctrl = r.find("Ctrl");
+    ASSERT_GE(ctrl, 0);
+    r.kb.press(1, ctrl);
+    r.kb.release(1);
+    EXPECT_EQ(r.kb.ctrl(), VirtualKeyboard::Mod::Once);
+    r.kb.setLayer(VirtualKeyboard::Layer::Letters); // a layer change must not drop it
+    r.log.clear();
+    const int s = r.find("s");
+    r.kb.press(2, s);
+    r.kb.release(2);
+    EXPECT_EQ(r.joined().find("t:"), std::string::npos);
+    EXPECT_NE(r.joined().find("+" + k(Key::S)), std::string::npos);
+}
+
+TEST(VirtualKeyboard, BackspaceRepeatsAfterAHold) {
+    Rec r;
+    const int bs = r.find("<-");
+    r.kb.press(1, bs);
+    r.log.clear();
+    r.kb.tick(0.3);
+    EXPECT_TRUE(r.log.empty());
+    r.kb.tick(0.2); // 0.5 s held: first repeat
+    ASSERT_EQ(r.log.size(), 1u);
+    EXPECT_EQ(r.log[0], "+" + k(Key::Backspace));
+    r.kb.tick(0.1);
+    EXPECT_GE(r.log.size(), 2u);
+    r.kb.release(1);
+    EXPECT_EQ(r.log.back(), "-" + k(Key::Backspace));
+}
+
+TEST(VirtualKeyboard, TapHoldsOneFrameAndTypeSpellsText) {
+    Rec r;
+    EXPECT_TRUE(r.kb.tap(Key::Space, " "));
+    EXPECT_EQ(r.log.size(), 2u);
+    r.kb.tick(0.016);
+    EXPECT_EQ(r.log.back(), "-" + k(Key::Space));
+    r.log.clear();
+    r.kb.type("hi 5");
+    r.kb.tick(0.016);
+    EXPECT_NE(r.joined().find("t:h"), std::string::npos);
+    EXPECT_NE(r.joined().find("t:5"), std::string::npos);
+    EXPECT_FALSE(r.kb.tap(Key::Unknown));
+}
+
+TEST(VirtualKeyboard, LayoutFillsTheAreaAndHitsKeys) {
+    Rec r;
+    const auto boxes = r.kb.boxes(1000.0f, 300.0f, 4.0f);
+    ASSERT_EQ(boxes.size(), r.kb.keys().size());
+    for (const auto& b : boxes) {
+        EXPECT_GE(b.x, -0.01f);
+        EXPECT_LE(b.x + b.w, 1000.01f);
+        EXPECT_LE(b.y + b.h, 300.01f);
+        EXPECT_GT(b.w, 10.0f);
+    }
+    const auto& b = boxes[size_t(r.find("q"))];
+    EXPECT_EQ(r.kb.keyAt(b.x + b.w * 0.5f, b.y + b.h * 0.5f, 1000.0f, 300.0f), r.find("q"));
+    EXPECT_EQ(r.kb.keyAt(b.x + b.w + 1.0f, b.y + b.h * 0.5f, 1000.0f, 300.0f) >= 0, true); // in the gap: still a key
+    EXPECT_EQ(r.kb.keyAt(-50.0f, 0.0f, 1000.0f, 300.0f), -1);
+    r.kb.pointerDown(1, b.x + 3, b.y + 3, 1000.0f, 300.0f);
+    EXPECT_TRUE(r.kb.held(r.find("q")));
+    r.kb.releaseAll();
+    EXPECT_FALSE(r.kb.held(r.find("q")));
+}
+
+TEST(VirtualKeyboard, LayersSwitch) {
+    Rec r;
+    const int sym = r.find("123");
+    r.kb.press(1, sym);
+    EXPECT_EQ(r.kb.layer(), VirtualKeyboard::Layer::Symbols);
+    EXPECT_GE(r.find("abc"), 0);
+    VirtualKeyboard::Layer l;
+    EXPECT_TRUE(VirtualKeyboard::layerFromName("game", &l));
+    EXPECT_FALSE(VirtualKeyboard::layerFromName("klingon", &l));
+}

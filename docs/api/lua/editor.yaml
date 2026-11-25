@@ -206,3 +206,19 @@ functions:
   doc: On the surface there (Land on surfaces), else on the ground, snapped to the grid. Kept by Save. Needs the editor open on the Scene view.
   params: [{name: asset, type: string, optional: true, doc: "The model; the picked one (editor.model) when left out"}]
   returns: [{name: inst, type: InstanceId, doc: "The new model, or nil"}, {name: why, type: string, doc: "Why not (only with nil)"}]
+- name: lock
+  tip: Locks a model as the Scene tree's padlock does, or reads whether it is locked.
+  doc: A locked model stays where it is and is not picked in the scene view. One undo step. A model a script or the editor placed keeps the lock in editor_placed.json ("locked"); one the game's C++ spawned is locked for this run.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: on, type: boolean, optional: true, doc: "Lock (true) or unlock (false); left out only reads"}
+  returns: [{name: locked, type: boolean, doc: "Locked now"}]
+  errors: ["not a model"]
+- name: visible
+  tip: Shows or hides a model as the Scene tree's eye does, or reads whether it is shown.
+  doc: One undo step. For a model a script or the editor placed the choice is the saved "visible" (Save keeps it); for one the game's C++ spawned it lasts until the game stops.
+  params:
+  - {name: inst, type: InstanceId, doc: "The model"}
+  - {name: on, type: boolean, optional: true, doc: "Show (true) or hide (false); left out only reads"}
+  returns: [{name: shown, type: boolean, doc: "Drawn now"}]
+  errors: ["only models can be hidden"]
