@@ -72,6 +72,11 @@ building with a cut-off storey, a flat with its inside doors taken out and a sta
 [theory]: the roof is reached through the stair shaft in the plan only: the kit has no roof door or hatch piece, so
 what a player sees at the top (and the walk-in look from the street) waits for the PC.
 
+## Regional style packs (task 206)
+
+The town generator's regional packs are checked by a book of their own (`regional-dutch`, rules `street-reaches-every-house` and
+`bike-path-reaches-every-house` on top of the usual start-and-end rules); see [Regional styles](REGIONAL_STYLES.md).
+
 ## What plan() adds
 
 - **Staged keys.** Gates only go on narrow cells the end can't be reached without (so no loop walks

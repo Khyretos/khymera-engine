@@ -161,6 +161,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Wave Function Collapse](../WFC.md)
   - [Dungeon rule book](../DUNGEON_RULES.md)
   - [Rule books](../RULE_BOOKS.md)
+  - [Regional styles](../REGIONAL_STYLES.md)
   - [Dependency graphs](../DEPENDENCY_GRAPHS.md)
   - [Kit tags](../KITS.md)
   - [Voxels](../VOXELS.md)

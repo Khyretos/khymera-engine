@@ -157,6 +157,7 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityGen.cpp
     test_town_circulation.cpp
     test_town_building_rules.cpp
+    test_town_regional.cpp
     test_town_156j.cpp
     test_town_156k.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownWalk.cpp
@@ -170,6 +171,7 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/FloorPlan.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownRules.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownValidate.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownRegional.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/KitUv.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/RoomClutter.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLife.cpp

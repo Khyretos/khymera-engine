@@ -10,6 +10,7 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <map>
 #include <set>

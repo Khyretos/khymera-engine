@@ -22,6 +22,7 @@
 
 #include "TownKit.h"
 #include "TownRules.h"
+#include "TownRegional.h"
 
 #include "kke/Blueprint.h"
 
@@ -88,7 +89,16 @@ struct TownCheck {
     int multiStorey = 0, stairs = 0, lifts = 0, halls = 0, corridors = 0;
     // The shops blocks of each district (FacadeKit: the centre, the shopping streets, the offices).
     std::array<int, 3> districtBlocks{ { 0, 0, 0 } };
+    // Task 206 (TownRegional.h): the regional pack's suburb blocks, their problems (zero: a test keeps it so), the houses laid in
+    // rows and the bike paths drawn beside the roads.
+    int regionalBlocks = 0, regionalProblems = 0, rowHouses = 0, bikePaths = 0;
     std::vector<std::string> notes;
+};
+
+// A bike path beside a road (task 206): its centre line, world metres, and its width.
+struct TownBikePath {
+    glm::vec3 from{ 0.0f }, to{ 0.0f };
+    float width = 2.0f;
 };
 
 // A crossing's walk light: a lens lit red or green as its crossing's light (kke::CrowdTown::lightGreen).
@@ -147,6 +157,7 @@ struct TownLayout {
     std::vector<KitPiece> kit;
     std::vector<KitRoom> rooms;
     std::vector<TownLamp> lamps;
+    std::vector<TownBikePath> bikePaths; // task 206: beside the roads, when a regional pack asks for them
     float extent = 0.0f;   // the town's side, metres (centred on 0)
     float pavementY = 0.0f;
     // A few points along the streets for the street-level camera (pavement height + 1.7 m).
@@ -172,6 +183,9 @@ struct TownOptions {
     // stair and each room's furniture; flats over the wider shops reached by their own stair core
     // (KKE_TOWN_PLANS=0: one furnished room a storey, as before).
     bool plans = true;
+    // Task 206 (TownRegional.h): a regional style pack, "none" or "dutch" (KKE_TOWN_REGION): the suburb as rows of joined houses with
+    // front and back gardens, and a bike path beside every road.
+    std::string region = "none";
     // Task 156e (TownRules.h): each kind of generation's own rules (KKE_TOWN_RULES=<file> loads them).
     TownRules rules = defaultTownRules();
     // Task 156d (RoomClutter.h): each room's small things by WFC, what stands on the furniture, the

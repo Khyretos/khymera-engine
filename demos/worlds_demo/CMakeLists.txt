@@ -17,6 +17,7 @@ kke_add_game(${GAME_NAME} main.cpp WorldsCity.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/FloorPlan.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownRules.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownValidate.cpp
+    ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownRegional.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/KitUv.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/RoomClutter.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownLife.cpp

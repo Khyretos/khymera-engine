@@ -568,6 +568,31 @@ TownLayout buildTown(const TownOptions& o) {
                     b.place(kke::LifePlaceKind::BusStop, sd.p(25.0f, kRingInset), bz * blocks + bx);
                 }
             }
+            // Task 206: a regional pack with bike paths: one beside the road along each side of the block, on the road's half of the
+            // kerb (the pavement and its walking line stay as they were), drawn as a flat strip and kept as data.
+            if (const RegionalPack* regional = findRegionalPack(o.region); regional && regional->name != "none") {
+                const float w = regional->bikePathWidth;
+                kke::Rng unused(1);
+                for (const RegionalBikePath& rp : regionalBlock(*regional, unused, side).bikePaths) {
+                    const glm::vec3 a = at(bx, bz, rp.from.x, rp.from.y), c = at(bx, bz, rp.to.x, rp.to.y);
+                    TownBikePath path;
+                    path.from = a;
+                    path.to = c;
+                    path.width = w;
+                    b.out.bikePaths.push_back(path);
+                    ++b.out.check.bikePaths;
+                    KitPiece strip;
+                    strip.role = KitRole::Lawn;
+                    strip.variant = 1; // the path's colour
+                    const glm::vec2 lo(std::min(rp.from.x, rp.to.x), std::min(rp.from.y, rp.to.y)), hi(std::max(rp.from.x, rp.to.x), std::max(rp.from.y, rp.to.y));
+                    const bool alongX = hi.x - lo.x > hi.y - lo.y;
+                    const glm::vec2 corner0 = alongX ? glm::vec2(lo.x, lo.y - 0.5f * w) : glm::vec2(lo.x - 0.5f * w, lo.y);
+                    strip.pos = at(bx, bz, corner0.x, corner0.y);
+                    strip.pos.y = -0.004f;
+                    strip.size = alongX ? glm::vec3(hi.x - lo.x, 0.016f, w) : glm::vec3(w, 0.016f, hi.y - lo.y);
+                    b.out.kit.push_back(strip);
+                }
+            }
             switch (k) {
             case Block::Shops: {
                 // Lots round a courtyard (TownGrammar.h, task 156b): corners 2 or 3 cells a side and taller,
@@ -777,7 +802,30 @@ TownLayout buildTown(const TownOptions& o) {
                 // round the house, hedges between the gardens, a tree at the back. Built from the kit
                 // (TownKit.h) like the shops: every room whole, a pitched roof over the top floor.
                 const glm::vec3 origin = at(bx, bz, 0.0f, 0.0f);
-                for (const HouseLot& h : suburbBlockLots(b.rng, o.rules.houses)) {
+                // Task 206: a regional pack lays the block out its own way (rows of joined houses, yards, bike paths); without one
+                // the four detached houses of task 156b, drawn exactly as before.
+                std::vector<HouseLot> blockLots;
+                std::vector<uint8_t> parking;
+                const RegionalPack* pack = findRegionalPack(o.region);
+                if (pack && pack->name != "none") {
+                    kke::Rng regionRng(o.seed * 2862933555777941757ull + static_cast<uint64_t>(bz * blocks + bx) * 3037000493ull + 5u);
+                    const RegionalBlock rb = regionalBlock(*pack, regionRng, side);
+                    ++b.out.check.regionalBlocks;
+                    for (const TownProblem& p : validateRegionalBlock(*pack, rb, side)) {
+                        ++b.out.check.regionalProblems;
+                        if (b.out.check.notes.size() < 40) b.out.check.notes.push_back("regional block " + std::to_string(bz * blocks + bx) + ": " + describe(p));
+                    }
+                    for (const RegionalHouse& rh : rb.houses) {
+                        blockLots.push_back(rh.lot);
+                        parking.push_back(rh.parking ? 1 : 0);
+                        ++b.out.check.rowHouses;
+                    }
+                } else {
+                    blockLots = suburbBlockLots(b.rng, o.rules.houses);
+                    parking.assign(blockLots.size(), 0);
+                }
+                for (size_t houseNo = 0; houseNo < blockLots.size(); ++houseNo) {
+                    const HouseLot& h = blockLots[houseNo];
                     KitPlan plan = housePlan(h, origin, o.rules.houses);
                     if (!o.plans) plan.units[0].stairCell = glm::ivec2(-1); // task 156b's houses: no stair
                     const int unit = b.nextUnit++;
@@ -810,6 +858,12 @@ TownLayout buildTown(const TownOptions& o) {
                     // placed on it, about 2 cm at street distances, or the two fight. The lawn's top at
                     // 0.004 m: 2.4 cm over the town's ground (-0.02), 2 cm under the path and the floors.
                     garden(KitRole::Lawn, origin + glm::vec3(lotLo.x, -0.006f, lotLo.y), 0.0f, glm::vec3(lotHi.x - lotLo.x, 0.01f, lotHi.y - lotLo.y), 0);
+                    if (parking[houseNo]) {
+                        // Task 206: a paved front yard (a parking spot) instead of a lawn: the strip between the lot's street edge and the house.
+                        const float houseLo = static_cast<float>(h.cell.y) * kKitModule, houseHi = static_cast<float>(h.cell.y + h.size.y) * kKitModule;
+                        const float z0 = h.face.y < 0 ? lotLo.y : houseHi, z1 = h.face.y < 0 ? houseLo : lotHi.y;
+                        garden(KitRole::Lawn, origin + glm::vec3(lotLo.x, -0.002f, z0), 0.0f, glm::vec3(lotHi.x - lotLo.x, 0.02f, z1 - z0), 1);
+                    }
                     {
                         const float yaw = glm::degrees(std::atan2(face.x, face.y));
                         const glm::vec3 across(std::cos(glm::radians(yaw)), 0.0f, -std::sin(glm::radians(yaw)));

@@ -616,6 +616,8 @@ void CrowdDemoModule::buildTown() {
     // suburb, KKE_TOWN_SEED=<n> another town (the same n, the same town).
     if (const char* v = std::getenv("KKE_TOWN_VARIED"); v && *v) o.varied = kke::toInt(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_SUBURB"); v && *v) o.suburb = kke::toInt(v) != 0;
+    // Task 206 (TownRegional.h): KKE_TOWN_REGION=dutch the suburb as rows of joined houses with yards, and bike paths beside the roads.
+    if (const char* v = std::getenv("KKE_TOWN_REGION"); v && *v) o.region = v;
     // Task 156c (FloorPlan.h): KKE_TOWN_PLANS=0 one furnished room a storey instead of the floor plans.
     if (const char* v = std::getenv("KKE_TOWN_PLANS"); v && *v) o.plans = kke::toInt(v) != 0;
     if (const char* v = std::getenv("KKE_TOWN_INTERIOR_FAR"); v && *v) m_interiorFar = static_cast<float>(kke::toDouble(v));
