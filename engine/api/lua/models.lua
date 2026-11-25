@@ -62,6 +62,11 @@ function models.clips(model) end
 ---@param name? string Passed to the hook (needed with seconds)
 function models.event(model, clip, seconds, name) end
 
+--- How a model's own node graph finds its model. The match ignores case and looks at the name the editor shows for it (its file's name unless it was renamed).
+---@param part string Part of a name, e.g. "UAL1"
+---@return InstanceId[] instances The matching instances
+function models.find(part) end
+
 --- Degrees. Models don't all face the same way in their files: UAL's mannequin faces -Z (180),
 --- Synty's characters +Z (0). models.spawn(m, {yaw = heading + models.front(m)}) turns its face
 --- to the heading (task 175b: the sparring partner had faced away from you).

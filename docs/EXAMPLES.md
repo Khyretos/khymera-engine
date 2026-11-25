@@ -5,7 +5,7 @@ small, complete script that runs in the starter game: save it into the game's `s
 folder and it starts at once. The editor's Examples page shows the same list, from
 `engine/api/kke_examples.json`; open an example there to read it, run it, or copy it into your game.
 
-73 examples call 262 of the engine's 809 Lua functions, from 59 of its 75 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
+73 examples call 262 of the engine's 825 Lua functions, from 59 of its 78 tables. Every function's own example, one or two lines, is in the [Lua API reference](reference/lua-api.md) and in the editor's tooltips.
 
 This page is made by `tools/api_index/examples_index.py`; CI fails when it is out of date.
 Don't edit it by hand: change the recipe's opening comment instead.
@@ -207,6 +207,7 @@ so the gaps are plain to see.
 | `button` | none yet: see its functions in the Lua API reference |
 | `camera` | [throw.lua](cookbook/recipes/throw.lua), [roll_ball.lua](cookbook/recipes/roll_ball.lua), [cutscene.lua](cookbook/recipes/cutscene.lua), [explosion.lua](cookbook/recipes/explosion.lua), [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [mist.lua](cookbook/recipes/mist.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) ... |
 | `clock` | [instant_bounce.lua](cookbook/recipes/instant_bounce.lua), [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua), [rays.lua](cookbook/recipes/rays.lua), [shading_rate.lua](cookbook/recipes/shading_rate.lua), [valley.lua](cookbook/recipes/valley.lua) |
+| `codeedit` | none yet: see its functions in the Lua API reference |
 | `combat` | none yet: see its functions in the Lua API reference |
 | `controls` | none yet: see its functions in the Lua API reference |
 | `crowd` | [market.lua](cookbook/recipes/market.lua), [sentry.lua](cookbook/recipes/sentry.lua) |
@@ -262,7 +263,9 @@ so the gaps are plain to see.
 | `timer` | [rain.lua](cookbook/recipes/rain.lua), [launch_pad.lua](cookbook/recipes/launch_pad.lua), [explosion.lua](cookbook/recipes/explosion.lua), [mist.lua](cookbook/recipes/mist.lua), [shooter.lua](cookbook/recipes/shooter.lua), [wire_door.lua](cookbook/recipes/wire_door.lua), [zone_door.lua](cookbook/recipes/zone_door.lua), [astar.lua](cookbook/recipes/astar.lua) ... |
 | `twod` | [tower.lua](cookbook/recipes/tower.lua) |
 | `ui` | [prompts.lua](cookbook/recipes/prompts.lua), [round.lua](cookbook/recipes/round.lua), [motion_matching.lua](cookbook/recipes/motion_matching.lua), [kids_goal_menu.lua](cookbook/recipes/kids_goal_menu.lua), [scores.lua](cookbook/recipes/net_scores/scores.lua) |
+| `vkeyboard` | none yet: see its functions in the Lua API reference |
 | `voxel` | none yet: see its functions in the Lua API reference |
+| `vpad` | none yet: see its functions in the Lua API reference |
 | `water` | [pond.lua](cookbook/recipes/pond.lua) |
 | `weather` | [living_sky.lua](cookbook/recipes/living_sky.lua), [natural_light.lua](cookbook/recipes/natural_light.lua) |
 | `wfc` | none yet: see its functions in the Lua API reference |

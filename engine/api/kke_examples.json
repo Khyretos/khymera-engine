@@ -4,9 +4,9 @@
  "counts": {
   "examples": 73,
   "functions_shown": 262,
-  "functions": 809,
+  "functions": 825,
   "tables_shown": 59,
-  "tables": 75
+  "tables": 78
  },
  "chapters": [
   {
@@ -2583,6 +2583,7 @@
    "example:cookbook/recipes/shading_rate",
    "example:cookbook/recipes/valley"
   ],
+  "codeedit": [],
   "combat": [],
   "controls": [],
   "crowd": [
@@ -2926,7 +2927,9 @@
    "example:cookbook/recipes/kids_goal_menu",
    "example:cookbook/recipes/net_scores/scores"
   ],
+  "vkeyboard": [],
   "voxel": [],
+  "vpad": [],
   "water": [
    "example:cookbook/recipes/pond"
   ],
@@ -4176,6 +4179,7 @@
  "tablesWithoutExamples": [
   "asset",
   "button",
+  "codeedit",
   "combat",
   "controls",
   "dep",
@@ -4188,7 +4192,9 @@
   "ragdoll",
   "rulebook",
   "sign",
+  "vkeyboard",
   "voxel",
+  "vpad",
   "wfc"
  ]
 }
