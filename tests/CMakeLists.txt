@@ -156,6 +156,7 @@ add_executable(kke_tests
     test_script_fired_by.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityGen.cpp
     test_town_circulation.cpp
+    test_town_building_rules.cpp
     test_town_156j.cpp
     test_town_156k.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/TownWalk.cpp

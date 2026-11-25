@@ -47,8 +47,30 @@ in `kke/Gen.h`; Lua: `rulebook.*` (`docs/api/lua/rulebook.yaml`); tests: `tests/
 | diggable | start-and-end, end-reachable, can-leave (the player digs anywhere: dead ends are fine) | 2 shortcut walls, no keys |
 | none | nothing | nothing |
 
-`rulebook::addRule` and `rulebook::addBook` plug in more (task 204's buildings: every apartment and
-the roof reachable from the street).
+`rulebook::addRule` and `rulebook::addBook` plug in more: the "building" book below (task 204).
+
+| building | start-and-end, end-reachable, can-leave, street-reaches-every-room, flats-are-whole | no keys, walls or bombs; registered by `validateBuildingRules` |
+
+## Buildings (task 204)
+
+The same engine checks the buildings the town generates (`validateBuildingRules` in `demos/crowd_demo/src/TownValidate.h`,
+called for every plan; a plan that fails is made again, as the other plan checks do). A building becomes a `Map`:
+place 0 is the street, then every room of every storey, then the roof; ways are the street door, the shops' own
+doors, every doorway, the stair between storeys, the lift, and the top of the stair shaft or lift onto a flat roof
+(a house's pitched roof is not walked on, and a building with no stair and no lift is not asked for a roof). `Map::group`
+says which flat a room belongs to. Start is the street, end the roof, exit the street.
+
+| Rule | What it says |
+|---|---|
+| `street-reaches-every-room` | every room of every storey can be reached from the street (stairs, lift and doorways) |
+| `end-reachable`, `can-leave` | the roof can be reached, and you can always walk back out |
+| `flats-are-whole` | every flat has a front door, and from it every room of the flat is reached without leaving the flat |
+| stairs-have-room-in-front (cells, not places) | the stair opens onto a hall, landing, corridor, living room, lobby or shop, never a bedroom, bathroom or kitchen, and stands one tile off a wall or doorway at least, or in a room with space to step aside |
+
+The checks over many seeds are in `tests/test_town_building_rules.cpp`: 400 shop lots and 100 office lots report none, and a
+building with a cut-off storey, a flat with its inside doors taken out and a stair onto a bedroom are each named.
+[theory]: the roof is reached through the stair shaft in the plan only: the kit has no roof door or hatch piece, so
+what a player sees at the top (and the walk-in look from the street) waits for the PC.
 
 ## What plan() adds
 

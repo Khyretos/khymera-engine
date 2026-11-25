@@ -45,6 +45,18 @@ std::vector<TownProblem> validatePlan(const KitPlan& plan, size_t unit, const st
 // room (it opens onto a hall, a landing, a corridor or the living room).
 std::vector<TownProblem> validateCirculation(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys);
 
+// Task 204, the building rule book (kke/RuleBook.h's engine, book "building"; docs/RULE_BOOKS.md "Buildings"): the
+// building as a map of places (the street, every room of every storey, the roof) and the ways between them (doorways,
+// the street doors, stairs, the lift, the stair shaft's top onto a flat roof), checked by rules:
+//   street-reaches-every-room   from the street door every room of every storey can be reached
+//   end-reachable, can-leave    the roof (or the top storey) can be reached, and the way back to the street
+//   flats-are-whole             every flat has a front door, and from it every room of the flat is reached without
+//                               leaving the flat (so an apartment door leads to its bathroom, living room, bedrooms)
+// and one more that is about cells, not places: stairs-have-room-in-front: the stair's open side onto a hall, landing,
+// corridor or living room (not a bedroom, bathroom or kitchen) with a free tile or two in line, never straight onto a
+// wall or a doorway. A failed rule is a TownProblem named after it; none means the building can be walked.
+std::vector<TownProblem> validateBuildingRules(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys);
+
 // One storey's furniture (furnishPlan over its rooms), against the rules' clearances.
 std::vector<TownProblem> validateFurniture(const KitPlan& plan, size_t unit, int storey, const StoreyPlan& sp, const std::vector<PlanFurniture>& items,
                                            const InteriorRules& rules);

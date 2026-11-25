@@ -81,6 +81,7 @@ struct Map {
     int end = -1;   // where the place is finished (the boss, the exit, the roof)
     int exit = -1;  // the way back out (-1: the start)
     std::vector<std::string> names; // optional, a name a place: messages use them
+    std::vector<int> group;         // optional, per place: which group it belongs to (a flat, task 204), -1 none; rules read it
     // A place's name.
     std::string placeName(int place) const;
 };

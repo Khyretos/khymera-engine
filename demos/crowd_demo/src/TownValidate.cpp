@@ -1,4 +1,6 @@
 #include "TownValidate.h"
+
+#include "kke/RuleBook.h"
 #include "kke/Index.h"
 
 #include "TownRules.h"
@@ -331,6 +333,157 @@ std::vector<TownProblem> validateCirculation(const KitPlan& plan, size_t unit, c
         for (const int r : roomsWithoutWayIn(sp))
             add("no hallway", s, std::string(roomKindName(sp.rooms[static_cast<size_t>(r)].kind)) + " at " + cellText(sp.rooms[static_cast<size_t>(r)].cells.front()) +
                                      " opens only onto another bedroom, kitchen or bathroom");
+    }
+    return out;
+}
+
+
+// ---------------------------------------------------------------- task 204: the building rule book
+
+namespace {
+
+void registerBuildingBook() {
+    using namespace kke::rulebook;
+    auto fail = [](Finding& f, std::string why) {
+        f.ok = false;
+        f.why = std::move(why);
+    };
+    addRule({ "street-reaches-every-room", "from the street every room of every storey can be reached",
+              [fail](const Map& m, const Book&, const Analysis&, const Analysis& alone, Finding& f) {
+                  std::vector<uint8_t> seen(static_cast<size_t>(std::max(m.places, 0)), 0);
+                  for (const Analysis::State& st : alone.states) seen[static_cast<size_t>(st.place)] = 1;
+                  for (int p = 0; p < m.places; ++p)
+                      if (!seen[static_cast<size_t>(p)]) return fail(f, m.placeName(p) + " can't be reached from the street");
+              } });
+    addRule({ "flats-are-whole", "every flat has a front door and every room of it is reached from that door without leaving the flat",
+              [fail](const Map& m, const Book&, const Analysis&, const Analysis&, Finding& f) {
+                  if (m.group.size() != static_cast<size_t>(m.places)) return;
+                  std::map<int, std::vector<int>> flats;
+                  for (int p = 0; p < m.places; ++p)
+                      if (m.group[static_cast<size_t>(p)] >= 0) flats[m.group[static_cast<size_t>(p)]].push_back(p);
+                  for (const auto& [g, rooms] : flats) {
+                      int door = -1;
+                      for (const Way& w : m.ways) {
+                          const bool aIn = m.group[static_cast<size_t>(w.a)] == g, bIn = m.group[static_cast<size_t>(w.b)] == g;
+                          if (aIn != bIn) door = aIn ? w.a : w.b;
+                          if (door >= 0) break;
+                      }
+                      if (door < 0) return fail(f, "the flat with " + m.placeName(rooms.front()) + " has no front door");
+                      std::set<int> reached = { door };
+                      std::vector<int> todo = { door };
+                      while (!todo.empty()) {
+                          const int p = todo.back();
+                          todo.pop_back();
+                          for (const Way& w : m.ways) {
+                              const int q = w.a == p ? w.b : (w.b == p ? w.a : -1);
+                              if (q >= 0 && m.group[static_cast<size_t>(q)] == g && reached.insert(q).second) todo.push_back(q);
+                          }
+                      }
+                      for (const int r : rooms)
+                          if (!reached.count(r)) return fail(f, m.placeName(r) + " can't be reached from its flat's front door without leaving the flat");
+                  }
+              } });
+    Book b;
+    b.name = "building";
+    b.title = "Walkable building";
+    b.tip = "from the street every room, every floor and the roof can be reached, and every flat is whole";
+    b.rules = { "start-and-end", "end-reachable", "can-leave", "street-reaches-every-room", "flats-are-whole" };
+    b.keys = 0;
+    b.cracked = 0;
+    b.shortcuts = 0;
+    addBook(b);
+}
+
+} // namespace
+
+std::vector<TownProblem> validateBuildingRules(const KitPlan& plan, size_t unit, const std::vector<StoreyPlan>& storeys) {
+    std::vector<TownProblem> out;
+    if (storeys.empty()) return out;
+    const KitUnit& k = plan.units[unit];
+    const int u = static_cast<int>(unit);
+    const int n = static_cast<int>(storeys.size());
+    registerBuildingBook();
+    // The map: place 0 the street, then the rooms storey by storey, then the roof when a flat roof can be climbed to.
+    kke::rulebook::Map map;
+    std::vector<int> first(static_cast<size_t>(n) + 1, 0);
+    map.names.push_back("the street");
+    map.group.push_back(-1);
+    for (int s = 0; s < n; ++s) {
+        first[static_cast<size_t>(s)] = static_cast<int>(map.names.size());
+        const StoreyPlan& sp = storeys[static_cast<size_t>(s)];
+        for (const PlanRoom& r : sp.rooms) {
+            map.names.push_back(std::string(roomKindName(r.kind)) + " at " + cellText(r.cells.front()) + " on storey " + std::to_string(s));
+            map.group.push_back(r.flat >= 0 ? s * 100 + r.flat : -1);
+        }
+    }
+    first[static_cast<size_t>(n)] = static_cast<int>(map.names.size());
+    auto place = [&](int s, int r) { return (s < 0 || s >= n || r < 0 || r >= static_cast<int>(storeys[static_cast<size_t>(s)].rooms.size())) ? -1 : first[static_cast<size_t>(s)] + r; };
+    auto way = [&](int a, int b, const char* kind) {
+        if (a < 0 || b < 0 || a == b) return;
+        kke::rulebook::Way w;
+        w.a = a;
+        w.b = b;
+        w.kind = kind;
+        map.ways.push_back(w);
+    };
+    const StoreyPlan& ground = storeys[0];
+    if (!ground.rooms.empty()) {
+        way(0, place(0, ground.entrance), "street door");
+        for (size_t r = 0; r < ground.rooms.size(); ++r)
+            if (ground.rooms[r].kind == RoomKind::Shop) way(0, place(0, static_cast<int>(r)), "shop door");
+    }
+    for (int s = 0; s < n; ++s) {
+        const StoreyPlan& sp = storeys[static_cast<size_t>(s)];
+        for (const PlanWall& w : sp.walls)
+            if (w.door) way(place(s, sp.roomAt(w.cell)), place(s, sp.roomAt(w.cell + w.dir)), "doorway");
+        auto kindRoom = [&](int t, glm::ivec2 cell, RoomKind kind) {
+            if (cell.x < 0 || t < 0 || t >= n) return -1;
+            const StoreyPlan& tp = storeys[static_cast<size_t>(t)];
+            const int r = tp.roomAt(cell);
+            return r >= 0 && tp.rooms[static_cast<size_t>(r)].kind == kind ? place(t, r) : -1;
+        };
+        if (s + 1 < n) {
+            way(kindRoom(s, k.stairCell, RoomKind::Stair), kindRoom(s + 1, k.stairCell, RoomKind::Stair), "stair");
+            way(kindRoom(s, k.elevatorCell, RoomKind::Elevator), kindRoom(s + 1, k.elevatorCell, RoomKind::Elevator), "lift");
+        }
+    }
+    // A flat roof is reached from the top of the stair shaft or the lift (the kit shows no roof door yet: this is the plan's reading,
+    // the walk-in look is the PC's). A house's pitched roof is not walked on.
+    map.start = 0;
+    map.exit = 0;
+    map.end = static_cast<int>(map.names.size()) - 1;
+    // Only a building with a stair or a lift is asked for its roof: a one-storey shop with neither has no way up.
+    if (k.use != KitUse::House && (k.stairCell.x >= 0 || k.elevatorCell.x >= 0)) {
+        const int top = n - 1;
+        const int roof = static_cast<int>(map.names.size());
+        map.names.push_back("the roof");
+        map.group.push_back(-1);
+        const StoreyPlan& tp = storeys[static_cast<size_t>(top)];
+        for (size_t r = 0; r < tp.rooms.size(); ++r)
+            if (tp.rooms[r].kind == RoomKind::Stair || tp.rooms[r].kind == RoomKind::Elevator) way(place(top, static_cast<int>(r)), roof, "roof");
+        map.end = roof;
+    }
+    map.places = static_cast<int>(map.names.size());
+    const kke::rulebook::Book* book = kke::rulebook::findBook("building");
+    const kke::rulebook::Report report = kke::rulebook::check(map, *book);
+    for (const kke::rulebook::Finding& f : report.findings)
+        if (!f.ok) out.push_back({ "building rule", f.rule + ": " + f.why, u, -1 });
+    // Stairs have room in front of them, on every storey.
+    for (int s = 0; k.stairCell.x >= 0 && s < n; ++s) {
+        const StoreyPlan& sp = storeys[static_cast<size_t>(s)];
+        const glm::ivec2 c1 = k.stairCell + k.stairOpen;
+        const int r1 = sp.roomAt(c1);
+        if (r1 < 0) {
+            out.push_back({ "stair front", "the stair opens onto no room", u, s });
+            continue;
+        }
+        const PlanRoom& room = sp.rooms[static_cast<size_t>(r1)];
+        if (room.kind != RoomKind::Hall && room.kind != RoomKind::Landing && room.kind != RoomKind::Corridor && room.kind != RoomKind::Living && room.kind != RoomKind::Office && room.kind != RoomKind::Shop)
+            out.push_back({ "stair front", std::string("the stair opens onto a ") + roomKindName(room.kind) + ", not a hall, landing, corridor or living room", u, s });
+        // Free tiles in line: cells straight on from the stair's open side that stay in the same room.
+        int run = 0;
+        for (glm::ivec2 c = c1; sp.roomAt(c) == r1 && run < 3; c += k.stairOpen) ++run;
+        if (run < 2 && room.cells.size() < 2) out.push_back({ "stair front", "the stair faces a wall or a doorway one tile away with no room to step aside", u, s });
     }
     return out;
 }
