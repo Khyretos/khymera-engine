@@ -356,8 +356,21 @@ local function boom(pos, it, who, dir)
   -- (unpacked: until the base has the rubble bundle, the API index knows 4 arguments)
   local args = { pos, it.blast_radius, it.blast_impulse, it.blast_push, dir }
   breakable.blast(table.unpack(args, 1, dir and 5 or 4))
-  if fx then fx.play(it.fx or (it.blast_impulse >= 1e6 and "explosion" or "shockwave"), pos) end
-  if audio then audio.impact(pos, "Stone", math.min(1, it.blast_impulse / 1e6)) end
+  local explosive = not it.fx and it.blast_impulse >= 1e6 -- a charge, a grenade or a rocket (the hammer passes fx)
+  if explosive then
+    -- an explosion (Kees 2026-11-24): the demolition effect (fireball, chunks, dust; batch 35, else
+    -- the plain explosion), a flash that lights the scene, the bang and the rubble falling after it
+    if fx and not fx.play("demolition", pos, { scale = 1.3 }) then fx.play("explosion", pos) end
+    local flash = light and rawget(light, "flash") -- (batch 35; the API index doesn't know it yet)
+    if flash then flash { pos = pos + Vec(0, 0.5, 0), color = Vec(1, 0.8, 0.55), intensity = 14, range = 18, seconds = 0.4 } end
+    if audio then
+      if not audio.event("explosion", { pos = pos }) then audio.impact(pos, "Stone", 1) end
+      timer.Simple(0.4, function() audio.event("break.stone", { pos = pos }) end) -- the rubble tail
+    end
+  else
+    if fx then fx.play(it.fx or "shockwave", pos) end
+    if audio then audio.impact(pos, "Stone", math.min(1, it.blast_impulse / 1e6)) end
+  end
   if camera.shake then camera.shake(math.min(1, it.blast_impulse / 2e6), 0.5) end
   -- crates in reach fly, bodies are thrown (crates.lua, slap.lua, rival.lua)
   local reach = it.radius_m or it.blast_radius * 2
@@ -380,7 +393,11 @@ local function hammerWall(at, normal, part, it, who, swing)
   h.hits = h.hits + 1
   local need = it.hits_to_break or 5
   if fx then
-    fx.play("stone_chips", at, { normal = normal, scale = 0.6 + 0.15 * h.hits })
+    -- chips and dust spray back at the hitter, more as the crack grows (the engine's wall_crack
+    -- effect, batch 35; before it, stone chips)
+    if not fx.play("wall_crack", at, { normal = normal, scale = 0.8 + (it.crack_m or 0.3) + (it.crack_grow_m or 0.08) * h.hits }) then
+      fx.play("stone_chips", at, { normal = normal, scale = 0.6 + 0.15 * h.hits })
+    end
     fx.play("dust", at, { normal = normal, scale = 0.5 + 0.1 * h.hits })
   end
   if h.hits < need then
@@ -403,7 +420,7 @@ local function hammerWall(at, normal, part, it, who, swing)
   print(string.format("sledgehammer: hit %d of %d, the wall part bursts", h.hits, need))
   -- just inside the face it was hit on, so the stones go out the far side
   -- and round the hammer; dust and stone, no fireball
-  if fx then fx.play("stone_chips", at, { normal = normal * -1, scale = 2.2 }) end
+  if fx and not fx.play("wall_crack", at, { normal = swing or normal * -1, scale = 2 }) then fx.play("stone_chips", at, { normal = normal * -1, scale = 2.2 }) end
   boom(at - normal * 0.08, { blast_impulse = it.burst_impulse or 2e6, blast_radius = it.burst_radius or 1.0,
     blast_push = it.burst_push or 7, radius_m = it.reach_m, person = it.person, fx = "dust" }, who, swing or normal * -1)
 end

@@ -473,19 +473,6 @@ shared.cb.rayParts = function(from, dir, maxDist, evenGone)
   return { pos = from + dir * bestT, normal = bestN, part = bestS.part, team = bestS.team, distance = bestT, inside = best == "inside" }
 end
 
--- Is p within margin metres of a wall or house part that cracked or fell?
--- (its pieces still stand round the hole). The proof camera rides right
--- behind the rival's head there (PC MVP14 at 170 s: the eye went through
--- the shards beside the hole and the screen filled with red).
-shared.cb.nearBroken = function(p, margin)
-  local m = margin or 0
-  for _, s in ipairs(standing) do
-    if s.gone and p.x >= s.lo.x - m and p.x <= s.hi.x + m and p.y >= s.lo.y - m and p.y <= s.hi.y + m
-      and p.z >= s.lo.z - m and p.z <= s.hi.z + m then return true end
-  end
-  return false
-end
-
 -- The player is on the red team for the MVP (the rival AI is blue, D15).
 if player and player.teleport and shared.cb.bases.red then player.teleport(shared.cb.bases.red.spawn, shared.cb.bases.red.gate.out) end -- facing the gate
 

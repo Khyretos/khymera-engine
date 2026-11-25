@@ -88,6 +88,25 @@ if mode == "bazooka" then
   print("zz_proof.lua: bazooka proof")
   return
 end
+--   KKE_OPTION_PROOF=fpdown  first person, looking 60 degrees down, standing
+--                            and then walking: the neck and collar fold away
+--                            with the head, so you see your legs and feet.
+if mode == "fpdown" then
+  local t0, step = kke.time(), 0
+  hook.Add("Tick", "cb.proof.fpdown", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
+      print("proof fpdown: first person, 60 degrees down")
+    end
+    if step >= 1 then player.view("first", -60) end
+    if step == 1 and now >= 4 then step = 2; print("proof fpdown: walking") end
+    if step == 2 then player.steer(Vec(1, 0, 0)) end
+  end)
+  print("zz_proof.lua: fpdown proof")
+  return
+end
 --   KKE_OPTION_PROOF=jump    you (player 1) run and jump on the open field
 --                            (the jump pose, Kees 2026-11-24: arms out in a T).
 if mode == "jump" then
@@ -285,7 +304,6 @@ local BACK, UP, AHEAD = 4.5, 2.2, 3.0 -- metres behind, above, and how far ahead
 local EASE = 3.0                      -- 1/s: how fast the camera swings round after a turn
 local heading = rival().facing
 local nextLog = 0
-local lastPos, moving -- where the rival was last tick, and its way of moving
 local dist -- m from the head to the eye now (eased back out after a pull-in)
 if ui.crosshair then ui.crosshair(false) end -- the player's aim mark would sit on the rival
 
@@ -296,20 +314,14 @@ hook.Add("Tick", "cb.proof", function(dt)
   local h = heading + (r.facing - heading) * k
   if h:length() > 1e-3 then heading = h:normalized() end
   local head = r.pos + Vec(0, 1.6, 0)
-  local moved = r.pos - (lastPos or r.pos)
-  lastPos = r.pos
-  if moved:length() > 1e-3 then moving = Vec(moved.x, 0, moved.z):normalized() end
-  -- near a broken wall part (a hole, its shards still standing round it) the
-  -- eye trails along the way the rival really moved, so it comes through the
-  -- same hole the body fitted through, never through the shards beside it
-  -- (PC MVP14 at 170 s: the screen filled with red shards)
-  local near = shared.cb.nearBroken and shared.cb.nearBroken(head, 3)
-  local behind = (near and moving) or heading
-  local want = r.pos - behind * BACK + Vec(0, UP, 0)
+  local want = r.pos - heading * BACK + Vec(0, UP, 0)
   local to = want - head
   local dir, len = to:normalized(), to:length()
   -- pulled in front of anything between it and the rival: standing wall parts
-  -- and every physics body, the wall pieces too (solid since rubble v2)
+  -- and physics bodies. Not the boxes of broken parts any more: after a breach
+  -- they kept the eye so close the rival's back filled a third of the frame
+  -- (PC MVP14 at 170 s). Passing through loose pieces is the engine's camera
+  -- collision (engine thread).
   local hit = physics.raycast(head, dir, len)
   local part = shared.cb.rayParts and shared.cb.rayParts(head, dir, len)
   local d = math.min(hit and hit.distance or len, part and not part.inside and part.distance or len)

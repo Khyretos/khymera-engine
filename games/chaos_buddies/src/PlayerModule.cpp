@@ -820,6 +820,11 @@ void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
         if (m_fpOn) models->setPoseModifier(m_fpOn, nullptr);
         m_fpOn = drawn;
         const kke::ModelData& drawnRig = skinned ? *m_skin->rig : m_mannequin->rig();
+        // the neck and collar fold away with the head, so the eyes can sit further back and a steep
+        // look down sees past the chest to the legs (Kees 2026-11-24; engine foldNeck, batch 33)
+        m_fp.settings.foldNeck = true;
+        m_fp.settings.forward = 0.04f;
+        m_fp.settings.lookDownForward = 0.16f; // looking down, the eyes lean out past the chest to see the feet
         const bool found = m_fp.attach(drawnRig);
         kke::log::get("Player")->info("first person: eyes at bone '{}' of the {}", found ? drawnRig.bones[size_t(m_fp.headBone())].name : std::string("(no head bone)"),
                                       skinned ? "skin" : "mannequin");
