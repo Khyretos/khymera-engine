@@ -1756,7 +1756,14 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
     m_breakables->rigid().restAfter = m_scene == kStreet ? kke_destruct::kStreetRestAfter : 0.0f;
     m_breakables->rigid().removeBelow = -10.0f; // fell through the yard: gone, not falling for ever
     // KKE_DESTRUCT_DEBUG in the breach scene: what is in the hole's way and what landed outside.
-    if (std::getenv("KKE_DESTRUCT_DEBUG") && m_scene == kBreach && frame % 60 == 0) {
+    // Once a simulated second, not once 60 frames: a benchmark run draws 190 frames a second and a video run 60, so "frame 120" was
+    // 0.6 s after the blast in one and 2 s in the other, with the pieces still in the hole in the first (A.13: 0 of 9 rays against 9 of 9).
+    static double breachClock = 0.0, breachLogged = 0.0;
+    breachClock += double(dt);
+    static const bool breachDebug = std::getenv("KKE_DESTRUCT_DEBUG") != nullptr;
+    const bool breachLog = breachDebug && m_scene == kBreach && breachClock - breachLogged >= 1.0;
+    if (breachLog) breachLogged = breachClock;
+    if (breachLog) {
         size_t blocking = 0, outside = 0, inside = 0;
         kke::RigidBreakables& rb = m_breakables->rigid();
         for (uint32_t id : m_breakables->ids()) {
@@ -1778,8 +1785,8 @@ void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
                 const kke::RigidWorld::RayHit h = m_rigid->world().raycast(glm::vec3(x, y, 1.0f), glm::vec3(0.0f, 0.0f, -1.0f), 3.0f);
                 if (!h.hit || h.distance > 1.75f) ++through;
             }
-        std::printf("[destruct] frame %d breach: %zu pieces in the hole's way, %zu landed outside, %zu inside, %d of %d rays through the hole\n", frame, blocking, outside, inside,
-                    through, rays);
+        std::printf("[destruct] t=%.1f s (frame %d) breach: %zu pieces in the hole's way, %zu landed outside, %zu inside, %d of %d rays through the hole\n",
+                    breachClock, frame, blocking, outside, inside, through, rays);
     }
     kke::RigidWorld& w = m_rigid->world();
     // KKE_DESTRUCT_CONTACTS=1: every second, the contacts loud enough to be
