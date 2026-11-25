@@ -231,7 +231,7 @@ print(down, fine, alsoFine)
 }
 
 TEST(LuaCheck, OptionsStrictHintsIgnoreGlobals) {
-    const std::string code = "local unused = 1\nprint(view)\n";
+    const std::string code = "local unused = 1\nprint(zork)\n";
     LuaCheckOptions o;
     auto ds = check(code, o);
     ASSERT_NE(find(ds, "L211"), nullptr) << dump(ds);
@@ -246,7 +246,7 @@ TEST(LuaCheck, OptionsStrictHintsIgnoreGlobals) {
 
     o = {};
     o.hints = false;
-    o.globals = {"view"};
+    o.globals = {"zork"};
     ds = check(code, o);
     EXPECT_TRUE(ds.empty()) << dump(ds);
 
@@ -404,15 +404,15 @@ TEST(LuaCheck, JsonAndText) {
 
 TEST(LuaCheck, KnowsAGamesOwnTables) {
     ScriptVM vm;
-    vm.registerFunction("view", "mode", [](lua_State*) { return 0; });
+    vm.registerFunction("zork", "mode", [](lua_State*) { return 0; });
     const auto extra = defaultLuaChecker().extraGlobals(vm.state());
-    EXPECT_NE(std::find(extra.begin(), extra.end(), "view"), extra.end());
+    EXPECT_NE(std::find(extra.begin(), extra.end(), "zork"), extra.end());
     EXPECT_EQ(std::find(extra.begin(), extra.end(), "physics"), extra.end());
     EXPECT_EQ(std::find(extra.begin(), extra.end(), "print"), extra.end());
 }
 
 // Every script in the repository checks without errors or warnings (the
-// cookbook's game adds `view` and `player`; recipes may leave a knob global unset).
+// cookbook's game adds `view` and `player`, now in docs/api/lua; recipes may leave a knob global unset).
 TEST(LuaCheck, RepositoryScriptsAreClean) {
     LuaCheckOptions o;
     o.hints = false;
