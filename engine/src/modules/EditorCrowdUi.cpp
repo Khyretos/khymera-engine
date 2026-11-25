@@ -256,8 +256,8 @@ void EditorModule::crowdPanel() {
     if (rows.empty()) {
         ui::emptyState(tb::Sitemap, "No crowd yet",
                        "This panel shows the walkers of a game's AI world (many people who find their way and step around each "
-                       "other) and where each is going. This game has none; the crowd demo has a town full of them.");
-        showDemos("crowd_demo");
+                       "other) and where each is going. This game has none.");
+        demoNote("crowd");
         gui::end();
         return;
     }

@@ -301,9 +301,8 @@ void EditorModule::hairPanel() {
     const float fs = gui::fontSize();
     if (rows.empty()) {
         ui::emptyState(tb::Category, "No hair yet",
-                       "Hair here is strands the physics moves, so they swing when a head turns. This game has none. The cloth "
-                       "demo's Hair scene has some to look at and tune here.");
-        showDemos("cloth_demo");
+                       "Hair here is strands the physics moves, so they swing when a head turns. This game has none.");
+        demoNote("cloth");
         gui::end();
         return;
     }

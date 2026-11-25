@@ -110,12 +110,15 @@ void EditorModule::showMeHow(const char* function) {
     if (ui::button(tb::Book, label.c_str(), tip.c_str())) showDocs(function);
 }
 
-void EditorModule::showDemos(const char* demo) {
-    const std::string label = std::string("Open the demos##demos_") + demo;
-    const float w = gui::calcTextSize("Open the demos").x + gui::fontSize() * 3.0f;
-    gui::setCursorPosX(std::max(gui::cursorPosX(), (gui::contentRegionAvail().x - w) * 0.5f));
-    const std::string tip = std::string("Opens File > Projects, where the feature demos are: open ") + demo + " to see this panel filled and to try it.";
-    if (ui::button(tb::LayoutKanban, label.c_str(), tip.c_str())) runCommand("view.projects");
+void EditorModule::demoNote(const char* demo) {
+    // The editor download has no demos or games in it (Kees 2026-11-25: they are downloads of their own from the website),
+    // so this names the demo and says where it comes from instead of a button to something that is not there.
+    const std::string text = std::string("The ") + demo + " demo shows this panel filled. The demos are a separate download from the Kreative Kompas website.";
+    const float width = std::min(gui::contentRegionAvail().x, gui::fontSize() * 34.0f);
+    gui::setCursorPosX(gui::cursorPosX() + std::max(0.0f, (gui::contentRegionAvail().x - width) * 0.5f));
+    gui::pushTextWrapPos(gui::cursorPosX() + width);
+    gui::textDisabled("%s", text.c_str());
+    gui::popTextWrapPos();
 }
 
 void EditorModule::docsStep(DocsViewState& d) {
