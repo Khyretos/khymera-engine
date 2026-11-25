@@ -968,7 +968,7 @@ public:
     // The profiler's "gpu: <pass>" zone for a name (made on first use): a module splits its own GPU time with
     // `Renderer::GpuZone zone(renderer(), app.gpuZoneId("models: depth prepass"))`; it shows in the benchmark report's gpu_passes.
     uint32_t gpuZoneId(const char* pass);
-    void setDynamicResolution(bool on);
+    void setDynamicResolution(bool on); // turns Keep the frame rate on or off
     bool dynamicResolution() const { return m_dynamicResolution; } // Keep the frame rate (dynamic resolution) is on
 
     // The hardware target this device runs as (kke/HardwareTarget.h),

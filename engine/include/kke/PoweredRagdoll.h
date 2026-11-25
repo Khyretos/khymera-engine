@@ -169,7 +169,7 @@ public:
     float balance() const { return m_balance; }
     float jointStrength(int joint) const { return m_strength[static_cast<size_t>(joint)]; }
     float stateTime() const { return m_time; }
-    float buckle() const { return m_buckle; }
+    float buckle() const { return m_buckle; } // how far a leg hit has buckled the knees now (0 none, 1 full)
     int pelvisIndex() const { return m_pelvis; } // the pelvis part's index (-1: none), for traces and tests
     // Reacting: how long this reaction may last (reactSeconds or staggerSeconds).
     float reactBudget() const { return m_budget; }
