@@ -53,14 +53,14 @@ def make_wav(path):
 
 
 def write_config(cfg_path, entry):
-    import yaml
-    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
+    import simple_yaml  # noqa: PLC0415  (beside this file: no PyYAML needed)
+    cfg = simple_yaml.load(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
     cfg = cfg or {}
     if cfg_path.exists():
         shutil.copy2(cfg_path, str(cfg_path) + ".bak")
     cfg["speech"] = [entry]
     cfg_path.parent.mkdir(parents=True, exist_ok=True)
-    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    cfg_path.write_text(simple_yaml.dumps(cfg), encoding="utf-8")
 
 
 def main():

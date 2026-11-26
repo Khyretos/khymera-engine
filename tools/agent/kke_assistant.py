@@ -30,7 +30,7 @@ first when a request would pass the model's budget (requestBudgetKB, 100 KB by d
 a few KB. Game tools only: it reads and writes inside the project's folder and the docs, runs and pictures the game,
 and drives the editor that started it through the live link; it does not change the engine.
 
-Python 3 standard library, plus PyYAML for a .yaml config (a .json config needs nothing).
+Python 3 standard library only (simple_yaml.py reads a .yaml config; PyYAML is used when it is installed).
 """
 
 import argparse
@@ -53,6 +53,9 @@ import kke_agent  # noqa: E402
 
 ROOT = kke_agent.ROOT
 EXAMPLE = HERE / "assistant.example.yaml"
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import simple_yaml  # noqa: E402  (beside this file)
 
 # The engine's commands the assistant may use (game tools only), each described in one line for a small model.
 TOOLS = {
@@ -134,10 +137,9 @@ def load_config(path):
         cfg = json.loads(text)
     else:
         try:
-            import yaml  # noqa: PLC0415  (PyYAML: only needed for a .yaml config)
-        except ImportError as e:
-            raise Fail(f"{path} is YAML and PyYAML is missing: pip install pyyaml, or write the config as assistant.json") from e
-        cfg = yaml.safe_load(text) or {}
+            cfg = simple_yaml.load(text) or {}  # PyYAML when there, else the standard-library reader (the play folder's Python)
+        except ValueError as e:
+            raise Fail(f"{path}: {e}") from e
     if not isinstance(cfg, dict) or not cfg.get("models"):
         raise Fail(f"{path}: no models listed (docs/ASSISTANT.md)")
     return cfg
