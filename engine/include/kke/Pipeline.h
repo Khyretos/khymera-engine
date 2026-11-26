@@ -56,6 +56,8 @@ struct PipelineConfig {
     rhi::CompareOp stencilCompareOp = rhi::CompareOp::Always;
     rhi::StencilOp stencilPassOp = rhi::StencilOp::Keep;
     bool colorWriteEnable = true;
+    // false: only red, green and blue are written; the target's alpha (the scene's reflection mark) stays as it was.
+    bool alphaWriteEnable = true;
     // Rasterizer depth bias (both 0 = off). Shadow casters get theirs from
     // ShadowMap::casterConfig(): slope-scaled, so steep surfaces are pushed
     // further than flat ones and neither shows acne.

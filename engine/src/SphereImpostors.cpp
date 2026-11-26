@@ -282,6 +282,27 @@ void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::m
     bindAndDraw(ctx, *m_lightPipeline, model, thin ? -1.0f : 0.0f, roughness);
 }
 
+void DynamicMeshRenderer::drawSeeThroughFade(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
+    if (m_indices.empty()) return;
+    noteDraw("see-through fade", model);
+    if (!m_fadePipeline) {
+        Application& app = m_app;
+        m_fadePipeline = sharedPipeline(app, app.scenePass(), "mesh see-through fade", [&app] {
+            PipelineConfig c;
+            c.cullMode = rhi::CullMode::Back;
+            c.frontFace = rhi::FrontFace::CounterClockwise;
+            c.depthWriteEnable = false;     // what is behind stays what the depth says
+            c.blendEnable = true;           // colour = this * cover + behind * (1 - cover)
+            c.alphaWriteEnable = false;     // the scene's alpha is its reflection mark: left as it was
+            c.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
+            c.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv",
+                                              tierShader(app.glTier(), "shaders/see_through_fade.frag.spv"), c);
+        });
+    }
+    bindAndDraw(ctx, *m_fadePipeline, model, metallic, roughness);
+}
+
 void DynamicMeshRenderer::drawGlass(const RenderContext& ctx, const glm::mat4& model, float roughness) { drawTranslucent(ctx, model, roughness, -1.0f); }
 
 void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabric, const glm::mat4& model) {

@@ -2386,6 +2386,16 @@ void ScriptModule::render(const RenderContext& ctx) {
 }
 
 void ScriptModule::renderTranslucent(const RenderContext& ctx) {
+    // The camera's see-through: the walls on its layers that it leaves partly there, blended over what is behind them
+    // (cube.frag left those pixels out; DynamicMeshRenderer::drawSeeThroughFade).
+    if (const uint32_t seeLayers = m_app->lighting().seeThroughLayers; seeLayers != 0u) {
+        if (m_batchSeeIndices) m_batchSee->drawSeeThroughFade(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
+        for (const auto& [key, b] : m_pieces) {
+            if (b.list == 2 || !b.indices) continue;
+            if (m_rigidBreakables && (m_rigidBreakables->layersOf(uint32_t(key >> 32)) & seeLayers) != 0u)
+                b.mesh->drawSeeThroughFade(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
+        }
+    }
     if (m_glassIndices) m_glass->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f);
     for (const auto& [key, b] : m_pieces)
         if (b.list == 2 && b.indices) b.mesh->drawTranslucent(ctx, glm::mat4(1.0f), 0.05f);

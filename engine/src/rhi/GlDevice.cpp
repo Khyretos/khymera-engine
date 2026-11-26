@@ -81,7 +81,7 @@ struct GlPipeline final : GraphicsPipeline {
     // Fixed state.
     bool cull = false;
     GLenum cullFace = kBack, frontFace = kCcw;
-    bool depthTest = true, depthWrite = true, blend = false, stencil = false, colorWrite = true;
+    bool depthTest = true, depthWrite = true, blend = false, stencil = false, colorWrite = true, alphaWrite = true;
     GLenum srcColor = kOne, dstColor = kZero, srcAlpha = kOne, dstAlpha = kZero;
     GLenum stencilFunc = kAlways, stencilPass = kKeep;
     float biasConstant = 0.0f, biasSlope = 0.0f;
@@ -207,7 +207,7 @@ public:
             gl.Disable(kBlend);
         }
         const GLboolean c = p.colorWrite ? kTrue : kFalse;
-        gl.ColorMask(c, c, c, c);
+        gl.ColorMask(c, c, c, p.colorWrite && p.alphaWrite ? kTrue : kFalse);
         if (p.stencil) {
             gl.Enable(kStencilTest);
             gl.StencilFunc(p.stencilFunc, 0, 0xFF);
@@ -710,6 +710,7 @@ std::unique_ptr<GraphicsPipeline> GlDevice::createGraphicsPipeline(const Graphic
         }
     }
     p->colorWrite = desc.colorWriteEnable && desc.colorAttachmentCount > 0;
+    p->alphaWrite = desc.alphaWriteEnable;
     p->stencil = desc.stencilTestEnable;
     p->stencilFunc = compare(desc.stencilCompareOp);
     p->stencilPass = stencilOp(desc.stencilPassOp);

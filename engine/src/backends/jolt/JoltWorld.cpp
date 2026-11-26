@@ -178,6 +178,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         glm::vec3 drawFrom{0.0f}; // feet before the latest physics step (characterDrawPosition)
     };
     void stepCharacter(Character& c, float dt);
+    void kickLoosePieces(Character& c, const JPH::Vec3& move);
     std::unordered_map<CharacterId, Character> characters;
     CharacterId nextCharacter = 1;
     // CharacterDesc::solidToCharacters: those characters collide with each other (Jolt checks
@@ -1614,12 +1615,48 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
         v += gravity * dt;
     }
     ch.SetLinearVelocity(v);
+    if (grounded) kickLoosePieces(c, move);
     JPH::CharacterVirtual::ExtendedUpdateSettings eus;
     eus.mWalkStairsStepUp = JPH::Vec3(0.0f, c.desc.stepUp, 0.0f);
     eus.mStickToFloorStepDown = JPH::Vec3(0.0f, -0.5f, 0.0f);
     ch.ExtendedUpdate(dt, gravity, eus, system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
                       system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *temp);
     c.input.jump = false; // one jump per press
+}
+
+// CB 2026-11-26 (Kees: "the rocks never reacted to the player"): Jolt's push (mMaxStrength) only leans on
+// what holds the capsule back, and a stone under the step height is slid onto by the capsule's round bottom
+// instead, so loose rubble lay still under the feet. Before the move, a light loose body the last step found
+// just ahead of the legs (below the knees, a face that turns the walk back, not one stood on) is kicked along
+// the walk: at least the walking speed, a little lift and a forward tumble, less the heavier it is up to
+// CharacterDesc::kickMass. Heavier pieces are stepped onto or climbed as before.
+void JoltWorld::Impl::kickLoosePieces(Character& c, const JPH::Vec3& move) {
+    const float speed = move.Length();
+    if (c.desc.kickMass <= 0.0f || speed < 0.3f) return;
+    JPH::CharacterVirtual& ch = *c.ch;
+    const JPH::Vec3 along = move / speed;
+    const float feetY = float(ch.GetPosition().GetY());
+    const JPH::BodyID ground = ch.GetGroundBodyID();
+    for (const JPH::CharacterContact& k : ch.GetActiveContacts()) {
+        if (k.mIsSensorB || k.mCharacterB || k.mMotionTypeB != JPH::EMotionType::Dynamic || k.mDistance > 0.15f) continue;
+        if (float(k.mPosition.GetY()) > feetY + 0.5f) continue;                 // above the knees: Jolt's push leans on it
+        if (k.mContactNormal.GetY() > 0.75f && k.mBodyB == ground) continue;   // stood on
+        if (k.mContactNormal.Dot(along) > -0.3f) continue;                       // not in the way of the walk
+        JPH::BodyLockWrite lock(system.GetBodyLockInterface(), k.mBodyB);
+        if (!lock.Succeeded()) continue;
+        JPH::Body& b = lock.GetBody();
+        if (!b.IsDynamic() || b.GetObjectLayer() != Layers::kMoving) continue;
+        const float mass = 1.0f / std::max(b.GetMotionProperties()->GetInverseMass(), 1e-6f);
+        if (mass > c.desc.kickMass) continue;
+        const float share = 1.0f - 0.5f * mass / c.desc.kickMass; // the lightest go at the walk, the heaviest half of it
+        const JPH::Vec3 v = b.GetLinearVelocity();
+        const float want = speed * 1.2f * share;
+        const float now = v.Dot(along);
+        if (now >= want) continue;
+        b.SetLinearVelocity(v + along * (want - now) + JPH::Vec3(0.0f, 0.6f * share, 0.0f));
+        b.SetAngularVelocity(b.GetAngularVelocity() + along.Cross(JPH::Vec3::sAxisY()) * (-4.0f * share)); // tumbles forward
+        if (!b.IsActive()) system.GetBodyInterfaceNoLock().ActivateBody(k.mBodyB);
+    }
 }
 
 // Each assisted body's velocity pulled toward what reaches its target in

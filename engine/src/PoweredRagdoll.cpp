@@ -436,7 +436,10 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             m_root = glm::vec3(pelvis.x, m_root.y, pelvis.z) + offset;
             // The floor it lies on, not the one it stood on: down a flight of stairs or off a ledge it came up to
             // the standing height of the top, in the air (ragdoll demo, task 219).
-            if (m_floorAt) m_root.y = m_floorAt(m_root);
+            // The ray starts over the lying pelvis, not over the height it fell from (CB 2026-11-26, Kees: a rival thrown
+            // off its feet got up floating: the old height, from a jump or a wall top, was more than the ray's reach above
+            // where it lay, so the stood-on height was kept).
+            if (m_floorAt) m_root.y = m_floorAt(glm::vec3(m_root.x, pelvis.y, m_root.z));
             m_foot[0] = m_foot[1] = m_root;
             m_stepLeg = -1;
             enter(State::Rising);

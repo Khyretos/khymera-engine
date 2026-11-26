@@ -16,17 +16,19 @@
 // the screen's edges says the camera is in a wall. Never cut: anything on no see-through layer, anything at or behind
 // the player, the ground under the camera, and characters or what they hold.
 //
-// Smooth, not dithered (Kees 2026-11-26 13:01: "Don't use dithering or pixelation"): with MSAA the opacity is the share
-// of each pixel's samples the surface covers (alpha to coverage, done in the shader with gl_SampleMask), the same in
-// every pixel, so the resolve blends it with what is behind as real 50% transparency. Only a pipeline with one sample
-// (the GL tier, MSAA off) falls back to a 4x4 screen-door pattern (Mulder, Groen and van Wijk, "Pixel masks for
-// screen-door transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637).
+// Smooth, not dithered (Kees 2026-11-26 13:01: "Don't use dithering or pixelation"; 14:11: no squares, a true alpha
+// blend). Script bodies and breakable pieces (cube.frag, glow.frag): the opaque pass leaves out every pixel with cover
+// under kCutoutOpaque, and see_through_fade.frag draws those again after everything opaque, alpha-blended at their
+// cover (DynamicMeshRenderer::drawSeeThroughFade, from ScriptModule::renderTranslucent): real transparency, with or
+// without MSAA or an upscaler. Model copies (model_main.glsl, the depth prepass) still use a share of each pixel's
+// samples (cameraCutoutSamples: smooth with MSAA, the screen-door pattern of Mulder, Groen and van Wijk, "Pixel masks
+// for screen-door transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637, without).
 //
-// Fragment shaders only, after lighting_ubo.glsl, in a draw that may be hidden:
-//   float cover = cameraCutoutCover(fragPosWorld);        // 1 all there .. 0 gone
-//   int keep = cameraCutoutSamples(cover, kSamples, gl_SampleMaskIn[0]); if (keep == 0) discard;
-//   ... gl_SampleMask[0] = keep;
-// (kSamples: `layout(constant_id = 255) const int kSamples = 1;`, the pipeline's sample count.)
+// Opaque pass:  if (mayHide && cameraCutoutCover(fragPosWorld) < kCutoutOpaque) discard;
+// Model copies: int keep = cameraCutoutSamples(cameraCutoutCover(p), kSamples, gl_SampleMaskIn[0]); (0: discard)
+// A surface with less cover than this is left out of the opaque pass and blended in see_through_fade.frag instead.
+const float kCutoutOpaque = 0.999;
+
 float cutoutDither() {
     const int bayer[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
     ivec2 p = ivec2(gl_FragCoord.xy);

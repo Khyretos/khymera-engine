@@ -348,9 +348,19 @@ for _, id in ipairs(order) do
     end
     local padModel = tryModel("POLYGON_BattleRoyale/SM_Env_Concrete_Base_01")
     if padModel and t.pad then
-      models.spawn(padModel, { pos = padCentre })
+      -- only a model that fits the slab you placed (Kees 2026-11-26 14:11: "one giant white mesh going through the
+      -- base", seen above the pad on the PC, where this pack is installed): one much bigger than the slab, or one
+      -- that doesn't sit on the ground, is left out and the slab shows on its own
       local lo, hi = models.bounds(padModel)
-      padHalf = math.max(padHalf, math.min(3.0, math.max(hi.x - lo.x, hi.z - lo.z) * 0.5))
+      local s = worldSize(t.pad)
+      local fits = (hi.x - lo.x) <= math.max(s.x, s.z) * 1.5 + 0.5 and (hi.z - lo.z) <= math.max(s.x, s.z) * 1.5 + 0.5
+        and lo.y > -0.5 and lo.y < 0.3 and (hi.y - lo.y) < 1.0
+      print(string.format("arena: pad model %.1f x %.1f x %.1f m (from y %.2f) on a %.1f x %.1f m slab: %s",
+        hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, lo.y, s.x, s.z, fits and "placed" or "left out (does not fit)"))
+      if fits then
+        models.spawn(padModel, { pos = padCentre })
+        padHalf = math.max(padHalf, math.min(3.0, math.max(hi.x - lo.x, hi.z - lo.z) * 0.5))
+      end
     end
     local zoneHalf = padHalf + (cratesData.pad_snap_m or 1.0)
 

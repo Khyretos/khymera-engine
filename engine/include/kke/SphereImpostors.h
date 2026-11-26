@@ -87,6 +87,11 @@ public:
     // ctx.refraction the first pass bends what's behind instead, by the
     // index of refraction `ior` (water 1.33, glass 1.5; 1 = straight).
     void drawTranslucent(const RenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f), float roughness = 0.08f, float ior = 1.33f);
+    // The camera's see-through, blended (Kees 2026-11-26: "a true smooth alpha blend"): a mesh drawn with
+    // Lighting::kSeeThroughMark in its metallic is left out of the opaque pass wherever the see-through leaves less than
+    // all of it (camera_cutout.glsl); this draws those parts again over what is behind, at that cover. Call it from
+    // renderTranslucent with the same metallic and roughness as draw().
+    void drawSeeThroughFade(const RenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f), float metallic = 2.0f, float roughness = 0.6f);
     // Window glass (task 156k): thin panes, not a body. drawTranslucent's
     // volume takes the path as 1 m / cos(view angle), so a pane seen at a
     // glancing angle up close turned milky and bent like a 8 m thick jelly.
@@ -157,6 +162,7 @@ private:
     // Shared by every DynamicMeshRenderer of the application (made once).
     std::shared_ptr<Pipeline> m_pipeline, m_shadowPipeline;
     std::shared_ptr<Pipeline> m_absorbPipeline, m_lightPipeline, m_refractPipeline; // drawTranslucent(), made on first use
+    std::shared_ptr<Pipeline> m_fadePipeline; // drawSeeThroughFade(), made on first use
     std::shared_ptr<Pipeline> m_refractRaysPipeline; // drawTranslucent() tracing refracted rays, made on first use
     std::shared_ptr<Pipeline> m_clothPipeline;                   // drawCloth(), made on first use
     // raySet: bound as set 3 (the refracting pass with rays, RenderContext::refractionRays).

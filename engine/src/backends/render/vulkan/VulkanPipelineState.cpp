@@ -51,7 +51,7 @@ VkFormat vertexFormat(rhi::VertexFormat f) {
 VkPipelineColorBlendAttachmentState colorBlendAttachment(const GraphicsPipelineDesc& desc) {
     VkPipelineColorBlendAttachmentState state{};
     state.colorWriteMask = desc.colorWriteEnable
-        ? (VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT)
+        ? (VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | (desc.alphaWriteEnable ? VkColorComponentFlags(VK_COLOR_COMPONENT_A_BIT) : VkColorComponentFlags(0)))
         : 0;
     state.blendEnable = desc.blendEnable ? VK_TRUE : VK_FALSE;
     if (desc.blendEnable) {

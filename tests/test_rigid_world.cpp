@@ -389,6 +389,33 @@ TEST(RigidWorld, CharacterPushesADynamicBox) {
     EXPECT_GT(w.position(crate).x, 1.6f);
 }
 
+// CB 2026-11-26 (Kees: "the rocks never reacted to the player"): a stone under the step height used to be walked
+// onto and lie still. A light one the legs walk into is kicked along; a heavy one is still stepped onto.
+TEST(RigidWorld, CharacterKicksALightStoneAndStepsOnAHeavyOne) {
+    auto walkInto = [](float half, float density) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::RigidWorld::BodyDesc d;
+        d.halfExtents = glm::vec3(half);
+        d.density = density;
+        d.position = glm::vec3(1.0f, half, 0.0f);
+        auto stone = w.add(d);
+        for (int i = 0; i < 30; ++i) w.step(1.0f / 60.0f);
+        kke::RigidWorld::CharacterDesc cd;
+        cd.position = glm::vec3(0.0f, 0.02f, 0.0f);
+        auto ch = w.addCharacter(cd);
+        kke::RigidWorld::CharacterInput in;
+        in.move = glm::vec3(1.5f, 0.0f, 0.0f);
+        for (int i = 0; i < 60; ++i) { w.setCharacterInput(ch, in); w.step(1.0f / 60.0f); }
+        return w.position(stone).x - 1.0f;
+    };
+    const float light = walkInto(0.08f, 2400.0f); // a 10 kg stone, 16 cm across
+    const float heavy = walkInto(0.15f, 2400.0f); // a 65 kg block, 30 cm across
+    std::printf("[ kick ] light stone moved %.2f m, heavy block %.2f m\n", double(light), double(heavy));
+    EXPECT_GT(light, 0.3f) << "the light stone is kicked along the walk";
+    EXPECT_LT(heavy, 0.2f) << "the heavy block is stepped onto, not kicked";
+}
+
 // A network client's view of the server's crates: kinematic, they hold
 // still (no gravity), push what's in their way, and fall again once
 // handed back to the local simulation.

@@ -16,12 +16,25 @@ When it is on, a pixel is hidden only if all of these hold:
 - it is inside a circle round the player on the screen that covers `share` of the screen.
 
 `share` is 0.8 by default (Kees 2026-11-26: "if the wall suddenly occupies 100% of the screen, you need to
-restore 80% of the visibility"). The circle's rim is dithered, so its edge is soft.
+restore 80% of the visibility"). The circle's rim fades smoothly, so its edge is soft.
 
 Outside the circle, the rest of the wall in the way is half see-through (Kees 2026-11-26 12:24: "the center is
 completely transparent ... the rest that is still visible to be 50% transparent"): `CameraRig::Settings::cutoutOutside`
-0.5, Lua `player.seeThrough(on, share, layers, outside)`. It is the same screen-door dither as the rim: half its pixels
-are left out, in a fixed 4x4 pattern. It is still the wall, so it shows the player that the camera is in a wall.
+0.5, Lua `player.seeThrough(on, share, layers, outside)`. It is still the wall, so it shows the player that the camera
+is in a wall.
+
+## How it is drawn: real alpha blending (Kees 2026-11-26 14:11)
+
+A dithered wall (a 4x4 screen-door pattern, then MSAA sample masks) showed squares: FSR upscales the pattern into
+blocks, and without MSAA there is nothing to smooth it. Now a script body on a see-through layer is drawn twice:
+
+- the opaque pass leaves out every pixel the see-through touches at all (`cameraCutoutCover < kCutoutOpaque`);
+- the translucent pass (`DynamicMeshRenderer::drawSeeThroughFade`, `see_through_fade.frag`) draws only those pixels,
+  lit as usual, with alpha = how much of the wall stays (0 in the circle, 0.5 outside, a smooth ramp between). It
+  blends after the opaque scene, does not write depth and keeps the target's alpha.
+
+So it is a true blend: it looks the same with FSR on or off and with MSAA on or off. Model copies (`model_main.glsl`)
+still use the sample-mask path.
 Only what is on the layers and nearer the camera than the player is affected; walls beside or behind the player stay
 solid.
 
@@ -45,8 +58,10 @@ every game that uses the shared player module. In the dungeon, a fighter's arm v
   round it. See for example
   https://forums.unrealengine.com/t/properly-hide-parts-of-objects-between-camera-and-character/501612.
   Written here from that idea; no code taken.
-- The dithered edge is screen-door transparency: Mulder, Groen and van Wijk, "Pixel masks for screen-door
-  transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637.
+- The sample-mask path for model copies is screen-door transparency: Mulder, Groen and van Wijk, "Pixel masks for
+  screen-door transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637.
+- The blended pass is ordinary "over" compositing: Porter and Duff, "Compositing Digital Images", SIGGRAPH 1984,
+  https://doi.org/10.1145/800031.808606.
 
 ## Layers (Kees 2026-11-26)
 

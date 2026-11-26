@@ -2493,19 +2493,28 @@ draw a circle around the player"; 2026-11-26: "restore 80% of the visibility", a
 camera and the player, never anything else). Off unless a game turns it on (kke::CameraRig::Settings::seeThrough,
 Lua player.seeThrough): lighting.cutout.w is then 0 and nothing is cut.
 
-Cut: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so: model_main.glsl,
-cube.frag) and nearer the camera than the player, by more than 0.5 m along the
-view, from the player's shins up, inside a circle round the player on the screen that covers lighting.cutoutView.x
-of the screen (at least lighting.cutout.w m wide at the player); outside it, lighting.cutoutView.y of the rest of
-those pixels (0.5: the wall in the way looks half see-through). Its rim is dithered (a 4x4 Bayer pattern: screen-door
-transparency, Mulder, Groen and van Wijk, "Pixel masks for screen-door transparency", IEEE Visualization 1998,
-https://ir.cwi.nl/pub/4637). This is the usual third-person occluder fade (hide what lies between the camera and the
-character, in a screen circle round it: e.g. forums.unrealengine.com/t/properly-hide-parts-of-objects-between-camera-
-and-character/501612), written here from that idea. The wall left at the
-screen's edges says the camera is in a wall. Never cut: anything on no see-through layer, anything at or behind the
-player, the ground under the camera, and characters or what they hold.
+Hidden: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so:
+model_main.glsl, cube.frag, glow.frag) and nearer the camera than the player along the view, from the player's shins
+up. Inside a circle round the player on the screen that covers lighting.cutoutView.x of the screen (at least
+lighting.cutout.w m wide at the player) it is gone; outside it, it is lighting.cutoutView.y see-through (0.5: the
+wall in the way looks half see-through, Kees 2026-11-26 12:24). Every edge fades: the circle's rim, the depth (from
+0.6 m to 0.2 m in front of the player's middle) and the shins (over 0.3 m). This is the usual third-person occluder fade
+(hide what lies between the camera and the character, in a screen circle round it: e.g. forums.unrealengine.com/t/
+properly-hide-parts-of-objects-between-camera-and-character/501612), written here from that idea. The wall left at
+the screen's edges says the camera is in a wall. Never cut: anything on no see-through layer, anything at or behind
+the player, the ground under the camera, and characters or what they hold.
 
-Fragment shaders only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`.
+Smooth, not dithered (Kees 2026-11-26 13:01: "Don't use dithering or pixelation"; 14:11: no squares, a true alpha
+blend). Script bodies and breakable pieces (cube.frag, glow.frag): the opaque pass leaves out every pixel with cover
+under kCutoutOpaque, and see_through_fade.frag draws those again after everything opaque, alpha-blended at their
+cover (DynamicMeshRenderer::drawSeeThroughFade, from ScriptModule::renderTranslucent): real transparency, with or
+without MSAA or an upscaler. Model copies (model_main.glsl, the depth prepass) still use a share of each pixel's
+samples (cameraCutoutSamples: smooth with MSAA, the screen-door pattern of Mulder, Groen and van Wijk, "Pixel masks
+for screen-door transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637, without).
+
+Opaque pass:  if (mayHide && cameraCutoutCover(fragPosWorld) < kCutoutOpaque) discard;
+Model copies: int keep = cameraCutoutSamples(cameraCutoutCover(p), kSamples, gl_SampleMaskIn[0]); (0: discard)
+A surface with less cover than this is left out of the opaque pass and blended in see_through_fade.frag instead.
 ```
 
 ## `engine/shaders/cloth.frag`

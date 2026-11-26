@@ -179,6 +179,9 @@ public:
         float stepUp = 0.35f;                // stairs
         float mass = 70.0f;
         float pushStrength = 400.0f;         // N: how hard it can push dynamic bodies
+        // Loose bodies up to this mass (kg) the legs walk into are kicked along the walk (rubble that
+        // reacts to the feet); heavier ones are stepped onto or climbed. 0: never kicked.
+        float kickMass = 25.0f;
         glm::vec3 position{0.0f};            // feet
         // Task 181b: solid to the other characters that say so too (players in co-op: two
         // bodies never pass through each other, and one that starts inside another is pushed
