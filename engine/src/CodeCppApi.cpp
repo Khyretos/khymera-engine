@@ -2715,7 +2715,6 @@ constexpr ApiEntry kEntries[] = {
     { "cutLoose", "int cutLoose() const { return m_cut; }", "a hand's hold ended out of reach: it let go (hand, -1 = none)", "kke/Climber.h" },
     { "cutout", "Cutout cutout() const { return m_cutout; }", "this frame's circle (see above)", "kke/CameraRig.h" },
     { "Cutout", "kke::Alpha::Cutout", "", "kke/Vrm.h" },
-    { "Cutout", "struct kke::Cutout", "Where the see-through circle goes this frame (third person: your middle, Settings::cutoutRadius wide; else none): a game puts it in kke::Lighting::cutouts fo...", "kke/CameraRig.h" },
     { "cutSelection", "bool cutSelection()", "Copy then Delete (see above).", "kke/modules/EditorModule.h" },
     { "cutWithPattern", "ImpactCut cutWithPattern(const ConvexSolid& piece, const ImpactPattern& pattern)", "Cuts a solid along a pattern.", "kke/ImpactFracture.h" },
     { "cycle", "static int cycle(int value, int count, int direction)", "", "kke/modules/DemoPanelModule.h" },

@@ -1435,6 +1435,8 @@ void ShowcaseModule::update(const kke::UpdateContext& ctx) {
             auto h = w.raycast(from, d, maxD);
             return h.hit ? h.distance : maxD;
         }, m_app->camera());
+        // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
+        m_app->lighting().cutouts[0] = m_rig.cutout();
     }
     if (m_shake > 0.01f) {
         // A blast nearby shakes the view (a few cm, fast).

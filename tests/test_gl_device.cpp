@@ -262,6 +262,7 @@ TEST_P(GlDraw, GlTierLitShadersLinkWithinSixteenTextureUnits) {
         { "model.vert", "model.gl.frag" }, { "model_instanced.vert", "model.gl.frag" }, { "model.vert", "model_toon.gl.frag" },
         { "cube.vert", "cube.gl.frag" },   { "terrain.vert", "terrain.gl.frag" },         { "sky.vert", "sky.gl.frag" },
         { "ocean.vert", "ocean.gl.frag" }, { "shadow.vert", "shadow.frag" },
+        { "cube.vert", "glow.gl.frag" },   { "cube.vert", "cloth.gl.frag" }, // with the camera cutout (camera_cutout.glsl)
     };
     for (const auto& [vs, fs] : programs) {
         kke::PipelineConfig config;

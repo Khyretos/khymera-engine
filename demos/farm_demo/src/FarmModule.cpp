@@ -467,6 +467,7 @@ void FarmModule::updateCamera(float dt) {
         m_rig.yaw += std::remainder(behind - m_rig.yaw, 360.0f) * (1.0f - std::exp(-1.5f * dt));
     }
     m_rig.update(dt, m_pos, [](const glm::vec3&, const glm::vec3&, float maxDistance) { return maxDistance; }, m_app->camera());
+    m_app->lighting().cutouts[0] = m_rig.cutout(); // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
 }
 
 void FarmModule::update(const kke::UpdateContext& ctx) {

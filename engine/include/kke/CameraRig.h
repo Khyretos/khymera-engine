@@ -97,11 +97,8 @@ public:
     float currentArmLength() const { return m_arm; }
     // Where the see-through circle goes this frame (third person: your middle, Settings::cutoutRadius wide; else
     // none): a game puts it in kke::Lighting::cutouts for this player, e.g. app.lighting().cutouts[player] = rig.cutout().
-    // Lighting::CameraCutout's fields, without Application.h: point and radius.
-    struct Cutout {
-        glm::vec3 point{ 0.0f }; // the player's middle
-        float radius = 0.0f;     // m wide at the player; 0: no cutout
-    };
+    // The same type as kke::Lighting::CameraCutout (point and radius), so it goes into Lighting::cutouts as it is.
+    using Cutout = Lighting::CameraCutout;
     Cutout cutout() const { return m_cutout; } // this frame's circle (see above)
     // How far along `back` (unit) from `pivot` a camera can sit, up to `length`, staying `radius` off
     // anything `ray` hits: one ray down the middle and `rays` more round it (thin poles, cracks between

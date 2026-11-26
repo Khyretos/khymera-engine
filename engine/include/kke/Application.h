@@ -207,7 +207,8 @@ struct Lighting {
     // the wall invisible or draw a circle around the player to mask that"): every surface between the camera and
     // `point` (the player's middle) inside a cone `radius` m wide at the player is cut away, a soft dithered edge
     // round it (shaders/camera_cutout.glsl: models, rubble, boxes). radius 0: none. One per player; a view uses
-    // the one nearest its camera (split screen). A game sets it each frame, e.g. kke::PlayerModule.
+    // the one nearest its camera (split screen). A game sets it in update() each frame, e.g. kke::PlayerModule;
+    // Application clears them before the modules' update, so a player who stops setting one leaves no hole behind.
     struct CameraCutout {
         glm::vec3 point{ 0.0f }; // the player's middle
         float radius = 0.0f;     // m wide at the player; 0: none

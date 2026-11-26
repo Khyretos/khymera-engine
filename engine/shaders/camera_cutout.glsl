@@ -1,3 +1,5 @@
+// Learned from (textbook): Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures"
+// (IEEE International Conference on Communications): the 4x4 ordered-dither matrix of the soft rim.
 #ifndef KKE_CAMERA_CUTOUT_GLSL
 #define KKE_CAMERA_CUTOUT_GLSL
 // The see-through circle round the player (Kees 2026-11-25 23:21: the camera never moves on its own; "make the

@@ -651,6 +651,8 @@ void ClimbRaceModule::updateCamera(Racer& r, float dt, kke::Camera& out) {
         const auto hit = w.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     }, out);
+    // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
+    m_app->lighting().cutouts[static_cast<size_t>(std::clamp(r.player, 0, static_cast<int>(m_app->lighting().cutouts.size()) - 1))] = r.rig.cutout();
 }
 
 void ClimbRaceModule::update(const kke::UpdateContext& ctx) {

@@ -23,6 +23,7 @@ layout(location = 5) in vec2 fragUV;
 layout(location = 0) out vec4 outColor;
 
 #include "pbr_common.glsl"
+#include "camera_cutout.glsl"
 
 layout(push_constant) uniform ClothPush {
     mat4 model;
@@ -78,6 +79,7 @@ float charlieD(float roughness, float NdotH) {
 float sheenVisibility(float NdotL, float NdotV) { return 1.0 / (4.0 * (NdotL + NdotV - NdotL * NdotV) + 1e-4); }
 
 void main() {
+    if (cameraCutout(fragPosWorld)) discard; // the see-through circle round the player
     int kind = int(pc.weave.x + 0.5);
     float scale = pc.weave.y;
     float fuzz = pc.weave.z;

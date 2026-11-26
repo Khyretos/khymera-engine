@@ -261,6 +261,7 @@ void CookbookPlayer::update(const kke::UpdateContext& ctx) {
         // kke::CameraRig does these four: eyes, a spring arm that never
         // goes through walls, an orbit, and a smooth keyframed path.
         m_rig.update(dt, feet, ray, cam);
+        m_app->lighting().cutouts[0] = m_rig.cutout(); // third person: what is in the way is cut away round you
         break;
     case View::TopDown:
         // Straight down, a little tilted so walls still read as walls.

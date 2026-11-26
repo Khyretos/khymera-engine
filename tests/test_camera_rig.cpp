@@ -1,9 +1,14 @@
 #include "kke/CameraRig.h"
+#include "kke/LightingBlock.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <type_traits>
+#include <vector>
 
 namespace {
 // A wall at z = +1 (everything behind the character, who looks along -Z).
@@ -297,4 +302,31 @@ TEST(CameraRig, LookDownFovIsOffByDefaultAndWidensOnlyInFirstPersonLookingDown) 
     rig.mode = kke::CameraRig::Mode::ThirdPerson;
     rig.update(0.016f, glm::vec3(0), nothing, cam);
     EXPECT_NEAR(cam.fovDegrees, rig.settings.fovDegrees, 1e-4f);
+}
+
+// The callers' one line (app.lighting().cutouts[player] = rig.cutout()): the rig's circle is the lighting's own type,
+// and in split screen each view's block carries the circle of the player nearest its camera.
+TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
+    static_assert(std::is_same_v<kke::CameraRig::Cutout, kke::Lighting::CameraCutout>);
+    kke::Lighting lighting;
+    kke::CameraRig one, two;
+    kke::Camera camOne, camTwo;
+    one.settings.positionLag = two.settings.positionLag = 0.0f;
+    one.update(1.0f / 60.0f, glm::vec3(0.0f), {}, camOne);
+    two.update(1.0f / 60.0f, glm::vec3(20.0f, 0.0f, 0.0f), {}, camTwo);
+    lighting.cutouts[0] = one.cutout();
+    lighting.cutouts[1] = two.cutout();
+    auto blockCutout = [&lighting](const glm::vec3& cameraAt) {
+        const std::vector<uint8_t> block = kke::LightingBlock::compose(lighting, cameraAt, glm::mat4(1.0f), glm::mat4(1.0f));
+        constexpr size_t kCutoutFromEnd = 2 * sizeof(glm::vec4); // cutout, then mistSlab (LightingBlockData.h)
+        glm::vec4 c(0.0f);
+        if (block.size() >= kCutoutFromEnd) std::memcpy(&c, block.data() + block.size() - kCutoutFromEnd, sizeof(c));
+        return c;
+    };
+    const glm::vec4 a = blockCutout(camOne.position), b = blockCutout(camTwo.position);
+    EXPECT_NEAR(a.x, one.cutout().point.x, 1e-4f) << "player one's view: player one's circle";
+    EXPECT_NEAR(b.x, two.cutout().point.x, 1e-4f) << "player two's view: player two's circle";
+    EXPECT_FLOAT_EQ(a.w, one.settings.cutoutRadius);
+    lighting.cutouts = {};
+    EXPECT_EQ(blockCutout(camOne.position).w, 0.0f) << "cleared (Application does it before each frame's update): no circle";
 }

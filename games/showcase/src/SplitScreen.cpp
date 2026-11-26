@@ -164,6 +164,7 @@ void ShowcaseModule::updateLocalPlayers(float dt) {
         p.rig.settings.pivotHeight += (pivot - p.rig.settings.pivotHeight) * std::min(1.0f, 10.0f * dt);
         p.rig.settings.eyeHeight = p.rig.settings.pivotHeight + 0.15f;
         p.rig.update(dt, feet, ray, p.camera);
+        m_app->lighting().cutouts[std::min(i + 1, m_app->lighting().cutouts.size() - 1)] = p.rig.cutout(); // player 1 is slot 0
 
         // The character: our model with its own animator, like a network
         // player's (no IK), or a capsule without a character model.

@@ -756,6 +756,8 @@ void HordeModule::updateCameras(float dt) {
         kke::Camera cam = m_app->camera();
         // Follows the player where it's drawn (between physics steps).
         h->rig.update(dt, heroFeet(*h), probe, cam);
+        // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
+        m_app->lighting().cutouts[static_cast<size_t>(std::clamp(h->slot, 0, static_cast<int>(m_app->lighting().cutouts.size()) - 1))] = h->rig.cutout();
         cam.farPlane = 200.0f;
         h->camera = cam;
     }

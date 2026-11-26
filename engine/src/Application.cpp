@@ -1444,6 +1444,9 @@ void Application::run() {
             m_fixedAlpha = m_paused ? 1.0f : std::clamp(accumulator / m_fixedDt, 0.0f, 1.0f);
             UpdateContext updateCtx{ effectiveDt, totalTime, m_fixedAlpha };
             if (m_cameraDirected) m_camera = m_gameplayCamera; // last frame's cutscene shot was for that frame only
+            // The see-through circles are this frame's: a player whose camera rig stopped (a menu, a crane, another
+            // view) sets none, so no old circle is left cutting a hole in the world.
+            m_lighting.cutouts = {};
             for (Module* m : m_initOrder) {
                 safeInvoke(m, "update", [&] { m->update(updateCtx); });
             }

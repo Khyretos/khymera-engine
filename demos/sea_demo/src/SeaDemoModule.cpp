@@ -534,6 +534,12 @@ void SeaDemoModule::updateCamera(Captain& c, float dt) {
     c.camera.farPlane = 2500.0f;
     c.camera.nearPlane = 0.3f;
     c.rig.update(dt, glm::vec3(focus.x, focus.y, focus.z), ray, c.camera);
+    // The camera never moves on its own (Kees 2026-11-25): what is between it and the ship is cut away. The ship is
+    // you here, so the circle starts half a hull behind its middle, never cutting the ship itself.
+    kke::CameraRig::Cutout cut = c.rig.cutout();
+    const glm::vec3 toCamera = c.camera.position - cut.point;
+    if (cut.radius > 0.0f && glm::length(toCamera) > 1e-3f) cut.point += glm::normalize(toCamera) * cls.length * 0.5f;
+    m_app->lighting().cutouts[static_cast<size_t>(std::clamp(c.input, 0, static_cast<int>(m_app->lighting().cutouts.size()) - 1))] = cut;
 }
 
 void SeaDemoModule::updateViews() {

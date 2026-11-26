@@ -548,6 +548,8 @@ void PartyModule::updateCameras(float dt) {
             const auto hit = w.raycast(from, dir, maxDist);
             return hit.hit ? hit.distance : maxDist;
         }, cam);
+        // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
+        m_app->lighting().cutouts[static_cast<size_t>(std::clamp(b.player, 0, static_cast<int>(m_app->lighting().cutouts.size()) - 1))] = b.rig.cutout();
         if (players.size() > 1) views.push_back({ cam, rects[i] });
     }
     // Three players: the empty quarter shows the whole arena, or in a

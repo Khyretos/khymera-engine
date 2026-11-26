@@ -245,6 +245,8 @@ void Walker::update(float dt, float alpha, const Controls& c, kke::Camera& camer
         const kke::RigidWorld::RayHit h = w.raycast(from, d, maxD, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
         return h.hit ? h.distance : maxD;
     }, camera);
+    // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
+    m_app->lighting().cutouts[0] = m_rig.cutout();
 }
 
 void Walker::animate(float dt) {

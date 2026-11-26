@@ -172,10 +172,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Look at the frames, not only the numbers: a better score hid a leg thrown back](animation/look-at-the-frames-not-only-the-numbers.md) | method | 218 | A stair gait change lowered the verifier's twitch count (304 to 180 frames going down) and evened the steps (76% to 82%), yet the trailing leg was held straight back at hip height for several frames: no check covered it, the thigh's 155 degree cone let it pass. |
 | [Verify procedural motion frame by frame: which body part broke which rule](animation/verify-procedural-motion-frame-by-frame.md) | method | 218 | Bad poses (a sledge hand off the handle, an arm through the body, both feet ahead) were found by eye, one video at a time, and nothing said which setting caused them. |
 
-### camera (10)
+### camera (11)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [The camera stays put: what is in the way is cut away round the player](camera/walls-are-cut-away-the-camera-stays.md) | direction | 225 | Kees 2026-11-25 23:21 (PC MVP47: the chase camera pulled in, lifted and swung until it looked straight down): the camera never moves on its own. MVP50 turned CameraRig avoidWalls off and added a see-through circle round the player, but only CB, KD and the starter game set it; every other CameraRig game kept walls in the way. |
 | [A lab or test scene films what it is about, with the player parked out of the shot](camera/a-lab-films-its-subject-not-the-player.md) | fix | 182c | Every task 182 clip showed the demo's own player mannequin in front of the camera and the lab people half hidden 5 to 8 m away: the lab used the player's follow camera, and the player stood between it and the row. |
 | [Cameras look through see-through fences](camera/cameras-look-through-fences.md) | fix | 199 | The court walls were solid panels with windscreens: they hid play, and the camera's wall check pulled it in front of them. |
 | [The chase camera casts a fan of rays round its arm, not one](camera/chase-camera-fans-its-ray.md) | fix | 218, 225 | Chaos Buddies batch 29 and 33: the chase camera went through thin poles and into the cracked pieces round a breach (b33 film about 170 s: two frames inside the wall). Its spring arm cast one ray from the pivot: it passed beside a pole or through a crack between pieces, and the camera's near plane then showed their insides. |

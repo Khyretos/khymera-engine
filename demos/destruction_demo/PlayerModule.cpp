@@ -204,6 +204,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         const auto hit = world.raycast(from, dir, maxDist);
         return hit.hit ? hit.distance : maxDist;
     }, m_app->camera());
+    // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
+    m_app->lighting().cutouts[0] = m_rig.cutout();
     // The side view: from the character's side, a little ahead and above,
     // looking down at the focus (the breaker's chisel).
     {

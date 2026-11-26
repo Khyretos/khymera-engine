@@ -605,6 +605,8 @@ void TennisModule::updateCameras(float dt) {
                              return hit.hit ? hit.distance : maxDist;
                          },
                          p.camera);
+            // The camera never moves on its own (Kees 2026-11-25): what is between it and you is cut away round you.
+            m_app->lighting().cutouts[std::min(i, m_app->lighting().cutouts.size() - 1)] = p.rig.cutout();
             p.cameraInit = true;
             src = &p.camera;
         }

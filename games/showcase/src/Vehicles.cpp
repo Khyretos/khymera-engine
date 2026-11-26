@@ -707,6 +707,15 @@ void ShowcaseModule::updateRide(float dt) {
         auto h = w.raycast(from, d, maxD, [self](kke::RigidWorld::BodyId b, kke::RigidWorld::Motion m) { return b != self && m == kke::RigidWorld::Motion::Static; });
         return h.hit ? h.distance : maxD;
     }, m_app->camera());
+    // The camera never moves on its own (Kees 2026-11-25): what is between it and the ride is cut away. The ride is
+    // you here, so the circle starts at its back end, never cutting the car or plane itself.
+    {
+        constexpr float kCarReach = 2.4f, kPlaneReach = 3.2f; // m from a ride's middle to its back (the longest car, the fuselage)
+        kke::CameraRig::Cutout c = m_rig.cutout();
+        const glm::vec3 toCamera = m_app->camera().position - c.point;
+        if (c.radius > 0.0f && glm::length(toCamera) > 1e-3f) c.point += glm::normalize(toCamera) * (m_ride == Ride::Plane ? kPlaneReach : kCarReach);
+        m_app->lighting().cutouts[0] = c;
+    }
     if (m_shake > 0.01f) {
         kke::Camera& cam = m_app->camera();
         const float t = m_app->frameTime(); // a replay shakes the same way
