@@ -2668,30 +2668,43 @@ def open_code(r, lab, name, tag):
     Add component just made is not in the list (b59): its tab is open."""
     ed = r.ed
 
-    def tabs():
-        return [i for i in lab.vis() if i.window == "##EditorTabs" and (i.text or "").strip() == name]
+    def bar():
+        return [i for i in lab.vis() if i.window == "##EditorTabs" and (i.text or "").strip().endswith(".lua")]
 
     def rows():
         return [i for i in lab.vis() if (i.text or "").strip() == name and "SideBar" in i.window]
-    for _ in range(2):
-        if tabs() or rows():
-            break
-        r.click("Code", step=f"{tag}: the Code view")
-        ed.settle(20)
+
     def click_tab():
-        # b59's probe gives a code tab the rectangle of its neighbour, so each tab-bar place is pointed at and clicked where the hover names this file
-        bar = sorted((i for i in lab.vis() if i.window == "##EditorTabs" and (i.text or "").strip().endswith(".lua")), key=lambda i: i.rect[0])
-        places = [i.centre for i in bar] + ([(bar[-1].rect[2] + 40, bar[-1].centre[1])] if bar else [])
-        for x, y in places:
-            ed.input([{"move": [x, y]}, {"wait": 8}])
+        # b59's probe gives a code tab the rectangle of its neighbour and leaves one out, so the tab bar is walked with the pointer and clicked
+        # where the hover names this file
+        seen = bar()
+        if not seen:
+            return False
+        y = seen[0].centre[1]
+        left = min(i.rect[0] for i in seen)
+        right = max(i.rect[2] for i in seen)
+        x = left - 140
+        while x < right + 160:
+            ed.input([{"move": [x, y]}, {"wait": 3}])
             if ed.frame().hover.get("item", "").startswith(name + "###"):
                 r.banner(f"{tag}: the tab {name}")
                 ed.click_at(x, y)
                 ed.settle(30)
                 return True
+            x += 40
         return False
-    if tabs() and click_tab():
+    for _ in range(2):
+        if bar() or rows():
+            break
+        r.click("Code", step=f"{tag}: the Code view")
+        ed.settle(20)
+    if click_tab():
         return True
+    if not rows():   # the Files list was hidden, or another view is up
+        r.click("Code", step=f"{tag}: the Code view again")
+        ed.settle(20)
+        if click_tab():
+            return True
     if not rows():
         r.gap(f"{tag}: open {name}", f"{name} in the Files list or as a tab", "neither could be clicked")
         raise RuntimeError(f"{tag}: could not open {name}; stopping so nothing is typed into another file")
@@ -2701,7 +2714,7 @@ def open_code(r, lab, name, tag):
         # press, release, press, release with nothing between: software drawing is too slow for the harness's paced double click
         ed.input([{"move": [x, y]}, {"wait": 6}, {"down": 1}, {"up": 1}, {"down": 1}, {"up": 1}, {"wait": 6}])
         ed.settle(30)
-        if tabs() and click_tab():
+        if click_tab():
             return True
     r.gap(f"{tag}: open {name}", f"a double-click on {name} opens its tab", "no tab came")
     raise RuntimeError(f"{tag}: could not open {name}; stopping so nothing is typed into another file")
@@ -3057,6 +3070,105 @@ def steps_0f(r, env):
         ed.settle(40)
 
 
+def steps_0f_nocode(r, env):
+    """Lesson 0f without code, on lesson 0e's scene: a new cube with Player control and Follow camera, Only the player on the coins and the goal,
+    a red ball with Chase; Play standing still and walking onto coins; then the page's mistake (the tick off the coin)."""
+    lab, ed, add_component, position, problems = (env[k] for k in ("lab", "ed", "add_component", "position", "problems"))
+
+    def inspector_item(find, step, what):
+        lab.to_top()
+        got = []
+        for _ in range(16):
+            got = find()
+            if got:
+                break
+            insp = [i for i in lab.vis() if "inspector" in i.window.lower()]
+            ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 400, -2)
+            ed.settle(8)
+        return lab.press(got, step, what)
+
+    def only_player(row, step):
+        if not pick_row(lab, row, step):
+            return False
+        ed.settle(20)
+        ok = inspector_item(lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.text == "Only the player"], step, "the Only the player box")
+        ed.settle(20)
+        r.shot(step.replace(" ", "-").replace(":", ""))
+        return ok
+
+    def save():
+        ed.key("s", "ctrl")
+        ed.settle(40)
+
+    def play(tag, route):
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if not lab.press(got, tag, "the green Play button"):
+            return
+        ed.settle(4)
+        r.shot(f"{tag}-start")
+        for n, (key, frames) in enumerate(route):
+            if key:
+                ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 2}], timeout=120.0)
+            else:
+                ed.settle(frames)
+            r.shot(f"{tag}-{n + 1}-{key or 'still'}")
+        problems(tag)
+        ed.key("F2")
+        ed.settle(40)
+        r.shot(f"{tag}-back")
+
+    r.click("Scene", step="0f step 1: Scene")
+    ed.settle(30)
+    if not pick_row(lab, "Cube", "0f step 1: click Cube"):
+        return
+    ed.settle(10)
+    ed.key("Delete")
+    ed.settle(30)
+    r.shot("0fn-step1-deleted")
+    lab.say(f"0f step 1: Cube still listed: {bool(lab.row(text='Cube'))}")
+    if not lab.add("Cube", "0f step 2: + Cube"):
+        return
+    position("0", "0", "0", "0f step 2: Position")
+    add_component("Player control", "0f step 2: Player control")
+    ed.settle(20)
+    add_component("Follow camera", "0f step 2: Follow camera")
+    ed.settle(20)
+    r.shot("0fn-step2-player")
+    only_player("Sphere", "0f step 3: coin")
+    only_player("Cylinder", "0f step 4: goal")
+    if not lab.add("Sphere", "0f step 5: + Sphere"):
+        return
+    position("4.8", "0", "-2", "0f step 5: Position")
+    position("0.8", "0.8", "0.8", "0f step 5: Scale", row="Scale")
+    lab.tint(("0.85", "0.15", "0.15"), "0f step 5: Tint")
+    add_component("Chase", "0f step 6: Chase")
+    ed.settle(20)
+    r.shot("0fn-step6-chase")
+    shown = lambda name: [i.shown or i.text for i in lab.scroll_field(name)][:2]
+    lab.say(f"0f step 6: Target {shown('Target')} Speed {shown('Speed')} Stop distance {shown('Stop distance')}")
+    for name, value in (("Speed", "1.6"), ("Stop distance", "0")):
+        got = lab.scroll_field(name)
+        lab.number(got[0] if got else None, value, f"0f step 6: {name}")
+    r.shot("0fn-step6-numbers")
+    lab.say(f"0f step 6: after typing: Speed {shown('Speed')} Stop distance {shown('Stop distance')}")
+    save()
+    problems("0f step 7")
+    # frames at 60 a second (KKE_FIXED_DT=60): the ball needs about 195 to cross the 5.2 m; the cube walks 2 m in 30
+    play("0fn-play", [(None, 40)] * 6 + [("Left", 30), (None, 60)])
+    play("0fn-coins", [("Right", 30), ("Right", 30), ("Up", 30), (None, 60)])
+    if only_player("Sphere", "0f mistake 1: untick"):
+        save()
+        play("0fn-mistake", [(None, 40)] * 7)
+        only_player("Sphere", "0f mistake 2: tick again")
+        save()
+        play("0fn-fixed", [(None, 40)] * 7)
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+def lesson0f_nocode(r):
+    lesson0e(r, then=lambda env: steps_0f_nocode(r, env))
+
+
 def lessonN2(r):
     node_lesson(r, "lesson-n2-top-down-nodes.md", "dungeon.nodes.json", "dungeon.graph.json", "my_first_3d", [("W", 90), ("E", 3)])
 
@@ -3217,7 +3329,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
