@@ -718,6 +718,7 @@ private:
     // Static checks (kke/UiCheck.h): a script naming an id its page lacks, a page binding to something the game does not publish.
     // Each finding is logged as "file:line: text", so it is a row in the Problems panel with its location.
     void checkScriptPages(const std::string& scriptPath);
+    // The same for one page's text: each binding to a value the game does not publish is logged with its line.
     void checkPageBindings(const std::string& pagePath, const std::string& markup);
     std::map<std::string, std::filesystem::file_time_type> m_pageMtimes; // a shown page or style sheet (canonical path) and when it was last written
     std::map<std::string, std::filesystem::file_time_type> m_levelsRead; // blockout levels the scripts read, and when they were written

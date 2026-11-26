@@ -16,9 +16,9 @@ namespace kke::uicheck {
 
 // One thing wrong: where, and what it says (the text alone, without the location).
 struct Finding {
-    std::string file;
+    std::string file; // the script or page the finding is in
     int line = 0; // 1-based
-    std::string text;
+    std::string text; // what is wrong, in plain words
     // "file:line: text", the form the Problems panel parses a location from.
     std::string message() const;
 };
