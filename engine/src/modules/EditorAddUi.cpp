@@ -881,6 +881,7 @@ bool EditorModule::addComponent(const Item& item, const std::string& label, std:
                 << "    entered = function(copy, who) -- something came into its trigger area: who.character or who.body\n"
                 << "    end,\n"
                 << "})\n";
+            ++m_projectFilesSerial; // the Files list beside the Code view shows it now, not after Refresh (G98)
         }
         openCode(file.string());
     } else if (label == "Breakable") {

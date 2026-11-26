@@ -723,6 +723,11 @@ same, for the game's folder), the Code view's text and line numbers (Cut, Copy, 
 (Save, Close, Close Others, Show in Project Panel, Copy Path), and the Output lines. A greyed entry's tooltip says why
 it is greyed (Frame in View on the camera you look through, a sun or a mood: they have no place to fly to).
 
+**Deleting a file** (G100): right-click it in the Project panel (the Files list beside the Code view too) and pick
+**Delete...**, or pick it and press **Del**. It asks first, then moves the file to the game's bin,
+`.kke/trash/<time>/<its path>`, so nothing is lost: **Ctrl+Z** puts it back (Ctrl+Y deletes it again). The list shows
+the change at once, as it shows a file the editor made (+ Add component > Script) or another program made.
+
 ## Components (+ Add component)
 
 The Inspector's **Components** section says what a thing does in the game. They belong to its prefab, so every
@@ -747,7 +752,9 @@ model makes it a prefab first.
 - **Script**: `scripts/<prefab>.lua`, made and opened for you: `prefab.behaviour(name, { start = fn(copy),
   update = fn(copy, dt), entered = fn(copy, who) })`. `prefab.body(copy)` is the copy's own body: `physics.impulse` and
   `physics.setVelocity` work on it whatever made it (a cube from + Add too); `physics.remove` does not, remove the copy.
-  `python3 tools/editor/prefab_body_check.py <bin folder>` checks this headless.
+  `python3 tools/editor/prefab_body_check.py <bin folder>` checks this headless. The file runs on its copies only while the prefab has
+  the Script component: take the part off and they stop, put it back and they start again
+  (`python3 tools/editor/script_component_check.py <bin folder>` checks it headless).
 - **Breakable**: **Hits**; `prefab.hit(copy)` counts one, and at 0 the copy goes.
 - **Sound**: a sound that plays from it, over and over, loudest close by. **File** picks a `.wav`, `.ogg`, `.mp3` or
   `.flac` from the game's `assets/` (Assets > Import, or a file dropped on the window, puts one there; a new Sound

@@ -267,4 +267,13 @@ glm::mat4 composePlacement(const PlacedOverride& p) {
     return glm::scale(m, p.scale);
 }
 
+std::vector<std::pair<uint32_t, bool>> PlayRestore::stop(const std::function<bool(uint32_t, bool&)>& shownNow) {
+    std::vector<std::pair<uint32_t, bool>> back;
+    for (const auto& [id, was] : m_shown)
+        if (bool now = was; shownNow(id, now) && now != was) back.emplace_back(id, was);
+    m_shown.clear();
+    m_playing = false;
+    return back;
+}
+
 } // namespace kke

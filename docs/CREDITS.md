@@ -3717,6 +3717,8 @@ Learned from, written anew (nothing copied): Godot's FileSystem dock (docs.godot
 and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnails with a size slider, a preview on
 hover, the Inspector on a picked file, drag into the scene.
 include "kke/modules/EditorModule.h"
+include "kke/Isolation.h"
+include "kke/EditorShell.h"
 ```
 
 ## `engine/src/modules/EditorProcessUi.cpp`

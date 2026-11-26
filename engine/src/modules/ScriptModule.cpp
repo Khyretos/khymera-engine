@@ -2646,4 +2646,25 @@ void ScriptModule::shutdown() {
     m_glass.reset();
 }
 
+void ScriptModule::setEditing(bool editing) {
+    if (editing == m_editing) return;
+    m_editing = editing;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return;
+    if (!editing) { // Play: what is shown now is the scene the editor gets back
+        std::map<uint32_t, bool> shown;
+        for (const ModelModule::InstanceId id : models->instanceIds()) shown[id] = models->instanceVisible(id);
+        m_playRestore.start(std::move(shown));
+    } else if (m_playRestore.playing()) { // the editor is back: Shown as it was before Play
+        const auto ids = models->instanceIds();
+        const std::set<ModelModule::InstanceId> alive(ids.begin(), ids.end());
+        for (const auto& [id, was] : m_playRestore.stop([&](uint32_t id, bool& now) {
+                 if (!alive.count(id)) return false;
+                 now = models->instanceVisible(id);
+                 return true;
+             }))
+            models->setVisible(id, was);
+    }
+}
+
 } // namespace kke

@@ -376,4 +376,88 @@ std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<T
     return nodes;
 }
 
+const std::vector<FolderList::Row>& FolderList::rows(const std::string& dir) {
+    if (auto it = m_rows.find(dir); it != m_rows.end()) return it->second;
+    std::vector<Row> rows;
+    std::error_code ec;
+    if (const auto t = std::filesystem::last_write_time(dir, ec); !ec) m_times[dir] = t;
+    ec.clear();
+    for (std::filesystem::directory_iterator d(dir, ec), end; !ec && d != end && rows.size() < 50000; d.increment(ec)) {
+        Row r;
+        r.name = d->path().filename().string();
+        if (r.name.empty() || r.name[0] == '.') continue;
+        r.path = d->path().string();
+        std::error_code e2;
+        r.folder = d->is_directory(e2);
+        if (!r.folder) r.bytes = d->file_size(e2);
+        rows.push_back(std::move(r));
+    }
+    auto lower = [](std::string s) {
+        for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    std::sort(rows.begin(), rows.end(), [&](const Row& a, const Row& b) {
+        if (a.folder != b.folder) return a.folder;
+        return lower(a.name) < lower(b.name);
+    });
+    return m_rows.emplace(dir, std::move(rows)).first->second;
+}
+
+void FolderList::forget() {
+    m_rows.clear();
+    m_times.clear();
+}
+
+bool FolderList::look() {
+    bool any = false;
+    for (auto it = m_times.begin(); it != m_times.end();) {
+        std::error_code ec;
+        const auto now = std::filesystem::last_write_time(it->first, ec);
+        if (ec || now != it->second) {
+            m_rows.erase(it->first);
+            it = m_times.erase(it);
+            any = true;
+        } else {
+            ++it;
+        }
+    }
+    return any;
+}
+
+std::filesystem::path moveToTrash(const std::filesystem::path& project, const std::filesystem::path& file, const std::string& stamp, std::string* why) {
+    namespace fs = std::filesystem;
+    auto fail = [&](const std::string& w) {
+        if (why) *why = w;
+        return fs::path();
+    };
+    std::error_code ec;
+    if (!fs::is_regular_file(file, ec)) return fail(file.filename().string() + " is not a file there (deleted already?)");
+    const fs::path rel = fs::relative(fs::weakly_canonical(file, ec), fs::weakly_canonical(project, ec), ec);
+    if (ec || rel.empty() || *rel.begin() == ".." || rel.is_absolute()) return fail(file.string() + " is not inside the game's folder");
+    if (*rel.begin() == ".kke") return fail("the editor's own files (.kke) are not deleted from here");
+    const fs::path to = project / ".kke" / "trash" / stamp / rel;
+    if (!kke::isolation::makeFolders(to.parent_path(), ec) && ec) return fail("can't make " + to.parent_path().string() + ": " + ec.message());
+    if (!kke::isolation::rename(file, to, ec)) return fail("can't move " + rel.generic_string() + " to the bin: " + ec.message());
+    return to;
+}
+
+bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesystem::path& file, std::string* why) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (fs::exists(file, ec)) {
+        if (why) *why = file.filename().string() + " is there again (a new file with that name): it was left in " + trashed.string();
+        return false;
+    }
+    if (!fs::is_regular_file(trashed, ec)) {
+        if (why) *why = "its copy in the bin is gone (" + trashed.string() + ")";
+        return false;
+    }
+    kke::isolation::makeFolders(file.parent_path(), ec);
+    if (!kke::isolation::rename(trashed, file, ec)) {
+        if (why) *why = "can't move it back: " + ec.message();
+        return false;
+    }
+    return true;
+}
+
 } // namespace kke::editor

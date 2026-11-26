@@ -137,3 +137,29 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     EXPECT_TRUE(in.models.empty());
     std::filesystem::remove_all(dir);
 }
+
+// G101: a script hides a thing in Play; F2 back to the editor shows it again (Shown ticked, the eye open), so Save keeps the
+// scene as it was edited. Only what changed is set back; things made in Play or gone since are left alone.
+TEST(EditorEdits, StoppingPlayPutsShownBack) {
+    std::map<uint32_t, bool> scene = { { 1, true }, { 2, true }, { 3, false }, { 4, true } };
+    kke::PlayRestore restore;
+    EXPECT_FALSE(restore.playing());
+    restore.start(scene);
+    EXPECT_TRUE(restore.playing());
+    scene[1] = false; // models.visible(crate, false) in Play
+    scene[3] = true;  // a hidden one shown in Play
+    scene.erase(4);   // removed in Play
+    scene[9] = false; // made in Play
+    auto back = restore.stop([&](uint32_t id, bool& now) {
+        const auto it = scene.find(id);
+        if (it == scene.end()) return false;
+        now = it->second;
+        return true;
+    });
+    EXPECT_EQ(back, (std::vector<std::pair<uint32_t, bool>>{ { 1, true }, { 3, false } }));
+    for (const auto& [id, was] : back) scene[id] = was;
+    EXPECT_TRUE(scene[1]) << "Shown again after F2";
+    EXPECT_FALSE(scene[3]);
+    EXPECT_FALSE(restore.playing());
+    EXPECT_TRUE(restore.stop([](uint32_t, bool&) { return true; }).empty()) << "a second stop has nothing to put back";
+}

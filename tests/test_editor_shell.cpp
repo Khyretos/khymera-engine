@@ -372,3 +372,72 @@ TEST(EditorShell, F2RenamesOnlyInAPanelWithTheKeyboard) {
     EXPECT_FALSE(f2Renames(true, true, false));  // nothing picked: Play/Stop
     EXPECT_FALSE(f2Renames(false, true, true));  // playing: F2 brings the editor back, no rename
 }
+
+// G98: a script made with + Add component > Script showed in the Files list (beside the Code view) only after Refresh.
+// The list keeps each folder until the editor says it wrote files (forget) or the folder's time on disk moves (look).
+TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "kke_folder_list_test";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir / "scripts" / "enemies");
+    fs::create_directories(dir / "scripts" / ".kke");
+    std::ofstream(dir / "scripts" / "main.lua") << "-- main\n";
+    const std::string scripts = (dir / "scripts").string();
+    editor::FolderList list;
+    auto names = [&] {
+        std::vector<std::string> out;
+        for (const auto& r : list.rows(scripts)) out.push_back(r.name);
+        return out;
+    };
+    EXPECT_EQ(names(), (std::vector<std::string>{ "enemies", "main.lua" })) << "folders first, hidden ones left out";
+    // The editor makes scripts/cube.lua (+ Add component > Script): kept rows until it says it wrote files.
+    std::ofstream(dir / "scripts" / "cube.lua") << "-- cube\n";
+    EXPECT_EQ(names().size(), 2u);
+    list.forget();
+    EXPECT_EQ(names(), (std::vector<std::string>{ "enemies", "cube.lua", "main.lua" }));
+    // Another program makes ghost.lua: the folder's time moves, and look() reads it again.
+    EXPECT_FALSE(list.look());
+    std::ofstream(dir / "scripts" / "Ghost.lua") << "-- ghost\n";
+    fs::last_write_time(dir / "scripts", fs::last_write_time(dir / "scripts") + std::chrono::seconds(10));
+    EXPECT_TRUE(list.look());
+    EXPECT_EQ(names(), (std::vector<std::string>{ "enemies", "cube.lua", "Ghost.lua", "main.lua" })) << "by name, ignoring case";
+    EXPECT_FALSE(list.look()) << "nothing changed since";
+    EXPECT_EQ(list.kept(), 1u);
+    fs::remove_all(dir, ec);
+}
+
+// G100: Delete in the Files list moves the file to the game's bin, and undo puts it back; nothing outside the game goes.
+TEST(EditorShell, DeleteMovesAFileToTheBinAndUndoPutsItBack) {
+    namespace fs = std::filesystem;
+    const fs::path game = fs::temp_directory_path() / "kke_trash_test" / "game";
+    const fs::path outside = game.parent_path() / "other.lua";
+    std::error_code ec;
+    fs::remove_all(game.parent_path(), ec);
+    fs::create_directories(game / "scripts");
+    std::ofstream(game / "scripts" / "cube.lua") << "-- cube\n";
+    std::ofstream(outside) << "-- not the game's\n";
+    std::string why;
+    const fs::path binned = editor::moveToTrash(game, game / "scripts" / "cube.lua", "20261126-070000", &why);
+    ASSERT_FALSE(binned.empty()) << why;
+    EXPECT_EQ(binned, game / ".kke" / "trash" / "20261126-070000" / "scripts" / "cube.lua");
+    EXPECT_FALSE(fs::exists(game / "scripts" / "cube.lua"));
+    EXPECT_TRUE(fs::exists(binned));
+    ASSERT_TRUE(editor::restoreFromTrash(binned, game / "scripts" / "cube.lua", &why)) << why;
+    EXPECT_TRUE(fs::exists(game / "scripts" / "cube.lua"));
+    EXPECT_FALSE(fs::exists(binned));
+    // Refused, each saying why.
+    EXPECT_TRUE(editor::moveToTrash(game, outside, "x", &why).empty());
+    EXPECT_NE(why.find("not inside the game"), std::string::npos) << why;
+    EXPECT_TRUE(fs::exists(outside));
+    EXPECT_TRUE(editor::moveToTrash(game, game / "scripts" / "gone.lua", "x", &why).empty());
+    EXPECT_NE(why.find("not a file"), std::string::npos) << why;
+    EXPECT_TRUE(editor::moveToTrash(game, game / "scripts", "x", &why).empty()) << "a folder is not deleted this way";
+    // Undo after a new file of that name was made: the new one stays, and it says where the old one is.
+    const fs::path again = editor::moveToTrash(game, game / "scripts" / "cube.lua", "20261126-070001", &why);
+    ASSERT_FALSE(again.empty()) << why;
+    std::ofstream(game / "scripts" / "cube.lua") << "-- a new cube\n";
+    EXPECT_FALSE(editor::restoreFromTrash(again, game / "scripts" / "cube.lua", &why));
+    EXPECT_NE(why.find("there again"), std::string::npos) << why;
+    fs::remove_all(game.parent_path(), ec);
+}

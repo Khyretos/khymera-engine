@@ -301,46 +301,14 @@ bool activityButton(ui::Icon icon, const char* id, bool active, ui::Colour hue, 
     return pressed;
 }
 
-// The files of the game's folder, read once per folder until Refresh.
-struct FileRow {
-    std::string name, path;
-    bool folder = false;
-    uintmax_t bytes = 0;
-};
-std::map<std::string, std::vector<FileRow>>& fileCache() {
-    static std::map<std::string, std::vector<FileRow>> cache;
-    return cache;
+// The files of the game's folder (kke/EditorShell.h FolderList): read once per folder, again when the editor wrote
+// files or a folder changed on disk.
+using FileRow = editor::FolderList::Row;
+editor::FolderList& fileList() {
+    static editor::FolderList list;
+    return list;
 }
-// When each cached folder was last changed: a file added or removed outside the editor (a script made in another editor,
-// git) changes it, and the list reads that folder again by itself (b58 clipboard sweep: it waited for Refresh).
-std::map<std::string, std::filesystem::file_time_type>& folderTimes() {
-    static std::map<std::string, std::filesystem::file_time_type> times;
-    return times;
-}
-
-const std::vector<FileRow>& listFolder(const std::string& dir) {
-    auto& cache = fileCache();
-    auto it = cache.find(dir);
-    if (it != cache.end()) return it->second;
-    std::vector<FileRow> rows;
-    std::error_code ec;
-    if (const auto t = std::filesystem::last_write_time(dir, ec); !ec) folderTimes()[dir] = t;
-    ec.clear();
-    for (std::filesystem::directory_iterator d(dir, ec), end; !ec && d != end && rows.size() < 50000; d.increment(ec)) {
-        FileRow r;
-        r.name = d->path().filename().string();
-        if (r.name.empty() || r.name[0] == '.') continue;
-        r.path = d->path().string();
-        r.folder = d->is_directory(ec);
-        if (!r.folder) r.bytes = d->file_size(ec);
-        rows.push_back(std::move(r));
-    }
-    std::sort(rows.begin(), rows.end(), [](const FileRow& a, const FileRow& b) {
-        if (a.folder != b.folder) return a.folder;
-        return lowerCase(a.name) < lowerCase(b.name);
-    });
-    return cache.emplace(dir, std::move(rows)).first->second;
-}
+const std::vector<FileRow>& listFolder(const std::string& dir) { return fileList().rows(dir); }
 
 ui::Icon fileIcon(const FileRow& f, bool open) {
     if (f.folder) return open ? tb::FolderOpen : tb::Folder;
@@ -3169,29 +3137,44 @@ void EditorModule::filesView() {
         gui::endDisabled();
         gui::endPopup();
     }
+    if (gui::beginPopup("deleteFile")) { // G100: asked first; the file goes to the game's bin, and Ctrl+Z brings it back
+        std::error_code ec;
+        const std::string rel = std::filesystem::relative(m_fileDelete, root, ec).generic_string();
+        ui::heading(tb::Trash, "Delete this file?");
+        gui::pushTextWrapPos(gui::fontSize() * 24.0f);
+        gui::textWrapped("%s", rel.c_str());
+        gui::textDisabled("It moves to the game's bin (.kke/trash), out of the game. Ctrl+Z (Edit > Undo) puts it back.");
+        if (std::filesystem::path(m_fileDelete).extension() == ".lua")
+            gui::textDisabled("A script stops running when the game starts again.");
+        gui::popTextWrapPos();
+        if (ui::button(tb::Trash, "Delete", "Move the file to the game's bin. Ctrl+Z puts it back.")) {
+            deleteFileToTrash(m_fileDelete);
+            gui::closeCurrentPopup();
+        }
+        gui::sameLine();
+        if (ui::button(tb::X, "Cancel", "Keep the file.") || gui::isKeyPressed(kke::Key::Escape)) gui::closeCurrentPopup();
+        gui::endPopup();
+    }
     // Files the editor itself wrote (an import, a dropped file, + Add, Save as prefab) show without Refresh.
     static uint32_t filesSeen = 0;
     if (filesSeen != m_projectFilesSerial) {
         filesSeen = m_projectFilesSerial;
-        fileCache().clear();
+        fileList().forget();
     }
     // Files added or removed outside the editor show by themselves: each shown folder's time, looked at once a second.
     static double foldersLooked = 0.0;
     if (gui::time() - foldersLooked > 1.0) {
         foldersLooked = gui::time();
-        for (auto it = folderTimes().begin(); it != folderTimes().end();) {
-            std::error_code ec;
-            const auto now = std::filesystem::last_write_time(it->first, ec);
-            if (ec || now != it->second) {
-                fileCache().erase(it->first);
-                it = folderTimes().erase(it);
-            } else {
-                ++it;
-            }
-        }
+        fileList().look();
     }
     gui::separator();
     gui::beginChild("files");
+    // Del on a picked file asks to delete it (G100), as the right-click menu's Delete... does.
+    if (std::error_code delEc; gui::isWindowFocused() && !m_fileSelected.empty() && std::filesystem::is_regular_file(m_fileSelected, delEc) &&
+                               gui::isKeyPressed(kke::Key::Delete)) {
+        m_fileDelete = m_fileSelected;
+        m_filePopup = "deleteFile";
+    }
     if (gui::beginPopupContextWindow("filesBlank", gui::PopupFlags::MouseButtonRight | gui::PopupFlags::NoOpenOverItems)) {
         folderMenuItems(root); // the empty space below the files: the game's folder
         gui::endPopup();

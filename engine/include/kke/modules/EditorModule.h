@@ -844,6 +844,8 @@ private:
     char m_newFolder[64] = {};       // the Project panel's New Folder: its name
     std::string m_newFolderIn;       // ... and the folder it goes in
     std::string m_filePopup;         // a popup a right-click menu asked for, opened by the panel next frame ("newScript", "newFolder")
+    std::string m_fileDelete;        // the file the Delete popup asks about (G100)
+    void deleteFileToTrash(const std::string& path); // moves it to <project>/.kke/trash, one undo step (G100)
     std::string m_newScriptProblem;  // why it could not be made
     char m_kitTitle[64] = {};        // File > Export as Starter Kit: its name
     char m_kitDescription[256] = {}; // and what it starts a game with

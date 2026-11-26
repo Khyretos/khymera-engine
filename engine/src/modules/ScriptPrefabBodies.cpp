@@ -386,7 +386,7 @@ void ScriptModule::updatePrefabBodies(float dt) {
             for (int who : now)
                 if (!std::binary_search(live.inside.begin(), live.inside.end(), who)) {
                     live.entered = true;
-                    if (auto b = m_prefabBehaviours.find(live.name); b != m_prefabBehaviours.end() && b->second.entered)
+                    if (auto b = m_prefabBehaviours.find(live.name); b != m_prefabBehaviours.end() && b->second.entered && !p->script.empty())
                         m_vm->callRef(b->second.entered, b->second.source, [&live, who](lua_State* L) {
                             lua_pushinteger(L, lua_Integer(live.instance));
                             lua_createtable(L, 0, 1);
@@ -399,8 +399,10 @@ void ScriptModule::updatePrefabBodies(float dt) {
         } else {
             live.inside.clear();
         }
-        // The Script component's start and update.
-        if (auto b = m_prefabBehaviours.find(live.name); b != m_prefabBehaviours.end() && !held) {
+        // The Script component's start and update: only while it has the component (G99: taking the Script part off left its
+        // file's functions running on every copy; put it back and they run again, start first).
+        if (p->script.empty()) live.started = false;
+        else if (auto b = m_prefabBehaviours.find(live.name); b != m_prefabBehaviours.end() && !held) {
             if (!live.started && b->second.start) {
                 live.started = true;
                 m_vm->callRef(b->second.start, b->second.source, [&live](lua_State* L) {

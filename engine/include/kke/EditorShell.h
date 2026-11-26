@@ -172,4 +172,37 @@ struct TreeRow {
 // Nodes in drawing order (a parent before its children). Node 0 is the root.
 std::vector<TreeNode> buildTree(const std::string& rootName, const std::vector<TreeRow>& rows);
 
+// The game folder's files as the Project panel (the Files side bar, beside the Code view) lists them: each folder read
+// once, then kept, and read again when it may have changed. Two ways in (G98: a script made with + Add component >
+// Script waited for Refresh): the editor wrote files (forget), or a folder's time on disk moved (look: a file made or
+// removed in another program, git).
+class FolderList {
+public:
+    struct Row { // one file or folder of the list
+        std::string name, path; // "game.lua", and the whole path
+        bool folder = false;
+        uintmax_t bytes = 0;
+    };
+    // The folder's rows, folders first, then by name ignoring case; hidden ones (".kke") are left out.
+    const std::vector<Row>& rows(const std::string& dir);
+    // The editor wrote files: every folder is read again when next shown.
+    void forget();
+    // Folders whose time on disk changed since they were read are read again when next shown; true when any was.
+    bool look();
+    // How many folders are kept in memory.
+    size_t kept() const { return m_rows.size(); }
+
+private:
+    std::map<std::string, std::vector<Row>> m_rows;
+    std::map<std::string, std::filesystem::file_time_type> m_times;
+};
+
+// G100: Delete in the Files list. The file is not destroyed: it moves to <project>/.kke/trash/<stamp>/<its path in the
+// project>, so Undo (or the person, by hand) puts it back. Answers where it went, or "" and why (outside the project,
+// not there, a folder).
+std::filesystem::path moveToTrash(const std::filesystem::path& project, const std::filesystem::path& file, const std::string& stamp,
+                                  std::string* why = nullptr);
+// Puts a file moveToTrash moved back at `file`; false and why when something else is there now or the copy is gone.
+bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesystem::path& file, std::string* why = nullptr);
+
 } // namespace kke::editor

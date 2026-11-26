@@ -13,6 +13,8 @@
 // and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnails with a size slider, a preview on
 // hover, the Inspector on a picked file, drag into the scene.
 #include "kke/modules/EditorModule.h"
+#include "kke/Isolation.h"
+#include "kke/EditorShell.h"
 
 #include "../ProjectList.h"
 #include "EditorWindows.h"
@@ -33,6 +35,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -225,6 +228,59 @@ void EditorModule::fileMenuItems(const std::string& path) {
         const fs::path rel = fs::relative(path, fileProjectRoot(), ec);
         gui::setClipboardText((ec || rel.empty() ? fs::path(path) : rel).generic_string().c_str());
     }
+    gui::separator();
+    if (ui::menuItem(tb::Trash, "Delete...", "Del", false, "Delete the file: it asks first, then moves it to the game's bin (.kke/trash), "
+                                                           "and Ctrl+Z puts it back.")) {
+        m_fileDelete = path;
+        m_filePopup = "deleteFile";
+    }
+}
+
+// G100: a beginner can take a file out of the game from the editor. Not destroyed: moved to <project>/.kke/trash/<time>/,
+// one undo step (Ctrl+Z moves it back), and the Files list shows the change at once.
+void EditorModule::deleteFileToTrash(const std::string& path) {
+    const fs::path project = fileProjectRoot();
+    std::string why;
+    char stamp[32];
+    const std::time_t now = std::time(nullptr);
+    std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", std::localtime(&now));
+    const fs::path trashed = editor::moveToTrash(project, path, stamp, &why);
+    std::error_code ec;
+    const std::string rel = fs::relative(path, project, ec).generic_string();
+    if (trashed.empty()) {
+        m_status = "Not deleted: " + why;
+        m_statusUntil = float(gui::time()) + 8.0f;
+        return;
+    }
+    ++m_projectFilesSerial;
+    if (m_fileSelected == path) m_fileSelected.clear();
+    if (m_inspectFile == path) m_inspectFile.clear();
+    m_status = "Deleted " + rel + ": it is in the game's bin (.kke/trash). Ctrl+Z puts it back.";
+    m_statusUntil = float(gui::time()) + 8.0f;
+    log::get(name())->info("deleted {} (moved to {})", path, trashed.string());
+    m_undo.push({ "Delete " + rel,
+                  [this, trashed, path, rel] {
+                      std::string w;
+                      if (editor::restoreFromTrash(trashed, path, &w)) {
+                          ++m_projectFilesSerial;
+                          m_fileSelected = path;
+                          m_status = "Put back " + rel + ".";
+                      } else {
+                          m_status = "Could not put back " + rel + ": " + w;
+                      }
+                      m_statusUntil = float(gui::time()) + 6.0f;
+                  },
+                  [this, trashed, path, rel] {
+                      std::error_code e;
+                      kke::isolation::makeFolders(trashed.parent_path(), e);
+                      if (kke::isolation::rename(path, trashed, e)) {
+                          ++m_projectFilesSerial;
+                          m_status = "Deleted " + rel + " again (in the game's bin).";
+                      } else {
+                          m_status = "Could not delete " + rel + " again: " + e.message();
+                      }
+                      m_statusUntil = float(gui::time()) + 6.0f;
+                  } });
 }
 
 // A folder's right-click menu (b55 sweep: folders and the empty space had none). Every entry has its icon.

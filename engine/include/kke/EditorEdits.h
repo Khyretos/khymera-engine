@@ -12,6 +12,8 @@
 #include <map>
 #include <set>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace kke {
 
@@ -130,5 +132,22 @@ struct EditorOverrides {
 // A placement matrix (translate * rotate about y * scale) taken apart.
 PlacedOverride decomposePlacement(const glm::mat4& m);
 glm::mat4 composePlacement(const PlacedOverride& p);
+
+// What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it
+// stayed hidden, its eye crossed out and Shown unticked, so the next Save kept it hidden). start() takes each thing's
+// Shown as Play begins; stop() answers the things whose Shown is different now, with what it was, for the editor to
+// set back. Things made during Play are left alone (the game removes its own); things gone since are skipped.
+class PlayRestore {
+public:
+    // Play began: each thing's Shown now.
+    void start(std::map<uint32_t, bool> shown) { m_shown = std::move(shown); m_playing = true; }
+    // shownNow(id, out): false when the thing is gone.
+    std::vector<std::pair<uint32_t, bool>> stop(const std::function<bool(uint32_t, bool&)>& shownNow);
+    bool playing() const { return m_playing; } // between start and stop
+
+private:
+    std::map<uint32_t, bool> m_shown;
+    bool m_playing = false;
+};
 
 } // namespace kke

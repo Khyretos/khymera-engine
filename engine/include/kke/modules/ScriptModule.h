@@ -318,7 +318,8 @@ public:
     // Prefab components at run time (kke/Prefab.h "Components", ScriptPrefabBodies.cpp): a copy with a body stands in
     // the physics. While the editor is open, copies the editor placed hold still where they were put (a dynamic one
     // falls only in Play); when the editor comes back they go back there, as in other editors.
-    void setEditing(bool editing) { m_editing = editing; }
+    // Leaving the editor (Play) notes what is shown; coming back puts it back as it was (G101).
+    void setEditing(bool editing);
     // True while the editor is open (setEditing).
     bool editing() const { return m_editing; }
     // The physics body of a copy (RigidWorld::kNoBody: none), for the editor's collider outline and tests.
@@ -819,6 +820,7 @@ private:
     Camera m_autoCamera{};
     int m_autoCameraWait = -1; // how many things it framed
     bool m_editing = false;
+    PlayRestore m_playRestore; // Shown of every model as Play began (G101)
     std::vector<std::string> m_layerNames;
     bool m_layerNamesRead = false;
     // prefab.behaviour(name, {start, update, entered}): a prefab's script (its Script component), by prefab.
