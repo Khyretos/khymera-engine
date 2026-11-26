@@ -1752,20 +1752,43 @@ void ShowcaseModule::renderUi() {
     const float width = std::min(300.0f * s, std::max(220.0f * s, view.x * 0.25f));
     P::begin("KKE Showcase", nullptr, glm::vec2(origin.x + 10 * s, origin.y + y), glm::vec2(width, 0.0f));
     P::wrapped(m_status);
-    P::text(std::format("{:.0f} FPS", static_cast<double>(m_fps)));
+    // R6(b): every number says what it is; the (i) after it says what it means and how to change it.
+    const auto readout = [](const char* label, const std::string& value, const std::string& tip) {
+        P::textDisabled(label);
+        P::tooltip(tip);
+        P::sameLine();
+        P::text(value);
+        P::tooltip(tip);
+        P::sameLine();
+        P::textDisabled("(i)");
+        P::tooltip(tip);
+    };
+    readout("Frame rate", std::format("{:.0f} fps", static_cast<double>(m_fps)),
+            "Frames drawn per second (fps), measured over the last second. 60 or more is smooth. Lower it with a bigger window or "
+            "more rubble; F3 shows the engine's own frame timings.");
     kke::RigidWorld& w = m_rigid->world();
     const kke::Locomotion::State ls = m_loco->state();
     // Measured: scripted moves (wall run, vault) have no physics velocity.
-    P::text(std::format("Speed {:.1f} m/s  {}", static_cast<double>(m_loco->groundSpeed()),
-                        ls == kke::Locomotion::State::Hang      ? "hanging"
-                        : ls == kke::Locomotion::State::Leap    ? "leaping"
-                        : ls == kke::Locomotion::State::WallRun ? "wall running"
-                        : w.characterOnGround(m_player)         ? "on ground"
-                                                                : "in the air"));
+    readout("Speed", std::format("{:.1f} m/s, {}", static_cast<double>(m_loco->groundSpeed()),
+                                 ls == kke::Locomotion::State::Hang      ? "hanging"
+                                 : ls == kke::Locomotion::State::Leap    ? "leaping"
+                                 : ls == kke::Locomotion::State::WallRun ? "wall running"
+                                 : w.characterOnGround(m_player)         ? "on ground"
+                                                                         : "in the air"),
+            "How fast your character moves over the ground, in metres per second (m/s), and what it is doing. Walking is about 1.6, "
+            "running 3.6, sprinting (Shift) 6.2. A vault or a wall run moves you by script, so it reads 0 there.");
     const glm::vec3 feet = w.characterPosition(m_player);
-    P::text(std::format("At {:.1f} {:.1f} {:.1f}, {} ({:.1f} m)", static_cast<double>(feet.x), static_cast<double>(feet.y), static_cast<double>(feet.z), m_crouch ? "crouched" : "standing", static_cast<double>(w.characterHeight(m_player))));
+    readout("Feet at", std::format("x {:.1f}  y {:.1f}  z {:.1f}", static_cast<double>(feet.x), static_cast<double>(feet.y), static_cast<double>(feet.z)),
+            "Where your character's feet are in the world, in metres: x is east-west, y is height above the ground plane, z is "
+            "north-south. Handy to tell someone where a bug happened.");
+    readout("Stance", std::format("{}, {:.1f} m tall", m_crouch ? "crouched" : "standing", static_cast<double>(w.characterHeight(m_player))),
+            "Standing or crouched (C, or B on a controller), and how tall your character's body is now in metres. Crouched you fit "
+            "under low beams; you stand up again only where there is room.");
     if (m_wantCrouch != m_crouch) P::textColored(0xFF4DCCFFu /* rgba(255, 204, 77), as kke::ui::rgba packs it */, "No room to stand up");
-    P::text(std::format("Rigid bodies {} ({} awake), {:.2f} ms", w.bodyCount(), w.activeBodyCount(), w.lastStepMs()));
+    readout("Physics", std::format("{} bodies, {} awake, {:.2f} ms", w.bodyCount(), w.activeBodyCount(), w.lastStepMs()),
+            "Rigid bodies are the things physics moves (crates, rubble, planks). Awake ones are moving and cost time; resting ones "
+            "sleep and cost almost nothing. The milliseconds (ms) are how long the last physics step took: under 4 ms leaves room "
+            "for drawing at 60 fps.");
     if (P::section("Controls", true)) {
         P::text("Keyboard: WASD move, Shift sprint, Alt walk, Space jump / vault / climb,\nC crouch / let go, mouse look, wheel zoom, V view, left click shoot or throw, E push,\nF pick up / put down, G spawn menu, R reset, Q ping, P talk, B/N toys, F1 engine panels,\nEsc menu (frees the mouse).\n"
                                "Controller: left stick move, right stick look, A jump / vault / climb, B crouch,\nL3 sprint, RT shoot or throw, Y push, X pick up / put down, RB spawn menu,\n"
