@@ -333,6 +333,7 @@ void ScriptModule::updatePrefabBodies(float dt) {
             }
         }
         // Player control and the follow camera (no code, lessons G55 and G56): only while the game runs.
+        if (!m_editing && p->chase.on) chaseTarget(live, *p, at, dt);
         if (!m_editing && (p->player.on || p->followCamera.on)) playerAndCamera(live, *p, at, dt);
         else if (m_editing && (live.playerReady || live.cameraFollowing)) { // the editor is back
             if (live.playerSlid) {
@@ -474,6 +475,55 @@ void ScriptModule::pickupsAndScore() {
     if (ui::Element e = m_scoreDoc.find("score")) e.setText(goal > 0 ? "Score " + std::to_string(m_score) + " / " + std::to_string(goal) : "Score " + std::to_string(m_score));
     if (ui::Element e = m_scoreDoc.find("won")) e.setProperty("display", m_scoreWon ? "block" : "none");
     m_scoreDoc.show();
+}
+
+void ScriptModule::chaseTarget(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt) {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* rbm = m_app->getModule<RigidBodyModule>();
+    if (!models) return;
+    const bool body = rbm && live.body != RigidWorld::kNoBody && live.simulating;
+    const glm::vec3 from = body ? rbm->world().position(live.body) : glm::vec3(at[3]);
+    // The nearest target: the player (a copy with Player control, or the game's character), or the nearest copy of the named prefab.
+    bool found = false;
+    glm::vec3 best(0.0f);
+    float bestDist = 0.0f;
+    auto consider = [&](const glm::vec3& c) {
+        const float d = glm::distance(c, from);
+        if (!found || d < bestDist) found = true, best = c, bestDist = d;
+    };
+    for (const LivePrefab& other : m_livePrefabs) {
+        if (&other == &live || other.instance == 0) continue;
+        const prefab::Prefab* op = m_prefabLib.get(other.name);
+        if (!op) continue;
+        if (p.chase.target.empty() ? !op->player.on : other.name != p.chase.target) continue;
+        consider(glm::vec3(models->transform(other.instance)[3]));
+    }
+    if (p.chase.target.empty() && rbm)
+        for (const RigidWorld::CharacterId ch : rbm->world().characterIds()) consider(rbm->world().characterPosition(ch));
+    if (!found) return;
+    if (!live.playerReady) { // Play started: where it was kept for the editor
+        live.playerReady = true;
+        if (!live.simulating) live.editAt = at;
+        const glm::vec3 f = poseOf(at).rotation * glm::vec3(0.0f, 0.0f, -1.0f);
+        live.playerYaw = std::atan2(-f.x, -f.z);
+    }
+    const glm::vec3 to = p.chase.stayOnGround ? glm::vec3(best.x, from.y, best.z) : best;
+    // The model rests on the ground at its feet while the target's feet or middle may sit higher: only the sideways way counts.
+    const glm::vec3 next = prefab::chaseStep(from, to, p.chase, dt, &live.playerYaw);
+    const glm::quat upright = glm::angleAxis(live.playerYaw, glm::vec3(0.0f, 1.0f, 0.0f));
+    if (body) {
+        RigidWorld& world = rbm->world();
+        const glm::vec3 want = dt > 0.0f ? (next - from) / dt : glm::vec3(0.0f);
+        const glm::vec3 v = world.velocity(live.body);
+        world.setVelocity(live.body, glm::vec3(want.x, p.chase.stayOnGround ? v.y : want.y, want.z)); // gravity stays when it stays on the ground
+        world.setAngularVelocity(live.body, glm::vec3(0.0f));
+        world.setTransform(live.body, from, upright);
+    } else {
+        const CopyPose pose = poseOf(at);
+        at = compose(next, upright, pose.scale);
+        models->setTransform(live.instance, at);
+        live.playerSlid = true;
+    }
 }
 
 void ScriptModule::playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt) {

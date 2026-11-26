@@ -785,6 +785,8 @@ private:
     std::vector<NestedPrefab> m_nestedPrefabs;
     // Makes the queued prefabs inside prefabs (at most 8 deep: deeper is a prefab inside itself).
     void spawnNestedPrefabs();
+    // Chase (no code, lessons G96): it walks towards its target while the game runs. `at` is its pose, put back for the editor like a player's.
+    void chaseTarget(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt);
     // Player control and the follow camera of one copy while the game runs (prefab components, no code).
     void playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt);
     Camera m_cameraBeforeFollow; // the camera when a follow camera took it: put back when the editor returns

@@ -164,6 +164,10 @@ TEST(Prefab, ComponentsRoundTrip) {
     p.pickup.points = 3;
     p.followCamera.on = true;
     p.followCamera.distance = 7.5f;
+    p.chase.on = true;
+    p.chase.target = "ghost";
+    p.chase.speed = 3.5f;
+    p.chase.stayOnGround = false;
     p.script = "scripts/cube.lua";
     const std::string text = prefab::toJson(p);
     EXPECT_LT(text.find("\"id\""), text.find("\"model\"")); // what it is first
@@ -186,6 +190,11 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_EQ(back.pickup.points, 3); // role Pickup keeps its points
     EXPECT_TRUE(back.followCamera.on);
     EXPECT_FLOAT_EQ(back.followCamera.distance, 7.5f);
+    EXPECT_TRUE(back.chase.on);
+    EXPECT_EQ(back.chase.target, "ghost");
+    EXPECT_FLOAT_EQ(back.chase.speed, 3.5f);
+    EXPECT_FLOAT_EQ(back.chase.stopDistance, 1.0f);
+    EXPECT_FALSE(back.chase.stayOnGround);
     EXPECT_FALSE(prefab::fromJson(R"({"model":"m.obj","body":{"motion":"flying"}})", back, &why));
     EXPECT_NE(why.find("flying"), std::string::npos);
     // A file without components reads as before: no body, no collider, a prop.
@@ -195,6 +204,34 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_EQ(back.role, prefab::Role::Prop);
     EXPECT_FALSE(back.player.on);
     EXPECT_FALSE(back.followCamera.on);
+    EXPECT_FALSE(back.chase.on);
+}
+
+// G96: a chaser walks at its speed, stops short of the target, stays on the ground unless told not to, and faces the way it goes.
+TEST(Prefab, AChaserWalksTowardsItsTargetAndStopsShort) {
+    prefab::ChaseInfo c;
+    c.on = true;
+    c.speed = 2.0f;
+    c.stopDistance = 1.0f;
+    float turn = 99.0f;
+    const glm::vec3 from(0.0f, 0.0f, 0.0f);
+    // The target is 10 m along -z and 3 m up: on the ground it ignores the height.
+    glm::vec3 next = prefab::chaseStep(from, glm::vec3(0.0f, 3.0f, -10.0f), c, 0.5f, &turn);
+    EXPECT_NEAR(next.z, -1.0f, 1e-5f);
+    EXPECT_FLOAT_EQ(next.y, 0.0f);
+    EXPECT_NEAR(turn, 0.0f, 1e-5f) << "facing -z is yaw 0";
+    // It never goes past the stop distance, however long the step.
+    next = prefab::chaseStep(from, glm::vec3(0.0f, 0.0f, -2.5f), c, 10.0f);
+    EXPECT_NEAR(next.z, -1.5f, 1e-5f);
+    // Inside the stop distance it stands, and its heading is left alone.
+    turn = 99.0f;
+    next = prefab::chaseStep(from, glm::vec3(0.0f, 0.0f, -0.5f), c, 1.0f, &turn);
+    EXPECT_EQ(next, from);
+    EXPECT_FLOAT_EQ(turn, 99.0f);
+    // Off the ground (a bird) it also climbs towards the target.
+    c.stayOnGround = false;
+    next = prefab::chaseStep(from, glm::vec3(0.0f, 10.0f, 0.0f), c, 1.0f);
+    EXPECT_NEAR(next.y, 2.0f, 1e-5f);
 }
 
 // G50: prefabs an older + Add made have a Box under a sphere; the untouched ones take the collider that fits, a hand-made box stays.

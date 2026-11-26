@@ -167,6 +167,13 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
         p.player.jump = std::max(0.0f, pj->value("jump", p.player.jump));
         p.player.winAt = std::max(0, pj->value("winAt", p.player.winAt));
     }
+    if (const auto cj = j.find("chase"); cj != j.end() && cj->is_object()) {
+        p.chase.on = true;
+        p.chase.target = cj->value("target", std::string());
+        p.chase.speed = std::max(0.0f, cj->value("speed", p.chase.speed));
+        p.chase.stopDistance = std::max(0.0f, cj->value("stopDistance", p.chase.stopDistance));
+        p.chase.stayOnGround = cj->value("stayOnGround", p.chase.stayOnGround);
+    }
     if (const auto fj = j.find("followCamera"); fj != j.end() && fj->is_object()) {
         p.followCamera.on = true;
         p.followCamera.distance = std::max(0.5f, fj->value("distance", p.followCamera.distance));
@@ -253,6 +260,10 @@ std::string toJson(const Prefab& prefab) {
         if (prefab.player.winAt > 0) j["player"]["winAt"] = prefab.player.winAt;
     }
     if (prefab.role == Role::Pickup) j["pickup"] = { { "points", prefab.pickup.points } };
+    if (prefab.chase.on) {
+        j["chase"] = { { "speed", tidy(prefab.chase.speed) }, { "stopDistance", tidy(prefab.chase.stopDistance) }, { "stayOnGround", prefab.chase.stayOnGround } };
+        if (!prefab.chase.target.empty()) j["chase"]["target"] = prefab.chase.target;
+    }
     if (prefab.followCamera.on)
         j["followCamera"] = { { "distance", tidy(prefab.followCamera.distance) }, { "height", tidy(prefab.followCamera.height) } };
     if (!prefab.script.empty()) j["script"] = prefab.script;
@@ -368,6 +379,16 @@ bool Library::save(const Prefab& prefab, std::string* error) {
     m_prefabs[prefab.name] = prefab;
     m_times[prefab.name] = std::filesystem::last_write_time(file, ec);
     return true;
+}
+
+glm::vec3 chaseStep(const glm::vec3& from, const glm::vec3& to, const ChaseInfo& chase, float dt, float* turn) {
+    glm::vec3 d = to - from;
+    if (chase.stayOnGround) d.y = 0.0f;
+    const float dist = glm::length(d);
+    if (dist < 1e-4f || dist <= chase.stopDistance) return from; // already there: it stands
+    if (turn) *turn = std::atan2(-d.x, -d.z);
+    const float step = std::min(chase.speed * std::max(dt, 0.0f), dist - chase.stopDistance);
+    return from + d / dist * step;
 }
 
 } // namespace kke::prefab

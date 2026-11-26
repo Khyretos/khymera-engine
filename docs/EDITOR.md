@@ -757,6 +757,10 @@ model makes it a prefab first.
   and the score starts again. Saved as `"pickup": {"points": n}` in its prefab.
 - **Follow camera** (no code): while the game runs the camera follows it from **Distance** behind and **Height**
   above, eased. Put both on one thing for a game you can play without writing a line.
+- **Chase** (no code): while the game runs it walks towards its **Target** (the player, or the nearest copy of another prefab) at
+  its **Speed** and stops **Stop distance** short of it. **Stay on the ground** on: it falls under gravity and only moves
+  sideways; off: it also rises and sinks towards the target. Saved as `"chase": {"target", "speed", "stopDistance",
+  "stayOnGround"}` in its prefab. Add component gives it a dynamic Rigid body and a Collider, as Player control does.
 
 **Play and the editor.** While the editor is open, everything the editor placed holds still where you put it (a
 dynamic body is held, so you can place it in the air). **Play** (F5) lets go: a dynamic cube falls onto the plane.

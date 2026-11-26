@@ -315,7 +315,7 @@ void EditorModule::componentsInspector(const Item& item) {
     if (p) {
         // Every component the Add component menu offers (G70: Player control and Follow camera were left out of the count).
         int n = (p->body.motion != prefab::Motion::None) + p->collider.on + p->trigger.on + p->breakable.on + !p->script.empty() + p->player.on +
-                p->followCamera.on;
+                p->followCamera.on + p->chase.on;
         for (const prefab::Part& part : p->parts) n += part.kind == prefab::PartKind::Sound;
         std::snprintf(summary, sizeof summary, "%d %s, kind %s", n, n == 1 ? "component" : "components", prefab::roleName(p->role)); // R6: no bare numbers
     }
@@ -605,6 +605,43 @@ void EditorModule::componentsInspector(const Item& item) {
             ui::explain("Win at score", "The score that wins the level: collecting Pickups (Kind = Pickup) adds their points, and at this "
                                         "score \"You win!\" shows. 0: no win, the score only counts.");
         }
+        // Chase (no code, G96).
+        if (p->chase.on) {
+            if (header(tb::Run, "Chase", "While the game runs it walks towards its target (the player, or another prefab) and stops a little short of it. "
+                                         "No code needed.")) {
+                next.chase.on = false;
+                mark(true, "remove chase");
+            }
+            ui::fieldLabel("Target");
+            gui::setNextItemWidth(fs * 10.0f);
+            const std::string shownTarget = next.chase.target.empty() ? "The player" : next.chase.target;
+            if (gui::beginCombo("##chaseTarget", shownTarget.c_str())) {
+                if (gui::selectable("The player", next.chase.target.empty())) {
+                    next.chase.target.clear();
+                    mark(true, "chase target");
+                }
+                for (const std::string& other : lib.names())
+                    if (other != p->name && gui::selectable(other.c_str(), other == next.chase.target)) {
+                        next.chase.target = other;
+                        mark(true, "chase target");
+                    }
+                gui::endCombo();
+            }
+            ui::explain("Target", "What it walks towards: the player (a copy with Player control, or the game's character), or the nearest copy of "
+                                  "another prefab of this game.");
+            ui::fieldLabel("Speed");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##chSpeed", &next.chase.speed, 0.05f, 0.0f, 50.0f, "%.1f m/s"), "chase speed");
+            ui::explain("Speed", "How fast it walks, in metres a second. A person walks about 1.5 and runs about 4. Slower than the player and "
+                                 "you can get away.");
+            ui::fieldLabel("Stop distance");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##chStop", &next.chase.stopDistance, 0.05f, 0.0f, 50.0f, "%.1f m"), "chase stop distance");
+            ui::explain("Stop distance", "How close it comes, in metres, before it stands still. 0: it walks into the target.");
+            mark(gui::checkbox("Stay on the ground", &next.chase.stayOnGround), "chase on ground");
+            ui::explain("Stay on the ground", "On: it walks along the ground and falls under gravity. Off: it also rises and sinks towards the target "
+                                              "(a bird or a ghost; give it a kinematic body or none).");
+        }
         // A Pickup's points (Kind = Pickup, G64).
         if (p->role == prefab::Role::Pickup) {
             ui::gap();
@@ -740,6 +777,7 @@ void EditorModule::componentsInspector(const Item& item) {
             { "Breakable", tb::Hammer, "It breaks after a number of hits (prefab.hit in Lua)." },
             { "Sound", tb::Volume, "A sound that plays from it, looping: a sound file from the game's assets folder." },
             { "Player control", tb::DeviceGamepad, "The player walks it with WASD or the arrows and jumps with Space, while the game runs. No code." },
+            { "Chase", tb::Run, "It walks towards the player (or another prefab) and stops a little short of it. No code." },
             { "Follow camera", tb::Video, "The camera follows it from behind and above while the game runs. No code." },
         };
         for (const C& c : kComponents) {
@@ -747,7 +785,7 @@ void EditorModule::componentsInspector(const Item& item) {
             const bool has = p && ((label == "Rigid body" && p->body.motion != prefab::Motion::None) || (label == "Collider" && p->collider.on) ||
                                    (label == "Trigger area" && p->trigger.on) || (label == "Script" && !p->script.empty()) ||
                                    (label == "Breakable" && p->breakable.on) || (label == "Player control" && p->player.on) ||
-                                   (label == "Follow camera" && p->followCamera.on));
+                                   (label == "Follow camera" && p->followCamera.on) || (label == "Chase" && p->chase.on));
             gui::beginDisabled(has);
             const bool chosen = ui::menuItem(c.icon, c.label, nullptr, has, has ? "It has one already." : c.why);
             gui::endDisabled();
@@ -802,6 +840,11 @@ void EditorModule::componentsInspector(const Item& item) {
             } else if (label == "Player control") {
                 next.player.on = true;
                 // A player is pushed and jumps: a dynamic rigid body with a shape, unless it has its own way of moving.
+                if (next.body.motion == prefab::Motion::None) next.body.motion = prefab::Motion::Dynamic;
+                next.collider.on = true;
+            } else if (label == "Chase") {
+                next.chase.on = true;
+                // It is pushed along the ground: a dynamic rigid body with a shape, unless it has its own way of moving.
                 if (next.body.motion == prefab::Motion::None) next.body.motion = prefab::Motion::Dynamic;
                 next.collider.on = true;
             } else if (label == "Follow camera") {

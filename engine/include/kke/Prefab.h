@@ -123,6 +123,21 @@ struct PlayerInfo {
     int winAt = 0;      // the score that wins the game (pickups, G64); 0: no win
 };
 
+// Chase, no code (lessons, G96): while the game runs it moves towards its target at a set speed and stops a little short of it.
+// The target is "" (the nearest player: a copy with Player control, or the game's character) or the name of another prefab (the nearest
+// copy of it). With a dynamic rigid body it is pushed along and gravity stays; without one it slides at the height it has.
+struct ChaseInfo {
+    bool on = false; // the component is there
+    std::string target;      // "": the player; otherwise a prefab's name
+    float speed = 2.0f;      // metres a second
+    float stopDistance = 1.0f; // metres from the target where it stops
+    bool stayOnGround = true; // false: it also climbs or sinks towards the target (a bird, a ghost)
+};
+
+// Where a chaser at `from` goes in `dt` seconds towards `to`: a step of at most speed*dt that never goes past the stop distance.
+// `turn` gets the way it faces (radians about +y, the same as player control's yaw) when it moved; otherwise it is left alone.
+glm::vec3 chaseStep(const glm::vec3& from, const glm::vec3& to, const ChaseInfo& chase, float dt, float* turn = nullptr);
+
 // A Pickup's points (Kind = Pickup, lessons G64): a player that touches it collects it and the score goes up by this.
 struct PickupInfo {
     int points = 1;
@@ -160,6 +175,7 @@ struct Prefab {
     PlayerInfo player;
     PickupInfo pickup; // only read when role is Pickup
     FollowCameraInfo followCamera;
+    ChaseInfo chase; // walks towards its target while the game runs (G96)
     std::string script; // a Lua file in scripts/ that runs for each copy (start(copy), update(copy, dt)); "" = none
     std::vector<Part> parts;
     // Wires inside the copy (docs/WIRES.md): "from" and "to" are part names or "self" (the copy); any other name is a
