@@ -14,6 +14,8 @@ layout(location = 0) out vec4 outColor;
 #ifndef KKE_GL_TIER
 layout(constant_id = 254) const int kDebug = 0; // KKE_MODEL_DEBUG bits (a speckle bisect): 1 no normal maps, 2 no specular, 4 leaf alpha fully kept
 layout(constant_id = 255) const int kSamples = 1; // the pipeline's sample count (VulkanGpuDevice::createGraphicsPipeline)
+#else
+const int kDebug = 0; // the GL tier has no specialization constants: no KKE_MODEL_DEBUG there
 #endif
 
 #ifdef KKE_CROWD
