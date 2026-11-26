@@ -333,6 +333,9 @@ void CharacterIk::reset() {
     m_steadyShift = glm::vec3(0.0f);
     m_turning = false;
     m_twist = m_hipsYawVel = 0.0f;
+    m_feetYawOk = false;
+    m_standLeft = 0.0f;
+    m_standTime = 0.0f;
     m_dip = m_dipVel = 0.0f;
     m_sliding[0] = m_sliding[1] = false;
     // B21 (KD, 2026-11-25): the stair gait too. A walk up to a slab's edge left it on (weight 1, the
@@ -517,10 +520,16 @@ float CharacterIk::turnTo(float facingYawDegrees, float dt, bool trail) {
         m_turning = true;
         m_hipsYaw = facingYawDegrees;
         m_hipsYawVel = 0.0f;
+        m_facingRun = m_facingLast = facingYawDegrees;
     }
+    // The facing counted on round and round (G119: whipped half a turn past the hips, the short way back was the other
+    // way: the hips flipped sides). The hips' yaw is counted the same way.
+    m_facingRun += wrapDegrees(facingYawDegrees - m_facingLast);
+    m_facingLast = facingYawDegrees;
+    const float facing = m_facingRun;
     // The hips follow on a critically damped spring (Holden's half-life
     // form); the gap is what the spine, neck and head make up.
-    float gap = wrapDegrees(m_hipsYaw - facingYawDegrees);
+    float gap = m_hipsYaw - facing;
     if (t.hipsHalfLife > 1e-4f && dt > 0.0f) {
         const float y = 2.0f * 0.69314718f / t.hipsHalfLife;
         const float j1 = m_hipsYawVel + gap * y;
@@ -532,8 +541,25 @@ float CharacterIk::turnTo(float facingYawDegrees, float dt, bool trail) {
         m_hipsYawVel = 0.0f;
     }
     gap = std::clamp(gap, -t.maxTwist, t.maxTwist);
-    m_hipsYaw = facingYawDegrees + gap;
-    m_twist = -gap;
+    const float before = m_hipsYaw;
+    m_hipsYaw = facing + gap;
+    // G119: standing, never further than overFeet past the feet that are down; they step round after the hips. Counted on
+    // from where the hips were (the facing can be half a turn past the feet: the short way round would flip the hips).
+    if (t.overFeet > 0.0f && m_feetYawOk) {
+        const float was = wrapDegrees(before - m_feetYaw), over = was + (m_hipsYaw - before);
+        if (std::abs(over) > t.overFeet) {
+            m_hipsYaw = before + (std::copysign(t.overFeet, over) - was);
+            m_hipsYawVel = 0.0f;
+        }
+        m_standLeft = 0.4f;
+    }
+    // And at a person's pace, standing and for a moment after (a foot setting down let the hips go on 50 degrees in a frame;
+    // walking off from a turn the hips caught up at once over a held foot, which slid).
+    if (m_standLeft > 0.0f && t.standingSpeed > 0.0f && dt > 0.0f) {
+        m_hipsYaw = before + std::clamp(m_hipsYaw - before, -t.standingSpeed * dt, t.standingSpeed * dt);
+        m_standLeft = std::max(0.0f, m_standLeft - dt);
+    }
+    m_twist = std::clamp(facing - m_hipsYaw, -t.maxTwist, t.maxTwist);
     return m_hipsYaw;
 }
 
@@ -676,6 +702,21 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         }
     }
     m_clipClock += dt;
+    // G119: the yaw of the feet that hold the body, standing (turnTo keeps the hips within TurnOrder::overFeet of it).
+    {
+        float sx = 0.0f, sz = 0.0f;
+        int held = 0;
+        for (const Lock& L : m_lock)
+            if (L.state == LockState::Locked) {
+                sx += std::cos(glm::radians(L.yaw));
+                sz += std::sin(glm::radians(L.yaw));
+                ++held;
+            }
+        // (Standing a moment: a run's stop kept its own footwork, the hips held back over a foot still braking slid it.)
+        m_standTime = glm::length(bodyModel) < f.turnStepSpeed && m_groundW > 0.5f ? m_standTime + dt : 0.0f;
+        m_feetYawOk = f.on && held > 0 && m_standTime > 0.25f;
+        if (m_feetYawOk) m_feetYaw = glm::degrees(std::atan2(sz, sx));
+    }
     // 2. Held, stepping or free, each foot.
     // The leg to put the ankle on `goal` (world), the sole keeping its turn.
     auto solveLeg = [&](int i, const glm::vec3& goal) {
@@ -747,6 +788,9 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
         }
         // The other foot has the weight: it is down (the clip's) or held.
         const bool otherDown = other.planted || other.state == LockState::Locked;
+        // G119: standing, a foot stepping round is in the air whatever the clip has it doing (both feet stepped at once in a spin).
+        const bool standingStill = m_standTime > 0.25f;
+        const bool otherStepping = standingStill && other.state == LockState::Stepping;
         // (A hold taken at a walk keeps the walk's rules until it lets go:
         // switching them mid-step as the body speeds up snapped the knee.)
         const bool single = f.weightTransfer && (L.state != LockState::Free ? L.byBall || walking : walking) && !otherDown;
@@ -825,9 +869,10 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                         }
                     }
                 }
-                L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > maxStretch && !single ? LockState::Stepping : LockState::Locked;
+                L.state = glm::length(glm::vec2(placed.x - L.at.x, placed.z - L.at.z)) > maxStretch && !single && !otherStepping ? LockState::Stepping : LockState::Locked;
                 L.step = 0.0f;
                 L.wait = 0.0f;
+                L.yaw = m_hipsYaw;
                 {
                     // The floor it stands on: the highest under the ball and the ankle (bug 218-34: a
                     // ball held over a kerb's edge read the street below, the heel on the kerb).
@@ -852,9 +897,16 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                     L.state = LockState::Free;
                     L.wait = 0.0f;
                 }
-            } else if (stretch > maxStretch && !single) {
+            } else if (stretch > maxStretch && !single && !otherStepping) {
                 // Turned or shifted too far over it while standing: a step
                 // (never on one leg: there is nothing to stand on meanwhile).
+                L.state = LockState::Stepping;
+                L.step = 0.0f;
+                L.wait = 0.0f;
+            } else if (f.turnStep > 0.0f && std::abs(wrapDegrees(m_hipsYaw - L.yaw)) > f.turnStep && standingStill && otherDown &&
+                       other.state != LockState::Stepping) {
+                // G119: the body has turned over it, standing: it steps round under the new stance before the legs cross,
+                // while the other foot holds the weight (one foot at a time).
                 L.state = LockState::Stepping;
                 L.step = 0.0f;
                 L.wait = 0.0f;
@@ -873,6 +925,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 L.clipY = clipY;
                 L.settle = 0.0f;
                 L.step = 0.0f;
+                L.yaw = m_hipsYaw;
             }
             break;
         }

@@ -97,7 +97,11 @@ kke_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a f
   the pack's atlas and its leaf and trunk pictures from the catalog). `--catalog DIR` names the packs' folder; without it a model
   under a folder named `synty` uses that one. A card says how many of its materials were baked with their picture; a game that
   draws the model with more pictures than its card had leaves the card out (the log says to bake it again) and keeps the mesh
-  levels, so a far tree is never drawn in plain colours.
+  levels, so a far tree is never drawn in plain colours. A project's own copy of a few pack files with no `Textures` folder is
+  looked up by its pack path in every `--catalog` folder (repeatable; `./kke bake` passes `assets/synty`) and in
+  `$KKE_ASSETS_DIR`, and baked from that copy. A pack model whose pictures are still not found gets no card at all (the log
+  says which; `--allow-plain` writes it anyway): a bake never makes a game look worse. Files with no mesh (animation clips) are
+  skipped, not failed.
 - A game's `impostors/` folder is searched by the model's file name (`SM_Env_Tree_01.impostor.json` next to `.impostor.png` and
   `.impostor_normal.png`), then the model's own folder. A model with bones gets none (a card cannot move).
 - A model with an impostor switches to its card when it fills under 2% of the view's height (about 20 pixels at 1080p:

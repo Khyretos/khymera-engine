@@ -91,6 +91,11 @@ public:
             float releaseSpeed = 2.0f; // (and a step: a longer one takes longer than stepTime)
             float stepTime = 0.2f;     // s: the small step a standing foot takes when it has to let go
             float stepHeight = 0.06f;  // m: how high that step lifts
+            // G119 (Kees: a fast spin left the legs crossed and trailing): standing, a held foot steps round once the
+            // body has turned this many degrees over it since it took hold, one foot at a time, the other down (0 = only
+            // the stretch above makes it step: a foot under the body reached it after half a turn).
+            float turnStep = 25.0f;
+            float turnStepSpeed = 0.5f; // m/s: slower than this the body counts as standing for turnStep
             // Task 122b (Kees: "she drags the other foot"): the foot that
             // carries the body stays put until the weight is on the other one.
             //  - ballPivot: held by the ball of the foot, not the ankle. When
@@ -131,6 +136,11 @@ public:
             bool on = true;
             float hipsHalfLife = 0.07f; // s: how far the hips trail a turn (0 = no trail)
             float maxTwist = 55.0f;     // degrees between the hips and the head at most
+            // G119: standing, the hips turn no further than this past the feet that are down; the feet step round after them
+            // (FootLock::turnStep) and the hips go on. A stick flick may turn the facing at once: the body follows at the pace
+            // of its steps, the head leading by up to maxTwist (Kees: "the animation does not need to be sped up"). 0 = off.
+            float overFeet = 40.0f;
+            float standingSpeed = 300.0f; // degrees/s: the hips turn no faster than this standing (0 = no limit)
             // How the twist is shared up the body (sums to 1: the head looks where the character faces).
             float spine = 0.15f, chest = 0.2f, upperChest = 0.2f, neck = 0.15f, head = 0.3f;
         } turn;
@@ -471,6 +481,7 @@ private:
         float settle = 0.0f;      // m (world, up): how far the hold has settled onto the ground under it (groundSettle)
         glm::vec3 balVel{0.0f};   // world: the speed of that offset's easing (Settings::Balance::smoothOmega)
         glm::vec3 balanced{0.0f}; // world: how far Settings::Balance moved the swinging foot last frame (a hold takes it from there)
+        float yaw = 0.0f;         // degrees: the hips' yaw (turnTo) when it took hold or last stepped (FootLock::turnStep)
     };
     Lock m_lock[2];
     float m_landFloor[2] = { 0.0f, 0.0f }; // world floor under each foot when it last took hold (leadFloor)
@@ -480,6 +491,11 @@ private:
     int m_neck = -1, m_head = -1, m_pelvis = -1;
     bool m_turning = false;
     float m_hipsYaw = 0.0f, m_hipsYawVel = 0.0f, m_twist = 0.0f;
+    float m_facingRun = 0.0f, m_facingLast = 0.0f; // degrees: the facing counted on round and round, and last frame's (turnTo)
+    float m_feetYaw = 0.0f;  // degrees: the held feet's yaw (their Lock::yaw), standing (TurnOrder::overFeet)
+    bool m_feetYawOk = false; // a foot is held and the body stands
+    float m_standTime = 0.0f; // s the body has stood (slower than FootLock::turnStepSpeed)
+    float m_standLeft = 0.0f; // s the standing turn pace (TurnOrder::standingSpeed) still holds after standing
     // Settle: the pelvis dip on a spring.
     float m_dip = 0.0f, m_dipVel = 0.0f;
     // Stand tall: the raise drawn last frame, how much each foot stands, the legs' lengths.

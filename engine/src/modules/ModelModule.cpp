@@ -849,23 +849,36 @@ void ModelModule::setTransform(InstanceId id, const glm::mat4& t) {
 
 void ModelModule::attach(InstanceId item, InstanceId body, int bone, const glm::mat4& inBone) {
     if (item == body || !m_instances.count(item) || !m_instances.count(body) || bone < 0) return;
-    m_attached[item] = Attachment{ body, bone, inBone };
+    Attachment& a = m_attached[item];
+    const bool same = a.placed && a.body == body && a.bone == bone;
+    a = Attachment{ body, bone, inBone, same ? a.drawnBone : glm::mat4(1.0f), same };
 }
 
 void ModelModule::detach(InstanceId item) { m_attached.erase(item); }
 
 bool ModelModule::attached(InstanceId item) const { return m_attached.count(item) != 0; }
 
+bool ModelModule::attachedBone(InstanceId item, glm::mat4& world) const {
+    auto it = m_attached.find(item);
+    if (it == m_attached.end() || !it->second.placed) return false;
+    world = it->second.drawnBone;
+    return true;
+}
+
 void ModelModule::placeAttached() {
     for (auto it = m_attached.begin(); it != m_attached.end();) {
-        const Attachment& a = it->second;
+        Attachment& a = it->second;
         auto body = m_instances.find(a.body);
         if (body == m_instances.end() || !m_instances.count(it->first)) {
             it = m_attached.erase(it); // either is gone: nothing holds anything
             continue;
         }
         const std::vector<glm::mat4> bones = boneWorld(a.body); // what is drawn: a follower posed as its leader
-        if (static_cast<size_t>(a.bone) < bones.size()) setTransform(it->first, body->second.transform * bones[static_cast<size_t>(a.bone)] * a.inBone);
+        if (static_cast<size_t>(a.bone) < bones.size()) {
+            a.drawnBone = body->second.transform * bones[static_cast<size_t>(a.bone)];
+            a.placed = true;
+            setTransform(it->first, a.drawnBone * a.inBone);
+        }
         ++it;
     }
 }
@@ -2122,10 +2135,9 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
     const std::optional<ImpostorFiles> found = findImpostor(lm.data.sourcePath, m_impostorDirs);
     if (!found) return;
     const ImpostorFiles& files = *found;
-    // G109: a card baked without the pictures the game draws the model with (kke_impostor before it read the packs'
-    // own textures: Synty's meshes name none, the pack's atlas is found by the catalog) draws a far tree in plain
-    // colours. It is still used, and the log says how to bake it again: b67 left such cards out, and the town's 20,000
-    // far trees fell back to their simplified meshes, whose leaf atlas at that distance averages to grey (and cost fps).
+    // G109: a card that records it was baked without the pictures the game draws the model with (a bake that could not
+    // find the pack's atlas) draws the model white: it is left out, the mesh levels stay, and the log says so (b68: a
+    // plain bake of the town made 172 white cards). A card from before the record (texturedMaterials -1) is used as it was.
     if (files.texturedMaterials >= 0) {
         int textured = 0;
         std::vector<char> used(lm.data.materials.size(), 0);
@@ -2134,9 +2146,10 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
         for (size_t i = 0; i < used.size(); ++i)
             if (used[i] && !lm.data.materials[i].albedoTexture.empty()) ++textured;
         if (files.texturedMaterials < textured) {
-            log::get(name())->warn("'{}': its impostor card was baked with {} of its {} pictures, so it draws in plain colours (bake it again: kke_impostor, "
-                                   "which now finds a pack's textures as the game does)",
+            log::get(name())->warn("'{}': its impostor card was baked with {} of its {} pictures: not used (bake it again: kke bake, "
+                                   "which finds a pack's textures as the game does)",
                                    lm.data.sourcePath, files.texturedMaterials, textured);
+            return;
         }
     }
     if (!m_impostorPipeline) {

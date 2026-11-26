@@ -226,7 +226,12 @@ TEST(AnimationWeight, TheHeadLeadsATurnAndTheHipsFollow) {
     EXPECT_NEAR(bodyYaw(head), yaw, 3.0f);
     EXPECT_GT(bodyYaw(head), bodyYaw(pelvis) + 5.0f);
     // Settled: no twist left.
-    for (int i = 0; i < 60; ++i) hips = ik.turnTo(90.0f, dt);
+    // (Standing, the feet step round after the hips: G119. They are part of settling.)
+    for (int i = 0; i < 90; ++i) {
+        hips = ik.turnTo(90.0f, dt);
+        p = set.restPose();
+        ik.apply(ual(), p, glm::rotate(glm::mat4(1.0f), glm::radians(hips), glm::vec3(0, 1, 0)), floor0, glm::vec3(0.0f), dt);
+    }
     EXPECT_NEAR(hips, 90.0f, 0.2f);
     EXPECT_LT(std::abs(ik.twistDegrees()), 0.2f);
 }
@@ -402,4 +407,70 @@ TEST(AnimationWeight, PlantedFeetStayPutOnAWalkStopTurnAndRun) {
     constexpr double kMaxMs = 4.0;
 #endif
     EXPECT_LT(on.ms, kMaxMs);
+}
+
+// G119 (Kees 2026-11-26: "if you try to spin around very fast, you see the legs ... crossing and sticking or staying
+// behind"): standing, the facing whips round a full turn in 0.4 s (a stick flick, a camera spin). The hips turn first,
+// the feet step round after them one at a time at their own pace, and the legs never cross or trail: the left foot stays
+// on the body's left, the feet's line stays across the hips, one foot is always down.
+TEST(AnimationWeight, AFastSpinStepsRoundWithoutCrossingTheLegs) {
+    NEED_UAL();
+    kke::AnimationSet set(ual());
+    kke::AnimPlayer player(set);
+    kke::AnimState* idle = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f } });
+    kke::AnimPlay now;
+    now.fade = 0.0f;
+    player.play(*idle, now);
+    kke::CharacterIk ik(ual(), &ual());
+    const glm::vec3 fwd = kke::modelForward(ual());
+    const float modelYaw = glm::degrees(std::atan2(fwd.x, fwd.z));
+    const int footL = bone("foot_l"), footR = bone("foot_r"), thighL = bone("thigh_l"), thighR = bone("thigh_r");
+    ASSERT_GE(footL, 0);
+    ASSERT_GE(thighR, 0);
+    const float dt = 1.0f / 60.0f;
+    float facing = 0.0f, worstCross = 1.0f, worstTwist = 0.0f, endGap = 0.0f;
+    int bothStepping = 0, steps = 0;
+    bool was[2] = { false, false };
+    for (int f = 0; f < 60 * 5; ++f) {
+        const float t = float(f) * dt;
+        if (t >= 1.0f && t < 1.4f) facing += 900.0f * dt; // 360 degrees in 0.4 s
+        const float hips = ik.turnTo(facing, dt);
+        const glm::mat4 toWorld = glm::rotate(glm::mat4(1.0f), glm::radians(hips - modelYaw), glm::vec3(0, 1, 0));
+        idle->setParameter(0.0f);
+        player.update(dt);
+        Pose p = player.pose();
+        ik.apply(ual(), p, toWorld, floor0, glm::vec3(0.0f), dt);
+        const std::vector<glm::mat4> w = kke::poseToModel(ual(), p);
+        auto at = [&](int b) { return glm::vec3(toWorld * glm::vec4(glm::vec3(w[static_cast<size_t>(b)][3]), 1.0f)); };
+        // The hips' own left (from the right thigh to the left one) and the feet's line, level.
+        glm::vec3 hipsLeft = at(thighL) - at(thighR), feet = at(footL) - at(footR);
+        hipsLeft.y = feet.y = 0.0f;
+        hipsLeft = glm::normalize(hipsLeft);
+        const float across = glm::dot(feet, hipsLeft); // m: the left foot this far to the hips' left of the right one
+        worstCross = std::min(worstCross, across);
+        if (glm::length(feet) > 0.05f)
+            worstTwist = std::max(worstTwist, glm::degrees(std::acos(std::clamp(across / glm::length(feet), -1.0f, 1.0f))));
+        const bool s0 = ik.footStepping(kke::CharacterIk::Left), s1 = ik.footStepping(kke::CharacterIk::Right);
+        if (s0 && s1) ++bothStepping;
+        for (int s = 0; s < 2; ++s) {
+            const bool st = s == 0 ? s0 : s1;
+            if (st && !was[s]) ++steps;
+            was[s] = st;
+        }
+        if (std::getenv("KKE_DBG_SPIN"))
+            std::printf("[ spin ] %.2f s facing %.0f hips %.0f steps %d%d across %.2f\n", double(t), double(facing), double(hips), s0, s1, double(across));
+        float g = hips - facing;
+        while (g > 180.0f) g -= 360.0f;
+        while (g < -180.0f) g += 360.0f;
+        endGap = std::abs(g);
+    }
+    std::printf("[ spin ] %d steps; left foot at least %.2f m to the hips' left; feet line at most %.0f degrees off the hips; "
+                "both stepping %d frames; hips %.0f degrees off the facing at the end\n",
+                steps, double(worstCross), double(worstTwist), bothStepping, double(endGap));
+    EXPECT_GE(steps, 4) << "a full turn takes steps";
+    EXPECT_GT(worstCross, 0.0f) << "the legs crossed";
+    // (The hips lead the feet by up to TurnOrder::overFeet, 40 degrees, on top of the stance's own angle: 75 measured.)
+    EXPECT_LT(worstTwist, 80.0f) << "the feet stayed behind the hips";
+    EXPECT_EQ(bothStepping, 0) << "one foot at a time";
+    EXPECT_LT(endGap, 10.0f) << "the body caught up with the facing";
 }

@@ -782,6 +782,7 @@ constexpr ApiEntry kEntries[] = {
     { "attached", "[[nodiscard]] bool attached() const { return m_head >= 0; }", "", "kke/FirstPersonBody.h" },
     { "attached", "[[nodiscard]] bool attached() const { return m_joystick != nullptr; }", "True while it is plugged in.", "kke/VirtualPad.h" },
     { "attached", "bool attached(InstanceId item) const", "True while `item` is attached (attach).", "kke/modules/ModelModule.h" },
+    { "attachedBone", "bool attachedBone(InstanceId item, glm::mat4& world) const", "Where the bone an attached item was last placed on was drawn (the body's place x the bone, world): false when it is not attached or not placed yet.", "kke/modules/ModelModule.h" },
     { "attachGroupScript", "std::string attachGroupScript(const std::string& path)", "makes scripts/group_<name>.lua if needed; its path in the game", "kke/modules/EditorModule.h" },
     { "Attachment", "struct kke::Attachment", "attach(): item -> where it is held. Placed in computeEveryFrame (placeAttached), after every pose.", "kke/modules/ModelModule.h" },
     { "attachVirtualDevices", "void attachVirtualDevices(const std::string& spec)", "Virtual devices (SDL virtual joysticks) for testing without hardware: KKE_VIRTUAL_INPUT=hosas,pad attaches two identical flight sticks and a gamepad with gyr...", "kke/modules/InputModule.h" },

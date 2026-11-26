@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 51
+   "count": 52
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 414,
+ "count": 415,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -995,6 +995,9 @@
   "G109": [
    "world/far-cards-are-baked-with-the-textures-the-game-uses"
   ],
+  "G119": [
+   "animation/a-fast-spin-steps-round-after-the-hips"
+  ],
   "M2": [
    "feel/game-vision"
   ],
@@ -1193,6 +1196,39 @@
    ],
    "path": "animation/a-body-over-you-is-not-a-ceiling.md",
    "words": 151
+  },
+  {
+   "id": "animation/a-fast-spin-steps-round-after-the-hips",
+   "title": "A fast spin: the hips turn first, the feet step round after, never crossed",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "G119"
+   ],
+   "tags": [
+    "turn",
+    "spin",
+    "feet",
+    "balance",
+    "foot-lock",
+    "stick-flick"
+   ],
+   "what": "Kees (Destruction demo, PC and Android): spinning fast, the legs crossed and stayed behind. The held feet only stepped once the clip's foot was 20 cm from the held spot, about half a turn for a foot under the body; meanwhile the hips spun over them, and both feet could step at once.",
+   "why": "Like GTA or Assassin's Creed the facing may follow a stick flick at once, but the body must stay grounded: steps at a person's pace, a foot always under it.",
+   "how": "CharacterIk, standing (0.25 s under 0.5 m/s): a held foot steps round once the hips turned FootLock::turnStep (25 degrees) over it, only while the other is down and not stepping; turnTo keeps the hips within TurnOrder::overFeet (40) of the held feet, at no more than standingSpeed (300 deg/s), the facing counted on round and round (half a turn ahead, the short way flipped the hips). [theory] until a PC film.",
+   "purpose": "Any turn on the spot: the upper body may lead, the feet decide how fast the hips follow.",
+   "source": "TASKS G119 (Kees 2026-11-26 18:47 and 18:48 NL)",
+   "proof": [
+    "tests/test_animation_weight.cpp",
+    "engine/src/animation/procedural/CharacterIk.cpp"
+   ],
+   "related": [
+    "animation/a-jump-winds-up-first"
+   ],
+   "path": "animation/a-fast-spin-steps-round-after-the-hips.md",
+   "words": 71
   },
   {
    "id": "animation/a-held-foot-settles-onto-the-ground",
@@ -15088,7 +15124,7 @@
    ],
    "what": "Kees 2026-11-26: the town demo's far trees look good in shape but are untextured. kke_impostor loaded each model with only its own folder (and --textures) to find pictures; the game finds a pack model's pictures through the asset catalog (the pack's atlas for Synty meshes that name none, the leaf and trunk pictures). A material without a picture baked in its plain colour, silently.",
    "why": "A far tree that turns into a flat-coloured blob when it gets small is the first thing a fly-over shows.",
-   "how": "kke_impostor loads a model that is in a pack with packLoadOptions (as the game does): --catalog DIR, or the nearest folder above it named synty. The card records texturedMaterials / plainMaterials; the tool prints a note when a material baked plain. ModelModule still draws a card that has fewer pictures than the model (logs how to bake it again). b67 left such cards out: the town's far trees fell back to mesh levels and went grey, slower. [theory] until the PC rebakes and looks.",
+   "how": "kke_impostor loads a pack model with packLoadOptions (as the game does); a project copy of a few pack FBX files with no Textures folder (b68: crowd_demo) is looked up by its pack path in every --catalog folder and KKE_ASSETS_DIR (kke bake passes assets/synty). A pack model whose pictures are still missing gets no card (--allow-plain forces one), animation-only files are skipped. ModelModule leaves out a card that records missing pictures; older cards are used. [theory]",
    "purpose": "Any offline bake (cards, lightmaps, thumbnails): load the asset exactly as the game does, and record what the bake had.",
    "source": "TASKS G109 (Kees 2026-11-26 15:11 NL)",
    "proof": [
@@ -15098,7 +15134,7 @@
    ],
    "related": [],
    "path": "world/far-cards-are-baked-with-the-textures-the-game-uses.md",
-   "words": 107
+   "words": 120
   },
   {
    "id": "world/floor-plans-grown-on-the-kit-grid",

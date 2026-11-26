@@ -376,6 +376,11 @@ def op_bake(a):
     if not models:
         raise Fail(f"{p['dir']} has no assets/ or models/ folder to bake")
     cmd = [str(tool), "--lods", "--out", str(folder / "impostors")]
+    # A pack model's pictures as the game finds them, also for a project's own copy of a few pack files (b68: the
+    # crowd demo's copies had no Textures folders and baked white).
+    for packs in (ROOT / "assets" / "synty",):
+        if packs.is_dir():
+            cmd += ["--catalog", str(packs)]
     if not a.all:
         cmd.append("--missing")
     t0 = time.monotonic()

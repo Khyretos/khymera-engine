@@ -138,6 +138,9 @@ public:
     void detach(InstanceId item);
     // True while `item` is attached (attach).
     bool attached(InstanceId item) const;
+    // Where the bone an attached item was last placed on was drawn (the body's place x the bone, world): false when it is
+    // not attached or not placed yet. A check of the hold measures against this, not a pose that moved on since.
+    bool attachedBone(InstanceId item, glm::mat4& world) const;
     // The model an instance draws (0 for an unknown instance).
     ModelId instanceModel(InstanceId instance) const;
     // Shows or hides one copy (a hidden copy is not drawn).
@@ -1072,6 +1075,8 @@ private:
         InstanceId body = 0;
         int bone = -1;
         glm::mat4 inBone{ 1.0f };
+        glm::mat4 drawnBone{ 1.0f }; // the body's place x the bone when it was last placed
+        bool placed = false;
     };
     std::unordered_map<InstanceId, Attachment> m_attached;
     void placeAttached(); // puts every attached item on its bone as drawn this frame

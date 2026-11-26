@@ -513,11 +513,14 @@ void ScriptCombat::follow(Fighter& f, float dt) {
         f.adjust = glm::inverse(base) * held;
         if (!f.adjustShared) held = drawn; // nobody lays it on: the blade is where the hand has it
     } else {
-        // The bones now are the pose that was drawn: where the handle was drawn against where that fist held it.
+        // Where the handle was drawn against where the fist it was placed on was drawn (ModelModule::attachedBone): the
+        // pose may already have moved on this frame (b68: the sword form's cut, a frame of it read as 3 cm off the fist).
         const glm::mat4 fist = models->transform(f.body) * bones[static_cast<size_t>(f.bone)];
+        glm::mat4 drawnFist = fist;
+        const bool onBone = models->attachedBone(f.item, drawnFist);
         f.gripGap = f.haveInHand && f.down <= 0.0f
                         ? glm::length(glm::vec3(models->transform(f.item) * glm::vec4(f.held.handle, 1.0f)) -
-                                      glm::vec3(fist * f.inHand * glm::vec4(f.held.handle, 1.0f)))
+                                      glm::vec3((onBone ? drawnFist : fist) * f.inHand * glm::vec4(f.held.handle, 1.0f)))
                         : 0.0f;
         const glm::mat4 base = fist * f.grip;
         aim(f, base, dt);
