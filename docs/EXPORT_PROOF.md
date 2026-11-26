@@ -52,6 +52,29 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 | not run | 0 | 2 | 0 | 0 | 2 | 0 |
 | - | 0 | 0 | 40 | 0 | 0 | 40 |
 
+## The nine failing games again, and one with a spaced, accented name (2026-11-26, batch 60 with the names fixes)
+
+The nine games that failed above (their scripts found no pack art) and a 2D project named "Zoë's Café", exported with
+`--assets`; each row is written by `proof_table.py` from that game's logs.
+
+| Game | Linux folder | Windows zip | Android APK | AppImage | Windows installer | Web (browser) |
+|---|---|---|---|---|---|---|
+| Zoë's Café | pass | pass | - | pass | pass | - |
+| dungeon_demo | pass | pass | - | pass | pass | - |
+| biomes | pass | not run | - | pass | not run | - |
+| chaos_buddies | pass | pass | - | pass | pass | - |
+| voxel_demo | pass | pass | - | pass | pass | - |
+| walk_demo | pass | pass | - | pass | pass | - |
+| wfc_demo | pass | pass | - | pass | pass | - |
+| worlds_demo | pass | not run | - | pass | not run | - |
+| crowd_demo | fail | not run | - | fail | not run | - |
+| kreative_destruction | pass | pass | - | pass | pass | - |
+
+- Pass cells on Windows and AppImage: both pictures looked at; they show the game with its art, the same scene on both.
+- **biomes, worlds_demo** Windows: not run, the test PC's software rendering did not reach frame 200 in 10 minutes.
+- **crowd_demo** Windows: not run, the same. Linux and AppImage fail: the check run read a hand-edit file this PC had
+  saved in the user's data folder, which a friend's PC does not have; the checks now run with an empty data folder.
+
 ## What each cell means
 
 - **Linux folder, pass:** the program was started on its own in a hidden display with an empty cache folder, ran 240 frames, opened no file outside its own folder and logged no warning or error.
