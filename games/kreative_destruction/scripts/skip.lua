@@ -55,8 +55,7 @@ local function pay(p)
   local mass, mat = carry.take(p.body)
   if not mass then return end
   if longest < B.dustSize then return end -- dust pays nothing (D-08)
-  local dollars = mass * (B.price[mat] or B.price.stone) * B.sizeBonus(longest)
-  dollars = math.floor(dollars * 100 + 0.5) / 100
+  local dollars = B.payFor(mass, mat, longest)
   S.money = S.money + dollars
   S.xp = S.xp + mass * B.xpPerKg -- hud.lua turns it into levels
   S.delivered = S.delivered + mass

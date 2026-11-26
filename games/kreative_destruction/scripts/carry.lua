@@ -13,6 +13,18 @@ input.define("carry.throw", "Throw what you carry", "F", "x")
 
 local function chest() return player.position() + Vec(0, 1.2, 0) end
 
+-- A piece the skip would pay $0.00 for (dust under 5 cm, or a 0.01 kg splinter: B.payFor) is not offered
+-- for pick-up: no "Pick up 0.0 kg wood" prompt over a crumb (coordinator 2026-11-26, soak M27).
+local function worthCarrying(p)
+  return B.payFor(p.mass, p.material, math.max(p.size.x, p.size.y, p.size.z)) > 0
+end
+local function reachable(p)
+  if not p or (p.pos - chest()):length() > 2.2 then return nil end
+  if not worthCarrying(p) then return nil end
+  return p
+end
+shared.carryWorth = worthCarrying -- false for a piece the skip pays nothing for (tests read it)
+
 local held = false
 local function letGo()
   held = false
@@ -22,8 +34,8 @@ end
 
 local function pickUp()
   if not carry then return end
-  local p = carry.aim(camera.position(), camera.forward(), 6)
-  if not p or (p.pos - chest()):length() > 2.2 then return end
+  local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
+  if not p then return end
   local limit = B.carryLimit(S.strength)
   if p.mass > limit then
     local need = math.ceil((p.mass - 15) / 4)
@@ -61,8 +73,8 @@ local function showTip(dt)
   if held then
     out = '<div class="tip held"><span class="key">E</span> Put down &nbsp; <span class="key">F</span> Throw</div>'
   elseif carry then
-    local p = carry.aim(camera.position(), camera.forward(), 6)
-    if p and (p.pos - chest()):length() <= 2.2 then
+    local p = reachable(carry.aim(camera.position(), camera.forward(), 6))
+    if p then
       local x, y = camera.toScreen(p.pos + Vec(0, 0.25, 0))
       if x then
         local limit = B.carryLimit(S.strength)
