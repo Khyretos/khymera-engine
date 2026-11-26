@@ -130,6 +130,15 @@ function physics.rotation(body) end
 ---@param collidesWith? any The layers it bumps into (left out: every layer)
 function physics.setLayer(body, layers, collidesWith) end
 
+--- Moves the body's centre straight to `pos`: no flight in between, no push on what is on the way. Its speed and spin
+--- become zero and it is awake, so it falls from there if nothing holds it. Works on a script's own bodies and on a
+--- prefab copy's body (prefab.body): the copy is drawn there from the next frame. To keep it moving, set a speed
+--- afterwards with physics.setVelocity.
+---@param body BodyId A body this script made, or a prefab copy's body
+---@param pos Vec Where its centre goes, metres
+---@param rot? Vec|table Its turn too: Vec(pitch, yaw, roll) in degrees, or {x, y, z, w}; left out, it keeps its turn
+function physics.setPosition(body, pos, rot) end
+
 --- Sets the body's turn at once (a teleport: no push on what it touches). Give Vec(pitch, yaw,
 --- roll) in degrees, or a quaternion {x =, y =, z =, w =}.
 ---@param body BodyId A body this script made

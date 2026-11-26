@@ -29,6 +29,15 @@ void read(lua_State* L, int table, Kind kind, script_net::BodySpawn& out);
 // The turn the options give: `quat`, else `rot`, else `yaw`, else none.
 glm::quat readRotation(lua_State* L, int table);
 
+// A turn given on its own at `index` (physics.setRotation, physics.setPosition): Vec(pitch, yaw, roll) in degrees,
+// or a quaternion table {x, y, z, w}.
+glm::quat readTurn(lua_State* L, int index);
+
+// physics.setPosition(body, pos [, turn]) on a body that is there: straight to `pos` (the body's centre) at once, no
+// sweep, standing still (speed and spin zero), awake. Argument 2 must be a place with finite numbers (a Lua error
+// otherwise); argument 3 turns it too, left out it keeps its turn.
+void teleport(lua_State* L, RigidWorld& world, RigidWorld::BodyId body);
+
 // Vec(pitch, yaw, roll) in degrees <-> a quaternion: yaw about up (Y), then pitch about the turned X, then roll
 // about the turned Z (q = yaw * pitch * roll), so rot = Vec(0, y, 0) is the same as yaw = y.
 glm::quat fromEulerDegrees(const glm::vec3& pitchYawRoll);

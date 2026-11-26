@@ -1646,14 +1646,12 @@ void ScriptModule::bindAll() {
         // Turns one of this script's bodies: Vec(pitch, yaw, roll) in degrees, or a quaternion {x, y, z, w}. It stays where it is.
         vm.registerFunction("physics", "setRotation", [rbm, owned](lua_State* L) {
             const uint32_t id = owned(L, 1);
-            luaL_checkany(L, 2);
-            lua_createtable(L, 0, 1);
-            lua_pushvalue(L, 2);
-            const bool quat = lua_istable(L, 2) && (lua_getfield(L, 2, "w"), !lua_isnil(L, -1));
-            if (lua_istable(L, 2)) lua_pop(L, 1);
-            lua_setfield(L, -2, quat ? "quat" : "rot");
-            const glm::quat q = script_body::readRotation(L, lua_gettop(L));
-            rbm->world().setTransform(id, rbm->world().position(id), q);
+            rbm->world().setTransform(id, rbm->world().position(id), script_body::readTurn(L, 2));
+            return 0;
+        });
+        // A teleport (a script's body or a prefab copy's): straight there, standing still.
+        vm.registerFunction("physics", "setPosition", [rbm, owned](lua_State* L) {
+            script_body::teleport(L, rbm->world(), owned(L, 1));
             return 0;
         });
         vm.registerFunction("physics", "setVelocity", [rbm, owned](lua_State* L) { rbm->world().setVelocity(owned(L, 1), ScriptVM::toVec3(L, 2)); return 0; });

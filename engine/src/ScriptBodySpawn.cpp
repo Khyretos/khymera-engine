@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace kke::script_body {
 
@@ -107,6 +108,34 @@ glm::quat readRotation(lua_State* L, int table) {
     if (hasRot) return fromEulerDegrees(ScriptVM::fieldVec3(L, table, "rot", glm::vec3(0.0f)));
     const float yaw = std::clamp(ScriptVM::fieldNumber(L, table, "yaw", 0.0f), -3600.0f, 3600.0f); // a turned wall
     return glm::angleAxis(glm::radians(yaw), glm::vec3(0, 1, 0));
+}
+
+glm::quat readTurn(lua_State* L, int index) {
+    index = lua_absindex(L, index);
+    luaL_checkany(L, index);
+    bool quat = false;
+    if (lua_istable(L, index)) {
+        lua_getfield(L, index, "w");
+        quat = !lua_isnil(L, -1);
+        lua_pop(L, 1);
+    }
+    lua_createtable(L, 0, 1); // read as the options of a new body are: {quat = ...} or {rot = ...}
+    lua_pushvalue(L, index);
+    lua_setfield(L, -2, quat ? "quat" : "rot");
+    const glm::quat q = readRotation(L, lua_gettop(L));
+    lua_pop(L, 1);
+    return q;
+}
+
+void teleport(lua_State* L, RigidWorld& world, RigidWorld::BodyId body) {
+    luaL_checktype(L, 2, LUA_TTABLE);
+    const float none = std::numeric_limits<float>::quiet_NaN(); // a number left out stays "none", and is refused
+    const glm::vec3 at = ScriptVM::toVec3(L, 2, glm::vec3(none));
+    if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) kke::luaError(L, "physics.setPosition: the place needs x, y and z as numbers");
+    const glm::quat turn = lua_isnoneornil(L, 3) ? world.rotation(body) : readTurn(L, 3);
+    world.setTransform(body, at, turn);
+    world.setVelocity(body, glm::vec3(0.0f)); // a static body has none: both calls leave it alone
+    world.setAngularVelocity(body, glm::vec3(0.0f));
 }
 
 std::vector<glm::vec3> wedgePoints(const glm::vec3& h) {

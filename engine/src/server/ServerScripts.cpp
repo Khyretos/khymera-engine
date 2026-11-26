@@ -675,6 +675,10 @@ void ServerScripts::bindPhysics() {
         lua_setfield(L, -2, "w");
         return 2;
     });
+    vm.registerFunction("physics", "setPosition", [w, owned](lua_State* L) {
+        script_body::teleport(L, *w, owned(L, 1));
+        return 0;
+    });
     vm.registerFunction("physics", "setVelocity", [w, owned](lua_State* L) { w->setVelocity(owned(L, 1), ScriptVM::toVec3(L, 2)); return 0; });
     vm.registerFunction("physics", "impulse", [w, owned](lua_State* L) {
         const uint32_t id = owned(L, 1);

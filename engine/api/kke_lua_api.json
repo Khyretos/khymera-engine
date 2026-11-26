@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 957,
-  "documented": 957,
+  "functions": 958,
+  "documented": 958,
   "draft": 0,
   "missing": 0
  },
@@ -21336,8 +21336,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1681",
-      "engine/src/server/ServerScripts.cpp:703"
+      "engine/src/modules/ScriptModule.cpp:1679",
+      "engine/src/server/ServerScripts.cpp:707"
      ],
      "stability": "stable",
      "examples": [
@@ -21623,8 +21623,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1660",
-      "engine/src/server/ServerScripts.cpp:679"
+      "engine/src/modules/ScriptModule.cpp:1658",
+      "engine/src/server/ServerScripts.cpp:683"
      ],
      "stability": "stable",
      "example": "physics.impulse(ball, Vec(0, 4, 0))",
@@ -21738,7 +21738,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1685"
+      "engine/src/modules/ScriptModule.cpp:1683"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -21778,7 +21778,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1765"
+      "engine/src/modules/ScriptModule.cpp:1763"
      ],
      "stability": "stable",
      "errors": [
@@ -21903,7 +21903,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1754"
+      "engine/src/modules/ScriptModule.cpp:1752"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -22001,8 +22001,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1665",
-      "engine/src/server/ServerScripts.cpp:684"
+      "engine/src/modules/ScriptModule.cpp:1663",
+      "engine/src/server/ServerScripts.cpp:688"
      ],
      "stability": "stable",
      "example": "local hit = physics.raycast(Vec(0, 10, 0), Vec(0, -1, 0))\nif hit then print(\"ground at\", hit.pos.y) end\n",
@@ -22102,7 +22102,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1769"
+      "engine/src/modules/ScriptModule.cpp:1767"
      ],
      "stability": "stable"
     },
@@ -22180,6 +22180,45 @@
      ]
     },
     {
+     "id": "lua:physics.setPosition",
+     "name": "setPosition",
+     "qualified": "physics.setPosition",
+     "signature": "physics.setPosition(body, pos, rot?)",
+     "tip": "Puts a body at a place at once, standing still (a teleport).",
+     "doc": "Moves the body's centre straight to `pos`: no flight in between, no push on what is on the way. Its speed and spin\nbecome zero and it is awake, so it falls from there if nothing holds it. Works on a script's own bodies and on a\nprefab copy's body (prefab.body): the copy is drawn there from the next frame. To keep it moving, set a speed\nafterwards with physics.setVelocity.\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "A body this script made, or a prefab copy's body"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where its centre goes, metres"
+      },
+      {
+       "name": "rot",
+       "type": "Vec|table",
+       "optional": true,
+       "doc": "Its turn too: Vec(pitch, yaw, roll) in degrees, or {x, y, z, w}; left out, it keeps its turn"
+      }
+     ],
+     "returns": [],
+     "side": "both",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:1653",
+      "engine/src/server/ServerScripts.cpp:678"
+     ],
+     "stability": "stable",
+     "example": "-- send the player back to the start\nphysics.setPosition(prefab.body(player), Vec(0, 0.5, 0))\n",
+     "errors": [
+      "not a body spawned by a script",
+      "the place needs x, y and z as numbers",
+      "quat needs x, y, z, w with a length above 0"
+     ]
+    },
+    {
      "id": "lua:physics.setRotation",
      "name": "setRotation",
      "qualified": "physics.setRotation",
@@ -22232,8 +22271,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1659",
-      "engine/src/server/ServerScripts.cpp:678"
+      "engine/src/modules/ScriptModule.cpp:1657",
+      "engine/src/server/ServerScripts.cpp:682"
      ],
      "stability": "stable",
      "errors": [

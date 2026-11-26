@@ -216,6 +216,51 @@ TEST(ServerScripts, ATurnedBoxCollidesTurned) {
     EXPECT_NEAR(s.position.y, 2.25f, 0.1f) << "it lands on the wall running along (1, 0, -1), not on the floor beside an unturned one";
 }
 
+// physics.setPosition: a body goes straight to the place, standing still and awake (it falls from there), turned when a turn is
+// given; a place that is not three numbers and a body that is not the script's are refused. The players see it there.
+TEST(ServerScripts, SetPositionPutsABodyThereStandingStill) {
+    const std::string dir = tempDir("teleport");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_teleport.lua", R"lua(
+        physics.box{ pos = Vec(0, -0.5, 0), size = Vec(40, 1, 40), static = true }
+        local crate = physics.box{ pos = Vec(0, 6, 0), size = Vec(1, 1, 1), velocity = Vec(3, 0, 0) }
+        local n = 0
+        hook.Add("Tick", "move", function()
+            n = n + 1
+            if n ~= 30 then return end
+            physics.setPosition(crate, Vec(10, 4, -3), Vec(0, 90, 0))
+            local p, v, r = physics.position(crate), physics.velocity(crate), physics.rotation(crate)
+            print(string.format("AT %.2f %.2f %.2f SPEED %.2f YAW %.0f", p.x, p.y, p.z, v:length(), r.y))
+            print("REFUSED", pcall(physics.setPosition, crate, Vec(0 / 0, 0, 0)), pcall(physics.setPosition, crate, { x = 1 }),
+                  pcall(physics.setPosition, 987654, Vec(0, 0, 0)))
+            physics.setPosition(crate, Vec(10, 4, -3)) -- no turn given: it keeps the one it has
+            print(string.format("KEPT %.0f", physics.rotation(crate).y))
+        end)
+    )lua");
+    Game g(c);
+    g.join("Kees");
+    g.run(4.0);
+    EXPECT_TRUE(g.logged("AT 10.00 4.00 -3.00 SPEED 0.00 YAW 90"));
+    EXPECT_TRUE(g.logged("KEPT 90"));
+    std::string refused;
+    for (const std::string& l : g.logs)
+        if (l.find("REFUSED") != std::string::npos) refused = l;
+    EXPECT_EQ(refused.find("true"), std::string::npos) << refused;
+    EXPECT_NE(refused.find("false"), std::string::npos) << refused;
+    uint16_t crate = 0;
+    for (const auto& [id, m] : g.spawns) {
+        const auto b = kke::script_net::decodeBody(m.desc);
+        KKE_ASSERT_HAS_VALUE(b);
+        if (!b->isStatic) crate = id;
+    }
+    ASSERT_NE(crate, 0);
+    NetBodyState s;
+    ASSERT_TRUE(g.client->body(crate, g.now, s));
+    EXPECT_NEAR(s.position.x, 10.0f, 0.2f) << "it stays where it was put, not carried on by the speed it had";
+    EXPECT_NEAR(s.position.y, 0.5f, 0.1f) << "awake: it fell from there to the floor";
+    EXPECT_NEAR(s.position.z, -3.0f, 0.2f);
+}
+
 // G42: physics.capsule, wedge and hull, and a turn from rot (pitch, yaw, roll) or quat. Each reaches the players as the
 // shape it is, and collides as that shape: a box slides down the wedge's slope, a capsule laid on its side rests on
 // its round side, a tetrahedron rests on its flat face.

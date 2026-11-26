@@ -239,6 +239,22 @@ functions:
   errors: ["not a body spawned by a script", "quat needs x, y, z, w with a length above 0"]
   example: |
     physics.setRotation(door, Vec(0, 90, 0)) -- swing it open
+- name: setPosition
+  tip: Puts a body at a place at once, standing still (a teleport).
+  doc: |
+    Moves the body's centre straight to `pos`: no flight in between, no push on what is on the way. Its speed and spin
+    become zero and it is awake, so it falls from there if nothing holds it. Works on a script's own bodies and on a
+    prefab copy's body (prefab.body): the copy is drawn there from the next frame. To keep it moving, set a speed
+    afterwards with physics.setVelocity.
+  params:
+  - {name: body, type: BodyId, doc: "A body this script made, or a prefab copy's body"}
+  - {name: pos, type: Vec, doc: "Where its centre goes, metres"}
+  - {name: rot, type: "Vec|table", optional: true, doc: "Its turn too: Vec(pitch, yaw, roll) in degrees, or {x, y, z, w}; left out, it keeps its turn"}
+  returns: []
+  errors: ["not a body spawned by a script", "the place needs x, y and z as numbers", "quat needs x, y, z, w with a length above 0"]
+  example: |
+    -- send the player back to the start
+    physics.setPosition(prefab.body(player), Vec(0, 0.5, 0))
 - name: setVelocity
   tip: Sets one of this script's bodies moving at this speed.
   doc: Replaces the body's linear velocity (m/s); it keeps spinning as it was.
