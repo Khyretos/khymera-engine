@@ -558,13 +558,14 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the collected coins stay hidden in the editor: their eye in the **Scene** list is crossed and **Shown** is unticked. Whether **Ctrl+S** then saves them hidden was not tried.
 - **Needed:** **F2** restores what a script changed about what is shown, or the Scene tree says a script hid it and Save leaves it out.
 
-## G102: the Follow camera does not follow a player cube that replaced a scripted one [proven 2026-11-26, batch 59 lesson run pictures; the cause is [theory]] [fixed in b63: editor test 2026-11-26, the camera follows the new player with no Reload all]
+## G102: the Follow camera does not follow a player cube that replaced a scripted one [proven 2026-11-26, batch 59 lesson run pictures; the cause is [theory]] [b63: fixed when the Script part is taken off; still stuck when the scripted cube is deleted instead (editor tests 2026-11-26)]
 - **Step:** lesson 0f without code: after lesson 0e, delete the scripted **Cube**, add a new cube with **Player control** and **Follow camera**, save, **Play**.
 - **Expected:** the camera follows the new cube.
 - **Actual:** the camera stayed where the old cube's script had put it while the new cube walked and was pushed.
 - **Likely cause [theory]:** the old script's `camera.hold` stays in force for the running game although its cube is gone. Closing the editor and opening the project again should clear it **[theory]**.
 - **Needed:** a **Follow camera** takes the camera when no script is holding it for an existing thing.
 - **Build 62 [proven 2026-11-26, editor test pictures; the cause read in source]:** **Player control** now adds **Follow camera**, but with the **Script** part taken off the camera still stays where `camera.hold` left it: a held shot is released only when its script file is unloaded or loaded again. **Scripts (Lua)** > **Reload all** lets go of it and the camera follows (lesson 0f step 2 says so). **Needed:** removing the **Script** part (or deleting the thing) releases the camera that script holds.
+- **Build 63, delete route [proven 2026-11-26, editor test pictures and camera positions]:** cube with lesson 0d's script, played once; the cube picked and **Delete**d, a new cube with **Player control** added (**Follow camera** added by itself), saved, **Play**: the camera stays at the old script's last place while the new cube walks out of view. `prefabs/cube.prefab.json` stays in the project with its **Script**, so the release of 98ca38d0b does not run. **Scripts (Lua)** > **Reload all** frees it. **Needed:** also release a script's held camera when its last copy leaves the scene.
 
 ## G103: Tint multiplies a shape's own colour, so a picked colour often comes out as another [proven 2026-11-26, batch 61 lesson run pictures; the cause read in source]
 - **Step:** lesson 0e step 2 (a yellow coin) and lesson 0f step 5 (a red enemy): **+** > **Sphere**, click the **Tint** box and pick the colour.
@@ -572,3 +573,11 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the picker and the Inspector's swatch show the picked colour (yellow 0.99, 0.86, 0.10; red 0.85, 0.17, 0.13), but the yellow coin is **dull green** and the red ball **almost black**: a new sphere is blue
   (`shapes::defaultColour` in `ShapeMesh.cpp`) and Tint multiplies it. The Inspector has no field for the shape's own colour; it is a `.mtl` file in the project.
 - **Needed:** a **Colour** for a built-in shape in the Inspector (the shape's own colour), or a new shape starts white when a Tint is the way to colour it.
+
+## G1xx (provisional): a Kinematic body moved by a script's velocity is not drawn where it is [proven 2026-11-26, batch 63 lesson run pictures; the cause read in source]
+- **Step:** lesson 0g, first try: a lift cube with **Rigid body** **Kinematic** and a script calling `physics.setVelocity(prefab.body(copy), Vec(0, up, 0))`.
+- **Expected:** the drawn lift moves with its body.
+- **Actual:** the body moved (it carried the player up to 3.3 m and down to 0.3 m) but the drawn lift stayed at 1.5 m, so the player rode an invisible platform and passed through the drawn one.
+- **Cause (read in `ScriptPrefabBodies.cpp`):** only a **Dynamic** body writes its place back to the model; a Kinematic body follows the model, never the other way.
+- **Needed:** a Kinematic body that is given a velocity moves its model too (or the call says why it does nothing visible). The lesson moves the model with `models.move` instead.
+

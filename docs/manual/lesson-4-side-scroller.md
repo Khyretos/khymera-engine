@@ -417,6 +417,40 @@ the editor <!-- tools/lessons/check_series1_import.py --sound -->.
 
 The 2D kits in **New project** come with more of Kenney's sounds wired in (steps, sword, bow, hits, the door): open one and look for `sfx(`.
 
+## A moving platform
+
+**Needs build b48 or newer** (the same **New script** button as above). **[theory]** by mouse until its test run has been looked at. A second, short script puts a platform in the first chamber that slides to and fro and carries the bean. It uses Kenney's brick from the sheet you already imported.
+
+1. Open the **Code** view, click **New script**, type `platform` and click **Make**. Click in the text, press ++ctrl+a++ and then **Delete**.
+2. Type this and press ++ctrl+s++:
+
+```lua
+-- platform.lua: a platform that slides to and fro in the first chamber and carries whoever stands on it.
+local lift, middle                              -- the platform, and the middle of its path
+local time = 0
+hook.Add("Tick", "platform", function(dt)
+  local d = twod.dungeon("dungeon")
+  if not d then return end                      -- no dungeon made yet
+  if not lift then
+    middle = d.start + Vec(1.5, 1.0)            -- a little to the right of the start, above the bean
+    lift = twod.rigid { kind = "kinematic", pos = middle, size = Vec(2, 0.4) }
+    twod.atlas("platform", "spritesheet_default.png", 11, 11)
+    twod.sprite { atlas = "platform", frame = 60, rigid = lift, size = Vec(2, 0.4), z = 4 }
+  end
+  time = time + dt
+  twod.moveTo(lift, middle + Vec(math.sin(time) * 1.5, 0))
+end)
+```
+
+3. Press **Play**. A brick platform slides above the floor. When it is at the right end of its path, run right with **D** and press **Space** to jump onto it. Let go of the keys: the platform carries you.
+
+| Line | In plain words |
+|---|---|
+| `twod.rigid { kind = "kinematic", ... }` | A body that moves only as you say; it carries what stands on it. |
+| `twod.atlas("platform", "spritesheet_default.png", 11, 11)` | Cut Kenney's sheet into 11 by 11 small pictures. |
+| `frame = 60` | The 61st picture, counting from 0: the same brick as the walls. |
+| `math.sin(time) * 1.5` | Swings smoothly 1.5 tiles to each side, once every 6 seconds. |
+
 ## What you have
 
 A side-scrolling dungeon game with jumping, three weapons, jump-on-enemy and the 5-coin door.

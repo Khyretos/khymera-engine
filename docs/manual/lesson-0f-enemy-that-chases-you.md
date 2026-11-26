@@ -25,6 +25,8 @@ If your cube already has **Player control** (the "Without code" part of [Lesson 
 1. **[proven]** In the **Scene** view click **Cube** in the Scene list. If its **Components** show **Script** (Lesson 0d's), click the bin button beside **Script**. The script's file stays in the project, but it no longer drives the cube.
 2. **[proven]** Click **Add component** and choose **Player control**. The editor adds **Follow camera** too and says so at the bottom of the window.
 
+**[proven]** (build 63) If you **deleted** the old cube and added a new one instead, the camera stays where it was: open the **Scripts (Lua)** tab in the bottom panel and press **Reload all** (editor gap G102).
+
 ### Coins and the goal are for the player only
 
 3. **[proven]** Click a coin (**Sphere**) in the Scene list. Under **Trigger area**, tick **Only the player**. All five coins are copies, so all five change.

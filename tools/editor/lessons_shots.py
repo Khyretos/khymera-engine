@@ -1856,7 +1856,7 @@ def teleport_win(lab, project, tag):
     press_e(f"{tag}-won")
 
 
-def series1_import(r, page, name, view, files, mistakes, wall=None, more_views=()):
+def series1_import(r, page, name, view, files, mistakes, wall=None, more_views=(), extra=None):
     """Series 1 by the Import route (build 48): New project Blank, Kenney's pictures dropped on the window (the Import button's own file
     window can not be clicked by this driver), the 2D panel, New script, the page's pieces typed, Play from the Code view, the door and the
     win with every coin, the page's mistakes found in Problems (the row clicked) and fixed. The page is the source of every typed line."""
@@ -1955,6 +1955,10 @@ def series1_import(r, page, name, view, files, mistakes, wall=None, more_views=(
         ed.settle(40)
         r.shot("play-back")
     save_all()
+    if extra:   # a later section of the page, on the finished game
+        extra(r, lab, ed, project(), problems, play_button, text)
+        save_all()
+        return
     for other in more_views:   # the page: change View in the Dungeon section, Make dungeon, Save, Play again
         tag = other.lower()
         r.click("Scene", step=f"{tag}: the Scene view")
@@ -2159,6 +2163,86 @@ def lessonS4(r):
                    + [f"{PLATFORM_PACK}/{n}.png" for n in ("character_roundGreen", "character_handGreen", "character_roundRed", "item_sword", "item_bow",
                                                            "item_spear", "item_arrow", "tile_coin", "tile_door")],
                    [("local hero = twod.body", "Vec(0.7, 1.0)", "Vec(0.7, 1.0), gravity = 0"), HELD], wall=61)
+
+
+def side_platform(r, lab, ed, project, problems, play_button, text):
+    """Lesson 4's "A moving platform": New script platform, the page's lines typed, Play, a jump onto the platform when it is at the right
+    end of its path (read over the live link), then pictures while it carries the bean."""
+    import re
+    block = re.findall(r"```lua\n(.*?)\n```", text[text.index("## A moving platform"):text.index("## What you have")], re.S)[0]
+    r.click("Code", step="platform step 1: the Code view")
+    ed.settle(30)
+    new = [i for i in lab.vis() if "New script" in (i.text or "") or "New script" in (i.label or "")]
+    if not new:
+        r.click("Code", step="platform step 1: the Files list")
+        ed.settle(30)
+        new = [i for i in lab.vis() if "New script" in (i.text or "") or "New script" in (i.label or "")]
+    if not lab.press(sorted(new, key=lambda i: i.centre[0]), "platform step 1: New script", "a New script button"):
+        return
+    ed.settle(20)
+    ed.type("platform")
+    ed.settle(8)
+    lab.press([i for i in lab.vis() if i.popup and i.text.strip() == "Make"], "platform step 1: Make", "the Make button")
+    ed.settle(40)
+    script = project / "scripts" / "platform.lua"
+    if not script.exists():
+        r.gap("platform step 1", "scripts/platform.lua made", "no such file")
+        return
+    ed.click_at(900, 400)
+    ed.settle(8)
+    ed.key("a", "ctrl")
+    ed.key("Delete")
+    ed.settle(15)
+    for k, line in enumerate(block.split("\n")):
+        if k:
+            ed.key("Return")
+        if line:
+            ed.type(line)
+    ed.settle(20)
+    r.shot("platform-typed")
+    ed.key("s", "ctrl")
+    ed.settle(120)
+    r.shot("platform-saved")
+    want = [l.strip() for l in block.split("\n") if l.strip()]
+    have = [l.strip() for l in script.read_text().split("\n") if l.strip()]
+    lab.say(f"platform step 2: on disk as the page says: {want == have}")
+    problems("platform step 2")
+
+    def where():
+        return lab.lua("local p = twod.where(1); local b = twod.position(1); local d = twod.dungeon('dungeon'); "
+                       "if p and b and d then print('PF', p.x - d.start.x, p.y - d.start.y, b.x - d.start.x, b.y - d.start.y) else print('PF none', tostring(p), tostring(b)) end")
+
+    if not play_button("platform-play"):
+        return
+    lab.say(f"platform play: lift and bean from the start: {where()}")
+    import re as _re
+    for n in range(80):   # wait for the platform at the right end of its path
+        m = _re.search(r"PF[\s,]+(-?[\d.e+-]+)", where())
+        if m and float(m.group(1)) > 2.8:
+            break
+        ed.settle(6)
+    r.shot("platform-right-end")
+    lab.say(f"platform: at the right end: {where()}")
+    ed.input([{"keydown": "D"}, {"wait": 6}, {"keydown": "Space"}, {"wait": 4}, {"keyup": "Space"}, {"wait": 22}, {"keyup": "D"}, {"wait": 20}], timeout=120.0)
+    r.shot("platform-jumped")
+    lab.say(f"platform: after the jump: {where()}")
+    for n in range(8):
+        ed.settle(30)
+        r.shot(f"platform-ride-{n}")
+        lab.say(f"platform: ride {n}: {where()}")
+    problems("platform play")
+    ed.key("F2")
+    ed.settle(40)
+    r.shot("platform-back")
+
+
+def lessonS4P(r):
+    """Lesson 4 typed as the page says, then its moving platform."""
+    series1_import(r, "lesson-4-side-scroller.md", "my dungeon from the side", "Side-scroller",
+                   ["kenney_scribble-platformer/Spritesheet/spritesheet_default.png"]
+                   + [f"{PLATFORM_PACK}/{n}.png" for n in ("character_roundGreen", "character_handGreen", "character_roundRed", "item_sword", "item_bow",
+                                                           "item_spear", "item_arrow", "tile_coin", "tile_door")],
+                   [], wall=61, extra=side_platform)
 
 
 def lessonHUD(r):
@@ -2712,11 +2796,12 @@ def open_code(r, lab, name, tag):
         # b59's probe gives a code tab the rectangle of its neighbour and leaves one out, so the tab bar is walked with the pointer and clicked
         # where the hover names this file
         seen = bar()
-        if not seen:
-            return False
-        y = seen[0].centre[1]
-        left = min(i.rect[0] for i in seen)
-        right = max(i.rect[2] for i in seen)
+        if seen:
+            y = seen[0].centre[1]
+            left = min(i.rect[0] for i in seen)
+            right = max(i.rect[2] for i in seen)
+        else:   # a single open file's tab is not in the probe (b63): walk the strip under the menu bar
+            y, left, right = 38, 580, 760
         x = left - 140
         while x < right + 160:
             ed.input([{"move": [x, y]}, {"wait": 3}])
@@ -3412,33 +3497,151 @@ def lesson0g(r):
         r.shot(f"{tag}-back")
 
     ride("0g-play")
-    if pick_row(lab, "Cube 2", "0g mistake: click the lift"):
+    # the page's mistake: the Scale left out of the last line, then put back
+    good = 'models.move(copy, Vec(0, height, -1), 0, Vec(3, 0.3, 3))'
+    bad = 'models.move(copy, Vec(0, height, -1))'
+
+    def last_line(old, new, tag):
+        file = lab.project_file("scripts", "cube2.lua")
+        open_code(r, lab, "cube2.lua", tag)
         ed.settle(20)
-        body_type("Dynamic", "0g mistake: Type Dynamic")
-        r.shot("0g-mistake-dynamic")
-        lab.say(f"0g mistake: saved lift type before save: {kind('cube2')}")
+        lines = file.read_text().split("\n")
+        at = next((i for i, l in enumerate(lines) if old in l), None)
+        if at is None:
+            r.gap(tag, old, "not in cube2.lua")
+            return False
+        indent = lines[at][:len(lines[at]) - len(lines[at].lstrip())]
+        ed.click_at(900, 600)
+        ed.settle(8)
+        ed.key("Home", "ctrl")
+        for _ in range(at):
+            ed.key("Down")
+        ed.key("End")
+        ed.key("Home")
+        ed.key("Home")
+        ed.key("End", "shift")
+        ed.type(new)
+        ed.settle(10)
         ed.key("s", "ctrl")
-        ed.settle(40)
+        ed.settle(80)
+        r.shot(tag)
+        now = file.read_text()
+        lab.say(f"{tag}: the line now reads right: {new in now}; script: {[l.strip() for l in now.split(chr(10)) if 'models.move' in l]}")
+        return new in now
+
+    def watch(tag, n=4):
         got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
-        if lab.press(got, "0g mistake: Play", "the green Play button"):
-            for n in range(6):
-                ed.settle(20)
-                r.shot(f"0g-mistake-play-{n}")
-                lab.say(f"0g mistake: {n}: lift {lab.where(lift[0])}")
-            ed.key("F2")
-            ed.settle(40)
-        body_type("Kinematic", "0g fix: Type Kinematic")
-        ed.key("s", "ctrl")
-        ed.settle(40)
-        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
-        if lab.press(got, "0g fix: Play", "the green Play button"):
-            for n in range(5):
+        if lab.press(got, tag, "the green Play button"):
+            for k in range(n):
                 ed.settle(40)
-                r.shot(f"0g-fixed-play-{n}")
-                lab.say(f"0g fixed: {n}: lift y={height(lift)}")
+                r.shot(f"{tag}-{k}")
+                lab.say(f"{tag}: {k}: lift y={height(lift)}")
             ed.key("F2")
             ed.settle(40)
+
+    if last_line(good, bad, "0g mistake: no Scale"):
+        r.click("Scene", step="0g mistake: Scene") if not lab.row(text="Cube") else None
+        ed.settle(20)
+        watch("0g-mistake-play")
+        if last_line(bad, good, "0g fix: Scale back"):
+            r.click("Scene", step="0g fix: Scene") if not lab.row(text="Cube") else None
+            ed.settle(20)
+            watch("0g-fixed-play")
+    # the character instead of the cube: the download's free Quaternius character dropped on the window, dragged into the scene
+    fbx = pathlib.Path(r.bin) / "runtime" / "assets" / "animations" / "UAL1_Standard.fbx"
+    r.click("Scene", step="0g character: Scene") if not lab.row(text="Cube") else None
+    ed.settle(20)
+    ed.input([{"drop": str(fbx)}, {"wait": 6}], timeout=120.0)
+    ed.settle(80)
+    r.shot("0g-char-dropped")
+    status = ed.ask("ping").get("status") or {}
+    lab.say(f"0g character: the bottom line: {status.get('text') if isinstance(status, dict) else status}; assets: "
+            f"{sorted(str(f.relative_to(lab.project_file('assets'))) for f in lab.project_file('assets').rglob('*') if f.suffix.lower() in ('.fbx', '.glb'))}")
+    r.click("Assets", step="0g character: the Assets view")
+    ed.settle(60)
+    r.shot("0g-char-assets")
+    lab.dump("0g-char-assets")
     save_facts()
+
+
+def lesson0f_delete_cube(r):
+    """G102 the other way (coordinator, 2026-11-26): the scripted cube of 0d DELETED from the scene, a new cube with Player control, Play with
+    held arrows: does the camera follow the new cube, with no Reload all? Setup: 0b's floor and cube with 0d's script, played once."""
+    import re
+    lab = Lab(r)
+    root = pathlib.Path(__file__).resolve().parents[2]
+    keys, update = re.findall(r"```lua\n(.*?)\n```", (root / "docs" / "manual" / "lesson-0d-make-the-cube-a-player.md").read_text(), re.S)[:2]
+    if not new_blank(r, "lesson_0f_delete"):
+        return
+    ed = r.ed
+
+    def add_component(word, step):
+        lab.to_top()
+        lab.scroll_to("Add component", step)
+        if not lab.press(lab.named("Add component", popup=False), step, "'Add component' in the Inspector"):
+            return False
+        ed.settle(12)
+        ok = lab.press(lab.named(word, popup=True), step, f"'{word}' in the Add component menu")
+        ed.settle(50)
+        r.shot(f"component-{step.split(':')[0].replace(' ', '-')}-{word.split()[0].lower()}")
+        return ok
+
+    def play(tag, route):
+        got = [i for i in lab.vis() if i.tip.startswith("Play the game on its own")]
+        if not lab.press(got, tag, "the green Play button"):
+            return
+        ed.settle(20)
+        r.shot(f"{tag}-start")
+        for n, (key, frames) in enumerate(route):
+            if key:
+                ed.input([{"keydown": key}, {"wait": frames}, {"keyup": key}, {"wait": 4}], timeout=120.0)
+            else:
+                ed.settle(frames)
+            r.shot(f"{tag}-{n + 1}-{key or 'still'}")
+            lab.say(f"{tag}: {n + 1} {key or 'still'}: camera {lab.lua('local p = camera.position(); print(p.x, p.y, p.z)')}")
+        ed.key("F2")
+        ed.settle(40)
+        r.shot(f"{tag}-back")
+
+    if not lab.add("Plane", "setup: floor") or not lab.add("Cube", "setup: cube"):
+        return
+    lab.rigid_body("setup: Rigid body")
+    add_component("Script", "setup: Script")
+    ed.settle(30)
+    type_after(r, lab, "cube.lua", keys, "-- copy is", "setup-keys")
+    type_after(r, lab, "cube.lua", update, "update = function(copy, dt)", "setup-update")
+    r.click("Scene", step="setup: Scene") if not lab.row(text="Cube") else None
+    ed.settle(30)
+    ed.key("s", "ctrl")
+    ed.settle(40)
+    route = [("Left", 40), (None, 40), ("Down", 40), (None, 40)]
+    play("scripted", route)
+    if not pick_row(lab, "Cube", "0f delete: click Cube"):
+        return
+    ed.settle(20)
+    ed.key("Delete")
+    ed.settle(40)
+    r.shot("deleted-cube")
+    lab.say(f"0f delete: Cube row gone: {not lab.row(text='Cube')}; prefabs: {sorted(f.name for f in lab.project_file('prefabs').glob('*'))}")
+    new = lab.add("Cube", "0f delete: + Cube")
+    if not new:
+        return
+    add_component("Player control", "0f delete: Player control")
+    lab.say(f"0f delete: the bottom line: {(ed.ask('ping').get('status') or {}).get('text')}; cube2: "
+            f"{' '.join(lab.project_file('prefabs', 'cube2.prefab.json').read_text().split())[:500] if lab.project_file('prefabs', 'cube2.prefab.json').exists() else None}")
+    ed.key("s", "ctrl")
+    ed.settle(40)
+    r.shot("new-cube")
+    play("new-cube", route)
+    # the workaround: Scripts (Lua) > Reload all unloads cube.lua, which lets its held camera go
+    tab = [i for i in lab.vis() if (i.text or "") == "Scripts (Lua)" and i.kind == "tab"]
+    lab.press(tab, "0f delete: the Scripts (Lua) tab", "the Scripts (Lua) tab")
+    ed.settle(20)
+    lab.press([i for i in lab.vis() if (i.text or "").strip() == "Reload all"], "0f delete: Reload all", "Reload all")
+    ed.settle(60)
+    r.shot("reloaded")
+    play("new-cube-reloaded", route)
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
 def lesson0f_camera(r):
@@ -4096,7 +4299,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0FB": lesson0f_both, "0FC": lesson0f_camera, "0G": lesson0g, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0FB": lesson0f_both, "0FC": lesson0f_camera, "0FD": lesson0f_delete_cube, "0G": lesson0g, "S4P": lessonS4P, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
