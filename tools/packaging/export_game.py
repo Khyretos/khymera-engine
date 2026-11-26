@@ -269,7 +269,8 @@ def find_libraries(exe, search, plat):
         out.append((src, name))
         if plat != "windows":  # a library's soname links: libx.so.1 -> libx.so.1.2.3 beside it
             real = src.resolve()
-            if real != src and real.parent == src.parent:
+            # the build folder may itself be reached through a link: compare the real folders
+            if real.name != src.name and real.parent == src.parent.resolve():
                 out.append((real, real.name))
     return out
 

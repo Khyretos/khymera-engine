@@ -85,7 +85,7 @@ zip_folder() { # PLATFORM NAME: <OUT>/zips/<platform>/<name>-<platform>.zip, the
     local plat="$1" name="$2"
     mkdir -p "$OUT/zips/$plat"
     rm -f "$OUT/zips/$plat/$name-$plat.zip"
-    (cd "$OUT/$plat" && zip -q -r -y "$OUT/zips/$plat/$name-$plat.zip" "$name")
+    (cd "$OUT/$plat" && zip -q -r "$OUT/zips/$plat/$name-$plat.zip" "$name")
 }
 
 bake() {
@@ -116,18 +116,20 @@ bake() {
 }
 
 verify_linux() { # NAME
-    local name="$1" zip="$OUT/zips/linux/$1-linux.zip" d="$OUT/verify/$1" icd rc=0 log="$OUT/logs/$1-linux-verify.log"
+    local name="$1" zip="$OUT/zips/linux/$1-linux.zip" d="$OUT/verify/$1" icd rc=0 errors log="$OUT/logs/$1-linux-verify.log"
     [ -f "$zip" ] || { echo "$name linux: no download"; return 1; }
     rm -rf "$d"; mkdir -p "$d/unzipped" "$d/home"
     unzip -q "$zip" -d "$d/unzipped"
-    icd="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2> /dev/null | head -1 || true)" # software Vulkan: nothing opens on your screen
+    # Software Vulkan for this PC's 64-bit programs: nothing opens on your screen.
+    icd="$(ls /usr/share/vulkan/icd.d/lvp_icd.x86_64.json /usr/share/vulkan/icd.d/lvp_icd.json 2> /dev/null | head -1 || true)"
     (cd "$d/unzipped/$name" && env -i PATH="$PATH" HOME="$d/home" XDG_DATA_HOME="$d/home/data" XDG_CACHE_HOME="$d/home/cache" XDG_CONFIG_HOME="$d/home/config" \
         SDL_VIDEO_DRIVER=x11 SDL_AUDIODRIVER=dummy KKE_MAIN_MENU=0 KKE_SKIP_INTRO=1 KKE_FIXED_DT=60 KKE_QUIT_AT_FRAME=120 KKE_WINDOW=640x360 \
         KKE_FULL_SPEED_IN_BACKGROUND=1 ${icd:+VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd"} \
         timeout 900 xvfb-run -a -s "-screen 0 640x360x24" ./play.sh) > "$log" 2>&1 || rc=$?
-    echo "$name linux: exit $rc, $(grep -c '\]\[error\]' "$log" || true) error lines"
-    rm -rf "$d"
-    [ "$rc" = 0 ]
+    errors="$(grep -c '\]\[error\]' "$log" || true)"
+    echo "$name linux: unpacked into an empty folder, 120 frames, exit $rc, $errors error lines"
+    rm -rf "$d" 2> /dev/null || true
+    [ "$rc" = 0 ] && [ "$errors" = 0 ]
 }
 
 verify_windows() { # NAME: the zip is whole and holds the program; running it needs a Windows PC.
