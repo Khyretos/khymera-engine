@@ -89,26 +89,26 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 
 | Demo | Has | Stand-in | n/a | Missing | Modules in game.json |
 |---|---|---|---|---|---|
-| anim_demo | 7 of 40 | 0 | 0 | 33 | AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
+| anim_demo | 7 of 40 | 0 | 0 | 33 | AnimDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls, AssetWarning |
 | audio_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, RigidBodies, Models, Audio, SoundVisualizer, AudioDemo, Stats, DebugControl, DemoPanel, GameShell, Input, UI, DemoControls |
 | biomes | 15 of 40 | 1 | 0 | 24 | Audio, Input, GameShell, Models, RigidBodies, Scripts, Settings, Stats, UI |
-| chaos_buddies | 19 of 40 | 0 | 0 | 21 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus |
+| chaos_buddies | 19 of 40 | 0 | 0 | 21 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, ChaosData, Lobby, Player2, Versus, AssetWarning, Thumbnails |
 | character_creator | 4 of 40 | 0 | 0 | 36 | Input, Models, UI, OrbitCamera, CharacterCreator, Stats |
 | climb_race | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, ClimbRace, Stats, GameShell |
 | cloth_demo | 7 of 40 | 1 | 0 | 32 | OrbitCamera, UI, ClothDemo, DebugControl, DemoPanel, GameShell, Input, Stats, DemoControls |
 | command_kit | 3 of 40 | 0 | 0 | 37 |  |
 | cookbook | 5 of 40 | 0 | 0 | 35 |  |
 | crowd_demo | 16 of 40 | 0 | 0 | 24 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, LoadingBar, DebugControl, Stats, DemoControls |
-| destruction_demo | 20 of 40 | 0 | 0 | 20 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls |
-| duel | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput |
+| destruction_demo | 20 of 40 | 0 | 0 | 20 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls, AssetWarning, Thumbnails |
+| duel | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput, AssetWarning |
 | dungeon_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Scripts, Player, Lobby, Partner, Coop, Online, DebugControl, Stats |
 | farm_demo | 7 of 40 | 0 | 0 | 33 | Models, Input, Farm, Audio, DemoPanel, GameShell, Stats, UI, DemoControls |
 | first_lua_game (runs inside showcase) | 30 of 40 | 0 | 0 | 10 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Interaction, Voice |
 | flying_demo | 10 of 40 | 0 | 0 | 30 | Settings, Input, Models, UI, Audio, Lobby, Network, Flying, Stats, GameShell, DemoControls |
-| goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell |
+| goblin_horde | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Lobby, Network, Horde, Stats, GameShell, AssetWarning |
 | imgui_demo | 1 of 40 | 0 | 0 | 39 | Grid, OrbitCamera, ImGuiShowcase, Stats, DebugControl |
 | jiggle_demo | 7 of 40 | 0 | 0 | 33 | Models, OrbitCamera, UI, DebugControl, DemoPanel, GameShell, Input, JiggleDemo, Stats, DemoControls |
-| kreative_destruction | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Carry |
+| kreative_destruction | 15 of 40 | 0 | 0 | 25 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, Carry, AssetWarning, Thumbnails |
 | melt_demo | 7 of 40 | 0 | 0 | 33 | MeltDemo, OrbitCamera, Audio, DebugControl, DemoPanel, GameShell, Input, Stats, UI, DemoControls |
 | particles_demo | 5 of 40 | 0 | 0 | 35 | ParticlesDemo, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | party | 12 of 40 | 0 | 0 | 28 | Settings, Input, RigidBodies, UI, Audio, Lobby, Network, Voice, Party, Stats, DemoPanel, GameShell, Models, VoiceHud |
@@ -124,9 +124,9 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | sandbox | 17 of 40 | 0 | 0 | 23 | Models, DebugDraw, OrbitCamera, Physics, Audio, DebugControl, GameShell, Input, PhysicsBridge, RigidBodies, Sandbox, SoundVisualizer, Stats, Thumbnails, UI |
 | sea_demo | 13 of 40 | 0 | 0 | 27 | Settings, Input, Physics, Models, UI, GameShell, Audio, Lobby, Network, SeaDemo, DemoPanel, Stats, DebugControl, DemoControls |
 | showcase | 29 of 40 | 0 | 0 | 11 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Interaction, Voice |
-| template | 13 of 40 | 0 | 0 | 27 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput |
-| tennis | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Interaction, Tennis, Stats, GameShell, Voice, VoiceHud |
-| two_d_demo (runs inside template) | 7 of 40 | 1 | 0 | 32 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput |
+| template | 13 of 40 | 0 | 0 | 27 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput, AssetWarning |
+| tennis | 16 of 40 | 0 | 0 | 24 | Settings, Input, RigidBodies, Physics, Models, UI, Audio, Lobby, Network, DemoPanel, Interaction, Tennis, Stats, GameShell, Voice, VoiceHud, AssetWarning |
+| two_d_demo (runs inside template) | 7 of 40 | 1 | 0 | 32 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, Stats, GameShell, InGameCode, VirtualInput, AssetWarning |
 | unity_import_demo | 6 of 40 | 0 | 0 | 34 | UnityImportDemo, Models, OrbitCamera, Audio, DebugControl, DemoPanel, Input, Stats, UI, DemoControls |
 | voxel_demo | 24 of 40 | 0 | 0 | 16 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Scripts, Player, DebugControl, Stats |
 | walk_demo | 25 of 40 | 0 | 0 | 15 | Settings, Input, DemoControls, RigidBodies, Models, UI, Interaction, GameShell, Audio, Scripts, Player, DebugControl, Stats |

@@ -486,3 +486,11 @@
   fields:
     - {name: process, type: Handle, doc: "The process"}
     - {name: outcome, type: string, doc: "\"win\" or \"lose\""}
+- name: SceneChanged
+  side: client
+  tip: Another of the editor's scenes is open now (scene.switch); its name, spawn and turn.
+  doc: After scene.switch (or the editor's File > Open Scene) the things placed in the old scene are gone, the new scene's are in and the player stands at its spawn point. What scripts placed stays.
+  args:
+    - {name: name, type: string, doc: "The scene now open (scenes/<name>.scene.json)"}
+    - {name: spawn, type: Vec, doc: "Where the player was put"}
+    - {name: yaw, type: number, doc: "The player's turn there, in degrees"}

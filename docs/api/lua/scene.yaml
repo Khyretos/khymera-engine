@@ -76,7 +76,7 @@ functions:
   - {name: pos, type: Vec, doc: "Spawn position"}
   - {name: yaw, type: number, doc: "Degrees"}
 - name: switch
-  tip: Goes to another of the editor's scenes between this frame and the next; true, or nil and why.
+  tip: Goes to another of the editor's scenes before the next frame; true, or nil and why.
   doc: |
     The editor's scenes (File > Save Scene As, scenes/<name>.scene.json in the game's folder): between this frame and the
     next, the open scene's things go and this scene's come, the player moves to its spawn point (when the game's

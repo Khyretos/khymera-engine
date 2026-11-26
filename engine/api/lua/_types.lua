@@ -175,4 +175,5 @@ function Asset:as(what) end
 ---| "Wire" # A wire sent an input that no thing handles; e has from, output, to, input and arg.
 ---| "ProcessEnter" # A token of a game process reached a node; e has process and node.
 ---| "ProcessEnd" # A game process was won or lost; e.outcome is "win" or "lose".
+---| "SceneChanged" # Another of the editor's scenes is open now (scene.switch); its name, spawn and turn.
 

@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./kke game goblin_horde`. The page that describes the g
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Horde`, `Stats`, `GameShell`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Horde`, `Stats`, `GameShell`, `AssetWarning`.
 - Screens (RML/RCSS): `ui/horde_hud.rml`.
 - 30 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `ai`, `combat`.

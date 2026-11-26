@@ -26,6 +26,7 @@
     "Network",
     "Horde",
     "Stats",
-    "GameShell"
+    "GameShell",
+    "AssetWarning"
   ]
 }

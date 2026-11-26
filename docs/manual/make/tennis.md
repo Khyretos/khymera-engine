@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke game tennis`. The page that describes the game: [
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Physics`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `DemoPanel`, `Interaction`, `Tennis`, `Stats`, `GameShell`, `Voice`, `VoiceHud`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Physics`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `DemoPanel`, `Interaction`, `Tennis`, `Stats`, `GameShell`, `Voice`, `VoiceHud`, `AssetWarning`.
 - Screens (RML/RCSS): `ui/tennis_hud.rml`.
 - 46 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `fsm`.

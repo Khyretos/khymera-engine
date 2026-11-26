@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke game kreative_destruction`. The page that describ
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `Carry`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `Stats`, `GameShell`, `Carry`, `AssetWarning`, `Thumbnails`.
 - Lua scripts: `scripts/00_assets.lua`, `scripts/00_balance.lua`, `scripts/01_state.lua`, `scripts/carry.lua`, `scripts/game.lua`, `scripts/hud.lua`, `scripts/hut.lua`, `scripts/shop.lua`, `scripts/skip.lua`, `scripts/tools.lua`, `scripts/tools_bar.lua`.
 - 45 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `breakable`, `materials`, `physics`, `models`, `store`, `ui`, `hook`.

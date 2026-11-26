@@ -5,6 +5,7 @@
 // camera than the player, inside the cone from the camera to a circle `radius` m round the player's middle,
 // is not drawn; its last quarter out is dithered (a 4x4 Bayer pattern) so the edge is soft. Fragment shaders
 // only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`. kke::Lighting::cutouts fills it.
+// Learned from: Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures" (IEEE ICC): the 4x4 ordered-dither matrix.
 bool cameraCutout(vec3 worldPos) {
     vec4 c = lighting.cutout;
     if (c.w <= 0.0) return false;

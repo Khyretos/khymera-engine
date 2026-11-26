@@ -24,6 +24,8 @@
     "ChaosData",
     "Lobby",
     "Player2",
-    "Versus"
+    "Versus",
+    "AssetWarning",
+    "Thumbnails"
   ]
 }

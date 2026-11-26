@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**184 files cited, 0 still to trace** (the list is in
+**188 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -2031,6 +2031,19 @@ mono, 20 ms frames (960 samples), with in-band forward error correction
 so one lost packet is rebuilt from the next. Built with KKE_ENABLE_VOICE.
 ```
 
+## `engine/shaders/camera_cutout.glsl`
+
+```text
+ifndef KKE_CAMERA_CUTOUT_GLSL
+define KKE_CAMERA_CUTOUT_GLSL
+The see-through circle round the player (Kees 2026-11-25 23:21: the camera never moves on its own; "make the
+wall invisible or draw a circle around the player to mask that to show the player"): a surface nearer the
+camera than the player, inside the cone from the camera to a circle `radius` m round the player's middle,
+is not drawn; its last quarter out is dithered (a 4x4 Bayer pattern) so the edge is soft. Fragment shaders
+only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`. kke::Lighting::cutouts fills it.
+Learned from: Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures" (IEEE ICC): the 4x4 ordered-dither matrix.
+```
+
 ## `engine/shaders/cloth.frag`
 
 ```text
@@ -3201,6 +3214,46 @@ the chat): https://docs.continue.dev (2025). Written anew for this editor.
 include "kke/modules/EditorModule.h"
 ```
 
+## `engine/src/modules/EditorBehaviourUi.cpp`
+
+```text
+The editor's Behaviour panel (task 65, docs/EDITOR.md "The Behaviour panel"): the behaviour trees a game's scripts made
+with bt.create (docs/AI.md "Behaviour trees"), drawn as nodes with their live state: each box is a node (its type,
+name and detail) coloured by what it last answered (green success, red failure, amber running, grey not run yet). The
+tree can be paused and stepped one tick at a time, a node can be renamed, and the blackboard its nodes share can be
+read and changed live. Every change is an undo step. The structure itself is written in the script (a leaf is a Lua
+function and cannot be drawn as data), so the panel shows it and the script changes it.
+
+Test hooks (nobody has to click): KKE_EDITOR_BEHAVIOUR=<id> opens the panel on that tree;
+KKE_EDITOR_BEHAVIOUR_STEPS=step,step,... runs one step every 15 frames: select:1.2 (child numbers from the root),
+rename:1.2:name, set:key:value (a number, true, false or text), erase:key, freeze, thaw, step, copy, fit, undo, redo.
+
+Learned from, written anew: M. Colledanchise and P. Ogren, "Behavior Trees in Robotics and AI: An Introduction" (CRC Press,
+2018, arXiv:1709.00084), for what a node's success, failure and running mean.
+include "kke/modules/EditorModule.h"
+include "kke/Parse.h"
+```
+
+## `engine/src/modules/EditorFilesUi.cpp`
+
+```text
+The Project panel's file browser beyond the tree (Kees 2026-11-25: "in most editors you can make the icons bigger and/or show
+them as thumbnails ... by hovering over it you get a preview of what that file is ... if you click on it you see it in the
+Inspector, you should be able to easily drag it into the scene ... and its own right menu"):
+  - Tiles: the open folder as a grid of thumbnails (pictures as themselves, models rendered, other files by their icon), with a
+    size slider, like Unity's Project window and Godot's FileSystem dock in thumbnail mode.
+  Credit: idea only (the look of Unity's Project window and Godot's FileSystem dock, https://docs.godotengine.org); no code taken.
+  - A hover preview for every file: the picture, the model, a script's or text file's first lines, a sound's length.
+  - A click shows the file in the Inspector: a bigger preview, what it is, and what can be done with it.
+  - Models and prefabs drag into the scene view (the Assets view's drop: they land where they are let go).
+  - Right-click: what fits the kind of file (place, open, play, copy the path).
+
+Learned from, written anew (nothing copied): Godot's FileSystem dock (docs.godotengine.org, "Using the FileSystem dock")
+and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnails with a size slider, a preview on
+hover, the Inspector on a picked file, drag into the scene.
+include "kke/modules/EditorModule.h"
+```
+
 ## `engine/src/modules/EditorProcessUi.cpp`
 
 ```text
@@ -3266,6 +3319,21 @@ include "kke/modules/EditorModule.h"
 models.limit([n]) -> this script's model limit now: a generator's town or forest may own more
 than maxModelsPerScript (2000) copies (task 165b, the worlds demo's 4 x 4 block town: ~2800 street
 pieces). Copies of one model are drawn instanced, so the limit guards against runaway loops, not the GPU.
+```
+
+## `engine/src/modules/ScriptEditorScenes.cpp`
+
+```text
+Scenes made in the editor (Kees 2026-11-25: "can we save multiple scenes in a 'scenes' folder and switch between them
+seamlessly"). What is placed in the editor ("editor#N" keys) belongs to the open scene and is saved in
+<project>/scenes/<name>.scene.json, in the kke.scene format scene.load reads too (kke/SceneFile.h). What scripts place,
+and the edits to it, stays in editor_placed.json: the scripts run in every scene. Opening another scene takes the open
+one's things away and places the next one's; scene.switch does the same from Lua, between frames, and moves the player
+to the scene's spawn point. Like Unity's scenes and Godot's scene files, minus the scripts, which stay the game's.
+
+Learned from, written anew (nothing copied): Godot's scene files and SceneTree.change_scene_to_file
+(https://docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (https://docs.unity3d.com).
+include "kke/modules/ScriptModule.h"
 ```
 
 ## `engine/src/rhi/GlShaderCross.h`

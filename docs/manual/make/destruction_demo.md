@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./kke demo destruction`. The page that describes the de
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `DestructionDemo`, `DemoPanel`, `Stats`, `GameShell`, `Physics`, `PhysicsBridge`, `DemoControls`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Scripts`, `Player`, `DestructionDemo`, `DemoPanel`, `Stats`, `GameShell`, `Physics`, `PhysicsBridge`, `DemoControls`, `AssetWarning`, `Thumbnails`.
 - Lua scripts: `scripts/game.lua`.
 - 18 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `breakable`, `physics`, `models`.

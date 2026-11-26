@@ -28,6 +28,7 @@
     "Duel",
     "Stats",
     "GameShell",
-    "VirtualInput"
+    "VirtualInput",
+    "AssetWarning"
   ]
 }

@@ -6,7 +6,7 @@
 // to the scene's spawn point. Like Unity's scenes and Godot's scene files, minus the scripts, which stay the game's.
 //
 // Learned from, written anew (nothing copied): Godot's scene files and SceneTree.change_scene_to_file
-// (docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (docs.unity3d.com).
+// (https://docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (https://docs.unity3d.com).
 #include "kke/modules/ScriptModule.h"
 
 #include "kke/Application.h"

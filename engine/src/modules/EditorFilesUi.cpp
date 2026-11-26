@@ -3,6 +3,7 @@
 // Inspector, you should be able to easily drag it into the scene ... and its own right menu"):
 //   - Tiles: the open folder as a grid of thumbnails (pictures as themselves, models rendered, other files by their icon), with a
 //     size slider, like Unity's Project window and Godot's FileSystem dock in thumbnail mode.
+//   Credit: idea only (the look of Unity's Project window and Godot's FileSystem dock, https://docs.godotengine.org); no code taken.
 //   - A hover preview for every file: the picture, the model, a script's or text file's first lines, a sound's length.
 //   - A click shows the file in the Inspector: a bigger preview, what it is, and what can be done with it.
 //   - Models and prefabs drag into the scene view (the Assets view's drop: they land where they are let go).

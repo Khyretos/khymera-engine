@@ -21,6 +21,8 @@
     "Player",
     "Stats",
     "GameShell",
-    "Carry"
+    "Carry",
+    "AssetWarning",
+    "Thumbnails"
   ]
 }

@@ -24,6 +24,8 @@
     "GameShell",
     "Physics",
     "PhysicsBridge",
-    "DemoControls"
+    "DemoControls",
+    "AssetWarning",
+    "Thumbnails"
   ]
 }
