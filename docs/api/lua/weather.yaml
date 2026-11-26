@@ -104,7 +104,7 @@ functions:
 - name: wind
   tip: Sets which way the wind blows, in degrees (0 north, 90 east).
   doc: The direction the wind blows towards; its strength comes from the weather.
-  params: [{name: degrees, type: number, doc: "0 = +z (north), 90 = +x"}]
+  params: [{name: degrees, type: number, doc: "0 = north (-z), 90 = east (+x), as the sun's azimuth"}]
   returns: []
   errors: ["a direction in degrees"]
 - name: time

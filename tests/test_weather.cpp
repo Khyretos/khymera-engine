@@ -1,4 +1,5 @@
 // Weather (kke/Weather.h, ENG-F81, docs/MOODS.md "Weather").
+#include "kke/Mood.h"
 #include "kke/Sky.h"
 #include "kke/Steps.h"
 #include "kke/Weather.h"
@@ -658,4 +659,31 @@ TEST(WeatherLook, CloudsCoverAsMuchSkyAsTheWeatherSays) {
     EXPECT_EQ(covered(0.0f), 0.0f);
     EXPECT_GT(covered(1.0f), 0.99f) << "overcast";
     EXPECT_LT(covered(0.3f), covered(0.6f));
+}
+
+// One north for the whole engine (task 55): a wind towards bearing b blows the way the sun is at azimuth b.
+TEST(Weather, ANorthWindBlowsTheWayNorthIsOnTheSky) {
+    for (float bearing : { 0.0f, 90.0f, 180.0f, 270.0f, 45.0f }) {
+        Weather w;
+        w.setWeather("rain", 0.0f);
+        w.setWindDirection(bearing);
+        for (int i = 0; i < 4; ++i) w.update(0.05f); // the slow drift of direction is at most 12 degrees
+        const glm::vec3 sky = sunDirectionFrom(bearing, 0.0f);
+        const glm::vec3 wind = w.state().windVector;
+        const glm::vec2 a = glm::normalize(glm::vec2(sky.x, sky.z)), b = glm::normalize(glm::vec2(wind.x, wind.z));
+        EXPECT_GT(glm::dot(a, b), std::cos(glm::radians(15.0f))) << "bearing " << bearing;
+    }
+    Weather north;
+    north.setWeather("rain", 0.0f);
+    north.setWindDirection(0.0f);
+    north.update(0.05f);
+    EXPECT_LT(north.state().windVector.z, 0.0f) << "north is -z";
+    EXPECT_NEAR(north.state().windVector.x, 0.0f, 0.3f * north.state().windSpeed);
+}
+
+TEST(Weather, TheDefaultWindStillBlowsTowardsPlusZ) {
+    Weather w; // as before task 55, when the default 0 meant +z
+    w.setWeather("rain", 0.0f);
+    for (int i = 0; i < 4; ++i) w.update(0.05f);
+    EXPECT_GT(w.state().windVector.z, 0.0f);
 }

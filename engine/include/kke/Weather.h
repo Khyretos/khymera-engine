@@ -61,7 +61,7 @@ struct WeatherState {
     float snowFall = 0.0f;
     float fogDensity = 0.0f;        // extra fog, per metre, for Fog::density
     float windSpeed = 2.0f;         // now, gusts included, m/s
-    float windDirection = 0.0f;     // degrees the wind blows towards, 0 = +z (north), 90 = +x
+    float windDirection = 180.0f;   // degrees the wind blows towards, 0 = north (-z), 90 = east (+x): as the sun's azimuth (task 55)
     glm::vec3 windVector{ 0.0f };   // m/s
     float wetness = 0.0f;           // 0 dry, 1 soaked
     float snowCover = 0.0f;         // 0 bare, 1 white
@@ -76,7 +76,7 @@ struct WeatherEvent {
     std::string name;      // Changing: the weather it goes to (`from` is the one it leaves); Changed: the one it reached
     std::string from;
     float distance = 0.0f; // Lightning, Thunder: metres away
-    float bearing = 0.0f;  // Lightning: degrees, as the wind direction
+    float bearing = 0.0f;  // Lightning: degrees, as the wind direction (0 = north, -z)
     float delay = 0.0f;    // Lightning: seconds until its thunder is heard
 };
 
@@ -170,7 +170,7 @@ private:
     bool m_random = false;
     float m_randomMin = 120.0f, m_randomMax = 300.0f, m_randomTransition = 40.0f;
     double m_hold = 0.0;
-    float m_windDirection = 0.0f, m_hour = 12.0f;
+    float m_windDirection = 180.0f, m_hour = 12.0f; // 180: towards south (-z is north), as before task 55 when 0 meant +z
     float m_tempBase = 18.0f; // the blended temperature of the warmest part of the day
     float m_phase[3] = { 0.0f, 0.0f, 0.0f };
     bool m_raining = false, m_snowing = false;

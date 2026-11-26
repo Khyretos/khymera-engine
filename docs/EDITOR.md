@@ -1846,9 +1846,9 @@ the game's, so nothing here is saved: **Copy as Lua** gives the
 `weather.random(...)`) lines for its script. The graphs' history is
 `kke::editor::WeatherHistory` (tested); `EditorWeatherUi.cpp` draws.
 
-The map follows the sky dome: north is -z. `kke::Weather` itself counts
-bearings from +z (its header calls +z north), so a wind of 0 degrees
-blows towards the map's south.
+The map follows the sky dome: north is -z, and `kke::Weather` counts bearings the
+same way (0 = north, 90 = east, as the sun's azimuth; task 55), so a wind of 0
+degrees blows towards the map's north.
 
 ### The Lights view
 

@@ -124,18 +124,18 @@ std::string metres(float m) {
 }
 
 const char* compass8(float bearing) {
-    // A bearing as the weather gives one (0 = +z, 90 = +x) on the map's compass (north = -z): 0 is south.
-    static const char* kNames[] = { "S", "SE", "E", "NE", "N", "NW", "W", "SW" };
+    // A bearing as the weather gives one (0 = north, -z; 90 = east, +x), the same as the sun's azimuth.
+    static const char* kNames[] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
     float a = std::fmod(bearing, 360.0f);
     if (a < 0.0f) a += 360.0f;
-    // +x is east; going from +z (south) towards +x (east) is going S, SE, E...
+    // Going from north (-z) round through east (+x): N, NE, E...
     return kNames[int(std::floor((a + 22.5f) / 45.0f)) % 8];
 }
 
-// The map's point for a bearing (degrees, 0 = +z) at `share` of its radius: x right is +x, down is +z.
+// The map's point for a bearing (degrees, 0 = north, -z) at `share` of its radius: north is up, east is right.
 glm::vec2 mapPoint(glm::vec2 c, float radius, float bearing, float share) {
     const float a = glm::radians(bearing);
-    return glm::vec2(c.x + std::sin(a) * radius * share, c.y + std::cos(a) * radius * share);
+    return glm::vec2(c.x + std::sin(a) * radius * share, c.y - std::cos(a) * radius * share);
 }
 
 // The live graphs: what each shows, its scale and its colour.
@@ -558,7 +558,7 @@ void EditorModule::weatherSide() {
         const glm::vec2 tail = mapPoint(mc, radius, s.windDirection + 180.0f, share * 0.35f);
         ui::line(dl, tail, tip, ui::colour(ui::Colour::Cyan), 3.0f);
         const float a = glm::radians(s.windDirection);
-        const glm::vec2 dir(std::sin(a), std::cos(a)), side(-dir.y, dir.x);
+        const glm::vec2 dir(std::sin(a), -std::cos(a)), side(-dir.y, dir.x);
         const float head = fs * 0.55f;
         dl.addTriangleFilled(glm::vec2(tip.x + dir.x * head * 0.6f, tip.y + dir.y * head * 0.6f),
                               glm::vec2(tip.x - dir.x * head * 0.5f + side.x * head * 0.5f, tip.y - dir.y * head * 0.5f + side.y * head * 0.5f),
@@ -574,7 +574,7 @@ void EditorModule::weatherSide() {
     if (gui::isItemActive()) {
         const glm::vec2 m = gui::mousePos();
         if (std::hypot(m.x - mc.x, m.y - mc.y) > 4.0f) {
-            float b = glm::degrees(std::atan2(m.x - mc.x, m.y - mc.y));
+            float b = glm::degrees(std::atan2(m.x - mc.x, mc.y - m.y)); // north is up the screen
             if (b < 0.0f) b += 360.0f;
             if (gui::keyShift()) b = std::round(b / 45.0f) * 45.0f;
             w.setWindDirection(std::fmod(b, 360.0f));

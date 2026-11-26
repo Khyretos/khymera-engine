@@ -96,6 +96,6 @@ function weather.time(hour) end
 function weather.types() end
 
 --- The direction the wind blows towards; its strength comes from the weather.
----@param degrees number 0 = +z (north), 90 = +x
+---@param degrees number 0 = north (-z), 90 = east (+x), as the sun's azimuth
 function weather.wind(degrees) end
 

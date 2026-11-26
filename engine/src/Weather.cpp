@@ -298,7 +298,7 @@ void Weather::update(float dt) {
         if (dir < 0.0f) dir += 360.0f;
         s.windDirection = dir;
         const float rad = dir * kPi / 180.0f;
-        s.windVector = glm::vec3(std::sin(rad), 0.0f, std::cos(rad)) * s.windSpeed;
+        s.windVector = glm::vec3(std::sin(rad), 0.0f, -std::cos(rad)) * s.windSpeed;
     }
 
     // temperature: the type's is the warmest part of the day (15:00); it is colder by night

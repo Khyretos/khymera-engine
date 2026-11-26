@@ -250,7 +250,7 @@ What it works out on top of the blend:
 
 - **What falls.** `rainFall` and `snowFall`: snow is rain above 2 degrees.
 - **Wind** that gusts around its mean (never beyond mean x (1 + gust)) and drifts a little in direction;
-  `weather.wind(degrees)` says which way it blows (0 = +z, 90 = +x).
+  `weather.wind(degrees)` says which way it blows towards (0 = north, -z; 90 = east, +x: the same bearings as the sun's azimuth). Before task 55 it counted 0 as +z: add 180 to an old value to keep its direction.
 - **Temperature**, warmest at 15:00 and colder by night (`dailyRange`, 8 degrees by default). It
   follows the `clock` when one runs; `weather.time(hour)` sets it by hand, `weather.time(nil)` goes
   back to the clock.

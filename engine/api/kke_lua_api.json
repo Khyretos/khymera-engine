@@ -38224,7 +38224,7 @@
       {
        "name": "degrees",
        "type": "number",
-       "doc": "0 = +z (north), 90 = +x"
+       "doc": "0 = north (-z), 90 = east (+x), as the sun's azimuth"
       }
      ],
      "returns": [],
