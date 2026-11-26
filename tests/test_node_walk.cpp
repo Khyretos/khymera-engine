@@ -178,7 +178,7 @@ NodeGraph walkGraph(const NodeLibrary& lib) {
 
 TEST(NodeWalk, TheLibraryHasTheNodesTheLessonNeeds) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
-    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Load a model", "Show a model",
+    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Put a box or ball at", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Load a model", "Show a model",
                                "Play animation", "Move a model", "Camera follows", "Camera looks from", "Camera back to the player", "Every frame",
                                "A new empty list", "Add to a list", "Item of a list", "How many in a list", "For each" }) {
         bool have = false;
@@ -285,6 +285,33 @@ TEST(NodeWalk, AWalkerCanBeMadeWalkedAndAskedWhereItIs) {
     ASSERT_EQ(log.size(), 2u);
     // 2 m/s along x: the height of the way is ignored, the speed is the length
     EXPECT_EQ(log[1], "move 5 2.0 0.0 0.0");
+}
+
+TEST(NodeWalk, ABoxMadeByNodesCanBePutAtAPlace) {
+    const NodeLibrary lib = editor::graphLibrary({}, {});
+    NodeGraph g;
+    g.name = "Put";
+    const int start = add(g, lib, "When the game starts");
+    const int make = add(g, lib, "Make a box");
+    const int put = add(g, lib, "Put a box or ball at");
+    g.find(put)->values = { { "pos", "1 2 3" } };
+    wire(g, lib, start, ">", make, ">");
+    wire(g, lib, make, ">", put, ">");
+    wire(g, lib, make, "body", put, "body");
+    CompileOptions opts;
+    opts.source = "graph:Put";
+    const CompiledGraph c = compileGraph(g, lib, opts);
+    ASSERT_TRUE(c.ok()) << c.lua;
+    ScriptVM vm;
+    std::string put_at;
+    vm.registerFunction("physics", "box", [](lua_State* L) { lua_pushinteger(L, 7); return 1; });
+    vm.registerFunction("physics", "setPosition", [&put_at](lua_State* L) {
+        const glm::vec3 p = ScriptVM::toVec3(L, 2);
+        put_at = std::to_string(int(lua_tointeger(L, 1))) + " " + std::to_string(int(p.x)) + " " + std::to_string(int(p.y)) + " " + std::to_string(int(p.z));
+        return 0;
+    });
+    ASSERT_TRUE(vm.reloadString(c.lua, "graph:Put")) << (vm.errors().empty() ? "" : vm.errors().back().message) << "\n" << c.lua;
+    EXPECT_EQ(put_at, "7 1 2 3");
 }
 
 TEST(NodeWalk, AListAndForEachWorkAsNodes) {

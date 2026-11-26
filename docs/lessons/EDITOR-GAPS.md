@@ -232,7 +232,8 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 ## G26: no node removes, moves or recolours a ball or box after it is made [remove, find and push solved 2026-11-25, recolour left]
 
 - **Solved:** **Remove a box or ball**, **Where is the box or ball**, **Set box or ball speed**. Series 2 lesson 2: touched coins vanish (the test counts five removals; the real run shows three of five gone).
-- **Left:** no node changes a box's colour or size after it is made, and no node puts a box at a place (only speed).
+- **Left:** no node changes a box's colour or size after it is made (no engine call for it either). **Put a box or ball at** now puts one at a place (task 234).
+- **G25 jump:** a **walker** (**Make a walker**, **Walk a walker** with its Jump choice) jumps and falls with real gravity; a 3D *model* moved by **Walk a model on the ground** still does not jump.
 
 ## G27: the Export Game window does not list games made with New project [found 2026-11-25, read from the code] [build 42: STILL THERE, seen with the mouse: 31 demos and games listed, the new project is not; the list code only reads the engine folder's demos and games] [build 43: SOLVED, seen with the mouse: the open project is picked and first in the list] [build 44: SOLVED, mouse run: the open project is listed first and already picked]
 

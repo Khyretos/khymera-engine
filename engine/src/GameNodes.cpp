@@ -71,6 +71,7 @@ end
 
 function node.removeBody(body) if body then physics.remove(body) end end
 function node.bodyPosition(body) return body and physics.position(body) or Vec(0, 0, 0) end
+function node.putBody(body, pos) if body then physics.setPosition(body, pos) end end
 function node.setBodySpeed(body, v) if body then physics.setVelocity(body, v) end end
 
 -- Walkers (character.*): a capsule that walks on the level, for tests and simple characters.
@@ -547,6 +548,8 @@ std::vector<ApiFunction> gameApiFunctions() {
            param("body", "body", "Ball")),
         fn("removeBody", "Remove a box or ball", "Make", "Takes a box or ball you made out of the world", { param("body", "body", "Box or ball") }),
         fn("bodyPosition", "Where is the box or ball", "Make", "Where the middle of a box or ball is now", { param("body", "body", "Box or ball") }, param("pos", Vec, "Where"), true),
+        fn("putBody", "Put a box or ball at", "Make", "Puts a box or ball you made at a place, standing still there (a box that stays put is moved too)",
+           { param("body", "body", "Box or ball"), param("pos", Vec, "Where", "Vec(0, 1, 0)") }),
         fn("setBodySpeed", "Set box or ball speed", "Make", "Sets how fast and which way a box or ball you made moves, in metres a second (a ball that is not fixed)",
            { param("body", "body", "Box or ball"), param("v", Vec, "Speed", "Vec(0, 3, 0)") }),
         fn("makeWalker", "Make a walker", "Make", "Makes a character that walks on the level (it draws nothing; show a model on it)", { param("pos", Vec, "Where", "Vec(0, 0.1, 0)") }, param("walker", Number, "Walker")),
