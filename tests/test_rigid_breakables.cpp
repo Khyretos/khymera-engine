@@ -6,16 +6,19 @@
 #include "kke/RigidWorld.h"
 #include "kke/ScriptBreakables.h"
 #include "kke/ScriptVM.h"
+#include "kke/StressSolver.h"
 #include "kke/VoronoiFracture.h"
 #include "kke/VoxelTets.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <set>
+#include <string>
 #include <vector>
 #include "TestOptional.h"
 
@@ -1292,4 +1295,72 @@ TEST(ScriptBreakables, AWalkerInAC4HoleStepsOnOrPushesThePieces) {
     std::printf("[ c4 walk ] feet highest %.2f m, %d of %d frames with a piece inside the legs (%zu of them rubble), walked %.2f to %.2f over the piece at %.2f\n", double(highest),
                 inside, frames, debrisLegs, double(pile.x - 1.5f), double(end.x), double(pile.x));
     EXPECT_EQ(inside, 0) << "no piece stays inside the legs: it is stood on or pushed";
+}
+
+// CB 2026-11-26 (cloud profile): the frames after a charge took 17-25 ms in ScriptBreakables::update, all of it the
+// weight solvers of four houses (1 477 pieces, 3 800 bonds each), 64 iterations each a step. Now their work a step
+// is RigidBreakables::stressWorkPerStep together; the solves still finish, a few steps later.
+TEST(ScriptBreakables, AfterABlastTheWeightSolvesShareOneBudgetAStep) {
+    auto run = [](size_t budget, size_t& worstWork, int& idleAt, double& slowest) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::ScriptBreakables sb(w);
+        sb.rigid().stressWorkPerStep = budget;
+        kke::ScriptVM vm;
+        sb.bind(vm);
+        // Four CB-like houses: four walls round a 9 m square, each a steel frame with a brick panel, a beam on top.
+        for (int k = 0; k < 4; ++k) {
+            char lua[1400];
+            std::snprintf(lua, sizeof(lua), R"(
+                local parts = {}
+                for _, c in ipairs({ Vec(-4.5, 0, -4.5), Vec(4.5, 0, -4.5), Vec(4.5, 0, 4.5), Vec(-4.5, 0, 4.5) }) do
+                  parts[#parts + 1] = { pos = c + Vec(0, 0.15, 0), size = Vec(0.3, 0.3, 0.3), material = "steel", chunk = 0, anchor = true }
+                  parts[#parts + 1] = { pos = c + Vec(0, 1.65, 0), size = Vec(0.3, 2.7, 0.3), material = "steel", chunk = 0.9 }
+                end
+                for _, z in ipairs({ -4.5, 4.5 }) do
+                  parts[#parts + 1] = { pos = Vec(0, 1.5, z), size = Vec(8.7, 3.0, 0.3), material = "brick", chunk = 0.45 }
+                  parts[#parts + 1] = { pos = Vec(0, 3.125, z), size = Vec(9.3, 0.25, 0.3), material = "steel", chunk = 2.0 }
+                  parts[#parts + 1] = { pos = Vec(z, 1.5, 0), size = Vec(0.3, 3.0, 8.7), material = "brick", chunk = 0.45 }
+                  parts[#parts + 1] = { pos = Vec(z, 3.125, 0), size = Vec(0.3, 0.25, 9.3), material = "steel", chunk = 2.0 }
+                end
+                breakable.structure { pos = Vec(%d, 0, 0), parts = parts, ground = false })", k * 12);
+            EXPECT_TRUE(vm.runString(lua, "level.lua")) << (vm.errors().empty() ? "" : vm.errors().back().message);
+        }
+        size_t fewest = SIZE_MAX, most = 0;
+        for (uint32_t id = 1; id <= 4; ++id)
+            if (const kke::StressSolver* s = sb.rigid().stress(id)) {
+                fewest = std::min(fewest, s->bonds.size());
+                most = std::max(most, s->bonds.size());
+            }
+        EXPECT_GT(fewest, 500u) << "big enough to matter";
+        auto step = [&](int i) {
+            w.step(1.0f / 60.0f);
+            const auto t0 = std::chrono::steady_clock::now();
+            sb.update(1.0f / 60.0f, w.takeContacts());
+            slowest = std::max(slowest, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+            const size_t work = size_t(sb.rigid().stressIterationsLastStep()) * fewest;
+            worstWork = std::max(worstWork, work);
+            if (sb.rigid().stressIterationsLastStep() > 0) idleAt = i + 1;
+            (void)most;
+        };
+        for (int i = 0; i < 90; ++i) step(i);
+        EXPECT_TRUE(vm.runString("assert(breakable.blast(Vec(0, 1.5, -4.5), 2.2, 4000000, 8) > 0)", "level.lua"));
+        worstWork = 0;
+        idleAt = 0;
+        slowest = 0.0;
+        for (int i = 0; i < 600; ++i) step(i);
+        return most;
+    };
+    size_t worst = 0, worstFree = 0;
+    int idle = 0, idleFree = 0;
+    double slow = 0.0, slowFree = 0.0;
+    constexpr size_t kBudget = 20000; // small for these houses (CB's are 5 times bigger): the solves must spread
+    const size_t most = run(kBudget, worst, idle, slow);
+    run(0, worstFree, idleFree, slowFree);
+    std::printf("[ blast weight ] budget %zu: slowest update %.2f ms, solves done after %d steps; no budget: %.2f ms, %d steps\n", kBudget,
+                slow, idle, slowFree, idleFree);
+    EXPECT_LE(worst, kBudget + 4 * most) << "one budget a step (at least one iteration for each object waiting)";
+    EXPECT_GT(worstFree, worst) << "without it the solves take more a step";
+    EXPECT_GT(idle, 0) << "the blast set the solvers going";
+    EXPECT_LT(idle, 600) << "and they finish";
 }

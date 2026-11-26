@@ -614,8 +614,27 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     m_stressBreaks = 0;
     m_stressIterations = 0;
     Stopwatch sw;
-    for (auto& [id, o] : m_objects)
-        if (o.options.structural && !o.follower && o.age >= o.options.armAfterSeconds) stepStress(id, o);
+    {
+        // Taking turns: start after the object that went first last step, so a big one can't keep the rest waiting.
+        size_t work = stressWorkPerStep > 0 ? stressWorkPerStep : std::numeric_limits<size_t>::max();
+        auto first = m_objects.upper_bound(m_stressTurn);
+        if (first == m_objects.end()) first = m_objects.begin();
+        bool turnTaken = false;
+        auto solveFrom = [&](auto from, auto to) {
+            for (auto it = from; it != to; ++it) {
+                auto& [id, o] = *it;
+                if (!o.options.structural || o.follower || o.age < o.options.armAfterSeconds) continue;
+                const size_t used = stepStress(id, o, work);
+                if (used > 0 && !turnTaken) {
+                    m_stressTurn = id;
+                    turnTaken = true;
+                }
+                work -= std::min(work, used);
+            }
+        };
+        solveFrom(first, m_objects.end());
+        solveFrom(m_objects.begin(), first);
+    }
     m_stressMs = sw.ms();
     trimDebris();
     findDebrisHits();
@@ -969,7 +988,7 @@ void RigidBreakables::crushOnLanding(ObjectId id, Object& o) {
     }
 }
 
-void RigidBreakables::stepStress(ObjectId id, Object& o) {
+size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     StressSolver& s = o.stress;
     const size_t broken = o.fracture.brokenCount();
     const bool cut = o.fracture.chunks.size() > o.roots;
@@ -1026,13 +1045,17 @@ void RigidBreakables::stepStress(ObjectId id, Object& o) {
         o.stressDirty = false;
         o.stressPending = true;
     }
-    if (!o.stressPending) return;
-    const StressSolver::Result r = s.solve(o.options.stressIterations);
+    if (!o.stressPending) return 0;
+    // This step's share of stressWorkPerStep; at least one iteration, so every solve gets somewhere.
+    const size_t bonds = std::max<size_t>(s.bonds.size(), 1);
+    const int iterations = int(std::clamp<size_t>(work / bonds, 1, size_t(std::max(o.options.stressIterations, 1))));
+    const StressSolver::Result r = s.solve(iterations);
     m_stressIterations += r.iterations;
-    if (!r.converged) return; // carries on next step
+    const size_t used = size_t(std::max(r.iterations, 1)) * bonds;
+    if (!r.converged) return used; // carries on next step
     o.stressPending = false;
     const std::vector<uint32_t> over = s.overloaded(o.options.maxStressBreaks);
-    if (over.empty()) return;
+    if (over.empty()) return used;
     for (uint32_t k : over) {
         o.fracture.bonds[k].health = 0.0f;
         s.bonds[k].broken = true;
@@ -1058,6 +1081,7 @@ void RigidBreakables::stepStress(ObjectId id, Object& o) {
                 break;
             }
     o.stressDirty = true;
+    return used;
 }
 
 size_t RigidBreakables::blast(const glm::vec3& worldPoint, float impulse, float radius, float push) {

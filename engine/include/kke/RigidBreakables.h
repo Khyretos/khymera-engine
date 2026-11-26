@@ -496,6 +496,12 @@ public:
     std::vector<float> chunkStress(ObjectId object) const;
     // The solver (its bonds are the fracture's, same order), null when not structural.
     const StressSolver* stress(ObjectId object) const;
+    // The weight solvers' work in one step, all objects together: bond-iterations (a solve of 64 iterations on a
+    // house of 3 800 bonds is 243 200). A solve that needs more carries on next step, the objects taking turns, so a
+    // blast's re-check is spread over more frames instead of a few long ones (CB 2026-11-26: four houses' solves were
+    // 17-25 ms a frame in the cloud, about 45 frames for a house after a blast). Always at least one iteration per
+    // pending object. 0 = no limit. Fewer: shorter frames, but a weakened wall gives later.
+    size_t stressWorkPerStep = 160000;
     // Changes the weight limits of a structural object (a game's knob,
     // a fire weakening a beam): x its own limits. Rechecked next step.
     void setStrengthScale(ObjectId object, float scale);
@@ -587,7 +593,7 @@ private:
     // Builds the object's stress graph: a node per original chunk, the bonds between them.
     void buildStress(Object& o, const glm::quat& rotation);
     // Updates the stress graph after breaks and cuts, solves it, and breaks the bonds overloaded.
-    void stepStress(ObjectId id, Object& o);
+    size_t stepStress(ObjectId id, Object& o, size_t work); // the bond-iterations it used
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
     // Rebuilds which body each chunk is in.
@@ -604,6 +610,7 @@ private:
     void findDebrisHits(); // hitSpeed: fast pieces meeting characters
     RigidWorld& m_world;
     std::map<ObjectId, Object> m_objects;
+    ObjectId m_stressTurn = 0; // the weight solve starts after this object next step (stressWorkPerStep)
     std::unordered_map<BodyId, ObjectId> m_owner;
     ObjectId m_next = 1;
     double m_time = 0.0;

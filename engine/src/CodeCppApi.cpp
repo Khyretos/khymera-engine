@@ -12127,7 +12127,7 @@ constexpr ApiEntry kEntries[] = {
     { "stepsBelow", "StepRange<T> stepsBelow(T start, T end, T step)", "The same, but `end` itself is not in the range.", "kke/Steps.h" },
     { "stepsRun", "uint64_t stepsRun() const { return m_stepsRun; }", "How many steps it has run.", "kke/JigglePhysics.h" },
     { "stepsTaken", "int stepsTaken() const { return m_steps; }", "", "kke/PoweredRagdoll.h" },
-    { "stepStress", "void stepStress(ObjectId id, Object& o)", "Updates the stress graph after breaks and cuts, solves it, and breaks the bonds overloaded.", "kke/RigidBreakables.h" },
+    { "stepStress", "size_t stepStress(ObjectId id, Object& o, size_t work)", "Updates the stress graph after breaks and cuts, solves it, and breaks the bonds overloaded.", "kke/RigidBreakables.h" },
     { "StepTiming", "struct kke::StepTiming", "The step's time per part, summed and worst, plus what was awake (see StepPart).", "kke/modules/PhysicsModule.h" },
     { "stepValue", "static float stepValue(float value, float min, float max, float step, int direction)", "Pure helpers, public for the tests.", "kke/modules/DemoPanelModule.h" },
     { "Stereo", "kke::SpatialMode::Stereo", "One of kke::SpatialMode: How spatial sounds reach the two ears (docs/AUDIO.md \"Binaural\"): Stereo pans between the speakers (constant power); Binaural is for he", "kke/AudioMixer.h" },
