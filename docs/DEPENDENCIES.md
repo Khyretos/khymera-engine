@@ -112,6 +112,8 @@ shown. "Key" is the name the dependency check looks for.
 | nlohmann/json | `nlohmann_json` | v3.12.0 | JSON config and data files | MIT | Keep the copyright notice |
 | spdlog (with its bundled fmt 12.1) | `spdlog` | v1.17.0 | Logging | MIT (fmt: MIT) | Keep both copyright notices |
 | ufbx | `ufbx` | v0.23.1 | FBX model and animation import | MIT or public domain (Unlicense) | Nothing under the public-domain option |
+| miniz | `miniz` | 3.0.2 | Unzipping a .zip dropped on the editor into the game (File > Import, kke/AssetImport.h): one file at a time, ZIP64 too, so any size works | MIT | Keep the copyright notice |
+| libwebp | `libwebp` | v1.5.0 | Reading .webp pictures on import: the editor turns them into a PNG the engine draws (kke/AssetImport.h); decoder and demuxer only | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | cgltf | `cgltf` (vendored in third_party/cgltf) | v1.15 | glTF 2.0 model and animation import | MIT | Keep its copyright notice (third_party/cgltf/LICENSE) |
 | yaml-cpp | `yaml_cpp` | yaml-cpp-0.9.0 | YAML versions of every data file (`pack.yml`, `server.yml`, `settings.yml`, ...; kke/DataFile.h, docs/DATA_FILES.md) | MIT | Keep the copyright notice |
 | meshoptimizer | `meshoptimizer` | v1.3 | Crowd LODs: welding and simplifying skinned characters (kke/MeshLod.h, the goblin horde) | MIT | Keep the copyright notice |

@@ -34,6 +34,7 @@ set(ENGINE_SOURCES
     src/backends/imgui/vulkan/DebugUiVulkan.cpp
     src/backends/imgui/GuiImGui.cpp
     src/EditorShell.cpp
+    src/EditorIconNames.cpp
     src/EditorHints.cpp
     src/AssetImport.cpp
     src/FpsCounter.cpp
@@ -504,6 +505,7 @@ set(ENGINE_SOURCES
     src/ProjectList.cpp
     src/Installer.cpp
     src/modules/EditorShellUi.cpp
+    src/modules/EditorIconPickerUi.cpp
     src/modules/EditorFilesUi.cpp
     src/modules/EditorScenesUi.cpp
     src/modules/EditorInspector.cpp
@@ -1018,6 +1020,8 @@ target_include_directories(kke_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/
 
 # The tool UI's library stays inside the engine (kke/Gui.h is its API): games and modules cannot include it.
 target_link_libraries(kke_engine PRIVATE imgui kke_imguizmo)
+# Import (kke/AssetImport.h): unzipping (miniz) and reading .webp pictures (libwebp). Only src/AssetImport.cpp uses them.
+target_link_libraries(kke_engine PRIVATE miniz webp webpdemux)
 target_link_libraries(kke_engine PUBLIC
     SDL3::SDL3
     glm::glm

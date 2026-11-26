@@ -1,5 +1,6 @@
-// Import (task 66, docs/EDITOR.md "Import"): a model, texture or sound from anywhere on the computer, copied into the
-// game's own assets/ folder with the files it needs (kke/AssetImport.h). The asset browser's Import button opens the
+// Import (task 66, docs/EDITOR.md "Import"): any file from anywhere on the computer, copied into the game's own folder
+// (kke/AssetImport.h: models, pictures, sounds, text, shaders, fonts, videos; a .zip unpacked; anything else kept as a
+// file the engine does not read, never refused). The asset browser's Import button opens the
 // system's file dialog; dropping files on the window works too. The Import window then lists each file with its new
 // name and Replace, and Import copies them: the new models show in the asset browser at once, ready to drag in.
 #include "kke/modules/EditorModule.h"
@@ -16,6 +17,9 @@
 #include "kke/Gui.h"
 
 #include <algorithm>
+#include <atomic>
+#include <memory>
+#include <thread>
 #include <cstdio>
 #include <filesystem>
 #include <string>
@@ -28,11 +32,46 @@ namespace fs = std::filesystem;
 namespace {
 
 const std::vector<Window::FileFilter> kFilters = {
-    { "Models, textures, sounds", "fbx;glb;gltf;obj;dae;3ds;ply;png;jpg;jpeg;tga;bmp;hdr;ktx2;dds;wav;ogg;mp3;flac" },
-    { "Models", "fbx;glb;gltf;obj;dae;3ds;ply" },
-    { "Textures", "png;jpg;jpeg;tga;bmp;hdr;ktx2;dds" },
-    { "Sounds", "wav;ogg;mp3;flac" },
+    { "All files", "*" },
+    { "Models", "fbx;glb;gltf;obj;dae;3ds;ply;blend;usd;usdz;stl" },
+    { "Pictures", "png;jpg;jpeg;tga;bmp;hdr;ktx2;dds;webp;gif;psd;pnm;ppm;pgm;pic;tif;tiff;exr;svg" },
+    { "Sounds", "wav;ogg;mp3;flac;opus;aif;aiff" },
+    { "Videos", "mp4;webm;mkv;mov;avi;ogv;m4v" },
+    { "Text and code", "md;txt;lua;json;yaml;yml;cpp;h;hpp;c;py;gd;cs;js;ts;xml;csv;toml;ini;rml;rcss" },
+    { "Zip archives", "zip" },
 };
+
+ui::Icon kindIcon(assetimport::Kind k) {
+    switch (k) {
+    case assetimport::Kind::Model: return tb::Package;
+    case assetimport::Kind::Texture: return tb::Photo;
+    case assetimport::Kind::Sound: return tb::Volume;
+    case assetimport::Kind::Video: return tb::Movie;
+    case assetimport::Kind::Text: return tb::FileText;
+    case assetimport::Kind::Shader: return tb::FileCode;
+    case assetimport::Kind::Material: return tb::Palette;
+    case assetimport::Kind::Font: return tb::Typography;
+    case assetimport::Kind::Archive: return tb::FileZip;
+    case assetimport::Kind::Other: break;
+    }
+    return tb::File;
+}
+
+// A zip unpacking on its own thread (a big one takes minutes; the editor keeps drawing and the status bar counts).
+struct UnzipJob {
+    std::thread thread;
+    std::atomic<uint64_t> done{ 0 }, total{ 0 };
+    std::atomic<bool> finished{ false };
+    bool ok = false;
+    std::string why, name, folder;
+};
+std::shared_ptr<UnzipJob> g_unzip; // the thread holds it too, so quitting mid-unzip frees nothing it still uses
+struct UnzipAtExit { // quitting while a zip unpacks: let the thread go (the process ends it), never std::terminate
+    ~UnzipAtExit() {
+        if (g_unzip && g_unzip->thread.joinable()) g_unzip->thread.detach();
+    }
+} g_unzipAtExit;
+std::vector<std::pair<assetimport::Plan, std::string>> g_unzipQueue; // waiting their turn: the plan and the zip's name
 
 } // namespace
 
@@ -63,6 +102,14 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
     o.overwrite = overwrite;
     const assetimport::Plan p = assetimport::plan(path, game, o);
     std::string why;
+    if (p.kind == assetimport::Kind::Archive && p.problem.empty()) {
+        // Unpacked on a thread of its own, one at a time (importWindow starts the next and says when each is done).
+        g_unzipQueue.emplace_back(p, fs::path(path).filename().string());
+        std::error_code zec;
+        if (message) *message = "Unpacking " + fs::path(path).filename().string() + " into " + fs::relative(p.target, game, zec).generic_string() + " (" + p.note + ")";
+        if (whereOut) whereOut->clear();
+        return true;
+    }
     if (!assetimport::run(p, &why)) {
         if (message) *message = fs::path(path).filename().string() + ": " + why;
         log::get(this->name())->warn("import: {}: {}", path, why);
@@ -78,15 +125,15 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
         if (const AssetRecord* rec = ids.findPath(where)) idText = ", id " + rec->id.str().substr(0, 8);
     }
     char text[512];
-    std::snprintf(text, sizeof text, "Imported %s as %s%s%s%s", fs::path(path).filename().string().c_str(), where.c_str(),
+    std::snprintf(text, sizeof text, "Imported %s as %s%s%s%s%s%s", fs::path(path).filename().string().c_str(), where.c_str(),
                   p.copies.size() > 1 ? (" with " + std::to_string(p.copies.size() - 1) + " file(s) it needs").c_str() : "", p.replaces ? " (replaced)" : "",
-                  idText.c_str());
+                  idText.c_str(), p.note.empty() ? "" : ": ", p.note.c_str());
     if (message) *message = text;
     if (whereOut) *whereOut = where;
-    if (model) *model = p.kind == assetimport::Kind::Model;
+    if (model) *model = p.kind == assetimport::Kind::Model && assetimport::engineReads(path);
     ++m_projectFilesSerial;
     log::get(this->name())->info("{}", text);
-    if (p.kind == assetimport::Kind::Model && scripts) {
+    if (p.kind == assetimport::Kind::Model && assetimport::engineReads(path) && scripts) {
         scripts->rescanCatalog(); // the asset browser lists it now
         m_assetPicked = "game/" + p.target.stem().string();
     }
@@ -96,8 +143,9 @@ bool EditorModule::importNow(const std::string& path, const std::string& name, b
 void EditorModule::importButton() {
     gui::beginDisabled(importFolder().empty());
     if (ui::button(tb::Download, "Import",
-                   "Copy a model, texture or sound from anywhere on this computer into the game's assets/ folder, with the files it needs "
-                   "(an .obj's materials, a .gltf's buffers, the images), so the game keeps working if the original file moves. Or drop files on the window."))
+                   "Copy any file from this computer into the game's folder: models with the files they need (an .obj's materials, a .gltf's "
+                   "buffers, the images), pictures, sounds, videos, text and code, shaders, fonts. A .zip is unpacked. A file the engine doesn't "
+                   "read is still copied and marked so. The game keeps working if the original moves. Or drop files on the window."))
         m_app->window().openFileDialog(kFilters, true, [this](const std::vector<std::string>& files) { // answers on another thread: the inbox is locked
             for (const std::string& f : files) queueImport(f);
         });
@@ -105,6 +153,48 @@ void EditorModule::importButton() {
 }
 
 void EditorModule::importWindow() {
+    // The zip being unpacked: the status bar counts; when it is done the Project panel shows its folder.
+    if (g_unzip && g_unzip->finished) {
+        g_unzip->thread.join();
+        ++m_projectFilesSerial;
+        if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) {
+            scripts->assetIds().scan(importFolder(), true);
+            scripts->rescanCatalog();
+        }
+        m_status = g_unzip->ok ? "Unpacked " + g_unzip->name + " into " + g_unzip->folder + " (the Project panel shows it)"
+                               : "Unpacking " + g_unzip->name + " stopped: " + g_unzip->why;
+        m_statusUntil = float(gui::time()) + 10.0f;
+        log::get(name())->info("{}", m_status);
+        if (g_unzip->ok) revealFile((fs::path(importFolder()) / g_unzip->folder).string());
+        g_unzip.reset();
+    }
+    if (!g_unzip && !g_unzipQueue.empty()) {
+        auto [plan, zipName] = g_unzipQueue.front();
+        g_unzipQueue.erase(g_unzipQueue.begin());
+        g_unzip = std::make_shared<UnzipJob>();
+        g_unzip->name = zipName;
+        std::error_code ec;
+        g_unzip->folder = fs::relative(plan.target, importFolder(), ec).generic_string();
+        g_unzip->total = plan.zipBytes;
+        std::shared_ptr<UnzipJob> job = g_unzip;
+        job->thread = std::thread([job, plan] {
+            job->ok = assetimport::run(plan, &job->why, [j = job.get()](uint64_t done, uint64_t total) {
+                j->done = done;
+                j->total = total;
+                return true;
+            });
+            job->finished = true;
+        });
+    }
+    if (g_unzip) {
+        const double total = double(std::max<uint64_t>(g_unzip->total, 1));
+        char text[256];
+        std::snprintf(text, sizeof text, "Unpacking %s into %s: %.0f%% (%.1f of %.1f MB)%s", g_unzip->name.c_str(), g_unzip->folder.c_str(),
+                      100.0 * double(g_unzip->done) / total, double(g_unzip->done) / 1048576.0, total / 1048576.0,
+                      g_unzipQueue.empty() ? "" : (", " + std::to_string(g_unzipQueue.size()) + " more waiting").c_str());
+        m_status = text;
+        m_statusUntil = float(gui::time()) + 1.0f;
+    }
     {
         std::lock_guard<std::mutex> lock(m_importMutex);
         // Dropped from the file manager: copied into assets/ now, with its id, and the status bar says where (Kees
@@ -123,7 +213,7 @@ void EditorModule::importWindow() {
                     last = msg;
                     // Seen at once (Kees 2026-11-25: drop a file, it is in the project): the Project panel opens to it and the
                     // Inspector shows it. A model let go over the scene view lands there, as one dragged from the Project panel.
-                    revealFile((fs::path(importFolder()) / where).string());
+                    if (!where.empty()) revealFile((fs::path(importFolder()) / where).string());
                     glm::vec3 spot;
                     if (model && at.x >= 0.0f && groundUnder(m_overlayRect, at, spot) && placeAsset(where, spot))
                         last += ", and placed it where you let go";
@@ -165,7 +255,8 @@ void EditorModule::importWindow() {
         return;
     }
     gui::pushTextWrapPos(0.0f);
-    gui::textDisabled("Into %s/assets/ (models, textures, sounds): every copy of the game carries its own.", game.empty() ? "(no game folder)" : fs::path(game).filename().string().c_str());
+    gui::textDisabled("Into %s/ (assets/, docs/, scripts/, src/: each kind where the project keeps it): every copy of the game carries its own. "
+                      "Every file can come in; one the engine doesn't read is copied and marked so.", game.empty() ? "(no game folder)" : fs::path(game).filename().string().c_str());
     gui::popTextWrapPos();
     gui::separator();
     bool anyBlocked = false;
@@ -176,13 +267,10 @@ void EditorModule::importWindow() {
         o.name = r.name;
         o.overwrite = r.overwrite;
         const assetimport::Plan p = assetimport::plan(r.source, game, o);
-        ui::icon(p.kind == assetimport::Kind::Model     ? tb::Package
-                 : p.kind == assetimport::Kind::Texture ? tb::Photo
-                 : p.kind == assetimport::Kind::Sound   ? tb::Volume
-                                                        : tb::File,
-                 ui::colour(p.problem.empty() ? ui::Colour::Good : ui::Colour::Warn));
+        const bool reads = assetimport::engineReads(r.source);
+        ui::icon(kindIcon(p.kind), ui::colour(!p.problem.empty() ? ui::Colour::Warn : reads ? ui::Colour::Good : ui::Colour::Slate));
         gui::sameLine();
-        gui::textWrapped("%s  (%s)", r.source.c_str(), assetimport::kindName(p.kind));
+        gui::textWrapped("%s  (%s%s)", r.source.c_str(), assetimport::kindName(p.kind), reads || p.kind == assetimport::Kind::Text ? "" : ", not read by the engine");
         ui::fieldLabel("Name");
         gui::setNextItemWidth(fs * 14.0f);
         gui::inputText("##Name", r.name, sizeof r.name);
@@ -203,6 +291,7 @@ void EditorModule::importWindow() {
             std::error_code ec;
             gui::textDisabled("-> %s%s", fs::relative(p.target, game, ec).generic_string().c_str(),
                                 p.copies.size() > 1 ? ("  + " + std::to_string(p.copies.size() - 1) + " file(s) it needs").c_str() : "");
+            if (!p.note.empty()) ui::message(reads || p.kind == assetimport::Kind::Text ? ui::Colour::Info : ui::Colour::Slate, p.note.c_str());
         }
         gui::separator();
         gui::popId();

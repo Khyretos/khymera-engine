@@ -605,6 +605,47 @@ if(NOT TARGET ufbx)
 endif()
 
 # ---------------------------------------------------------------------------
+# miniz — reading .zip files dropped on the editor (kke/AssetImport.h: File >
+# Import unpacks a zip into the game's assets, one file at a time, so a zip
+# of any size works, ZIP64 included). MIT, small, no dependencies of its own.
+# ---------------------------------------------------------------------------
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(INSTALL_PROJECT OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+    miniz
+    GIT_REPOSITORY https://github.com/richgel999/miniz.git
+    GIT_TAG        3.0.2
+    GIT_SHALLOW    TRUE
+)
+FetchContent_MakeAvailable(miniz)
+set_target_properties(miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# ---------------------------------------------------------------------------
+# libwebp — reading .webp pictures dropped on the editor: the import turns
+# them into a PNG the engine draws (kke/AssetImport.h). Decoder and demuxer
+# only (the first frame of an animated one); BSD-3-Clause, Google's own.
+# ---------------------------------------------------------------------------
+foreach(_webp_off WEBP_BUILD_ANIM_UTILS WEBP_BUILD_CWEBP WEBP_BUILD_DWEBP WEBP_BUILD_GIF2WEBP WEBP_BUILD_IMG2WEBP
+        WEBP_BUILD_VWEBP WEBP_BUILD_WEBPINFO WEBP_BUILD_WEBPMUX WEBP_BUILD_EXTRAS WEBP_BUILD_WEBP_JS WEBP_BUILD_FUZZTEST
+        WEBP_BUILD_LIBWEBPMUX WEBP_USE_THREAD)
+    set(${_webp_off} OFF CACHE BOOL "" FORCE)
+endforeach()
+FetchContent_Declare(
+    libwebp
+    GIT_REPOSITORY https://github.com/webmproject/libwebp.git
+    GIT_TAG        v1.5.0
+    GIT_SHALLOW    TRUE
+)
+FetchContent_MakeAvailable(libwebp)
+foreach(_webp_t webp webpdemux sharpyuv)
+    if(TARGET ${_webp_t})
+        set_target_properties(${_webp_t} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    endif()
+endforeach()
+
+# ---------------------------------------------------------------------------
 # Monocypher — BLAKE2b hashing and EdDSA signatures for sealed game data
 # (kke/PackSeal.h, docs/ANTI_CHEAT.md). BSD-2 / CC0, one .c/.h pair, no
 # dependencies, constant-time. Always optimized: hashing a whole pack at

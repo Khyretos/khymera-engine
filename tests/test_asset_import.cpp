@@ -5,7 +5,10 @@
 
 #include <filesystem>
 #include <fstream>
+#include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace fs = std::filesystem;
 using namespace kke::assetimport;
@@ -28,9 +31,23 @@ TEST(AssetImport, KindsAndFolders) {
     EXPECT_EQ(kindOf("rock.glb"), Kind::Model);
     EXPECT_EQ(kindOf("wood.PNG"), Kind::Texture);
     EXPECT_EQ(kindOf("step.ogg"), Kind::Sound);
-    EXPECT_EQ(kindOf("notes.txt"), Kind::Other);
+    EXPECT_EQ(kindOf("notes.txt"), Kind::Text);
+    EXPECT_EQ(kindOf("photo.webp"), Kind::Texture);
+    EXPECT_EQ(kindOf("intro.mp4"), Kind::Video);
+    EXPECT_EQ(kindOf("water.frag"), Kind::Shader);
+    EXPECT_EQ(kindOf("Inter.woff2"), Kind::Font);
+    EXPECT_EQ(kindOf("pack.zip"), Kind::Archive);
+    EXPECT_EQ(kindOf("setup.exe"), Kind::Other);
     EXPECT_EQ(folderFor(Kind::Model), fs::path("assets/models"));
+    EXPECT_EQ(folderFor(fs::path("README.md")), fs::path("docs"));
+    EXPECT_EQ(folderFor(fs::path("enemy.lua")), fs::path("scripts"));
+    EXPECT_EQ(folderFor(fs::path("Boss.cpp")), fs::path("src"));
+    EXPECT_EQ(folderFor(fs::path("waves.yaml")), fs::path("assets/data"));
+    EXPECT_EQ(folderFor(fs::path("player.gd")), fs::path("assets/text"));
     EXPECT_STREQ(kindName(Kind::Texture), "texture");
+    EXPECT_TRUE(engineReads("rock.glb"));
+    EXPECT_FALSE(engineReads("rock.dae")); // copied in, but nothing reads it (the support matrix says so)
+    EXPECT_FALSE(engineReads("photo.webp")); // a .png is made from it
 }
 
 TEST(AssetImport, AnObjComesWithItsMaterialsAndImages) {
@@ -77,7 +94,9 @@ TEST(AssetImport, AGltfComesWithItsBuffersAndATextureGoesToTextures) {
     EXPECT_EQ(t.copies.size(), 1u);
     EXPECT_FALSE(plan(src / "missing.fbx", game).problem.empty());
     write(src / "notes.txt", "hi");
-    EXPECT_FALSE(plan(src / "notes.txt", game).problem.empty()); // not something the engine reads
+    const Plan n = plan(src / "notes.txt", game); // text: copied into docs/, opens in the code editor
+    EXPECT_TRUE(n.problem.empty()) << n.problem;
+    EXPECT_EQ(n.target, game / "docs/notes.txt");
 }
 
 // b58 import sweep: a 21-byte text file named .png and a broken .fbx were "Imported" with no warning.
@@ -96,4 +115,102 @@ TEST(AssetImport, ABrokenFileIsRefusedAndSaysWhy) {
     EXPECT_NE(plan(src / "broken.png", game).problem.find("damaged"), std::string::npos);
     EXPECT_TRUE(plan(src / "good.png", game).problem.empty());
     EXPECT_TRUE(plan(src / "good.fbx", game).problem.empty());
+}
+
+// Kees 2026-11-26: "if you drag in .exe ... it will be copied, but it is not something that is supported yet".
+TEST(AssetImport, AnyFileComesInAndSaysWhatTheEngineDoesWithIt) {
+    const fs::path src = scratch("any_src"), game = scratch("any_game");
+    write(src / "setup.exe", std::string("MZ\0\0\x90\0binary", 12));
+    write(src / "level.blend", std::string("BLENDER-v300\0\0", 14));
+    write(src / "trailer.mp4", std::string("\0\0\0\x18" "ftypmp42", 12));
+    write(src / "plan.weird", "plain words, no zero byte\n");
+    for (const char* f : { "setup.exe", "level.blend", "trailer.mp4", "plan.weird" }) {
+        const Plan p = plan(src / f, game);
+        EXPECT_TRUE(p.problem.empty()) << f << ": " << p.problem;
+        EXPECT_FALSE(p.note.empty()) << f;
+        std::string why;
+        EXPECT_TRUE(run(p, &why)) << f << ": " << why;
+        EXPECT_TRUE(fs::exists(p.target)) << p.target;
+    }
+    EXPECT_EQ(plan(src / "setup.exe", game, { "setup_2", false }).target, game / "assets/other/setup_2.exe");
+    EXPECT_NE(plan(src / "setup.exe", game, { "setup_2", false }).note.find("unsupported"), std::string::npos);
+    EXPECT_EQ(kindOf(src / "plan.weird"), Kind::Text); // no extension anybody named, but its bytes are text
+    EXPECT_TRUE(fs::exists(game / "assets/videos/trailer.mp4"));
+}
+
+// A picture the engine doesn't draw itself comes in with a .png made from it, which is what the game uses.
+TEST(AssetImport, APictureTheEngineDoesNotDrawGetsAPng) {
+    const fs::path src = scratch("pnm_src"), game = scratch("pnm_game");
+    std::string ppm = "P6\n2 2\n255\n";
+    for (int i = 0; i < 4; ++i) ppm += std::string("\xff\x80\x00", 3); // four orange pixels
+    write(src / "tiny.ppm", ppm);
+    const Plan p = plan(src / "tiny.ppm", game);
+    ASSERT_TRUE(p.problem.empty()) << p.problem;
+    EXPECT_EQ(p.target, game / "assets/textures/tiny.png");
+    std::string why;
+    ASSERT_TRUE(run(p, &why)) << why;
+    EXPECT_TRUE(fs::exists(game / "assets/textures/tiny.ppm"));
+    std::ifstream png(game / "assets/textures/tiny.png", std::ios::binary);
+    std::string head(8, '\0');
+    png.read(head.data(), 8);
+    EXPECT_EQ(head, std::string("\x89PNG\r\n\x1a\n", 8));
+    write(src / "fake.webp", "not a webp at all");
+    EXPECT_NE(plan(src / "fake.webp", game).problem.find("damaged"), std::string::npos);
+}
+
+namespace {
+// A .zip with stored (not compressed) files, written by hand: local headers, then the central directory.
+void writeZip(const fs::path& file, const std::vector<std::pair<std::string, std::string>>& entries) {
+    auto crc32 = [](const std::string& d) {
+        uint32_t c = 0xFFFFFFFFu;
+        for (unsigned char b : d) {
+            c ^= b;
+            for (int k = 0; k < 8; ++k) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+        }
+        return ~c;
+    };
+    std::string out, central;
+    auto u16 = [](std::string& s, uint32_t v) { s += char(v & 0xFF); s += char((v >> 8) & 0xFF); };
+    auto u32 = [&](std::string& s, uint32_t v) { u16(s, v & 0xFFFF); u16(s, v >> 16); };
+    for (const auto& [name, data] : entries) {
+        const uint32_t at = uint32_t(out.size()), crc = crc32(data);
+        u32(out, 0x04034b50); u16(out, 20); u16(out, 0); u16(out, 0); u16(out, 0); u16(out, 0);
+        u32(out, crc); u32(out, uint32_t(data.size())); u32(out, uint32_t(data.size())); u16(out, uint32_t(name.size())); u16(out, 0);
+        out += name + data;
+        u32(central, 0x02014b50); u16(central, 20); u16(central, 20); u16(central, 0); u16(central, 0); u16(central, 0); u16(central, 0);
+        u32(central, crc); u32(central, uint32_t(data.size())); u32(central, uint32_t(data.size())); u16(central, uint32_t(name.size()));
+        u16(central, 0); u16(central, 0); u16(central, 0); u16(central, 0); u32(central, 0); u32(central, at);
+        central += name;
+    }
+    const uint32_t cdAt = uint32_t(out.size());
+    out += central;
+    u32(out, 0x06054b50); u16(out, 0); u16(out, 0); u16(out, uint32_t(entries.size())); u16(out, uint32_t(entries.size()));
+    u32(out, uint32_t(central.size())); u32(out, cdAt); u16(out, 0);
+    write(file, out);
+}
+} // namespace
+
+TEST(AssetImport, AZipIsUnpackedIntoAssetsAndNeverOutsideIt) {
+    const fs::path src = scratch("zip_src"), game = scratch("zip_game");
+    writeZip(src / "pack.zip", { { "readme.txt", "hello" }, { "art/stone.txt", "grey" } });
+    const Plan p = plan(src / "pack.zip", game);
+    ASSERT_TRUE(p.problem.empty()) << p.problem;
+    EXPECT_EQ(p.target, game / "assets/pack");
+    EXPECT_EQ(p.zipFiles, 2u);
+    EXPECT_EQ(p.zipBytes, 9u);
+    uint64_t seen = 0;
+    std::string why;
+    ASSERT_TRUE(run(p, &why, [&](uint64_t done, uint64_t) { seen = done; return true; })) << why;
+    EXPECT_EQ(seen, 9u);
+    std::ifstream in(game / "assets/pack/art/stone.txt");
+    std::string text;
+    in >> text;
+    EXPECT_EQ(text, "grey");
+    EXPECT_FALSE(plan(src / "pack.zip", game).problem.empty()); // there now: Replace, or another name
+    writeZip(src / "evil.zip", { { "../../escaped.txt", "x" } });
+    EXPECT_FALSE(run(plan(src / "evil.zip", game), &why));
+    EXPECT_FALSE(fs::exists(game / "escaped.txt"));
+    EXPECT_FALSE(fs::exists(game.parent_path() / "escaped.txt"));
+    write(src / "broken.zip", "PK but not really");
+    EXPECT_FALSE(plan(src / "broken.zip", game).problem.empty());
 }
