@@ -374,7 +374,9 @@ public:
     // The tags that count for a copy: its own when it has them (`own` true), else its asset's.
     std::vector<std::string> tagsOf(ModelModule::InstanceId instance, bool* own = nullptr);
     // Loads a model as models.load does (a pack's asset, then a path in the game's folder); 0 and `why` when it can't.
-    ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr);
+    // twoSided: every static mesh gets its back faces too (kke::makeTwoSided), as its own copy of the model: an open
+    // shell such as a parachute's canopy, seen from below, showed only the part whose outside faces the camera.
+    ModelModule::ModelId loadAsset(const std::string& asset, std::string* why = nullptr, bool twoSided = false);
     // The same lookup as loadAsset (a pack's asset, then a path in the game's folder or the runtime folder), but the model's data stays in memory instead of going to the GPU (HLOD baking). False with `why` when not found.
     [[nodiscard]] bool loadAssetData(const std::string& asset, ModelData& out, std::string* why = nullptr);
     // The files a relative asset path can mean, in the order loadAsset tries them, each once and only those that

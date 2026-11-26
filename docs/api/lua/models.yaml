@@ -20,7 +20,9 @@ functions:
     it), then the model's file name in any folder of it, a number after it allowed
     ("unity:Low Poly Medieval Weapons/PT_Longsword" finds PT_Longsword_01.fbx), with the textures its
     kke-materials.json gives and Unity's import scale. Loading the same model twice gives the same id.
-  params: [{name: name, type: string, doc: "Asset name or relative path"}]
+  params:
+  - {name: name, type: string, doc: "Asset name or relative path"}
+  - {name: options, type: table, optional: true, doc: "{twoSided = true}: every static mesh is drawn from both sides too, as its own copy (an open shell such as a parachute's canopy, which from below otherwise shows only the part whose outside faces you)"}
   returns:
   - {name: model, type: ModelId, doc: "For spawn, clips, bounds... (nil when not found: the reason, the second value, also goes to Problems)"}
   - {name: reason, type: string|nil, doc: "Not found, or which packs have that name"}

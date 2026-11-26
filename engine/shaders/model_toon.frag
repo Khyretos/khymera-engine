@@ -32,10 +32,8 @@ layout(push_constant) uniform PushConstants {
 } pc;
 
 #include "pbr_common.glsl"
-#include "camera_cutout.glsl"
 
 void main() {
-    if (cameraCutout(fragPosWorld)) discard; // the see-through circle round the player
     vec4 texel = texture(albedoTexture, fragUV);
     if (texel.a < 0.5 && pc.emissive.w < 0.5) discard;
     float roughness = fragMetallicRoughness.y * texture(roughnessTexture, fragUV).r;

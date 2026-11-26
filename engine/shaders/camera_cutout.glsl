@@ -5,43 +5,72 @@
 // camera and the player, never anything else). Off unless a game turns it on (kke::CameraRig::Settings::seeThrough,
 // Lua player.seeThrough): lighting.cutout.w is then 0 and nothing is cut.
 //
-// Cut: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so: model_main.glsl,
-// cube.frag) and nearer the camera than the player, by more than 0.5 m along the
-// view, from the player's shins up, inside a circle round the player on the screen that covers lighting.cutoutView.x
-// of the screen (at least lighting.cutout.w m wide at the player); outside it, lighting.cutoutView.y of the rest of
-// those pixels (0.5: the wall in the way looks half see-through). Its rim is dithered (a 4x4 Bayer pattern: screen-door
-// transparency, Mulder, Groen and van Wijk, "Pixel masks for screen-door transparency", IEEE Visualization 1998,
-// https://ir.cwi.nl/pub/4637). This is the usual third-person occluder fade (hide what lies between the camera and the
-// character, in a screen circle round it: e.g. forums.unrealengine.com/t/properly-hide-parts-of-objects-between-camera-
-// and-character/501612), written here from that idea. The wall left at the
-// screen's edges says the camera is in a wall. Never cut: anything on no see-through layer, anything at or behind the
-// player, the ground under the camera, and characters or what they hold.
+// Hidden: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so:
+// model_main.glsl, cube.frag, glow.frag) and nearer the camera than the player along the view, from the player's shins
+// up. Inside a circle round the player on the screen that covers lighting.cutoutView.x of the screen (at least
+// lighting.cutout.w m wide at the player) it is gone; outside it, it is lighting.cutoutView.y see-through (0.5: the
+// wall in the way looks half see-through, Kees 2026-11-26 12:24). Every edge fades: the circle's rim, the depth (from
+// 0.6 m to 0.2 m in front of the player's middle) and the shins (over 0.3 m). This is the usual third-person occluder fade
+// (hide what lies between the camera and the character, in a screen circle round it: e.g. forums.unrealengine.com/t/
+// properly-hide-parts-of-objects-between-camera-and-character/501612), written here from that idea. The wall left at
+// the screen's edges says the camera is in a wall. Never cut: anything on no see-through layer, anything at or behind
+// the player, the ground under the camera, and characters or what they hold.
 //
-// Fragment shaders only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`.
+// Smooth, not dithered (Kees 2026-11-26 13:01: "Don't use dithering or pixelation"): with MSAA the opacity is the share
+// of each pixel's samples the surface covers (alpha to coverage, done in the shader with gl_SampleMask), the same in
+// every pixel, so the resolve blends it with what is behind as real 50% transparency. Only a pipeline with one sample
+// (the GL tier, MSAA off) falls back to a 4x4 screen-door pattern (Mulder, Groen and van Wijk, "Pixel masks for
+// screen-door transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637).
+//
+// Fragment shaders only, after lighting_ubo.glsl, in a draw that may be hidden:
+//   float cover = cameraCutoutCover(fragPosWorld);        // 1 all there .. 0 gone
+//   int keep = cameraCutoutSamples(cover, kSamples, gl_SampleMaskIn[0]); if (keep == 0) discard;
+//   ... gl_SampleMask[0] = keep;
+// (kSamples: `layout(constant_id = 255) const int kSamples = 1;`, the pipeline's sample count.)
 float cutoutDither() {
     const int bayer[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
     ivec2 p = ivec2(gl_FragCoord.xy);
     return (float(bayer[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
 }
 
-bool cameraCutout(vec3 worldPos) {
+// How much of a surface the see-through may hide stays at `worldPos`: 1 all of it, 0 none.
+float cameraCutoutCover(vec3 worldPos) {
     vec4 c = lighting.cutout;
-    if (c.w <= 0.0 || worldPos.y < c.y - 0.85) return false;
+    if (c.w <= 0.0) return 1.0;
+    float shins = smoothstep(c.y - 0.85, c.y - 0.55, worldPos.y); // 0 under the shins (the ground under the camera stays)
+    if (shins <= 0.0) return 1.0;
     vec4 here = lighting.viewProj * vec4(worldPos, 1.0);
     vec4 player = lighting.viewProj * vec4(c.xyz, 1.0);
     // clip w is the depth along the view: only what is between the camera and the player
-    if (player.w <= 0.5 || here.w <= 1e-4 || here.w > player.w - 0.5) return false;
+    if (player.w <= 0.5 || here.w <= 1e-4) return 1.0;
+    float between = 1.0 - smoothstep(player.w - 0.6, player.w - 0.2, here.w); // all of it from 0.6 m in front of you
+    if (between <= 0.0) return 1.0;
     // The projection's x and y scales (1 / the tangent of half the view each way) are the lengths of viewProj's
     // first two rows (the view is a rotation). In those tangents the screen is 4 / (sx * sy) in area.
     float sx = max(length(vec3(lighting.viewProj[0][0], lighting.viewProj[1][0], lighting.viewProj[2][0])), 1e-4);
     float sy = max(length(vec3(lighting.viewProj[0][1], lighting.viewProj[1][1], lighting.viewProj[2][1])), 1e-4);
     vec2 d = (here.xy / here.w - player.xy / player.w) / vec2(sx, sy);
     float r = max(sqrt(max(lighting.cutoutView.x, 0.0) * 4.0 / (sx * sy) / 3.14159265), c.w / player.w);
-    float u = length(d) / max(r, 1e-4); // 1 at the circle's rim; dithered from 0.9 to 1.1 (the share on the whole)
-    if (u < 0.9) return true;
-    // Outside the circle the rest of the wall in the way is lighting.cutoutView.y see-through (Kees 2026-11-26 12:24:
-    // "the rest that is still visible to be 50% transparent"): that share of its pixels, in the same dither pattern.
-    float clear = mix(1.0, clamp(lighting.cutoutView.y, 0.0, 1.0), clamp((u - 0.9) / 0.2, 0.0, 1.0));
-    return cutoutDither() < clear;
+    float u = length(d) / max(r, 1e-4); // 1 at the circle's rim; it fades from 0.85 to 1.15
+    float gone = mix(1.0, clamp(lighting.cutoutView.y, 0.0, 1.0), smoothstep(0.85, 1.15, u)); // how see-through
+    return 1.0 - gone * between * shins;
 }
+
+// The samples of this pixel a surface `cover` there keeps (0: none, discard it): `cover` of them, turned by pixel so
+// two such walls one behind the other do not take the same ones. With one sample: the screen-door pattern.
+int cameraCutoutSamples(float cover, int samples, int maskIn) {
+    if (cover >= 1.0) return maskIn;
+    samples = clamp(samples, 1, 16);
+    if (samples == 1) return cutoutDither() < cover ? maskIn : 0;
+    int covered = int(floor(cover * float(samples) + 0.5));
+    if (covered <= 0) return 0;
+    uint fullMask = (1u << uint(samples)) - 1u;
+    uint mask = (1u << uint(covered)) - 1u;
+    uint turn = uint((int(gl_FragCoord.x) + int(gl_FragCoord.y) * 3) & (samples - 1));
+    mask = ((mask << turn) | (mask >> (uint(samples) - turn))) & fullMask;
+    return int(mask) & maskIn;
+}
+
+// Without sample masks (the GL tier): true where the surface is left out, in the screen-door pattern.
+bool cameraCutout(vec3 worldPos) { return cutoutDither() >= cameraCutoutCover(worldPos); }
 #endif

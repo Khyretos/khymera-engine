@@ -207,6 +207,7 @@ function player.verifyMotion(on) end
 --- "first" is the full-body first person: look down and you see your body.
 ---@param name? string "first" or "third"
 ---@param pitch? number Degrees, minus is down
+---@param yaw? number Degrees round you, as the mouse turns it (0 looks along -z, 90 along +x)
 ---@return string name The view now
-function player.view(name, pitch) end
+function player.view(name, pitch, yaw) end
 

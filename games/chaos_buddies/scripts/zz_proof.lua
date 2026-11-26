@@ -624,7 +624,49 @@ end
 -- KKE_OPTION_PROOF=wallfight (Kees 2026-11-26): you stand with an outer wall right behind you, so your camera is
 -- on the wall's far side, and the rival slaps it out with you. The camera's see-through hides the wall in a circle
 -- round you (80% of the screen; the wall left at the edges); you and the rival, arms and all, are never hidden.
--- From 14 s to 16 s it is off (player.seeThrough(false)): the wall fills the view. Run it with the rival.
+-- It stays on the whole time (CB never turns it off: the player is always seen). Run it with the rival.
+--   KKE_OPTION_PROOF=seefilm  (Kees 2026-11-26 13:01: show the see-through moving, not stills) you stand with
+--                            an outer wall 0.9 m behind you while the camera swings round you through it and out
+--                            again, twice, with the rival parked in front; a parachute (if its pack is installed)
+--                            falls far in front. Record it with KKE_SHOTS=@<folder>.
+if mode == "seefilm" then
+  if not (shared.cb and shared.cb.rivalPark and player.seeThrough) then
+    print("zz_proof.lua: seefilm proof needs player.seeThrough and the rival (run it WITHOUT KKE_OPTION_RIVAL=0)")
+    return
+  end
+  local at = Vec(-37, 0, -5.2)
+  local face, near = Vec(1, 0, 0), 1e9
+  for _, d in ipairs({ Vec(1, 0, 0), Vec(-1, 0, 0), Vec(0, 0, 1), Vec(0, 0, -1) }) do
+    local hit = physics.raycast(at + Vec(0, 1.2, 0), d, 4)
+    if hit and (hit.pos - (at + Vec(0, 1.2, 0))):length() < near then
+      near = (hit.pos - (at + Vec(0, 1.2, 0))):length()
+      face = d * -1
+    end
+  end
+  local yaw0 = math.deg(math.atan(face.x, -face.z)) -- the camera behind you: in the wall
+  local chute = models.load("POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+  local t0, step, inst = kke.time(), 0, nil
+  hook.Add("Tick", "cb.proof.seefilm", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 10.5 then
+      step = 1
+      player.teleport(at, face)
+      shared.cb.rivalPark(at + face * 1.6, face * -1, 30)
+      if chute then inst = models.spawn(chute, { pos = at + face * 14 + Vec(0, 16, 0) }) end
+      print(string.format("proof seefilm: wall %.2f m behind you; parachute %s", near, chute and "falling" or "not installed"))
+    elseif step == 1 then
+      local s = now - 11
+      if s > 0 then
+        -- twice round: from behind you (in the wall) out to one side, back through it, out to the other side
+        player.view("third", -12, yaw0 + 110 * math.sin(s * math.pi / 4))
+      end
+      if inst then models.move(inst, at + face * 14 + Vec(0, math.max(0.5, 16 - 1.2 * s), 0), 0) end
+      if s >= 16 then step = 2; print("proof seefilm: done") end
+    end
+  end)
+  print("zz_proof.lua: seefilm proof")
+  return
+end
 if mode == "wallfight" then
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
   if not (me and shared.cb.slapAs and shared.cb.rivalPark and player.seeThrough) then
@@ -649,8 +691,6 @@ if mode == "wallfight" then
     end },
     { t = 11.5, f = function() shared.cb.slapAs("p1", 0.3) end },
     { t = 13.0, f = function() shared.cb.rivalPark(at + face * 1.3, face * -1, 30) end },
-    { t = 14.0, f = function() player.seeThrough(false); print("proof wallfight: see-through off") end },
-    { t = 16.0, f = function() player.seeThrough(true, 0.8); print("proof wallfight: see-through on") end },
     { t = 16.5, f = function() shared.cb.slapAs("p1", 1.05) end },
   }
   local t0, step = kke.time(), 0

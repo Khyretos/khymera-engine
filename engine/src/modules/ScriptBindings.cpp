@@ -356,8 +356,15 @@ void ScriptModule::bindModels() {
     // from an installed pack ("SM_Prop_Crate_01"), the same from one pack
     // when several have it ("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01",
     // as sprite: names do), or a file in the game's folder ("models/door.fbx").
+    // models.load(name, {twoSided = true}): every static mesh drawn from both sides too (an open shell: a parachute).
     vm.registerFunction("models", "load", [this, models](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);
+        bool twoSided = false;
+        if (lua_istable(L, 2)) {
+            lua_getfield(L, 2, "twoSided");
+            twoSided = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        }
         ModelModule::ModelId id = 0;
         std::string why;
         // "unity:<pack>/<name>": a model from an unpacked Unity Asset Store pack (task 175b,
@@ -407,7 +414,7 @@ void ScriptModule::bindModels() {
         const CatalogAsset* a = catalog().findQualified(name, &why);
         if (!a && why.empty() && !safeRelativePath(name))
             return luaL_error(L, "models.load: '%s' must be an asset name or a relative path inside the game's folder", name.c_str());
-        id = loadAsset(name, &why);
+        id = loadAsset(name, &why, twoSided);
         if (!id) {
             lua_pushnil(L);
             lua_pushstring(L, why.c_str());
@@ -3279,7 +3286,7 @@ std::vector<std::filesystem::path> ScriptModule::assetFiles(const std::string& n
     return out;
 }
 
-ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::string* why) {
+ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::string* why, bool twoSided) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     if (!models) {
         if (why) *why = "no model module";
@@ -3291,8 +3298,25 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
         if (why) *why = file.filename().string() + " has no mesh to draw: it could not be read, or it holds only bones and moves "
                         "(an animation file, like a Mixamo clip). Pick a model, or give the animation to a character.";
     };
+    // Both sides: its own copy, under its own key (the one-sided model stays as it is for everyone else).
+    const auto loadFile = [&](const std::string& path, ModelLoadOptions opts) -> ModelModule::ModelId {
+        if (!twoSided) return models->load(path, opts);
+        const std::string key = path + "#twoSided";
+        if (const ModelModule::ModelId had = models->find(key)) return had;
+        ModelData data;
+        try {
+            data = loadModel(path, opts);
+        } catch (const std::exception& e) {
+            log::get("Scripts")->error("models.load {}: {}", name, e.what());
+            return 0;
+        }
+        if (data.meshes.empty()) return 0;
+        for (ModelMesh& m : data.meshes)
+            if (!m.skinned && m.morphs.empty()) makeTwoSided(m);
+        return models->add(std::move(data), key);
+    };
     if (const CatalogAsset* a = catalog().findQualified(name, &err)) {
-        const ModelModule::ModelId id = models->load(a->path, packLoadOptions(catalog(), *a));
+        const ModelModule::ModelId id = loadFile(a->path, packLoadOptions(catalog(), *a));
         if (!id) noMesh(a->path);
         return id;
     }
@@ -3302,7 +3326,7 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
     }
     std::filesystem::path tried;
     for (const std::filesystem::path& file : assetFiles(name)) {
-        if (const ModelModule::ModelId id = models->load(file.string())) return id;
+        if (const ModelModule::ModelId id = loadFile(file.string(), {})) return id;
         tried = file;
     }
     if (!tried.empty()) noMesh(tried);

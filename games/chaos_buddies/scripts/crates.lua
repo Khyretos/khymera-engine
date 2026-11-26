@@ -65,7 +65,9 @@ else
 end
 local HALF = HEIGHT / 2
 shared.cb.crateSize = function() return SIZE, HEIGHT end
-local parachute = models and models.load(data.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01") or nil
+-- both sides: the canopy is an open shell, and from below its inside faces away (Kees 2026-11-26 13:01: one falling
+-- in the distance looked cut off, "as if the sky is cutting it off")
+local parachute = models and models.load(data.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true }) or nil
 
 local crates = {}
 shared.cb.crates = crates

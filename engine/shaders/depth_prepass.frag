@@ -6,8 +6,13 @@
 // a half, unless the material is opaque) and the pixels a LOD cross-fade gives
 // to the other level (the 4x4 Bayer pattern of kke::lodDitherThreshold). A cut-out card covers a share of each pixel's
 // samples (alpha to coverage, the same arithmetic as model_main.glsl), so depth lands only on the samples the shaded pass draws.
+layout(location = 2) in vec3 fragPosWorld;
 layout(location = 5) in vec2 fragUV;
 layout(location = 8) flat in vec2 fragKeep;
+
+#extension GL_GOOGLE_include_directive : require
+#include "lighting_ubo.glsl"
+#include "camera_cutout.glsl"
 
 layout(constant_id = 255) const int kSamples = 1; // the pipeline's sample count (VulkanGpuDevice::createGraphicsPipeline)
 layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
@@ -27,6 +32,13 @@ float lodDitherThreshold(ivec2 p) {
 
 void main() {
     int sampleKeep = gl_SampleMaskIn[0];
+    // The camera's see-through, as model_main.glsl: without it here the prepass laid the hidden wall's depth and the
+    // shaded pass left the sky where it was (Kees 2026-11-26 13:01: a parachute behind it cut off "as if the sky is
+    // cutting it off"). A copy on a see-through layer has keep.y under 3 (kke::lodKeepNoCutout adds 4 to the rest).
+    if (fragKeep.y < 3.0) {
+        sampleKeep = cameraCutoutSamples(cameraCutoutCover(fragPosWorld), kSamples, sampleKeep);
+        if (sampleKeep == 0) discard;
+    }
     if (pc.emissive.w < 0.5) {
         float alpha = texture(albedoTexture, fragUV).a;
         float a = clamp((alpha - 0.5) / max(fwidth(alpha), 1e-3) + 0.5, 0.0, 1.0);
@@ -37,7 +49,8 @@ void main() {
         uint mask = (1u << uint(covered)) - 1u;
         uint turn = uint((int(gl_FragCoord.x) ^ (int(gl_FragCoord.y) * 3)) & (samples - 1));
         mask = ((mask << turn) | (mask >> (uint(samples) - turn))) & fullMask;
-        sampleKeep = int(mask);
+        sampleKeep &= int(mask);
+        if (sampleKeep == 0) discard;
     }
     float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
     float keepTop = fragKeep.y > 3.0 ? fragKeep.y - 4.0 : fragKeep.y; // kke::lodKeepNoCutout's mark comes off

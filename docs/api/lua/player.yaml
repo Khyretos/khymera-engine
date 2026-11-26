@@ -599,6 +599,10 @@ functions:
     type: number
     doc: Degrees, minus is down
     optional: true
+  - name: yaw
+    type: number
+    doc: Degrees round you, as the mouse turns it (0 looks along -z, 90 along +x)
+    optional: true
   returns:
   - name: name
     type: string

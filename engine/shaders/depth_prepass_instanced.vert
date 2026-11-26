@@ -19,6 +19,7 @@ layout(location = 11) in vec4 inModel3;
 layout(location = 12) in vec4 inTint;
 layout(location = 13) in vec4 inKeep; // xy: a LOD cross-fade's dither range (kke::lodFadeKeep)
 
+layout(location = 2) out vec3 fragPosWorld; // the camera's see-through (depth_prepass.frag)
 layout(location = 5) out vec2 fragUV;
 layout(location = 8) flat out vec2 fragKeep;
 invariant gl_Position;
@@ -47,6 +48,7 @@ void main() {
     vec4 worldPos = model * vec4(inPosition, 1.0);
     worldPos.xyz += windSway(inPosition, model, inTint.a, pc.model[0]); // tint.a = the instance's sway
     gl_Position = lighting.viewProj * worldPos;
+    fragPosWorld = worldPos.xyz;
     fragUV = inUV;
     fragKeep = inKeep.xy;
 }

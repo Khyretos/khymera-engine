@@ -1328,9 +1328,10 @@ void PlayerModule::registerGesturesLua() {
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.outside));
         return 4;
     });
-    // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
+    // player.view([name [, pitch [, yaw]]]) -> "first" | "third": the camera as the V key leaves it.
     // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see
-    // your body. `pitch` (degrees, minus = down) turns the view up or down too.
+    // your body. `pitch` (degrees, minus = down) turns the view up or down too; `yaw` (degrees, 0 = looking along -z,
+    // 90 = along +x) turns it round you, as the mouse does.
     vm.registerFunction("player", "view", [this](lua_State* L) {
         if (lua_isstring(L, 1)) {
             const std::string v = lua_tostring(L, 1);
@@ -1338,6 +1339,7 @@ void PlayerModule::registerGesturesLua() {
             m_rig.mode = v == "first" ? kke::CameraRig::Mode::FirstPerson : kke::CameraRig::Mode::ThirdPerson;
         }
         if (lua_isnumber(L, 2)) m_rig.pitch = std::clamp(float(lua_tonumber(L, 2)), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
+        if (lua_isnumber(L, 3)) m_rig.yaw = float(lua_tonumber(L, 3));
         lua_pushstring(L, m_rig.mode == kke::CameraRig::Mode::FirstPerson ? "first" : "third");
         return 1;
     });

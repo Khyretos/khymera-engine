@@ -107,9 +107,15 @@ void main() {
     bool seeThrough = fragKeep.y < 3.0;
     vec2 keep = seeThrough ? fragKeep : vec2(fragKeep.x, fragKeep.y - 4.0);
 #ifndef KKE_GL_TIER
-    int sampleKeep = gl_SampleMaskIn[0]; // what the cut-out test below narrows (all of them for an opaque surface)
+    int sampleKeep = gl_SampleMaskIn[0]; // what the cut-out tests below narrow (all of them for an opaque surface)
+    // the camera's see-through (camera_cutout.glsl; off unless a game turns it on): a share of the samples, smooth
+    if (seeThrough) {
+        sampleKeep = cameraCutoutSamples(cameraCutoutCover(fragPosWorld), kSamples, sampleKeep);
+        if (sampleKeep == 0) discard;
+    }
+#else
+    if (seeThrough && cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl)
 #endif
-    if (seeThrough && cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl; off unless a game turns it on)
 #ifdef KKE_TEXTURE_FEEDBACK
     writeTextureFeedback(fragUV);
 #endif
@@ -141,7 +147,8 @@ void main() {
         uint mask = (1u << uint(covered)) - 1u;
         uint turn = uint((int(gl_FragCoord.x) ^ (int(gl_FragCoord.y) * 3)) & (samples - 1));
         mask = ((mask << turn) | (mask >> (uint(samples) - turn))) & fullMask;
-        sampleKeep = int(mask);
+        sampleKeep &= int(mask);
+        if (sampleKeep == 0) discard;
     }
 #else
     if (texel.a < 0.5 && pc.emissive.w < 0.5) discard;

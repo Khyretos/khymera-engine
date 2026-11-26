@@ -124,9 +124,10 @@ function models.limit(n) end
 --- ("unity:Low Poly Medieval Weapons/PT_Longsword" finds PT_Longsword_01.fbx), with the textures its
 --- kke-materials.json gives and Unity's import scale. Loading the same model twice gives the same id.
 ---@param name string Asset name or relative path
+---@param options? table {twoSided = true}: every static mesh is drawn from both sides too, as its own copy (an open shell such as a parachute's canopy, which from below otherwise shows only the part whose outside faces you)
 ---@return ModelId model For spawn, clips, bounds... (nil when not found: the reason, the second value, also goes to Problems)
 ---@return string|nil reason Not found, or which packs have that name
-function models.load(name) end
+function models.load(name, options) end
 
 --- Which level of detail the instance was drawn at (docs/LOD.md).
 ---@param inst InstanceId An instance this script spawned
