@@ -3,6 +3,7 @@
 // sledgehammer animation set); moved here from games/kreative_destruction/animation/PlayerBody.cpp.
 #include "kke/TwoHandBody.h"
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
@@ -177,21 +178,14 @@ TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held
     const glm::mat3 A(a1, a2, glm::cross(a1, a2));
     const glm::mat3 B(handle, travel, glm::cross(handle, travel));
     const glm::mat3 R = B * glm::transpose(A);
-    // Kees 2026-11-25 (the overhead swing): the top hand slides down the handle toward the lower one on the
-    // way down (TwoHandSwing::slideAt), as people do with a sledgehammer; `grip` is where that hand is, so
-    // the head goes out further. With the hands fixed 0.55 m apart the lower hand ended in the belly on a
-    // hit at the ground (the pose check: hand_l 0.15 m off its grip, 0.27 m from its shoulder).
-    const float slide = swing.slideNow();
+    // Kees 2026-11-26: a hand socketed to the item never moves on it (it had slid down the handle in the overhead
+    // swing, 2026-11-25). The tool is placed by the top hand's grip; each hand is at its own grip on it.
     glm::mat4 itemWorld(R);
-    itemWorld[3] = glm::vec4(grip - R * glm::mix(glm::vec3(gm[3]), glm::vec3(lowGrip[3]), slide), 1.0f);
+    itemWorld[3] = glm::vec4(grip - R * glm::vec3(gm[3]), 1.0f);
     const glm::mat4 inv = glm::inverse(f.toWorld);
-    // A hand's frame on the tool posed at `itemM` (model space): the lower hand at its grip, the top hand
-    // at its grip slid `slide` of the way to the lower one.
+    // A hand's frame on the tool posed at `itemM` (model space): each hand at its own grip.
     auto handOn = [&](int s, const glm::mat4& itemM) {
-        if (s != held.topSide) return equip.handFor(s, item, held.support, itemM);
-        glm::mat4 h = equip.handFor(s, item, 0, itemM);
-        if (slide > 0.0f) h[3] = glm::mix(h[3], equip.handFor(s, item, held.support, itemM)[3], slide);
-        return h;
+        return equip.handFor(s, item, s == held.topSide ? 0 : held.support, itemM);
     };
     // D-51 reach guard (the motion verifier and the pose check: a hand 26 cm off its grip in the deepest
     // wind-up, the grip 0.66 m from a 0.55 m arm's shoulder): where a grip is further from its shoulder (as
@@ -285,6 +279,37 @@ TwoHandStance twoHandStance(const TwoHandSwing& swing, const glm::vec3& feet, co
     const glm::vec3 rel = targetWorld - out.stepTo;
     out.targetBody = glm::vec3(glm::dot(rel, rb), rel.y, glm::dot(rel, fb));
     return out;
+}
+
+TwoHandFit itemFromHands(const TwoHandHeld& held, const glm::mat4& topHand, const glm::vec3& lowerHand) {
+    TwoHandFit fit;
+    if (!held.equip || !held.item || held.item->grips.empty()) return fit;
+    const Equipment& equip = *held.equip;
+    const Equippable& item = *held.item;
+    const int low = 1 - held.topSide;
+    // The item from the top hand: handFor is the hand's frame for the item at identity (item space).
+    const glm::mat4 topRest = equip.handFor(held.topSide, item, 0, glm::mat4(1.0f));
+    glm::mat4 itemM = topHand * glm::inverse(topRest);
+    if (held.support < 0 || static_cast<size_t>(held.support) >= item.grips.size()) {
+        fit.itemModel = itemM;
+        return fit;
+    }
+    const glm::vec3 lowRest(equip.handFor(low, item, held.support, glm::mat4(1.0f))[3]);
+    const glm::vec3 pivot(topHand[3]);
+    const glm::vec3 lowNow(itemM * glm::vec4(lowRest, 1.0f));
+    const glm::vec3 u = lowNow - pivot, v = lowerHand - pivot;
+    const float lu = glm::length(u), lv = glm::length(v);
+    if (lu > 1e-4f && lv > 1e-4f) {
+        // The smallest turn about the top hand's grip that brings the lower grip's line onto the lower hand.
+        const glm::vec3 a = u / lu, b = v / lv;
+        const glm::vec3 axis = glm::cross(a, b);
+        const float sinA = glm::length(axis), cosA = glm::clamp(glm::dot(a, b), -1.0f, 1.0f);
+        const glm::quat q = sinA > 1e-6f ? glm::angleAxis(std::atan2(sinA, cosA), axis / sinA) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        itemM = glm::translate(glm::mat4(1.0f), pivot) * glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), -pivot) * itemM;
+        fit.slide = lu - lv;
+    }
+    fit.itemModel = itemM;
+    return fit;
 }
 
 } // namespace kke

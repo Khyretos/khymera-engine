@@ -60,6 +60,8 @@ std::string tuneFor(MotionVerifier::Kind kind, const std::string& part) {
         return "avoid (BodyAvoid: margin, swivel), arm (ArmLimits), the hand's target (it is inside the body)";
     case MotionVerifier::Kind::Grip:
         return "the grip on the item (player.hold grip/support, interactions.json grab point), arm (ArmLimits: the hand can't get there)";
+    case MotionVerifier::Kind::Socket:
+        return "the hand's grip on the item must stay put: the item follows the hands (or the hands their sockets), no grip that slides along the handle";
     case MotionVerifier::Kind::Reach:
         return "the target's place (out of the limb's reach), arm (ArmLimits), handBlend/footBlend, the body stepping or leaning closer";
     case MotionVerifier::Kind::Balance:
@@ -139,6 +141,7 @@ const char* MotionVerifier::kindName(Kind k) {
     case Kind::Twitch: return "twitch";
     case Kind::Floating: return "floating";
     case Kind::ToeTip: return "toe tip";
+    case Kind::Socket: return "socket";
     default: return "?";
     }
 }
@@ -339,6 +342,13 @@ int MotionVerifier::feed(const Frame& fr) {
         const float tol = t.tolerance >= 0.0f ? t.tolerance : L.grip;
         const float d = glm::length(world(b) - t.point);
         if (d > tol) flag(Kind::Grip, std::string(t.side == 0 ? "hand_l" : "hand_r") + (t.what.empty() ? "" : " off " + t.what), d - tol, tol, "m");
+    }
+    for (const Socket& sk : fr.sockets) {
+        const int b = m_hand[sk.side == 0 ? 0 : 1];
+        if (b < 0) continue;
+        const float tol = sk.tolerance >= 0.0f ? sk.tolerance : L.socket;
+        const float d = glm::length(glm::vec3(glm::inverse(sk.item) * glm::vec4(world(b), 1.0f)) - sk.local);
+        if (d > tol) flag(Kind::Socket, std::string(sk.side == 0 ? "hand_l" : "hand_r") + (sk.what.empty() ? " moved on the item" : " moved on the " + sk.what), d - tol, tol, "m");
     }
     for (int list = 0; list < 2; ++list) {
         for (const Target& t : list == 0 ? fr.handTargets : fr.footTargets) {

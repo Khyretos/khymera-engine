@@ -1753,8 +1753,6 @@ void PlayerBody::applyEditorGrip(const kke::interact::Entry& entry) {
 
 bool PlayerBody::swingTwoHands(float seconds, float hitAt, const std::optional<glm::vec3>& target, const glm::vec3& face) {
     if (!twoHands() || m_held->stowed || m_held->lowering) return false;
-    // The top hand slides toward the lower one in an overhead swing: the head is that much further from it at the hit.
-    m_twoHand.gripGap = glm::length(glm::vec3(m_held->item.grips[0].frame[3]) - glm::vec3(m_held->item.grips[static_cast<size_t>(m_held->support)].frame[3]));
     m_twoHand.aim(target ? *target : glm::vec3(0.35f * m_twoHand.side, 1.25f, 0.9f), face, m_held->length, m_held->faceOffset);
     m_twoHand.solid = target.has_value(); // aimed at a surface: the head stops on it
     if (!target) m_twoHand.reached = true; // through the air: the point ahead is only a direction

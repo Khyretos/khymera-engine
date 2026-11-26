@@ -154,6 +154,30 @@ TEST(MotionVerifier, EachCheckFindsWhatItIsFor) {
         EXPECT_NEAR(r.violations[0].worst + r.violations[0].limit, r.violations[0].kind == K::Grip ? 0.2f : 0.3f, 0.01f);
     }
     {
+        // Kees 2026-11-26: a hand socketed to a held item must not move on it. The item is moved 5 cm along its
+        // handle under a hand that stays put (the hammer gliding through the hand): Socket fails. The item with
+        // the wrist on its socket is clean.
+        const glm::vec3 hand(kke::poseToModel(ual(), rest)[size_t(bone("hand_r"))][3]);
+        const glm::mat4 item = glm::translate(glm::mat4(1.0f), hand + glm::vec3(0.0f, -0.1f, 0.0f));
+        const glm::vec3 local(0.0f, 0.1f, 0.0f); // the wrist 10 cm up the handle from the item's origin
+        {
+            kke::MotionVerifier v(ual(), &ual());
+            kke::MotionVerifier::Frame f = standing(rest);
+            f.sockets.push_back({ 1, glm::translate(item, glm::vec3(0.0f, 0.05f, 0.0f)), local, -1.0f, "sledgehammer" });
+            v.feed(f);
+            const auto r = v.report();
+            std::printf("[ verify ] hand slid on the item: %s\n", r.text().c_str());
+            EXPECT_TRUE(has(r, K::Socket, "hand_r moved on the sledgehammer"));
+        }
+        {
+            kke::MotionVerifier v(ual(), &ual());
+            kke::MotionVerifier::Frame f = standing(rest);
+            f.sockets.push_back({ 1, item, local, -1.0f, "sledgehammer" });
+            v.feed(f);
+            EXPECT_FALSE(has(v.report(), K::Socket)) << v.report().text();
+        }
+    }
+    {
         // A held item (a handle) through the chest, held in the right hand.
         kke::MotionVerifier v(ual(), &ual());
         kke::MotionVerifier::Frame f = standing(rest);

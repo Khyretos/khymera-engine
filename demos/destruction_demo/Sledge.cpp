@@ -71,7 +71,6 @@ void Sledge::setup() {
     m_faceOffset = std::clamp(glm::dot(off, m_face), 0.0f, 0.3f);
     m_swing.setSide(1.0f);
     m_swing.setStyle(kke::TwoHandSwing::Style::Side);
-    m_swing.gripGap = glm::length(glm::vec3(m_item.grips[0].frame[3]) - glm::vec3(m_item.grips[1].frame[3]));
     m_ready = true;
 }
 

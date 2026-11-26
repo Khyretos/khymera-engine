@@ -498,6 +498,8 @@ private:
     int m_armBones[2][2] = { { -2, -2 }, { -2, -2 } }; // upper arm, forearm per side (-2: not looked up yet)
     std::optional<kke::MotionVerifier::Limits> m_verifyLimits; // D-51: the verifier's own limits (a swing widens its twitch limits to its plan)
     std::vector<int> m_fingerBones[2]; // D-51: each hand's finger and thumb bones (openFingers)
+    bool m_socketed[2] = { false, false };     // R11: each hand has arrived on its grip (the verifier's Socket check from then on)
+    float m_gripSlideNow = 0.0f;                // R11: the lower hand's slide along the handle this frame (kke::itemFromHands)
     PoseCheck::Wanted m_wanted;                 // D-51: what poseTwoHands asked for this frame
     bool m_poseCheckFitted = false;
     void checkTwoHandPose(const kke::Pose& pose);

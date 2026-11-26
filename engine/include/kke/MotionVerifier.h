@@ -13,6 +13,7 @@
 //   Overlap  an arm (or what a hand holds) inside the body: the body's capsules (kke/BodyShape.h)
 //   Grip     a hand off the grip it should hold (the target given each frame)
 //   Reach    a hand or foot that didn't get to its IK target: the target is out of reach
+//   Socket   a hand on an equipped item that moved along or off the item: a socketed hand never moves on what it holds
 //   Balance  the centre of mass off the feet: standing, outside the feet's area; moving, both feet
 //            ahead of it (falling back; a hard stop may) or both behind at a walk (falling forward;
 //            a start or a run may)
@@ -46,7 +47,7 @@ namespace kke {
 class MotionVerifier {
 public:
     // What a violation is about: a joint past its range, an overlap, a grip, a reach, the balance, both feet up, footing, fluidity, a twitch.
-    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, ToeTip, Count };
+    enum class Kind { Joint, Overlap, Grip, Reach, Balance, Airborne, Footing, Fluidity, Twitch, Floating, ToeTip, Socket, Count };
     // The kind's name as the report prints it.
     static const char* kindName(Kind k);
 
@@ -63,6 +64,7 @@ public:
         float overlap = 0.02f;       // m an arm may sink into the trunk's capsules (they are fitted generously)
         float heldOverlap = 0.01f;   // m what a hand holds may sink into the body
         float grip = 0.04f;          // m a hand may be off its grip
+        float socket = 0.02f;        // m a socketed hand may move on the item it holds, in the item's own space (Kees 2026-11-26)
         float reach = 0.04f;         // m a hand or foot may be off its IK target
         float standMargin = 0.05f;   // m the centre of mass may be outside the feet's area, standing
         float standSpeed = 0.3f;     // m/s: slower than this counts as standing
@@ -99,6 +101,17 @@ public:
         float tolerance = -1.0f;   // m; < 0: Limits::grip or Limits::reach
         std::string what;          // "sledge handle", "ledge": in the report
     };
+    // A hand socketed to an equipped item (Kees 2026-11-26: "slotted hands should never move from position if
+    // they're on an equipped item"): where the item is this frame and where the hand bone (the wrist) sits in the
+    // item's own space, which never changes while it is held. The verifier measures the drawn wrist in the item's
+    // space; a hand sliding along the handle, or the item gliding through the hands, fails, whatever its targets said.
+    struct Socket {
+        int side = 1;              // 0 left, 1 right
+        glm::mat4 item{1.0f};      // world: the item as drawn this frame
+        glm::vec3 local{0.0f};     // item space: the wrist's place on it (fixed)
+        float tolerance = -1.0f;   // m; < 0: Limits::socket
+        std::string what;          // "sledgehammer": in the report
+    };
     using GroundQuery = std::function<bool(const glm::vec3& from, glm::vec3& hit, glm::vec3& normal)>;
 
     // This frame's body and what it should do.
@@ -113,6 +126,7 @@ public:
         bool onStairs = false;          // on a flight of stairs (the climb's lean: Limits::feetBehindStairs)
         bool airOk = false;             // jumping, falling, a ragdoll, a vault: both feet up is fine, no balance check
         std::vector<Target> grips;      // hands that should be on a grip
+        std::vector<Socket> sockets;    // hands socketed to an equipped item: they must not move on it
         std::vector<Target> handTargets, footTargets; // IK targets
         std::vector<Capsule> held;      // what the hands hold, world capsules
         int heldBy = -1;                // the hand holding `held` (-1 both): its own hand and forearm may touch it

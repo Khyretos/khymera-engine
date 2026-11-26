@@ -50,6 +50,10 @@ struct TwoHandHeld {
     int support = 1;
     glm::vec3 face{ 0.0f, 0.0f, 1.0f };
     float length = 0.7f;
+    // Kees 2026-11-26 (R11): the hands are anchors on the item, not animated. How far (m) the lower hand may slide along
+    // the handle from its grip (a hammer loosened a little on impact); 0 = none (the default). itemFromHands reports
+    // the slide; past this the motion verifier's Socket check fails.
+    float gripSlide = 0.0f;
 };
 // This frame: the body's facing and transform, how far the tool is taken out (0 hanging at the side .. 1 in
 // the hands), and the shoulders as drawn last frame with each arm's reach (the reach guard: a grip past
@@ -77,6 +81,17 @@ struct TwoHandTargets {
 };
 // Where both hands, the chest and the hips go this frame for a two-handed swing.
 TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held, const TwoHandFrame& frame);
+
+// Kees 2026-11-26 (R11, "the hands are your anchor points"): the item as the drawn hands hold it, after the arms'
+// IK. It sits rigidly on the top hand (that hand's grip exactly where the hand is, turned with it), its handle
+// turned about that grip toward the lower hand, so both hands are on it whatever the arms could reach. Model space:
+// `topHand` the top hand bone's transform, `lowerHand` the lower hand bone's place. `slide` is how far the lower hand
+// sits along the handle from its own grip (m, + toward the top hand); the game draws the item at `itemModel`.
+struct TwoHandFit {
+    glm::mat4 itemModel{ 1.0f };
+    float slide = 0.0f;
+};
+TwoHandFit itemFromHands(const TwoHandHeld& held, const glm::mat4& topHand, const glm::vec3& lowerHand);
 
 // Where to stand for an aimed swing and the target in body space (D-46/D-51): a swing whose face meets
 // `targetWorld` looking `faceWorld` (zero: from the chest to the target). The stance is square to the way

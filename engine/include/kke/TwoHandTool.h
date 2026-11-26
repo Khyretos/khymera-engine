@@ -132,10 +132,13 @@ struct TwoHandSwing {
         float bowFrom;     // the bow comes in from this share of the way to the hit (0: over the whole wind-up)
     };
     StyleKeys sideKeys{ 105.0f, 65.0f, 0.5f, 55.0f, -45.0f, { 0.12f, 1.38f, 0.27f }, { -0.1f, 1.18f, 0.38f }, 0.0f, 45.0f, 0.28f, 0.0f, 0.46f, 0.0f }; // upright at chest height (no bow above lowFrom); a low wall still bows the body (M3k: 15 degrees left waist and knee hits out of reach)
-    StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.24f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 44.0f, 0.25f, 0.35f, 0.62f, 0.82f };
+    StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.24f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 70.0f, 0.40f, 0.35f, 0.62f, 0.82f };
     Style style = Style::Side;
     float lowBowMin = 0.0f, handleLean = 0.0f;
-    float groundDip = 0.7f; // Overhead onto the ground: radians the handle points down at the hit (Kees's pictures: about 40 degrees)
+    // Overhead onto the ground: radians the handle points down at the hit. Kees's pictures had about 40 degrees with the top
+    // hand slid down the handle; with the hands fixed on their grips (R11, 2026-11-26) the lower hand then ended at the
+    // shoulder (cloud scenario 11: 5 cm off its grip, in the head), so the handle comes in flatter and the back bows more.
+    float groundDip = 0.5f;
     // Side or overhead swing.
     void setStyle(Style st) {
         style = st;
@@ -155,9 +158,7 @@ struct TwoHandSwing {
         handleLean = k.handleLean;
         stanceReach = k.stanceReach;
         bowFrom = k.bowFrom;
-        slideMax = st == Style::Overhead ? overheadSlide : 0.0f;
     }
-    float overheadSlide = 0.75f; // of the way from the top hand's grip to the lower hand's, slid by the hit (the hands ~0.14 m apart there)
     float bowFrom = 0.0f;
     float windupDegrees = 105.0f;  // contact -> wound up, about the swing axis
     float followDegrees = 65.0f;   // contact -> followed through (a swing through the air)
@@ -216,7 +217,7 @@ struct TwoHandSwing {
             const float a = face.y < -0.5f ? -groundDip : handleLean; // the face across the handle, looking down
             face = glm::normalize(glm::vec3(0.0f, -std::cos(a), 0.0f) + flat * std::sin(a));
         }
-        glm::vec3 grip = target - h * (length + gripGap * slideMax) - face * faceOffset; // slideMax: overhead, the top hand slid down
+        glm::vec3 grip = target - h * length - face * faceOffset;
         reached = true;
         // M3k: a low target (the hands below lowFrom at the hit): the body bows at the hips and drops at the
         // knees, up to lowBowMax degrees and lowDropMax m at lowFull below lowFrom; the chest comes down and
@@ -251,20 +252,8 @@ struct TwoHandSwing {
         const float from = hitAt * bowFrom; // overhead: the body bows on the way down, not with the hands up
         return sm((when - from) / std::max(0.05f, hitAt - from)) * (1.0f - sm((when - back) / std::max(0.05f, seconds - back)));
     }
-    // Overhead: how far the top hand has slid down the handle toward the lower one (0..slideMax of the way):
-    // from slideFrom of hitAt to the hit, and back up as the tool returns to the carry.
-    float slideMax = 0.0f, slideFrom = 0.55f;
-    float gripGap = 0.0f; // m between the two hands' grips along the handle (the body sets it)
-    // How far the hands have slid along the handle now (0 apart, 1 together).
-    float slideNow() const { return slideAt(t); }
-    // The hands' slide at a time in the swing.
-    float slideAt(float when) const {
-        if (t < 0.0f || when < 0.0f || slideMax <= 0.0f) return 0.0f;
-        auto sm = [](float x) { x = glm::clamp(x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); };
-        const float back = hitAt + throughSeconds;
-        const float from = hitAt * slideFrom;
-        return slideMax * sm((when - from) / std::max(0.05f, hitAt - from)) * (1.0f - sm((when - back) / std::max(0.05f, seconds - back)));
-    }
+    // Kees 2026-11-26: a hand socketed to an equipped item never moves on it, in any swing (no grip sliding down
+    // the handle; MotionVerifier's Socket check fails it). Both hands stay on their grips; the item follows them.
     // How far the chest is moved down at a time for a low blow.
     glm::vec3 lowShift(float when) const { return when < 0.0f ? glm::vec3(0.0f) : (lowChest() - chest) * lowAt(when); }
     // The downswing's speed at the hit, degrees a second (it speeds up as 1 - x^2 over hitAt * 0.45 s).
