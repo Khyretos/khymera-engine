@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 49
+   "count": 50
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -52,7 +52,7 @@
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
-   "count": 8
+   "count": 9
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 411,
+ "count": 413,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1095,6 +1095,7 @@
   "rule": [
    "animation/a-body-getting-up-keeps-its-toes-straight",
    "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn",
+   "animation/a-sword-cut-starts-where-the-blade-is",
    "assets/one-lookup-for-asset-paths",
    "assets/one-variable-names-the-asset-root",
    "cloth/cloth-comes-to-rest",
@@ -1117,6 +1118,7 @@
    "testing/speed-videos-show-fps",
    "testing/the-verifier-sees-limbs-in-walls",
    "testing/visual-work-needs-kees-look",
+   "ui/a-demo-menu-folds-away-under-a-finger",
    "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence"
   ],
   "themes": [
@@ -1434,6 +1436,39 @@
    ],
    "path": "animation/a-standing-step-starts-where-the-foot-is.md",
    "words": 93
+  },
+  {
+   "id": "animation/a-sword-cut-starts-where-the-blade-is",
+   "title": "A sword is held out in front, and each cut starts where the last one left the blade",
+   "area": "animation",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "sword",
+    "combat",
+    "guard",
+    "combo",
+    "cut",
+    "swing"
+   ],
+   "what": "Kees (dungeon spar): the guard held the sword inward (a kick and he cuts himself), the cuts made a backhand swing and a double movement. Measured on the clips the spar played (UAL 2 Sword_Regular_A/B): each light cut first took the blade back behind the body (tip pointing backward) and only then cut, and the next cut wound up again.",
+   "why": "Kees 2026-11-26 15:37: 'you hold the sword in front of you, and if you swing, you kind of extend your arm out, and then you swing inwards'; a combo goes on from where the arm already is.",
+   "how": "kke/SwordForm.h: the middle guard (hand ahead of the belly, tip at the other's throat, edge down) and cuts as three keys about the sword shoulder (chamber, strike with the arm out, end on the far side). A cut winds up from wherever the blade is: the cut from the right ends low on the left, where the cut from the left is cocked. Weapon 'form': 'sword' (sword_shield) puts the arm there through a pose modifier on the fighter's body (combat.wield); the clips keep the legs and the body.",
+   "purpose": "Every one-handed sword: guards and cuts from the form, not from clips that wind up behind the body.",
+   "source": "Kees's sword notes 2026-11-26 13:01 and 15:37 (he sent wikiHow sword guides; the cloud could not open them, the form follows his own words and the common middle guard and basic cuts)",
+   "proof": [
+    "tests/test_sword_form.cpp",
+    "engine/src/animation/procedural/SwordForm.cpp"
+   ],
+   "related": [
+    "animation/a-held-weapon-is-drawn-from-the-pose-that-is-drawn"
+   ],
+   "path": "animation/a-sword-cut-starts-where-the-blade-is.md",
+   "words": 82
   },
   {
    "id": "animation/a-teleport-lets-go-of-the-old-spot",
@@ -13901,6 +13936,36 @@
    "proof": [],
    "path": "ui/a-circles-words-need-their-own-row-height.md",
    "words": 6
+  },
+  {
+   "id": "ui/a-demo-menu-folds-away-under-a-finger",
+   "title": "A demo menu folds away with the button that opened it; a phone gets small buttons too",
+   "area": "ui",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "touch",
+    "phone",
+    "demo-panel",
+    "menu"
+   ],
+   "what": "Kees (b42 on his phone): the demo menu could not be closed (the pause menu's Demo settings put it in the keyboard state, and only ui.back left that), its rows were too small to hit, and upright it covered almost the whole screen.",
+   "why": "Kees 2026-11-26: 'make it natural for people to be able to hide it or minimize it', with the same button that opens it; next or previous weapon, next or previous demo and the camera view as their own small buttons.",
+   "how": "DemoPanelModule: a Hide/Show button beside the title (mouse or finger); under a finger the panel is never Active, panel.toggle folds and unfolds it; on a phone rows, steps and the title are 44dp and more and the panel takes at most 42% of the height. DemoControlsModule gives TouchLayoutOptions::small: item before and after, scene before and after, camera.toggle and panel.toggle (Menu) in a row along the top, left of pause; those leave the big buttons for the thumb's actions.",
+   "purpose": "Every demo on a phone or a touch screen, and the panel with a mouse.",
+   "source": "Kees's phone test of b42, 2026-11-26",
+   "proof": [
+    "tests/test_touch_controls.cpp",
+    "engine/src/modules/DemoPanelModule.cpp",
+    "engine/ui/demo_panel.rml"
+   ],
+   "related": [],
+   "path": "ui/a-demo-menu-folds-away-under-a-finger.md",
+   "words": 61
   },
   {
    "id": "ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence",

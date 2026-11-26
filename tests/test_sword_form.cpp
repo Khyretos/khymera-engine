@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 #include <glm/gtc/quaternion.hpp>
 
+#include <cmath>
 #include <filesystem>
 #include <vector>
 

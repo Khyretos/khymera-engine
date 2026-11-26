@@ -7701,7 +7701,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:643"
+      "engine/src/ScriptCombat.cpp:649"
      ],
      "stability": "stable",
      "example": "local hero = combat.add({ team = 0, weapon = \"sword_shield\", build = \"light\", pos = Vec(0, 0, 0) })\nlocal brute = combat.add({ team = 1, weapon = \"hammer\", build = \"heavy\", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })\n",
@@ -7744,7 +7744,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:988"
+      "engine/src/ScriptCombat.cpp:1013"
      ],
      "stability": "stable",
      "example": "local s = combat.approach(hero, dt)\nif s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end\n",
@@ -7781,7 +7781,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:730"
+      "engine/src/ScriptCombat.cpp:737"
      ],
      "stability": "stable",
      "example": "combat.block(hero, input.held(\"block\"), \"left\")\n",
@@ -7824,7 +7824,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:767"
+      "engine/src/ScriptCombat.cpp:774"
      ],
      "stability": "stable",
      "errors": [
@@ -7861,7 +7861,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1017"
+      "engine/src/ScriptCombat.cpp:1042"
      ],
      "stability": "stable",
      "errors": [
@@ -7891,7 +7891,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:743"
+      "engine/src/ScriptCombat.cpp:750"
      ],
      "stability": "stable",
      "errors": [
@@ -7927,7 +7927,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:723"
+      "engine/src/ScriptCombat.cpp:730"
      ],
      "stability": "stable",
      "errors": [
@@ -7968,7 +7968,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:977"
+      "engine/src/ScriptCombat.cpp:1002"
      ],
      "stability": "stable",
      "errors": [
@@ -7992,7 +7992,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:757"
+      "engine/src/ScriptCombat.cpp:764"
      ],
      "stability": "stable",
      "errors": [
@@ -8028,7 +8028,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:905"
+      "engine/src/ScriptCombat.cpp:930"
      ],
      "stability": "stable",
      "example": "player.holdAdjust(combat.heldAdjust(me))",
@@ -8065,7 +8065,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1178"
+      "engine/src/ScriptCombat.cpp:1203"
      ],
      "stability": "stable",
      "errors": [
@@ -8113,7 +8113,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:966"
+      "engine/src/ScriptCombat.cpp:991"
      ],
      "stability": "stable",
      "errors": [
@@ -8206,7 +8206,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:941"
+      "engine/src/ScriptCombat.cpp:966"
      ],
      "stability": "stable",
      "example": "local foe = combat.pickTarget(hero, Vec(stickX, 0, stickY))\n",
@@ -8241,7 +8241,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:702"
+      "engine/src/ScriptCombat.cpp:709"
      ],
      "stability": "stable",
      "errors": [
@@ -8283,7 +8283,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:711"
+      "engine/src/ScriptCombat.cpp:718"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"attack\") then combat.press(hero, \"light\", \"left\") end\n",
@@ -8315,7 +8315,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:691"
+      "engine/src/ScriptCombat.cpp:697"
      ],
      "stability": "stable",
      "errors": [
@@ -8345,7 +8345,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:750"
+      "engine/src/ScriptCombat.cpp:757"
      ],
      "stability": "stable",
      "errors": [
@@ -8381,7 +8381,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1238"
+      "engine/src/ScriptCombat.cpp:1263"
      ],
      "stability": "stable",
      "errors": [
@@ -8417,7 +8417,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1227"
+      "engine/src/ScriptCombat.cpp:1252"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -8454,7 +8454,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1246"
+      "engine/src/ScriptCombat.cpp:1271"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -8496,7 +8496,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1159"
+      "engine/src/ScriptCombat.cpp:1184"
      ],
      "stability": "stable",
      "errors": [
@@ -8532,7 +8532,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:957"
+      "engine/src/ScriptCombat.cpp:982"
      ],
      "stability": "stable",
      "errors": [
@@ -8573,7 +8573,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1077"
+      "engine/src/ScriptCombat.cpp:1102"
      ],
      "stability": "stable",
      "example": "combat.brain(orc, { aggression = 0.7, reaction = 0.3 })\nlocal s = combat.think(orc, dt)\nmodels.move(orcBody, orcPos + s.velocity * dt)\n",
@@ -8617,7 +8617,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1065"
+      "engine/src/ScriptCombat.cpp:1090"
      ],
      "stability": "stable"
     },
@@ -8638,7 +8638,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:586"
+      "engine/src/ScriptCombat.cpp:592"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end\n",
@@ -8690,7 +8690,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:802"
+      "engine/src/ScriptCombat.cpp:809"
      ],
      "stability": "stable",
      "errors": [
@@ -8732,7 +8732,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:154"
+      "engine/src/modules/DemoControlsModule.cpp:155"
      ],
      "stability": "stable",
      "examples": [
@@ -8781,7 +8781,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:159"
+      "engine/src/modules/DemoControlsModule.cpp:160"
      ],
      "stability": "stable",
      "examples": [
@@ -8828,7 +8828,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/DemoControlsModule.cpp:132"
+      "engine/src/modules/DemoControlsModule.cpp:133"
      ],
      "stability": "stable",
      "example": "controls.prompts({ { \"use\", \"take the torch\" } })",
@@ -24564,7 +24564,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1349"
+      "games/chaos_buddies/src/PlayerModule.cpp:1353"
      ],
      "stability": "stable",
      "examples": [
@@ -24631,7 +24631,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/PlayerModule.cpp:639"
+      "games/kreative_destruction/src/PlayerModule.cpp:642"
      ],
      "stability": "stable",
      "examples": [
@@ -24683,7 +24683,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:593"
+      "games/chaos_buddies/src/PlayerModule.cpp:596"
      ],
      "stability": "experimental",
      "examples": [
@@ -24710,9 +24710,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:584",
-      "games/kreative_destruction/src/PlayerModule.cpp:647",
-      "games/template/src/PlayerModule.cpp:386"
+      "games/chaos_buddies/src/PlayerModule.cpp:587",
+      "games/kreative_destruction/src/PlayerModule.cpp:650",
+      "games/template/src/PlayerModule.cpp:389"
      ],
      "stability": "experimental",
      "examples": [
@@ -24750,7 +24750,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:643"
+      "games/chaos_buddies/src/PlayerModule.cpp:646"
      ],
      "stability": "experimental",
      "examples": [
@@ -24771,9 +24771,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1479",
-      "games/kreative_destruction/src/PlayerModule.cpp:1358",
-      "games/template/src/PlayerModule.cpp:993"
+      "games/chaos_buddies/src/PlayerModule.cpp:1483",
+      "games/kreative_destruction/src/PlayerModule.cpp:1362",
+      "games/template/src/PlayerModule.cpp:997"
      ],
      "stability": "experimental",
      "examples": [
@@ -24800,11 +24800,11 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:653",
+      "games/chaos_buddies/src/PlayerModule.cpp:656",
       "games/cookbook/animation/CookbookPlayer.cpp:177",
-      "games/kreative_destruction/src/PlayerModule.cpp:655",
+      "games/kreative_destruction/src/PlayerModule.cpp:658",
       "games/showcase/src/Weather.cpp:169",
-      "games/template/src/PlayerModule.cpp:390",
+      "games/template/src/PlayerModule.cpp:393",
       "demos/destruction_demo/PlayerModule.cpp:113"
      ],
      "stability": "experimental",
@@ -24852,7 +24852,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:605"
+      "games/chaos_buddies/src/PlayerModule.cpp:608"
      ],
      "stability": "stable",
      "examples": [
@@ -24879,9 +24879,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1527",
-      "games/kreative_destruction/src/PlayerModule.cpp:1406",
-      "games/template/src/PlayerModule.cpp:1041"
+      "games/chaos_buddies/src/PlayerModule.cpp:1531",
+      "games/kreative_destruction/src/PlayerModule.cpp:1410",
+      "games/template/src/PlayerModule.cpp:1045"
      ],
      "stability": "experimental",
      "examples": [
@@ -24908,9 +24908,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1499",
-      "games/kreative_destruction/src/PlayerModule.cpp:1378",
-      "games/template/src/PlayerModule.cpp:1013"
+      "games/chaos_buddies/src/PlayerModule.cpp:1503",
+      "games/kreative_destruction/src/PlayerModule.cpp:1382",
+      "games/template/src/PlayerModule.cpp:1017"
      ],
      "stability": "experimental",
      "examples": [
@@ -24942,7 +24942,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:624"
+      "games/chaos_buddies/src/PlayerModule.cpp:627"
      ],
      "stability": "experimental",
      "examples": [
@@ -25002,9 +25002,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1307",
-      "games/kreative_destruction/src/PlayerModule.cpp:1214",
-      "games/template/src/PlayerModule.cpp:832"
+      "games/chaos_buddies/src/PlayerModule.cpp:1311",
+      "games/kreative_destruction/src/PlayerModule.cpp:1218",
+      "games/template/src/PlayerModule.cpp:836"
      ],
      "stability": "experimental",
      "examples": [
@@ -25223,9 +25223,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1491",
-      "games/kreative_destruction/src/PlayerModule.cpp:1370",
-      "games/template/src/PlayerModule.cpp:1005"
+      "games/chaos_buddies/src/PlayerModule.cpp:1495",
+      "games/kreative_destruction/src/PlayerModule.cpp:1374",
+      "games/template/src/PlayerModule.cpp:1009"
      ],
      "stability": "experimental",
      "examples": [
@@ -25252,9 +25252,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1354",
-      "games/kreative_destruction/src/PlayerModule.cpp:1238",
-      "games/template/src/PlayerModule.cpp:872"
+      "games/chaos_buddies/src/PlayerModule.cpp:1358",
+      "games/kreative_destruction/src/PlayerModule.cpp:1242",
+      "games/template/src/PlayerModule.cpp:876"
      ],
      "stability": "experimental",
      "examples": [
@@ -25281,7 +25281,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:649"
+      "games/chaos_buddies/src/PlayerModule.cpp:652"
      ],
      "stability": "experimental",
      "examples": [
@@ -25405,9 +25405,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1376",
-      "games/kreative_destruction/src/PlayerModule.cpp:1260",
-      "games/template/src/PlayerModule.cpp:894"
+      "games/chaos_buddies/src/PlayerModule.cpp:1380",
+      "games/kreative_destruction/src/PlayerModule.cpp:1264",
+      "games/template/src/PlayerModule.cpp:898"
      ],
      "stability": "experimental",
      "examples": [
@@ -25526,9 +25526,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1359",
-      "games/kreative_destruction/src/PlayerModule.cpp:1243",
-      "games/template/src/PlayerModule.cpp:877"
+      "games/chaos_buddies/src/PlayerModule.cpp:1363",
+      "games/kreative_destruction/src/PlayerModule.cpp:1247",
+      "games/template/src/PlayerModule.cpp:881"
      ],
      "stability": "experimental",
      "examples": [
@@ -25599,8 +25599,8 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1322",
-      "games/template/src/PlayerModule.cpp:847"
+      "games/chaos_buddies/src/PlayerModule.cpp:1326",
+      "games/template/src/PlayerModule.cpp:851"
      ],
      "stability": "experimental",
      "examples": [
@@ -25633,9 +25633,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1559",
-      "games/kreative_destruction/src/PlayerModule.cpp:1438",
-      "games/template/src/PlayerModule.cpp:1073"
+      "games/chaos_buddies/src/PlayerModule.cpp:1563",
+      "games/kreative_destruction/src/PlayerModule.cpp:1442",
+      "games/template/src/PlayerModule.cpp:1077"
      ],
      "stability": "experimental",
      "examples": [
@@ -25662,7 +25662,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:636"
+      "games/chaos_buddies/src/PlayerModule.cpp:639"
      ],
      "stability": "experimental",
      "examples": [
@@ -25700,7 +25700,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:618",
+      "games/chaos_buddies/src/PlayerModule.cpp:621",
       "games/kreative_destruction/src/PlayerModule.cpp:536"
      ],
      "stability": "experimental",
@@ -25880,9 +25880,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1447",
-      "games/kreative_destruction/src/PlayerModule.cpp:1331",
-      "games/template/src/PlayerModule.cpp:966"
+      "games/chaos_buddies/src/PlayerModule.cpp:1451",
+      "games/kreative_destruction/src/PlayerModule.cpp:1335",
+      "games/template/src/PlayerModule.cpp:970"
      ],
      "stability": "experimental",
      "examples": [
@@ -25923,9 +25923,9 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1484",
-      "games/kreative_destruction/src/PlayerModule.cpp:1363",
-      "games/template/src/PlayerModule.cpp:998"
+      "games/chaos_buddies/src/PlayerModule.cpp:1488",
+      "games/kreative_destruction/src/PlayerModule.cpp:1367",
+      "games/template/src/PlayerModule.cpp:1002"
      ],
      "stability": "experimental"
     },
@@ -26117,9 +26117,9 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/PlayerModule.cpp:1337",
-      "games/kreative_destruction/src/PlayerModule.cpp:1227",
-      "games/template/src/PlayerModule.cpp:861"
+      "games/chaos_buddies/src/PlayerModule.cpp:1341",
+      "games/kreative_destruction/src/PlayerModule.cpp:1231",
+      "games/template/src/PlayerModule.cpp:865"
      ],
      "stability": "experimental",
      "examples": [
