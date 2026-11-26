@@ -178,7 +178,7 @@ NodeGraph walkGraph(const NodeLibrary& lib) {
 
 TEST(NodeWalk, TheLibraryHasTheNodesTheLessonNeeds) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
-    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Load a model", "Show a model",
+    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Load a model", "Show a model",
                                "Play animation", "Move a model", "Camera follows", "Camera looks from", "Camera back to the player", "Every frame",
                                "A new empty list", "Add to a list", "Item of a list", "How many in a list", "For each" }) {
         bool have = false;
@@ -240,6 +240,51 @@ TEST(NodeWalk, TheLessonGraphCanBeWrittenToAFile) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
     std::ofstream(out, std::ios::binary) << walkGraph(lib).toJson();
     EXPECT_TRUE(std::ifstream(out).good());
+}
+
+// The walker nodes (character.*): make one when the game starts, walk it every frame, ask where it is.
+TEST(NodeWalk, AWalkerCanBeMadeWalkedAndAskedWhereItIs) {
+    const NodeLibrary lib = editor::graphLibrary({}, {});
+    NodeGraph g;
+    g.name = "Walker";
+    std::string why;
+    ASSERT_TRUE(g.addVariable({ "w", "number", "", true }, &why)) << why;
+    const int start = add(g, lib, "When the game starts");
+    const int make = add(g, lib, "Make a walker");
+    const int setW = g.add("var:set:w", { 0, 0 });
+    wire(g, lib, start, ">", make, ">");
+    wire(g, lib, make, ">", setW, ">");
+    wire(g, lib, make, "walker", setW, "value");
+    const int think = add(g, lib, "Every frame");
+    const int getW = g.add("var:get:w", { 0, 0 });
+    const int walk = add(g, lib, "Walk a walker");
+    g.find(walk)->values = { { "direction", "1 5 0" }, { "speed", "2" } };
+    wire(g, lib, think, ">", walk, ">");
+    wire(g, lib, getW, "value", walk, "walker");
+    CompileOptions opts;
+    opts.source = "graph:Walker";
+    const CompiledGraph c = compileGraph(g, lib, opts);
+    for (const GraphIssue& i : c.issues) EXPECT_FALSE(i.error) << "node " << i.node << ": " << i.message;
+    ASSERT_TRUE(c.ok()) << c.lua;
+
+    ScriptVM vm;
+    std::vector<std::string> log;
+    vm.registerFunction("character", "spawn", [&log](lua_State* L) { log.push_back("spawn"); lua_pushinteger(L, 5); return 1; });
+    vm.registerFunction("character", "valid", [](lua_State* L) { lua_pushboolean(L, lua_tointeger(L, 1) == 5); return 1; });
+    vm.registerFunction("character", "move", [&log](lua_State* L) {
+        char buf[64];
+        const glm::vec3 v = ScriptVM::toVec3(L, 2);
+        std::snprintf(buf, sizeof buf, "move %d %.1f %.1f %.1f", int(lua_tointeger(L, 1)), double(v.x), double(v.y), double(v.z));
+        log.push_back(buf);
+        return 0;
+    });
+    ASSERT_TRUE(vm.reloadString(c.lua, "graph:Walker")) << (vm.errors().empty() ? "" : vm.errors().back().message) << "\n" << c.lua;
+    ASSERT_EQ(log.size(), 1u);
+    EXPECT_EQ(log[0], "spawn");
+    vm.callHook("Think", 0.1);
+    ASSERT_EQ(log.size(), 2u);
+    // 2 m/s along x: the height of the way is ignored, the speed is the length
+    EXPECT_EQ(log[1], "move 5 2.0 0.0 0.0");
 }
 
 TEST(NodeWalk, AListAndForEachWorkAsNodes) {

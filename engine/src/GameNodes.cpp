@@ -73,6 +73,18 @@ function node.removeBody(body) if body then physics.remove(body) end end
 function node.bodyPosition(body) return body and physics.position(body) or Vec(0, 0, 0) end
 function node.setBodySpeed(body, v) if body then physics.setVelocity(body, v) end end
 
+-- Walkers (character.*): a capsule that walks on the level, for tests and simple characters.
+function node.makeWalker(pos) return character.spawn { pos = pos } end
+function node.walkWalker(walker, direction, speed, jump)
+  if not (walker and character.valid(walker)) then return end
+  local d = Vec(direction.x, 0, direction.z)
+  local len = d:length()
+  character.move(walker, len > 0.001 and d * ((speed or 3) / len) or Vec(0, 0, 0), jump and true or false)
+end
+function node.walkerPosition(walker) return walker and character.valid(walker) and character.position(walker) or Vec(0, 0, 0) end
+function node.walkerOnGround(walker) return walker and character.valid(walker) and character.grounded(walker) or false end
+function node.removeWalker(walker) if walker and character.valid(walker) then character.remove(walker) end end
+
 function node.loadModel(file)
   local m = models.load(file)
   if m then
@@ -537,6 +549,12 @@ std::vector<ApiFunction> gameApiFunctions() {
         fn("bodyPosition", "Where is the box or ball", "Make", "Where the middle of a box or ball is now", { param("body", "body", "Box or ball") }, param("pos", Vec, "Where"), true),
         fn("setBodySpeed", "Set box or ball speed", "Make", "Sets how fast and which way a box or ball you made moves, in metres a second (a ball that is not fixed)",
            { param("body", "body", "Box or ball"), param("v", Vec, "Speed", "Vec(0, 3, 0)") }),
+        fn("makeWalker", "Make a walker", "Make", "Makes a character that walks on the level (it draws nothing; show a model on it)", { param("pos", Vec, "Where", "Vec(0, 0.1, 0)") }, param("walker", Number, "Walker")),
+        fn("walkWalker", "Walk a walker", "Make", "Sets which way and how fast a walker goes (metres a second) until you say otherwise; the height of the way is ignored",
+           { param("walker", Number, "Walker"), param("direction", Vec, "Which way", "Vec(0, 0, -1)"), param("speed", Number, "Speed", "3"), param("jump", Bool, "Jump", "false") }),
+        fn("walkerPosition", "Where is the walker", "Make", "Where the walker's feet are now", { param("walker", Number, "Walker") }, param("pos", Vec, "Where"), true),
+        fn("walkerOnGround", "Walker is on the ground", "Make", "Yes while the walker stands on something", { param("walker", Number, "Walker") }, param("onGround", Bool, "On the ground"), true),
+        fn("removeWalker", "Remove a walker", "Make", "Takes a walker out of the world", { param("walker", Number, "Walker") }),
         fn("loadModel", "Load a model", "Models", "Reads a model file (a path in the game or an asset name) so it can be shown; makes nothing appear yet",
            { param("file", Text, "File", "\"assets/animations/UAL1_Standard.fbx\"") }, param("model", "model", "Model")),
         fn("showModel", "Show a model", "Models", "Puts one copy of a loaded model in the world at a place, turned by Turn degrees",
