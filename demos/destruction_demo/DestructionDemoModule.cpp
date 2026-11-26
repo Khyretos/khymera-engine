@@ -218,7 +218,7 @@ void DestructionDemoModule::defineInput() {
     c.items("Tool", { "Steel ball", "Pistol", "Rifle", "Jackhammer", ".50 rifle", "Grenade", "C4", "Impact grenade", "Sledgehammer" }, [this] { return m_tool; },
             [this](int t) { m_tool = t; });
     // One name for every scene, in the enum's order: a scene without a name showed the last one's ("Breach a house" on the slab).
-    const char* const sceneNames[] = { "Walls", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Breach a house", "Concrete slab", "Material range", "Fracture modes" };
+    const char* const sceneNames[] = { "Field: ball walls", "Field: shooting range", "Wrecking ball crane", "Implosion", "Jackhammer street", "Stunt car", "Field: breach a house", "Concrete slab", "Field: materials", "Field: fracture modes" };
     static_assert(std::size(sceneNames) == kSceneCount, "every scene needs a name in the bottom bar");
     c.scenes(std::vector<std::string>(std::begin(sceneNames), std::end(sceneNames)), [this] { return m_scene; }, [this](int s) { loadScene(s); });
     auto tool = [this](int t) { return [this, t] { return m_tool == t && m_scene != kCar && !m_inCrane; }; };
@@ -377,14 +377,14 @@ void DestructionDemoModule::addBuilding(const glm::vec3& origin, int floors, int
 // The material range (task 220): a sample of every material in the engine's shared library, side by side in front of
 // the player, each with a sign saying what it is, what it weighs and how it breaks, and broken into pieces of its own
 // size. Steel bends rather than breaks and adamantium never breaks: they stand as the hard references.
-void DestructionDemoModule::buildMaterialRange() {
+void DestructionDemoModule::buildMaterialRange(const glm::vec3& origin) {
     const std::vector<std::string> names = kke::MaterialLibrary::shared().names();
     const float gap = 2.6f;
     const float x0 = -0.5f * gap * float(names.size() - 1);
     for (size_t i = 0; i < names.size(); ++i) {
         const kke::MaterialInfo& m = *kke::MaterialLibrary::shared().find(names[i]);
         const bool sheet = m.id.find("glass") != std::string::npos || m.id == "kevlar" || m.id == "aluminium";
-        const glm::vec3 at(x0 + gap * float(i), 0.0f, -5.0f);
+        const glm::vec3 at = origin + glm::vec3(x0 + gap * float(i), 0.0f, 0.0f);
         glm::vec3 size(1.6f, 2.0f, sheet ? 0.06f : 0.2f);
         float signAt = size.y + 0.35f;
         if (m.dent > 0.0f) {
@@ -598,25 +598,12 @@ void DestructionDemoModule::loadScene(int scene) {
     }
     m_scene = std::clamp(scene, 0, int(kSceneCount) - 1);
     // Everything stands in front of where the player starts (0, 0, 6), looking down -z.
-    if (m_scene == kWalls) {
-        // Throw a steel ball at them: brick, concrete, a brick wall in a
-        // steel frame, a plank wall, glass.
-        addWall(glm::vec3(-7.5f, 0.0f, -6.0f), glm::vec3(2.4f, 2.4f, 0.24f), "brick", 0.22f);
-        addWall(glm::vec3(-3.8f, 0.0f, -6.0f), glm::vec3(2.4f, 2.4f, 0.2f), "concrete", 0.3f);
-        addWall(glm::vec3(0.0f, 0.0f, -6.0f), glm::vec3(2.4f, 2.4f, 0.24f), "brick", 0.22f, true);
-        addPane(glm::vec3(3.8f, 1.2f, -6.0f), glm::vec3(2.4f, 2.4f, 0.08f), 2, 0.3f);
-        addPane(glm::vec3(7.5f, 1.2f, -6.0f), glm::vec3(2.0f, 2.0f, 0.02f), 1, 0.4f);
-        if (m_tool != kBall) m_tool = kBall;
-    } else if (m_scene == kModes) {
-        addPillar(glm::vec3(-1.6f, 0.0f, -5.0f), false);
-        addPillar(glm::vec3(1.6f, 0.0f, -5.0f), true);
-        if (m_tool != kBall) m_tool = kBall;
-    } else if (m_scene == kMaterials) {
-        buildMaterialRange();
-        if (m_tool != kBall) m_tool = kBall;
-    } else if (m_scene == kRange) {
-        // Brick, concrete, planks, glass and a steel plate 7 m ahead, a
-        // thin plate and crates behind them at 10 m.
+    if (fieldScene(m_scene)) {
+        // One open field (Kees 2026-11-26 21:00: "one giant field where people can just run around instead of
+        // switching scenes"): the ball walls, the shooting range, every material, the fracture-mode pillars and the
+        // house to breach all stand on the yard at once. The scene picked only says where you start.
+        // The shooting range where it always was, in front of the start (KKE_DESTRUCT_AUTOFIRE aims at it):
+        // brick, concrete, planks, glass and a steel plate 7 m ahead, a thin plate and crates behind them.
         addWall(glm::vec3(-5.0f, 0.0f, -1.0f), glm::vec3(2.0f, 2.0f, 0.24f), "brick", 0.14f);
         addWall(glm::vec3(-2.5f, 0.0f, -1.0f), glm::vec3(1.6f, 1.6f, 0.3f), "concrete", 0.18f);
         addPane(glm::vec3(0.0f, 1.0f, -1.0f), glm::vec3(1.6f, 2.0f, 0.05f), 2, 0.25f);
@@ -624,7 +611,31 @@ void DestructionDemoModule::loadScene(int scene) {
         addPlate(glm::vec3(4.2f, 1.3f, -1.0f), glm::vec3(0.8f, 0.8f, 0.012f));
         addPlate(glm::vec3(5.6f, 1.0f, -4.0f), glm::vec3(0.5f, 0.5f, 0.006f));
         addCrates(glm::vec3(-1.5f, 0.0f, -4.5f), 6);
-        if (m_tool == kBall) m_tool = kPistol;
+        // The ball walls 26 m to the left: brick, concrete, brick in a steel frame, planks and glass.
+        const glm::vec3 walls(-26.0f, 0.0f, -6.0f);
+        addWall(walls + glm::vec3(-7.5f, 0.0f, 0.0f), glm::vec3(2.4f, 2.4f, 0.24f), "brick", 0.22f);
+        addWall(walls + glm::vec3(-3.8f, 0.0f, 0.0f), glm::vec3(2.4f, 2.4f, 0.2f), "concrete", 0.3f);
+        addWall(walls, glm::vec3(2.4f, 2.4f, 0.24f), "brick", 0.22f, true);
+        addPane(walls + glm::vec3(3.8f, 1.2f, 0.0f), glm::vec3(2.4f, 2.4f, 0.08f), 2, 0.3f);
+        addPane(walls + glm::vec3(7.5f, 1.2f, 0.0f), glm::vec3(2.0f, 2.0f, 0.02f), 1, 0.4f);
+        // Every material, a row with signs 22 m ahead.
+        buildMaterialRange(glm::vec3(0.0f, 0.0f, -22.0f));
+        // The two fracture-mode pillars 24 m to the right.
+        addPillar(glm::vec3(22.4f, 0.0f, -5.0f), false);
+        addPillar(glm::vec3(25.6f, 0.0f, -5.0f), true);
+        // The brick house to breach with C4, ahead and to the right.
+        addHouse(glm::vec3(26.0f, 0.0f, -22.0f));
+        addCrates(glm::vec3(25.5f, 0.0f, -22.5f), 3);
+        // Where you start: in front of the part the scene names, looking down -z.
+        const glm::vec3 start = m_scene == kWalls ? glm::vec3(-26.0f, 0.0f, 0.0f) : m_scene == kMaterials ? glm::vec3(0.0f, 0.0f, -16.0f)
+                              : m_scene == kModes ? glm::vec3(24.0f, 0.0f, 1.0f) : m_scene == kBreach ? glm::vec3(26.0f, 0.0f, -16.0f)
+                                                                                 : glm::vec3(0.0f, 0.0f, 6.0f);
+        // Only when you pick a part: a rebuild (R, regenerate) leaves you where you are on the field.
+        if (m_player && m_placedFor != m_scene) m_player->teleport(start);
+        m_placedFor = m_scene;
+        if (m_scene == kWalls) m_tool = kBall;
+        else if (m_scene == kBreach) m_tool = kC4;
+        else if (m_scene == kRange && m_tool == kBall) m_tool = kPistol;
     } else if (m_scene == kCrane) {
         // A three-floor frame building 20 m ahead, a tower crane beside it
         // with a wrecking ball on its rope.
@@ -697,12 +708,6 @@ void DestructionDemoModule::loadScene(int scene) {
         // it falls in on itself.
         addBuilding(glm::vec3(0.0f, 0.0f, -18.0f), 4, 3, 3.0f, 1, 1.0f);
         m_charges = kke_destruct::implosionCharges(m_frame, m_frameOrigin, m_chargedFloors, m_outerDelay);
-    } else if (m_scene == kBreach) {
-        // A brick house in a steel frame 6 m ahead: breach a wall with C4
-        // (7 to pick it, fire to stick it on, G to set it off) and walk in.
-        addHouse(glm::vec3(0.0f, 0.0f, -2.5f));
-        addCrates(glm::vec3(-0.5f, 0.0f, -3.0f), 3);
-        m_tool = kC4;
     } else if (m_scene == kSlab) {
         // The ground you stand on is one big concrete block over packed soil: break all of it (task 218-14).
         // You stand in the middle of it, grenades and C4 in hand, and chain explosions rain on it.
@@ -1029,7 +1034,7 @@ void DestructionDemoModule::buildPanel() {
     s.text("Material range: a sample of every material the engine knows, each with its sign. Throw the ball, shoot or blow them up: each breaks its own way.").showIf([this] { return m_scene == kMaterials; });
     s.text("Fracture modes: two stone pillars with a thin waist low down. Hit the column of each high up: the left one breaks where it is hit, the right one knows its natural ways of breaking (Sellan et al. 2023) and gives at its waist.").showIf([this] { return m_scene == kModes; });
     if (std::getenv("KKE_DESTRUCT_PANEL")) panel->setState(kke::DemoPanelModule::State::Open); // pictures with the panel open
-    s.choice("Scene", &m_scene, { "Walls: throw a steel ball", "Shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Breach: C4 a house", "Slab: the whole ground breaks", "Material range: every material", "Fracture modes: where a thing gives" }, [this] { loadScene(m_scene); });
+    s.choice("Scene", &m_scene, { "Field: the ball walls", "Field: the shooting range", "Wrecking ball crane", "Implosion", "Jackhammer: street", "Stunt car: shopfront", "Field: C4 the house", "Slab: the whole ground breaks", "Field: every material", "Field: fracture modes" }, [this] { loadScene(m_scene); });
     s.toggle("Steel frame building", &m_steelFrame, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kCrane; });
     s.text("C4: walk up to a wall; {fire} sticks a charge where the green one shows (up to 4), {use} sets them off.").showIf([this] { return m_tool == kC4; });
     s.text("Crane: {interact} gets in; then {move} turns it and runs the trolley, {fire} lowers the ball, {aim} raises it.").showIf([this] { return m_scene == kCrane; });
@@ -1583,6 +1588,7 @@ void DestructionDemoModule::rebuildMeshes() {
 }
 
 void DestructionDemoModule::update(const kke::UpdateContext& ctx) {
+    m_app->camera().farPlane = std::max(m_app->camera().farPlane, 1200.0f); // the mountains round the yard (scripts/game.lua) are 150-450 m off
     kke::Stopwatch sw;
     const float dt = std::min(ctx.dt, 0.05f);
     m_hammering = false;

@@ -118,7 +118,7 @@ gives the module's own time against 16.7 ms a frame at 60 fps.
 
 | Variable | What it does |
 |---|---|
-| `KKE_DESTRUCT_SCENE=0..8` | Start in that scene (walls, range, crane, implosion, street, car, breach, slab, material range) |
+| `KKE_DESTRUCT_SCENE=0..9` | Start in that scene: 0, 1, 6, 8 and 9 are the one open field (ball walls, shooting range = the middle and the default, house to breach, materials, fracture pillars: only where you start); 2 crane, 3 implosion, 4 street, 5 car, 7 slab |
 | `KKE_DESTRUCT_PANEL=1` | Start with the panel open (pictures) |
 | `KKE_DESTRUCT_TOOL=0..8` | Ball, pistol, rifle, jackhammer, .50, grenade, C4, impact grenade, sledgehammer (with AUTOFIRE it wins over the tool a scene picks; the sledgehammer takes turns, level then overhead) |
 | `KKE_DESTRUCT_VIEW=x,y,z,tx,ty,tz` | The camera fixed there, looking at the target (for recordings from a chosen side; the tools aim along it) |

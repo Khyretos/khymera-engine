@@ -69,10 +69,12 @@ public:
     void frameEnd() override; // the material range's signs follow the camera
 
     enum Scene { kWalls = 0, kRange = 1, kCrane = 2, kImplode = 3, kStreet = 4, kCar = 5, kBreach = 6, kSlab = 7, kMaterials = 8, kModes = 9, kSceneCount };
+    // The scenes that are parts of the one open field (they only pick where you start).
+    static bool fieldScene(int s) { return s == kWalls || s == kRange || s == kMaterials || s == kModes || s == kBreach; }
     enum Tool { kBall = 0, kPistol = 1, kRifle = 2, kJackhammer = 3, kFifty = 4, kGrenade = 5, kC4 = 6, kImpact = 7, kSledge = 8, kToolCount };
 
     void loadScene(int scene);
-    void buildMaterialRange();
+    void buildMaterialRange(const glm::vec3& origin);
     // The material at a hit by name ("brick", "aluminium"; "ground" for the yard): the shared library's id.
     std::string materialAt(kke::RigidWorld::BodyId body, const glm::vec3& point, uint32_t* object, uint32_t* chunk) const;
     static constexpr size_t kMaxBalls = 12;  // thrown balls kept
@@ -436,7 +438,8 @@ private:
     float m_craterScale = 1.0f;      // x the crater a hit cuts
     float m_smallestPiece = 0.04f;   // m, the pieces at the hit
     void fractureOptions(kke::RigidBreakables::Options& o, kke::StructureOptions& so, bool blasts = true) const;
-    int m_scene = kWalls;
+    int m_scene = kRange; // the open field, from its middle (Kees 2026-11-26: no five-panel first scene)
+    int m_placedFor = -1; // the field part you were last placed in front of (loadScene)
     int m_tool = kBall;
     float m_ballSpeed = 22.0f;     // m/s
     float m_ballMass = 30.0f;      // kg
