@@ -160,4 +160,60 @@ TEST(StairGait, OffTheGroundHandsTheFeetBack) {
     EXPECT_EQ(g.weight(), 0.0f) << "a jump hands the feet to the clip at once";
 }
 
+// A single slab (a lip 15 cm high, one tread deep, up and straight down again) is no flight of stairs, and standing
+// still next to it does not hold the gait on (KD: the hips stayed down by up to 20 cm).
+TEST(StairGait, ASlabLipIsNotAFlight) {
+    StairGait g;
+    auto& s = g.settings();
+    s.ankleHeight = 0.08f;
+    s.legLength = 0.88f;
+    s.hipHeight = 0.95f;
+    const auto lip = [](float z) { return (z < -12.0f && z > -12.4f) ? 0.15f : 0.0f; };
+    const StairGait::Ground ground = [&](const glm::vec3& top, float len, glm::vec3& hit) {
+        const float h = lip(top.z);
+        if (h > top.y || h < top.y - len) return false;
+        hit = glm::vec3(top.x, h, top.z);
+        return true;
+    };
+    glm::vec3 ankles[2] = {glm::vec3(-0.1f, 0.08f, -10.0f), glm::vec3(0.1f, 0.08f, -10.3f)};
+    float z = -10.0f;
+    bool everActive = false;
+    for (int f = 0; f < 60 * 8; ++f) {
+        z -= 0.9f / 60.0f;
+        const float ph = z / 0.9f * 6.2831853f;
+        for (int i = 0; i < 2; ++i) {
+            const float zz = z - 0.35f * std::sin(ph + float(i) * 3.14159265f);
+            ankles[i] = glm::vec3(i ? 0.1f : -0.1f, lip(zz) + 0.08f, zz);
+        }
+        g.update(glm::vec3(0.0f, lip(z), z), glm::vec3(0, 0, -0.9f), glm::vec3(0, 0, -1), ankles, true, ground, 1.0f / 60.0f);
+        everActive = everActive || g.active();
+    }
+    EXPECT_FALSE(everActive) << "up and down over one slab is not two risers in a row";
+}
+
+TEST(StairGait, StandingStillEndsTheGait) {
+    StairGait g;
+    auto& s = g.settings();
+    s.ankleHeight = 0.08f;
+    s.legLength = 0.88f;
+    s.hipHeight = 0.95f;
+    const StairGait::Ground ground = [](const glm::vec3& top, float len, glm::vec3& hit) {
+        const float h = heightAt(top.z);
+        if (h > top.y || h < top.y - len) return false;
+        hit = glm::vec3(top.x, h, top.z);
+        return true;
+    };
+    glm::vec3 ankles[2] = {glm::vec3(-0.1f, 0.08f, -11.8f), glm::vec3(0.1f, 0.08f, -11.5f)};
+    // Standing a step before the first riser: the gait may take hold, but not stay.
+    for (int f = 0; f < 60 * 4; ++f) {
+        if (g.active()) {
+            ankles[0] = g.foot(0).at;
+            ankles[1] = g.foot(1).at;
+        }
+        g.update(glm::vec3(0.0f, 0.0f, -11.7f), glm::vec3(0, 0, 0), glm::vec3(0, 0, -1), ankles, true, ground, 1.0f / 60.0f);
+    }
+    ASSERT_LT(std::abs(g.foot(0).floor - g.foot(1).floor), 0.05f) << "the test stands on one floor";
+    EXPECT_FALSE(g.active()) << "standing still on one floor ends the stair gait";
+}
+
 } // namespace

@@ -355,9 +355,12 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     for (size_t t = 1; t < m_treads.size(); ++t) {
         if (!riser(t) || m_treads[t].s0 <= lo || m_treads[t].s0 >= hi) continue;
         // How many risers in a row this one is part of (back and forth over treads no deeper than maxTread).
+        // Risers that go the same way only: up and straight down again over a short slab (a lip) is no flight.
+        const auto upward = [&](size_t u) { return m_treads[u].y > m_treads[u - 1].y; };
+        const bool up = upward(t);
         int run = 1;
-        for (size_t u = t; u + 1 < m_treads.size() && riser(u + 1) && m_treads[u].s1 - m_treads[u].s0 <= m_s.maxTread; ++u) ++run;
-        for (size_t u = t; u >= 2 && riser(u - 1) && m_treads[u - 1].s1 - m_treads[u - 1].s0 <= m_s.maxTread; --u) ++run;
+        for (size_t u = t; u + 1 < m_treads.size() && riser(u + 1) && upward(u + 1) == up && m_treads[u].s1 - m_treads[u].s0 <= m_s.maxTread; ++u) ++run;
+        for (size_t u = t; u >= 2 && riser(u - 1) && upward(u - 1) == up && m_treads[u - 1].s1 - m_treads[u - 1].s0 <= m_s.maxTread; --u) ++run;
         if (run >= std::max(1, m_s.minRisers)) stairs = true;
     }
     // Up or down: the first riser ahead of the body.
@@ -383,6 +386,11 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     const int air = swinging();
     const bool keep = m_active && (feetApart || (air >= 0 && (std::abs(m_foot[air].to.y - (m_foot[air].from.y - m_foot[air].liftHeel)) > m_s.riserMin ||
                                                               std::abs(m_foot[air].floor - m_foot[1 - air].floor) > 0.5f * m_s.riserMin)));
+
+    // Standing still for a moment with both feet on one floor: no stair gait (a lip or a flight's foot is no reason to
+    // keep the hips lowered). Walking on starts it again.
+    m_stillFor = m_speed < 0.05f ? m_stillFor + dt : 0.0f;
+    if (m_stillFor >= 0.5f && !feetApart && !keep) stairs = false;
 
     if (!m_active && stairs) {
         // Start from where the feet are drawn: each planted there, on the floor under it (a foot
@@ -554,7 +562,6 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         m_fadingOut = true;
         // (held while a foot the gait still stands on has not swung back to the clip: CharacterIk
         // hands each foot over in the air; standing still, after a moment, it lets go anyway)
-        m_stillFor = m_speed < 0.05f ? m_stillFor + dt : 0.0f;
         if (m_stillFor < 0.5f) m_weight = std::max(m_weight, m_hold);
         if (m_weight < 1e-3f) {
             m_weight = 0.0f;
