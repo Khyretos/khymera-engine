@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 17
+   "count": 18
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 403,
+ "count": 404,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -667,6 +667,9 @@
   "182c": [
    "camera/a-lab-films-its-subject-not-the-player",
    "performance/spawn-many-soft-bodies-over-frames"
+  ],
+  "183": [
+   "physics/flat-sided-models-get-their-exact-hull"
   ],
   "184": [
    "animation/weight-means-intention-not-slowness"
@@ -11320,6 +11323,37 @@
    "source": "thread lesson file lessons/determinism-and-baked-data.md",
    "path": "physics/determinism-and-baked-data.md",
    "words": 392
+  },
+  {
+   "id": "physics/flat-sided-models-get-their-exact-hull",
+   "title": "A flat-sided model's fitted collider is its exact hull, and never reaches below it",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "183"
+   ],
+   "tags": [
+    "collider",
+    "shape fit",
+    "hull",
+    "prism",
+    "triangle",
+    "editor",
+    "physics"
+   ],
+   "what": "Mouse tests on b64: Make collider from mesh on the editor's Triangle (a prism) fitted round tubes. They stuck out past its faces and below it, the ridge stayed bare, and after Play it lay 14 cm up and tilted. The fit only knows rounded or tapered boxes, so a triangle's slopes were filled with cylinders.",
+   "why": "A collider people can see should match the model; a thing that hovers and tilts on its own collider looks broken.",
+   "how": "kke/ShapeFit: a flat-sided convex mesh (at most 12 face planes and 64 corners, every corner behind every face, and the grid's solid filling its hull) is one exact hull part of its own corners (Frustum::points, prefab \"points\"); a box model its exact box; one plain part that fits (a cylinder, a ball) stays. The search pays for reaching below the model and any part still below is lifted at the end.",
+   "purpose": "Ramps, roofs, wedges and tents that collide where they are drawn; any fitted collider stands on the model's own bottom.",
+   "source": "Mouse-test thread on b64 [proven, in-editor input] via the coordinator 2026-11-26 13:19. Tests ShapeFit.APrismIsOneExactHullThatNeverReachesBelowIt, ShapeFit.NoFittedPartReachesBelowTheModel, Prefab.AFittedHullPartRoundTripsAsItsCorners.",
+   "related": [
+    "physics/a-box-is-only-as-good-as-its-fit",
+    "physics/level-ramps-exact-hulls"
+   ],
+   "path": "physics/flat-sided-models-get-their-exact-hull.md",
+   "words": 160
   },
   {
    "id": "physics/hits-add-up-on-femfx-breakables",

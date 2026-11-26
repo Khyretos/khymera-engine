@@ -21,7 +21,7 @@
 { "Kind of shape", "Cube, sphere, capsule, plane, cylinder or triangle. Pick another and the engine makes its mesh again (the prefab file's \"shape\" \"kind\" changes too); with Fit to the model on, the collider follows.", "Add", "" },
 { "Layer name", "Its name: Player, Enemy, Debris... Enter keeps it. Prefabs name layers, so renaming one here leaves prefabs that use the old name on no layer of that name until you tick it again.", "Add", "" },
 { "Layers", "The game's layers (up to 32), kept in its game.json as \"collisionLayers\". Each thing is on a layer (Inspector > Components > Collision layers); the table below says which layers touch. Physics uses th", "Add", "" },
-{ "Make collider from mesh", "Looks at the model's triangles and fits a few simple parts to it (boxes, cylinders, tapered pieces): a cheap collision shape that follows it, drawn as a cyan wireframe. The model must be closed (no ho", "Add", "" },
+{ "Make collider from mesh", "Looks at the model's triangles and fits a few simple parts to it (boxes, cylinders, tapered pieces; a flat-sided model like a triangle or a ramp gets its exact outline): a cheap collision shape that f", "Add", "" },
 { "Mass", "How heavy it is, in kilograms: a heavy one pushes a light one away. A 1 m wooden crate is about 500 kg.", "Add", "" },
 { "Middle", "Where its middle is, in metres from the model's origin (the origin is at the bottom of a built-in shape).", "Add", "" },
 { "Only the player", "On: it notices only the player (the game's character, or a copy with Player control), not crates, enemies or anything else that is pushed into it. Off: it notices everything that moves.", "Add", "" },
