@@ -41,7 +41,8 @@ local LEVEL = (kke and kke.option and kke.option("level")) or "site"
 local ok, lv = pcall(blockout.read, LEVEL)
 if not ok then
   print("game.lua: no level '" .. LEVEL .. "' (" .. tostring(lv) .. "); make it in the editor's Level panel")
-  lv = { brushes = {}, entities = {} }
+  -- A flat dirt yard so the player doesn't fall forever (a test that copies only scripts/ has no levels/).
+  lv = { brushes = { { shape = "box", material = "dirt", pos = Vec(0, -0.25, 0), size = Vec(80, 0.5, 80) } }, entities = {} }
 end
 local function vecOf(text, default)
   local x, y, z = tostring(text or ""):match("^%s*(%-?[%d%.]+)[%s,]+(%-?[%d%.]+)[%s,]+(%-?[%d%.]+)%s*$")
