@@ -116,10 +116,13 @@ end
 if shared.cb then shared.cb.picOf = picOf end -- the computer menu and the wheel use the same pictures
 local function rmlText(t) return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
 local function rmlAttr(t) return (rmlText(t):gsub('"', "&quot;")) end
-local KEYS = {
-  p1 = { put = "E puts it down, hold E throws", use = "left mouse uses it, R swaps, G puts it away", slap = "F slaps", stow = "G" },
-  p2 = { put = "Y puts it down, hold Y throws", use = "right trigger uses it, d-pad right swaps, LB puts it away", slap = "X slaps", stow = "LB" },
-}
+local KEYBOARD = { put = "E puts it down, hold E throws", use = "left mouse uses it, R swaps, G puts it away", slap = "F slaps", stow = "G" }
+local PAD = { put = "Y puts it down, hold Y throws", use = "right trigger uses it, d-pad right swaps, LB puts it away", slap = "X slaps", stow = "LB" }
+local KEYS = { p1 = KEYBOARD, p2 = PAD } -- player 2 always plays on a pad
+-- Player 1's words follow the device in hand (hook InputStyle): a pad gets the pad's buttons.
+hook.Add("InputStyle", "cb.hud.keys", function(style)
+  KEYS.p1 = (style == "keyboard" or style == "touch") and KEYBOARD or PAD
+end)
 local hurtAt = {} -- when each person was last hurt: the health line flashes red
 hook.Add("CbHurt", "cb.hud.hurt", function(who) hurtAt[who] = kke.time() end)
 hook.Add("Think", "cb.hud.me", function()
