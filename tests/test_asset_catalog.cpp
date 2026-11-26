@@ -645,3 +645,69 @@ TEST(AssetCatalog, TheSamePackFileInAnotherCopyIsFound) {
     EXPECT_FALSE(kke::samePackFile("/repo/SM_Plant_Bush_02.fbx", a));
     EXPECT_FALSE(kke::samePackFile("", a));
 }
+
+// A CC0-only build never looks for licensed packs (task 58).
+TEST(AssetCc0, LicensedFoldersAreNamedByTheirParts) {
+    EXPECT_TRUE(kke::isPaidAssetPath("assets/synty"));
+    EXPECT_TRUE(kke::isPaidAssetPath("/home/me/Synty/POLYGON_Town"));
+    EXPECT_TRUE(kke::isPaidAssetPath("assets/unity-store"));
+    EXPECT_TRUE(kke::isPaidAssetPath("assets/sprites"));
+    EXPECT_TRUE(kke::isPaidAssetPath("assets/sounds"));
+    EXPECT_TRUE(kke::isPaidAssetPath("assets/animations/mixamo"));
+    EXPECT_TRUE(kke::isPaidAssetPath("assets\\animations\\synty"));
+    EXPECT_FALSE(kke::isPaidAssetPath("assets/animations"));
+    EXPECT_FALSE(kke::isPaidAssetPath("assets/prompts/xelu"));
+    EXPECT_FALSE(kke::isPaidAssetPath("assets/ambience"));
+    EXPECT_FALSE(kke::isPaidAssetPath("assets/fonts"));
+    EXPECT_FALSE(kke::isPaidAssetPath("sprites")); // only assets/sprites is the pack folder
+}
+
+TEST(AssetCc0, ASettingPointingAtAPackIsIgnoredAndAFreeFileIsStillFound) {
+    const fs::path root = fs::temp_directory_path() / "kke_cc0_root";
+    fs::remove_all(root);
+    touch(root / "assets/animations/mixamo/run.fbx");
+    touch(root / "assets/animations/UAL1_Standard.fbx");
+    touch(root / "mine/POLYGON_Town/FBX/a.fbx");
+    const char* hadCc0 = std::getenv("KKE_ASSETS_CC0");
+    const std::string oldCc0 = hadCc0 ? hadCc0 : "";
+    const char* hadRoot = std::getenv("KKE_ASSET_ROOT");
+    const std::string oldRoot = hadRoot ? hadRoot : "";
+    setEnv("KKE_ASSET_ROOT", root.string());
+    setEnv("KKE_SYNTY_DIR", (root / "mine").string());
+#ifndef KKE_CC0_ONLY
+    // Everything on this machine is found, as before.
+    setEnv("KKE_ASSETS_CC0", "");
+    EXPECT_FALSE(kke::cc0OnlyAssets());
+    EXPECT_FALSE(kke::findAssetFile("assets/animations", "run.fbx", { "KKE_ANIMATIONS_DIR" }).empty());
+    EXPECT_FALSE(kke::findAssetFolder("assets/synty", { "KKE_SYNTY_DIR" }).empty());
+#endif
+    setEnv("KKE_ASSETS_CC0", "1");
+    EXPECT_TRUE(kke::cc0OnlyAssets());
+    EXPECT_TRUE(kke::findAssetFile("assets/animations", "run.fbx", { "KKE_ANIMATIONS_DIR" }).empty()) << "Mixamo is not used";
+    EXPECT_TRUE(kke::findAssetFile("assets/animations", "mixamo", { "KKE_ANIMATIONS_DIR" }).empty());
+    EXPECT_FALSE(kke::findAssetFile("assets/animations", "UAL1_Standard.fbx", { "KKE_ANIMATIONS_DIR" }).empty()) << "the CC0 mannequin is";
+    std::vector<std::string> searched;
+    EXPECT_EQ(kke::findAssetFolder("assets/synty", { "KKE_SYNTY_DIR" }, {}, &searched), "") << "a setting cannot point at a pack";
+    ASSERT_FALSE(searched.empty());
+    EXPECT_NE(searched.back().find("CC0-only"), std::string::npos);
+    EXPECT_EQ(kke::findAssetFolder("assets/sprites", { "KKE_SPRITES_DIR" }), "");
+    setEnv("KKE_SYNTY_DIR", "");
+    setEnv("KKE_ASSETS_CC0", oldCc0);
+    setEnv("KKE_ASSET_ROOT", oldRoot);
+    fs::remove_all(root);
+}
+
+TEST(AssetCc0, TheAssetRootIsTheEnvironmentsOrTheOneBakedIn) {
+    const char* hadRoot = std::getenv("KKE_ASSET_ROOT");
+    const std::string oldRoot = hadRoot ? hadRoot : "";
+    setEnv("KKE_ASSET_ROOT", "/somewhere/else");
+    ASSERT_NE(kke::assetRootSetting(), nullptr);
+    EXPECT_STREQ(kke::assetRootSetting(), "/somewhere/else");
+    setEnv("KKE_ASSET_ROOT", "");
+#ifndef KKE_DEFAULT_ASSET_ROOT
+    EXPECT_EQ(kke::assetRootSetting(), nullptr);
+#else
+    EXPECT_STREQ(kke::assetRootSetting(), KKE_DEFAULT_ASSET_ROOT);
+#endif
+    setEnv("KKE_ASSET_ROOT", oldRoot);
+}

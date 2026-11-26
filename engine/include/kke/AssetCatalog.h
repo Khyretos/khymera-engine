@@ -183,6 +183,17 @@ std::string materialListImage(const CatalogPack& pack, const MaterialListSlot& s
 std::string findAssetFolder(const std::string& relative, const std::vector<std::string>& envVars,
                             const std::string& executableDir = {}, std::vector<std::string>* searched = nullptr);
 
+// A CC0-only build (cmake -DKKE_ASSETS=cc0, task 58; or KKE_ASSETS_CC0=1 in the environment, for a test or a check): licensed and
+// non-free packs are never looked for. The asset folders findAssetFolder(s) and findAssetFile search skip assets/synty,
+// assets/unity-store, assets/sprites, assets/sounds and assets/animations/{mixamo,synty}, and the environment settings that
+// point at them (KKE_ASSETS_DIR ...) are ignored; the first time a search skips one it says so in the log.
+bool cc0OnlyAssets();
+// Whether `path` (or a relative asset folder such as "assets/synty") is in a licensed or non-free pack folder.
+bool isPaidAssetPath(const std::string& path);
+// The folder that holds assets/ when none is given in the environment: KKE_ASSET_ROOT, else the one a build bakes in
+// (cmake -DKKE_OWN_ASSETS_DIR=...), else null.
+const char* assetRootSetting();
+
 // Every folder findAssetFolder would accept, in the same order, each once:
 // findAssetFolder is the first of these.
 std::vector<std::string> findAssetFolders(const std::string& relative, const std::vector<std::string>& envVars,

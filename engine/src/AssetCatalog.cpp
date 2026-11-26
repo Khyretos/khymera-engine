@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <regex>
 #include <set>
+#include <string_view>
 #include <thread>
 
 namespace kke {
@@ -513,7 +514,54 @@ const CatalogAsset* AssetCatalog::findQualified(const std::string& name, std::st
     return nullptr;
 }
 
+bool cc0OnlyAssets() {
+#ifdef KKE_CC0_ONLY
+    return true;
+#else
+    const char* e = std::getenv("KKE_ASSETS_CC0");
+    return e && *e && std::string_view(e) != "0";
+#endif
+}
+
+bool isPaidAssetPath(const std::string& path) {
+    // Folder names, whatever comes before them: assets/synty, assets/unity-store, assets/sprites, assets/sounds,
+    // assets/animations/mixamo, assets/animations/synty ("assets/animations" itself is Quaternius's, CC0).
+    std::vector<std::string> parts;
+    std::string part;
+    for (char c : path + "/") {
+        if (c == '/' || c == '\\') {
+            if (!part.empty()) parts.push_back(lower(part));
+            part.clear();
+        } else {
+            part += c;
+        }
+    }
+    for (size_t i = 0; i < parts.size(); ++i) {
+        const std::string& p = parts[i];
+        if (p == "synty" || p == "unity-store" || p == "mixamo") return true;
+        if ((p == "sprites" || p == "sounds") && i > 0 && parts[i - 1] == "assets") return true;
+    }
+    return false;
+}
+
+const char* assetRootSetting() {
+    if (const char* root = std::getenv("KKE_ASSET_ROOT"); root && *root) return root;
+#ifdef KKE_DEFAULT_ASSET_ROOT
+    return KKE_DEFAULT_ASSET_ROOT;
+#else
+    return nullptr;
+#endif
+}
+
 namespace {
+// Says once that a CC0-only build skipped a licensed folder.
+void saidSkipped(const std::string& what) {
+    static bool said = false;
+    if (said) return;
+    said = true;
+    log::get("Assets")->info("CC0-only build: skipping {} (licensed or non-free packs are never used; docs/BUILDING.md \"Two ways to build\")", what);
+}
+
 // The folders findAssetFolder(s) accept, in order, each once. `visit` gets
 // each new one and returns false to stop the walk (findAssetFolder stops at
 // the first, so its callers pay for one stat as before).
@@ -533,6 +581,12 @@ void eachAssetFolder(const std::string& relative, const std::vector<std::string>
         fs::path c = fs::weakly_canonical(p, ec);
         return ec ? p.string() : c.string(); // the path as given still names the folder
     };
+    // CC0-only (task 58): a licensed folder is not looked for, and no setting can point at one.
+    if (cc0OnlyAssets() && isPaidAssetPath(relative)) {
+        saidSkipped(relative);
+        if (searched) searched->push_back(relative + " (CC0-only build: not used)");
+        return;
+    }
     std::vector<std::string> seen;
     // False when `visit` says stop.
     auto found = [&](const fs::path& p) {
@@ -561,11 +615,11 @@ void eachAssetFolder(const std::string& relative, const std::vector<std::string>
     fs::path cwd = fs::current_path(cwdError);
     if (cwdError) walker.fail(".", "reading the working directory", cwdError);
     for (const std::string& var : envVars) {
-        if (const char* v = std::getenv(var.c_str()); v && *v && consider(v) && !found(v)) return;
+        if (const char* v = std::getenv(var.c_str()); v && *v && !cc0OnlyAssets() && consider(v) && !found(v)) return;
     }
     // KKE_ASSET_ROOT: the folder that holds assets/ (and samples/, scenes/ ...), for a build folder on another disk
     // that cannot walk up to it (218-28). A root that is not a folder is said so, once.
-    if (const char* root = std::getenv("KKE_ASSET_ROOT"); root && *root) {
+    if (const char* root = assetRootSetting()) {
         std::error_code rootError;
         if (!fs::is_directory(root, rootError)) {
             static bool said = false;
@@ -616,6 +670,7 @@ std::string findUnder(Walker& walker, const fs::path& dir, const std::string& na
             walker.fail(entry.path(), "reading file type", ec);
             continue;
         }
+        if (cc0OnlyAssets() && isPaidAssetPath(entry.path().filename().string())) continue; // a licensed pack folder: not entered
         if (entry.path().filename() == name) return entry.path().string();
         if (depth > 0 && fs::is_directory(st)) folders.push_back(entry.path());
     }
@@ -654,6 +709,7 @@ std::string findAssetFolder(const std::string& relative, const std::vector<std::
 std::string findAssetFile(const std::string& relative, const std::string& name, const std::vector<std::string>& envVars,
                           const std::string& executableDir, std::vector<std::string>* searched) {
     if (name.empty()) return {};
+    if (cc0OnlyAssets() && isPaidAssetPath(name)) return {}; // asked for a licensed pack folder itself ("mixamo")
     const CatalogScanOptions options;
     std::vector<CatalogScanError> errors; // logged by the walker
     Walker walker(options, errors);

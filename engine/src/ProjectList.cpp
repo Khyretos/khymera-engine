@@ -1,5 +1,6 @@
 // Projects (ProjectList.h).
 #include "ProjectList.h"
+#include "kke/AssetCatalog.h"
 #include "kke/Platform.h"
 #include "kke/AssetIds.h"
 #include "kke/UserData.h"
@@ -751,7 +752,7 @@ bool applyKit(const std::filesystem::path& repo, const std::string& kitName, con
             if (!f.is_string()) continue;
             const std::string rel = f.get<std::string>();
             std::vector<fs::path> where = { repo / rel };
-            if (const char* root = std::getenv("KKE_ASSET_ROOT"); root && *root) where.push_back(fs::path(root) / rel);
+            if (const char* root = assetRootSetting()) where.push_back(fs::path(root) / rel);
             if (const char* runtime = runtimeBasePath()) where.push_back(fs::path(runtime) / rel);
             for (const fs::path& from : where) {
                 if (!fs::is_regular_file(from, ec)) continue;

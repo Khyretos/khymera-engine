@@ -56,6 +56,9 @@ To just try the demos, download a Windows or Linux build from
 the speed. On an older CPU a program says so at start; rebuild the engine
 with the `low-end-pc` preset to run there
 ([docs/PLATFORMS.md, "CPUs without AVX2"](docs/PLATFORMS.md#cpus-without-avx2)).
+To build from source with only the free CC0 assets (no paid pack is ever used or shipped):
+`cmake --workflow --preset cc0`; with your own packs: `build-setup/build-own.sh /path/that/holds/assets`
+([docs/BUILDING.md, "Two ways to build"](docs/BUILDING.md#two-ways-to-build-free-cc0-assets-only-or-your-own)).
 To build from source on
 Linux (Debian/Ubuntu shown; Arch and troubleshooting are in
 [docs/BUILDING.md](docs/BUILDING.md)):

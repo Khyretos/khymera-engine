@@ -1,6 +1,7 @@
 // Export (task 66, docs/EDITOR.md "Export"): File > Export Game packs one project into a folder and an archive a player
 // downloads and runs. The work is tools/packaging/export_game.py (the same for people, the editor and agents); this
 // window picks the project, the version and where it goes, runs the script on its own and shows each line it prints.
+#include "kke/AssetCatalog.h"
 #include "kke/modules/EditorModule.h"
 #include "kke/Platform.h"
 
@@ -205,7 +206,7 @@ void listProjects(ExportState& s) {
     s.canCook = exportstatus::canCookArt(s.canBuild, s.programs, s.repo);
     {
         const char* named = std::getenv("KKE_SOUNDS_DIR");
-        const char* root = std::getenv("KKE_ASSET_ROOT");
+        const char* root = assetRootSetting();
         const fs::path sounds = named && *named ? fs::path(named) : (root && *root ? fs::path(root) : s.repo) / "assets" / "sounds";
         std::error_code ec;
         s.soundLibrary = fs::is_regular_file(sounds / "sound_events.yaml", ec);

@@ -106,6 +106,43 @@ jobs:
       - name: No fixed tick reads a one-frame input press
         run: python3 -W error tools/ci/check_fixed_input.py
 
+  # The free build (task 58, docs/BUILDING.md "Two ways to build"): configured with the cc0 preset, so no licensed or
+  # non-free pack is ever looked for, and checked: git tracks no paid pack file and the build folder holds none.
+  cc0-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            cmake ninja-build \
+            libvulkan-dev glslang-tools spirv-tools \
+            libfreetype-dev libudev-dev libdbus-1-dev \
+            libx11-dev libxext-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libwayland-dev libxkbcommon-dev \
+            pkg-config libgl1-mesa-dev libegl1-mesa-dev \
+            libasound2-dev libdecor-0-dev libexpat1-dev libxml2-dev
+
+      - name: The checker finds a licensed pack file and a build that is not CC0-only
+        run: python3 -W error tools/ci/test_check_cc0_build.py
+
+      - name: Nothing licensed is tracked by git
+        run: python3 -W error tools/ci/check_cc0_build.py
+
+      - name: Configure (cc0)
+        run: cmake --preset cc0 -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF
+
+      - name: Build (cc0)
+        run: cmake --build build-cc0 -j 3 --target kke_tests kke_demo
+
+      - name: The asset search ignores licensed packs
+        run: ./build-cc0/bin/tests/kke_tests --gtest_filter='Asset*'
+
+      - name: The build folder holds no licensed pack file
+        run: python3 -W error tools/ci/check_cc0_build.py build-cc0
+
   # Shipping builds (-DKKE_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero
   # warnings and its tests passing (DevTools.* checks the debug switches

@@ -37,6 +37,28 @@
       }
     },
     {
+      "name": "cc0",
+      "inherits": "default",
+      "displayName": "Free CC0 assets only",
+      "description": "Builds the engine, demos and games (the default preset's options) with the free CC0 assets only: licensed and non-free packs (Synty, Unity Asset Store, Mixamo, your own sprite and sound packs) are never looked for, whatever is on the machine, so none can end up in a build, a test run or a download. Works from a fresh clone (the sky pictures are Poly Haven CC0 and download while configuring). docs/BUILDING.md 'Two ways to build'.",
+      "binaryDir": "${sourceDir}/build-cc0",
+      "cacheVariables": {
+        "KKE_ASSETS": "cc0",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "own-assets",
+      "inherits": "default",
+      "displayName": "Your own assets",
+      "description": "Builds the engine, demos and games (the default preset's options) and finds your own packs from the folder you give: cmake --preset own-assets -DKKE_OWN_ASSETS_DIR=/path/that/holds/assets (or build-setup/build-own.sh /path/that/holds/assets). The folder is baked in as the default KKE_ASSET_ROOT; the environment settings still win. docs/BUILDING.md 'Two ways to build'.",
+      "binaryDir": "${sourceDir}/build-own",
+      "cacheVariables": {
+        "KKE_ASSETS": "own",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
       "name": "steam-deck",
       "displayName": "Hardware: Steam Deck",
       "description": "Release build tuned for the Steam Deck's Zen 2 CPU (-march=znver2, also fine on any Zen 2 or newer PC) that starts on the steam-deck hardware target (docs/PLATFORMS.md). Runs on SteamOS as a normal Linux build.",
@@ -165,6 +187,14 @@
       "configurePreset": "everything-release"
     },
     {
+      "name": "cc0",
+      "configurePreset": "cc0"
+    },
+    {
+      "name": "own-assets",
+      "configurePreset": "own-assets"
+    },
+    {
       "name": "steam-deck",
       "configurePreset": "steam-deck"
     },
@@ -227,6 +257,13 @@
           "type": "build",
           "name": "everything-release"
         }
+      ]
+    },
+    {
+      "name": "cc0",
+      "steps": [
+        { "type": "configure", "name": "cc0" },
+        { "type": "build", "name": "cc0" }
       ]
     },
     {

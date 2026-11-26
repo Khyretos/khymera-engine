@@ -32,6 +32,14 @@ download:
 Music and sound-effect packs have no folder yet: the engine doesn't load
 audio packs on its own. `kke_assets` says so when it finds one.
 
+### Free assets only
+
+`cmake --workflow --preset cc0` builds with the free CC0 assets only: none of the licensed folders above
+(`assets/synty`, `assets/unity-store`, `assets/sprites`, `assets/sounds`, `assets/animations/mixamo`,
+`assets/animations/synty`) is looked for, and `KKE_ASSETS_DIR` and the other settings are ignored. Setting
+`KKE_ASSETS_CC0=1` in the environment does the same for any build (for a test or a check). Details:
+[BUILDING.md, "Two ways to build"](BUILDING.md#two-ways-to-build-free-cc0-assets-only-or-your-own).
+
 ### Somewhere else on your disk
 
 You don't have to copy packs into the repository. Point the engine at the

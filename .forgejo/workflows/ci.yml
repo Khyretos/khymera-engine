@@ -592,6 +592,35 @@ jobs:
       - name: No AVX, FMA, F16C, BMI or SSE4 instruction in any object
         run: python3 -W error tools/ci/check_no_avx.py build-low-end-pc
 
+  # The free build (task 58, docs/BUILDING.md "Two ways to build"): configured with the cc0 preset, so no licensed or
+  # non-free pack is ever looked for, and checked: git tracks no paid pack file and the build folder holds none.
+  cc0-build:
+    runs-on: ubuntu-latest
+    env:
+      KKE_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+    container:
+      image: git.kreative-kompas.com/khyretos/kke-ci:2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The checker finds a licensed pack file and a build that is not CC0-only
+        run: python3 -W error tools/ci/test_check_cc0_build.py
+
+      - name: Nothing licensed is tracked by git
+        run: python3 -W error tools/ci/check_cc0_build.py
+
+      - name: Configure (cc0)
+        run: cmake --preset cc0 -DKKE_WARNINGS_AS_ERRORS=ON -DKKE_ENABLE_VALIDATION=OFF
+
+      - name: Build (cc0)
+        run: cmake --build build-cc0 -j "$KKE_JOBS" --target kke_tests kke_demo
+
+      - name: The asset search ignores licensed packs
+        run: ./build-cc0/bin/tests/kke_tests --gtest_filter='Asset*'
+
+      - name: The build folder holds no licensed pack file
+        run: python3 -W error tools/ci/check_cc0_build.py build-cc0
+
   # Every game built for Android (arm64, clang from the NDK: stricter than
   # GCC in places) and packed into the demos APK, with zero warnings. The
   # APK is kept as a run artifact for trying on a phone (docs/ANDROID.md).

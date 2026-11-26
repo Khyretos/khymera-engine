@@ -111,6 +111,22 @@ Hardware presets build for one kind of device: `steam-deck`,
 `cmake --workflow --preset steam-deck`). What each one changes, and how a
 game picks its settings per device, is in [PLATFORMS.md](PLATFORMS.md).
 
+### Two ways to build: free CC0 assets only, or your own
+
+The engine finds art in `assets/`: the free CC0 parts are committed or downloaded, and your own licensed
+packs (Synty, Unity Asset Store, Mixamo, your sprite and sound packs) are never in git ([ASSETS.md](ASSETS.md)).
+Two commands say which of the two a build uses (task 58):
+
+| Command | What it does |
+|---|---|
+| `cmake --workflow --preset cc0` (or `build-setup/build-cc0.sh`) | **Free CC0 assets only.** Works from a fresh clone, also in the cloud. Licensed and non-free packs are never looked for, even if they are on this machine: the asset search skips `assets/synty`, `assets/unity-store`, `assets/sprites`, `assets/sounds`, `assets/animations/mixamo` and `assets/animations/synty`, and ignores `KKE_ASSETS_DIR` and the other settings that point at a pack. A game that wants a pack falls back to its CC0 stand-in (the blockout shapes) or says what is missing; the log says once "CC0-only build: skipping ...". Output goes to `build-cc0/`. |
+| `build-setup/build-own.sh /path/that/holds/assets` | **Your own assets.** The same build, with the folder that holds your `assets/` baked in as the default `KKE_ASSET_ROOT`; setting `KKE_ASSET_ROOT` yourself still wins. Output goes to `build-own/`. The same in two commands (also the Windows steps): `cmake --preset own-assets -DKKE_OWN_ASSETS_DIR=/path/that/holds/assets`, then `cmake --build --preset own-assets`. Without a folder, a plain `cmake --workflow --preset everything` is also "own": it finds your packs the way ASSETS.md says. |
+
+The CMake option behind them is `KKE_ASSETS` (`own`, the default, or `cc0`); `cc0` with `KKE_OWN_ASSETS_DIR` set
+is refused. CI runs the CC0 build and `python3 tools/ci/check_cc0_build.py build-cc0`, which fails if git tracks a
+licensed pack file or the build folder holds one, so nothing paid reaches the free download. To check a download
+too: `python3 tools/ci/check_cc0_build.py build-cc0 path/to/the/unpacked/download`.
+
 ### FEMFX is on by default
 
 `KKE_ENABLE_FEMFX` defaults to ON (task 15j), so a plain `cmake -B build` builds tennis and the deformable-physics demos

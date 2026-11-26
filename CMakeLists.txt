@@ -154,6 +154,35 @@ option(KKE_SHIPPING "Shipping build of a game: compiles out the developer tools 
 option(KKE_ENABLE_GPU_PROFILER "Request the VulkanProfiler layer (VK_LAYER_PROFILER_unified) at instance creation if installed. See docs/HISTORY.md 'GPU profiler (VulkanProfiler) integration'." OFF)
 option(KKE_ENABLE_LTO "Link-time optimisation of the whole program (task 112): about 8% faster and 5% smaller on GCC 16 (docs/DEPENDENCIES.md). Off by default (a link takes minutes and much memory); the release presets turn it on. Ignored in Debug and for the web build." OFF)
 
+# Two ways to build (task 58, docs/BUILDING.md "Two ways to build"):
+#   cc0: only free CC0 assets. Licensed or non-free packs (Synty, Unity Asset Store, Mixamo, your sprite and sound packs) are
+#        never looked for, whatever is on this machine, so nothing paid can end up in a build, a test run or a download.
+#   own: the default. Your own packs are found as always (docs/ASSETS.md); KKE_OWN_ASSETS_DIR bakes the folder that holds
+#        them (the one that holds assets/) in as the default asset root, like setting KKE_ASSET_ROOT every time.
+set(KKE_ASSETS "own" CACHE STRING "Which assets this build uses: own (your packs, found as docs/ASSETS.md says) or cc0 (free CC0 assets only)")
+set_property(CACHE KKE_ASSETS PROPERTY STRINGS own cc0)
+set(KKE_OWN_ASSETS_DIR "" CACHE PATH "With KKE_ASSETS=own: the folder that holds your assets/ (baked in as the default KKE_ASSET_ROOT; the environment still wins)")
+if(KKE_ASSETS STREQUAL "cc0")
+    if(KKE_OWN_ASSETS_DIR)
+        message(FATAL_ERROR "KKE_ASSETS=cc0 uses free CC0 assets only, so KKE_OWN_ASSETS_DIR ('${KKE_OWN_ASSETS_DIR}') cannot be set: use KKE_ASSETS=own for your own assets")
+    endif()
+    add_compile_definitions(KKE_CC0_ONLY=1)
+    message(STATUS "KKE_ASSETS=cc0: free CC0 assets only; licensed packs are never looked for")
+elseif(KKE_ASSETS STREQUAL "own")
+    if(KKE_OWN_ASSETS_DIR)
+        if(NOT IS_DIRECTORY "${KKE_OWN_ASSETS_DIR}")
+            message(FATAL_ERROR "KKE_OWN_ASSETS_DIR '${KKE_OWN_ASSETS_DIR}' is not a folder: give the folder that holds your assets/ (docs/ASSETS.md)")
+        endif()
+        file(TO_CMAKE_PATH "${KKE_OWN_ASSETS_DIR}" _kke_own_assets)
+        add_compile_definitions("KKE_DEFAULT_ASSET_ROOT=\"${_kke_own_assets}\"")
+        message(STATUS "KKE_ASSETS=own: your assets from ${_kke_own_assets}")
+    else()
+        message(STATUS "KKE_ASSETS=own: your packs are found as docs/ASSETS.md says")
+    endif()
+else()
+    message(FATAL_ERROR "KKE_ASSETS is '${KKE_ASSETS}': use own or cc0")
+endif()
+
 if(KKE_ENABLE_COVERAGE)
     if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
         message(WARNING "KKE_ENABLE_COVERAGE is most meaningful with -DCMAKE_BUILD_TYPE=Debug (no optimization skewing line counts).")
