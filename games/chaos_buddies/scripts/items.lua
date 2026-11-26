@@ -103,12 +103,18 @@ local menu = ui.open([[
 </style></head>
 <body>
 <div class="panel" id="panel1"><div class="title">Red computer</div><div class="pad" id="pad1"></div><div class="how" id="how1"></div><div class="cards" id="cards1"></div>
-<div class="hint">Click an item, or Up/Down then Enter, or press 1 to 8. E closes.</div></div>
+<div class="hint" id="hint1">Click an item, or Up/Down then Enter, or press 1 to 8. E closes.</div></div>
 <div class="panel" id="panel2"><div class="title">Blue computer</div><div class="pad" id="pad2"></div><div class="how" id="how2"></div><div class="cards" id="cards2"></div>
 <div class="hint">D-pad up/down picks, D-pad right orders. Y closes.</div></div>
 </body>
 </rml>]])
 
+-- Player 1's hint follows the device in hand (hook InputStyle): a pad gets the D-pad words.
+local KEYS_HINT = "Click an item, or Up/Down then Enter, or press 1 to 8. E closes."
+local PAD_HINT = "D-pad up/down picks, D-pad right orders. Y closes."
+hook.Add("InputStyle", "cb.items.hint", function(style)
+  ui.text(menu, "hint1", (style == "keyboard" or style == "touch") and KEYS_HINT or PAD_HINT)
+end)
 local open = {} -- person id -> true while their menu is open
 local openedAt = {} -- person id -> when it opened (the opening E is not also a closing one)
 local computerSpot = {} -- team -> its computer's spot
