@@ -71,11 +71,29 @@ TEST(AssetImport, AGltfComesWithItsBuffersAndATextureGoesToTextures) {
     ASSERT_EQ(c.size(), 2u);
     EXPECT_EQ(c[0], fs::path("bot.bin"));
     EXPECT_EQ(c[1], fs::path("maps/bot.png"));
-    write(src / "wood.jpg", "jpg");
+    write(src / "wood.jpg", std::string("\xFF\xD8\xFF\xE0jpg", 7)); // a JPEG's first bytes
     const Plan t = plan(src / "wood.jpg", game);
     EXPECT_EQ(t.target, game / "assets/textures/wood.jpg");
     EXPECT_EQ(t.copies.size(), 1u);
     EXPECT_FALSE(plan(src / "missing.fbx", game).problem.empty());
     write(src / "notes.txt", "hi");
     EXPECT_FALSE(plan(src / "notes.txt", game).problem.empty()); // not something the engine reads
+}
+
+// b58 import sweep: a 21-byte text file named .png and a broken .fbx were "Imported" with no warning.
+TEST(AssetImport, ABrokenFileIsRefusedAndSaysWhy) {
+    const fs::path src = scratch("broken_src"), game = scratch("broken_game");
+    write(src / "broken.png", "this is not a picture");
+    write(src / "broken.fbx", "not a model at all");
+    write(src / "empty.wav", "");
+    write(src / "good.png", std::string("\x89PNG\r\n\x1a\n....", 12));
+    write(src / "good.fbx", "; FBX 7.4.0 project file\nFBXHeaderExtension:  {\n}\n");
+    for (const char* bad : { "broken.png", "broken.fbx", "empty.wav" }) {
+        const Plan p = plan(src / bad, game);
+        EXPECT_FALSE(p.problem.empty()) << bad;
+        EXPECT_TRUE(p.copies.empty()) << bad;
+    }
+    EXPECT_NE(plan(src / "broken.png", game).problem.find("damaged"), std::string::npos);
+    EXPECT_TRUE(plan(src / "good.png", game).problem.empty());
+    EXPECT_TRUE(plan(src / "good.fbx", game).problem.empty());
 }

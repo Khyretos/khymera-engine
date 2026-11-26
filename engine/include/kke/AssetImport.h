@@ -19,6 +19,9 @@ enum class Kind { Model, Texture, Sound, Other };
 // What a file is, by its extension (any case): .fbx .glb .gltf .obj .dae .3ds .ply models; .png .jpg .jpeg .tga .bmp
 // .hdr .ktx2 .dds textures; .wav .ogg .mp3 .flac sounds.
 Kind kindOf(const std::filesystem::path& file);
+// Why the file's own bytes are not what its extension says (empty: they are, as far as the first bytes and, for text
+// formats, a first look show): a broken picture, a text file named .fbx. Checked before anything is copied.
+std::string contentProblem(const std::filesystem::path& file, Kind kind);
 // "model", "texture", "sound", "file".
 const char* kindName(Kind kind);
 // The folder under the game where a kind goes: assets/models, assets/textures, assets/sounds, assets/other.

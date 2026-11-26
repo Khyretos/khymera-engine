@@ -922,6 +922,10 @@ on the window works too. The **Import** window lists each file with:
 | Replace | Write over a file of that name already there. Off: such a file stops the import and says so. |
 | Skip | Leave this file out. |
 
+A file whose first bytes are not what its extension says (a damaged picture, a text file named `.fbx`, an empty
+sound) is refused before anything is copied: its row says so in yellow, and so does Problems. Cancelling the file
+dialog imports nothing and opens no window.
+
 **Import** copies them into the game's own `assets/` folder: models to
 `assets/models/`, textures to `assets/textures/`, sounds to
 `assets/sounds/`, with the files a model needs beside it (an `.obj`'s

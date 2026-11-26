@@ -8,6 +8,8 @@
 #include <fstream>
 #include <set>
 #include <sstream>
+#include <string>
+#include <string_view>
 #include <system_error>
 
 namespace kke::assetimport {
@@ -134,6 +136,58 @@ std::vector<fs::path> companions(const fs::path& model) {
     return out;
 }
 
+std::string contentProblem(const fs::path& file, Kind kind) {
+    std::ifstream in(file, std::ios::binary);
+    if (!in) return "it can't be read";
+    std::string head(4096, '\0');
+    in.read(head.data(), std::streamsize(head.size()));
+    head.resize(size_t(in.gcount()));
+    std::string ext = file.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+    auto starts = [&](std::string_view magic, size_t at = 0) { return head.size() >= at + magic.size() && head.compare(at, magic.size(), magic) == 0; };
+    auto has = [&](std::string_view word) { return head.find(word) != std::string::npos; };
+    const std::string broken = "this " + ext + " file is not a " + kindName(kind) +
+                               " the engine can read: it is damaged, or another kind of file with this name. Nothing was copied.";
+    if (head.empty()) return "the file is empty";
+    if (kind == Kind::Texture) {
+        // The signatures each format starts with (PNG, JPEG, BMP, Radiance HDR, KTX2, DDS); TGA has none, so its header's
+        // image type is checked instead.
+        bool ok = true;
+        if (ext == ".png") ok = starts("\x89PNG\r\n\x1a\n");
+        else if (ext == ".jpg" || ext == ".jpeg") ok = starts("\xFF\xD8\xFF");
+        else if (ext == ".bmp") ok = starts("BM");
+        else if (ext == ".hdr") ok = starts("#?RADIANCE") || starts("#?RGBE");
+        else if (ext == ".ktx2") ok = starts("\xABKTX 20\xBB");
+        else if (ext == ".dds") ok = starts("DDS ");
+        else if (ext == ".tga") {
+            const int type = head.size() >= 18 ? int(static_cast<unsigned char>(head[2])) : -1;
+            ok = type == 1 || type == 2 || type == 3 || type == 9 || type == 10 || type == 11;
+        }
+        return ok ? std::string() : broken;
+    }
+    if (kind == Kind::Sound) {
+        bool ok = true;
+        if (ext == ".wav") ok = starts("RIFF") && starts("WAVE", 8);
+        else if (ext == ".ogg") ok = starts("OggS");
+        else if (ext == ".flac") ok = starts("fLaC");
+        else if (ext == ".mp3")
+            ok = starts("ID3") || (head.size() >= 2 && static_cast<unsigned char>(head[0]) == 0xFF && (static_cast<unsigned char>(head[1]) & 0xE0) == 0xE0);
+        return ok ? std::string() : broken;
+    }
+    if (kind == Kind::Model) {
+        bool ok = true;
+        if (ext == ".fbx") ok = starts("Kaydara FBX Binary") || has("FBXHeaderExtension");
+        else if (ext == ".glb") ok = starts("glTF");
+        else if (ext == ".gltf") ok = has("\"asset\"");
+        else if (ext == ".obj") ok = has("\nv ") || starts("v ") || has("\nf ") || has("\no ") || has("\ng ") || has("mtllib");
+        else if (ext == ".dae") ok = has("<COLLADA");
+        else if (ext == ".ply") ok = starts("ply");
+        else if (ext == ".3ds") ok = head.size() >= 2 && static_cast<unsigned char>(head[0]) == 0x4D && static_cast<unsigned char>(head[1]) == 0x4D;
+        return ok ? std::string() : broken;
+    }
+    return {};
+}
+
 Plan plan(const fs::path& source, const fs::path& gameFolder, const Options& options) {
     Plan p;
     p.source = source;
@@ -145,6 +199,12 @@ Plan plan(const fs::path& source, const fs::path& gameFolder, const Options& opt
     }
     if (p.kind == Kind::Other) {
         p.problem = "not a model, texture or sound the engine reads (" + source.extension().string() + ")";
+        return p;
+    }
+    // A broken file is refused before anything is copied (b58 import sweep: a 21-byte text .png and a broken .fbx were
+    // "Imported" with no word of warning).
+    if (std::string bad = contentProblem(source, p.kind); !bad.empty()) {
+        p.problem = bad;
         return p;
     }
     if (gameFolder.empty() || !fs::is_directory(gameFolder, ec)) {

@@ -2442,6 +2442,7 @@ constexpr ApiEntry kEntries[] = {
     { "Content", "kke::ai::Emotion::Content", "One of kke::ai::Emotion: The six feelings: content, playful, curious, lonely, fear and anger.", "kke/ai/Emotion.h" },
     { "Content", "kke::ui::Area::Content", "One of kke::ui::Area: Which edge of an element's box a size or position is measured to (the CSS box model).", "kke/ui/Element.h" },
     { "contentOf", "bool contentOf(const std::filesystem::path& projectDir, const Version& v, std::string& out)", "The text of a kept version; false when the content is gone.", "kke/ProjectHistory.h" },
+    { "contentProblem", "std::string contentProblem(const std::filesystem::path& file, Kind kind)", "Why the file's own bytes are not what its extension says (empty: they are, as far as the first bytes and, for text formats, a first look show): a broken pict...", "kke/AssetImport.h" },
     { "contentRegionAvail", "Vec2 contentRegionAvail()", "The room left in the window from the cursor to its right and bottom edges: size a widget to fill the rest.", "kke/Gui.h" },
     { "contentRight", "float contentRight()", "The right edge of the space widgets fill, in the units gui::sameLine(x) takes: SameLine(contentRight() - w) puts a w-wide item against that edge.", "kke/EditorUi.h" },
     { "contents", "const std::vector<CellItem>* contents(const std::string& cell) const", "What a cell holds, as the script said (`world.contents(cell, {{asset = \"SM_Wall\", pos = Vec(1, 0, 2), yaw = 90, scale = 1}, ...})`); null when it said nothing.", "kke/ScriptWorld.h" },
