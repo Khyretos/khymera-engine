@@ -53,6 +53,20 @@ def scan_logs(logs):
 NO_ART = "it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks"
 
 
+def not_on_this_pc(logs):
+    """{game: names}: what a game's art recording run, with every pack the exporting PC has, said it could not find. No
+    target can hold those, so a target that reports one is no worse than the rest."""
+    out, game = {}, None
+    for log in logs:
+        for line in Path(log).read_text(errors="replace").splitlines():
+            if m := re.match(r"== (\S+) for \w+", line):
+                game = m.group(1)
+            elif game and line.lstrip().startswith("run:"):
+                for name in re.findall(r"not found: ([^(|\]]+?) \(", line):
+                    out.setdefault(game, set()).add(name)
+    return out
+
+
 def dict_lines(path):
     rows = {}
     if not path:
@@ -80,6 +94,7 @@ def main():
     out = Path(a.out)
     games = sorted({p.name for p in (out / "windows").iterdir() if p.is_dir()} | {p.name for p in (out / "linux").iterdir() if p.is_dir()})
     logs = scan_logs(a.logs)
+    absent = not_on_this_pc(a.logs)
     win = dict_lines(a.windows_verify)
     msi = dict_lines(a.msi_verify)
     web = {}
@@ -118,7 +133,8 @@ def main():
         elif w.get("not_run"):
             cells[g, "windows"] = "not run"
             note(g, f"Windows: starts as one GUI window and writes logs/, but the game itself was not run: {w['not_run']}")
-        elif w.get("rc") == "rc 0" and not w.get("warn_err") and not w.get("missing") and not w.get("outside"):
+        elif w.get("rc") == "rc 0" and not w.get("warn_err") and not w.get("outside") and not (
+                unexplained := [m for m in w.get("missing") or [] if not any(f"not found: {n} (" in m for n in absent.get(g, ()))]):
             cells[g, "windows"] = "pass"
         else:
             cells[g, "windows"] = "fail"
@@ -201,6 +217,8 @@ def main():
     for g in games:
         lines.append(f"| {g} | " + " | ".join(cells[g, t] for t in TARGETS) + " |")
     for g in games:
+        if g in absent:
+            note(g, f"Not on the PC that made this export, so in none of its targets: {', '.join(sorted(absent[g]))}. The game says so on screen.")
         needs = export_game.needs_packs(g)
         if needs:
             note(g, f"Needs packs: it shows {needs}, which can't be shipped. A pass means the exported game starts clean and says so on screen.")

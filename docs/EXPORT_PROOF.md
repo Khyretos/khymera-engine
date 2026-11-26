@@ -31,7 +31,7 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 | platoon | pass | pass | - | pass | pass | - |
 | procedural_demo | pass | pass | - | pass | pass | - |
 | racing | pass | pass | - | pass | pass | - |
-| retarget_proof | pass | fail | - | pass | pass | - |
+| retarget_proof | pass | pass | - | pass | pass | - |
 | rmlui_demo | pass | pass | - | pass | pass | - |
 | rollback_fight | pass | pass | - | pass | pass | - |
 | sandbox | pass | pass | - | pass | pass | - |
@@ -47,8 +47,8 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 
 | Totals (of 40) | Linux folder | Windows zip | Android APK | AppImage | Windows installer | Web (browser) |
 |---|---|---|---|---|---|---|
-| pass | 31 | 28 | 0 | 31 | 29 | 0 |
-| fail | 9 | 10 | 0 | 9 | 9 | 0 |
+| pass | 31 | 29 | 0 | 31 | 29 | 0 |
+| fail | 9 | 9 | 0 | 9 | 9 | 0 |
 | not run | 0 | 2 | 0 | 0 | 2 | 0 |
 | - | 0 | 0 | 40 | 0 | 0 | 40 |
 
@@ -90,7 +90,7 @@ Every game and demo (rows) against every target (columns). Written by `tools/pac
 - **kreative_destruction** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
 - **kreative_destruction** - Linux: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
 - **kreative_destruction** - AppImage: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks (seen in its Windows run; this target's own check did not look)
-- **retarget_proof** - Windows: rc 0; warnings []; missing ['[2026-11-26 02:00:56.238][engine][RetargetProof][Kreative Kompas Engine - Retarget Proof][info]: not found: Mesh2Motion (assets/animations/mesh2motion, or KKE_P']; outside []
+- **retarget_proof** - Not on the PC that made this export, so in none of its targets: Mesh2Motion. The game says so on screen.
 - **unity_import_demo** - Needs packs: it shows Unity Asset Store packs, which can't be shipped. A pass means the exported game starts clean and says so on screen.
 - **voxel_demo** - Windows: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
 - **voxel_demo** - Installer: it ships pack models but its scripts found none ('asset catalog: 0 assets'): it runs on stand-in blocks
