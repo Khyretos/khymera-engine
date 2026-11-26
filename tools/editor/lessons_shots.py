@@ -2234,7 +2234,7 @@ def lessonHUD(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, mistakes=False):
+def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, mistakes=False, after=None):
     """A series 2 node lesson by mouse, from the page's own words: every "Add" step (Space, type the node's name, Enter), every typed value
     (click the box beside the pin), every "Drag from ... to ..." step, Ctrl+S, then Play. The saved graph is compared with the page's graph."""
     import math
@@ -2552,6 +2552,8 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
         ed.key("F2")
         ed.settle(40)
         r.shot("back")
+    if after:   # a check of its own on the graph just made: it gets this function's names (spot, z, font, ed, lab, ...)
+        after(dict(locals()))
     if not mistakes:
         (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
         return
@@ -3158,15 +3160,130 @@ def steps_0f_nocode(r, env):
     play("0fn-coins", [("Right", 30), ("Right", 30), ("Up", 30), (None, 60)])
     if only_player("Sphere", "0f mistake 1: untick"):
         save()
-        play("0fn-mistake", [(None, 40)] * 7)
+        play("0fn-mistake", [("R", 3)] + [(None, 40)] * 7)   # R: a new round, so the coins are back for the ball to cross
         only_player("Sphere", "0f mistake 2: tick again")
         save()
-        play("0fn-fixed", [(None, 40)] * 7)
+        play("0fn-fixed", [("R", 3)] + [(None, 40)] * 7)   # R: a new round, so the coins are back for the ball to cross
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
 def lesson0f_nocode(r):
     lesson0e(r, then=lambda env: steps_0f_nocode(r, env))
+
+
+def lessonG97(r):
+    """Gap G97: a graph with Show text on screen, saved again twice while the game runs behind the editor. After each save Play must show
+    the new words and Problems must stay at 0. The graph is made by mouse from a two-node page written for this run."""
+    page = r.out / "g97-page.md"
+    page.write_text("**Name the graph.** In the Name box type `hello`.\n\n"
+                    "1. **Add When the game starts** (section **x**).\n"
+                    "2. **Add Show text on screen** (section **x**). Type: **Name** `credit` **Text** `Hello one`\n"
+                    "3. Drag from the white pin of **When the game starts** to the white pin of **Show text on screen**.\n")
+    root = pathlib.Path(__file__).resolve().parents[2]
+    snap = root / "tools" / "lessons" / "node_lesson"
+    side = {n["title"]: n for n in reversed(json.loads((snap / "side.nodes.json").read_text()))}
+    defs = [dict(side[t], group="x", role="") for t in ("When the game starts", "Show text on screen")]
+    (r.out / "g97.nodes.json").write_text(json.dumps(defs))
+    whole = json.loads((snap / "side.graph.json").read_text())
+    ids = [d["id"] for d in defs]
+    (r.out / "g97.graph.json").write_text(json.dumps({"name": "hello", "nodes": [n for n in whole["nodes"] if n["id"] in ids],
+                                                    "links": [{"from": [ids[0], ">"], "to": [ids[1], ">"]}]}))
+
+    def again(env):
+        lab, ed, spot, font, geom, row_y, fs = (env[k] for k in ("lab", "ed", "spot", "font", "geom", "row_y", "fs"))
+        zoom = env["z"]
+        node = "Show text on screen"
+        i = next(k for k, q in enumerate(env["by_name"][node]["inputs"]) if (q["label"] or q["name"]) == "Text")
+        for n, words in enumerate(("Hello two", "Hello three"), 2):
+            bx = int(spot[node][0] + (fs * 0.75 + font.getlength("Text") + geom()[0] * 0.6) * zoom + 9)
+            by = int(row_y(node, i))
+            ed.move(bx, by)
+            ed.settle(15)
+            ed.click_at(bx, by)
+            ed.settle(8)
+            ed.key("a", "ctrl")
+            ed.type(words)
+            ed.input([{"keydown": "Return"}, {"wait": 2}, {"keyup": "Return"}, {"wait": 6}])
+            ed.settle(10)
+            r.shot(f"save{n}-typed")
+            ed.key("s", "ctrl")
+            ed.settle(90)
+            r.shot(f"save{n}-saved")
+            saved = sorted(env["project"].glob("graphs/*.graph.json"))
+            lab.say(f"save {n}: the file holds the new words: {bool(saved) and words in saved[-1].read_text()}")
+            e, w, probs = ed.problems()
+            lab.say(f"save {n}: problems after the save {e} errors, {w} warnings: " + " | ".join(str(q.get('text'))[:200] for q in probs[:4]))
+            play = [i_ for i_ in lab.vis() if i_.tip.startswith("Play the game on its own")]
+            if lab.press(play, f"save {n}: Play", "the green Play button"):
+                ed.settle(60)
+                r.shot(f"save{n}-play")
+                e, w, probs = ed.problems()
+                lab.say(f"save {n}: problems in Play {e} errors, {w} warnings: " + " | ".join(str(q.get('text'))[:200] for q in probs[:4]))
+                ed.key("F2")
+                ed.settle(40)
+    node_lesson(r, str(page), str(r.out / "g97.nodes.json"), str(r.out / "g97.graph.json"), "g97_check", [], after=again)
+
+
+def lesson0c_file(r):
+    """Lesson 0c section 6, the file route: + Add Plane and Cube, Open source, "cube" to "triangle" in the prefab file, Ctrl+S; the Code view
+    reads the file again by itself and the Scene view shows the triangle."""
+    lab = Lab(r)
+    if not new_blank(r, "lesson_0c_file"):
+        return
+    ed = r.ed
+    if not lab.add("Plane", "0c file: floor") or not lab.add("Cube", "0c file: cube"):
+        return
+    ed.settle(20)
+    r.shot("0cf-1-cube")
+    got = []
+    for _ in range(14):
+        got = [i for i in lab.vis() if "inspector" in i.window.lower() and i.text == "Open source"]
+        if got:
+            break
+        insp = [i for i in lab.vis() if "inspector" in i.window.lower()]
+        ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 400, -2)
+        ed.settle(8)
+    if not lab.press(got, "0c file: Open source", "Open source in the Inspector"):
+        return
+    ed.settle(40)
+    r.shot("0cf-2-source")
+    file = lab.project_file("prefabs", "cube.prefab.json")
+    lines = file.read_text().split("\n")
+    lab.say("0c file: the prefab file before: " + file.read_text()[:900].replace("\n", " / "))
+    at = next((i for i, l in enumerate(lines) if '"kind": "cube"' in l), None)
+    if at is None:
+        r.gap("0c file", 'the text "kind": "cube" in the prefab file', "not there")
+        return
+    col = lines[at].index('"kind": "cube"') + len('"kind": "')
+    indent = len(lines[at]) - len(lines[at].lstrip())
+    ed.click_at(900, 300)
+    ed.settle(8)
+    ed.key("Home", "ctrl")
+    for _ in range(at):
+        ed.key("Down")
+    ed.key("End")
+    ed.key("Home")
+    ed.key("Home")      # column 0 (the first Home stops at the text, the second goes to the margin)
+    for _ in range(col):
+        ed.key("Right")
+    for _ in range(4):
+        ed.key("Right", "shift")
+    r.shot("0cf-3-selected")
+    ed.type("triangle")
+    ed.settle(10)
+    r.shot("0cf-4-typed")
+    ed.key("s", "ctrl")
+    ed.settle(90)
+    r.shot("0cf-5-saved")
+    after = file.read_text()
+    lab.say(f'0c file: indent {indent}, column {col}; the file says "kind": "triangle": {chr(34) + "kind" + chr(34) + ": " + chr(34) + "triangle" + chr(34) in after}')
+    lab.say("0c file: the prefab file after: " + after[:900].replace("\n", " / "))
+    e, w, probs = ed.problems()
+    lab.say(f"0c file: problems {e} errors, {w} warnings: " + " | ".join(str(q.get('text'))[:200] for q in probs[:4]))
+    r.click("Scene", step="0c file: back to the Scene view")
+    ed.settle(40)
+    r.shot("0cf-6-scene")
+    (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
 def lessonN2(r):
@@ -3329,7 +3446,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0CF": lesson0c_file, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
