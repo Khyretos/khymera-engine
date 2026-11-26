@@ -1,6 +1,6 @@
 # Lesson 0f: an enemy that chases you
 
-**Needs build 57 or newer** (the first with `physics.setPosition`). **[theory]** for every click: nobody has followed these steps with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at.
+**Needs build 58 or newer** (the first with `physics.setPosition`; that function is waiting for an engine review before it goes in). <!-- depends on commit "physics.setPosition" passing the engine-owner review --> **[theory]** for every click: nobody has followed these steps with the mouse yet. A step becomes **[proven]** only after a mouse-driven run did it and its pictures were looked at.
 
 You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five coins, a counter and a goal. You add a red ball that rolls after you. If it touches you, your cube goes back to the start, the ball goes home and the coins come back. Time: about 30 minutes.
 
@@ -195,7 +195,7 @@ If something is off:
 | What you see | Look at |
 |---|---|
 | The ball does not move | a typed line in `cube.lua` (step 4) is missing, so the cube never says where it is |
-| **physics.setPosition** is "not a function" in **Problems** | your editor is older than build 57 |
+| **physics.setPosition** is "not a function" in **Problems** | your editor is older than build 58 |
 | The ball takes coins | steps 8 and 9 |
 | You are not sent back | step 5: `local me` must be above `prefab.behaviour` |
 
