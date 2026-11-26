@@ -826,11 +826,13 @@ private:
     std::vector<std::string> m_layerNames;
     bool m_layerNamesRead = false;
     // prefab.behaviour(name, {start, update, entered}): a prefab's script (its Script component), by prefab.
-    struct PrefabBehaviour { std::string source; int start = 0, update = 0, entered = 0; };
+    struct PrefabBehaviour { std::string source; int start = 0, update = 0, entered = 0; bool fromComponent = false; }; // fromComponent: the file is the prefab's own Script component
     std::map<std::string, PrefabBehaviour> m_prefabBehaviours;
     uint32_t layerMaskField(lua_State* L, int table, const char* key, uint32_t fallback); // a table field as a layer mask: a name, a list of names or a number
     // A layer mask at a stack index (a name, a list of names or a number); an unknown name is an error.
     uint32_t layerMaskAt(lua_State* L, int index, const char* fn);
+    // A prefab that lost its Script component: its start/update stop and its camera.hold is given back (G102).
+    void dropPrefabBehaviourIfScriptGone(const std::string& prefabName);
     // Removes those parts again (and their wire things).
     void dropPrefabParts(LivePrefab& live);
     void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)

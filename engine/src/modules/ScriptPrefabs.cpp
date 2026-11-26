@@ -317,6 +317,9 @@ void ScriptModule::updatePrefabs(float dt) {
         if (m_prefabLib.refresh())
         {
             remakeTypedShapes(shapesBefore);
+            std::vector<std::string> names;
+            for (const auto& [name, behaviour] : m_prefabBehaviours) names.push_back(name);
+            for (const std::string& name : names) dropPrefabBehaviourIfScriptGone(name);
             for (LivePrefab& live : m_livePrefabs) {
                 if (live.depth > 0) continue; // inside another copy: that copy makes it again (this one goes with its old parts)
                 dropPrefabParts(live);
@@ -394,9 +397,25 @@ void ScriptModule::remakeTypedShapes(const std::map<std::string, prefab::ShapeIn
             log::get(name())->warn("prefabs/{}.prefab.json: shape \"{}\" not made: {}", n, next.shape.kind, why);
         }
     }
+
+// The prefab has no Script component any more (taken off in the editor, or the prefab is gone): its start and update stop at once and
+// a shot its script holds (camera.hold) is given back, so the Follow camera goes to the next player without a reload (G102).
+void ScriptModule::dropPrefabBehaviourIfScriptGone(const std::string& prefabName) {
+    const auto b = m_prefabBehaviours.find(prefabName);
+    if (b == m_prefabBehaviours.end() || !b->second.fromComponent) return; // one a game script gave by hand stays
+    const prefab::Prefab* p = m_prefabLib.get(prefabName);
+    if (p && !p->script.empty()) return;
+    for (const int r : { b->second.start, b->second.update, b->second.entered })
+        if (r) m_vm->unref(r);
+    if (!b->second.source.empty() && b->second.source == m_directorOwner) {
+        m_director.release(0.3f);
+        m_directorOwner.clear();
+    }
+    m_prefabBehaviours.erase(b);
 }
 
 void ScriptModule::prefabChanged(const std::string& prefabName) {
+    dropPrefabBehaviourIfScriptGone(prefabName);
     for (LivePrefab& live : m_livePrefabs)
         if (live.name == prefabName) {
             dropPrefabParts(live);

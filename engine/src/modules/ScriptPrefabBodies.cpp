@@ -895,6 +895,8 @@ void ScriptModule::bindPrefabComponents() {
             if (*r) m_vm->unref(*r);
         b = PrefabBehaviour{};
         b.source = m_vm->currentSource();
+        if (const prefab::Prefab* own = prefabs().get(prefabName); own && !own->script.empty())
+            b.fromComponent = std::filesystem::path(b.source).filename() == std::filesystem::path(own->script).filename();
         auto take = [&](const char* key, int& out) {
             lua_getfield(L, 2, key);
             if (lua_isfunction(L, -1)) out = m_vm->ref(L, -1);
