@@ -1322,6 +1322,13 @@ void ScriptModule::bindUi() {
         lua_pushboolean(L, shell && shell->menuOpen());
         return 1;
     });
+    // ui.valid(doc) -> true while doc is a document the running script opened (a reload of the script closes its documents,
+    // and an id kept somewhere that outlives the reload then names nothing).
+    vm.registerFunction("ui", "valid", [this](lua_State* L) {
+        const Document* d = lua_isinteger(L, 1) ? document(static_cast<int>(lua_tointeger(L, 1))) : nullptr;
+        lua_pushboolean(L, d && d->source == m_vm->currentSource());
+        return 1;
+    });
     vm.registerFunction("ui", "show", [ownedDoc](lua_State* L) {
         Document& d = ownedDoc(L, "ui.show");
         if (lua_isnoneornil(L, 2) || lua_toboolean(L, 2)) d.doc.show(true);

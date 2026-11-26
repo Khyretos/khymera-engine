@@ -47,6 +47,12 @@ functions:
   - {name: visible, type: boolean, optional: true, doc: "Default true; false hides"}
   returns: []
   errors: ["not a document this script opened"]
+- name: valid
+  tip: Tells whether an id is still one of this script's open documents.
+  doc: A reload of the script closes its documents. An id kept in something that outlives the reload (a table the game made once) names nothing after it; check it here and open the document again.
+  params: [{name: doc, type: Handle, doc: "An id from ui.open or ui.load, or nil"}]
+  returns: [{name: valid, type: boolean, doc: "true when it is a document this script opened and has not closed"}]
+  example: if not ui.valid(hud) then hud = ui.open(markup) end
 - name: close
   tip: Closes one of this script's documents and forgets its click handlers.
   doc: The id is no use after this.

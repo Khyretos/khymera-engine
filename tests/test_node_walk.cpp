@@ -7,6 +7,7 @@
 
 #include "kke/EditorGraph.h"
 #include "kke/GameNodes.h"
+#include "kke/LuaAux.h"
 #include "kke/NodeGraph.h"
 #if KKE_ENABLE_LUA
 #include "kke/ScriptTwoD.h"
@@ -807,3 +808,68 @@ TEST(NodeWalk, ADungeonGameCanBeWrittenToAFolder) {
     std::ofstream(root / "graphs" / "dungeon.graph.json", std::ios::binary) << g.toJson();
 }
 #endif
+
+// G97: saving a graph while the game runs reloads the graph script, which closes its UI documents. The node library
+// (made once per game) kept the screen-text handles, so the next "Show text on screen" failed with "ui.text: 1 is not
+// a document this script opened" and the frame's graph stopped before it moved the hero. It asks ui.valid now.
+TEST(NodeWalk, ScreenTextSurvivesASaveWhileTheGameRuns) {
+    ScriptVM vm;
+    struct Doc { int id; std::string source; };
+    std::vector<Doc> docs;
+    int next = 1, texts = 0, opened = 0, propertyCalls = 0;
+    std::string lastText;
+    auto owned = [&](ScriptVM& v, int id) {
+        for (const Doc& d : docs)
+            if (d.id == id && d.source == v.currentSource()) return true;
+        return false;
+    };
+    vm.registerFunction("ui", "open", [&](lua_State* L) {
+        docs.push_back({ next, vm.currentSource() });
+        ++opened;
+        lua_pushinteger(L, next++);
+        return 1;
+    });
+    vm.registerFunction("ui", "valid", [&](lua_State* L) {
+        lua_pushboolean(L, lua_isinteger(L, 1) && owned(vm, int(lua_tointeger(L, 1))));
+        return 1;
+    });
+    auto need = [&](lua_State* L, const char* what) {
+        const int id = int(lua_tointeger(L, 1));
+        if (!owned(vm, id)) kke::luaError(L, "%s: %d is not a document this script opened", what, id);
+        return 0;
+    };
+    vm.registerFunction("ui", "text", [&](lua_State* L) {
+        if (need(L, "ui.text")) return 0;
+        ++texts;
+        lastText = lua_tostring(L, 3);
+        return 0;
+    });
+    vm.registerFunction("ui", "property", [&](lua_State* L) {
+        ++propertyCalls;
+        return need(L, "ui.property");
+    });
+    vm.registerFunction("ui", "show", [&](lua_State* L) { return need(L, "ui.show"); });
+    const std::string script = R"lua(
+      hook.Add("Think", "hud", function()
+        node.hudText("score", "Score 7", 20, 20, Vec(1, 0, 0))
+        node.hudHide("score")
+        node.hudShow("score")
+      end)
+    )lua";
+    ASSERT_TRUE(vm.reloadString(script, "graph:Hero"));
+    vm.callHook("Think", 0.016);
+    EXPECT_EQ(texts, 1);
+    EXPECT_EQ(opened, 1);
+    // The save: the graph script's documents close with it, then the new script runs.
+    docs.clear();
+    ASSERT_TRUE(vm.reloadString(script, "graph:Hero"));
+    const size_t errorsBefore = vm.errors().size();
+    vm.callHook("Think", 0.016);
+    EXPECT_EQ(vm.errors().size(), errorsBefore) << (vm.errors().empty() ? "" : vm.errors().back().message);
+    EXPECT_EQ(texts, 2) << "the text is shown again after the save";
+    EXPECT_EQ(opened, 2) << "a new document, not the old handle";
+    EXPECT_EQ(lastText, "Score 7");
+    EXPECT_EQ(propertyCalls, 2) << "the new document gets its colour again";
+    vm.callHook("Think", 0.016);
+    EXPECT_EQ(opened, 2) << "and then it is kept";
+}

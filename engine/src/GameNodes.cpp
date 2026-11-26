@@ -273,6 +273,9 @@ function node.twodCamera(pos, height) twod.camera(pos.x, pos.y, height or 12) en
 
 -- Text on the screen (ui.*): one small document per name, made the first time.
 local hud, hudColor = {}, {}
+-- A handle kept in this table outlives a reload of the graph script that opened it (the document closes with the script; this
+-- table is made once per game), so a handle is used only while ui.valid says it is still one of the running script's (G97).
+local function alive(h) return h ~= nil and (ui.valid == nil or ui.valid(h)) end
 -- The colour is red, green, blue between 0 and 1 (white by default); every line also has a dark outline all round it (font-effect: outline), so it reads
 -- on a pale floor as well as a dark one (G79).
 local function cssColor(c)
@@ -283,7 +286,8 @@ end
 function node.hudText(name, text, x, y, color)
   name = tostring(name)
   local h = hud[name]
-  if not h then
+  if not alive(h) then
+    hudColor[name] = nil -- a new document has no colour set yet
     local rml = string.format('<rml><body><div id="t" style="position: absolute; left: %dpx; top: %dpx; font-family: Noto Sans; font-size: 26px; white-space: nowrap; font-effect: outline(2px #000000d0);"></div></body></rml>',
       math.floor(x or 20), math.floor(y or 20))
     h = ui.open(rml)
@@ -298,11 +302,11 @@ function node.hudText(name, text, x, y, color)
 end
 function node.hudHide(name)
   local h = hud[tostring(name)]
-  if h then ui.show(h, false) end
+  if alive(h) then ui.show(h, false) end
 end
 function node.hudShow(name)
   local h = hud[tostring(name)]
-  if h then ui.show(h, true) end
+  if alive(h) then ui.show(h, true) end
 end
 
 -- A button on the screen (ui.*, ui.onClick): one small document per name; pressing it runs the "ButtonPressed" event with its name.
@@ -310,7 +314,7 @@ local buttons = {}
 function node.screenButton(name, text, x, y)
   name = tostring(name)
   local h = buttons[name]
-  if not h then
+  if not alive(h) then
     local rml = string.format('<rml><body><div id="b" style="position: absolute; left: %dpx; top: %dpx; padding: 8px 22px; color: white; background-color: #2f6fd6; border-radius: 10px; font-family: Noto Sans; font-size: 24px; white-space: nowrap; pointer-events: auto;"></div></body></rml>',
       math.floor(x or 20), math.floor(y or 80))
     h = ui.open(rml)
@@ -322,7 +326,7 @@ function node.screenButton(name, text, x, y)
 end
 function node.screenButtonHide(name)
   local h = buttons[tostring(name)]
-  if h then ui.show(h, false) end
+  if alive(h) then ui.show(h, false) end
 end
 
 -- Things for play.* in a game with no palette (ScriptPlay.cpp): a person (the mannequin) and three props made of boxes and balls.
