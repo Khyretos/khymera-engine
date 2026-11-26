@@ -474,7 +474,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A NaN slips through every float range check](physics/nan-slips-through-range-checks.md) | method | 124, 124b | A NaN particle's grid index ran far outside the grid and killed the program. |
 | [A walk-over-rubble test must cross a lying piece, or it proves nothing](physics/walk-tests-must-cross-the-pile.md) | method | 225 | The first walker test for CB bug 1.36 walked at the hole, stopped at the wall and passed with feet at 0.00: no piece was ever under it. |
 
-### platforms (21)
+### platforms (22)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -484,6 +484,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Code in .preinit_array can't use getenv(): read the envp it is given](platforms/preinit-has-no-environment.md) | fix | 107c | The start-up CPU check ran from .preinit_array, but getenv() found nothing there, so KKE_PRETEND_OLD_CPU and the desktop window never worked. |
 | [Debug info is compressed and the Windows download is stripped](platforms/smaller-debug-info.md) | fix | 218, 218b | Every demo was about 700 MB (the whole bin/ about 28 GB, packaging ran out of disk) and the Windows download kept its symbols. |
 | [A Windows drive letter is a path to RmlUi, not a URL protocol](platforms/windows-drive-letters-are-not-protocols.md) | fix | rule | RmlUi logged Malformed protocol identifier for every path starting with C:/ on Windows, 25 times per run. |
+| [Windows: a game in a folder with an accented letter lost its model and its log](platforms/windows-programs-read-utf8-names.md) | fix | 223 | An exported Windows game named Tom's Café Game drew its player as a box and wrote no log; the same files under a plain name worked. |
 | [2D lights, shadows, and reading level and sprite editors' files](platforms/2d-lights-shadows-and-editor-formats.md) | technique | F19 | Per-pixel 2D lights with normal maps and soft shadows, and loading level and sprite editor formats. |
 | [Screen readers on Android, RTL text in the tree, flowing water](platforms/android-talkback-rtl-flow.md) | technique | F85 | TalkBack for a game that draws everything itself, right-to-left text, and flowing water. |
 | [Crash dumps, world text and screen readers](platforms/crash-dumps-world-text-screen-readers.md) | technique | F85 | Testing Windows crash handlers without Windows, and screen readers for world text. |

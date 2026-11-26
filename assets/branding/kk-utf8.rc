@@ -1,0 +1,3 @@
+// Every Windows program of the engine: narrow file names are UTF-8 (kk-utf8.manifest). 1 = the program's own
+// manifest, 24 = RT_MANIFEST.
+1 24 "kk-utf8.manifest"

@@ -2057,6 +2057,17 @@ function(kke_collect_programs DIR OUT)
     endforeach()
     set(${OUT} ${_found} PARENT_SCOPE)
 endfunction()
+# Windows reads narrow file names in the PC's own code page: a game in C:\Users\Zoë\..., or one called
+# "Tom's Café Game", then does not find its own files (the player showed as a plain box). Every program of the engine
+# declares UTF-8 as its code page (assets/branding/kk-utf8.rc; Windows 10 1903 and later).
+if(WIN32)
+    set(_kke_utf8 "")
+    kke_collect_programs(${CMAKE_SOURCE_DIR} _kke_utf8)
+    foreach(_t IN LISTS _kke_utf8)
+        target_sources(${_t} PRIVATE ${CMAKE_SOURCE_DIR}/assets/branding/kk-utf8.rc)
+    endforeach()
+endif()
+
 # Windows: every program folder gets the DLLs its program loads. Games,
 # demos and the tests do it themselves (kke_set_program_kind); this step
 # after a full build covers the rest, the tools in bin/tools/ (a build event

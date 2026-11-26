@@ -78,6 +78,13 @@ class Names(unittest.TestCase):
                 self.assertEqual(tree.find(f"{ns}Product").get("Name"), name)
                 self.assertIn(f"{name}.exe", [f.get("Name") for f in tree.iter(f"{ns}File")])
 
+    def test_every_windows_program_reads_utf8_names(self):
+        # Without it a Windows game in "Café" or in C:\\Users\\Zoë does not find its own files (proven on the test PC).
+        root = HERE.parents[1]
+        self.assertIn(">UTF-8</activeCodePage>", (root / "assets" / "branding" / "kk-utf8.manifest").read_text(encoding="utf-8"))
+        self.assertIn('1 24 "kk-utf8.manifest"', (root / "assets" / "branding" / "kk-utf8.rc").read_text(encoding="utf-8"))
+        self.assertIn("target_sources(${_t} PRIVATE ${CMAKE_SOURCE_DIR}/assets/branding/kk-utf8.rc)", (root / "CMakeLists.txt").read_text(encoding="utf-8"))
+
     def test_a_name_the_installer_tool_cannot_pack_is_said_plainly(self):
         name = "Ghost ゲーム"
         folder = self.base / name
