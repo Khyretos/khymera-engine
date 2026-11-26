@@ -1456,7 +1456,8 @@ def art_left_behind(folder, game, trace_file=None):
                              if "synty" in Path(line).parts and Path(line).suffix.lower() in MODEL_SUFFIXES))
     if not used or needs_packs(game):
         return ""
-    if pack_models(folder / "runtime" / "assets" / "synty") or pack_models(folder / "runtime" / "games" / game / "assets" / "synty"):
+    if pack_models(folder / "runtime" / "assets" / "synty") or pack_models(folder / "runtime" / "games" / game / "assets" / "synty") \
+            or pack_models(folder / "runtime" / "assets" / "animations" / "synty"):  # a pack character that came with the animations
         return ""
     return f"{game} uses pack art ({used} models) and none of it is in the export: it would run on stand-in blocks"
 
