@@ -156,6 +156,7 @@ TEST(Prefab, ComponentsRoundTrip) {
     p.layers = { "Player" };
     p.collidesWith = { "Default", "Player" };
     p.trigger.on = true;
+    p.trigger.onlyPlayer = true;
     p.breakable.on = true;
     p.breakable.hits = 3;
     p.player.on = true;
@@ -190,6 +191,7 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_EQ(back.pickup.points, 3); // role Pickup keeps its points
     EXPECT_TRUE(back.followCamera.on);
     EXPECT_FLOAT_EQ(back.followCamera.distance, 7.5f);
+    EXPECT_TRUE(back.trigger.onlyPlayer);
     EXPECT_TRUE(back.chase.on);
     EXPECT_EQ(back.chase.target, "ghost");
     EXPECT_FLOAT_EQ(back.chase.speed, 3.5f);

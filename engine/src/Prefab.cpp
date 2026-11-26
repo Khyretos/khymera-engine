@@ -156,6 +156,7 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
         p.trigger.on = true;
         p.trigger.center = vec3Of(*tj, "center", p.trigger.center);
         p.trigger.halfSize = vec3Of(*tj, "halfSize", p.trigger.halfSize);
+        p.trigger.onlyPlayer = tj->value("onlyPlayer", false);
     }
     if (const auto kj = j.find("breakable"); kj != j.end() && kj->is_object()) {
         p.breakable.on = true;
@@ -253,7 +254,10 @@ std::string toJson(const Prefab& prefab) {
     }
     if (!prefab.layers.empty()) j["layers"] = prefab.layers;
     if (!prefab.collidesWith.empty()) j["collidesWith"] = prefab.collidesWith;
-    if (prefab.trigger.on) j["trigger"] = { { "center", arrayOf(tidy(prefab.trigger.center)) }, { "halfSize", arrayOf(tidy(prefab.trigger.halfSize)) } };
+    if (prefab.trigger.on) {
+        j["trigger"] = { { "center", arrayOf(tidy(prefab.trigger.center)) }, { "halfSize", arrayOf(tidy(prefab.trigger.halfSize)) } };
+        if (prefab.trigger.onlyPlayer) j["trigger"]["onlyPlayer"] = true;
+    }
     if (prefab.breakable.on) j["breakable"] = { { "hits", prefab.breakable.hits } };
     if (prefab.player.on) {
         j["player"] = { { "speed", tidy(prefab.player.speed) }, { "jump", tidy(prefab.player.jump) } };

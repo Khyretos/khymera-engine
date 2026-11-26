@@ -571,6 +571,9 @@ void EditorModule::componentsInspector(const Item& item) {
             gui::setNextItemWidth(-1.0f);
             mark(gui::dragFloat3("##trHalf", &next.trigger.halfSize.x, 0.01f, 0.01f, 500.0f, "%.2f m"), "trigger size");
             ui::explain("Half size", "Half its width, height and depth, in metres.");
+            mark(gui::checkbox("Only the player", &next.trigger.onlyPlayer), "trigger only player");
+            ui::explain("Only the player", "On: it notices only the player (the game's character, or a copy with Player control), not crates, "
+                                           "enemies or anything else that is pushed into it. Off: it notices everything that moves.");
         }
         // Breakable.
         if (p->breakable.on) {

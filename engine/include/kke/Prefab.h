@@ -106,6 +106,7 @@ struct TriggerInfo {
     bool on = false;
     glm::vec3 center{ 0.0f, 0.5f, 0.0f };
     glm::vec3 halfSize{ 0.75f };
+    bool onlyPlayer = false; // notices only the player (the game's character and copies with Player control), not crates or enemies (G96)
 };
 
 // Breakable: it breaks after this many hits (game scripts hit it with prefab.hit; docs/EDITOR.md "Components").

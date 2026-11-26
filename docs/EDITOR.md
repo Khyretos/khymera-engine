@@ -738,7 +738,7 @@ model makes it a prefab first.
   `physics.box{ layers = "Player", collidesWith = {"Default", "Player"} }`, `physics.layer(name)`, `physics.layers()`.
   A copy follows its prefab's picker while the game runs; `physics.setLayer(body, ...)` gives one copy its own. The Level
   panel has the same picker for a brush (not a cut): `blockout.boxes` hands its `layers` and `collidesWith` to `physics.box`.
-- **Trigger area**: a box that notices who walks or falls in (yellow wireframe). `prefab.inside(copy)` lists them.
+- **Trigger area**: a box that notices who walks or falls in (yellow wireframe). `prefab.inside(copy)` lists them. With **Only the player** on it ignores crates and enemies and notices only the game's character or a copy with Player control (`"onlyPlayer": true`).
 - **Script**: `scripts/<prefab>.lua`, made and opened for you: `prefab.behaviour(name, { start = fn(copy),
   update = fn(copy, dt), entered = fn(copy, who) })`. `prefab.body(copy)` is the copy's own body: `physics.impulse` and
   `physics.setVelocity` work on it whatever made it (a cube from + Add too); `physics.remove` does not, remove the copy.

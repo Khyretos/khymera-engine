@@ -361,8 +361,16 @@ void ScriptModule::updatePrefabBodies(float dt) {
             const float reach = glm::length(glm::vec3(glm::mat3(at) * p->trigger.halfSize)) + 0.01f;
             boxes.clear();
             world.bodiesInBox(c - glm::vec3(reach), c + glm::vec3(reach), boxes);
+            // "Only the player": a body counts when it belongs to a copy with Player control (the game's character was counted above).
+            auto isPlayerBody = [&](RigidWorld::BodyId id) {
+                for (const LivePrefab& other : m_livePrefabs)
+                    if (other.body == id)
+                        if (const prefab::Prefab* op = m_prefabLib.get(other.name)) return op->player.on;
+                return false;
+            };
             for (const RigidWorld::BodyBox& b : boxes)
-                if (b.id != live.body && b.motion != RigidWorld::Motion::Static && inArea(b.center)) now.push_back(-1 - int(b.id));
+                if (b.id != live.body && b.motion != RigidWorld::Motion::Static && inArea(b.center) && (!p->trigger.onlyPlayer || isPlayerBody(b.id)))
+                    now.push_back(-1 - int(b.id));
             std::sort(now.begin(), now.end());
             for (int who : now)
                 if (!std::binary_search(live.inside.begin(), live.inside.end(), who)) {
