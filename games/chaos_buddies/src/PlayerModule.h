@@ -88,6 +88,8 @@ public:
     const kke::Locomotion* locomotion() const { return m_loco.get(); }
     void setCrouch(bool on) { m_crouchToggle = on; }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
+    // Aiming over the shoulder (player.aim, SPEC 3 #12): the arm comes in and the view narrows while it is on.
+    void setAim(bool on) { m_aimWanted = on; }
     // The body turns to face `dir` (flat) for `seconds`, quickly, not in one frame: a strike at the crosshair.
     void faceFor(const glm::vec3& dir, float seconds) {
         const glm::vec3 flat(dir.x, 0.0f, dir.z);
@@ -206,6 +208,10 @@ private:
     // for `m_strikeFaceLeft` seconds, over what the walk would turn it to.
     glm::vec3 m_strikeFace{ 0.0f };
     float m_strikeFaceLeft = 0.0f;
+    bool m_aimWanted = false;             // player.aim
+    float m_aimBlend = 0.0f;              // 0 the normal camera .. 1 aiming
+    static constexpr float kAimArm = 2.0f;     // m: the arm while aiming (never longer than the wheel's own)
+    static constexpr float kAimFovLess = 12.0f; // degrees narrower while aiming
     glm::vec3 m_strikeFaceNow{ 0.0f }; // where that turn has got to
     float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
     struct Skin;

@@ -998,19 +998,24 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world
 
-    // The camera never goes through walls: it asks Jolt what's in the way.
-    // It follows the feet where they're drawn (between the last two
-    // physics steps): the raw position moves in 60 Hz jumps, which shakes
-    // the view on a faster screen, most of all while it turns.
+    // The camera follows the feet where they're drawn (between the last two physics steps): the raw position
+    // moves in 60 Hz jumps, which shakes the view on a faster screen, most of all while it turns. It never moves
+    // on its own (Kees 2026-11-25 23:21; CameraRig::Settings::avoidWalls is off): what is in the way is cut away
+    // round you (cutout below). The ray is only used if a game turns avoidWalls on.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
     firstPersonEyes(drawFeet, dt);
-    // Only what stands still stops it (Kees 2026-11-25 22:57: "the camera should not be physical, you want to see
-    // the player at all times"): loose rubble, crates and people it passes through, and it swings round a wall
-    // (CameraRig::Settings::swingMaxDegrees).
+    // Aiming (SPEC 3 #12, player.aim): the arm comes in over the shoulder and the view narrows, eased in and out
+    // at 8 a second; the mouse wheel's own distance comes back after.
+    m_aimBlend += std::clamp((m_aimWanted ? 1.0f : 0.0f) - m_aimBlend, -8.0f * dt, 8.0f * dt);
+    const float armBefore = m_rig.settings.armLength, fovBefore = m_rig.settings.fovDegrees;
+    m_rig.settings.armLength = glm::mix(armBefore, std::min(armBefore, kAimArm), m_aimBlend);
+    m_rig.settings.fovDegrees = glm::mix(fovBefore, fovBefore - kAimFovLess, m_aimBlend);
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
+    m_rig.settings.armLength = armBefore;
+    m_rig.settings.fovDegrees = fovBefore;
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
     {
         const kke::CameraRig::Cutout c = m_rig.cutout();
@@ -1251,6 +1256,11 @@ void PlayerModule::registerGesturesLua() {
         if (lua_isnumber(L, 2)) m_rig.pitch = std::clamp(float(lua_tonumber(L, 2)), m_rig.settings.pitchMin, m_rig.settings.pitchMax);
         lua_pushstring(L, m_rig.mode == kke::CameraRig::Mode::FirstPerson ? "first" : "third");
         return 1;
+    });
+    // player.aim(on): aiming over the shoulder (SPEC 3 #12): the camera comes in to 2 m and the view narrows while on.
+    vm.registerFunction("player", "aim", [this](lua_State* L) {
+        setAim(lua_toboolean(L, 1) != 0);
+        return 0;
     });
     // player.looking() -> seconds since the player last turned the camera (mouse or stick; huge before the first turn).
     vm.registerFunction("player", "looking", [this](lua_State* L) {

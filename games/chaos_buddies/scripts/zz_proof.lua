@@ -528,6 +528,24 @@ end
 -- KKE_OPTION_PROOF=shot KKE_OPTION_COOP=2: player 1 shoots player 2 three
 -- times across the open field (6 m), player 2's spawn protection ended; the
 -- log prints each hit and the health left (100 -> 88 -> 76 -> 64).
+-- KKE_OPTION_PROOF=aim  (SPEC 3 #12) you (player 1) on the open field with a
+--                       pistol; hold the left trigger / right mouse (the
+--                       pad script does) and the camera comes in over the
+--                       shoulder and the view narrows; let go and it goes back.
+if mode == "aim" then
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (me and shared.cb.equip) then print("zz_proof.lua: aim proof needs items.lua"); return end
+  local t0, done = kke.time(), false
+  hook.Add("Tick", "cb.proof.aim", function()
+    if done or kke.time() - t0 < 1 then return end
+    done = true
+    player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
+    shared.cb.equip(me, "pistol")
+    print("proof aim: pistol in hand on the open field")
+  end)
+  print("zz_proof.lua: aim proof")
+  return
+end
 if mode == "shot" then
   local P = shared.cb and shared.cb.people
   if not (P and P.p1 and P.p2 and shared.cb.equip and shared.cb.useHeld) then

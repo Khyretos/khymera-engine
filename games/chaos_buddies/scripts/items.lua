@@ -21,6 +21,7 @@ if not bases then
   return
 end
 
+local AIMED = { pistol = true, grenade = true, c4 = true, bazooka = true } -- aim zooms over the shoulder
 local ORDER = { "sledgehammer", "pistol", "grenade", "c4", "bazooka", "meteor_hammer", "morning_star", "drone" } -- menu order, keys 1 to 8
 -- Keyboard: 1 to 8 order an item. Pad: up and down pick a card, right orders it. Mouse: the
 -- pointer shows while the menu is open; hover lights a card, a click orders it (Kees 2026-11-25).
@@ -1180,8 +1181,10 @@ end
 hook.Add("Think", "cb.items.use", function()
   if shared.cb.over then return end
   shared.cb.each(function(person)
-    if open[person.id] then return end
-    if shared.cb.isDown and shared.cb.isDown(person.id) then return end -- knocked out (knockout.lua)
+    if open[person.id] or (shared.cb.isDown and shared.cb.isDown(person.id)) then -- the menu, or knocked out (knockout.lua)
+      if person.aim then person.aim(false) end
+      return
+    end
     local h, b = held[person.id], bag[person.id]
     local stowed = b and b.stowed
     if h and person.pressed("cb_stow") and not shared.cb.carriedBy(person.id) then shared.cb.stow(person.id, not stowed) end
@@ -1189,6 +1192,9 @@ hook.Add("Think", "cb.items.use", function()
     -- a slap beats a gun: just slapped, you can't fire (slap.lua)
     if not stowed and person.pressed("fire") and not (shared.cb.gunBlocked and shared.cb.gunBlocked(person.id)) then shared.cb.useHeld(person.id) end
     if not stowed and person.pressed("aim") then shared.cb.altFire(person.id) end
+    -- Aiming over the shoulder (SPEC 3 #12) with what you shoot or throw: held right mouse / left trigger.
+    -- The sledgehammer and the chain weapons use that button for their alt fire, so they don't zoom.
+    if person.aim then person.aim(not stowed and h ~= nil and AIMED[h.key] == true and person.held("aim")) end
     if person.pressed("cb_detonate") then shared.cb.detonate(person.id) end
   end)
 end)

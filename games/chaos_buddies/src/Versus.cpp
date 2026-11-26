@@ -251,6 +251,11 @@ void VersusModule::registerLua() {
         lua_pushboolean(L, in() && m_p2->strike(clips, rate));
         return 1;
     });
+    // p2.aim(on): player 2 aims over the shoulder (as player.aim)
+    vm.registerFunction("p2", "aim", [this](lua_State* L) {
+        if (in()) m_p2->setAim(lua_toboolean(L, 1) != 0);
+        return 0;
+    });
     // p2.camera() -> position, forward
     vm.registerFunction("p2", "camera", [this](lua_State* L) {
         if (!in()) return 0;
