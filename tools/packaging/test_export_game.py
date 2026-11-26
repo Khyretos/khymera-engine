@@ -44,6 +44,14 @@ class ExportGame(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    @unittest.skipIf(os.name == "nt", "play.sh is for Linux")
+    def test_play_script_starts_a_program_with_spaces_in_its_name(self):
+        folder = Path(self.tmp.name) / "My Flat Game"
+        touch(folder / "Tom's Flat Game", '#!/bin/sh\necho "started $1"\n', exe=True)
+        export_game.readme(folder, "Tom's Flat Game", "linux", "t1", False)
+        ran = subprocess.run([str(folder / "play.sh"), "two words"], capture_output=True, text=True, cwd=self.tmp.name)
+        self.assertEqual((ran.returncode, ran.stdout), (0, "started two words\n"), ran.stderr)
+
     def run_export_for(self, game, *extra):
         out = Path(self.tmp.name) / "dist"
         buf = io.StringIO()

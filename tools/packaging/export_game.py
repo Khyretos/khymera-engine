@@ -39,6 +39,7 @@ import mmap
 import os
 import platform as host
 import re
+import shlex
 import shutil
 import signal
 import struct
@@ -869,7 +870,7 @@ def readme(folder, game, plat, version, with_assets):
     else:
         run = "./play.sh"
         script = folder / "play.sh"
-        script.write_text(f'#!/bin/sh\ncd "$(dirname "$0")" && exec ./{game} "$@"\n')
+        script.write_text(f'#!/bin/sh\ncd "$(dirname "$0")" && exec {shlex.quote("./" + game)} "$@"\n')  # a project's name may hold spaces
         script.chmod(0o755)
     art = ("The art and sounds this game uses are inside runtime/assets, cooked: only this program reads them.\n"
            "Please do not share this folder further.\n\n") if with_assets else (
