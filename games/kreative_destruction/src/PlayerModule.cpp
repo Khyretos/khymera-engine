@@ -48,7 +48,7 @@ bool gripFromInteractions(kke::Application* app, kke::ModelModule::ModelId model
     const float height = d ? d->boundsMax.y - d->boundsMin.y : 0.0f;
     if (!g || height <= 1e-4f) return false;
     grip = std::clamp((g->position.y - d->boundsMin.y) / height, 0.0f, 1.0f);
-    if (g->halfSize.x > 0.0f) radius = g->halfSize.x;
+    if (g->halfSize.x > 0.0f) radius = g->halfSize.x + g->fingerRoom; // Finger room: a looser hand (the editor's grab point)
     if (frame) *frame = g->local();
     return true;
 }
@@ -406,7 +406,7 @@ void PlayerModule::registerLua() {
         const ToolGrips tg = twoHands ? toolGrips(m_app, model) : ToolGrips{};
         if (tg.top) {
             grabFrame = tg.top->local();
-            if (tg.top->halfSize.x > 0.0f) radius = tg.top->halfSize.x;
+            if (tg.top->halfSize.x > 0.0f) radius = tg.top->halfSize.x + tg.top->fingerRoom; // Finger room: a looser hand
             if (m_mannequin) m_mannequin->holdHand(tg.top->hands == kke::interact::Hands::Left ? 0 : 1);
         }
         m_grabFrame = grabFrame;

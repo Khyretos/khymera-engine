@@ -705,6 +705,17 @@ void EditorModule::interactInspector(const Item& item) {
         ui::explain("Half size", s.kind == interact::ShapeKind::Grab ? "x: the handle's radius (where the palm sits), y: half the handle's length, z: unused."
                                  : s.kind == interact::ShapeKind::Sit ? "Half the seat's width, height and depth. Height 0: a plane (the seat's top)."
                                                                       : "Half the zone's width, height and depth: where a body stands to use it.");
+        if (s.kind == interact::ShapeKind::Grab) {
+            float roomMm = edit.fingerRoom * 1000.0f;
+            gui::setNextItemWidth(-fs * 5.0f);
+            if (gui::dragFloat("Finger room", &roomMm, 0.1f, 0.0f, 20.0f, "%.1f mm")) {
+                edit.fingerRoom = std::clamp(roomMm, 0.0f, 20.0f) / 1000.0f;
+                changed = true;
+            }
+            ui::explain("Finger room", "How loose the hand holds it: room between the closed fingers and the handle, in millimetres. "
+                                       "0: the fingers close onto the handle. Raise it a little (1 to 3 mm) when fingers go into the handle; "
+                                       "the ghost hand shows it, and the game uses it the next time the thing is picked up.");
+        }
         gui::setNextItemWidth(-fs * 5.0f);
         if (gui::beginCombo("Who", handsLabel(s.hands))) {
             for (int h = 0; h < int(interact::Hands::Count); ++h)

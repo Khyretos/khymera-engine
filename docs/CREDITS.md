@@ -3862,6 +3862,7 @@ and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnail
 hover, the Inspector on a picked file, drag into the scene.
 include "kke/modules/EditorModule.h"
 include "kke/Isolation.h"
+include "kke/AssetIds.h"
 include "kke/EditorShell.h"
 ```
 

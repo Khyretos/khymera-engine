@@ -1,6 +1,8 @@
 // ED3: the live editor's undo stack and its saved placements (kke/EditorEdits.h).
 
 #include "kke/EditorEdits.h"
+#include "kke/EditorIconNames.h"
+#include "kke/EditorIcons.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
@@ -162,4 +164,35 @@ TEST(EditorEdits, StoppingPlayPutsShownBack) {
     EXPECT_FALSE(scene[3]);
     EXPECT_FALSE(restore.playing());
     EXPECT_TRUE(restore.stop([](uint32_t, bool&) { return true; }).empty()) << "a second stop has nothing to put back";
+}
+
+// Kees 2026-11-26: a model's own icon and colour, and a group's colour, are kept by Save; an icon is saved by its name
+// and every one of the 6000+ Tabler icons is found by it.
+TEST(EditorEdits, IconsAndColoursOfOnesOwnAreSavedAndFoundByName) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_editor_icons_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(dir);
+    EditorOverrides out;
+    out.icons["editor#2"] = { "camera", "#ff8800" };
+    out.icons["level.lua#4"] = { "", "#00aaff" }; // a colour only: the kind's icon stays
+    out.groupInfo["Park/Oaks"] = { "0123456789abcdef", "tree", "#33cc66", "" };
+    std::string error;
+    ASSERT_TRUE(out.save(file, &error)) << error;
+    EditorOverrides in;
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    ASSERT_EQ(in.icons.size(), 2u);
+    EXPECT_EQ(in.icons["editor#2"].icon, "camera");
+    EXPECT_EQ(in.icons["editor#2"].colour, "#ff8800");
+    EXPECT_EQ(in.icons["level.lua#4"].icon, "");
+    EXPECT_EQ(in.groupInfo["Park/Oaks"].icon, "tree");
+    EXPECT_EQ(in.groupInfo["Park/Oaks"].colour, "#33cc66");
+    std::filesystem::remove_all(dir);
+
+    EXPECT_GT(kke::ui::namedIcons().size(), 6000u);
+    for (const char* n : { "folder", "tree", "camera", "cube", "star-filled", "sword", "droplet" }) EXPECT_TRUE(kke::ui::iconByName(n)) << n;
+    EXPECT_FALSE(kke::ui::iconByName("no-such-icon"));
+    const auto cam = kke::ui::iconByName("camera");
+    ASSERT_TRUE(cam);
+    EXPECT_STREQ(kke::ui::iconName(*cam), "camera");
+    EXPECT_EQ(cam->code, kke::ui::icons::tb::Camera.code);
 }

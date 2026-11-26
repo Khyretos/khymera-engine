@@ -645,8 +645,9 @@ level from above and the sides.
 |---|---|
 | Find a model | The **Assets** view (the box icon in the activity bar, Ctrl+Shift+A): every model of the game's `models/` folder and the installed packs, with a filter. |
 | Place it | Drag a row into the scene view: a ring shows where it lands (on the surface under the mouse, else the ground), let go to place it. Or pick a row and press **Place** (or double-click): it lands where the middle of the view looks. The model's bottom sits on the spot; the grid snap applies. |
-| Rename | **F2** with the Scene tree focused, a **double-click** on the row, or right-click > **Rename**: the name is typed in place (Enter keeps it, Esc leaves it). The tree shows it instead of the file's name; Save keeps it (`"names"` in `editor_placed.json`). Scripts: `models.name(inst)`. F2 anywhere else still hides the editor. |
-| Groups | Right-click a model > **Put in group** (a new name, slashes nest: `Park/Oaks`), or drag a model onto a group's row (onto **Models** takes it out). Right-click a group: **Rename Group** (or double-click; what is in it moves along), **Icon** (22 icons: tree, home, building, wall, lamp...), **Copy Group ID** (16 hex digits made once, kept when renamed), **Group Script** (makes `scripts/group_<name>.lua` the first time and opens it: it runs for everything in the group through `models.inGroup`), **Save Group as Prefab**. Kept by Save (`"groupInfo"` in `editor_placed.json`). |
+| Rename | **F2** with the Scene tree focused, or right-click > **Rename** (a double-click on a model's row opens it in the Assets view, it never renames): the name is typed in place (Enter keeps it, Esc leaves it). The tree shows it instead of the file's name; Save keeps it (`"names"` in `editor_placed.json`). Scripts: `models.name(inst)`. F2 anywhere else still hides the editor. |
+| Groups | Right-click a model > **Put in group** (a new name, slashes nest: `Park/Oaks`), or drag a model onto a group's row (onto **Models** takes it out). Right-click a group: **Rename Group** (what is in it moves along; in the Inspector, double-clicking the group's name edits it), **Icon** (any of the 6261 Tabler icons: search them by name, page through them with the arrows under the 6 x 4 grid, and pick the icon's colour with the swatch right of the search bar; *Kind's own* takes them off), **Copy Group ID** (16 hex digits made once, kept when renamed), **Group Script** (makes `scripts/group_<name>.lua` the first time and opens it: it runs for everything in the group through `models.inGroup`), **Save Group as Prefab**. Kept by Save (`"groupInfo"` in `editor_placed.json`). |
+| Icons | Every kind shows the same icon in the Scene tree, the Inspector and search; a model made with + Add shows what it is (a camera, a light, a cube...). Right-click a model > **Icon**, or right-click (or click) the icon at the top of the Inspector, for an icon and colour of its own: the same picker as a group's. A picked colour shows also with monochrome icons. Kept by Save (`"icons"` in `editor_placed.json`). The ID and its copy button sit at the far right of the Inspector's top line. |
 | Hide, lock | The **eye** on a model's row hides it, the **padlock** keeps it from being clicked in the view or moved. Both one undo step, kept by Save. |
 | Duplicate | **Ctrl+D** (Edit > Duplicate, or right-click in the tree): a copy one width to the side, in the same group. The copy is picked; Ctrl+Z removes it and picks the original again. |
 | Copy, cut, paste | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** (Edit menu, or right-click in the tree or the scene view). Copy puts the picked model on the system clipboard as text (`"kke_models": 1`: its asset, place, turn, size, tint, group and name), so it pastes into another scene, another project or a running editor. Paste makes new copies with new IDs; in the same game it lands one width to the side and keeps its group. Cut is copy then delete. Each is one undo step, and undo picks what was picked before. |
@@ -716,8 +717,8 @@ it is not listed in the scene tree, and setting a mood replaces it (docs/MOODS.m
 
 ### Dropping files on the editor
 
-Drag files from the file manager onto the editor window: each is copied into `assets/` (models, textures, sounds in
-their folders), gets its id (`.meta` beside it), and the status bar says where it went. A file whose name is already
+Drag files from the file manager onto the editor window: each is copied into the game's folder (by kind, as the table
+under "Import" below says; any file at all comes in), gets its id (`.meta` beside it), and the status bar says where it went. A file whose name is already
 taken waits in the **Import** window, where you rename it or tick **Replace**. The Project panel opens to the new file
 and picks it. A model let go over the scene view is placed there too, on the ground (or the surface) under the pointer,
 as one dragged from the Project panel.
@@ -909,6 +910,13 @@ takes the model's first grab point (its height on the model and the
 handle's radius). `editor.shape("grip")` picks a shape of the selected
 model from Lua.
 
+A grab point's **Finger room** (millimetres, 0 to 20) loosens the hand: the
+closed fingers stop that far from the handle (`"room"` in metres in
+`interactions.json`). Raise it a little when fingers go into a handle; the
+ghost hand shows it at once, and a game picks it up the next time the thing
+is taken in hand (Kreative Destruction's sledgehammer: grab points `top` and
+`bottom`, the `top` one's room counts for both hands).
+
 The dungeon demo's `interactions.json` gives the torches a power grip and
 the chest a use zone; `KKE_OPTION_INTERACT=1` (scripts/interact_show.lua)
 puts a torch in front of the camera with its grip picked, for a look or a
@@ -967,12 +975,30 @@ A file whose first bytes are not what its extension says (a damaged picture, a t
 sound) is refused before anything is copied: its row says so in yellow, and so does Problems. Cancelling the file
 dialog imports nothing and opens no window.
 
-**Import** copies them into the game's own `assets/` folder: models to
-`assets/models/`, textures to `assets/textures/`, sounds to
-`assets/sounds/`, with the files a model needs beside it (an `.obj`'s
-`.mtl` and the images it names, a `.gltf`'s `.bin` and images, an
-`.fbx`'s `Textures/` folder). A model shows in the asset browser at
-once, picked. A file the engine doesn't read is refused. The game's
+**Import** copies them into the game's own folder. Every file comes in; nothing is refused for its kind (Kees
+2026-11-26). Each row shows the kind's icon and a note: green when the engine reads it, grey when it is only kept.
+
+| Kind | Extensions | Goes to | What the engine does with it |
+|---|---|---|---|
+| Model | fbx obj gltf glb (also dae 3ds ply blend usd stl) | `assets/models/`, with the files it needs | reads fbx, obj, gltf, glb; the others are kept, not read yet |
+| Picture | png jpg tga bmp hdr ktx2 dds | `assets/textures/` | draws it |
+| Picture made into a .png | webp gif psd pnm ppm pgm pic | `assets/textures/`, the original and `<name>.png` | draws the .png |
+| Picture not read yet | tif tiff exr avif heic jxl svg | `assets/textures/` | kept |
+| Sound | wav ogg mp3 flac (also opus aiff mod xm it) | `assets/sounds/` | plays wav, ogg, mp3, flac |
+| Video | mp4 webm mkv mov avi ogv m4v | `assets/videos/` | kept: video playback is planned (support matrix) |
+| Text and code | md txt rst | `docs/` | opens in the code editor |
+| | lua | `scripts/` | runs it, as every script |
+| | c cpp h hpp | `src/` | opens in the code editor |
+| | rml rcss | `ui/` | the game UI reads it |
+| | json yaml toml ini csv xml | `assets/data/` | opens in the code editor; scripts read it |
+| | py gd cs js ts and any file whose bytes are text | `assets/text/` | opens in the code editor |
+| Shader | glsl vert frag comp hlsl wgsl spv gdshader ... | `assets/shaders/` | kept, opens as text |
+| Material | mtl mat material tres | `assets/materials/` | kept, opens as text |
+| Font | ttf otf (also woff woff2) | `assets/fonts/` | reads ttf, otf |
+| Zip | zip | `assets/<its name>/`, every file as it is | unpacked on a thread of its own, one file at a time, so a zip of any size works (ZIP64 too); the status bar counts the percent. A name that would land outside the folder stops it. |
+| Anything else | exe, ... | `assets/other/` | kept: "unsupported (generic file)" |
+
+A model the engine reads shows in the asset browser at once, picked. The game's
 folder is the project's (`KKE_PROJECT_DIR`, set by the Projects page and
 `./kke open`), else its scripts' folder. The rules are
 `kke::assetimport` (kke/AssetImport.h, tests/test_asset_import.cpp).

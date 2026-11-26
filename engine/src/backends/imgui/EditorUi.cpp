@@ -543,6 +543,14 @@ void popIconTint() {
     if (!g_iconTints.empty()) g_iconTints.pop_back();
 }
 
+void iconExact(Icon ic, uint32_t colour) {
+    pushFont(fontFor(ic.set));
+    ImGui::PushStyleColor(ImGuiCol_Text, colour);
+    ImGui::TextUnformatted(utf8(ic).s);
+    ImGui::PopStyleColor();
+    ImGui::PopFont();
+}
+
 void icon(Icon ic, uint32_t tint) {
     pushFont(fontFor(ic.set));
     ImGui::PushStyleColor(ImGuiCol_Text, tint ? ImGui::GetColorU32(ImGui::ColorConvertU32ToFloat4(iconColour(tint))) : iconTint());

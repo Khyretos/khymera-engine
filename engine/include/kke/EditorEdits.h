@@ -100,11 +100,19 @@ struct EditorOverrides {
     // Names given in the editor (F2 or double-click in the Scene tree, Kees 2026-11-24): "level.lua#3" -> "Big oak".
     // The tree shows the name instead of the file's; scripts find it with models.name(instance).
     std::map<std::string, std::string> names;
+    // An icon and colour of one's own for a model in the Scene tree and the Inspector (Kees 2026-11-26), by the keys
+    // above: "level.lua#3" -> {"icon": "camera", "colour": "#ff8800"}. Either may be "" (the kind's own).
+    struct ItemIcon {
+        std::string icon;
+        std::string colour;
+    };
+    std::map<std::string, ItemIcon> icons;
     // The groups made in the editor, by their path ("Town/Shop 3"): an id that stays when the group is renamed, the icon
     // the tree shows for it (an editor icon name: "folder", "tree", "home", ...) and a script that runs on what is in it.
     struct GroupInfo {
         std::string id;     // 16 hex digits, made once
-        std::string icon;   // "" : a folder
+        std::string icon;   // a Tabler icon name (kke/EditorIconNames.h); "" : a folder
+        std::string colour; // the icon's colour, "#rrggbb"; "" : the tree's own (orange for a group)
         std::string script; // a Lua file in the scripts folder, "" for none (scripts call models.inGroup(name))
     };
     std::map<std::string, GroupInfo> groupInfo;

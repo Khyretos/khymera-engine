@@ -25,6 +25,7 @@
 #include "kke/EditorGraph.h"
 #include "kke/EditorIcons.h"
 #include "kke/EditorIconsNerd.h"
+#include "kke/EditorIconNames.h"
 #include "kke/EditorShell.h"
 #include "kke/Branding.h"
 #include "kke/EditorUi.h"
@@ -80,27 +81,6 @@ std::string lowerCase(std::string s) {
 
 glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
-// The Godot look: each kind of node has its icon in its own colour.
-ui::Icon kindIcon(Kind k) {
-    switch (k) {
-    case Kind::Camera: return tb::Camera;
-    case Kind::Look: return nf::WeatherDaySunny;
-    case Kind::Light: return tb::Bulb;
-    case Kind::Model: return tb::Package;
-    case Kind::Body: return tb::Circle;
-    case Kind::Probes: return tb::Braces;
-    case Kind::Portal: return tb::AppWindow;
-    case Kind::Effect: return tb::Sparkles;
-    case Kind::Particles: return tb::Flame;
-    case Kind::Sound: return tb::Volume;
-    case Kind::Script: return tb::FileCode;
-    case Kind::Event: return tb::Bolt;
-    case Kind::Mesh: return tb::BoxModel2;
-    case Kind::Soft: return tb::Stack2;
-    case Kind::Module: return tb::Puzzle;
-    }
-    return tb::CircleDot;
-}
 
 // One hue per kind (docs/EDITOR.md "Colours"), none of them a status colour.
 ui::Colour kindHue(Kind k) {
@@ -133,23 +113,8 @@ struct Tint {
     Tint& operator=(const Tint&) = delete;
 };
 
-// The icons a group can have (the Scene tree's right-click > Icon), by the name saved in editor_placed.json.
-struct GroupIcon {
-    const char* name;
-    ui::Icon icon;
-};
-constexpr GroupIcon kGroupIcons[] = {
-    { "folder", tb::Folder }, { "home", tb::Home },   { "building", tb::Building }, { "tree", tb::Tree },   { "trees", tb::Trees },
-    { "plant", tb::Plant },   { "wall", tb::Wall },   { "door", tb::Door },         { "fence", tb::Fence }, { "lamp", tb::Lamp },
-    { "bulb", tb::Bulb },     { "car", tb::Car },     { "users", tb::Users },       { "sword", tb::Sword }, { "box", tb::Box },
-    { "star", tb::Star },     { "flag", tb::Flag },   { "heart", tb::Heart },       { "flame", tb::Flame }, { "droplet", tb::Droplet },
-    { "map", tb::Map },       { "tag", tb::Tag },
-};
-const ui::Icon* groupIconByName(const std::string& name) {
-    for (const GroupIcon& g : kGroupIcons)
-        if (name == g.name) return &g.icon;
-    return nullptr;
-}
+// A group's icon by the name saved in editor_placed.json: any Tabler icon name (kke/EditorIconNames.h).
+std::optional<ui::Icon> groupIconByName(const std::string& name) { return name.empty() ? std::nullopt : ui::iconByName(name); }
 
 const char* kindGroup(Kind k) {
     switch (k) {
@@ -405,6 +370,66 @@ void placeNextDebugWindowHint() {
 
 
 } // namespace
+
+// The Godot look: each kind of node has its icon in its own colour.
+ui::Icon EditorModule::nodeKindIcon(Kind k) {
+    switch (k) {
+    case Kind::Camera: return tb::Camera;
+    case Kind::Look: return nf::WeatherDaySunny;
+    case Kind::Light: return tb::Bulb;
+    case Kind::Model: return tb::Package;
+    case Kind::Body: return tb::Circle;
+    case Kind::Probes: return tb::Braces;
+    case Kind::Portal: return tb::AppWindow;
+    case Kind::Effect: return tb::Sparkles;
+    case Kind::Particles: return tb::Flame;
+    case Kind::Sound: return tb::Volume;
+    case Kind::Script: return tb::FileCode;
+    case Kind::Event: return tb::Bolt;
+    case Kind::Mesh: return tb::BoxModel2;
+    case Kind::Soft: return tb::Stack2;
+    case Kind::Module: return tb::Puzzle;
+    }
+    return tb::CircleDot;
+}
+
+ui::Icon EditorModule::shownIcon(const Item& item, uint32_t* tint, bool* ownColour) const {
+    ui::Icon icon = iconOf(item);
+    uint32_t colour = kindColour(item.kind);
+    if (ownColour) *ownColour = false;
+    auto* s = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (item.kind == Kind::Model && s) {
+        // What its prefab is: + Add's camera, light, shapes and empty show as in the + Add menu, a camera as the
+        // game's own camera does.
+        if (const std::string* name = s->prefabOf(item.id))
+            if (const prefab::Prefab* p = s->prefabs().get(*name)) {
+                bool view = false, light = false;
+                for (const prefab::Part& part : p->parts) {
+                    view = view || (part.kind == prefab::PartKind::Socket && part.name == "view");
+                    light = light || part.kind == prefab::PartKind::Light;
+                }
+                const std::string& k = p->shape.kind;
+                if (view) icon = nodeKindIcon(Kind::Camera), colour = kindColour(Kind::Camera);
+                else if (light) icon = nodeKindIcon(Kind::Light), colour = kindColour(Kind::Light);
+                else if (k == "cube") icon = tb::Cube;
+                else if (k == "sphere") icon = tb::Sphere;
+                else if (k == "capsule") icon = tb::Capsule;
+                else if (k == "plane") icon = tb::Square;
+                else if (k == "cylinder") icon = tb::Cylinder;
+                else if (k == "triangle") icon = tb::Triangle;
+                else if (k == "marker") icon = tb::Point;
+            }
+        if (const auto* own = s->placedIcon(s->placedKey(item.id))) {
+            if (auto ic = ui::iconByName(own->icon)) icon = *ic;
+            if (glm::vec3 c; parseHexColour(own->colour, c)) {
+                colour = gui::toU32(glm::vec4(c, 1.0f));
+                if (ownColour) *ownColour = true;
+            }
+        }
+    }
+    if (tint) *tint = colour;
+    return icon;
+}
 
 // ---------------------------------------------------------------- commands
 
@@ -2223,7 +2248,7 @@ void EditorModule::statusBar() {
         if (m_tab == Tab::Code) codeStatus(); // the open file: its problems, the cursor, the language servers
         if (m_hasSelection && m_tab != Tab::Code) {
             gui::sameLine();
-            flatButton(kindIcon(m_selected.kind), selectedTitle().c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
+            flatButton(shownIcon(m_selected), selectedTitle().c_str(), "Selected", "What the inspector shows. Pick another in the scene tree.",
                        kindColour(m_selected.kind), true);
         }
         if (!m_status.empty() && float(gui::time()) < m_statusUntil) {
@@ -2653,20 +2678,22 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         ui::Icon icon = tb::DeviceGamepad2;
         uint32_t tint = ui::colour(ui::Colour::Lilac);
         Kind groupKind = Kind::Module;
+        bool exactTint = false; // a colour picked for it shows as picked, also with monochrome icons
         if (item) {
-            icon = kindIcon(item->kind);
-            tint = kindColour(item->kind);
+            icon = shownIcon(*item, &tint, &exactTint);
         } else if (n.folder) {
             icon = open ? tb::FolderOpen : tb::Folder;
             tint = ui::colour(ui::Colour::Orange);
             if (const std::string gp = modelGroupOf(path); !gp.empty())
                 if (auto* sm = m_app->getModule<ScriptModule>())
-                    if (auto gi = sm->placedGroupInfo().find(gp); gi != sm->placedGroupInfo().end())
-                        if (const ui::Icon* own = groupIconByName(gi->second.icon)) icon = *own;
+                    if (auto gi = sm->placedGroupInfo().find(gp); gi != sm->placedGroupInfo().end()) {
+                        if (const auto own = groupIconByName(gi->second.icon)) icon = *own;
+                        if (glm::vec3 c; parseHexColour(gi->second.colour, c)) tint = gui::toU32(glm::vec4(c, 1.0f)), exactTint = true;
+                    }
         } else if (i != 0) {
             for (int k = 0; k < int(Kind::Module); ++k)
                 if (n.label == kindGroup(Kind(k))) groupKind = Kind(k);
-            icon = kindIcon(groupKind);
+            icon = nodeKindIcon(groupKind);
             tint = kindColour(groupKind);
         }
         gui::Font* iconFont = ui::fontFor(icon.set);
@@ -2674,7 +2701,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const char* glyph = glyphText.s;
         const float glyphW = gui::fontTextSize(iconFont, fs, glyph).x;
         const float iconX = i == 0 ? x + fs * 0.3f : x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f);
-        dl.addText(iconFont, fs, glm::vec2(std::round(iconX), midY - fs * 0.5f), ui::iconColour(tint), glyph); // white in Monochrome
+        dl.addText(iconFont, fs, glm::vec2(std::round(iconX), midY - fs * 0.5f), exactTint ? tint : ui::iconColour(tint), glyph); // white in Monochrome, unless a colour was picked
         iconLeft[size_t(i)] = std::round(iconX);
         const float textX = i == 0 ? std::round(iconX + glyphW + fs * 0.35f) : x + fs * kTextL;
         // The name stops before the padlock and eye buttons or the edge: long names are cut, not drawn under them.
@@ -2781,12 +2808,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::endDisabled();
             gui::popStyleColor();
         }
-        if (clicked && gui::isMouseDoubleClicked(kke::MouseButton::Left)) {
-            // Double-click renames a model or a group (as in Godot's tree).
-            if (item && item->kind == Kind::Model && models) startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
-            else if (const std::string gp = !item && n.folder ? modelGroupOf(path) : std::string(); !gp.empty())
-                startRename(nullptr, gp, gp.substr(gp.rfind('/') == std::string::npos ? 0 : gp.rfind('/') + 1));
-        }
+        // Double-click opens, it never renames (Kees 2026-11-26: "double click as like something to open something");
+        // a model opens in the Assets view, as a double-click in the scene does. Renaming is F2 or right-click > Rename.
+        const bool openIt = clicked && item && item->kind == Kind::Model && gui::isMouseDoubleClicked(kke::MouseButton::Left);
         if (clicked) {
             m_inspectGroup.clear();
             if (item) {
@@ -2811,6 +2835,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 else m_collapsed.insert(path);
             }
         }
+        if (openIt) {
+            openView(Workspace::Assets);
+            frameSelection();
+        }
         if (rowMenu) gui::openPopup("node");
         if (gui::beginPopupContextItem("node") || gui::beginPopup("node")) {
             if (ui::beginMenu(tb::Plus, "Add", "Put something new in the scene: a cube, sphere, capsule, plane, cylinder, light, camera, empty or group (EditorAddUi.cpp).")) {
@@ -2823,24 +2851,22 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 m_hasSelection = true;
                 m_showInspector = true;
             }
-            if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name (double-click does the same). One undo step; Save keeps it."))
+            if (item && item->kind == Kind::Model && models && ui::menuItem(tb::Pencil, "Rename", "F2", false, "Give it a name of your own: the tree shows it instead of the file's name. One undo step; Save keeps it."))
                 startRename(item, {}, models->name(item->id).empty() ? item->label : models->name(item->id));
+            if (item && item->kind == Kind::Model)
+                if (auto* sm = m_app->getModule<ScriptModule>(); sm && !sm->placedKey(item->id).empty() &&
+                                                                 ui::beginMenu(tb::Photo, "Icon", "An icon and colour of its own in the Scene tree and the Inspector.")) {
+                    uint32_t kindTint = 0;
+                    shownIcon(*item, &kindTint);
+                    iconEditor("treeModelIcon", false, sm->placedKey(item->id), kindTint);
+                    gui::endMenu();
+                }
             if (ui::menuItem(tb::Copy, "Copy Name", nullptr, false, "Copy the node's name.")) gui::setClipboardText(n.label.c_str());
             if (const std::string gp = !item && n.folder ? modelGroupOf(path) : std::string(); !gp.empty()) {
-                if (ui::menuItem(tb::Pencil, "Rename Group", nullptr, false, "A new name for the group: everything in it moves along (double-click does the same). One undo step."))
+                if (ui::menuItem(tb::Pencil, "Rename Group", nullptr, false, "A new name for the group: everything in it moves along. One undo step."))
                     startRename(nullptr, gp, gp.substr(gp.rfind('/') == std::string::npos ? 0 : gp.rfind('/') + 1));
-                if (ui::beginMenu(tb::Photo, "Icon", "The icon the Scene tree shows for this group.")) {
-                    int col = 0;
-                    for (const GroupIcon& g : kGroupIcons) {
-                        gui::pushId(g.name);
-                        if (ui::iconButton(g.icon, "##icon", (std::string("Show the group with this icon (") + g.name + ").").c_str())) {
-                            setGroupIcon(gp, g.name);
-                            gui::closeCurrentPopup();
-                        }
-                        gui::popId();
-                        if (++col % 6 != 0) gui::sameLine();
-                    }
-                    gui::newLine();
+                if (ui::beginMenu(tb::Photo, "Icon", "The icon and colour the Scene tree shows for this group: search every icon by name.")) {
+                    iconEditor("treeGroupIcon", true, gp, ui::colour(ui::Colour::Orange));
                     gui::endMenu();
                 }
                 if (ui::menuItem(tb::Fingerprint, "Copy Group ID", nullptr, false, "Copy the group's id: 16 hex digits made once, that stay when it is renamed."))
@@ -3149,6 +3175,29 @@ void EditorModule::filesView() {
         gui::endDisabled();
         gui::endPopup();
     }
+    if (gui::beginPopup("renameFile")) { // F2 or right-click > Rename: the name typed in place of the old one
+        const std::string old = std::filesystem::path(m_fileRename).filename().string();
+        static int focusFrames = 0; // the box asks for the keys a few frames: the menu that opened it lets go a frame later
+        if (gui::isWindowAppearing()) {
+            std::snprintf(m_fileNewName, sizeof m_fileNewName, "%s", old.c_str());
+            focusFrames = 3;
+        }
+        if (focusFrames > 0) {
+            --focusFrames;
+            gui::setKeyboardFocusHere();
+        }
+        gui::text("New name for %s", old.c_str());
+        gui::setNextItemWidth(gui::fontSize() * 16.0f);
+        const bool enter = gui::inputText("##fileNewName", m_fileNewName, sizeof m_fileNewName, gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::AutoSelectAll);
+        ui::tip("Enter keeps it, Esc leaves the old name. A file's .meta note moves along.");
+        if (ui::button(tb::Check, "Rename", "Give it this name. Ctrl+Z puts the old one back.") || enter) {
+            if (old != m_fileNewName) renameFile(m_fileRename, m_fileNewName);
+            gui::closeCurrentPopup();
+        }
+        gui::sameLine();
+        if (ui::button(tb::X, "Cancel", "Keep the old name.") || gui::isKeyPressed(kke::Key::Escape)) gui::closeCurrentPopup();
+        gui::endPopup();
+    }
     if (gui::beginPopup("deleteFile")) { // G100: asked first; the file goes to the game's bin, and Ctrl+Z brings it back
         std::error_code ec;
         const std::string rel = std::filesystem::relative(m_fileDelete, root, ec).generic_string();
@@ -3181,8 +3230,14 @@ void EditorModule::filesView() {
     }
     gui::separator();
     gui::beginChild("files");
+    // F2 on a picked file or folder renames it (as right-click > Rename); a double-click opens it.
+    m_filesFocused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
+    if ((m_filesFocused || m_fileInspectorFocused) && !m_fileSelected.empty() && std::exchange(m_f2Rename, false)) {
+        m_fileRename = m_fileSelected;
+        m_filePopup = "renameFile";
+    }
     // Del on a picked file asks to delete it (G100), as the right-click menu's Delete... does.
-    if (std::error_code delEc; gui::isWindowFocused() && !m_fileSelected.empty() && std::filesystem::is_regular_file(m_fileSelected, delEc) &&
+    if (std::error_code delEc; (m_filesFocused || m_fileInspectorFocused) && !gui::wantTextInput() && !m_fileSelected.empty() && std::filesystem::is_regular_file(m_fileSelected, delEc) &&
                                gui::isKeyPressed(kke::Key::Delete)) {
         m_fileDelete = m_fileSelected;
         m_filePopup = "deleteFile";
@@ -3974,24 +4029,23 @@ void EditorModule::groupInspector() {
     const size_t count = models->inGroup(gp).size();
     const std::string id = groupId(gp);
     const EditorOverrides::GroupInfo info = scripts->placedGroupInfo()[gp];
-    const ui::Icon* own = groupIconByName(info.icon);
+    const auto own = groupIconByName(info.icon);
+    uint32_t groupTint = ui::colour(ui::Colour::Orange);
+    bool groupExact = false;
+    if (glm::vec3 c; parseHexColour(info.colour, c)) groupTint = gui::toU32(glm::vec4(c, 1.0f)), groupExact = true;
     const size_t slash = gp.rfind('/');
     const std::string shortName = slash == std::string::npos ? gp : gp.substr(slash + 1);
     // The top: its icon, its name (double-click or Rename), the id small with a copy button, as a model's.
-    ui::icon(own ? *own : tb::Folder, ui::colour(ui::Colour::Orange));
+    inspectorIcon(own ? *own : tb::Folder, groupTint, groupExact, true, gp);
     gui::sameLine();
     ui::pushFont(ui::font(ui::Font::Heading));
     gui::alignTextToFramePadding();
     gui::textUnformatted(shortName.c_str());
     gui::popFont();
+    // Double-clicking the name itself edits it (the words, not the item: Kees 2026-11-26).
     if (gui::isItemHovered() && gui::isMouseDoubleClicked(kke::MouseButton::Left)) startRename(nullptr, gp, shortName);
-    ui::explain(shortName.c_str(), "The group's name. Double-click it (or Rename below) for a new one: everything in it moves along.");
-    gui::sameLine();
-    gui::alignTextToFramePadding();
-    gui::textDisabled("%.8s...", id.c_str());
-    ui::explain("ID", ("The group's id: " + id + ". Made once, it stays when the group is renamed.").c_str());
-    gui::sameLine();
-    if (ui::iconButton(tb::Copy, "copyGroupId", "Copy the group's id (16 hex digits).")) gui::setClipboardText(id.c_str());
+    ui::explain(shortName.c_str(), "The group's name. Double-click these words (or Rename below) for a new one: everything in it moves along.");
+    idAtRight(id.substr(0, 8) + "...", "The group's id: " + id + ". Made once, it stays when the group is renamed.", "Copy the group's id (16 hex digits).", id);
     ui::hint("A group of your own: models filed together. Drag a model onto it in the Scene tree to put it in.");
     const std::string summary = std::to_string(count) + (count == 1 ? " model" : " models");
     if (ui::section(tb::Folder, "Group", true, "This group's name, icon and script.", summary.c_str())) {
@@ -3999,19 +4053,9 @@ void EditorModule::groupInspector() {
         if (ui::button(tb::Pencil, "Rename", "A new name for the group, typed in the Scene tree: everything in it moves along. One undo step."))
             startRename(nullptr, gp, shortName);
         ui::fieldLabel("Icon");
-        int col = 0;
-        for (const GroupIcon& g : kGroupIcons) {
-            gui::pushId(g.name);
-            const bool now = own ? own == &g.icon : std::string(g.name) == "folder";
-            if (now) ui::pushIconTint(ui::colour(ui::Colour::Neon));
-            if (ui::iconButton(g.icon, "##groupIcon", (std::string("Show the group with this icon (") + g.name + (now ? "): it has it now." : ").")).c_str()))
-                setGroupIcon(gp, g.name);
-            if (now) ui::popIconTint();
-            gui::popId();
-            if (++col % 8 != 0) gui::sameLine();
-            else ui::fieldLabel(" ");
-        }
-        gui::newLine();
+        gui::beginGroup();
+        iconEditor("groupInspectorIcon", true, gp, ui::colour(ui::Colour::Orange));
+        gui::endGroup();
         ui::fieldLabel("Script");
         if (info.script.empty()) {
             if (ui::button(tb::FilePlus, "Add a script", "Make the group's own Lua script and open it in the Code view: it runs for everything in the "

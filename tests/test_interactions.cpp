@@ -6,6 +6,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -294,4 +295,25 @@ TEST(Interactions, SavingWritesTidyNumbersOneShapePerLine) {
         b = eb + 1;
     }
     EXPECT_EQ(changedLines, 1) << moved;
+}
+
+// Kees 2026-11-26: a grab point's Finger room loosens the hand (the sledgehammer's fingers went into its handle):
+// kept in the file, and the ghost hand's fingers stand that much further from the handle.
+TEST(Interactions, FingerRoomIsKeptAndTheGhostHandShowsIt) {
+    std::map<std::string, interact::Entry> all;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(R"({"hammer": {"shapes": [{"name": "top", "kind": "grab", "pos": [0, 0, 0], "half": [0.018, 0.05, 0], "room": 0.002}]}})", all, &why)) << why;
+    const interact::Shape& top = all["hammer"].shapes[0];
+    EXPECT_FLOAT_EQ(top.fingerRoom, 0.002f);
+    std::map<std::string, interact::Entry> again;
+    ASSERT_TRUE(interact::fromJson(interact::toJson(all), again, &why)) << why;
+    EXPECT_FLOAT_EQ(again["hammer"].shapes[0].fingerRoom, 0.002f);
+    interact::Shape tight = top;
+    tight.fingerRoom = 0.0f;
+    const auto loose = interact::ghostFinger(top, 1, {}), close = interact::ghostFinger(tight, 1, {});
+    ASSERT_FALSE(loose.empty());
+    ASSERT_FALSE(close.empty());
+    const auto across = [](const glm::vec3& p) { return std::hypot(p.x, p.z); };
+    EXPECT_NEAR(across(loose[0]) - across(close[0]), 0.002f, 1e-5f);
+    EXPECT_FALSE(interact::fromJson(R"({"x": {"shapes": [{"kind": "grab", "pos": [0,0,0], "room": "loose"}]}})", all, &why));
 }

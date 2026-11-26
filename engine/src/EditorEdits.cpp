@@ -141,6 +141,15 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             if (!n.get<std::string>().empty()) names[key] = n.get<std::string>();
         }
     }
+    icons.clear();
+    if (j.contains("icons")) {
+        if (!j["icons"].is_object()) return fail("\"icons\" is not an object");
+        for (const auto& [key, ic] : j["icons"].items()) {
+            if (!ic.is_object()) return fail("icons." + key + " is not an object");
+            ItemIcon one{ ic.value("icon", std::string()), ic.value("colour", std::string()) };
+            if (!one.icon.empty() || !one.colour.empty()) icons[key] = one;
+        }
+    }
     groupInfo.clear();
     if (j.contains("groupInfo")) {
         if (!j["groupInfo"].is_object()) return fail("\"groupInfo\" is not an object");
@@ -150,6 +159,7 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             info.id = g.value("id", std::string());
             info.icon = g.value("icon", std::string());
             info.script = g.value("script", std::string());
+            info.colour = g.value("colour", std::string());
             groupInfo[path] = info;
         }
     }
@@ -215,12 +225,23 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!assetTextures.empty()) j["assetTextures"] = assetTextures;
     if (!locked.empty()) j["locked"] = locked;
     if (!names.empty()) j["names"] = names;
+    if (!icons.empty()) {
+        nlohmann::json ic = nlohmann::json::object();
+        for (const auto& [key, one] : icons) {
+            nlohmann::json o = nlohmann::json::object();
+            if (!one.icon.empty()) o["icon"] = one.icon;
+            if (!one.colour.empty()) o["colour"] = one.colour;
+            ic[key] = o;
+        }
+        j["icons"] = ic;
+    }
     if (!groupInfo.empty()) {
         nlohmann::json gi = nlohmann::json::object();
         for (const auto& [path, g] : groupInfo) {
             nlohmann::json one = { { "id", g.id } };
             if (!g.icon.empty()) one["icon"] = g.icon;
             if (!g.script.empty()) one["script"] = g.script;
+            if (!g.colour.empty()) one["colour"] = g.colour;
             gi[path] = one;
         }
         j["groupInfo"] = gi;

@@ -163,7 +163,7 @@ std::vector<EditorModule::SearchHit> EditorModule::searchEverything(const std::s
     for (const Item& it : items) {
         const int s = editor::fuzzyScore(q, it.label);
         if (s < 0) continue;
-        group.push_back({ {}, iconOf(it), it.label, "Scene", "Pick it; the inspector shows it.", ui::Colour::Cyan, s, true, [this, it] {
+        group.push_back({ {}, shownIcon(it), it.label, "Scene", "Pick it; the inspector shows it.", ui::Colour::Cyan, s, true, [this, it] {
                               m_selected = it;
                               m_hasSelection = true;
                               runCommand("view.scene");

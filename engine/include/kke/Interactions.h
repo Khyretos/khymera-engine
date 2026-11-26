@@ -89,6 +89,9 @@ struct Shape {
     // Sit: the seat's half width, half height (0 = a plane) and half depth.
     glm::vec3 halfSize{ 0.02f, 0.06f, 0.02f };
     Hand hand = Hand::Power; // Grab only
+    // Grab only: room (m) between the closed fingers and the handle, for a looser hold (Kees 2026-11-26: the fingers went
+    // into the sledgehammer's handle). 0: they close onto it. interactions.json "room"; the ghost hand shows it.
+    float fingerRoom = 0.0f;
     Hands hands = Hands::Either;
 
     glm::mat4 local() const; // place and turn in the model's space (no size)

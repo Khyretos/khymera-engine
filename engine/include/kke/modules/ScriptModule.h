@@ -430,6 +430,16 @@ public:
         if (name.empty()) m_placed.names.erase(key);
         else m_placed.names[key] = name;
     }
+    // A model's own icon and colour in the editor (EditorOverrides::icons; both "" takes it off).
+    void setPlacedIcon(const std::string& key, const EditorOverrides::ItemIcon& icon) {
+        if (icon.icon.empty() && icon.colour.empty()) m_placed.icons.erase(key);
+        else m_placed.icons[key] = icon;
+    }
+    // That icon and colour (null: it has none of its own, it shows its kind's).
+    const EditorOverrides::ItemIcon* placedIcon(const std::string& key) const {
+        const auto it = m_placed.icons.find(key);
+        return it == m_placed.icons.end() ? nullptr : &it->second;
+    }
     // A group renamed (or moved: "Trees" -> "Park/Trees"): every saved model in it or under it, and its info.
     void renamePlacedGroup(const std::string& from, const std::string& to) {
         auto moved = [&](const std::string& g) -> std::string {

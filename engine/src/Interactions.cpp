@@ -98,7 +98,7 @@ std::vector<glm::vec3> ghostFinger(const Shape& s, int finger, const std::vector
     constexpr float kPiF = 3.14159265358979f;
     const float skin = 0.012f, span = 0.04f, fingerLen = 0.085f;
     const float mirror = s.hands == Hands::Left ? -1.0f : 1.0f;
-    const float R = std::max(s.halfSize.x, 0.006f) + skin;
+    const float R = std::max(s.halfSize.x, 0.006f) + skin + std::max(s.fingerRoom, 0.0f);
     const glm::mat4 toItem = s.local();
     auto inBlock = [&](const glm::vec3& v) {
         const glm::vec3 m = glm::vec3(toItem * glm::vec4(v, 1.0f));
@@ -253,6 +253,10 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 s.position = vec3Of(sj, "pos", s.position);
                 s.rotationDegrees = vec3Of(sj, "rot", s.rotationDegrees);
                 s.halfSize = glm::max(vec3Of(sj, "half", s.halfSize), glm::vec3(0.0f));
+                if (sj.contains("room")) {
+                    if (!sj["room"].is_number()) return fail("\"" + it.key() + "\" shape \"" + s.name + "\": \"room\" is not a number of metres");
+                    s.fingerRoom = std::clamp(sj["room"].get<float>(), 0.0f, 0.05f);
+                }
                 if (const std::string hand = sj.value("hand", std::string()); !hand.empty() && !handFromName(hand, s.hand))
                     return fail("\"" + it.key() + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle, trigger)");
                 if (const std::string hands = sj.value("hands", std::string()); !hands.empty() && !handsFromName(hands, s.hands))
@@ -310,6 +314,7 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
                 if (s.rotationDegrees != glm::vec3(0.0f)) sj["rot"] = arrayOf(s.rotationDegrees);
                 sj["half"] = arrayOf(s.halfSize);
                 if (s.kind == ShapeKind::Grab) sj["hand"] = handName(s.hand);
+                if (s.kind == ShapeKind::Grab && s.fingerRoom > 0.0f) sj["room"] = std::round(s.fingerRoom * 10000.0f) / 10000.0f;
                 if (s.hands != Hands::Either) sj["hands"] = handsName(s.hands);
                 shapes.push_back(std::move(sj));
             }

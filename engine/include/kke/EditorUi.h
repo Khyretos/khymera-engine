@@ -157,6 +157,7 @@ void popIconTint();
 
 // The icon alone, inline, in its font and orange (or `tint`).
 void icon(Icon icon, uint32_t tint = 0);
+void iconExact(Icon icon, uint32_t colour); // in exactly this colour whatever the icon theme: a colour the user picked
 // The tooltip of the last item, shown after the mouse rests on it.
 // Every widget below calls it; use it after plain ImGui calls too.
 void tip(const char* text);

@@ -943,10 +943,12 @@ void EditorModule::onInput(const InputEvent& e) {
     // A click in the scene view (no panel under the mouse) takes the keyboard from the panels: F2 there is Play/Stop.
     if (m_open && e.type == EventType::MouseDown && !gui::wantCaptureMouse()) {
         gui::setWindowFocus(nullptr);
-        m_treeFocused = m_inspectorFocused = false;
+        m_treeFocused = m_inspectorFocused = m_filesFocused = m_fileInspectorFocused = false;
     }
     if (dev::kEnabled && e.type == EventType::KeyDown && !e.repeat && e.key == Key::F2) {
-        if (editor::f2Renames(m_open, m_treeFocused || m_inspectorFocused, m_hasSelection)) m_f2Rename = true;
+        if (editor::f2Renames(m_open, m_treeFocused || m_inspectorFocused, m_hasSelection) ||
+            editor::f2Renames(m_open, m_filesFocused || m_fileInspectorFocused, !m_fileSelected.empty()))
+            m_f2Rename = true;
         else setOpen(!m_open);
     }
     // A file dropped on the window while the editor is open: imported into the game (task 66, EditorImportUi.cpp).
@@ -1026,24 +1028,9 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
 }
 
 ui::Icon EditorModule::iconOf(const Item& item) {
-    switch (item.kind) {
-    case Item::Kind::Camera: return tb::Video;
-    case Item::Kind::Look: return tb::Palette;
-    case Item::Kind::Light: return item.label == "Sun" ? tb::Sun : tb::Bulb;
-    case Item::Kind::Model: return tb::Cube;
-    case Item::Kind::Body: return tb::Packages;
-    case Item::Kind::Probes: return tb::Affiliate;
-    case Item::Kind::Portal: return tb::DoorEnter;
-    case Item::Kind::Effect: return tb::Wand;
-    case Item::Kind::Particles: return tb::Flame;
-    case Item::Kind::Sound: return tb::Volume;
-    case Item::Kind::Script: return tb::FileCode;
-    case Item::Kind::Event: return tb::Bolt;
-    case Item::Kind::Mesh: return tb::Polygon;
-    case Item::Kind::Soft: return tb::BoxMultiple;
-    case Item::Kind::Module: return tb::Puzzle;
-    }
-    return tb::Cube;
+    // One table for every panel (EditorShellUi.cpp kindIcon): the Scene tree, the Inspector and search show the same.
+    if (item.kind == Item::Kind::Light && item.label == "Sun") return tb::Sun;
+    return nodeKindIcon(item.kind);
 }
 
 namespace {
@@ -1343,7 +1330,13 @@ void EditorModule::inspectorTitle(const std::string& title, const std::string& i
         m_inspRenaming = m_inspRenaming && renamable && m_inspRenameOf == m_selected.id;
         m_inspRenameOf = m_selected.id;
     }
-    ui::icon(iconOf(m_selected), ui::colour(ui::Colour::Cyan));
+    {
+        uint32_t tint = 0;
+        bool exact = false;
+        const ui::Icon shown = shownIcon(m_selected, &tint, &exact);
+        auto* sm = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        inspectorIcon(shown, tint, exact, false, m_selected.kind == Item::Kind::Model && sm ? sm->placedKey(m_selected.id) : std::string());
+    }
     gui::sameLine();
     if (m_inspRenaming) {
         if (m_inspRenameFocus) {
@@ -1351,7 +1344,7 @@ void EditorModule::inspectorTitle(const std::string& title, const std::string& i
             m_inspRenameFocus = false;
             m_inspRenameWait = 3; // the box takes the keys a frame later: don't close it before
         }
-        gui::setNextItemWidth(std::max(gui::fontSize() * 8.0f, gui::contentRegionAvail().x - gui::fontSize() * 7.0f));
+        gui::setNextItemWidth(std::max(gui::fontSize() * 8.0f, gui::contentRegionAvail().x - gui::fontSize() * 8.0f));
         const bool enter = gui::inputText("##inspName", m_inspRenameBuf, sizeof m_inspRenameBuf,
                                           gui::InputTextFlags::EnterReturnsTrue | gui::InputTextFlags::AutoSelectAll);
         ui::explain("Name", "Type its new name and press Enter (Escape keeps the old one). One undo step; Save keeps it.");
@@ -1376,17 +1369,9 @@ void EditorModule::inspectorTitle(const std::string& title, const std::string& i
             ui::explain(title.c_str(), "Its name. Double-click it (or press F2 here) to give it a name of your own; the scene tree shows it too.");
         }
     }
-    if (!id.empty()) {
-        // The ID, small and quiet, on the same line, the copy button level with it.
-        gui::sameLine();
-        gui::alignTextToFramePadding();
-        ui::pushFont(ui::font(ui::Font::Code));
-        gui::textDisabled("%s", id.size() > 8 ? (id.substr(0, 8) + "...").c_str() : id.c_str());
-        gui::popFont();
-        ui::explain("ID", ("Its ID " + id + ": a UUID that stays when it is renamed or moved. Scripts find it with scene.byId(id).").c_str());
-        gui::sameLine(0.0f, gui::style().itemInnerSpacing.x);
-        if (ui::iconButton(tb::Copy, "copy-id", "Copy its whole ID to the clipboard (for scene.byId in a script, or a note).")) gui::setClipboardText(id.c_str());
-    }
+    if (!id.empty()) // the ID, small and quiet, at the far right of the line (Kees 2026-11-26: the name needs room)
+        idAtRight(id.size() > 8 ? id.substr(0, 8) + "..." : id, "Its ID " + id + ": a UUID that stays when it is renamed or moved. Scripts find it with scene.byId(id).",
+                  "Copy its whole ID to the clipboard (for scene.byId in a script, or a note).", id);
     gui::separator();
 }
 

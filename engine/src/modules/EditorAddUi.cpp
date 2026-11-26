@@ -100,7 +100,7 @@ const AddEntry kAddEntries[] = {
     { "Triangle", "triangle", tb::Triangle, "A triangle seen from the front, 1 m deep, with a collider that fits it: a ramp, a roof, a tent." },
     { "", "", tb::Cube, "" },
     { "Light", "light", tb::Bulb, "A point light 2 m up. Its marker shows in the editor only; the game sees the light." },
-    { "Camera", "camera", tb::Video, "A place to look from, 1.6 m up, facing +z. A script reads it with prefab.point(copy, \"view\")." },
+    { "Camera", "camera", tb::Camera, "A place to look from, 1.6 m up, facing +z. A script reads it with prefab.point(copy, \"view\")." },
     { "Empty", "empty", tb::Point, "An invisible point (a marker in the editor only): to mark a spot, or to hang parts on." },
     { "Group", "group", tb::FolderPlus, "A new group in the scene tree: the picked model goes into it (or a new Empty does)." },
     { "", "", tb::Cube, "" },

@@ -14,6 +14,7 @@
 // hover, the Inspector on a picked file, drag into the scene.
 #include "kke/modules/EditorModule.h"
 #include "kke/Isolation.h"
+#include "kke/AssetIds.h"
 #include "kke/EditorShell.h"
 
 #include "../ProjectList.h"
@@ -228,6 +229,10 @@ void EditorModule::fileMenuItems(const std::string& path) {
         const fs::path rel = fs::relative(path, fileProjectRoot(), ec);
         gui::setClipboardText((ec || rel.empty() ? fs::path(path) : rel).generic_string().c_str());
     }
+    if (ui::menuItem(tb::Pencil, "Rename...", "F2", false, "A new name for the file; its .meta note moves along. One undo step.")) {
+        m_fileRename = path;
+        m_filePopup = "renameFile";
+    }
     gui::separator();
     if (ui::menuItem(tb::Trash, "Delete...", "Del", false, "Delete the file: it asks first, then moves it to the game's bin (.kke/trash), "
                                                            "and Ctrl+Z puts it back.")) {
@@ -283,6 +288,42 @@ void EditorModule::deleteFileToTrash(const std::string& path) {
                   } });
 }
 
+// F2 or right-click > Rename in the Files panel (Kees 2026-11-26: a double-click opens, renaming is F2 or the menu).
+// The file's .meta note goes along so its asset id stays; one undo step puts the old name back.
+void EditorModule::renameFile(const std::string& path, const std::string& newName) {
+    const fs::path from = path, to = from.parent_path() / newName;
+    std::error_code ec;
+    const auto moveBoth = [](const fs::path& a, const fs::path& b, std::error_code& e) {
+        if (!kke::isolation::rename(a, b, e)) return false;
+        std::error_code m;
+        if (fs::exists(assetids::sidecarOf(a), m)) kke::isolation::rename(assetids::sidecarOf(a), assetids::sidecarOf(b), m);
+        return true;
+    };
+    if (newName.empty() || newName.find_first_of("/\\") != std::string::npos || newName == "." || newName == "..") {
+        m_status = "Not renamed: a name without / or \\.";
+    } else if (fs::exists(to, ec)) {
+        m_status = "Not renamed: " + newName + " is already there.";
+    } else if (!moveBoth(from, to, ec)) {
+        m_status = "Not renamed: " + ec.message();
+    } else {
+        ++m_projectFilesSerial;
+        if (m_fileSelected == path) m_fileSelected = to.string();
+        if (m_inspectFile == path) m_inspectFile = to.string();
+        m_status = "Renamed " + from.filename().string() + " to " + newName + ". Ctrl+Z puts the old name back.";
+        log::get(name())->info("renamed {} to {}", path, to.string());
+        m_undo.push({ "Rename " + from.filename().string(),
+                      [this, from, to, moveBoth] {
+                          std::error_code e;
+                          if (moveBoth(to, from, e)) { ++m_projectFilesSerial; m_fileSelected = from.string(); }
+                      },
+                      [this, from, to, moveBoth] {
+                          std::error_code e;
+                          if (moveBoth(from, to, e)) { ++m_projectFilesSerial; m_fileSelected = to.string(); }
+                      } });
+    }
+    m_statusUntil = float(gui::time()) + 6.0f;
+}
+
 // A folder's right-click menu (b55 sweep: folders and the empty space had none). Every entry has its icon.
 void EditorModule::folderMenuItems(const std::string& dir) {
     std::error_code ec;
@@ -293,6 +334,11 @@ void EditorModule::folderMenuItems(const std::string& dir) {
         m_newFolderIn = dir;
         m_newScriptProblem.clear();
         m_filePopup = "newFolder";
+    }
+    if (const fs::path here = dir; !ec && !rel.empty() && rel != "." &&
+        ui::menuItem(tb::Pencil, "Rename...", nullptr, false, "A new name for the folder: everything in it moves along. One undo step.")) {
+        m_fileRename = here.string();
+        m_filePopup = "renameFile";
     }
     if (ui::menuItem(tb::FilePlus, "New Script...", nullptr, false, "Make a Lua script in the game's scripts/ folder (every script there runs when the game starts) and open it.")) {
         m_newScript[0] = 0;
@@ -331,6 +377,7 @@ void EditorModule::inspectFile(const std::string& path) {
 
 // The Inspector on a file picked in the Project panel: a big preview, what it is, and its buttons.
 bool EditorModule::fileInspector() {
+    m_fileInspectorFocused = !m_inspectFile.empty() && m_inspectFile == m_fileSelected && gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
     if (m_inspectFile.empty()) return false;
     std::error_code ec;
     if (!fs::exists(m_inspectFile, ec)) {

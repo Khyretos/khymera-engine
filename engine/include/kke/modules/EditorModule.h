@@ -474,7 +474,20 @@ public:
     bool loadLayout(const std::string& name);
 
 private:
-    static ui::Icon iconOf(const Item& item);
+    static ui::Icon iconOf(const Item& item); // the kind's icon (the same in the Scene tree, the Inspector and search)
+    static ui::Icon nodeKindIcon(Item::Kind kind); // the kind's icon itself (one table for every panel)
+    // What a thing shows, everywhere (Kees 2026-11-26: an added camera had a box): its own icon and colour if it has
+    // them, else for a model what its prefab is (a camera, a light, a shape, an empty), else its kind's icon.
+    ui::Icon shownIcon(const Item& item, uint32_t* tint = nullptr, bool* ownColour = nullptr) const; // ownColour: picked, shown as is
+    // The icon picker (EditorIconPickerUi.cpp): search, colour, a 6 x 4 grid, paging.
+    bool iconPicker(const char* id, std::string& icon, std::string& colour, uint32_t kindTint, bool& done);
+    void iconEditor(const char* id, bool group, const std::string& key, uint32_t kindTint); // with undo
+    static bool parseHexColour(const std::string& hex, glm::vec3& out); // "#rrggbb" to 0-1 RGB; false when it is not one
+    // The Inspector's top line: the ID, small, and its copy button at the far right, so the name has room (Kees 2026-11-26).
+    static void idAtRight(const std::string& shown, const std::string& what, const char* copyTip, const std::string& copied);
+    // The Inspector's icon: a right-click (or a click) on it opens the icon picker.
+    void inspectorIcon(ui::Icon icon, uint32_t tint, bool exact, bool group, const std::string& key);
+    static std::string hexColour(const glm::vec3& c); // 0-1 RGB to "#rrggbb"
     void menuBar();
     // The shell (EditorShellUi.cpp).
     void registerCommands();
@@ -846,6 +859,9 @@ private:
     std::string m_newFolderIn;       // ... and the folder it goes in
     std::string m_filePopup;         // a popup a right-click menu asked for, opened by the panel next frame ("newScript", "newFolder")
     std::string m_fileDelete;        // the file the Delete popup asks about (G100)
+    std::string m_fileRename;        // the file or folder the Rename popup renames (F2 or right-click > Rename)
+    char m_fileNewName[128] = {};    // ... its new name as typed
+    void renameFile(const std::string& path, const std::string& newName); // its .meta moves along; one undo step
     void deleteFileToTrash(const std::string& path); // moves it to <project>/.kke/trash, one undo step (G100)
     std::string m_newScriptProblem;  // why it could not be made
     char m_kitTitle[64] = {};        // File > Export as Starter Kit: its name
@@ -941,6 +957,8 @@ private:
     Item m_renameItem{};
     bool m_renaming = false;
     bool m_treeFocused = false; // the Scene tree has the keyboard: F2 renames instead of hiding the editor
+    bool m_filesFocused = false; // the Files panel has the keyboard: F2 renames the picked file
+    bool m_fileInspectorFocused = false; // ... or the Inspector showing that file has it (a click on a file moves the keyboard there)
     // F2 has one meaning per press, decided once in onInput: rename (the tree or the Inspector had the keyboard and a
     // model is picked) or show/hide the editor. The tree and the Inspector start a rename only from this, never from
     // the key itself, so the press that hides or shows the editor can not also open a rename box (mouse tests, b43).

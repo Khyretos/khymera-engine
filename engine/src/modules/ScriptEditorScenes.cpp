@@ -91,6 +91,7 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
         m_placed.names.erase(key);
         m_placed.textures.erase(key);
         m_placed.locked.erase(key);
+        m_placed.icons.erase(key);
     }
     m_placed.scene = name;
     m_sceneRest = sf;
