@@ -12,11 +12,11 @@
 --- at most 64 per script (ScriptModule::maxCharactersPerScript). Needs Jolt physics.
 character = {}
 
---- Every script's characters together, to watch the limit of 64 per script.
+--- A budget check: each script can have 64.
 ---@return integer n Characters
 function character.count() end
 
---- False while it falls or jumps; read it a few frames after spawn or teleport, once it has settled.
+--- False while it falls or jumps; a character on a slope or a step is still on the ground.
 ---@param id integer From character.spawn
 ---@return boolean onGround True on the ground
 function character.grounded(id) end
@@ -27,12 +27,12 @@ function character.grounded(id) end
 ---@param jump? boolean Jump on the next physics step
 function character.move(id, velocity, jump) end
 
---- The capsule's feet after the last physics step; nil when id is not a character of this script.
+--- The feet, not the middle; read it every frame to follow the character.
 ---@param id integer From character.spawn
 ---@return Vec pos Feet
 function character.position(id) end
 
---- Its id is no longer valid afterwards. A script's characters are also removed when the script reloads.
+--- The id is not valid afterwards; character.valid says so.
 ---@param id integer From character.spawn
 function character.remove(id) end
 
@@ -41,17 +41,17 @@ function character.remove(id) end
 ---@return integer id For the other character functions
 function character.spawn(opts) end
 
---- The move is at once, with no walking in between; its speed is kept, so a falling character keeps falling.
+--- It keeps nothing of its old speed and starts to fall from the new place.
 ---@param id integer From character.spawn
 ---@param pos Vec Where the feet go
 function character.teleport(id, pos) end
 
---- False after character.remove, after the script reloaded, and for an id another script made.
+--- Use it when a script keeps an id across a reload, as the node library does.
 ---@param id integer A character id
 ---@return boolean ok True while it exists
 function character.valid(id) end
 
---- Its speed and direction after the last physics step, the fall included; nil when id is not a character of this script.
+--- The speed it actually has, so a character that pushes against a wall reads nearly 0.
 ---@param id integer From character.spawn
 ---@return Vec v Metres per second
 function character.velocity(id) end

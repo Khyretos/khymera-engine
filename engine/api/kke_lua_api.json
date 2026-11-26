@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 974,
-  "documented": 974,
+  "functions": 978,
+  "documented": 978,
   "draft": 0,
   "missing": 0
  },
@@ -239,7 +239,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 475
+       "line": 483
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
@@ -3182,7 +3182,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 444
+       "line": 452
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -3194,7 +3194,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 463
+       "line": 471
       }
      ]
     },
@@ -4146,7 +4146,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 454
+       "line": 462
       }
      ]
     },
@@ -4391,7 +4391,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 514
+       "line": 522
       }
      ]
     },
@@ -4564,7 +4564,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1063
+       "line": 1071
       }
      ]
     },
@@ -4613,7 +4613,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1073
+       "line": 1081
       }
      ]
     },
@@ -4691,6 +4691,10 @@
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
        "line": 135
+      },
+      {
+       "path": "games/kreative_destruction/scripts/job.lua",
+       "line": 91
       }
      ]
     },
@@ -4917,7 +4921,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1075
+       "line": 1083
       }
      ]
     }
@@ -5537,7 +5541,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 386
+       "line": 394
       }
      ]
     },
@@ -6101,7 +6105,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 470
+       "line": 478
       }
      ]
     },
@@ -6183,7 +6187,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 66
+       "line": 78
       },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
@@ -6239,13 +6243,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:121"
+      "games/kreative_destruction/src/CarryModule.cpp:125"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 25
+       "line": 37
       }
      ]
     },
@@ -6260,13 +6264,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:151"
+      "games/kreative_destruction/src/CarryModule.cpp:160"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 90
+       "line": 102
       }
      ]
     },
@@ -6287,17 +6291,21 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:145"
+      "games/kreative_destruction/src/CarryModule.cpp:149"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 87
+       "line": 99
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
        "line": 104
+      },
+      {
+       "path": "games/kreative_destruction/scripts/skip.lua",
+       "line": 72
       }
      ]
     },
@@ -6329,13 +6337,44 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:167"
+      "games/kreative_destruction/src/CarryModule.cpp:176"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/job.lua",
+       "line": 94
+      },
+      {
+       "path": "games/kreative_destruction/scripts/skip.lua",
+       "line": 91
+      }
+     ]
+    },
+    {
+     "id": "lua:carry.lift",
+     "name": "lift",
+     "qualified": "carry.lift",
+     "signature": "carry.lift(m)",
+     "tip": "Raises the held piece above the chest by m metres, 0 to 1 (0 puts it back).",
+     "doc": "The piece is held at the chest (about 1.15 m); a skip or a cart with a high side needs it higher to get over the rim\n(Kreative Destruction's skip.lua lifts it 0.6 m while the player is within 1.5 m of the skip). It stays until the next call.\n",
+     "params": [
+      {
+       "name": "m",
+       "type": "number",
+       "doc": "Metres above the usual carry height, kept between 0 and 1"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "games/kreative_destruction/src/CarryModule.cpp:156"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/skip.lua",
-       "line": 74
+       "line": 80
       }
      ]
     },
@@ -6367,7 +6406,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:203"
+      "games/kreative_destruction/src/CarryModule.cpp:212"
      ],
      "stability": "experimental",
      "examples": [
@@ -6400,7 +6439,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:225"
+      "games/kreative_destruction/src/CarryModule.cpp:234"
      ],
      "stability": "experimental"
     },
@@ -6427,13 +6466,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:134"
+      "games/kreative_destruction/src/CarryModule.cpp:138"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 35
+       "line": 47
       }
      ]
     },
@@ -6465,7 +6504,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:186"
+      "games/kreative_destruction/src/CarryModule.cpp:195"
      ],
      "stability": "experimental",
      "examples": [
@@ -6494,7 +6533,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/kreative_destruction/src/CarryModule.cpp:156"
+      "games/kreative_destruction/src/CarryModule.cpp:165"
      ],
      "stability": "experimental",
      "examples": [
@@ -6589,6 +6628,10 @@
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
        "line": 202
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 839
       }
      ]
     }
@@ -6608,7 +6651,7 @@
      "qualified": "character.count",
      "signature": "character.count() -> n",
      "tip": "How many characters all scripts have now.",
-     "doc": "Every script's characters together, to watch the limit of 64 per script.",
+     "doc": "A budget check: each script can have 64.",
      "params": [],
      "returns": [
       {
@@ -6619,8 +6662,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1812",
-      "engine/src/server/ServerScripts.cpp:756"
+      "engine/src/modules/ScriptModule.cpp:1855",
+      "engine/src/server/ServerScripts.cpp:809"
      ],
      "stability": "stable"
     },
@@ -6630,7 +6673,7 @@
      "qualified": "character.grounded",
      "signature": "character.grounded(id) -> onGround",
      "tip": "Whether it stands on something.",
-     "doc": "False while it falls or jumps; read it a few frames after spawn or teleport, once it has settled.",
+     "doc": "False while it falls or jumps; a character on a slope or a step is still on the ground.",
      "params": [
       {
        "name": "id",
@@ -6647,8 +6690,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1793",
-      "engine/src/server/ServerScripts.cpp:737"
+      "engine/src/modules/ScriptModule.cpp:1836",
+      "engine/src/server/ServerScripts.cpp:790"
      ],
      "stability": "stable"
     },
@@ -6680,8 +6723,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1785",
-      "engine/src/server/ServerScripts.cpp:730"
+      "engine/src/modules/ScriptModule.cpp:1828",
+      "engine/src/server/ServerScripts.cpp:783"
      ],
      "stability": "stable"
     },
@@ -6691,7 +6734,7 @@
      "qualified": "character.position",
      "signature": "character.position(id) -> pos",
      "tip": "Where its feet are.",
-     "doc": "The capsule's feet after the last physics step; nil when id is not a character of this script.",
+     "doc": "The feet, not the middle; read it every frame to follow the character.",
      "params": [
       {
        "name": "id",
@@ -6708,8 +6751,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1791",
-      "engine/src/server/ServerScripts.cpp:735"
+      "engine/src/modules/ScriptModule.cpp:1834",
+      "engine/src/server/ServerScripts.cpp:788"
      ],
      "stability": "stable"
     },
@@ -6719,7 +6762,7 @@
      "qualified": "character.remove",
      "signature": "character.remove(id)",
      "tip": "Takes the character out of the world.",
-     "doc": "Its id is no longer valid afterwards. A script's characters are also removed when the script reloads.",
+     "doc": "The id is not valid afterwards; character.valid says so.",
      "params": [
       {
        "name": "id",
@@ -6730,8 +6773,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1798",
-      "engine/src/server/ServerScripts.cpp:742"
+      "engine/src/modules/ScriptModule.cpp:1841",
+      "engine/src/server/ServerScripts.cpp:795"
      ],
      "stability": "stable"
     },
@@ -6795,8 +6838,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1774",
-      "engine/src/server/ServerScripts.cpp:721"
+      "engine/src/modules/ScriptModule.cpp:1817",
+      "engine/src/server/ServerScripts.cpp:774"
      ],
      "stability": "stable"
     },
@@ -6806,7 +6849,7 @@
      "qualified": "character.teleport",
      "signature": "character.teleport(id, pos)",
      "tip": "Puts its feet at pos.",
-     "doc": "The move is at once, with no walking in between; its speed is kept, so a falling character keeps falling.",
+     "doc": "It keeps nothing of its old speed and starts to fall from the new place.",
      "params": [
       {
        "name": "id",
@@ -6822,8 +6865,8 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1794",
-      "engine/src/server/ServerScripts.cpp:738"
+      "engine/src/modules/ScriptModule.cpp:1837",
+      "engine/src/server/ServerScripts.cpp:791"
      ],
      "stability": "stable"
     },
@@ -6833,7 +6876,7 @@
      "qualified": "character.valid",
      "signature": "character.valid(id) -> ok",
      "tip": "Whether id is a character of this script that is still in the world.",
-     "doc": "False after character.remove, after the script reloaded, and for an id another script made.",
+     "doc": "Use it when a script keeps an id across a reload, as the node library does.",
      "params": [
       {
        "name": "id",
@@ -6850,8 +6893,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1804",
-      "engine/src/server/ServerScripts.cpp:750"
+      "engine/src/modules/ScriptModule.cpp:1847",
+      "engine/src/server/ServerScripts.cpp:803"
      ],
      "stability": "stable"
     },
@@ -6861,7 +6904,7 @@
      "qualified": "character.velocity",
      "signature": "character.velocity(id) -> v",
      "tip": "How fast it moves now.",
-     "doc": "Its speed and direction after the last physics step, the fall included; nil when id is not a character of this script.",
+     "doc": "The speed it actually has, so a character that pushes against a wall reads nearly 0.",
      "params": [
       {
        "name": "id",
@@ -6878,8 +6921,8 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1792",
-      "engine/src/server/ServerScripts.cpp:736"
+      "engine/src/modules/ScriptModule.cpp:1835",
+      "engine/src/server/ServerScripts.cpp:789"
      ],
      "stability": "stable"
     }
@@ -9245,7 +9288,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 550
+       "line": 558
       }
      ]
     },
@@ -9312,7 +9355,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 559
+       "line": 567
       }
      ]
     },
@@ -16910,7 +16953,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 242
+       "line": 250
       }
      ]
     },
@@ -17898,7 +17941,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 237
+       "line": 245
       }
      ]
     },
@@ -17969,7 +18012,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1143
+       "line": 1151
       }
      ]
     },
@@ -18952,6 +18995,10 @@
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
        "line": 164
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 862
       }
      ]
     },
@@ -19087,6 +19134,10 @@
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
        "line": 184
+      },
+      {
+       "path": "games/chaos_buddies/scripts/zz_proof.lua",
+       "line": 696
       }
      ]
     },
@@ -21718,7 +21769,7 @@
      "side": "both",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1761",
-      "engine/src/server/ServerScripts.cpp:710"
+      "engine/src/server/ServerScripts.cpp:763"
      ],
      "stability": "stable",
      "examples": [
@@ -22005,7 +22056,7 @@
      "side": "both",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1740",
-      "engine/src/server/ServerScripts.cpp:686"
+      "engine/src/server/ServerScripts.cpp:739"
      ],
      "stability": "stable",
      "example": "physics.impulse(ball, Vec(0, 4, 0))",
@@ -22119,7 +22170,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1817"
+      "engine/src/modules/ScriptModule.cpp:1860"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -22159,7 +22210,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1897"
+      "engine/src/modules/ScriptModule.cpp:1940"
      ],
      "stability": "stable",
      "errors": [
@@ -22189,7 +22240,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:911"
+      "engine/src/modules/ScriptPrefabBodies.cpp:913"
      ],
      "stability": "stable"
     },
@@ -22210,7 +22261,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:950"
+      "engine/src/modules/ScriptPrefabBodies.cpp:952"
      ],
      "stability": "stable"
     },
@@ -22242,7 +22293,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:940"
+      "engine/src/modules/ScriptPrefabBodies.cpp:942"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -22284,7 +22335,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1886"
+      "engine/src/modules/ScriptModule.cpp:1929"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -22318,7 +22369,7 @@
      "side": "both",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1714",
-      "engine/src/server/ServerScripts.cpp:664"
+      "engine/src/server/ServerScripts.cpp:717"
      ],
      "stability": "stable",
      "examples": [
@@ -22383,7 +22434,7 @@
      "side": "both",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1745",
-      "engine/src/server/ServerScripts.cpp:691"
+      "engine/src/server/ServerScripts.cpp:744"
      ],
      "stability": "stable",
      "example": "local hit = physics.raycast(Vec(0, 10, 0), Vec(0, -1, 0))\nif hit then print(\"ground at\", hit.pos.y) end\n",
@@ -22483,7 +22534,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:1901"
+      "engine/src/modules/ScriptModule.cpp:1944"
      ],
      "stability": "stable"
     },
@@ -22516,10 +22567,37 @@
      "side": "both",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1722",
-      "engine/src/server/ServerScripts.cpp:667"
+      "engine/src/server/ServerScripts.cpp:720"
      ],
      "stability": "stable",
      "example": "local rot = physics.rotation(log)\nif math.abs(rot.x) > 45 or math.abs(rot.z) > 45 then print(\"it fell over\") end\n"
+    },
+    {
+     "id": "lua:physics.setColor",
+     "name": "setColor",
+     "qualified": "physics.setColor",
+     "signature": "physics.setColor(body, color)",
+     "tip": "Changes the colour of a body this script made; the other players see it too.",
+     "doc": "Only how it is drawn changes, not how it collides. In multiplayer an sv_ script's body is recoloured for every\nplayer, and for one who joins later. A dedicated server draws nothing but still tells the players.\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "From physics.box, sphere... (this script's own)"
+      },
+      {
+       "name": "color",
+       "type": "Vec",
+       "doc": "Red, green and blue, each 0 to 1"
+      }
+     ],
+     "returns": [],
+     "side": "both",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:1764",
+      "engine/src/server/ServerScripts.cpp:680"
+     ],
+     "stability": "stable"
     },
     {
      "id": "lua:physics.setLayer",
@@ -22549,7 +22627,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:917"
+      "engine/src/modules/ScriptPrefabBodies.cpp:919"
      ],
      "stability": "stable",
      "example": "physics.setLayer(gate, \"Door\", { \"Enemy\", \"Default\" }) -- players walk through the gate, enemies don't\n",
@@ -22589,7 +22667,7 @@
      "side": "both",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1735",
-      "engine/src/server/ServerScripts.cpp:681"
+      "engine/src/server/ServerScripts.cpp:734"
      ],
      "stability": "stable",
      "example": "-- send the player back to the start\nphysics.setPosition(prefab.body(player), Vec(0, 0.5, 0))\n",
@@ -22598,6 +22676,39 @@
       "the place needs x, y and z as numbers",
       "quat needs x, y, z, w with a length above 0"
      ]
+    },
+    {
+     "id": "lua:physics.setRadius",
+     "name": "setRadius",
+     "qualified": "physics.setRadius",
+     "signature": "physics.setRadius(body, radius) -> ok",
+     "tip": "Makes a ball this script made this big; false for anything but a ball.",
+     "doc": "The drawn ball and the shape physics sees change together; a dynamic ball keeps its density, so a bigger ball is\nheavier. A ball that rests on something keeps its middle, so it sinks into the floor or rises out of it by the\nchange: put it at a place with physics.setPosition afterwards if that matters. In multiplayer an sv_ script's ball\nchanges size for every player.\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "A ball made by this script"
+      },
+      {
+       "name": "radius",
+       "type": "number",
+       "doc": "Metres, above 0"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "True when it was a ball and changed"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:1790",
+      "engine/src/server/ServerScripts.cpp:702"
+     ],
+     "stability": "stable"
     },
     {
      "id": "lua:physics.setRotation",
@@ -22631,6 +22742,39 @@
      ]
     },
     {
+     "id": "lua:physics.setSize",
+     "name": "setSize",
+     "qualified": "physics.setSize",
+     "signature": "physics.setSize(body, size) -> ok",
+     "tip": "Makes a box this script made this big; false for anything but a box.",
+     "doc": "The drawn box and the shape physics sees change together; a dynamic box keeps its density, so a bigger box is\nheavier. A box that stands on something keeps its middle, so it sinks into the floor or rises out of it by half\nthe change: put it at a place with physics.setPosition afterwards if that matters. In multiplayer an sv_ script's\nbox changes size for every player. For a ball use physics.setRadius.\n",
+     "params": [
+      {
+       "name": "body",
+       "type": "BodyId",
+       "doc": "A box made by this script"
+      },
+      {
+       "name": "size",
+       "type": "Vec",
+       "doc": "Width, height, depth in metres, each above 0"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "True when it was a box and changed"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:1774",
+      "engine/src/server/ServerScripts.cpp:686"
+     ],
+     "stability": "stable"
+    },
+    {
      "id": "lua:physics.setVelocity",
      "name": "setVelocity",
      "qualified": "physics.setVelocity",
@@ -22653,7 +22797,7 @@
      "side": "both",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1739",
-      "engine/src/server/ServerScripts.cpp:685"
+      "engine/src/server/ServerScripts.cpp:738"
      ],
      "stability": "stable",
      "errors": [
@@ -22924,7 +23068,7 @@
      "side": "both",
      "sources": [
       "engine/src/modules/ScriptModule.cpp:1720",
-      "engine/src/server/ServerScripts.cpp:665"
+      "engine/src/server/ServerScripts.cpp:718"
      ],
      "stability": "stable",
      "examples": [
@@ -23226,7 +23370,7 @@
      "name": "close",
      "qualified": "play.close",
      "signature": "play.close(thing) -> ok",
-     "tip": "Swings a door shut; false for anything that isn't a door.",
+     "tip": "Swings a door shut (false for anything else). Needs doors.",
      "doc": "Closes a Door block on its hinge.",
      "params": [
       {
@@ -23283,7 +23427,7 @@
      "name": "isDown",
      "qualified": "play.isDown",
      "signature": "play.isDown(thing) -> down",
-     "tip": "Whether a person has fallen over.",
+     "tip": "Whether a person has fallen over. Needs people.",
      "doc": "True while a person is down (ragdolled).",
      "params": [
       {
@@ -23317,7 +23461,7 @@
      "name": "isOpen",
      "qualified": "play.isOpen",
      "signature": "play.isOpen(thing) -> open",
-     "tip": "Whether a door is open (or opening).",
+     "tip": "Whether a door is open (or opening). Needs doors.",
      "doc": "True when a door is open or swinging open.",
      "params": [
       {
@@ -23345,7 +23489,7 @@
      "name": "lookAt",
      "qualified": "play.lookAt",
      "signature": "play.lookAt(thing, at?) -> ok",
-     "tip": "A person keeps turning their head toward a thing, a place, or you.",
+     "tip": "A person turns their head toward a thing, a place or you. Needs people.",
      "doc": "The person keeps looking at at (a thing, a Vec place, or you when left out), on top of whatever they play, until play.lookAway.",
      "params": [
       {
@@ -23382,7 +23526,7 @@
      "name": "lookAway",
      "qualified": "play.lookAway",
      "signature": "play.lookAway(thing) -> ok",
-     "tip": "A person stops looking at something and looks ahead again.",
+     "tip": "A person looks ahead again. Needs people.",
      "doc": "Ends play.lookAt.",
      "params": [
       {
@@ -23446,7 +23590,7 @@
      "name": "open",
      "qualified": "play.open",
      "signature": "play.open(thing) -> ok",
-     "tip": "Swings a door open; false for anything that isn't a door.",
+     "tip": "Swings a door open (false for anything else). Needs doors.",
      "doc": "Opens a Door block on its hinge. A door's own recipe does this when it is tapped.",
      "params": [
       {
@@ -23537,7 +23681,7 @@
      "name": "ragdoll",
      "qualified": "play.ragdoll",
      "signature": "play.ragdoll(thing, push?) -> ok",
-     "tip": "Knocks a person over, pushed this way (m/s, at most 20).",
+     "tip": "Knocks a person over, pushed this way (m/s, 20 at most). Needs people.",
      "doc": "Makes a person fall over as a ragdoll. They get up again by themselves, or with play.standUp.",
      "params": [
       {
@@ -23772,7 +23916,7 @@
      "name": "stagger",
      "qualified": "play.stagger",
      "signature": "play.stagger(thing, push?) -> ok",
-     "tip": "Shoves a person, who tries to keep their feet (a big shove still knocks them over).",
+     "tip": "Shoves a person, who tries to keep their feet. Needs people.",
      "doc": "A shove the person tries to stand through with their joint motors; about 4 m/s and up knocks them over and they get up by themselves (docs/PROCEDURAL_ANIMATION.md).",
      "params": [
       {
@@ -23807,7 +23951,7 @@
      "name": "standUp",
      "qualified": "play.standUp",
      "signature": "play.standUp(thing) -> ok",
-     "tip": "Stands a fallen person up again.",
+     "tip": "Stands a fallen person up again. Needs people.",
      "doc": "Makes a person who is down get up.",
      "params": [
       {
@@ -23841,7 +23985,7 @@
      "name": "swing",
      "qualified": "play.swing",
      "signature": "play.swing(thing) -> ok",
-     "tip": "The bat swings through someone (they get a Hit).",
+     "tip": "The bat swings through someone (a Hit). Needs people.",
      "doc": "Swings the bat at a thing; the Hit hook runs for it.",
      "params": [
       {
@@ -23961,6 +24105,10 @@
      ],
      "stability": "stable",
      "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/job.lua",
+       "line": 64
+      },
       {
        "path": "games/kreative_destruction/scripts/shop.lua",
        "line": 81
@@ -24274,7 +24422,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
-       "line": 749
+       "line": 958
       }
      ]
     },
@@ -25057,7 +25205,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 19
+       "line": 31
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -25093,7 +25241,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
-       "line": 19
+       "line": 31
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -25692,7 +25840,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:507"
+      "engine/src/modules/ScriptPrefabs.cpp:527"
      ],
      "stability": "stable"
     },
@@ -25719,7 +25867,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:524"
+      "engine/src/modules/ScriptPrefabs.cpp:544"
      ],
      "stability": "stable"
     },
@@ -25746,7 +25894,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:484"
+      "engine/src/modules/ScriptPrefabs.cpp:504"
      ],
      "stability": "stable",
      "errors": [
@@ -25787,7 +25935,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:469"
+      "engine/src/modules/ScriptPrefabs.cpp:489"
      ],
      "stability": "stable",
      "errors": [
@@ -25889,7 +26037,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:440"
+      "engine/src/modules/ScriptPrefabs.cpp:460"
      ],
      "stability": "stable",
      "examples": [
@@ -25922,7 +26070,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabs.cpp:517"
+      "engine/src/modules/ScriptPrefabs.cpp:537"
      ],
      "stability": "stable"
     }
@@ -29701,7 +29849,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 493
+       "line": 501
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -29836,7 +29984,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 503
+       "line": 511
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -36106,15 +36254,15 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 282
+       "line": 290
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
        "line": 219
       },
       {
-       "path": "games/kreative_destruction/scripts/shop.lua",
-       "line": 123
+       "path": "games/kreative_destruction/scripts/job.lua",
+       "line": 66
       }
      ]
     },
@@ -36296,8 +36444,8 @@
        "line": 67
       },
       {
-       "path": "games/kreative_destruction/scripts/shop.lua",
-       "line": 80
+       "path": "games/kreative_destruction/scripts/job.lua",
+       "line": 63
       }
      ]
     },
@@ -36414,8 +36562,8 @@
        "line": 200
       },
       {
-       "path": "games/kreative_destruction/scripts/shop.lua",
-       "line": 79
+       "path": "games/kreative_destruction/scripts/job.lua",
+       "line": 62
       }
      ]
     },

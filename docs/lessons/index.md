@@ -414,9 +414,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A tool lists the words a game shows and the languages that lack them](ui/finding-untranslated-words.md) | technique | F84 | Translators had no way to know which words of a game still lacked a translation, or whether a translation had lost a {placeholder}. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (36)
-
-### performance (34)
+### performance (37)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|

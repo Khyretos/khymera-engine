@@ -397,6 +397,7 @@ void ScriptModule::remakeTypedShapes(const std::map<std::string, prefab::ShapeIn
             log::get(name())->warn("prefabs/{}.prefab.json: shape \"{}\" not made: {}", n, next.shape.kind, why);
         }
     }
+}
 
 // The prefab has no Script component any more (taken off in the editor, or the prefab is gone): its start and update stop at once and
 // a shot its script holds (camera.hold) is given back, so the Follow camera goes to the next player without a reload (G102).

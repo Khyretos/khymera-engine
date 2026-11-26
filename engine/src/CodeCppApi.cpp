@@ -12677,7 +12677,7 @@ constexpr ApiEntry kEntries[] = {
     { "text", "std::string text() const", "The whole text, lines joined with \\n (a final newline is kept).", "kke/CodeBuffer.h" },
     { "text", "std::string text(const Graph& graph) const", "Every problem and the numbers, one per line, for a terminal.", "kke/DepGraph.h" },
     { "text", "std::string text(const std::string& id) const", "What a text row holds now (empty for an unknown id).", "kke/Lobby.h" },
-    { "text", "std::string text(std::string_view name)", "The page's RML: the file when this is a developer build and it exists, else the copy built in. Empty for an unknown name.", "kke/UiPages.h" },
+    { "text", "std::string text(std::string_view name)", "The page's RML: runtime/ui/<name>.rml when this is a developer build and it exists, else the copy built in. Empty for an unknown name.", "kke/UiPages.h" },
     { "Text", "struct kke::Text", "Language and captions (docs/LOCALIZATION.md, docs/ACCESSIBILITY.md).", "kke/EngineSettings.h" },
     { "Text", "ui::Kind::Text", "", "kke/ui/Page.h" },
     { "text", "void text(const char* fmt, ...) KKE_GUI_FMT(1)", "---- text Text, formatted like printf.", "kke/Gui.h" },

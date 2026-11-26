@@ -26,6 +26,11 @@ function carry.held() end
 ---@return table pieces A list of pieces, each piece: {body, object, mass (kg), material, size (Vec, m), pos (Vec, centre of mass)}
 function carry.inside(min, max) end
 
+--- The piece is held at the chest (about 1.15 m); a skip or a cart with a high side needs it higher to get over the rim
+--- (Kreative Destruction's skip.lua lifts it 0.6 m while the player is within 1.5 m of the skip). It stays until the next call.
+---@param m number Metres above the usual carry height, kept between 0 and 1
+function carry.lift(m) end
+
 --- What a hammer hit: finds the chunk of the body's breakable closest to point and gives its material name. Gives nothing when the body is not part of a breakable.
 ---@param body integer A physics body id
 ---@param point Vec Where it was hit

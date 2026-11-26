@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**210 files cited, 0 still to trace** (the list is in
+**211 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -1814,6 +1814,28 @@ Learned from, written anew (nothing copied):
 - Reeves, Salesin, Cook 1987, "Rendering Antialiased Shadows with Depth Maps" (SIGGRAPH 1987): percentage-closer filtering.
 - Engel 2006, "Cascaded Shadow Maps" (ShaderX5, chapter 4.1) and Dimitrov 2007, "Cascaded Shadow Maps"
   (NVIDIA white paper): the frustum split into cascades.
+```
+
+## `engine/include/kke/ShapeFit.h`
+
+```text
+pragma once
+Credit: A. Ganeshan, M. Gadelha, T. Groueix, Z. Chen, S. Chaudhuri, V. Kim, W. Yifan, D. Ritchie (2025), "Residual Primitive Fitting of 3D Shapes
+with SuperFrusta" (and its supplementary): the primitive (a rounded cross-section that tapers along an axis, with a dilation) and the "fit one, take it
+away, fit what is left" loop. The rounded-rectangle distance is the usual 2D rounded box (Inigo Quilez, "2D distance functions", 2018; idea only, written here). Learned and reimplemented, not copied: this is a plain voxel search, with no learned part (task 183).
+
+ShapeFit: a handful of convex parts that stand in for a mesh. A weapon, a trunk or a crate model gives a few boxes, capsules and tapered
+pieces instead of a hand-made collider: a cheap collision shape, a volume estimate and the cage a soft body needs.
+
+    kke::shapefit::Result r = kke::shapefit::fit(positions, indices);          // a closed triangle mesh
+    for (const auto& p : r.parts) { auto c = kke::shapefit::collider(p); ... } // Box, Capsule, Sphere or Hull points
+
+How it works: the mesh is filled into a grid (a ray through each column counts the surfaces it crosses). The deepest spot that no part covers yet
+seeds a part: its region's main axes give the box, then a coordinate search moves, sizes, turns, rounds and tapers it to cover the solid and spill
+as little as possible. Its voxels are taken away and the next seed is looked for in what is left, until enough is covered. A mesh with holes or
+open sides has no inside to fill: it gives no parts. Pure maths: no renderer, no physics (tests/test_shape_fit.cpp).
+include <glm/glm.hpp>
+include <glm/gtc/quaternion.hpp>
 ```
 
 ## `engine/include/kke/Sky.h`
@@ -3955,6 +3977,7 @@ What changes on the way:
 - `engine/src/ScriptWfc.cpp`: see `kke/Wfc.h`
 - `engine/src/SettingsCatalog.cpp`: see `kke/Smaa.h`
 - `engine/src/ShadowMap.cpp`: see `kke/ShadowMap.h`
+- `engine/src/ShapeFit.cpp`: see `kke/ShapeFit.h`
 - `engine/src/Sky.cpp`: see `shaders/tonemap.glsl`
 - `engine/src/Smaa.cpp`: see `kke/Smaa.h`
 - `engine/src/SteamAudioSpatializer.cpp`: see `kke/SteamAudioSpatializer.h`
