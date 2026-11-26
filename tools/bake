@@ -94,7 +94,8 @@ fi
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || die "--jobs must be a number, got '$jobs'"
 cd "$repo"
 # The containers are described in build-setup/docker-compose.yml.
-export COMPOSE_FILE="$repo/build-setup/docker-compose.yml"
+# KKE_COMPOSE_EXTRA: more compose files (":"-separated), e.g. one that also mounts the disk build-docker/ and dist/ point to.
+export COMPOSE_FILE="$repo/build-setup/docker-compose.yml${KKE_COMPOSE_EXTRA:+:$KKE_COMPOSE_EXTRA}"
 # Extra configure arguments for every container (mirrors, -DKKE_FETCH_SKIES=OFF; build-setup/docker/build.sh).
 env_args=(-e JOBS="$jobs")
 [ -z "${KKE_CMAKE_ARGS:-}" ] || env_args+=(-e KKE_CMAKE_ARGS="$KKE_CMAKE_ARGS")
