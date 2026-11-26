@@ -222,7 +222,7 @@ should include a tile sheet: it copies PNGs to assets/textures/, not assets/spri
 
 - **Was:** `play.say(...)` in a Blank project stopped with `attempt to index a nil value (global 'play')`: `bindPlayBlocks` was only called by `games/sandbox`.
 - **Now:** every game has a basic play world (`ScriptPlay.cpp`): the score nodes work, **Say** shows a line of text on the screen, **Play sound** plays the sound. There are no people or props in it, so **Bring out** gives back nothing and the people nodes (**Knock over**, **Shove**...) have nothing to act on.
-- **Left:** in a game without people the people and prop nodes are still in the node list although they can not do anything. **Needed:** hide them there, or say so on the node (node thread).
+- **Solved (task 234, "say so on the node"):** the person and door nodes (Knock over, Shove, Stand up, Swing, Is down, Look at, Look away, Open, Close, Is open) now end their one-line help with "Needs people." or "Needs doors." Hiding them per game is still open.
 
 ## G25: a model moved by nodes has no body: no steps, no jump [steps and walls solved 2026-11-25, jump left]
 

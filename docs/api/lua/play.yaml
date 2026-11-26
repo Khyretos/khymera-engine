@@ -32,7 +32,7 @@ functions:
   params: []
   returns: [{name: blocks, type: "table[]", doc: "Each {id = string, label = string, kind = string}"}]
 - name: close
-  tip: Swings a door shut; false for anything that isn't a door.
+  tip: Swings a door shut (false for anything else). Needs doors.
   doc: Closes a Door block on its hinge.
   params: [{name: thing, type: Thing, doc: "The door"}]
   returns: [{name: ok, type: boolean, doc: "False if it isn't a door"}]
@@ -43,17 +43,17 @@ functions:
   returns: [{name: dir, type: Vec|nil, doc: "Unit vector, y = 0"}]
   example: play.push(ball, play.facing(launcher) * 12)
 - name: isDown
-  tip: Whether a person has fallen over.
+  tip: Whether a person has fallen over. Needs people.
   doc: True while a person is down (ragdolled).
   params: [{name: thing, type: Thing, doc: "The person"}]
   returns: [{name: down, type: boolean, doc: "Fallen over"}]
 - name: isOpen
-  tip: Whether a door is open (or opening).
+  tip: Whether a door is open (or opening). Needs doors.
   doc: True when a door is open or swinging open.
   params: [{name: thing, type: Thing, doc: "The door"}]
   returns: [{name: open, type: boolean, doc: "Open"}]
 - name: lookAt
-  tip: A person keeps turning their head toward a thing, a place, or you.
+  tip: A person turns their head toward a thing, a place or you. Needs people.
   doc: The person keeps looking at at (a thing, a Vec place, or you when left out), on top of whatever they play, until play.lookAway.
   params:
   - {name: thing, type: Thing, doc: "The person"}
@@ -61,7 +61,7 @@ functions:
   returns: [{name: ok, type: boolean, doc: "False if it can't look (not a person, or at is gone)"}]
   errors: ["a place that isn't real numbers"]
 - name: lookAway
-  tip: A person stops looking at something and looks ahead again.
+  tip: A person looks ahead again. Needs people.
   doc: Ends play.lookAt.
   params: [{name: thing, type: Thing, doc: "The person"}]
   returns: [{name: ok, type: boolean, doc: "False if not a person"}]
@@ -74,7 +74,7 @@ functions:
   returns: [{name: ok, type: boolean, doc: "False if it can't be moved"}]
   errors: ["a position that isn't real numbers"]
 - name: open
-  tip: Swings a door open; false for anything that isn't a door.
+  tip: Swings a door open (false for anything else). Needs doors.
   doc: Opens a Door block on its hinge. A door's own recipe does this when it is tapped.
   params: [{name: thing, type: Thing, doc: "The door"}]
   returns: [{name: ok, type: boolean, doc: "False if it isn't a door"}]
@@ -91,7 +91,7 @@ functions:
   - {name: push, type: Vec, optional: true, default: "Vec(0, 3, 0)", doc: "Metres per second, at most 20"}
   returns: [{name: ok, type: boolean, doc: "False if it can't move"}]
 - name: ragdoll
-  tip: Knocks a person over, pushed this way (m/s, at most 20).
+  tip: Knocks a person over, pushed this way (m/s, 20 at most). Needs people.
   doc: Makes a person fall over as a ragdoll. They get up again by themselves, or with play.standUp.
   params:
   - {name: thing, type: Thing, doc: "The person"}
@@ -137,19 +137,19 @@ functions:
   errors: ["a position that isn't real numbers"]
   example: local p = play.spawn("person", Vec(0, 0, -3), 180)
 - name: stagger
-  tip: Shoves a person, who tries to keep their feet (a big shove still knocks them over).
+  tip: Shoves a person, who tries to keep their feet. Needs people.
   doc: A shove the person tries to stand through with their joint motors; about 4 m/s and up knocks them over and they get up by themselves (docs/PROCEDURAL_ANIMATION.md).
   params:
   - {name: thing, type: Thing, doc: "The person"}
   - {name: push, type: Vec, optional: true, default: "Vec(2, 0, 0)", doc: "Metres per second"}
   returns: [{name: ok, type: boolean, doc: "False if not a person"}]
 - name: standUp
-  tip: Stands a fallen person up again.
+  tip: Stands a fallen person up again. Needs people.
   doc: Makes a person who is down get up.
   params: [{name: thing, type: Thing, doc: "The person"}]
   returns: [{name: ok, type: boolean, doc: "False if not a person"}]
 - name: swing
-  tip: The bat swings through someone (they get a Hit).
+  tip: The bat swings through someone (a Hit). Needs people.
   doc: Swings the bat at a thing; the Hit hook runs for it.
   params: [{name: thing, type: Thing, doc: "Who to hit"}]
   returns: [{name: ok, type: boolean, doc: "False if there is no such thing"}]
