@@ -207,6 +207,11 @@ public:
         struct Balance {
             bool on = true;
             float aheadMax = 0.10f; // m
+            // The cap switches on and off in one frame when the other foot lands or lifts (the swinging foot was pulled back by
+            // 20-35 cm at once: a crouch walk's 14 m/s foot pops). > 0: the offset the rules give follows through a critically damped
+            // spring of this angular frequency (1/s); 0: at once.
+            float smoothOmega = 10.0f;
+            float smoothAbove = 0.15f; // m: only an offset change this big in a frame is eased (smaller ones follow the rule at once)
         } balance;
         // Held items (bug 218-34, Kees: "you don't sway the arm that is holding that ... like a
         // gimbal", "shift my weight"): a hand holdSteady() names this frame keeps the clip's
@@ -464,6 +469,7 @@ private:
         float outTime = 0.0f;     // s the letting go takes
         float stepDur = 0.0f;     // s the step going on takes
         float settle = 0.0f;      // m (world, up): how far the hold has settled onto the ground under it (groundSettle)
+        glm::vec3 balVel{0.0f};   // world: the speed of that offset's easing (Settings::Balance::smoothOmega)
         glm::vec3 balanced{0.0f}; // world: how far Settings::Balance moved the swinging foot last frame (a hold takes it from there)
     };
     Lock m_lock[2];

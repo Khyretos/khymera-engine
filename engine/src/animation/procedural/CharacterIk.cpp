@@ -742,6 +742,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             L.out = -1.0f;
             L.wait = 0.0f;
             L.balanced = glm::vec3(0.0f);
+            L.balVel = glm::vec3(0.0f);
             continue;
         }
         // The other foot has the weight: it is down (the clip's) or held.
@@ -768,6 +769,10 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 // Take hold where the foot is drawn now (still gliding back
                 // from the last hold, it holds there: no jump either way).
                 L.at = (L.weight > 0.0f ? placed + L.shift : placed) + L.balanced;
+                // The balance rules had the swinging foot held back from the clip's (0.4 m in a crouch walk): the hold
+                // starts at full weight, there, and the step eases the gap away. At a fading-in weight the drawn foot
+                // jumped 24 cm in one frame (the weight times the gap), 14 m/s and a 50 degree foot turn at every landing.
+                if (glm::length(L.balanced) > 1e-3f) L.weight = 1.0f;
                 L.clipY = clipY;
                 L.settle = 0.0f;
                 // A foot taken hold of with its heel on one tread and its ball over the next (a stair's edge under the
@@ -877,12 +882,22 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
             if (!bal.on) return from;
             glm::vec3 p = lettingGo ? balance::between(from, L.at, placed, heading) : from;
             const glm::vec3 toAnkle = ankleNow - placed; // the cap is on the ankle
-            return balance::capSwing(p + toAnkle, pelvisW, heading, standingAhead(1 - i), bal.aheadMax) - toAnkle;
+            glm::vec3 q = balance::capSwing(p + toAnkle, pelvisW, heading, standingAhead(1 - i), bal.aheadMax) - toAnkle;
+            if (bal.smoothOmega > 0.0f && dt > 0.0f && glm::length(q - from - L.balanced) + glm::length(L.balVel) * dt > bal.smoothAbove) {
+                // A change of the offset bigger than smoothAbove in a frame (the other foot landing or lifting, the cap on or
+                // off): it eases, from last frame's offset and its speed. Smaller ones hold at once (the rule is exact).
+                const glm::vec3 want = q - from;
+                const float w = bal.smoothOmega;
+                L.balVel += (w * w * (want - L.balanced) - 2.0f * w * L.balVel) * dt;
+                q = from + L.balanced + L.balVel * dt;
+            }
+            return q;
         };
         if (holding) {
             L.weight += (1.0f - L.weight) * fade(dt, f.lockIn);
             L.out = -1.0f;
             L.balanced = glm::vec3(0.0f);
+            L.balVel = glm::vec3(0.0f);
         } else if (L.weight > 0.0f) {
             if (L.out < 0.0f) {
                 L.out = 0.0f;
