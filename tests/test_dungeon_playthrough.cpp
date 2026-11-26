@@ -4,6 +4,7 @@
 #include "kke/DungeonTheme.h"
 #include "kke/Gen.h"
 #include "kke/Kit.h"
+#include "kke/RigidWorld.h"
 
 #include <gtest/gtest.h>
 
@@ -32,6 +33,7 @@ void useShipped() {
 struct Box {
     float cx, cz, hx, hz;
     std::string gate; // "" always shut; else the gate that opens it
+    float cy = 1.5f, hy = 1.5f;
 };
 
 struct Walker {
@@ -53,7 +55,7 @@ struct Walker {
         nx = static_cast<int>(w / step) + 1;
         nz = static_cast<int>(h / step) + 1;
         base.assign(static_cast<size_t>(nx) * static_cast<size_t>(nz), 0);
-        for (const gen::Collider& c : l.colliders) boxes.push_back({ c.centre.x, c.centre.z, c.half.x, c.half.z, c.gate });
+        for (const gen::Collider& c : l.colliders) boxes.push_back({ c.centre.x, c.centre.z, c.half.x, c.half.z, c.gate, c.centre.y, c.half.y });
         for (const gen::Placement& p : l.placements) {
             if (!p.collide) continue;
             const kit::Kit* k = kit::find(p.pack);
@@ -67,7 +69,7 @@ struct Walker {
             const bool straight = std::fmod(std::abs(p.yaw), 180.0f) < 1.0f || quarter;
             const float hx = (straight ? (quarter ? size.z : size.x) : std::max(size.x, size.z)) * 0.5f;
             const float hz = (straight ? (quarter ? size.x : size.z) : std::max(size.x, size.z)) * 0.5f;
-            boxes.push_back({ p.pos.x + ox, p.pos.z + oz, hx, hz, "" });
+            boxes.push_back({ p.pos.x + ox, p.pos.z + oz, hx, hz, "", p.pos.y + mid.y, size.y * 0.5f });
         }
         for (const Box& b : boxes) {
             std::vector<int>* gate = b.gate.empty() ? nullptr : &gateCells[b.gate];
@@ -173,6 +175,161 @@ struct Walker {
     }
 };
 
+// The same walk with a real body: the level's walls and pieces are static Jolt boxes, a character controller
+// (kke::RigidWorld) is steered along the route a search finds, and a gate's boxes leave the world when its key is picked up.
+struct RealRun {
+    const gen::Layout& l;
+    Walker w;
+    RigidWorld world;
+    RigidWorld::CharacterId who = 0;
+    std::map<std::string, std::vector<RigidWorld::BodyId>> gateBodies;
+    double seconds = 0.0;
+    std::string log;
+
+    static RigidWorld::Settings settings() {
+        RigidWorld::Settings s;
+        s.threads = 0;
+        return s;
+    }
+
+    explicit RealRun(const gen::Layout& layout) : l(layout), w(layout), world(settings()) {
+        add({ 0, -0.5f, 0 }, { static_cast<float>(l.width) * l.cell, 0.5f, static_cast<float>(l.height) * l.cell }, nullptr);
+        for (const Box& b : w.boxes) add({ b.cx, b.cy, b.cz }, { b.hx, b.hy, b.hz }, b.gate.empty() ? nullptr : &gateBodies[b.gate]);
+        RigidWorld::CharacterDesc cd;
+        cd.position = l.spawn + glm::vec3(0, 0.05f, 0);
+        who = world.addCharacter(cd);
+        for (int i = 0; i < 10; ++i) world.step(1.0f / 60.0f);
+    }
+
+    void add(glm::vec3 at, glm::vec3 half, std::vector<RigidWorld::BodyId>* into) {
+        RigidWorld::BodyDesc d;
+        d.motion = RigidWorld::Motion::Static;
+        d.halfExtents = half;
+        d.position = at;
+        const RigidWorld::BodyId id = world.add(d);
+        if (into) into->push_back(id);
+    }
+
+    glm::vec3 feet() const { return world.characterPosition(who); }
+    float distTo(glm::vec3 p) const { return std::hypot(feet().x - p.x, feet().z - p.z); }
+
+    // The cells from here to the free cell nearest `to` (a marker), over what is open now; empty when none is reachable.
+    std::vector<glm::vec2> route(glm::vec3 to) const {
+        const std::vector<uint8_t> shut = w.blocked();
+        const int n = static_cast<int>(shut.size());
+        int start = -1;
+        const int ci = static_cast<int>(std::lround((feet().x - w.x0) / w.step)), cj = static_cast<int>(std::lround((feet().z - w.z0) / w.step));
+        for (int r = 0; r <= 3 && start < 0; ++r)
+            for (int j = cj - r; j <= cj + r && start < 0; ++j)
+                for (int i = ci - r; i <= ci + r; ++i) {
+                    if (i < 0 || j < 0 || i >= w.nx || j >= w.nz) continue;
+                    if (!shut[static_cast<size_t>(i + j * w.nx)]) { start = i + j * w.nx; break; }
+                }
+        if (start < 0) return {};
+        std::vector<int> from(static_cast<size_t>(n), -2);
+        std::deque<int> q{ start };
+        from[static_cast<size_t>(start)] = -1;
+        int best = start;
+        float bestD = 1e9f;
+        while (!q.empty()) {
+            const int cur = q.front();
+            q.pop_front();
+            const int i = cur % w.nx, j = cur / w.nx;
+            const float dx = w.x0 + static_cast<float>(i) * w.step - to.x, dz = w.z0 + static_cast<float>(j) * w.step - to.z;
+            if (dx * dx + dz * dz < bestD) { bestD = dx * dx + dz * dz; best = cur; }
+            const int ns[4] = { i > 0 ? cur - 1 : -1, i + 1 < w.nx ? cur + 1 : -1, j > 0 ? cur - w.nx : -1, j + 1 < w.nz ? cur + w.nx : -1 };
+            for (int m : ns)
+                if (m >= 0 && !shut[static_cast<size_t>(m)] && from[static_cast<size_t>(m)] == -2) { from[static_cast<size_t>(m)] = cur; q.push_back(m); }
+        }
+        std::vector<glm::vec2> path;
+        for (int c = best; c >= 0; c = from[static_cast<size_t>(c)]) path.push_back({ w.x0 + static_cast<float>(c % w.nx) * w.step, w.z0 + static_cast<float>(c / w.nx) * w.step });
+        std::reverse(path.begin(), path.end());
+        return path;
+    }
+
+    // Walks to within `within` of `to`; false when it gets stuck or runs out of time.
+    bool walkTo(glm::vec3 to, float within) {
+        for (int leg = 0; leg < 4 && distTo(to) > within; ++leg) {
+            const std::vector<glm::vec2> path = route(to);
+            if (path.empty()) return false;
+            size_t next = 0;
+            glm::vec3 last = feet();
+            double since = 0.0;
+            for (int frame = 0; frame < 60 * 120; ++frame) {
+                if (distTo(to) <= within) break;
+                const glm::vec3 p = feet();
+                while (next + 1 < path.size() && std::hypot(path[next].x - p.x, path[next].y - p.z) < 0.45f) ++next;
+                const glm::vec2 aim = path[std::min(next + 1, path.size() - 1)];
+                glm::vec3 dir(aim.x - p.x, 0.0f, aim.y - p.z);
+                const float len = glm::length(dir);
+                RigidWorld::CharacterInput in;
+                if (len > 0.05f) in.move = dir / len * 2.5f;
+                world.setCharacterInput(who, in);
+                world.step(1.0f / 60.0f);
+                seconds += 1.0 / 60.0;
+                since += 1.0 / 60.0;
+                if (since >= 2.0) {
+                    if (glm::distance(p, last) < 0.3f) break; // not moving: stuck against something; search again from here
+                    last = p;
+                    since = 0.0;
+                }
+            }
+        }
+        return distTo(to) <= within;
+    }
+
+    void open(const std::string& gate) {
+        w.openGates.insert(gate);
+        if (auto it = gateBodies.find(gate); it != gateBodies.end()) world.remove(it->second);
+        log += "opened " + gate + "\n";
+    }
+
+    // Looks for what can be done from here (a key or bombs to pick up, a challenge to stand in), does the nearest, again,
+    // until the goal is in reach; then walks to it. True when the character stands at the boss.
+    bool play() {
+        glm::vec3 goal = l.spawn;
+        for (const gen::Marker& m : l.markers)
+            if (m.kind == "boss" || m.kind == "treasure") goal = m.pos;
+        for (int round = 0; round < 40; ++round) {
+            const std::vector<uint8_t> seen = w.reach(feet());
+            if (w.near(seen, goal, 2.0f)) {
+                log += "goal in reach after " + std::to_string(round) + " rounds\n";
+                const bool ok = walkTo(goal, 2.5f);
+                log += ok ? "stands at the goal\n" : "could not walk to the goal, at " + std::to_string(feet().x) + "," + std::to_string(feet().z) + "\n";
+                return ok;
+            }
+            struct Job { glm::vec3 at; std::string what; int level; };
+            std::vector<Job> jobs;
+            for (const gen::Marker& m : l.markers) {
+                if (!w.near(seen, m.pos, 1.5f)) continue;
+                if (m.kind == "key" && !w.keys.count(m.level)) jobs.push_back({ m.pos, "key", m.level });
+                if (m.kind == "bombs" && !w.bombs) jobs.push_back({ m.pos, "bombs", 0 });
+                if (m.kind == "slay-room" || m.kind == "puzzle-torch" || m.kind == "plate" || m.kind == "section") jobs.push_back({ m.pos, "bars:" + std::to_string(m.node), m.node });
+            }
+            // only jobs that change something
+            bool did = false;
+            std::sort(jobs.begin(), jobs.end(), [&](const Job& a, const Job& b) { return distTo(a.at) < distTo(b.at); });
+            for (const Job& j : jobs) {
+                const bool bars = j.what.rfind("bars:", 0) == 0;
+                if (bars && (w.openGates.count(j.what) || !w.gateCells.count(j.what))) continue;
+                if (!walkTo(j.at, 1.9f)) { log += "could not reach " + j.what + "\n"; continue; }
+                if (j.what == "key") { w.keys.insert(j.level); log += "picked up key " + std::to_string(j.level) + "\n"; }
+                else if (j.what == "bombs") { w.bombs = true; log += "picked up bombs\n"; }
+                else open(j.what);
+                for (const auto& [gate, cells] : w.gateCells) {
+                    (void)cells;
+                    if (w.openGates.count(gate)) continue;
+                    if ((gate.rfind("door:", 0) == 0 && w.keys.count(std::stoi(gate.substr(5)))) || (gate == "cracked" && w.bombs)) open(gate);
+                }
+                did = true;
+                break;
+            }
+            if (!did) { log += "nothing left to do, at " + std::to_string(feet().x) + "," + std::to_string(feet().z) + "\n"; return false; }
+        }
+        return false;
+    }
+};
+
 gen::Result make(const std::string& dressing, int seed, const std::string& tier = "") {
     useShipped();
     std::map<std::string, std::string> given = { { "seed", std::to_string(seed) }, { "mission", "grammar" }, { "rooms", "9" }, { "dressing", dressing } };
@@ -217,4 +374,34 @@ TEST(DungeonPlaythrough, HarderTiersCanBeFinishedToo) {
             EXPECT_TRUE(w.finish(&log)) << tier << " seed " << seed << ":\n" << log;
         }
     }
+}
+
+// The same dungeons, walked by a character controller through Jolt's boxes: this is where a wall that is a hair too
+// close, a door that closes the way, or a floor with a hole shows up.
+TEST(DungeonPlaythrough, ARealCharacterFinishesEveryThemedDungeon) {
+    for (const char* theme : { "crypt", "mine", "overgrown", "crypt,mine,overgrown" }) {
+        for (int seed = 1; seed <= 8; ++seed) {
+            const gen::Result r = make(theme, seed);
+            ASSERT_TRUE(r.ok) << theme << " " << seed << ": " << r.error;
+            RealRun run(r.layout);
+            EXPECT_TRUE(run.play()) << theme << " seed " << seed << " after " << static_cast<int>(run.seconds) << " s:\n" << run.log;
+        }
+    }
+}
+
+// The control: with the doors shut and no key taken, the same character stops at a door and never reaches the boss.
+TEST(DungeonPlaythrough, ARealCharacterIsStoppedByAShutDoor) {
+    int stopped = 0;
+    for (int seed = 1; seed <= 4; ++seed) {
+        const gen::Result r = make("crypt", seed);
+        ASSERT_TRUE(r.ok) << r.error;
+        RealRun run(r.layout);
+        glm::vec3 goal = r.layout.spawn;
+        for (const gen::Marker& m : r.layout.markers)
+            if (m.kind == "boss" || m.kind == "treasure") goal = m.pos;
+        run.walkTo(goal, 2.5f); // heads for the nearest reachable spot: the door
+        if (run.distTo(goal) > 2.5f) ++stopped;
+        EXPECT_GT(run.distTo(goal), 2.5f) << "seed " << seed << ": walked through a shut door";
+    }
+    EXPECT_EQ(stopped, 4);
 }
