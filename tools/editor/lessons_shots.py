@@ -3041,8 +3041,9 @@ def steps_0f(r, env):
             (r.out / f"{tag}-{name}").write_text(script(name).read_text())
         return ok
 
-    r.click("Scene", step="0f step 1: Scene")
-    ed.settle(30)
+    if not env.get("ball") or not lab.row(text=env["ball"]):   # a click on Scene while its list is up would hide the list
+        r.click("Scene", step="0f step 1: Scene")
+        ed.settle(30)
     before = files()
     if env.get("ball"):   # the ball from the part without code: it has its Rigid body and Collider already
         if not pick_row(lab, env["ball"], "0f step 1: click the red ball"):
@@ -3187,6 +3188,15 @@ def steps_0f_nocode(r, env):
     r.shot("0fn-step2-player")
     cam = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith("Take the Follow camera off")], "0f step 2: Follow camera listed")
     lab.say(f"0f step 2: Follow camera on the cube without adding it: {bool(cam)}")
+    # the camera of lesson 0d's script is still held (G102, seen on build 62): Reload all lets go of it
+    tab = [i for i in lab.vis() if (i.text or "") == "Scripts (Lua)" and i.kind == "tab"]
+    lab.press(tab, "0f step 2b: the Scripts (Lua) tab", "the Scripts (Lua) tab")
+    ed.settle(20)
+    r.shot("0fn-step2b-tab")
+    lab.press([i for i in lab.vis() if (i.text or "").strip() == "Reload all"], "0f step 2b: Reload all", "Reload all")
+    ed.settle(60)
+    r.shot("0fn-step2b-reloaded")
+    problems("0f step 2b")
     only_player("Sphere", "0f step 3: coin")
     only_player("Cylinder", "0f step 4: goal")
     if not lab.add("Sphere", "0f step 5: + Sphere"):
@@ -3269,8 +3279,18 @@ def lesson0f_both(r):
         steps_0f_nocode(r, env)
         lab, ed, add_component = env["lab"], r.ed, env["add_component"]
         delete_file_check(r, lab)
-        r.click("Scene", step="take back: Scene")
-        ed.settle(30)
+
+        def scene_list():
+            # clicking the Scene icon while the Scene view is up hides the list, so click only while no row is on screen
+            ed.input([{"move": [900, 400]}, {"wait": 4}])
+            ed.settle(20)
+            for _ in range(2):
+                if lab.row(text="Cube"):
+                    return
+                r.click("Scene", step="take back: Scene")
+                ed.input([{"move": [900, 400]}, {"wait": 4}])
+                ed.settle(30)
+        scene_list()
         if pick_row(lab, "Sphere 2", "take back: click the red ball"):
             ed.settle(20)
             remove_part(r, lab, "Chase", "take back: Chase off")

@@ -22,7 +22,7 @@ You can place the coins and the goal and give them a **Trigger area** with the m
 ## Make one coin (no code)
 
 1. **[theory]** If your scene still has the ball from [Lesson 0b](lesson-0b-shapes-and-physics.md), click **Sphere** in the Scene list and press **Delete**. (A coin counts anything that moves into it, so only the cube should move.)
-2. **[proven]** **+** > **Sphere**. In **Placement**, type `2`, `0.2`, `0` into the three **Position** boxes, and `0.6` into each of the three **Scale** boxes. Click the **Tint** box and pick a yellow. A new ball is blue and **Tint** colours on top of that blue, so the coin turns **green**: that is expected (editor gap G1xx).
+2. **[proven]** **+** > **Sphere**. In **Placement**, type `2`, `0.2`, `0` into the three **Position** boxes, and `0.6` into each of the three **Scale** boxes. Click the **Tint** box and pick a yellow. A new ball is blue and **Tint** colours on top of that blue, so the coin turns **green**: that is expected (editor gap G103).
 3. **[proven]** Under **Collider**, click the **bin** button at the right of the word **Collider**. <!-- source: EditorAddUi.cpp "Take the " ... " off this prefab" --> Now things can pass through the coin.
 4. **[proven]** Click **Add component** and choose **Trigger area**. A yellow frame appears around the coin.
 5. **[proven]** Leave **Kind** as **Prop**. (With **Pickup** the game would also count the coin by itself and put its own score line on the screen, see the note above.)

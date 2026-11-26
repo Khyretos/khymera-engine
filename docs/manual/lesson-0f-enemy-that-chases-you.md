@@ -1,6 +1,6 @@
 # Lesson 0f: an enemy that chases you
 
-**Needs build 62 or newer** for the part without code (taking a **Script** part off stops it, and **Player control** brings a camera); the script part works from build 58 (`physics.setPosition`). **[proven]** on a step means: on 2026-11-26 a test that points, clicks and types inside the build 59 editor (not with a physical mouse), on a hidden screen, did it and its pictures were looked at. **[theory]** means nobody has done it that way; The colour pick of the red ball was done the same way on build 61, by clicking in the picker (the build 59 pictures were taken without it, so in them the enemy is blue).
+**Needs build 62 or newer** for the part without code (taking a **Script** part off stops it, and **Player control** brings a camera); the script part works from build 58 (`physics.setPosition`). **[proven]** on a step means: on 2026-11-26 a test that points, clicks and types inside the build 59 editor (not with a physical mouse), on a hidden screen, did it and its pictures were looked at; the whole lesson was run again that way on build 62 the same day, with both routes. **[theory]** means nobody has done it that way. The colour pick of the red ball was done the same way on build 61, by clicking in the picker (the build 59 pictures were taken without it, so in them the enemy is blue).
 
 You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five coins, a counter and a goal. You add a red ball that rolls after you: first without code, then the same with a script that also sends you back to the start when the ball touches you. Time: about 30 minutes.
 
@@ -22,8 +22,8 @@ The **Chase** part walks the ball towards the player, so first your cube has to 
 
 If your cube already has **Player control** (the "Without code" part of [Lesson 0d](lesson-0d-make-the-cube-a-player.md)), go to step 3.
 
-1. **[theory]** In the **Scene** view click **Cube** in the Scene list. If its **Components** show **Script** (Lesson 0d's), click the bin button beside **Script**. The script's file stays in the project, but it no longer drives the cube.
-2. **[theory]** Click **Add component** and choose **Player control**. The editor adds **Follow camera** too and says so at the bottom of the window; if it did not, add **Follow camera** yourself the same way.
+1. **[proven]** In the **Scene** view click **Cube** in the Scene list. If its **Components** show **Script** (Lesson 0d's), click the bin button beside **Script**. The script's file stays in the project, but it no longer drives the cube.
+2. **[proven]** Click **Add component** and choose **Player control**. The editor adds **Follow camera** too and says so at the bottom of the window. Then let go of Lesson 0d's camera: in the bottom panel click the **Scripts (Lua)** tab and press **Reload all**. Lesson 0d's script was holding the camera still, and it keeps holding it until the scripts are loaded again (editor gap G102).
 
 ### Coins and the goal are for the player only
 
@@ -32,7 +32,7 @@ If your cube already has **Player control** (the "Without code" part of [Lesson 
 
 ### The red ball
 
-5. **[proven]** **+** > **Sphere**. Type `4.8`, `0`, `0` into the three **Position** boxes (behind two of the coins, in line with your cube) and `0.8` into each of the three **Scale** boxes. Click the **Tint** box and pick a red. A new ball is blue and **Tint** colours on top of that blue, so it turns **very dark red, almost black** (editor gap G1xx); it still stands out from the coins.
+5. **[proven]** **+** > **Sphere**. Type `4.8`, `0`, `0` into the three **Position** boxes (behind two of the coins, in line with your cube) and `0.8` into each of the three **Scale** boxes. Click the **Tint** box and pick a red. A new ball is blue and **Tint** colours on top of that blue, so it turns **very dark red, almost black** (editor gap G103); it still stands out from the coins.
 6. **[proven]** Click **Add component** and choose **Chase**. **Target** says **The player**. Type `1.6` into **Speed** (your cube walks at 4, so you can get away) and `0` into **Stop distance** (it rolls right into you). The part gives the ball a **Rigid body** and a **Collider** by itself.
 7. **[proven]** Save with **Ctrl+S**, then press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The red ball rolls towards you; the arrows or **W A S D** walk you away, **Space** jumps (**W A S D** and **Space** **[theory]** here). Only you collect coins. **F2** brings the editor back.
 
@@ -58,7 +58,7 @@ The most common mistake is to forget **Only the player**.
 
 ## Want to see how it works? The same thing as a script
 
-A script can do what **Chase** does, and more: here the ball also sends you home. **First take the clicks back**, so that two things do not push at once **[theory]** (the test ran this part on Lesson 0e's project, without the clicks above):
+A script can do what **Chase** does, and more: here the ball also sends you home. **First take the clicks back**, so that two things do not push at once **[proven]** (build 62, 2026-11-26; the test then did the whole script part on the same project):
 
 - Click the red ball and take **Chase** off (the bin button at the right of the word **Chase**). Type `-4`, `0`, `2` into its **Position** boxes.
 - Click a coin and **untick** **Only the player**; do the same on the goal. In this part your cube is not a "player", so with the tick nothing would count.

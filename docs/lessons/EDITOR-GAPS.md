@@ -534,25 +534,25 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Needed:** the node library forgets a graph's documents (and its other kept things) when the graph is unloaded, with a test that saves a graph with text twice while it runs.
 - **Fixed in build 61** (commit "G97: screen text and buttons survive a save while the game runs": new `ui.valid(doc)`, test in `tests/test_node_walk.cpp`) **[proven]** 2026-11-26, build 61 editor: a two-node graph with **Show text on screen** saved twice while the game ran showed each new text, 0 errors; the same run on build 59 showed the error and an empty screen.
 
-## G98: a script made with Add component > Script does not show in the file list until something else refreshes it [proven 2026-11-26, batch 59 lesson run pictures; the cause read in source]
+## G98: a script made with Add component > Script does not show in the file list until something else refreshes it [proven 2026-11-26, batch 59 lesson run pictures; the cause read in source] [fixed in b62: editor test 2026-11-26, the new script is in the list at once]
 - **Step:** lessons 0e and 0f: open a script you made with **Add component** > **Script** from the **Code** view's file list.
 - **Actual:** the new file is missing from the list (it shows after another change, such as **+ Add**, or the refresh button); the script's tab at the top of the Code view is open. In `EditorAddUi.cpp` the **Script** component writes the file without
   `++m_projectFilesSerial`, which is what makes the list read the folder again.
 - **Needed:** the list refreshes when the component writes the file.
 
-## G99: removing the Script part does not stop the script from running [theory: source read, 2026-11-26]
+## G99: removing the Script part does not stop the script from running [theory: source read, 2026-11-26] [fixed in b62: editor test 2026-11-26, the script no longer ran after the bin button]
 - **Step:** lesson 0f without code: turn Lesson 0d's scripted cube into a cube with **Player control**.
 - **Expected:** after the bin button beside **Script**, the cube no longer does what `scripts/cube.lua` says.
 - **Read in `ScriptPrefabBodies.cpp`:** `prefab.behaviour(name, ...)` binds to the prefab's name, and every file in `scripts/` runs, so the file keeps working for every copy of that prefab with or without the part.
   The lesson therefore deletes the cube and adds a new one.
 - **Needed:** a behaviour runs only while its prefab has the **Script** part, or removing the part says that the file keeps running and offers to stop it.
 
-## G100: the Code view's file list has no Delete [theory: source read, 2026-11-26]
+## G100: the Code view's file list has no Delete [theory: source read, 2026-11-26] [fixed in b62: editor test 2026-11-26, Delete... asks, moves the file to .kke/trash, Ctrl+Z brings it back]
 - **Step:** lesson 0f without code: get rid of a script that is no longer wanted.
 - **Read in `EditorFilesUi.cpp`:** a file's right-click menu has **Open Script**, **Copy Path**, **New Script...** and others, but no **Delete** (or move to trash); the file has to be removed in the computer's file manager.
 - **Needed:** **Delete** (to the trash, with an undo or a question first) in the file's menu.
 
-## G101: a model a script hid stays hidden in the editor after F2 [proven 2026-11-26, batch 59 lesson run pictures]
+## G101: a model a script hid stays hidden in the editor after F2 [proven 2026-11-26, batch 59 lesson run pictures] [fixed in b62: editor test 2026-11-26, the collected coins show again after F2]
 - **Step:** lessons 0e and 0f: play, collect coins (the coin's script calls `models.visible(copy, false)`), press **F2**.
 - **Expected:** **F2** puts the scene back as it was, so every coin shows again.
 - **Actual:** the collected coins stay hidden in the editor: their eye in the **Scene** list is crossed and **Shown** is unticked. Whether **Ctrl+S** then saves them hidden was not tried.
@@ -564,8 +564,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the camera stayed where the old cube's script had put it while the new cube walked and was pushed.
 - **Likely cause [theory]:** the old script's `camera.hold` stays in force for the running game although its cube is gone. Closing the editor and opening the project again should clear it **[theory]**.
 - **Needed:** a **Follow camera** takes the camera when no script is holding it for an existing thing.
+- **Build 62 [proven 2026-11-26, editor test pictures; the cause read in source]:** **Player control** now adds **Follow camera**, but with the **Script** part taken off the camera still stays where `camera.hold` left it: a held shot is released only when its script file is unloaded or loaded again. **Scripts (Lua)** > **Reload all** lets go of it and the camera follows (lesson 0f step 2 says so). **Needed:** removing the **Script** part (or deleting the thing) releases the camera that script holds.
 
-## G1xx (provisional): Tint multiplies a shape's own colour, so a picked colour often comes out as another [proven 2026-11-26, batch 61 lesson run pictures; the cause read in source]
+## G103: Tint multiplies a shape's own colour, so a picked colour often comes out as another [proven 2026-11-26, batch 61 lesson run pictures; the cause read in source]
 - **Step:** lesson 0e step 2 (a yellow coin) and lesson 0f step 5 (a red enemy): **+** > **Sphere**, click the **Tint** box and pick the colour.
 - **Expected:** the ball takes the colour picked.
 - **Actual:** the picker and the Inspector's swatch show the picked colour (yellow 0.99, 0.86, 0.10; red 0.85, 0.17, 0.13), but the yellow coin is **dull green** and the red ball **almost black**: a new sphere is blue
