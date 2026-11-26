@@ -758,6 +758,7 @@ end
 -- ------------------------------------------------------------------ every frame
 local downFor, myDownFor = 0, 0
 local botAt = nil -- SPAR_BOT=1: the next swing
+local loopAt, round = nil, 1 -- SPAR=auto: when the next round starts once both scripts have run out
 hook.Add("Think", "sparring.frame", function(dt)
   if not started then begin() end
   local now = kke.time()
@@ -810,6 +811,18 @@ hook.Add("Think", "sparring.frame", function(dt)
       elseif what == "knockdown" then finisherFall(pos) end
       scriptAt = scriptAt + 1
       s = SCRIPT[scriptAt]
+    end
+    -- Both scripts run out at about 17 s (the 2026-11-26 trace: both counters one past their end, both fighters idle
+    -- from then on): once they have, and the partner is up, a breath later the fight starts over from the top.
+    if scriptAt > #SCRIPT and foeAt > #FOE_SCRIPT and not foeDown and now >= upUntil then
+      loopAt = loopAt or (now + 4.0)
+      if now >= loopAt then
+        round, loopAt = round + 1, nil
+        scriptAt, foeAt, parryArmed, t0 = 1, 1, false, now
+        combat.block(me, false)
+        say("round " .. round)
+        kke.log("spar: round " .. round)
+      end
     end
     -- The parry: up the moment the partner's blow is about to land.
     if parryArmed then
