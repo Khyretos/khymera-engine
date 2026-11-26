@@ -99,6 +99,25 @@ function node.walkerPosition(walker) return walker and character.valid(walker) a
 function node.walkerOnGround(walker) return walker and character.valid(walker) and character.grounded(walker) or false end
 function node.removeWalker(walker) if walker and character.valid(walker) then character.remove(walker) end end
 
+-- Fighters (combat.*, docs/COMBAT.md "Enemy AI"): a fighter is a person with a sword and shield; an enemy mind walks it, circles, strikes, guards and flees.
+function node.makeFighter(pos, side) return combat.add { team = side and math.floor(side) or 0, weapon = "sword_shield", pos = pos or Vec(0, 0, 0) } end
+function node.giveEnemyMind(fighter, aggression, reaction, accuracy)
+  if not fighter then return end
+  combat.brain(fighter, { aggression = aggression or 0.5, reaction = reaction or 0.35, accuracy = accuracy or 0.7 })
+end
+function node.enemyThinks(fighter, seconds)
+  if not fighter then return "" end
+  local dt = math.min(math.max(seconds or 0.016, 0.001), 0.25)
+  local s = combat.think(fighter, dt)
+  local at = combat.info(fighter).feet
+  combat.place(fighter, at + s.velocity * dt, s.facing)
+  return s.mode
+end
+function node.fighterAttacks(fighter) if fighter then combat.press(fighter, "light") end end
+function node.runFight(seconds) combat.step(math.min(math.max(seconds or 0.016, 0.001), 0.25)) end
+function node.fighterPosition(fighter) return fighter and combat.info(fighter).feet or Vec(0, 0, 0) end
+function node.fighterHealth(fighter) return fighter and combat.info(fighter).health or 0 end
+
 function node.loadModel(file)
   local m = models.load(file)
   if m then
@@ -583,6 +602,16 @@ std::vector<ApiFunction> gameApiFunctions() {
         fn("walkerPosition", "Where is the walker", "Make", "Where the walker's feet are now", { param("walker", Number, "Walker") }, param("pos", Vec, "Where"), true),
         fn("walkerOnGround", "Walker is on the ground", "Make", "Yes while the walker stands on something", { param("walker", Number, "Walker") }, param("onGround", Bool, "On the ground"), true),
         fn("removeWalker", "Remove a walker", "Make", "Takes a walker out of the world", { param("walker", Number, "Walker") }),
+        fn("makeFighter", "Make a fighter", "Fight", "Makes a person who can fight, with a sword and shield; Side 0 is yours, Side 1 the enemies (they fight each other)",
+           { param("pos", Vec, "Where", "Vec(0, 0, 0)"), param("side", Number, "Side", "1") }, param("fighter", Number, "Fighter")),
+        fn("giveEnemyMind", "Give a fighter an enemy mind", "Fight", "The fighter then decides by itself (see Enemy thinks): Aggression 0 to 1 is how soon and how hard it strikes, Reaction is the seconds it needs to see a swing coming, Accuracy 0 to 1 how often it guards the right side",
+           { param("fighter", Number, "Fighter"), param("aggression", Number, "Aggression", "0.5"), param("reaction", Number, "Reaction", "0.35"), param("accuracy", Number, "Accuracy", "0.7") }),
+        fn("enemyThinks", "Enemy thinks", "Fight", "Lets a fighter with an enemy mind watch the nearest enemy, walk, circle, strike, guard or run, for this one frame; gives back what it is doing (patrol, approach, circle, attack, guard, flee ...). Put it in Every frame with Seconds",
+           { param("fighter", Number, "Fighter"), param("seconds", Number, "Seconds", "0.016") }, param("doing", Text, "Doing")),
+        fn("fighterAttacks", "Fighter swings", "Fight", "Starts a swing, as when you press the attack button", { param("fighter", Number, "Fighter") }),
+        fn("runFight", "Run the fight", "Fight", "Moves every fight forward by one frame (swings, hits, guards). Put it once in Every frame, after the fighters' own nodes", { param("seconds", Number, "Seconds", "0.016") }),
+        fn("fighterPosition", "Where is the fighter", "Fight", "Where the fighter's feet are now", { param("fighter", Number, "Fighter") }, param("pos", Vec, "Where"), true),
+        fn("fighterHealth", "Fighter's health", "Fight", "How much health is left (100 at the start)", { param("fighter", Number, "Fighter") }, param("health", Number, "Health"), true),
         fn("loadModel", "Load a model", "Models", "Reads a model file (a path in the game or an asset name) so it can be shown; makes nothing appear yet",
            { param("file", Text, "File", "\"assets/animations/UAL1_Standard.fbx\"") }, param("model", "model", "Model")),
         fn("showModel", "Show a model", "Models", "Puts one copy of a loaded model in the world at a place, turned by Turn degrees",

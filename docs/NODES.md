@@ -31,6 +31,7 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | Models | Walk a model on the ground | A character controller made of rays: floor, walls (slides along them), steps up to 0.5 m, gravity |
 | Make | Remove a box or ball, Where is the box or ball, Set box or ball speed, Put a box or ball at, Colour a box or ball, Resize a box, Resize a ball, Give a box or ball a name, Box or ball named, Make a flat floor; Make a walker, Walk a walker, Where is the walker, Walker is on the ground, Remove a walker | Undo, find and push what Make made; a walker is a character that walks on the level (character.*, docs/SCRIPTING.md "Characters"), drawn as nothing: show a model on it |
 | Models | Load a model, Show a model, Play animation, Where is the model, Move a model | Model use |
+| Fight | Make a fighter, Give a fighter an enemy mind, Enemy thinks, Fighter swings, Run the fight, Where is the fighter, Fighter's health | A person with a sword and shield (Side 0 yours, Side 1 enemies). An enemy mind decides by itself: walks up, circles, strikes, guards or dodges a swing it sees coming, runs when hurt (combat.brain, docs/COMBAT.md "Enemy AI"). Put Enemy thinks and Run the fight in Every frame, passing Seconds |
 | Camera | Camera looks from, Camera follows, Camera back to the player | Camera control |
 | Lists | A new empty list, Add to a list, Item of a list, How many in a list | List type |
 | Flow | For each | Runs its chain once per item of a list |

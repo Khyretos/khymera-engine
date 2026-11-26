@@ -10,6 +10,7 @@
 #include "kke/LuaAux.h"
 #include "kke/NodeGraph.h"
 #if KKE_ENABLE_LUA
+#include "kke/ScriptCombat.h"
 #include "kke/ScriptTwoD.h"
 #include "kke/ScriptVM.h"
 
@@ -179,7 +180,7 @@ NodeGraph walkGraph(const NodeLibrary& lib) {
 
 TEST(NodeWalk, TheLibraryHasTheNodesTheLessonNeeds) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
-    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Put a box or ball at", "Make a flat floor", "Colour a box or ball", "Resize a box", "Resize a ball", "Give a box or ball a name", "Box or ball named", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Load a model", "Show a model",
+    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Put a box or ball at", "Make a flat floor", "Colour a box or ball", "Resize a box", "Resize a ball", "Give a box or ball a name", "Box or ball named", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Make a fighter", "Give a fighter an enemy mind", "Enemy thinks", "Fighter swings", "Run the fight", "Where is the fighter", "Fighter's health", "Load a model", "Show a model",
                                "Play animation", "Move a model", "Camera follows", "Camera looks from", "Camera back to the player", "Every frame",
                                "A new empty list", "Add to a list", "Item of a list", "How many in a list", "For each" }) {
         bool have = false;
@@ -385,6 +386,66 @@ TEST(NodeWalk, AFloorAColourASizeAndANameForABox) {
     // the second box is the one found again by its name
     EXPECT_EQ(log[2], "colour 11 0.9 0.1 0.2");
     EXPECT_EQ(log[3], "size 11 2 3 4");
+}
+
+// The fight nodes (combat.*): a fighter of yours, an enemy with a mind, and the frame loop: the enemy walks up on its own and starts to strike.
+TEST(NodeWalk, AnEnemyWithAMindWalksUpAndStrikesUsingOnlyNodes) {
+    const NodeLibrary lib = editor::graphLibrary({}, {});
+    NodeGraph g;
+    g.name = "Fight";
+    std::string why;
+    ASSERT_TRUE(g.addVariable({ "hero", "number", "", true }, &why)) << why;
+    ASSERT_TRUE(g.addVariable({ "foe", "number", "", true }, &why)) << why;
+    const int start = add(g, lib, "When the game starts");
+    const int makeHero = add(g, lib, "Make a fighter");
+    g.find(makeHero)->values = { { "pos", "0 0 0" }, { "side", "0" } };
+    const int setHero = g.add("var:set:hero", { 0, 0 });
+    const int makeFoe = add(g, lib, "Make a fighter");
+    g.find(makeFoe)->values = { { "pos", "0 0 8" }, { "side", "1" } };
+    const int setFoe = g.add("var:set:foe", { 0, 0 });
+    const int mind = add(g, lib, "Give a fighter an enemy mind");
+    g.find(mind)->values = { { "aggression", "1" } };
+    const int getFoe0 = g.add("var:get:foe", { 0, 0 });
+    wire(g, lib, start, ">", makeHero, ">");
+    wire(g, lib, makeHero, ">", setHero, ">");
+    wire(g, lib, makeHero, "fighter", setHero, "value");
+    wire(g, lib, setHero, ">", makeFoe, ">");
+    wire(g, lib, makeFoe, ">", setFoe, ">");
+    wire(g, lib, makeFoe, "fighter", setFoe, "value");
+    wire(g, lib, setFoe, ">", mind, ">");
+    wire(g, lib, getFoe0, "value", mind, "fighter");
+    const int tick = add(g, lib, "Every frame");
+    const int getFoe = g.add("var:get:foe", { 0, 0 });
+    const int think = add(g, lib, "Enemy thinks");
+    const int run = add(g, lib, "Run the fight");
+    wire(g, lib, tick, ">", think, ">");
+    wire(g, lib, getFoe, "value", think, "fighter");
+    wire(g, lib, tick, "dt", think, "seconds");
+    wire(g, lib, think, ">", run, ">");
+    wire(g, lib, tick, "dt", run, "seconds");
+    CompileOptions opts;
+    opts.source = "graph:Fight";
+    const CompiledGraph c = compileGraph(g, lib, opts);
+    for (const GraphIssue& i : c.issues) EXPECT_FALSE(i.error) << "node " << i.node << ": " << i.message;
+    ASSERT_TRUE(c.ok()) << c.lua;
+
+    ScriptVM vm;
+    ScriptCombat combat;
+    combat.setFolders({ std::filesystem::path(KKE_SOURCE_DIR) / "assets" / "combat" });
+    combat.bind(vm, nullptr);
+    ASSERT_TRUE(vm.reloadString(c.lua, "graph:Fight")) << (vm.errors().empty() ? "" : vm.errors().back().message) << "\n" << c.lua;
+    ASSERT_EQ(combat.fighters(), 2u);
+    float closest = 99.0f;
+    bool swung = false;
+    for (int i = 0; i < 600; ++i) {
+        vm.callHook("Think", 1.0 / 60.0);
+        const float d = combat.world().get(2).feet().z - combat.world().get(1).feet().z;
+        closest = std::min(closest, d);
+        const Combatant::State st = combat.world().get(2).state();
+        swung = swung || st == Combatant::State::Windup || st == Combatant::State::Active;
+    }
+    EXPECT_LT(closest, 3.5f) << "the enemy walked up to its circle";
+    EXPECT_TRUE(swung) << "and struck at its target";
 }
 
 TEST(NodeWalk, AListAndForEachWorkAsNodes) {
