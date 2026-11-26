@@ -207,6 +207,13 @@ void EditorModule::restorePick(bool had, const Item& item) {
     m_hasSelection = true;
 }
 
+void EditorModule::pickAgain(const Item& item) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (item.kind == Kind::Model && (!models || !models->instanceModel(item.id))) return;
+    m_selected = item;
+    m_hasSelection = true;
+}
+
 uint32_t EditorModule::placeAsset(const std::string& assetIn, const glm::vec3& atIn, float yawDegrees) {
     m_builderNote.clear();
     // From + Add ("add:cube"): its prefab is made first, then a copy placed like any asset (EditorAddUi.cpp).

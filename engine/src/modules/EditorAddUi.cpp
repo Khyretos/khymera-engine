@@ -275,8 +275,9 @@ void EditorModule::changePrefab(const prefab::Prefab& beforeRef, const prefab::P
     const bool shapeChanged = before.shape.size != after.shape.size || before.shape.kind != after.shape.kind || before.shape.segments != after.shape.segments ||
                               before.shape.hasColour != after.shape.hasColour || before.shape.colour != after.shape.colour;
     apply(after, shapeChanged);
-    m_undo.push({ prefabName + ": " + what, [apply, before, shapeChanged] { apply(before, shapeChanged); },
-                  [apply, after, shapeChanged] { apply(after, shapeChanged); } });
+    // Undo and redo pick the copy that was picked when it changed, so the Inspector shows it going back.
+    m_undo.push({ prefabName + ": " + what, [this, apply, before, shapeChanged, item = m_selected, had = m_hasSelection] { apply(before, shapeChanged); if (had) pickAgain(item); },
+                  [this, apply, after, shapeChanged, item = m_selected, had = m_hasSelection] { apply(after, shapeChanged); if (had) pickAgain(item); } });
 }
 
 // One field of a component changed: live while dragging or typing, one undo step and a save when it ends.

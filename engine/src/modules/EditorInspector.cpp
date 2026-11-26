@@ -1218,7 +1218,9 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                         const PropValue before = m_propBefore, after = p.get();
                         if (!editor::sameValue(before, after)) {
                             auto set = p.set;
-                            m_undo.push({ what + ": " + p.name, [set, before] { set(before); }, [set, after] { set(after); } });
+                            // Undo and redo pick what they change again, so the Inspector shows the value going back.
+                            m_undo.push({ what + ": " + p.name, [this, set, before, item = m_selected, had = m_hasSelection] { set(before); if (had) pickAgain(item); },
+                                          [this, set, after, item = m_selected, had = m_hasSelection] { set(after); if (had) pickAgain(item); } });
                         }
                     }
                 }
@@ -1231,7 +1233,8 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
                         const PropValue after = *p.reset;
                         editor::apply(p, after);
                         auto set = p.set;
-                        m_undo.push({ what + ": reset " + p.name, [set, kept = std::move(before)] { set(kept); }, [set, after] { set(after); } });
+                        m_undo.push({ what + ": reset " + p.name, [this, set, kept = std::move(before), item = m_selected, had = m_hasSelection] { set(kept); if (had) pickAgain(item); },
+                                      [this, set, after, item = m_selected, had = m_hasSelection] { set(after); if (had) pickAgain(item); } });
                         changedAny = true;
                     }
                     ui::popIconTint();

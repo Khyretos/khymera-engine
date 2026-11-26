@@ -1442,6 +1442,7 @@ private:
     void pickModelItem(uint32_t instance);
     // Undo's way back to an earlier pick: none when there was none or that model is gone.
     void restorePick(bool had, const Item& item);
+    void pickAgain(const Item& item); // an undo or redo of a value: picks what it changed (a model that is gone: the pick stays)
     // The manual inside the editor (Kees 2026-11-24): the Manual tab, from the left bar's book (EditorManualUi.cpp).
     void manualPage();
     // A small Markdown reader (EditorCodeUi.cpp): headings, bullets, code, tables. The Code view's preview and the manual.
