@@ -1949,11 +1949,15 @@ carry nothing), which is how a game knows a part has lost its support.
 
 The forces solve J M^-1 J^T f = -J v (J: each bond's relative motion
 at its point, M: the nodes' masses and inertias), weighted by how stiff
-each joint is (a big face carries more than a sliver), by conjugate gradients
-with each bond's own 3x3 blocks as the preconditioner. A tall stack
-needs about as many iterations as it has nodes; give solve() a budget
-per frame and keep calling until converged. Each new solve starts from
-nothing (see warmStart).
+each joint is (a big face carries more than a sliver). By default it is
+solved in the nodes' space instead (nodeSpace): every free node gets a
+small move and turn u, every bond pushes back like a spring, P J u, and
+K u = J^T P J u = the nodes' weight is solved by conjugate gradients with
+each node's 6x6 block as the preconditioner. That is the displacement
+(direct stiffness) method of structural analysis. Credit: Przemieniecki,
+"Theory of Matrix Structural Analysis" (1968); the forces are the same
+ones, but u is unique, so each solve can start from the last one's.
+Give solve() a budget per frame and keep calling until converged.
 
   kke::StressSolver s;
   s.nodes = { { {0, 0.5f, 0}, 100.0f, 0.5f, true }, { {0, 1.5f, 0}, 100.0f, 0.5f, false } };

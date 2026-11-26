@@ -2,6 +2,7 @@
 #include "kke/StressSolver.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
@@ -17,10 +18,47 @@ glm::mat3 crossSquared(const glm::vec3& r) {
 
 double dot1(const glm::vec3& a, const glm::vec3& b) { return double(a.x) * double(b.x) + double(a.y) * double(b.y) + double(a.z) * double(b.z); }
 
+// [[I, -[r]x], [0, I]]: a node's move and turn (t, w) as the motion at a point r from it and the turn there.
+void pointBlock(const glm::vec3& r, double out[36]) {
+    for (int i = 0; i < 36; ++i) out[i] = 0.0;
+    for (int i = 0; i < 6; ++i) out[i * 6 + i] = 1.0;
+    // w x r = -[r]x w: rows 0..2, columns 3..5
+    const double rx = r.x, ry = r.y, rz = r.z;
+    out[0 * 6 + 4] = rz;  out[0 * 6 + 5] = -ry;
+    out[1 * 6 + 3] = -rz; out[1 * 6 + 5] = rx;
+    out[2 * 6 + 3] = ry;  out[2 * 6 + 4] = -rx;
+}
+
+// The inverse of a symmetric positive 6x6 (Gauss-Jordan with pivoting); false if it is singular.
+bool invert6(std::array<double, 36>& m) {
+    double a[6][12];
+    for (int i = 0; i < 6; ++i)
+        for (int j = 0; j < 12; ++j) a[i][j] = j < 6 ? m[size_t(i * 6 + j)] : (j - 6 == i ? 1.0 : 0.0);
+    for (int c = 0; c < 6; ++c) {
+        int piv = c;
+        for (int r = c + 1; r < 6; ++r)
+            if (std::fabs(a[r][c]) > std::fabs(a[piv][c])) piv = r;
+        if (!(std::fabs(a[piv][c]) > 1e-300)) return false;
+        if (piv != c)
+            for (int j = 0; j < 12; ++j) std::swap(a[c][j], a[piv][j]);
+        const double d = 1.0 / a[c][c];
+        for (int j = 0; j < 12; ++j) a[c][j] *= d;
+        for (int r = 0; r < 6; ++r) {
+            if (r == c || a[r][c] == 0.0) continue;
+            const double f = a[r][c];
+            for (int j = 0; j < 12; ++j) a[r][j] -= f * a[c][j];
+        }
+    }
+    for (int i = 0; i < 6; ++i)
+        for (int j = 0; j < 6; ++j) m[size_t(i * 6 + j)] = a[i][j + 6];
+    return true;
+}
+
 } // namespace
 
 void StressSolver::prepare() {
     m_resume = false;
+    m_nresume = false;
     const size_t n = nodes.size();
     m_invMass.assign(n, 0.0f);
     m_invInertia.assign(n, 0.0f);
@@ -52,6 +90,8 @@ void StressSolver::prepare() {
 
 void StressSolver::resetForces() {
     m_resume = false;
+    m_nresume = false;
+    m_u.clear();
     for (Bond& b : bonds) b.force = b.torque = glm::vec3(0.0f);
 }
 
@@ -89,6 +129,7 @@ double StressSolver::apply(const std::vector<glm::vec3>& x, std::vector<glm::vec
 }
 
 StressSolver::Result StressSolver::solve(int maxIterations, float tolerance) {
+    if (nodeSpace) return solveNodes(maxIterations, tolerance);
     Result res;
     if (m_prep.size() != bonds.size() || m_invMass.size() != nodes.size()) prepare();
     const size_t m = bonds.size() * 2;
@@ -191,6 +232,218 @@ StressSolver::Result StressSolver::solve(int maxIterations, float tolerance) {
     }
     res.converged = res.residual <= tolerance;
     if (res.converged) m_resume = false; // the next call starts from these forces
+    store();
+    return res;
+}
+
+// The node form (Credit: the displacement method of structural analysis; with the bonds' stiffness weighting P it
+// gives the forces the bond form converges to, the least P^-1-weighted ones that balance every node's weight).
+void StressSolver::prepareNodes() {
+    const size_t n = nodes.size();
+    float meanArea = 0.0f;
+    size_t active = 0;
+    for (const Prepared& p : m_prep)
+        if (p.active) {
+            meanArea += p.wl;
+            ++active;
+        }
+    meanArea = active ? meanArea / float(active) : 1.0f;
+    m_scale.assign(bonds.size(), 0.0f);
+    for (size_t k = 0; k < bonds.size(); ++k)
+        if (m_prep[k].active) m_scale[k] = m_prep[k].wl / meanArea;
+    // Free: not an anchor and joined to one through unbroken bonds (a piece on its own falls and carries nothing).
+    const std::vector<uint8_t> on = supported();
+    m_free.assign(n, 0);
+    for (size_t i = 0; i < n; ++i) m_free[i] = on[i] && !nodes[i].anchor && m_invMass[i] > 0.0f;
+    // Each free node's block of K = sum over its bonds of B^T P B.
+    std::vector<std::array<double, 36>> block(n);
+    for (auto& b : block) b.fill(0.0);
+    double B[36], PB[36];
+    for (size_t k = 0; k < bonds.size(); ++k) {
+        const Prepared& p = m_prep[k];
+        if (!p.active) continue;
+        const Bond& bd = bonds[k];
+        const double sc = m_scale[k];
+        for (int side = 0; side < 2; ++side) {
+            const uint32_t i = side == 0 ? bd.a : bd.b;
+            if (!m_free[i]) continue;
+            pointBlock(side == 0 ? p.ra : p.rb, B);
+            // PB = P B, P = diag(sc L, sc^2 angularInverse I)
+            for (int c = 0; c < 6; ++c) {
+                for (int r = 0; r < 3; ++r) {
+                    double v = 0.0;
+                    for (int q = 0; q < 3; ++q) v += double(p.linearInverse[q][r]) * B[q * 6 + c];
+                    PB[r * 6 + c] = sc * v;
+                }
+                for (int r = 3; r < 6; ++r) PB[r * 6 + c] = sc * sc * double(p.angularInverse) * B[r * 6 + c];
+            }
+            for (int r = 0; r < 6; ++r)
+                for (int c = 0; c < 6; ++c) {
+                    double v = 0.0;
+                    for (int q = 0; q < 6; ++q) v += B[q * 6 + r] * PB[q * 6 + c];
+                    block[i][size_t(r * 6 + c)] += v;
+                }
+        }
+    }
+    m_blockInv.assign(n, {});
+    for (size_t i = 0; i < n; ++i) {
+        if (!m_free[i]) continue;
+        m_blockInv[i] = block[i];
+        if (!invert6(m_blockInv[i])) m_free[i] = 0; // held by nothing that can carry it
+    }
+    if (m_u.size() != 2 * n) m_u.assign(2 * n, glm::vec3(0.0f));
+    for (size_t i = 0; i < n; ++i)
+        if (!m_free[i]) m_u[2 * i] = m_u[2 * i + 1] = glm::vec3(0.0f);
+}
+
+double StressSolver::applyNodes(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y) {
+    const size_t n = nodes.size();
+    std::fill(y.begin(), y.end(), glm::vec3(0.0f));
+    for (size_t k = 0; k < bonds.size(); ++k) {
+        const Prepared& p = m_prep[k];
+        if (!p.active) continue;
+        const Bond& b = bonds[k];
+        const bool fa = m_free[b.a], fb = m_free[b.b];
+        if (!fa && !fb) continue;
+        glm::vec3 dl(0.0f), da(0.0f);
+        if (fb) {
+            dl += x[2 * b.b] + glm::cross(x[2 * b.b + 1], p.rb);
+            da += x[2 * b.b + 1];
+        }
+        if (fa) {
+            dl -= x[2 * b.a] + glm::cross(x[2 * b.a + 1], p.ra);
+            da -= x[2 * b.a + 1];
+        }
+        const float sc = m_scale[k];
+        const glm::vec3 f = sc * (p.linearInverse * dl);
+        const glm::vec3 t = (sc * sc * p.angularInverse) * da;
+        if (fb) {
+            y[2 * b.b] += f;
+            y[2 * b.b + 1] += glm::cross(p.rb, f) + t;
+        }
+        if (fa) {
+            y[2 * b.a] -= f;
+            y[2 * b.a + 1] -= glm::cross(p.ra, f) + t;
+        }
+    }
+    double xy = 0.0;
+    for (size_t i = 0; i < 2 * n; ++i) xy += dot1(x[i], y[i]);
+    return xy;
+}
+
+StressSolver::Result StressSolver::solveNodes(int maxIterations, float tolerance) {
+    Result res;
+    const size_t n = nodes.size();
+    if (m_prep.size() != bonds.size() || m_invMass.size() != n) prepare();
+    if (!m_nresume) prepareNodes();
+    const float g = std::max(glm::length(gravity), 1e-6f);
+    // The residual as the bond form measures it: the motion left at each bond, J M^-1 r, the turning as motion at
+    // the edge of the joint; the worst of them as a share of g.
+    auto residualOf = [&](const std::vector<glm::vec3>& r) {
+        float worst = 0.0f;
+        for (size_t k = 0; k < bonds.size(); ++k) {
+            const Prepared& p = m_prep[k];
+            if (!p.active) continue;
+            const Bond& b = bonds[k];
+            if (!m_free[b.a] && !m_free[b.b]) continue;
+            glm::vec3 vl(0.0f), va(0.0f);
+            if (m_free[b.b]) {
+                const glm::vec3 w = m_invInertia[b.b] * r[2 * b.b + 1];
+                vl += m_invMass[b.b] * r[2 * b.b] + glm::cross(w, p.rb);
+                va += w;
+            }
+            if (m_free[b.a]) {
+                const glm::vec3 w = m_invInertia[b.a] * r[2 * b.a + 1];
+                vl -= m_invMass[b.a] * r[2 * b.a] + glm::cross(w, p.ra);
+                va -= w;
+            }
+            worst = std::max({ worst, glm::length(vl), glm::length(va) * std::sqrt(std::max(b.area, 1e-8f)) });
+        }
+        return worst / g;
+    };
+    auto precondition = [&](const std::vector<glm::vec3>& r, std::vector<glm::vec3>& z) {
+        double rz = 0.0;
+        for (size_t i = 0; i < n; ++i) {
+            if (!m_free[i]) {
+                z[2 * i] = z[2 * i + 1] = glm::vec3(0.0f);
+                continue;
+            }
+            const std::array<double, 36>& m = m_blockInv[i];
+            const double v[6] = { r[2 * i].x, r[2 * i].y, r[2 * i].z, r[2 * i + 1].x, r[2 * i + 1].y, r[2 * i + 1].z };
+            double o[6];
+            for (int a = 0; a < 6; ++a) {
+                double s = 0.0;
+                for (int c = 0; c < 6; ++c) s += m[size_t(a * 6 + c)] * v[c];
+                o[a] = s;
+            }
+            z[2 * i] = glm::vec3(float(o[0]), float(o[1]), float(o[2]));
+            z[2 * i + 1] = glm::vec3(float(o[3]), float(o[4]), float(o[5]));
+            rz += dot1(r[2 * i], z[2 * i]) + dot1(r[2 * i + 1], z[2 * i + 1]);
+        }
+        return rz;
+    };
+    // The forces of the moves: f = P J u.
+    auto store = [&] {
+        for (size_t k = 0; k < bonds.size(); ++k) {
+            Bond& b = bonds[k];
+            const Prepared& p = m_prep[k];
+            b.force = b.torque = glm::vec3(0.0f);
+            if (!p.active || (!m_free[b.a] && !m_free[b.b])) continue;
+            glm::vec3 dl(0.0f), da(0.0f);
+            if (m_free[b.b]) {
+                dl += m_u[2 * b.b] + glm::cross(m_u[2 * b.b + 1], p.rb);
+                da += m_u[2 * b.b + 1];
+            }
+            if (m_free[b.a]) {
+                dl -= m_u[2 * b.a] + glm::cross(m_u[2 * b.a + 1], p.ra);
+                da -= m_u[2 * b.a + 1];
+            }
+            // J^T f must hold the weight up: the moves are the sag, so the force is against it.
+            b.force = -(m_scale[k] * (p.linearInverse * dl));
+            b.torque = -((m_scale[k] * m_scale[k] * p.angularInverse) * da);
+        }
+    };
+    const size_t m = 2 * n;
+    if (!m_nresume) {
+        m_nr.assign(m, glm::vec3(0.0f));
+        m_nz.assign(m, glm::vec3(0.0f));
+        m_np.assign(m, glm::vec3(0.0f));
+        m_nap.assign(m, glm::vec3(0.0f));
+        // The load: each free node's weight (one second of gravity's momentum), which the sag u takes: K u = F.
+        m_nf.assign(m, glm::vec3(0.0f));
+        for (size_t i = 0; i < n; ++i)
+            if (m_free[i]) m_nf[2 * i] = gravity / m_invMass[i];
+        applyNodes(m_u, m_nap);
+        for (size_t i = 0; i < m; ++i) m_nr[i] = m_nf[i] - m_nap[i];
+        res.residual = residualOf(m_nr);
+        if (res.residual <= tolerance) {
+            res.converged = true;
+            store();
+            return res;
+        }
+        m_nrz = precondition(m_nr, m_nz);
+        m_np = m_nz;
+        m_nresume = true;
+    }
+    res.residual = residualOf(m_nr);
+    for (int it = 0; it < maxIterations && res.residual > tolerance; ++it) {
+        const double pap = applyNodes(m_np, m_nap);
+        if (!(pap > 1e-30)) break;
+        const float alpha = float(m_nrz / pap);
+        for (size_t i = 0; i < m; ++i) {
+            m_u[i] += alpha * m_np[i];
+            m_nr[i] -= alpha * m_nap[i];
+        }
+        res.iterations = it + 1;
+        res.residual = residualOf(m_nr);
+        if (res.residual <= tolerance) break;
+        const double rzNew = precondition(m_nr, m_nz);
+        const float beta = float(rzNew / std::max(m_nrz, 1e-300));
+        m_nrz = rzNew;
+        for (size_t i = 0; i < m; ++i) m_np[i] = m_nz[i] + beta * m_np[i];
+    }
+    res.converged = res.residual <= tolerance;
+    if (res.converged) m_nresume = false; // the next solve starts from these moves
     store();
     return res;
 }

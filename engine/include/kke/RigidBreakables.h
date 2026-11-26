@@ -521,9 +521,10 @@ public:
     // The stress solver's iterations last step.
     int stressIterationsLastStep() const { return m_stressIterations; }
     // When a weight solve is done: no supported piece left moving faster than this share of g at any bond (StressSolver::solve's
-    // tolerance). 1% of g decides the same breaks as 0.2% did in CB's C4 run (462 then 465 bonds) with 28% fewer
-    // iterations; smaller is more exact and slower.
-    float stressTolerance = 1e-2f;
+    // tolerance). 0.03% of g: in CB's C4 run the node-form solve (StressSolver::nodeSpace) breaks exactly the bonds an exact
+    // (0.01%) solve does, the house and the whole outer-wall cascade, with 17 steps over 6 ms (the bond form at 1%: 312).
+    // Looser stops sooner but moves when the breaks land, and a cascade follows them; smaller is more exact and slower.
+    float stressTolerance = 3e-4f;
 
 private:
     // One body of an object: its chunks, when it was made, and its rest state.

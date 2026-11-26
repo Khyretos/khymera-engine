@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include <vector>
 
 namespace kke {
@@ -30,11 +31,15 @@ struct StressLimits {
 //
 // The forces solve J M^-1 J^T f = -J v (J: each bond's relative motion
 // at its point, M: the nodes' masses and inertias), weighted by how stiff
-// each joint is (a big face carries more than a sliver), by conjugate gradients
-// with each bond's own 3x3 blocks as the preconditioner. A tall stack
-// needs about as many iterations as it has nodes; give solve() a budget
-// per frame and keep calling until converged. Each new solve starts from
-// nothing (see warmStart).
+// each joint is (a big face carries more than a sliver). By default it is
+// solved in the nodes' space instead (nodeSpace): every free node gets a
+// small move and turn u, every bond pushes back like a spring, P J u, and
+// K u = J^T P J u = the nodes' weight is solved by conjugate gradients with
+// each node's 6x6 block as the preconditioner. That is the displacement
+// (direct stiffness) method of structural analysis. Credit: Przemieniecki,
+// "Theory of Matrix Structural Analysis" (1968); the forces are the same
+// ones, but u is unique, so each solve can start from the last one's.
+// Give solve() a budget per frame and keep calling until converged.
 //
 //   kke::StressSolver s;
 //   s.nodes = { { {0, 0.5f, 0}, 100.0f, 0.5f, true }, { {0, 1.5f, 0}, 100.0f, 0.5f, false } };
@@ -89,6 +94,12 @@ public:
     // enough to snap a bare column. From nothing it finds the one where
     // stiff joints carry most.
     bool warmStart = false;
+    // Solve for the nodes' give instead of the bonds' forces (default): the same answer (the forces are the
+    // stiffness-weighted least ones that hold every node up, f = P J u), but the unknowns are a node's move and turn,
+    // which a redundant structure has only one way to take. So each solve starts from the last one's moves, always
+    // (warmStart is for the bond form only), and a solve after a few bonds broke or a piece fell off takes a few
+    // iterations instead of a fresh solve's hundreds. There are fewer nodes than bonds, too. False: the bond form.
+    bool nodeSpace = true;
 
     // After nodes or bonds changed (added, moved, broken, re-massed):
     // works out each bond's blocks. Keeps the bonds' force and torque.
@@ -126,7 +137,18 @@ private:
     // y = J M^-1 J^T x over the active bonds (x, y: 2 vec3 per bond);
     // returns x . y, summed in the same order as a separate dot would.
     double apply(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y);
+    // The node form (nodeSpace): y = K x with K = J^T P J over the free, supported nodes (x, y: move and turn,
+    // 2 vec3 per node); returns x . y.
+    double applyNodes(const std::vector<glm::vec3>& x, std::vector<glm::vec3>& y);
+    Result solveNodes(int maxIterations, float tolerance);
+    void prepareNodes();
     std::vector<Prepared> m_prep;
+    std::vector<uint8_t> m_free;                     // node form: a node that moves (not an anchor, reaches one)
+    std::vector<std::array<double, 36>> m_blockInv;  // node form: each free node's 6x6 block of K, inverted (preconditioner)
+    std::vector<float> m_scale;                      // node form: each bond's stiffness share, wl / the mean
+    std::vector<glm::vec3> m_u, m_nr, m_nz, m_np, m_nap, m_nf; // node form: CG vectors, 2 per node (m_u kept between solves)
+    double m_nrz = 0.0;
+    bool m_nresume = false;
     std::vector<float> m_invMass, m_invInertia;
     std::vector<float> m_lever; // per bond: how far a turning is from the edge of the joint (the residual's scale)
     std::vector<glm::vec3> m_dv, m_dw;               // node velocity changes (apply's scratch)

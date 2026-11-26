@@ -266,3 +266,73 @@ TEST(StressSolver, AStifferJointTakesMoreOfTheLoad) {
         else EXPECT_GT(left, 4.0f * right) << "the stiff one carries most";
     }
 }
+
+namespace {
+
+// A brick wall 14 wide and 9 high on four footings, the bricks' masses and the joints' areas uneven: a redundant
+// structure that can carry its weight many ways.
+kke::StressSolver footedWall() {
+    kke::StressSolver s;
+    const int w = 14, h = 9;
+    auto id = [&](int x, int y) { return uint32_t(y * w + x); };
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            s.nodes.push_back({ glm::vec3(float(x), float(y), 0.0f), 50.0f + float((x * 7 + y * 3) % 5) * 20.0f, 1.0f, y == 0 && (x % 4 == 0) });
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            if (x + 1 < w) s.bonds.push_back(bond(id(x, y), id(x + 1, y), glm::vec3(float(x) + 0.5f, float(y), 0.0f), glm::vec3(1, 0, 0), 0.5f + 0.1f * float((x + y) % 3)));
+            if (y + 1 < h) s.bonds.push_back(bond(id(x, y), id(x, y + 1), glm::vec3(float(x), float(y) + 0.5f, 0.0f), glm::vec3(0, 1, 0), 0.6f));
+        }
+    return s;
+}
+
+float worstForceGap(const kke::StressSolver& a, const kke::StressSolver& b, float* biggest) {
+    float worst = 0.0f, big = 0.0f;
+    for (size_t k = 0; k < a.bonds.size(); ++k) {
+        worst = std::max(worst, glm::length(a.bonds[k].force - b.bonds[k].force));
+        big = std::max(big, glm::length(a.bonds[k].force));
+    }
+    *biggest = big;
+    return worst;
+}
+
+} // namespace
+
+// Coordinator 2026-11-26 (CB c4throw: 312 steps over 6 ms in the weight solve): the node form (the default) gives
+// the bond form's forces, so a house breaks where it did.
+TEST(StressSolver, TheNodeFormFindsTheSameForcesAsTheBondForm) {
+    kke::StressSolver bonds = footedWall(), nodes = footedWall();
+    bonds.nodeSpace = false;
+    bonds.prepare();
+    nodes.prepare();
+    ASSERT_TRUE(bonds.solve(5000, 1e-5f).converged);
+    const kke::StressSolver::Result r = nodes.solve(5000, 1e-5f);
+    ASSERT_TRUE(r.converged);
+    float big = 0.0f;
+    const float gap = worstForceGap(bonds, nodes, &big);
+    EXPECT_LT(gap, big * 0.002f) << "of " << big << " N";
+}
+
+// The node form starts each solve from the last one's moves: after a piece breaks off it settles in fewer iterations
+// than a fresh solve, and on the same forces a fresh solve finds (a warm start in the bond form keeps forces that
+// no longer belong, see warmStart).
+TEST(StressSolver, TheNodeFormCarriesOnFromTheLastSolveAfterABreak) {
+    kke::StressSolver s = footedWall();
+    s.prepare();
+    ASSERT_TRUE(s.solve(5000, 1e-5f).converged);
+    s.bonds[228].broken = true; // the top right brick breaks off and falls
+    s.bonds[215].broken = true;
+    kke::StressSolver fresh = s;
+    s.prepare();
+    fresh.prepare();
+    fresh.resetForces();
+    const kke::StressSolver::Result warm = s.solve(5000, 1e-2f), cold = fresh.solve(5000, 1e-2f);
+    ASSERT_TRUE(warm.converged);
+    ASSERT_TRUE(cold.converged);
+    EXPECT_LT(warm.iterations * 4, cold.iterations * 3) << "warm " << warm.iterations << ", fresh " << cold.iterations;
+    ASSERT_TRUE(s.solve(5000, 1e-5f).converged);
+    ASSERT_TRUE(fresh.solve(5000, 1e-5f).converged);
+    float big = 0.0f;
+    const float gap = worstForceGap(s, fresh, &big);
+    EXPECT_LT(gap, big * 0.002f) << "of " << big << " N";
+}
