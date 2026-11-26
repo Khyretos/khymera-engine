@@ -200,7 +200,7 @@ private:
     std::vector<Body> m_bodies;
     struct Walker { uint32_t id; std::string source; }; // character.spawn (RigidWorld::CharacterId)
     std::vector<Walker> m_walkers;
-    size_t maxCharactersPerScript = 64;
+    size_t maxCharactersPerScript = 64; // budget: a spawn loop can't take down the server
     std::map<uint8_t, std::string> m_names;   // players here
     std::map<uint8_t, uint32_t> m_capsules;   // player -> kinematic capsule body
     struct Message { std::string name, data; uint8_t from; };
