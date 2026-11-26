@@ -55,14 +55,22 @@ std::string fileOr(const char* env, const std::string& found) {
     return v && *v ? std::string(v) : found;
 }
 
-// The clip to show: part of KKE_PROOF_CLIP's name, else a walk, else the first.
+// The clip to show: part of KKE_PROOF_CLIP's name, else a forward walk (any walk if none), else the first.
 size_t pickClip(const kke::ModelData& d) {
     const char* want = std::getenv("KKE_PROOF_CLIP");
     auto lower = [](std::string s) { std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); }); return s; };
     for (const char* key : { want ? want : "", "walk" }) {
         if (!*key) continue;
-        for (size_t i = 0; i < d.animations.size(); ++i)
-            if (lower(d.animations[i].name).find(lower(key)) != std::string::npos && d.animations[i].frames.size() > 1) return i;
+        // The default walk is a forward one (UAL2 lists Walk_Bwd_L_Loop first); a clip asked for by name is taken as it is.
+        const bool plain = key != want;
+        for (size_t i = 0; i < d.animations.size(); ++i) {
+            const std::string n = lower(d.animations[i].name);
+            if (plain && (n.find("bwd") != std::string::npos || n.find("back") != std::string::npos || n.find("_l_") != std::string::npos || n.find("_r_") != std::string::npos)) continue;
+            if (n.find(lower(key)) != std::string::npos && d.animations[i].frames.size() > 1) return i;
+        }
+        if (plain)
+            for (size_t i = 0; i < d.animations.size(); ++i)
+                if (lower(d.animations[i].name).find(lower(key)) != std::string::npos && d.animations[i].frames.size() > 1) return i;
     }
     for (size_t i = 0; i < d.animations.size(); ++i)
         if (d.animations[i].frames.size() > 1) return i;
