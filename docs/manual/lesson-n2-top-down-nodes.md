@@ -414,26 +414,28 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
-   In plain words: *this node is not joined to a green node, so it never runs.* Press **Play**: the room and the hero are there and **W** works, but no coin ever vanishes and the door never answers.
-3. Drag a wire from **Show text on screen (coins so far)** to **Do it again** again. The bulbs go out.
+   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), then press **Play**: the room and the hero are there and **W** works, but no coin ever vanishes and the door never answers.
+3. Drag a wire from **Show text on screen (coins so far)** to **Do it again** again. The bulbs go out. Save with **Ctrl+S** again.
 
 **Mistake 2: words in a number box.**
 
 1. Click the box next to **Times** on **Do it again** (labelled *once per coin*) and type `many` instead of `5`.
-2. The node's border turns red and its icon lists the problem; the list under the canvas, and the top right ("1 error"), say:
+2. Press **Enter**. The box does not take it: a red line under the box says **Not a number: A number (3, 0.5, -2).** and the graph stays as it was.
+
+   In plain words: *Times wants a number, and `many` is words.*
+3. Press **Esc** to close the box. The old number is still there.
+
+   A graph file changed by hand could still hold such a value; then the list under the canvas says (as the test checked):
 
    ```
    error G004: "many" is not a number (Times)
    ```
 
-   In plain words: *Times wants a number, and `many` is words.* Click the problem to jump to the node.
-3. Type `5` again. The red goes away.
-
 **Mistake 3: a wire that does not fit.**
 
 1. Drag from the **Both?** pin of **Both** (labelled *and all five coins*, a yes/no) to the **Radius** pin of **Make a ball** (labelled *the win signal*, a number).
-2. Nothing happens: the pin faded while you dragged and the wire refused to stay. The editor does not let a yes/no into a number slot.
-   (This is what the test checked: the connection is refused.) Nothing needs fixing; you learned what a faded pin means.
+2. Nothing happens: the wire does not stay. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a number slot.
+   (The test checked it too: the connection is refused.) Nothing needs fixing.
 
 ## What you have
 

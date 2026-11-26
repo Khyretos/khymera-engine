@@ -713,6 +713,22 @@ class Lab:
         return [i for i in self.vis() if (i.text.strip() == text if exact else text in i.text) and (popup is None or i.popup == popup)
                 and (window is None or window in i.window.lower())]
 
+    def to_top(self):
+        """The Inspector scrolled back to its first row."""
+        insp = [i for i in self.vis() if "inspector" in i.window.lower()]
+        if insp:
+            self.ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 400, 40)
+            self.ed.settle(10)
+
+    def triples(self):
+        """Every Inspector row of three number boxes, top to bottom (batch 56 on, a box's tip no longer names its row): in a
+        thing's Placement the first is Position, the second Scale."""
+        its = [i for i in self.vis() if "inspector" in i.window.lower() and not i.popup and i.kind not in ("button", "tree row", "tab", "menu", "section", "checkbox")]
+        rows = {}
+        for i in its:
+            rows.setdefault(round(i.centre[1] / 6), []).append(i)
+        return [sorted(rows[k], key=lambda i: i.centre[0])[:3] for k in sorted(rows) if len(rows[k]) >= 3]
+
     def scroll_to(self, text, step):
         """Scrolls the Inspector down until a control with this text shows."""
         for _ in range(8):
@@ -2510,7 +2526,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
         want = json.loads((snap / graph_file).read_text())
         (r.out / "saved.graph.json").write_text(saved[-1].read_text())
         gids = [n["id"] for n in sorted(got["nodes"], key=lambda n: n["id"])]
-        wids = [n["id"] for n in sorted(want["nodes"], key=lambda n: n["id"])]
+        wids = [n["id"] for g in dict.fromkeys(d["group"] for d in defs) for n in defs if n["group"] == g]   # the page adds group by group
         gn = {n["id"]: n for n in got["nodes"]}
         wn = {n["id"]: n for n in want["nodes"]}
         remap = dict(zip(gids, wids))
@@ -2583,6 +2599,8 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     ed.settle(20)
     r.shot("mistake1-wire-off")
     findings("mistake 1, wire off")
+    ed.key("s", "ctrl")   # the page: the game runs the saved graph
+    ed.settle(60)
     play_check("mistake1")
     ed.settle(20)
     r.shot("mistake1-after-play")
@@ -2590,6 +2608,8 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     ed.settle(20)
     r.shot("mistake1-fixed")
     findings("mistake 1, fixed")
+    ed.key("s", "ctrl")
+    ed.settle(60)
 
     m2 = re.search(r"Click the box next to \*\*(.+?)\*\* on \*\*(.+?)\*\* and type `(.+?)` instead of `(.+?)`", part)
     node = resolve(m2[2])
@@ -2599,18 +2619,21 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
     pan_by(left + vis_w / 3 - spot[node][0], top + vis_h / 2 - row_y(node, i))   # the box is right of the pin: keep it well on screen
     bx = int(spot[node][0] + (fs * 0.75 + font.getlength(m2[1]) + geom()[0] * 0.6) * z + 9)
     by = int(row_y(node, i))
-    for value, tag in ((m2[3], "mistake2-wrong"), (m2[4], "mistake2-fixed")):
-        ed.move(bx, by)
-        ed.settle(15)
-        ed.click_at(bx, by)
-        ed.settle(8)
-        ed.key("a", "ctrl")
-        ed.type(value)
-        r.shot(tag + "-typing")
-        press_key("Return")
-        ed.settle(20)
-        r.shot(tag)
-        findings(tag)
+    ed.move(bx, by)
+    ed.settle(15)
+    ed.click_at(bx, by)
+    ed.settle(8)
+    ed.key("a", "ctrl")
+    ed.type(m2[3])
+    r.shot("mistake2-wrong-typing")
+    press_key("Return")   # the page: the box does not take it
+    ed.settle(20)
+    r.shot("mistake2-refused")
+    findings("mistake 2, refused")
+    press_key("Escape")
+    ed.settle(20)
+    r.shot("mistake2-closed")
+    findings("mistake 2, closed")
 
     m3 = re.search(r"Drag from the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*.*? to the \*\*(.+?)\*\* pin of \*\*(.+?)\*\*", part)
     start, end = show(lambda: (pin_at(resolve(m3[2]), "outputs", m3[1])[0], pin_at(resolve(m3[4]), "inputs", m3[3])[0]))
@@ -2630,7 +2653,7 @@ def node_lesson(r, page, nodes_file, graph_file, name, play_keys, ground=None, m
         got = json.loads(sorted(project.glob("graphs/*.graph.json"))[-1].read_text())
         want = json.loads((snap / graph_file).read_text())
         lab.say(f"after the three mistakes: {len(got['nodes'])} nodes, {len(got['links'])} links (the page's graph {len(want['links'])}); "
-                f"values changed: {sum(x.get('values', {}) != y.get('values', {}) for x, y in zip(sorted(got['nodes'], key=lambda n: n['id']), sorted(want['nodes'], key=lambda n: n['id'])))}")
+                f"values changed: {sum(x.get('values', {}) != y.get('values', {}) for x, y in zip(sorted(got['nodes'], key=lambda n: n['id']), (wn[w] for w in wids)))}")
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
@@ -2695,6 +2718,7 @@ def lesson0e(r):
         return ok
 
     def add_component(word, step):
+        lab.to_top()
         lab.scroll_to("Add component", step)
         if not lab.press(lab.named("Add component", popup=False), step, "'Add component' in the Inspector"):
             return False
@@ -2706,31 +2730,27 @@ def lesson0e(r):
         return True
 
     def position(x, y, z, step, row="Position"):
-        got = lab.scroll_field(row) if row == "Scale" else None
-        for _ in range(2):
-            three = lab.triple(row)
-            if len(three) == 3:
-                break
-            insp = [i for i in lab.vis() if "inspector" in i.window.lower()]
-            if insp:
-                ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 500, 40)
-                ed.settle(10)
-        if len(three) != 3:
-            r.gap(step, f"the three {row} boxes", "not found")
-            return False
+        n_row = 1 if row == "Scale" else 0
+        lab.to_top()
         for n, v in enumerate((x, y, z)):
-            three = lab.triple(row)
-            lab.number(three[n], v, step)
+            rows = lab.triples()
+            if len(rows) <= n_row:
+                r.gap(step, f"the three {row} boxes", f"{len(rows)} rows of three boxes on screen")
+                return False
+            lab.say(f"{step}: {row} box {n} tip {rows[n_row][n].tip[:40]!r} shows {rows[n_row][n].shown or rows[n_row][n].text!r}")
+            lab.number(rows[n_row][n], v, step)
+        r.shot(f"typed-{row}-{x}-{z}".replace(".", "_"))
         return True
 
     def remove_collider(step):
-        lab.scroll_to("Collider", step)
-        for _ in range(8):
-            bins = [i for i in lab.vis() if "inspector" in i.window.lower() and "ollider" in i.tip and i.tip.startswith("Take")]
+        lab.to_top()
+        bins = []
+        for _ in range(14):
+            bins = [i for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith("Take") and "ollider" in i.tip]
             if bins:
                 break
             insp = [i for i in lab.vis() if "inspector" in i.window.lower()]
-            ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 500, -3)
+            ed.wheel(sum(i.centre[0] for i in insp) / len(insp), 400, -2)
             ed.settle(10)
         lab.press(bins, step, "the bin button beside Collider")
         ed.settle(30)
