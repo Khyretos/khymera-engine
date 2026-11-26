@@ -2,7 +2,7 @@
 
 Made by `tools/make_asset_list.py` (edit its role tables, not this file). Every model of the packs below is registered here, so the game can use any of them by name: `models.load("POLYGON_Construction/SM_Prop_Skip_01")`, or `shared.assets.find("skip")` in a script (`scripts/00_assets.lua`). The packs live on Kees's PC under `assets/synty/` and are never in git; the models the game actually uses are copied into this game's `assets/` by `tools/project/gather_assets.py` (`assets/MANIFEST.md`).
 
-Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`, on the PC): wood, brick and metal hits, the coin for a payout. Animations: the UAL (Universal Animation Library) clips the template already uses, plus a two-handed swing for the sledgehammer (docs/DECISIONS.md D-09).
+Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`, on the PC): wood, brick and metal hits, the coin for a payout. Animations: the UAL (Universal Animation Library) clips the template already uses, plus a two-handed swing for the sledgehammer (docs/DECISIONS.md D-09). Climbs, vaults and wall runs: Universal Animation Library 2 by Quaternius (CC0, <https://quaternius.itch.io/universal-animation-library-2>), the game's own `assets/animations/UAL2.fbx` and `UAL2_RM.fbx`, not in git and not in the engine's download.
 
 | Pack | What it is for | Models |
 |---|---|---|

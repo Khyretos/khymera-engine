@@ -9,6 +9,7 @@ Status words: **MVP** (in the first playable), **later** (a named milestone), **
 | Use | Pack | File | When |
 |---|---|---|---|
 | Player and rival bodies | Universal Animation Library (Quaternius, CC0, ships with the engine) | `animations/UAL1_Standard.fbx` (the mannequin + walk/run/jump clips) | MVP |
+| Climbs, vaults and wall runs | Universal Animation Library 2 (Quaternius, CC0, <https://quaternius.itch.io/universal-animation-library-2>) | `animations/UAL2.fbx`, `animations/UAL2_RM.fbx`: the game's own copy in its `assets/` (`ClimbUp_1m`, `ClimbUp_2m`, `SafetyVault`, `WallRun_L_Loop`, `WallRun_R_Loop`), not in git and not in the engine's download | MVP |
 | Team bodies, Synty look | POLYGON_BattleRoyale | `SK_Chr_SportyMale_01`, `SK_Chr_SportyFemale_01`, `SK_Chr_MilitaryMale_01`, `SK_Chr_MilitaryFemale_01` | later (Q3) |
 | Silly hats per team | POLYGON_BattleRoyale | `SM_Chr_Attach_Hat_*` (Bunny, Shark, Unicorn, Cupcake, Party ...) | later |
 | Crate | POLYGON_Construction | `SM_Prop_Crate_01` (scaled to 0.7 m wide, always upright, D32). 15 packs share the name (BattleRoyale, Sci-Fi Space ...): the game loads it as `POLYGON_Construction/SM_Prop_Crate_01` (D36). Kees wants the brown wooden crate; if _01 is not that one, try _02 / _03 with KKE_OPTION_CRATE_MODEL | MVP |

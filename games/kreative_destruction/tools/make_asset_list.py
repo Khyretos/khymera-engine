@@ -201,7 +201,9 @@ def main():
     out.append("by `tools/project/gather_assets.py` (`assets/MANIFEST.md`).\n\n")
     out.append("Sounds come from Kees's own sound library (`assets/sounds/sound_events.yaml`, on the PC): wood, brick and ")
     out.append("metal hits, the coin for a payout. Animations: the UAL (Universal Animation Library) clips the template ")
-    out.append("already uses, plus a two-handed swing for the sledgehammer (docs/DECISIONS.md D-09).\n\n")
+    out.append("already uses, plus a two-handed swing for the sledgehammer (docs/DECISIONS.md D-09). Climbs, vaults and wall ")
+    out.append("runs: Universal Animation Library 2 by Quaternius (CC0, <https://quaternius.itch.io/universal-animation-library-2>), ")
+    out.append("the game's own `assets/animations/UAL2.fbx` and `UAL2_RM.fbx`, not in git and not in the engine's download.\n\n")
     out.append("| Pack | What it is for | Models |\n|---|---|---|\n")
     for pack, _, why in PACKS:
         out.append(f"| {pack} | {why} | {sum(1 for r in rows if r[2] == pack)} |\n")
