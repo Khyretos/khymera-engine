@@ -260,6 +260,8 @@ void EditorModule::changePrefab(const prefab::Prefab& beforeRef, const prefab::P
     if (!scripts) return;
     // A copy first: callers pass the library's own prefab, which apply(after) replaces (undoing + Add component did nothing).
     const prefab::Prefab before = beforeRef;
+    // Nothing really changed (Make collider from mesh again gave the same parts): no undo step, no save.
+    if (prefab::toJson(before) == prefab::toJson(after)) return;
     const std::string prefabName = after.name;
     auto apply = [this](const prefab::Prefab& p, bool shapeChanged) {
         auto* s = m_app->getModule<ScriptModule>();
@@ -574,6 +576,7 @@ void EditorModule::componentsInspector(const Item& item) {
                         std::snprintf(msg, sizeof msg, "Fitted %d part%s: %d%% of the model is inside them, %d%% of them sticks out. Ctrl+Z undoes it.",
                                       int(fr.parts.size()), fr.parts.size() == 1 ? "" : "s", int(fr.coverage * 100.0f + 0.5f), int(fr.spill * 100.0f + 0.5f));
                         m_status = msg;
+                        if (prefab::toJson(next) == prefab::toJson(*p)) m_status = "Fitted again: the same parts as before, nothing changed.";
                         mark(true, "fit parts");
                     }
                     m_statusUntil = float(gui::time()) + 8.0f;
