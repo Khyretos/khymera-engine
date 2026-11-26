@@ -62,6 +62,10 @@ TEST(GameShell, OnlyGameButtonsAreRemappable) {
     map.defineAction({ "shell.pause", "Pause", "Menus", "shell" });
     map.defineAction({ "debug.fly", "Fly", "Debug" });
     EXPECT_EQ(GameShellModule::remappable(map), std::vector<std::string>{ "jump" });
+    // A sent game's developer panels stay shut: their key is not offered.
+    map.defineAction({ "panels", "Developer panels", "Game" });
+    EXPECT_EQ(GameShellModule::remappable(map), (std::vector<std::string>{ "jump", "panels" }));
+    EXPECT_EQ(GameShellModule::remappable(map, false), std::vector<std::string>{ "jump" });
 }
 
 TEST(GameShell, FrameCapsSnapToTheNearestChoice) {

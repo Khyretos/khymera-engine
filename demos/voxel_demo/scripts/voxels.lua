@@ -343,7 +343,7 @@ local hud = ui.open([[
     <div id="place"></div>
     <div id="tool"></div>
     <div id="stats"></div>
-    <div class="dim">Every setting: the editor's Voxels view (F1 tools, View, Voxels)</div>
+    ]] .. (kke.exported() and "" or [[<div class="dim">Every setting: the editor's Voxels view (F1 tools, View, Voxels)</div>]]) .. [[
   </div>
 </body>
 </rml>]])

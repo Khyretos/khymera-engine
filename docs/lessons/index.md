@@ -583,7 +583,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (20)
+### process (21)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -592,6 +592,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Learn from sources, write our own, cite every one](process/learn-reimplement-cite.md) | direction | rule, 60 | Learn the idea and reimplement it; never copy code from closed or copyleft sources. Cite every borrowed idea in the code and on the sources page. FOSS libraries only by default; closed ones as optional modules. |
 | [The engine is Lego bricks: modules a game picks](process/modular-lego-bricks.md) | direction | rule | The engine is built from modules that fit together however a developer wants, like Lego bricks or microservices. Defaults are Vulkan and the most cross-platform open libraries; other platforms and closed vendor libraries are optional modules. |
 | ["Move it to the bottom" means good enough for now](process/move-to-bottom-means-good-enough.md) | direction | rule | When Kees moves an area to the bottom of the list, it is good enough for now. No new rounds or follow-ups there until everything above is done; new findings become lines under the existing item. |
+| [A sent game talks to the friend, the export window talks to the maker](process/a-sent-game-shows-no-maker-notes.md) | fix | 223 | An exported voxel demo told its player to open the editor's Voxels view, the Controls menu offered a Developer panels key that does nothing there, and a dungeon game with no dungeon was exported without a word to its maker. |
 | [A download shipped this PC's screenshots, saves and settings: pack by allow-list](process/downloads-ship-an-allow-list.md) | fix | 223 | The batch 60 editor download had 17 test screenshots, four save files, editor_cloth.json and a settings.json in runtime/; b52 Linux exports packed saves their own check run wrote. |
 | [A callback that keeps a reference outlives what it points at](process/a-callback-that-keeps-a-reference.md) | technique | PF6b, 15f | Load options held lambdas that looked up a local catalog that was gone when used. |
 | [A game diagram runs as tokens that move only on the fixed tick](process/a-diagram-runs-as-tokens-on-a-fixed-tick.md) | technique | 209 | kke::ProcessRun plays a checked process diagram: tokens wait on events, pass through steps, split and join at gateways, and its whole state saves to JSON. |

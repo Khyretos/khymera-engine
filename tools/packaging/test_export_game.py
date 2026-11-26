@@ -338,6 +338,23 @@ class ExportGame(unittest.TestCase):
         finally:
             shutil.rmtree(base, ignore_errors=True)
 
+    def test_a_dungeon_the_scripts_ask_for_and_the_project_lacks_is_named(self):
+        proj = Path(self.tmp.name) / "My Dungeon"
+        touch(proj / "game.json", '{"title": "My Dungeon"}')
+        touch(proj / "scripts" / "game.lua", 'local d = twod.dungeon("dungeon")\n-- twod.dungeon("old") is only a comment\n'
+              'local c = twod.dungeon( \'cellar\' )\n')
+        export_game.use_project_folder("kke_demo", proj)
+        try:
+            self.assertEqual(export_game.dungeons_missing("kke_demo"), ["cellar", "dungeon"])  # nothing saved yet
+            touch(proj / "twod_project.json", '{"format": "kke-twod-project-1", "dungeons": [{"name": "dungeon"}]}')
+            self.assertEqual(export_game.dungeons_missing("kke_demo"), ["cellar"])
+            code, _, printed = self.run_export()
+            self.assertEqual(code, 0, printed)
+            self.assertIn('!! NO LEVEL YET: this game asks for the dungeon "cellar"', printed)
+            self.assertNotIn('the dungeon "dungeon"', printed)
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+
     def test_a_project_outside_the_engine_is_found_by_its_folder(self):
         base = Path(tempfile.mkdtemp())
         try:

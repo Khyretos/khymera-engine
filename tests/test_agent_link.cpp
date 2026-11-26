@@ -178,6 +178,14 @@ TEST(ExportStatus, ARunAlwaysSaysWhatItIsDoingAndAFailureSaysWhy) {
     EXPECT_EQ(st::failure(1, crashed), "Nothing was exported (code 1): PermissionError: [Errno 13] Permission denied");
 }
 
+TEST(ExportStatus, TheToolsWarningsAreShownWithTheResults) {
+    namespace st = kke::exportstatus;
+    EXPECT_EQ(st::warning("!! NO LEVEL YET: make one"), "NO LEVEL YET: make one");
+    EXPECT_EQ(st::warning("!! WITHOUT ITS ART: 3 models\r"), "WITHOUT ITS ART: 3 models"); // Windows line ends
+    EXPECT_EQ(st::warning("  copying 12 files"), "");
+    EXPECT_EQ(st::warning("!!"), "");
+}
+
 TEST(ExportStatus, SaysWhyTheGameWillBeSilent) {
     namespace st = kke::exportstatus;
     EXPECT_EQ(st::soundNote(true, true, true), ""); // the library's sounds go in

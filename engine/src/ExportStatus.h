@@ -54,6 +54,15 @@ inline std::string running(const std::string& step, double elapsed, double quiet
     return text;
 }
 
+// A warning the export tool printed (a line starting "!! ": the game went out without its art, or without its level):
+// its words, "" for any other line. The window shows each one with the results, not only in Details.
+inline std::string warning(const std::string& line) {
+    if (line.rfind("!! ", 0) != 0) return {};
+    std::string text = line.substr(3);
+    while (!text.empty() && (text.back() == '\r' || text.back() == ' ')) text.pop_back();
+    return text;
+}
+
 // Why an export that made nothing stopped, from its exit code and what it printed.
 inline std::string failure(int exitCode, const std::vector<std::string>& lines) {
     if (exitCode == 127 || exitCode == 9009) // the shells' "command not found": no Python on this PC

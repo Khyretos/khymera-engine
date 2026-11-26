@@ -1114,6 +1114,24 @@ def needs_packs(game):
         return ""
 
 
+def dungeons_missing(game):
+    """The dungeons the project's scripts ask for (twod.dungeon("name")) that its twod_project.json does not hold: a sent
+    game has nothing to put where the level belongs."""
+    folder = project_folder(game)
+    if not folder:
+        return []
+    asked = set()
+    for script in sorted((folder / "scripts").rglob("*.lua")):
+        for line in script.read_text(errors="replace").splitlines():
+            asked.update(re.findall(r"""\btwod\.dungeon\s*\(\s*["']([^"']+)["']\s*\)""", line.split("--", 1)[0]))
+    try:
+        saved = json.loads((folder / "twod_project.json").read_text()).get("dungeons", [])
+        saved = {str(d.get("name", "dungeon")) for d in saved}
+    except (OSError, ValueError, AttributeError, TypeError):
+        saved = set()
+    return sorted(asked - saved)
+
+
 def has_art_to_cook(trace_file, assets_dir):
     """True when the recording run opened a file of the licensed packs (art, animations) or the PC has a sound library."""
     roots = [r.resolve() for r in asset_roots(assets_dir).values()]
@@ -1516,6 +1534,9 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if console and plat == "windows":  # "Show debug console": the program opens a console every time (kke::platform::captureConsoleOutput)
         (folder / "runtime" / "console").write_text("A file called console in this folder makes the game open a console window with its log. Delete it to turn that off.\n")
     strip_programs(folder, plat, say)
+    for name in dungeons_missing(game):
+        say(f"!! NO LEVEL YET: this game asks for the dungeon \"{name}\" and none is saved in the project, so your friend gets "
+            "no level. In the editor: 2D panel, Dungeon, Make dungeon, then Save, and export again")
     needs = needs_packs(game)
     if needs:
         say(f"  needs packs: {game} shows {needs}, which can't go into a game you send: the exported game says so on screen")

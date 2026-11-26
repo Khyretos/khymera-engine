@@ -74,6 +74,7 @@ struct ExportState {
     std::string problem;              // why the last press of Export started nothing, or why it made nothing: shown under the button
     uint64_t startedMs = 0, saidMs = 0; // when it started, and when the tool last printed
     std::vector<std::string> lines;   // what it printed
+    std::vector<std::string> warnings; // the tool's "!! " lines, once each (exportstatus::warning)
     int exitCode = -1;
     bool showResults = false;          // an export just ended: scroll to what came out
     int shotIn = -1;                  // KKE_EDITOR_EXPORT_SHOT: frames until the picture of the finished window
@@ -260,7 +261,9 @@ Target* targetByLabel(ExportState& s, const std::string& label) {
 
 // A line of what the script printed: "== <game> for <label>" starts a target, "export: ... for <label> failed" ends one badly.
 void noteProgress(ExportState& s, const std::string& line) {
-    if (line.rfind("== ", 0) == 0) {
+    if (const std::string w = exportstatus::warning(line); !w.empty()) { // every target of one game says the same: once
+        if (std::find(s.warnings.begin(), s.warnings.end(), w) == s.warnings.end()) s.warnings.push_back(w);
+    } else if (line.rfind("== ", 0) == 0) {
         const size_t at = line.rfind(" for ");
         if (at == std::string::npos) return;
         for (Target& t : s.targets)
@@ -378,6 +381,7 @@ bool startExport(ExportState& s, std::string* why) {
     }
     rememberExport(p.dir);
     s.lines.clear();
+    s.warnings.clear();
     s.pending.clear();
     s.problem.clear();
     s.exitCode = -1;
@@ -566,6 +570,7 @@ void EditorModule::exportWindow() {
     if (!running && s.exitCode >= 0) {
         if (s.showResults) gui::setScrollHereY(0.0f); // once, as it ends: the results are where the person looks next
         s.showResults = false;
+        for (const std::string& w : s.warnings) ui::message(ui::Colour::Warn, w.c_str());
         for (size_t i = 0; i < s.targets.size(); ++i) {
             const Target& t = s.targets[i];
             if (t.state != 2 || t.archive.empty()) continue;
@@ -626,7 +631,9 @@ void EditorModule::exportWindow() {
             done += t.state == 2 ? 1 : 0;
             failed += t.state == 3 ? 1 : 0;
         }
-        if (failed == 0 && s.exitCode == 0) ui::message(ui::Colour::Good, (std::string("Ready: ") + std::to_string(done) + (done == 1 ? " target" : " targets") + " exported.").c_str());
+        const std::string ready = std::string("Ready: ") + std::to_string(done) + (done == 1 ? " target" : " targets") + " exported.";
+        if (failed == 0 && s.exitCode == 0 && s.warnings.empty()) ui::message(ui::Colour::Good, ready.c_str());
+        else if (failed == 0 && s.exitCode == 0) ui::message(ui::Colour::Warn, (ready + " Read the warning above before you send it.").c_str());
         else if (done == 0) ui::message(ui::Colour::Bad, s.problem.empty() ? "Nothing was exported: the Details above say why." : s.problem.c_str());
         else ui::message(ui::Colour::Bad, (std::to_string(failed) + (failed == 1 ? " target failed, " : " targets failed, ") + std::to_string(done) +
                                            " exported: the Details above say why.").c_str());

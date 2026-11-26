@@ -273,7 +273,9 @@ public:
     static bool searchMatches(const std::string& label, const std::string& category, const std::string& search);
     // The actions a player can remap simply: Button actions outside the
     // menus (ui.*, panel.*, shell.*) and outside debug categories.
-    static std::vector<std::string> remappable(const InputMap& map);
+    // developerPanels false leaves out "panels" (a sent game's developer panels
+    // stay shut, kke::debugToolsAllowed, so no key of theirs is offered).
+    static std::vector<std::string> remappable(const InputMap& map, bool developerPanels = true);
     // Frame cap choices and the index of a cap (0 = off).
     static const std::vector<int>& frameCaps();
     // The index in frameCaps() of a cap (0 = off).

@@ -16,6 +16,7 @@
 #include "kke/Log.h"
 #include "kke/SettingsCatalog.h"
 #include "kke/ResourceGovernor.h"
+#include "kke/RuntimeFolder.h"
 #include "kke/RmlTextSafety.h"
 #include "kke/modules/DemoPanelModule.h"
 #include "kke/modules/InputModule.h"
@@ -270,13 +271,14 @@ bool GameShellModule::searchMatches(const std::string& label, const std::string&
     return lower(label).find(want) != std::string::npos || lower(category).find(want) != std::string::npos;
 }
 
-std::vector<std::string> GameShellModule::remappable(const InputMap& map) {
+std::vector<std::string> GameShellModule::remappable(const InputMap& map, bool developerPanels) {
     std::vector<std::string> out;
     for (const ActionDef& a : map.actions()) {
         if (a.type != ActionType::Button) continue;
         if (a.context == "ui" || a.context == "panel" || a.context == "shell" || a.context == "debug") continue;
         if (a.id.rfind("ui.", 0) == 0 || a.id.rfind("panel.", 0) == 0 || a.id.rfind("shell.", 0) == 0) continue;
         if (a.category == "Debug" || a.category == "Developer") continue;
+        if (!developerPanels && a.id == "panels") continue;
         out.push_back(a.id);
     }
     return out;
@@ -1327,7 +1329,7 @@ void GameShellModule::buildPage() {
         if (m_input) {
             const InputMap& map = m_input->map(0);
             std::string category;
-            for (const std::string& id : remappable(map)) {
+            for (const std::string& id : remappable(map, debugToolsAllowed())) {
                 const ActionDef* a = map.action(id);
                 if (a->category != category) {
                     category = a->category;

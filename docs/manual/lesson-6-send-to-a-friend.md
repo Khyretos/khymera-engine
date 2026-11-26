@@ -72,6 +72,7 @@ Start with your game open in the editor, for example the 2D dungeon of [Lesson 2
 
 - **Your game is not in the Game list**: you have an editor older than build 43. Get the newer one.
 - **A red line says a target stopped, or that nothing was exported**: the line says why in plain words. **Details**, above the Export button, holds every line the export printed.
+- **A yellow NO LEVEL YET message** (editors newer than build 61): your game asks for a dungeon the project does not have. Go back to step 1, make the dungeon, **Save**, and export again. **[theory]**
 
 ## What was checked, and what is left
 
