@@ -3140,7 +3140,7 @@ def steps_0f_nocode(r, env):
     only_player("Cylinder", "0f step 4: goal")
     if not lab.add("Sphere", "0f step 5: + Sphere"):
         return
-    position("4.8", "0", "-2", "0f step 5: Position")
+    position("4.8", "0", "0", "0f step 5: Position")
     position("0.8", "0.8", "0.8", "0f step 5: Scale", row="Scale")
     lab.tint(("0.85", "0.15", "0.15"), "0f step 5: Tint")
     add_component("Chase", "0f step 6: Chase")
@@ -3156,7 +3156,7 @@ def steps_0f_nocode(r, env):
     save()
     problems("0f step 7")
     # frames at 60 a second (KKE_FIXED_DT=60): the ball needs about 195 to cross the 5.2 m; the cube walks 2 m in 30
-    play("0fn-play", [(None, 40)] * 6 + [("Left", 30), (None, 60)])
+    play("0fn-play", [("R", 3)] + [(None, 40)] * 6 + [("Left", 30), (None, 60)])
     play("0fn-coins", [("Right", 30), ("Right", 30), ("Up", 30), (None, 60)])
     if only_player("Sphere", "0f mistake 1: untick"):
         save()
