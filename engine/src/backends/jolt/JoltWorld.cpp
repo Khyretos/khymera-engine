@@ -746,6 +746,22 @@ void JoltWorld::setTransform(BodyId body, const glm::vec3& position, const glm::
     m->bodies().SetPositionAndRotation(id, toJR(position), toJ(glm::normalize(rotation)), JPH::EActivation::Activate);
 }
 
+bool JoltWorld::setBoxHalfExtents(BodyId body, const glm::vec3& halfExtents) {
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return false;
+    const JPH::Shape* old = m->bodies().GetShape(id);
+    if (old->GetSubType() != JPH::EShapeSubType::Box) return false;
+    const JPH::Vec3 was = static_cast<const JPH::BoxShape*>(old)->GetHalfExtent();
+    const glm::vec3 half = glm::max(halfExtents, glm::vec3(0.01f));
+    JPH::BoxShapeSettings settings(toJ(half), std::min(0.05f, glm::min(glm::min(half.x, half.y), half.z) * 0.5f));
+    const float volume = 8.0f * was.GetX() * was.GetY() * was.GetZ();
+    if (volume > 1e-9f) settings.mDensity = old->GetMassProperties().mMass / volume; // the same stuff, more or less of it
+    const JPH::ShapeSettings::ShapeResult made = settings.Create();
+    if (made.HasError()) return false;
+    m->bodies().SetShape(id, made.Get(), /*inUpdateMassProperties=*/true, JPH::EActivation::Activate);
+    return true;
+}
+
 void JoltWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris) const {
     JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> hits;
     const JPH::ObjectLayer asks = withDebris ? Layers::kQueryDebris : Layers::kQuery;

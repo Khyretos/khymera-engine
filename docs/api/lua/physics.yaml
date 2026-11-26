@@ -370,6 +370,24 @@ functions:
   doc: "Collision layers are named in game.json \"collisionLayers\" (Game settings > Collision layers in the editor): the first is 1, the second 2, then 4, 8... Add bits to put a body on several layers. A name that is not there gives 0."
   params: [{name: name, type: string, doc: "A layer name from game.json"}]
   returns: [{name: bit, type: integer, doc: "Its bit, 0 when there is no such layer"}]
+- name: setColor
+  tip: Changes the colour of a body this script made.
+  doc: |
+    Only how it is drawn changes, not how it collides. In multiplayer the other players keep the colour the body
+    was made with. Not on a dedicated server (it draws nothing).
+  params:
+  - {name: body, type: BodyId, doc: "From physics.box, sphere... (this script's own)"}
+  - {name: color, type: Vec, doc: "Red, green and blue, each 0 to 1"}
+- name: setSize
+  tip: Makes a box this script made this big; false for anything but a box.
+  doc: |
+    The drawn box and the shape physics sees change together; a dynamic box keeps its density, so a bigger box is
+    heavier. A box that stands on something keeps its middle, so it sinks into the floor or rises out of it by half
+    the change: put it at a place with physics.setPosition afterwards if that matters. Not on a dedicated server.
+  params:
+  - {name: body, type: BodyId, doc: "A box made by this script"}
+  - {name: size, type: Vec, doc: "Width, height, depth in metres, each above 0"}
+  returns: [{name: ok, type: boolean, doc: "True when it was a box and changed"}]
 - name: setLayer
   tip: Changes a body's collision layers while the game runs (a door only players pass).
   doc: "Each of layers and collidesWith is a layer's name, a list of names or a mask (physics.layer). collidesWith left out: every layer. Works on a script's bodies and a prefab copy's body (prefab.body); a copy keeps it when its body is made again, otherwise it follows the editor's picker. A body resting on something it now passes through falls."

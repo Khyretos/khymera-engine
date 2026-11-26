@@ -178,7 +178,7 @@ NodeGraph walkGraph(const NodeLibrary& lib) {
 
 TEST(NodeWalk, TheLibraryHasTheNodesTheLessonNeeds) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
-    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Put a box or ball at", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Load a model", "Show a model",
+    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Put a box or ball at", "Make a flat floor", "Colour a box or ball", "Resize a box", "Give a box or ball a name", "Box or ball named", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Load a model", "Show a model",
                                "Play animation", "Move a model", "Camera follows", "Camera looks from", "Camera back to the player", "Every frame",
                                "A new empty list", "Add to a list", "Item of a list", "How many in a list", "For each" }) {
         bool have = false;
@@ -312,6 +312,78 @@ TEST(NodeWalk, ABoxMadeByNodesCanBePutAtAPlace) {
     });
     ASSERT_TRUE(vm.reloadString(c.lua, "graph:Put")) << (vm.errors().empty() ? "" : vm.errors().back().message) << "\n" << c.lua;
     EXPECT_EQ(put_at, "7 1 2 3");
+}
+
+// U4b: a floor, a colour, a size and a name for what nodes make.
+TEST(NodeWalk, AFloorAColourASizeAndANameForABox) {
+    const NodeLibrary lib = editor::graphLibrary({}, {});
+    NodeGraph g;
+    g.name = "Boxes";
+    const int start = add(g, lib, "When the game starts");
+    const int floor = add(g, lib, "Make a flat floor");
+    g.find(floor)->values = { { "pos", "0 1 0" }, { "size", "8 5 6" } };
+    const int box = add(g, lib, "Make a box");
+    const int name = add(g, lib, "Give a box or ball a name");
+    g.find(name)->values = { { "name", "door" } };
+    const int paint = add(g, lib, "Colour a box or ball");
+    g.find(paint)->values = { { "color", "0.9 0.1 0.2" } };
+    const int grow = add(g, lib, "Resize a box");
+    g.find(grow)->values = { { "size", "2 3 4" } };
+    const int find = add(g, lib, "Box or ball named");
+    g.find(find)->values = { { "name", "door" } };
+    wire(g, lib, start, ">", floor, ">");
+    wire(g, lib, floor, ">", box, ">");
+    wire(g, lib, box, ">", name, ">");
+    wire(g, lib, box, "body", name, "body");
+    wire(g, lib, name, ">", paint, ">");
+    wire(g, lib, find, "body", paint, "body");   // found again by its name
+    wire(g, lib, paint, ">", grow, ">");
+    wire(g, lib, find, "body", grow, "body");
+    CompileOptions opts;
+    opts.source = "graph:Boxes";
+    const CompiledGraph c = compileGraph(g, lib, opts);
+    for (const GraphIssue& i : c.issues) EXPECT_FALSE(i.error) << "node " << i.node << ": " << i.message;
+    ASSERT_TRUE(c.ok()) << c.lua;
+    ScriptVM vm;
+    std::vector<std::string> log;
+    int nextBody = 10;
+    vm.registerFunction("physics", "box", [&log, &nextBody](lua_State* L) {
+        lua_getfield(L, 1, "size");
+        const glm::vec3 sz = ScriptVM::toVec3(L, -1);
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "pos");
+        const glm::vec3 p = ScriptVM::toVec3(L, -1);
+        lua_pop(L, 1);
+        lua_getfield(L, 1, "static");
+        const bool fixed = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        char buf[96];
+        std::snprintf(buf, sizeof buf, "box %d size %.1f %.2f %.1f at y %.2f%s", nextBody, double(sz.x), double(sz.y), double(sz.z), double(p.y), fixed ? " static" : "");
+        log.push_back(buf);
+        lua_pushinteger(L, nextBody++);
+        return 1;
+    });
+    vm.registerFunction("physics", "setColor", [&log](lua_State* L) {
+        const glm::vec3 c3 = ScriptVM::toVec3(L, 2);
+        char buf[64];
+        std::snprintf(buf, sizeof buf, "colour %d %.1f %.1f %.1f", int(lua_tointeger(L, 1)), double(c3.x), double(c3.y), double(c3.z));
+        log.push_back(buf);
+        return 0;
+    });
+    vm.registerFunction("physics", "setSize", [&log](lua_State* L) {
+        const glm::vec3 s3 = ScriptVM::toVec3(L, 2);
+        char buf[64];
+        std::snprintf(buf, sizeof buf, "size %d %.0f %.0f %.0f", int(lua_tointeger(L, 1)), double(s3.x), double(s3.y), double(s3.z));
+        log.push_back(buf);
+        return 0;
+    });
+    ASSERT_TRUE(vm.reloadString(c.lua, "graph:Boxes")) << (vm.errors().empty() ? "" : vm.errors().back().message) << "\n" << c.lua;
+    ASSERT_EQ(log.size(), 4u) << c.lua;
+    // the floor: 8 x 6 across and along, 0.1 thick, its top at the height asked (1 - 0.05 for its middle), stays put
+    EXPECT_EQ(log[0], "box 10 size 8.0 0.10 6.0 at y 0.95 static");
+    // the second box is the one found again by its name
+    EXPECT_EQ(log[2], "colour 11 0.9 0.1 0.2");
+    EXPECT_EQ(log[3], "size 11 2 3 4");
 }
 
 TEST(NodeWalk, AListAndForEachWorkAsNodes) {

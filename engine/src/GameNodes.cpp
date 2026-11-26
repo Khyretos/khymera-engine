@@ -69,8 +69,20 @@ function node.makeBall(pos, radius, color, fixed)
   return physics.sphere { pos = pos, radius = radius, color = color, static = fixed and true or false }
 end
 
-function node.removeBody(body) if body then physics.remove(body) end end
+function node.removeBody(body)
+  if not body then return end
+  for name, b in pairs(bodyNames) do if b == body then bodyNames[name] = nil end end
+  physics.remove(body)
+end
 function node.bodyPosition(body) return body and physics.position(body) or Vec(0, 0, 0) end
+function node.makePlane(pos, size, color)
+  return physics.box { pos = pos - Vec(0, 0.05, 0), size = Vec(math.max(size.x, 0.1), 0.1, math.max(size.z, 0.1)), color = color, static = true }
+end
+function node.colourBody(body, color) if body then physics.setColor(body, color) end end
+function node.resizeBody(body, size) if body then physics.setSize(body, size) end end
+local bodyNames = {}
+function node.nameBody(body, name) if body then bodyNames[tostring(name)] = body end end
+function node.bodyNamed(name) return bodyNames[tostring(name)] end
 function node.putBody(body, pos) if body then physics.setPosition(body, pos) end end
 function node.setBodySpeed(body, v) if body then physics.setVelocity(body, v) end end
 
@@ -548,6 +560,16 @@ std::vector<ApiFunction> gameApiFunctions() {
            param("body", "body", "Ball")),
         fn("removeBody", "Remove a box or ball", "Make", "Takes a box or ball you made out of the world", { param("body", "body", "Box or ball") }),
         fn("bodyPosition", "Where is the box or ball", "Make", "Where the middle of a box or ball is now", { param("body", "body", "Box or ball") }, param("pos", Vec, "Where"), true),
+        fn("makePlane", "Make a flat floor", "Make", "Makes a flat floor that stays put: its top is at the height of Where, Size gives the across and the along (the up is ignored)",
+           { param("pos", Vec, "Where", "Vec(0, 0, 0)"), param("size", Vec, "Size", "Vec(10, 0, 10)"), param("color", Vec, "Colour", "Vec(0.4, 0.5, 0.4)") }, param("body", "body", "Floor")),
+        fn("colourBody", "Colour a box or ball", "Make", "Changes the colour of a box or ball you made (red, green, blue, each between 0 and 1)",
+           { param("body", "body", "Box or ball"), param("color", Vec, "Colour", "Vec(0.9, 0.2, 0.2)") }),
+        fn("resizeBody", "Resize a box", "Make", "Makes a box you made this wide, high and deep (metres); a ball is left as it is",
+           { param("body", "body", "Box"), param("size", Vec, "Size", "Vec(2, 2, 2)") }),
+        fn("nameBody", "Give a box or ball a name", "Make", "Remembers a box or ball under a name, so a later chain can find it again with Box or ball named",
+           { param("body", "body", "Box or ball"), param("name", Text, "Name", "\"door\"") }),
+        fn("bodyNamed", "Box or ball named", "Make", "The box or ball that was given this name (nothing if there is none)",
+           { param("name", Text, "Name", "\"door\"") }, param("body", "body", "Box or ball"), true),
         fn("putBody", "Put a box or ball at", "Make", "Puts a box or ball you made at a place, standing still there (a box that stays put is moved too)",
            { param("body", "body", "Box or ball"), param("pos", Vec, "Where", "Vec(0, 1, 0)") }),
         fn("setBodySpeed", "Set box or ball speed", "Make", "Sets how fast and which way a box or ball you made moves, in metres a second (a ball that is not fixed)",

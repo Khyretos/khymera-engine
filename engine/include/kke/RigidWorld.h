@@ -297,6 +297,9 @@ public:
     void setSurface(BodyId body, const Surface& s); // sets a body's friction, bounce and material now
     // Straight there, no sweep (teleport; kinematic bodies after a jump).
     void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation);
+    // Makes a box body this big now (half the width, height and depth, each at least 1 cm); a dynamic body keeps its density, so its mass
+    // follows the size. False when the body is not a box or is not there.
+    bool setBoxHalfExtents(BodyId body, const glm::vec3& halfExtents);
 
     // Closest hit, front or back face; the normal faces the ray's origin.
     RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const;

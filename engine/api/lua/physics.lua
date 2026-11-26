@@ -124,6 +124,12 @@ function physics.removeJoint(joint) end
 ---@return table quat {x, y, z, w}
 function physics.rotation(body) end
 
+--- Only how it is drawn changes, not how it collides. In multiplayer the other players keep the colour the body
+--- was made with. Not on a dedicated server (it draws nothing).
+---@param body BodyId From physics.box, sphere... (this script's own)
+---@param color Vec Red, green and blue, each 0 to 1
+function physics.setColor(body, color) end
+
 --- Each of layers and collidesWith is a layer's name, a list of names or a mask (physics.layer). collidesWith left out: every layer. Works on a script's bodies and a prefab copy's body (prefab.body); a copy keeps it when its body is made again, otherwise it follows the editor's picker. A body resting on something it now passes through falls.
 ---@param body integer The body
 ---@param layers any The layers it is on: a name, a list of names or a mask
@@ -146,6 +152,14 @@ function physics.setPosition(body, pos, rot) end
 ---@param body BodyId A body this script made
 ---@param rot Vec|table Vec(pitch, yaw, roll) in degrees, or {x, y, z, w}
 function physics.setRotation(body, rot) end
+
+--- The drawn box and the shape physics sees change together; a dynamic box keeps its density, so a bigger box is
+--- heavier. A box that stands on something keeps its middle, so it sinks into the floor or rises out of it by half
+--- the change: put it at a place with physics.setPosition afterwards if that matters. Not on a dedicated server.
+---@param body BodyId A box made by this script
+---@param size Vec Width, height, depth in metres, each above 0
+---@return boolean ok True when it was a box and changed
+function physics.setSize(body, size) end
 
 --- Replaces the body's linear velocity (m/s); it keeps spinning as it was.
 ---@param body BodyId A body this script made

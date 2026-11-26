@@ -149,6 +149,8 @@ public:
     virtual void setSurface(BodyId body, const Surface& s) = 0;
     // RigidWorld::setTransform: what it does is written there (kke/RigidWorld.h).
     virtual void setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) = 0;
+    // RigidWorld::setBoxHalfExtents: what it does is written there (kke/RigidWorld.h).
+    virtual bool setBoxHalfExtents(BodyId body, const glm::vec3& halfExtents) = 0;
     // RigidWorld::raycast: what it does is written there (kke/RigidWorld.h).
     virtual RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const = 0;
     // RigidWorld::raycast: what it does is written there (kke/RigidWorld.h).
@@ -417,6 +419,7 @@ inline auto RigidWorld::isDebris(BodyId body) const -> bool { return m->isDebris
 inline auto RigidWorld::surface(BodyId body) const -> Surface { return m->surface(body); }
 inline auto RigidWorld::setSurface(BodyId body, const Surface& s) -> void { return m->setSurface(body, s); }
 inline auto RigidWorld::setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) -> void { return m->setTransform(body, position, rotation); }
+inline auto RigidWorld::setBoxHalfExtents(BodyId body, const glm::vec3& halfExtents) -> bool { return m->setBoxHalfExtents(body, halfExtents); }
 inline auto RigidWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const -> RayHit { return m->raycast(origin, direction, maxDistance); }
 inline auto RigidWorld::raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept) const -> RayHit { return m->raycast(origin, direction, maxDistance, accept); }
 inline auto RigidWorld::raycastWithDebris(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, const std::function<bool(BodyId, Motion)>& accept) const -> RayHit { return m->raycastWithDebris(origin, direction, maxDistance, accept); }

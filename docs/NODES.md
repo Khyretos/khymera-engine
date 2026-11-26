@@ -29,7 +29,7 @@ variables are kept per owner. A graph with no owner is shared (variable key 0).
 | Values | Across / Up / Along of a place, Length of a place, Turn towards | Split a place into numbers |
 | Make | Make a box / Make a ball | Solid shapes with place, size, colour |
 | Models | Walk a model on the ground | A character controller made of rays: floor, walls (slides along them), steps up to 0.5 m, gravity |
-| Make | Remove a box or ball, Where is the box or ball, Set box or ball speed, Put a box or ball at; Make a walker, Walk a walker, Where is the walker, Walker is on the ground, Remove a walker | Undo, find and push what Make made; a walker is a character that walks on the level (character.*, docs/SCRIPTING.md "Characters"), drawn as nothing: show a model on it |
+| Make | Remove a box or ball, Where is the box or ball, Set box or ball speed, Put a box or ball at, Colour a box or ball, Resize a box, Give a box or ball a name, Box or ball named, Make a flat floor; Make a walker, Walk a walker, Where is the walker, Walker is on the ground, Remove a walker | Undo, find and push what Make made; a walker is a character that walks on the level (character.*, docs/SCRIPTING.md "Characters"), drawn as nothing: show a model on it |
 | Models | Load a model, Show a model, Play animation, Where is the model, Move a model | Model use |
 | Camera | Camera looks from, Camera follows, Camera back to the player | Camera control |
 | Lists | A new empty list, Add to a list, Item of a list, How many in a list | List type |

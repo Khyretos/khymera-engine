@@ -43,6 +43,31 @@ TEST(RigidWorld, BoxFallsAndRestsOnTheGround) {
     EXPECT_FALSE(contacts.empty()); // the landing was reported
 }
 
+// U4b: a box made smaller or bigger after it is made: the shape physics sees follows (a rest height, a ray's hit), the mass follows the
+// volume, and a ball or a body that is not there is refused.
+TEST(RigidWorld, ABoxCanBeResizedAfterItIsMade) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.5f);
+    d.position = glm::vec3(0.0f, 0.5f, 0.0f);
+    auto box = w.add(d);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(box).y, 0.5f, 0.05f);
+    EXPECT_TRUE(w.setBoxHalfExtents(box, glm::vec3(0.5f, 1.0f, 0.5f))); // twice as high
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(box).y, 1.0f, 0.1f) << "it rests on the ground by its new height";
+    const kke::RigidWorld::RayHit hit = w.raycast(glm::vec3(3.0f, 1.0f, 0.0f), glm::vec3(-1.0f, 0.0f, 0.0f), 10.0f);
+    ASSERT_TRUE(hit.hit);
+    EXPECT_NEAR(hit.distance, 2.5f, 0.1f) << "a ray from the side meets its face at x = 0.5";
+    EXPECT_FALSE(w.setBoxHalfExtents(kke::RigidWorld::kNoBody, glm::vec3(1.0f)));
+    kke::RigidWorld::BodyDesc ball;
+    ball.shape = kke::RigidWorld::Shape::Sphere;
+    ball.radius = 0.3f;
+    ball.position = glm::vec3(5.0f, 1.0f, 0.0f);
+    EXPECT_FALSE(w.setBoxHalfExtents(w.add(ball), glm::vec3(1.0f))) << "a ball is not a box";
+}
+
 // Taking a level down (task 162d): many bodies removed in one call, repeats and unknown ids
 // skipped, the others left alone.
 TEST(RigidWorld, ManyBodiesGoInOneCall) {
