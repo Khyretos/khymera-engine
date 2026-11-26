@@ -162,6 +162,8 @@ add_executable(kke_tests
     test_dungeon_theme.cpp
 
     test_colour_safe.cpp
+
+    test_dungeon_playthrough.cpp
     test_script_fired_by.cpp
     ${CMAKE_SOURCE_DIR}/demos/crowd_demo/src/CityGen.cpp
     test_town_circulation.cpp
