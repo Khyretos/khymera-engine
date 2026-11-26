@@ -3777,6 +3777,29 @@ void EditorModule::settingsPage() {
                 changed = true;
             }
         }
+        row("Colour numbers", "How every colour field of the editor shows its numbers: 0-1 (what Lua and the shaders take, 1 is full), "
+                              "0-255 (what paint programs show) or a hex code like #FF8800 (what web pages use). The colour itself does not "
+                              "change, only how it reads. The small chip beside each colour field switches it too, and the editor keeps it.",
+            "0-255 or hex when you copy colours from a paint program or a web page; 0-1 when you write them in a script.",
+            "0-1: the numbers you type in Lua.");
+        {
+            constexpr const char* kName[] = { "0-1", "0-255", "Hex" };
+            constexpr const char* kTip[] = {
+                "Colour numbers from 0 to 1, like 1, 0.5, 0 for orange: what color() takes in Lua and what the shaders use. The default.",
+                "Colour numbers from 0 to 255, like 255, 128, 0 for orange: what paint programs and most colour pickers show.",
+                "Colours as a hex code, like #FF8000 for orange: what web pages and many colour sites use. Paste one straight in.",
+            };
+            const int now = ui::colourNotation();
+            for (int k = 0; k < 3; ++k) {
+                if (k) gui::sameLine();
+                bool on = k == now;
+                if (ui::toggle(k == 2 ? tb::Hash : tb::Palette, (std::string(kName[k]) + "##notation").c_str(), &on, kTip[k]) && k != now) {
+                    m_prefs.colourNotation = k;
+                    ui::setColourNotation(k);
+                    changed = true;
+                }
+            }
+        }
         row("Strict mode", "Treats every warning as an error. A warning is a message that something is probably wrong but the game still runs "
                            "(a missing sound file, a texture the wrong size). With strict mode on, warnings show red in Problems, count in the "
                            "red error badge, can pause the game (with Pause on error), and the status bar turns red while any is listed.",

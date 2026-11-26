@@ -342,6 +342,11 @@ problem as any warning or error.
   rule. The status bar turns red on any problem.
 - **Pause on error** pauses the game when a new error comes in, or a new
   warning in strict mode, so you can look at it.
+- **Colour numbers** (Editor Settings) sets how every colour field reads:
+  0-1 (what Lua takes), 0-255 (paint programs) or a hex code. The small
+  chip beside each colour field switches it too; the choice is kept. A
+  colour with an alpha shows a checkerboard behind its swatch; one without
+  (a light's colour) says so in the chip's tip.
 - **Output** shows the log like a terminal: a dark framed well, Fira Code,
   each line with its time, a level tag (ERR red, WARN amber, INFO blue,
   DBUG and TRCE grey), its module and the text. Errors and warnings get a
