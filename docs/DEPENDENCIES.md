@@ -113,6 +113,8 @@ shown. "Key" is the name the dependency check looks for.
 | spdlog (with its bundled fmt 12.1) | `spdlog` | v1.17.0 | Logging | MIT (fmt: MIT) | Keep both copyright notices |
 | ufbx | `ufbx` | v0.23.1 | FBX model and animation import | MIT or public domain (Unlicense) | Nothing under the public-domain option |
 | miniz | `miniz` | 3.0.2 | Unzipping a .zip dropped on the editor into the game (File > Import, kke/AssetImport.h): one file at a time, ZIP64 too, so any size works | MIT | Keep the copyright notice |
+| libogg | `ogg` | v1.3.5 | The Ogg container under .opus sound files (opusfile) | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
+| opusfile | `opusfile` | v0.12 | Playing .opus sound files (Ogg Opus) in the miniaudio backend; its four decoding files only, no HTTP streaming | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | libwebp | `libwebp` | v1.5.0 | Reading .webp pictures on import: the editor turns them into a PNG the engine draws (kke/AssetImport.h); decoder and demuxer only | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | cgltf | `cgltf` (vendored in third_party/cgltf) | v1.15 | glTF 2.0 model and animation import | MIT | Keep its copyright notice (third_party/cgltf/LICENSE) |
 | yaml-cpp | `yaml_cpp` | yaml-cpp-0.9.0 | YAML versions of every data file (`pack.yml`, `server.yml`, `settings.yml`, ...; kke/DataFile.h, docs/DATA_FILES.md) | MIT | Keep the copyright notice |

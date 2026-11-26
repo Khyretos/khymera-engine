@@ -111,7 +111,7 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
 
 ## Sounds and music from scripts
 
-A game's own sound files (WAV, FLAC, MP3 or Ogg Vorbis, in the game's folder) play
+A game's own sound files (WAV, FLAC, MP3, Ogg Vorbis or Opus (.opus), in the game's folder) play
 from Lua (`audio.*`, [SCRIPTING.md](SCRIPTING.md)):
 
 ```lua
@@ -417,7 +417,7 @@ stinger (the Music bus can be ducked by category: "Buses, ducking and snapshots"
 
 miniaudio (public domain / MIT-0, one .c/.h) opens the device on every
 platform (PulseAudio/PipeWire/ALSA/JACK, WASAPI, CoreAudio, AAudio/
-OpenSL, Web Audio) and decodes WAV/FLAC/MP3, and Ogg Vorbis through stb_vorbis (Sean Barrett, public domain / MIT; `AudioModule::loadSound`).
+OpenSL, Web Audio) and decodes WAV/FLAC/MP3, and Ogg Vorbis through stb_vorbis (Sean Barrett, public domain / MIT; `AudioModule::loadSound`); Ogg Opus (.opus) through opusfile and libogg (Xiph, BSD-3) over libopus, 48 kHz, mixed to one channel (`KKE_ENABLE_OPUS_FILES`, on by default).
 Its engine/node-graph/resource-manager parts are compiled out.
 
 A sound library recording that has not been decoded yet is decoded on a

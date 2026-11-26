@@ -53,7 +53,7 @@ namespace {
 // Sounds too: the sound packs' licences allow them inside a game only
 // (docs/AUDIO.md "Licences and credits"), the same as the art.
 const std::set<std::string> kArt = { ".fbx", ".obj", ".gltf", ".glb", ".png", ".tga", ".jpg", ".jpeg", ".bmp", ".psd", ".sk", ".ktx2",
-                                     ".wav", ".flac", ".ogg", ".mp3" };
+                                     ".wav", ".flac", ".ogg", ".opus", ".mp3" };
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));

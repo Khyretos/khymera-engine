@@ -151,7 +151,7 @@ void ScriptModule::makePrefabParts(LivePrefab& live) {
                     const std::filesystem::path file = std::filesystem::path(projectFolder()) / part.asset;
                     d.sound = audio->cachedSound(file.string());
                     ready = d.sound != nullptr;
-                    if (!ready) log::get(name())->warn("prefab {}: part {}: can't play {} (a .wav, .ogg, .mp3 or .flac in the game's folder)", live.name, part.name, file.string());
+                    if (!ready) log::get(name())->warn("prefab {}: part {}: can't play {} (a .wav, .ogg, .opus, .mp3 or .flac in the game's folder)", live.name, part.name, file.string());
                 } else {
                     ready = audio->eventVoice(part.asset, 0.5f, 0, d);
                 }

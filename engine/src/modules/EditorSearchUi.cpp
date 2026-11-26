@@ -97,7 +97,7 @@ ui::Icon iconForFile(const std::string& name) {
     if (ext == ".json" || ext == ".kkb") return tb::Json;
     if (ext == ".md") return nf::SetiMarkdown;
     if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".ktx2" || ext == ".hdr" || ext == ".tga") return nf::SetiImage;
-    if (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac") return nf::SetiAudio;
+    if (ext == ".wav" || ext == ".ogg" || ext == ".opus" || ext == ".mp3" || ext == ".flac") return nf::SetiAudio;
     if (ext == ".glb" || ext == ".gltf" || ext == ".fbx" || ext == ".obj" || ext == ".vrm") return tb::Package;
     if (ext == ".rml" || ext == ".rcss" || ext == ".html" || ext == ".css") return nf::SetiHtml;
     return tb::File;

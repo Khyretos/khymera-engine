@@ -40,7 +40,7 @@ is_kit_tags() { # $1 = path relative to the stage, starting with ./
 # Sounds from the sound library (runtime/assets/sounds) count as art here:
 # their packs allow them inside a game only, so only cooked ones pass.
 leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*polygon*' -o -ipath '*/SourceFiles/*' \) ! -path './runtime/manual/*' \) \
-	-o \( -ipath './runtime/assets/sounds/*' \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.mp3' \) \) \
+	-o \( -ipath './runtime/assets/sounds/*' \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.ogg' -o -iname '*.opus' -o -iname '*.mp3' \) \) \
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
 	! -path './runtime/assets/animations/UAL1_Standard.fbx' \
 	! -path './runtime/assets/animations/UAL2_Starter_RM.fbx' -print |

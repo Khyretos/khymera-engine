@@ -121,7 +121,7 @@ bool engineReads(const fs::path& file) {
     switch (kindOf(file)) {
     case Kind::Model: return readableModel(e);
     case Kind::Texture: return !convertible(e) && !unreadablePicture(e);
-    case Kind::Sound: return among(e, { ".wav", ".ogg", ".mp3", ".flac" });
+    case Kind::Sound: return among(e, { ".wav", ".ogg", ".opus", ".mp3", ".flac" });
     case Kind::Text: return among(e, { ".lua", ".json", ".yaml", ".yml", ".md", ".rml", ".rcss", ".csv" });
     case Kind::Shader: return among(e, { ".glsl", ".vert", ".frag", ".comp", ".spv" });
     case Kind::Material: return e == ".mtl";
@@ -257,7 +257,7 @@ std::string contentProblem(const fs::path& file, Kind kind) {
     if (kind == Kind::Sound) {
         bool ok = true;
         if (ext == ".wav") ok = starts("RIFF") && starts("WAVE", 8);
-        else if (ext == ".ogg") ok = starts("OggS");
+        else if (ext == ".ogg" || ext == ".opus") ok = starts("OggS");
         else if (ext == ".flac") ok = starts("fLaC");
         else if (ext == ".mp3")
             ok = starts("ID3") || (head.size() >= 2 && static_cast<unsigned char>(head[0]) == 0xFF && (static_cast<unsigned char>(head[1]) & 0xE0) == 0xE0);

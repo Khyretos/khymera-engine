@@ -285,7 +285,7 @@ ui::Icon fileIcon(const FileRow& f, bool open) {
     if (ext == ".md") return nf::SetiMarkdown;
     if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".cc") return nf::SetiCpp;
     if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".ktx2" || ext == ".hdr" || ext == ".exr" || ext == ".tga") return nf::SetiImage;
-    if (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac") return nf::SetiAudio;
+    if (ext == ".wav" || ext == ".ogg" || ext == ".opus" || ext == ".mp3" || ext == ".flac") return nf::SetiAudio;
     if (ext == ".glb" || ext == ".gltf" || ext == ".fbx" || ext == ".obj" || ext == ".vrm") return tb::Package;
     if (ext == ".rml" || ext == ".html") return nf::SetiHtml;
     if (ext == ".rcss" || ext == ".css") return nf::SetiCss;
@@ -301,7 +301,7 @@ ui::Colour fileHue(const FileRow& f) {
     if (ext == ".lua" || ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".cc") return ui::Colour::Info;
     if (ext == ".json" || ext == ".kkb" || ext == ".yaml" || ext == ".yml") return ui::Colour::Lime;
     if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".ktx2" || ext == ".hdr" || ext == ".exr" || ext == ".tga") return ui::Colour::Magenta;
-    if (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac") return ui::Colour::Teal;
+    if (ext == ".wav" || ext == ".ogg" || ext == ".opus" || ext == ".mp3" || ext == ".flac") return ui::Colour::Teal;
     if (ext == ".glb" || ext == ".gltf" || ext == ".fbx" || ext == ".obj" || ext == ".vrm") return ui::Colour::Periwinkle;
     if (ext == ".rml" || ext == ".html" || ext == ".rcss" || ext == ".css") return ui::Colour::Cyan;
     return ui::Colour::Slate;
@@ -3029,9 +3029,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
 
 bool EditorModule::openByKind(const std::string& path, std::string* error) {
     const std::string ext = lowerCase(std::filesystem::path(path).extension().string());
-    static const char* const kMedia[] = { ".png", ".jpg", ".jpeg", ".ktx2", ".hdr", ".exr", ".tga", ".bmp", ".wav", ".ogg", ".mp3", ".flac",
+    static const char* const kMedia[] = { ".png", ".jpg", ".jpeg", ".ktx2", ".hdr", ".exr", ".tga", ".bmp", ".wav", ".ogg", ".opus", ".mp3", ".flac",
                                           ".glb", ".gltf", ".fbx", ".obj", ".vrm" };
-    if (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac") { // a sound plays; the browser shows it too
+    if (ext == ".wav" || ext == ".ogg" || ext == ".opus" || ext == ".mp3" || ext == ".flac") { // a sound plays; the browser shows it too
         std::string why;
         previewSound(path, &why);
         if (error) *error = why;

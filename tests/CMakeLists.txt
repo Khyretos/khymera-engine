@@ -454,6 +454,9 @@ if(ENGINE_ENABLE_LUA)
 endif()
 kke_set_program_kind(kke_tests tests) # bin/tests/
 target_compile_definitions(kke_tests PRIVATE KKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+if(KKE_ENABLE_OPUS_FILES)
+    target_compile_definitions(kke_tests PRIVATE KKE_TEST_OPUS_FILES=1) # .opus decoding is built in (test_audio.cpp)
+endif()
 target_compile_definitions(kke_tests PRIVATE KKE_SHADER_DIR="${KKE_RUNTIME_DIR}/shaders") # test_gl_device.cpp
 # test_cpu_check.cpp (task 107c): whether this configuration's engine needs
 # AVX2, worked out from the CMake options and not from the test file's own

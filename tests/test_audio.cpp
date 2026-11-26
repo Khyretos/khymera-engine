@@ -614,6 +614,27 @@ TEST(AudioDecode, OggVorbisFileIsReadAtTheMixersRate) {
     EXPECT_NEAR(peak, 0.0545f, 0.003f);
 }
 
+// Kees 2026-11-26: every open sound format plays. tests/data/behind-wall-1s.opus is the first second of the clip above as Ogg
+// Opus (ffmpeg -t 1 -c:a libopus -b:a 32k); ffmpeg reads it back, the two channels averaged, as 48000 samples, RMS 0.0096, peak 0.059.
+TEST(AudioDecode, OggOpusFileIsReadAtTheMixersRate) {
+#if KKE_TEST_OPUS_FILES
+    const std::vector<uint8_t> file = readFileBytes(std::string(KKE_SOURCE_DIR) + "/tests/data/behind-wall-1s.opus");
+    ASSERT_GT(file.size(), 1000u);
+    std::vector<float> at48, at44;
+    std::string why;
+    ASSERT_TRUE(kke::decodeAudio(file.data(), file.size(), 48000, at48, &why)) << why;
+    ASSERT_TRUE(kke::decodeAudio(file.data(), file.size(), 44100, at44, &why)) << why;
+    EXPECT_NEAR(static_cast<double>(at48.size()), 48000.0, 960.0); // within one 20 ms Opus frame
+    EXPECT_NEAR(static_cast<double>(at44.size()), 44100.0, 900.0);
+    EXPECT_NEAR(rmsOf(at48), 0.0096f, 0.0006f);
+    float peak = 0.0f;
+    for (float x : at48) peak = std::max(peak, std::fabs(x));
+    EXPECT_NEAR(peak, 0.059f, 0.004f);
+#else
+    GTEST_SKIP() << "built without KKE_ENABLE_OPUS_FILES";
+#endif
+}
+
 TEST(AudioDecode, AnOggThatIsNotVorbisSaysSoInsteadOfCrashing) {
     std::vector<uint8_t> junk = { 'O', 'g', 'g', 'S', 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3 };
     std::vector<float> out;

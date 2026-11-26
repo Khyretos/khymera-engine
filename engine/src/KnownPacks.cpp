@@ -233,7 +233,7 @@ std::string PackContents::folder() const {
 PackContents analyzePackFolder(const std::string& folder) {
     static const std::set<std::string> kModel = { ".fbx", ".obj", ".gltf", ".glb" };
     static const std::set<std::string> kImage = { ".png", ".tga", ".jpg", ".jpeg", ".psd" };
-    static const std::set<std::string> kAudio = { ".wav", ".ogg", ".mp3", ".flac" };
+    static const std::set<std::string> kAudio = { ".wav", ".ogg", ".opus", ".mp3", ".flac" };
     static const std::set<std::string> kFont = { ".ttf", ".otf" };
     static const std::set<std::string> kEngine = { ".uasset", ".umap", ".unitypackage", ".prefab", ".unity", ".mat", ".meta" };
     PackContents c;

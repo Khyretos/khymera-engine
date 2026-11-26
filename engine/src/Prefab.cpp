@@ -41,7 +41,7 @@ const char* kindName(PartKind kind) { return kind < PartKind::Count ? kKindNames
 bool soundIsFile(const std::string& asset) {
     std::string ext = std::filesystem::path(asset).extension().string();
     for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
-    return asset.find('/') != std::string::npos || ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac";
+    return asset.find('/') != std::string::npos || ext == ".wav" || ext == ".ogg" || ext == ".opus" || ext == ".mp3" || ext == ".flac";
 }
 
 bool kindFromName(const std::string& name, PartKind& out) {

@@ -125,6 +125,7 @@ if(KKE_ENABLE_NET AND NOT EMSCRIPTEN)
 else()
     set(KKE_NET_UDP OFF)
 endif()
+option(KKE_ENABLE_OPUS_FILES "Play .opus sound files (Ogg Opus): opusfile and libogg (BSD-3) over libopus" ON)
 option(KKE_ENABLE_VOICE "Voice chat: Opus (BSD) codec, VoiceModule (docs/NETWORKING.md \"Voice\"). Needs KKE_ENABLE_NET." ON)
 option(KKE_ENABLE_VALKEY "Storage on a Valkey/Redis server (hiredis, BSD; docs/STORAGE.md)" ON)
 option(KKE_ENABLE_POSTGRES "Storage in PostgreSQL (needs the system libpq, e.g. apt install libpq-dev; docs/STORAGE.md)" OFF)
@@ -608,6 +609,19 @@ endif()
 # miniz — reading .zip files dropped on the editor (kke/AssetImport.h: File >
 # Import unpacks a zip into the game's assets, one file at a time, so a zip
 # of any size works, ZIP64 included). MIT, small, no dependencies of its own.
+# A fetched library whose CMakeLists asks for a CMake older than 3.5: made available without CMake's deprecation
+# notice about it (the notice is about their file, not ours; the build stays free of warnings).
+macro(kke_quiet_old_cmake name)
+    set(_kke_warn_dep "$CACHE{CMAKE_WARN_DEPRECATED}")
+    set(CMAKE_WARN_DEPRECATED OFF CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(${name})
+    if(_kke_warn_dep STREQUAL "")
+        unset(CMAKE_WARN_DEPRECATED CACHE)
+    else()
+        set(CMAKE_WARN_DEPRECATED "${_kke_warn_dep}" CACHE BOOL "" FORCE)
+    endif()
+endmacro()
+
 # ---------------------------------------------------------------------------
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
@@ -619,7 +633,7 @@ FetchContent_Declare(
     GIT_TAG        3.0.2
     GIT_SHALLOW    TRUE
 )
-FetchContent_MakeAvailable(miniz)
+kke_quiet_old_cmake(miniz) # miniz 3.0.2 still asks for CMake 3.4
 set_target_properties(miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # ---------------------------------------------------------------------------
@@ -1189,8 +1203,9 @@ endif()
 # ---------------------------------------------------------------------------
 # Opus — the voice chat codec (BSD-3, https://opus-codec.org): 48 kHz mono,
 # 20 ms frames, in-band FEC. Only the library; its tests and tools are off.
+# Also the decoder under .opus sound files (KKE_ENABLE_OPUS_FILES, below).
 # ---------------------------------------------------------------------------
-if(KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
+if((KKE_ENABLE_NET AND KKE_ENABLE_VOICE) OR KKE_ENABLE_OPUS_FILES)
     set(OPUS_BUILD_TESTING OFF CACHE BOOL "" FORCE)
     set(OPUS_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
     set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
@@ -1216,6 +1231,46 @@ if(KKE_ENABLE_NET AND KKE_ENABLE_VOICE)
     )
     FetchContent_MakeAvailable(opus)
     set_target_properties(opus PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
+# ---------------------------------------------------------------------------
+# .opus sound files (Kees 2026-11-26: "everything open source... include it"):
+#   libogg (BSD-3, Xiph, https://github.com/xiph/ogg): the Ogg container.
+#   opusfile (BSD-3, Xiph, https://github.com/xiph/opusfile): Ogg Opus files
+#   over libopus (above). Its four decoding files are compiled here directly
+#   (no HTTP streaming, so no OpenSSL); the miniaudio backend decodes with it
+#   (engine/src/backends/miniaudio/MiniaudioBackend.cpp). About 0.1 MB.
+# ---------------------------------------------------------------------------
+if(KKE_ENABLE_OPUS_FILES)
+    set(INSTALL_DOCS OFF CACHE BOOL "" FORCE)
+    set(INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+    set(INSTALL_CMAKE_PACKAGE_MODULE OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+        ogg
+        GIT_REPOSITORY https://github.com/xiph/ogg.git
+        GIT_TAG        v1.3.5
+        GIT_SHALLOW    TRUE
+        UPDATE_DISCONNECTED TRUE
+        EXCLUDE_FROM_ALL # its tests build only if asked for; the library builds as kke_opusfile needs it
+    )
+    kke_quiet_old_cmake(ogg) # libogg 1.3.5 still asks for CMake 2.8
+    set_target_properties(ogg PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    FetchContent_Declare(
+        opusfile
+        GIT_REPOSITORY https://github.com/xiph/opusfile.git
+        GIT_TAG        v0.12
+        GIT_SHALLOW    TRUE
+        SOURCE_SUBDIR  kke-no-cmake # fetch only: the four files below
+        UPDATE_DISCONNECTED TRUE
+    )
+    FetchContent_MakeAvailable(opusfile)
+    add_library(kke_opusfile STATIC
+        ${opusfile_SOURCE_DIR}/src/info.c ${opusfile_SOURCE_DIR}/src/internal.c
+        ${opusfile_SOURCE_DIR}/src/opusfile.c ${opusfile_SOURCE_DIR}/src/stream.c)
+    target_include_directories(kke_opusfile PUBLIC ${opusfile_SOURCE_DIR}/include)
+    target_link_libraries(kke_opusfile PUBLIC ogg opus)
+    target_compile_options(kke_opusfile PRIVATE -w) # third-party C, warnings are theirs
+    set_target_properties(kke_opusfile PROPERTIES POSITION_INDEPENDENT_CODE ON)
 endif()
 
 # ---------------------------------------------------------------------------

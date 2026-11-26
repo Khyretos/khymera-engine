@@ -984,7 +984,7 @@ dialog imports nothing and opens no window.
 | Picture | png jpg tga bmp hdr ktx2 dds | `assets/textures/` | draws it |
 | Picture made into a .png | webp gif psd pnm ppm pgm pic | `assets/textures/`, the original and `<name>.png` | draws the .png |
 | Picture not read yet | tif tiff exr avif heic jxl svg | `assets/textures/` | kept |
-| Sound | wav ogg mp3 flac (also opus aiff mod xm it) | `assets/sounds/` | plays wav, ogg, mp3, flac |
+| Sound | wav ogg opus mp3 flac (also aiff mod xm it) | `assets/sounds/` | plays wav, ogg (Vorbis or Opus), opus, mp3, flac |
 | Video | mp4 webm mkv mov avi ogv m4v | `assets/videos/` | kept: video playback is planned (support matrix) |
 | Text and code | md txt rst | `docs/` | opens in the code editor |
 | | lua | `scripts/` | runs it, as every script |
@@ -2673,7 +2673,7 @@ the text fonts, Apache 2.0 for Material Icons.
 
 
 ## Sounds, tables and live data files (task 222 coverage)
-- **Files list, double-click**: a sound (.wav, .ogg, .mp3, .flac) plays at once in a small Sound window (Play, Stop, length) and the Assets
+- **Files list, double-click**: a sound (.wav, .ogg, .opus, .mp3, .flac) plays at once in a small Sound window (Play, Stop, length) and the Assets
   view is filtered to it; a model or image opens the Assets view; a .csv or .tsv opens the **Table** window (cells editable, Row and Column
   add, Save writes the file back with the same separator; kke/Csv.h); everything else opens as text in the Code tab.
 - **Live reload of data files** (developer builds): `editor_placed.json` (the scene: placed models, lights, wires) and `things.json` are

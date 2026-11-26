@@ -1022,6 +1022,10 @@ target_include_directories(kke_engine SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/
 target_link_libraries(kke_engine PRIVATE imgui kke_imguizmo)
 # Import (kke/AssetImport.h): unzipping (miniz) and reading .webp pictures (libwebp). Only src/AssetImport.cpp uses them.
 target_link_libraries(kke_engine PRIVATE miniz webp webpdemux)
+if(KKE_ENABLE_OPUS_FILES)
+    target_link_libraries(kke_engine PRIVATE kke_opusfile) # .opus sound files (MiniaudioBackend.cpp)
+    target_compile_definitions(kke_engine PRIVATE KKE_HAVE_OPUSFILE=1)
+endif()
 target_link_libraries(kke_engine PUBLIC
     SDL3::SDL3
     glm::glm

@@ -149,25 +149,13 @@ private:
 // stb_vorbis (StbVorbis.c): all of an Ogg Vorbis file as 16-bit samples, interleaved; malloc'd. Frames, or -1.
 extern "C" int stb_vorbis_decode_memory(const unsigned char* mem, int len, int* channels, int* sampleRate, short** output);
 
+#if KKE_HAVE_OPUSFILE
+#include <opusfile.h>
+#endif
+
 namespace {
-// miniaudio has no Vorbis decoder, so a file that starts with "OggS" goes to stb_vorbis: mixed down to
-// one channel, then to the mixer's rate.
-bool decodeVorbis(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {
-    int channels = 0, rate = 0;
-    short* samples = nullptr;
-    const int frames = size > static_cast<size_t>(INT_MAX) ? -1 : stb_vorbis_decode_memory(bytes, static_cast<int>(size), &channels, &rate, &samples);
-    if (frames <= 0 || channels <= 0 || rate <= 0 || !samples) {
-        if (why) *why = "it is an Ogg file, but not Vorbis (Opus is not supported)";
-        std::free(samples);
-        return false;
-    }
-    std::vector<float> own(static_cast<size_t>(frames));
-    for (int i = 0; i < frames; ++i) {
-        float sum = 0.0f;
-        for (int c = 0; c < channels; ++c) sum += static_cast<float>(samples[static_cast<size_t>(i) * static_cast<size_t>(channels) + static_cast<size_t>(c)]);
-        own[static_cast<size_t>(i)] = sum / (static_cast<float>(channels) * 32768.0f);
-    }
-    std::free(samples);
+// The samples `own` at `rate` into `mono` at the mixer's rate. False when the rate change fails.
+bool toMixerRate(std::vector<float>& own, int rate, int sampleRate, std::vector<float>& mono, std::string* why) {
     if (rate == sampleRate) {
         mono = std::move(own);
         return true;
@@ -183,6 +171,62 @@ bool decodeVorbis(const uint8_t* bytes, size_t size, int sampleRate, std::vector
     }
     mono.resize(static_cast<size_t>(made));
     return true;
+}
+
+#if KKE_HAVE_OPUSFILE
+// An Ogg Opus file (.opus, or .ogg holding Opus) through opusfile: 48 kHz, mixed down to one channel.
+bool decodeOpus(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {
+    int err = 0;
+    OggOpusFile* of = op_open_memory(bytes, size, &err);
+    if (!of) {
+        if (why) *why = "it is an Ogg file, but neither Vorbis nor Opus";
+        return false;
+    }
+    std::vector<float> own;
+    std::vector<float> buf(5760 * 2); // 120 ms of stereo at 48 kHz, the most one call gives
+    for (;;) {
+        const int frames = op_read_float_stereo(of, buf.data(), static_cast<int>(buf.size()));
+        if (frames == OP_HOLE) continue; // a gap in the stream: go on after it
+        if (frames < 0) {
+            op_free(of);
+            if (why) *why = "its Opus data is damaged";
+            return false;
+        }
+        if (frames == 0) break;
+        for (int i = 0; i < frames; ++i) own.push_back(0.5f * (buf[size_t(i) * 2] + buf[size_t(i) * 2 + 1]));
+    }
+    op_free(of);
+    if (own.empty()) {
+        if (why) *why = "it holds no sound";
+        return false;
+    }
+    return toMixerRate(own, 48000, sampleRate, mono, why);
+}
+#endif
+
+// miniaudio has no Vorbis decoder, so a file that starts with "OggS" goes to stb_vorbis: mixed down to
+// one channel, then to the mixer's rate.
+bool decodeVorbis(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {
+    int channels = 0, rate = 0;
+    short* samples = nullptr;
+    const int frames = size > static_cast<size_t>(INT_MAX) ? -1 : stb_vorbis_decode_memory(bytes, static_cast<int>(size), &channels, &rate, &samples);
+    if (frames <= 0 || channels <= 0 || rate <= 0 || !samples) {
+        std::free(samples);
+#if KKE_HAVE_OPUSFILE
+        return decodeOpus(bytes, size, sampleRate, mono, why);
+#else
+        if (why) *why = "it is an Ogg file, but not Vorbis (this build plays no Opus)";
+        return false;
+#endif
+    }
+    std::vector<float> own(static_cast<size_t>(frames));
+    for (int i = 0; i < frames; ++i) {
+        float sum = 0.0f;
+        for (int c = 0; c < channels; ++c) sum += static_cast<float>(samples[static_cast<size_t>(i) * static_cast<size_t>(channels) + static_cast<size_t>(c)]);
+        own[static_cast<size_t>(i)] = sum / (static_cast<float>(channels) * 32768.0f);
+    }
+    std::free(samples);
+    return toMixerRate(own, rate, sampleRate, mono, why);
 }
 
 bool decodeMiniaudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {

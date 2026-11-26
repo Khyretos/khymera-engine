@@ -810,7 +810,7 @@ def art_leaks(folder):
         low, name = rel.lower(), p.name.lower()
         manual = rel.startswith("runtime/manual/")
         suspect = (("synty" in low or "polygon" in low or "/sourcefiles/" in f"/{low}") and not manual) \
-            or (low.startswith("runtime/assets/sounds/") and name.endswith((".wav", ".flac", ".ogg", ".mp3"))) \
+            or (low.startswith("runtime/assets/sounds/") and name.endswith((".wav", ".flac", ".ogg", ".opus", ".mp3"))) \
             or name.endswith((".fbx", ".unitypackage", ".prefab", ".controller", ".mat"))
         if not suspect or rel in FREE_FBX or (manual and name.endswith((".md", ".html"))):
             continue
@@ -1270,7 +1270,7 @@ def run_group(cmd, env, seconds, what, cwd="/"):
     return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
-SOUND_FILES = (".wav", ".flac", ".ogg", ".mp3")
+SOUND_FILES = (".wav", ".flac", ".ogg", ".opus", ".mp3")
 # A script asking for a sound: a file of its own or an event of the sound library (docs/AUDIO.md).
 SOUND_CALL = re.compile(r"""\baudio\.(?:event|sound|play|music|impact)\s*[({]\s*["'{]""")
 

@@ -77,7 +77,7 @@ const std::vector<std::string>& projectSounds(const std::string& project, uint32
         if (ec) break;
         std::string ext = it->path().extension().string();
         for (char& c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
-        if (it->is_regular_file(ec) && (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac"))
+        if (it->is_regular_file(ec) && (ext == ".wav" || ext == ".ogg" || ext == ".opus" || ext == ".mp3" || ext == ".flac"))
             files.push_back(it->path().lexically_relative(project).generic_string());
     }
     std::sort(files.begin(), files.end());
