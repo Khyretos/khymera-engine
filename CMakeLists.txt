@@ -493,6 +493,12 @@ FetchContent_Declare(
     UPDATE_DISCONNECTED TRUE
 )
 FetchContent_MakeAvailable(rmlui)
+# Link-time optimisation (task 112) finds things in vendored code the compiler alone did not: RmlUi's decorators allocate an array
+# whose size the optimiser sees as -1 on a path that never runs. GCC reports it at the link, not at the library's compile, so the
+# flag is a link option that travels with the library to whatever links it.
+if(TARGET rmlui_core)
+    target_link_options(rmlui_core INTERFACE $<$<CXX_COMPILER_ID:GNU>:-Walloc-size-larger-than=18446744073709551615>)
+endif()
 
 # ---------------------------------------------------------------------------
 # nlohmann/json — the engine's one JSON library. Foundational rather than
@@ -672,6 +678,9 @@ endif()
 # arm64, plain C++ elsewhere. Optimized in Debug too, like bc7enc.
 file(GLOB KKE_ASTCENC_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/third_party/astcenc/astcenc_*.cpp)
 add_library(kke_astcenc STATIC ${KKE_ASTCENC_SOURCES})
+# Not in the link-time optimisation (task 112): astcenc's block-size tables trip GCC's -Wstringop-overflow when it sees across files,
+# and the texture compressor is already built for speed.
+set_target_properties(kke_astcenc PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
 target_include_directories(kke_astcenc SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/astcenc)
 set_target_properties(kke_astcenc PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
@@ -758,6 +767,9 @@ if(KKE_ENABLE_FSR2)
     target_include_directories(kke_fsr2 PRIVATE ${KKE_FSR2_GEN} ${Vulkan_INCLUDE_DIRS})
     target_compile_definitions(kke_fsr2 PUBLIC KKE_HAS_FSR2=1 FFX_GCC=1)
     target_link_libraries(kke_fsr2 PRIVATE volk)
+    # Not in the link-time optimisation (task 112): FSR 2 and FSR 3 both define structs with the same names and different layouts
+    # (FfxResourceBinding, FfxPipelineState ...), which LTO reports as C++ One Definition Rule violations. Apart, they never meet.
+    set_target_properties(kke_fsr2 PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
     set_target_properties(kke_fsr2 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 17) # std::wstring_convert, gone from newer standards
     if(NOT MSVC)
         target_compile_options(kke_fsr2 PRIVATE -w -include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr2/kke_compat.h)
@@ -819,6 +831,7 @@ if(KKE_ENABLE_FSR3)
     target_include_directories(kke_fsr3 PRIVATE ${KKE_FSR3_GEN} ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr3/kke ${Vulkan_INCLUDE_DIRS})
     target_compile_definitions(kke_fsr3 PUBLIC KKE_HAS_FSR3=1 FFX_GCC=1 PRIVATE FFX_FSR3UPSCALER=1 FFX_FI=1 FFX_OF=1)
     target_link_libraries(kke_fsr3 PRIVATE volk)
+    set_target_properties(kke_fsr3 PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF) # see kke_fsr2
     set_target_properties(kke_fsr3 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_STANDARD 20) # std::span (SDK 2.x)
     if(NOT MSVC)
         target_compile_options(kke_fsr3 PRIVATE -w -include ${CMAKE_CURRENT_SOURCE_DIR}/third_party/fidelityfx-fsr3/kke_compat.h)
@@ -944,6 +957,9 @@ if(ENGINE_ENABLE_LUA)
     list(FILTER LUA_CORE_SOURCES EXCLUDE REGEX ".*/(lua|luac|onelua)\\.c$")
     set_source_files_properties(${LUA_CORE_SOURCES} PROPERTIES LANGUAGE CXX)
     add_library(lua_lib STATIC ${LUA_CORE_SOURCES})
+    # LTO (task 112) inlines luaL_addlstring into string.gsub and warns about a copy length of -2 on a path Lua's own checks rule
+    # out; reported at the link, so a link option that travels with the library.
+    target_link_options(lua_lib INTERFACE $<$<CXX_COMPILER_ID:GNU>:-Wno-stringop-overflow>)
     target_include_directories(lua_lib PUBLIC ${lua_SOURCE_DIR}/src)
     set_target_properties(lua_lib PROPERTIES POSITION_INDEPENDENT_CODE ON LINKER_LANGUAGE CXX)
     if(UNIX)

@@ -170,11 +170,15 @@ without the option, is the PC's to measure.
 
 ### Link-time optimisation (release builds)
 
-`-DKKE_ENABLE_LTO=ON` optimises across the whole program (task 112): on GCC 16 about 8% faster and 5% smaller (the Lua, network
-snapshot and ray-cast work gain most), and the optimised hardware presets (`everything-release`, `steam-deck`, `handheld-pc`,
+`-DKKE_ENABLE_LTO=ON` optimises across the whole program (task 112): the expected gain is a few percent in frame time and size (not yet measured here; the timings with and without LTO on GCC 16 are still to be taken), and the optimised hardware presets (`everything-release`, `steam-deck`, `handheld-pc`,
 `low-end-pc`) turn it on. Costs: the link takes minutes and a lot of memory (use `-j` with care on a small machine), and it is off in
 Debug, in the web build, in the Android presets and for the hot-reload libraries on purpose. Without a preset: `cmake -B build -G Ninja
 -DCMAKE_BUILD_TYPE=Release -DKKE_ENABLE_LTO=ON`.
+
+Vendored code and LTO: FSR2, FSR3 and astcenc are kept out of LTO (FSR2 and FSR3 define same-named structs with different layouts, which
+LTO reports as one-definition-rule violations; astcenc has two similar warnings). Lua and RmlUi get link-time `-Wno-stringop-overflow`
+and `-Walloc-size-larger-than=max` respectively, because GCC reports those warnings at the link, where compile-time flags do not
+reach. Result on GCC 13 (rmlui_demo, Release + LTO): 0 warnings. GCC 16 and clang 18 link logs still need a look.
 
 ### If Boost isn't found automatically (a known Arch/CGAL/CMake quirk)
 
