@@ -1861,7 +1861,7 @@ struct SlowScriptFrame {
     std::vector<std::pair<const char*, std::chrono::steady_clock::time_point>> marks;
     // The end of a part of the update: the log gives each part's time.
     void mark(const char* what) const {
-        if (vm) const_cast<SlowScriptFrame*>(this)->marks.emplace_back(what, std::chrono::steady_clock::now());
+        if (vm) const_cast<SlowScriptFrame*>(this)->marks.emplace_back(what, std::chrono::steady_clock::now());  // determinism: ok (KKE_LUA_SLOW_MS timing for the slow-script log only)
     }
     explicit SlowScriptFrame(const ScriptVM* v) {
         static const double limit = [] {

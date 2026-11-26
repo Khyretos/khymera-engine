@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**533 headers, 11547 public declarations, 11542 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**533 headers, 11549 public declarations, 11544 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -57,7 +57,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `CameraDirector.h` | Credit: see kke/CameraRig.h. | 16 | 16 |
 | `CameraRig.h` | Learned from, written anew (nothing copied): Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design,… | 14 | 14 |
 | `Capabilities.h` | A "capability" is a small interface a module can optionally implement so other* modules can discover and use it without either side dependi… | 28 | 28 |
-| `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 49 | 49 |
+| `CharacterIk.h` | The layers a person gets on top of their animation, in the order the big engines (and PointDown's SkeletonModifier3D video) run them: 1. | 50 | 50 |
 | `City.h` | A city made of data (task 93, docs/CITY.md): population and direction maps that you paint, centres to grow from, a road graph that grows by… | 29 | 29 |
 | `ClimbWall.h` | A generated mountain face to climb: the rock (a height field standing up, so slabs, vertical bands and overhangs), the holds on it, and res… | 28 | 28 |
 | `Climber.h` | Free climbing on a ClimbWall: two hands and two feet on holds, a body that hangs between them, and stamina that runs out. | 63 | 63 |
@@ -239,7 +239,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
 | `MotionLimits.h` | Human limits on how fast a joint may move (task 122b). | 50 | 50 |
 | `MotionMatching.h` | Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays when, every frame o… | 48 | 48 |
-| `MotionVerifier.h` | Procedural animation verifier (Kees 2026-11-23: "a verification tool of testing the situation it is being programmed for ... | 25 | 25 |
+| `MotionVerifier.h` | Procedural animation verifier (Kees 2026-11-23: "a verification tool of testing the situation it is being programmed for ... | 26 | 26 |
 | `MotionWarp.h` | Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games). | 25 | 25 |
 | `Moveset.h` | Movesets (task 175): weapons, their combo tables and the body that swings them, on top of kke/Combat.h. | 41 | 41 |
 | `MpmWater.h` | The water's settings: the tank box, particle size and the physics. | 42 | 42 |

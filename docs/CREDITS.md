@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**188 files cited, 0 still to trace** (the list is in
+**194 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -17,6 +17,35 @@ Colour correction for the colour-blind (daltonisation, Machado et al.
 linear colour in the tone-map pass. It moves what a person cannot see
 into what they can; it does not simulate. Grey stays grey. Identity
 for "off" or strength 0; strength blends the matrix with the identity.
+```
+
+## `engine/include/kke/AnimCompress.h`
+
+```text
+Credit: keys are dropped with Ramer-Douglas-Peucker (Ramer 1972, "An iterative procedure for the
+polygonal approximation of plane curves", Computer Graphics and Image Processing 1; Douglas and
+Peucker 1973, Cartographica 10(2)), here over time per bone track. Rotations are stored as the
+"smallest three" components of the unit quaternion, as described by Glenn Fiedler (Gaffer On Games,
+"Snapshot Compression", 2015). Ideas only, nothing copied; the tolerances and the 16-bit layout are ours.
+Animation compression (ENG-F63, docs/PROCEDURAL_ANIMATION.md "Compression").
+
+A baked clip is a 4x4 matrix per bone per frame: 64 bytes x 60 bones x 30
+frames a second is 115 KB for every second of animation. Most of it is
+redundant: a bone's rotation moves along smooth curves, and a finger that
+doesn't move is the same value 30 times a second. Packing a clip
+
+  1. splits it into translation, rotation and scale tracks per bone,
+  2. keeps only the frames a track needs: a key is dropped when the curve
+     through its neighbours stays within a tolerance of it (Ramer-Douglas-
+     Peucker over time; rotations measured as the angle between them),
+     and a track that never moves is one key,
+  3. stores the keys as 16-bit numbers: translations and scales over the
+     track's own range, rotations as the three smaller components of the
+     unit quaternion (the "smallest three" scheme).
+
+Sampling gives back the same poses AnimationSet::sample gave, within the
+tolerance, and a packed clip serializes to a compact file (cooked art).
+Unit-tested in tests/test_anim_compress.cpp.
 ```
 
 ## `engine/include/kke/AnimRig.h`
@@ -63,6 +92,20 @@ onto the step instead of sliding along it at the end
 ```
 
 ## `engine/include/kke/Animator.h`
+
+```text
+Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as
+in Unreal Engine's AnimGraph and Unity's Animator. Rotations are blended by spherical linear
+interpolation (Shoemake 1985, "Animating Rotation with Quaternion Curves", SIGGRAPH 1985).
+Character animation on the CPU: sampling, blending, 1D blend spaces and a
+crossfading state machine — the part of Unreal's AnimGraph / Unity's
+Animator that every game needs first. Pure data (no GPU), unit-tested;
+the result goes into ModelModule::boneLocals().
+
+Poses are per-bone translation / rotation / scale, not matrices:
+rotations must be interpolated as rotations (slerp), which blending
+matrices directly gets wrong (they shrink halfway between two poses).
+```
 
 ```text
 Clips spread over two parameters (ENG-G19), usually the velocity in the
@@ -840,6 +883,73 @@ Learned from, written anew (nothing copied):
   irradiance as low-order spherical harmonics.
 ```
 
+## `engine/include/kke/Locomotion.h`
+
+```text
+Credit: learned from PointDown's character-controller, "mechanics museum" and parkour videos
+(https://www.youtube.com/@PointDown), made for Godot; the notes and which video each rule comes
+from are in docs/MOVEMENT.md. Idea only: no code was taken, and none of it is Godot's. We
+changed the rules into a layer on RigidWorld's controller (Jolt), with our own sensors.
+The movement layer on top of RigidWorld's character controller: what a
+player's inputs *mean* this frame, given where the character is.
+
+Built on the principles from PointDown's controller and parkour series
+(see docs/MOVEMENT.md for the notes and which video each rule comes from):
+
+ - Input actions are not moves. The game sends abstract actions (move,
+   fast, go up, crouch); each state translates them into a move, and the
+   translation depends on the world around the character: "go up" is a
+   vault in front of a hip-high fence, a climb in front of a ledge, and a
+   jump anywhere else.
+ - Area awareness runs once per frame, after input and before any state
+   logic, and is the only place that asks the world questions (ray casts
+   and shape tests). It is dynamic: level designers mark nothing, any
+   box/mesh with a top is vaultable or climbable. Each state asks with its
+   own sensor (a sprint looks further ahead than a walk).
+ - Floor has three tiers, not two: on the floor, a little above it (still
+   walking: snap down, no fall animation on a kerb), and in the air.
+ - Speed and direction are separate. Turning rotates the direction at a
+   limited rate and slows down in sharp turns instead of flipping the
+   velocity in one frame; a 180 turn keeps the side it started on.
+ - In the air you control a small acceleration, not the velocity, and
+   the body faces where you meant to go, not where a wall deflected you.
+ - Scripted traversal (vault, climb) moves the capsule along a path that
+   was checked for room before it started, turns the body square to the
+   obstacle during a short correction window, and hands the momentum
+   back at the end. Animations are pose providers only: no root motion
+   decides where the capsule goes.
+ - Ledges (*Ledge actions*): catching a high edge in the air without
+   pressing "go up" hangs from it. Hanging, sideways input shimmies
+   along the edge (each step re-checks the wall and the top, so the
+   character stops where the ledge ends or turns the corner with it),
+   "go up" climbs (or, pushing away from the wall, jumps back off it),
+   crouch lets go.
+ - Ledge leaps: hanging, "go up" with sideways input jumps across a
+   gap to the next edge that way (higher or lower); with input into the
+   wall and nothing to climb onto, it leaps up to an edge above. The
+   target is found and checked before the leap; the body follows an arc
+   (PointDown's ledge-leap parabola) and hangs on arrival.
+ - Wall climb: running into a wall too tall to climb straight (its top
+   up to wallClimbMaxHeight) and pressing "go up" runs up it, two steps
+   on the wall, and catches the top: a hang (a Leap whose path rises
+   and slows instead of arcing; wallClimbing() tells the animation).
+ - Hang vault: hanging from a wall too thin to stand on, "go up" pulls
+   up and vaults over it, down to the floor on the far side (a Vault;
+   hangVaulting() tells the animation).
+ - ALS mantling (Settings::traversal = TraversalStyle::Als,
+   kke/Mantle.h, docs/LOCOMOTION_ALS.md): climbs onto a top follow the
+   mantle clip's curve (low, high, or a falling catch from the air)
+   instead of the fixed path, and follow a ledge that moves. Vaults,
+   hangs, leaps and wall runs work the same in both styles.
+ - Wall run: jumping fast alongside a wall, holding the run, runs along
+   it for a moment (lighter gravity, a little rise at the start). "Go
+   up" kicks off it (wall jump; the next wall can catch you again),
+   letting go of the stick or crouch drops off, and the run ends where
+   the wall does, keeping the momentum.
+
+Pure logic on RigidWorld (no GPU), unit-tested in tests/test_locomotion.cpp.
+```
+
 ## `engine/include/kke/LuaCheck.h`
 
 ```text
@@ -1189,6 +1299,64 @@ hemisphere sampling and Russian roulette; Jarzynski and Olano, "Hash Functions f
 for the PCG hash that seeds each pixel's random numbers.
 ```
 
+## `engine/include/kke/PoweredRagdoll.h`
+
+```text
+pragma once
+A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a
+balance controller decides what the whole body does, a limp body keeps some muscle tone,
+and a fallen body gets up by itself. Pure CPU, physics-agnostic: it says what to drive
+(kke::RagdollDrive, for IRagdollPhysics::driveRagdoll) and the game (ScriptRagdoll for
+Lua's ragdoll.*) moves the bodies and skins from them. tests/test_powered_ragdoll.cpp.
+
+Kees 2026-11-15: "these are just rule sets in numbers". The rules:
+
+  push (m/s at the struck part, the hit's impulse over the target's mass) against
+  what the body can take now: absorb x balance + braceAbsorb x brace.
+    push < flinchShare x that   -> Flinch:  the struck part gives (a thigh hit moves the
+                                   thigh), its joints weaken and come back; no step.
+    push < that                 -> Stagger: the balance takes it; if the capture point
+                                   leaves the feet, the legs step toward it (an upper-body
+                                   hit makes the legs step), up to maxSteps steps.
+    push >= that, or a fall     -> Fall:    the body goes limp (with tone) and drops loose;
+                                   what the absorb couldn't take is the speed it flies at.
+    braced (blocking) and taken -> Braced:  the guard leans into the hit and the feet slide
+                                   back a little (slide), no step.
+
+  Animated --hit--> Reacting --steady, or its time is up--> Settling (skin back to the clip) --> Animated
+                      |  off balance or Fall
+                      v
+                    Limp (tone) --still for riseDelay--> Rising (procedural get-up) --> Settling
+
+Task 196b (the 196 PC run: after one flinch the partner leaned back ~40 degrees, stiff, for
+seconds, so the next swings passed over it): a reaction has a time. A flinch gives and is back
+within reactSeconds, a stagger within staggerSeconds (its steps included); meanwhile the pelvis
+and, after the first give, the chest are pulled back toward the clip (recover), the struck
+joints' muscle dips and comes back, and the body turns back toward its attacker (turnRate). When
+the time is up it hands back to the clip unless it is leaning past fallTilt: then it falls, and
+fallCause() says why (a fall is never silent). A hit on the body (not a limb) steps back once,
+the stance leg planted.
+
+Credit: the balance rule (the "capture point": where the body must step so it can stop) is
+Pratt, Carff, Drakunov and Goswami 2006, "Capture Point: A Step toward Humanoid Push Recovery"
+(IEEE-RAS Humanoids 2006). Idea only, nothing copied; we use it as a rule in numbers that
+drives a Jolt ragdoll (flinch, stagger, fall), not as a walking controller. The muscle tone
+idea is from the video named below (author not recorded: see tools/ci/credits_needs_source.md).
+Muscle tone (Kees's video "Improving ragdolls forever", youtu.be/yY6vck8SuCY): even limp,
+every joint keeps `tone` of its muscle, springing toward its rest (RagdollJoint::
+restDegrees: knees ~12, elbows ~15 degrees bent; ball joints the middle of their range),
+and the fingers rest curled (fingerCurl). So a body never lies like a plank or a rag.
+
+Getting up is procedural, not a clip: from where the body lies, the target pose is the
+clip's (a crouch, then the stance) at the pelvis's place on the floor, turned the way the
+body lies (face up: toward the feet; face down: toward the head); the targets ease from the
+lying bodies to it over riseSeconds while the muscles come back from tone to full and the
+pelvis and chest are lifted (the balance assist). The bodies keep colliding with the floor,
+so nothing goes through it.
+include "kke/ProceduralAnim.h"
+include "kke/Ragdoll.h"
+```
+
 ## `engine/include/kke/ProbeTransfer.h`
 
 ```text
@@ -1299,6 +1467,39 @@ Learned from, written anew (nothing copied):
 ```
 
 ## `engine/include/kke/RigidBreakables.h`
+
+```text
+Credit: the chunk-and-bond model and its damage idea come from NVIDIA Blast, the destruction
+library inside the PhysX 5 repository (https://github.com/NVIDIA-Omniverse/PhysX, BSD-3): an
+object cut beforehand into chunks, a graph of bonds between them, damage taken by the bonds
+near a hit, and each group that still holds together a body of its own. Idea only; nothing
+copied. We changed it to run on Jolt (compound bodies), with our own contact damage and the
+stress solver in kke/StressSolver.h.
+Objects pre-cut into pieces (kke::RigidFracture) that break when hit,
+all on Jolt, the way NVIDIA Blast drives PhysX: the pieces still bonded
+together are one compound body; every hit (a contact, from the speed and
+the masses on both sides) damages the bonds near where it landed; once
+bonds break, each group that still holds together becomes a body of its
+own, starting where its part of the old body was and moving as it moved.
+Those bodies are ordinary Jolt bodies: they land on the level, knock
+crates over, pile up, and a group of pieces can be broken again by the
+next hit. Single pieces go on the debris layer (characters walk through
+them, rays don't see them) and, past `maxDebris`, the oldest at rest is
+removed. Needs no FEMFX, so it works in every build with Jolt.
+
+  kke::RigidBreakables breaks(world);
+  auto id = breaks.add(kke::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f), position, rotation, {});
+  // every frame, after the world stepped:
+  breaks.step(dt, rigidBodyModule.frameContacts());
+  glm::mat4 m = breaks.chunkTransform(id, piece); // draw piece `piece` (object space) with it
+
+Multiplayer: it is a net::BreakableLink, so NetModule can make an
+object break the same way on every machine (net.replicateBreakable(id,
+breaks), docs/NETWORKING.md "Breakables"): the host's breaks from its
+hits, a client's copy follows the bonds the host's broke. The same cut
+and the same broken bonds give the same pieces; where they then fly is
+each machine's own.
+```
 
 ```text
 Real fracture (docs/BREAKABLES.md "Real fracture", task 144): a hard
@@ -1864,6 +2065,23 @@ other's side read backwards) is the usual one for kit pieces.
 Non-positive threshold or step falls back to the defaults (2000 and 1000).
 ```
 
+## `engine/include/kke/ai/Crowd.h`
+
+```text
+Credit: DetourCrowd from Recast & Detour (Mikko Mononen, https://github.com/recastnavigation/recastnavigation,
+zlib), used as a library (docs/DEPENDENCIES.md): the crowd simulation Unity's and Unreal's are built on. Nothing
+copied into the engine; we wrap it (agents, targets, navmesh rebuilds).
+Crowds (ENG-F73, docs/AI.md "Crowds"): hundreds of agents walking a
+navmesh together, steering around each other and around the walls, with
+DetourCrowd (recastnavigation, zlib: the crowd simulation Unity's and
+Unreal's are built on). Each agent has a target or a velocity; update()
+moves them all a step. Cheap enough for a stadium: a few hundred agents
+cost well under a millisecond (benchmarked in tests/test_crowd.cpp).
+
+The crowd keeps a pointer to the navmesh: rebuild the crowd when the
+mesh is rebuilt (obstacles on a dynamic mesh are fine).
+```
+
 ## `engine/include/kke/ai/Emotion.h`
 
 ```text
@@ -2031,6 +2249,20 @@ mono, 20 ms frames (960 samples), with in-band forward error correction
 so one lost packet is rebuilt from the next. Built with KKE_ENABLE_VOICE.
 ```
 
+## `engine/shaders/anime.frag`
+
+```text
+version 450
+extension GL_GOOGLE_include_directive : require
+Credit: idea only (a material specification, no code taken): MToon, the toon material of VRM (VRM Consortium,
+from Dwango's MToon). We changed it towards a gacha look (docs/ANIME.md): a face lit as one shape, an angel ring.
+kke::AnimeRenderer: MToon (VRM's toon material) pushed towards the
+gacha look (docs/ANIME.md). Light is a lit and a shade colour split at
+a crisp line; the face is lit as one smooth shape; the hair carries an
+angel ring; a rim of light on the silhouette; MToon's matcap and
+emission on top. The sun (light 0) and its shadow, the sky's light.
+```
+
 ## `engine/shaders/camera_cutout.glsl`
 
 ```text
@@ -2038,7 +2270,7 @@ ifndef KKE_CAMERA_CUTOUT_GLSL
 define KKE_CAMERA_CUTOUT_GLSL
 The see-through circle round the player (Kees 2026-11-25 23:21: the camera never moves on its own; "make the
 wall invisible or draw a circle around the player to mask that to show the player"): a surface nearer the
-camera than the player, inside the cone from the camera to a circle `radius` m round the player's middle,
+camera than the player is not drawn above the player's shins, nor inside the cone from the camera to a circle `radius` m round the player's middle,
 is not drawn; its last quarter out is dithered (a 4x4 Bayer pattern) so the edge is soft. Fragment shaders
 only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`. kke::Lighting::cutouts fills it.
 Learned from: Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures" (IEEE ICC): the 4x4 ordered-dither matrix.
@@ -2421,6 +2653,25 @@ taken as `thickness / cos(view angle)` (thin face-on, thick at the
 silhouette, which is why real jelly looks darker and richer at its
 edges), and Beer-Lambert absorption turns the tint into how much of
 each colour gets through: transmittance = tint ^ (density * path).
+```
+
+## `engine/shaders/upscale_fsr1.glsl`
+
+```text
+Credit: AMD FidelityFX Super Resolution 1 (EASU and RCAS), https://github.com/GPUOpen-Effects/FidelityFX-FSR
+(MIT). Written from the published algorithm, not copied from its source; we mirror the tap weight on the CPU
+(kke::fsrEasuWeight) and sharpen from the source texels in one pass.
+ENG-F14: FSR 1-style spatial upscaling inside the tone-map pass
+(engine/shaders/tonemap_post.frag), used when the scene is drawn at a render
+scale below 1. Written from AMD's published FSR 1 algorithm (EASU:
+edge-adaptive 12-tap Lanczos-2 with deringing; RCAS: robust
+contrast-adaptive sharpening), not a copy of its source. Both run on
+the HDR scene light through a reversible tone map (c / (1 + luma)), so
+bright pixels don't ring; the result goes on through the normal curve.
+The sharpening uses the source texels around the pixel (one pass, no
+extra full-resolution image), where AMD's RCAS reads the upscaled
+image: the same lobe, a little softer. kke::fsrEasuWeight is the CPU
+mirror of the tap weight (tests). #include after the uScene sampler.
 ```
 
 ## `engine/shaders/volumetric_integrate.comp`
@@ -3385,55 +3636,141 @@ What changes on the way:
 - `engine/include/kke/modules/AudioModule.h`: see `kke/SteamAudioSpatializer.h`
 - `engine/include/kke/modules/EditorModule.h`: see `kke/Wfc.h`
 - `engine/include/kke/modules/ScriptModule.h`: see `kke/Wfc.h`
+- `engine/shaders/bloom.glsl`: see `kke/Bloom.h`
 - `engine/shaders/cloth_pairs.comp`: see `src/FloatingBodies.cpp`
+- `engine/shaders/cluster_lights.comp`: see `kke/ClusteredLights.h`
 - `engine/shaders/depth_prepass.frag`: see `src/LodChain.cpp`
 - `engine/shaders/dof.glsl`: see `kke/Smaa.h`
 - `engine/shaders/effect_spray.frag`: see `shaders/translucent.glsl`
+- `engine/shaders/fluid_neighbours.comp`: see `kke/ParticleFluid.h`
+- `engine/shaders/gpu_cull.comp`: see `kke/HiZ.h`
+- `engine/shaders/ground_mist_bake.comp`: see `kke/GroundMist.h`
 - `engine/shaders/hair_common.glsl`: see `kke/CameraRig.h`
 - `engine/shaders/impostor_card.frag`: see `src/LodChain.cpp`
 - `engine/shaders/model_main.glsl`: see `src/LodChain.cpp`
+- `engine/shaders/mpm_bodies.comp`: see `kke/MpmWater.h`
+- `engine/shaders/mpm_common.glsl`: see `kke/MpmWater.h`
+- `engine/shaders/mpm_g2p.comp`: see `kke/MpmWater.h`
+- `engine/shaders/mpm_grid.comp`: see `kke/MpmWater.h`
+- `engine/shaders/mpm_p2g.comp`: see `kke/MpmWater.h`
+- `engine/shaders/mpm_p2g_common.glsl`: see `kke/MpmWater.h`
+- `engine/shaders/mpm_sort_scan.comp`: see `kke/MpmWater.h`
+- `engine/shaders/mpm_sort_scatter.comp`: see `kke/MpmWater.h`
+- `engine/shaders/screen_gi.glsl`: see `kke/ScreenGi.h`
+- `engine/shaders/shadow.frag`: see `kke/ShadowMap.h`
 - `engine/shaders/smaa.glsl`: see `kke/Smaa.h`
 - `engine/shaders/smaa_blend.comp`: see `kke/Smaa.h`
 - `engine/shaders/smaa_edges.comp`: see `kke/Smaa.h`
 - `engine/shaders/smaa_weights.comp`: see `kke/Smaa.h`
+- `engine/shaders/sw_refit.comp`: see `kke/SoftwareBvh.h`
+- `engine/src/AnimCompress.cpp`: see `kke/AnimCompress.h`
 - `engine/src/AnimPlayer.cpp`: see `kke/MotionMatching.h`
+- `engine/src/Animator.cpp`: see `kke/Animator.h`
 - `engine/src/Application.cpp`: see `kke/ToneMap.h`
+- `engine/src/AsepriteFile.cpp`: see `kke/AsepriteFile.h`
+- `engine/src/AudioDiffraction.cpp`: see `kke/AudioDiffraction.h`
 - `engine/src/AudioMixer.cpp`: see `kke/SteamAudioSpatializer.h`
+- `engine/src/BenchRecorder.cpp`: see `kke/BenchRecorder.h`
+- `engine/src/BreakGraph.cpp`: see `kke/BreakGraph.h`
 - `engine/src/Breakables.cpp`: see `kke/VoronoiFracture.h`
+- `engine/src/Cloth.cpp`: see `kke/Cloth.h`
 - `engine/src/CloudNoise.cpp`: see `kke/CloudNoise.h`
+- `engine/src/ClusteredLights.cpp`: see `kke/ClusteredLights.h`
+- `engine/src/DepLayout.cpp`: see `kke/DepLayout.h`
+- `engine/src/DroneCamera.cpp`: see `kke/DroneCamera.h`
+- `engine/src/DungeonRules.cpp`: see `kke/DungeonRules.h`
+- `engine/src/EditorShell.cpp`: see `kke/EditorShell.h`
 - `engine/src/EngineSettings.cpp`: see `kke/Smaa.h`
+- `engine/src/FluidSpray.cpp`: see `kke/FluidSpray.h`
+- `engine/src/FluidSurface.cpp`: see `kke/FluidSurface.h`
 - `engine/src/FracturePattern.cpp`: see `kke/VoronoiFracture.h`
+- `engine/src/Hair.cpp`: see `kke/Hair.h`
 - `engine/src/HardwareTarget.cpp`: see `kke/Smaa.h`
+- `engine/src/HiZ.cpp`: see `kke/HiZ.h`
+- `engine/src/Hitboxes.cpp`: see `kke/Hitboxes.h`
 - `engine/src/HumanLook.cpp`: see `kke/Random.h`
+- `engine/src/InteriorColor.cpp`: see `kke/InteriorColor.h`
 - `engine/src/Isosurface.cpp`: see `kke/Isosurface.h`
 - `engine/src/JigglePhysics.cpp`: see `kke/JigglePhysics.h`
+- `engine/src/LdtkMap.cpp`: see `kke/LdtkMap.h`
 - `engine/src/LightProbes.cpp`: see `kke/LightProbes.h`
+- `engine/src/Locomotion.cpp`: see `kke/Locomotion.h`
+- `engine/src/LuaCheck.cpp`: see `kke/LuaCheck.h`
 - `engine/src/MaterialGraph.cpp`: see `kke/MaterialGraph.h`
+- `engine/src/MissionGrammar.cpp`: see `kke/MissionGrammar.h`
+- `engine/src/MissionSpace.cpp`: see `kke/MissionSpace.h`
+- `engine/src/Mocap.cpp`: see `kke/Mocap.h`
+- `engine/src/MotionBlur.cpp`: see `kke/MotionBlur.h`
 - `engine/src/MotionMatching.cpp`: see `kke/MotionMatching.h`
+- `engine/src/MotionWarp.cpp`: see `kke/MotionWarp.h`
 - `engine/src/MpmWater.cpp`: see `kke/MpmWater.h`
+- `engine/src/Ocean.cpp`: see `kke/Ocean.h`
+- `engine/src/PathTrace.cpp`: see `kke/PathTrace.h`
 - `engine/src/ProbeTransfer.cpp`: see `kke/LightProbes.h`
+- `engine/src/ProcessEdit.cpp`: see `kke/ProcessEdit.h`
+- `engine/src/ProcessRun.cpp`: see `kke/ProcessRun.h`
+- `engine/src/Random.cpp`: see `kke/Random.h`
 - `engine/src/Refraction.cpp`: see `shaders/translucent.glsl`
 - `engine/src/RigidBreakables.cpp`: see `kke/Random.h`
+- `engine/src/RigidFracture.cpp`: see `kke/RigidFracture.h`
+- `engine/src/RigidWorld2D.cpp`: see `kke/RigidWorld2D.h`
+- `engine/src/RoomAcoustics.cpp`: see `kke/RoomAcoustics.h`
+- `engine/src/RoomChoice.cpp`: see `kke/RoomChoice.h`
+- `engine/src/RuleBook.cpp`: see `kke/RuleBook.h`
+- `engine/src/ScreenGi.cpp`: see `kke/ScreenGi.h`
 - `engine/src/ScriptBehavior.cpp`: see `kke/ai/Utility.h`
 - `engine/src/ScriptBreakables.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/ScriptWfc.cpp`: see `kke/Wfc.h`
 - `engine/src/SettingsCatalog.cpp`: see `kke/Smaa.h`
+- `engine/src/ShadowMap.cpp`: see `kke/ShadowMap.h`
 - `engine/src/Sky.cpp`: see `shaders/tonemap.glsl`
 - `engine/src/Smaa.cpp`: see `kke/Smaa.h`
 - `engine/src/SteamAudioSpatializer.cpp`: see `kke/SteamAudioSpatializer.h`
+- `engine/src/StressSolver.cpp`: see `kke/StressSolver.h`
+- `engine/src/Taa.cpp`: see `kke/Taa.h`
+- `engine/src/TextureCompress.cpp`: see `kke/TextureCompress.h`
+- `engine/src/TextureMips.cpp`: see `kke/TextureMips.h`
 - `engine/src/ToneMap.cpp`: see `shaders/tonemap.glsl`
+- `engine/src/VolumetricFog.cpp`: see `kke/VolumetricFog.h`
 - `engine/src/VoronoiFracture.cpp`: see `kke/VoronoiFracture.h`
+- `engine/src/VoxelTets.cpp`: see `kke/VoxelTets.h`
+- `engine/src/WfcModels.cpp`: see `kke/WfcModels.h`
 - `engine/src/WfcRecipe.cpp`: see `kke/Wfc.h`
+- `engine/src/WorldStream.cpp`: see `kke/WorldStream.h`
+- `engine/src/ai/Crowd.cpp`: see `kke/ai/Crowd.h`
+- `engine/src/ai/Emotion.cpp`: see `kke/ai/Emotion.h`
 - `engine/src/ai/NavMesh.cpp`: see `kke/ai/NavMesh.h`
+- `engine/src/ai/Perception.cpp`: see `kke/ai/Perception.h`
+- `engine/src/ai/Steering.cpp`: see `kke/ai/Steering.h`
+- `engine/src/ai/Utility.cpp`: see `kke/ai/Utility.h`
+- `engine/src/animation/procedural/MotionLimits.cpp`: see `kke/MotionLimits.h`
+- `engine/src/animation/procedural/StairGait.cpp`: see `kke/StairGait.h`
+- `engine/src/backends/enet/EnetTransport.cpp`: see `kke/net/EnetTransport.h`
 - `engine/src/backends/femfx/PhysicsModule.cpp`: see `kke/VoronoiFracture.h`
 - `engine/src/backends/render/vulkan/ApplicationVulkan.cpp`: see `kke/ShadowMap.h`
 - `engine/src/backends/render/vulkan/BloomPass.cpp`: see `kke/Smaa.h`
+- `engine/src/backends/render/vulkan/BloomPass.h`: see `kke/Bloom.h`
+- `engine/src/backends/render/vulkan/CloudNoiseTextures.cpp`: see `kke/CloudNoise.h`
+- `engine/src/backends/render/vulkan/CloudNoiseTextures.h`: see `kke/CloudNoise.h`
+- `engine/src/backends/render/vulkan/ClusterLightPass.h`: see `kke/ClusteredLights.h`
 - `engine/src/backends/render/vulkan/DofPass.cpp`: see `kke/Smaa.h`
 - `engine/src/backends/render/vulkan/DofPass.h`: see `kke/Smaa.h`
+- `engine/src/backends/render/vulkan/GroundMistBake.h`: see `kke/GroundMist.h`
+- `engine/src/backends/render/vulkan/HiZOcclusion.cpp`: see `kke/HiZ.h`
+- `engine/src/backends/render/vulkan/HiZOcclusion.h`: see `kke/HiZ.h`
+- `engine/src/backends/render/vulkan/LightProbeTextures.h`: see `kke/LightProbes.h`
 - `engine/src/backends/render/vulkan/MotionBlurPass.cpp`: see `kke/Smaa.h`
+- `engine/src/backends/render/vulkan/MotionBlurPass.h`: see `kke/MotionBlur.h`
+- `engine/src/backends/render/vulkan/PathTracePass.cpp`: see `kke/PathTrace.h`
+- `engine/src/backends/render/vulkan/PathTracePass.h`: see `kke/PathTrace.h`
+- `engine/src/backends/render/vulkan/ScreenGiPass.h`: see `kke/ScreenGi.h`
 - `engine/src/backends/render/vulkan/SmaaPass.h`: see `kke/Smaa.h`
+- `engine/src/backends/render/vulkan/SoftwareRayScene.h`: see `kke/SoftwareBvh.h`
 - `engine/src/backends/render/vulkan/TaaPass.h`: see `kke/Taa.h`
+- `engine/src/backends/render/vulkan/TextureStreaming.cpp`: see `kke/TextureStreaming.h`
+- `engine/src/backends/render/vulkan/VolumetricFogPass.h`: see `kke/VolumetricFog.h`
 - `engine/src/backends/render/vulkan/VulkanRenderer.h`: see `kke/Smaa.h`
+- `engine/src/backends/render/vulkan/VulkanShadowMap.h`: see `kke/ShadowMap.h`
 - `engine/src/backends/sdl/InputDevices.cpp`: see `kke/Random.h`
 - `engine/src/modules/AudioModule.cpp`: see `kke/SteamAudioSpatializer.h`
 - `engine/src/modules/EditorClipUi.cpp`: see `kke/MotionMatching.h`, see `kke/EditorShell.h`
@@ -3452,3 +3789,8 @@ What changes on the way:
 - `engine/src/modules/ScriptAnim.cpp`: see `kke/MotionMatching.h`
 - `engine/src/modules/ScriptModule.cpp`: see `kke/Wfc.h`
 - `engine/src/modules/SettingsModule.cpp`: see `kke/Smaa.h`
+- `engine/src/net/BitStream.cpp`: see `kke/net/BitStream.h`
+- `engine/src/net/Transport.cpp`: see `kke/net/Transport.h`
+- `engine/src/storage/SqliteStore.cpp`: see `kke/storage/SqliteStore.h`
+- `engine/src/storage/ValkeyStore.cpp`: see `kke/storage/ValkeyStore.h`
+- `engine/src/voice/VoiceCodec.cpp`: see `kke/voice/VoiceCodec.h`
