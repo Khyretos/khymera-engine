@@ -223,7 +223,7 @@ def page(cfg):
     w("The editor tells you about a mistake in two ways: a *ring or coloured border on the node*, and a *list under the canvas*. Make three on purpose.")
     w("")
     if cfg.get("reload_note"):
-        w(f"**After every saved change here, open the project again (build 59 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. {cfg['reload_note']}")
+        w(f"**After every saved change here, open the project again (build 60 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. {cfg['reload_note']} Build 61 fixes this, so there you do not need to reopen **[theory]**: not tried with this page.")
         w("")
     w("**Mistake 1: a missing wire.**")
     w("")
@@ -236,7 +236,7 @@ def page(cfg):
     w("   ```")
     w("")
     assert "Press **Play**" in cfg["m1_effect"]
-    again = ", close the editor and open your project again" if cfg.get("reload_note") else ""
+    again = ", on build 60 and older close the editor and open your project again" if cfg.get("reload_note") else ""
     effect = cfg["m1_effect"].replace("Press **Play**", f"Save with **Ctrl+S** (the game runs the graph as it is saved){again}, then press **Play**", 1)
     w(f"   In plain words: *this node is not joined to a green node, so it never runs.* {effect}")
     w(f"3. {cfg['m1_fix']} Save with **Ctrl+S** again.")

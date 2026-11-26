@@ -459,7 +459,7 @@ How to read it:
 
 The editor tells you about a mistake in two ways: a *ring or coloured border on the node*, and a *list under the canvas*. Make three on purpose.
 
-**After every saved change here, open the project again (build 59 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[proven]** here: seen in the batch 59 download; a fresh start with the wire off was checked without a mouse.
+**After every saved change here, open the project again (build 60 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[proven]** here: seen in the batch 59 download; a fresh start with the wire off was checked without a mouse. Build 61 fixes this, so there you do not need to reopen **[theory]**: not tried with this page.
 
 **Mistake 1: a missing wire.**
 
@@ -470,7 +470,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
-   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), close the editor and open your project again, then press **Play**: the chamber, the bean and the coins are there, but **A**, **D** and **Space** do nothing, nothing counts and the red bean does nothing.
+   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), on build 60 and older close the editor and open your project again, then press **Play**: the chamber, the bean and the coins are there, but **A**, **D** and **Space** do nothing, nothing counts and the red bean does nothing.
 3. Drag a wire from **Every frame** to **Run with a body** again. The bulbs go out. Save with **Ctrl+S** again.
 
 **Mistake 2: words in a number box.**

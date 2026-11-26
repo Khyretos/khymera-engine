@@ -531,3 +531,4 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Cause (read in `engine/src/GameNodes.cpp`):** `node.hudText` keeps its documents by name in a table that outlives the graph; the reload closes the old documents, and the next call writes to a closed one.
   A second graph using the same text name should hit the same message **[theory]**.
 - **Needed:** the node library forgets a graph's documents (and its other kept things) when the graph is unloaded, with a test that saves a graph with text twice while it runs.
+- **Fixed in build 61** (commit "G97: screen text and buttons survive a save while the game runs": new `ui.valid(doc)`, test in `tests/test_node_walk.cpp`) **[theory]** here: not yet tried by a lesson run.

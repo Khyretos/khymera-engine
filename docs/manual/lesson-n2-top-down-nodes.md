@@ -405,7 +405,7 @@ How to read it:
 
 The editor tells you about a mistake in two ways: a *ring or coloured border on the node*, and a *list under the canvas*. Make three on purpose.
 
-**After every saved change here, open the project again (build 59 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[theory]** for this lesson: seen in Lesson 3 of this series, which writes text the same way.
+**After every saved change here, open the project again (build 60 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[theory]** for this lesson: seen in Lesson 3 of this series, which writes text the same way. Build 61 fixes this, so there you do not need to reopen **[theory]**: not tried with this page.
 
 **Mistake 1: a missing wire.**
 
@@ -416,7 +416,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
-   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), close the editor and open your project again, then press **Play**: the room and the hero are there and **W** works, but no coin ever vanishes and the door never answers.
+   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), on build 60 and older close the editor and open your project again, then press **Play**: the room and the hero are there and **W** works, but no coin ever vanishes and the door never answers.
 3. Drag a wire from **Show text on screen (coins so far)** to **Do it again** again. The bulbs go out. Save with **Ctrl+S** again.
 
 **Mistake 2: words in a number box.**
