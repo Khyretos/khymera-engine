@@ -1,6 +1,6 @@
 # Lesson 0e: add a goal and a score
 
-**Needs build b43 or newer.** **[proven]** on a step means: on 2026-11-26 a test that points, clicks and types inside the build 59 editor (not with a physical mouse), on a hidden screen, did it and its pictures were looked at. **[theory]** means nobody has done it that way; picking the colours is **[theory]** everywhere (the test left them as they come, so its pictures show blue coins). The typed lines are also checked without the editor: a test script <!-- tools/lessons/check_goal_score.py --> builds the files the way this page tells you to, runs them on a new Blank project with recorded key presses, and reads the score (the numbers are under "Check it").
+**Needs build b43 or newer.** **[proven]** on a step means: on 2026-11-26 a test that points, clicks and types inside the build 59 editor (not with a physical mouse), on a hidden screen, did it and its pictures were looked at. **[theory]** means nobody has done it that way; The colour picks (steps 2 and 11) were done the same way on build 61, by clicking in the picker (the build 59 pictures were taken without them, so they show blue coins). The typed lines are also checked without the editor: a test script <!-- tools/lessons/check_goal_score.py --> builds the files the way this page tells you to, runs them on a new Blank project with recorded key presses, and reads the score (the numbers are under "Check it").
 
 You start where [Lesson 0d](lesson-0d-make-the-cube-a-player.md) ended: a floor and a cube you steer with the arrows. You add five coins, a counter on the screen, and a goal: collect every coin, then roll to the goal to read **You win!** Time: about 30 minutes.
 
@@ -22,7 +22,7 @@ You can place the coins and the goal and give them a **Trigger area** with the m
 ## Make one coin (no code)
 
 1. **[theory]** If your scene still has the ball from [Lesson 0b](lesson-0b-shapes-and-physics.md), click **Sphere** in the Scene list and press **Delete**. (A coin counts anything that moves into it, so only the cube should move.)
-2. **[proven]** **+** > **Sphere**. In **Placement**, type `2`, `0.2`, `0` into the three **Position** boxes, and `0.6` into each of the three **Scale** boxes. Click the **Tint** box and pick a yellow.
+2. **[proven]** **+** > **Sphere**. In **Placement**, type `2`, `0.2`, `0` into the three **Position** boxes, and `0.6` into each of the three **Scale** boxes. Click the **Tint** box and pick a yellow. A new ball is blue and **Tint** colours on top of that blue, so the coin turns **green**: that is expected (editor gap G1xx).
 3. **[proven]** Under **Collider**, click the **bin** button at the right of the word **Collider**. <!-- source: EditorAddUi.cpp "Take the " ... " off this prefab" --> Now things can pass through the coin.
 4. **[proven]** Click **Add component** and choose **Trigger area**. A yellow frame appears around the coin.
 5. **[proven]** Leave **Kind** as **Prop**. (With **Pickup** the game would also count the coin by itself and put its own score line on the screen, see the note above.)
@@ -109,8 +109,6 @@ end)
 
 15. **[proven]** Save with **Ctrl+S**, then press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). (On build 47 and older, click the **Scene** view, the game-pad icon at the left edge, before **Play**: from the **Code** view the words on screen do not show there, gap G71, fixed in build 48.) **Coins 0/5** stands in the top left. Hold **Right** through the first two coins, then **Up** through the next two, then **Left**: through the last coin and on to the green goal. Each coin disappears and the counter goes up; at the goal you read **You win!**
 16. **[proven]** Press **R** for a new round: the coins come back and the counter starts again. If the cube rolls off the floor, press **F2** and then **F5**: the cube starts from its place again **[theory]**.
-
-Back in the editor (**F2**), coins you collected may still look hidden: a crossed eye in the **Scene** list (gap G101). A new round (**R**) in Play shows them again.
 
 ![The five coins, the goal and the cube in the editor](lessons-media/lesson0e-b59-scene.jpg)
 *In the editor, build 59: the five coins placed (the test left the colours as they come)*

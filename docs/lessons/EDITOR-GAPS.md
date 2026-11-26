@@ -302,7 +302,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the Files panel, the main.lua page and the Assistant disappear; the game view fills the middle; the status bar still says main.lua, "not saved"; the file on disk keeps its old text (506 bytes). Typing one letter without a selection leaves the view in place. Not tried by a person at a keyboard.
 - **Why it matters:** Lesson 1 step 6 says exactly "Ctrl+A, then Delete".
 
-## G50: + Add > Sphere gets a Box collider [found 2026-11-25, build 40; STILL THERE on build 41. Choosing Sphere in Collider > Shape works and writes "shape": "sphere", radius 0.5; still on build 42]
+## G50: + Add > Sphere gets a Box collider [found 2026-11-25, build 40; still there on builds 41 and 42] [solved: build 61 gives a new sphere a Sphere collider, test pictures 2026-11-26]
 
 - **Repro:** + Add > Sphere; Inspector > Collider > Shape says **Box**.
 - **Expected:** a sphere's collider is a **Sphere** (a ball rolls and bounces as a ball); the same likely for Capsule.
@@ -563,3 +563,10 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Actual:** the camera stayed where the old cube's script had put it while the new cube walked and was pushed.
 - **Likely cause [theory]:** the old script's `camera.hold` stays in force for the running game although its cube is gone. Closing the editor and opening the project again should clear it **[theory]**.
 - **Needed:** a **Follow camera** takes the camera when no script is holding it for an existing thing.
+
+## G1xx (provisional): Tint multiplies a shape's own colour, so a picked colour often comes out as another [proven 2026-11-26, batch 61 lesson run pictures; the cause read in source]
+- **Step:** lesson 0e step 2 (a yellow coin) and lesson 0f step 5 (a red enemy): **+** > **Sphere**, click the **Tint** box and pick the colour.
+- **Expected:** the ball takes the colour picked.
+- **Actual:** the picker and the Inspector's swatch show the picked colour (yellow 0.99, 0.86, 0.10; red 0.85, 0.17, 0.13), but the yellow coin is **dull green** and the red ball **almost black**: a new sphere is blue
+  (`shapes::defaultColour` in `ShapeMesh.cpp`) and Tint multiplies it. The Inspector has no field for the shape's own colour; it is a `.mtl` file in the project.
+- **Needed:** a **Colour** for a built-in shape in the Inspector (the shape's own colour), or a new shape starts white when a Tint is the way to colour it.

@@ -33,7 +33,7 @@ You will make a floor, a cube that falls and lands on it, and a ball that bounce
 ![A new plane: grey floor, Inspector with Components](lessons-media/lesson0b-plane.jpg)
 *The grey floor, picked; a Sun has appeared under Lights.*
 
-> A game whose `game.json` has no `RigidBodies` module shows a **Turn on physics** button in **Components**: click it once, then close the game and open it again. **[theory]** <!-- source: EditorAddUi.cpp:570 -->
+> A game whose `game.json` has no `RigidBodies` module shows a **Turn on physics** button in **Components**: click it once, then close the game and open it again. **[proven]** on build 61 up to the click: the button shows under the cube's **Collider**, the bottom line then says **Physics is on in game.json: close the game and open it again to start it.** Opening it again and watching the physics work is **[theory]**. <!-- source: EditorAddUi.cpp:570 -->
 
 ## Make a cube that falls
 
@@ -64,7 +64,7 @@ In the test run the cube's height went 2.90, 1.49, then 0.00 on the floor, and a
 ## A ball that bounces
 
 8. **[proven]** **Add a sphere.** **+** > **Sphere** (it is blue). Type `2`, `4`, `0` in its three **Position** boxes.
-9. **[proven]** **Make its outline round.** Further down, under **Collider**, **Shape** says **Box**: a new sphere starts with a box-shaped outline (gap G50). Click the box beside **Shape** and choose **Sphere**.
+9. **[proven]** **Check its outline is round.** Further down, under **Collider**, **Shape** already says **Sphere** (seen on build 61). In build 42 and older it said **Box**: click the box beside **Shape** and choose **Sphere**.
 
 ![The Collider's Shape list, Sphere chosen](lessons-media/lesson0b-collider-sphere.jpg)
 *Collider > Shape: Sphere.*
@@ -98,7 +98,7 @@ The most common mistake is a **Type** left on **Static**.
 ![Fixed: the cube is back on the floor](lessons-media/lesson0b-fixed.jpg)
 *Fixed: the cube is back on the floor*
 
-**[theory]** The opposite happens to the floor: if the Plane gets a rigid body with **Type** **Dynamic**, it falls away with everything on it. When something does not fall, or everything falls, look at **Type** first. If something falls through the floor, look at the **Collider**: with no collider there is nothing for the other thing to touch.
+**[proven]** (build 61, 2026-11-26) The opposite happens to the floor: if the Plane gets a rigid body with **Type** **Dynamic**, it falls away with everything on it. With the Plane's **Collider** taken off (the bin button beside **Collider**) the floor stays, and the cube falls straight through it: with no collider there is nothing for the other thing to touch. When something does not fall, or everything falls, look at **Type** first; when something falls through the floor, look at the **Collider**.
 
 ## What you have
 
@@ -118,7 +118,6 @@ If your editor is older than build b41, or you like wires, the same world is thr
 ## Still [theory], and what would change
 
 - The Node Graph way above (no click of it has been done).
-- The floor-falls and no-collider cases, and the **Turn on physics** button.
-- Gap this lesson found, in [the gaps list](../lessons/EDITOR-GAPS.md): G50 (a new sphere gets a box collider).
+- Physics working after **Turn on physics** and opening the game again.
 
 Next: [Lesson 0c: what is a cube made of?](lesson-0c-what-is-a-cube-made-of.md) and [Lesson 0d: make the cube a player](lesson-0d-make-the-cube-a-player.md).

@@ -1,6 +1,6 @@
 # Lesson 0f: an enemy that chases you
 
-**Needs build 59 or newer** for the part without code (the **Chase** part and **Only the player**); the script part works from build 58 (`physics.setPosition`). **[proven]** on a step means: on 2026-11-26 a test that points, clicks and types inside the build 59 editor (not with a physical mouse), on a hidden screen, did it and its pictures were looked at. **[theory]** means nobody has done it that way; picking the colours is **[theory]** everywhere (the test left them as they come, so in its pictures the enemy is blue).
+**Needs build 62 or newer** for the part without code (taking a **Script** part off stops it, and **Player control** brings a camera); the script part works from build 58 (`physics.setPosition`). **[proven]** on a step means: on 2026-11-26 a test that points, clicks and types inside the build 59 editor (not with a physical mouse), on a hidden screen, did it and its pictures were looked at. **[theory]** means nobody has done it that way; The colour pick of the red ball was done the same way on build 61, by clicking in the picker (the build 59 pictures were taken without it, so in them the enemy is blue).
 
 You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five coins, a counter and a goal. You add a red ball that rolls after you: first without code, then the same with a script that also sends you back to the start when the ball touches you. Time: about 30 minutes.
 
@@ -14,16 +14,16 @@ You start where [Lesson 0e](lesson-0e-goal-and-score.md) ended: your cube, five 
 | **Distance** | How far apart two things are, in metres. |
 | **Normalized** | The same direction with a length of 1: "which way", without "how far". |
 
-## Without code (build 59 and newer)
+## Without code (build 62 and newer)
 
 The **Chase** part walks the ball towards the player, so first your cube has to be a **player**.
 
 ### Make your cube a player
 
-If your cube already has **Player control** (the "Without code" part of [Lesson 0d](lesson-0d-make-the-cube-a-player.md)), go to step 3. A cube with Lesson 0d's script is replaced by a new one. Taking its **Script** part off is not enough: the file keeps running for that cube (gap G99 **[theory]**), and the editor has no **Delete** for files (gap G100). With the old cube gone, the script stays in the project but has no cube to move.
+If your cube already has **Player control** (the "Without code" part of [Lesson 0d](lesson-0d-make-the-cube-a-player.md)), go to step 3.
 
-1. **[proven]** In the **Scene** view click **Cube** in the Scene list and press **Delete**.
-2. **[proven]** **+** > **Cube**. In **Placement**, type `0`, `0`, `0` into the three **Position** boxes. Click **Add component** and choose **Player control**, then **Add component** again and choose **Follow camera**.
+1. **[theory]** In the **Scene** view click **Cube** in the Scene list. If its **Components** show **Script** (Lesson 0d's), click the bin button beside **Script**. The script's file stays in the project, but it no longer drives the cube.
+2. **[theory]** Click **Add component** and choose **Player control**. The editor adds **Follow camera** too and says so at the bottom of the window; if it did not, add **Follow camera** yourself the same way.
 
 ### Coins and the goal are for the player only
 
@@ -32,11 +32,11 @@ If your cube already has **Player control** (the "Without code" part of [Lesson 
 
 ### The red ball
 
-5. **[proven]** **+** > **Sphere**. Type `4.8`, `0`, `0` into the three **Position** boxes (behind two of the coins, in line with your cube) and `0.8` into each of the three **Scale** boxes. Click the **Tint** box and pick a red.
+5. **[proven]** **+** > **Sphere**. Type `4.8`, `0`, `0` into the three **Position** boxes (behind two of the coins, in line with your cube) and `0.8` into each of the three **Scale** boxes. Click the **Tint** box and pick a red. A new ball is blue and **Tint** colours on top of that blue, so it turns **very dark red, almost black** (editor gap G1xx); it still stands out from the coins.
 6. **[proven]** Click **Add component** and choose **Chase**. **Target** says **The player**. Type `1.6` into **Speed** (your cube walks at 4, so you can get away) and `0` into **Stop distance** (it rolls right into you). The part gives the ball a **Rigid body** and a **Collider** by itself.
 7. **[proven]** Save with **Ctrl+S**, then press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The red ball rolls towards you; the arrows or **W A S D** walk you away, **Space** jumps (**W A S D** and **Space** **[theory]** here). Only you collect coins. **F2** brings the editor back.
 
-If the counter still shows an old number, press **R**. If the camera does not follow your new cube (in the test it stayed where the old cube's script had left it, gap G102), close the editor and open the project again **[theory]**. Back in the editor, coins you collected may still look hidden (a crossed eye in the **Scene** list, gap G101); a new round (**R**) in Play shows them again.
+If the counter still shows an old number, press **R**.
 
 ![The Chase part on the ball: Target The player, Speed 1.6](lessons-media/lesson0f-b59-chase-part.jpg)
 *Build 59: the ball's **Chase** part*
@@ -62,13 +62,13 @@ A script can do what **Chase** does, and more: here the ball also sends you home
 
 - Click the red ball and take **Chase** off (the bin button at the right of the word **Chase**). Type `-4`, `0`, `2` into its **Position** boxes.
 - Click a coin and **untick** **Only the player**; do the same on the goal. In this part your cube is not a "player", so with the tick nothing would count.
-- If you made a new player cube above: click it and press **Delete**, then in the file list open **prefabs**, right-click **cube.prefab.json** and choose **Place in Scene** (your Lesson 0d cube, with its script). Type `0`, `0`, `0` into its **Position** boxes.
+- Click **Cube**: take **Player control** and **Follow camera** off with their bin buttons, then **Add component** > **Script**: the editor opens your Lesson 0d script, `scripts/cube.lua`, again (an older script you took off is not lost).
 
 ### The red ball
 
 1. **[proven]** Click the red ball in the **Scene** list.
 2. **[proven]** It needs a **Rigid body** with **Type** **Dynamic** and, under **Collider**, **Shape** **Sphere** (**Chase** may have left both; pick **Sphere** if it says **Box**; with no **Rigid body**, add it with **Add component**).
-3. **[proven]** Click **Add component** and choose **Script**. The editor makes the ball's own script and opens it. Its name is the ball's name, for example `scripts/sphere2.lua`. It holds the frame with `start`, `update` and `entered`. (The new file may not show in the file list yet, gap G98: its tab at the top of the Code view is open.)
+3. **[proven]** Click **Add component** and choose **Script**. The editor makes the ball's own script and opens it. Its name is the ball's name, for example `scripts/sphere2.lua`. It holds the frame with `start`, `update` and `entered`.
 
 ### The cube says where it is
 

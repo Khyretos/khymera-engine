@@ -691,7 +691,12 @@ class Lab:
         return []
 
     def number(self, item, value, step):
-        if not self.press([item] if item else [], step, "a number box to type in", double=True):
+        if item and os.environ.get("LESSONS_PRIVATE"):
+            # Ctrl+click types in a box too, and does not depend on how fast the screen draws (a double click does, at a few frames a second)
+            x, y = item.centre
+            self.r.banner(step)
+            self.ed.input([{"move": [x, y]}, {"wait": 3}, {"keydown": "Left Ctrl"}, {"wait": 2}, {"down": 1}, {"wait": 2}, {"up": 1}, {"wait": 2}, {"keyup": "Left Ctrl"}, {"wait": 3}])
+        elif not self.press([item] if item else [], step, "a number box to type in", double=True):
             return False
         self.ed.settle(8)
         self.ed.key("a", "ctrl")
@@ -2745,6 +2750,16 @@ def open_code(r, lab, name, tag):
         ed.settle(30)
         if click_tab():
             return True
+    # at a few frames a second even a quick double click can be too slow: the row's menu has Open Script
+    ed.input([{"move": [x, y]}, {"wait": 6}, {"down": 3}, {"wait": 2}, {"up": 3}, {"wait": 6}])
+    ed.settle(20)
+    if lab.press([i for i in lab.vis() if i.popup and i.text.strip() == "Open Script"], f"{tag}: Open Script", "Open Script in the file's menu"):
+        ed.settle(30)
+        if click_tab() or bar():
+            lab.say(f"{tag}: opened {name} with the file menu's Open Script (the double click was too slow here)")
+            return True
+    r.shot(f"{tag}-no-tab")
+    lab.dump(f"{tag}-no-tab")
     r.gap(f"{tag}: open {name}", f"a double-click on {name} opens its tab", "no tab came")
     raise RuntimeError(f"{tag}: could not open {name}; stopping so nothing is typed into another file")
 
@@ -3029,14 +3044,23 @@ def steps_0f(r, env):
     r.click("Scene", step="0f step 1: Scene")
     ed.settle(30)
     before = files()
-    if not lab.add("Sphere", "0f step 1: + Sphere"):
-        return
-    position("-4", "0", "2", "0f step 1: Position")
-    position("0.8", "0.8", "0.8", "0f step 1: Scale", row="Scale")
-    lab.tint(("0.85", "0.15", "0.15"), "0f step 1: Tint")
-    r.shot("0f-step1-enemy")
-    lab.rigid_body("0f step 2: Rigid body")
-    r.shot("0f-step2-body")
+    if env.get("ball"):   # the ball from the part without code: it has its Rigid body and Collider already
+        if not pick_row(lab, env["ball"], "0f step 1: click the red ball"):
+            return
+        ed.settle(20)
+        position("-4", "0", "2", "0f step 1: Position")
+        r.shot("0f-step2-body")
+        for f in sorted(lab.project_file("prefabs").glob("sphere*.json")):
+            lab.say(f"0f step 2: {f.name}: {' '.join(f.read_text().split())[:600]}")
+    else:
+        if not lab.add("Sphere", "0f step 1: + Sphere"):
+            return
+        position("-4", "0", "2", "0f step 1: Position")
+        position("0.8", "0.8", "0.8", "0f step 1: Scale", row="Scale")
+        lab.tint(("0.85", "0.15", "0.15"), "0f step 1: Tint")
+        r.shot("0f-step1-enemy")
+        lab.rigid_body("0f step 2: Rigid body")
+        r.shot("0f-step2-body")
     add_component("Script", "0f step 3: Script")
     ed.settle(30)
     new = sorted(files() - before)
@@ -3150,19 +3174,19 @@ def steps_0f_nocode(r, env):
     ed.settle(30)
     if not pick_row(lab, "Cube", "0f step 1: click Cube"):
         return
-    ed.settle(10)
-    ed.key("Delete")
-    ed.settle(30)
-    r.shot("0fn-step1-deleted")
-    lab.say(f"0f step 1: Cube still listed: {bool(lab.row(text='Cube'))}")
-    if not lab.add("Cube", "0f step 2: + Cube"):
-        return
-    position("0", "0", "0", "0f step 2: Position")
+    ed.settle(20)
+    remove_part(r, lab, "Script", "0f step 1: take Script off")
+    r.shot("0fn-step1-no-script")
     add_component("Player control", "0f step 2: Player control")
     ed.settle(20)
-    add_component("Follow camera", "0f step 2: Follow camera")
-    ed.settle(20)
+    t_ = ed.ask("ping").get("status") or {}
+    lab.say(f"0f step 2: the line at the bottom: {t_.get('text') if isinstance(t_, dict) else t_}")
+    lab.to_top()
+    parts = sorted({i.tip.split(" off ")[0] for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith("Take the")})
+    lab.say(f"0f step 2: parts with a bin on screen: {parts}")
     r.shot("0fn-step2-player")
+    cam = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith("Take the Follow camera off")], "0f step 2: Follow camera listed")
+    lab.say(f"0f step 2: Follow camera on the cube without adding it: {bool(cam)}")
     only_player("Sphere", "0f step 3: coin")
     only_player("Cylinder", "0f step 4: goal")
     if not lab.add("Sphere", "0f step 5: + Sphere"):
@@ -3192,6 +3216,83 @@ def steps_0f_nocode(r, env):
         save()
         play("0fn-fixed", [("R", 3)] + [(None, 40)] * 7)   # R: a new round, so the coins are back for the ball to cross
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
+
+
+def delete_file_check(r, lab):
+    """Gap G100: a new script, Delete... from its right-click menu (it goes to .kke/trash), Ctrl+Z brings it back."""
+    ed = r.ed
+    r.click("Code", step="G100: the Code view")
+    ed.settle(20)
+    def made_buttons():
+        return [i for i in lab.vis() if ("New script" in (i.text or "") or "New script" in (i.label or "")) and not i.popup]
+    new = made_buttons()
+    if not new:
+        r.click("Code", step="G100: the Files list")
+        ed.settle(20)
+        new = made_buttons()
+    if not lab.press(new, "G100: New script", "New script"):
+        return
+    ed.settle(15)
+    ed.type("throwaway")
+    ed.key("Return")
+    ed.settle(40)
+    r.shot("g100-made")
+    file = lab.project_file("scripts", "throwaway.lua")
+    rows = [i for i in lab.vis() if i.text.strip() == "throwaway.lua" and "SideBar" in i.window]
+    lab.say(f"G98/G100: the new file in the list at once: {bool(rows)}; on disk: {file.exists()}")
+    if not rows:
+        return
+    x, y = rows[0].centre
+    ed.input([{"move": [x, y]}, {"wait": 6}, {"down": 3}, {"wait": 2}, {"up": 3}, {"wait": 6}])
+    ed.settle(15)
+    r.shot("g100-menu")
+    lab.press([i for i in lab.vis() if i.popup and i.text.strip().startswith("Delete")], "G100: Delete...", "Delete... in the menu")
+    ed.settle(15)
+    r.shot("g100-ask")
+    lab.press([i for i in lab.vis() if i.popup and i.text.strip() == "Delete"], "G100: confirm", "the Delete button")
+    ed.settle(30)
+    r.shot("g100-deleted")
+    trash = list(lab.project_file(".kke", "trash").rglob("throwaway.lua"))
+    lab.say(f"G100: file gone: {not file.exists()}; in .kke/trash: {bool(trash)}; row gone: {not [i for i in lab.vis() if i.text.strip() == 'throwaway.lua' and 'SideBar' in i.window]}")
+    r.click("Scene", step="G100: Scene")
+    ed.settle(20)
+    ed.key("z", "ctrl")
+    ed.settle(40)
+    r.shot("g100-undone")
+    lab.say(f"G100: after Ctrl+Z the file is back: {file.exists()}")
+
+
+def lesson0f_both(r):
+    """Lessons 0e and 0f, both routes, on one project: 0e, 0f without code (build 62 steps), a G100 check, then 0f's "take the clicks back" and its
+    script part."""
+    def then(env):
+        steps_0f_nocode(r, env)
+        lab, ed, add_component = env["lab"], r.ed, env["add_component"]
+        delete_file_check(r, lab)
+        r.click("Scene", step="take back: Scene")
+        ed.settle(30)
+        if pick_row(lab, "Sphere 2", "take back: click the red ball"):
+            ed.settle(20)
+            remove_part(r, lab, "Chase", "take back: Chase off")
+        for row, step in (("Sphere", "take back: untick the coin"), ("Cylinder", "take back: untick the goal")):
+            if pick_row(lab, row, step):
+                ed.settle(20)
+                box = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.text == "Only the player"], step)
+                if box:
+                    lab.press(box, step, "the Only the player box")
+                    ed.settle(20)
+        if pick_row(lab, "Cube", "take back: click Cube"):
+            ed.settle(20)
+            remove_part(r, lab, "Player control", "take back: Player control off")
+            remove_part(r, lab, "Follow camera", "take back: Follow camera off")
+            add_component("Script", "take back: Script again")
+            ed.settle(30)
+            r.shot("take-back-cube-script")
+            lab.say("take back: cube.lua holds lesson 0d's keys: " + str('input.define("go.left"' in lab.project_file("scripts", "cube.lua").read_text()))
+        ed.key("s", "ctrl")
+        ed.settle(30)
+        steps_0f(r, dict(env, ball="Sphere 2"))
+    lesson0e(r, then=then)
 
 
 def lesson0f_nocode(r):
@@ -3767,7 +3868,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0FB": lesson0f_both, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
