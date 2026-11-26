@@ -504,3 +504,19 @@ class NestedProjectName(unittest.TestCase):
             (p / "project").mkdir()  # a real nested folder of that name is left alone
             (p / "project" / "x.lua").write_text("x")
             self.assertEqual(kke_assistant.own_paths(str(p), {"path": "project/x.lua"})["path"], rel + "/project/x.lua")
+
+
+class WriteCheckUsesTheModelsPath(unittest.TestCase):
+    def test_lua_check_and_api_check_run_for_a_path_spelled_with_the_project_name(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "tools" / "agent") as tmp:
+            p = pathlib.Path(tmp) / "project"
+            (p / "scripts").mkdir(parents=True)
+            (p / "scripts" / "a.lua").write_text("audio.PlayTone(1)\n")
+            real = kke_assistant.kke_agent.call
+            kke_assistant.kke_agent.call = lambda op, **k: {"ok": True}
+            try:
+                r = kke_assistant.lua_problem(str(p), "edit", {"path": "project/scripts/a.lua"})
+            finally:
+                kke_assistant.kke_agent.call = real
+            self.assertEqual(r["api_problems"][0]["call"], "audio.PlayTone")

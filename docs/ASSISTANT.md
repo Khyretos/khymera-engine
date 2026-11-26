@@ -322,3 +322,5 @@ After it writes a `.lua` file the answer carries the Lua checker's result and an
 API reference (`docs/api/lua/*.yaml`) comes back with the nearest real names, and a call that exists only in another game's own code
 (`player.speedScale` is Chaos Buddies') says so. A `run` of another game than the open project is refused, and a run's errors are split into
 the script's own and the headless renderer's, with a hint for the usual Lua messages (a nil global, a function that does not exist).
+
+`assistant_trial.py --repeat 3` runs every ask three times and counts the passes: one run of a small model is noise.

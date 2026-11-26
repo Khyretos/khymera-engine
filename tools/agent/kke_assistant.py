@@ -102,7 +102,9 @@ Other games in the project list are only examples to read, never to change. To a
 project's scripts/ folder with `write` (every scripts/*.lua runs, so a new file is the safe way); to change what is there, `edit` it. \
 Look things up briefly (a few calls), then do the work. If the job needs C++ (the engine, or a game's src/ folder: how fast the player walks, \
 for example, is a C++ value) do not try to change it: say so, name the file that holds it, and offer the nearest thing Lua can do. \
-Never say you read a file when the read failed."""
+Never say you read a file when the read failed. When the person names a file, read THAT file first. Before you say it is done, make sure it \
+does what was asked: something that moves needs a hook (`Think` or `Tick`) that moves it every frame; say plainly what you could not check. \
+With no sound files in the project, `audio.impact(pos, "Metal", 1)` plays the engine's own synthesized sound: use it for a chime."""
 
 
 class Fail(Exception):
@@ -636,6 +638,7 @@ def api_problems(lua, project=None):
 
 def lua_problem(project, name, args):
     """After a write or edit of a .lua file: what the engine's Lua checker says about it (so a typo shows at once, with the line)."""
+    args = own_paths(project, args)  # the model's spelling (project/scripts/a.lua) as the engine's tools find it
     path = str(args.get("path") or args.get("file") or "")
     if name not in ("write", "edit", "append", "insert", "replace_lines") or not path.endswith(".lua"):
         return None

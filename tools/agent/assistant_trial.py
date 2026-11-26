@@ -177,8 +177,9 @@ def fresh(work):
     (work / "scripts").mkdir(exist_ok=True)
 
 
-def run_ask(ask, out, model, timeout):
-    work = out / ask["id"] / "project"
+def run_ask(ask, out, model, timeout, run=0):
+    base = out / ask["id"] / (f"run{run}" if run else "")
+    work = base / "project"
     fresh(work)
     for rel, content in (ask.get("files") or {}).items():
         dest = work / rel
@@ -195,7 +196,7 @@ def run_ask(ask, out, model, timeout):
     except subprocess.TimeoutExpired as e:
         stdout = (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
         stdout += '\n{"type": "error", "text": "timed out"}'
-    (out / ask["id"] / "events.jsonl").write_text(stdout, encoding="utf-8")
+    (base / "events.jsonl").write_text(stdout, encoding="utf-8")
     events = []
     for ln in stdout.splitlines():
         try:
@@ -238,6 +239,7 @@ def main(argv=None):
     ap.add_argument("--model", default="")
     ap.add_argument("--out", default=str(ROOT / "runs" / "assistant-trial"))
     ap.add_argument("--timeout", type=int, default=900, help="seconds per ask")
+    ap.add_argument("--repeat", type=int, default=1, help="run each ask this many times (a model varies: one run is noise); the report counts passes")
     a = ap.parse_args(argv)
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -245,16 +247,20 @@ def main(argv=None):
     for ask in ASKS:
         if a.ask and ask["id"] not in a.ask:
             continue
-        work, reply, errors, tools, secs = run_ask(ask, out, a.model, a.timeout)
-        verdict, cause = judge(ask, work, reply, errors, tools)
-        rows.append((ask["id"], ask["say"], verdict, cause, tools, secs, reply))
-        print(f"{verdict:8} {ask['id']:8} {secs:5.0f}s  tools: {len(tools)}  {cause}")
+        for n in range(1, a.repeat + 1):
+            work, reply, errors, tools, secs = run_ask(ask, out, a.model, a.timeout, n if a.repeat > 1 else 0)
+            verdict, cause = judge(ask, work, reply, errors, tools)
+            rows.append((ask["id"] + (f"#{n}" if a.repeat > 1 else ""), ask["say"], verdict, cause, tools, secs, reply))
+            print(f"{verdict:8} {rows[-1][0]:9} {secs:5.0f}s  tools: {len(tools)}  {cause}")
     lines = ["# Assistant trial", "", "| ask | verdict | cause | tool calls | seconds |", "|---|---|---|---|---|"]
     for i, say, v, c, t, s, _r in rows:
         lines.append(f"| {i}: {say} | {v} | {c or '-'} | {len(t)} | {s:.0f} |")
     score = {k: sum(1 for r in rows if r[2] == k) for k in ("PASS", "PARTIAL", "FAIL")}
-    lines += ["", f"Pass {score['PASS']}, partial {score['PARTIAL']}, fail {score['FAIL']} of {len(rows)}.",
-              "The checks are text searches plus the Lua checker: read each events.jsonl to see what really happened.", ""]
+    lines += ["", f"Pass {score['PASS']}, partial {score['PARTIAL']}, fail {score['FAIL']} of {len(rows)}."]
+    if a.repeat > 1:
+        lines += ["", "Passes per ask (of " + str(a.repeat) + " runs): " + ", ".join(
+            f"{k} {sum(1 for r in rows if r[0].split('#')[0] == k and r[2] == 'PASS')}" for k in dict.fromkeys(r[0].split('#')[0] for r in rows))]
+    lines += ["The checks are text searches plus the Lua checker: read each events.jsonl to see what really happened.", ""]
     (out / "REPORT.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"report: {out / 'REPORT.md'}")
     return 0
