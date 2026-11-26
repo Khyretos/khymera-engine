@@ -841,10 +841,14 @@ void EditorModule::componentsInspector(const Item& item) {
             } else if (label == "Breakable") {
                 next.breakable.on = true;
             } else if (label == "Player control") {
-                next.player.on = true;
-                // A player is pushed and jumps: a dynamic rigid body with a shape, unless it has its own way of moving.
-                if (next.body.motion == prefab::Motion::None) next.body.motion = prefab::Motion::Dynamic;
-                next.collider.on = true;
+                // G102: nothing in the scene has a Follow camera (the one it had was deleted with the old player): this
+                // player gets it, or the camera would stay where it is and the player would walk out of sight.
+                bool cameraAdded = false;
+                next = prefab::withPlayerControl(next, scripts->sceneHasFollowCamera(next.name), &cameraAdded);
+                if (cameraAdded) {
+                    m_status = "Added Follow camera too, so the camera follows your player. To remove it: Inspector > Follow camera > its remove button.";
+                    m_statusUntil = float(gui::time()) + 10.0f;
+                }
             } else if (label == "Chase") {
                 next.chase.on = true;
                 // It is pushed along the ground: a dynamic rigid body with a shape, unless it has its own way of moving.

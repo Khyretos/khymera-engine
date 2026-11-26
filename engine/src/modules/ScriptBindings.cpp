@@ -3470,6 +3470,11 @@ void ScriptModule::releaseScript(const std::string& source) {
         if (mine(b.source) && rb) rb->world().remove(b.id);
 #endif
     std::erase_if(m_joints, [&](const Joint& j) { return mine(j.source); });
+#if KKE_ENABLE_JOLT
+    for (const Walker& w : m_walkers)
+        if (mine(w.source) && rb) rb->world().removeCharacter(w.id);
+#endif
+    std::erase_if(m_walkers, [&](const Walker& w) { return mine(w.source); });
     m_bodies.erase(std::remove_if(m_bodies.begin(), m_bodies.end(), [&](const Body& b) { return mine(b.source); }), m_bodies.end());
 
     if (auto* models = m_app->getModule<ModelModule>())

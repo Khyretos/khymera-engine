@@ -1,0 +1,70 @@
+table: character
+module: ScriptModule
+tip: A walking character a script steers - the capsule players use, over the level's bodies and a loaded scene.
+doc: |
+  A character controller a script owns (kke::RigidWorld characters): a capsule that walks on the
+  level's bodies and a loaded scene's collision, climbs steps, slides along walls and falls. The script
+  says where to go with character.move each frame; the physics step does the walking. It draws nothing:
+  put a model on it with models.spawn and models.move if it should be seen. Made for walkers in tests
+  (tools/check_game with a script that walks an exported dungeon from the entrance to the boss, docs/WORLD_GENERATORS.md
+  "Walking a dungeon") and for simple NPCs. A script can only move its own characters, which go when it reloads;
+  at most 64 per script (ScriptModule::maxCharactersPerScript). Needs Jolt physics.
+page: docs/WORLD_GENERATORS.md
+functions:
+- name: spawn
+  tip: Makes a character standing at pos; returns its id.
+  doc: |
+    The feet start at pos; give it a moment to settle on the ground (a few frames) before reading grounded.
+  params:
+  - name: opts
+    type: table
+    doc: "The character"
+    fields:
+    - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where its feet start"}
+    - {name: radius, type: number, optional: true, default: "0.3", doc: "Capsule radius in metres"}
+    - {name: height, type: number, optional: true, default: "1.8", doc: "Feet to head in metres"}
+    - {name: stepUp, type: number, optional: true, default: "0.35", doc: "The highest step it walks up, metres"}
+    - {name: maxSlope, type: number, optional: true, default: "50", doc: "The steepest slope it walks up, degrees"}
+  returns: [{name: id, type: integer, doc: "For the other character functions"}]
+- name: move
+  tip: Sets how fast it walks (horizontal, m/s) until the next call; jump is optional.
+  doc: Vec(0, 0, 0) stands still. The height of the Vec is ignored. A character that is not on the ground keeps falling.
+  params:
+  - {name: id, type: integer, doc: "From character.spawn"}
+  - {name: velocity, type: Vec, doc: "Wanted speed in metres per second, x and z"}
+  - {name: jump, type: boolean, optional: true, doc: "Jump on the next physics step"}
+- name: position
+  tip: Where its feet are.
+  doc: ""
+  params: [{name: id, type: integer, doc: "From character.spawn"}]
+  returns: [{name: pos, type: Vec, doc: "Feet"}]
+- name: velocity
+  tip: How fast it moves now.
+  doc: ""
+  params: [{name: id, type: integer, doc: "From character.spawn"}]
+  returns: [{name: v, type: Vec, doc: "Metres per second"}]
+- name: grounded
+  tip: Whether it stands on something.
+  doc: ""
+  params: [{name: id, type: integer, doc: "From character.spawn"}]
+  returns: [{name: onGround, type: boolean, doc: "True on the ground"}]
+- name: teleport
+  tip: Puts its feet at pos.
+  doc: ""
+  params:
+  - {name: id, type: integer, doc: "From character.spawn"}
+  - {name: pos, type: Vec, doc: "Where the feet go"}
+- name: remove
+  tip: Takes the character out of the world.
+  doc: ""
+  params: [{name: id, type: integer, doc: "From character.spawn"}]
+- name: valid
+  tip: Whether id is a character of this script that is still in the world.
+  doc: ""
+  params: [{name: id, type: integer, doc: "A character id"}]
+  returns: [{name: ok, type: boolean, doc: "True while it exists"}]
+- name: count
+  tip: How many characters all scripts have now.
+  doc: ""
+  params: []
+  returns: [{name: n, type: integer, doc: "Characters"}]

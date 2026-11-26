@@ -1759,6 +1759,69 @@ void ScriptModule::bindAll() {
             return 1;
         });
         vm.registerFunction("physics", "count", [this](lua_State* L) { lua_pushinteger(L, lua_Integer(m_bodies.size())); return 1; });
+        // character.*: a controller a script walks (task 234): the same capsule the players use, walking the level's
+        // bodies, a loaded scene's collision included. The script says where to go each frame; the world steps it.
+        {
+            auto mineCharacter = [this, rbm](lua_State* L, int i) {
+                const auto id = static_cast<uint32_t>(luaL_checkinteger(L, i));
+                const std::string src = m_vm->currentSource();
+                for (const Walker& w : m_walkers)
+                    if (w.id == id && w.source == src) return id;
+                (void)rbm;
+                luaL_error(L, "character: %d is not a character this script spawned", int(id));
+                return id;
+            };
+            vm.registerFunction("character", "spawn", [this, rbm](lua_State* L) {
+                const std::string src = m_vm->currentSource();
+                size_t mine = 0;
+                for (const Walker& w : m_walkers) mine += w.source == src;
+                if (mine >= maxCharactersPerScript) return luaL_error(L, "character.spawn: this script already has %d characters (maxCharactersPerScript)", int(maxCharactersPerScript));
+                luaL_checktype(L, 1, LUA_TTABLE);
+                RigidWorld::CharacterDesc d;
+                d.radius = std::clamp(ScriptVM::fieldNumber(L, 1, "radius", d.radius), 0.1f, 2.0f);
+                d.height = std::max(ScriptVM::fieldNumber(L, 1, "height", d.height), 2.0f * d.radius + 0.1f);
+                d.stepUp = std::clamp(ScriptVM::fieldNumber(L, 1, "stepUp", d.stepUp), 0.0f, 1.0f);
+                d.maxSlopeDegrees = std::clamp(ScriptVM::fieldNumber(L, 1, "maxSlope", d.maxSlopeDegrees), 1.0f, 89.0f);
+                lua_getfield(L, 1, "pos");
+                if (lua_istable(L, -1)) d.position = ScriptVM::toVec3(L, -1);
+                lua_pop(L, 1);
+                const RigidWorld::CharacterId id = rbm->world().addCharacter(d);
+                m_walkers.push_back({ id, src });
+                lua_pushinteger(L, lua_Integer(id));
+                return 1;
+            });
+            vm.registerFunction("character", "move", [rbm, mineCharacter](lua_State* L) {
+                const uint32_t id = mineCharacter(L, 1);
+                RigidWorld::CharacterInput in;
+                in.move = ScriptVM::toVec3(L, 2);
+                in.move.y = 0.0f;
+                in.jump = lua_toboolean(L, 3) != 0;
+                rbm->world().setCharacterInput(id, in);
+                return 0;
+            });
+            vm.registerFunction("character", "position", [rbm, mineCharacter](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().characterPosition(mineCharacter(L, 1))); return 1; });
+            vm.registerFunction("character", "velocity", [rbm, mineCharacter](lua_State* L) { ScriptVM::pushVec3(L, rbm->world().characterVelocity(mineCharacter(L, 1))); return 1; });
+            vm.registerFunction("character", "grounded", [rbm, mineCharacter](lua_State* L) { lua_pushboolean(L, rbm->world().characterOnGround(mineCharacter(L, 1))); return 1; });
+            vm.registerFunction("character", "teleport", [rbm, mineCharacter](lua_State* L) {
+                rbm->world().teleportCharacter(mineCharacter(L, 1), ScriptVM::toVec3(L, 2));
+                return 0;
+            });
+            vm.registerFunction("character", "remove", [this, rbm, mineCharacter](lua_State* L) {
+                const uint32_t id = mineCharacter(L, 1);
+                rbm->world().removeCharacter(id);
+                std::erase_if(m_walkers, [&](const Walker& w) { return w.id == id; });
+                return 0;
+            });
+            vm.registerFunction("character", "valid", [this](lua_State* L) {
+                const auto id = static_cast<uint32_t>(luaL_optinteger(L, 1, 0));
+                const std::string src = m_vm->currentSource();
+                bool ok = false;
+                for (const Walker& w : m_walkers) ok |= w.id == id && w.source == src;
+                lua_pushboolean(L, ok);
+                return 1;
+            });
+            vm.registerFunction("character", "count", [this](lua_State* L) { lua_pushinteger(L, lua_Integer(m_walkers.size())); return 1; });
+        }
         // physics.joint{type, a, b, pos, posB, axis, min, max, frequency,
         // damping, friction} -> joint, or nil + reason (docs/SCRIPTING.md
         // "Joints"). b left out: a is held to the world.

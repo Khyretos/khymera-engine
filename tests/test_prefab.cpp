@@ -274,3 +274,41 @@ TEST(Prefab, ASoundPartCanNameAFileOfTheGame) {
     EXPECT_EQ(back.parts[0].asset, "assets/sounds/song.ogg");
     EXPECT_FLOAT_EQ(back.parts[0].volume, 0.5f);
 }
+
+// G102: a new player in a scene with no Follow camera gets one (the old one went with the deleted player), so the camera
+// follows it; with a Follow camera already in the scene, or one the prefab has itself, nothing is added.
+TEST(PrefabPlayer, APlayerGetsTheFollowCameraWhenNothingInTheSceneHasOne) {
+    prefab::Prefab cube;
+    cube.name = "cube";
+    bool added = false;
+    const prefab::Prefab p = prefab::withPlayerControl(cube, /*sceneHasFollowCamera=*/false, &added);
+    EXPECT_TRUE(p.player.on);
+    EXPECT_TRUE(p.collider.on);
+    EXPECT_EQ(p.body.motion, prefab::Motion::Dynamic);
+    EXPECT_TRUE(p.followCamera.on);
+    EXPECT_TRUE(added);
+}
+
+TEST(PrefabPlayer, NoSecondFollowCameraWhenTheSceneHasOne) {
+    prefab::Prefab cube;
+    bool added = true;
+    const prefab::Prefab p = prefab::withPlayerControl(cube, /*sceneHasFollowCamera=*/true, &added);
+    EXPECT_TRUE(p.player.on);
+    EXPECT_FALSE(p.followCamera.on);
+    EXPECT_FALSE(added);
+}
+
+TEST(PrefabPlayer, ABothByHandPlayerKeepsItsOwnCameraAndSaysNothingWasAdded) {
+    prefab::Prefab cube;
+    cube.followCamera.on = true;      // added by hand first
+    cube.followCamera.distance = 9.0f;
+    bool added = true;
+    const prefab::Prefab p = prefab::withPlayerControl(cube, false, &added);
+    EXPECT_TRUE(p.followCamera.on);
+    EXPECT_FLOAT_EQ(p.followCamera.distance, 9.0f);
+    EXPECT_FALSE(added);
+    // and the other way round: Player control first, the Follow camera by hand afterwards, is the same prefab
+    prefab::Prefab other = prefab::withPlayerControl(prefab::Prefab{}, true, nullptr);
+    other.followCamera.on = true;
+    EXPECT_TRUE(other.player.on && other.followCamera.on);
+}

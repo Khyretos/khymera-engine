@@ -129,6 +129,8 @@ jobs:
         run: python3 -W error tools/ci/test_check_dependencies.py
       - name: results.py reads a game's own benchmark report too (task 151)
         run: python3 -W error tools/benchmarks/test_results.py
+      - name: The dungeon walker plans keys, doors and the way to the boss (task 234)
+        run: python3 -W error tools/gen/test_dungeon_walker.py
       - name: A capture log with stand-in poses or missing assets is refused (task 46c)
         run: python3 -W error tools/ci/test_check_capture_log.py
       - name: Every benchmark demo outlasts its window, or says how it ends (task 15i)

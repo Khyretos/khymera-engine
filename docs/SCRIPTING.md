@@ -340,6 +340,16 @@ error naming the id. Each kind has a per-script budget
 (`ScriptModule::max*PerScript`: 2,000 bodies, models and joints, 64
 breakables, 16 documents, 4 scenes).
 
+### Characters
+
+`character.spawn{pos = Vec(0, 0, 0)}` makes a walking capsule (the controller the players use) that stands on the
+level's bodies and on a loaded scene's collision, climbs steps up to `stepUp` (0.35 m) and slides along walls. Steer it
+each Tick with `character.move(id, Vec(vx, 0, vz))` (metres per second, optional `true` to jump) and read it with
+`character.position`, `character.velocity` and `character.grounded`. It draws nothing; put a model on it with
+`models.spawn` if it should be seen. It is the script's own (64 at most, gone on a reload). A script that walks an
+exported dungeon from the entrance to the boss is made by `tools/gen/dungeon_walker.py` (docs/WORLD_GENERATORS.md,
+"Walking a dungeon in the engine"). Not on a dedicated server yet: only the game's own scripts have `character`.
+
 ### Joints
 
 `physics.joint{...}` holds two script bodies together (`a` and `b`), or

@@ -395,4 +395,15 @@ glm::vec3 chaseStep(const glm::vec3& from, const glm::vec3& to, const ChaseInfo&
     return from + d / dist * step;
 }
 
+Prefab withPlayerControl(Prefab p, bool sceneHasFollowCamera, bool* addedCamera) {
+    p.player.on = true;
+    // A player is pushed and jumps: a dynamic rigid body with a shape, unless it has its own way of moving.
+    if (p.body.motion == Motion::None) p.body.motion = Motion::Dynamic;
+    p.collider.on = true;
+    const bool add = !sceneHasFollowCamera && !p.followCamera.on;
+    if (add) p.followCamera.on = true;
+    if (addedCamera) *addedCamera = add;
+    return p;
+}
+
 } // namespace kke::prefab

@@ -147,6 +147,25 @@ several `pick` choices (one is chosen by the seed). Doorways, gates, keys and to
 no prop stands beside one, and clutter that would cut a room's free floor in two is taken away until the
 floor is one piece again. The same seed and themes give the same layout (`--check`).
 
+## Walking a dungeon in the engine
+
+`character.*` (docs/api/lua/character.yaml) gives a script a walking character: `character.spawn{pos = ...}`,
+`character.move(id, Vec(vx, 0, vz))` each Tick, `character.position(id)`, `character.grounded(id)`. It walks on the level's
+bodies and on a loaded scene's collision, so a script can walk an exported dungeon.
+`tools/gen/dungeon_walker.py` writes that script: it reads the layout's JSON (`kke gen dungeon --json`), finds the way from the
+entrance to the boss with the same rules as the cloud test (`tests/test_dungeon_playthrough.cpp`: keys, bombs, cracked walls,
+section challenges), and steers a character along it. The scene's own pieces are the walls, so it needs the art the scene
+names (the Synty packs on the PC); without the packs the scene has no collision and the walker falls through the floor
+(the script reports it and fails). Run it:
+
+```sh
+./kke gen dungeon --seed 3 --rooms 9 --mission grammar --dressing crypt --scene /tmp/dg/scenes/dg3.scene.json --out /tmp/dg/dg3.json
+python3 tools/gen/dungeon_walker.py /tmp/dg/dg3.json --out /tmp/dg/scripts
+KKE_SCENES_DIR=/tmp/dg/scenes tools/check_game starter_game --scripts /tmp/dg/scripts --headless --frames 100000 --seconds 900
+```
+
+It prints `WALKER OK` when the character stands within 2.5 m of the boss, or `WALKER STUCK at x,z` with where it stopped.
+
 ## Adding a generator: the brick
 
 ```cpp

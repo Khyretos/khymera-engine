@@ -534,6 +534,15 @@ void ScriptModule::chaseTarget(LivePrefab& live, const prefab::Prefab& p, glm::m
     }
 }
 
+bool ScriptModule::sceneHasFollowCamera(const std::string& except) const {
+    for (const LivePrefab& l : m_livePrefabs) {
+        if (l.depth != 0 || l.name == except) continue;
+        const prefab::Prefab* p = m_prefabLib.get(l.name);
+        if (p && p->followCamera.on) return true;
+    }
+    return false;
+}
+
 void ScriptModule::playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt) {
     auto* models = m_app->getModule<ModelModule>();
     auto* rbm = m_app->getModule<RigidBodyModule>();

@@ -187,6 +187,12 @@ struct Prefab {
     std::string uniqueName(const std::string& base) const; // base, base2, base3... not used yet
 };
 
+// What "Player control" does to a prefab (the Inspector's + Add component): a pushed, jumping body with a shape unless it has its
+// own way of moving, and, when nothing in the scene has a Follow camera yet (`sceneHasFollowCamera`), the Follow camera too, so the
+// player is not walked out of sight (G102). `addedCamera` says whether it was added, for the note the editor shows.
+Prefab withPlayerControl(Prefab p, bool sceneHasFollowCamera, bool* addedCamera = nullptr);
+
+
 // JSON in and out. A part with an unknown kind, or a file without a model,
 // is refused with the reason; unknown keys are kept out quietly so newer
 // files still load. Writing sorts nothing: parts stay in the author's order.

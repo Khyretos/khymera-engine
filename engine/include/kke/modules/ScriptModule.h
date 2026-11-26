@@ -455,6 +455,8 @@ public:
     // launcher or the editor opened a project, else gameFolder(). A compiled game (the Showcase) runs its scripts from
     // the build's runtime/scripts copy, but what the editor saves belongs in the project (R7 isolation).
     std::string projectFolder() const;
+    // True when a copy in the scene (not `except`'s own) belongs to a prefab with a Follow camera: the editor adds one to a new player only when none does (G102).
+    bool sceneHasFollowCamera(const std::string& except) const;
     // The scripts folder the editor's edit files (editor_placed.json, editor_anim.json, ...) are read from and saved to:
     // the project's own when the scripts run from a copy outside it, else scriptsDir().
     std::filesystem::path editsDir() const;
@@ -497,6 +499,7 @@ public:
     const ParticleLibrary* effectLibrary() const { return m_fxLibrary.get(); }
 
     int maxContactsPerFrame = 32;
+    size_t maxCharactersPerScript = 64; // character.spawn
     size_t maxBodiesPerScript = 2000; // budget: a spawn loop can't take down the game
     size_t maxModelsPerScript = 2000;
     static constexpr size_t kMaxModelLimit = 50000; // the most models.limit allows one script
@@ -606,6 +609,7 @@ private:
     // key: the script file and its how-manyth models.spawn ("level.lua#3"): the editor's stable id (kke/EditorEdits.h).
     struct ModelInstance { ModelModule::InstanceId id; std::string source; std::string key; };
     struct Joint { uint32_t id; std::string source; }; // physics.joint (RigidWorld::JointId)
+    struct Walker { uint32_t id; std::string source; }; // character.spawn (RigidWorld::CharacterId)
     // A breakable.* object (FEMFX): its handle, the script that made it, whether it broke, and its multiplayer id and spawn data.
     struct Breakable { uint32_t handle; std::string source; bool broken = false; uint16_t netId = 0; uint16_t netKind = 0; std::vector<uint8_t> netDesc{}; };
     // A ui.load document: its id for the script, the document, and the script that loaded it.
@@ -875,6 +879,7 @@ private:
     std::shared_ptr<class NodeLibrary> m_graphLibrary; // what they compile against (made when the first one is found)
     std::vector<Body> m_bodies;
     std::vector<Joint> m_joints;
+    std::vector<Walker> m_walkers;
     std::vector<ModelInstance> m_models;
     std::vector<Breakable> m_breakables;
     std::vector<Document> m_documents;
