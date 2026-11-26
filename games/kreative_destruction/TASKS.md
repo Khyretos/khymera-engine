@@ -40,7 +40,7 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 - [x] M6b (cloud 2026-11-23: 210 XP = level 3, 6 points; L opens the panel, 1/2/3 spend; D-50) Level up: XP from `00_balance.lua`; a panel to put 3 points into strength, speed, stamina; the stats change swing power, carry limit, walk speed.
 - [x] M7 (cloud 2026-11-25, D-55; the mouse-click test is still to write) Shop at the base's computer (`scripts/shop.lua`, the level's `shop_computer`): buy the sledgehammer ($150); later tools greyed with "coming later".
 - [ ] M8 Foreman (`scripts/foreman.lua`): the five tutorial steps (SPEC M8) as lines over his head, each waiting for its event.
-- [ ] M9 Job done: 90% of the hut's mass delivered or dust -> summary page.
+- [x] M9 Job done: 90% of the hut's mass delivered or dust -> summary page. (M29, scripts/job.lua, B.jobDoneAt: measured by volume, standing + loose pieces that still pay; summary = pay, XP, best piece, "Next job: coming soon". [proven, cloud] page seen with a test threshold, m29-test/00_zz_job.lua; PC look at a real 90% still to do.)
 - [ ] M10 Save with `store`: money, level, stats, tools, tutorial step; "New game" in the pause menu resets it.
 - [ ] M11 First person: V toggles; a dot crosshair with a size setting (0 = off); the tutorial starts in third person (D-20).
 - [ ] MVP proof on the PC: pictures of every step, a video of the whole day, fps while the hut comes down (60+).
@@ -50,7 +50,7 @@ choices: [docs/DECISIONS.md](docs/DECISIONS.md); models: [docs/ASSETS.md](docs/A
 Kees 16:46: his feedback while the game is built is notes, filed here or in docs/DECISIONS.md and fitted in where it is logical; only what is really important moves up. Notes so far: 14:59 site looks (D-45), 15:11/15:12 two hands and stow (D-43, D-44), 15:58 aimed swing (D-46), 16:42 tool bar and wheel (D-47, M3i). 18:46/18:49 sledge swing from the top hand's side, grips as data, pose check (D-51, M3j). Open question with the coordinator: Kees's "right-handed swings left to right" (18:49) vs "right hand above swings right to left" (18:46); built: the wind-up on the top hand's side.
 
 ### Kees 2026-11-24 20:05 / 20:07 (top bugs, "janky")
-- [ ] B1 Picking up wood didn't work for Kees. There was no prompt, so he couldn't know the key: show "E  Pick up (2.5 kg wood)" over the piece you look at, or "Too heavy" in red. Pieces you can't step on or push are the engine thread's debris collision fix.
+- [x] B1 ([proven, cloud] the "E Pick up 0.2 kg wood" prompt seen in the M27 soak frames; M28: no prompt for pieces that pay $0.00) Picking up wood didn't work for Kees. There was no prompt, so he couldn't know the key: show "E  Pick up (2.5 kg wood)" over the piece you look at, or "Too heavy" in red. Pieces you can't step on or push are the engine thread's debris collision fix.
 - [x] B2 Sledge animations bad: D-51 (top-hand side, grips on the handle, pose check plus the engine's motion verifier on every frame of the swing).
 - [x] B3 First person shows your own body when you look down (full-body first person: the camera at the eyes on a gimbal), provable by a toggle. One shared camera for both games: kke/FirstPersonBody from the Chaos Buddies thread, ported here as in games/template (proof: KKE_OPTION_VIEW=first KKE_OPTION_PITCH=-60).
 - [x] B4 Crosshair settings in the menu: width in pixels, cross or dot (the engine's, Settings > Controls > CROSSHAIR; hud.lua turns it on).

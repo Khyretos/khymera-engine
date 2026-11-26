@@ -45,7 +45,7 @@ bool CarryModule::describe(BodyId body, Piece& out) {
     if (!object) return false;
     const kke::RigidFracture* f = rb->fracture(object);
     if (!f) return false;
-    float mass = 0.0f;
+    float mass = 0.0f, volume = 0.0f;
     std::map<uint8_t, float> byMaterial; // volume per material
     glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
     for (uint32_t c = 0; c < f->chunks.size(); ++c) {
@@ -54,6 +54,7 @@ bool CarryModule::describe(BodyId body, Piece& out) {
         const kke::RigidFracture::Chunk& ch = f->chunks[c];
         const float density = ch.material < f->materials.size() ? f->materials[ch.material].density : 1000.0f;
         mass += ch.volume * density;
+        volume += ch.volume;
         byMaterial[ch.material] += ch.volume;
         const glm::mat4 m = rb->chunkTransform(object, c);
         for (const glm::vec3& p : ch.hull) {
@@ -70,6 +71,7 @@ bool CarryModule::describe(BodyId body, Piece& out) {
     out.body = body;
     out.object = object;
     out.mass = mass;
+    out.volume = volume;
     out.material = most < f->materials.size() ? f->materials[most].name : std::string("stone");
     out.size = hi - lo;
     out.pos = m_world->centerOfMass(body);
@@ -77,13 +79,15 @@ bool CarryModule::describe(BodyId body, Piece& out) {
 }
 
 void CarryModule::push(lua_State* L, const Piece& p) {
-    lua_createtable(L, 0, 6);
+    lua_createtable(L, 0, 7);
     lua_pushinteger(L, static_cast<lua_Integer>(p.body));
     lua_setfield(L, -2, "body");
     lua_pushinteger(L, static_cast<lua_Integer>(p.object));
     lua_setfield(L, -2, "object");
     lua_pushnumber(L, p.mass);
     lua_setfield(L, -2, "mass");
+    lua_pushnumber(L, p.volume);
+    lua_setfield(L, -2, "volume");
     lua_pushstring(L, p.material.c_str());
     lua_setfield(L, -2, "material");
     kke::ScriptVM::pushVec3(L, p.size);

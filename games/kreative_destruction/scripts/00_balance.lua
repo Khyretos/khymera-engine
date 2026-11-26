@@ -64,6 +64,8 @@ B.staminaRefill = 12 -- per second while you don't swing (1 s after the last swi
 B.price = { wood = 0.30, brick = 0.20, concrete = 0.10, steel = 1.00, glass = 0.05, stone = 0.10 }
 B.sizeBonus = function(longest) return 1 + 2 * math.max(0, math.min(1, (longest - 0.3) / 1.7)) end
 B.dustSize = 0.05
+-- The job is done (scripts/job.lua, SPEC M9) when this much of the hut is gone: in the skip, or dust.
+B.jobDoneAt = 0.9
 -- What the skip pays for one piece, in whole cents ($0 for dust). skip.lua pays this; carry.lua offers no
 -- pick-up for a piece that would pay $0.00 (a crumb or a 0.01 kg splinter).
 B.payFor = function(mass, material, longest)

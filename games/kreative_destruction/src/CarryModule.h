@@ -45,6 +45,7 @@ private:
         kke::RigidWorld::BodyId body = kke::RigidWorld::kNoBody;
         uint32_t object = 0;
         float mass = 0.0f;
+        float volume = 0.0f; // m^3 (job.lua weighs what is left of the hut by volume, as breakable.standing does)
         std::string material;
         glm::vec3 size{0.0f};
         glm::vec3 pos{0.0f};
