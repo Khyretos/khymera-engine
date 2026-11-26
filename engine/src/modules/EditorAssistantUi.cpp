@@ -620,7 +620,7 @@ void EditorModule::assistantPanel() {
             ui::icon(l.kind == Line::Kind::You ? tb::UserCircle : tb::Microphone, ui::colour(ui::Colour::Lilac));
             gui::sameLine();
             gui::textColored(gui::toVec4(ui::colour(ui::Colour::Lilac)), "%s", l.kind == Line::Kind::You ? "You" : "You (spoken)");
-            gui::textUnformatted(l.text.c_str());
+            markdownView(l.text); // the ask the editor writes (Ctrl+I, a picked line) has a code fence: drawn as code, not raw ``` marks
             break;
         case Line::Kind::Reply:
             gui::dummy(glm::vec2(0.0f, fs * 0.3f));

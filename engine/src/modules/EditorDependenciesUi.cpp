@@ -982,29 +982,29 @@ void EditorModule::dependenciesPanel() {
                 if (gui::selectable(fs::path(f).filename().string().c_str(), false)) openFile(v, f);
             gui::endCombo();
         }
-        gui::sameLine();
+        ui::sameLineIfFits(fs * 11.5f);
         if (ui::button(tb::Brackets, "Generated dungeon", "Make a dungeon with the dungeon generator (rule book zelda) and open its rooms, locked doors and keys here."))
             openDungeon(v);
-        gui::sameLine();
+        ui::sameLineIfFits(fs * 10.0f);
         if (ui::button(tb::ChartBar, "From this scene", "Read the graph out of the open scene: its wires, its zones, its pickups, locks and goals (tags key, lock, goal, needs:name). The check runs on it, and while the game plays the steps colour in: green done, amber can be done now."))
             openScene(v, m_app);
         if (v.fromScene) {
-            gui::sameLine();
+            ui::sameLineIfFits(fs * 7.5f);
             if (ui::button(tb::RotateClockwise, "Reset play", "Forget what has happened in the scene so far.")) {
                 v.done.clear();
                 v.order.steps.clear();
             }
         }
-        gui::sameLine();
+        ui::sameLineIfFits(fs * 4.0f);
         gui::setNextItemWidth(fs * 4.0f);
         gui::inputInt("##depSeed", &v.dungeonSeed, 0);
         ui::tip("The dungeon's seed: the same seed gives the same dungeon.");
         if (!v.kids) {
-            gui::sameLine();
+            ui::sameLineIfFits(fs * 14.0f);
             gui::setNextItemWidth(fs * 14.0f);
             gui::inputText("##depPath", v.path, sizeof v.path);
             ui::tip("The file Save writes (and Open file reads): a path inside the project (dependencies/name.json), or a full path. Save only writes inside the open project; a sample stays as it is.");
-            gui::sameLine();
+            ui::sameLineIfFits(fs * 2.0f);
             // U3 G92: in a fresh project the default path has no file yet; grey Open and say so instead of failing.
             std::error_code there;
             const std::string want = inProject(v, v.path);
@@ -1014,13 +1014,13 @@ void EditorModule::dependenciesPanel() {
             if (ui::iconButton(tb::FolderOpen, "##depOpenFile", exists ? "Open the file in the path box." : why.c_str())) openFile(v, want);
             gui::endDisabled();
         }
-        gui::sameLine();
+        ui::sameLineIfFits(fs * 2.0f);
         if (ui::iconButton(tb::DeviceFloppy, "##depSave", "Save the graph as JSON to the path box (kke::dep's format: ./kke dep check reads it).")) depSaveFile(v);
-        gui::sameLine();
+        ui::sameLineIfFits(fs * 2.0f);
         gui::beginDisabled(v.undo.empty());
         if (ui::iconButton(tb::ArrowBackUp, "##depUndo", "Undo the last change (Ctrl+Z).")) restore(v, v.undo, v.redo);
         gui::endDisabled();
-        gui::sameLine();
+        ui::sameLineIfFits(fs * 2.0f);
         gui::beginDisabled(v.redo.empty());
         if (ui::iconButton(tb::Reload, "##depRedo", "Redo (Ctrl+Y).")) restore(v, v.redo, v.undo);
         gui::endDisabled();
@@ -1029,11 +1029,11 @@ void EditorModule::dependenciesPanel() {
         // lanes drop-down was cut off at the right edge (U3 b47), where it could not be clicked.
         if (bool on = v.view == View::Graph; ui::toggle(tb::Hierarchy2, "Graph", &on, "The graph, laid out by itself: layers left to right, crossings swept out, lanes as bands.")) v.view = View::Graph;
         if (!v.kids) {
-            gui::sameLine();
+            ui::sameLineIfFits(fs * 5.5f);
             if (bool on = v.view == View::Matrix; ui::toggle(tb::Table, "Matrix", &on, "The dependency matrix (DSM): who needs whom, in play order.")) v.view = View::Matrix;
-            gui::sameLine();
+            ui::sameLineIfFits(fs * 4.5f);
             if (bool on = v.view == View::Time; ui::toggle(tb::ChartBar, "Time", &on, "The time view: when each step can start at the earliest, and the critical path.")) v.view = View::Time;
-            gui::sameLine();
+            ui::sameLineIfFits(fs * 7.0f);
             gui::setNextItemWidth(fs * 7.0f);
             int lanes = static_cast<int>(v.lanes);
             static const char* laneNames[] = { "No lanes", "Rooms", "Players", "Acts" };
@@ -1043,9 +1043,9 @@ void EditorModule::dependenciesPanel() {
             }
             ui::tip("Swimlanes: a band per room (or area), per player or character, or per act (the choke points cut the game into acts).");
         }
-        gui::sameLine();
+        ui::sameLineIfFits(fs * 4.5f);
         if (ui::toggle(tb::MoodSmile, "Kids", &v.kids, "Kids mode: big nodes, few words, and a need that would make a loop is refused (with the reason).")) v.fit = true;
-        gui::sameLine();
+        ui::sameLineIfFits(fs * 2.0f);
         if (ui::iconButton(tb::Maximize, "##depFit", "Fit the whole graph in the view.")) v.fit = true;
     }
 
