@@ -488,3 +488,19 @@ class ApiCheck(unittest.TestCase):
         self.assertIn("local coin = {}", h["hint"])
         self.assertIn("'sounds'", h["hint"])
         self.assertNotIn("hint", kke_assistant.with_run_hints({"errors": []}))
+
+
+class NestedProjectName(unittest.TestCase):
+    def test_a_new_file_named_with_the_projects_own_folder_name_is_not_nested(self):
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=kke_assistant.ROOT / "tools" / "agent") as tmp:
+            p = pathlib.Path(tmp) / "project"
+            (p / "scripts").mkdir(parents=True)
+            rel = p.relative_to(kke_assistant.ROOT).as_posix()
+            args = {"path": "project/scripts/coins.lua", "text": "x"}
+            kke_assistant.Guard(p, "never", None).before("write", args)
+            self.assertEqual(args["path"], rel + "/scripts/coins.lua")
+            self.assertEqual(kke_assistant.own_paths(str(p), {"path": "project/scripts/coins.lua"})["path"], rel + "/scripts/coins.lua")
+            (p / "project").mkdir()  # a real nested folder of that name is left alone
+            (p / "project" / "x.lua").write_text("x")
+            self.assertEqual(kke_assistant.own_paths(str(p), {"path": "project/x.lua"})["path"], rel + "/project/x.lua")

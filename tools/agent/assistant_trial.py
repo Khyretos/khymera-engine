@@ -219,6 +219,9 @@ def judge(ask, work, reply, errors, tools):
     ok, why = ask["check"](work, reply, tools)
     did = changed(work)
     if ask["needs_change"] and not did:
+        stray = sorted(f.relative_to(work).as_posix() for f in work.rglob("*.lua") if f.parent != work / "scripts")
+        if stray:
+            return "FAIL", f"nothing in scripts/ changed: it wrote its file somewhere else ({', '.join(stray[:3])})"
         return "FAIL", "nothing in scripts/ changed" + (" (it only talked)" if reply else " and it gave no answer")
     if ok and not made_up:
         return "PASS", ""

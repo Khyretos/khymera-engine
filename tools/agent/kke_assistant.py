@@ -445,6 +445,10 @@ class Guard:
             # engine's tools take paths from the engine folder, so it is handed on in that form. Only when the engine has no such
             # file: "engine/src/Application.cpp" stays the engine's (and is refused).
             own = (self.project / rel).resolve()
+            # "project/scripts/a.lua" where the open folder is itself called `project` (the model copies the name from a listing): the project's
+            # own scripts/, not a nested project/project/scripts (trial 4, pickup: the file went there and nothing in scripts/ changed).
+            if rel.startswith(self.project.name + "/") and not own.exists():
+                own = (self.project / rel[len(self.project.name) + 1:]).resolve()
             if own == self.project or self.project in own.parents:
                 p = own
                 args[key] = os.path.relpath(own, ROOT)
@@ -569,6 +573,9 @@ def own_paths(project, args):
                 rel = os.path.relpath(p / cand, ROOT)
                 out[key] = str((p / cand).resolve()) if rel.startswith("..") else rel
                 break
+        else:
+            if v.startswith(p.name + "/") and not (p / v).exists():  # a file still to be made: the project's own folder, not a nested one
+                out[key] = os.path.relpath(p / v[len(p.name) + 1:], ROOT)
     return out
 
 
