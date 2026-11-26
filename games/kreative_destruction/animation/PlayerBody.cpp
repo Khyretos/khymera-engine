@@ -460,7 +460,11 @@ bool PlayerBody::load(kke::ModelModule& models) {
     // Each file is looked for on its own: the nearest assets/animations
     // (play/runtime/ or bin/runtime/) has only UAL1_Standard.fbx, UAL2 and
     // mixamo/ sit in kk-engine/assets/animations above it (task 138).
-    std::string ual2 = kke::findAnimationFile("UAL2.fbx", exeDir);
+    // The game's own copies come first (games/kreative_destruction/assets/animations, kept outside git): the engine and its
+    // download ship only the free edition's clips. Not in an exported game, which looks in its own folders anyway.
+    const std::filesystem::path own = std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations";
+    std::string ual2 = !kke::isolatedProject() && std::filesystem::exists(own / "UAL2.fbx", ec) ? (own / "UAL2.fbx").string()
+                                                                                                 : kke::findAnimationFile("UAL2.fbx", exeDir);
     if (ual2.empty()) ual2 = kke::findPackFile("Universal Animation Library 2", "UAL2.fbx", exeDir);
     std::string ual2rm; // the one next to UAL2.fbx first: the two come as a pair
     if (!ual2.empty()) {
