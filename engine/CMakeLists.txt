@@ -887,6 +887,11 @@ file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp.new
 configure_file(${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp.new ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp COPYONLY)
 target_sources(kke_engine PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated/UiPagesEmbedded.cpp)
 target_compile_definitions(kke_engine PRIVATE KKE_UI_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/ui")
+# Developer builds read the page from the build's own runtime/ui/ (R7: a program reads only its own folder and
+# runtime/, never the source checkout). The copy is made again whenever the source file changes.
+foreach(_page ${KKE_UI_PAGES})
+    engine_copy_runtime_file(kke_engine ${CMAKE_CURRENT_SOURCE_DIR}/ui/${_page}.rml ui/${_page}.rml)
+endforeach()
 # On Windows the .exe files carry the icon too: kke_add_game adds
 # assets/branding/kk-engine.rc to each game (not an INTERFACE source here,
 # which would also land in a game that brings its own .rc: two icon sets,

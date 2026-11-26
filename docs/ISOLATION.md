@@ -58,3 +58,7 @@ let the editor catalog every pack in the repository when it opened a project.
 You do not need to do anything. Export a game (`tools/export NAME --assets`)
 and the folder you get reads only itself. If it works on your PC, it works on
 a friend's.
+
+## The engine's own pages (2026-11-26)
+
+The PC's audit of b61 found 37 of 41 programs reading `engine/ui/game_shell.rml` or `engine/ui/demo_panel.rml` from the source checkout: the menus and the demo panel every program shows were read from `engine/ui/` next to the repository. They are read from the build's `runtime/ui/` now (`kke::uipages::sourcePath`, copied by `engine/CMakeLists.txt`), and the test `Isolation.TheEnginesOwnPagesAreReadFromTheRuntimeFolderNotTheSourceCheckout` fails when a page is read from anywhere else. `isolation_audit.py` records a program that runs past `--timeout` (default 900 s) as "timed out" and goes on with the next one.

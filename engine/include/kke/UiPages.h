@@ -5,13 +5,14 @@
 // and changed like a game's own .rml (the editor's UI tab shows them).
 // They are also built into the engine, so a game that ships without the
 // source folder still has them. Developer builds read the file when it is
-// there, so a change shows at the next start.
+// there, so a change shows at the next start. The file is the build's copy in runtime/ui/ (made from engine/ui/
+// whenever that changes), never the source checkout: a program reads only its own folders (R7, docs/ISOLATION.md).
 #include <string>
 #include <string_view>
 
 namespace kke::uipages {
 
-// The page's RML: the file when this is a developer build and it exists,
+// The page's RML: runtime/ui/<name>.rml when this is a developer build and it exists,
 // else the copy built in. Empty for an unknown name.
 std::string text(std::string_view name);
 // The file it came from ("" when the built-in copy is used): pass it as the

@@ -3,6 +3,8 @@
 #include "kke/AssetCatalog.h"
 #include "kke/CookedFile.h"
 #include "kke/Isolation.h"
+#include "kke/RuntimeFolder.h"
+#include "kke/UiPages.h"
 #include "kke/ScriptVM.h"
 
 #include <filesystem>
@@ -303,4 +305,25 @@ TEST(Isolation, NoRawReadersOrOpenSettingsInGamesAndDemos) {
     std::string list;
     for (const std::string& s : found) list += "\n  " + s;
     EXPECT_TRUE(found.empty()) << "reads of a game or demo must stay in its own folder (docs/ISOLATION.md):" << list;
+}
+
+// The engine's own pages (game_shell, demo_panel) are shown by almost every program. They were read from the source
+// checkout (engine/ui/ next to the repository), which is outside the program's own folders: 37 of 41 programs failed
+// the audit on those two files alone (the PC's audit of b61). They come from runtime/ui/ now.
+TEST(Isolation, TheEnginesOwnPagesAreReadFromTheRuntimeFolderNotTheSourceCheckout) {
+    const char* base = runtimeBasePath();
+    ASSERT_NE(base, nullptr);
+    const std::vector<fs::path> allowed{ fs::path(base) };
+    for (const char* page : { "game_shell", "demo_panel" }) {
+        const std::string path = uipages::sourcePath(page);
+        ASSERT_FALSE(path.empty()) << page << ": the build's runtime/ui/ copy is missing (engine/CMakeLists.txt copies it)";
+        EXPECT_TRUE(isolation::inside(path, allowed)) << page << " is read from " << path << ", outside runtime/";
+        EXPECT_FALSE(uipages::text(page).empty());
+    }
+    // And through the guard itself: Audit mode records every read outside the allowed folders.
+    isolation::configure(isolation::Mode::Audit, allowed);
+    for (const char* page : { "game_shell", "demo_panel" }) uipages::text(page);
+    const std::vector<std::string> bad = isolation::offenders();
+    isolation::reset();
+    EXPECT_TRUE(bad.empty()) << "first offender: " << (bad.empty() ? "" : bad.front());
 }

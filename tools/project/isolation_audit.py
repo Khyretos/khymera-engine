@@ -27,8 +27,9 @@ import isolate  # noqa: E402
 ROOT = eg.ROOT
 
 
-def audit_one(name, frames, tb):
-    """The files this program read from outside its folder (empty = stands on its own), and whether it ran."""
+def audit_one(name, frames, tb, timeout=900):
+    """The files this program read from outside its folder (empty = stands on its own), and whether it ran to the end
+    (True, False, or None when it did not finish in `timeout` seconds: the files it read until then are still listed)."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("KKE_") or k in ("KKE_ASSETS_DIR",)}
     report = Path(tempfile.mkstemp(prefix="kke-audit-", suffix=".txt")[1])
     report.write_text("")
@@ -39,30 +40,39 @@ def audit_one(name, frames, tb):
     exe = next((tb / "bin" / k / name for k in ("games", "demos") if (tb / "bin" / k / name).is_file()), None)
     if exe is None:
         return None, False
-    r = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], cwd=exe.parent, env=env, capture_output=True, text=True, timeout=900)
+    try:
+        ran = subprocess.run(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], cwd=exe.parent, env=env, capture_output=True, text=True,
+                             timeout=timeout).returncode == 0
+    except subprocess.TimeoutExpired:
+        # One slow program must not end the whole audit: what it read before it was stopped still counts.
+        ran = None
     offenders = sorted({l.strip() for l in report.read_text().splitlines() if l.strip()})
     report.unlink(missing_ok=True)
-    return offenders, r.returncode == 0
+    return offenders, ran
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--frames", type=int, default=600)
+    ap.add_argument("--timeout", type=int, default=900, help="seconds a program may run before it is stopped and recorded as timed out")
     ap.add_argument("--fix", action="store_true")
     a = ap.parse_args()
     tb = eg.default_trace_build()
     names = [a.name] if a.name else sorted(eg.programs(tb / "bin"))
     lines, bad = ["# Isolation audit", "", "A program is an offender when it read a file outside its own folder and the engine's runtime/.", ""], 0
     for name in names:
-        offenders, ok = audit_one(name, a.frames, tb)
+        offenders, ok = audit_one(name, a.frames, tb, a.timeout)
         if offenders is None:
             lines.append(f"- {name}: not built")
             continue
         if offenders and a.fix:
             isolate.isolate(name, Path(os.environ.get("KKE_ASSETS_DIR") or ROOT / "assets" / "synty"), print)
-            offenders, ok = audit_one(name, a.frames, tb)
-        status = "OK" if not offenders and ok else ("OFFENDER (%d file(s))" % len(offenders) if offenders else "did not run to the end")
+            offenders, ok = audit_one(name, a.frames, tb, a.timeout)
+        if offenders:
+            status = "OFFENDER (%d file(s))" % len(offenders) + (", timed out" if ok is None else "")
+        else:
+            status = "OK" if ok else ("timed out" if ok is None else "did not run to the end")
         print(f"{name}: {status}", flush=True)
         lines.append(f"- **{name}**: {status}")
         for f in offenders[:20]:

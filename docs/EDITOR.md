@@ -1357,7 +1357,9 @@ and where it sits (like CSS), and the game's Lua (`ui.text`, `ui.set`,
 The engine's own pages are files now: `engine/ui/game_shell.rml` (the
 title, settings and pause menus every game shares) and
 `engine/ui/demo_panel.rml` (a demo's settings panel). A dev build reads
-them from `engine/ui/`, so Save and Reload work on them; a shipped game
+them from its own `runtime/ui/` copy (the build copies `engine/ui/*.rml` there whenever they change, so a program reads only its own
+folders, R7), so Save and Reload work on them; a change saved in the editor lands in that copy: copy it back to `engine/ui/` to keep it, or the next
+change to the source file overwrites it; a shipped game
 carries a copy built into the program (`kke::uipages`, generated at
 build time). `KKE_EDITOR_UI_PICK=<id>` picks an element at start
 (pictures and tests); `KKE_EDITOR_UI_SCREEN=<n>` starts on the n-th screen of the list (4: phone upright).

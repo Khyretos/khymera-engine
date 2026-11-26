@@ -167,6 +167,8 @@ jobs:
         run: python3 -W error tools/ci/test_check_pins.py
       - name: gather_assets picks the pack docs/ASSETS.md names, warns on a guess, and brings a model's textures (TD-24)
         run: python3 -W error tools/project/test_gather_assets.py
+      - name: The isolation audit records a program that times out and goes on (R7)
+        run: python3 -W error tools/project/test_isolation_audit.py
       - name: The docs and the website name the C++ standard the engine is built with (task 102e)
         run: python3 -W error tools/ci/check_cpp_standard.py
       - name: The README shows how to start every game and demo (task 59)
