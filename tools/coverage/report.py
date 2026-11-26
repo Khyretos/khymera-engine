@@ -192,7 +192,7 @@ def main():
     if not raws:
         sys.exit("no .profraw files: was the build configured with -DKKE_COVERAGE_TOOL=llvm?")
     merged = os.path.join(out, "kke.profdata")
-    subprocess.run([profdata, "merge", "-sparse", "-o", merged] + raws, check=True)
+    subprocess.run([profdata, "merge", "-sparse", "--failure-mode=warn", "-o", merged] + raws, check=True)
 
     objargs = [objects[0]] + [x for o in objects[1:] for x in ("-object", o)]
     common = ["-instr-profile", merged, f"-ignore-filename-regex={IGNORE}"]

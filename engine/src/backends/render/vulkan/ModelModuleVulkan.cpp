@@ -471,6 +471,18 @@ void ModelModule::lodDumpCheck() {
             std::fprintf(f, "%u %u %d %.9g %.9g %.9g %.9g %.9g\n", s, rows[s][0], static_cast<int>(rows[s][1]), static_cast<double>(fade), static_cast<double>(slot.sphere.x), static_cast<double>(slot.sphere.y),
                          static_cast<double>(slot.sphere.z), static_cast<double>(slot.sphere.w));
         }
+        // After the rows, one "model" line per model drawn: its name, how many copies, and its triangles at the full mesh
+        // and at each level (the same for the GPU and the CPU path, so a bare far tree shows as a level with few triangles).
+        std::map<ModelId, uint32_t> copies;
+        for (const auto& [id, inst] : m_instances)
+            if (inst.gpuSlot >= 0 && static_cast<size_t>(inst.gpuSlot) < rows.size() && (m_gpuSlots.at(static_cast<uint32_t>(inst.gpuSlot)).info.y & kGpuCullDrawn)) ++copies[inst.model];
+        for (const auto& [model, count] : copies) {
+            const ModelLods lods = modelLods(model);
+            const auto found = m_models.find(model);
+            std::fprintf(f, "model %s copies %u triangles %zu levels", found == m_models.end() ? "?" : found->second->data.sourcePath.c_str(), count, lods.full);
+            for (const size_t tris : lods.levels) std::fprintf(f, " %zu", tris);
+            std::fprintf(f, "%s\n", lods.card ? " card" : "");
+        }
         std::fclose(f);
         log::get(name())->info("KKE_LOD_DUMP: frame {} levels ({}) written to {}", m_lodDumpAt, m_gpuCulling ? "GPU" : "CPU", m_lodDumpPath);
         m_lodDumpAt = -1;

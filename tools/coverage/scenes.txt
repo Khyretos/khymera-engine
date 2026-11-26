@@ -65,5 +65,16 @@ destruction_demo KKE_DESTRUCT_AUTOFIRE=20 KKE_DESTRUCT_TOOL=3
 dungeon_demo
 dungeon_demo KKE_TARGET=desktop
 
-# Left out because they do not finish in time under software Vulkan at -O0 (no counters get written when a run is killed):
-# walk_demo, cloth_demo, water_demo, voxel_demo, character_creator, chaos_buddies, crowd_demo (5 cameras). Try them on a real GPU.
+# --- Heavy programs: a small window, the lowest tier and few frames, so they finish under software Vulkan at -O0.
+# A run that still goes too long gets SIGTERM and writes its counters first (kke::installCoverageFlush).
+walk_demo KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+cloth_demo KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+water_demo KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+voxel_demo KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+character_creator KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+chaos_buddies KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+crowd_demo KKE_CROWD_VIEW=street KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+crowd_demo KKE_CROWD_VIEW=drone KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+crowd_demo KKE_CROWD_VIEW=fly KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+crowd_demo KKE_CROWD_VIEW=plaza KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30
+crowd_demo KKE_CROWD_VIEW=block KKE_TOWN_REGION=dutch KKE_WINDOW=640x360 KKE_TARGET=software-gpu KKE_QUIT_AT_FRAME=30

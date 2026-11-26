@@ -81,6 +81,7 @@ set(ENGINE_SOURCES
     src/ProbeMeshScene.cpp
     src/backends/render/vulkan/ShaderUtils.cpp
     src/Application.cpp
+    src/CoverageFlush.cpp
     src/backends/sdl/RuntimeFolder.cpp
     src/LogoMesh.cpp
     src/LogoIntro.cpp

@@ -2,6 +2,7 @@
 #include "kke/GameManifest.h"
 #include "kke/Application.h"
 #include "ApplicationParts.h"
+#include "CoverageFlush.h"
 #include "kke/HotModule.h"
 #include "DebugUi.h"
 #include "QueueWaits.h"
@@ -187,6 +188,7 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
     // exists, so every relative path the engine opens afterwards resolves.
     : m_window(enterRuntimeDirectoryThen(title), width, height), m_fixedDt(1.0f / fixedUpdateHz) {
     log::init(g_displayName);
+    installCoverageFlush();
     // The live link listens before anything heavy starts (the GPU, the modules), so a test that started this program can ping it
     // and read how far it got, instead of waiting on a program that is only slow.
     if (dev::flag("KKE_LIVE") && !isExportedGame()) LiveLinkModule::startEarly();

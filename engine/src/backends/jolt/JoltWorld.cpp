@@ -591,21 +591,28 @@ size_t JoltWorld::staticTriangles(std::vector<glm::vec3>& vertices, std::vector<
         if (!lock.Succeeded()) continue;
         const JPH::Body& body = lock.GetBody();
         if (!body.IsStatic() || body.IsSensor() || body.GetObjectLayer() != Layers::kStatic) continue;
-        const JPH::Shape* shape = body.GetShape();
-        JPH::Shape::GetTrianglesContext ctx;
-        shape->GetTrianglesStart(ctx, JPH::AABox::sBiggest(), body.GetCenterOfMassPosition(), body.GetRotation(), JPH::Vec3::sReplicate(1.0f));
-        for (;;) {
-            const int n = shape->GetTrianglesNext(ctx, kBatch, tri.data());
-            if (n <= 0) break;
-            for (int t = 0; t < n && added < maxTriangles; ++t, ++added) {
-                const uint32_t base = uint32_t(vertices.size());
-                for (int k = 0; k < 3; ++k) {
-                    const JPH::Float3& f = tri[size_t(t) * 3 + size_t(k)];
-                    vertices.push_back({ f.x, f.y, f.z });
-                }
-                indices.insert(indices.end(), { base, base + 1, base + 2 });
-            }
+        // A compound shape (a house made of boxes) cannot give its triangles itself: Jolt asserts. Its parts can, each with
+        // its own place, so the body is split into them first (a plain shape comes back as itself).
+        JPH::AllHitCollisionCollector<JPH::TransformedShapeCollector> parts;
+        body.GetTransformedShape().CollectTransformedShapes(JPH::AABox::sBiggest(), parts);
+        for (const JPH::TransformedShape& part : parts.mHits) {
             if (added >= maxTriangles) break;
+            const JPH::Shape* shape = part.mShape;
+            JPH::Shape::GetTrianglesContext ctx;
+            shape->GetTrianglesStart(ctx, JPH::AABox::sBiggest(), part.mShapePositionCOM, part.mShapeRotation, part.GetShapeScale());
+            for (;;) {
+                const int n = shape->GetTrianglesNext(ctx, kBatch, tri.data());
+                if (n <= 0) break;
+                for (int t = 0; t < n && added < maxTriangles; ++t, ++added) {
+                    const uint32_t base = uint32_t(vertices.size());
+                    for (int k = 0; k < 3; ++k) {
+                        const JPH::Float3& f = tri[size_t(t) * 3 + size_t(k)];
+                        vertices.push_back({ f.x, f.y, f.z });
+                    }
+                    indices.insert(indices.end(), { base, base + 1, base + 2 });
+                }
+                if (added >= maxTriangles) break;
+            }
         }
     }
     return added;

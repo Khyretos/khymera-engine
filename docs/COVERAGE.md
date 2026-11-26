@@ -109,11 +109,13 @@ Measured on the llvm coverage build, software Vulkan (lavapipe), unit tests with
 
 | Part | Unit tests only | With scenes |
 | --- | --- | --- |
-| GPU | 11.8% of 23873 lines | 66.5% of 23863 |
-| Game modules | 2.5% of 75274 lines | 21.2% of 75274 |
-| Logic | 86.4% of 154650 lines | 88.6% of 154574 |
-| All lines | 54.5% | 66.5% |
+| GPU | 11.8% of 23873 lines | 68.9% of 23882 |
+| Game modules | 2.5% of 75274 lines | 22.0% of 75275 |
+| Logic | 86.4% of 154650 lines | 89.1% of 154581 |
+| All lines | 54.5% | 67.3% |
 
 These are not comparable with the older 74.5% figure: the parts are counted differently now (far more files), and the slow unit suites were skipped here, so logic reads lower than before. Game modules stay low because most of their code is Lua binding paths that need scripted play, not just starting up.
 
-Seven programs do not finish in time under software Vulkan at -O0 and are left out (listed at the end of the scenes file): walk_demo, cloth_demo, water_demo, voxel_demo, character_creator, chaos_buddies and crowd_demo. A killed run writes no counters. They should run on a real GPU.
+The seven heavy programs (walk_demo, cloth_demo, water_demo, voxel_demo, character_creator, chaos_buddies, crowd_demo with 5 cameras) run in a short mode at the end of the scenes file: a 640x360 window, `KKE_TARGET=software-gpu` and 30 frames. 56 runs in all. A run that still goes past its time limit gets SIGTERM, and a coverage build writes its counters first (`kke::installCoverageFlush`, `engine/src/CoverageFlush.cpp`: a weak reference to clang's `__llvm_profile_write_file`, so it does nothing in any other build). character_creator is such a run: it is cut short and its counters are kept. Before this a killed run wrote nothing.
+
+The first run of chaos_buddies in this mode found a bug: `RigidWorld::staticTriangles` (the nav build) asked a compound static body, such as a level wall made of parts, for its triangles directly, which Jolt refuses (an assert in a debug build, undefined otherwise). It now splits the body into its parts first (test `RigidWorld.StaticTrianglesOfACompoundBodyAreItsPartsTriangles`).

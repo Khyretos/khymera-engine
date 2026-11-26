@@ -418,6 +418,27 @@ TEST(RigidWorld, StaticTrianglesAreTheLevelsCollision) {
     EXPECT_EQ(w.staticTriangles(v, idx, 5), 5u);
 }
 
+TEST(RigidWorld, StaticTrianglesOfACompoundBodyAreItsPartsTriangles) {
+    // Chaos Buddies' walls are compound statics; asking a compound shape for triangles directly asserts in Jolt.
+    kke::RigidWorld w(single());
+    kke::RigidWorld::BodyDesc wall;
+    wall.shape = kke::RigidWorld::Shape::Compound;
+    wall.motion = kke::RigidWorld::Motion::Static;
+    wall.position = glm::vec3(10.0f, 0.0f, 0.0f);
+    auto box = [](float x) {
+        std::vector<glm::vec3> pts;
+        for (int i = 0; i < 8; ++i) pts.push_back({ x + ((i & 1) ? 0.5f : -0.5f), ((i & 2) ? 0.5f : -0.5f), ((i & 4) ? 0.5f : -0.5f) });
+        return pts;
+    };
+    wall.parts = { box(0.0f), box(2.0f) };
+    w.add(wall);
+    std::vector<glm::vec3> v;
+    std::vector<uint32_t> idx;
+    EXPECT_GT(w.staticTriangles(v, idx), 0u);
+    ASSERT_FALSE(v.empty());
+    for (const glm::vec3& p : v) EXPECT_GT(p.x, 8.0f) << "world space: the body sits at x = 10";
+}
+
 TEST(RigidWorld, StateHashFollowsTheSimulationBitForBit) {
     auto build = [](kke::RigidWorld& w) {
         ground(w);

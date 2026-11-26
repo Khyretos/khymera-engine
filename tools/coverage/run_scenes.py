@@ -43,12 +43,18 @@ def main():
         e["LLVM_PROFILE_FILE"] = os.path.join(raw, f"{demo}-{n}-%p-%m.profraw")
         e.update({"KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str((secs or a.seconds) * 60)})
         e.update(env)
+        proc = subprocess.Popen([exe], cwd=bindir, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            r = subprocess.run([exe], cwd=bindir, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                               timeout=(secs or a.seconds) * 20 + 120)
-            code = r.returncode
+            code = proc.wait(timeout=(secs or a.seconds) * 20 + 120)
         except subprocess.TimeoutExpired:
-            code = "timed out"
+            # SIGTERM: a coverage build writes its counters first (kke::installCoverageFlush), so the run still counts.
+            proc.terminate()
+            try:
+                proc.wait(timeout=60)
+                code = "cut short (counters kept)"
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                code = "timed out"
         return label, code
 
     failed = 0
@@ -59,7 +65,7 @@ def main():
                 print(f"== {label}: not built, skipped", flush=True)
                 continue
             print(f"== {label}: {'ok' if code == 0 else 'EXIT ' + str(code)}", flush=True)
-            failed += code != 0
+            failed += code != 0 and not str(code).startswith("cut short")
     print(f"run_scenes: {len(runs)} runs, {failed} did not end normally")
     return 1 if failed else 0
 
