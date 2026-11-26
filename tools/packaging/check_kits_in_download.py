@@ -10,7 +10,10 @@ packaging, before a download is published. It fails when:
    is not where New project reads it;
 2. for each kit, in a throwaway copy of PACKAGE: New project > the kit > Make and open fails or reports an error, the project
    lacks a listed file, the project does not open, its scripts/*.lua are not loaded, or the Problems list or the log holds an
-   error.
+   error;
+3. a kit shows the red MISSING ASSETS banner (the log says ASSET WARNING), in edit mode or after Play;
+4. the game's title menu is on screen in the editor: the project must open in edit mode, Play (F5) must show the menu, and
+   F2 must bring the scene back without it (the log says "menu shown" and "menu hidden").
 
 Part 2 runs the editor headless (Xvfb, software Vulkan) inside bubblewrap, where only the system folders, the throwaway copy
 and a fresh home exist: no engine source, no build folder and no gamepad can be seen, so nothing on this PC can stand in for
@@ -176,10 +179,29 @@ def check_kit(kit, about, package, copy, work, out, display, env_extra):
         project = projects[0]
         wrong += [f"the project lacks {name}" for _, name in kit_files(package, package / "install" / "kits" / kit, about)
                   if not (project / name).is_file()]
+
+        def menu_shown():   # the shell logs each change; no line yet means it was never on screen
+            said = [str(line.get("text")) for line in ed.log_lines(4000) if str(line.get("text")) in ("menu shown", "menu hidden")]
+            return bool(said) and said[-1] == "menu shown"
+
+        if menu_shown():
+            wrong.append(f"the title menu is on screen in the editor (see {kit}-opened.png)")
+        ed.allow_run_keys = True
+        ed.key("F5")
+        ed.settle(180)
+        playing = ed.shot(f"{kit}-play")
+        if not menu_shown():
+            wrong.append(f"Play (F5) did not show the game's title menu (see {playing.name})")
+        ed.key("F2")
+        ed.settle(60)
+        ed.shot(f"{kit}-back")
+        if menu_shown():
+            wrong.append(f"the title menu stays on screen after F2 (see {kit}-back.png)")
         errors, _, rows = ed.problems()
         if errors:
             wrong += [f"Problems: {errors} error(s): " + " | ".join(str(r.get("text"))[:200] for r in rows[:3])]
         lines = ed.log_lines(4000)
+        wrong += [f"missing assets (the red banner): {str(line.get('text'))[:220]}" for line in lines if "ASSET WARNING" in str(line.get("text"))]
         wrong += [f"log: {line.get('module')}: {str(line.get('text'))[:200]}" for line in lines if line.get("level") in ("error", "critical")][:5]
         scripts = sorted(f.name for f in (project / "scripts").glob("*.lua"))
         # ScriptModule says how many scripts it ran from the project's folder; a script that failed is an error above
