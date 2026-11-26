@@ -216,9 +216,9 @@ public:
         // rule left as it was. 0 = off.
         float soleSnap = 0.0f;
         // 1/s: the flush pull comes on this quickly (it goes at once). By sole height alone it took 1.5 cm in 1-2 frames as the
-        // foot landed and the calf twitched (6 of the walk's 12 twitch frames). 0 = by height only (the default; the starter game's
-        // KKE_WALK_SMOOTH=1 tries 15: a film switch, see tools/anim_weight/record_walk_smooth.sh).
-        float soleSnapIn = 0.0f;
+        // foot landed and the calf twitched (6 of the walk's 12 twitch frames). 0 = by height only. 15 by default since P2 (Kees
+        // chose the smoother walk, 2026-11-26).
+        float soleSnapIn = 15.0f;
         // Task 122c: on a slope the floor under a foot is the plane under its
         // ball (heel and toe only count as a step above it). Off: the
         // highest of heel, ball and toe, which stood a foot 5-7 cm over a

@@ -84,7 +84,7 @@ public:
             // rest. Before task 122b an exponential fade (10/s) moved most in
             // its first frame, and a foot held while the other took the
             // weight (up to 30 cm behind the clip's) snapped forward 3 m/s.
-            float releaseTime = 0.25f;
+            float releaseTime = 0.12f;
             // m/s: never faster than this past the clip while letting go (a
             // bigger gap takes longer: the minimum-jerk ease peaks at 1.875
             // times the gap over the time).
@@ -168,7 +168,7 @@ public:
             float reach = 0.98f;
             float maxRaise = 0.12f; // m above the clip's pelvis at most
             float maxDrop = 0.08f;  // m below where the other layers put it at most
-            float riseHalfLife = 0.05f; // s: going up eases
+            float riseHalfLife = 0.1f; // s: going up eases
             float dropHalfLife = 0.03f; // s: going down eases far less (the standing leg may stretch a few mm meanwhile)
             float soften = 0.02f;       // m: the legs' limits blend over this (a soft minimum), so the pelvis has no kinks
             float standIn = 10.0f;  // 1/s: a foot counting as standing fades in and out this fast

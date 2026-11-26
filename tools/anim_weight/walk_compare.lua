@@ -1,6 +1,5 @@
 -- walk_compare.lua: task 238's side-by-side scenes. A walk, a run, a walk over a 5 cm kerb and a crouch walk, each from the same
--- start, the verifier on while it runs (player.verifyMotion; the report is logged when it ends). tools/anim_weight/record_walk_smooth.sh
--- plays each scene twice (KKE_WALK_SMOOTH unset / 1) and puts the two side by side.
+-- start, the verifier on while it runs (player.verifyMotion; the report is logged when it ends). The smooth walk is the default since P2.
 -- KKE_OPTION_WALK_SCENE=n plays only scene n (1 walk, 2 run, 3 kerb, 4 crouch walk).
 
 local STONE = Vec(0.55, 0.55, 0.52)

@@ -353,13 +353,6 @@ void PlayerBody::setWeight(const Weight& w) {
     // look-ahead step only while rising, a toe off the next stair's edge.
     s.feet.soleSnap = w.feetFlush ? w.feetFlushWithin : 0.0f;
     s.footLock.followDown = s.feet.slopePlane = s.feet.lookAheadUntilDown = w.feetFlush;
-    // A film switch (task 238): the smoother walk that costs a few tenths of a millimetre of hip height on a kerb and a crouch-walk
-    // toe frame (the suites' limits stay as they are): the flush pull eased in, the pelvis rising over 0.1 s, a hold letting go in 0.12 s.
-    if (std::getenv("KKE_WALK_SMOOTH")) {
-        s.feet.soleSnapIn = 15.0f;
-        s.tall.riseHalfLife = 0.1f;
-        s.footLock.releaseTime = 0.12f;
-    }
     s.feet.toeBackOff = w.feetFlush ? kke::FootPlacer::Settings{}.toeBackOff : 0.0f;
     // Task 122d: the whole foot on one tread, and no jolt as the pelvis comes back up off a lower stair.
     s.feet.heelOnTread = w.feetFlush ? kke::FootPlacer::Settings{}.heelOnTread : 0.0f;
