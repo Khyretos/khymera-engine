@@ -1,6 +1,7 @@
 #include "kke/Vrm.h"
 
 #include "ModelAssetDetail.h"
+#include "CgltfAssets.h"
 #include "kke/CookedFile.h"
 
 #include <cgltf.h>
@@ -168,6 +169,7 @@ VrmAvatar loadVrm(const std::string& path) {
     std::vector<uint8_t> bytes;
     if (!cooked::readAssetFile(path, bytes)) fail(path, "can't be read");
     cgltf_options parse{};
+    detail::readGltfAsAssets(parse);
     Data d;
     if (cgltf_parse(&parse, bytes.data(), bytes.size(), &d.data) != cgltf_result_success) fail(path, "is not a glTF file");
     if (cgltf_load_buffers(&parse, d.data, path.c_str()) != cgltf_result_success) fail(path, "its buffers can't be read");

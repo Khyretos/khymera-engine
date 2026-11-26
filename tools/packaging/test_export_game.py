@@ -202,6 +202,74 @@ class ExportGame(unittest.TestCase):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             self.assertEqual(export_game.main(["--build", str(self.build), "--game", "nope", "--out", self.tmp.name]), 1)
 
+    def fake_cooker(self, tag):
+        """A kke_cook that answers --tag and "seals" by writing the bundle's name and emptying the pictures."""
+        touch(self.build / "bin" / "art-build.tag", "0123456789abcdef\n")
+        touch(self.build / "bin" / "tools" / "kke_cook", f'''#!{sys.executable}
+import pathlib, sys
+if sys.argv[1] == "--tag":
+    print("{tag}")
+elif sys.argv[1] == "--bundle":
+    root = pathlib.Path(sys.argv[2])
+    pictures = list(root.rglob("*.png"))
+    for p in pictures:
+        p.write_bytes(b"")
+    (root / "assets.kkpack").write_text("sealed")
+    print(f"kke_cook: {{len(pictures)}} file(s), 0.0 MB, sealed into {{root}}/assets.kkpack")
+''', exe=True)
+        touch(self.build / "bin" / "runtime" / "assets" / "ui" / "button.png", "a picture")
+
+    @unittest.skipIf(os.name == "nt", "the stand-in cooker is a script")
+    def test_the_games_art_is_sealed_unless_loose_files_are_asked_for(self):
+        self.fake_cooker("0123456789abcdef")
+        code, out, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        folder = next(out.glob("*/kke_demo"))
+        self.assertTrue((folder / "runtime" / "assets.kkpack").is_file(), printed)
+        self.assertEqual((folder / "runtime" / "assets" / "ui" / "button.png").read_text(), "")
+        self.assertIn("sealed in runtime/assets.kkpack", (folder / "README.txt").read_text())
+        self.assertNotIn("!! LOOSE", printed)
+        code, out, printed = self.run_export("--loose-assets")
+        self.assertEqual(code, 0, printed)
+        self.assertFalse((folder / "runtime" / "assets.kkpack").exists())
+        self.assertEqual((folder / "runtime" / "assets" / "ui" / "button.png").read_text(), "a picture")
+        self.assertNotIn("assets.kkpack", (folder / "README.txt").read_text())
+        self.assertIn("anyone can open them", printed)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in cooker is a script")
+    def test_without_a_cooker_of_the_programs_bake_the_export_says_the_files_are_loose(self):
+        self.fake_cooker("ffffffffffffffff")  # another bake's: its key opens nothing here
+        code, out, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        self.assertIn("!! LOOSE ASSETS", printed)
+        self.assertFalse(list(out.glob("*/kke_demo/runtime/assets.kkpack")))
+
+    def test_an_empty_placeholder_is_not_paid_art(self):
+        touch(self.build / "bin" / "runtime" / "assets" / "synty" / "POLYGON_Town" / "SM_Bld_01.fbx", "")
+        code, _, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        folder = Path(self.tmp.name) / "guard"
+        touch(folder / "runtime" / "assets" / "synty" / "a.fbx", "")
+        self.assertEqual(export_game.art_leaks(folder), [])
+        touch(folder / "runtime" / "assets" / "synty" / "b.fbx", "raw")
+        self.assertEqual(export_game.art_leaks(folder), ["./runtime/assets/synty/b.fbx"])
+
+    @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "the notices are written by a bash script")
+    def test_a_source_build_export_carries_the_licence_notices_and_the_animation_credit(self):
+        touch(self.build / "_deps" / "somelib-src" / "LICENSE", "SomeLib is under the MIT licence")
+        touch(self.build / "bin" / "runtime" / "assets" / "animations" / "UAL1_Standard.fbx")
+        code, out, printed = self.run_export()
+        self.assertEqual(code, 0, printed)
+        folder = next(out.glob("*/kke_demo"))
+        notices = (folder / "THIRD_PARTY_LICENSES.txt").read_text()
+        self.assertIn("SomeLib is under the MIT licence", notices)
+        self.assertIn("https://quaternius.itch.io/universal-animation-library", notices)
+        readme = (folder / "README.txt").read_text()
+        self.assertIn("Third-party licences: THIRD_PARTY_LICENSES.txt.", readme)
+        self.assertIn("Quaternius, Universal Animation Library (CC0), https://quaternius.itch.io/universal-animation-library", readme)
+        self.assertNotIn("universal-animation-library-2", readme)  # none of the second library's clips went in
+        self.assertNotIn("!! NO LICENCE NOTICES", printed)
+
     def test_windows_from_a_cross_build(self):
         # A MinGW build on Linux: the .exe has no execute bit; every DLL it imports is copied beside it.
         win = Path(self.tmp.name) / "build-windows"

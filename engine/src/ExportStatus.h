@@ -23,7 +23,15 @@ inline bool canCookArt(bool hasBuildFolder, const std::filesystem::path& program
 }
 
 // Said beside the greyed "Include assets" switch.
-inline constexpr const char* kNoCooker = "This install can't pack art: the game will include only its own files.";
+inline constexpr const char* kNoCooker =
+    "This install can't pack or seal art: the game includes only its own files, as separate files anyone can open.";
+
+// The tooltip of "Allow loose, extractable assets", off unless the person ticks it.
+inline constexpr const char* kLooseHelp =
+    "Off: the game's pictures, models, animations and sounds go into one sealed file, assets.kkpack, that only this game reads (it stops "
+    "ordinary tools, it is not copy protection). On: they stay separate files anyone can open and copy, so tick it only when their licences "
+    "allow passing the files on, as CC0 art does. Art or sounds whose licence forbids handing out the files need this off; paid pack art "
+    "stays cooked either way.";
 
 // Why a "Build for" row (export_game.py's platform word `target`) can't be made by this copy of the engine, "" when it can:
 // a download or an install has no source to build or pack with, so it makes only this PC's own kind of folder.

@@ -7,7 +7,7 @@
 #   tools/packaging/art_guard.sh STAGE_DIR
 #
 # Let through on purpose:
-#   - cooked files (they start with KKECOOK2);
+#   - cooked files (they start with KKECOOK2), and empty files (the names a sealed bundle leaves behind);
 #   - runtime/assets/animations/UAL1_Standard.fbx and
 #     UAL2_Starter_RM.fbx (CC0, docs/ASSETS.md);
 #   - the offline manual's pages (runtime/manual/): a page named after a pack
@@ -50,6 +50,7 @@ leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*poly
 		./install/docs/*.md | ./install/docs/*.html | ./install/games/*/docs/*.md | ./install/games/*/docs/*.txt | ./install/demos/*/docs/*.md | ./install/demos/*/docs/*.txt)
 			is_text "$f" && continue ;;
 		esac
+		[ -s "$f" ] || continue # an empty file gives nothing away (an export's sealed bundle leaves them, kke/AssetBundle.h)
 		[ "$(head -c 8 "$f" | tr -d '\0')" = KKECOOK2 ] && continue
 		is_kit_tags "$f" "$f" && continue
 		echo "$f"

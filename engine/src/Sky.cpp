@@ -1,4 +1,5 @@
 // Credit: see shaders/tonemap.glsl.
+#include "AssetImage.h"
 #include "kke/Sky.h"
 #include "kke/EnvMap.h"
 #include "kke/LateFiles.h"
@@ -113,7 +114,7 @@ glm::vec3 equirectDir(const glm::vec2& uv) {
 
 std::unique_ptr<SkyImage> SkyImage::load(const std::string& path, std::string* error) {
     int w = 0, h = 0, n = 0;
-    float* px = stbi_loadf(path.c_str(), &w, &h, &n, 3);
+    float* px = loadAssetImageHdr(path, &w, &h, &n, 3);
     if (!px) {
         if (error) *error = "can't read sky image '" + path + "' (" + (stbi_failure_reason() ? stbi_failure_reason() : "unknown reason") + ")";
         return nullptr;

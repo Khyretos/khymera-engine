@@ -1,4 +1,5 @@
 #include "kke/Mood.h"
+#include "kke/CookedFile.h"
 #include "kke/Isolation.h"
 
 #include "kke/Application.h"
@@ -647,12 +648,12 @@ std::shared_ptr<const ColorLut> findMoodLut(const std::string& name, const fs::p
             found = c;
             break;
         }
-    isolation::ifstream in(found, std::ios::binary);
-    if (found.empty() || !in) {
+    std::vector<uint8_t> bytes;
+    if (found.empty() || !cooked::readAssetFile(found.string(), bytes)) {
         if (error) *error = "lut: no " + file + " in assets/luts or next to the mood";
         return nullptr;
     }
-    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string text(bytes.begin(), bytes.end());
     auto lut = std::make_shared<ColorLut>();
     std::string why;
     if (!parseCubeLut(text, *lut, why)) {

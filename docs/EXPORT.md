@@ -65,7 +65,8 @@ space); the export then says so, and the `.zip` still works.
    it packs the programs it came with, and your scripts and files as they are now; its exports go into
    "Kreative Kompas Projects/exports" in your documents folder), and **Include assets** (the models,
    textures, animations and sounds the game uses, baked inside; leave it off
-   for a plain version with stand-in shapes).
+   for a plain version with stand-in shapes), and **Allow loose, extractable
+   assets** (off: see "One sealed file" below).
 6. Press **Export**. When it ends, each finished target has a **Show it**
    button that opens its folder. **Details** holds every line the export
    printed.
@@ -77,9 +78,10 @@ chaos_buddies/
   chaos_buddies.exe     the game
   *.dll                 every library the game needs (the same ones are
                         in every game's folder: that is fine)
-  runtime/              the game's files: shaders, fonts, scripts, and
-                        with the art box ticked, the art and sounds
+  runtime/              the game's files: shaders, fonts, scripts
+    assets.kkpack       every picture, model, animation and sound, sealed
   README.txt            how to start it
+  THIRD_PARTY_LICENSES.txt   the libraries' licences (keep it with the game)
 ```
 
 The engine's manual is left out, so the download is about 30 MB smaller.
@@ -92,6 +94,26 @@ export.
 Everything the game needs is in this one folder. It never looks at your
 computer's folders (not `assets/synty`, not `KKE_ASSETS_DIR`), so it works
 on a friend's PC exactly as it works on yours.
+
+## One sealed file
+
+Everything the game shows and plays goes into `runtime/assets.kkpack`, encrypted so only this game reads it. The folders
+inside `runtime/` keep each file's **name** as an empty file (that is how the game finds it); there is nothing in them to
+copy. Fonts and the optional web manual stay as they are: their licences let you pass them on.
+
+**Allow loose, extractable assets** (`--loose-assets`) leaves them as ordinary files instead, which anyone can open. Tick
+it only when the licences of everything in the game allow passing the files on, as CC0 art does (and say so to the person
+you send it to). Art or sounds whose licence forbids handing out the files (most store packs; a sound pack that is
+approved "packed only") need it off. Pack art that the export cooks stays cooked either way.
+
+This is a deterrent against ordinary tools, **not copy protection** (DRM): the game must be able to read its own art, so a
+determined person with a debugger can get it ([COOKED_ART.md](COOKED_ART.md) "How far the protection goes").
+
+Where the file is **not** made yet, and the export says `!! LOOSE ASSETS`:
+
+- **Android** and **Web** exports (their art is inside the app or the page's data file, as ordinary files; cooked pack art
+  in an app stays cooked; a web export carries no licensed pack art);
+- exports from a **downloaded or installed engine**, which has no cooking tool.
 
 ## Why the folder is small enough to send
 
@@ -162,6 +184,7 @@ friends directly. **Never** put it on a public download page.
 | Choice | What it does |
 |---|---|
 | `--assets` | put the art and sounds the game uses inside |
+| `--loose-assets` | leave the pictures, models and sounds as separate files anyone can open (default: one sealed file, `runtime/assets.kkpack`) |
 | `--assets-dir DIR` | where your Synty packs are (default `assets/synty`) |
 | `--platform host,linux,windows,android,appimage,msi,web` | which targets (comma list; `all` for every one) |
 | `--project-folder DIR` | the game's own folder, wherever it is (the editor passes the open project); without it the game is looked for in the engine's `games/` and `demos/` |
@@ -209,7 +232,8 @@ You do not need the engine's source or a compiler to export a game of scripts: t
 packs its own programs, for **your kind of computer**: tick **This PC** (on Linux, "Linux binary" is the same thing), get a
 folder and a packed file, and send the packed file. The other rows (Linux AppImage, Windows `.exe` and installer, Android,
 Web) are greyed with the reason: they build or pack with the engine's source and Docker. **Include assets** is greyed too
-(a download has no art cooking tool), so the game holds its own files. Your friend on another kind of computer: export on
+(a download has no art cooking tool), so the game holds its own files, loose (**Allow loose, extractable assets** shows
+ticked and greyed). Your friend on another kind of computer: export on
 that kind of computer, or use an engine built from source ([the how-to](manual/howto/export-a-game.md)).
 
 ## Sounds and the check
@@ -226,7 +250,7 @@ after a silence, that it is still working), then **Ready**, or why nothing was m
 reason). **Details** holds every line.
 
 A downloaded engine has no art cooking tool: **Include assets** is greyed and off, with a note that the game will include
-only its own files. From the command line, a game of scripts that lists no art packs is then exported with its own files; a
+only its own files, as separate files. From the command line, a game of scripts that lists no art packs is then exported with its own files; a
 game that lists packs says it needs an engine built from source.
 
 The command prints a line saying what went wrong. The usual ones:

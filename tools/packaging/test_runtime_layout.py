@@ -11,7 +11,7 @@ import runtime_layout as rt  # noqa: E402
 
 SHIPPED = ["runtime/shaders/model.frag.spv", "runtime/assets/fonts/NotoSans-Regular.ttf", "runtime/assets/sounds/sound_events.json",
            "runtime/games/crowd_demo/data/wildlife_shipped.json", "runtime/ui/shell.rml", "runtime/manual/index.html", "runtime/isolated",
-           "runtime/project", "games/starter_game", "install/kits/blank/kit.json", "python/lib/python3.13/logging/__init__.py",
+           "runtime/project", "runtime/assets.kkpack", "games/starter_game", "install/kits/blank/kit.json", "python/lib/python3.13/logging/__init__.py",
            "python/lib/python3.13/site-packages/x/settings.json"]
 # What the batch 60 download shipped by mistake, and its kind elsewhere.
 LEFTOVERS = ["runtime/bp-before.png", "runtime/lod.png", "runtime/climb_race_progress.json", "runtime/horde_lobby.json",

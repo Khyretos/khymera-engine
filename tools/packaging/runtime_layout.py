@@ -7,7 +7,7 @@ while its programs run on this PC (screenshots, saves, settings, window layouts)
     python3 tools/packaging/runtime_layout.py copy RUNTIME DEST   # a build's runtime/, the allowed files only
 
 FOLDER is a packaged download or an export (it holds runtime/). Allowed in runtime/: the folders the build fills
-(FOLDERS) and, in an export, its marker files (MARKERS). Nothing else at its top. Nowhere in FOLDER: a save, a settings
+(FOLDERS) and, in an export, its marker files (MARKERS) and sealed bundle (BUNDLE). Nothing else at its top. Nowhere in FOLDER: a save, a settings
 file, a window layout or a log (PERSONAL); Python's own files in python/ are not looked at.
 """
 import re
@@ -19,6 +19,7 @@ from pathlib import Path
 FOLDERS = {"api", "assets", "course", "data", "games", "manual", "marketplace", "mountains", "play_blocks", "scenes", "scripts",
            "shaders", "textures", "tracks", "ui"}
 MARKERS = {"isolated", "project", "debug-tools", "console"}  # tools/packaging/export_game.py writes these
+BUNDLE = "assets.kkpack"  # an export's sealed art (kke/AssetBundle.h)
 # What a program writes for the person who ran it. The repository ships no file with such a name.
 PERSONAL = re.compile(r"(^|/)(save|saves|logs)(/|$)|(^|/)(settings\.json|imgui\.ini)$|(_save|_progress|_lobby)\.json$|\.(log|db)$", re.IGNORECASE)
 NOT_LOOKED_AT = {"python"}  # the carried Python's own files
@@ -32,7 +33,7 @@ def allowed(rel):
     """rel: a file's path under runtime/, with forward slashes."""
     parts = rel.split("/")
     if len(parts) == 1:
-        return parts[0] in MARKERS
+        return parts[0] in MARKERS or parts[0] == BUNDLE
     return parts[0] in FOLDERS and not personal(rel)
 
 

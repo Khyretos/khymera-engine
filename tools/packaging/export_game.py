@@ -5,7 +5,7 @@
     tools/export chaos_buddies                       # the folder + .zip/.tar.gz, no paid art
     tools/export chaos_buddies --assets              # with the art and sounds this game opens, cooked inside it
     tools/packaging/export_game.py --game NAME [--platform host|linux|windows|android|all]
-        [--out DIR] [--version V] [--assets] [--assets-dir DIR] [--manual] [--rebuild] [--json]
+        [--out DIR] [--version V] [--assets] [--assets-dir DIR] [--manual] [--loose-assets] [--rebuild] [--json]
 
 NAME is a game or demo's program name (games/ and demos/ of a build), or "all".
 For one platform the result is
@@ -804,7 +804,7 @@ def art_leaks(folder):
     art and are not cooked."""
     leaks = []
     for p in sorted(folder.rglob("*")):
-        if not p.is_file():
+        if not p.is_file() or p.stat().st_size == 0:  # an empty file gives nothing away (a sealed bundle leaves them)
             continue
         rel = p.relative_to(folder).as_posix()
         low, name = rel.lower(), p.name.lower()
@@ -863,7 +863,41 @@ If something goes wrong:
 """
 
 
-def readme(folder, game, plat, version, with_assets):
+def licences(folder, plat, bin_dir, say):
+    """LICENSE.txt and THIRD_PARTY_LICENSES.txt in the folder: a download's own copies next to its programs, else (the
+    engine's source) the notices written for this build from the libraries it fetched."""
+    for name, source in (("LICENSE.txt", ROOT / "LICENSE"), ("THIRD_PARTY_LICENSES.txt", ROOT / "THIRD_PARTY_LICENSES.txt")):
+        found = next((p for p in (bin_dir / name, source) if p.is_file()), None)
+        if found and not (folder / name).is_file():
+            shutil.copy2(found, folder / name)
+    notices = folder / "THIRD_PARTY_LICENSES.txt"
+    if notices.is_file():
+        return
+    script, bash, deps = ROOT / "tools" / "packaging" / "third_party_licenses.sh", shutil.which("bash"), bin_dir.parent / "_deps"
+    why = "this PC has no bash" if not bash or host_platform() == "windows" else \
+        f"{deps} (the libraries the programs were built from) is not there" if not deps.is_dir() else ""
+    if not why:
+        r = subprocess.run([bash, str(script), "--platform", plat, "--deps", str(deps)], capture_output=True, text=True, errors="replace")
+        if r.returncode == 0:
+            notices.write_text(r.stdout, encoding="utf-8")
+            return
+        why = (r.stderr.strip().splitlines() or ["third_party_licenses.sh failed"])[-1]
+    say(f"!! NO LICENCE NOTICES: THIRD_PARTY_LICENSES.txt could not be written ({why}). Add the libraries' notices before you "
+        "send the folder (docs/DEPENDENCIES.md)")
+
+
+# The mannequin and clips an export with a character carries (CC0: no credit is required; given gladly).
+ANIMATION_CREDITS = (("UAL1*", "Mannequin and animations: Quaternius, Universal Animation Library (CC0), "
+                              "https://quaternius.itch.io/universal-animation-library\n"),
+                     ("UAL2*", "More animations: Quaternius, Universal Animation Library 2 (CC0), "
+                              "https://quaternius.itch.io/universal-animation-library-2\n"))
+
+
+def animation_credits(folder):
+    return "".join(line for names, line in ANIMATION_CREDITS if any((folder / "runtime" / "assets" / "animations").rglob(names)))
+
+
+def readme(folder, game, plat, version, with_assets, sealed=False):
     if plat == "windows":
         run = f"{game}.exe (double-click it: one window, no black console)"
     else:
@@ -871,19 +905,19 @@ def readme(folder, game, plat, version, with_assets):
         script = folder / "play.sh"
         script.write_text(f'#!/bin/sh\ncd "$(dirname "$0")" && exec {shlex.quote("./" + game)} "$@"\n')  # a project's name may hold spaces
         script.chmod(0o755)
-    art = ("The art and sounds this game uses are inside runtime/assets, cooked: only this program reads them.\n"
+    where = "sealed in runtime/assets.kkpack" if sealed else "inside runtime/assets, cooked"
+    art = (f"The art and sounds this game uses are {where}: only this program reads them.\n"
            "Please do not share this folder further.\n\n") if with_assets else (
-        "This folder holds no paid art: scenes use stand-in shapes where a game needs art packs.\n\n")
+        "This folder holds no paid art: scenes use stand-in shapes where a game needs art packs.\n"
+        + ("Its pictures, models and sounds are sealed in runtime/assets.kkpack.\n" if sealed else "") + "\n")
     (folder / "README.txt").write_text(
         f"{game} {version}\n\nRun it: {run}\n\n{art}"
         "Needs a GPU driver with Vulkan 1.3.\n"
         "Keep runtime/ next to the program, and every library file beside it: they are what makes it start.\n"
         + ("The engine's manual: open runtime/manual/index.html in a web browser.\n" if (folder / "runtime" / "manual" / "index.html").is_file() else "")
-        + "Third-party licences: THIRD_PARTY_LICENSES.txt.\n"
+        + ("Third-party licences: THIRD_PARTY_LICENSES.txt.\n" if (folder / "THIRD_PARTY_LICENSES.txt").is_file() else "")
+        + animation_credits(folder)
         + (WINDOWS_NOTES.replace("<name>", game) if plat == "windows" else ""))
-    for name in ("LICENSE", "THIRD_PARTY_LICENSES.txt"):
-        if (ROOT / name).is_file():
-            shutil.copy2(ROOT / name, folder / (name if name.endswith(".txt") else name + ".txt"))
 
 
 CROSS = ("windows", "android")  # built in a container from any PC
@@ -1087,6 +1121,49 @@ def find_cooker(bin_dir):
         if cand and cand.is_file() and os.access(cand, os.X_OK):
             return cand
     return None
+
+
+def art_tag(bin_dir):
+    """The bake the programs in bin_dir read cooked art of (their bin/art-build.tag), None when the build wrote none."""
+    try:
+        return (bin_dir / "art-build.tag").read_text().strip() or None
+    except (OSError, TypeError):
+        return None
+
+
+def cooker_tag(cooker):
+    try:
+        r = subprocess.run([str(cooker), "--tag"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def matching_cooker(bin_dir, trace_bin):
+    """The kke_cook that cooks for the programs in bin_dir (they are of one bake: the same key; a Windows build is
+    cooked by its bake's Linux twin), or None."""
+    want = art_tag(bin_dir)
+    for d in (bin_dir, ROOT / "build-docker" / "linux" / "bin", trace_bin):
+        cooker = find_cooker(d)
+        if cooker and (cooker.suffix != ".exe" or host_platform() == "windows") and (want is None or cooker_tag(cooker) == want):
+            return cooker
+    return None
+
+
+LOOSE = "the game's pictures, models and sounds go in as they are, so anyone can open them: send it only when their licences allow that"
+
+
+def seal(folder, cooker, say):
+    """Every picture, model, animation and sound of the exported folder into runtime/assets.kkpack (kke/AssetBundle.h);
+    each stays behind as an empty file of the same name. False, with a warning, where there is no cooking tool."""
+    if cooker is None:
+        say(f"!! LOOSE ASSETS: this copy of the engine has no art cooking tool for these programs (tools/kke_cook), so {LOOSE}")
+        return False
+    r = subprocess.run([str(cooker), "--bundle", str(folder / "runtime")], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise ExportError("the game's art could not be sealed into one file:\n" + (r.stdout + r.stderr)[-1500:])
+    say("  " + r.stdout.strip().splitlines()[-1])
+    return True
 
 
 def needs_cooker(game):
@@ -1423,7 +1500,7 @@ def editor_probe(folder, game, say, frames=150):
     say(f"  editor probe: {game} with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed twice: no editor, no live link")
 
 
-def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None, manual=False):
+def export(build, game, out, version, plat, rebuild, say, assets=False, assets_dir=None, seconds=40, trace_build=None, verify=False, console=False, debug_tools=False, label=None, manual=False, loose=False):
     label = label or plat
     # A Lua-only project (a New project: Blank, 3D base, 2D kit) is not a program: it runs in its host (game.json "host"), so the host is
     # what is built and copied, and the project's scripts and files replace the host's own. Its folder and its program carry its name.
@@ -1493,8 +1570,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         keep = make_prune(watch, runtime_watch) if getattr(watch, "reliable", False) else None
         if keep is None:
             say(f"  the recording run of {game} did not end clean: no folder of runtime/assets is cut for it")
-        # Cook with the kke_cook of the build the exe comes from (same key); a Windows exe is cooked by its bake's Linux twin.
-        cooker = next((c for c in (find_cooker(bin_dir), find_cooker(ROOT / "build-docker" / "linux" / "bin"), find_cooker(bin_of(tb))) if c), None)
+        cooker = matching_cooker(bin_dir, bin_of(tb))
         if cooker:
             cooked = cook_assets(cooker, game, trace_file, assets_dir, work, say)
         elif needs_cooker(game) and has_art_to_cook(trace_file, assets_dir):
@@ -1505,6 +1581,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if plat == "android":
         if lua_only:
             raise ExportError(f"an Android app of {game} is not made yet: it is a project of scripts and data (it runs in {program}), and the APK packer takes programs only")
+        if not loose:
+            say(f"!! LOOSE ASSETS: an Android app is not sealed into one file yet: apart from cooked pack art, {LOOSE}")
         return export_apk(build, game, out, version, say, cooked, manual)
     files = pick_files(bin_dir, program, plat, manual)
     if lua_only:  # the program is named after the project
@@ -1545,10 +1623,14 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     if not any((folder / "runtime" / "assets" / "sounds").glob("sound_events.*")):
         say("  sound: no sound library goes in this export (it has none of the engine's steps, impacts or menu sounds); "
             "sound files in the game's own folder are in. docs/AUDIO.md \"Sound library\"")
-    readme(folder, game, plat, version, cooked is not None)
-    for name, target in (("LICENSE.txt", "LICENSE.txt"), ("THIRD_PARTY_LICENSES.txt", "THIRD_PARTY_LICENSES.txt")):
-        if not (folder / target).is_file() and (bin_dir / name).is_file():  # a download's own copies, next to its programs
-            shutil.copy2(bin_dir / name, folder / target)
+    # One sealed file for everything the game shows and plays (kke/AssetBundle.h), unless the person asked for loose files.
+    sealed = False
+    if loose:
+        say(f"  loose assets asked for: apart from cooked pack art, {LOOSE}")
+    else:
+        sealed = seal(folder, matching_cooker(bin_dir, bin_of(Path(trace_build or default_trace_build()))), say)
+    licences(folder, plat, bin_dir, say)
+    readme(folder, game, plat, version, cooked is not None, sealed)
     say("checking for paid art")
     art_check(folder)
     if verify and plat == "linux":
@@ -1577,6 +1659,7 @@ def main(argv=None):
     ap.add_argument("--platform", default="host",
                     help="host: the build this PC runs (default; its folder is this-pc/); linux, windows, android (built in Docker from any PC); appimage (one file, from the Linux folder) and msi (a Windows installer, from the Windows folder); a comma list, e.g. host,windows,msi; or all")
     ap.add_argument("--assets", action="store_true", help="put the art and sounds this game opens inside it, cooked (private: for friends)")
+    ap.add_argument("--loose-assets", action="store_true", help="leave the game's pictures, models and sounds as separate files anyone can open (only when their licences allow that; cooked pack art stays cooked). Default: one sealed file, runtime/assets.kkpack")
     ap.add_argument("--assets-dir", default=None, help="the Synty packs folder (default: $KKE_ASSETS_DIR, else assets/synty)")
     ap.add_argument("--seconds", type=int, default=40, help="how long the art recording run lasts (default 40)")
     ap.add_argument("--host-build", default=None, help="the build folder of 'host' when several platforms are asked (the editor's own build); its folder is <out>/this-pc/")
@@ -1629,6 +1712,8 @@ def main(argv=None):
         for plat, label, forced in plats:
             if plat == "web":
                 say(f"== {a.game} for web")
+                if not a.loose_assets:
+                    say(f"!! LOOSE ASSETS: a web game is not sealed into one file yet, so {LOOSE} (no licensed pack art goes into a web game)")
                 try:
                     r = export_web(a.game, out, a.version, say, a.rebuild or True)
                 except ExportError as e:
@@ -1677,7 +1762,7 @@ def main(argv=None):
             for name in names:
                 say(f"== {name} for {label}")
                 try:
-                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label, manual=a.manual)
+                    r = export(build, name, out, a.version, plat, a.rebuild, say, a.assets, a.assets_dir, a.seconds, a.trace_build, a.verify, a.console, a.debug_tools, label, manual=a.manual, loose=a.loose_assets)
                     r["label"] = label
                     results.append(r)
                 except ExportError as e:  # one target failing does not stop the others

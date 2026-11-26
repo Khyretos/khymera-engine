@@ -2,6 +2,7 @@
 // - Perlin 2002, "Improving Noise" (SIGGRAPH 2002): the improved fade curve and gradient noise.
 // - Worley 1996, "A Cellular Texture Basis Function" (SIGGRAPH 1996): cell (Worley) noise.
 #include "kke/Terrain.h"
+#include "AssetImage.h"
 #include "kke/Isolation.h"
 
 #include "kke/Index.h"
@@ -776,7 +777,7 @@ float Terrain::edgeSample(int x, int z) const {
 
 bool Terrain::loadImage(const std::filesystem::path& file, float height, std::string* error) {
     int w = 0, h = 0, channels = 0;
-    std::unique_ptr<stbi_us, void (*)(void*)> px(stbi_load_16(file.string().c_str(), &w, &h, &channels, 1), stbi_image_free);
+    std::unique_ptr<stbi_us, void (*)(void*)> px(loadAssetImage16(file.string(), &w, &h, &channels, 1), stbi_image_free);
     if (!px || w < 2 || h < 2) {
         if (error) *error = "can't read " + file.string() + (stbi_failure_reason() ? std::string(": ") + stbi_failure_reason() : std::string());
         return false;

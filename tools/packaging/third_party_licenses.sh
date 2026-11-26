@@ -80,6 +80,10 @@ if [ -n "$deps" ] && [ -d "$deps/freetype-src" ]; then
 fi
 
 # Code and assets kept in this repository.
+# CC0 asks for no credit; given gladly, with where to get the library (docs/DEPENDENCIES.md).
+banner "Universal Animation Library by Quaternius (mannequin and animations)" "CC0 1.0 Universal, public domain"
+echo "https://quaternius.itch.io/universal-animation-library"
+add "Universal Animation Library 2 by Quaternius (one clip), https://quaternius.itch.io/universal-animation-library-2" "$repo/assets/animations/starter"
 add "AMD FEMFX" "$repo/third_party/FEMFX"
 add "bc7enc" "$repo/third_party/bc7enc"
 add "cgltf" "$repo/third_party/cgltf"

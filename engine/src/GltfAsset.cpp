@@ -25,6 +25,7 @@
 // the error instead of loading wrong.
 
 #include "ModelAssetDetail.h"
+#include "CgltfAssets.h"
 #include "kke/CookedFile.h"
 
 // The implementation is in engine/third_party_impl/cgltf.cpp.
@@ -78,20 +79,23 @@ const char* resultText(cgltf_result r) {
     }
 }
 
-// cgltf reads the .bin files and images a .gltf names through this, so
-// cooked art (docs/COOKED_ART.md) and in-memory files load too.
-cgltf_result readFile(const cgltf_memory_options*, const cgltf_file_options*, const char* path, cgltf_size* size, void** data) {
+cgltf_result readFile(const cgltf_memory_options* memory, const cgltf_file_options*, const char* path, cgltf_size* size, void** data) {
     std::vector<uint8_t> bytes;
     if (!cooked::readAssetFile(path, bytes)) return cgltf_result_file_not_found;
-    void* out = std::malloc(bytes.empty() ? 1 : bytes.size());
+    const cgltf_size wanted = size && *size ? *size : bytes.size();
+    if (bytes.size() < wanted) return cgltf_result_data_too_short;
+    void* out = memory->alloc_func ? memory->alloc_func(memory->user_data, wanted) : std::malloc(wanted ? wanted : 1);
     if (!out) return cgltf_result_out_of_memory;
-    if (!bytes.empty()) std::memcpy(out, bytes.data(), bytes.size());
-    *size = bytes.size();
+    if (wanted) std::memcpy(out, bytes.data(), wanted);
+    if (size) *size = wanted;
     *data = out;
     return cgltf_result_success;
 }
 
-void releaseFile(const cgltf_memory_options*, const cgltf_file_options*, void* data) { std::free(data); }
+void releaseFile(const cgltf_memory_options* memory, const cgltf_file_options*, void* data) {
+    if (memory->free_func) memory->free_func(memory->user_data, data);
+    else std::free(data);
+}
 
 std::vector<float> unpackFloats(const cgltf_accessor* a) {
     std::vector<float> out(a->count * cgltf_num_components(a->type));
@@ -727,13 +731,17 @@ private:
 
 } // namespace
 
+void readGltfAsAssets(cgltf_options& options) {
+    options.file.read = readFile;
+    options.file.release = releaseFile;
+}
+
 ModelData loadGltfModel(const std::string& path, const ModelLoadOptions& options) {
     std::vector<uint8_t> bytes;
     std::string readError;
     if (!cooked::readAssetFile(path, bytes, &readError)) throw std::runtime_error("loadModel: " + readError);
     cgltf_options opts{};
-    opts.file.read = readFile;
-    opts.file.release = releaseFile;
+    readGltfAsAssets(opts);
     cgltf_data* data = nullptr;
     cgltf_result r = cgltf_parse(&opts, bytes.data(), bytes.size(), &data);
     if (r != cgltf_result_success) fail(path, resultText(r));

@@ -5,6 +5,10 @@
 //   kke_cook --root DIR --out DIR --trace FILE   the files a trace lists (KKE_ASSET_TRACE)
 //   kke_cook --root DIR --out DIR --all          every model, texture and .sk file under DIR
 //   kke_cook --check DIR                         fail if DIR holds any art or sound that isn't cooked
+//   kke_cook --bundle DIR                        a game's runtime/ folder: every picture, model, animation and sound in it
+//                                                goes into one sealed file, DIR/assets.kkpack (cooked on the way), and
+//                                                stays behind as an empty file (kke/AssetBundle.h)
+//   kke_cook --tag                               the bake this cooker cooks for (bin/art-build.tag of its programs)
 //   kke_cook --sounds DIR --out DIR              the sound library (DIR/sound_events.yaml): every
 //                                                file its events name, cooked, the mapping beside
 //                                                them, and SOUND_CREDITS.txt (docs/AUDIO.md)
@@ -24,6 +28,7 @@
 // as before: cook into <bin>/assets/synty. --root may be given more than
 // once (a trace can span several pack folders). Exit code 0 = done.
 
+#include "kke/AssetBundle.h"
 #include "kke/CookedFile.h"
 #include "kke/SoundLibrary.h"
 
@@ -70,7 +75,7 @@ bool readFile(const fs::path& p, std::vector<uint8_t>& out) {
 }
 
 int usage() {
-    std::fprintf(stderr, "usage:\n  kke_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  kke_cook --check DIR\n"
+    std::fprintf(stderr, "usage:\n  kke_cook --root DIR [--root DIR...] --out DIR (--trace FILE | --all)\n  kke_cook --check DIR\n  kke_cook --bundle DIR\n"
                          "  kke_cook --sounds DIR --out DIR [--trace FILE] [--event NAME]... [--pack NAME]...\n");
     return 2;
 }
@@ -265,14 +270,48 @@ int check(const fs::path& dir) {
         }
     }
     std::printf("%d cooked, %d not cooked\n", cookedCount, plain);
+    if (fs::is_regular_file(dir / kke::bundle::kName, ec)) {
+        kke::bundle::Packed in;
+        std::string error;
+        if (!kke::bundle::verify(dir, in, &error)) {
+            std::fprintf(stderr, "kke_cook: %s: %s\n", kke::bundle::kName, error.c_str());
+            return 1;
+        }
+        std::printf("%s: %zu file(s), all cooked for this build\n", kke::bundle::kName, in.files);
+    }
     return plain == 0 ? 0 : 1;
+}
+
+int seal(const fs::path& dir) {
+    kke::bundle::Packed packed, checked;
+    std::string error;
+    if (!kke::bundle::pack(dir, packed, &error) || !kke::bundle::verify(dir, checked, &error)) {
+        std::fprintf(stderr, "kke_cook: %s\n", error.c_str());
+        return 1;
+    }
+    std::printf("kke_cook: %zu file(s), %.1f MB, sealed into %s\n", packed.files, static_cast<double>(packed.bytes) / (1024.0 * 1024.0),
+                (dir / kke::bundle::kName).string().c_str());
+    return 0;
+}
+
+// The first bytes after the magic of anything this cooker cooks: the bake's tag.
+int tag() {
+    std::vector<uint8_t> out;
+    std::string error;
+    if (!kke::cooked::cook({}, out, &error)) {
+        std::fprintf(stderr, "kke_cook: %s\n", error.c_str());
+        return 1;
+    }
+    for (size_t i = sizeof(kke::cooked::kMagic); i < sizeof(kke::cooked::kMagic) + 8; ++i) std::printf("%02x", out[i]);
+    std::printf("\n");
+    return 0;
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
     std::vector<fs::path> roots;
-    fs::path out, traceFile, checkDir, soundsDir;
+    fs::path out, traceFile, checkDir, soundsDir, bundleDir;
     std::vector<std::string> soundEvents;
     std::set<std::string> soundPacks;
     bool all = false;
@@ -284,12 +323,15 @@ int main(int argc, char** argv) {
         else if (a == "--trace") traceFile = next();
         else if (a == "--all") all = true;
         else if (a == "--check") checkDir = next();
+        else if (a == "--bundle") bundleDir = next();
+        else if (a == "--tag") return tag();
         else if (a == "--sounds") soundsDir = next();
         else if (a == "--event") soundEvents.push_back(next());
         else if (a == "--pack") soundPacks.insert(next());
         else return usage();
     }
     if (!checkDir.empty()) return check(checkDir);
+    if (!bundleDir.empty()) return seal(bundleDir);
     if (!soundsDir.empty()) {
         if (out.empty()) return usage();
         SoundFilter filter;

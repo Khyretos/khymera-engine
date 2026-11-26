@@ -3339,6 +3339,7 @@ include "kke/SaveSlots.h"
 Project tilemaps: the atlases and tilemaps a person makes in the editor's 2D panel (no script needed), kept in twod_project.json
 beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
 Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
+include "AssetImage.h"
 include "kke/Isolation.h"
 include "kke/ScriptTwoD.h"
 ```
@@ -3384,6 +3385,7 @@ Learned from, written anew (nothing copied):
 - Perlin 2002, "Improving Noise" (SIGGRAPH 2002): the improved fade curve and gradient noise.
 - Worley 1996, "A Cellular Texture Basis Function" (SIGGRAPH 1996): cell (Worley) noise.
 include "kke/Terrain.h"
+include "AssetImage.h"
 include "kke/Isolation.h"
 ```
 

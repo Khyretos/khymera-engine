@@ -1880,13 +1880,13 @@ int ScriptTwoD::ldtk(lua_State* L, const std::string& source) {
 
 namespace {
 
-// A file inside the game's folders, whole; nothing when it can't be read or is too big.
+// A piece of art inside the game's folders, whole (plain or from a sealed bundle); nothing when it can't be read or is too big.
 std::optional<std::vector<uint8_t>> readBytes(const std::filesystem::path& p, size_t most) {
     std::error_code e;
-    if (!std::filesystem::is_regular_file(p, e) || std::filesystem::file_size(p, e) > most) return std::nullopt;
-    isolation::ifstream in(p, std::ios::binary);
-    if (!in) return std::nullopt;
-    return std::vector<uint8_t>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    if (!std::filesystem::is_regular_file(p, e)) return std::nullopt;
+    std::vector<uint8_t> bytes;
+    if (!cooked::readAssetFile(p.string(), bytes) || bytes.size() > most) return std::nullopt;
+    return bytes;
 }
 
 } // namespace
@@ -2050,7 +2050,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         a.source = src();
         a.columns = columns;
         a.rows = rows;
-        if (int pw = 0, ph = 0, pn = 0; stbi_info(found.string().c_str(), &pw, &ph, &pn)) { // so cells keep their proportions and a smooth atlas can keep inside its cells
+        if (int pw = 0, ph = 0, pn = 0; assetImageInfo(found.string(), &pw, &ph, &pn)) { // so cells keep their proportions and a smooth atlas can keep inside its cells
             a.width = pw;
             a.height = ph;
         }

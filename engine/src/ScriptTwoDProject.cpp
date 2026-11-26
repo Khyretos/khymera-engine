@@ -1,6 +1,7 @@
 // Project tilemaps: the atlases and tilemaps a person makes in the editor's 2D panel (no script needed), kept in twod_project.json
 // beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
 // Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
+#include "AssetImage.h"
 #include "kke/Isolation.h"
 #include "kke/ScriptTwoD.h"
 
@@ -62,7 +63,7 @@ bool ScriptTwoD::addProjectAtlas(const std::string& name, const std::string& ima
     std::error_code ec;
     if (!std::filesystem::is_regular_file(path, ec)) return fail("there is no picture '" + image + "' in the project");
     int w = 0, h = 0, n = 0;
-    if (!stbi_info(path.string().c_str(), &w, &h, &n)) return fail("'" + image + "' is not a picture the engine can read (PNG, JPG, BMP, TGA)");
+    if (!assetImageInfo(path.string(), &w, &h, &n)) return fail("'" + image + "' is not a picture the engine can read (PNG, JPG, BMP, TGA)");
     if (w < tile || h < tile) return fail("the picture is " + std::to_string(w) + " x " + std::to_string(h) + " pixels: smaller than one " + std::to_string(tile) + " pixel tile");
     Atlas a;
     a.name = name;

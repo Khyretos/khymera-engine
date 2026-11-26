@@ -218,6 +218,7 @@ set(ENGINE_SOURCES
     src/ProceduralAnim.cpp
     src/PoweredRagdoll.cpp
     src/ClimbWall.cpp
+    src/AssetBundle.cpp
     src/CookedFile.cpp
     src/Isolation.cpp
     src/GameNodes.cpp
@@ -1306,6 +1307,9 @@ string(SUBSTRING "${_kke_art_tag}" 0 16 _kke_art_tag)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _kke_art_tag_bytes "${_kke_art_tag}")
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/kke_art_key.h"
      CONTENT "// Generated from KKE_ART_KEY_FILE and KKE_ART_BUILD_FILE (engine/CMakeLists.txt); never commit.\n#pragma once\nstatic const unsigned char kArtKeyMasked[32] = { @_kke_art_masked@ };\nstatic const unsigned char kArtKeyMask[32] = { @_kke_art_mask_bytes@ };\nstatic const unsigned char kArtBuildTag[8] = { @_kke_art_tag_bytes@ };\n" @ONLY)
+# Which bake these programs read cooked art of (not secret: every cooked file starts with it). export_game.py checks
+# that the cooker it seals an export with is of the same bake.
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/bin/art-build.tag" CONTENT "@_kke_art_tag@\n" @ONLY)
 set_source_files_properties(src/CookedFile.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 # The hardware target a build starts on when KKE_TARGET isn't set

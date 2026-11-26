@@ -1,4 +1,5 @@
 #include "kke/CookedFile.h"
+#include "kke/AssetBundle.h"
 #include "kke/Isolation.h"
 #include "kke/Platform.h"
 #include "kke/PackSeal.h"
@@ -63,7 +64,9 @@ bool isCooked(const std::vector<uint8_t>& bytes) {
 bool isCookedFile(const std::string& path) {
     std::ifstream in(path, std::ios::binary); // narrow, like the loaders it replaces
     char head[sizeof(kMagic)] = {};
-    return in.read(head, sizeof(head)) && std::memcmp(head, kMagic, sizeof(kMagic)) == 0;
+    if (in.read(head, sizeof(head))) return std::memcmp(head, kMagic, sizeof(kMagic)) == 0;
+    // Empty or missing: its contents may be in the sealed bundle, where everything is cooked.
+    return in.gcount() == 0 && bundle::contains(path);
 }
 
 bool cook(const std::vector<uint8_t>& plain, std::vector<uint8_t>& out, std::string* error) {
@@ -143,16 +146,20 @@ bool readAssetFile(const std::string& path, std::vector<uint8_t>& out, std::stri
         return false;
     }
     std::ifstream in(path, std::ios::binary | std::ios::ate); // narrow, like the loaders it replaces
-    if (!in) {
+    const std::streamoff size = in ? static_cast<std::streamoff>(in.tellg()) : 0;
+    std::vector<uint8_t> bytes(size > 0 ? static_cast<size_t>(size) : 0);
+    // An empty or missing file whose contents are in the exported game's sealed bundle (kke/AssetBundle.h).
+    if (bytes.empty() && bundle::contains(path)) {
+        if (!bundle::read(path, bytes, error)) return false;
+    } else if (!in) {
         if (error) *error = "can't open '" + path + "'";
         return false;
-    }
-    const std::streamoff size = in.tellg();
-    std::vector<uint8_t> bytes(size > 0 ? static_cast<size_t>(size) : 0);
-    in.seekg(0);
-    if (!bytes.empty() && !in.read(reinterpret_cast<char*>(bytes.data()), size)) {
-        if (error) *error = "can't read '" + path + "'";
-        return false;
+    } else if (!bytes.empty()) {
+        in.seekg(0);
+        if (!in.read(reinterpret_cast<char*>(bytes.data()), size)) {
+            if (error) *error = "can't read '" + path + "'";
+            return false;
+        }
     }
     trace(path);
     if (!isCooked(bytes)) {

@@ -267,6 +267,7 @@ add_executable(kke_tests
     test_nav_links.cpp
     test_mods.cpp
     test_reverb_zones.cpp
+    test_asset_bundle.cpp
     test_cooked_file.cpp
     test_isolation.cpp
     test_platform_process.cpp

@@ -121,7 +121,8 @@ std::string pathFor(const std::string& modelPath, const std::vector<uint8_t>& by
     // OBJ's .mtl lives in another file whose changes the key wouldn't see.
     if (lower(fs::path(modelPath).extension().string()) != ".fbx") return {};
     const std::string dir = folder();
-    if (dir.empty() || cooked::isCooked(bytes)) return {};
+    // Cooked art stays out of the cache: `bytes` is what was read (already decrypted), so the file itself says.
+    if (dir.empty() || cooked::isCooked(bytes) || cooked::isCookedFile(modelPath)) return {};
     // The options that change the meshes, skeleton or clips. Texture options
     // don't: textures are resolved after the cache.
     Writer key;

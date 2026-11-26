@@ -24,4 +24,25 @@ inline stbi_uc* loadAssetImage(const std::string& path, int* width, int* height,
     return stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()), width, height, channels, wanted);
 }
 
+// As stbi_loadf(): floating-point pixels (a sky), nullptr when the file can't be read.
+inline float* loadAssetImageHdr(const std::string& path, int* width, int* height, int* channels, int wanted) {
+    std::vector<uint8_t> bytes;
+    if (!cooked::readAssetFile(path, bytes) || bytes.empty()) return nullptr;
+    return stbi_loadf_from_memory(bytes.data(), static_cast<int>(bytes.size()), width, height, channels, wanted);
+}
+
+// As stbi_load_16(): 16 bits a channel (a heightmap), nullptr when the file can't be read.
+inline stbi_us* loadAssetImage16(const std::string& path, int* width, int* height, int* channels, int wanted) {
+    std::vector<uint8_t> bytes;
+    if (!cooked::readAssetFile(path, bytes) || bytes.empty()) return nullptr;
+    return stbi_load_16_from_memory(bytes.data(), static_cast<int>(bytes.size()), width, height, channels, wanted);
+}
+
+// As stbi_info(): a picture's size, without decoding it.
+inline bool assetImageInfo(const std::string& path, int* width, int* height, int* channels) {
+    std::vector<uint8_t> bytes;
+    if (!cooked::readAssetFile(path, bytes) || bytes.empty()) return false;
+    return stbi_info_from_memory(bytes.data(), static_cast<int>(bytes.size()), width, height, channels) != 0;
+}
+
 } // namespace kke

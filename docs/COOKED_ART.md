@@ -78,6 +78,21 @@ another bake, another checkout or the public release refuses a cooked
 file ("cooked for another build") and falls back to stand-ins, like a
 missing pack.
 
+## One sealed bundle
+
+An exported game (File > Export Game, `tools/export`) holds its art in one file, `runtime/assets.kkpack`
+(`kke/AssetBundle.h`, `kke_cook --bundle`): every picture, model, animation and sound, each a cooked file, with an index
+that is cooked too. Where each file was, an empty file of the same name stays, so everything that finds art by name works
+unchanged; `readAssetFile` reads the contents from the bundle. The CC0 art is sealed with the rest. Not in the bundle:
+`assets/fonts/` and the web manual (`manual/`), whose licences let them be passed on; scripts, levels and other data.
+`--loose-assets` leaves the files as they are. Android and web exports, the engine's own downloads and exports made by a
+download are not sealed yet.
+
+An export checks that its cooker is of the same bake as its programs (`bin/art-build.tag` against `kke_cook --tag`).
+
+What ordinary tools (unzip, 7z, tar, unsquashfs, msiextract) get out of a sealed export: the bundle, the empty names, the
+fonts, the shaders, and the game's scripts and data. Not the art or the sounds.
+
 ## How far the protection goes
 
 What it does, all with standard parts (SHA3 in CMake, Monocypher, no
@@ -102,6 +117,11 @@ self-destruct, no checks that kill the game, nothing that runs outside
 the game. Those break on real PCs, set off antivirus and only bother
 honest players (the same reason as [ANTI_CHEAT.md](ANTI_CHEAT.md)).
 
+It is not DRM: file names stay readable, and the key's two halves are in the program.
+
+Cooked art is never written into the engine's caches on the player's PC (model and texture caches), which would leave it
+readable there. (Until this release, a cooked FBX model's meshes did land in the model cache.)
+
 What no protection can stop: to draw the art the game has to hand plain
 meshes and textures to the GPU, and a graphics debugger such as RenderDoc
 can capture them from there. That is true of every Unity, Unreal and AAA
@@ -120,6 +140,7 @@ else, so stripping them wouldn't make the art harder to get at.
 kke_cook --root PACKS_DIR [--root DIR2 ...] --out OUT_DIR --trace TRACE.txt   # cook the files a trace lists
 kke_cook --root PACKS_DIR --out OUT_DIR --all                                 # cook every art file
 kke_cook --check DIR                                                          # exit 1 if any art file in DIR is raw
+kke_cook --bundle GAME/runtime                                                # one sealed file for everything in it
 KKE_ASSET_TRACE=trace.txt ./some_game                                         # record which art a game opens
 ```
 
