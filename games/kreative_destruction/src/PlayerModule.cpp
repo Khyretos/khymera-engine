@@ -630,8 +630,11 @@ void PlayerModule::registerLua() {
         return 0;
     });
     // player.jump(): jumps (or vaults or climbs, whatever the way ahead offers) as the jump button does (task 122d's tour).
-    vm.registerFunction("player", "jump", [this](lua_State*) {
+    vm.registerFunction("player", "jump", [this](lua_State* L) {
+        // player.jump{hold = seconds} (task 241): the button held that long, for a standing squat jump or a running
+        // long jump (the films; a tap otherwise).
         m_jumpQueued = true;
+        m_jumpHoldLeft = lua_istable(L, 1) ? std::max(0.0f, kke::ScriptVM::fieldNumber(L, 1, "hold", 0.0f)) : 0.0f;
         return 0;
     });
     // player.captureMouse([on]) -> was it captured: on = the mouse turns the camera (the cursor hidden),
@@ -848,7 +851,8 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         if (base > pace) li.move *= pace / base;
     }
     li.goUp = m_jumpQueued;
-    li.upHeld = in.held("jump"); // task 241: a hold winds up a higher or a longer jump
+    li.upHeld = (in.held("jump") || m_jumpHoldLeft > 0.0f);
+    m_jumpHoldLeft = std::max(0.0f, m_jumpHoldLeft - ctx.dt); // task 241: a hold winds up a higher or a longer jump
     m_jumpQueued = false;
     // Crouch (C, pad B) lets go of a ledge; on the ground it crouches (a toggle). Task 122d: under
     // something low the body crouches or crawls by itself (updatePosture).

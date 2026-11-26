@@ -120,7 +120,7 @@ player.onHeld(function(top, head, raise) fx.move(f, head) end)   -- each frame a
 player.steer(Vec(0,0,-1))   player.steer(nil)   -- walks the player that way while the stick is idle (a tour, a cutscene)
 player.reach(bellPos)   player.pickUp(pos, {instance = inst, model = id, low = true})   player.look(pos)   -- a hand out to it; bend down and take it
 player.gestures{squeeze = true, balance = true, slope = true, wallTouch = true}   player.gesture().squeeze   -- the body reacting to tight gaps, wall tops, hills, walls
-player.jump()   player.crouch(true)   player.gesture().posture   -- jump as the button does; crouch (under a low roof it crouches, or crawls on hands and knees, by itself: posture 0 stand, 1 crouch, 2 crawl)
+player.jump()   player.jump{hold = 0.6}   player.crouch(true)   player.gesture().posture   -- jump as the button does (hold: the button held that long, a squat jump standing, a long jump running); crouch (under a low roof it crouches, or crawls on hands and knees, by itself: posture 0 stand, 1 crouch, 2 crawl)
 player.look(pos)   player.look(nil)   player.gesture().gazeOff   -- the eyes turn to what an action is for (picking up, reaching do it by themselves); gazeOff = degrees the view is off it
 player.skin(models.load("SK_Character_Female_Druid"))   -- that character instead of the mannequin, copying its pose
 player.strike("OverhandThrow", {rate = 1.15})   player.hand("right")   -- a throw on the arms; where that hand is now (nil before the body is drawn): a stone rides in it until you let go

@@ -180,6 +180,7 @@ private:
     bool m_parked = false; // park(): out of the world until start()
     uint64_t m_warpEditsSeen = 0; // watch::animEditsGeneration() the warp tracks were last taken at
     bool m_jumpQueued = false;
+    float m_jumpHoldLeft = 0.0f; // s player.jump{hold} still holds the jump button down
     // Task 122d: how low the body is (0 standing, 1 crouching, 2 crawling), from the ceiling ahead
     // and above (updatePosture), with the crouch button's own toggle; the eased weights the body gets.
     void updatePosture(kke::Locomotion::Input& li, float dt);
