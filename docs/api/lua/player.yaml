@@ -4,6 +4,17 @@ tip: The player character
 doc: 'The player''s body in Chaos Buddies and Kreative Destruction: walking, hands, held items, gestures and swings.
   Game table, not the engine.'
 functions:
+- name: aim
+  tip: Aims over the shoulder while on, the camera comes in to 2 m and the view narrows.
+  doc: |
+    For the player. The engine CameraRig eases in (Settings aimArmLength, aimFovLess, aimRate) and back out when off. Chaos Buddies turns it on while aim is held with a pistol, grenade, C4 or bazooka.
+  params:
+  - name: "on"
+    type: boolean
+    doc: true aims, false stops
+  returns: []
+  source: games/chaos_buddies/src/PlayerModule.cpp
+  stability: experimental
 - name: body
   tip: The player's character model instance (for models.* and combat.body), or nil.
   doc: |

@@ -656,12 +656,19 @@ if mode == "climb" then
   local CRATE = Vec(0.6, 0.42, 0.3)
   physics.box { pos = at(ALONG, 0.15 + 0.7 + 1.4, 0.5), size = Vec(1.4, 1.0, 1.4), static = true, color = CRATE }
   physics.box { pos = at(ALONG, 0.15 + 0.7, 1.0), size = Vec(1.4, 2.0, 1.4), static = true, color = CRATE }
+  -- a low slab against the wall, 18 m along (a stand-in for rubble at its
+  -- foot): the engine's wall climb ran up the wall from there (TASKS 1.44)
+  physics.box { pos = at(-18, 0.15 + 0.9, 0.175), size = Vec(1.8, 0.35, 1.8), static = true, color = Vec(0.5, 0.2, 0.15) }
   local plan = {
     { t = 0, go = at(-6, 9, 0), dir = -out, note = "run and jump at the bare 4.5 m wall" },
     { t = 8, go = at(ALONG, 9, 0), dir = -out, note = "up the steps and jump for the top" },
-    { t = 22, stop = true },
+    { t = 22, go = at(-18, 6.8, 0), dir = -out, note = "run onto the slab and jump at the wall (the wall climb ran up from here)" },
+    { t = 29, go = at(ALONG + 2, 0, 4.6), dir = side, nojump = true, still = true, note = "stood on the wall's top, in the wire" },
+    { t = 33, stop = true },
   }
-  local start, step, nextJump, nextLog = kke.time(), 0, 0, 0
+  -- KKE_OPTION_FROM=22: start the plan that many seconds in (skip the first tries)
+  local from = tonumber(kke.option and kke.option("from") or "") or 0
+  local start, step, nextJump, nextLog = kke.time() - from, 0, 0, 0
   hook.Add("Tick", "cb.proof.wire", function()
     local now = kke.time() - start
     local nxt = plan[step + 1]
@@ -678,8 +685,8 @@ if mode == "climb" then
     end
     local cur = plan[step]
     if not cur or cur.stop then return end
-    player.steer(cur.dir)
-    if kke.time() >= nextJump then
+    player.steer(not cur.still and cur.dir or nil)
+    if not cur.nojump and kke.time() >= nextJump then
       player.jump()
       nextJump = kke.time() + 0.9
     end
@@ -690,7 +697,7 @@ if mode == "climb" then
         tostring(player.grip()), tostring(shared.cb.health and shared.cb.health("p1"))))
     end
   end)
-  print("zz_proof.lua: climb proof (two tries at the red wall)")
+  print("zz_proof.lua: climb proof (three tries at the red wall, then on its top)")
   return
 end
 if mode ~= "chase" then return end

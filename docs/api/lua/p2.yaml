@@ -4,6 +4,17 @@ tip: The second player of Chaos Buddies
 doc: 'Split-screen second player of Chaos Buddies: position, hands, buttons, camera. Mirrors player.* for the second
   seat. A game table, not the engine.'
 functions:
+- name: aim
+  tip: Aims over the shoulder while on, the camera comes in to 2 m and the view narrows.
+  doc: |
+    For player 2. The engine CameraRig eases in (Settings aimArmLength, aimFovLess, aimRate) and back out when off. Chaos Buddies turns it on while aim is held with a pistol, grenade, C4 or bazooka.
+  params:
+  - name: "on"
+    type: boolean
+    doc: true aims, false stops
+  returns: []
+  source: games/chaos_buddies/src/Versus.cpp
+  stability: experimental
 - name: body
   tip: The second player's character model instance (for models.* and hurt boxes), or nil.
   doc: |

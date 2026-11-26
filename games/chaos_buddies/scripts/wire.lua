@@ -1,8 +1,7 @@
 -- luacheck: read globals cb (the game's own table, src/ChaosData.cpp)
 -- wire.lua: the barbed wire on the outer walls' tops (Kees 2026-11-24).
 --
--- Walls are just too tall to run up (4.5 m; the engine's wall climb reaches
--- 4.3 m), but a crate stack or a jump off a wall run can still get your hands
+-- Walls can't be run up (PlayerModule turns the engine's wall climb off), but a crate stack or a jump off a wall run can still get your hands
 -- on top. Holding on next to the wire (hanging, climbing up, vaulting over,
 -- running up the wall) hurts: data/match.json barbed_wire.damage per touch,
 -- at most one touch a second, and the hurt hand lets go, so you fall back.
@@ -37,14 +36,31 @@ local function touching(pos, edge)
   end
 end
 
+-- Feet up in the coils (got on top some other way: rubble, a blast, a
+-- crate stack against a broken bit): that hurts too, once a second.
+local function standing(pos)
+  for _, w in ipairs(wires) do
+    if not w.gone and pos.y > w.lo.y - 0.6 and pos.y < w.hi.y + 0.3 then
+      local dx = math.max(w.lo.x - pos.x, 0, pos.x - w.hi.x)
+      local dz = math.max(w.lo.z - pos.z, 0, pos.z - w.hi.z)
+      if dx * dx + dz * dz < 0.5 * 0.5 then return w end
+    end
+  end
+end
+
 hook.Add("Tick", "cb.wire", function()
   shared.cb.each(function(person)
     local g, edge = nil, 0
     if person.grip then g, edge = person.grip() end
-    if not g then return end
-    local w = touching(person.pos(), edge or 0)
+    local w
+    if g then
+      w = touching(person.pos(), edge or 0)
+    else
+      w = standing(person.pos())
+      g = "standing in it"
+    end
     if not w then return end
-    person.loseGrip()
+    if person.loseGrip then person.loseGrip() end
     local now = kke.time()
     if now - (last[person.id] or -10) < COOLDOWN then return end
     last[person.id] = now

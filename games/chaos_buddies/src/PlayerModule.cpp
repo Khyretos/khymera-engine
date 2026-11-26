@@ -231,6 +231,10 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     // it the hand-made ones are used.
     kke::Locomotion::Settings& ls = m_loco->settings();
     ls.traversal = kke::Locomotion::TraversalStyle::Als;
+    // No running up walls (Kees: the 4.5 m outer walls can't be mantled; the
+    // engine's wall climb reaches 4.3 m, so from rubble at the wall's foot it
+    // ran up and over the wire). A top no higher than the feet is never one.
+    ls.wallClimbMaxHeight = 0.0f;
     if (m_mannequin) {
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
