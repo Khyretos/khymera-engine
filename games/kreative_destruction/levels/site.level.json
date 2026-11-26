@@ -367,7 +367,7 @@
       "yaw": 0.0,
       "props": {
         "model": "SM_Prop_Fence_Wire_01",
-        "to": "15 0 -13"
+        "to": "15 0 -13", "gap": "6"
       }
     },
     {
