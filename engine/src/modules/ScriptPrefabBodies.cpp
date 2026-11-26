@@ -103,7 +103,7 @@ const std::vector<std::string>& ScriptModule::seeThroughLayers() {
 
 uint32_t ScriptModule::seeThroughMask() {
     const std::vector<std::string>& names = seeThroughLayers();
-    return names.empty() ? ~0u : kke::layers::maskOf(names, collisionLayerNames());
+    return kke::layers::maskOf(names, collisionLayerNames()); // none named: 0, nothing is cut
 }
 
 uint32_t ScriptModule::defaultCollidesWith(uint32_t layers) {

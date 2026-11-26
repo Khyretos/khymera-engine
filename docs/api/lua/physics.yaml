@@ -431,7 +431,7 @@ functions:
     if on & physics.layer("Player") ~= 0 then print("a player's") end
 - name: seeThroughLayers
   tip: The layers the camera's see-through cuts open, as a mask.
-  doc: "Ticked on the editor's Camera page (game.json \"seeThroughLayers\"); every layer when none are ticked. For player.seeThrough(on, share, physics.seeThroughLayers())."
+  doc: "Ticked on the editor's Camera page (game.json \"seeThroughLayers\"); 0 (nothing is cut) when none are ticked. For player.seeThrough(on, share, physics.seeThroughLayers())."
   params: []
   returns: [{name: mask, type: integer, doc: "The layers' bits"}]
 - name: layers

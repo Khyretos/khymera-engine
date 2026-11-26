@@ -343,9 +343,9 @@ public:
     // (game.json "layerPairsOff", Game settings > Layers).
     uint32_t defaultCollidesWith(uint32_t layers);
     const std::vector<std::pair<std::string, std::string>>& layerPairsOff(); // the project's pairs of layers that never touch
-    // The layers the camera's see-through cuts open (game.json "seeThroughLayers", the editor's Camera page); empty: all.
+    // The layers the camera's see-through cuts open (game.json "seeThroughLayers", the editor's Camera page); empty: none.
     const std::vector<std::string>& seeThroughLayers();
-    uint32_t seeThroughMask(); // their bits; every bit when none are named (Lighting::CameraCutout::layers)
+    uint32_t seeThroughMask(); // their bits; 0 (nothing is cut) when none are named (Lighting::CameraCutout::layers)
     void collisionLayersChanged() { m_layerNamesRead = false; } // the editor wrote game.json
     // A built-in shape's model file (kke/ShapeMesh.h): writes <game>/<prefab.model> from prefab.shape. False and why.
     [[nodiscard]] bool writeShapeModel(const prefab::Prefab& prefab, std::string* why = nullptr);

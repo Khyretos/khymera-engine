@@ -1249,9 +1249,9 @@ void EditorModule::seeThroughLayersSettings() {
     std::vector<std::string> picked = scripts->seeThroughLayers();
     if (!ui::section(tb::Eye, "See through", false,
                      "When the player is behind something, the camera can cut a see-through circle round them. Tick the layers it "
-                     "may cut open (say \"Walls\"); nothing ticked: every layer. Layers are named under the game's own page "
+                     "may cut open (say \"Walls\"); nothing ticked: nothing is cut, so crates, props and doors stay solid. Layers are named under the game's own page "
                      "(click the game's row) > Layers. Kept in game.json as \"seeThroughLayers\".",
-                     picked.empty() ? "every layer" : (std::to_string(picked.size()) + (picked.size() == 1 ? " layer" : " layers")).c_str()))
+                     picked.empty() ? "off" : (std::to_string(picked.size()) + (picked.size() == 1 ? " layer" : " layers")).c_str()))
         return;
     bool changed = false;
     for (size_t i = 0; i < names.size(); ++i) {
@@ -1263,7 +1263,7 @@ void EditorModule::seeThroughLayersSettings() {
             changed = true;
         }
         ui::explain(names[i].c_str(), on ? ("Ticked: the see-through cuts open things on " + names[i] + ".").c_str()
-                                         : ("Unticked: things on " + names[i] + " stay solid in front of the player (unless nothing is ticked: then every layer is cut).").c_str());
+                                         : ("Unticked: things on " + names[i] + " stay solid in front of the player.").c_str());
         gui::popId();
     }
     if (names.size() <= 1) gui::textDisabled("Only one layer so far: add a \"Walls\" layer on the game's page to choose.");
