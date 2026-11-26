@@ -296,6 +296,7 @@ functions:
   stability: experimental
 - name: where
   tip: Where any model stands now (the console and tests).
+  returns_vary: true
   doc: "Unlike models.position, which is for a script's own models, this reads any model, the editor's placed ones too."
   params: [{name: inst, type: InstanceId, doc: "A model"}]
-  returns: [{name: pos, type: Vec|nil, doc: "Its position, or nil when it is gone"}]
+  returns: [{name: pos, type: Vec|nil, doc: "Its position, or nil when it is gone"}, {name: scale, type: Vec, doc: "Its size along its own axes (not when it is gone)"}]

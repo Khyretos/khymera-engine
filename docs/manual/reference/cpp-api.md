@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**539 headers, 11656 public declarations, 11651 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**541 headers, 11694 public declarations, 11689 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -116,6 +116,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `EditorView.h` | Credit: see kke/EditorShell.h. | 22 | 22 |
 | `EditorWatch.h` | What the live editor can see that no module lists for it (task 158, docs/EDITOR.md "Effects, sounds, scripts and events"): every particle p… | 32 | 32 |
 | `EffectFields.h` | EffectFields: what the particle effect editor knows about one layer of an effect (task 158-37). | 11 | 11 |
+| `EnemyBrain.h` | Credit: idea only (the "attack token" rule of crowd combat games, where only one or two enemies strike at once while the rest circle; the p… | 21 | 21 |
 | `EngineError.h` | Where a fault most likely originates — used to frame the Emergency Log differently depending on the answer ("check your script" vs. | 7 | 7 |
 | `EngineName.h` | The engine's name, in one place (Kees 2026-11-24: it is going to be renamed, and the company is not the engine). | 0 | 0 |
 | `EngineSettings.h` | Credit: see kke/Smaa.h. | 15 | 15 |
@@ -148,7 +149,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `GpuSkin.h` | GPU skinning (ENG-G08); kke::ModelModule packs these buffers and engine/shaders/skin.comp reads them, writing kke::Vertex into each skinned… | 4 | 4 |
 | `Ground.h` | A base plane under pieces placed on it (task 162b, docs/lessons/world/ground-sits-under-placed-pieces.md). | 2 | 2 |
 | `GroundMist.h` | Ground mist that moves out of the way (docs/RENDERING_PRINCIPLES.md "Ground mist"): a low layer of fog that parts round whoever walks or sw… | 34 | 34 |
-| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 325 | 325 |
+| `Gui.h` | kke::gui: the immediate-mode tool UI the editor and the developer panels (F1) are built with. | 327 | 327 |
 | `GunAim.h` | A held gun that shoots where it points, and points where you aim (task 188, Kees 2026-11-15: "it shoots, but it goes into another direction… | 11 | 11 |
 | `Hair.h` | Hair: guide strands simulated by Jolt Physics' soft bodies (the same XPBD solver as the cloth: stretch along each strand, bend across two s… | 14 | 14 |
 | `HairEdits.h` | HairEdits: what the editor's Hair panel changes about a game's hair (docs/EDITOR.md "The Hair panel"), kept next to the game's scripts in e… | 11 | 11 |
@@ -199,6 +200,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `KnownPacks.h` | Which art pack a folder holds, whatever the folder is called. | 15 | 15 |
 | `Ktx2.h` | KTX 2.0 (Khronos' GPU texture container), the subset the engine cooks and reads (ENG-F60): one 2D image with its mips, no layers, faces or… | 8 | 8 |
 | `LateFiles.h` | Files that arrive after the game started. | 1 | 1 |
+| `Layers.h` | Layers (Kees 2026-11-26: "define the layers in the editor ... | 3 | 3 |
 | `LdtkMap.h` | Levels made in LDtk (https://ldtk.io), the free 2D level editor (MIT): a .ldtk project with its levels inside it or in .ldtkl files beside… | 11 | 11 |
 | `Level.h` | Blockout levels (task 78, docs/LEVEL.md): a level is boxes, wedges, cylinders and stairs on a grid plus entities (a player start, a light),… | 26 | 26 |
 | `License.h` | Kreative DRM (docs/DRM.md): optional licences for developers who want them. | 14 | 14 |
@@ -243,7 +245,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `MotionBlur.h` | Motion blur (ENG-F10 part 4): the camera's movement smears the image along each pixel's motion over the time the shutter is open. | 5 | 5 |
 | `MotionLimits.h` | Human limits on how fast a joint may move (task 122b). | 50 | 50 |
 | `MotionMatching.h` | Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays when, every frame o… | 48 | 48 |
-| `MotionVerifier.h` | Credit: original (no outside source): the checks are written from Kees's request (2026-11-23, quoted below); the numbers they test are the… | 26 | 26 |
+| `MotionVerifier.h` | Credit: original (no outside source): the checks are written from Kees's request (2026-11-23, quoted below); the numbers they test are the… | 27 | 27 |
 | `MotionWarp.h` | Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games). | 25 | 25 |
 | `Moveset.h` | Movesets (task 175): weapons, their combo tables and the body that swings them, on top of kke/Combat.h. | 41 | 41 |
 | `MpmWater.h` | The water's settings: the tank box, particle size and the physics. | 42 | 42 |
@@ -279,7 +281,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `PlayScript.h` | The play blocks in Lua (docs/PLAY_TO_MAKE.md, "One set of building blocks"): the functions and events the Simple palette, the node graph an… | 39 | 39 |
 | `PoseCheck.h` | Credit: original (no outside source): the checks are written from Kees's request (D-51, 2026-11-18, quoted below); the numbers they test ar… | 9 | 9 |
 | `PosePops.h` | Finds pose pops: a bone that turns further in one frame than a body can (an arm that flips round, a knee that snaps the other way). | 14 | 14 |
-| `PoweredRagdoll.h` | A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a… | 45 | 45 |
+| `PoweredRagdoll.h` | A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a… | 48 | 48 |
 | `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 44 | 44 |
 | `Printf.h` | printf-style formatting into a std::string, with the format string checked by the compiler against the arguments (-Wformat). | 1 | 1 |
 | `ProbeMeshScene.h` | The level's own meshes for the light probe bake (ENG-F15): every triangle of the models placed, each with the colour of its surface (the ma… | 8 | 8 |
@@ -303,7 +305,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `Renderer.h` | Credit: see kke/Smaa.h. | 86 | 86 |
 | `ResourceGovernor.h` | The resource governor (docs/ACTION_PLAN.md 1.6): "run with what it needs; take everything only if the user says so". | 3 | 3 |
 | `ReverbZones.h` | Authored reverb zones (ENG-F42, docs/AUDIO.md "Reverb zones"): places a level designer says sound a certain way (a cathedral, a sewer pipe,… | 11 | 11 |
-| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 67 | 67 |
+| `RigidBreakables.h` | RigidBreakables: pre-cut objects that break on Jolt (ENG-F34). | 68 | 68 |
 | `RigidFracture.h` | RigidFracture: an object pre-cut into rigid pieces held by breakable bonds (ENG-F34, docs/BREAKABLES.md "Without FEMFX"). | 18 | 18 |
 | `RigidWorld.h` | Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too. | 167 | 167 |
 | `RigidWorld2D.h` | 2D rigid bodies for the 2D toolkit (ENG-F19, docs/TWO_D.md "Rigid bodies"): crates that tumble, balls that roll, seesaws, ropes, wheels, al… | 53 | 53 |
@@ -397,8 +399,8 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `TriangleBvh.h` | A bounding volume hierarchy over triangles, for rays on the CPU: the light probe bake (ENG-F15) traces the level's own meshes with it, so t… | 6 | 6 |
 | `TuneScript.h` | Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings", gap G6 in docs/lessons/E… | 11 | 11 |
 | `TwoD.h` | Credit: see kke/EditorShell.h. | 60 | 60 |
-| `TwoHandBody.h` | A long tool in both hands (a sledgehammer): the body's part of carrying and swinging it, shared by every game (Kees 2026-11-25: one sledgeh… | 10 | 10 |
-| `TwoHandTool.h` | A long tool held in two hands (a sledgehammer), carried and swung (games/kreative_destruction/docs/DECISIONS.md D-43, D-46; shared with eve… | 30 | 30 |
+| `TwoHandBody.h` | A long tool in both hands (a sledgehammer): the body's part of carrying and swinging it, shared by every game (Kees 2026-11-25: one sledgeh… | 12 | 12 |
+| `TwoHandTool.h` | A long tool held in two hands (a sledgehammer), carried and swung (games/kreative_destruction/docs/DECISIONS.md D-43, D-46; shared with eve… | 28 | 28 |
 | `Tyre.h` | A tyre's life beyond its friction curve: how hot it is, how worn, how much air is in it, how load and the ground change its grip, and what'… | 31 | 31 |
 | `UiAccess.h` | The game UI as a screen reader sees it (docs/ACCESSIBILITY.md "Screen reader"): the UI's visible pages turned into a tree of named, roled n… | 7 | 7 |
 | `UiCheck.h` | Static checks of the game's pages (.rml) and of the scripts that fill them, so a wrong id or a binding to nothing becomes a line in the Pro… | 6 | 6 |
@@ -471,7 +473,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
 | `modules/EditorModule.h` | Credit: see kke/Wfc.h. | 174 | 174 |
-| `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 69 | 69 |
+| `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 70 | 70 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InGameCodeModule.h` | The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard, the mouse, a fi… | 11 | 11 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 59 | 59 |
@@ -481,14 +483,14 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/LobbyModule.h` | The start menu and "press A to join" for local multiplayer games: a kke::Lobby fed from every connected controller and the keyboard, shown… | 16 | 16 |
 | `modules/MarketplaceUiModule.h` | Renders MarketplaceIndex's scanned game list as an actual RmlUi document — the first real proof that scanning game.json manifests and displ… | 1 | 1 |
 | `modules/MaterialGridModule.h` | This entire module only exists when KKE_ENABLE_FEMFX is on — same guard, same reasoning, as kke::PhysicsModule itself (see PhysicsModule.h). | 4 | 4 |
-| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 130 | 130 |
+| `modules/ModelModule.h` | Loads FBX/OBJ models (kke::loadModel — e.g. | 132 | 132 |
 | `modules/NetModule.h` | Multiplayer for a game (docs/NETWORKING.md): host a game (your game is the server, you play in it), join one by address or from the LAN lis… | 67 | 67 |
 | `modules/OrbitCameraModule.h` | A generic mouse-driven orbit camera: left-drag to orbit, right-drag to pan, scroll to zoom, plus an "auto-orbit" toggle. | 24 | 24 |
 | `modules/ParticleModule.h` | A GPU compute-driven particle system: particle state (position, velocity, life) lives entirely in a storage buffer on the GPU. | 1 | 1 |
 | `modules/PhysicsBridgeModule.h` | FEMFX <-> Jolt (issue #7, kke/PhysicsBridge.h, docs/PHYSICS_BRIDGE.md): add it next to PhysicsModule and RigidBodyModule and FEMFX pieces l… | 7 | 7 |
 | `modules/PhysicsModule.h` | Wraps AMD FEMFX's FmScene lifecycle as a real kke::Module — see docs/HISTORY.md "Physics: AMD FEMFX integration" for what FEMFX is, why it… | 59 | 59 |
 | `modules/RigidBodyModule.h` | The engine module around kke::RigidWorld (Jolt): steps it on the fixed tick, shows its cost in a panel. | 4 | 4 |
-| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 147 | 147 |
+| `modules/ScriptModule.h` | Credit: see kke/Wfc.h. | 151 | 151 |
 | `modules/SettingsModule.h` | Owns the player's EngineSettings: loads them from disk at startup, applies them to the running engine, and saves them on request. | 9 | 9 |
 | `modules/SoundVisualizerModule.h` | Sound made visible, for deaf and hard-of-hearing players (docs/AUDIO.md "Accessibility"). | 10 | 10 |
 | `modules/StatsModule.h` | The "how performant is this actually" tool: a always-on-top ImGui panel showing FPS, CPU frame time, and GPU frame time (via the timestamp… | 1 | 1 |

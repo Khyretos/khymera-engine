@@ -155,7 +155,7 @@ functions:
     local s = combat.approach(hero, dt)
     if s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end
 - name: brain
-  tip: Gives a fighter an enemy mind (patrol, circle, attack, guard, flee), or takes it away with nil.
+  tip: Gives a fighter an enemy mind (patrol, circle, attack, guard, flee); nil takes it away.
   doc: |
     The personality table is all optional numbers: sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius,
     patrolSpeed, walkSpeed, runSpeed, aggression, reaction (seconds it needs to read a swing), accuracy (how often it reads

@@ -124,6 +124,10 @@ function physics.removeJoint(joint) end
 ---@return table quat {x, y, z, w}
 function physics.rotation(body) end
 
+--- Ticked on the editor's Camera page (game.json "seeThroughLayers"); every layer when none are ticked. For player.seeThrough(on, share, physics.seeThroughLayers()).
+---@return integer mask The layers' bits
+function physics.seeThroughLayers() end
+
 --- Only how it is drawn changes, not how it collides. In multiplayer an sv_ script's body is recoloured for every
 --- player, and for one who joins later. A dedicated server draws nothing but still tells the players.
 ---@param body BodyId From physics.box, sphere... (this script's own)

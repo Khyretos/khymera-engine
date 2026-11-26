@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**212 files cited, 0 still to trace** (the list is in
+**213 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/kke/Accessibility.h`
@@ -547,6 +547,25 @@ Gumin 2016).
 ```text
 pragma once
 Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, inspector sections, project list.
+```
+
+## `engine/include/kke/EnemyBrain.h`
+
+```text
+pragma once
+Credit: idea only (the "attack token" rule of crowd combat games, where only one or two enemies strike at once while the rest circle; the
+patrol / alert / chase / flee loop of stealth and action games). Our own state machine, written from the description (task 185).
+
+EnemyBrain: what an enemy fighter decides each frame. A pure state machine over what it senses (where the target is, what the target's
+swing is doing, its own health); it says where to move, which way to face and which action to take (swing, guard, dodge). The game or
+kke::ScriptCombat does the moving and calls Combatant. Everything about how it behaves is in Personality, so a boss and a grunt are two
+sets of numbers, and difficulty is how fast it reads a swing and how often it reads it right (docs/COMBAT.md "Enemy AI").
+
+  patrol -> alert -> approach -> circle -> attack -> (guard | dodge) -> circle ...
+  wounded (holds the wound, screams) -> flee when its morale is gone -> cower, then back to alert once it has recovered
+
+AttackTokens: only a few enemies of a team strike at once (default 2); the rest circle until a token is free.
+include "kke/Combat.h"
 ```
 
 ## `engine/include/kke/EnvMap.h`
@@ -1266,6 +1285,7 @@ names the settings that drive it, so they can be tuned between the limits:
   Overlap  an arm (or what a hand holds) inside the body: the body's capsules (kke/BodyShape.h)
   Grip     a hand off the grip it should hold (the target given each frame)
   Reach    a hand or foot that didn't get to its IK target: the target is out of reach
+  Socket   a hand on an equipped item that moved along or off the item: a socketed hand never moves on what it holds
   Balance  the centre of mass off the feet: standing, outside the feet's area; moving, both feet
            ahead of it (falling back; a hard stop may) or both behind at a walk (falling forward;
            a start or a run may)
@@ -2473,7 +2493,8 @@ Lua player.seeThrough): lighting.cutout.w is then 0 and nothing is cut.
 Cut: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so: model_main.glsl,
 cube.frag) and nearer the camera than the player, by more than 0.5 m along the
 view, from the player's shins up, inside a circle round the player on the screen that covers lighting.cutoutView.x
-of the screen (at least lighting.cutout.w m wide at the player). Its rim is dithered (a 4x4 Bayer pattern: screen-door
+of the screen (at least lighting.cutout.w m wide at the player); outside it, lighting.cutoutView.y of the rest of
+those pixels (0.5: the wall in the way looks half see-through). Its rim is dithered (a 4x4 Bayer pattern: screen-door
 transparency, Mulder, Groen and van Wijk, "Pixel masks for screen-door transparency", IEEE Visualization 1998,
 https://ir.cwi.nl/pub/4637). This is the usual third-person occluder fade (hide what lies between the camera and the
 character, in a screen circle round it: e.g. forums.unrealengine.com/t/properly-hide-parts-of-objects-between-camera-
@@ -3960,6 +3981,7 @@ What changes on the way:
 - `engine/src/DroneCamera.cpp`: see `kke/DroneCamera.h`
 - `engine/src/DungeonRules.cpp`: see `kke/DungeonRules.h`
 - `engine/src/EditorShell.cpp`: see `kke/EditorShell.h`
+- `engine/src/EnemyBrain.cpp`: see `kke/EnemyBrain.h`
 - `engine/src/EngineSettings.cpp`: see `kke/Smaa.h`
 - `engine/src/FluidSpray.cpp`: see `kke/FluidSpray.h`
 - `engine/src/FluidSurface.cpp`: see `kke/FluidSurface.h`

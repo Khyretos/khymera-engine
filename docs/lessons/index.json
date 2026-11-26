@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 37
+   "count": 39
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 400,
+ "count": 402,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -876,6 +876,8 @@
    "effects/hits-crack-charges-flash",
    "feel/first-person-head-only-in-your-own-view",
    "performance/hidden-panels-cost-nothing",
+   "performance/hulls-by-key",
+   "performance/only-look-at-what-a-hit-reaches",
    "performance/weight-solve-in-node-space",
    "performance/weight-solve-stops-at-one-percent",
    "performance/weight-solves-share-one-budget-a-frame",
@@ -10108,6 +10110,39 @@
    "words": 117
   },
   {
+   "id": "performance/hulls-by-key",
+   "title": "A breakable's piece hulls are found again by key, not by their points",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "225"
+   ],
+   "tags": [
+    "hulls",
+    "compound",
+    "jolt",
+    "sledge",
+    "memory",
+    "breakables",
+    "structures",
+    "frame time"
+   ],
+   "what": "CB soak 2026-11-26: a sledge hit cost about 14 ms even when it threw nothing; 4.7 ms was rebuilding the house body. The compound path copied, hashed and compared every piece's points (1 300 pieces of ~1 200 points) to find each hull again, and kept a copy of all of them for good (up to 65 536 hulls), which fits the soak's memory climbing early and then staying flat.",
+   "why": "60+ fps (Kees); the frame of a hit is the one people watch.",
+   "how": "RigidWorld::BodyDesc::partRefs + partKeys: the caller hands each part by pointer with a key that names its hull for good. RigidBreakables keys a piece by its object's serial and its piece number (pieces never change shape), and JoltWorld keeps only the hull shape per key, not the points. Test: a 1 296-part compound of about 1.58 M points built again: 10 ms by points, 0.2 ms by key.",
+   "purpose": "Any game with large breakable structures; any compound built again and again from parts that never change.",
+   "kees": "60+ fps",
+   "source": "Cloud CB soak (PROOF=soak, KKE_LUA_SLOW_MS) with per-phase timers in crackHit and makeBody (coordinator 2026-11-26 09:06). Test Structure.ACompoundByKeyIsTheSameShapeAndBuildsNoHullTwice.",
+   "related": [
+    "performance/the-cheapest-work-is-unneeded-work",
+    "performance/only-look-at-what-a-hit-reaches"
+   ],
+   "path": "performance/hulls-by-key.md",
+   "words": 115
+  },
+  {
    "id": "performance/input-lookup-string-view",
    "title": "Looking up an action by name builds no string",
    "area": "performance",
@@ -10300,6 +10335,39 @@
    ],
    "path": "performance/make-first-use-things-while-loading.md",
    "words": 294
+  },
+  {
+   "id": "performance/only-look-at-what-a-hit-reaches",
+   "title": "A hit, a blast and the frame's mesh pass only look at the pieces they can change",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-11-26",
+   "tasks": [
+    "225"
+   ],
+   "tags": [
+    "breakables",
+    "structures",
+    "sledge",
+    "c4",
+    "blast",
+    "mesh",
+    "frame time",
+    "boxes"
+   ],
+   "what": "CB soak 2026-11-26: a sledge hit ~14 ms, a C4 3-9 ms, breakables.update 7.7 ms a frame. A hit worked out every piece's box from its corners (3.4 ms) and looked at every corner before the crack distance; a blast ran bond damage on every piece of every house, also far out of reach (pistol shots too); every frame looked at all 3 700 pieces for a few loose stones.",
+   "why": "60+ fps (Kees).",
+   "how": "RigidBreakables keeps each piece's box (Object::boxOf, made while loading). crackHit skips a piece before its corners when its centre is outside the crack. blast() skips a piece whose boxes are all further than the blast's radius and core from the blast (unless the object has fracture modes, which break along faults anywhere). ScriptBreakables::refreshMeshes skips a breakable with nothing awake now or last frame and the same version, and a standing (held) or gone piece when the version is the same: a fixed body never moves, and a crack, a split or a piece going changes the version.",
+   "purpose": "Any game with large breakable structures (CB houses, KD buildings, the destruction demo).",
+   "kees": "60+ fps",
+   "source": "Cloud CB soak (PROOF=soak, KKE_LUA_SLOW_MS) with per-phase timers (coordinator 2026-11-26 09:06). Test Structure.StillWallsArentLookedAtAgainButTheirChangesStillShow.",
+   "related": [
+    "performance/hulls-by-key",
+    "performance/work-out-what-changed"
+   ],
+   "path": "performance/only-look-at-what-a-hit-reaches.md",
+   "words": 110
   },
   {
    "id": "performance/rank-against-the-budget",
@@ -10822,14 +10890,14 @@
    ],
    "what": "CB 2026-11-26: after a C4 the frames took 17-25 ms in the cloud in ScriptBreakables::update, all of it the weight solvers. Each CB house (1 477 pieces, 3 800 bonds) ran 64 conjugate-gradient iterations a step, for about 45 steps after every change: at the match start, after one cracked bond and after the blast.",
    "why": "60+ fps (Kees), and the frame after a blast is the one people watch.",
-   "how": "RigidBreakables::stressWorkPerStep (160 000 bond-iterations a step, all objects together): each pending object gets the iterations its bond count allows from what is left, at least one, and the next step starts after the object that went first. Still deterministic (counts, not clock time), so replays and the network agree. Cloud CB c4throw run: the slowest breakables step went from 40 ms to 9.9 ms (median 10.3 to 6.1 ms); the house's re-check after the blast took 72 steps instead of 45 and broke the same 68 bonds.",
+   "how": "RigidBreakables::stressWorkPerStep (80 000 bond-iterations a step since the CB soak, first 160 000; all objects together): each pending object gets the iterations its bond count allows from what is left, at least one, and the next step starts after the object that went first. Still deterministic (counts, not clock time), so replays and the network agree. Cloud CB c4throw run: the slowest breakables step went from 40 ms to 9.9 ms (median 10.3 to 6.1 ms); the house's re-check after the blast took 72 steps instead of 45 and broke the same 68 bonds.",
    "purpose": "Any game with large breakable structures (CB houses, KD buildings, the destruction demo's crane building).",
    "kees": "60+ fps",
    "source": "Cloud CB MVP52 run with KKE_LUA_SLOW_MS and per-phase timing (coordinator 2026-11-26 00:50). Test ScriptBreakables.AfterABlastTheWeightSolvesShareOneBudgetAStep.",
    "settings": [
     {
      "name": "RigidBreakables::stressWorkPerStep",
-     "default": "160000",
+     "default": "80000",
      "range": "0 (no limit) or 20 000-1 000 000 bond-iterations",
      "does": "how much weight solving a step may do; less is shorter frames but a weakened wall gives later"
     }
@@ -10838,7 +10906,7 @@
     "destruction/stress-solver-makes-things-fall"
    ],
    "path": "performance/weight-solves-share-one-budget-a-frame.md",
-   "words": 141
+   "words": 208
   },
   {
    "id": "performance/when-every-mode-slows-look-at-shared-work",
