@@ -239,7 +239,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 469
+       "line": 475
       },
       {
        "path": "games/chaos_buddies/scripts/knockout.lua",
@@ -3194,7 +3194,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 457
+       "line": 463
       }
      ]
     },
@@ -4146,7 +4146,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 448
+       "line": 454
       }
      ]
     },
@@ -4391,7 +4391,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 508
+       "line": 514
       }
      ]
     },
@@ -4564,7 +4564,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1057
+       "line": 1063
       }
      ]
     },
@@ -4613,7 +4613,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1067
+       "line": 1073
       }
      ]
     },
@@ -4917,7 +4917,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1069
+       "line": 1075
       }
      ]
     }
@@ -5442,7 +5442,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 162
+       "line": 168
       }
      ]
     },
@@ -6101,7 +6101,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 464
+       "line": 470
       }
      ]
     },
@@ -7524,7 +7524,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 935
+       "line": 948
       }
      ]
     },
@@ -7561,7 +7561,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 878
+       "line": 891
       }
      ]
     },
@@ -7741,7 +7741,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 908
+       "line": 921
       }
      ]
     },
@@ -7777,7 +7777,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 888
+       "line": 901
       }
      ]
     },
@@ -7851,7 +7851,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 866
+       "line": 879
       }
      ]
     },
@@ -7976,7 +7976,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 974
+       "line": 987
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -8029,7 +8029,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 781
+       "line": 782
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -8076,7 +8076,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 972
+       "line": 985
       },
       {
        "path": "demos/ragdoll_demo/scripts/ragdoll.lua",
@@ -8954,7 +8954,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 544
+       "line": 550
       }
      ]
     },
@@ -9021,7 +9021,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 553
+       "line": 559
       }
      ]
     },
@@ -13707,7 +13707,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 847
+       "line": 860
       },
       {
        "path": "demos/two_d_demo/scripts/cave.lua",
@@ -16615,7 +16615,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 236
+       "line": 242
       }
      ]
     },
@@ -17603,7 +17603,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 231
+       "line": 237
       }
      ]
     },
@@ -17646,7 +17646,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1137
+       "line": 1143
       }
      ]
     },
@@ -19723,7 +19723,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 853
+       "line": 866
       }
      ]
     },
@@ -21835,7 +21835,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:831"
+      "engine/src/modules/ScriptPrefabBodies.cpp:889"
      ],
      "stability": "stable"
     },
@@ -21856,7 +21856,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:870"
+      "engine/src/modules/ScriptPrefabBodies.cpp:928"
      ],
      "stability": "stable"
     },
@@ -21888,7 +21888,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:860"
+      "engine/src/modules/ScriptPrefabBodies.cpp:918"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -22195,7 +22195,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:837"
+      "engine/src/modules/ScriptPrefabBodies.cpp:895"
      ],
      "stability": "stable",
      "example": "physics.setLayer(gate, \"Door\", { \"Enemy\", \"Default\" }) -- players walk through the gate, enemies don't\n",
@@ -23658,7 +23658,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 778
+       "line": 779
       }
      ]
     },
@@ -23794,7 +23794,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 160
+       "line": 166
       }
      ]
     },
@@ -24106,7 +24106,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 878
+       "line": 891
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -24596,7 +24596,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 796
+       "line": 797
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -24725,7 +24725,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
-       "line": 882
+       "line": 895
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -25159,7 +25159,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:810"
+      "engine/src/modules/ScriptPrefabBodies.cpp:868"
      ],
      "stability": "stable"
     },
@@ -25186,7 +25186,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:757"
+      "engine/src/modules/ScriptPrefabBodies.cpp:815"
      ],
      "stability": "stable",
      "errors": [
@@ -25221,7 +25221,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:778"
+      "engine/src/modules/ScriptPrefabBodies.cpp:836"
      ],
      "stability": "stable",
      "errors": [
@@ -25251,7 +25251,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:764"
+      "engine/src/modules/ScriptPrefabBodies.cpp:822"
      ],
      "stability": "stable",
      "errors": [
@@ -25407,7 +25407,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:794"
+      "engine/src/modules/ScriptPrefabBodies.cpp:852"
      ],
      "stability": "stable",
      "errors": [
@@ -35685,7 +35685,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 276
+       "line": 282
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -35868,7 +35868,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 146
+       "line": 152
       },
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
@@ -35938,7 +35938,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 128
+       "line": 134
       }
      ]
     },

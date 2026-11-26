@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**534 headers, 11566 public declarations, 11561 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**534 headers, 11568 public declarations, 11563 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -276,7 +276,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `PoseCheck.h` | A pose check for procedural animation (D-51). | 9 | 9 |
 | `PosePops.h` | Finds pose pops: a bone that turns further in one frame than a body can (an arm that flips round, a knee that snaps the other way). | 14 | 14 |
 | `PoweredRagdoll.h` | A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a balance controller decides what the whole body does, a… | 45 | 45 |
-| `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 40 | 40 |
+| `Prefab.h` | Prefabs (task 158-5, docs/EDITOR.md "Prefabs"): a model plus named parts that belong to it: the light in a lantern, where a torch's fire st… | 42 | 42 |
 | `Printf.h` | printf-style formatting into a std::string, with the format string checked by the compiler against the arguments (-Wformat). | 1 | 1 |
 | `ProbeMeshScene.h` | The level's own meshes for the light probe bake (ENG-F15): every triangle of the models placed, each with the colour of its surface (the ma… | 8 | 8 |
 | `ProbeTransfer.h` | Instant bounce (ENG-F01, docs/RENDERING_PRINCIPLES.md "Instant bounce"): light probes relit in full every frame from what their rays saw on… | 16 | 16 |
