@@ -828,6 +828,7 @@ private:
     bool m_showInspector = true;
     bool m_layoutChecked = false, m_resetLayout = false, m_menuHooked = false, m_luaBound = false;
     ScreenRect m_sceneRect; // the scene view in the frame's pixels (the game's area), set by centre()
+    bool m_shellHooked = false; // the game's menu steps aside while the editor is open (GameShellModule::hidden)
     bool m_openAtStart = false; // KKE_EDITOR=1: open on the first frame, after every init (a demo panel hides the developer UI in its own init)
     char m_layoutName[48] = {};
     char m_newScript[64] = {};       // the Project panel's New script: its name

@@ -120,6 +120,10 @@ and the keys. A hint at the top says "Playing. F2: back to the editor" for
 five seconds. **F2** brings the editor back where you left it; pause and
 step stay beside Play for looking at one frame at a time.
 
+While the editor is open the game's own menus are not drawn: a project opens
+in edit mode, on your scene. The first **Play** shows the game's title menu,
+as a player sees it; choose **Play** there (or press **Enter**).
+
 ### The icon
 
 Every engine window carries the Kreative Kompas compass: the window icon

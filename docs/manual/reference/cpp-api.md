@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**533 headers, 11551 public declarations, 11546 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**533 headers, 11553 public declarations, 11548 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -465,7 +465,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `modules/DemoPanelModule.h` | A settings panel for a demo or a tool, in RmlUi, that works the same with a controller, the keyboard and the mouse: sliders, choices, toggl… | 51 | 51 |
 | `modules/DroneCameraModule.h` | The drone camera in every game (task 217): F4, or the controller's Share / Capture button (the PlayStation touchpad press too), lifts a fre… | 9 | 9 |
 | `modules/EditorModule.h` | Credit: see kke/Wfc.h. | 170 | 170 |
-| `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 67 | 67 |
+| `modules/GameShellModule.h` | The menus every game shares, so a player finds the same things in the same places in every KKE game (Kees, 2026-09-28): | 69 | 69 |
 | `modules/GridModule.h` | Draws a fading, anti-aliased reference grid on the Y=0 plane. | 1 | 1 |
 | `modules/InGameCodeModule.h` | The in-game code editor (task 230, first version): edit a running game's Lua scripts from inside the game, with a keyboard, the mouse, a fi… | 11 | 11 |
 | `modules/InputModule.h` | Owns the input devices and one InputMap per local player (split screen: each player's map listens to the devices assigned to them). | 59 | 59 |

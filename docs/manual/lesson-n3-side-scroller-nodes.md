@@ -291,7 +291,7 @@ Now the wires for **the red bean**. Drag from a pin to another pin. A pin that c
 193. Drag from the **Place** pin of **Place (back to the start)** to the **Where** pin of **Put a body at (the hero)**.
 
 194. Press **Ctrl+S**. The graph is saved as `graphs/side.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-195. Press **Play** (**F5**). The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit low on the left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. 
+195. Press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit low on the left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. 
 
 ## What it looked like (the click-through)
 

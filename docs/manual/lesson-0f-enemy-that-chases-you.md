@@ -124,7 +124,7 @@ end)
 hook.Add("CoinTaken", "after caught", function() ui.text(hud, "win", "") end)
 ```
 
-13. Press **Play** (**F5**). The red ball rolls towards you. Collect the coins and keep away from it. When it touches you, **Caught!** shows, your cube is back in the middle, the ball is back where it started and the coins are back. **F2** brings the editor back.
+13. Press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The red ball rolls towards you. Collect the coins and keep away from it. When it touches you, **Caught!** shows, your cube is back in the middle, the ball is back where it started and the coins are back. **F2** brings the editor back.
 
 ![The check run: the red ball on its way to the cube](lessons-media/lesson0f-chase.jpg)
 *The check run: the red ball on its way to the cube*

@@ -458,7 +458,7 @@ end)
 
 ## Play it
 
-1. **[proven]** Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
+1. **[proven]** Press **Play**. If the game's title menu shows, choose **Play** on it (or press **Enter**). The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
 2. **[proven]** Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
 3. **[proven]** Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
 4. **[proven]** Try the other views: change **View** in the Dungeon section, **Make dungeon**, **Save**, **Play** again.

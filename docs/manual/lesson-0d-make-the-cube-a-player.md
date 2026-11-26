@@ -20,7 +20,7 @@ Two components do it: **Player control** walks the cube and makes it jump, **Fol
 
 1. Click **Cube** in the Scene list. In the Inspector click **Add component** and choose **Player control**. It has two numbers: **Speed** (how fast it walks, 4.0 metres a second to start) and **Jump** (how hard it jumps, 5.0: about one metre high). <!-- source: EditorAddUi.cpp "Player control" -->
 2. Click **Add component** again and choose **Follow camera**. **Distance** (5.0 metres behind) and **Height** (3.0 metres above). <!-- source: EditorAddUi.cpp "Follow camera" -->
-3. Save with **Ctrl+S**, then press **Play** (**F5**). The cube falls to the floor. The **arrow keys or W A S D** walk it (**Up** or **W** away, **Down** or **S** towards you), **Space** jumps, and the camera follows. **F2** brings the editor back and the cube returns to its place.
+3. Save with **Ctrl+S**, then press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The cube falls to the floor. The **arrow keys or W A S D** walk it (**Up** or **W** away, **Down** or **S** towards you), **Space** jumps, and the camera follows. **F2** brings the editor back and the cube returns to its place.
 
 In the mouse run **D** held for three quarters of a second moved the cube 3.05, **W** 2.08 away, **Space** took it about 1 metre up. A second run in build 50 pressed the arrow keys too (**[proven]**): **Left** held half a second moved the cube 2.08 left, **Down** 2.08 back towards you (**W A S D** and **Space** moved it the same as before).
 

@@ -139,7 +139,7 @@ so you learn to read an error and fix it. No terminal. Time: about 30 minutes.
    - `camera.hold(...)` keeps the camera above and behind the ball (it glides there in the first half second). Needs build 49 or newer: on older builds the camera trailed far behind (gap G77); add `, { blend = 0 }` after the second place there.
    Save with **Ctrl+S**.
 
-10. **[proven]** **Play.** Click the green **Play** button at the top (or press **F5**). The game gets the whole window. Walk with **W A S D**, jump with **Space**, climb the steps. **F2** brings the editor back.
+10. **[proven]** **Play.** Click the green **Play** button at the top (or press **F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The game gets the whole window. Walk with **W A S D**, jump with **Space**, climb the steps. **F2** brings the editor back.
 
    ![Playing: the floor, the steps and the mannequin](lessons-media/lesson1-b41-play.jpg)
    *Playing: the floor, the steps and the mannequin*

@@ -365,7 +365,7 @@ end)
 
 ## Play it
 
-1. **[proven]** Press **Play**. The bean drops onto the brick floor with the sword in hand.
+1. **[proven]** Press **Play**. If the game's title menu shows, choose **Play** on it (or press **Enter**). The bean drops onto the brick floor with the sword in hand.
 2. **[proven]** **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce (**[theory]** for the head landing).
 3. Collect the 5 coins and go to the door. With coins missing, **E** shows a hint; with all five, "Level won!".
 4. **Try the settings** **[theory]**: press **F2**, click the game's row at the top of the scene tree, and in the Inspector move

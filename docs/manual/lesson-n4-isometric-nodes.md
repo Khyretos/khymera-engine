@@ -438,7 +438,7 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 330. Drag from the white **No** pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
 
 331. Press **Ctrl+S**. The graph is saved as `graphs/iso.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-332. Press **Play** (**F5**). The diamond dungeon appears on a slate-blue background, the green bean in the first room, red beans in the other rooms, `Coins: 0` at the top left and Kenney's credit at the bottom left. **A D W S** (or the arrows) walk the bean along the grid, so it moves diagonally on the screen, and the walls stop it; each coin vanishes when touched and the line counts up; **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
+332. Press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The diamond dungeon appears on a slate-blue background, the green bean in the first room, red beans in the other rooms, `Coins: 0` at the top left and Kenney's credit at the bottom left. **A D W S** (or the arrows) walk the bean along the grid, so it moves diagonally on the screen, and the walls stop it; each coin vanishes when touched and the line counts up; **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
 
 ## A real run, on a Blank project
 

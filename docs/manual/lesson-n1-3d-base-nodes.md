@@ -120,7 +120,7 @@ Now the wires for **animation and camera**. Drag from a pin to another pin. A pi
 61. Drag from the **Value** pin of **Remembered (the model)** to the **Copy** pin of **Camera follows**.
 
 62. Press **Ctrl+S**. The graph is saved as `graphs/walk.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-63. Press **Play** (**F5**). The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. The camera follows behind it. **F2** brings the editor back.
+63. Press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. The camera follows behind it. **F2** brings the editor back.
 
 ## What it looked like (the click-through)
 

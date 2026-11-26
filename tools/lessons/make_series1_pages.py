@@ -243,7 +243,7 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
         ("starting the game", "A last little hook looks every frame: with no dungeon yet it puts the waiting message on screen; the moment there is one it closes the message and calls `start(d)` once.",
          "local started = false", "end)", 0),
     ],
-    play="""1. **[proven]** Press **Play** (the triangle at the top), from the Code view is fine. The bean appears in the first room on a paper background, with the top line and the
+    play="""1. **[proven]** Press **Play** (the triangle at the top), from the Code view is fine. If the game's title menu shows, choose **Play** on it (or press **Enter**). The bean appears in the first room on a paper background, with the top line and the
    credit visible.
 2. **[proven]** Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins.
 3. **[proven]** Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.
@@ -317,7 +317,7 @@ pictures already). The finished game is the same as the **2D isometric dungeon**
         ("starting the game", "The waiting hook, now checking that the dungeon is an isometric one (`d.view == \"isometric\"`). Until it is, the waiting message is on screen.",
          "local started = false", "end)", 0),
     ],
-    play="""1. **[proven]** Press **Play**. Diamond rooms with cream floors and brown walls appear; the bean stands in the first one, holding a sword.
+    play="""1. **[proven]** Press **Play**. If the game's title menu shows, choose **Play** on it (or press **Enter**). Diamond rooms with cream floors and brown walls appear; the bean stands in the first one, holding a sword.
 2. **[proven]** Walk with **A D W S** (on the flat grid, so \"up\" goes up-right on the screen). Press **2** for the bow and **J**: an arrow flies along the grid.
 3. **[proven]** Collect the 5 coins, go to the door, press **E**. With coins missing: a hint. With all five: \"Level won!\".
 
@@ -414,7 +414,7 @@ kit's two-brick picture.""",
         ("starting the game", "The waiting hook, as before: the message while there is no dungeon, then the game.",
          "local started = false", "end)", 0),
     ],
-    play="""1. **[proven]** Press **Play**. The bean drops onto the brick floor with the sword in hand.
+    play="""1. **[proven]** Press **Play**. If the game's title menu shows, choose **Play** on it (or press **Enter**). The bean drops onto the brick floor with the sword in hand.
 2. **[proven]** **A D** walk, **Space** jumps, **1 2 3** swap the weapon, **J** attacks. Land on a red bean's head: it is beaten and you bounce (**[theory]** for the head landing).
 3. Collect the 5 coins and go to the door. With coins missing, **E** shows a hint; with all five, \"Level won!\".
 4. **Try the settings** **[theory]**: press **F2**, click the game's row at the top of the scene tree, and in the Inspector move
@@ -507,7 +507,7 @@ finished game is the same as the **Scribble Dungeon in three views** kit in **Ne
         ("starting the game, and starting it again", "A last little hook looks at the dungeon every frame. With none yet it shows the waiting message; the moment there is one it closes the message and calls `start(d)`. It remembers a `signature` (the view, where you start and where the door is, how many coins); when you make the dungeon again and the signature changes, it calls the old game's clean-up function and starts a new game for the new dungeon.",
          "-- The game starts the moment a dungeon exists", "end)", 0),
     ],
-    play="""1. **[proven]** Press **Play**. The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
+    play="""1. **[proven]** Press **Play**. If the game's title menu shows, choose **Play** on it (or press **Enter**). The bean appears in the first room, drawn the way you chose, with the top line and the credit on the screen.
 2. **[proven]** Walk with **A D W S** (or **A D** and **Space** in the side view). Press **1**, **2**, **3** for the sword, the bow and the spear, **J** to attack. Beat red beans, collect the five coins.
 3. **[proven]** Walk to the door. With fewer than five coins the label says "Need N more coins" and **E** shows the red hint; with all five, **E** shows "Level won!".
 4. **[proven]** Try the other views: change **View** in the Dungeon section, **Make dungeon**, **Save**, **Play** again.

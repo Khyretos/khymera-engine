@@ -394,7 +394,7 @@ end)
 
 ## Play it
 
-1. **[proven]** Press **Play** (the triangle at the top), from the Code view is fine. The bean appears in the first room on a paper background, with the top line and the
+1. **[proven]** Press **Play** (the triangle at the top), from the Code view is fine. If the game's title menu shows, choose **Play** on it (or press **Enter**). The bean appears in the first room on a paper background, with the top line and the
    credit visible.
 2. **[proven]** Walk with **A D W S**. Press **1** or **2** to swap sword and bow, **J** to attack. Beat red beans, collect the 5 coins.
 3. **[proven]** Walk to the door. With fewer than 5 coins the label says "Need N more coins"; press **E** and a red hint says the door is locked.

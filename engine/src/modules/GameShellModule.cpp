@@ -1032,7 +1032,31 @@ void GameShellModule::setPage(Page page) {
         m_titleAt = kTitleSettle;
     }
     m_focus = 0;
-    showDocument(m_doc, open);
+    showMenu();
+}
+
+void GameShellModule::showMenu() {
+    const bool shown = m_page != Page::None && !m_hidden;
+    showDocument(m_doc, shown);
+    if (shown == m_shown) return;
+    m_shown = shown;
+    log::get(name())->info("menu {}", shown ? "shown" : "hidden");
+}
+
+void GameShellModule::stepAside() {
+    const bool now = hidden && hidden();
+    if (now == m_hidden) return;
+    m_hidden = now;
+    const Page root = m_stack.empty() ? m_page : m_stack.front();
+    const bool title = root == Page::Title || root == Page::Modes;
+    if (now) {
+        if (m_page != Page::None && !title) closeMenu(); // the editor was opened over a pause or settings page
+    } else if (m_page != Page::None && title) {
+        setFrozen(false); // Play: the game runs a moment behind its title, then waits there
+        m_titleAt = kTitleSettle;
+    }
+    m_dirty = true;
+    showMenu();
 }
 
 void GameShellModule::openPause() {
@@ -1948,7 +1972,7 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
 }
 
 void GameShellModule::onInput(const kke::InputEvent& e) {
-    if (!m_app) return;
+    if (!m_app || (hidden && hidden())) return; // the editor's keys and clicks are never the menu's
     if (blockKeys && blockKeys() && e.type != kke::EventType::MouseMove && e.type != kke::EventType::MouseUp) return;
     if (!m_capture.empty()) {
         captureEvent(e);
@@ -2053,7 +2077,7 @@ void GameShellModule::onInput(const kke::InputEvent& e) {
 }
 
 void GameShellModule::input(float dt) {
-    if (!m_input || !m_capture.empty()) return;
+    if (!m_input || !m_capture.empty() || (hidden && hidden())) return;
     if (blockKeys && blockKeys()) return; // a tool over the game has the pad (the code editor)
     if (m_captureCooldown > 0.0f) {
         m_captureCooldown -= dt;
@@ -2138,6 +2162,7 @@ void GameShellModule::findFriends(float dt) {
 
 void GameShellModule::frameStart(const UpdateContext& ctx) {
     // frameStart runs while the game is paused too, so the menus work then.
+    stepAside();
     if (m_lobby && !m_lobbyRowsAdded) {
         // The lobby is a menu of its own: a row there reaches this one.
         m_lobbyRowsAdded = true;
@@ -2156,7 +2181,8 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
             }
         }
     }
-    if (m_titleAt > 0.0f && tickDown(m_titleAt, ctx.dt) && onTitle()) setFrozen(true);
+    if (m_titleAt > 0.0f && tickDown(m_titleAt, ctx.dt) && onTitle()) setFrozen(true); // also while hidden: a project opens paused
+    if (m_hidden) return;
     findFriends(ctx.dt);
     if (m_touchEditing) {
         if (m_input && m_input->touch().editing()) return;

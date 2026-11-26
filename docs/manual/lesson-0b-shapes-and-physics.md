@@ -54,7 +54,7 @@ You will make a floor, a cube that falls and lands on it, and a ball that bounce
 
 **[proven]** While you are editing, the cube **holds still** in the air, even with a rigid body: that is on purpose, so you can place things high up. <!-- source: docs/EDITOR.md "Play and the editor" -->
 
-7. **[proven]** **Press Play** (the green **Play** button, or the key **F5**). The game takes the whole window and shows the whole scene. The cube comes down, lands on the floor and stops. Press **F2** to come back to the editor: the cube is at 3 again. The game only *plays*, it does not change what you made. <!-- source: EditorShellUi.cpp:1591 -->
+7. **[proven]** **Press Play** (the green **Play** button, or the key **F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The game takes the whole window and shows the whole scene. The cube comes down, lands on the floor and stops. Press **F2** to come back to the editor: the cube is at 3 again. The game only *plays*, it does not change what you made. <!-- source: EditorShellUi.cpp:1591 -->
 
 ![Playing: the cube has fallen onto the floor](lessons-media/lesson0b-cube-landed.jpg)
 *Playing: the cube has fallen onto the floor.*

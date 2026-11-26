@@ -7,12 +7,15 @@ same with a **controller**, the **keyboard** and the **mouse**.
 
 | Page | What's on it | How you get there |
 |---|---|---|
-| Title | the game's name; Play, friends hosting this game ("Join Kees (2/8)", with a `NetModule`: NETWORKING.md "Finding games"), Settings, Controls, Quit | when the game starts |
+| Title | the game's name; Play, friends hosting this game ("Join Kees (2/8)", with a `NetModule`: NETWORKING.md "Finding games"), Settings, Controls, Quit | when the game starts (in the editor: when you press **Play**, not while editing) |
 | Modes | the game's modes with a line each (only when the game has modes) | Play |
 | Pause | Resume, the game's own rows, Settings, Controls, Main menu, Quit | **Start** or **View/Back** on a controller, **Esc** on the keyboard, the on-screen pause button on a touch screen |
 | Settings | tabs: **Display**, **Graphics**, **Effects**, **Sound**, **Controls**, **Accessibility** and the game's own **Game** tab. Every player setting of the engine, each row with a hint under the menu ("Settings" below) | Settings |
 | Controls | every button of the game, for the keyboard and mouse or for a controller: pick a row, press the new key or button. **Touch controls** edits the on-screen sticks and buttons on the frozen game ([TOUCH.md](TOUCH.md)) | Controls |
 
+- **The editor never shows the menus**: while it is open the menu is not drawn and hears no key or click
+  (`GameShellModule::hidden`, set by `EditorModule`). A project opens in edit mode; the title shows when you press
+  **Play** (F5) the first time, and **F2** brings the scene back. A pause or settings page left open is closed.
 - **Local play freezes everyone** while the pause menu is open
   (`Application::setPaused`). **Online the game keeps running**: the menu
   says so at the top.

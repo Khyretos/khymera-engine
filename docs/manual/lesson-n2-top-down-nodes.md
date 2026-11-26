@@ -249,7 +249,7 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 171. Drag from the white **No** pin of **If (all five coins?)** to the white pin of **Show text on screen (locked)**.
 
 172. Press **Ctrl+S**. The graph is saved as `graphs/dungeon.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
-173. Press **Play** (**F5**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five.
+173. Press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). A cream floor with brown walls, a dark door at the far end, five yellow balls in a line and the mannequin at the near end, all seen from above, and `Coins: 0` in the top left corner. **W** walks the hero along the line of coins: each ball vanishes as you touch it and the line counts up. **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five.
 
 ## What it looked like (the click-through)
 

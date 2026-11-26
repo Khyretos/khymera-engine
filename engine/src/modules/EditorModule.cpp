@@ -13,6 +13,7 @@
 #include "kke/TooltipAudit.h"
 #include "kke/modules/UiModule.h"
 #include "kke/modules/DemoPanelModule.h"
+#include "kke/modules/GameShellModule.h"
 #include "kke/Profiler.h"
 #include "kke/LuaAux.h"
 
@@ -91,6 +92,9 @@ void EditorModule::shutdown() {
         rememberPanels();
         keepPrefs();
     }
+    if (m_shellHooked)
+        if (auto* shell = m_app->getModule<GameShellModule>()) shell->hidden = {};
+    m_shellHooked = false;
     if (m_eventClaim) m_app->removeEventClaim(m_eventClaim);
     m_eventClaim = 0;
     stopFlying();
@@ -158,6 +162,12 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
     throttleWhenIdle();
     // What the editor placed holds still while it is open: a dynamic prefab falls in Play (ScriptPrefabBodies.cpp).
     if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->setEditing(m_open);
+    // The game's title and pause menus are the player's, never drawn over the editor (a project opens in edit mode).
+    if (!m_shellHooked && m_app)
+        if (auto* shell = m_app->getModule<GameShellModule>()) {
+            shell->hidden = [this] { return m_open || m_openAtStart; };
+            m_shellHooked = true;
+        }
     // Meshes modules draw themselves note this tick at their draw while the editor is open (kke/EditorWatch.h).
     if (m_open) editor::watch::tick();
     // R7: once the editor is open it writes only into the open project (kke/Isolation.h). Armed again when the project

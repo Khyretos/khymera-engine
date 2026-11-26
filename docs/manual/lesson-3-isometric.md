@@ -358,7 +358,7 @@ end)
 
 ## Play it
 
-1. **[proven]** Press **Play**. Diamond rooms with cream floors and brown walls appear; the bean stands in the first one, holding a sword.
+1. **[proven]** Press **Play**. If the game's title menu shows, choose **Play** on it (or press **Enter**). Diamond rooms with cream floors and brown walls appear; the bean stands in the first one, holding a sword.
 2. **[proven]** Walk with **A D W S** (on the flat grid, so "up" goes up-right on the screen). Press **2** for the bow and **J**: an arrow flies along the grid.
 3. **[proven]** Collect the 5 coins, go to the door, press **E**. With coins missing: a hint. With all five: "Level won!".
 

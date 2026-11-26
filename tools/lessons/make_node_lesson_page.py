@@ -172,7 +172,7 @@ def page(cfg):
         w("")
     w(f"{step}. Press **Ctrl+S**. The graph is saved as `graphs/{cfg['file']}.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).")
     step += 1
-    w(f"{step}. Press **Play** (**F5**). {cfg['play']}")
+    w(f"{step}. Press **Play** (**F5**). If the game\'s title menu shows, choose **Play** on it (or press **Enter**). {cfg['play']}")
     w("")
     if cfg.get("clicked_pictures"):
         w("## What it looked like (the click-through)")

@@ -149,6 +149,10 @@ public:
     // True while a tool over the game (the in-game code editor) owns the keyboard and the pad:
     // the menus and the pause key hear nothing then.
     std::function<bool()> blockKeys;
+    // True while the game's menu has no place on screen (the editor is open over the game): it is not shown and hears
+    // nothing. The title waits and shows when this is false again (Play), as a player sees it; a pause or settings page
+    // is closed, so the editor's Play goes on with the game. Set by EditorModule.
+    std::function<bool()> hidden;
     // True while Start is the game's own button ("Start: race again" on a
     // results screen): then only Select and Esc open the pause menu.
     std::function<bool()> startIsTheGames;
@@ -218,6 +222,8 @@ public:
     Page page() const { return m_page; }
     // True while any menu page shows.
     bool menuOpen() const { return m_page != Page::None; }
+    // True while the menu is on screen: open, and not stepped aside (hidden).
+    bool menuShown() const { return m_shown; }
     // True on the title or the modes page.
     bool onTitle() const { return m_page == Page::Title || m_page == Page::Modes; }
     // Opens the pause menu (as Start would).
@@ -443,6 +449,11 @@ private:
     std::vector<std::unique_ptr<Section>> m_sections;
     std::function<void()> m_advanced;
     bool m_startOnTitle = true;
+    bool m_hidden = false, m_shown = false; // hidden() as of this frame; the document is on screen
+    // Shows or hides the menu's document for the page and hidden(), and logs when that changes.
+    void showMenu();
+    // hidden() changed since the last frame: the menu steps aside or comes back.
+    void stepAside();
 
     EngineSettings m_settings;
     std::string m_settingsPath = "settings.json";
