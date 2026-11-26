@@ -561,11 +561,12 @@ def pack_of(path, assets_dir):
         return None
 
 
-def referenced_art(game, assets_dir, traced_packs=()):
+def referenced_art(game, assets_dir, traced_packs=(), scenes=()):
     """Model files the game's own scripts and sources name but a short run may not open (a weapon that only appears
     after the first minute): [Path]. A name several packs have (SM_Prop_Crate_01.fbx) comes from the pack the run
     already used; else from all of them."""
-    text = game_sources(game)
+    # scenes: scene files the recording opened, wherever they are (the engine's own runtime/scenes/ too): every model they name
+    text = "\n".join([game_sources(game)] + [Path(s).read_text(errors="replace") for s in scenes if Path(s).is_file()])
     idx = synty_index(assets_dir)
     names = set()
     for m in re.finditer(r"([A-Za-z0-9_][A-Za-z0-9_ .-]*\.(?:fbx|glb|gltf|obj))", text, re.I):
@@ -656,7 +657,7 @@ def with_material_lists(source_root, lines):
     return art + lists
 
 
-def cook_assets(kke_cook, game, trace, assets_dir, work, say):
+def cook_assets(kke_cook, game, trace, assets_dir, work, say, scenes=()):
     """Cooks what the game opened into work/_cooked (its folders become runtime/assets/*): returns that folder."""
     cooked = work / "_cooked"
     if cooked.exists():
@@ -665,7 +666,7 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say):
     roots = asset_roots(assets_dir)
     traced = read_trace(trace)
     packs = {pack_of(line, assets_dir) for line in traced} - {None}
-    extra = referenced_art(game, assets_dir, packs) + gathered_art(game, assets_dir)
+    extra = referenced_art(game, assets_dir, packs, scenes) + gathered_art(game, assets_dir)
     extra += main_textures(extra)
     traces = {"synty": [], "animations": []}
     for line in traced:
@@ -1608,7 +1609,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
             say(f"  the recording run of {game} did not end clean: no folder of runtime/assets is cut for it")
         cooker = matching_cooker(bin_dir, bin_of(tb))
         if cooker:
-            cooked = cook_assets(cooker, game, trace_file, assets_dir, work, say)
+            scenes = sorted(p for p in getattr(watch, "opened", ()) if str(p).endswith(".scene.json"))
+            cooked = cook_assets(cooker, game, trace_file, assets_dir, work, say, scenes)
         elif needs_cooker(game) and has_art_to_cook(trace_file, assets_dir):
             raise ExportError("this copy of the engine has no art cooking tool (tools/kke_cook), so the packs' art can't go inside: untick "
                               "'Include assets', or export from an engine built from source (docs/COOKED_ART.md)")
