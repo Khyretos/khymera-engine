@@ -599,6 +599,17 @@ def main_textures(models):
     return sorted(out)
 
 
+def gathered_art(game, assets_dir):
+    """The pack files the project keeps its own copies of (assets/synty, tools/project/gather_assets.py), as their files in
+    the packs: they are the game's, whether or not the short recording run opened them."""
+    project = project_folder(game)
+    own = project / "assets" / "synty" if project else None
+    if not own or not own.is_dir():
+        return []
+    found = (Path(assets_dir) / p.relative_to(own) for p in own.rglob("*") if p.is_file() and p.suffix.lower() in ART_EXT)
+    return sorted(f for f in found if f.is_file())
+
+
 def sound_events(game, sounds_dir):
     """Event names to cook: every small event (under 3 MB of files), and any the game's own sources name. Music and
     ambience beds are the big ones: they come only when the run played them or the game names them."""
@@ -654,7 +665,7 @@ def cook_assets(kke_cook, game, trace, assets_dir, work, say):
     roots = asset_roots(assets_dir)
     traced = read_trace(trace)
     packs = {pack_of(line, assets_dir) for line in traced} - {None}
-    extra = referenced_art(game, assets_dir, packs)
+    extra = referenced_art(game, assets_dir, packs) + gathered_art(game, assets_dir)
     extra += main_textures(extra)
     traces = {"synty": [], "animations": []}
     for line in traced:
