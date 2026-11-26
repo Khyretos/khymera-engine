@@ -2662,6 +2662,51 @@ def lessonN1(r):
     node_lesson(r, "lesson-n1-3d-base-nodes.md", "nodes.json", "walk.graph.json", "my_first_3d", [("W", 60), ("W", 90), ("D", 45)], mistakes=bool(os.environ.get("LESSONS_MISTAKES")))
 
 
+def open_code(r, lab, name, tag):
+    """Shows the script in the Code view the way a reader does: its tab at the top when it has one, else its row in the Files list, double-clicked.
+    Clicking the Code icon while the Code view is open hides the list (b59), so the icon is clicked only while neither is on screen. A script that
+    Add component just made is not in the list (b59): its tab is open."""
+    ed = r.ed
+
+    def tabs():
+        return [i for i in lab.vis() if i.window == "##EditorTabs" and (i.text or "").strip() == name]
+
+    def rows():
+        return [i for i in lab.vis() if (i.text or "").strip() == name and "SideBar" in i.window]
+    for _ in range(2):
+        if tabs() or rows():
+            break
+        r.click("Code", step=f"{tag}: the Code view")
+        ed.settle(20)
+    def click_tab():
+        # b59's probe gives a code tab the rectangle of its neighbour, so each tab-bar place is pointed at and clicked where the hover names this file
+        bar = sorted((i for i in lab.vis() if i.window == "##EditorTabs" and (i.text or "").strip().endswith(".lua")), key=lambda i: i.rect[0])
+        places = [i.centre for i in bar] + ([(bar[-1].rect[2] + 40, bar[-1].centre[1])] if bar else [])
+        for x, y in places:
+            ed.input([{"move": [x, y]}, {"wait": 8}])
+            if ed.frame().hover.get("item", "").startswith(name + "###"):
+                r.banner(f"{tag}: the tab {name}")
+                ed.click_at(x, y)
+                ed.settle(30)
+                return True
+        return False
+    if tabs() and click_tab():
+        return True
+    if not rows():
+        r.gap(f"{tag}: open {name}", f"{name} in the Files list or as a tab", "neither could be clicked")
+        raise RuntimeError(f"{tag}: could not open {name}; stopping so nothing is typed into another file")
+    x, y = rows()[0].centre
+    for _ in range(3):
+        r.banner(f"{tag}: open {name}")
+        # press, release, press, release with nothing between: software drawing is too slow for the harness's paced double click
+        ed.input([{"move": [x, y]}, {"wait": 6}, {"down": 1}, {"up": 1}, {"down": 1}, {"up": 1}, {"wait": 6}])
+        ed.settle(30)
+        if tabs() and click_tab():
+            return True
+    r.gap(f"{tag}: open {name}", f"a double-click on {name} opens its tab", "no tab came")
+    raise RuntimeError(f"{tag}: could not open {name}; stopping so nothing is typed into another file")
+
+
 def lesson0e(r, then=None):
     """Lesson 0e: from the cube of 0d (its floor, cube and typed script made first, the same way), five coins, their trigger areas and
     script, a goal, the counter in main.lua, Play with held arrows to every coin and the goal, R, and the page's mistake."""
@@ -2815,10 +2860,7 @@ def lesson0e(r, then=None):
     add_component("Script", "step 12: Script")
     insert("cylinder.lua", goal_update, "update = function(copy, dt)", "step13-goal")
     # the counter
-    r.click("Code", step="step 14: Code view")
-    ed.settle(20)
-    rows = sorted([i for i in lab.vis() if (i.text or "").strip() == "main.lua" and i.centre[0] < 430], key=lambda i: -(i.rect[2] - i.rect[0]))
-    lab.press(rows, "step 14: open scripts/main.lua", "main.lua in the Files list", double=True)
+    open_code(r, lab, "main.lua", "step 14")
     ed.settle(30)
     insert("main.lua", main_lines, None, "step14-main")
     problems("step 14")
@@ -2842,10 +2884,7 @@ def lesson0e(r, then=None):
         ed.settle(40)
         r.shot("play-back")
     # the mistake: the line taken[copy] = true out of the coin's script
-    r.click("Code", step="mistake: Code view")
-    ed.settle(20)
-    rows = sorted([i for i in lab.vis() if (i.text or "").strip() == name and i.centre[0] < 430], key=lambda i: -(i.rect[2] - i.rect[0]))
-    lab.press(rows, f"mistake: open {name}", f"{name} in the Files list", double=True)
+    open_code(r, lab, name, "mistake")
     ed.settle(30)
     lines = script(name).read_text().split("\n")
     at = next((i for i, l in enumerate(lines) if l.strip() == "taken[copy] = true"), None)
@@ -2906,10 +2945,7 @@ def steps_0f(r, env):
     files = lambda: {f.name for f in script("main.lua").parent.glob("*.lua")}
 
     def open_file(name, tag):
-        r.click("Code", step=f"{tag}: Code view")
-        ed.settle(20)
-        rows = sorted([i for i in lab.vis() if (i.text or "").strip() == name and i.centre[0] < 430], key=lambda i: -(i.rect[2] - i.rect[0]))
-        lab.press(rows, f"{tag}: open {name}", f"{name} in the Files list", double=True)
+        open_code(r, lab, name, tag)
         ed.settle(30)
 
     def replace(name, first, last, block, tag):
@@ -3233,6 +3269,21 @@ class PrivateDisplay:
         self.proc.terminate()
         self.proc.wait()
 
+    @staticmethod
+    def quick_double_clicks(editor_class):
+        """Software drawing gives about 10 frames a second, and the harness's paced double click (a wait between each press and release) then takes longer
+        than the editor allows: every double click is sent with nothing between."""
+        plain = editor_class.input
+
+        def quick(self, actions, timeout=120.0):
+            out = list(actions)
+            for i in range(len(out) - 6):
+                if [next(iter(a)) for a in out[i:i + 7]] == ["down", "wait", "up", "wait", "down", "wait", "up"]:
+                    out[i:i + 7] = [out[i], out[i + 2], out[i + 4], out[i + 6]]
+                    break
+            return plain(self, out, timeout)
+        editor_class.input = quick
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -3268,6 +3319,7 @@ def main():
     screen = PrivateDisplay() if private else None
     if screen:
         os.environ.update(screen.env())   # everything this run starts is on the hidden screen
+        screen.quick_double_clicks(driver.kkui.Editor)
         print(f"hidden screen {screen.name} (software Vulkan)", flush=True)
     signal.signal(signal.SIGALRM, lambda *_: sys.exit('lessons_shots: timed out, stopping and freeing the lock'))
     signal.alarm(int(os.environ.get('LESSONS_TIMEOUT', '420')))
