@@ -73,6 +73,7 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     wires.clear();
     locked.clear();
     ids.clear();
+    scene.clear();
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
@@ -85,6 +86,10 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     };
     if (!j.is_object()) return fail("not a JSON object");
     lights.clear();
+    if (j.contains("scene")) {
+        if (!j["scene"].is_string()) return fail("\"scene\" is not a scene name");
+        scene = j["scene"].get<std::string>();
+    }
     if (j.contains("lights")) {
         if (!j["lights"].is_object()) return fail("\"lights\" is not an object");
         for (const auto& [key, l] : j["lights"].items()) {
@@ -221,6 +226,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
         j["groupInfo"] = gi;
     }
     if (!ids.empty()) j["ids"] = ids;
+    if (!scene.empty()) j["scene"] = scene;
     if (hasWires) {
         WireSet set;
         set.wires = wires;

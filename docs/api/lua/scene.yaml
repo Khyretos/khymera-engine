@@ -75,6 +75,29 @@ functions:
   returns:
   - {name: pos, type: Vec, doc: "Spawn position"}
   - {name: yaw, type: number, doc: "Degrees"}
+- name: switch
+  tip: Goes to another of the editor's scenes between this frame and the next; true, or nil and why.
+  doc: |
+    The editor's scenes (File > Save Scene As, scenes/<name>.scene.json in the game's folder): between this frame and the
+    next, the open scene's things go and this scene's come, the player moves to its spawn point (when the game's
+    `player.teleport` exists, as in the starter kits) and hook "SceneChanged" runs with the name, the spawn point and its
+    turn. What scripts placed stays: the scripts are the game's, not a scene's. game.json "startScene" says which scene the
+    game opens with (File > Start the Game Here).
+  params: [{name: name, type: string, doc: "A scene in the game's scenes/ folder, without .scene.json"}]
+  returns:
+  - {name: ok, type: "boolean|nil", doc: "true: it opens before the next frame"}
+  - {name: reason, type: "string|nil", doc: "No such scene"}
+  example: |
+    hook.Add("SceneChanged", "hud", function(name, spawn, yaw)
+      print("now in " .. name)
+    end)
+    -- at the exit door:
+    scene.switch("level_2")
+- name: current
+  tip: The name of the editor's scene the game is in, or nil.
+  doc: The open scene (scene.switch, game.json "startScene", the editor's File > Open Scene); nil when the game has none of the editor's scenes.
+  params: []
+  returns: [{name: name, type: "string|nil", doc: "The scene's name"}]
 - name: unload
   tip: Takes a loaded scene's models and bodies out of the world.
   doc: Unloads a scene this script loaded.

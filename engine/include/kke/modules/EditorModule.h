@@ -484,17 +484,26 @@ private:
     // The Project panel's file browser (EditorFilesUi.cpp): tiles, previews, drag into the scene, a menu per kind, the
     // Inspector on a file.
     std::string fileKind(const std::string& path) const;
-    ui::Icon fileKindIcon(const std::string& path) const;
-    const std::vector<std::string>& fileHead(const std::string& path);
-    std::string filePlaceable(const std::string& path) const;
-    bool filePicture(const std::string& path, glm::vec2 lo, glm::vec2 hi, ui::Icon fallback, uint32_t tint);
-    void fileHoverPreview(const std::string& path);
-    void fileDragSource(const std::string& path);
-    void fileMenuItems(const std::string& path);
-    void fileTiles(const std::string& root, const std::vector<std::pair<std::string, bool>>& entries);
-    void inspectFile(const std::string& path);
-    bool fileInspector();
+    ui::Icon fileKindIcon(const std::string& path) const;                 // the icon a tile shows when it has no picture
+    const std::vector<std::string>& fileHead(const std::string& path);   // a text file's first lines, for its preview
+    std::string filePlaceable(const std::string& path) const;            // what a drop on the scene places ("" = can't)
+    bool filePicture(const std::string& path, glm::vec2 lo, glm::vec2 hi, ui::Icon fallback, uint32_t tint); // its picture in a box
+    void fileHoverPreview(const std::string& path);   // the preview while the mouse rests on a file
+    void fileDragSource(const std::string& path);     // a model or prefab dragged towards the scene view
+    void fileMenuItems(const std::string& path);      // the right-click menu for the file's kind
+    void fileTiles(const std::string& root, const std::vector<std::pair<std::string, bool>>& entries); // a folder as tiles
+    void inspectFile(const std::string& path);        // the Inspector shows this file
+    bool fileInspector();                             // the Inspector on a file; false when none is picked
     std::string fileProjectRoot() const; // the open project's folder (KKE_PROJECT_DIR, else the game's)
+    // The scenes (EditorScenesUi.cpp): File > New / Open / Save Scene, the scene's name in the menu bar and title.
+    void sceneMenuItems();
+    void sceneBadge();                 // the open scene's name in the menu bar, * when it has unsaved changes
+    void scenePopups();                // the Save changes? and name popups, and the window's title
+    void sceneRequest(const std::string& action, const std::string& target); // "open", "new", "saveas"
+    void sceneRun();                   // the asked open, new or save as, now
+    void sceneChangedUnderUs();        // another scene opened: the undo steps and the selection go
+    std::string m_sceneAction, m_sceneTarget, m_sceneProblem, m_scenePopup, m_sceneSeen, m_gameTitle, m_titleShown;
+    char m_sceneName[64] = {};
     void projectPanel(); // the Project panel: filesView in its own dockable window
     void searchView(const std::vector<Item>& items);
     void systemsView();

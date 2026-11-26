@@ -1,1 +1,8 @@
-{}
+{
+ "engine/src/modules/EditorFilesUi.cpp": [
+  "godot"
+ ],
+ "engine/src/modules/ScriptEditorScenes.cpp": [
+  "godot"
+ ]
+}

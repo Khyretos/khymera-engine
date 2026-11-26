@@ -100,6 +100,7 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     out.textures["level.lua#3"] = "POLYGON_Dungeon/Textures/Dungeon_Texture_01_B.png"; // task 158-7: one copy's texture
     out.assetTextures["POLYGON_Town/SM_Prop_Crate_01"] = "textures/crate_red.png";       // ... every copy of an asset
     out.locked = { "level.lua#3", "level.lua light#1" }; // the Scene tree's padlock
+    out.scene = "level_2"; // the open scene of the editor's (its things are in scenes/level_2.scene.json)
     out.hasWires = true; // task 77: the scene's wires ride in the scene file
     kke::Wire wr;
     wr.from = "pad"; wr.output = "onEnter"; wr.to = "door"; wr.input = "open"; wr.delay = 0.5f;
@@ -109,6 +110,7 @@ TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {
     EditorOverrides in;
     ASSERT_TRUE(in.load(file, &error)) << error;
     ASSERT_EQ(in.models.count("level.lua#3"), 1u);
+    EXPECT_EQ(in.scene, "level_2");
     ASSERT_TRUE(in.hasWires);
     ASSERT_EQ(in.wires.size(), 1u);
     EXPECT_EQ(in.wires[0].input, "open");

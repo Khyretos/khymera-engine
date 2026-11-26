@@ -160,6 +160,10 @@ function node.cameraBehind(inst, distance, height)
 end
 function node.cameraRelease() camera.release() end
 
+-- Scenes (the editor's File > Save Scene): another level, between this frame and the next.
+function node.switchScene(name) if scene and scene.switch then scene.switch(tostring(name)) end end
+function node.currentScene() return scene and scene.current and scene.current() or "" end
+
 -- Actions and sticks (the controls the player set up), for 2D and 3D alike.
 function node.actionHeld(name) return input.held(tostring(name)) end
 function node.actionPressed(name) return input.pressed(tostring(name)) end
@@ -534,6 +538,11 @@ std::vector<ApiFunction> gameApiFunctions() {
         fn("listGet", "Item of a list", "Lists", "The item at this place in the list (the first is 1)", { param("list", "list", "List"), param("index", Number, "Number", "1") },
            param("item", "any", "Item"), true),
         fn("listCount", "How many in a list", "Lists", "How many items a list has", { param("list", "list", "List") }, param("count", Number, "Count"), true),
+        fn("switchScene", "Switch scene", "Scenes",
+           "Goes to another of the game's scenes (made with File > Save Scene As): this scene's things go, that one's come, and the player "
+           "moves to its start. The scripts keep running.",
+           { param("name", Text, "Scene", "\"level_2\"") }),
+        fn("currentScene", "Which scene", "Scenes", "The name of the scene the game is in now (\"\" when it has none)", {}, param("name", Text, "Scene"), true),
     };
 }
 
@@ -549,7 +558,12 @@ std::vector<ApiEvent> gameApiEvents() {
     pressed.label = "When a button is pressed";
     pressed.doc = "Someone clicked or tapped a button made with Show a button; Name says which one (compare it with Is the same)";
     pressed.fields = { param("name", Text, "Name") };
-    return { think, pressed };
+    ApiEvent changed;
+    changed.name = "SceneChanged";
+    changed.label = "When a scene opens";
+    changed.doc = "Another scene was opened (Switch scene, or the game starting in one); Scene is its name, Start where the player starts";
+    changed.fields = { param("name", Text, "Scene"), param("spawn", Vec, "Start"), param("yaw", Number, "Turn") };
+    return { think, pressed, changed };
 }
 
 } // namespace kke

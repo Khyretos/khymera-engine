@@ -154,6 +154,10 @@ SceneFile parseScene(const nlohmann::json& j, const std::string& sourceName) {
         so.script = datafile::text(o, "script");
         if (so.script.find("..") != std::string::npos || (!so.script.empty() && (so.script[0] == '/' || so.script[0] == '\\')))
             throw std::runtime_error(where + ".script: a file name in the game's scripts/ folder, not \"" + so.script + "\"");
+        so.label = datafile::text(o, "name");
+        so.group = datafile::text(o, "group");
+        if (o.contains("tint")) so.tint = vec3(o["tint"], glm::vec3(1.0f));
+        so.hidden = o.value("hidden", false);
         s.objects.push_back(std::move(so));
     }
     return s;
@@ -203,6 +207,10 @@ std::string SceneFile::toJson() const {
         if (o.fractureSeed) e["fractureSeed"] = o.fractureSeed;
         if (!o.graph.empty()) e["graph"] = nlohmann::ordered_json::parse(o.graph.toJson());
         if (!o.script.empty()) e["script"] = o.script;
+        if (!o.label.empty()) e["name"] = o.label;
+        if (!o.group.empty()) e["group"] = o.group;
+        if (o.tint != glm::vec3(1.0f)) e["tint"] = arr(o.tint);
+        if (o.hidden) e["hidden"] = true;
         objs.push_back(std::move(e));
     }
     if (!graph.empty()) j["graph"] = nlohmann::ordered_json::parse(graph.toJson());

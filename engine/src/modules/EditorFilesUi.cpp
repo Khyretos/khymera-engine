@@ -7,6 +7,10 @@
 //   - A click shows the file in the Inspector: a bigger preview, what it is, and what can be done with it.
 //   - Models and prefabs drag into the scene view (the Assets view's drop: they land where they are let go).
 //   - Right-click: what fits the kind of file (place, open, play, copy the path).
+//
+// Learned from, written anew (nothing copied): Godot's FileSystem dock (docs.godotengine.org, "Using the FileSystem dock")
+// and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnails with a size slider, a preview on
+// hover, the Inspector on a picked file, drag into the scene.
 #include "kke/modules/EditorModule.h"
 
 #include "../ProjectList.h"

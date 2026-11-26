@@ -1520,6 +1520,27 @@ void ScriptModule::bindScenes() {
         m_scenes.erase(std::remove_if(m_scenes.begin(), m_scenes.end(), [&](const Scene& x) { return x.id == id; }), m_scenes.end());
         return 0;
     });
+    // scene.switch(name) -> true, or nil + why: the editor's scenes (scenes/<name>.scene.json, File > Save Scene). Between
+    // this frame and the next the open scene's things go and that scene's come; the player moves to its spawn point and
+    // hook "SceneChanged" (name, spawn, yaw) runs. What scripts placed stays: the scripts are the game's, not the scene's.
+    vm.registerFunction("scene", "switch", [this](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        std::error_code ec;
+        if (!validSceneName(name) || !std::filesystem::exists(sceneFileOf(name), ec)) {
+            lua_pushnil(L);
+            lua_pushfstring(L, "no scene '%s' in the game's scenes folder (File > Save Scene As makes one)", name.c_str());
+            return 2;
+        }
+        m_pendingScene = name;
+        lua_pushboolean(L, 1);
+        return 1;
+    });
+    // scene.current() -> the open scene's name, or nil when the game has no scenes of the editor's
+    vm.registerFunction("scene", "current", [this](lua_State* L) {
+        if (m_placed.scene.empty()) lua_pushnil(L);
+        else lua_pushstring(L, m_placed.scene.c_str());
+        return 1;
+    });
     // scene.spawnPoint(id) -> position, yaw (degrees)
     vm.registerFunction("scene", "spawnPoint", [owned](lua_State* L) {
         const Scene& sc = owned(L, "scene.spawnPoint");
@@ -3336,7 +3357,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(editsDir());
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && !std::filesystem::exists(file, ec))
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && !m_placed.hasWires && m_placed.scene.empty() && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
     // History (task 233): the file as it is now is kept first, so a bad edit can be taken back (kke history).
     const std::filesystem::path game = projectFolder();
@@ -3344,7 +3365,22 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     ec.clear();
     const std::string rel = std::filesystem::relative(file, game, ec).generic_string();
     if (!ec) project::snapshots::keep(game, rel, "before save");
-    const bool ok = m_placed.save(file, error);
+    // A scene is open (File > Open Scene): the things placed in the editor are saved in its file, so this one keeps only
+    // what scripts placed and the edits to it (ScriptEditorScenes.cpp).
+    bool ok = true;
+    if (!m_placed.scene.empty()) {
+        std::string sceneWhere;
+        ok = saveOpenScene(&sceneWhere, error);
+        if (ok && where) *where = sceneWhere;
+    }
+    EditorOverrides shared = m_placed;
+    if (!shared.scene.empty()) {
+        for (auto* keyed : { &shared.added, &shared.groups, &shared.names, &shared.ids, &shared.textures })
+            std::erase_if(*keyed, [&](const auto& kv) { return isEditorKey(kv.first); });
+        std::erase_if(shared.models, [&](const auto& kv) { return isEditorKey(kv.first); });
+        std::erase_if(shared.locked, [&](const std::string& key) { return isEditorKey(key); });
+    }
+    ok = ok && shared.save(file, error);
     if (ok && !ec) {
         project::snapshots::keep(game, rel, "saved");
         project::logEvent(game, "placed.saved", { { "file", rel }, { "models", m_placed.models.size() }, { "lights", m_placed.lights.size() } });

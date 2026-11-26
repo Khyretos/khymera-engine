@@ -1756,6 +1756,7 @@ void EditorModule::playControls() {
 void EditorModule::chrome() {
     if (!m_open || !m_app || installerActive() || startScreenActive() || assistantAlone()) return;
     menuBar();
+    scenePopups();
     statusBar();
     activityBar();
 }
@@ -1892,6 +1893,8 @@ void EditorModule::menuBar() {
             }
             gui::endMenu();
         }
+        gui::separator();
+        sceneMenuItems();
         gui::separator();
         item("file.save");
         item("file.export");
@@ -2033,6 +2036,7 @@ void EditorModule::menuBar() {
         ui::icon(tbf::Circle, ui::colour(ui::Colour::Warn));
         ui::tip("Unsaved edits: press Save (Ctrl+S) or they are gone when you close the editor.");
     }
+    sceneBadge();
     const float fs = gui::fontSize();
     const float boxW = std::min(fs * 26.0f, gui::windowWidth() * 0.32f);
     const float side = gui::frameHeight();

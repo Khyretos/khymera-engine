@@ -55,6 +55,35 @@ and lights, then Save (Ctrl+S): the level is written to the game's
 `scene.load("arena")`. See [games/sandbox/README.md](../games/sandbox/README.md)
 "Build mode" for the controls.
 
+## Scenes made in the editor
+
+A game can have many scenes, each one a level of its own, and switch
+between them while it runs (like Unity's scenes or Godot's scene files).
+
+- **File > New Scene...** starts an empty one. **File > Save Scene As...**
+  saves what is placed now under a name. Both write
+  `scenes/<name>.scene.json` in the game's folder, in the same format as
+  every scene on this page.
+- **File > Open Scene** opens another. When the open one has unsaved
+  changes, the editor asks *Save changes to <scene>?* with **Save**,
+  **Don't Save** and **Cancel**. The open scene's name is in the menu
+  bar and the window's title, with a `*` while it has unsaved changes.
+- **Save** (Ctrl+S) writes the open scene with everything else.
+- **File > Start the Game Here** writes `"startScene": "<name>"` in
+  `game.json`. The first scene a game gets is its start scene until you
+  pick another.
+- In Lua, `scene.switch("level_2")` goes to another scene between this
+  frame and the next. The player moves to the scene's spawn point, and
+  hook `SceneChanged (name, spawn, yaw)` runs. `scene.current()` says
+  which scene is open. The node editor has **Switch scene**, **Which
+  scene** and **When a scene opens**.
+
+What is in a scene: the things placed in the editor (models, prefabs),
+where they stand, their names, groups, tint and whether they are hidden,
+plus the scene's spawn point, lights, mood and graphs. What scripts place
+is not in a scene. The scripts run in every scene, and the editor's
+changes to what they place stay in `scripts/editor_placed.json`.
+
 ## Getting the packs
 
 `tools/fetch_assets.sh` downloads packs from the asset share and extracts

@@ -561,3 +561,30 @@ TEST(ScriptIds, ALuaProjectKeepsItsOwnScriptsFolder) {
     EXPECT_EQ(scripts.projectFolder(), p.dir.string());
     EXPECT_EQ(scripts.editsDir(), p.dir / "scripts");
 }
+
+// The editor's scenes (File > New Scene, Save Scene As): files in the project's scenes/ folder, the open one named in
+// editor_placed.json, and names that are files of their own.
+TEST(EditorScenes, NewSaveAsAndTheSceneList) {
+    TempProject p("scenes_project");
+    put(p.dir / "game.json", "{\"title\": \"Scenes\"}");
+    put(p.dir / "scripts/game.lua", "");
+    ProjectDirEnv env(p.dir.string());
+    ScriptModule scripts((p.dir / "scripts").string());
+    std::string why, where;
+    EXPECT_FALSE(scripts.newScene("../outside", &why)) << "a name is never a path";
+    EXPECT_FALSE(scripts.newScene("", &why));
+    ASSERT_TRUE(scripts.newScene("level_1", &why)) << why;
+    EXPECT_EQ(scripts.openSceneName(), "level_1");
+    EXPECT_TRUE(fs::exists(p.dir / "scenes/level_1.scene.json"));
+    EXPECT_FALSE(scripts.newScene("level_1", &why)) << "an existing scene is not overwritten";
+    ASSERT_TRUE(scripts.saveSceneAs("level-2", &where, &why)) << why;
+    EXPECT_EQ(fs::path(where), p.dir / "scenes/level-2.scene.json");
+    EXPECT_EQ(scripts.openSceneName(), "level-2");
+    EXPECT_EQ(scripts.projectScenes(), (std::vector<std::string>{ "level-2", "level_1" }));
+    EditorOverrides saved;
+    ASSERT_TRUE(saved.load(EditorOverrides::fileIn(p.dir / "scripts"), &why)) << why;
+    EXPECT_EQ(saved.scene, "level-2") << "editor_placed.json remembers the open scene";
+    EXPECT_TRUE(saved.added.empty());
+    const SceneFile back = SceneFile::load((p.dir / "scenes/level-2.scene.json").string());
+    EXPECT_TRUE(back.objects.empty());
+}

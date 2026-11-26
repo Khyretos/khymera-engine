@@ -77,6 +77,13 @@ struct SceneObject {
     // game's scripts/ folder; the play-to-make Advanced tier): run with
     // `me` = this thing. Empty = none.
     std::string script;
+    // Written by the editor's File > Save Scene (all optional): the name the Scene tree shows ("name"), the editor group
+    // it is filed in ("group", "Town/Shop 3"), a colour it is tinted with ("tint": [r, g, b], 1 = its own colours) and
+    // whether it is hidden ("hidden": true, the Scene tree's eye).
+    std::string label;
+    std::string group;
+    glm::vec3 tint{1.0f};
+    bool hidden = false;
 };
 
 // A light in a scene: where and what colour.

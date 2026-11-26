@@ -8,6 +8,9 @@
 // Test hooks (nobody has to click): KKE_EDITOR_BEHAVIOUR=<id> opens the panel on that tree;
 // KKE_EDITOR_BEHAVIOUR_STEPS=step,step,... runs one step every 15 frames: select:1.2 (child numbers from the root),
 // rename:1.2:name, set:key:value (a number, true, false or text), erase:key, freeze, thaw, step, copy, fit, undo, redo.
+//
+// Learned from, written anew: M. Colledanchise and P. Ogren, "Behavior Trees in Robotics and AI: An Introduction" (CRC Press,
+// 2018, arXiv:1709.00084), for what a node's success, failure and running mean.
 #include "kke/modules/EditorModule.h"
 #include "kke/Parse.h"
 

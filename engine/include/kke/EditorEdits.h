@@ -115,6 +115,10 @@ struct EditorOverrides {
     // `hasWires` is set they are the wires of the game (they replace wires.json, which older projects keep using).
     bool hasWires = false;
     std::vector<Wire> wires;
+    // The scene the editor has open (File > Open Scene, scenes/<scene>.scene.json; "" = none, the older way): the things
+    // placed in the editor ("editor#..." keys) are that scene's and are saved in its file, not here. What scripts place
+    // (and the edits to it) stays here, for every scene.
+    std::string scene;
 
     // In the scripts folder itself, so the build copies it with the scripts and a shipped game keeps the edits.
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_placed.json"; }

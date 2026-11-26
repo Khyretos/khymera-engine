@@ -44,10 +44,12 @@ TEST_F(GameManifestTest, ParsesAllFieldsCorrectly) {
         "banner": "banner.png",
         "tags": ["one", "two"],
         "engine_version": "0.1.0",
-        "modules": ["Cube", "Grid"]
+        "modules": ["Cube", "Grid"],
+        "startScene": "level_1"
     })");
 
     kke::GameManifest manifest = kke::loadGameManifest(root.string());
+    EXPECT_EQ(manifest.startScene, "level_1");
 
     EXPECT_EQ(manifest.id, "com.test.full");
     EXPECT_EQ(manifest.title, "Full Manifest");

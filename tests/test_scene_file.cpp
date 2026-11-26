@@ -169,3 +169,33 @@ TEST(SceneFile, SaveToAMissingFolderThrowsNamingTheFile) {
         EXPECT_NE(std::string(e.what()).find("level.scene.json"), std::string::npos);
     }
 }
+
+// The editor's scenes (File > Save Scene): a thing's name, group, tint and hidden state ride along and round-trip.
+TEST(SceneFile, TheEditorsNameGroupTintAndHiddenRoundTrip) {
+    kke::SceneFile s;
+    s.name = "level_2";
+    kke::SceneObject o;
+    o.asset = "SM_Prop_Crate_01";
+    o.pack = "POLYGON_Town";
+    o.pivot = true;
+    o.label = "Big crate";
+    o.group = "Town/Shop 3";
+    o.tint = glm::vec3(1.0f, 0.5f, 0.25f);
+    o.hidden = true;
+    s.objects.push_back(o);
+    kke::SceneObject plain;
+    plain.asset = "prefab:barrel";
+    s.objects.push_back(plain);
+    const kke::SceneFile back = kke::SceneFile::parse(s.toJson());
+    ASSERT_EQ(back.objects.size(), 2u);
+    EXPECT_EQ(back.objects[0].label, "Big crate");
+    EXPECT_EQ(back.objects[0].group, "Town/Shop 3");
+    EXPECT_EQ(back.objects[0].tint, glm::vec3(1.0f, 0.5f, 0.25f));
+    EXPECT_TRUE(back.objects[0].hidden);
+    EXPECT_EQ(back.objects[0].pack, "POLYGON_Town");
+    EXPECT_TRUE(back.objects[1].label.empty());
+    EXPECT_EQ(back.objects[1].tint, glm::vec3(1.0f));
+    EXPECT_FALSE(back.objects[1].hidden);
+    // Defaults stay out of the file, so a scene without editor extras reads as it always did.
+    EXPECT_EQ(s.toJson().find("\"hidden\": false"), std::string::npos);
+}

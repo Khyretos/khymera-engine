@@ -8,6 +8,7 @@
 #include "kke/AudioMixer.h"
 #include "kke/BackgroundJobs.h"
 #include "kke/EditorEdits.h"
+#include "kke/SceneFile.h"
 #include "kke/Interactions.h"
 #include "kke/Prefab.h"
 #include "kke/Module.h"
@@ -241,6 +242,17 @@ public:
     size_t generatedCount(const std::string& fingerprint) const;          // pieces of that world still standing
     // Writes the editor's edits to editor_placed.json in the scripts folder (keeping the old file in the history); `where` gets the file.
     bool savePlacedOverrides(std::string* where, std::string* error);
+    // Scenes made in the editor (ScriptEditorScenes.cpp; File > New / Open / Save Scene, game.json "startScene", Lua
+    // scene.switch): the things placed in the editor belong to the open scene and are saved in
+    // <project>/scenes/<name>.scene.json; what scripts place stays in editor_placed.json for every scene.
+    bool openScene(const std::string& name, std::string* why = nullptr); // the open scene's things go, this one's come
+    bool newScene(const std::string& name, std::string* why = nullptr);  // an empty scene, written at once, then opened
+    bool saveOpenScene(std::string* where, std::string* why);            // the open scene's things into its file
+    bool saveSceneAs(const std::string& name, std::string* where, std::string* why); // the things placed now become that scene
+    const std::string& openSceneName() const { return m_placed.scene; } // "" = no scene open (the older single file)
+    std::filesystem::path sceneFileOf(const std::string& name) const;   // <project>/scenes/<name>.scene.json
+    std::vector<std::string> projectScenes() const;                     // the project's scenes, by name, A to Z
+    static bool validSceneName(const std::string& name);                // letters, digits, _ and -; not empty
     // Writes the things (things.json) and remembers it, so the live reload does not take the editor's own save for an outside edit.
     bool saveThings(std::string* error);
     // One building model (task 158-9, kke/Blueprint.h, ScriptGenPlace.cpp): a world gen.place put down keeps
@@ -689,6 +701,11 @@ private:
     std::map<Uuid, ModelModule::InstanceId> m_transientBack;
     std::unique_ptr<AssetRegistry> m_assetIds;
     bool m_addedPlaced = false;                     // the editor's own models placed (first update)
+    SceneFile m_sceneRest;        // the open scene's file without the things placed now: its spawn, lights, mood, graphs, and
+                                  // the things that could not be placed (an asset not installed), so a save keeps them
+    std::string m_pendingScene;   // scene.switch: opened between frames
+    void runSceneSwitch();        // m_pendingScene, at the start of an update
+    void sceneOpened(const SceneFile& file); // moves the player to the spawn point and runs the SceneChanged hook
     // Live reload of the data files (developer builds): the scene file (editor_placed.json) and things.json, by modification time.
     std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};
     // Notes when the scene file and things.json were last written (so reloadChangedData sees later changes).

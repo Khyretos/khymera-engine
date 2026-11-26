@@ -691,6 +691,19 @@ void ScriptModule::reloadChangedData() {
         }
         std::vector<std::string> before; // the editor-placed things that stood until now
         for (const auto& [key, asset] : m_placed.added) before.push_back(key);
+        // A scene is open: its things are in its own file, not this one, so they stay as they stand.
+        if (!fresh.scene.empty() && fresh.scene == m_placed.scene) {
+            for (const auto& [key, asset] : m_placed.added)
+                if (isEditorKey(key)) fresh.added[key] = asset;
+            for (const auto& [key, p] : m_placed.models)
+                if (isEditorKey(key)) fresh.models[key] = p;
+            for (auto [from, to] : { std::pair{ &m_placed.groups, &fresh.groups }, { &m_placed.names, &fresh.names }, { &m_placed.ids, &fresh.ids },
+                                     { &m_placed.textures, &fresh.textures } })
+                for (const auto& [key, v] : *from)
+                    if (isEditorKey(key)) (*to)[key] = v;
+            for (const std::string& key : m_placed.locked)
+                if (isEditorKey(key)) fresh.locked.insert(key);
+        }
         m_placed = std::move(fresh);
         if (m_placed.hasWires) {
             WireSet wires;
@@ -1843,7 +1856,19 @@ void ScriptModule::update(const UpdateContext& ctx) {
                 log::get(name())->warn("editor-placed model {} ({}) not placed: {}", key, asset, why);
         }
         if (!added.empty()) log::get(name())->info("{} model(s) placed in the editor", added.size());
+        // The scene to start in (ScriptEditorScenes.cpp): the editor opens the one it had open; the game, game.json's
+        // "startScene" (and the editor too when it had none open).
+        const std::string start = currentProjectManifest(gameFolder()).startScene;
+        const bool editor = dev::env("KKE_EDITOR") != nullptr;
+        std::string first = editor && !m_placed.scene.empty() ? m_placed.scene : start;
+        std::error_code ec;
+        if (first.empty() || !std::filesystem::exists(sceneFileOf(first), ec)) first = m_placed.scene;
+        if (!first.empty()) {
+            std::string why;
+            if (!openScene(first, &why)) log::get(name())->error("scene {} not opened: {}", first, why);
+        }
     }
+    runSceneSwitch(); // scene.switch asked last frame
     if (!m_surfacesApplied) { // textures chosen in the editor for every copy of an asset: the game's C++ models too (task 158-7)
         m_surfacesApplied = true;
         applyAssetSurfaces();
