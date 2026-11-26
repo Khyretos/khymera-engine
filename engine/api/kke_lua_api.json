@@ -6588,7 +6588,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 199
+       "line": 202
       }
      ]
     }
@@ -12819,7 +12819,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/sandbox/PlayScripting.cpp:360"
+      "games/sandbox/PlayScripting.cpp:361"
      ],
      "stability": "experimental"
     },
@@ -12856,7 +12856,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/sandbox/PlayScripting.cpp:366"
+      "games/sandbox/PlayScripting.cpp:367"
      ],
      "stability": "experimental"
     }
@@ -35681,7 +35681,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 199
+       "line": 202
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -35934,7 +35934,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 153
+       "line": 156
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
