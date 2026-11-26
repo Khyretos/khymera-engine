@@ -938,7 +938,7 @@ void EditorModule::registerCommands() {
     add("view.terrain", "View", "Terrain", "", tb::World,
         "The Terrain panel: a brush for the land the scripts made with terrain.create. Raise, lower, smooth, flatten, paint a ground layer, cut and fill holes; every stroke undoes; Save keeps the work.",
         [this] { showTerrain(); });
-    add("view.twod", "View", "2D", "", tb::Category,
+    add("view.twod", "View", "2D", "", tb::LayoutGrid,
         "The 2D panel: the tilemaps the scripts made (twod.tilemap, twod.tiled). Paint, erase, flood fill, rectangle, pick a tile, mark it solid; lights, sprites and occluders show on the map; every edit undoes; Save keeps the tiles in tilemap_edits.json.",
         [this] { showTwoD(); });
     add("view.world", "View", "World", "", tb::Map,
@@ -960,7 +960,7 @@ void EditorModule::registerCommands() {
         "The Cloth panel: every cloth live, how it is doing (asleep, contacts pushed apart, clipping), its fabric tuned while it moves; saved "
         "per cloth to editor_cloth.json.",
         [this] { showCloth(); });
-    add("view.things", "View", "Things", "", tb::Category,
+    add("view.things", "View", "Things", "", tb::Box,
         "The Things panel: every thing and its parts, edited from the parts' own descriptions; add and remove parts while the game runs; saved in things.json.",
         [this] { showThings(); });
     add("view.level", "View", "Level", "", tb::LayoutDashboard,
@@ -995,7 +995,7 @@ void EditorModule::registerCommands() {
         "The Crowd panel: every AI world and navmesh crowd a game shows the editor, with its agents, paths and places in the scene view and the "
         "picked agent's needs and moods as graphs.",
         [this] { showCrowd(); });
-    add("view.hair", "View", "Hair", "", tb::Category,
+    add("view.hair", "View", "Hair", "", tb::Feather,
         "The Hair panel: every hair live, its stiffness, damping, wind and volume tuned while it moves, with a wind test; saved per hair to "
         "editor_hair.json.",
         [this] { showHair(); });

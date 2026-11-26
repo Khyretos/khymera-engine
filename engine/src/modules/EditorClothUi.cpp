@@ -291,7 +291,7 @@ void EditorModule::clothPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        ui::emptyState(tb::Category, "No cloth yet",
+        ui::emptyState(tb::Hanger, "No cloth yet",
                        "Cloth is a soft sheet the physics moves: a flag, a cape, a curtain. This game has none.");
         demoNote("cloth");
         gui::end();

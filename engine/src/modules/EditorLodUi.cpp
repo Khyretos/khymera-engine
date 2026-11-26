@@ -231,7 +231,7 @@ void EditorModule::lodPanel() {
     ui::explain("Busy above", "In a scene with more model copies than this, the bias in use shrinks (with the square root of the count, down to "
                               "1 at most) so a whole town keeps its frame rate. 0 is off. Settings: graphics.lodBusyCopies.");
     gui::sameLine();
-    gui::textDisabled("in use %.2f", double(models->lodBiasNow()));
+    gui::textDisabled("bias in use %.2f", double(models->lodBiasNow()));
     ui::tip("The bias levels are picked with this frame: Bias, less in a busy scene (Busy above).");
     gui::sameLine();
     float fade = models->lodFade();

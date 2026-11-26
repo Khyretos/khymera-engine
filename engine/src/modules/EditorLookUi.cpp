@@ -420,11 +420,14 @@ void EditorModule::lookPanel() {
     if (gui::beginTabBar("##lookviews")) {
         auto view = [&](int i, ui::Icon icon, const char* name, const char* tip) {
             const std::string label = std::string(ui::utf8(icon).s) + "  " + name + "###lookview" + std::to_string(i);
-            ui::pushFont(ui::font(ui::Font::Nerd)); // the weather's glyphs are in the Nerd font only
+            // The weather's glyph is in the Nerd font only; the others are in the UI font (the Nerd font
+            // has no Tabler glyphs, so they showed as "?").
+            const bool nerd = icon.set == ui::IconSet::Nerd;
+            if (nerd) ui::pushFont(ui::font(ui::Font::Nerd));
             // Its width from this font, or the bar measures it with another and cuts the name short.
             gui::setNextItemWidth(gui::calcTextSize(label.c_str(), nullptr, true).x + gui::style().framePadding.x * 2.0f + 2.0f);
             const bool open = gui::beginTabItem(label.c_str(), nullptr, c.viewWant == i ? gui::TabItemFlags::SetSelected : 0);
-            gui::popFont();
+            if (nerd) gui::popFont();
             ui::itemTip("%s: %s", name, tip);
             if (c.viewWant == i) c.viewWant = -1;
             if (open) c.view = i;
@@ -960,11 +963,11 @@ void EditorModule::lookDay() {
         changed |= ch;
     };
     float minutes = s.dayLength / 60.0f;
-    num("##daylen", minutes, 0.1f, 240.0f, "%.1f min", "How long a whole day lasts", "Real minutes for 24 hours. 20 is the default.");
+    num("##daylen", minutes, 0.1f, 240.0f, "day %.1f min", "How long a whole day lasts", "Real minutes for 24 hours. 20 is the default.");
     s.dayLength = minutes * 60.0f;
-    num("##rise", s.sunrise, 0.0f, 12.0f, "rise %.1f", "Sunrise", "The hour the sun comes up.");
-    num("##set", s.sunset, 12.0f, 24.0f, "set %.1f", "Sunset", "The hour it goes down.");
-    num("##noon", s.noon, 5.0f, 90.0f, "noon %.0f", "How high the sun climbs (degrees)",
+    num("##rise", s.sunrise, 0.0f, 12.0f, "sunrise %.1f h", "Sunrise", "The hour the sun comes up.");
+    num("##set", s.sunset, 12.0f, 24.0f, "sunset %.1f h", "Sunset", "The hour it goes down.");
+    num("##noon", s.noon, 5.0f, 90.0f, "noon %.0f°", "How high the sun climbs (degrees)",
         "Its height at midday: about 60 for a summer's day in the middle of Europe, 15 in winter, 90 at the equator.");
     num("##moon", s.moon, 0.0f, 1.0f, "moon %.2f", "The moon's phase", "0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter.");
     gui::endDisabled();

@@ -220,7 +220,7 @@ void EditorModule::thingsPanel() {
         v.visible = false;
         return;
     }
-    const std::string title = std::string(ui::utf8(tb::Category).s) + "  Things" + kThings;
+    const std::string title = std::string(ui::utf8(tb::Box).s) + "  Things" + kThings;
     v.visible = gui::begin(title.c_str(), &m_showThings);
     if (!v.visible) {
         gui::end();
@@ -291,7 +291,7 @@ void EditorModule::thingsPanel() {
     const parts::Thing* cur = store.get(v.picked);
     if (!cur) {
         if (store.size() == 0)
-            ui::emptyState(tb::Category, "No thing yet", "A thing is a name and parts: a model, a light, a trigger area, a body, some script state. Thing adds one; scripts add their own part kinds with thing.register.");
+            ui::emptyState(tb::Box, "No thing yet", "A thing is a name and parts: a model, a light, a trigger area, a body, some script state. Thing adds one; scripts add their own part kinds with thing.register.");
         else
             ui::hint("Pick a thing in the list to see and edit its parts.");
     } else {

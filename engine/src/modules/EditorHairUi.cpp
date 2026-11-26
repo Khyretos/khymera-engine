@@ -292,7 +292,7 @@ void EditorModule::hairPanel() {
         windOff(c); // closing the panel ends the wind test
         return;
     }
-    const std::string title = std::string(ui::utf8(tb::Category).s) + "  Hair" + kHair;
+    const std::string title = std::string(ui::utf8(tb::Feather).s) + "  Hair" + kHair;
     c.visible = gui::begin(title.c_str(), &m_showHair);
     if (!c.visible) {
         gui::end();
@@ -300,7 +300,7 @@ void EditorModule::hairPanel() {
     }
     const float fs = gui::fontSize();
     if (rows.empty()) {
-        ui::emptyState(tb::Category, "No hair yet",
+        ui::emptyState(tb::Feather, "No hair yet",
                        "Hair here is strands the physics moves, so they swing when a head turns. This game has none.");
         demoNote("cloth");
         gui::end();

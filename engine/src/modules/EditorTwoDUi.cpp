@@ -512,7 +512,7 @@ void EditorModule::twodTick() {
 
 void EditorModule::twodPanel() {
     if (!m_showTwoD) return;
-    const std::string title = std::string(ui::utf8(tb::Category).s) + "  2D" + editor_windows::kTwoD;
+    const std::string title = std::string(ui::utf8(tb::LayoutGrid).s) + "  2D" + editor_windows::kTwoD;
     if (!gui::begin(title.c_str(), &m_showTwoD)) {
         gui::end();
         return;
