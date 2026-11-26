@@ -55,7 +55,7 @@ mask applied." Only things on the see-through's collision layers may be hidden; 
 props and characters are left out by construction.
 
 - The layers are the project's collision layers (game.json "collisionLayers", the editor's "on layer / collides with"
-  picker). `player.seeThrough(true, 0.8, physics.layer("Walls"))` names them; `CameraRig::Settings::seeThroughLayers`.
+  picker). `player.seeThrough(true, 0.8, physics.layer("Walls"))` names them, or `physics.seeThroughLayers()` takes the layers ticked on the editor's Camera page (See through, game.json "seeThroughLayers"; none ticked: 0, nothing cut); `CameraRig::Settings::seeThroughLayers`.
 - What carries a layer: a script body (`physics.box{layers = ...}`, `physics.setLayer`), a breakable
   (`breakable.structure{layers = ...}`, `breakable.setLayers`) and a prefab copy (its prefab's layers;
   `ModelModule::setLayers`). A model spawned without a layer is on none: never hidden.
