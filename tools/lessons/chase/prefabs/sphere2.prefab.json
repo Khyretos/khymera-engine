@@ -1,0 +1,38 @@
+{
+  "id": "5b0d0c11-7e1e-4c53-9b3a-0f0000000001",
+  "about": "A fixture for lesson 0f's check: the enemy as + Add > Sphere, Add component > Rigid body and Script write it.",
+  "role": "prop",
+  "model": "assets/shapes/sphere_red.obj",
+  "shape": {
+    "kind": "sphere",
+    "size": [
+      1,
+      1,
+      1
+    ],
+    "madeBy": "engine/src/ShapeMesh.cpp"
+  },
+  "body": {
+    "motion": "dynamic",
+    "mass": 1.0,
+    "friction": 0.6,
+    "bounce": 0.1
+  },
+  "collider": {
+    "shape": "sphere",
+    "autoFit": true,
+    "center": [
+      0,
+      0.5,
+      0
+    ],
+    "halfSize": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "radius": 0.5
+  },
+  "script": "scripts/sphere2.lua",
+  "parts": []
+}

@@ -517,3 +517,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Needed:** say it on the canvas below the limit ("Zoom in to see and type values"), or keep the typed values visible.
 - **Lessons:** the node pages say to keep 57% or more while typing and wiring.
 
+## G96: nothing you can add makes a thing chase another [theory: source read, 2026-11-26]
+- **Step:** lesson 0f: an enemy that comes after the player.
+- **Actual (read in `EditorAddUi.cpp`):** **Add component** offers **Player control** and **Follow camera** for moving things, no **Chase**; the lesson needs
+  a script in the enemy, plus a line in the cube's and changes to the coin's and goal's scripts (a trigger area notices every moving thing, not only the player).
+- **Needed:** a **Chase** component (who, how fast) and a trigger area that can be told to notice the player only.
+

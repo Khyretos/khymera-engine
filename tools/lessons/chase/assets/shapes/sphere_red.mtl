@@ -1,0 +1,5 @@
+# The colour of sphere_red.obj: what the lesson 0f Tint makes of the enemy.
+newmtl shape
+Kd 0.850 0.150 0.150
+Ks 0.1 0.1 0.1
+Ns 32

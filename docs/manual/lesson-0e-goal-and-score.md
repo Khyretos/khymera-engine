@@ -17,7 +17,7 @@ You start where [Lesson 0d](lesson-0d-make-the-cube-a-player.md) ended: a floor 
 
 You can place the coins and the goal and give them a **Trigger area** with the mouse. A trigger area on its own does nothing you can see: it only *tells a script* what is inside.
 
-> Coming soon (G64): counting coins, hiding a picked-up coin and showing "You win!" without code. The **Kind** list has **Pickup**, but it is only a label a script can read. For now: the short scripts below.
+> Without code (build 49 or newer, **[theory]**: read from the source): give a thing **Kind** **Pickup** and the game collects it when a **Player control** cube or a character touches it, shows its own score line at the top, and **Player control**'s **Win at score** shows **You win!** This lesson uses short scripts instead, so you see how counting works.
 
 ## Make one coin (no code)
 
@@ -25,7 +25,7 @@ You can place the coins and the goal and give them a **Trigger area** with the m
 2. **+** > **Sphere**. In **Placement**, type `2`, `0.2`, `0` into the three **Position** boxes, and `0.6` into each of the three **Scale** boxes. Click the **Tint** box and pick a yellow.
 3. Under **Collider**, click the **bin** button at the right of the word **Collider**. <!-- source: EditorAddUi.cpp "Take the " ... " off this prefab" --> Now things can pass through the coin.
 4. Click **Add component** and choose **Trigger area**. A yellow frame appears around the coin.
-5. Set **Kind** to **Pickup**. This only labels it; nothing happens yet.
+5. Leave **Kind** as **Prop**. (With **Pickup** the game would also count the coin by itself and put its own score line on the screen, see the note above.)
 6. Click **Add component** and choose **Script**. The editor makes the coin's script file (`scripts/sphere.lua`, or `sphere2.lua` if you made a sphere before) and opens it. It already holds the frame with `start`, `update` and `entered`.
 
 ## The coin's script
@@ -169,4 +169,4 @@ If something is off:
 
 ## What you have
 
-A tiny whole game: a player, things to collect, a counter, a goal and a new round. Next: [Lesson 1](lesson-1-3d-base.md) gives you a character that walks.
+A tiny whole game: a player, things to collect, a counter, a goal and a new round. Next: [Lesson 0f](lesson-0f-enemy-that-chases-you.md) adds an enemy that chases you.

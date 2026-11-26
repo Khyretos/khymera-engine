@@ -1,7 +1,7 @@
 {
   "id": "5b0d0c11-7e1e-4c53-9b3a-0e0000000003",
   "about": "A fixture for lesson 0e's check: the sphere as + Add writes it, its Collider taken off, with Trigger area and Script.",
-  "role": "pickup",
+  "role": "prop",
   "model": "assets/shapes/sphere.obj",
   "shape": {
     "kind": "sphere",
