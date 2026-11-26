@@ -306,6 +306,16 @@ void ScriptModule::reapPrefabs() {
 }
 
 void ScriptModule::updatePrefabs(float dt) {
+    // The last copy of the prefab whose Script holds the camera is gone (deleted in the editor): the shot is given back, so the
+    // Follow camera goes to the next player (G102: the delete route; the prefab file stays with its Script, so nothing else lets go).
+    if (!m_directorOwner.empty()) {
+        for (const auto& [name, behaviour] : m_prefabBehaviours)
+            if (behaviour.fromComponent && behaviour.source == m_directorOwner && prefabCopies(name) == 0) {
+                m_director.release(0.3f);
+                m_directorOwner.clear();
+                break;
+            }
+    }
     // Prefab files changed on disk (an editor, git): copies follow, twice a second in a dev build.
     if (dev::kEnabled && (m_prefabScan -= double(dt)) <= 0.0 && !m_prefabLib.folder().empty()) {
         m_prefabScan = 0.5;
