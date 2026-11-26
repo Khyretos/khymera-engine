@@ -233,6 +233,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     // it the hand-made ones are used.
     kke::Locomotion::Settings& ls = m_loco->settings();
     ls.traversal = kke::Locomotion::TraversalStyle::Als;
+    ls.windup = true; // task 241: a tap skips, a hold squats (standing) or braces (running) before the jump
     // No running up walls (Kees: the 4.5 m outer walls can't be mantled; the
     // engine's wall climb reaches 4.3 m, so from rubble at the wall's foot it
     // ran up and over the wire). A top no higher than the feet is never one.
@@ -960,6 +961,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         m_jumpQueued = false;
     }
     li.goUp = m_jumpQueued;
+    li.upHeld = !m_down && in.held("jump"); // task 241: a hold winds up a higher or a longer jump
     m_jumpQueued = false;
     // Crouch (C, pad B) lets go of a ledge; on the ground it crouches (a toggle). Task 122d: under
     // something low the body crouches or crawls by itself (updatePosture).

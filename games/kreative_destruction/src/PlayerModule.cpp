@@ -268,6 +268,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     // it the hand-made ones are used.
     kke::Locomotion::Settings& ls = m_loco->settings();
     ls.traversal = kke::Locomotion::TraversalStyle::Als;
+    ls.windup = true; // task 241: a tap skips, a hold squats (standing) or braces (running) before the jump
     if (m_mannequin) {
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
@@ -847,6 +848,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         if (base > pace) li.move *= pace / base;
     }
     li.goUp = m_jumpQueued;
+    li.upHeld = in.held("jump"); // task 241: a hold winds up a higher or a longer jump
     m_jumpQueued = false;
     // Crouch (C, pad B) lets go of a ledge; on the ground it crouches (a toggle). Task 122d: under
     // something low the body crouches or crawls by itself (updatePosture).
@@ -907,7 +909,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
             li.move = to / d * std::min(1.0f, d / 0.35f); // a walk, easing to a stop on the spot
             li.slow = true;
             li.fast = false;
-            li.goUp = false;
+            li.goUp = li.upHeld = false;
         }
     } else if (m_stance && !(m_mannequin && m_mannequin->swinging())) m_stance.reset();
     if (m_stance && !m_stance->pending) {
@@ -924,7 +926,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         m_stance->stepLeft -= dt;
         li.fast = false;
         li.slow = true;
-        li.goUp = false;
+        li.goUp = li.upHeld = false;
     }
     const glm::vec3 faceBefore = m_loco->facing(); // B23: the stance turn eases from where the body faced
     m_loco->update(li, dt);

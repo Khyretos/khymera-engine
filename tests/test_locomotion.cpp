@@ -1358,3 +1358,114 @@ TEST(LocomotionSlide, SlideJumpKeepsTheSpeed) {
     EXPECT_GT((z0 - c.feet().z) / 0.3f, loco.settings().runSpeed); // faster than a run
     EXPECT_NEAR(c.world.characterHeight(c.player), 1.8f, 0.05f);
 }
+
+// Task 241 (Kees 2026-11-26): every jump winds up on the ground first. A tap is a skip jump, a hold while standing a
+// squat that goes higher the longer it loads, a hold while running a brace step and a long, flat jump.
+namespace {
+struct JumpRun {
+    float windup = 0.0f;       // s on the ground between the press and the take-off
+    float peak = 0.0f;         // m the feet rose
+    float distance = 0.0f;     // m along the ground from the press to the landing
+    Locomotion::JumpKind kind = Locomotion::JumpKind::None;
+    bool landed = false;
+};
+// Presses "go up" (held for `holdFor` s, `move` all along) and follows it to the landing.
+JumpRun jumpWith(Course& c, Locomotion& loco, Locomotion::Input move, float holdFor) {
+    JumpRun r;
+    const glm::vec3 start = c.feet();
+    Locomotion::Input in = move;
+    in.goUp = true;
+    in.upHeld = holdFor > 0.0f;
+    float t = 0.0f;
+    bool off = false;
+    for (int i = 0; i < 600; ++i) {
+        loco.update(in, kDt);
+        c.world.step(kDt);
+        t += kDt;
+        in.goUp = false;
+        in.upHeld = t < holdFor;
+        if (!off && loco.jumped()) {
+            off = true;
+            r.windup = t - kDt;
+            r.kind = loco.lastJump();
+        }
+        if (off) r.peak = std::max(r.peak, c.feet().y - start.y);
+        if (off && loco.landed()) {
+            r.landed = true;
+            break;
+        }
+    }
+    r.distance = glm::length(glm::vec2(c.feet().x - start.x, c.feet().z - start.z));
+    return r;
+}
+} // namespace
+
+TEST(LocomotionJump, ATapWindsUpBrieflyThenSkips) {
+    Course c;
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player);
+    loco.settings().windup = true;
+    const JumpRun r = jumpWith(c, loco, Locomotion::Input{}, 0.0f);
+    EXPECT_EQ(r.kind, Locomotion::JumpKind::Skip);
+    EXPECT_NEAR(r.windup, loco.settings().skipWindup, 2.0f * kDt) << "on the ground for the push, not off the frame it was pressed";
+    EXPECT_GT(r.peak, 1.0f) << "the skip is today's full jump";
+    EXPECT_TRUE(r.landed);
+}
+
+TEST(LocomotionJump, OffItTakesOffTheFrameItIsPressedAsBefore) {
+    Course c;
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player);
+    const JumpRun r = jumpWith(c, loco, Locomotion::Input{}, 0.0f);
+    EXPECT_LT(r.windup, 0.5f * kDt);
+    EXPECT_GT(r.peak, 1.0f);
+}
+
+TEST(LocomotionJump, AStandingHoldSquatsAndGoesHigherTheLongerItLoads) {
+    auto standing = [](float hold) {
+        Course c;
+        c.spawn({ 0, 0.01f, 0 });
+        Locomotion loco(c.world, c.player);
+        loco.settings().windup = true;
+        return jumpWith(c, loco, Locomotion::Input{}, hold);
+    };
+    const JumpRun tap = standing(0.0f), half = standing(0.35f), full = standing(0.8f);
+    EXPECT_EQ(half.kind, Locomotion::JumpKind::Standing);
+    EXPECT_EQ(full.kind, Locomotion::JumpKind::Standing);
+    EXPECT_NEAR(full.windup, 0.8f, 2.0f * kDt) << "it springs when let go";
+    EXPECT_GT(half.peak, tap.peak * 1.15f);
+    EXPECT_GT(full.peak, half.peak);
+    EXPECT_LT(full.peak, tap.peak * 1.8f) << "about 1.7x a tap's height at most (squatBoost 0.3)";
+    // Held on and on, it goes by itself.
+    const JumpRun forever = standing(10.0f);
+    EXPECT_NEAR(forever.windup, Locomotion::Settings{}.holdAfter + Locomotion::Settings{}.squatHold, 2.0f * kDt) << "the squat is held squatHold once it is one";
+}
+
+TEST(LocomotionJump, ARunningHoldBracesAndJumpsLongAndLow) {
+    auto running = [](float hold) {
+        Course c;
+        c.spawn({ 0, 0.01f, 30 });
+        Locomotion loco(c.world, c.player);
+        loco.settings().windup = true;
+        c.run(loco, forward(true), 1.5f); // up to sprint speed
+        return jumpWith(c, loco, forward(true), hold);
+    };
+    const JumpRun skip = running(0.0f), longJump = running(0.5f);
+    EXPECT_EQ(skip.kind, Locomotion::JumpKind::Skip);
+    EXPECT_EQ(longJump.kind, Locomotion::JumpKind::Long);
+    EXPECT_NEAR(longJump.windup, Locomotion::Settings{}.holdAfter + Locomotion::Settings{}.braceTime, 2.0f * kDt)
+        << "the brace step, then off (it does not wait to be let go)";
+    EXPECT_LT(longJump.peak, skip.peak) << "flatter";
+    EXPECT_GT(longJump.distance, skip.distance * 1.1f) << "and further";
+}
+
+TEST(LocomotionJump, WalkingOffAnEdgeWhileWindingUpStillJumps) {
+    Course c;
+    c.box({ 0, 0.5f, 0 }, { 1.0f, 0.5f, 0.6f }); // a 1 m block, its edge at z = -0.6
+    c.spawn({ 0, 1.01f, -0.45f });
+    Locomotion loco(c.world, c.player);
+    loco.settings().windup = true;
+    c.run(loco, forward(true), 0.05f);
+    const JumpRun r = jumpWith(c, loco, forward(true), 0.0f);
+    EXPECT_NE(r.kind, Locomotion::JumpKind::None) << "the push was on: off the edge it jumps, it does not just drop";
+}

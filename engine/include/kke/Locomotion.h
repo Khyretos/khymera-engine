@@ -97,6 +97,20 @@ public:
         bool slow = false;      // walk
         bool crouch = false;    // crouched (the caller resizes the capsule)
         bool goUp = false;      // pressed this frame: jump / vault / climb
+        bool upHeld = false;    // the jump button is down (task 241: a hold winds up a standing or a running long jump)
+    };
+
+    // Task 241 (Kees 2026-11-26): a jump winds up on the ground first. Balance (the weight over the take-off foot), load the
+    // knees, then spring. A tap is a skip jump (for a kerb or a small ledge: onto the back foot, push off, land on both
+    // feet with the knees bent); holding while standing squats lower the longer it is held and goes higher; holding while
+    // running is a running long jump, out of a gymnast's brace step. Settings::windup turns it on.
+    enum class JumpKind : uint8_t { None, Skip, Standing, Long };
+    // A wind-up in progress (Locomotion::windup()): what kind, how long it has lasted, how far loaded (0..1), how long
+    // it takes in all (the skip's and the brace's length; a standing jump: until let go).
+    struct Windup {
+        JumpKind kind = JumpKind::None;
+        float time = 0.0f, load = 0.0f, length = 0.0f;
+        bool active() const { return kind != JumpKind::None; } // winding up now
     };
 
     // A state's "ray slice": how far ahead it looks and how high a top it
@@ -127,6 +141,21 @@ public:
         // one's speed (never below repeatJumpMin of jumpSpeed). Waiting
         // a moment on the ground gives a full jump again.
         float repeatJumpWindow = 0.3f, repeatJumpFactor = 0.82f, repeatJumpMin = 0.6f;
+        // Task 241: the wind-up before a jump (off: it takes off the frame "go up" is pressed, as before task 241).
+        // Defaults from a person's jump: a skip's push about 0.15 s, a counter-movement squat at most half a second
+        // (a deeper, longer squat adds little height: Bobbert et al., "Why is countermovement jump height greater than
+        // squat jump height?", Med Sci Sports Exerc 1996), a long jumper's last stride about a fifth of a second.
+        bool windup = false;
+        float skipWindup = 0.15f;      // s: a tap: the weight onto the back foot and the push
+        float holdAfter = 0.12f;       // s: held this long, the tap becomes a hold jump
+        float squatTime = 0.45f;       // s: a standing hold loads fully in this long (let go to jump; at most squatHold)
+        float squatHold = 1.5f;        // s: held past this, it jumps by itself
+        float squatBoost = 0.3f;       // a full squat goes up this much faster (share of jumpSpeed): about 1.7x as high
+        float standingSlow = 6.0f;     // m/s^2: a standing wind-up stops the feet
+        float longJumpMinSpeed = 4.5f; // m/s: a hold this fast on the ground is a running long jump
+        float braceTime = 0.2f;        // s: the brace step before the long jump
+        float longJumpUp = 0.8f;       // the long jump goes up at this share of jumpSpeed (lower and flatter)
+        float longJumpForward = 1.2f;  // and on at the run's speed times this (at most sprintSpeed times this)
         float groundSnap = 0.25f;                            // the middle floor tier
         // Traversal.
         float radius = 0.3f, height = 1.8f;                  // the capsule
@@ -242,6 +271,9 @@ public:
     void setFacing(const glm::vec3& dir);      // first person: face the camera
     // One-frame events for animation and sound.
     bool jumped() const { return m_jumped; }
+    // Task 241: the wind-up before a jump while it lasts (on the ground; kind None otherwise), and what the last jump was.
+    const Windup& windup() const { return m_windup; }
+    JumpKind lastJump() const { return m_lastJump; } // the kind of the last jump taken (None before the first)
     // Jumps in a row, each landed and taken again within
     // Settings::repeatJumpWindow (0 = a fresh, full-height jump).
     int repeatJumps() const { return m_repeatJumps; }
@@ -363,8 +395,10 @@ private:
     void mantleTarget(glm::vec3& feet, float& yaw) const;
     // Switches to state `s` and restarts the time spent in it.
     void enter(State s);
-    // Jumps off the ground, aimed where the player steers at take-off.
-    void jump(const Input& in);
+    // Jumps off the ground, aimed where the player steers at take-off (task 241: as `kind`, loaded `load`).
+    void jump(const Input& in, JumpKind kind = JumpKind::Skip, float load = 0.0f);
+    // Task 241: the wind-up on the ground; true while it handled this frame (it moves the feet itself).
+    bool updateWindup(const Input& in, float dt);
     // The speed the input asks for: crouch, sprint, walk or run.
     float targetSpeed(const Input& in) const;
 
@@ -393,6 +427,8 @@ private:
     float m_sinceLanded = 0.0f;
     int m_repeatJumps = 0;
     float m_fallHeight = 0.0f;
+    Windup m_windup;                      // task 241
+    JumpKind m_lastJump = JumpKind::None;
 
     // Traversal in progress.
     Obstacle m_obstacle;

@@ -210,7 +210,7 @@ std::string PlayerBody::motionReport(bool json) const {
 
 // Bug 218-34 / Kees's verifier: this frame's drawn body checked (joints, the arms and the held thing
 // out of the body, the hands on their grips, balance, a foot down, twitches).
-void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt) {
+void PlayerBody::verifyFrame(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose, float dt) {
     if (!m_verify || !m_models || !m_instance) return;
     const glm::mat4 toWorld = m_models->transform(m_instance);
     const glm::vec3 at(toWorld[3]);
@@ -225,6 +225,16 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose,
     m_verifyHavePos = true;
     f.feetDown = (m_ik.footDown(kke::CharacterIk::Left) ? 1 : 0) | (m_ik.footDown(kke::CharacterIk::Right) ? 2 : 0);
     f.airOk = loco.state() != kke::Locomotion::State::Ground; // a jump, a fall, a hang, a vault, a ragdoll
+    // R11: limbs and the held item never in a wall or the floor (the level's static bodies, by ray: what is carried or
+    // knocked about moves out of the way itself).
+    f.solid = [&world](const glm::vec3& a, const glm::vec3& b, float& fraction) {
+        const float len = glm::length(b - a);
+        if (len < 1e-4f) return false;
+        const kke::RigidWorld::RayHit h =
+            world.raycast(a, (b - a) / len, len, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
+        fraction = h.hit ? h.distance / len : 1.0f;
+        return h.hit;
+    };
     const bool twoHanded = m_held->model && m_held->support >= 0 && !m_held->stowed;
     if (!twoHanded) m_socketed[0] = m_socketed[1] = false;
     if (twoHanded) {
@@ -2063,7 +2073,8 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, fl
     const HangStates& hang = m_hang[m_hangKind];
     // Task 122e: from the push-off: the controller leaves the ground at once, so the clip's
     // crouch before it would happen in the air (and at speed it whipped the legs).
-    if (loco.jumped()) play(m_jump, 0.08f, true, kJumpFrom);
+    // Task 241: with a wind-up the clip's crouch was posed on the ground, so the push-off carries on from there.
+    if (loco.jumped()) play(m_jump, cur == m_jump ? 0.0f : 0.08f, cur != m_jump, kJumpFrom);
     const float progress = loco.traversalProgress();
     switch (st) {
     case State::Vault: {
@@ -2143,6 +2154,14 @@ void PlayerBody::animate(const kke::Locomotion& loco, kke::RigidWorld& world, fl
         else if (cur != m_jump && cur != m_fall && loco.stateTime() > 0.15f) play(m_fall, 0.2f);
         break;
     case State::Ground: {
+        if (const kke::Locomotion::Windup& w = loco.windup(); w.active() && m_jump) {
+            // Task 241: the wind-up is the jump clip's own crouch before its push-off (the part 122e skipped, as the
+            // controller used to leave the ground at once), posed by how far it is loaded: a tap's quick dip, a
+            // standing hold's squat held at its depth until let go, the long jump's brace over the last stride.
+            if (cur != m_jump) play(m_jump, w.kind == kke::Locomotion::JumpKind::Long ? 0.06f : 0.1f, true, 0.0f, true);
+            m_jump->setTime(kJumpFrom * m_jump->length() * std::clamp(w.load, 0.0f, 1.0f));
+            break;
+        }
         if (loco.landed() && loco.fallHeight() > 0.6f) play(m_land, 0.06f, true);
         cur = p.layer(0).current();
         const bool landing = cur == m_land && m_land && !m_land->isFinished() && loco.groundSpeed() < 1.0f;
@@ -2583,7 +2602,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
             m_held->posed = m_models->transform(m_instance) * fit.itemModel;
         }
     }
-    verifyFrame(loco, pose, dt);
+    verifyFrame(loco, world, pose, dt);
     kke::poseToLocals(pose, *locals);
     placeHeld(pose);
 }

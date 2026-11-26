@@ -90,6 +90,7 @@ float Locomotion::targetSpeed(const Input& in) const {
 
 void Locomotion::enter(State s) {
     if (s != State::Ground && m_sliding) endSlide();
+    if (s != State::Ground) m_windup = Windup{}; // task 241: a wind-up happens on the ground only
     m_state = s;
     m_stateTime = 0.0f;
 }
@@ -300,6 +301,7 @@ void Locomotion::teleport(const glm::vec3& feet) {
     m_vaultWarp.stop();
     if (m_sliding) endSlide();
     m_slideCooldownLeft = 0.0f;
+    m_windup = Windup{};
     enter(State::Ground);
 }
 
@@ -310,8 +312,55 @@ void Locomotion::restore(const Locomotion& saved) {
     std::construct_at(this, saved);
 }
 
-void Locomotion::jump(const Input& in) {
+bool Locomotion::updateWindup(const Input& in, float dt) {
     const Settings& s = m_settings;
+    Windup& w = m_windup;
+    if (!w.active()) return false;
+    w.time += dt;
+    // A tap becomes a hold: standing still (or slow), a squat; running fast, the brace step of a long jump.
+    if (w.kind == JumpKind::Skip && in.upHeld && w.time >= s.holdAfter) {
+        const bool running = m_speed >= s.longJumpMinSpeed;
+        w.kind = running ? JumpKind::Long : JumpKind::Standing;
+        w.time = 0.0f;
+        w.length = running ? s.braceTime : s.squatTime;
+    }
+    JumpKind takeOff = JumpKind::None;
+    switch (w.kind) {
+    case JumpKind::Skip:
+        w.load = std::clamp(w.time / std::max(1e-3f, s.skipWindup), 0.0f, 1.0f);
+        if (w.time >= s.skipWindup && (!in.upHeld || s.holdAfter <= s.skipWindup)) takeOff = JumpKind::Skip;
+        break;
+    case JumpKind::Standing:
+        w.load = std::clamp(w.time / std::max(1e-3f, s.squatTime), 0.0f, 1.0f);
+        if (!in.upHeld || w.time >= s.squatHold) takeOff = JumpKind::Standing;
+        break;
+    case JumpKind::Long:
+        w.load = std::clamp(w.time / std::max(1e-3f, s.braceTime), 0.0f, 1.0f);
+        if (w.time >= s.braceTime) takeOff = JumpKind::Long;
+        break;
+    case JumpKind::None: break;
+    }
+    if (takeOff != JumpKind::None) {
+        const float load = w.load;
+        w = Windup{};
+        jump(in, takeOff, load);
+        return true;
+    }
+    // On the ground meanwhile: a skip and a brace keep the run going (a brace step is a stride), a squat stops the feet.
+    if (w.kind == JumpKind::Standing) m_speed = std::max(0.0f, m_speed - s.standingSlow * dt);
+    const glm::vec3 wish = flat(in.move);
+    if (w.kind != JumpKind::Long && glm::length(wish) > 0.1f && m_speed < 0.2f) m_moveDir = glm::normalize(wish);
+    RigidWorld::CharacterInput ci;
+    ci.move = m_moveDir * m_speed;
+    m_world.setCharacterInput(m_id, ci);
+    if (m_speed > 0.2f) m_facing = turnToward(m_facing, m_moveDir, 900.0f * dt);
+    return true;
+}
+
+void Locomotion::jump(const Input& in, JumpKind kind, float load) {
+    const Settings& s = m_settings;
+    m_windup = Windup{};
+    m_lastJump = kind;
     // The take-off is the last moment on the ground: it may re-aim the
     // run at the input direction (PointDown's "glue" window), so a jump
     // right after a turn goes where you asked, not where you were going.
@@ -324,6 +373,13 @@ void Locomotion::jump(const Input& in) {
     ci.move = m_moveDir * m_speed;
     ci.jump = true;
     ci.jumpSpeed = s.jumpSpeed * share;
+    // Task 241: a loaded squat springs higher; a long jump goes lower, flatter and further (the run carried on).
+    if (kind == JumpKind::Standing) ci.jumpSpeed *= 1.0f + s.squatBoost * std::clamp(load, 0.0f, 1.0f);
+    if (kind == JumpKind::Long) {
+        ci.jumpSpeed = s.jumpSpeed * s.longJumpUp;
+        m_speed = std::min(m_speed * s.longJumpForward, s.sprintSpeed * s.longJumpForward);
+        ci.move = m_moveDir * m_speed;
+    }
     // Ours to decide (coyote time, the kerb tier): the controller jumps
     // even if this step it isn't touching the ground.
     ci.jumpInAir = true;
@@ -450,6 +506,11 @@ void Locomotion::updateGround(const Input& in, float dt, bool grounded) {
         if (below.hit && below.normal.y > 0.7f && vel.y <= 0.5f) {
             m_world.moveCharacter(m_id, glm::vec3(feet.x, below.point.y + 0.005f, feet.z));
             m_sinceGrounded = 0.0f;
+        } else if (m_windup.active()) {
+            // Task 241: walked off the edge while winding up: it jumps from there (the push was already on).
+            const Windup w = m_windup;
+            jump(in, w.kind == JumpKind::Long ? JumpKind::Long : JumpKind::Skip, w.load);
+            return;
         } else if (m_sinceGrounded > s.coyoteTime || vel.y > 0.5f) {
             // Tier three: really in the air.
             m_airEntrySpeed = m_speed;
@@ -462,10 +523,18 @@ void Locomotion::updateGround(const Input& in, float dt, bool grounded) {
 
     // Translate "go up" for this state: vault or climb if the world offers
     // one ahead, otherwise jump.
+    if (updateWindup(in, dt)) return; // task 241: winding up a jump
     if (m_buffer > 0.0f && !in.crouch) {
         const bool sprinting = in.fast && m_speed > s.runSpeed * 0.9f;
         if (tryTraversal(in, sprinting ? s.sprintSensor : s.walkSensor, false)) return;
         if (tryWallClimb(in)) return;
+        if (s.windup) {
+            // Task 241: wind up first (a tap: the skip; held: a squat or a long jump's brace, decided in updateWindup).
+            m_windup = Windup{ JumpKind::Skip, 0.0f, 0.0f, s.skipWindup };
+            m_buffer = 0.0f;
+            updateWindup(in, 0.0f);
+            return;
+        }
         jump(in);
         return;
     }

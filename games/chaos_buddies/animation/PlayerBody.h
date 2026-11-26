@@ -487,7 +487,7 @@ private:
     bool m_teleported = false; // noteTeleport()
     double m_verifyLogClock = -1.0, m_verifyClock = 0.0;
     uint64_t m_verifyFrames = 0, m_verifyLines = 0;
-    void verifyFrame(const kke::Locomotion& loco, const kke::Pose& pose, float dt);
+    void verifyFrame(const kke::Locomotion& loco, kke::RigidWorld& world, const kke::Pose& pose, float dt);
     // The two-handed carry and swing (engine kke::TwoHandSwing, shared with Kreative Destruction).
     void poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, const glm::mat4& toWorld);
     kke::TwoHandSwing m_twoHand;
