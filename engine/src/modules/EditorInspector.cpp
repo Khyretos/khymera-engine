@@ -1049,7 +1049,12 @@ bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string
         // The names column has one width for every section (Kees 2026-11-25: "labels close to their fields, make the
         // columns adjustable"): drag the line between names and values; the editor remembers it (prefs labelColumn).
         const float fs = gui::fontSize();
-        const float labelW = std::clamp(m_prefs.labelColumn, 3.0f, 30.0f) * fs;
+        // Never narrower than the longest name in this section (b56 look: "Position" read "Posi", "Show" read "Shov"):
+        // the drag makes it wider, not a cut-off name. At most half the panel, so the values keep room.
+        float fit = 0.0f;
+        for (size_t index : rows) fit = std::max(fit, gui::calcTextSize(list[index].name.c_str()).x);
+        fit += gui::frameHeight() + gui::style().itemSpacing.x * 2.0f + gui::style().cellPadding.x * 2.0f; // its kind icon and the gaps
+        const float labelW = std::max(std::clamp(m_prefs.labelColumn, 3.0f, 30.0f) * fs, std::min(fit, gui::contentRegionAvail().x * 0.5f));
         const glm::vec2 tableTop = gui::cursorScreenPos();
         if (gui::beginTable("props", 2, gui::TableFlags::SizingFixedFit)) {
             gui::tableSetupColumn("name", gui::TableColumnFlags::WidthFixed, labelW);
