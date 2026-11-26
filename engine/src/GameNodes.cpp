@@ -69,6 +69,7 @@ function node.makeBall(pos, radius, color, fixed)
   return physics.sphere { pos = pos, radius = radius, color = color, static = fixed and true or false }
 end
 
+local bodyNames = {} -- name -> box or ball (Give a box or ball a name)
 function node.removeBody(body)
   if not body then return end
   for name, b in pairs(bodyNames) do if b == body then bodyNames[name] = nil end end
@@ -80,7 +81,6 @@ function node.makePlane(pos, size, color)
 end
 function node.colourBody(body, color) if body then physics.setColor(body, color) end end
 function node.resizeBody(body, size) if body then physics.setSize(body, size) end end
-local bodyNames = {}
 function node.nameBody(body, name) if body then bodyNames[tostring(name)] = body end end
 function node.bodyNamed(name) return bodyNames[tostring(name)] end
 function node.putBody(body, pos) if body then physics.setPosition(body, pos) end end
