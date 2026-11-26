@@ -16,7 +16,10 @@ layout(location = 0) out vec4 outColor;
 #include "glow.glsl"
 
 void main() {
-    if (cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl; off unless a game turns it on)
-    vec3 lit = shadeSurface(srgbToLinear(fragColor), fragMetallicRoughness, fragNormalWorld, fragPosWorld, fragPosLightSpace);
-    outColor = vec4(lit + glowColor(fragUV.x), reflectionMark(fragMetallicRoughness.y));
+    // metallic over 1.5: a draw on a layer the see-through may hide (kke::Lighting::kSeeThroughMark); the mark comes off
+    bool mayHide = fragMetallicRoughness.x > 1.5;
+    vec2 metallicRoughness = mayHide ? fragMetallicRoughness - vec2(2.0, 0.0) : fragMetallicRoughness;
+    if (mayHide && cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl)
+    vec3 lit = shadeSurface(srgbToLinear(fragColor), metallicRoughness, fragNormalWorld, fragPosWorld, fragPosLightSpace);
+    outColor = vec4(lit + glowColor(fragUV.x), reflectionMark(metallicRoughness.y));
 }

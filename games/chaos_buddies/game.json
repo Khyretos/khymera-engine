@@ -27,5 +27,9 @@
     "Versus",
     "AssetWarning",
     "Thumbnails"
+  ],
+  "collisionLayers": [
+    "Default",
+    "Walls"
   ]
 }

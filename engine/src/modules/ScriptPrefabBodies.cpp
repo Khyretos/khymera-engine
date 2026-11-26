@@ -261,6 +261,8 @@ void ScriptModule::updatePrefabBodies(float dt) {
         // The body.
         // A marker (an Empty, a Light, a Camera) shows in the editor only.
         if (p->shape.kind == "marker" && models->instanceVisible(live.instance) == !m_editing) models->setVisible(live.instance, m_editing);
+        // Its layers for the camera's see-through too (ModelModule::setLayers; Kees 2026-11-26: walls on a "Walls" layer).
+        models->setLayers(live.instance, live.layersSet ? live.layers : collisionMask(p->layers, 1u));
         // A collider on its own is a static body (a floor, a wall); a rigid body says how it moves.
         const bool wantBody = p->body.motion != prefab::Motion::None || p->collider.on;
         if (!wantBody) dropPrefabBody(live);

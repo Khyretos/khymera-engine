@@ -141,6 +141,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
   - [Motion matching](../MOTION_MATCHING.md)
   - [ALS-style locomotion](../LOCOMOTION_ALS.md)
   - [Movement](../MOVEMENT.md)
+  - [Camera see-through](../CAMERA_SEE_THROUGH.md)
   - [Facial animation](../FACIAL_ANIMATION.md)
   - [Auto-rigging a body](../AUTO_RIG.md)
   - [Humans](../HUMANS.md)

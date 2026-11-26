@@ -62,9 +62,15 @@ local function soundOf(material)
   local name = (material or ""):gsub("^%l", string.upper)
   return M[name] or M.Stone or 0
 end
+-- The "Walls" collision layer (game.json "collisionLayers"): the camera's see-through hides what is on it between the
+-- camera and you (Kees 2026-11-26: walls on their own layer, the camera masks only that layer). nil: no such layer.
+local okWalls, WALLS = pcall(physics.layer, "Walls")
+if not okWalls or WALLS == 0 then WALLS = nil end
 local function block(pos, size, yaw, material, color)
+  -- a block taller than a person can see over is a wall (cover, an outer wall); low ones (the field, pads, desks) are not
+  local wall = WALLS and size.y > 1.2
   return physics.box { pos = pos, size = size, yaw = yaw or 0, color = color or COLOUR[material] or Vec(0.5, 0.5, 0.5),
-    material = soundOf(material), static = true }
+    material = soundOf(material), static = true, layers = wall and WALLS or nil }
 end
 
 -- Sizes of the frame a wall box is cut into (metres).
@@ -277,7 +283,7 @@ local function build(centre, parts)
   -- ground = false: only the footings are held by the world. The panels hang
   -- in the steel frame (as in the collapse recipe), so a wall can come down
   -- all the way; with the whole bottom row held, 15% would always stand.
-  return assert(breakable.structure { pos = centre, parts = list, ground = false })
+  return assert(breakable.structure { pos = centre, parts = list, ground = false, layers = WALLS })
 end
 
 local function middleOf(list)
@@ -503,3 +509,6 @@ end
 if player and player.teleport and shared.cb.bases.red then player.teleport(shared.cb.bases.red.spawn, shared.cb.bases.red.gate.out) end -- facing the gate
 
 print(string.format("arena: level %s, %d bases (%s frame), red house %d parts, red wall %d parts", LEVEL, #order, frameMat, #shared.cb.bases.red.parts, #shared.cb.bases.red.wall.parts))
+
+-- The camera's see-through on the walls' layer only, 80% of the screen (player.seeThrough; every player)
+if player and player.seeThrough and WALLS then player.seeThrough(true, 0.8, WALLS) end

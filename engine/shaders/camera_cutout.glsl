@@ -5,15 +5,16 @@
 // camera and the player, never anything else). Off unless a game turns it on (kke::CameraRig::Settings::seeThrough,
 // Lua player.seeThrough): lighting.cutout.w is then 0 and nothing is cut.
 //
-// Cut: world geometry (walls, roofs, heaps) that is nearer the camera than the player, by more than 0.5 m along the
+// Cut: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so: model_main.glsl,
+// cube.frag) and nearer the camera than the player, by more than 0.5 m along the
 // view, from the player's shins up, inside a circle round the player on the screen that covers lighting.cutoutView.x
 // of the screen (at least lighting.cutout.w m wide at the player). Its rim is dithered (a 4x4 Bayer pattern: screen-door
 // transparency, Mulder, Groen and van Wijk, "Pixel masks for screen-door transparency", IEEE Visualization 1998,
 // https://ir.cwi.nl/pub/4637). This is the usual third-person occluder fade (hide what lies between the camera and the
 // character, in a screen circle round it: e.g. forums.unrealengine.com/t/properly-hide-parts-of-objects-between-camera-
 // and-character/501612), written here from that idea. The wall left at the
-// screen's edges says the camera is in a wall. Never cut: anything at or behind the player, the ground under the
-// camera, and characters or what they hold (model_main.glsl leaves them out: kke::lodKeepNoCutout).
+// screen's edges says the camera is in a wall. Never cut: anything on no see-through layer, anything at or behind the
+// player, the ground under the camera, and characters or what they hold.
 //
 // Fragment shaders only, after lighting_ubo.glsl: `if (cameraCutout(fragPosWorld)) discard;`.
 float cutoutDither() {

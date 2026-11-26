@@ -42,7 +42,19 @@ every game that uses the shared player module. In the dungeon, a fighter's arm v
 - The dithered edge is screen-door transparency: Mulder, Groen and van Wijk, "Pixel masks for screen-door
   transparency", IEEE Visualization 1998, https://ir.cwi.nl/pub/4637.
 
-## Next
+## Layers (Kees 2026-11-26)
 
-The see-through will be driven by collision layers (Kees 2026-11-26). The setting takes a list of layers
-(for example "Walls"), and only things on those layers may be hidden.
+"The wall is on layer 5, so everything that is in between the camera and the character and is layer 5 could have the
+mask applied." Only things on the see-through's collision layers may be hidden; everything else never is, so floors,
+props and characters are left out by construction.
+
+- The layers are the project's collision layers (game.json "collisionLayers", the editor's "on layer / collides with"
+  picker). `player.seeThrough(true, 0.8, physics.layer("Walls"))` names them; `CameraRig::Settings::seeThroughLayers`.
+- What carries a layer: a script body (`physics.box{layers = ...}`, `physics.setLayer`), a breakable
+  (`breakable.structure{layers = ...}`, `breakable.setLayers`) and a prefab copy (its prefab's layers;
+  `ModelModule::setLayers`). A model spawned without a layer is on none: never hidden.
+- Whether a thing may be hidden is one check per draw on the CPU (its layers and the see-through's). The marked draws
+  still test each pixel for "between the camera and the player, inside the circle", or a wall far behind you would
+  vanish too.
+- Chaos Buddies: game.json has the layers "Default" and "Walls"; arena.lua puts its tall blocks and its bases on
+  "Walls" and turns the see-through on for that layer.

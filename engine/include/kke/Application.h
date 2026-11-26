@@ -218,6 +218,14 @@ struct Lighting {
         float screenShare = 0.0f;
     };
     std::array<CameraCutout, 4> cutouts{}; // one per player
+    // Which collision layers the see-through may hide (Kees 2026-11-26: "the wall is on layer 5, so everything that is in
+    // between the camera and the character and is layer 5 could have the mask applied"): bits as physics.layer gives
+    // them (game.json "collisionLayers"). 0: nothing is hidden. A draw on one of these layers is marked
+    // (kSeeThroughMark); every other draw, and every character, is never hidden. kke::showThroughWalls sets it.
+    uint32_t seeThroughLayers = 0;
+    // Added to a lit mesh draw's metallic (DynamicMeshRenderer::draw) to mark it as one the see-through may hide;
+    // cube.frag and glow.frag take it off again. Metallic itself is 0..1.
+    static constexpr float kSeeThroughMark = 2.0f;
 
     // Many lights (ENG-F08, kke/ClusteredLights.h): point lights past the 16
     // key ones, without shadows, each lit pixel touched only by those near it

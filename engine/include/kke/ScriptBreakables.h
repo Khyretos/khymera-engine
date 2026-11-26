@@ -146,6 +146,9 @@ public:
     // What a breakable.box (or its crumbs) is made of ("glass", "stone",
     // "wood", "ice", "iron"); "" for a structure (its pieces say) or an unknown id.
     std::string materialOf(uint32_t id) const;
+    // A breakable's layers (bits as physics.layer gives them): which the camera's see-through may hide
+    // (Lighting::seeThroughLayers). breakable.structure{layers = ...} or breakable.setLayers. 1 (the first layer) by default.
+    uint32_t layersOf(uint32_t id) const;
     const RigidBreakables& rigid() const { return m_rigid; }
     size_t maxPerScript = 64;
 
@@ -163,6 +166,7 @@ private:
         std::string material;                // breakable.box's look name (materialOf)
         std::shared_ptr<const BreakableLook> model; // drawn instead of the box while it is whole (breakable.box{model=})
         glm::vec3 modelScale{1.0f};                // fits the model's bounds to the box
+        uint32_t layers = 1u;                      // layersOf
     };
     void offer(Item& item);
     RigidBreakables m_rigid;

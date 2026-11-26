@@ -1,3 +1,4 @@
+#include "kke/CameraCutout.h"
 #include "kke/CameraRig.h"
 #include "kke/LightingBlock.h"
 
@@ -356,4 +357,26 @@ TEST(CameraRig, AimingBringsTheArmInAndNarrowsTheView) {
     EXPECT_FLOAT_EQ(rig.aimAmount(), 0.0f);
     EXPECT_NEAR(glm::length(cam.position - feet), far, 0.05f) << "and went back";
     EXPECT_NEAR(cam.fovDegrees, fov, 1e-3f);
+}
+
+// Kees 2026-11-26: the see-through hides only what is on its layers. showThroughWalls hands the game's layers to the
+// lighting (Lighting::seeThroughLayers) while it is on, and none while it is off or in first person.
+TEST(CameraRig, SeeThroughHandsOnItsLayersOnlyWhileOn) {
+    kke::Lighting lighting;
+    kke::CameraRig rig;
+    rig.settings.positionLag = 0.0f;
+    rig.settings.seeThroughLayers = 2u; // "Walls"
+    kke::Camera cam;
+    rig.update(1.0f / 60.0f, glm::vec3(0.0f), {}, cam);
+    kke::showThroughWalls(lighting, 0, rig);
+    EXPECT_EQ(lighting.seeThroughLayers, 0u) << "off by default: nothing may be hidden";
+    rig.settings.seeThrough = true;
+    rig.update(1.0f / 60.0f, glm::vec3(0.0f), {}, cam);
+    kke::showThroughWalls(lighting, 0, rig);
+    EXPECT_EQ(lighting.seeThroughLayers, 2u);
+    EXPECT_GT(lighting.cutouts[0].radius, 0.0f);
+    rig.mode = kke::CameraRig::Mode::FirstPerson;
+    rig.update(1.0f / 60.0f, glm::vec3(0.0f), {}, cam);
+    kke::showThroughWalls(lighting, 0, rig);
+    EXPECT_EQ(lighting.seeThroughLayers, 0u) << "first person: none";
 }

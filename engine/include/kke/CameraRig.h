@@ -48,6 +48,9 @@ public:
         bool seeThrough = false;
         float cutoutScreenShare = 0.8f; // the share of the screen the circle round you clears (0..1)
         float cutoutRadius = 0.9f;      // m round your middle: the circle at least this wide at you (a narrow view)
+        // Only things on these collision layers are hidden (physics.layer("Walls"); game.json "collisionLayers").
+        // 0: nothing. Characters never, whatever layer they are on.
+        uint32_t seeThroughLayers = 0;
         float probeRadius = 0.2f;       // avoidWalls: how far to stay off walls
         int probeRays = 6;              // rays round the arm besides its middle one (thin poles, cracks); 0 = one ray
         float armReturnSpeed = 4.0f;    // m/s the arm grows back after a hit

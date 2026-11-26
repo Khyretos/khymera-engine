@@ -772,7 +772,7 @@ void ModelModule::syncGpuSlot(Instance& inst) {
         // The draws only exist for groups that have a copy the GPU draws.
         m_gpuLayoutDirty = true;
     }
-    s.info.y = (drawn ? kGpuCullDrawn : 0u) | (inst.seeThrough && inst.skinned.empty() ? 0u : kGpuCullNoCutout);
+    s.info.y = (drawn ? kGpuCullDrawn : 0u) | (mayHide(inst) ? 0u : kGpuCullNoCutout);
     m_gpuSlots.markDirty(slot);
     if (!drawn) return;
     if (s.info.x != static_cast<uint32_t>(inst.drawSlot.group)) m_gpuLayoutDirty = true;
@@ -868,8 +868,17 @@ void ModelModule::setVisible(InstanceId id, bool visible) {
     }
 }
 
-// A character (a skinned copy) is never cut either (Kees 2026-11-26: the dungeon's orange fighter lost an arm).
-glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) { return inst.seeThrough && inst.skinned.empty() ? keep : lodKeepNoCutout(keep); }
+// Only a copy on a see-through layer may be hidden; never a character (a skinned copy: Kees 2026-11-26, the dungeon's
+// orange fighter lost an arm) nor what one holds (setSeeThrough off).
+bool ModelModule::mayHide(const Instance& inst) const { return inst.seeThrough && inst.skinned.empty() && (inst.layers & m_seeThroughLayers) != 0u; }
+glm::vec2 ModelModule::keepOf(const Instance& inst, glm::vec2 keep) const { return mayHide(inst) ? keep : lodKeepNoCutout(keep); }
+
+void ModelModule::setLayers(InstanceId id, uint32_t layers) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || it->second.layers == layers) return;
+    it->second.layers = layers;
+    if (it->second.gpuSlot >= 0) syncGpuSlot(it->second); // the GPU path's copy of the flag
+}
 
 void ModelModule::setSeeThrough(InstanceId id, bool seeThrough) {
     auto it = m_instances.find(id);
@@ -1075,6 +1084,12 @@ glm::vec4 ModelModule::windPush() const {
 }
 
 void ModelModule::frameStart(const UpdateContext&) {
+    // The see-through's layers (Lighting::seeThroughLayers): when they change, every GPU-culled copy's flag again.
+    if (m_app && m_app->lighting().seeThroughLayers != m_seeThroughLayers) {
+        m_seeThroughLayers = m_app->lighting().seeThroughLayers;
+        for (auto& [id, inst] : m_instances)
+            if (inst.gpuSlot >= 0) syncGpuSlot(inst);
+    }
     // Only what moved since: every other instance's prevTransform already is its transform.
     for (InstanceId id : m_moved)
         if (auto it = m_instances.find(id); it != m_instances.end()) it->second.prevTransform = it->second.transform;

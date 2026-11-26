@@ -20,9 +20,12 @@ layout(set = 2, binding = 0) uniform sampler2D albedoTexture;
 #include "camera_cutout.glsl"
 
 void main() {
-    if (cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl; off unless a game turns it on)
+    // metallic over 1.5: a draw on a layer the see-through may hide (kke::Lighting::kSeeThroughMark); the mark comes off
+    bool mayHide = fragMetallicRoughness.x > 1.5;
+    vec2 metallicRoughness = mayHide ? fragMetallicRoughness - vec2(2.0, 0.0) : fragMetallicRoughness;
+    if (mayHide && cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl)
     // Albedo textures are VK_FORMAT_R8G8B8A8_SRGB, so sampling already
     // returns linear values; vertex colors need converting here.
     vec3 albedo = srgbToLinear(fragColor) * texture(albedoTexture, fragUV).rgb;
-    outColor = vec4(shadeSurface(albedo, fragMetallicRoughness, fragNormalWorld, fragPosWorld, fragPosLightSpace), reflectionMark(fragMetallicRoughness.y));
+    outColor = vec4(shadeSurface(albedo, metallicRoughness, fragNormalWorld, fragPosWorld, fragPosLightSpace), reflectionMark(metallicRoughness.y));
 }

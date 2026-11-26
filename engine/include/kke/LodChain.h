@@ -70,8 +70,8 @@ int selectLod(const std::vector<float>& switchBelow, float screenHeight, int cur
 glm::vec2 lodFadeKeep(float t, bool incoming);
 // What a draw that is not fading keeps: every pixel.
 inline glm::vec2 lodKeepAll() { return { 0.0f, 2.0f }; }
-// The same keep range for a copy the camera's see-through circle never cuts (ModelModule::setSeeThrough off: the
-// player's own body and what they hold). It rides in keep.y as +4 (a real keep.y is at most 2), so no shader's
+// The same keep range for a copy the camera's see-through never cuts (ModelModule::mayHide false: not on a see-through
+// layer, a character, or what one holds). It rides in keep.y as +4 (a real keep.y is at most 2), so no shader's
 // inputs change; model.frag and the depth prepass take the 4 off again (lodKeepSeeThrough in model_main.glsl).
 inline glm::vec2 lodKeepNoCutout(glm::vec2 keep) { return { keep.x, keep.y + 4.0f }; }
 // The pattern model.frag uses, at a pixel (window coordinates): 0..1 in 16 even steps (1/32 .. 31/32).

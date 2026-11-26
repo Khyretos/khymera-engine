@@ -132,10 +132,13 @@ public:
     ModelId instanceModel(InstanceId instance) const;
     // Shows or hides one copy (a hidden copy is not drawn).
     void setVisible(InstanceId instance, bool visible);
-    // On (the default): the camera's see-through (kke/CameraCutout.h, when a game turns it on) may hide this copy where
-    // it is between the camera and the player. Off: never hidden, for what a character holds (Kees 2026-11-26: an arm
-    // and a tool swung across the chest vanished). Characters (skinned copies) are never hidden, whatever this says.
-    void setSeeThrough(InstanceId instance, bool seeThrough);
+    // The camera's see-through (kke/CameraCutout.h, when a game turns it on) may hide a copy between the camera and the
+    // player only when the copy is on one of its layers (Lighting::seeThroughLayers, Kees 2026-11-26: "the wall is on
+    // layer 5"). setLayers: the copy's collision layers (bits, physics.layer; a prefab copy gets its prefab's). 0, the
+    // default: on none, never hidden. setSeeThrough(false): never hidden whatever its layers (what a character holds).
+    // Characters (skinned copies) are never hidden.
+    void setLayers(InstanceId instance, uint32_t layers);
+    void setSeeThrough(InstanceId instance, bool seeThrough); // false: never hidden, whatever its layers (see setLayers)
     // Off: the instance is left out of point lights' shadow maps and out of
     // the ray scene (it still casts the sun's shadow map). For a lamp's own body that carries the light: a
     // torch in a hand, a lantern round its bulb, which would otherwise shade
@@ -625,6 +628,7 @@ private:
         float sway = 0.0f; // setSway
         bool visible = true;
         bool seeThrough = true; // setSeeThrough
+        uint32_t layers = 0;    // setLayers: its collision layers (0: none)
         bool overlay = true;
         rhi::BindGroup textureOverride{};
         std::string textureOverridePath;
@@ -688,7 +692,9 @@ private:
         int32_t gpuSlot = -1;             // its slot in m_gpuSlots (GPU culling)
     };
     // keep.xy for a copy: its LOD keep range, marked when the see-through circle must leave it whole (setSeeThrough).
-    static glm::vec2 keepOf(const Instance& inst, glm::vec2 keep);
+    glm::vec2 keepOf(const Instance& inst, glm::vec2 keep) const;
+    bool mayHide(const Instance& inst) const; // on a see-through layer, not a character, not held
+    uint32_t m_seeThroughLayers = 0;          // Lighting::seeThroughLayers as of frameStart
     // An instance's level now: its own (picked on the CPU), or for a GPU-culled copy worked out as the shader
     // picks it from the last view (m_lodEye). lodOf and lodCensus.
     int lodNow(const Instance& inst) const;

@@ -430,8 +430,22 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             lua_pushstring(L, "the physics world is full");
             return 2;
         }
+        // layers = physics.layer("Walls"): what the camera's see-through may hide (layersOf)
+        if (const float layers = ScriptVM::fieldNumber(L, 1, "layers", 1.0f); layers >= 1.0f)
+            for (Item& i : m_items)
+                if (i.id == id) i.layers = uint32_t(layers);
         lua_pushinteger(L, lua_Integer(id));
         return 1;
+    });
+    // breakable.setLayers(id, layers): which layers it is on for the camera's see-through (physics.layer("Walls"), a
+    // mask): only what is on the see-through's layers may be hidden between the camera and the player (layersOf).
+    vm.registerFunction("breakable", "setLayers", [this, owned](lua_State* L) {
+        const uint32_t id = owned(L, 1, "breakable.setLayers").id;
+        const lua_Integer layers = luaL_checkinteger(L, 2);
+        if (layers < 0 || layers > lua_Integer(0xffffffffu)) return luaL_error(L, "breakable.setLayers: a layer mask (physics.layer(name))");
+        for (Item& i : m_items)
+            if (i.id == id) i.layers = uint32_t(layers);
+        return 0;
     });
     // breakable.sturdiness(id, x): x its weight limits (a fire weakening it, a game's knob)
     vm.registerFunction("breakable", "sturdiness", [this, owned](lua_State* L) {
@@ -660,6 +674,12 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     }
     offer(m_items.back());
     return id;
+}
+
+uint32_t ScriptBreakables::layersOf(uint32_t id) const {
+    for (const Item& i : m_items)
+        if (i.id == id) return i.layers;
+    return 0u;
 }
 
 std::string ScriptBreakables::materialOf(uint32_t id) const {

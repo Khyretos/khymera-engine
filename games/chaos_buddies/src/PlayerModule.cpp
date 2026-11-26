@@ -212,7 +212,6 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
             return true;
         });
     m_rig.mode = kke::CameraRig::Mode::ThirdPerson;
-    m_rig.settings.seeThrough = true; // Kees 2026-11-26: walls between the camera and you hidden, 80% of the screen (player.seeThrough)
     m_rig.pitch = -12.0f;
     m_rig.yaw = yaw;
 
@@ -309,6 +308,16 @@ glm::mat4 PlayerModule::carryFrame() const {
     // the body's front is -Z in its own frame
     return glm::translate(t, glm::vec3(0.0f, kCarryHeight, -(m_carrySize * 0.5f + kCarryGap)));
 }
+
+namespace {
+// The camera's see-through, one for the game (player.seeThrough; every PlayerModule, player 2 too): on, the share of the
+// screen, and which collision layers it may hide (none until arena.lua names its walls' layer).
+struct SeeThroughSetting {
+    bool on = true;
+    float share = 0.8f;
+    uint32_t layers = 0;
+} g_seeThrough;
+} // namespace
 
 void PlayerModule::face(const glm::vec3& dir) {
     if (!m_loco || !std::isfinite(dir.x) || !std::isfinite(dir.z) || dir.x * dir.x + dir.z * dir.z <= 1e-6f) return;
@@ -1062,6 +1071,9 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     // round you (cutout below). The ray is only used if a game turns avoidWalls on.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
     firstPersonEyes(drawFeet, dt);
+    m_rig.settings.seeThrough = g_seeThrough.on; // the game's see-through, the same for every player (player.seeThrough)
+    m_rig.settings.cutoutScreenShare = g_seeThrough.share;
+    m_rig.settings.seeThroughLayers = g_seeThrough.layers;
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
@@ -1295,15 +1307,18 @@ void PlayerModule::registerGesturesLua() {
         kke::ScriptVM::pushVec3(L, *at);
         return 1;
     });
-    // player.seeThrough([on [, share]]) -> on, share: the camera's see-through (kke::CameraRig::Settings::seeThrough,
-    // off unless the game turns it on): walls between the camera and you are hidden in a circle round you, `share`
-    // of the screen (0..1, 0.8 to start with); characters and what they hold never are.
-    vm.registerFunction("player", "seeThrough", [this](lua_State* L) {
-        if (lua_isboolean(L, 1)) m_rig.settings.seeThrough = lua_toboolean(L, 1) != 0;
-        if (lua_isnumber(L, 2)) m_rig.settings.cutoutScreenShare = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 1.0f);
-        lua_pushboolean(L, m_rig.settings.seeThrough ? 1 : 0);
-        lua_pushnumber(L, static_cast<lua_Number>(m_rig.settings.cutoutScreenShare));
-        return 2;
+    // player.seeThrough([on [, share [, layers]]]) -> on, share, layers: the camera's see-through for every player
+    // (kke::CameraRig::Settings::seeThrough; Kees 2026-11-26): what is on `layers` (physics.layer("Walls"), a mask)
+    // between the camera and you is hidden in a circle round you, `share` of the screen (0..1, 0.8 to start with).
+    // Nothing else is, and characters and what they hold never are. Chaos Buddies: arena.lua turns it on for its walls.
+    vm.registerFunction("player", "seeThrough", [](lua_State* L) {
+        if (lua_isboolean(L, 1)) g_seeThrough.on = lua_toboolean(L, 1) != 0;
+        if (lua_isnumber(L, 2)) g_seeThrough.share = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 1.0f);
+        if (lua_isnumber(L, 3)) g_seeThrough.layers = uint32_t(std::clamp(lua_tonumber(L, 3), 0.0, 4294967295.0));
+        lua_pushboolean(L, g_seeThrough.on ? 1 : 0);
+        lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.share));
+        lua_pushinteger(L, lua_Integer(g_seeThrough.layers));
+        return 3;
     });
     // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
     // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see

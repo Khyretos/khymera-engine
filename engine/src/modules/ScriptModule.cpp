@@ -372,6 +372,7 @@ void ScriptModule::init(Application& app) {
             if (f.path == source) f.ok = false;
     };
     m_batch = std::make_unique<DynamicMeshRenderer>(app);
+    m_batchSee = std::make_unique<DynamicMeshRenderer>(app);
     m_glass = std::make_unique<DynamicMeshRenderer>(app);
     RigidWorld* world = nullptr;
 #if KKE_ENABLE_JOLT
@@ -2297,12 +2298,15 @@ void ScriptModule::update(const UpdateContext& ctx) {
 
     // One mesh for every script body, rebuilt each frame (same approach as
     // kke_demo's crates: one draw instead of hundreds).
-    static std::vector<Vertex> v, gv;
-    static std::vector<uint32_t> idx, gidx;
+    static std::vector<Vertex> v, gv, sv;
+    static std::vector<uint32_t> idx, gidx, sidx;
     v.clear();
     idx.clear();
     gv.clear();
     gidx.clear();
+    sv.clear();
+    sidx.clear();
+    const uint32_t seeLayers = m_app->lighting().seeThroughLayers; // the camera's see-through: which layers it may hide
 #if KKE_ENABLE_JOLT
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
         for (const Body& b : m_bodies) {
@@ -2311,8 +2315,9 @@ void ScriptModule::update(const UpdateContext& ctx) {
             const bool glass = b.look != script_net::BodySpawn::Solid;
             // Shown hidden bodies: faint cyan glass, so they read as "not really there".
             const glm::vec3 color = b.look == script_net::BodySpawn::Hidden ? glm::vec3(0.3f, 0.9f, 1.0f) : b.color;
-            std::vector<Vertex>& vv = glass ? gv : v;
-            std::vector<uint32_t>& ii = glass ? gidx : idx;
+            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u;
+            std::vector<Vertex>& vv = glass ? gv : mayHide ? sv : v;
+            std::vector<uint32_t>& ii = glass ? gidx : mayHide ? sidx : idx;
             const size_t first = vv.size();
             switch (script_net::BodySpawn::Shape(b.shape)) {
             case script_net::BodySpawn::Shape::Sphere: appendSphere(t, b.half.x, color, vv, ii); break;
@@ -2356,6 +2361,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
 #endif
     m_batchIndices = idx.size();
     if (!idx.empty()) m_batch->upload(v, idx);
+    m_batchSeeIndices = sidx.size();
+    if (!sidx.empty()) m_batchSee->upload(sv, sidx);
     m_glassIndices = gidx.size();
     if (!gidx.empty()) m_glass->upload(gv, gidx);
     // fx.*: emit for what scripts started this frame, then move every particle.
@@ -2363,9 +2370,16 @@ void ScriptModule::update(const UpdateContext& ctx) {
 }
 
 void ScriptModule::render(const RenderContext& ctx) {
+    // The camera's see-through may hide only what is on its layers (Lighting::seeThroughLayers): those draws carry
+    // Lighting::kSeeThroughMark in their metallic (cube.frag takes it off). A breakable's pieces: the breakable's layers.
+    const uint32_t seeLayers = m_app->lighting().seeThroughLayers;
     if (m_batchIndices) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
-    for (const auto& [key, b] : m_pieces)
-        if (b.list != 2 && b.indices) b.mesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
+    if (m_batchSeeIndices) m_batchSee->draw(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
+    for (const auto& [key, b] : m_pieces) {
+        if (b.list == 2 || !b.indices) continue;
+        const bool mayHide = seeLayers != 0u && m_rigidBreakables && (m_rigidBreakables->layersOf(uint32_t(key >> 32)) & seeLayers) != 0u;
+        b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
+    }
     m_terrain->render(ctx);
     m_voxels->render(ctx);
     m_water->render(ctx);
@@ -2411,6 +2425,7 @@ void ScriptModule::renderOverDisplay(const RenderContext& ctx) {
 
 void ScriptModule::renderShadow(const ShadowRenderContext& ctx) {
     if (m_batchIndices) m_batch->drawShadow(ctx, glm::mat4(1.0f));
+    if (m_batchSeeIndices) m_batchSee->drawShadow(ctx, glm::mat4(1.0f));
     for (const auto& [key, b] : m_pieces)
         if (b.list != 2 && b.indices) b.mesh->drawShadow(ctx, glm::mat4(1.0f));
     m_terrain->renderShadow(ctx);
@@ -2685,6 +2700,7 @@ void ScriptModule::shutdown() {
     m_terrain.reset(); // before the physics world goes
     m_twod.reset();
     m_batch.reset();
+    m_batchSee.reset();
     m_pieces.clear();
     m_glass.reset();
 }

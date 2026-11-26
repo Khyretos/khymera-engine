@@ -156,6 +156,7 @@ functions:
     - {name: pos, type: Vec, optional: true, default: "Vec(0, 0, 0)", doc: "Where its parts' positions start from"}
     - {name: parts, type: table, doc: "A list of boxes: {pos = Vec, size = Vec, material = \"stone\", chunk = 0, anchor = false, seed, grain = \"y\"}. material: any id from materials.names(); chunk: piece size in metres (0 = one piece); anchor: held by the world; grain: \"x\", \"y\" or \"z\", the way a wooden part's grain runs (it splits along it)"}
     - {name: ground, type: boolean, optional: true, default: "true", doc: "The pieces at its foot stand on the ground (held)"}
+    - {name: layers, type: integer, optional: true, default: "1", doc: "Collision layers for the camera's see-through: physics.layer(\"Walls\") lets it be hidden between camera and player (breakable.setLayers)"}
     - {name: arm, type: number, optional: true, default: "1", doc: "Seconds before it can break"}
     - {name: sturdiness, type: number, optional: true, default: "1", doc: "x every material's weight limits"}
     - {name: grip, type: number, optional: true, default: "1.5", doc: "x the strength where two materials meet (stone on steel)"}
@@ -172,6 +173,16 @@ functions:
       {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},
       {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},
       {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = "concrete", chunk = 0.6}}}
+  stability: experimental
+- name: setLayers
+  tip: Puts a breakable on collision layers for the camera's see-through (walls it may hide).
+  doc: |
+    Only what is on the see-through's layers (player.seeThrough) may be hidden between the camera and the player. A breakable is on the first layer until this, or breakable.structure{layers = ...}, says otherwise. It changes what may be hidden, not what collides.
+  params:
+  - {name: id, type: Handle, doc: "From breakable.structure (or breakable.box)"}
+  - {name: layers, type: integer, doc: "A mask: physics.layer(\"Walls\")"}
+  returns: []
+  errors: ["not a breakable made by a script", "not a layer mask"]
   stability: experimental
 - name: sturdiness
   tip: Makes a structure weaker or stronger under weight (a fire, a game's knob).

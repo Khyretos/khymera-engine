@@ -1044,6 +1044,9 @@ private:
     int m_netRole = 0; // NetModule::Role as last seen (0 = offline)
     std::unique_ptr<DynamicMeshRenderer> m_batch, m_glass; // solid bodies; glass ones (and hidden ones while shown)
     size_t m_batchIndices = 0, m_glassIndices = 0;
+    // Solid bodies on a layer the camera's see-through may hide (Lighting::seeThroughLayers): drawn apart, marked.
+    std::unique_ptr<DynamicMeshRenderer> m_batchSee;
+    size_t m_batchSeeIndices = 0;
     // The breakables' pieces, one renderer per bucket (ScriptBreakables::meshBuckets: up to 128 pieces of one
     // breakable in one list), each sent to the GPU only when it changed: a piece breaking off a wall re-sends its
     // own bucket, not every standing wall (CB on heavy rubble, PC profile 2026-11-25; cloud 2026-11-26).

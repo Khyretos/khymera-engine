@@ -383,7 +383,7 @@ functions:
 - name: seeThrough
   tip: Turns the camera's see-through on or off, walls between the camera and you are hidden round you.
   doc: |
-    Off unless a game turns it on (Chaos Buddies does). World geometry nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered; the wall left at the edges shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
+    Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered; the wall left at the edges shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
   params:
   - name: "on"
     type: boolean
@@ -393,6 +393,10 @@ functions:
     type: number
     doc: the share of the screen the circle clears, 0..1 (0.8 to start with)
     optional: true
+  - name: layers
+    type: integer
+    doc: which collision layers it may hide, a mask (physics.layer("Walls")); nothing else is hidden
+    optional: true
   returns:
   - name: "on"
     type: boolean
@@ -400,6 +404,9 @@ functions:
   - name: share
     type: number
     doc: the share of the screen now
+  - name: layers
+    type: integer
+    doc: the layers it may hide now
   source: games/chaos_buddies/src/PlayerModule.cpp
   stability: experimental
 - name: skin
