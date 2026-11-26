@@ -103,6 +103,11 @@ PoweredRagdoll::PoweredRagdoll(const RagdollDesc& desc, const Settings& settings
     m_thigh[1] = desc.findBody("thigh_r");
     m_calf[0] = desc.findBody("calf_l");
     m_calf[1] = desc.findBody("calf_r");
+    for (int i = 0; i < 2; ++i)
+        if (m_calf[i] >= 0)
+            for (const RagdollJoint& j : desc.joints)
+                if (j.hinge && j.bodyB == m_calf[i])
+                    m_ankleInCalf[i] = -glm::vec3(glm::inverse(desc.bodies[static_cast<size_t>(m_calf[i])].transform) * glm::vec4(j.anchor, 1.0f));
     m_upperArm[0] = desc.findBody("upperarm_l");
     m_upperArm[1] = desc.findBody("upperarm_r");
     m_forearm[0] = desc.findBody("lowerarm_l");
@@ -430,9 +435,12 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
             // feet (the sit-up of the rise, below). Face down: under the pelvis, as before.
             const bool legs = m_thigh[0] >= 0 && m_thigh[1] >= 0 && m_calf[0] >= 0 && m_calf[1] >= 0;
             const bool sitUp = m_faceUp && legs;
-            // (Face down with legs named: the feet come forward under the hips on all fours, so it stands 0.2 m back from
-            // where the pelvis lay; the face-down get-up is below.)
-            const glm::vec3 offset = sitUp ? m_facing * 0.30f : (!m_faceUp && legs ? -m_facing * 0.20f : glm::vec3(0.0f));
+            // (Face down with legs named: from the knees one foot is planted ahead of the hips and the body stands up over it
+            // (Kees 2026-11-26: "at least one leg should serve as a base, directly under you"), so it stands getUpBaseStep on
+            // from where the pelvis lay; the face-down get-up is below.)
+            const glm::vec3 offset = sitUp ? m_facing * 0.30f : (!m_faceUp && legs ? m_facing * m_s.getUpBaseStep : glm::vec3(0.0f));
+            m_baseSet = false;
+            m_baseWait = 0.0f;
             m_root = glm::vec3(pelvis.x, m_root.y, pelvis.z) + offset;
             // The floor it lies on, not the one it stood on: down a flight of stairs or off a ledge it came up to
             // the standing height of the top, in the air (ragdoll demo, task 219).
@@ -450,6 +458,44 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
         const float u = std::clamp(m_time / std::max(0.1f, m_s.riseSeconds), 0.0f, 1.0f);
         const bool legsNamed = m_thigh[0] >= 0 && m_thigh[1] >= 0 && m_calf[0] >= 0 && m_calf[1] >= 0;
         const bool sitUp = m_faceUp && legsNamed;
+        // The stand goes over the base (Kees 2026-11-26): once the feet are in, the root moves to where they really are on
+        // the floor (a foot that could not reach its spot must not leave the hips to stand up beside it; the rise test measured
+        // the centre of mass 0.3 to 0.5 m off the nearest planted foot as the hips lifted). Face down: over the front foot;
+        // face up: over both. From the next frame on the standing targets are built on it.
+        const float baseAt = sitUp ? (m_s.pushOffGetUp ? 0.35f : 0.50f) : 0.56f;
+        if (!m_baseSet && legsNamed && u >= baseAt && bodyWorld.size() == nb && animTargets.size() == nb) {
+            m_baseSet = true;
+            auto ankle = [&](const std::vector<glm::mat4>& bodies, int i) {
+                return glm::vec3(bodies[static_cast<size_t>(m_calf[i])] * glm::vec4(m_ankleInCalf[i], 1.0f));
+            };
+            const glm::vec3 have = sitUp ? 0.5f * (ankle(bodyWorld, 0) + ankle(bodyWorld, 1)) : ankle(bodyWorld, 0);
+            const glm::vec3 want = sitUp ? 0.5f * (ankle(animTargets, 0) + ankle(animTargets, 1)) : ankle(animTargets, 0);
+            glm::vec3 move = flat(have - want);
+            if (glm::length(move) > 0.4f) move *= 0.4f / glm::length(move); // (a foot thrown far by a bad frame does not drag the stand)
+            m_root += move;
+            if (m_floorAt) m_root.y = m_floorAt(m_root);
+        }
+        // The hips lift only once the weight is over that foot: up to getUpBaseWait the rise holds there (the targets keep
+        // the hips going over the foot) while the centre of mass is more than 12 cm from every planted foot.
+        const float liftAt = sitUp ? (m_s.pushOffGetUp ? 0.55f : 0.62f) : 0.70f;
+        if (m_baseSet && u >= liftAt && u < liftAt + 0.1f && m_baseWait < m_s.getUpBaseWait && bodyWorld.size() == nb) {
+            glm::vec3 com(0.0f);
+            float mass = 0.0f;
+            for (size_t b = 0; b < nb; ++b) {
+                com += posOf(bodyWorld[b]) * m_desc.bodies[b].mass;
+                mass += m_desc.bodies[b].mass;
+            }
+            com /= std::max(mass, 1e-4f);
+            float gap = 1e9f;
+            for (int i = 0; i < 2; ++i) {
+                const glm::vec3 a(bodyWorld[static_cast<size_t>(m_calf[i])] * glm::vec4(m_ankleInCalf[i], 1.0f));
+                if (a.y - (m_floorAt ? m_floorAt(a) : m_root.y) < 0.15f) gap = std::min(gap, glm::length(flat(com - a)));
+            }
+            if (gap > 0.12f) {
+                m_baseWait += dt;
+                m_time -= dt;
+            }
+        }
         if (m_lying.size() == nb && animTargets.size() == nb && !legsNamed) {
             // No legs named: lying to standing at once, as before.
             const float w = smooth(u);
@@ -541,7 +587,14 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                 const bool isPelvis = static_cast<int>(b) == m_pelvis;
                 const glm::vec3 p0 = glm::mix(posOf(m_lying[b]), isPelvis ? pelvisQ : quadPos, wQ);
                 const glm::quat q0 = glm::slerp(rotOf(m_lying[b]), isPelvis ? pitch * rotOf(animTargets[b]) : quadRot, wQ);
-                m_targets[b] = compose(glm::slerp(q0, rotOf(animTargets[b]), wS), glm::mix(p0, posOf(animTargets[b]), wS));
+                glm::vec3 p1 = glm::mix(p0, posOf(animTargets[b]), wS);
+                if (isPelvis) {
+                    // The hips go back over the base foot first (sit back), then up: across at three times the stand's pace.
+                    const float wX = smooth((u - 0.58f) / 0.14f);
+                    p1.x = glm::mix(p0.x, posOf(animTargets[b]).x, wX);
+                    p1.z = glm::mix(p0.z, posOf(animTargets[b]).z, wX);
+                }
+                m_targets[b] = compose(glm::slerp(q0, rotOf(animTargets[b]), wS), p1);
             }
             for (int i = 0; i < 2; ++i) {
                 const size_t t = static_cast<size_t>(m_thigh[i]), c = static_cast<size_t>(m_calf[i]);
@@ -565,9 +618,10 @@ void PoweredRagdoll::update(float dt, const std::vector<glm::mat4>& bodyWorld, c
                 // the other, and only then lifts the hips): each ankle goes from the kneeling shin to a spot on the floor in front of the
                 // stand's (the first foot further ahead, for balance), the knee solved from the hip (two-bone IK), the hips still low over
                 // them; as the hips and chest come up the first foot slides back under the body and the leg is the standing pose.
-                const float wF = i == 0 ? smooth((u - 0.28f) / 0.28f) : smooth((u - 0.28f - m_s.getUpStagger) / 0.28f);
+                // The front foot (leg 0) is planted on its standing spot (the root is getUpBaseStep ahead of the kneeling hips) and
+                // stays there: the base the body stands up over. The back knee stays down until the hips go up, then that foot steps in.
+                const float wF = i == 0 ? smooth((u - 0.28f) / 0.28f) : smooth((u - 0.58f - m_s.getUpStagger) / 0.30f);
                 glm::vec3 Ap = A0;                                                       // the standing ankle (floor level: the root stands on it)
-                Ap += m_facing * (i == 0 ? 0.28f : 0.10f) * (1.0f - wS);
                 Ap.y += 0.06f * std::sin(glm::pi<float>() * wF);                         // lifted, not slid
                 const glm::vec3 Aw = glm::mix(A, Ap, wF);
                 glm::vec3 dd = Aw - H;

@@ -114,6 +114,8 @@ struct PoweredRagdollSettings {
     float stillSpeed = 0.35f;     // m/s the pelvis may still move and count as still
     float getUpLean = 25.0f;      // degrees the upper body leans forward over the feet in the squat of a face-up get-up (0 = upright all the way)
     float getUpStagger = 0.08f;   // face down: the second foot comes in this share of the rise after the first (0 = both together)
+    float getUpBaseWait = 0.8f;   // s a get-up may wait at most, before the hips lift, for the centre of mass to come over a planted foot
+    float getUpBaseStep = 0.35f;  // m: face down, the front foot is planted this far ahead of the kneeling hips and the body stands up over it
     bool pushOffGetUp = true;     // face up: sit up with the feet drawn in, the hands plant beside the hips and push the hips up in an arc over the feet (false: the 2026-11-25 slide: the hips scoot over the floor)
     float riseSeconds = 1.8f;     // s from lying to standing: sitting up (30 %), the feet in (25 %), the hips over them and up (45 %)
     float settleSeconds = 0.25f;  // s the skin blends back to the clip
@@ -253,6 +255,9 @@ private:
     int m_upperArm[2] = { -1, -1 }; // upperarm_l/_r (the face-down get-up hangs the arms straight down to the floor)
     int m_forearm[2] = { -1, -1 }; // lowerarm_l/_r: held on the floor by the assist in the face-down get-up
     int m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }; // left, right (the sit-up of the rise)
+    glm::vec3 m_ankleInCalf[2]{ glm::vec3(0.0f), glm::vec3(0.0f) }; // each ankle in its calf body's frame (opposite the knee)
+    bool m_baseSet = false; // this rise has put its stand over where the base foot was planted
+    float m_baseWait = 0.0f; // s this rise has waited for the weight to come over the base foot before the hips lift
     float m_buckle = 0.0f; // 0..1 how far a struck leg's knee has given way (decays); m_buckleLeg is 0 or 1
     float m_buckleT = 1.0f;
     int m_buckleLeg = 0;
