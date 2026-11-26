@@ -177,6 +177,12 @@ public:
         float slideTurnRate = 50.0f;  // degrees per second of steering
         float slideHeight = 0.9f;     // the capsule while sliding (m)
         float slideCooldown = 0.5f;   // s before the next one
+        // Auto vault (0 = off). Walking into something no higher than
+        // autoVaultHeight above the feet, held up there for autoVaultDelay,
+        // vaults over or climbs onto it without "go up" (Chaos Buddies 2026-11-26:
+        // the knee-high wall left under a blast hole stopped the player).
+        float autoVaultHeight = 0.0f;
+        float autoVaultDelay = 0.15f; // s pushing into it first (not on a brush)
         // ALS mantling (TraversalStyle::Als).
         TraversalStyle traversal = TraversalStyle::Classic;
         std::shared_ptr<const MantleSet> mantles; // null = MantleSet::defaults()
@@ -346,6 +352,7 @@ private:
                   glm::vec3& outNormal) const;
     // Looks where the player steers and starts a vault, climb or hang when heading into one.
     [[nodiscard]] bool tryTraversal(const Input& in, const Sensor& sensor, bool inAir);
+    [[nodiscard]] bool tryAutoVault(const Input& in, float dt); // Settings::autoVaultHeight: a low obstacle walked into, no "go up"
     // Starts a vault or climb over `o` (a climb in the ALS style mantles).
     void startTraversal(State s, const Obstacle& o);
     // Starts the ALS-style mantle onto `o`'s top; false for a ledge moving too fast.
@@ -377,6 +384,7 @@ private:
     glm::vec3 m_facing{0.0f, 0.0f, -1.0f};
 
     float m_sinceGrounded = 0.0f, m_buffer = 0.0f;
+    float m_blockedFor = 0.0f; // s walking into something without moving (auto vault)
     bool m_jumpedFromGround = false;
     float m_airEntrySpeed = 0.0f, m_airPeak = 0.0f;
     bool m_jumped = false, m_landed = false;

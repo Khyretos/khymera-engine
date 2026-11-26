@@ -155,6 +155,36 @@ TEST(Locomotion, ClimbsOntoAChestHighBlock) {
     EXPECT_LT(c.feet().z, -1.2f);
 }
 
+// Chaos Buddies 2026-11-26 (b62 c4throw film): walking into the knee-high wall left under a blast hole stopped the
+// player for good. Auto vault (off by default) takes a low one without "go up"; a taller one still needs the press.
+namespace {
+float walkInto(float wallTop, float autoVault, float seconds = 3.0f, bool crouched = false) {
+    Course c;
+    c.box({ 0, wallTop / 2, -2.0f }, { 2.0f, wallTop / 2, 0.12f }); // a thin wall, its face at z = -1.88
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player);
+    loco.settings().autoVaultHeight = autoVault;
+    Locomotion::Input in = forward();
+    in.crouch = crouched;
+    c.run(loco, in, seconds);
+    return c.feet().z;
+}
+} // namespace
+
+TEST(Locomotion, KneeHighWallStopsAWalkWithoutAutoVault) {
+    EXPECT_GT(walkInto(0.6f, 0.0f), -1.9f);
+}
+
+TEST(Locomotion, AutoVaultTakesAKneeHighWall) {
+    EXPECT_LT(walkInto(0.6f, 1.0f), -2.5f);
+    EXPECT_LT(walkInto(0.43f, 1.0f), -2.5f); // just over a step
+    EXPECT_LT(walkInto(0.6f, 1.0f, 3.0f, true), -2.5f); // crouched by the game under a low ceiling (the walk thread)
+}
+
+TEST(Locomotion, AutoVaultLeavesATallerWallToThePress) {
+    EXPECT_GT(walkInto(1.25f, 1.0f), -1.9f);
+}
+
 TEST(Locomotion, TooTallWallIsJustAJump) {
     Course c;
     c.box({ 0, 1.5f, -1.0f }, { 2.0f, 1.5f, 0.3f });
@@ -978,6 +1008,17 @@ Locomotion::Settings alsSettings() {
 }
 
 } // namespace
+
+TEST(LocomotionAls, AutoVaultTakesAKneeHighWall) {
+    Course c;
+    c.box({ 0, 0.3f, -2.0f }, { 2.0f, 0.3f, 0.12f });
+    c.spawn({ 0, 0.01f, 0 });
+    Locomotion loco(c.world, c.player, alsSettings());
+    loco.settings().autoVaultHeight = 1.0f;
+    c.run(loco, forward(), 3.0f);
+    EXPECT_LT(c.feet().z, -2.5f);
+    EXPECT_EQ(loco.state(), Locomotion::State::Ground);
+}
 
 TEST(LocomotionAls, LowMantleOntoAChestHighBlock) {
     Course c;

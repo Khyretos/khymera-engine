@@ -237,6 +237,9 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     // engine's wall climb reaches 4.3 m, so from rubble at the wall's foot it
     // ran up and over the wire). A top no higher than the feet is never one.
     ls.wallClimbMaxHeight = 0.0f;
+    // Walking into anything knee to waist high (rubble, the wall left under a
+    // blast hole) goes over or onto it without a jump (the b62 c4throw film).
+    ls.autoVaultHeight = 1.0f;
     if (m_mannequin) {
         ls.mantles = m_mannequin->mantles();
         ls.vaultWarp = m_mannequin->vaultWarp(); // the vault follows SafetyVault, warped onto each fence
@@ -316,6 +319,7 @@ struct SeeThroughSetting {
     bool on = true;
     float share = 0.8f;
     uint32_t layers = 0;
+    float outside = 0.5f; // the rest of the wall in the way: half see-through (Kees 2026-11-26 12:24)
 } g_seeThrough;
 } // namespace
 
@@ -1074,6 +1078,7 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     m_rig.settings.seeThrough = g_seeThrough.on; // the game's see-through, the same for every player (player.seeThrough)
     m_rig.settings.cutoutScreenShare = g_seeThrough.share;
     m_rig.settings.seeThroughLayers = g_seeThrough.layers;
+    m_rig.settings.cutoutOutside = g_seeThrough.outside;
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
@@ -1307,18 +1312,21 @@ void PlayerModule::registerGesturesLua() {
         kke::ScriptVM::pushVec3(L, *at);
         return 1;
     });
-    // player.seeThrough([on [, share [, layers]]]) -> on, share, layers: the camera's see-through for every player
+    // player.seeThrough([on [, share [, layers [, outside]]]]) -> on, share, layers, outside: the camera's see-through for every player
     // (kke::CameraRig::Settings::seeThrough; Kees 2026-11-26): what is on `layers` (physics.layer("Walls"), a mask)
     // between the camera and you is hidden in a circle round you, `share` of the screen (0..1, 0.8 to start with).
     // Nothing else is, and characters and what they hold never are. Chaos Buddies: arena.lua turns it on for its walls.
+    // `outside` (0..1, 0.5 to start with): how see-through the rest of the wall in the way is, outside the circle.
     vm.registerFunction("player", "seeThrough", [](lua_State* L) {
         if (lua_isboolean(L, 1)) g_seeThrough.on = lua_toboolean(L, 1) != 0;
         if (lua_isnumber(L, 2)) g_seeThrough.share = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 1.0f);
         if (lua_isnumber(L, 3)) g_seeThrough.layers = uint32_t(std::clamp(lua_tonumber(L, 3), 0.0, 4294967295.0));
+        if (lua_isnumber(L, 4)) g_seeThrough.outside = std::clamp(float(lua_tonumber(L, 4)), 0.0f, 1.0f);
         lua_pushboolean(L, g_seeThrough.on ? 1 : 0);
         lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.share));
         lua_pushinteger(L, lua_Integer(g_seeThrough.layers));
-        return 3;
+        lua_pushnumber(L, static_cast<lua_Number>(g_seeThrough.outside));
+        return 4;
     });
     // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
     // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see

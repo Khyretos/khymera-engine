@@ -47,6 +47,7 @@ public:
         // Off by default: each game turns it on (Chaos Buddies does; Lua player.seeThrough(true) in a game on the starter player).
         bool seeThrough = false;
         float cutoutScreenShare = 0.8f; // the share of the screen the circle round you clears (0..1)
+        float cutoutOutside = 0.5f;     // the rest of the wall in the way, outside it: 0 solid .. 1 gone (Kees: "50% transparent")
         float cutoutRadius = 0.9f;      // m round your middle: the circle at least this wide at you (a narrow view)
         // Only things on these collision layers are hidden (physics.layer("Walls"); game.json "collisionLayers").
         // 0: nothing. Characters never, whatever layer they are on.

@@ -18,7 +18,7 @@ namespace kke {
 inline void showThroughWalls(Lighting& lighting, int player, const CameraRig& rig) {
     const CameraRig::Cutout c = rig.cutout();
     const int last = int(lighting.cutouts.size()) - 1;
-    lighting.cutouts[size_t(std::clamp(player, 0, last))] = { c.point, c.radius, c.screenShare };
+    lighting.cutouts[size_t(std::clamp(player, 0, last))] = { c.point, c.radius, c.screenShare, c.outside };
     // Which layers it may hide (CameraRig::Settings::seeThroughLayers): only while it is on.
     lighting.seeThroughLayers = c.radius > 0.0f ? rig.settings.seeThroughLayers : 0u;
 }

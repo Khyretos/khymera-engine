@@ -366,6 +366,27 @@ bool Locomotion::tryTraversal(const Input& in, const Sensor& sensor, bool inAir)
     return true;
 }
 
+// Auto vault (Settings::autoVaultHeight): walking into a low obstacle and
+// held up by it for autoVaultDelay vaults over or climbs onto it, as if "go
+// up" were pressed. Only low ones: anything taller still needs the press.
+bool Locomotion::tryAutoVault(const Input& in, float dt) {
+    const Settings& s = m_settings;
+    const glm::vec3 wish = flat(in.move);
+    // Crouched too: a game may crouch the player under a low ceiling by itself (a lintel over a blast hole), and
+    // the vault still checks for room over the top.
+    const bool pushing = s.autoVaultHeight > 0.0f && !m_sliding && glm::length(wish) > 0.3f;
+    if (!pushing || m_measuredSpeed > std::max(0.3f, targetSpeed(in) * 0.35f)) {
+        m_blockedFor = 0.0f;
+        return false;
+    }
+    m_blockedFor += dt;
+    if (m_blockedFor < s.autoVaultDelay) return false;
+    m_blockedFor = 0.0f; // looked: the next look after another delay
+    const Obstacle o = probe(wish, s.walkSensor);
+    if (o.kind == Obstacle::Kind::None || o.height > s.autoVaultHeight) return false;
+    return tryTraversal(in, s.walkSensor, false);
+}
+
 // Slide: true when it handled this frame. Starts on the crouch press at
 // sprint speed on the ground, slows by friction, ends on letting go of the
 // crouch, too slow, too long, a wall in the way or leaving the ground.
@@ -448,6 +469,7 @@ void Locomotion::updateGround(const Input& in, float dt, bool grounded) {
         jump(in);
         return;
     }
+    if (tryAutoVault(in, dt)) return;
 
     // Speed and direction, separately (PointDown MM1).
     glm::vec3 wish = flat(in.move);

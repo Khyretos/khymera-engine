@@ -837,18 +837,21 @@ void PlayerModule::registerGesturesLua() {
         kke::ScriptVM::pushVec3(L, *at);
         return 1;
     });
-    // player.seeThrough([on [, share [, layers]]]) -> on, share, layers: the camera's see-through
+    // player.seeThrough([on [, share [, layers [, outside]]]]) -> on, share, layers, outside: the camera's see-through
     // (kke::CameraRig::Settings::seeThrough, off unless the game turns it on): what is on `layers` (physics.layer("Walls"),
     // a mask) between the camera and you is hidden in a circle round you, `share` of the screen (0..1, 0.8 to start
-    // with). Nothing else is, and characters and what they hold never are.
+    // with); outside it the rest of the wall in the way is `outside` see-through (0..1, 0.5). Nothing else is, and
+    // characters and what they hold never are.
     vm.registerFunction("player", "seeThrough", [this](lua_State* L) {
         if (lua_isboolean(L, 1)) m_rig.settings.seeThrough = lua_toboolean(L, 1) != 0;
         if (lua_isnumber(L, 2)) m_rig.settings.cutoutScreenShare = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 1.0f);
         if (lua_isnumber(L, 3)) m_rig.settings.seeThroughLayers = uint32_t(std::clamp(lua_tonumber(L, 3), 0.0, 4294967295.0));
+        if (lua_isnumber(L, 4)) m_rig.settings.cutoutOutside = std::clamp(float(lua_tonumber(L, 4)), 0.0f, 1.0f);
         lua_pushboolean(L, m_rig.settings.seeThrough ? 1 : 0);
         lua_pushnumber(L, static_cast<lua_Number>(m_rig.settings.cutoutScreenShare));
         lua_pushinteger(L, lua_Integer(m_rig.settings.seeThroughLayers));
-        return 3;
+        lua_pushnumber(L, static_cast<lua_Number>(m_rig.settings.cutoutOutside));
+        return 4;
     });
     // player.view([name [, pitch]]) -> "first" | "third": the camera as the V key leaves it.
     // "first" is the full-body first person (kke/FirstPersonBody.h): look down and you see

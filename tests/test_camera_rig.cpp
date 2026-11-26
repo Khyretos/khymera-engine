@@ -256,6 +256,7 @@ TEST(CameraRig, NeverMovesOnItsOwn) {
     const kke::CameraRig::Cutout c = rig.cutout();
     EXPECT_GT(c.radius, 0.0f);
     EXPECT_NEAR(c.screenShare, 0.8f, 1e-6f) << "80% of the screen";
+    EXPECT_NEAR(c.outside, 0.5f, 1e-6f) << "the rest of the wall in the way half see-through (Kees 2026-11-26 12:24)";
     EXPECT_NEAR(c.point.y, 0.93f, 0.05f) << "your middle";
     rig.mode = kke::CameraRig::Mode::FirstPerson;
     rig.update(1.0f / 60.0f, glm::vec3(0.0f), wallBehind, walled);

@@ -16,8 +16,14 @@ When it is on, a pixel is hidden only if all of these hold:
 - it is inside a circle round the player on the screen that covers `share` of the screen.
 
 `share` is 0.8 by default (Kees 2026-11-26: "if the wall suddenly occupies 100% of the screen, you need to
-restore 80% of the visibility"). The circle's rim is dithered, so its edge is soft. The wall left at the
-screen's corners shows the player that the camera is in a wall.
+restore 80% of the visibility"). The circle's rim is dithered, so its edge is soft.
+
+Outside the circle, the rest of the wall in the way is half see-through (Kees 2026-11-26 12:24: "the center is
+completely transparent ... the rest that is still visible to be 50% transparent"): `CameraRig::Settings::cutoutOutside`
+0.5, Lua `player.seeThrough(on, share, layers, outside)`. It is the same screen-door dither as the rim: half its pixels
+are left out, in a fixed 4x4 pattern. It is still the wall, so it shows the player that the camera is in a wall.
+Only what is on the layers and nearer the camera than the player is affected; walls beside or behind the player stay
+solid.
 
 ## What is never hidden
 

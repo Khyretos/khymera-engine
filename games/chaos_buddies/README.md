@@ -39,6 +39,7 @@ Switches for test runs and filmed proof (each is `KKE_OPTION_<NAME>=value` befor
 | `PROOF=meteor` | A meteor hammer throw at full length (yellow ring, full strength), then a short one (white ring, half) (with `RIVAL=0`) |
 | `PROOF=star` | At the red wall with a morning star: a short whirl (weak), then a full one, each let go at the wall (with `RIVAL=0`) |
 | `PROOF=c4throw` | You throw a C4 at the foot of the red wall from 6 m and set it off: it sticks on the wall at knee height and bursts it (with `RIVAL=0`) |
+| `PROOF=kneewall` | You walk along the outside of the red wall over a 0.6 m and a 0.45 m wall without pressing jump: the auto vault (with `RIVAL=0`) |
 | `PROOF=shot` | With `COOP=2`: player 1 shoots player 2 three times from 6 m (first person, level); the log prints the health left (100, 88, 76, 64) |
 | `PROOF=wire` | The camera looks along the red wall top close up, then from the ground 12 m out: the barbed wire coils |
 | `PROOF=drone` | You launch a crate drone; the camera follows it fetching crates to the red pad; at 45 s a shot brings it down (with `RIVAL=0`) |

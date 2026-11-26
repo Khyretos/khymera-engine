@@ -196,6 +196,23 @@ tennis, the duel, the goblin horde and the pet do this.
 - Tests: `Locomotion.RunningAtATallWallRunsUpItAndHangs`,
   `StandingAtATallWallIsNoWallClimb`.
 
+## Auto vault (walking into a low obstacle)
+
+- `Settings::autoVaultHeight` (0 = off, the default). Walking into an obstacle
+  no higher than this above the feet, and held up by it for `autoVaultDelay`
+  (0.15 s, so brushing past does nothing), starts the same vault or climb as
+  "go up" would. Anything taller still needs the press. It works crouched too:
+  a game may crouch the player by itself under a low ceiling (a lintel over a
+  blast hole), and the vault still checks for room over the top.
+- Why: in Chaos Buddies (2026-11-26, the b62 `PROOF=c4throw WALK=1` film) the
+  knee-high wall left under a blast hole stopped a walking player for good: it
+  is taller than a step (`stepHeight` 0.4 m) and nothing pressed "go up".
+  Chaos Buddies sets 1.0 m. Many third-person games mantle low obstacles on
+  contact; this is written here from that idea, no code taken.
+- Tests: `Locomotion.KneeHighWallStopsAWalkWithoutAutoVault`,
+  `AutoVaultTakesAKneeHighWall`, `AutoVaultLeavesATallerWallToThePress`,
+  `LocomotionAls.AutoVaultTakesAKneeHighWall`.
+
 ## Hang vault (over a thin wall from a hang)
 
 - Hanging from a wall too thin to stand on (the probe finds no room on

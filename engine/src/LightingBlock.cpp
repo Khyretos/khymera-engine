@@ -25,7 +25,7 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
         if (d < nearest) {
             nearest = d;
             data.cutout = glm::vec4(c.point, c.radius);
-            data.cutoutView = glm::vec4(std::clamp(c.screenShare, 0.0f, 1.0f), 0.0f, 0.0f, 0.0f);
+            data.cutoutView = glm::vec4(std::clamp(c.screenShare, 0.0f, 1.0f), std::clamp(c.outside, 0.0f, 1.0f), 0.0f, 0.0f);
         }
     }
     for (uint32_t c = 0; c < ShadowMap::kCascades; ++c) {

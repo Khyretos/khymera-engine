@@ -138,14 +138,16 @@ function player.position() end
 ---@return boolean ok true when started
 function player.reach(pos, opts) end
 
---- Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered; the wall left at the edges shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
+--- Off unless a game turns it on (Chaos Buddies does, for its "Walls" layer). What is on `layers` and nearer the camera than you, from your shins up, is hidden in a circle round you that covers `share` of the screen, its rim dithered. Outside the circle, the rest of that wall in the way is `outside` see-through (0.5: half), so it still shows the camera is in a wall. Characters and what they hold are never hidden. Without arguments it only reports.
 ---@param on? boolean true turns it on, false off
 ---@param share? number the share of the screen the circle clears, 0..1 (0.8 to start with)
 ---@param layers? integer which collision layers it may hide, a mask (physics.layer("Walls")); nothing else is hidden
+---@param outside? number how see-through the rest of the wall in the way is, outside the circle, 0 solid .. 1 gone (0.5 to start with)
 ---@return boolean on whether it is on now
 ---@return number share the share of the screen now
 ---@return integer layers the layers it may hide now
-function player.seeThrough(on, share, layers) end
+---@return number outside how see-through the rest of the wall in the way is now
+function player.seeThrough(on, share, layers, outside) end
 
 --- Pass models.load("SK_Character_...").
 ---@param model integer A model id; nil goes back

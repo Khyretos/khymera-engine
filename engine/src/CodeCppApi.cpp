@@ -13266,6 +13266,7 @@ constexpr ApiEntry kEntries[] = {
     { "Trot", "kke::Gait::Trot", "diagonal pairs (dogs, horses at a jog)", "kke/ProceduralAnim.h" },
     { "truncate", "glm::vec3 truncate(const glm::vec3& v, float max)", "Length of `v` limited to `max` (the zero vector stays zero).", "kke/ai/Steering.h" },
     { "Trunk", "kke::FoliagePart::Trunk", "One of kke::FoliagePart: Which half of a tree part a mesh is (ModelLoadOptions::splitFoliage): Synty's foliage shader draws one mesh with two textures, the leav", "kke/ModelAsset.h" },
+    { "tryAutoVault", "bool tryAutoVault(const Input& in, float dt)", "Settings::autoVaultHeight: a low obstacle walked into, no \"go up\"", "kke/Locomotion.h" },
     { "tryFailed", "Status tryFailed(const char* why)", "Restarts while tries are left, else Failed (keeping the first reason).", "kke/Wfc.h" },
     { "tryHang", "[[nodiscard]] bool tryHang(const Input& in)", "A mid-air grab of an edge the probe can't stand on (a thin wall's top, a ledge too high to climb straight): hang from it.", "kke/Locomotion.h" },
     { "tryHangVault", "[[nodiscard]] bool tryHangVault()", "From a hang on a thin wall with a floor beyond: over the top and down. False when it can't.", "kke/Locomotion.h" },

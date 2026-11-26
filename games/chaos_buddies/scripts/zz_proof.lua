@@ -228,6 +228,44 @@ if mode == "stow" then
   print("zz_proof.lua: stow proof")
   return
 end
+--   KKE_OPTION_PROOF=kneewall you (player 1) walk along the outside of the red
+--                            wall over two low walls (0.6 m, then 0.45 m: a
+--                            panel piece's height) without pressing jump: the
+--                            auto vault (the b62 c4throw stall, 2026-11-26).
+--                            Run with RIVAL=0.
+if mode == "kneewall" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.red
+  if not base then print("zz_proof.lua: kneewall proof needs the red base"); return end
+  local out = base.gate.out
+  local side = Vec(-out.z, 0, out.x)
+  local start = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -4 + out * 4
+  for i, h in ipairs({ 0.6, 0.45 }) do
+    local across = math.abs(out.x) > math.abs(out.z) and Vec(3, h, 0.25) or Vec(0.25, h, 3) -- across the way (the arena is square)
+    physics.box { pos = start + side * (i * 3) + Vec(0, h / 2, 0), size = across,
+      color = Vec(0.6, 0.3, 0.25), static = true }
+  end
+  local t0, step = kke.time(), 0
+  hook.Add("Tick", "cb.proof.kneewall", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(start, side)
+    elseif step == 1 and now >= 2 then
+      local p = player.position()
+      if now < 9 and (p - start):dot(side) < 9 then
+        player.steer(side)
+        if math.floor(now * 4) ~= math.floor((now - 1 / 60) * 4) then
+          print(string.format("proof kneewall: %.2f s, %.2f m along, feet up %.2f", now, (p - start):dot(side), p.y))
+        end
+      else
+        step = 2; player.steer(nil)
+        print(string.format("proof kneewall: done at %.2f m along", (p - start):dot(side)))
+      end
+    end
+  end)
+  print("zz_proof.lua: kneewall proof")
+  return
+end
 --   KKE_OPTION_PROOF=c4throw you (player 1) throw a C4 at the foot of the red
 --                            wall from 6 m and set it off: it goes on the wall,
 --                            not the grass, and bursts it. Run with RIVAL=0.

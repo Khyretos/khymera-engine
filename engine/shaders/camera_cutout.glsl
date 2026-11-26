@@ -8,7 +8,8 @@
 // Cut: what is on one of the see-through's layers (kke::Lighting::seeThroughLayers; the draw says so: model_main.glsl,
 // cube.frag) and nearer the camera than the player, by more than 0.5 m along the
 // view, from the player's shins up, inside a circle round the player on the screen that covers lighting.cutoutView.x
-// of the screen (at least lighting.cutout.w m wide at the player). Its rim is dithered (a 4x4 Bayer pattern: screen-door
+// of the screen (at least lighting.cutout.w m wide at the player); outside it, lighting.cutoutView.y of the rest of
+// those pixels (0.5: the wall in the way looks half see-through). Its rim is dithered (a 4x4 Bayer pattern: screen-door
 // transparency, Mulder, Groen and van Wijk, "Pixel masks for screen-door transparency", IEEE Visualization 1998,
 // https://ir.cwi.nl/pub/4637). This is the usual third-person occluder fade (hide what lies between the camera and the
 // character, in a screen circle round it: e.g. forums.unrealengine.com/t/properly-hide-parts-of-objects-between-camera-
@@ -38,6 +39,9 @@ bool cameraCutout(vec3 worldPos) {
     float r = max(sqrt(max(lighting.cutoutView.x, 0.0) * 4.0 / (sx * sy) / 3.14159265), c.w / player.w);
     float u = length(d) / max(r, 1e-4); // 1 at the circle's rim; dithered from 0.9 to 1.1 (the share on the whole)
     if (u < 0.9) return true;
-    return u < 1.1 && cutoutDither() < (1.1 - u) / 0.2;
+    // Outside the circle the rest of the wall in the way is lighting.cutoutView.y see-through (Kees 2026-11-26 12:24:
+    // "the rest that is still visible to be 50% transparent"): that share of its pixels, in the same dither pattern.
+    float clear = mix(1.0, clamp(lighting.cutoutView.y, 0.0, 1.0), clamp((u - 0.9) / 0.2, 0.0, 1.0));
+    return cutoutDither() < clear;
 }
 #endif
