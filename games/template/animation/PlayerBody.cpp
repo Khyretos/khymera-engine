@@ -432,6 +432,12 @@ bool PlayerBody::load(kke::ModelModule& models) {
         if (std::filesystem::exists(next, ec)) ual2rm = next.string();
     }
     if (ual2rm.empty()) ual2rm = kke::findAnimationFile("UAL2_RM.fbx", exeDir);
+    // Without volume 2 itself, the few of its clips this body walks, climbs and vaults with: cut out of it
+    // (tools/assets/fbx_keep_clips.py) and shipped in the download beside the mannequin.
+    if (ual2.empty() && ual2rm.empty()) {
+        ual2 = kke::findAnimationFile("UAL2_Starter.fbx", exeDir);
+        ual2rm = kke::findAnimationFile("UAL2_Starter_RM.fbx", exeDir);
+    }
     if (ual2.empty() && ual2rm.empty()) {
         kke::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack): "
                                        "climbs and vaults use stand-in poses");

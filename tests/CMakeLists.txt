@@ -135,6 +135,7 @@ add_executable(kke_tests
     test_mesh_lod.cpp
     test_hlod.cpp
     test_big_crowd.cpp
+    test_starter_clips.cpp
     test_life_sim.cpp
     test_town_kit.cpp
     test_town_grammar.cpp

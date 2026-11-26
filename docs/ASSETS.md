@@ -19,7 +19,7 @@ download:
 | `assets/synty/` | Your 3D art packs: models (`.fbx .obj .gltf .glb`), their textures, Synty Sidekick parts (`.sk`), animation packs. Any vendor, not only Synty | **No**, ignored: packs are licensed to you | Every demo with art (`kke::AssetCatalog`) |
 | `assets/unity-store/` | Unity Asset Store packs you bought, unpacked without Unity (`<pack>/Assets/...`, each file's `.meta` beside it). See "Unity Asset Store packs" below | **No**, ignored: packs are licensed to you | Point `KKE_ASSETS_DIR` or a game at a pack folder; `kke_model_info` |
 | `assets/sprites/` | Your 2D packs: menu and HUD sprites, icons, cursors (`.png .tga .jpg .bmp`) | **No**, ignored, except its README | Menus and HUDs (`<img src="sprite:NAME"/>`, `kke::SpriteCatalog`) |
-| `assets/animations/` | `UAL1_Standard.fbx`, the mannequin and its clips (Quaternius, CC0). `UAL2.fbx` may sit next to it | Only `UAL1_Standard.fbx` | Every demo with people in it |
+| `assets/animations/` | `UAL1_Standard.fbx`, the mannequin and its clips (Quaternius, CC0). `UAL2.fbx` may sit next to it | Only `UAL1_Standard.fbx` and `starter/` (five CC0 clips of volume 2, used when `UAL2.fbx` is not there) | Every demo with people in it |
 | `assets/prompts/xelu/` | Controller and keyboard button glyphs (Xelu, CC0) | Yes | Button prompts (docs/INPUT.md) |
 | `assets/fonts/` | Noto Sans and Noto Color Emoji (OFL) | Yes | All text |
 | `assets/sounds/` | Your sound packs: the files `tools/sounds/map_sounds.py` picked from them, and `sound_events.yaml`, which event plays which file. See docs/AUDIO.md "Sound library" | **No**, ignored: packs are licensed to you | Every impact, step, menu sound, shot and ambience (`kke::SoundLibrary`) |

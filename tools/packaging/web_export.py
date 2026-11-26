@@ -60,8 +60,8 @@ WEB = REPO / 'tools' / 'packaging' / 'web'
 # Files a desktop build leaves in bin/ that no browser needs.
 SKIP_SUFFIXES = {'.log', '.a', '.ini', '.cmake'}
 SKIP_DIRS = {'benchmark', 'android-libs'}
-# The one FBX that ships (Quaternius' CC0 mannequin, docs/DEPENDENCIES.md).
-ALLOWED_FBX = {'assets/animations/UAL1_Standard.fbx'}
+# The FBX files that ship (Quaternius' CC0 mannequin and five clips of volume 2, docs/DEPENDENCIES.md).
+ALLOWED_FBX = {'assets/animations/UAL1_Standard.fbx', 'assets/animations/UAL2_Starter.fbx', 'assets/animations/UAL2_Starter_RM.fbx'}
 # Fetched after the game starts, one batch after the other (big, and the
 # game can start without them): 19 MB of CJK glyphs and 11 MB of emoji,
 # then the sky pictures (~45 MB; a mood whose picture isn't there yet shows

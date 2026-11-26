@@ -1,0 +1,9 @@
+UAL2_Starter.fbx and UAL2_Starter_RM.fbx
+
+Five clips cut out of the Universal Animation Library 2 by Quaternius (https://quaternius.com/packs/universalanimationlibrary2.html),
+with its mannequin and skeleton: ClimbUp_1m, ClimbUp_2m and SafetyVault (from UAL2_RM.fbx), WallRun_L_Loop and WallRun_R_Loop
+(from UAL2.fbx). Nothing in them was changed; the other clips were left out (tools/assets/fbx_keep_clips.py).
+
+Licence, as the pack's page states it: CC0 1.0 Universal (public domain dedication),
+https://creativecommons.org/publicdomain/zero/1.0/
+Free to use in personal, educational and commercial projects. No credit is required; we give it gladly: Quaternius, quaternius.com.

@@ -59,6 +59,8 @@ assets/animations/mixamo/
 # Synty animation packs (licensed, PC only): extracted into assets/animations/synty/; never committed.
 assets/animations/synty/
 assets/animations/**/*.fbx
+# The few clips the download ships (tools/assets/fbx_keep_clips.py), CC0.
+!assets/animations/starter/*.fbx
 
 # Sound packs (task 145): Kees's licensed sound library, unpacked by
 # tools/sounds/map_sounds.py with its sound_events.yaml, stays local.

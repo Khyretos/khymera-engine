@@ -774,6 +774,11 @@ def strip_programs(folder, plat, say):
                 say(f"  (could not strip {p.name}: {r.stderr.strip()[:120]}; it keeps its symbols)")
 
 
+# The CC0 animation files that ship as they are (docs/DEPENDENCIES.md).
+FREE_FBX = ("runtime/assets/animations/UAL1_Standard.fbx", "runtime/assets/animations/UAL2_Starter.fbx",
+            "runtime/assets/animations/UAL2_Starter_RM.fbx")
+
+
 def art_leaks(folder):
     """The same rules as tools/packaging/art_guard.sh, for a PC without bash (Windows): files that look like paid or third-party
     art and are not cooked."""
@@ -787,7 +792,7 @@ def art_leaks(folder):
         suspect = (("synty" in low or "polygon" in low or "/sourcefiles/" in f"/{low}") and not manual) \
             or (low.startswith("runtime/assets/sounds/") and name.endswith((".wav", ".flac", ".ogg", ".mp3"))) \
             or name.endswith((".fbx", ".unitypackage", ".prefab", ".controller", ".mat"))
-        if not suspect or rel == "runtime/assets/animations/UAL1_Standard.fbx" or (manual and name.endswith((".md", ".html"))):
+        if not suspect or rel in FREE_FBX or (manual and name.endswith((".md", ".html"))):
             continue
         with open(p, "rb") as f:
             head = f.read(256)

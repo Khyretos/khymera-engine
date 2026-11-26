@@ -1,4 +1,5 @@
--- sounds.lua: footsteps and a jump sound for the 3D base. The sounds are Kenney's (CC0), in assets/sounds/kenney/.
+-- sounds.lua: footsteps and a jump sound for the 3D base, and the credits on screen. The sounds are Kenney's (CC0), in
+-- assets/sounds/kenney/; the character's animations are Quaternius' (CC0).
 -- Change a file name or a volume here, save, and hear it while the game runs. Delete this file to have none.
 local function sfx(name, volume) audio.play("assets/sounds/kenney/" .. name .. ".ogg", { volume = volume, category = "effects" }) end
 
@@ -25,5 +26,5 @@ end)
 
 -- The credit, low on the left.
 ui.open([[<rml><body style="width: 100%; height: 100%; font-family: Noto Sans;">
-<div style="display: block; position: absolute; bottom: 8dp; left: 16dp; font-size: 15dp; color: #ffffff; font-effect: outline(1px #000000d0);">Sounds: Kenney (kenney.nl), CC0</div>
+<div style="display: block; position: absolute; bottom: 8dp; left: 16dp; font-size: 15dp; color: #ffffff; font-effect: outline(1px #000000d0);">Sounds: Kenney (kenney.nl), CC0. Animations: Quaternius (quaternius.com), CC0</div>
 </body></rml>]])
