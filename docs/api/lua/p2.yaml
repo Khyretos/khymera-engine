@@ -238,3 +238,10 @@ functions:
   returns: []
   source: games/chaos_buddies/src/Versus.cpp:139
   stability: experimental
+- name: aim
+  tip: Player 2 aims over the shoulder while on, like player.aim.
+  doc: |
+    Split-screen player 2's over-the-shoulder aim; nothing happens while player 2 is not in the game.
+  params:
+  - {name: "on", type: boolean, doc: "true while aiming"}
+  returns: []

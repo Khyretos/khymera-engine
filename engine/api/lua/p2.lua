@@ -6,6 +6,10 @@
 --- Split-screen second player of Chaos Buddies: position, hands, buttons, camera. Mirrors player.* for the second seat. A game table, not the engine.
 p2 = {}
 
+--- Split-screen player 2's over-the-shoulder aim; nothing happens while player 2 is not in the game.
+---@param on boolean true while aiming
+function p2.aim(on) end
+
 --- Same as player.body for the second player.
 ---@return integer inst Model instance id; nil before they join
 function p2.body() end

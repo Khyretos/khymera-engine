@@ -6,6 +6,10 @@
 --- The player's body in Chaos Buddies and Kreative Destruction: walking, hands, held items, gestures and swings. Game table, not the engine.
 player = {}
 
+--- Chaos Buddies' third-person aim (SPEC 3 #12): while on, shots and thrown items go to the crosshair. Off puts the camera back.
+---@param on boolean true while aiming
+function player.aim(on) end
+
 --- Use it to play effects on the body or to get its hurt boxes.
 ---@return integer inst Model instance id; nil without a body
 function player.body() end

@@ -549,3 +549,10 @@ functions:
   - 'player.view: \"first\" or \"third\", not ''%s'''
   source: games/chaos_buddies/src/PlayerModule.cpp:938
   stability: experimental
+- name: aim
+  tip: Aims over the shoulder while on; the camera comes in to 2 m and the view narrows.
+  doc: |
+    Chaos Buddies' third-person aim (SPEC 3 #12): while on, shots and thrown items go to the crosshair. Off puts the camera back.
+  params:
+  - {name: "on", type: boolean, doc: "true while aiming"}
+  returns: []
