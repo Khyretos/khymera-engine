@@ -180,7 +180,7 @@ The lesson: a thing that walks follows **across** and **away**, and leaves **up 
 
 ## Check it
 
-What the check run found (a test <!-- tools/lessons/check_chase.py -->, game frames at 60 a second, no editor; the scene was placed by script lines from files like the ones **+ Add** writes, and the keys were played back from a recording):
+What the check run found, last on build 59's editor download (a test <!-- tools/lessons/check_chase.py -->, game frames at 60 a second, no editor; the scene was placed by script lines from files like the ones **+ Add** writes, and the keys were played back from a recording):
 
 | What was done | What happened |
 |---|---|
