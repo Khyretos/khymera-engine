@@ -1039,12 +1039,12 @@ def appimage_check(image, game, say, folder, frames=150, recorded=None):
     trace.unlink(missing_ok=True)
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_EDITOR": "1", "KKE_LIVE": "1",
            "KKE_INPUT_PLAYBACK": str(tape), "KKE_ASSET_TRACE": str(trace), "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1",
-           "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env(), **scratch_env()}
+           "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames), "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env(), **clean_data_env(), **scratch_env()}
     cache_dir = env["XDG_CACHE_HOME"]
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(image), "--appimage-extract-and-run"], env, 1500, f"{game} (AppImage check)")
     log = r.stdout + r.stderr
     tape.unlink(missing_ok=True)
-    data = str(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / game)
+    data = str(Path(env["XDG_DATA_HOME"]) / game)
     outside = [t for t in (trace.read_text(errors="replace").splitlines() if trace.exists() else [])
                if not ("/appimage_extracted" in t or t.startswith(data) or t.startswith(cache_dir))]
     bad = game_warnings(log, cache_dir, silent=not uses_sounds(game))
@@ -1336,6 +1336,15 @@ def clean_cache_env():
     return {"XDG_CACHE_HOME": d}
 
 
+def clean_data_env():
+    """XDG_DATA_HOME for a check run: an empty folder for the player's own files, like a friend's PC has. Saves and hand
+    edits this PC made while developing (a town's blueprint edits) would otherwise be read by the exported game. Removed
+    by cleanup_temp()."""
+    d = tempfile.mkdtemp(prefix="kke-check-data-")
+    _TEMP_DIRS.append(d)
+    return {"XDG_DATA_HOME": d}
+
+
 def scratch_env():
     """TMPDIR for an AppImage run: the AppImage unpacks itself there (hundreds of MB), removed by cleanup_temp()."""
     d = tempfile.mkdtemp(prefix="kke-appimage-")
@@ -1459,7 +1468,7 @@ def isolation_check(folder, game, say, frames=240, recorded=None):
         trace.unlink()
     env = {"HOME": os.environ.get("HOME", "/tmp"), "PATH": os.environ.get("PATH", ""), "SDL_VIDEO_DRIVER": "x11", "KKE_ASSET_TRACE": str(trace),
            "KKE_FULL_SPEED_IN_BACKGROUND": "1", "KKE_MAIN_MENU": "0", "KKE_SKIP_INTRO": "1", "KKE_FIXED_DT": "60", "KKE_QUIT_AT_FRAME": str(frames),
-           "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env()}
+           "KKE_WINDOW": "1280x720", "SDL_AUDIODRIVER": "dummy", **lavapipe_env(), **clean_cache_env(), **clean_data_env()}
     cache_dir = env["XDG_CACHE_HOME"]
     r = run_timed(["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", str(exe)], env, 1200, f"{game} (isolation check)")
     log = r.stdout + r.stderr
