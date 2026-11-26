@@ -514,13 +514,13 @@ void EditorModule::componentsInspector(const Item& item) {
                 next.collider.on = false;
                 mark(true, "remove collider");
             }
-            static constexpr const char* kShape[] = { "Box", "Sphere", "Capsule", "Mesh" };
+            static constexpr const char* kShape[] = { "Box", "Sphere", "Capsule", "Mesh", "Fitted" };
             const int s = int(p->collider.shape);
             ui::fieldLabel("Shape");
             gui::setNextItemWidth(fs * 10.0f);
             if (gui::beginCombo("##colShape", kShape[s])) {
                 for (int i = 0; i < int(prefab::ColliderShape::Count); ++i)
-                    if (gui::selectable(kShape[i], i == s) && i != s) {
+                    if (gui::selectable(kShape[i], i == s) && i != s && (prefab::ColliderShape(i) != prefab::ColliderShape::Fitted || !p->collider.parts.empty())) {
                         next.collider.shape = prefab::ColliderShape(i);
                         mark(true, kShape[i]);
                     }
@@ -528,7 +528,44 @@ void EditorModule::componentsInspector(const Item& item) {
             }
             ui::explain("Shape", "Box: fastest, fits most things. Sphere: rolls. Capsule: a person, a pillar. Mesh: its own triangles, exact, "
                                  "for things that don't move by themselves; a dynamic body gets the tightest lump round its corners (exact for a "
-                                 "triangle or a cube, rounder things lose their dents).");
+                                 "triangle or a cube, rounder things lose their dents). Fitted: a few boxes and rounded pieces made from the model "
+                                 "by the button below, one compound shape (docs/SHAPE_FIT.md).");
+            // Make from the mesh: fit a few convex parts to the model (kke/ShapeFit.h). The preview is the cyan wireframe in the scene view.
+            {
+                static int fitParts = 4;
+                const ModelData* md = models->model(models->instanceModel(item.id));
+                ui::fieldLabel("Parts");
+                gui::setNextItemWidth(fs * 6.0f);
+                gui::dragInt("##fitParts", &fitParts, 0.1f, 1, 12);
+                fitParts = std::clamp(fitParts, 1, 12);
+                ui::explain("Parts", "How many boxes and rounded pieces the fit may use, at most. More follow the model closer and cost more to collide.");
+                gui::beginDisabled(!md);
+                if (ui::button(tb::Cube, "Make collider from mesh", "Looks at the model's triangles and fits a few simple parts to it (boxes, cylinders, "
+                                                                     "tapered pieces): a cheap collision shape that follows it, drawn as a cyan wireframe. "
+                                                                     "The model must be closed (no holes); the fit takes about a second.")) {
+                    shapefit::Options fo;
+                    fo.maxParts = fitParts;
+                    const shapefit::Result fr = shapefit::fitModel(*md, fo);
+                    if (fr.parts.empty()) {
+                        m_status = "Nothing to fit: the model has no inside to fill (is it closed, with no holes?).";
+                    } else {
+                        next.collider.shape = prefab::ColliderShape::Fitted;
+                        next.collider.parts = fr.parts;
+                        next.collider.autoFit = false;
+                        next.collider.center = (md->boundsMin + md->boundsMax) * 0.5f;
+                        char msg[160];
+                        std::snprintf(msg, sizeof msg, "Fitted %d part%s: %d%% of the model is inside them, %d%% of them sticks out. Ctrl+Z undoes it.",
+                                      int(fr.parts.size()), fr.parts.size() == 1 ? "" : "s", int(fr.coverage * 100.0f + 0.5f), int(fr.spill * 100.0f + 0.5f));
+                        m_status = msg;
+                        mark(true, "fit parts");
+                    }
+                    m_statusUntil = float(gui::time()) + 8.0f;
+                }
+                gui::endDisabled();
+                if (p->collider.shape == prefab::ColliderShape::Fitted)
+                    ui::hint((std::to_string(p->collider.parts.size()) + " fitted part" + (p->collider.parts.size() == 1 ? "" : "s") + ".").c_str());
+            }
+            gui::beginDisabled(p->collider.shape == prefab::ColliderShape::Fitted);
             mark(gui::checkbox("Fit to the model", &next.collider.autoFit), "fit");
             ui::explain("Fit to the model", "On: the collider follows the model's own box, also when its size changes. Off: set its middle and "
                                             "size by hand below.");
@@ -556,6 +593,7 @@ void EditorModule::componentsInspector(const Item& item) {
                 ui::explain("Half height", "Half the straight part between its round ends, in metres.");
             }
             gui::endDisabled();
+            gui::endDisabled(); // Fitted: its parts are set by the button, not by hand
         }
         // Layers: which it is on and which it touches (only with a body or a collider).
         if (p->body.motion != prefab::Motion::None || p->collider.on) {
@@ -955,7 +993,7 @@ void EditorModule::componentOverlay(gui::DrawList dl, const glm::mat4& viewProj,
         const uint32_t cyan = ui::colour(ui::Colour::Cyan);
         prefab::ColliderInfo c = p->collider;
         const ModelData* d = models->model(models->instanceModel(m_selected.id));
-        if ((!c.on || c.autoFit) && d && d->boundsMax != d->boundsMin) {
+        if ((!c.on || c.autoFit) && c.shape != prefab::ColliderShape::Fitted && d && d->boundsMax != d->boundsMin) {
             glm::vec3 lo = d->boundsMin;
             const glm::vec3 hi = d->boundsMax;
             if (hi.y - lo.y < 0.02f) lo.y = hi.y - 0.1f;
@@ -977,6 +1015,17 @@ void EditorModule::componentOverlay(gui::DrawList dl, const glm::mat4& viewProj,
             }
             ring(at, c.center + glm::vec3(0, c.halfHeight + c.radius * 0.7f, 0), c.radius * 0.7f, 1, cyan);
             ring(at, c.center - glm::vec3(0, c.halfHeight + c.radius * 0.7f, 0), c.radius * 0.7f, 1, cyan);
+            break;
+        case prefab::ColliderShape::Fitted: // the fitted parts: a few rings from one end of each to the other, joined along its length
+            for (const shapefit::Frustum& part : c.parts) {
+                const auto rings = shapefit::outline(part, 3);
+                for (const auto& r : rings)
+                    for (size_t i = 0; i < r.size(); ++i)
+                        line(glm::vec3(at * glm::vec4(r[i], 1.0f)), glm::vec3(at * glm::vec4(r[(i + 1) % r.size()], 1.0f)), cyan);
+                for (size_t i = 0; i < rings.front().size(); i += 2)
+                    line(glm::vec3(at * glm::vec4(rings.front()[i], 1.0f)), glm::vec3(at * glm::vec4(rings.back()[i], 1.0f)), cyan);
+            }
+            if (c.parts.empty()) box(at, c.center, c.halfSize, cyan);
             break;
         case prefab::ColliderShape::Mesh: { // the model's own triangles (a few thousand at most: more is a grey blur)
             size_t tris = 0;

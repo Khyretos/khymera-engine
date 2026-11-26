@@ -1,6 +1,6 @@
 # Shape fitting: a few simple parts for a mesh (task 183)
 
-`kke/ShapeFit.h` finds a handful of convex parts that stand in for a closed mesh: boxes, cylinders, tapered pieces. Use it for a cheap collision shape, an estimate of volume, or the cage of a soft body. It is C++ only for now (no Lua call, no editor button yet).
+`kke/ShapeFit.h` finds a handful of convex parts that stand in for a closed mesh: boxes, cylinders, tapered pieces. Use it for a cheap collision shape, an estimate of volume, or the cage of a soft body. Three ways in: C++ (`kke::shapefit`), Lua (`shapes.fit`) and the editor.
 
 ```cpp
 auto result = kke::shapefit::fit(positions, indices);        // three indices a triangle
@@ -10,6 +10,20 @@ for (const auto& part : result.parts) {
 // result.coverage: the share of the mesh's inside that the parts hold (0..1)
 // result.spill:    the share of the parts' volume that lies outside the mesh
 ```
+
+## In the editor
+
+Click a model, open its **Collider** (+ Add component > Collider if it has none), and press **Make collider from mesh**. **Parts** sets the most it may use (1 to 12). The shape becomes **Fitted**, the parts are written into the prefab file (`collider.parts`), and the cyan wireframe in the scene view shows each part. Ctrl+Z undoes it. The play-mode body is one compound shape of one convex hull per part. A model that is not closed says so and changes nothing. Pick Box, Sphere, Capsule or Mesh in **Shape** to go back; the parts stay in the file until you fit again.
+
+## In Lua
+
+```lua
+local m = models.load("assets/post.glb")
+local r = shapes.fit(m, { parts = 4 })
+for _, part in ipairs(r.parts) do print(part.kind, part.pos, part.half) end
+```
+
+Each part has `kind` (box, sphere, capsule, hull), `pos`, `rot` (degrees), `half`, `radius`, `roundness`, `taper` and `points` (its corners); `coverage`, `spill` and `volume` are on the result.
 
 ## What a part is
 

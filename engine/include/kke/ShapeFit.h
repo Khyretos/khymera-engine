@@ -19,6 +19,10 @@
 #include <cstdint>
 #include <vector>
 
+namespace kke {
+struct ModelData;
+}
+
 namespace kke::shapefit {
 
 // One convex part: a cross-section (a rectangle with rounded corners) that shrinks along its own z axis, grown outward by a dilation.
@@ -65,6 +69,15 @@ struct Collider {
 };
 // The physics shape that stands in for a part: a box when it is straight and square, a sphere or capsule when it is round, else hull points.
 [[nodiscard]] Collider collider(const Frustum& part);
+
+// The corners of a part as points in the mesh's space: what a physics hull is built from (a box gives its 8 corners, a round part rings of points).
+[[nodiscard]] std::vector<glm::vec3> hullPoints(const Frustum& part);
+
+// The part's outline for a wireframe: `rings` cross-sections from one end to the other, each a closed loop of points in the mesh's space.
+[[nodiscard]] std::vector<std::vector<glm::vec3>> outline(const Frustum& part, int rings = 3);
+
+// fit() over a loaded model: all its meshes together, in the model's own space.
+[[nodiscard]] Result fitModel(const kke::ModelData& model, const Options& options = {});
 
 // The part's volume in cubic metres, counted on a fine grid.
 [[nodiscard]] float volume(const Frustum& part);

@@ -743,7 +743,8 @@ model makes it a prefab first.
 - **Collider**: **Shape** Box, Sphere, Capsule or Mesh (a moving body uses the tightest lump around the mesh's corners), **Fit to
   the model** (on: it follows the model's box), or **Middle** and **Half size** / **Radius** / **Half height** by
   hand. A collider without a rigid body is a static solid. The picked copy's collider is a cyan wireframe in the
-  scene view.
+  scene view. **Make collider from mesh** fits a few boxes and rounded pieces to a closed model (**Parts**
+  says how many at most) and makes the shape **Fitted** (docs/SHAPE_FIT.md; Lua: `shapes.fit`).
 - **Collision layers**: a checkbox table, **Is on** and **Collides with**, one column per layer. Two things touch
   only when each is on a layer the other collides with. The names are on the game's own page (pick nothing, or the
   game's name at the top of the tree): **Collision layers**, kept in `game.json` as `"collisionLayers"`. In Lua:

@@ -1,4 +1,5 @@
 #include "kke/RigidWorld.h"
+#include "kke/ShapeFit.h"
 #include "kke/Steps.h"
 #include "kke/Terrain.h"
 #include "GridAt.h"
@@ -66,6 +67,32 @@ TEST(RigidWorld, ABoxCanBeResizedAfterItIsMade) {
     ball.radius = 0.3f;
     ball.position = glm::vec3(5.0f, 1.0f, 0.0f);
     EXPECT_FALSE(w.setBoxHalfExtents(w.add(ball), glm::vec3(1.0f))) << "a ball is not a box";
+}
+
+// Make from the mesh (task 183): the hulls of fitted parts glue into one body that lands on the ground by its own shape.
+TEST(RigidWorld, FittedPartsMakeOneBodyThatRestsOnItsLongestSide) {
+    kke::RigidWorld w(single());
+    ground(w);
+    // An L: a long low bar and a tall post at one end, as fitted parts.
+    kke::shapefit::Frustum bar;
+    bar.centre = glm::vec3(0.0f, 0.25f, 0.0f);
+    bar.half = glm::vec3(1.5f, 0.25f, 0.25f);
+    kke::shapefit::Frustum post;
+    post.centre = glm::vec3(1.25f, 1.25f, 0.0f);
+    post.half = glm::vec3(0.25f, 0.75f, 0.25f);
+    kke::RigidWorld::BodyDesc d;
+    d.shape = kke::RigidWorld::Shape::Compound;
+    d.parts = { kke::shapefit::hullPoints(bar), kke::shapefit::hullPoints(post) };
+    d.position = glm::vec3(0.0f, 3.0f, 0.0f);
+    d.mass = 5.0f;
+    const auto id = w.add(d);
+    ASSERT_NE(id, kke::RigidWorld::kNoBody);
+    for (int i = 0; i < 300; ++i) w.step(1.0f / 60.0f);
+    EXPECT_LT(glm::length(w.velocity(id)), 0.2f) << "it came to rest";
+    EXPECT_LT(w.position(id).y, 1.3f) << "it fell onto the ground";
+    // A ray from the side at the post's height meets the post, not empty air.
+    const kke::RigidWorld::RayHit hit = w.raycast(glm::vec3(10.0f, w.position(id).y, w.position(id).z), glm::vec3(-1.0f, 0.0f, 0.0f), 20.0f);
+    EXPECT_TRUE(hit.hit);
 }
 
 TEST(RigidWorld, ABallCanBeResizedAfterItIsMade) {

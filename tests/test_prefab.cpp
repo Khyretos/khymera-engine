@@ -138,6 +138,49 @@ TEST(Prefab, APrefabInsideAPrefabReadsAndWritesBack) {
     EXPECT_NE(why.find("asset"), std::string::npos);
 }
 
+// Make from the mesh (task 183): the fitted parts are kept in the prefab file and read back the same.
+TEST(Prefab, FittedColliderPartsRoundTrip) {
+    prefab::Prefab p;
+    p.name = "post";
+    p.model = "assets/post.glb";
+    p.collider.on = true;
+    p.collider.shape = prefab::ColliderShape::Fitted;
+    p.collider.autoFit = false;
+    p.collider.center = glm::vec3(0.0f, 1.0f, 0.0f);
+    shapefit::Frustum a;
+    a.centre = glm::vec3(0.0f, 0.5f, 0.0f);
+    a.half = glm::vec3(0.4f, 0.5f, 0.4f);
+    shapefit::Frustum b;
+    b.centre = glm::vec3(0.0f, 1.5f, 0.0f);
+    b.half = glm::vec3(0.2f, 0.3f, 1.0f);
+    b.rotation = glm::normalize(glm::angleAxis(0.6f, glm::vec3(1.0f, 0.0f, 0.0f)));
+    b.roundness = 1.0f;
+    b.taper = 0.4f;
+    p.collider.parts = { a, b };
+    const std::string text = prefab::toJson(p);
+    EXPECT_NE(text.find("\"fitted\""), std::string::npos);
+    prefab::Prefab back;
+    back.name = "post";
+    std::string why;
+    ASSERT_TRUE(prefab::fromJson(text, back, &why)) << why;
+    EXPECT_EQ(prefab::toJson(back), text);
+    ASSERT_EQ(back.collider.parts.size(), 2u);
+    EXPECT_EQ(back.collider.shape, prefab::ColliderShape::Fitted);
+    EXPECT_NEAR(back.collider.parts[1].taper, 0.4f, 1e-3f);
+    EXPECT_NEAR(back.collider.parts[1].roundness, 1.0f, 1e-3f);
+    EXPECT_NEAR(back.collider.parts[1].half.z, 1.0f, 1e-3f);
+    EXPECT_NEAR(glm::dot(back.collider.parts[1].rotation, b.rotation), 1.0f, 1e-3f);
+    // Wrong things in the file are put right, not trusted: a flat part, a huge taper, a rotation that is nothing.
+    const std::string bad = R"({"model":"a.glb","collider":{"shape":"fitted","parts":[{"half":[0,0,0],"taper":5,"rot":[0,0,0,0]}]}})";
+    prefab::Prefab odd;
+    odd.name = "odd";
+    ASSERT_TRUE(prefab::fromJson(bad, odd, &why)) << why;
+    ASSERT_EQ(odd.collider.parts.size(), 1u);
+    EXPECT_GT(odd.collider.parts[0].half.x, 0.0f);
+    EXPECT_LE(odd.collider.parts[0].taper, 0.9f);
+    EXPECT_NEAR(glm::length(odd.collider.parts[0].rotation), 1.0f, 1e-4f);
+}
+
 // Components (the Inspector's + Add component): written in reading order, read back the same; an unknown motion is refused.
 TEST(Prefab, ComponentsRoundTrip) {
     prefab::Prefab p;

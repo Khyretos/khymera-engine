@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kke/ShapeFit.h"
 #include "kke/Wires.h"
 
 #include <glm/glm.hpp>
@@ -86,7 +87,8 @@ struct BodyInfo {
 
 // Which shape the physics sees: a box, a ball, a capsule, or the model's own triangles (only for static and
 // kinematic bodies; a moving one then uses its box).
-enum class ColliderShape : uint8_t { Box, Sphere, Capsule, Mesh, Count };
+// Fitted: a few convex parts fitted to the model by Make from the mesh (kke/ShapeFit.h), one compound shape; Mesh: the model's own triangles.
+enum class ColliderShape : uint8_t { Box, Sphere, Capsule, Mesh, Fitted, Count };
 const char* colliderName(ColliderShape shape); // the collider's name as saved
 bool colliderFromName(const std::string& name, ColliderShape& out); // false for an unknown name
 
@@ -99,6 +101,7 @@ struct ColliderInfo {
     glm::vec3 halfSize{ 0.5f };    // Box
     float radius = 0.5f;           // Sphere, Capsule
     float halfHeight = 0.5f;       // Capsule: half its straight middle
+    std::vector<shapefit::Frustum> parts; // Fitted: the parts, in the model's space (the middle above is the body's origin)
 };
 
 // A trigger area: a box that notices who walks or falls into it (prefab.inside in Lua), without being solid.

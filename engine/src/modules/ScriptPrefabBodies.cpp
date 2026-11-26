@@ -15,6 +15,7 @@
 #include "kke/Mood.h"
 #include "kke/LuaAux.h"
 #include "kke/ScriptVM.h"
+#include "kke/ScriptBodySpawn.h"
 #include "kke/ShapeMesh.h"
 #include "kke/net/ScriptSpawns.h"
 #include "kke/modules/InputModule.h"
@@ -165,7 +166,7 @@ void ScriptModule::makePrefabBody(LivePrefab& live, const prefab::Prefab& p) {
     // The collider in the model's space: the one in the file, or its model's box when it has none or follows the model.
     prefab::ColliderInfo c = p.collider;
     const ModelData* data = models->model(models->instanceModel(live.instance));
-    if (!c.on || c.autoFit) {
+    if (!c.on || (c.autoFit && c.shape != prefab::ColliderShape::Fitted)) {
         glm::vec3 lo(-0.5f, 0.0f, -0.5f), hi(0.5f, 1.0f, 0.5f);
         if (data && data->boundsMax != data->boundsMin) {
             lo = data->boundsMin;
@@ -190,6 +191,19 @@ void ScriptModule::makePrefabBody(LivePrefab& live, const prefab::Prefab& p) {
         d.shape = RigidWorld::Shape::Capsule;
         d.radius = std::max(0.01f, c.radius * std::max(pose.scale.x, pose.scale.z));
         d.halfHeight = std::max(0.0f, c.halfHeight * pose.scale.y);
+        break;
+    case prefab::ColliderShape::Fitted:
+        if (!c.parts.empty()) { // the fitted parts, one hull each, glued into one body (kke/ShapeFit.h)
+            d.shape = RigidWorld::Shape::Compound;
+            for (const shapefit::Frustum& part : c.parts) {
+                std::vector<glm::vec3> hull = shapefit::hullPoints(part);
+                for (glm::vec3& point : hull) point = (point - c.center) * pose.scale;
+                d.parts.push_back(std::move(hull));
+            }
+            break;
+        }
+        d.shape = RigidWorld::Shape::Box; // no parts yet: the model's box
+        d.halfExtents = glm::max(c.halfSize * pose.scale, glm::vec3(0.005f));
         break;
     case prefab::ColliderShape::Mesh:
         if (!moving && data) { // the model's own triangles: only for bodies that don't move by themselves
@@ -885,6 +899,63 @@ void ScriptModule::bindPrefabComponents() {
         const prefab::Prefab* p = prefabs().get(prefabName);
         if (!p) return luaL_error(L, "prefab.role: no prefab '%s'", prefabName.c_str());
         lua_pushstring(L, prefab::roleName(p->role));
+        return 1;
+    });
+    // shapes.fit(model [, {parts=, coverage=, grid=}]) -> {parts, coverage, spill, volume}: a few simple parts that stand in for a loaded model
+    // (kke/ShapeFit.h). Each part: kind ("box", "sphere", "capsule" or "hull"), pos, rot (degrees), half, radius, roundness, taper, points (its corners).
+    vm.registerFunction("shapes", "fit", [this](lua_State* L) {
+        auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+        const auto id = ModelModule::ModelId(luaL_checkinteger(L, 1));
+        const ModelData* data = models ? models->model(id) : nullptr;
+        if (!data) return luaL_error(L, "shapes.fit: %d is not a loaded model (models.load gives one)", int(id));
+        shapefit::Options o;
+        if (lua_istable(L, 2)) {
+            o.maxParts = int(ScriptVM::fieldNumber(L, 2, "parts", float(o.maxParts)));
+            o.coverage = ScriptVM::fieldNumber(L, 2, "coverage", o.coverage);
+            o.grid = int(ScriptVM::fieldNumber(L, 2, "grid", float(o.grid)));
+            if (o.maxParts < 1 || o.maxParts > 12) return luaL_error(L, "shapes.fit: parts is from 1 to 12, not %d", o.maxParts);
+            if (!(o.coverage >= 0.5f && o.coverage <= 1.0f)) return luaL_error(L, "shapes.fit: coverage is from 0.5 to 1");
+            if (o.grid < 8 || o.grid > 96) return luaL_error(L, "shapes.fit: grid is from 8 to 96, not %d", o.grid);
+        }
+        const shapefit::Result r = shapefit::fitModel(*data, o);
+        lua_createtable(L, 0, 4);
+        lua_createtable(L, int(r.parts.size()), 0);
+        int n = 0;
+        for (const shapefit::Frustum& part : r.parts) {
+            const shapefit::Collider c = shapefit::collider(part);
+            static constexpr const char* kKind[] = { "box", "sphere", "capsule", "hull" };
+            lua_createtable(L, 0, 8);
+            lua_pushstring(L, kKind[size_t(c.kind)]);
+            lua_setfield(L, -2, "kind");
+            ScriptVM::pushVec3(L, part.centre);
+            lua_setfield(L, -2, "pos");
+            ScriptVM::pushVec3(L, script_body::eulerDegrees(part.rotation));
+            lua_setfield(L, -2, "rot");
+            ScriptVM::pushVec3(L, part.half + glm::vec3(part.dilation));
+            lua_setfield(L, -2, "half");
+            lua_pushnumber(L, double(c.kind == shapefit::Collider::Kind::Box || c.kind == shapefit::Collider::Kind::Hull ? 0.0f : c.half.x));
+            lua_setfield(L, -2, "radius");
+            lua_pushnumber(L, double(part.roundness));
+            lua_setfield(L, -2, "roundness");
+            lua_pushnumber(L, double(part.taper));
+            lua_setfield(L, -2, "taper");
+            const std::vector<glm::vec3> hull = shapefit::hullPoints(part);
+            lua_createtable(L, int(hull.size()), 0);
+            int k = 0;
+            for (const glm::vec3& point : hull) {
+                ScriptVM::pushVec3(L, point);
+                lua_rawseti(L, -2, ++k);
+            }
+            lua_setfield(L, -2, "points");
+            lua_rawseti(L, -2, ++n);
+        }
+        lua_setfield(L, -2, "parts");
+        lua_pushnumber(L, double(r.coverage));
+        lua_setfield(L, -2, "coverage");
+        lua_pushnumber(L, double(r.spill));
+        lua_setfield(L, -2, "spill");
+        lua_pushnumber(L, double(r.solidVolume));
+        lua_setfield(L, -2, "volume");
         return 1;
     });
     // prefab.behaviour(name, {start = fn(copy), update = fn(copy, dt), entered = fn(copy, who)}): the Script component's

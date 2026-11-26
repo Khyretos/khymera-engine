@@ -76,7 +76,7 @@ std::string Prefab::uniqueName(const std::string& base) const {
 
 namespace {
 constexpr const char* kMotionNames[] = { "none", "static", "dynamic", "kinematic" };
-constexpr const char* kColliderNames[] = { "box", "sphere", "capsule", "mesh" };
+constexpr const char* kColliderNames[] = { "box", "sphere", "capsule", "mesh", "fitted" };
 constexpr const char* kRoleNames[] = { "prop", "weapon", "tool", "interactable", "pickup" };
 static_assert(std::size(kMotionNames) == size_t(Motion::Count) && std::size(kColliderNames) == size_t(ColliderShape::Count) &&
               std::size(kRoleNames) == size_t(Role::Count));
@@ -135,12 +135,28 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
     if (const auto cj = j.find("collider"); cj != j.end() && cj->is_object()) {
         p.collider.on = true;
         const std::string shape = cj->value("shape", std::string("box"));
-        if (!colliderFromName(shape, p.collider.shape)) return fail("\"collider\": unknown \"shape\" \"" + shape + "\" (box, sphere, capsule, mesh)");
+        if (!colliderFromName(shape, p.collider.shape)) return fail("\"collider\": unknown \"shape\" \"" + shape + "\" (box, sphere, capsule, mesh, fitted)");
         p.collider.autoFit = cj->value("autoFit", p.collider.autoFit);
         p.collider.center = vec3Of(*cj, "center", p.collider.center);
         p.collider.halfSize = vec3Of(*cj, "halfSize", p.collider.halfSize);
         p.collider.radius = cj->value("radius", p.collider.radius);
         p.collider.halfHeight = cj->value("halfHeight", p.collider.halfHeight);
+        if (const auto pj = cj->find("parts"); pj != cj->end() && pj->is_array()) {
+            for (const auto& e : *pj) {
+                if (!e.is_object() || p.collider.parts.size() >= 32) continue;
+                shapefit::Frustum f;
+                f.centre = vec3Of(e, "center", f.centre);
+                f.half = glm::max(vec3Of(e, "half", f.half), glm::vec3(0.005f));
+                f.roundness = glm::clamp(e.value("round", 0.0f), 0.0f, 1.0f);
+                f.taper = glm::clamp(e.value("taper", 0.0f), -0.9f, 0.9f);
+                f.dilation = std::max(0.0f, e.value("dilation", 0.0f));
+                if (const auto q = e.find("rot"); q != e.end() && q->is_array() && q->size() == 4) {
+                    const glm::quat r((*q)[3].get<float>(), (*q)[0].get<float>(), (*q)[1].get<float>(), (*q)[2].get<float>());
+                    if (glm::length(r) > 0.5f) f.rotation = glm::normalize(r);
+                }
+                p.collider.parts.push_back(f);
+            }
+        }
     }
     // Made by an older + Add, which gave every shape a Box (lessons gap G50): still the untouched default (it follows its model
     // and says it was made with + Add) means the collider that fits the shape. A box someone set by hand keeps it: they
@@ -254,6 +270,20 @@ std::string toJson(const Prefab& prefab) {
         if (c.shape == ColliderShape::Box) cj["halfSize"] = arrayOf(tidy(c.halfSize));
         if (c.shape == ColliderShape::Sphere || c.shape == ColliderShape::Capsule) cj["radius"] = tidy(c.radius);
         if (c.shape == ColliderShape::Capsule) cj["halfHeight"] = tidy(c.halfHeight);
+        if (c.shape == ColliderShape::Fitted) {
+            nlohmann::ordered_json parts = nlohmann::json::array();
+            for (const shapefit::Frustum& f : c.parts) {
+                nlohmann::ordered_json e;
+                e["center"] = arrayOf(tidy(f.centre));
+                e["half"] = arrayOf(tidy(f.half));
+                e["rot"] = nlohmann::json::array({ tidy(f.rotation.x), tidy(f.rotation.y), tidy(f.rotation.z), tidy(f.rotation.w) });
+                if (f.roundness != 0.0f) e["round"] = tidy(f.roundness);
+                if (f.taper != 0.0f) e["taper"] = tidy(f.taper);
+                if (f.dilation != 0.0f) e["dilation"] = tidy(f.dilation);
+                parts.push_back(std::move(e));
+            }
+            cj["parts"] = std::move(parts);
+        }
         j["collider"] = std::move(cj);
     }
     if (!prefab.layers.empty()) j["layers"] = prefab.layers;

@@ -1,0 +1,34 @@
+table: shapes
+module: ScriptModule
+tip: A few simple parts that stand in for a model - boxes, cylinders, tapered pieces.
+doc: |
+  shapes.fit looks at a loaded model's triangles and finds a handful of convex parts that fill it: a cheap collision
+  shape, an estimate of volume, the cage for a soft body (kke/ShapeFit.h, docs/SHAPE_FIT.md). The model must be
+  closed (no holes in its skin): an open one gives few or no parts. The same Make from the mesh button is in the
+  editor, under the Collider of a prefab.
+page: docs/SHAPE_FIT.md
+functions:
+- name: fit
+  tip: Fits a few convex parts to a loaded model; returns them and how well they fit.
+  doc: |
+    Each part has a kind ("box", "sphere", "capsule" or "hull"), the middle pos, rot (pitch, yaw, roll in degrees),
+    half (half the width, height and length), radius (spheres and capsules), roundness (0 square to 1 round), taper
+    (how much the far end shrinks) and points (its corners, for a physics hull), all in the model's own space.
+    coverage is the share of the model's inside that the parts hold (0 to 1), spill the share of the parts'
+    volume outside the model, and volume the model's volume in cubic metres. A model with no inside gives no parts.
+  params:
+  - {name: model, type: integer, doc: "A model from models.load"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "How hard to try"
+    fields:
+    - {name: parts, type: integer, optional: true, default: "6", doc: "Most parts, 1 to 12"}
+    - {name: coverage, type: number, optional: true, default: "0.95", doc: "Stop when this much of the model is held, 0.5 to 1"}
+    - {name: grid, type: integer, optional: true, default: "32", doc: "Detail: voxels along the longest side, 8 to 96"}
+  returns: [{name: result, type: table, doc: "parts, coverage, spill, volume"}]
+  errors: ["not a loaded model", "parts, coverage or grid out of range"]
+  example: |
+    local m = models.load("assets/shapes/cube.obj")
+    local r = shapes.fit(m, { parts = 3 })
+    print(#r.parts, r.coverage)

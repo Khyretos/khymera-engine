@@ -1,6 +1,8 @@
 // Credit: see kke/ShapeFit.h.
 #include "kke/ShapeFit.h"
 
+#include "kke/ModelAsset.h"
+
 #include <glm/gtc/constants.hpp>
 
 #include <algorithm>
@@ -348,6 +350,53 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
     return out;
 }
 
+namespace {
+// One cross-section of a part, `t` from 0 (the -z end) to 1: the rounded rectangle's corners as points, `arc` on each rounded corner.
+std::vector<glm::vec3> section(const Frustum& part, float t, int arc) {
+    const glm::vec3 half = part.half + glm::vec3(part.dilation);
+    const float k = std::max(1.0f - part.taper * t, 0.05f);
+    const float hx = half.x * k, hy = half.y * k;
+    const float r = glm::clamp(part.roundness, 0.0f, 1.0f) * std::min(hx, hy);
+    const float z = -half.z + 2.0f * half.z * t;
+    std::vector<glm::vec3> out;
+    for (int corner = 0; corner < 4; ++corner) {
+        const float sx = (corner == 0 || corner == 3) ? 1.0f : -1.0f, sy = corner < 2 ? 1.0f : -1.0f;
+        const int steps = r > 1e-4f ? arc : 0; // a square corner is one point
+        for (int a = 0; a <= steps; ++a) {
+            const float ang = steps ? 0.5f * glm::pi<float>() * float(a) / float(steps) : 0.0f;
+            const glm::vec3 local = steps ? glm::vec3(sx * (hx - r + r * std::cos(ang)), sy * (hy - r + r * std::sin(ang)), z) : glm::vec3(sx * hx, sy * hy, z);
+            out.push_back(part.centre + part.rotation * local);
+        }
+    }
+    return out;
+}
+} // namespace
+
+std::vector<glm::vec3> hullPoints(const Frustum& part) {
+    std::vector<glm::vec3> out = section(part, 0.0f, 4);
+    const std::vector<glm::vec3> far = section(part, 1.0f, 4);
+    out.insert(out.end(), far.begin(), far.end());
+    return out;
+}
+
+std::vector<std::vector<glm::vec3>> outline(const Frustum& part, int rings) {
+    std::vector<std::vector<glm::vec3>> out;
+    rings = std::max(2, rings);
+    for (int i = 0; i < rings; ++i) out.push_back(section(part, float(i) / float(rings - 1), 6));
+    return out;
+}
+
+Result fitModel(const kke::ModelData& model, const Options& options) {
+    std::vector<glm::vec3> pos;
+    std::vector<uint32_t> idx;
+    for (const ModelMesh& mesh : model.meshes) {
+        const uint32_t base = uint32_t(pos.size());
+        for (const ModelVertex& v : mesh.vertices) pos.push_back(v.position);
+        for (const uint32_t i : mesh.indices) idx.push_back(base + i);
+    }
+    return fit(pos, idx, options);
+}
+
 Collider collider(const Frustum& part) {
     Collider c;
     c.centre = part.centre;
@@ -374,21 +423,7 @@ Collider collider(const Frustum& part) {
         }
     }
     c.kind = Collider::Kind::Hull;
-    constexpr int arc = 4; // points on each rounded corner
-    for (int end = 0; end < 2; ++end) {
-        const float z = end ? c.half.z : -c.half.z;
-        const float k = std::max(1.0f - part.taper * float(end ? 1 : 0), 0.05f);
-        const float hx = c.half.x * k, hy = c.half.y * k;
-        const float r = glm::clamp(part.roundness, 0.0f, 1.0f) * std::min(hx, hy);
-        for (int corner = 0; corner < 4; ++corner) {
-            const float sx = (corner == 0 || corner == 3) ? 1.0f : -1.0f, sy = corner < 2 ? 1.0f : -1.0f;
-            for (int a = 0; a <= arc; ++a) {
-                const float ang = 0.5f * glm::pi<float>() * float(a) / float(arc);
-                const glm::vec3 local(sx * (hx - r + r * std::cos(ang)), sy * (hy - r + r * std::sin(ang)), z);
-                c.hull.push_back(part.centre + part.rotation * local);
-            }
-        }
-    }
+    c.hull = hullPoints(part);
     return c;
 }
 
