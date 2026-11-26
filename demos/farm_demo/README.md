@@ -139,7 +139,7 @@ drawn by a `DynamicMeshRenderer`. The buildings, fences and trees come from
 `KKE_ASSETS_DIR` / `KKE_SYNTY_DIR`), `AssetCatalog::scan` indexes it, and
 if `SM_Bld_Barn_01` is found, `kke::loadScene` places every object. Missing
 single assets are logged as warnings. The list of objects is in
-[docs/SCENES.md](../../docs/SCENES.md#farm-demo-scenesfarmscenejson).
+[docs/SCENES.md](../../docs/SCENES.md#farm-demo).
 
 ### The navmesh
 
@@ -361,7 +361,7 @@ the two Synty packs from the owner's share (it needs `KKE_SHARE_HASH`).
 
 | Pack | Files | Used for |
 |---|---|---|
-| **POLYGON Farm** (Synty) | the 60 objects of `assets/scenes/farm.scene.json` ([list](../../docs/SCENES.md#farm-demo-scenesfarmscenejson)) | the level |
+| **POLYGON Farm** (Synty) | the 60 objects of `assets/scenes/farm.scene.json` ([list](../../docs/SCENES.md#farm-demo)) | the level |
 | **POLYGON Dogs** (Synty) | `Unity_SK_Animals_Dog_01` (GermanShepherd and Fox parts); clips from `Animations/`: `Locomotion/_POLYGON_Dog_Locomotion_Standing/Walking/Running.fbx`, `Actions_Standing/_POLYGON_Dog_Action_Standing_Eat/Drink/Sniff/Bark/TailWag.fbx`, `Attack/_POLYGON_Dog_Attack_Bite.fbx`, `Sleep/_POLYGON_Dog_Sleep_Idle.fbx` | the player and the fox |
 | **Farm Animals Animated by Quaternius** (CC0) | `Sheep`, `Cow`, `Pig`, `Horse` | the livestock |
 

@@ -45,9 +45,6 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Series 2, lesson 2: a dungeon room from above, with nodes](lesson-n2-top-down-nodes.md)
 - [Series 2, lesson 3: a small 2D side game with nodes](lesson-n3-side-scroller-nodes.md)
 - [Series 2, lesson 4: the isometric game with nodes](lesson-n4-isometric-nodes.md)
-- [Lesson 2: a game with Kenney art (old page)](lesson-2-kenney-game.md)
-- [Lesson 1: your first game (old page)](lesson-1-first-game.md)
-- [Lesson 3: send it to a friend (old page)](lesson-3-send-to-a-friend.md)
 - [The lessons plan](lessons-plan.md)
 
 ## Your first game {icon=device-gamepad-2}

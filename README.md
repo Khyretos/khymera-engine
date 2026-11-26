@@ -155,7 +155,7 @@ folder in [games/](games/README.md) has its own README.
 | `./kke game cookbook` | The C++ half of the [cookbook](docs/cookbook/index.md): the starter level plus the eight camera types, shake and animated mannequins |
 | `./kke game kreative_destruction` | An incremental demolition game in progress: break houses, carry the pieces to the skip, get paid, buy better tools |
 | `./kke game chaos_buddies` | A goofy base-destruction party game in progress (spec first, see its README) |
-| `./kke editor scribble_dungeon` | A project folder for [Lesson 2](docs/manual/lesson-2-kenney-game.md): one dungeon in three views with Kenney's CC0 art, built through the editor (the lesson is still a plan) |
+| `./kke editor scribble_dungeon` | A project folder for [Lesson 5](docs/manual/lesson-5-scribble-dungeon.md): one dungeon in three views with Kenney's CC0 art, built through the editor |
 | `tools/new_game NAME` | Not a game: copies [games/template](games/template/README.md), a character you can walk, jump and climb with and a level in Lua, as the start of your own |
 | `games/command_kit` | Not a game: the order-giving library that `pet_companion` and `platoon` share |
 

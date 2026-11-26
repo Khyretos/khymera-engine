@@ -100,6 +100,10 @@ def out_for(key):
     return p.with_suffix(".html")
 
 
+def unlisted(page):
+    return bool(page.src) and "<!-- unlisted" in page.src.read_text(encoding="utf-8", errors="replace")
+
+
 def parse_summary(path):
     """[(part_title, icon, blurb, [(depth, title, link, flags)])] from SUMMARY.md."""
     parts, cur = [], None
@@ -273,7 +277,8 @@ class Book:
                             d.parent, d.part = pg, part
                             pg.children.append(d)
         # Everything else: "More pages", so nothing is lost.
-        rest = [p for p in self.pages.values() if p.key not in placed and p.kind in ("doc", "demo")]
+        # A page marked "<!-- unlisted" (an old page kept so old links still arrive) is written, but is in no chapter, side bar or search.
+        rest = [p for p in self.pages.values() if p.key not in placed and p.kind in ("doc", "demo") and not unlisted(p)]
         if rest:
             part = self.add(Page("parts/more-pages.md", "parts/more-pages.html", title="More pages"))
             part.kind, part.icon, part.part = "part", "file-text", part
@@ -1136,13 +1141,16 @@ part working, every function explained, and the code to copy.</p>
             except ValueError:
                 pass
         md_href = p.out.with_suffix(".md").name
+        has_md = p.kind != "search"   # the search page has no words of its own: no .md is written for it, so none is offered
+        md_alternate = f'<link rel="alternate" type="text/markdown" href="{ESC(md_href)}" title="This page as Markdown">' if has_md else ""
+        md_tool = f'<a class="tool" href="{ESC(md_href)}" title="This page as plain Markdown (for AI tools)">{icon("markdown")}<span>Markdown</span></a>' if has_md else ""
         canonical = f'<link rel="canonical" href="{ESC(self.site_url)}/{ESC(p.out.as_posix())}">' if self.site_url else ""
         built = datetime.date.today().isoformat()
         cls = f"kind-{p.kind}"
         return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{ESC(title)} · KKE manual</title><meta name="description" content="{desc}">{canonical}
-<link rel="alternate" type="text/markdown" href="{ESC(md_href)}" title="This page as Markdown">
+{md_alternate}
 <link rel="icon" href="{up}/_static/logo.png"><link rel="stylesheet" href="{up}/_static/book.css">
 <script>try{{var t=localStorage.getItem('kke-manual-theme');if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 </head><body class="{cls}">
@@ -1155,7 +1163,7 @@ part working, every function explained, and the code to copy.</p>
 </aside>
 <div class="main">
 <header class="topbar"><button type="button" class="menu" aria-label="Chapters" aria-controls="sidebar">{icon("menu-2")}</button>{self.crumbs(p)}
-<div class="tools">{src_link}<a class="tool" href="{ESC(md_href)}" title="This page as plain Markdown (for AI tools)">{icon("markdown")}<span>Markdown</span></a>
+<div class="tools">{src_link}{md_tool}
 <button type="button" class="tool theme" aria-label="Light or dark">{icon("moon", "icon dark-only")}{icon("sun", "icon light-only")}</button></div></header>
 <div class="content-wrap"><main id="content"><article class="doc">
 {p.body}

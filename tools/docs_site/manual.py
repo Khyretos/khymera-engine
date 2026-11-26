@@ -425,13 +425,15 @@ def check_links(errors):
 
 
 def check_book(errors):
-    """The manual as a book (book.py): every page has a chapter in SUMMARY.md, no link points nowhere, every picture
-    FIGURES.md names exists, and every mark on a how-to picture sits on the picture."""
+    """The manual as a book (book.py): every page has a chapter in SUMMARY.md, no link points nowhere (in the sources, and in the written
+    pages with their "#section"s: check_manual_links.py), every picture FIGURES.md names exists, and every mark on a how-to picture sits on the picture."""
     import tempfile
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import book  # noqa: E402  (imports this file for the C++ headers: fine, it is already loaded)
+    import check_manual_links  # noqa: E402
     with tempfile.TemporaryDirectory() as tmp:
         b = book.Book(os.path.join(tmp, "manual")).build()
+        errors.extend(f"built manual, {page}: {link}: {why}" for page, link, why in check_manual_links.broken(os.path.join(tmp, "manual")))
     errors.extend("docs/manual/SUMMARY.md: " + p for p in b.problems)
     errors.extend(f"docs/{k} has no chapter: add it to docs/manual/SUMMARY.md" for k in b.unplaced)
     for page in b.pages.values():

@@ -19,8 +19,8 @@ editor, and ends as a **base kit** anyone can start from again (New project > th
 | 5 | The dungeon game | the three kits | one game in three views (`twod.dungeon`): 5 coins, 2 enemies per room, sword, bow, jump on an enemy (side-scroller), exit with **E** | **Scribble Dungeon** | a coin counted twice: use Output to see the count |
 | 6 | Send it to a friend | any finished game | an export folder with its pictures and sounds inside | a folder to send | the export refuses a paid pack: read why |
 
-The "send to a friend" lesson ([lesson-3-send-to-a-friend.md](lesson-3-send-to-a-friend.md) today) stays last. Lessons 0 and 1
-as written ([lesson-0](lesson-0-open-the-editor.md), [lesson-1](lesson-1-first-game.md)) become the first two pages of the
+The "send to a friend" lesson ([lesson-6-send-to-a-friend.md](lesson-6-send-to-a-friend.md) today) stays last. Lessons 0 and 1
+as written ([lesson-0](lesson-0-open-the-editor.md) and the first lesson 1, since replaced) become the first two pages of the
 series: "look around" and "make a new project".
 
 ### Lesson 1 in steps (3D base): the full page is [lesson-1-3d-base.md](lesson-1-3d-base.md)
@@ -87,7 +87,7 @@ line; click it, fix the letter, save, and the game reloads while it runs.
 
 ### Lessons 2 to 4 in steps (2D)
 
-Each follows this order; the first three steps are built and clicked in the 2D panel today ([lesson 2](lesson-2-kenney-game.md)):
+Each follows this order; the first three steps are built and clicked in the 2D panel today ([lesson 2](lesson-2-top-down.md)):
 
 1. **New project > Blank.** 2. **Import** the Kenney Scribble files (Assets > Import). 3. **Tile picture:** pick the sheet, 64 pixels.
 4. **New tilemap** (or **Make dungeon** with the view set to top-down, isometric or side-scroller). 5. **Paint** tiles; mark which
