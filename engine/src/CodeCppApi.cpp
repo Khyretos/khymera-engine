@@ -6701,6 +6701,7 @@ constexpr ApiEntry kEntries[] = {
     { "loadOnWorker", "LoadingHandle loadOnWorker(const std::string& path)", "Starts decoding `path` on the worker, or joins the decode already running.", "kke/modules/AudioModule.h" },
     { "loadOrCreate", "[[nodiscard]] static bool loadOrCreate(const std::string& path, ServerIdentity& out, std::string* error = nullptr)", "Loads the key in `path` (64 hex characters), or makes one there (owner-only permissions) when the file doesn't exist.", "kke/net/SecureTransport.h" },
     { "loadOrder", "float loadOrder(const Entry& e) const", "distance less the look-ahead bonus: what decides which cell loads first", "kke/WorldStream.h" },
+    { "loadPrefabScriptIfRestored", "void loadPrefabScriptIfRestored()", "A prefab whose Script was taken off and is back (Undo, a file restored): its script file runs again so its behaviour is registered again.", "kke/modules/ScriptModule.h" },
     { "loadPrefs", "Prefs loadPrefs()", "Reads prefs.json; defaults when it is missing or broken (a broken file is logged).", "kke/EditorShell.h" },
     { "LoadProgress", "class kke::LoadProgress", "What the load screen's bar shows while a game starts (task 217: \"sometimes I think the PC or command froze and I end up cancelling\").", "kke/LoadProgress.h" },
     { "loadProject", "[[nodiscard]] bool loadProject(std::string* error = nullptr)", "Reads twod_project.json when there is one (once, at the game's start; the first update does it): false with `error` set when the file is bad.", "kke/ScriptTwoD.h" },

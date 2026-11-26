@@ -330,6 +330,7 @@ void ScriptModule::updatePrefabs(float dt) {
             std::vector<std::string> names;
             for (const auto& [name, behaviour] : m_prefabBehaviours) names.push_back(name);
             for (const std::string& name : names) dropPrefabBehaviourIfScriptGone(name);
+            loadPrefabScriptIfRestored();
             for (LivePrefab& live : m_livePrefabs) {
                 if (live.depth > 0) continue; // inside another copy: that copy makes it again (this one goes with its old parts)
                 dropPrefabParts(live);
@@ -423,10 +424,34 @@ void ScriptModule::dropPrefabBehaviourIfScriptGone(const std::string& prefabName
         m_directorOwner.clear();
     }
     m_prefabBehaviours.erase(b);
+    m_scriptDropped.insert(prefabName);
+}
+
+void ScriptModule::loadPrefabScriptIfRestored() {
+    for (auto it = m_scriptDropped.begin(); it != m_scriptDropped.end();) {
+        const prefab::Prefab* p = m_prefabLib.get(*it);
+        if (!p) { // the prefab is gone for good
+            it = m_scriptDropped.erase(it);
+            continue;
+        }
+        if (p->script.empty() || !m_vm) {
+            ++it;
+            continue;
+        }
+        // The Script part is back (Undo): the file runs again, and its prefab.behaviour call registers the behaviour.
+        const auto want = std::filesystem::path(p->script).filename();
+        for (ScriptFile& f : m_files)
+            if (std::filesystem::path(f.path).filename() == want) {
+                f.ok = m_vm->reloadFile(f.path);
+                break;
+            }
+        it = m_scriptDropped.erase(it);
+    }
 }
 
 void ScriptModule::prefabChanged(const std::string& prefabName) {
     dropPrefabBehaviourIfScriptGone(prefabName);
+    loadPrefabScriptIfRestored();
     for (LivePrefab& live : m_livePrefabs)
         if (live.name == prefabName) {
             dropPrefabParts(live);

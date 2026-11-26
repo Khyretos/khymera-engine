@@ -842,6 +842,9 @@ private:
     uint32_t layerMaskAt(lua_State* L, int index, const char* fn);
     // A prefab that lost its Script component: its start/update stop and its camera.hold is given back (G102).
     void dropPrefabBehaviourIfScriptGone(const std::string& prefabName);
+    // A prefab whose Script was taken off and is back (Undo, a file restored): its script file runs again so its behaviour is registered again.
+    void loadPrefabScriptIfRestored();
+    std::set<std::string> m_scriptDropped; // prefabs whose behaviour was dropped because their Script part went
     // Removes those parts again (and their wire things).
     void dropPrefabParts(LivePrefab& live);
     void registerPrefabThings(LivePrefab& live);   // the copy and its parts as wire things (ScriptPrefabs.cpp)
