@@ -8,6 +8,7 @@
 #include "kke/modules/EditorModule.h"
 
 #include "kke/EditorIcons.h"
+#include "kke/ColourSafe.h"
 #include "kke/EditorUi.h"
 #include "kke/Gui.h"
 #include "kke/RuntimeFolder.h"
@@ -280,6 +281,8 @@ bool EditorModule::twodTools() {
                 ui::colourEdit3("##dungeonFloorColour", &d.floorColour.x);
                 ui::prop("Wall colour", "The colour the wall tile is drawn in. A dark colour: walls and floor differ in colour and in brightness, so they can be told apart even without colour. Press Make dungeon to apply.");
                 ui::colourEdit3("##dungeonWallColour", &d.wallColour.x);
+                if (const float apart = colour::worstContrast(d.floorColour, d.wallColour); apart < 3.0f)
+                    ui::hintf("Floor and wall look alike to some people (contrast %.1f, 3 or more is safe, with red-green and blue-yellow colour blindness counted). Make one lighter or one darker.", double(apart));
                 ui::endProps();
             }
             if (ui::button(tb::Refresh, "New seed", "Pick another seed at random.")) d.seed = int((uint32_t(d.seed) * 1664525u + 1013904223u) % 100000u) + 1;

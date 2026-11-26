@@ -107,6 +107,8 @@ set(ENGINE_SOURCES
     src/WorldBlueprint.cpp
     src/GenDungeon.cpp
     src/DungeonTheme.cpp
+
+    src/ColourSafe.cpp
     src/RuleBook.cpp
     src/DepGraph.cpp
     src/Process.cpp
