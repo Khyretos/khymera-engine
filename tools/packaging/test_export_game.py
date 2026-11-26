@@ -269,6 +269,7 @@ class ExportGame(unittest.TestCase):
             self.assertTrue((game / "levels" / "one.level.json").is_file())
             self.assertTrue((game / "assets" / "kenney" / "tilesheet.png").is_file(), "the project's own assets go in")
             self.assertFalse((game / "assets" / "synty").exists(), "licensed pack folders never go in raw")
+            self.assertIn("!! WITHOUT ITS ART: kke_lua_only_test uses pack art (1 models)", printed, "leaving art out is said loudly")
             self.assertTrue((game / "twod_project.json").is_file(), "a root data file goes in")
             self.assertFalse((game / "docs").exists())
         finally:
@@ -565,6 +566,30 @@ class ExportGame(unittest.TestCase):
         self.assertEqual(export_game.empty_catalog(folder, "dungeon", quiet), "")
         touch(folder / "runtime" / "games" / "dungeon" / "game.json", '{"packs": []}')
         self.assertEqual(export_game.empty_catalog(folder, "dungeon", none), "")  # the game asks for no catalog
+
+    def test_an_export_that_leaves_pack_art_behind_is_refused(self):
+        folder = Path(self.tmp.name) / "exported"
+        trace = Path(self.tmp.name) / "art.trace"
+        wall = Path(self.tmp.name) / "assets" / "synty" / "POLYGON_Dungeon" / "FBX" / "SM_Env_Wall_01.fbx"
+        touch(wall)
+        trace.write_text(str(wall) + "\n")
+        folder.mkdir()
+        self.assertIn("uses pack art (1 models)", export_game.art_left_behind(folder, "no_such_game", trace))
+        touch(folder / "runtime" / "assets" / "synty" / "POLYGON_Dungeon" / "FBX" / "SM_Env_Wall_01.fbx")
+        self.assertEqual(export_game.art_left_behind(folder, "no_such_game", trace), "")
+        trace.write_text("")
+        self.assertEqual(export_game.art_left_behind(Path(self.tmp.name) / "empty", "no_such_game", trace), "")
+
+    def test_pack_art_missing_only_in_the_export_is_refused(self):
+        folder = Path(self.tmp.name) / "exported"
+        recorded = "[Scripts][info]: crates.lua: model POLYGON_Construction/SM_Prop_Crate_01 is not installed; boxes stand in\n"
+        same = recorded + "[Models][info]: loaded 'runtime/assets/synty/POLYGON_Town/FBX/SM_Prop_LampStanding_01.fbx'\n"
+        self.assertEqual(export_game.missing_art(folder, "no_such_game", same, recorded), "")
+        worse = same + "[Scripts][info]: dungeon: 2 pieces missing, plain blocks stand in: SM_Env_Tiles_01, SM_Env_Wall_01\n"
+        why = export_game.missing_art(folder, "no_such_game", worse, recorded)
+        self.assertIn("SM_Env_Tiles_01, SM_Env_Wall_01", why)
+        self.assertNotIn("Crate", why)
+        self.assertEqual(export_game.missing_art(folder, "no_such_game", worse, None), "")  # nothing to compare with
 
     def test_cross_build_without_docker_says_how(self):
         real, export_game.shutil.which = export_game.shutil.which, (lambda name: None)

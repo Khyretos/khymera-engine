@@ -161,8 +161,12 @@ friends directly. **Never** put it on a public download page.
 | `--seconds N` | how long the art recording runs (default 40) |
 | `--console` | Windows: the game opens a debug console with its log every time (off by default: one window, log in `logs/`) |
 | `--debug-tools` | keep the developer panels (Ctrl+`: Lua console, node viewer); a game can ask itself with `"debugTools": true` in `game.json`; the editor is never in an export |
-| `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself, logs a warning, or ships pack models its scripts do not find (`asset catalog: 0 assets`) |
+| `--verify` | Linux: start the finished folder on its own and fail if it opens a file outside itself, logs a warning, ships pack models its scripts do not find (`asset catalog: 0 assets`), or reports pack art missing that the `--assets` recording run found |
 | `--rebuild` | build the game first |
+
+A game that uses pack art never loses it quietly. With `--assets`, an export none of whose pack models went in fails.
+Without `--assets` (a game to publish: licensed art stays out) the export still finishes, and its output says
+`!! WITHOUT ITS ART:` with the game's name, because it would run on stand-in blocks.
 
 Windows and Android are built inside Docker on your PC
 ([BAKING.md](BAKING.md) "Once: Docker").

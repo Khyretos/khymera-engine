@@ -437,7 +437,8 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scri
     say(f"recording which art {game} opens ({seconds} s in a hidden display, its autopilot where it has one)")
     watch = AccessWatch(watch_dir)
     try:
-        r = run_group([sys.executable, "-I", str(check), game, "--bin", str(bin_dir), "--headless", "--seconds", str(seconds)] + (["--scripts", str(scripts)] if scripts else []), env, seconds + 300,
+        r = run_group([sys.executable, "-I", str(check), game, "--bin", str(bin_dir), "--headless", "--seconds", str(seconds), "--log", str(record_log(trace_file))]
+                      + (["--scripts", str(scripts)] if scripts else []), env, seconds + 300,
                       f"the art recording of {game}", cwd=str(ROOT))
     finally:
         watch.finish()
@@ -447,6 +448,21 @@ def trace_run(game, build, assets_dir, seconds, say, trace_file, watch_dir, scri
     # access list cannot be trusted to cut folders, so nothing is cut for this game.
     watch.reliable = bool(tail) and tail[-1].startswith("OK")
     return watch
+
+
+def record_log(trace_file):
+    """The recording run's whole log, beside its trace: what the game says with every pack there."""
+    return trace_file.with_name(trace_file.stem + ".record.log")
+
+
+# A line a game or the engine writes when art it asked for is not there, and the asset names it may name.
+STAND_IN = re.compile(r"\bstand[- ]?ins?\b|pieces missing|not installed|not on this machine|not in any installed pack", re.IGNORECASE)
+ASSET_NAME = re.compile(r"\b(?:POLYGON|SM|SK|SIDEKICK)_[A-Za-z0-9_]+")
+
+
+def missing_names(log):
+    """The pack assets the log's missing-art lines name."""
+    return {name for line in log.splitlines() if STAND_IN.search(line) for name in ASSET_NAME.findall(line)}
 
 
 def asset_roots(assets_dir):
@@ -970,13 +986,13 @@ def package_appimage(game, out, version, say, verify=False):
     if not target.is_file():
         raise ExportError(f"appimage_game.sh finished but wrote no {target}")
     if verify:
-        appimage_check(target, game, say, src)
+        appimage_check(target, game, say, src, recorded=recorded_run(out, game))
     size = target.stat().st_size
     say(f"done: {target} ({size // (1024 * 1024)} MB)")
     return {"ok": True, "folder": str(target.parent), "archive": str(target), "files": 1, "bytes": size}
 
 
-def appimage_check(image, game, say, folder, frames=150):
+def appimage_check(image, game, say, folder, frames=150, recorded=None):
     """Runs the AppImage on its own (extracted, so no FUSE is needed) with KKE_EDITOR=1, KKE_LIVE=1 and F2 pressed: it must end
     clean, say the editor is off, and read only inside itself or its data folder (~/.local/share/<game>)."""
     tape = image.parent / f"{game}.f2.tape"
@@ -997,7 +1013,7 @@ def appimage_check(image, game, say, folder, frames=150):
     off = "the editor is not available in an exported game" in log
     if r.returncode != 0 or outside or bad or not off:
         raise ExportError(f"the AppImage of {game} is not clean (exit {r.returncode}; editor off: {off}; outside itself: {outside[:3]}; warnings: {bad[:3]})")
-    if why := empty_catalog(folder, game, log):
+    if why := missing_art(folder, game, log, recorded):
         raise ExportError(f"the AppImage of {game} runs without its art: {why}")
     say(f"  AppImage check: {game} ran {frames} frames, no editor, every file inside itself or {data}, no warnings")
 
@@ -1289,7 +1305,46 @@ def empty_catalog(folder, game, log):
     return f"it ships {len(models)} pack models, but its scripts found none (the log says 'asset catalog: 0 assets')"
 
 
-def isolation_check(folder, game, say, frames=240):
+MODEL_SUFFIXES = (".fbx", ".obj", ".glb", ".gltf")
+
+
+def pack_models(folder):
+    return [p for p in folder.rglob("*") if p.suffix.lower() in MODEL_SUFFIXES] if folder.is_dir() else []
+
+
+def art_left_behind(folder, game, trace_file=None):
+    """Why this export would run on stand-in blocks: the game uses pack models (its project holds copies in assets/synty, or the
+    recording run opened some) and none went in. "" when that is not so, or the game only shows packs it cannot ship (needsPacks)."""
+    project = project_folder(game)
+    used = len(pack_models(project / "assets" / "synty")) if project else 0
+    if trace_file is not None:
+        used = max(used, sum(1 for line in read_trace(trace_file)
+                             if "synty" in Path(line).parts and Path(line).suffix.lower() in MODEL_SUFFIXES))
+    if not used or needs_packs(game):
+        return ""
+    if pack_models(folder / "runtime" / "assets" / "synty") or pack_models(folder / "runtime" / "games" / game / "assets" / "synty"):
+        return ""
+    return f"{game} uses pack art ({used} models) and none of it is in the export: it would run on stand-in blocks"
+
+
+def missing_art(folder, game, log, recorded=None):
+    """Why the exported game's own run shows it lacks art: an empty catalog beside shipped models, or pack assets it reports
+    missing that the recording run (every pack there) did not. "" when neither."""
+    if why := empty_catalog(folder, game, log):
+        return why
+    if recorded is None or needs_packs(game):
+        return ""
+    new = sorted(missing_names(log) - missing_names(recorded))
+    return f"it reports pack art missing that the recording run found: {', '.join(new[:8])}" + (" ..." if len(new) > 8 else "") if new else ""
+
+
+def recorded_run(out, game):
+    """The recording run's log kept for this export folder, or None."""
+    log = out / "_traces" / f"{game}.log"
+    return log.read_text(errors="replace") if log.is_file() else None
+
+
+def isolation_check(folder, game, say, frames=240, recorded=None):
     """Starts the exported Linux program on its own (hidden display, no KKE_* settings, KKE_ASSET_TRACE on) and fails
     when it opens one file outside its folder, or logs a warning or error that is not the PC's (software GPU)."""
     exe = folder / game
@@ -1309,7 +1364,7 @@ def isolation_check(folder, game, say, frames=240):
                if not Path(t).resolve().is_relative_to(inside) and not t.startswith(cache_dir) and "/kk-engine/textures/" not in t.replace("\\", "/")]
     if r.returncode != 0 or outside or bad:
         raise ExportError(f"{game} is not isolated or not clean (exit {r.returncode}): outside its folder: {outside[:5]}; warnings: {bad[:5]}")
-    if why := empty_catalog(folder, game, log):
+    if why := missing_art(folder, game, log, recorded):
         raise ExportError(f"{game} runs without its art: {why}")
     editor_probe(folder, game, say)
     say(f"  isolation check: {game} ran {frames} frames, opened {len(trace.read_text().splitlines()) if trace.exists() else 0} art files, all inside its own folder, no warnings")
@@ -1399,6 +1454,8 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
         else:
             watch = trace_run(program, tb, assets_dir, seconds, say, trace_file, runtime_watch, scripts=(project_folder(game) / "scripts") if lua_only else None)
             cache.parent.mkdir(parents=True, exist_ok=True)
+            if record_log(trace_file).is_file():
+                shutil.copy2(record_log(trace_file), cache.with_suffix(".log"))
             cache.write_text(json.dumps({"trace": read_trace(trace_file), "opened": sorted(map(str, watch.opened)), "dirs": sorted(map(str, watch.dirs_opened)),
                                          "reliable": getattr(watch, "reliable", True)}))
         trace_file.touch()
@@ -1434,6 +1491,11 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     overlay_project_files(folder, game, say, runtime_game=program, replace=lua_only)
     if cooked is not None:
         shutil.copytree(cooked, folder / "runtime" / "assets", dirs_exist_ok=True, symlinks=True)
+    left = art_left_behind(folder, game, out / "_work" / game / "art.trace" if assets else None)
+    if left and assets:  # asked for, and not there
+        raise ExportError(left + " (the recording opened it, but none of it was cooked in: see the lines above)")
+    if left:  # left out on purpose (a game to publish): said where it cannot be missed
+        say(f"!! WITHOUT ITS ART: {left}. To send it with the art, tick 'Include assets' (--assets)")
     # Project isolation (docs/ISOLATION.md): this program reads only its own runtime/ folder.
     if lua_only:  # the program is another game's: say whose folder holds this game's game.json and scripts (kke RuntimeFolder)
         (folder / "runtime" / "project").write_text(f"games/{program}\n")
@@ -1458,7 +1520,7 @@ def export(build, game, out, version, plat, rebuild, say, assets=False, assets_d
     say("checking for paid art")
     art_check(folder)
     if verify and plat == "linux":
-        isolation_check(folder, game, say)
+        isolation_check(folder, game, say, recorded=recorded_run(out, game))
     say("packing")
     arc = archive(folder, plat, label)
     size = sum(p.stat().st_size for p in folder.rglob("*") if p.is_file())
