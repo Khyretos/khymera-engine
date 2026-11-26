@@ -170,7 +170,10 @@ def check_kit(kit, about, package, copy, work, out, display, env_extra):
                 if ed.alive():
                     ed.shot(f"{kit}-failed")
                 return ["the project did not open (see its log)"]
-        ed.settle(180)
+        def settle(frames):   # a 3D kit draws a few frames a second in software on a busy PC
+            ed.input([{"wait": frames}], timeout=900.0)
+
+        settle(120)
         picture = ed.shot(f"{kit}-opened")
         wrong = [] if picture.is_file() and picture.stat().st_size else ["no picture of the opened project was written"]
         projects = [d for d in (home / "Kreative Kompas Projects").iterdir() if d.is_dir()]
@@ -180,20 +183,26 @@ def check_kit(kit, about, package, copy, work, out, display, env_extra):
         wrong += [f"the project lacks {name}" for _, name in kit_files(package, package / "install" / "kits" / kit, about)
                   if not (project / name).is_file()]
 
-        def menu_shown():   # the shell logs each change; no line yet means it was never on screen
-            said = [str(line.get("text")) for line in ed.log_lines(4000) if str(line.get("text")) in ("menu shown", "menu hidden")]
+        def menu_said():   # the shell logs each change
+            return [str(line.get("text")) for line in ed.log_lines(4000) if str(line.get("text")) in ("menu shown", "menu hidden")]
+
+        def menu_shown():
+            said = menu_said()
             return bool(said) and said[-1] == "menu shown"
 
         if menu_shown():
             wrong.append(f"the title menu is on screen in the editor (see {kit}-opened.png)")
         ed.allow_run_keys = True
         ed.key("F5")
-        ed.settle(180)
+        settle(90)
         playing = ed.shot(f"{kit}-play")
-        if not menu_shown():
+        if not menu_said():
+            wrong.append("the title menu cannot be checked: the program logs no 'menu shown'/'menu hidden' lines (a build from before "
+                         f"the editor hid the menu, which drew it over the viewport; see {kit}-opened.png)")
+        elif not menu_shown():
             wrong.append(f"Play (F5) did not show the game's title menu (see {playing.name})")
         ed.key("F2")
-        ed.settle(60)
+        settle(30)
         ed.shot(f"{kit}-back")
         if menu_shown():
             wrong.append(f"the title menu stays on screen after F2 (see {kit}-back.png)")
