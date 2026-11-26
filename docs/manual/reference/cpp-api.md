@@ -14,12 +14,12 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `AccessKitBridge.h` | The game UI's tree (kke/UiAccess.h) handed to the platform's accessibility API through AccessKit (MIT/Apache-2.0, built from source with ca… | 13 | 13 |
 | `Accessibility.h` | What lets more people play (docs/ACCESSIBILITY.md): the switches from the player's settings, in one place every module can read, plus the s… | 21 | 21 |
 | `AiTools.h` | The AI tools' back end (task 236): what an assistant can ask the editor to show, with no drawing in here. | 18 | 18 |
-| `AnimCompress.h` | Animation compression (ENG-F63, docs/PROCEDURAL_ANIMATION.md "Compression"). | 17 | 17 |
+| `AnimCompress.h` | Credit: keys are dropped with Ramer-Douglas-Peucker (Ramer 1972, "An iterative procedure for the polygonal approximation of plane curves",… | 17 | 17 |
 | `AnimEdits.h` | AnimEdits: what the editor's clip viewer changes about a project's clips (docs/EDITOR.md "The clip viewer"), kept next to the game's script… | 39 | 39 |
 | `AnimEvents.h` | Animation events (Unity's animation events, Unreal's anim notifies): a name at a point in a clip ("footstep" when a foot lands, "hit" when… | 3 | 3 |
 | `AnimPlayer.h` | Credit: see kke/Inertialization.h. | 109 | 109 |
 | `AnimRig.h` | Posing on top of animation, in the model's own space (the space ModelModule draws bones in; the instance transform maps it to the world). | 47 | 47 |
-| `Animator.h` | Character animation on the CPU: sampling, blending, 1D blend spaces and a crossfading state machine — the part of Unreal's AnimGraph / Unit… | 62 | 62 |
+| `Animator.h` | Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as in Unreal Engine's AnimGraph and Unity… | 62 | 62 |
 | `AnimeRenderer.h` | Draws a VRM avatar the way anime games do (docs/ANIME.md): VRM's MToon materials (lit colour, shade colour, where and how hard light turns… | 11 | 11 |
 | `ApiDocs.h` | The engine's Lua API as documentation: every table, function and hook with its signature, parameters, sources and the cookbook recipes that… | 10 | 10 |
 | `Application.h` | Credit: see kke/LightProbes.h. | 225 | 225 |
@@ -207,7 +207,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `LoadProgress.h` | What the load screen's bar shows while a game starts (task 217: "sometimes I think the PC or command froze and I end up cancelling"). | 13 | 13 |
 | `Lobby.h` | The start menu of a local multiplayer game, as pure logic (no window, no SDL): who is playing, on which controller, what each player looks… | 74 | 74 |
 | `Localization.h` | Translated text (docs/LOCALIZATION.md): string tables per language, plural forms by the Unicode CLDR rules, placeholders, locale numbers, a… | 32 | 32 |
-| `Locomotion.h` | The movement layer on top of RigidWorld's character controller: what a player's inputs *mean* this frame, given where the character is. | 41 | 41 |
+| `Locomotion.h` | Credit: learned from PointDown's character-controller, "mechanics museum" and parkour videos (https://www.youtube.com/@PointDown), made for… | 41 | 41 |
 | `LodChain.h` | Automatic levels of detail (ENG-F62, docs/LOD.md). | 15 | 15 |
 | `Log.h` | Call once, at Application startup (Application's constructor already does this using the title you pass it — see Application.cpp), before a… | 16 | 16 |
 | `LogoMesh.h` | The Kreative Kompas logo as geometry: a pocket-watch compass (a ring cut into four arcs, a crown on top, a two-tone needle and two mirrored… | 6 | 6 |

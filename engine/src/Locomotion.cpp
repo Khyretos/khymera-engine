@@ -1,3 +1,4 @@
+// Credit: see kke/Locomotion.h.
 #include "kke/Locomotion.h"
 #include "kke/Steps.h"
 

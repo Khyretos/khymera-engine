@@ -8,6 +8,11 @@
 
 namespace kke {
 
+// Credit: keys are dropped with Ramer-Douglas-Peucker (Ramer 1972, "An iterative procedure for the
+// polygonal approximation of plane curves", Computer Graphics and Image Processing 1; Douglas and
+// Peucker 1973, Cartographica 10(2)), here over time per bone track. Rotations are stored as the
+// "smallest three" components of the unit quaternion, as described by Glenn Fiedler (Gaffer On Games,
+// "Snapshot Compression", 2015). Ideas only, nothing copied; the tolerances and the 16-bit layout are ours.
 // Animation compression (ENG-F63, docs/PROCEDURAL_ANIMATION.md "Compression").
 //
 // A baked clip is a 4x4 matrix per bone per frame: 64 bytes x 60 bones x 30

@@ -28,3 +28,21 @@ docs or the research notes, so none is guessed. Each is either original work (th
 ## Still to do in the sweep
 
 Animation, then rendering, then AI and procedural (task 60).
+
+## Animation (60d)
+
+- `engine/src/animation/procedural/MotionLimits.cpp`, `kke/MotionLimits.h`: the human speed and
+  acceleration limits (and how they were chosen); no source named. Perhaps from biomechanics
+  tables; the owner should say.
+- `engine/src/animation/procedural/StairGait.cpp`: the stair step timing rules; docs name Kees's
+  own rules, no outside source.
+- `engine/src/AutoRig.cpp`, `kke/AutoRig.h`: skin weights from the nearest bone segments, smoothed;
+  related to "automatic skinning" literature (for example Baran and Popovic 2007, Pinocchio) but
+  the code does not say so; not guessed.
+- `engine/src/BigCrowd.cpp` (shortest-path tree over the links), `engine/shaders/crowd_sim.comp`,
+  `engine/src/ai/Crowd.cpp`: crowd steering and routing, no technique named.
+- `engine/src/FaceRig.cpp`: expression names follow Apple ARKit, VRM, VRoid and Oculus visemes
+  (names only, no code); the lip-sync rule (jaw follows loudness, vowel about every 110 ms) has
+  no source.
+- `engine/include/kke/PoseCheck.h`, `kke/MotionVerifier.h`: checks written from Kees's request
+  (D-51); probably original.

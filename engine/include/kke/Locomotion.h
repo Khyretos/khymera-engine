@@ -9,6 +9,10 @@
 
 namespace kke {
 
+// Credit: learned from PointDown's character-controller, "mechanics museum" and parkour videos
+// (https://www.youtube.com/@PointDown), made for Godot; the notes and which video each rule comes
+// from are in docs/MOVEMENT.md. Idea only: no code was taken, and none of it is Godot's. We
+// changed the rules into a layer on RigidWorld's controller (Jolt), with our own sensors.
 // The movement layer on top of RigidWorld's character controller: what a
 // player's inputs *mean* this frame, given where the character is.
 //

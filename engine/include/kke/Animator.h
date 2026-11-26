@@ -15,6 +15,9 @@
 
 namespace kke {
 
+// Credit: idea only (product features, no code taken): blend spaces and a crossfading state machine as
+// in Unreal Engine's AnimGraph and Unity's Animator. Rotations are blended by spherical linear
+// interpolation (Shoemake 1985, "Animating Rotation with Quaternion Curves", SIGGRAPH 1985).
 // Character animation on the CPU: sampling, blending, 1D blend spaces and a
 // crossfading state machine — the part of Unreal's AnimGraph / Unity's
 // Animator that every game needs first. Pure data (no GPU), unit-tested;
