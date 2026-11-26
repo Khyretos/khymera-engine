@@ -10,6 +10,7 @@
 #include "kke/modules/ScriptModule.h"
 #include "kke/Layers.h"
 
+#include "kke/AnimPlayer.h"
 #include "kke/Application.h"
 #include "kke/GameManifest.h"
 #include "kke/Log.h"
@@ -598,6 +599,73 @@ bool ScriptModule::sceneHasFollowCamera(const std::string& except) const {
     return false;
 }
 
+void ScriptModule::animatePlayer(LivePrefab& live, const prefab::Prefab& p, float speed, bool grounded, bool jumped, float dt) {
+    auto* models = m_app->getModule<ModelModule>();
+    if (!p.player.animate || live.animFailed || !models) return;
+    AnimPlayer* ap = models->animPlayer(live.instance);
+    if (!ap) { // not a rigged model (a cube): nothing to animate
+        live.animFailed = true;
+        return;
+    }
+    if (!live.animReady) {
+        live.animReady = true;
+        // The clip a role is played with: the mannequin's names first, then the common ones (Mixamo, Quaternius packs).
+        auto pick = [&](std::initializer_list<const char*> names) -> std::string {
+            for (const char* n : names)
+                if (ap->findClip(n) >= 0) return n;
+            return std::string();
+        };
+        auto locomotion = [&] { return !pick({ "Idle_Loop", "Idle" }).empty() && !pick({ "Walk_Loop", "Walk", "Walking" }).empty(); };
+        // A character that came without walking clips borrows the free mannequin's, matched by bone name.
+        if (!locomotion()) {
+            std::string why;
+            const ModelModule::ModelId own = models->instanceModel(live.instance);
+            const ModelModule::ModelId lib = loadAsset("assets/animations/UAL1_Standard.fbx", &why);
+            if (lib && lib != own && borrowClips(own, lib) == 0)
+                log::get("prefab")->warn("Player control: '{}' has no walking clips and none of the mannequin's fit its bones: it stays as it is", p.name);
+        }
+        live.animJump = pick({ "Jump_Loop", "Jump", "Jumping" });
+        live.animJumpStart = pick({ "Jump_Start" });
+        std::vector<AnimPlayer::LinearChild> kids;
+        const struct { std::initializer_list<const char*> names; float at; } roles[] = {
+            { { "Idle_Loop", "Idle" }, 0.0f }, { { "Walk_Loop", "Walk", "Walking" }, 1.4f },
+            { { "Jog_Fwd_Loop", "Run", "Running", "Jog" }, 3.0f }, { { "Sprint_Loop", "Sprint" }, 6.0f } };
+        for (const auto& r : roles)
+            if (const std::string clip = pick(r.names); !clip.empty()) kids.push_back({ clip, r.at });
+        if (kids.empty() || !ap->linearMixer("player", kids)) {
+            live.animFailed = true;
+            return;
+        }
+        AnimPlay how;
+        how.fade = 0.0f;
+        ap->play("player", how);
+    }
+    live.animSpeed += (speed - live.animSpeed) * (1.0f - std::exp(-10.0f * std::max(dt, 0.0f)));
+    if (AnimState* mix = ap->find("player")) mix->setParameter(live.animSpeed);
+    AnimPlay fade;
+    // A frame or two of "on the ground" right after take-off do not count as a landing: it has to stay down for a moment.
+    live.animGround = grounded ? live.animGround + dt : 0.0f;
+    if (!grounded) {
+        const bool first = live.animAir <= 0.0f;
+        live.animAir += std::max(dt, 0.001f);
+        if (first && jumped && !live.animJumpStart.empty()) {
+            fade.fade = 0.05f;
+            fade.mode = FadeMode::FromStart;
+            fade.loop = false;
+            ap->play(live.animJumpStart, fade);
+        } else if (live.animAir > 0.3f && !live.animJump.empty() && !live.animLoop) {
+            live.animLoop = true;
+            fade.fade = 0.15f;
+            ap->play(live.animJump, fade);
+        }
+    } else if (live.animAir > 0.0f && live.animGround > 0.12f) { // landed: back to walking or standing
+        live.animAir = 0.0f;
+        live.animLoop = false;
+        fade.fade = 0.15f;
+        ap->play("player", fade);
+    }
+}
+
 void ScriptModule::playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt) {
     auto* models = m_app->getModule<ModelModule>();
     auto* rbm = m_app->getModule<RigidBodyModule>();
@@ -628,12 +696,17 @@ void ScriptModule::playerAndCamera(LivePrefab& live, const prefab::Prefab& p, gl
             world.setVelocity(live.body, glm::vec3(walk.x, v.y, walk.z));
             world.setAngularVelocity(live.body, glm::vec3(0.0f)); // upright: a player does not roll like a ball
             world.setTransform(live.body, centre, upright);
+            {
+                const bool jumpNow = ground.hit && input->map(0).pressed("jump");
+                animatePlayer(live, p, glm::length(glm::vec2(walk.x, walk.z)), ground.hit && !jumpNow, jumpNow, dt);
+            }
         } else {
             // No rigid body: it slides along the ground where it stands.
             const CopyPose pose = poseOf(at);
             at = compose(pose.position + walk * dt, upright, pose.scale);
             models->setTransform(live.instance, at);
             live.playerSlid = true;
+            animatePlayer(live, p, glm::length(glm::vec2(walk.x, walk.z)), true, false, dt);
         }
     }
     if (p.followCamera.on && models) {

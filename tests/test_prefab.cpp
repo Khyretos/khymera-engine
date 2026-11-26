@@ -383,3 +383,25 @@ TEST(PrefabPlayer, ABothByHandPlayerKeepsItsOwnCameraAndSaysNothingWasAdded) {
     other.followCamera.on = true;
     EXPECT_TRUE(other.player.on && other.followCamera.on);
 }
+
+// G108: Player control animates a rigged model by default; "animate": false in the file turns it off, and only that is written.
+TEST(Prefab, PlayerAnimateIsOnByDefaultAndOffWhenSaid) {
+    prefab::Prefab p;
+    p.name = "hero";
+    p.model = "assets/animations/UAL1_Standard.fbx";
+    p.player.on = true;
+    EXPECT_TRUE(p.player.animate);
+    EXPECT_EQ(prefab::toJson(p).find("animate"), std::string::npos) << "the default is not written";
+    p.player.animate = false;
+    const std::string text = prefab::toJson(p);
+    EXPECT_NE(text.find("\"animate\": false"), std::string::npos) << text;
+    prefab::Prefab back;
+    back.name = "hero";
+    std::string why;
+    ASSERT_TRUE(prefab::fromJson(text, back, &why)) << why;
+    EXPECT_FALSE(back.player.animate);
+    prefab::Prefab plain;
+    plain.name = "hero";
+    ASSERT_TRUE(prefab::fromJson(R"({"model":"a.glb","player":{"speed":3}})", plain, &why)) << why;
+    EXPECT_TRUE(plain.player.animate);
+}

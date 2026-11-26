@@ -665,6 +665,10 @@ void EditorModule::componentsInspector(const Item& item) {
             mark(gui::dragFloat("##plJump", &next.player.jump, 0.05f, 0.0f, 50.0f, "%.1f m/s"), "player jump");
             ui::explain("Jump", "How hard it jumps: its speed upwards when it leaves the ground. 5 is about one metre high. 0: no jumping. "
                                 "Jumping needs a Rigid body (dynamic); without one it slides along where it stands.");
+            mark(gui::checkbox("Animate", &next.player.animate), "player animate");
+            ui::explain("Animate", "On: a model with a skeleton (a person) stands, walks, jogs and jumps by itself while you play: idle, walk, jog and "
+                                   "sprint follow its speed, and a jump pose plays in the air. A model without walking clips borrows the free mannequin's. "
+                                   "Off: the model stays as it is (a script plays its own animations).");
             ui::fieldLabel("Win at score");
             gui::setNextItemWidth(fs * 8.0f);
             mark(gui::dragInt("##plWinAt", &next.player.winAt, 0.1f, 0, 100000, next.player.winAt > 0 ? "%d" : "%d (never)"), "win at score");

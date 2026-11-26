@@ -187,6 +187,7 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
         p.player.speed = std::max(0.0f, pj->value("speed", p.player.speed));
         p.player.jump = std::max(0.0f, pj->value("jump", p.player.jump));
         p.player.winAt = std::max(0, pj->value("winAt", p.player.winAt));
+        p.player.animate = pj->value("animate", p.player.animate);
     }
     if (const auto cj = j.find("chase"); cj != j.end() && cj->is_object()) {
         p.chase.on = true;
@@ -301,6 +302,7 @@ std::string toJson(const Prefab& prefab) {
     if (prefab.player.on) {
         j["player"] = { { "speed", tidy(prefab.player.speed) }, { "jump", tidy(prefab.player.jump) } };
         if (prefab.player.winAt > 0) j["player"]["winAt"] = prefab.player.winAt;
+        if (!prefab.player.animate) j["player"]["animate"] = false;
     }
     if (prefab.role == Role::Pickup) j["pickup"] = { { "points", prefab.pickup.points } };
     if (prefab.chase.on) {

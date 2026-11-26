@@ -328,6 +328,25 @@ ScriptModule::Document* ScriptModule::document(int id) {
 }
 
 // ---------------------------------------------------------------- models.*
+int ScriptModule::borrowClips(ModelModule::ModelId target, ModelModule::ModelId source) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const ModelData* t = models ? models->model(target) : nullptr;
+    const ModelData* src = models ? models->model(source) : nullptr;
+    if (!t || !src || src->animations.empty()) return 0;
+    ModelData skeleton;
+    skeleton.bones = src->bones;
+    skeleton.boundsMin = src->boundsMin;
+    skeleton.boundsMax = src->boundsMax;
+    MotionCleanOptions clean;
+    for (size_t b = 0; b < skeleton.bones.size(); ++b)
+        if (canonicalBoneName(skeleton.bones[b].name) == "pelvis") clean.inPlaceBone = int(b); // the body moves by physics: the clips stay in place
+    for (const ModelAnimation& c : src->animations) skeleton.animations.push_back(cleanAnimation(c, clean));
+    const BoneMatch match = matchBones(skeleton, *t, models->boneAliases(source), models->boneAliases(target));
+    if (match.matched == 0) return 0;
+    models->addAnimations(target, retargetAnimations(skeleton, *t, match));
+    return match.matched;
+}
+
 void ScriptModule::bindModels() {
     auto* models = m_app->getModule<ModelModule>();
     if (!models) return;

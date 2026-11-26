@@ -775,6 +775,11 @@ model makes it a prefab first.
   jumps when it stands on something. **Speed** and **Jump** in metres a second. Adding it gives the prefab a dynamic
   Rigid body and a Collider (it stays upright); without a body it slides where it stands. F2 puts it back.
   **Win at score**: at that score "You win!" shows (0: no win).
+  **Animate** (on): a model with a skeleton (a person) plays idle, walk, jog and sprint by itself, blended by how fast
+  it moves, and a jump pose while it is in the air: no code. A model that came without walking clips borrows the free
+  Universal Animation Library mannequin's (`assets/animations/UAL1_Standard.fbx`, Quaternius, CC0), matched by bone name.
+  A model without a skeleton (a cube) is left alone. Off (`"animate": false` in the prefab's `"player"`): the model
+  stays as it is, for a script that plays its own animations.
 - **Kind = Pickup** (no code): while the game runs, a copy with Player control (or the game's character) that touches it
   collects it: it goes away and the score at the top of the game goes up by its **Points**. F2 puts every pickup back
   and the score starts again. Saved as `"pickup": {"points": n}` in its prefab.

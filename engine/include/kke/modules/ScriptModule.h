@@ -774,6 +774,12 @@ private:
         bool entered = false;              // trigger: something came in this frame
         int hitsLeft = -1;                 // breakable: hits to go (-1: not counted yet)
         bool started = false;              // script: its start(copy) ran
+        bool animReady = false, animFailed = false; // player control: the animation set up (G105), or nothing to animate
+        float animSpeed = 0.0f;             // player control: the speed the walk mixer follows (eased)
+        std::string animJump, animJumpStart; // player control: the clips of the jump pose (empty: none)
+        float animGround = 0.0f;            // player control: seconds on the ground in a row
+        bool animLoop = false;              // player control: the in-air loop is playing
+        float animAir = 0.0f;               // player control: seconds off the ground (0: on it)
         float playerYaw = 0.0f;            // player control: the way it faces (radians about +y)
         bool playerReady = false;          // player control: Play started for it (its yaw read, where it was kept)
         bool playerSlid = false;           // player control without a body: it moved the model (put back for the editor)
@@ -807,6 +813,11 @@ private:
     void chaseTarget(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt);
     // Player control and the follow camera of one copy while the game runs (prefab components, no code).
     void playerAndCamera(LivePrefab& live, const prefab::Prefab& p, glm::mat4& at, float dt);
+    // Player control on a rigged model (G105): idle, walk, jog and sprint blended by speed, a jump pose in the air; clips the model lacks
+    // are taken from the Universal Animation Library mannequin (assets/animations/UAL1_Standard.fbx) by bone name.
+    void animatePlayer(LivePrefab& live, const prefab::Prefab& p, float speed, bool grounded, bool jumped, float dt);
+    // The clips of `source` made for `target`'s skeleton, matched by bone name, travel taken out; the number of bones matched (0: none).
+    int borrowClips(ModelModule::ModelId target, ModelModule::ModelId source);
     Camera m_cameraBeforeFollow; // the camera when a follow camera took it: put back when the editor returns
     prefab::Library m_prefabLib;
     double m_prefabScan = 0.0; // seconds to the next look for changed prefab files

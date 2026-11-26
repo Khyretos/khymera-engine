@@ -127,6 +127,7 @@ struct PlayerInfo {
     float speed = 4.0f; // metres a second
     float jump = 5.0f;  // metres a second upwards
     int winAt = 0;      // the score that wins the game (pickups, G64); 0: no win
+    bool animate = true; // a rigged model plays idle, walk, jog and a jump by itself (G105); off: the model stays as it is
 };
 
 // Chase, no code (lessons, G96): while the game runs it moves towards its target at a set speed and stops a little short of it.
