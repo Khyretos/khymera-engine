@@ -300,6 +300,8 @@ public:
     // Makes a box body this big now (half the width, height and depth, each at least 1 cm); a dynamic body keeps its density, so its mass
     // follows the size. False when the body is not a box or is not there.
     bool setBoxHalfExtents(BodyId body, const glm::vec3& halfExtents);
+    // The same for a sphere body: its radius (at least 5 mm). False when the body is not a sphere or is not there.
+    bool setSphereRadius(BodyId body, float radius);
 
     // Closest hit, front or back face; the normal faces the ray's origin.
     RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const;

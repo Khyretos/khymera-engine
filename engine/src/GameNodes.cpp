@@ -81,6 +81,7 @@ function node.makePlane(pos, size, color)
 end
 function node.colourBody(body, color) if body then physics.setColor(body, color) end end
 function node.resizeBody(body, size) if body then physics.setSize(body, size) end end
+function node.resizeBall(body, radius) if body then physics.setRadius(body, radius) end end
 function node.nameBody(body, name) if body then bodyNames[tostring(name)] = body end end
 function node.bodyNamed(name) return bodyNames[tostring(name)] end
 function node.putBody(body, pos) if body then physics.setPosition(body, pos) end end
@@ -564,8 +565,10 @@ std::vector<ApiFunction> gameApiFunctions() {
            { param("pos", Vec, "Where", "Vec(0, 0, 0)"), param("size", Vec, "Size", "Vec(10, 0, 10)"), param("color", Vec, "Colour", "Vec(0.4, 0.5, 0.4)") }, param("body", "body", "Floor")),
         fn("colourBody", "Colour a box or ball", "Make", "Changes the colour of a box or ball you made (red, green, blue, each between 0 and 1)",
            { param("body", "body", "Box or ball"), param("color", Vec, "Colour", "Vec(0.9, 0.2, 0.2)") }),
-        fn("resizeBody", "Resize a box", "Make", "Makes a box you made this wide, high and deep (metres); a ball is left as it is",
+        fn("resizeBody", "Resize a box", "Make", "Makes a box you made this wide, high and deep (metres); for a ball use Resize a ball",
            { param("body", "body", "Box"), param("size", Vec, "Size", "Vec(2, 2, 2)") }),
+        fn("resizeBall", "Resize a ball", "Make", "Makes a ball you made this big: the radius is the distance from its middle to its edge (metres)",
+           { param("body", "body", "Ball"), param("radius", Number, "Radius", "1") }),
         fn("nameBody", "Give a box or ball a name", "Make", "Remembers a box or ball under a name, so a later chain can find it again with Box or ball named",
            { param("body", "body", "Box or ball"), param("name", Text, "Name", "\"door\"") }),
         fn("bodyNamed", "Box or ball named", "Make", "The box or ball that was given this name (nothing if there is none)",

@@ -655,6 +655,8 @@ private:
     void syncNetRole();                    // hosting / joining / leaving changed what's replicated
     bool replicates(const std::string& source) const; // an sv_ script's, while hosting
     void replicate(Body& b);               // host: tell the clients (no-op otherwise)
+    // A body's colour, size or radius changed (physics.setColor, setSize, setRadius): its description follows, and a host tells the other players.
+    void bodyLookChanged(Body& b);
 #if KKE_ENABLE_JOLT
     // What the scene draws for a script body: its shape, size and look from the description (ScriptModule.cpp).
     static Body drawnBody(uint32_t id, const std::string& source, const script_net::BodySpawn& s);

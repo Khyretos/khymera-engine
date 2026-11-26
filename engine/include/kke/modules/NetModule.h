@@ -258,6 +258,9 @@ public:
     // `kind` + `desc` in its spawn listeners. Returns the network id, or
     // 0 when not hosting (offline: nothing to tell anyone).
     uint16_t spawn(uint16_t kind, const std::vector<uint8_t>& desc, bool persistent = true);
+    // Host: `id`'s description changed (a spawned body's colour or size): everyone gets it again, and players who join later get this one.
+    // A client's spawn listener sees an id it already built and updates its copy.
+    void respawn(uint16_t id, uint16_t kind, const std::vector<uint8_t>& desc);
     void despawn(uint16_t id); // host: gone everywhere; also unbinds it here
     // Either side: `id` is this body / breakable here (host: snapshots and
     // breaks go out for it; client: it follows the host's).

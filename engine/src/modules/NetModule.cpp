@@ -889,6 +889,11 @@ uint16_t NetModule::spawn(uint16_t kind, const std::vector<uint8_t>& desc, bool 
     return id;
 }
 
+void NetModule::respawn(uint16_t id, uint16_t kind, const std::vector<uint8_t>& desc) {
+    if (!m_server || !m_spawned.count(id) || desc.size() > net::kMaxSpawnBytes) return;
+    m_server->spawn(net::SpawnMsg{ id, kind, desc }, true);
+}
+
 void NetModule::despawn(uint16_t id) {
     if (m_server && m_spawned.erase(id)) m_server->despawn(id);
     m_bodies.erase(id);

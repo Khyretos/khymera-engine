@@ -661,6 +661,59 @@ void ServerScripts::bindPhysics() {
         });
         return 0;
     });
+    // physics.setColor, setSize and setRadius: the same as in a game. The change is made when the script's turn ends, and the
+    // body's description (what a late joiner is sent) is changed with it, so every player sees the new look.
+    auto relook = [this, w](uint32_t id, const std::function<bool(script_net::BodySpawn&)>& change) {
+        effect([this, w, id, change] {
+            for (Body& b : m_bodies) {
+                if (b.id != id) continue;
+                auto d = script_net::decodeBody(b.desc);
+                if (!d || !change(*d)) return;
+                if (d->shape == script_net::BodySpawn::Shape::Box) w->setBoxHalfExtents(id, d->halfExtents);
+                else if (d->shape == script_net::BodySpawn::Shape::Sphere) w->setSphereRadius(id, d->radius);
+                b.desc = script_net::encode(*d);
+                if (b.netId) m_net.spawn(net::SpawnMsg{ b.netId, script_net::kSpawnBody, b.desc }, true);
+                return;
+            }
+        });
+    };
+    vm.registerFunction("physics", "setColor", [relook, owned](lua_State* L) {
+        const uint32_t id = owned(L, 1);
+        const glm::vec3 c = glm::clamp(ScriptVM::toVec3(L, 2), glm::vec3(0.0f), glm::vec3(1.0f));
+        relook(id, [c](script_net::BodySpawn& d) { d.color = c; return true; });
+        return 0;
+    });
+    vm.registerFunction("physics", "setSize", [this, relook, owned](lua_State* L) {
+        const uint32_t id = owned(L, 1);
+        const glm::vec3 size = ScriptVM::toVec3(L, 2);
+        if (!(size.x > 0.0f && size.y > 0.0f && size.z > 0.0f) || !std::isfinite(size.x + size.y + size.z))
+            return luaL_error(L, "physics.setSize: the size needs a width, a height and a depth above 0");
+        bool box = false;
+        for (const Body& b : m_bodies)
+            if (b.id == id) {
+                const auto d = script_net::decodeBody(b.desc);
+                box = d && d->shape == script_net::BodySpawn::Shape::Box;
+            }
+        const glm::vec3 half = glm::max(size * 0.5f, glm::vec3(0.01f));
+        if (box) relook(id, [half](script_net::BodySpawn& d) { d.halfExtents = half; return true; });
+        lua_pushboolean(L, box);
+        return 1;
+    });
+    vm.registerFunction("physics", "setRadius", [this, relook, owned](lua_State* L) {
+        const uint32_t id = owned(L, 1);
+        const float radius = static_cast<float>(luaL_checknumber(L, 2));
+        if (!(radius > 0.0f) || !std::isfinite(radius)) return luaL_error(L, "physics.setRadius: the radius needs a number above 0");
+        bool ball = false;
+        for (const Body& b : m_bodies)
+            if (b.id == id) {
+                const auto d = script_net::decodeBody(b.desc);
+                ball = d && d->shape == script_net::BodySpawn::Shape::Sphere;
+            }
+        const float r = std::max(radius, 0.005f);
+        if (ball) relook(id, [r](script_net::BodySpawn& d) { d.radius = r; return true; });
+        lua_pushboolean(L, ball);
+        return 1;
+    });
     vm.registerFunction("physics", "position", [w, owned](lua_State* L) { ScriptVM::pushVec3(L, w->position(owned(L, 1))); return 1; });
     vm.registerFunction("physics", "velocity", [w, owned](lua_State* L) { ScriptVM::pushVec3(L, w->velocity(owned(L, 1))); return 1; });
     // How a body is turned now: Vec(pitch, yaw, roll) in degrees, and the quaternion {x, y, z, w}.

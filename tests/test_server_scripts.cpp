@@ -1038,4 +1038,59 @@ TEST(ServerScripts, AScriptWalksACharacterAroundAWallAndThroughAGate) {
     EXPECT_TRUE(g.logged("AT GATE 3."));
     EXPECT_TRUE(g.logged("THROUGH")) << "the gate is gone: it walks through the gap";
 }
+
+// physics.setColor, setSize and setRadius on a server (task 234, G102b): the players are told again, and a player who joins later is
+// sent the new look, not the one the body was made with.
+TEST(ServerScripts, ABodyChangesColourAndSizeForEveryPlayer) {
+    const std::string dir = tempDir("relook");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_look.lua", R"lua(
+        physics.box{ pos = Vec(0, -0.5, 0), size = Vec(40, 1, 40), static = true }
+        local box = physics.box{ pos = Vec(0, 3, 0), size = Vec(1, 1, 1), color = Vec(1, 0, 0) }
+        local ball = physics.sphere{ pos = Vec(3, 3, 0), radius = 0.5, color = Vec(0, 0, 1) }
+        local n = 0
+        hook.Add("Tick", "look", function()
+            n = n + 1
+            if n == 120 then
+                physics.setColor(box, Vec(0, 1, 0))
+                print("BOX", physics.setSize(box, Vec(2, 3, 2)), physics.setRadius(box, 2))
+                print("BALL", physics.setSize(ball, Vec(2, 2, 2)), physics.setRadius(ball, 1.25))
+            end
+        end)
+    )lua");
+    Game g(c);
+    g.join("Kees");
+    g.run(1.0);
+    g.run(2.5);
+    EXPECT_TRUE(g.logged("BOX\ttrue\tfalse"));
+    EXPECT_TRUE(g.logged("BALL\tfalse\ttrue"));
+    bool sawBox = false, sawBall = false;
+    for (const auto& [id, m] : g.spawns) {
+        const auto b = kke::script_net::decodeBody(m.desc);
+        KKE_ASSERT_HAS_VALUE(b);
+        if (b->isStatic) continue;
+        if (b->shape == kke::script_net::BodySpawn::Shape::Box) {
+            sawBox = true;
+            EXPECT_NEAR(b->color.g, 1.0f, 0.01f);
+            EXPECT_NEAR(b->color.r, 0.0f, 0.01f);
+            EXPECT_NEAR(b->halfExtents.y, 1.5f, 0.01f);
+        } else if (b->shape == kke::script_net::BodySpawn::Shape::Sphere) {
+            sawBall = true;
+            EXPECT_NEAR(b->radius, 1.25f, 0.01f);
+            EXPECT_NEAR(b->color.b, 1.0f, 0.01f);
+        }
+    }
+    EXPECT_TRUE(sawBox);
+    EXPECT_TRUE(sawBall);
+    // A second player joining now is sent the changed look.
+    g.spawns.clear();
+    g.join("Late");
+    g.run(1.0);
+    bool lateBox = false;
+    for (const auto& [id, m] : g.spawns) {
+        const auto b = kke::script_net::decodeBody(m.desc);
+        if (b && !b->isStatic && b->shape == kke::script_net::BodySpawn::Shape::Box) lateBox = std::abs(b->halfExtents.y - 1.5f) < 0.01f && b->color.g > 0.99f;
+    }
+    EXPECT_TRUE(lateBox);
+}
 #endif

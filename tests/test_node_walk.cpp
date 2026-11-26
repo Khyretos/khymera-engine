@@ -178,7 +178,7 @@ NodeGraph walkGraph(const NodeLibrary& lib) {
 
 TEST(NodeWalk, TheLibraryHasTheNodesTheLessonNeeds) {
     const NodeLibrary lib = editor::graphLibrary({}, {});
-    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Put a box or ball at", "Make a flat floor", "Colour a box or ball", "Resize a box", "Give a box or ball a name", "Box or ball named", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Load a model", "Show a model",
+    for (const char* title : { "Key is held down", "Key was just pressed", "Walk direction (W A S D)", "Make a box", "Make a ball", "Remove a box or ball", "Where is the box or ball", "Set box or ball speed", "Put a box or ball at", "Make a flat floor", "Colour a box or ball", "Resize a box", "Resize a ball", "Give a box or ball a name", "Box or ball named", "Make a walker", "Walk a walker", "Where is the walker", "Walker is on the ground", "Remove a walker", "Load a model", "Show a model",
                                "Play animation", "Move a model", "Camera follows", "Camera looks from", "Camera back to the player", "Every frame",
                                "A new empty list", "Add to a list", "Item of a list", "How many in a list", "For each" }) {
         bool have = false;

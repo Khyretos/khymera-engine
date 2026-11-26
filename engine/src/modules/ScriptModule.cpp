@@ -1759,12 +1759,16 @@ void ScriptModule::bindAll() {
             return 1;
         });
         vm.registerFunction("physics", "count", [this](lua_State* L) { lua_pushinteger(L, lua_Integer(m_bodies.size())); return 1; });
-        // physics.setColor and setSize (task 234, U4b): a box or ball a script made changes colour, or a box its size, after it is made.
+        // physics.setColor, setSize and setRadius (task 234, U4b): a body a script made changes colour, a box its size or a ball its
+        // radius after it is made. An sv_ script's body tells the other players too (bodyLookChanged).
         vm.registerFunction("physics", "setColor", [this, owned](lua_State* L) {
             const uint32_t id = owned(L, 1);
             const glm::vec3 c = glm::clamp(ScriptVM::toVec3(L, 2), glm::vec3(0.0f), glm::vec3(1.0f));
             for (Body& b : m_bodies)
-                if (b.id == id) b.color = c;
+                if (b.id == id) {
+                    b.color = c;
+                    bodyLookChanged(b);
+                }
             return 0;
         });
         vm.registerFunction("physics", "setSize", [this, rbm, owned](lua_State* L) {
@@ -1776,7 +1780,25 @@ void ScriptModule::bindAll() {
             const bool ok = rbm->world().setBoxHalfExtents(id, half);
             if (ok)
                 for (Body& b : m_bodies)
-                    if (b.id == id) b.half = half;
+                    if (b.id == id) {
+                        b.half = half;
+                        bodyLookChanged(b);
+                    }
+            lua_pushboolean(L, ok);
+            return 1;
+        });
+        vm.registerFunction("physics", "setRadius", [this, rbm, owned](lua_State* L) {
+            const uint32_t id = owned(L, 1);
+            const float radius = static_cast<float>(luaL_checknumber(L, 2));
+            if (!(radius > 0.0f) || !std::isfinite(radius)) return luaL_error(L, "physics.setRadius: the radius needs a number above 0");
+            const float r = std::max(radius, 0.005f);
+            const bool ok = rbm->world().setSphereRadius(id, r);
+            if (ok)
+                for (Body& b : m_bodies)
+                    if (b.id == id) {
+                        b.half = glm::vec3(r);
+                        bodyLookChanged(b);
+                    }
             lua_pushboolean(L, ok);
             return 1;
         });

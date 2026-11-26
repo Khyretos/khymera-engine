@@ -762,6 +762,21 @@ bool JoltWorld::setBoxHalfExtents(BodyId body, const glm::vec3& halfExtents) {
     return true;
 }
 
+bool JoltWorld::setSphereRadius(BodyId body, float radius) {
+    JPH::BodyID id(body);
+    if (body == kNoBody || !m->bodies().IsAdded(id)) return false;
+    const JPH::Shape* old = m->bodies().GetShape(id);
+    if (old->GetSubType() != JPH::EShapeSubType::Sphere) return false;
+    const float was = static_cast<const JPH::SphereShape*>(old)->GetRadius();
+    JPH::SphereShapeSettings settings(std::max(0.005f, radius));
+    const float volume = 4.18879f * was * was * was;
+    if (volume > 1e-9f) settings.mDensity = old->GetMassProperties().mMass / volume;
+    const JPH::ShapeSettings::ShapeResult made = settings.Create();
+    if (made.HasError()) return false;
+    m->bodies().SetShape(id, made.Get(), /*inUpdateMassProperties=*/true, JPH::EActivation::Activate);
+    return true;
+}
+
 void JoltWorld::bodiesInBox(const glm::vec3& min, const glm::vec3& max, std::vector<BodyBox>& out, bool withDebris) const {
     JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> hits;
     const JPH::ObjectLayer asks = withDebris ? Layers::kQueryDebris : Layers::kQuery;

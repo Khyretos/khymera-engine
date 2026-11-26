@@ -68,6 +68,26 @@ TEST(RigidWorld, ABoxCanBeResizedAfterItIsMade) {
     EXPECT_FALSE(w.setBoxHalfExtents(w.add(ball), glm::vec3(1.0f))) << "a ball is not a box";
 }
 
+TEST(RigidWorld, ABallCanBeResizedAfterItIsMade) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::RigidWorld::BodyDesc ball;
+    ball.shape = kke::RigidWorld::Shape::Sphere;
+    ball.radius = 0.5f;
+    ball.position = glm::vec3(0.0f, 0.5f, 0.0f);
+    const auto id = w.add(ball);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(id).y, 0.5f, 0.05f);
+    EXPECT_TRUE(w.setSphereRadius(id, 1.5f));
+    for (int i = 0; i < 180; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(id).y, 1.5f, 0.15f) << "it rests on the ground by its new radius";
+    EXPECT_FALSE(w.setSphereRadius(kke::RigidWorld::kNoBody, 1.0f));
+    kke::RigidWorld::BodyDesc box;
+    box.halfExtents = glm::vec3(0.5f);
+    box.position = glm::vec3(5.0f, 1.0f, 0.0f);
+    EXPECT_FALSE(w.setSphereRadius(w.add(box), 1.0f)) << "a box is not a ball";
+}
+
 // Taking a level down (task 162d): many bodies removed in one call, repeats and unknown ids
 // skipped, the others left alone.
 TEST(RigidWorld, ManyBodiesGoInOneCall) {

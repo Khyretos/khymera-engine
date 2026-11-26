@@ -81,6 +81,20 @@ void ScriptModule::replicate(Body& b) {
 #endif
 }
 
+void ScriptModule::bodyLookChanged(Body& b) {
+#if KKE_ENABLE_NET && KKE_ENABLE_JOLT
+    auto desc = script_net::decodeBody(b.netDesc);
+    if (!desc) return; // a body with no description (one that is never sent)
+    desc->color = b.color;
+    if (desc->shape == script_net::BodySpawn::Shape::Box) desc->halfExtents = b.half;
+    else if (desc->shape == script_net::BodySpawn::Shape::Sphere) desc->radius = b.half.x;
+    b.netDesc = script_net::encode(*desc);
+    if (b.netId && replicates(b.source)) m_app->getModule<NetModule>()->respawn(b.netId, script_net::kSpawnBody, b.netDesc);
+#else
+    (void)b;
+#endif
+}
+
 void ScriptModule::replicate(Breakable& b) {
 #if KKE_ENABLE_NET && KKE_ENABLE_JOLT
     if (b.netDesc.empty() || !replicates(b.source)) return;
@@ -189,6 +203,17 @@ void ScriptModule::onNetSpawn(uint16_t id, uint16_t kind, const std::vector<uint
             return;
         }
         if (!rbm) return;
+        // The host sent this body again: its colour, size or radius changed (physics.setColor, setSize, setRadius). Update our copy.
+        for (Body& have : m_bodies)
+            if (have.source == kNetSource && have.netId == id) {
+                have.color = b->color;
+                if (b->shape == script_net::BodySpawn::Shape::Box) {
+                    if (have.half != b->halfExtents && rbm->world().setBoxHalfExtents(have.id, b->halfExtents)) have.half = b->halfExtents;
+                } else if (b->shape == script_net::BodySpawn::Shape::Sphere) {
+                    if (have.half.x != b->radius && rbm->world().setSphereRadius(have.id, b->radius)) have.half = glm::vec3(b->radius);
+                }
+                return;
+            }
         const RigidWorld::BodyDesc d = script_body::toDesc(*b);
         const RigidWorld::BodyId body = rbm->world().add(d);
         if (body == RigidWorld::kNoBody) {

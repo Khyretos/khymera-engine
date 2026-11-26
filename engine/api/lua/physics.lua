@@ -124,8 +124,8 @@ function physics.removeJoint(joint) end
 ---@return table quat {x, y, z, w}
 function physics.rotation(body) end
 
---- Only how it is drawn changes, not how it collides. In multiplayer the other players keep the colour the body
---- was made with. Not on a dedicated server (it draws nothing).
+--- Only how it is drawn changes, not how it collides. In multiplayer an sv_ script's body is recoloured for every
+--- player, and for one who joins later. A dedicated server draws nothing but still tells the players.
 ---@param body BodyId From physics.box, sphere... (this script's own)
 ---@param color Vec Red, green and blue, each 0 to 1
 function physics.setColor(body, color) end
@@ -147,6 +147,15 @@ function physics.setLayer(body, layers, collidesWith) end
 ---@param rot? Vec|table Its turn too: Vec(pitch, yaw, roll) in degrees, or {x, y, z, w}; left out, it keeps its turn
 function physics.setPosition(body, pos, rot) end
 
+--- The drawn ball and the shape physics sees change together; a dynamic ball keeps its density, so a bigger ball is
+--- heavier. A ball that rests on something keeps its middle, so it sinks into the floor or rises out of it by the
+--- change: put it at a place with physics.setPosition afterwards if that matters. In multiplayer an sv_ script's ball
+--- changes size for every player.
+---@param body BodyId A ball made by this script
+---@param radius number Metres, above 0
+---@return boolean ok True when it was a ball and changed
+function physics.setRadius(body, radius) end
+
 --- Sets the body's turn at once (a teleport: no push on what it touches). Give Vec(pitch, yaw,
 --- roll) in degrees, or a quaternion {x =, y =, z =, w =}.
 ---@param body BodyId A body this script made
@@ -155,7 +164,8 @@ function physics.setRotation(body, rot) end
 
 --- The drawn box and the shape physics sees change together; a dynamic box keeps its density, so a bigger box is
 --- heavier. A box that stands on something keeps its middle, so it sinks into the floor or rises out of it by half
---- the change: put it at a place with physics.setPosition afterwards if that matters. Not on a dedicated server.
+--- the change: put it at a place with physics.setPosition afterwards if that matters. In multiplayer an sv_ script's
+--- box changes size for every player. For a ball use physics.setRadius.
 ---@param body BodyId A box made by this script
 ---@param size Vec Width, height, depth in metres, each above 0
 ---@return boolean ok True when it was a box and changed
