@@ -235,6 +235,11 @@ void PlayerBody::verifyFrame(const kke::Locomotion& loco, kke::RigidWorld& world
                     m_socketed[s] = glm::length(glm::vec3(glm::inverse(item) * glm::vec4(wrist, 1.0f)) - glm::vec3(rest[3])) < 0.01f;
                 }
                 if (m_socketed[s]) f.sockets.push_back({ s, item, glm::vec3(rest[3]), m_held->gripSlide + 0.02f, "sledgehammer" });
+                static const bool socketLog = std::getenv("KKE_SWING_LOG") != nullptr; // R11 proof: each hand's drift on the handle
+                if (socketLog && hb >= 0) {
+                    const glm::vec3 wrist(toWorld * drawnM[static_cast<size_t>(hb)][3]);
+                    kke::log::get("Player")->info("socket t {:.3f} hand {} drift {:.4f} m{}", m_twoHand.t, s, glm::length(glm::vec3(glm::inverse(item) * glm::vec4(wrist, 1.0f)) - glm::vec3(rest[3])), m_socketed[s] ? "" : " (not yet on)");
+                }
             }
         } else {
             m_socketed[0] = m_socketed[1] = false;
@@ -1879,6 +1884,10 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
         m_wanted.hand[0] = tg.handModel[0];
         m_wanted.hand[1] = tg.handModel[1];
     }
+    // R11/B23: both hands are anchors on the item, so the arm solver may not move a hand off its grip to clear the
+    // body (fast swing: the top hand aimed at the other arm for one frame was pushed 4 cm off it and back, 288 m/s^2);
+    // it keeps the arms clear with the elbows. (poseHeld sets the default back each frame first.)
+    m_ik.settings().avoid.maxShift = 0.0f;
     auto handTo = [&](int side) { m_ik.hand(side == 0 ? kke::CharacterIk::Left : kke::CharacterIk::Right, tg.hand[side], tg.elbow[side], tg.handTurn[side]); };
     handTo(m_holdSide); // the top hand (D-51)
     if (tg.raised > 0.6f) handTo(1 - m_holdSide);
@@ -1895,6 +1904,7 @@ std::optional<glm::mat4> PlayerBody::heldTransform() const {
 // ground or in a jump: climbing and hanging need the hand (the item stays
 // in it, following the clip).
 void PlayerBody::poseHeld(const kke::Locomotion& loco, kke::Pose& pose) {
+    m_ik.settings().avoid.maxShift = kke::BodyAvoid{}.maxShift; // the hands may give way to the body (two hands on an item: below)
     if (!m_held->model || !m_held->equip.valid()) return;
     const float dt = m_dt;
     if (m_held->lowering) {
