@@ -59,6 +59,12 @@ public:
         float orbitDistance = 6.0f;
         float pitchMin = -80.0f, pitchMax = 80.0f;
         float fovDegrees = 60.0f;
+        // Aiming over the shoulder (CameraRig::aiming, CB SPEC 3 #12, TASKS 1.41): the third person arm comes in
+        // to aimArmLength (never longer than armLength) and the view narrows by aimFovLess degrees, eased in and
+        // out at aimRate a second. It is the player's own input (a held button), not the camera moving by itself.
+        float aimArmLength = 2.0f;
+        float aimFovLess = 12.0f;
+        float aimRate = 8.0f;
         // First person only: extra field of view (degrees, 0 = off) when looking down, so the legs and feet that sit under the chest show
         // before the pitch limit: 0 at lookDownFovFrom (pitch, degrees, negative) rising smoothly to all of it at pitchMin. At -60 with 60
         // degrees only a foot tip shows (looked at in task 'FP legs', 2026-11-25); how much it should widen is for the player's eye to say.
@@ -95,6 +101,9 @@ public:
     // Moves the camera; `focus` = the character's feet (or the orbit point).
     void update(float dt, const glm::vec3& focus, const RayFn& ray, Camera& out);
     float currentArmLength() const { return m_arm; }
+    // Set while the player holds aim (Settings::aimArmLength, aimFovLess); aimAmount() is how far in it is, 0 to 1.
+    bool aiming = false;
+    float aimAmount() const { return m_aim; } // how far in the aim is: 0 not aiming .. 1 fully
     // Where the see-through circle goes this frame (third person: your middle, Settings::cutoutRadius wide; else
     // none): a game puts it in kke::Lighting::cutouts for this player, e.g. app.lighting().cutouts[player] = rig.cutout().
     // The same type as kke::Lighting::CameraCutout (point and radius), so it goes into Lighting::cutouts as it is.
@@ -107,6 +116,7 @@ public:
 
 private:
     float m_arm = -1.0f;
+    float m_aim = 0.0f; // 0 the normal camera .. 1 aiming (eased)
     Cutout m_cutout;
     float m_lift = 0.0f; // degrees the third person arm is swung up (Settings::liftBelow)
     float m_swing = 0.0f; // degrees it is swung round you (Settings::swingMaxDegrees), + to the right

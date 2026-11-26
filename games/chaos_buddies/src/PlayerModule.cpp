@@ -1,4 +1,5 @@
 #include "PlayerModule.h"
+#include "kke/CameraCutout.h"
 
 #include "PlayerBody.h"
 
@@ -998,29 +999,19 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world
 
+    // Aiming over the shoulder (player.aim): the engine rig eases it (CameraRig::aiming, Settings::aimArmLength).
     // The camera follows the feet where they're drawn (between the last two physics steps): the raw position
     // moves in 60 Hz jumps, which shakes the view on a faster screen, most of all while it turns. It never moves
     // on its own (Kees 2026-11-25 23:21; CameraRig::Settings::avoidWalls is off): what is in the way is cut away
     // round you (cutout below). The ray is only used if a game turns avoidWalls on.
     const glm::vec3 drawFeet = world.characterDrawPosition(m_player, m_app->fixedAlpha());
     firstPersonEyes(drawFeet, dt);
-    // Aiming (SPEC 3 #12, player.aim): the arm comes in over the shoulder and the view narrows, eased in and out
-    // at 8 a second; the mouse wheel's own distance comes back after.
-    m_aimBlend += std::clamp((m_aimWanted ? 1.0f : 0.0f) - m_aimBlend, -8.0f * dt, 8.0f * dt);
-    const float armBefore = m_rig.settings.armLength, fovBefore = m_rig.settings.fovDegrees;
-    m_rig.settings.armLength = glm::mix(armBefore, std::min(armBefore, kAimArm), m_aimBlend);
-    m_rig.settings.fovDegrees = glm::mix(fovBefore, fovBefore - kAimFovLess, m_aimBlend);
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist, [](kke::RigidWorld::BodyId, kke::RigidWorld::Motion m) { return m == kke::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
     }, inputPlayer == 0 ? m_app->camera() : m_ownCamera);
-    m_rig.settings.armLength = armBefore;
-    m_rig.settings.fovDegrees = fovBefore;
     // The camera never moves on its own (Kees 2026-11-25 23:21): what is between it and you is cut away round you.
-    {
-        const kke::CameraRig::Cutout c = m_rig.cutout();
-        m_app->lighting().cutouts[size_t(std::clamp(inputPlayer, 0, int(m_app->lighting().cutouts.size()) - 1))] = { c.point, c.radius };
-    }
+    kke::showThroughWalls(m_app->lighting(), inputPlayer, m_rig);
     // The carried crate's sides for the hands, where it is drawn this frame.
     if (m_mannequin && m_carrySize > 0.0f) m_mannequin->carryBox(glm::vec3(carryFrame()[3]), m_carrySize * 0.5f, facing());
     // Drawn in first person too: you see your own body when you look down (the head folds away, firstPersonEyes).

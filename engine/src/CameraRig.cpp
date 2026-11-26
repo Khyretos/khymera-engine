@@ -67,7 +67,9 @@ float CameraRig::clearArm(const glm::vec3& pivot, const glm::vec3& back, float l
 }
 
 void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camera& out) {
-    out.fovDegrees = settings.fovDegrees;
+    m_aim += std::clamp((aiming ? 1.0f : 0.0f) - m_aim, -settings.aimRate * dt, settings.aimRate * dt);
+    const float armLength = glm::mix(settings.armLength, std::min(settings.armLength, settings.aimArmLength), m_aim);
+    out.fovDegrees = settings.fovDegrees - settings.aimFovLess * m_aim;
     if (mode == Mode::FirstPerson && settings.lookDownFov > 0.0f && pitch < settings.lookDownFovFrom) {
         const float span = std::max(1.0f, settings.lookDownFovFrom - settings.pitchMin);
         const float k = std::clamp((settings.lookDownFovFrom - pitch) / span, 0.0f, 1.0f);
@@ -133,8 +135,8 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         };
         float liftTo = 0.0f, swingTo = 0.0f;
         if (ray && settings.avoidWalls && settings.liftMaxDegrees > 0.0f) {
-            const float enough = settings.armLength * settings.liftBelow;
-            const float flat = clearArm(pivot, straight, settings.armLength, settings.probeRadius, settings.probeRays, ray);
+            const float enough = armLength * settings.liftBelow;
+            const float flat = clearArm(pivot, straight, armLength, settings.probeRadius, settings.probeRays, ray);
             if (flat < enough) {
                 // Up first (the view stays your view, looking down), then round you to the side with room: the
                 // nearest of those that gives `enough`. A wall too tall to clear (CB PC MVP45: an outer wall
@@ -148,7 +150,7 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
                     for (float side : { 1.0f, -1.0f }) {
                         if (sw == 0.0f && side < 0.0f) continue;
                         for (float d = sw == 0.0f ? 10.0f : 0.0f; d <= settings.liftMaxDegrees + 1e-3f; d += 10.0f) {
-                            const float len = clearArm(pivot, swung(lifted(d), sw * side), settings.armLength, settings.probeRadius, settings.probeRays, ray);
+                            const float len = clearArm(pivot, swung(lifted(d), sw * side), armLength, settings.probeRadius, settings.probeRays, ray);
                             const float cost = d + sw * 1.2f; // swinging round turns the view more than lifting
                             if (len >= enough) {
                                 if (cost < bestCost) { bestCost = cost; liftTo = d; swingTo = sw * side; found = true; }
@@ -165,8 +167,8 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
         m_swing = swingTo > m_swing ? std::min(swingTo, m_swing + step) : std::max(swingTo, m_swing - step);
         glm::vec3 back = m_lift > 0.0f ? lifted(m_lift) : straight;
         if (m_swing != 0.0f) back = swung(back, m_swing);
-        float wanted = settings.armLength;
-        if (ray && settings.avoidWalls) wanted = clearArm(pivot, back, settings.armLength, settings.probeRadius, settings.probeRays, ray);
+        float wanted = armLength;
+        if (ray && settings.avoidWalls) wanted = clearArm(pivot, back, armLength, settings.probeRadius, settings.probeRays, ray);
         // In instantly, out gently (UE SpringArm's behaviour).
         if (m_arm < 0.0f || wanted < m_arm) m_arm = wanted;
         else m_arm = std::min(wanted, m_arm + settings.armReturnSpeed * dt);

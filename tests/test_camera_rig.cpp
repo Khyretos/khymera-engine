@@ -330,3 +330,26 @@ TEST(CameraRig, ItsCutoutGoesIntoTheLightingAndEachViewGetsItsOwnPlayers) {
     lighting.cutouts = {};
     EXPECT_EQ(blockCutout(camOne.position).w, 0.0f) << "cleared (Application does it before each frame's update): no circle";
 }
+
+// Aiming (TASKS 1.41): held, the arm comes in to aimArmLength and the view narrows, eased; let go, it goes back.
+TEST(CameraRig, AimingBringsTheArmInAndNarrowsTheView) {
+    kke::CameraRig rig;
+    rig.mode = kke::CameraRig::Mode::ThirdPerson;
+    kke::Camera cam;
+    const glm::vec3 feet(0.0f);
+    for (int i = 0; i < 60; ++i) rig.update(1.0f / 60.0f, feet, nullptr, cam);
+    const float far = glm::length(cam.position - feet), fov = cam.fovDegrees;
+    rig.aiming = true;
+    rig.update(1.0f / 60.0f, feet, nullptr, cam);
+    EXPECT_GT(rig.aimAmount(), 0.0f);
+    EXPECT_LT(rig.aimAmount(), 0.5f) << "eased in, not at once";
+    for (int i = 0; i < 60; ++i) rig.update(1.0f / 60.0f, feet, nullptr, cam);
+    EXPECT_FLOAT_EQ(rig.aimAmount(), 1.0f);
+    EXPECT_LT(glm::length(cam.position - feet), far - 1.0f) << "the arm came in";
+    EXPECT_NEAR(cam.fovDegrees, fov - rig.settings.aimFovLess, 1e-3f);
+    rig.aiming = false;
+    for (int i = 0; i < 60; ++i) rig.update(1.0f / 60.0f, feet, nullptr, cam);
+    EXPECT_FLOAT_EQ(rig.aimAmount(), 0.0f);
+    EXPECT_NEAR(glm::length(cam.position - feet), far, 0.05f) << "and went back";
+    EXPECT_NEAR(cam.fovDegrees, fov, 1e-3f);
+}
