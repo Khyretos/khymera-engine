@@ -225,6 +225,20 @@ Before **+ Add** there was no file you could open and edit that said "this is a 
 ![Three frames: the ball above the orange triangle, on its ridge, then rolled off onto the plane](lessons-media/lesson0c-mouse-triangle-roll.jpg)
 *Made with + Add and Kind of shape only: the ball falls on the triangle and rolls off it.*
 
+**The same in the file (build 61 and newer).** **[proven]** on 2026-11-26 in the build 61 editor, by a test that points, clicks and types inside it (not with a physical mouse), on a new Blank project:
+
+1. **+** > **Plane**, then **+** > **Cube**. The cube is picked.
+2. In the Inspector, click **Open source**. The cube's file, `prefabs/cube.prefab.json`, opens in the **Code** view.
+3. In the line `"kind": "cube",` change the word `cube` to `triangle`. Change nothing else.
+4. Press **Ctrl+S**. Within a moment the line at the bottom says **Read cube.prefab.json again: it changed on disk**, and the file now has `"shape": "mesh"` under `"collider"`: the engine made the triangle and its collider and wrote them in.
+5. Click the **Scene** view (the game-pad icon at the left edge). The cube is a triangle, and **Kind of shape** says **triangle**.
+
+![The file after Ctrl+S: kind triangle, collider mesh](lessons-media/lesson0c-b61-file-saved.jpg)
+*Build 61: after **Ctrl+S** the editor read the file again; the collider is now a mesh*
+
+![The Scene view: the cube is a triangle](lessons-media/lesson0c-b61-file-triangle.jpg)
+*The same cube in the Scene view, now a triangle*
+
 **Without the newest build, or for other shapes:**
 
 - **A ball:** change `physics.box { ... size = Vec(1, 1, 1) ... }` to `physics.sphere { pos = Vec(0, 3, 0), radius = 0.5, ... }`. Play: it rolls where the cube slid. (With nodes: **Make a ball** instead of **Make a box**.) <!-- source: GameNodes.cpp:468 -->

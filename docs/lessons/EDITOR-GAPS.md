@@ -531,7 +531,7 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Cause (read in `engine/src/GameNodes.cpp`):** `node.hudText` keeps its documents by name in a table that outlives the graph; the reload closes the old documents, and the next call writes to a closed one.
   A second graph using the same text name should hit the same message **[theory]**.
 - **Needed:** the node library forgets a graph's documents (and its other kept things) when the graph is unloaded, with a test that saves a graph with text twice while it runs.
-- **Fixed in build 61** (commit "G97: screen text and buttons survive a save while the game runs": new `ui.valid(doc)`, test in `tests/test_node_walk.cpp`) **[theory]** here: not yet tried by a lesson run.
+- **Fixed in build 61** (commit "G97: screen text and buttons survive a save while the game runs": new `ui.valid(doc)`, test in `tests/test_node_walk.cpp`) **[proven]** 2026-11-26, build 61 editor: a two-node graph with **Show text on screen** saved twice while the game ran showed each new text, 0 errors; the same run on build 59 showed the error and an empty screen.
 
 ## G98: a script made with Add component > Script does not show in the file list until something else refreshes it [proven 2026-11-26, batch 59 lesson run pictures; the cause read in source]
 - **Step:** lessons 0e and 0f: open a script you made with **Add component** > **Script** from the **Code** view's file list.

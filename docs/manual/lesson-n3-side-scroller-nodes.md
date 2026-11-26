@@ -459,7 +459,7 @@ How to read it:
 
 The editor tells you about a mistake in two ways: a *ring or coloured border on the node*, and a *list under the canvas*. Make three on purpose.
 
-**After every saved change here, open the project again (build 60 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[proven]** here: seen in the batch 59 download; a fresh start with the wire off was checked without a mouse. Build 61 fixes this, so there you do not need to reopen **[theory]**: not tried with this page.
+**After every saved change here, open the project again (build 60 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[proven]** here: seen in the batch 59 download; a fresh start with the wire off was checked without a mouse. Build 61 fixes this, so there you do not need to reopen: **[proven]** on 2026-11-26 with a small graph that writes text, saved twice while the game ran.
 
 **Mistake 1: a missing wire.**
 
