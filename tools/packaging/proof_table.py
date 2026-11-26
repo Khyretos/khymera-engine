@@ -36,15 +36,15 @@ def scan_logs(logs):
     out = {}
     for log in logs:
         for line in Path(log).read_text(errors="replace").splitlines():
-            m = re.match(r"export: (\S+) for (\w+) failed: (.*)", line)
+            m = re.match(r"export: (.+?) for (\w+) failed: (.*)", line)
             if m:
                 out[(m.group(1), m.group(2))] = ("fail", m.group(3)[:300])
                 continue
-            m = re.match(r"\s+isolation check: (\S+) ran (\d+) frames", line)
+            m = re.match(r"\s+isolation check: (.+?) ran (\d+) frames", line)
             if m:
                 out[(m.group(1), "linux")] = ("pass", "ran 240 frames on its own, every file inside its folder, no warnings")
                 continue
-            m = re.match(r"\s+AppImage check: (\S+) ran (\d+) frames", line)
+            m = re.match(r"\s+AppImage check: (.+?) ran (\d+) frames", line)
             if m:
                 out[(m.group(1), "appimage")] = ("pass", "ran 150 frames, no editor, every file inside itself, no warnings")
     return out
@@ -59,7 +59,7 @@ def not_on_this_pc(logs):
     out, game = {}, None
     for log in logs:
         for line in Path(log).read_text(errors="replace").splitlines():
-            if m := re.match(r"== (\S+) for \w+", line):
+            if m := re.match(r"== (.+?) for \w+", line):
                 game = m.group(1)
             elif game and line.lstrip().startswith("run:"):
                 for name in re.findall(r"not found: ([^(|\]]+?) \(", line):

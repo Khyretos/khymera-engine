@@ -54,6 +54,25 @@ class Table(unittest.TestCase):
         text = self.table(self.windows(["[info]: not found: Mixamo (assets/animations/mixamo)"]))
         self.assertTrue(self.row(text).startswith("| proof | pass | fail |"), self.row(text))
 
+    def test_a_name_with_spaces_is_read_from_the_logs(self):
+        name = "Zoë's Café"
+        for rel in (f"linux/{name}/{name}", f"appimage/{name}-1-x86_64.AppImage"):
+            path = self.out / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("x")
+        (self.out / "windows").mkdir(parents=True, exist_ok=True)
+        log = self.base / "linux.log"
+        log.write_text(f"  isolation check: {name} ran 240 frames, opened 1 art files\n  AppImage check: {name} ran 150 frames, no editor\n",
+                       encoding="utf-8")
+        argv, sys.argv = sys.argv, ["proof_table.py", "--out", str(self.out), "--logs", str(log), "--report", str(self.base / "table.md")]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                proof_table.main()
+        finally:
+            sys.argv = argv
+        row = next(line for line in (self.base / "table.md").read_text().splitlines() if line.startswith(f"| {name} |"))
+        self.assertEqual(row, f"| {name} | pass | - | - | pass | - | - |")
+
     def test_art_the_scripts_do_not_find_fails_every_target_of_the_same_files(self):
         text = self.table(self.windows(empty=True))
         self.assertTrue(self.row(text).startswith("| proof | fail | fail |"), self.row(text))
