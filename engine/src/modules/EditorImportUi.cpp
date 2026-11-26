@@ -44,6 +44,7 @@ std::string EditorModule::importFolder() {
 }
 
 void EditorModule::queueImport(const std::string& path, bool dropped, glm::vec2 at) {
+    if (path.empty()) return; // a cancelled file window: nothing to import, no window
     std::lock_guard<std::mutex> lock(m_importMutex);
     if (!dropped) {
         m_importInbox.push_back(path);

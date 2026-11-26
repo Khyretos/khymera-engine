@@ -393,7 +393,7 @@ bool EditorModule::copySelection() {
                             { "tint", { tint.x, tint.y, tint.z } },
                             { "width", hi.x - lo.x },
                             { "group", models->group(id) },
-                            { "name", m_selected.label } };
+                            { "name", models->name(id).empty() ? m_selected.label : models->name(id) } };
     const nlohmann::json clip = { { kClipboardTag, 1 }, { "game", scripts->projectFolder() }, { "items", nlohmann::json::array({ item }) } };
     platform::setClipboardText(clip.dump(2));
     m_builderNote = "Copied " + m_selected.label + ". Ctrl+V pastes it, here or in another game.";
@@ -432,7 +432,7 @@ bool EditorModule::pasteClipboard() {
         return glm::vec3(j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>());
     };
     struct Made {
-        std::string key, asset, group;
+        std::string key, asset, group, name;
         PlacedOverride at;
         ModelModule::ModelId model = 0;
         ModelModule::InstanceId inst = 0; // redo gives it the same id again
@@ -454,11 +454,22 @@ bool EditorModule::pasteClipboard() {
         m.key = scripts->newEditorKey();
         if (sameGame) m.group = item.value("group", std::string());
         if (!m.group.empty()) scripts->setPlacedGroup(m.key, m.group);
+        // Its name comes along (b58 clipboard sweep: a cut Cube came back as "cube.obj #5"): as it was when that name is
+        // free (after Cut, or in another game), else the next "Name (2)" as Ctrl+D does.
+        if (const std::string was = item.value("name", std::string()); !was.empty()) {
+            bool taken = false;
+            for (const ModelModule::InstanceId i : models->instanceIds()) taken = taken || models->name(i) == was;
+            m.name = taken ? nextCopyName(*models, was) : was;
+            for (const Made& other : made) if (other.name == m.name) m.name = nextCopyName(*models, m.name);
+            scripts->setPlacedName(m.key, m.name);
+        }
         const uint32_t inst = scripts->addEditorModel(m.key, m.asset, m.at, &why);
         if (!inst) {
+            if (!m.name.empty()) scripts->setPlacedName(m.key, {});
             m_builderNote = "Could not paste " + m.asset + ": " + why;
             continue;
         }
+        if (!m.name.empty()) models->setName(inst, m.name);
         m.model = models->instanceModel(inst);
         m.inst = inst;
         made.push_back(m);
@@ -472,7 +483,10 @@ bool EditorModule::pasteClipboard() {
     m_undo.push({ made.size() == 1 ? "Paste " + made.front().asset : "Paste " + std::to_string(made.size()) + " models",
                   [this, made, hadPick, before] {
                       if (auto* s = m_app->getModule<ScriptModule>())
-                          for (const Made& m : made) s->removeEditorModel(m.key);
+                          for (const Made& m : made) {
+                              s->removeEditorModel(m.key);
+                              s->setPlacedName(m.key, {});
+                          }
                       restorePick(hadPick, before);
                   },
                   [this, made] {
@@ -481,7 +495,9 @@ bool EditorModule::pasteClipboard() {
                       uint32_t first = 0;
                       for (const Made& m : made) {
                           if (!m.group.empty()) s->setPlacedGroup(m.key, m.group);
+                          if (!m.name.empty()) s->setPlacedName(m.key, m.name);
                           const uint32_t inst = s->addEditorModel(m.key, m.asset, m.at, nullptr, m.model, m.inst);
+                          if (auto* mm = m_app->getModule<ModelModule>(); mm && inst && !m.name.empty()) mm->setName(inst, m.name);
                           if (!first) first = inst;
                       }
                       if (first) pickModelItem(first);

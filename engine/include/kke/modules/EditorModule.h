@@ -842,6 +842,7 @@ private:
     std::string m_newScriptProblem;  // why it could not be made
     char m_kitTitle[64] = {};        // File > Export as Starter Kit: its name
     char m_kitDescription[256] = {}; // and what it starts a game with
+    std::string m_kitReplace;        // the kit folder the next Export kit click replaces (asked once)
     int m_openFrames = 0;
     UndoStack m_undo;
     mutable Mood m_moodOriginal;     // the mood as first seen: what the inspector's reset arrows go back to

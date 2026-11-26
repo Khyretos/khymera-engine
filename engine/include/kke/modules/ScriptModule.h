@@ -343,6 +343,9 @@ public:
     [[nodiscard]] bool writeShapeModel(const prefab::Prefab& prefab, std::string* why = nullptr);
     // The prefab's model file changed (a new shape size): every copy draws the new one, under the same instance id.
     void remakePrefabModel(const std::string& name);
+    // Prefab files the scan just read whose built-in shape (kind, size, segments) differs from `before`, typed into
+    // the file by hand: each gets its mesh made again, and a new kind its fitted collider (ScriptPrefabs.cpp).
+    void remakeTypedShapes(const std::map<std::string, prefab::ShapeInfo>& before);
     // What models.load would take to load this instance's model again: its
     // pack asset, or its path inside the game's folder; "" when neither.
     std::string assetOf(ModelModule::InstanceId instance); // scans the catalog on first use

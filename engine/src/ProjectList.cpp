@@ -594,14 +594,42 @@ bool makeLuaOnly(const std::filesystem::path& repo, const std::string& name, std
 } // namespace
 
 std::string folderNameOf(const std::string& title) {
+    // Letters with accents become their plain letter (Ü -> u, é -> e, ß -> ss, æ -> ae), so "Ünicode kit" keeps its
+    // first letter (b58 sweep: "nicode_kit"). U+00C0..U+00FF, as UTF-8; other non-ASCII letters part words.
+    static constexpr const char* kLatin1[64] = {
+        "a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",  // C0..CF
+        "d", "n", "o", "o", "o", "o", "o", "",  "o", "u", "u", "u", "u", "y", "th", "ss", // D0..DF (D7 is x, a sign)
+        "a", "a", "a", "a", "a", "a", "ae", "c", "e", "e", "e", "e", "i", "i", "i", "i",  // E0..EF
+        "d", "n", "o", "o", "o", "o", "o", "",  "o", "u", "u", "u", "u", "y", "th", "y",  // F0..FF (F7 is a sign)
+    };
     std::string out;
-    for (const char c : title) {
-        const unsigned char u = static_cast<unsigned char>(c);
-        if (std::isalnum(u) && u < 128) out += char(std::tolower(u));
-        else if (!out.empty() && out.back() != '_') out += '_';
+    auto gap = [&] {
+        if (!out.empty() && out.back() != '_') out += '_';
+    };
+    for (size_t i = 0; i < title.size(); ++i) {
+        const unsigned char u = static_cast<unsigned char>(title[i]);
+        if (u < 128) {
+            if (std::isalnum(u)) out += char(std::tolower(u));
+            else gap();
+            continue;
+        }
+        // A two-byte UTF-8 letter of Latin-1 (C3 80..C3 BF): its plain letter.
+        if (u == 0xC3 && i + 1 < title.size()) {
+            const unsigned char v = static_cast<unsigned char>(title[i + 1]);
+            if (v >= 0x80 && v <= 0xBF) {
+                ++i;
+                if (const char* plain = kLatin1[v - 0x80]; *plain) out += plain;
+                else gap();
+                continue;
+            }
+        }
+        // Any other character: skip its continuation bytes, and it parts words.
+        while (i + 1 < title.size() && (static_cast<unsigned char>(title[i + 1]) & 0xC0) == 0x80) ++i;
+        gap();
     }
     while (!out.empty() && out.back() == '_') out.pop_back();
-    while (!out.empty() && !(out.front() >= 'a' && out.front() <= 'z')) out.erase(out.begin());
+    // Digits may lead ("3d base" -> 3d_base, b58 sweep: it became d_base, so an engine kit's name was not seen).
+    while (!out.empty() && out.front() == '_') out.erase(out.begin());
     return out;
 }
 
@@ -660,6 +688,10 @@ bool exportKit(const std::filesystem::path& repo, const std::filesystem::path& p
     std::error_code ec;
     if (!repo.empty() && fs::exists(repo / "kits" / name / "kit.json", ec))
         return fail("\"" + title + "\" is the name of a kit that comes with the engine. Pick another name.");
+    // Its title too ("3D base"): New project would list two kits by one name.
+    for (const Kit& k : kits(repo))
+        if (!k.own && folderNameOf(k.title) == name)
+            return fail("\"" + title + "\" is the name of a kit that comes with the engine. Pick another name.");
     if (!fs::is_regular_file(project / "game.json", ec)) return fail("No project is open (it has no game.json).");
     // The files: everything a person made, in the order a folder listing shows them.
     std::vector<std::string> files;

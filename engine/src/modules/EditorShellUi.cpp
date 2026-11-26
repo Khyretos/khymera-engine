@@ -311,6 +311,12 @@ std::map<std::string, std::vector<FileRow>>& fileCache() {
     static std::map<std::string, std::vector<FileRow>> cache;
     return cache;
 }
+// When each cached folder was last changed: a file added or removed outside the editor (a script made in another editor,
+// git) changes it, and the list reads that folder again by itself (b58 clipboard sweep: it waited for Refresh).
+std::map<std::string, std::filesystem::file_time_type>& folderTimes() {
+    static std::map<std::string, std::filesystem::file_time_type> times;
+    return times;
+}
 
 const std::vector<FileRow>& listFolder(const std::string& dir) {
     auto& cache = fileCache();
@@ -318,6 +324,8 @@ const std::vector<FileRow>& listFolder(const std::string& dir) {
     if (it != cache.end()) return it->second;
     std::vector<FileRow> rows;
     std::error_code ec;
+    if (const auto t = std::filesystem::last_write_time(dir, ec); !ec) folderTimes()[dir] = t;
+    ec.clear();
     for (std::filesystem::directory_iterator d(dir, ec), end; !ec && d != end && rows.size() < 50000; d.increment(ec)) {
         FileRow r;
         r.name = d->path().filename().string();
@@ -1347,12 +1355,17 @@ void EditorModule::problemsPanel() {
         runCommand("problems.checkScripts");
     gui::sameLine();
     const std::vector<log::Problem> all = log::problems();
-    if (ui::iconButton(tb::Copy, "copy", "Copy the problems shown as text, one per line, to paste into a bug report or a chat.")) {
+    // Nothing listed: greyed, and says why (b58 clipboard sweep: it emptied the clipboard).
+    gui::beginDisabled(all.empty());
+    if (ui::iconButton(tb::Copy, "copy", all.empty() ? "Nothing to copy: no problems are listed, so the clipboard keeps what it holds."
+                                                     : "Copy the problems shown as text, one per line, to paste into a bug report or a chat.") &&
+        !all.empty()) {
         std::string text;
         for (const log::Problem& p : all)
             text += std::string(levelName(p.level)) + " [" + p.module + "] " + p.text + (p.count > 1 ? " (x" + std::to_string(p.count) + ")" : "") + "\n";
         gui::setClipboardText(text.c_str());
     }
+    gui::endDisabled();
     ui::sameLineIfFits(fs * 12.0f);
     ui::icon(tb::Filter, ui::colour(ui::Colour::Muted));
     gui::sameLine();
@@ -1862,7 +1875,12 @@ void EditorModule::menuBar() {
             const std::filesystem::path into = projects::ownKitsFolder();
             if (project.empty()) gui::textDisabled("No project is open.");
             else {
-                if (!m_kitTitle[0]) std::snprintf(m_kitTitle, sizeof m_kitTitle, "%s", projects::titleOf(project.filename().string()).c_str());
+                // The game's name as a start, once when the menu opens: an emptied box stays empty (b58 sweep: it refilled
+                // itself, and Export then replaced a kit named after the game).
+                if (gui::isWindowAppearing()) {
+                    if (!m_kitTitle[0]) std::snprintf(m_kitTitle, sizeof m_kitTitle, "%s", projects::titleOf(project.filename().string()).c_str());
+                    m_kitReplace.clear();
+                }
                 gui::text("Kit name");
                 gui::setNextItemWidth(gui::fontSize() * 16.0f);
                 gui::inputTextWithHint("##kitTitle", "My starter kit", m_kitTitle, sizeof m_kitTitle);
@@ -1872,11 +1890,33 @@ void EditorModule::menuBar() {
                 gui::inputTextWithHint("##kitDescription", "A hero, a level and its rules", m_kitDescription, sizeof m_kitDescription);
                 ui::tip("A sentence under the kit's name on New project, so you know later what is in it.");
                 const std::string folder = projects::folderNameOf(m_kitTitle);
-                gui::textDisabled("Saved in %s", (into / (folder.empty() ? std::string("...") : folder)).string().c_str());
-                gui::beginDisabled(folder.empty());
-                if (ui::button(tb::PackageExport, "Export kit",
-                               "Copy this game's files (all but game.json, README.md, hidden folders and build outputs) into the kit. A kit "
-                               "you exported before under this name is replaced.")) {
+                if (folder.empty()) ui::hintf("Enter a name for the kit (letters or digits).");
+                else gui::textDisabled("Saved in %s", (into / folder).string().c_str());
+                std::error_code kitEc;
+                const bool exists = !folder.empty() && !into.empty() && std::filesystem::exists(into / folder / "kit.json", kitEc);
+                if (m_kitReplace != folder) m_kitReplace.clear(); // the name changed: ask again
+                // An engine kit's name, said before the click (b58 sweep: "3d base" made a second "3D base").
+                bool engineName = false;
+                if (!folder.empty())
+                    for (const projects::Kit& k : projects::kits(projects::findRepo(programsRoot())))
+                        engineName = engineName || (!k.own && (k.name == folder || projects::folderNameOf(k.title) == folder));
+                if (engineName)
+                    ui::message(ui::Colour::Warn, ("\"" + std::string(m_kitTitle) + "\" is the name of a kit that comes with the engine. Pick another name.").c_str());
+                if (exists && !engineName) ui::message(ui::Colour::Warn, ("You already have a kit named \"" + folder + "\". " +
+                                                           (m_kitReplace.empty() ? "Export kit asks before it replaces it."
+                                                                                 : "Click Replace kit to replace it, or change the name.")).c_str());
+                gui::beginDisabled(folder.empty() || engineName);
+                const bool confirming = exists && m_kitReplace == folder;
+                bool go = ui::button(tb::PackageExport, confirming ? "Replace kit" : "Export kit",
+                               confirming ? "Replace your kit of this name with this game's files. The old kit's files are gone after this."
+                                          : "Copy this game's files (all but game.json, README.md, hidden folders and build outputs) into the kit. "
+                                            "If you have a kit of this name, it asks first.");
+                if (go && exists && !confirming) {
+                    m_kitReplace = folder; // the next click replaces it
+                    go = false;
+                }
+                if (go) {
+                    m_kitReplace.clear();
                     std::filesystem::path made;
                     std::string why;
                     if (projects::exportKit(projects::findRepo(programsRoot()), project, into, m_kitTitle, m_kitDescription, &made, &why)) {
@@ -3134,6 +3174,21 @@ void EditorModule::filesView() {
     if (filesSeen != m_projectFilesSerial) {
         filesSeen = m_projectFilesSerial;
         fileCache().clear();
+    }
+    // Files added or removed outside the editor show by themselves: each shown folder's time, looked at once a second.
+    static double foldersLooked = 0.0;
+    if (gui::time() - foldersLooked > 1.0) {
+        foldersLooked = gui::time();
+        for (auto it = folderTimes().begin(); it != folderTimes().end();) {
+            std::error_code ec;
+            const auto now = std::filesystem::last_write_time(it->first, ec);
+            if (ec || now != it->second) {
+                fileCache().erase(it->first);
+                it = folderTimes().erase(it);
+            } else {
+                ++it;
+            }
+        }
     }
     gui::separator();
     gui::beginChild("files");

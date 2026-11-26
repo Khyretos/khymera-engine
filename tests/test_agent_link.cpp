@@ -348,7 +348,9 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
 
     // New project in a folder of your own: a name as typed, a folder name made from it, a Lua game.
     EXPECT_EQ(projects::folderNameOf("My Space Game!"), "my_space_game");
-    EXPECT_EQ(projects::folderNameOf("  3D  Racer "), "d_racer");
+    EXPECT_EQ(projects::folderNameOf("  3D  Racer "), "3d_racer");
+    EXPECT_EQ(projects::folderNameOf("\xC3\x9Cnicode kit"), "unicode_kit"); // Ü
+    EXPECT_EQ(projects::folderNameOf("Stra\xC3\x9F\x65 \xE2\x9C\x93 ok"), "strasse_ok"); // ß, a check mark
     EXPECT_FALSE(projects::nameProblemIn(repo.root / "mine", "").empty());
     const fs::path mine = repo.root / "mine";
     fs::create_directories(mine);

@@ -72,6 +72,7 @@ struct CodeFile {
     int setCursor = -1;  // put it here next frame (after a completion)
     int setSelFrom = -1; // ... with this much picked before it (the right-click menu's Select All), -1 = nothing
     bool refocus = false;// give the text box the keyboard next frame
+    bool diskText = false; // `text` was read from disk again: the text box, if it has the keyboard, takes it over its own copy
     bool changedOnDisk = false;
     std::string error;
     // Problems: the built-in checks, redone a moment after typing stops (editSeq counts edits).
@@ -245,6 +246,15 @@ int editCallback(gui::TextEdit& data) {
     if (data.event == gui::InputTextFlags::CallbackEdit) {
         f->touched();
     } else if (data.event == gui::InputTextFlags::CallbackAlways) {
+        if (f->diskText) { // the file was read again while the text box had the keyboard: its copy becomes the new text
+            f->diskText = false;
+            const int at = data.cursorPos;
+            const std::string text = f->text;
+            data.deleteChars(0, data.bufTextLen);
+            data.insertChars(0, text.c_str());
+            data.cursorPos = data.selectionStart = data.selectionEnd = std::min(at, data.bufTextLen);
+            return 0;
+        }
         if (f->setCursor >= 0) {
             data.cursorPos = data.selectionStart = data.selectionEnd = std::min(f->setCursor, data.bufTextLen);
             if (f->setSelFrom >= 0) data.selectionStart = std::min(f->setSelFrom, data.bufTextLen);
@@ -1202,8 +1212,23 @@ void EditorModule::codePage() {
         std::error_code ec;
         const auto now = fs::last_write_time(f.path, ec);
         if (!ec && now != f.mtime) {
-            f.changedOnDisk = true;
             f.mtime = now;
+            // No unsaved edits here: read it again at once, as other editors do (the engine itself rewrites a prefab
+            // after Ctrl+S, e.g. its collider following a new shape kind). Edits here: ask, never overwrite.
+            std::string text, why;
+            if (f.text == f.saved && readFile(f.path, text, why)) {
+                if (text != f.text) {
+                    // The text box keeps its own copy while it has the keyboard, and would write it back: it takes the
+                    // new text in its callback instead (editCallback), the cursor where it was.
+                    f.text = text;
+                    f.diskText = true;
+                    f.touched();
+                    f.saved = f.text;
+                    c.status = "Read " + fs::path(f.path).filename().string() + " again: it changed on disk.";
+                }
+            } else {
+                f.changedOnDisk = true;
+            }
         }
     }
     if (c.current < 0 || c.current >= int(c.files.size())) return;
@@ -1254,6 +1279,7 @@ void EditorModule::codePage() {
                             gui::InputTextFlags::CallbackAlways | gui::InputTextFlags::CallbackEdit | gui::InputTextFlags::AllowTabInput |
                                 (f.readOnly ? gui::InputTextFlags::ReadOnly : 0),
                             editCallback, &f);
+    if (!gui::isItemActive()) f.diskText = false; // not typing in it: it reads `text` when it gets the keyboard
     // The text field draws no words of its own (the highlighted lines are drawn over it) and its hover shows the word under
     // the mouse, so it is named for the mouse tests here (readability crawl b33: "a field has no words and no tooltip").
     uiprobe::noteName("The file's text");

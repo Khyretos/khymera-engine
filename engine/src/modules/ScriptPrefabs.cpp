@@ -13,6 +13,7 @@
 #include "kke/Log.h"
 #include "kke/ParticleLibrary.h"
 #include "kke/ScriptVM.h"
+#include "kke/ShapeMesh.h"
 #include "kke/modules/AudioModule.h"
 #include "kke/modules/ModelModule.h"
 
@@ -21,6 +22,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -307,8 +309,14 @@ void ScriptModule::updatePrefabs(float dt) {
     // Prefab files changed on disk (an editor, git): copies follow, twice a second in a dev build.
     if (dev::kEnabled && (m_prefabScan -= double(dt)) <= 0.0 && !m_prefabLib.folder().empty()) {
         m_prefabScan = 0.5;
+        // Each prefab's built-in shape before the scan: one typed into its file (Open source, then "kind": "triangle"
+        // and Ctrl+S; lesson 0c) gets its mesh made again, as the Inspector's Kind of shape does.
+        std::map<std::string, prefab::ShapeInfo> shapesBefore;
+        for (const std::string& n : m_prefabLib.names())
+            if (const prefab::Prefab* p = m_prefabLib.get(n)) shapesBefore.emplace(n, p->shape);
         if (m_prefabLib.refresh())
         {
+            remakeTypedShapes(shapesBefore);
             for (LivePrefab& live : m_livePrefabs) {
                 if (live.depth > 0) continue; // inside another copy: that copy makes it again (this one goes with its old parts)
                 dropPrefabParts(live);
@@ -352,6 +360,40 @@ const std::string* ScriptModule::prefabOf(ModelModule::InstanceId instance) cons
     for (const LivePrefab& live : m_livePrefabs)
         if (live.instance == instance) return &live.name;
     return nullptr;
+}
+
+void ScriptModule::remakeTypedShapes(const std::map<std::string, prefab::ShapeInfo>& before) {
+    for (const std::string& n : m_prefabLib.names()) {
+        const prefab::Prefab* p = m_prefabLib.get(n);
+        const auto was = before.find(n);
+        if (!p || p->shape.empty() || was == before.end()) continue; // a new file: + Add already made its mesh
+        const prefab::ShapeInfo& old = was->second;
+        if (old.kind == p->shape.kind && old.size == p->shape.size && old.segments == p->shape.segments) continue;
+        prefab::Prefab next = *p;
+        shapes::Kind kind;
+        if (old.kind != next.shape.kind && next.collider.autoFit && shapes::fromName(next.shape.kind, kind)) {
+            // The collider follows a new kind when it fits the model, as Kind of shape does: a ball rolls, a triangle's
+            // slopes are slopes. The file is saved with it, so it says what the game does.
+            const prefab::ColliderShape fit = kind == shapes::Kind::Sphere     ? prefab::ColliderShape::Sphere
+                                              : kind == shapes::Kind::Capsule  ? prefab::ColliderShape::Capsule
+                                              : kind == shapes::Kind::Triangle ? prefab::ColliderShape::Mesh
+                                                                               : prefab::ColliderShape::Box;
+            if (next.collider.shape != fit) {
+                next.collider.shape = fit;
+                m_prefabLib.put(next);
+                std::string why;
+                if (!m_prefabLib.save(next, &why)) log::get(name())->warn("prefab {}: collider not saved: {}", n, why);
+            }
+        }
+        std::string why;
+        if (writeShapeModel(next, &why)) {
+            remakePrefabModel(n);
+            log::get(name())->info("prefabs/{}.prefab.json: its shape is now {} ({:.2f} x {:.2f} x {:.2f} m), its mesh made again", n,
+                                   next.shape.kind, double(next.shape.size.x), double(next.shape.size.y), double(next.shape.size.z));
+        } else {
+            log::get(name())->warn("prefabs/{}.prefab.json: shape \"{}\" not made: {}", n, next.shape.kind, why);
+        }
+    }
 }
 
 void ScriptModule::prefabChanged(const std::string& prefabName) {

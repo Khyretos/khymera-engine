@@ -691,6 +691,11 @@ engine's generator there, read only. Every shape stands on its origin (its botto
 the mesh is made again, and with **Fit to the model** on the collider follows it. A triangle's collider is
 **Mesh**: it fits the triangle's own corners, so a ball rolls down its slopes. The cyan lines in the scene view show the collider.
 
+The same works in the file: after **Open source**, change `"kind": "cube"` to `"kind": "triangle"` (or `sphere`,
+`capsule`, `plane`, `cylinder`) or a number in `"size"`, and press Ctrl+S. Within half a second the engine makes the
+mesh again; a new kind with `"autoFit": true` also gets its fitted collider, written into the file, and the Code view
+reads the file again by itself (it only asks first when you have unsaved edits there).
+
 ### What Play shows
 
 A shape's colour is in the `.mtl` file beside its mesh (`assets/shapes/cube.mtl`, `Kd` red green blue, 0 to 1): an

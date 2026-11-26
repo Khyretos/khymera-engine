@@ -584,7 +584,10 @@ void Window::openFileDialog(const std::vector<FileFilter>& filters, bool multipl
         [](void* user, const char* const* files, int) {
             std::unique_ptr<Request> r(static_cast<Request*>(user));
             std::vector<std::string> paths;
-            for (; files && *files; ++files) paths.emplace_back(*files);
+            // A cancelled window answers with no list, or (zenity) with one empty name: either way no files (b58 sweep:
+            // a cancel opened the Import window with an empty row).
+            for (; files && *files; ++files)
+                if (**files) paths.emplace_back(*files);
             if (r->done) r->done(paths);
         },
         request, m_window, request->sdl.data(), static_cast<int>(request->sdl.size()), nullptr, multiple);
