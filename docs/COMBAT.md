@@ -214,6 +214,26 @@ enemy AI (185), vital points (186), arrows in flight (187).
 
 Every number is the fighter's own and can be given in the opts of `pickTarget` and `lock` (reach, cone, stepSpeed, turnRate, stopDistance, lockRange, stickiness); step speed is capped at 12 m/s, so no setting makes a teleport.
 
+## Enemy AI (task 185)
+
+`combat.brain(id, personality)` gives a fighter a mind; `combat.think(id, dt)` runs it each frame and does what it decides.
+The mind is a state machine over what it senses: patrol, then alert when it sees (inside `sightCone`, within `sightRange`) or
+hears (`hearRange`, any side) its target, approach, circle at `circleRadius` while it waits for an attack token, attack,
+guard or dodge a swing it has read, wounded, flee, cower. It returns where to walk and which way to face; the game moves
+the body and plays the animation (the same split as `combat.approach`).
+
+- **Attack tokens.** Only `combat.tokens(team)` fighters of a team (default 2) swing at once; the rest circle. A token is
+  returned when the swing is over, the fighter flees or it dies.
+- **Reading a swing.** When its target winds up, the enemy needs `reaction` seconds to read it. It then dodges
+  (`dodgeChance`) or guards. `accuracy` is how often it guards the right side; `parryChance` makes the guard go up late for a
+  parry. A slow or inaccurate mind is an easy enemy: `reaction` and `accuracy` are the difficulty.
+- **Heart.** Morale falls with health lost (`woundMorale`) and with a nearby ally dying (`allyDeathMorale`), and comes back
+  by `moraleRecovery` up to `courage`. Below `woundedHealth` it holds its wound once (`wounded` is true on that frame: play
+  the scream); below `fleeMorale` it runs, cowers `cowerTime` seconds out of sight, and comes back once it has recovered.
+- **Same seed, same choices.** Pass `seed` to replay a fight.
+
+Credit: the attack-token idea of crowd combat games (idea only); the state machine is our own. Code: `kke/EnemyBrain.h`.
+
 ## Where it lands
 
 A fighter with hurt boxes ([HITBOXES.md](HITBOXES.md)) takes a hit on

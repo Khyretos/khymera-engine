@@ -128,6 +128,7 @@ add_executable(kke_tests
     ${CMAKE_SOURCE_DIR}/demos/flying_demo/src/Combat.cpp
     test_combat.cpp
     test_combat_targeting.cpp
+    test_enemy_brain.cpp
     test_moveset.cpp
     test_weapon_grip.cpp
     test_powered_ragdoll.cpp

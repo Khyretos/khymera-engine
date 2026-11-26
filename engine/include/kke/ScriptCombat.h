@@ -11,6 +11,7 @@
 // it unloads. docs/COMBAT.md, docs/api/lua/combat.yaml.
 #include "kke/Combat.h"
 #include "kke/CombatTargeting.h"
+#include "kke/EnemyBrain.h"
 #include "kke/Hitboxes.h"
 #include "kke/Moveset.h"
 
@@ -157,6 +158,8 @@ private:
         targeting::Lock lock;
         CombatantId target = 0;
         targeting::Config targeting;
+        // Task 185, enemy AI: the mind (combat.brain), null for a fighter the game steers itself.
+        std::unique_ptr<enemy::Brain> brain;
     };
     // The enemies of fighter `f` that may be chosen: alive, on another team, with how dangerous each is now.
     std::vector<targeting::Candidate> enemiesOf(const Fighter& f) const;
@@ -166,6 +169,7 @@ private:
     void placeHurtBoxes(Fighter& f);
 
     CombatWorld m_world;
+    std::map<int, enemy::AttackTokens> m_tokens; // per team: who may strike now
     std::map<CombatantId, Fighter> m_fighters;
     std::map<std::string, Weapon> m_weapons;
     std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_bodies; // hurt boxes per body model, fitted once

@@ -966,6 +966,150 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         lua_setfield(L, -2, "arrived");
         return 1;
     });
+    // combat.brain(id [, personality]) : gives the fighter an enemy mind (kke::enemy::Brain), or with nil takes it away. Every field of the
+    // personality is optional (sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius, patrolSpeed, walkSpeed, runSpeed,
+    // aggression, reaction, accuracy, parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale,
+    // allyDeathMorale, moraleRecovery, cowerTime); `seed` fixes its random choices; `patrol` is a list of Vecs it walks round.
+    vm.registerFunction("combat", "brain", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.brain");
+        if (lua_isnoneornil(L, 2)) {
+            f->brain.reset();
+            return 0;
+        }
+        luaL_checktype(L, 2, LUA_TTABLE);
+        enemy::Personality p;
+        auto num = [&](const char* k, float& v, float lo, float hi) { v = std::clamp(ScriptVM::fieldNumber(L, 2, k, v), lo, hi); };
+        num("sightRange", p.sightRange, 0.5f, 100.0f);
+        num("sightCone", p.sightCone, 10.0f, 360.0f);
+        num("hearRange", p.hearRange, 0.0f, 100.0f);
+        num("alertTime", p.alertTime, 0.0f, 10.0f);
+        num("attackRange", p.attackRange, 0.3f, 10.0f);
+        num("circleRadius", p.circleRadius, 0.5f, 30.0f);
+        num("patrolSpeed", p.patrolSpeed, 0.0f, 12.0f);
+        num("walkSpeed", p.walkSpeed, 0.0f, 12.0f);
+        num("runSpeed", p.runSpeed, 0.0f, 12.0f);
+        num("aggression", p.aggression, 0.0f, 1.0f);
+        num("reaction", p.reaction, 0.0f, 5.0f);
+        num("accuracy", p.accuracy, 0.0f, 1.0f);
+        num("parryChance", p.parryChance, 0.0f, 1.0f);
+        num("dodgeChance", p.dodgeChance, 0.0f, 1.0f);
+        num("woundedHealth", p.woundedHealth, 0.0f, 1.0f);
+        num("woundedTime", p.woundedTime, 0.0f, 10.0f);
+        num("courage", p.courage, 0.0f, 1.0f);
+        num("fleeMorale", p.fleeMorale, 0.0f, 1.0f);
+        num("woundMorale", p.woundMorale, 0.0f, 10.0f);
+        num("allyDeathMorale", p.allyDeathMorale, 0.0f, 1.0f);
+        num("moraleRecovery", p.moraleRecovery, 0.0f, 1.0f);
+        num("cowerTime", p.cowerTime, 0.0f, 60.0f);
+        const auto seed = static_cast<uint32_t>(ScriptVM::fieldNumber(L, 2, "seed", static_cast<float>(f->id) + 1.0f));
+        f->brain = std::make_unique<enemy::Brain>(p, seed);
+        lua_getfield(L, 2, "patrol");
+        if (lua_istable(L, -1)) {
+            std::vector<glm::vec3> pts;
+            const int n = static_cast<int>(lua_rawlen(L, -1));
+            for (int i = 1; i <= n && i <= 64; ++i) {
+                lua_rawgeti(L, -1, i);
+                pts.push_back(ScriptVM::toVec3(L, -1));
+                lua_pop(L, 1);
+            }
+            f->brain->setPatrol(std::move(pts));
+        }
+        lua_pop(L, 1);
+        return 0;
+    });
+    // combat.tokens(team [, n]) -> how many fighters of the team strike at once (default 2); with n it sets it. The brains of the team share it.
+    vm.registerFunction("combat", "tokens", [this](lua_State* L) {
+        const int team = static_cast<int>(luaL_checkinteger(L, 1));
+        enemy::AttackTokens& t = m_tokens.try_emplace(team, 2).first->second;
+        if (!lua_isnoneornil(L, 2)) t.setMax(static_cast<int>(luaL_checkinteger(L, 2)));
+        lua_pushinteger(L, t.max());
+        lua_pushinteger(L, t.out());
+        return 2;
+    });
+    // combat.think(id, dt [, target]) -> {velocity, facing, mode, wounded, action, target}: runs the fighter's mind one step. It looks at `target`
+    // (a fighter id; default the nearest living enemy), does what the mind decides (press, guard, dodge) and gives back where to walk (velocity,
+    // m/s on the ground) and which way to face; the game moves the body and plays its animation. `wounded` is true on the frame it starts to
+    // hold its wound (play the scream); `action` is "light", "heavy", "guard", "dodge" or "" for what it did this step.
+    vm.registerFunction("combat", "think", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.think");
+        const float dt = static_cast<float>(luaL_checknumber(L, 2));
+        if (!(dt > 0.0f && dt <= 1.0f)) return luaL_error(L, "combat.think: dt is above 0 and at most 1 second");
+        if (!f->brain) return luaL_error(L, "combat.think: %d has no mind (combat.brain)", static_cast<int>(f->id));
+        Combatant& c = m_world.get(f->id);
+        const Combatant* t = nullptr;
+        if (!lua_isnoneornil(L, 3)) {
+            t = m_world.find(static_cast<CombatantId>(luaL_checkinteger(L, 3)));
+        } else {
+            float best = 1e30f;
+            for (const targeting::Candidate& e : enemiesOf(*f)) {
+                const float d = glm::length(glm::vec3(e.feet.x - c.feet().x, 0.0f, e.feet.z - c.feet().z));
+                if (d < best) {
+                    best = d;
+                    t = m_world.find(e.id);
+                }
+            }
+        }
+        enemy::Senses s;
+        s.feet = c.feet();
+        s.facing = c.facing();
+        s.healthFraction = c.healthFraction();
+        s.alive = c.alive();
+        s.busy = c.state() != Combatant::State::Idle;
+        if (t && t->alive()) {
+            s.hasTarget = true;
+            s.targetFeet = t->feet();
+            s.targetFacing = t->facing();
+            s.targetState = t->state();
+            s.targetSwingFrom = t->currentAttack().from;
+            s.targetWindupLeft = t->windupLeft();
+        }
+        m_world.forEach([&](const Combatant& e) {
+            if (e.team() == c.team() && !e.alive() && glm::length(e.feet() - c.feet()) < 10.0f) ++s.alliesDeadNearby;
+        });
+        enemy::AttackTokens& tokens = m_tokens.try_emplace(c.team(), 2).first->second;
+        const enemy::Decision d = f->brain->think(s, dt, &tokens, f->id);
+        using A = enemy::Decision::Action;
+        const char* did = "";
+        switch (d.action) {
+        case A::Light:
+            f->combo->press(MoveInput::Light, d.side);
+            did = "light";
+            break;
+        case A::Heavy:
+            f->combo->press(MoveInput::Heavy, d.side);
+            did = "heavy";
+            break;
+        case A::GuardUp: {
+            const SwingFrom on = arrivesOn(d.side);
+            c.setGuard(on == SwingFrom::Left ? GuardSide::Left : on == SwingFrom::Top ? GuardSide::Top : GuardSide::Right);
+            c.setBlocking(true);
+            did = "guard";
+            break;
+        }
+        case A::GuardDown: c.setBlocking(false); break;
+        case A::Dodge:
+            c.setBlocking(false);
+            if (c.dodge()) did = "dodge";
+            break;
+        case A::None: break;
+        }
+        if (d.mode == enemy::Mode::Flee || d.mode == enemy::Mode::Dead) c.setBlocking(false);
+        lua_createtable(L, 0, 6);
+        ScriptVM::pushVec3(L, d.velocity);
+        lua_setfield(L, -2, "velocity");
+        ScriptVM::pushVec3(L, d.face);
+        lua_setfield(L, -2, "facing");
+        setField(L, "mode", enemy::modeName(d.mode));
+        setField(L, "action", did);
+        lua_pushboolean(L, d.wounded ? 1 : 0);
+        lua_setfield(L, -2, "wounded");
+        if (t) {
+            lua_pushinteger(L, lua_Integer(t->id()));
+            lua_setfield(L, -2, "target");
+        }
+        return 1;
+    });
+
     // combat.swap(id, weapon) -> true when the fighter took up another weapon: only while it is free (idle, in the recovery of a swing or a
     // dodge that is ending), so a combo can go on with another weapon. The next press starts that weapon's combo.
     vm.registerFunction("combat", "swap", [this](lua_State* L) {

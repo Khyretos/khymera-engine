@@ -43,6 +43,15 @@ function combat.block(id, on, side) end
 ---@return integer boxes How many hurt boxes the body has (0 when cleared)
 function combat.body(id, body) end
 
+--- The personality table is all optional numbers: sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius,
+--- patrolSpeed, walkSpeed, runSpeed, aggression, reaction (seconds it needs to read a swing), accuracy (how often it reads
+--- the side right), parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale, allyDeathMorale,
+--- moraleRecovery, cowerTime. seed fixes its random choices. patrol is a list of Vecs it walks round while nothing is wrong.
+--- Two sets of numbers make a grunt and a boss; reaction and accuracy are the difficulty.
+---@param id integer The fighter
+---@param personality? table The numbers; nil takes the mind away
+function combat.brain(id, personality) end
+
 --- From idle, or in the recovery of a swing that is over (dodge-cancel: the roll takes the rest of it;
 --- CombatStats::dodgeCancel in C++). A swing may start again once 60% of the roll has passed (dodgeChainAt), so a dodge
 --- goes into an attack. A wind-up or a swing that is still active cannot be dodged out of.
@@ -148,6 +157,23 @@ function combat.swap(id, weapon) end
 ---@return integer enemy Fighter id or nil
 ---@return boolean locked True under a hard lock
 function combat.target(id) end
+
+--- It looks at target (default the nearest living enemy). Returns velocity (m/s on the ground: the game moves the body),
+--- facing (a Vec), mode ("patrol", "alert", "approach", "circle", "attack", "guard", "dodge", "retreat", "wounded",
+--- "flee", "cower", "dead"), action ("light", "heavy", "guard", "dodge" or "" for what it did this step), wounded
+--- (true on the frame it starts to hold its wound: play the scream) and target. Only the enemies holding a token swing.
+---@param id integer The fighter (combat.brain first)
+---@param dt number Seconds this frame (above 0, at most 1)
+---@param target? integer The fighter to look at
+---@return table step velocity, facing, mode, action, wounded, target
+function combat.think(id, dt, target) end
+
+--- The rest of the team circle until a token is free. The minds of a team share it.
+---@param team integer The team
+---@param n? integer The most strikers at once (at least 1)
+---@return integer max The most strikers at once
+---@return integer out How many tokens are out now
+function combat.tokens(team, n) end
 
 --- Read from the game's combat/ folder first, then the engine's assets/combat (sword_shield, greatsword, hammer, dual_blades, bow).
 ---@return table weapons {{name, title, grip, shield, blunt, length, model, shieldModel, moves = {{id, input, clip, opener, from = {...}, next = {...}}}}, ...}

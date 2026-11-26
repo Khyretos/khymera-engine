@@ -224,6 +224,7 @@ set(ENGINE_SOURCES
     src/Climber.cpp
     src/Combat.cpp
     src/CombatTargeting.cpp
+    src/EnemyBrain.cpp
     src/Moveset.cpp
     src/UnityModelFind.cpp
     src/Hitboxes.cpp

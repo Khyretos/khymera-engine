@@ -154,6 +154,45 @@ functions:
   example: |
     local s = combat.approach(hero, dt)
     if s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end
+- name: brain
+  tip: Gives a fighter an enemy mind (patrol, circle, attack, guard, flee), or takes it away with nil.
+  doc: |
+    The personality table is all optional numbers: sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius,
+    patrolSpeed, walkSpeed, runSpeed, aggression, reaction (seconds it needs to read a swing), accuracy (how often it reads
+    the side right), parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale, allyDeathMorale,
+    moraleRecovery, cowerTime. seed fixes its random choices. patrol is a list of Vecs it walks round while nothing is wrong.
+    Two sets of numbers make a grunt and a boss; reaction and accuracy are the difficulty.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: personality, type: table, optional: true, doc: "The numbers; nil takes the mind away"}
+  returns: []
+  errors: ["not a fighter"]
+- name: tokens
+  tip: How many fighters of a team may strike at once (default 2).
+  doc: The rest of the team circle until a token is free. The minds of a team share it.
+  params:
+  - {name: team, type: integer, doc: "The team"}
+  - {name: n, type: integer, optional: true, doc: "The most strikers at once (at least 1)"}
+  returns:
+  - {name: max, type: integer, doc: "The most strikers at once"}
+  - {name: out, type: integer, doc: "How many tokens are out now"}
+- name: think
+  tip: Runs a fighter's mind one step and does what it decides (swing, guard, dodge).
+  doc: |
+    It looks at target (default the nearest living enemy). Returns velocity (m/s on the ground: the game moves the body),
+    facing (a Vec), mode ("patrol", "alert", "approach", "circle", "attack", "guard", "dodge", "retreat", "wounded",
+    "flee", "cower", "dead"), action ("light", "heavy", "guard", "dodge" or "" for what it did this step), wounded
+    (true on the frame it starts to hold its wound: play the scream) and target. Only the enemies holding a token swing.
+  params:
+  - {name: id, type: integer, doc: "The fighter (combat.brain first)"}
+  - {name: dt, type: number, doc: "Seconds this frame (above 0, at most 1)"}
+  - {name: target, type: integer, optional: true, doc: "The fighter to look at"}
+  returns: [{name: step, type: table, doc: "velocity, facing, mode, action, wounded, target"}]
+  errors: ["not a fighter", "dt out of range", "no mind"]
+  example: |
+    combat.brain(orc, { aggression = 0.7, reaction = 0.3 })
+    local s = combat.think(orc, dt)
+    models.move(orcBody, orcPos + s.velocity * dt)
 - name: swap
   tip: Takes up another weapon mid-combo; the next press starts its combo.
   doc: |
