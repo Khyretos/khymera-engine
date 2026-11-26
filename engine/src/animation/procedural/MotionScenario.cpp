@@ -22,8 +22,10 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     const float strideWalk = clipStrideSpeed(rig, set, set.find("Walk_Loop"));
     const float strideJog = clipStrideSpeed(rig, set, set.find("Jog_Fwd_Loop"));
     const float strideCrouch = sc.crouch ? clipStrideSpeed(rig, set, set.find("Crouch_Fwd_Loop")) : 0.0f;
-    AnimState* move = sc.crouch ? player.linearMixer("move", { { "Crouch_Idle_Loop", 0.0f }, { "Crouch_Fwd_Loop", 1.0f } })
-                                : player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
+    // Two statements, not one ?: of two calls: GCC 16 then reads the braced lists as temporaries that outlive the line.
+    AnimState* move = nullptr;
+    if (sc.crouch) move = player.linearMixer("move", { { "Crouch_Idle_Loop", 0.0f }, { "Crouch_Fwd_Loop", 1.0f } });
+    else move = player.linearMixer("move", { { "Idle_Loop", 0.0f }, { "Walk_Loop", 1.6f }, { "Jog_Fwd_Loop", 3.6f } });
     AnimPlay now;
     now.fade = 0.0f;
     player.play(*move, now);
