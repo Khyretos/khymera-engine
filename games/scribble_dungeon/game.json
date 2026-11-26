@@ -1,0 +1,7 @@
+{
+  "id": "engine.kke.scribble_dungeon",
+  "title": "Scribble Dungeon",
+  "description": "In progress: the game of manual lesson 5, one dungeon in three views. Only its project folder so far; nothing to play yet.",
+  "version": "0.1.0",
+  "tags": ["2d"]
+}
