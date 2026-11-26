@@ -9,7 +9,8 @@ packaging, before a download is published. It fails when:
 1. a kit of this repository is missing from PACKAGE/install/kits, or a file a kit.json lists (include, files, copy, game.json)
    is not where New project reads it;
 2. for each kit, in a throwaway copy of PACKAGE: New project > the kit > Make and open fails or reports an error, the project
-   lacks a listed file, the project does not open, its scripts/*.lua are not loaded, or the Problems list or the log holds an
+   lacks a listed file, the project does not open, its scripts/*.lua are not loaded, the Problems list holds an error or a
+   warning (Kees: no warnings; each row is printed and the Problems tab is pictured as KIT-problems.png), or the log holds an
    error;
 3. a kit shows the red MISSING ASSETS banner (the log says ASSET WARNING), in edit mode or after Play;
 4. the game's title menu is on screen in the editor: the project must open in edit mode, Play (F5) must show the menu, and
@@ -206,9 +207,14 @@ def check_kit(kit, about, package, copy, work, out, display, env_extra):
         ed.shot(f"{kit}-back")
         if menu_shown():
             wrong.append(f"the title menu stays on screen after F2 (see {kit}-back.png)")
-        errors, _, rows = ed.problems()
-        if errors:
-            wrong += [f"Problems: {errors} error(s): " + " | ".join(str(r.get("text"))[:200] for r in rows[:3])]
+        errors, warnings, rows = ed.problems()
+        if errors or warnings:
+            # Kees: a warning is a bug like an error. Picture the Problems tab and name every row.
+            ed.ask("command", "view.problems")
+            settle(10)
+            ed.shot(f"{kit}-problems")
+            wrong.append(f"Problems: {errors} error(s), {warnings} warning(s) (see {kit}-problems.png)")
+            wrong += [f"  Problems row: {json.dumps(r, ensure_ascii=False)[:400]}" for r in rows[:10]]
         lines = ed.log_lines(4000)
         wrong += [f"missing assets (the red banner): {str(line.get('text'))[:220]}" for line in lines if "ASSET WARNING" in str(line.get("text"))]
         wrong += [f"log: {line.get('module')}: {str(line.get('text'))[:200]}" for line in lines if line.get("level") in ("error", "critical")][:5]
@@ -270,7 +276,7 @@ def main():
         try:
             for kit in kits:
                 wrong = check_kit(kit, abouts[kit], package, copy, work, out, x.name, xdisplay.headless_env())
-                print(f"{kit}: " + ("OK, made and opened with 0 errors" if not wrong else "FAIL"), flush=True)
+                print(f"{kit}: " + ("OK, made and opened with 0 errors and 0 warnings" if not wrong else "FAIL"), flush=True)
                 for line in wrong:
                     print(f"  {line}", flush=True)
                 failed += wrong
