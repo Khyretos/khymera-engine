@@ -161,3 +161,64 @@ TEST(ShapeFit, AVolumeIsCountedOnAFineGrid) {
 }
 
 } // namespace
+
+namespace {
+
+// A closed triangular prism (a tent, a ramp, the editor's Triangle): a triangle x wide and y high, z deep, standing on y = 0.
+Mesh prism(float w, float h, float d) {
+    Mesh m;
+    const float x = 0.5f * w, z = 0.5f * d;
+    m.p = { { -x, 0, z }, { x, 0, z }, { 0, h, z }, { -x, 0, -z }, { x, 0, -z }, { 0, h, -z } };
+    m.i = { 0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0 };
+    return m;
+}
+
+} // namespace
+
+// Mouse tests on b64: "Make collider from mesh" on the triangle fitted round tubes that stuck out past its faces and below it, and left the
+// ridge bare; after Play it lay 14 cm up, tilted. A flat-sided convex mesh is now one exact hull of its own corners.
+TEST(ShapeFit, APrismIsOneExactHullThatNeverReachesBelowIt) {
+    const Mesh m = prism(1.0f, 1.0f, 1.0f);
+    kke::shapefit::Options o;
+    o.maxParts = 4;
+    const auto r = kke::shapefit::fit(m.p, m.i, o);
+    ASSERT_EQ(r.parts.size(), 1u);
+    const Collider c = kke::shapefit::collider(r.parts[0]);
+    ASSERT_EQ(c.kind, Collider::Kind::Hull);
+    EXPECT_EQ(c.hull.size(), 6u) << "its six corners";
+    EXPECT_EQ(r.parts[0].planes.size(), 5u) << "two triangles and three sides";
+    float lowest = 1e9f, highest = -1e9f;
+    for (const glm::vec3& p : c.hull) {
+        lowest = std::min(lowest, p.y);
+        highest = std::max(highest, p.y);
+    }
+    EXPECT_FLOAT_EQ(lowest, 0.0f) << "it stands on its own bottom face";
+    EXPECT_FLOAT_EQ(highest, 1.0f) << "the ridge is covered";
+    EXPECT_GT(r.coverage, 0.95f);
+    EXPECT_LT(r.spill, 0.1f);
+    EXPECT_EQ(kke::shapefit::outline(r.parts[0]).size(), 9u) << "a wireframe of its nine edges";
+    EXPECT_LT(r.parts[0].sdf(glm::vec3(0.0f, 0.3f, 0.0f)), 0.0f);
+    EXPECT_GT(r.parts[0].sdf(glm::vec3(0.0f, -0.1f, 0.0f)), 0.0f) << "below its floor is outside";
+    EXPECT_GT(r.parts[0].sdf(glm::vec3(0.45f, 0.9f, 0.0f)), 0.0f) << "beside the ridge is outside";
+    // A box still gets its box (one plain part fits it).
+    Mesh box;
+    addBox(box, { -1.0f, -0.5f, -2.0f }, { 1.0f, 0.5f, 2.0f });
+    EXPECT_EQ(kke::shapefit::collider(kke::shapefit::fit(box.p, box.i).parts.at(0)).kind, Collider::Kind::Box);
+}
+
+// A shape that is not convex keeps its fitted parts, and none of them reaches below the model (it would stand on them, hovering).
+TEST(ShapeFit, NoFittedPartReachesBelowTheModel) {
+    Mesh m;
+    addBox(m, { -2.0f, 0.0f, -0.5f }, { 0.0f, 1.0f, 0.5f });
+    addBox(m, { 0.0f, 0.0f, -0.5f }, { 0.4f, 3.0f, 0.5f }); // an L: a post at the end of a low block
+    kke::shapefit::Options o;
+    o.maxParts = 4;
+    const auto r = kke::shapefit::fit(m.p, m.i, o);
+    ASSERT_GE(r.parts.size(), 2u);
+    for (const Frustum& f : r.parts) {
+        EXPECT_TRUE(f.points.empty());
+        float lowest = 1e9f;
+        for (const glm::vec3& p : kke::shapefit::hullPoints(f)) lowest = std::min(lowest, p.y);
+        EXPECT_GE(lowest, -1e-4f) << "nothing below the floor";
+    }
+}

@@ -15,6 +15,11 @@
 namespace kke::shapefit {
 
 float Frustum::sdf(const glm::vec3& p) const {
+    if (!planes.empty()) { // a hull part: how far past its furthest face (exact inside a face's reach, close enough off a corner)
+        float d = -1e30f;
+        for (const glm::vec4& pl : planes) d = std::max(d, glm::dot(glm::vec3(pl), p) - pl.w);
+        return d;
+    }
     const glm::vec3 q = glm::conjugate(rotation) * (p - centre);
     const float hz = std::max(half.z, 1e-4f);
     const float t = glm::clamp((q.z + hz) / (2.0f * hz), 0.0f, 1.0f);
@@ -29,6 +34,83 @@ float Frustum::sdf(const glm::vec3& p) const {
 }
 
 namespace {
+
+// Points closer than `tol` are one point (a flat-shaded model repeats each corner per face).
+std::vector<glm::vec3> uniquePoints(const std::vector<glm::vec3>& in, float tol, size_t most) {
+    std::vector<glm::vec3> out;
+    for (const glm::vec3& p : in) {
+        if (std::any_of(out.begin(), out.end(), [&](const glm::vec3& q) { return glm::length(p - q) <= tol; })) continue;
+        out.push_back(p);
+        if (out.size() > most) break; // too many: the caller gives up
+    }
+    return out;
+}
+
+// The faces of the convex hull of a few points: every plane through three of them with all the others behind it (outward normal, offset).
+std::vector<glm::vec4> hullPlanes(const std::vector<glm::vec3>& pts, float tol) {
+    std::vector<glm::vec4> planes;
+    const size_t n = pts.size();
+    for (size_t a = 0; a < n; ++a)
+        for (size_t b = a + 1; b < n; ++b)
+            for (size_t c = b + 1; c < n; ++c) {
+                glm::vec3 nrm = glm::cross(pts[b] - pts[a], pts[c] - pts[a]);
+                const float len = glm::length(nrm);
+                if (len < 1e-9f) continue;
+                nrm /= len;
+                float off = glm::dot(nrm, pts[a]);
+                bool front = false, back = false;
+                for (const glm::vec3& p : pts) {
+                    const float d = glm::dot(nrm, p) - off;
+                    front |= d > tol;
+                    back |= d < -tol;
+                }
+                if (front && back) continue; // points on both sides: inside, not a face
+                if (front) {
+                    nrm = -nrm;
+                    off = -off;
+                }
+                if (std::any_of(planes.begin(), planes.end(), [&](const glm::vec4& q) { return glm::dot(glm::vec3(q), nrm) > 1.0f - 1e-4f && std::abs(q.w - off) <= tol; }))
+                    continue;
+                planes.emplace_back(nrm, off);
+            }
+    return planes;
+}
+
+// A hull that is a box (six faces in three square-on pairs): the exact box, which collides cheaper than a hull.
+bool hullAsBox(const std::vector<glm::vec3>& pts, const std::vector<glm::vec4>& planes, Frustum& box) {
+    if (planes.size() != 6 || pts.size() != 8) return false;
+    glm::vec3 axis[3];
+    float half[3];
+    int found = 0;
+    std::vector<bool> used(6, false);
+    for (size_t i = 0; i < 6 && found < 3; ++i) {
+        if (used[i]) continue;
+        for (size_t j = i + 1; j < 6; ++j)
+            if (!used[j] && glm::dot(glm::vec3(planes[i]), glm::vec3(planes[j])) < -1.0f + 1e-4f) {
+                used[i] = used[j] = true;
+                axis[found] = glm::vec3(planes[i]);
+                half[found] = 0.5f * (planes[i].w + planes[j].w);
+                ++found;
+                break;
+            }
+    }
+    if (found != 3) return false;
+    for (int a = 0; a < 3; ++a)
+        for (int b = a + 1; b < 3; ++b)
+            if (std::abs(glm::dot(axis[a], axis[b])) > 1e-3f) return false;
+    glm::vec3 centre(0.0f);
+    for (const glm::vec3& p : pts) centre += p;
+    centre /= 8.0f;
+    // Its own axes: z the longest, as the fitted parts have them; right-handed.
+    std::array<int, 3> o{ 0, 1, 2 };
+    std::sort(o.begin(), o.end(), [&](int l, int r) { return half[l] < half[r]; });
+    const glm::vec3 x = axis[o[0]], z = axis[o[2]], y = glm::cross(z, x);
+    box = Frustum{};
+    box.centre = centre;
+    box.rotation = glm::normalize(glm::quat_cast(glm::mat3(x, y, z)));
+    box.half = glm::vec3(half[o[0]], half[o[1]], half[o[2]]);
+    return true;
+}
 
 struct Grid {
     glm::vec3 origin{ 0.0f };
@@ -152,6 +234,7 @@ struct Scorer {
     const Grid& g;
     const std::vector<uint8_t>& occ;        // the solid
     const std::vector<uint8_t>& remaining;  // the solid no part covers yet
+    float floor = -1e30f;                   // the mesh's lowest point: a part reaching below it would hold the model up off the ground
     // Lower is better: the new solid a part covers counts -1, a voxel outside the solid +2 (spill); solid already covered is free.
     float score(const Frustum& f) const {
         const glm::mat3 r = glm::mat3_cast(f.rotation);
@@ -171,7 +254,15 @@ struct Scorer {
         // Parts that reach outside the grid altogether cost a little, so the search keeps them in.
         const glm::vec3 gmax = g.origin + glm::vec3(float(g.nx), float(g.ny), float(g.nz)) * g.cell;
         const glm::vec3 over = glm::max(g.origin - (f.centre - ext), glm::vec3(0.0f)) + glm::max((f.centre + ext) - gmax, glm::vec3(0.0f));
-        return s + (over.x + over.y + over.z) / g.cell;
+        // Below the model costs a lot: the body would stand on it, the model hovering above the floor (a prism stood 14 cm up).
+        float lowest = 1e30f; // the lowest of its box's corners (the -z end full size, the +z end tapered)
+        for (int k = 0; k < 8; ++k) {
+            const float sz = (k & 4) ? 1.0f : -1.0f, w = (k & 4) ? std::max(1.0f - f.taper, 0.05f) : 1.0f;
+            const glm::vec3 local((k & 1 ? 1.0f : -1.0f) * f.half.x * w, (k & 2 ? 1.0f : -1.0f) * f.half.y * w, sz * f.half.z);
+            lowest = std::min(lowest, (f.centre + f.rotation * local).y);
+        }
+        const float below = std::max(floor - (lowest - f.dilation), 0.0f) / g.cell;
+        return s + (over.x + over.y + over.z) / g.cell + 8.0f * below;
     }
 };
 
@@ -222,6 +313,33 @@ Frustum refine(const Scorer& sc, Frustum f, float cell) {
 }
 
 } // namespace
+
+Frustum hullPart(const std::vector<glm::vec3>& points) {
+    Frustum f;
+    if (points.size() < 4) return f;
+    glm::vec3 lo = points[0], hi = points[0];
+    for (const glm::vec3& p : points) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+    const float tol = 1e-4f * std::max(glm::length(hi - lo), 1e-3f);
+    std::vector<glm::vec3> pts = uniquePoints(points, tol, 64);
+    if (pts.size() > 64) pts.resize(64);
+    std::vector<glm::vec4> planes = hullPlanes(pts, tol);
+    if (planes.size() < 4) return f; // flat
+    // Only the hull's corners (a point inside or on a face's middle adds nothing).
+    std::vector<glm::vec3> corners;
+    for (const glm::vec3& p : pts) {
+        int on = 0;
+        for (const glm::vec4& pl : planes) on += std::abs(glm::dot(glm::vec3(pl), p) - pl.w) <= tol;
+        if (on >= 3) corners.push_back(p);
+    }
+    f.points = std::move(corners);
+    f.planes = std::move(planes);
+    f.centre = (lo + hi) * 0.5f;
+    f.half = glm::max((hi - lo) * 0.5f, glm::vec3(1e-4f));
+    return f;
+}
 
 Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>& indices, const Options& options) {
     Result out;
@@ -294,7 +412,7 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
         start.rotation = glm::normalize(glm::quat_cast(axes));
         start.centre = axes * ((pmin + pmax) * 0.5f);
         start.half = (pmax - pmin) * 0.5f + glm::vec3(0.5f * g.cell * float(deepest));
-        const Scorer sc{ g, occ, remaining };
+        const Scorer sc{ g, occ, remaining, lo.y };
         Frustum best = refine(sc, start, g.cell);
         Frustum round = start;
         round.roundness = 1.0f;
@@ -307,9 +425,13 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
             Frustum plain = best;
             plain.taper = 0.0f;
             if (std::abs(best.taper) < 0.25f && sc.score(plain) <= sc.score(best) + tolerance) best = plain;
-            plain = best;
-            plain.roundness = best.roundness < 0.5f ? 0.0f : 1.0f;
-            if (sc.score(plain) <= sc.score(best) + tolerance) best = plain;
+            // Square or round, whichever is nearer in score (a search that drifted to 0.85 on a box is still a box).
+            Frustum square = best, circle = best;
+            square.roundness = 0.0f;
+            circle.roundness = 1.0f;
+            const float ss = sc.score(square), cs = sc.score(circle), bs = sc.score(best);
+            const Frustum& pick = ss <= cs ? square : circle;
+            if (std::min(ss, cs) <= bs + tolerance) best = pick;
         }
 
         // Take what it covers away.
@@ -326,6 +448,70 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
         if (took == 0 || (float(took) < options.minPartShare * float(solid) && !out.parts.empty())) break;
         left -= took;
         out.parts.push_back(best);
+    }
+
+    // No part reaches below the model's lowest point (the grid's rounding let one by up to a cell): the body would stand on it, the model
+    // hovering. Lifted by what is left over.
+    for (Frustum& part : out.parts) {
+        float lowest = 1e30f;
+        for (const glm::vec3& p : hullPoints(part)) lowest = std::min(lowest, p.y);
+        if (lowest < lo.y) part.centre.y += lo.y - lowest;
+    }
+
+    // A flat-sided convex mesh (a prism, a wedge, a ramp: few face planes, every corner behind each of them) is its own hull, exactly, unless
+    // one plain part already fits it: round parts on flat faces stuck out past them and below the model (a prism stood 14 cm up on its tubes).
+    // A box model is its exact box.
+    {
+        const float tol = 0.005f * longest;
+        const std::vector<glm::vec3> pts = uniquePoints(positions, 1e-4f * longest, 64);
+        // One plain part (a box, a ball, a cylinder) that covers it with little sticking out stays: cheaper to collide than a hull.
+        bool plainFits = false;
+        if (out.parts.size() == 1 && float(solid - left) >= 0.9f * float(solid)) {
+            size_t in = 0, spilled = 0;
+            for (int z = 0; z < g.nz; ++z)
+                for (int y = 0; y < g.ny; ++y)
+                    for (int x = 0; x < g.nx; ++x)
+                        if (out.parts[0].sdf(g.centre(x, y, z)) <= 0.0f) {
+                            ++in;
+                            spilled += !occ[g.index(x, y, z)];
+                        }
+            // (A part that would collide as a hull anyway is no cheaper than the exact one.)
+            plainFits = in > 0 && float(spilled) <= 0.12f * float(in) && collider(out.parts[0]).kind != Collider::Kind::Hull;
+        }
+        if (pts.size() >= 4 && pts.size() <= 64) {
+            bool convex = true;
+            for (size_t i = 0; i + 2 < indices.size() && convex; i += 3) {
+                const glm::vec3 a = positions[indices[i]], b = positions[indices[i + 1]], c = positions[indices[i + 2]];
+                glm::vec3 nrm = glm::cross(b - a, c - a);
+                const float len = glm::length(nrm);
+                if (len < 1e-12f) continue;
+                nrm /= len;
+                bool front = false, back = false;
+                for (const glm::vec3& p : pts) {
+                    const float d = glm::dot(nrm, p - a);
+                    front |= d > tol;
+                    back |= d < -tol;
+                }
+                convex = !(front && back);
+            }
+            Frustum hull = convex ? hullPart(pts) : Frustum{};
+            if (!hull.points.empty() && hull.planes.size() <= 12) {
+                // Only for a closed mesh whose solid the hull is: an open one (a missing face) has no inside to stand for.
+                size_t in = 0, solidIn = 0;
+                for (int z = 0; z < g.nz; ++z)
+                    for (int y = 0; y < g.ny; ++y)
+                        for (int x = 0; x < g.nx; ++x)
+                            if (hull.sdf(g.centre(x, y, z)) <= 0.0f) {
+                                ++in;
+                                solidIn += occ[g.index(x, y, z)];
+                            }
+                if (in > 0 && float(solidIn) >= 0.85f * float(in) && float(solidIn) >= 0.9f * float(solid)) {
+                    Frustum box;
+                    if (hullAsBox(hull.points, hull.planes, box)) out.parts = { box }; // a box model: its exact box, not the search's
+                    else if (!plainFits) out.parts = { std::move(hull) };
+                }
+            }
+        }
     }
 
     // How well the parts fit.
@@ -373,6 +559,7 @@ std::vector<glm::vec3> section(const Frustum& part, float t, int arc) {
 } // namespace
 
 std::vector<glm::vec3> hullPoints(const Frustum& part) {
+    if (!part.points.empty()) return part.points;
     std::vector<glm::vec3> out = section(part, 0.0f, 4);
     const std::vector<glm::vec3> far = section(part, 1.0f, 4);
     out.insert(out.end(), far.begin(), far.end());
@@ -381,6 +568,17 @@ std::vector<glm::vec3> hullPoints(const Frustum& part) {
 
 std::vector<std::vector<glm::vec3>> outline(const Frustum& part, int rings) {
     std::vector<std::vector<glm::vec3>> out;
+    if (!part.points.empty()) { // a hull: its edges, where two faces meet
+        const float tol = 1e-4f * std::max(glm::length(part.half), 1e-3f) * 2.0f;
+        for (size_t a = 0; a < part.points.size(); ++a)
+            for (size_t b = a + 1; b < part.points.size(); ++b) {
+                int shared = 0;
+                for (const glm::vec4& pl : part.planes)
+                    shared += std::abs(glm::dot(glm::vec3(pl), part.points[a]) - pl.w) <= tol && std::abs(glm::dot(glm::vec3(pl), part.points[b]) - pl.w) <= tol;
+                if (shared >= 2) out.push_back({ part.points[a], part.points[b] });
+            }
+        return out;
+    }
     rings = std::max(2, rings);
     for (int i = 0; i < rings; ++i) out.push_back(section(part, float(i) / float(rings - 1), 6));
     return out;
@@ -402,6 +600,11 @@ Collider collider(const Frustum& part) {
     c.centre = part.centre;
     c.rotation = part.rotation;
     c.half = part.half + glm::vec3(part.dilation);
+    if (!part.points.empty()) {
+        c.kind = Collider::Kind::Hull;
+        c.hull = part.points;
+        return c;
+    }
     const bool straight = std::abs(part.taper) < 0.05f;
     const bool round = part.roundness > 0.9f;
     const float mx = std::max(c.half.x, c.half.y), mn = std::min(c.half.x, c.half.y);

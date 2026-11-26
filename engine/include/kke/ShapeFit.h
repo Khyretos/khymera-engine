@@ -9,6 +9,9 @@
 //     kke::shapefit::Result r = kke::shapefit::fit(positions, indices);          // a closed triangle mesh
 //     for (const auto& p : r.parts) { auto c = kke::shapefit::collider(p); ... } // Box, Capsule, Sphere or Hull points
 //
+// A flat-sided convex mesh (a few face planes, every point behind each of them) is one exact hull part of its own corners instead, unless one
+// plain part already fits it (a box stays a box).
+//
 // How it works: the mesh is filled into a grid (a ray through each column counts the surfaces it crosses). The deepest spot that no part covers yet
 // seeds a part: its region's main axes give the box, then a coordinate search moves, sizes, turns, rounds and tapers it to cover the solid and spill
 // as little as possible. Its voxels are taken away and the next seed is looked for in what is left, until enough is covered. A mesh with holes or
@@ -33,6 +36,11 @@ struct Frustum {
     float roundness = 0.0f;               // 0 square corners, 1 a circle (or an ellipse when x and y differ)
     float taper = 0.0f;                   // how much the cross-section shrinks from the -z end to the +z end: 0 none, 0.9 nearly a point
     float dilation = 0.0f;                // grows the whole shape outward by this much (metres)
+    // A flat-sided convex model (a prism, a wedge, a ramp) is one exact part instead: the convex hull of these points (at most 64), in the
+    // mesh's space; the fields above are then its box (no turn, no rounding). Round parts fitted to flat faces stuck out past them and below
+    // the model (a prism stood on its tubes, 14 cm up and tilted). hullPart() makes one.
+    std::vector<glm::vec3> points;
+    std::vector<glm::vec4> planes; // with points: the hull's faces (outward normal, offset), for sdf() and the outline
     // Distance from a point (in the mesh's space) to the part's surface: negative inside, positive outside. Exact for the straight and
     // the rounded forms; under a taper it is a close estimate (the paper's exact slice form is not used).
     [[nodiscard]] float sdf(const glm::vec3& p) const;
@@ -67,14 +75,20 @@ struct Collider {
     glm::vec3 half{ 0.5f };             // Box: the half sizes. Sphere: x is the radius. Capsule: x the radius, z the half length of the whole capsule
     std::vector<glm::vec3> hull;        // Hull: points in the mesh's space (a tapered or rounded part)
 };
-// The physics shape that stands in for a part: a box when it is straight and square, a sphere or capsule when it is round, else hull points.
+// The physics shape that stands in for a part: a box when it is straight and square, a sphere or capsule when it is round, else hull points
+// (always for a hull part).
 [[nodiscard]] Collider collider(const Frustum& part);
 
 // The corners of a part as points in the mesh's space: what a physics hull is built from (a box gives its 8 corners, a round part rings of points).
 [[nodiscard]] std::vector<glm::vec3> hullPoints(const Frustum& part);
 
 // The part's outline for a wireframe: `rings` cross-sections from one end to the other, each a closed loop of points in the mesh's space.
+// A hull part gives its edges instead, each a loop of two points.
 [[nodiscard]] std::vector<std::vector<glm::vec3>> outline(const Frustum& part, int rings = 3);
+
+// One exact hull part from a convex set of points (kept to 64 at most; duplicates merged): points, planes and its box. Empty points when
+// they are flat or fewer than four.
+[[nodiscard]] Frustum hullPart(const std::vector<glm::vec3>& points);
 
 // fit() over a loaded model: all its meshes together, in the model's own space.
 [[nodiscard]] Result fitModel(const kke::ModelData& model, const Options& options = {});

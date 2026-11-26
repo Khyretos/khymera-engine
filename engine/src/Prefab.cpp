@@ -149,6 +149,14 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
             for (const auto& e : *pj) {
                 if (!e.is_object() || p.collider.parts.size() >= 32) continue;
                 shapefit::Frustum f;
+                if (const auto pts = e.find("points"); pts != e.end() && pts->is_array()) { // an exact hull part (a prism, a wedge)
+                    std::vector<glm::vec3> points;
+                    for (const auto& q : *pts)
+                        if (q.is_array() && q.size() == 3) points.emplace_back(q[0].get<float>(), q[1].get<float>(), q[2].get<float>());
+                    f = shapefit::hullPart(points);
+                    if (!f.points.empty()) p.collider.parts.push_back(std::move(f));
+                    continue;
+                }
                 f.centre = vec3Of(e, "center", f.centre);
                 f.half = glm::max(vec3Of(e, "half", f.half), glm::vec3(0.005f));
                 f.roundness = glm::clamp(e.value("round", 0.0f), 0.0f, 1.0f);
@@ -287,6 +295,16 @@ std::string toJson(const Prefab& prefab) {
             nlohmann::ordered_json parts = nlohmann::json::array();
             for (const shapefit::Frustum& f : c.parts) {
                 nlohmann::ordered_json e;
+                if (!f.points.empty()) { // an exact hull part: its corners say it all
+                    nlohmann::ordered_json pts = nlohmann::json::array();
+                    for (const glm::vec3& q : f.points) {
+                        nlohmann::ordered_json corner = arrayOf(tidy(q));
+                        pts.push_back(std::move(corner));
+                    }
+                    e["points"] = std::move(pts);
+                    parts.push_back(std::move(e));
+                    continue;
+                }
                 e["center"] = arrayOf(tidy(f.centre));
                 e["half"] = arrayOf(tidy(f.half));
                 e["rot"] = nlohmann::json::array({ tidy(f.rotation.x), tidy(f.rotation.y), tidy(f.rotation.z), tidy(f.rotation.w) });

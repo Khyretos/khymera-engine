@@ -1869,6 +1869,9 @@ pieces instead of a hand-made collider: a cheap collision shape, a volume estima
     kke::shapefit::Result r = kke::shapefit::fit(positions, indices);          // a closed triangle mesh
     for (const auto& p : r.parts) { auto c = kke::shapefit::collider(p); ... } // Box, Capsule, Sphere or Hull points
 
+A flat-sided convex mesh (a few face planes, every point behind each of them) is one exact hull part of its own corners instead, unless one
+plain part already fits it (a box stays a box).
+
 How it works: the mesh is filled into a grid (a ray through each column counts the surfaces it crosses). The deepest spot that no part covers yet
 seeds a part: its region's main axes give the box, then a coordinate search moves, sizes, turns, rounds and tapers it to cover the solid and spill
 as little as possible. Its voxels are taken away and the next seed is looked for in what is left, until enough is covered. A mesh with holes or

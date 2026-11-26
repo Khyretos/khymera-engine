@@ -201,6 +201,35 @@ TEST(Prefab, FittedColliderPartsRoundTrip) {
     EXPECT_NEAR(glm::length(odd.collider.parts[0].rotation), 1.0f, 1e-4f);
 }
 
+// A fitted hull part (a prism's exact collider, ShapeFit) is written as its corners and read back as the same hull.
+TEST(Prefab, AFittedHullPartRoundTripsAsItsCorners) {
+    prefab::Prefab p;
+    p.name = "tent";
+    p.model = "assets/shapes/triangle.obj";
+    p.collider.on = true;
+    p.collider.shape = prefab::ColliderShape::Fitted;
+    p.collider.autoFit = false;
+    p.collider.parts = { shapefit::hullPart({ { -0.5f, 0, 0.5f }, { 0.5f, 0, 0.5f }, { 0, 1, 0.5f }, { -0.5f, 0, -0.5f }, { 0.5f, 0, -0.5f }, { 0, 1, -0.5f } }) };
+    ASSERT_EQ(p.collider.parts[0].points.size(), 6u);
+    const std::string text = prefab::toJson(p);
+    EXPECT_NE(text.find("\"points\""), std::string::npos);
+    prefab::Prefab back;
+    back.name = "tent";
+    std::string why;
+    ASSERT_TRUE(prefab::fromJson(text, back, &why)) << why;
+    EXPECT_EQ(prefab::toJson(back), text);
+    ASSERT_EQ(back.collider.parts.size(), 1u);
+    EXPECT_EQ(back.collider.parts[0].points.size(), 6u);
+    EXPECT_EQ(back.collider.parts[0].planes.size(), 5u);
+    EXPECT_EQ(shapefit::collider(back.collider.parts[0]).kind, shapefit::Collider::Kind::Hull);
+    // Flat or too few corners: not a part.
+    const std::string flat = R"({"model":"a.glb","collider":{"shape":"fitted","parts":[{"points":[[0,0,0],[1,0,0],[0,0,1],[1,0,1]]}]}})";
+    prefab::Prefab odd;
+    odd.name = "odd";
+    ASSERT_TRUE(prefab::fromJson(flat, odd, &why)) << why;
+    EXPECT_TRUE(odd.collider.parts.empty());
+}
+
 // Components (the Inspector's + Add component): written in reading order, read back the same; an unknown motion is refused.
 TEST(Prefab, ComponentsRoundTrip) {
     prefab::Prefab p;

@@ -560,7 +560,8 @@ void EditorModule::componentsInspector(const Item& item) {
                 ui::explain("Parts", "How many boxes and rounded pieces the fit may use, at most. More follow the model closer and cost more to collide.");
                 gui::beginDisabled(!md);
                 if (ui::button(tb::Cube, "Make collider from mesh", "Looks at the model's triangles and fits a few simple parts to it (boxes, cylinders, "
-                                                                     "tapered pieces): a cheap collision shape that follows it, drawn as a cyan wireframe. "
+                                                                     "tapered pieces; a flat-sided model like a triangle or a ramp gets its exact outline): a "
+                                                                     "cheap collision shape that follows it, drawn as a cyan wireframe. "
                                                                      "The model must be closed (no holes); the fit takes about a second.")) {
                     shapefit::Options fo;
                     fo.maxParts = fitParts;
@@ -1085,8 +1086,9 @@ void EditorModule::componentOverlay(gui::DrawList dl, const glm::mat4& viewProj,
                 for (const auto& r : rings)
                     for (size_t i = 0; i < r.size(); ++i)
                         line(glm::vec3(at * glm::vec4(r[i], 1.0f)), glm::vec3(at * glm::vec4(r[(i + 1) % r.size()], 1.0f)), cyan);
-                for (size_t i = 0; i < rings.front().size(); i += 2)
-                    line(glm::vec3(at * glm::vec4(rings.front()[i], 1.0f)), glm::vec3(at * glm::vec4(rings.back()[i], 1.0f)), cyan);
+                if (part.points.empty()) // a hull part's outline is already its edges
+                    for (size_t i = 0; i < rings.front().size(); i += 2)
+                        line(glm::vec3(at * glm::vec4(rings.front()[i], 1.0f)), glm::vec3(at * glm::vec4(rings.back()[i], 1.0f)), cyan);
             }
             if (c.parts.empty()) box(at, c.center, c.halfSize, cyan);
             break;

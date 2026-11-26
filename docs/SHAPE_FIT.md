@@ -36,6 +36,9 @@ A rounded rectangle that gets narrower along its own z axis, with six controls: 
 3. A coordinate search moves, sizes, turns, rounds and tapers the part. It scores new inside covered as a gain and a voxel outside the mesh twice as a loss. It starts once from a box and once from a cylinder, and a roundness or taper that costs next to nothing is switched off, so a box stays a box.
 4. What it covers is taken away; the loop repeats until `Options::coverage` (default 95%) is reached, `maxParts` is used up, or the next part would cover under 2% of the mesh.
 
+5. A flat-sided convex model (a prism, a wedge, a ramp, a pyramid: at most 12 face planes and 64 corners, every corner behind every face) is then one exact part instead: the convex hull of its own corners (`Frustum::points`, written to the prefab as `"points"`; `shapefit::hullPart` makes one). A box model becomes its exact box. One plain part that already fits (a cylinder, a ball) stays, because a box, a ball or a capsule collides cheaper than a hull. Before this the editor's Triangle got round tubes that stuck out past its faces and below it, the ridge bare, and it lay 14 cm up and tilted after Play (mouse tests on b64).
+6. No part reaches below the model's lowest point: the search pays for every cell it goes under, and what the grid's rounding still lets by is lifted out at the end. A body standing on a part below the model holds the model up off the floor.
+
 The same mesh gives the same parts on every machine (no random numbers, no threads).
 
 ## What is not here
