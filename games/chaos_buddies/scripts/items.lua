@@ -608,7 +608,7 @@ local function sledgeSwing(person, it, style)
     end
   end
   -- the old swing (until the shared module is in): a punch clip, the head lands a beat after it starts
-  person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1 })
+  person.strike({ "Melee_Hook", "Punch_Cross", "Sword_Attack" }, { rate = 1, face = flat })
   timer.Simple(0.25, function() sledgeLands(person, it, at, wall, dir) end)
   hook.Run("CbMelee", from, flat, it.reach_m, it.person, it.blast_push, person.id)
 end
@@ -795,7 +795,7 @@ local function meteorThrow(person, it, m)
   local hand = person.pos() + Vec(0, 1.4, 0) + person.facing() * 0.4
   local k = full and 1 or 0.5
   print(string.format("meteor hammer: %s throws %.1f m%s", person.id, (spot - person.pos()):length(), full and ", full length: full strength" or ", short: half strength"))
-  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.1 }) end
+  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.1, face = dir }) end
   m.flight = { from = hand, to = spot, t = 0, out = it.throw_s or 0.4, k = k, dir = dir, links = {}, spin = 0 }
   m.flight.head = headAt(nil, it, hand)
 end
@@ -928,7 +928,7 @@ hook.Add("Tick", "cb.items.star", function(dt)
           if target and (target - hand):length() < (it.reach_m or 2.6) + 1.2 then to = hand + (target - hand):normalized() * (it.reach_m or 2.6) end
           st.swing = { from = p, to = to, t = 0, dir = flat, k = math.max(0.4, math.min(1, held_s / (it.spin_s or 1.2))) }
           st.since, st.releaseAt = nil, nil
-          if person.strike then person.strike({ "Melee_Hook", "Punch_Cross" }, { rate = 1.2 }) end
+          if person.strike then person.strike({ "Melee_Hook", "Punch_Cross" }, { rate = 1.2, face = flat }) end
         end
       elseif st.swing then
         local sw = st.swing
@@ -982,7 +982,7 @@ use.c4 = function(person, it)
   print(string.format("C4: %s throws one from %.1f %.1f %.1f at %s", person.id, from.x, from.y, from.z,
     target and string.format("%.1f %.1f %.1f", target.x, target.y, target.z) or "nothing (lob)"))
   shared.cb.throwC4(from, v, it, person.id)
-  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.2 }) end
+  if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.2, face = dir }) end
   return true
 end
 hook.Add("Tick", "cb.items.c4fly", function(dt)

@@ -979,6 +979,21 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
     }
     if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == kke::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed); // the two-handed hold for the pace
     m_loco->update(li, dt);
+    if (m_strikeFaceLeft > 0.0f && !m_stance) {
+        // A strike at the crosshair: the body turns to it at 720 degrees a second from where this turn had got
+        // to (the walk turns the body to where it moves at 900 a second: kept from undoing it while it lasts).
+        m_strikeFaceLeft -= dt;
+        glm::vec3 now = m_strikeFaceNow;
+        if (glm::dot(now, now) < 1e-6f) now = m_loco->facing();
+        now.y = 0.0f;
+        if (glm::dot(now, now) > 1e-6f) {
+            now = glm::normalize(now);
+            const float angle = std::atan2(glm::dot(glm::cross(now, m_strikeFace), glm::vec3(0, 1, 0)), glm::dot(now, m_strikeFace));
+            const float stepMax = glm::radians(720.0f) * dt;
+            m_strikeFaceNow = glm::angleAxis(std::clamp(angle, -stepMax, stepMax), glm::vec3(0, 1, 0)) * now;
+            m_loco->setFacing(m_strikeFaceNow);
+        }
+    }
 
     const glm::vec3 feet = world.characterPosition(m_player);
     if (feet.y < -20.0f) m_loco->teleport(spawn); // fell off the world
@@ -1327,7 +1342,7 @@ void PlayerModule::registerGesturesLua() {
         lua_pushboolean(L, ok);
         return 1;
     });
-    // player.strike(clip or {clips...}, {rate = 1, mirror = false, hitAt}) -> true: a swing on the arms (task 175,
+    // player.strike(clip or {clips...}, {rate = 1, mirror = false, hitAt, face}) -> true: a swing on the arms (task 175,
     // combat.started gives the clip, rate and mirror). The first name that is a clip plays; false if none is.
     // hitAt (seconds, task 175b): the clip's rate is set so the weapon hand is fastest then (pass combat's
     // windup + active / 2 and the blade is in the target while combat tests the hit); rate is the fallback.
@@ -1351,6 +1366,11 @@ void PlayerModule::registerGesturesLua() {
             rate = kke::ScriptVM::fieldNumber(L, 2, "rate", rate);
             mirror = kke::ScriptVM::fieldBool(L, 2, "mirror", false);
             hitAt = kke::ScriptVM::fieldNumber(L, 2, "hitAt", 0.0f);
+            // face = a direction: the body turns to it for the swing (a strike at the crosshair, TASKS 1.39)
+            lua_getfield(L, 2, "face");
+            const bool hasFace = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+            if (hasFace) faceFor(kke::ScriptVM::fieldVec3(L, 2, "face", glm::vec3(0.0f)), 0.35f);
         }
         if (!std::isfinite(rate) || rate <= 0.0f) return luaL_error(L, "player.strike: rate must be above 0");
         if (!std::isfinite(hitAt) || hitAt < 0.0f) return luaL_error(L, "player.strike: hitAt must be 0 or more seconds");

@@ -64,13 +64,19 @@ local function slap(person, charge)
   local push = S.push_min + (S.push_max - S.push_min) * k
   local damage = S.person[1] + (S.person[2] - S.person[1]) * k
   local from = person.pos() + Vec(0, 1.1, 0)
+  -- at the crosshair (Kees 2026-11-24, TASKS 1.39): the camera's look, flat; the body turns to it for the slap
   local dir = person.facing()
+  if person.eye then
+    local _, look = person.eye()
+    local flat = look and Vec(look.x, 0, look.z) or nil
+    if flat and flat:length() > 0.05 then dir = flat:normalized() end
+  end
   local air = airborne(person)
   if air then damage = damage * 2 end
   local hitSomeone = anyoneThere(person, from, dir)
   print(string.format("slap: %s, charge %.2f%s%s%s", person.id, k, sweet and ", sweet spot" or "", air and ", in the air" or "",
     hitSomeone and "" or ", a miss"))
-  person.strike({ "Punch_Jab", "Melee_Hook", "Punch_Cross" }, { rate = 1.4 })
+  person.strike({ "Punch_Jab", "Melee_Hook", "Punch_Cross" }, { rate = 1.4, face = dir })
   -- loose crates in front fly (build crates take the hit instead, crates.lua)
   for _, c in ipairs(shared.cb.cratesNear(from, S.reach_m + 0.8)) do
     local off = c.pos - from

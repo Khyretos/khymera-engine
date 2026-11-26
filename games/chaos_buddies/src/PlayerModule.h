@@ -88,6 +88,14 @@ public:
     const kke::Locomotion* locomotion() const { return m_loco.get(); }
     void setCrouch(bool on) { m_crouchToggle = on; }
     int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
+    // The body turns to face `dir` (flat) for `seconds`, quickly, not in one frame: a strike at the crosshair.
+    void faceFor(const glm::vec3& dir, float seconds) {
+        const glm::vec3 flat(dir.x, 0.0f, dir.z);
+        if (glm::dot(flat, flat) < 1e-6f || !std::isfinite(flat.x) || !std::isfinite(flat.z)) return;
+        m_strikeFace = glm::normalize(flat);
+        m_strikeFaceLeft = seconds;
+        m_strikeFaceNow = glm::vec3(0.0f);
+    }
     // A swing on the arms, as player.strike: the first of `clips` that is a clip plays.
     bool strike(const std::vector<std::string>& clips, float rate = 1.0f, bool mirror = false, float hitAt = 0.0f);
     void endStrike();
@@ -194,6 +202,11 @@ private:
     };
     bool aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk);
     std::optional<SwingStance> m_stance;
+    // A strike aimed at the crosshair (TASKS 1.39): the body turns to `m_strikeFace` (flat) at 720 degrees a second
+    // for `m_strikeFaceLeft` seconds, over what the walk would turn it to.
+    glm::vec3 m_strikeFace{ 0.0f };
+    float m_strikeFaceLeft = 0.0f;
+    glm::vec3 m_strikeFaceNow{ 0.0f }; // where that turn has got to
     float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
     struct Skin;
     std::unique_ptr<Skin> m_skin;     // skin()

@@ -229,7 +229,7 @@ void VersusModule::registerLua() {
         lua_pushnumber(L, lua_Number(m_p2->speedScale()));
         return 1;
     });
-    // p2.strike({clips...} [, {rate}]) -> true when a clip played
+    // p2.strike({clips...} [, {rate, face}]) -> true when a clip played
     vm.registerFunction("p2", "strike", [this](lua_State* L) {
         std::vector<std::string> clips;
         if (lua_istable(L, 1)) {
@@ -242,6 +242,12 @@ void VersusModule::registerLua() {
             clips.emplace_back(lua_tostring(L, 1));
         }
         const float rate = lua_istable(L, 2) ? kke::ScriptVM::fieldNumber(L, 2, "rate", 1.0f) : 1.0f;
+        if (in() && lua_istable(L, 2)) { // face = a direction: the body turns to it (a strike at the crosshair)
+            lua_getfield(L, 2, "face");
+            const bool hasFace = !lua_isnil(L, -1);
+            lua_pop(L, 1);
+            if (hasFace) m_p2->faceFor(kke::ScriptVM::fieldVec3(L, 2, "face", glm::vec3(0.0f)), 0.35f);
+        }
         lua_pushboolean(L, in() && m_p2->strike(clips, rate));
         return 1;
     });
