@@ -10,6 +10,14 @@
 --- parts (scale = 2). Instances placed by a script can be moved in the editor; the saved edit wins.
 models = {}
 
+--- Puts the instance at pos with the model's +Z along forward and its +Y toward up (made square to forward). For things that point along a line, such as a chain link along its chain, a rope or a spear in flight.
+---@param inst InstanceId An instance this script spawned
+---@param pos Vec New position
+---@param forward Vec Where the model's +Z points
+---@param up? Vec Where its +Y leans (default straight up)
+---@param scale? Vec|number One number or per axis (default 1)
+function models.aim(inst, pos, forward, up, scale) end
+
 --- Automatic levels of detail (docs/LOD.md) for every model. Without an argument it only reads.
 ---@param on? boolean Omit to read
 ---@return boolean on Whether they are on

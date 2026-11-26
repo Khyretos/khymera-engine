@@ -752,6 +752,46 @@ local function headGone(rec)
   if rec.inst then models.remove(rec.inst) end
 end
 
+-- A chain from `a` to `b`: links of models/chain_link.obj (our own mesh,
+-- tools/make_chain_link.py) every CHAIN_PITCH m, each second one turned a
+-- quarter round the chain so they hang through each other (TASKS 1.35: they
+-- were small balls, made and removed as bodies each frame). The instances
+-- are kept in `rec.links` and moved; the spare ones hide. Without the link
+-- mesh (or models.aim, an older engine) it draws nothing.
+local CHAIN_PITCH = 0.04
+local linkModel = models and models.aim and models.load("models/chain_link.obj") or nil
+local function chainAt(rec, a, b)
+  rec = rec or {}
+  rec.links = rec.links or {}
+  if not linkModel then return rec end
+  local d = b - a
+  local len = d:length()
+  local n = math.max(0, math.min(240, math.floor(len / CHAIN_PITCH)))
+  local fwd = len > 1e-4 and d * (1 / len) or Vec(0, 0, 1)
+  local side = fwd:cross(Vec(0, 1, 0))
+  if side:length() < 1e-3 then side = Vec(1, 0, 0) end
+  side = side:normalized()
+  local up = side:cross(fwd)
+  for i = 1, n do
+    local l = rec.links[i]
+    if not l then
+      l = models.spawn(linkModel, { pos = a })
+      rec.links[i] = l
+    end
+    if l then
+      models.visible(l, true)
+      models.aim(l, a + fwd * ((i - 0.5) * CHAIN_PITCH), fwd, i % 2 == 0 and up or side)
+    end
+  end
+  for i = n + 1, #rec.links do models.visible(rec.links[i], false) end
+  return rec
+end
+local function chainGone(rec)
+  if not rec or not rec.links then return end
+  models.remove(rec.links)
+  rec.links = {}
+end
+
 -- The meteor hammer (Kees voice notes 2026-11-24, TASKS 1.35): a heavy head
 -- on a chain. Hold fire to aim: a ring of dots on the ground shows where the
 -- head will land. Thrown with the chain at full length (chain_m, within
@@ -811,7 +851,7 @@ local function meteorThrow(person, it, m)
   local k = full and 1 or 0.5
   print(string.format("meteor hammer: %s throws %.1f m%s", person.id, (spot - person.pos()):length(), full and ", full length: full strength" or ", short: half strength"))
   if person.strike then person.strike({ "Throw", "Punch_Cross" }, { rate = 1.1, face = dir }) end
-  m.flight = { from = hand, to = spot, t = 0, out = it.throw_s or 0.4, k = k, dir = dir, links = {}, spin = 0 }
+  m.flight = { from = hand, to = spot, t = 0, out = it.throw_s or 0.4, k = k, dir = dir, spin = 0 }
   m.flight.head = headAt(nil, it, hand)
 end
 local function meteorLand(person, it, f)
@@ -849,20 +889,16 @@ hook.Add("Tick", "cb.items.meteor", function(dt)
       else u = math.max(0, 1 - (f.t - f.out - 0.25) / f.out) end
       if not f.landed and f.t >= f.out then f.landed = true; if person then meteorLand(person, it, f) end end
       local p = hand + (f.to - hand) * u + Vec(0, math.sin(u * math.pi) * 1.2 * (f.t < f.out and 1 or 0.3), 0)
-      for _, l in ipairs(f.links) do physics.remove(l) end
-      f.links = {}
       if u <= 0 and f.t > f.out then
         headGone(f.head)
+        chainGone(f.chain)
         m.flight = nil
       else
         f.spin = (f.spin + 720 * dt) % 360
         f.head = headAt(f.head, it, p, f.spin)
-        -- the chain: links from just past the hand to the head
-        local n = 8
-        for i = 2, n - 1 do
-          local q = hand + (p - hand) * (i / n)
-          f.links[#f.links + 1] = physics.sphere { pos = q, radius = 0.035, static = true, color = Vec(0.5, 0.5, 0.52) }
-        end
+        -- the chain: from just past the hand to the head
+        local dir = p - hand
+        f.chain = chainAt(f.chain, hand + dir * (0.25 / math.max(0.25, dir:length())), p)
       end
     end
   end
@@ -873,25 +909,18 @@ end)
 -- helicopter, the circle tipped toward the front; the longer it whirls (up to
 -- spin_s), the harder it hits. Let go: it swings out at the chain's full
 -- length (reach_m) toward the crosshair and smashes what is there.
-local star = {} -- person id -> {since, angle, head, links, swing}
-local function starLinks(st)
-  for _, l in ipairs(st.links or {}) do physics.remove(l) end
-  st.links = {}
-end
+local star = {} -- person id -> {since, angle, head, chain, swing}
 local function starClear(st)
   headGone(st.head); st.head = nil
-  starLinks(st)
+  chainGone(st.chain)
 end
 local function starDraw(st, hand, p)
-  starLinks(st)
   st.yaw = ((st.yaw or 0) + 25) % 360
   st.head = headAt(st.head, items.morning_star, p, st.yaw)
-  for i = 2, 4 do -- (not the first: it would sit in the holder's own body)
-    st.links[#st.links + 1] = physics.sphere { pos = hand + (p - hand) * (i / 5), radius = 0.03, static = true, color = Vec(0.5, 0.5, 0.52) }
-  end
+  st.chain = chainAt(st.chain, hand, p)
 end
 use.morning_star = function(person, it)
-  local st = star[person.id] or { links = {} }
+  local st = star[person.id] or {}
   star[person.id] = st
   if st.swing then return false end
   st.since, st.angle = kke.time(), 0
@@ -899,7 +928,7 @@ use.morning_star = function(person, it)
 end
 -- For filmed proofs: whirl for `seconds`, then let go.
 shared.cb.starAs = function(pid, seconds)
-  local st = star[pid] or { links = {} }
+  local st = star[pid] or {}
   star[pid] = st
   if st.swing then return false end
   st.since, st.angle, st.releaseAt = kke.time(), 0, kke.time() + (seconds or 1)

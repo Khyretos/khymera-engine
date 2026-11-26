@@ -96,6 +96,18 @@ functions:
   - {name: scale, type: Vec|number, optional: true, doc: "One number or per axis (default 1)"}
   returns: []
   errors: ["not a model spawned by a script"]
+- name: aim
+  tip: Places one of this script's instances turned any way, not only by a yaw.
+  doc: Puts the instance at pos with the model's +Z along forward and its +Y toward up (made square to forward). For things that point along a line, such as a chain link along its chain, a rope or a spear in flight.
+  params:
+  - {name: inst, type: InstanceId, doc: "An instance this script spawned"}
+  - {name: pos, type: Vec, doc: "New position"}
+  - {name: forward, type: Vec, doc: "Where the model's +Z points"}
+  - {name: up, type: Vec, optional: true, doc: "Where its +Y leans (default straight up)"}
+  - {name: scale, type: Vec|number, optional: true, doc: "One number or per axis (default 1)"}
+  returns: []
+  errors: ["not a model spawned by a script"]
+  example: models.aim(link, a + dir * 0.04, dir, side)
 - name: find
   tip: The instances whose name has this text in it, oldest first.
   doc: How a model's own node graph finds its model. The match ignores case and looks at the name the editor shows for it (its file's name unless it was renamed).

@@ -586,6 +586,27 @@ void ScriptModule::bindModels() {
                                              lua_istable(L, 4) ? ScriptVM::toVec3(L, 4, glm::vec3(1.0f)) : glm::vec3(float(luaL_optnumber(L, 4, 1.0)))));
         return 0;
     });
+    // models.aim(inst, pos, forward, up?, scale?): placed at pos with the model's +Z along `forward` and its +Y toward
+    // `up` (default straight up), any way round, not only a yaw: a chain link along its chain, a rope, a spear in flight.
+    vm.registerFunction("models", "aim", [models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.aim");
+        const glm::vec3 pos = ScriptVM::toVec3(L, 2);
+        glm::vec3 fwd = ScriptVM::toVec3(L, 3, glm::vec3(0.0f, 0.0f, 1.0f));
+        glm::vec3 up = lua_istable(L, 4) || lua_isuserdata(L, 4) ? ScriptVM::toVec3(L, 4, glm::vec3(0.0f, 1.0f, 0.0f)) : glm::vec3(0.0f, 1.0f, 0.0f);
+        fwd = glm::length(fwd) > 1e-6f ? glm::normalize(fwd) : glm::vec3(0.0f, 0.0f, 1.0f);
+        glm::vec3 side = glm::cross(up, fwd);
+        if (glm::length(side) < 1e-4f) side = glm::cross(std::abs(fwd.y) < 0.9f ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(1.0f, 0.0f, 0.0f), fwd);
+        side = glm::normalize(side);
+        up = glm::cross(fwd, side);
+        const glm::vec3 scale = lua_istable(L, 5) || lua_isuserdata(L, 5) ? ScriptVM::toVec3(L, 5, glm::vec3(1.0f)) : glm::vec3(float(luaL_optnumber(L, 5, 1.0)));
+        glm::mat4 m(1.0f);
+        m[0] = glm::vec4(side * scale.x, 0.0f);
+        m[1] = glm::vec4(up * scale.y, 0.0f);
+        m[2] = glm::vec4(fwd * scale.z, 0.0f);
+        m[3] = glm::vec4(pos, 1.0f);
+        models->setTransform(inst, m);
+        return 0;
+    });
     // models.position(inst) -> pos, yaw (degrees): where it is now (an ai.* creature moves itself).
     vm.registerFunction("models", "position", [models, owned](lua_State* L) {
         const glm::mat4 t = models->transform(owned(L, 1, "models.position"));

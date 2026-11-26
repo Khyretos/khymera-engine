@@ -1,0 +1,5 @@
+# Chaos Buddies chain link (made by tools/make_chain_link.py)
+newmtl chain_iron
+Kd 0.42 0.42 0.44
+Ks 0.6 0.6 0.6
+Ns 80
