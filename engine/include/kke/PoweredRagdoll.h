@@ -33,6 +33,11 @@
 // fallCause() says why (a fall is never silent). A hit on the body (not a limb) steps back once,
 // the stance leg planted.
 //
+// Credit: the balance rule (the "capture point": where the body must step so it can stop) is
+// Pratt, Carff, Drakunov and Goswami 2006, "Capture Point: A Step toward Humanoid Push Recovery"
+// (IEEE-RAS Humanoids 2006). Idea only, nothing copied; we use it as a rule in numbers that
+// drives a Jolt ragdoll (flinch, stagger, fall), not as a walking controller. The muscle tone
+// idea is from the video named below (author not recorded: see tools/ci/credits_needs_source.md).
 // Muscle tone (Kees's video "Improving ragdolls forever", youtu.be/yY6vck8SuCY): even limp,
 // every joint keeps `tone` of its muscle, springing toward its rest (RagdollJoint::
 // restDegrees: knees ~12, elbows ~15 degrees bent; ball joints the middle of their range),

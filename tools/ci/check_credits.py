@@ -18,6 +18,8 @@ Ideas that are ours say "Credit: original" in the same place.
 The blocks are collected into docs/CREDITS.md. Files that name a technique
 but have no block yet are in tools/ci/credits_pending.json: the list may only
 shrink. A new file that names a technique without a credit fails the check.
+The number of cited files may only grow too: tools/ci/credits_floor.json holds the least it may be (task 60).
+Files that may need a source and have none named are listed in tools/ci/credits_needs_source.md.
 Libraries are not listed here: docs/DEPENDENCIES.md has them.
 """
 
@@ -29,6 +31,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PENDING = os.path.join(ROOT, "tools", "ci", "credits_pending.json")
 PAGE = os.path.join(ROOT, "docs", "CREDITS.md")
+FLOOR = os.path.join(ROOT, "tools", "ci", "credits_floor.json")
 
 SCAN = ["engine/src", "engine/include", "engine/shaders"]
 EXT = {".cpp", ".h", ".c", ".glsl", ".frag", ".vert", ".comp", ".lua", ".py"}
@@ -153,7 +156,16 @@ def main(argv):
             if not hits:
                 problems.append(f"{rel}:{n}: 'Credit: see {target}' points at a file with no credit block")
 
+    floor = {"cited": 0}
+    if os.path.exists(FLOOR):
+        with open(FLOOR) as f:
+            floor = json.load(f)
+
     if update:
+        # the count of cited files may only grow (task 60): --update raises the floor, never lowers it
+        with open(FLOOR, "w") as f:
+            json.dump({"cited": max(len(cited), floor.get("cited", 0))}, f, indent=1)
+            f.write("\n")
         # the list may only shrink unless --update is asked for: this is that ask
         with open(PENDING, "w") as f:
             json.dump(dict(sorted(pending.items())), f, indent=1, sort_keys=True)
@@ -162,6 +174,9 @@ def main(argv):
         print(f"credits: {len(cited)} files cited, {len(pending)} still pending")
         return 1 if problems else 0
 
+    if len(cited) < floor.get("cited", 0):
+        problems.append(f"only {len(cited)} files carry a credit block, the floor is {floor['cited']} (tools/ci/credits_floor.json): a credit was removed; "
+                        "restore it, or lower the floor by hand with a reason in the commit")
     for rel, terms in sorted(pending.items()):
         if rel not in pending_old:
             problems.append(f"{rel}: uses {', '.join(terms)} but has no credit block (add 'Learned from ...' with a link, DOI or author and year; see docs/CREDITS.md)")

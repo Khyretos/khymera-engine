@@ -1,0 +1,30 @@
+# Files that may need a source (citation sweep, task 60)
+
+Found while sweeping destruction and physics. Nothing here has a source named in the code, the
+docs or the research notes, so none is guessed. Each is either original work (then it says
+"Credit: original") or has a source nobody wrote down. The owner of the file decides.
+
+## Destruction and physics
+
+- `engine/include/kke/Ragdoll.h`, `engine/src/Ragdoll.cpp`: the joint limits (stiff back 25/15/15
+  degrees, neck 45/35/20, legs mostly forward and back) and the spring-driven joints. Perhaps
+  from Jolt's ragdoll sample or from anatomy tables; no source named.
+- `engine/src/ScriptRagdoll.cpp`, `engine/include/kke/ScriptRagdoll.h`: the Lua side of the powered
+  ragdoll; probably original glue.
+- `engine/include/kke/PoweredRagdoll.h`: the muscle-tone idea is from the video "Improving
+  ragdolls forever" (youtu.be/yY6vck8SuCY); its author is not recorded in the repo.
+- `engine/src/backends/femfx/PhysicsModuleRubble.cpp`: the hand-off of small broken pieces from
+  FEMFX to the rigid world (issue 31); probably original.
+- `engine/src/backends/femfx/SoftBodyLabScene.cpp`: scene building on AMD FEMFX; the FEMFX credit
+  is in docs/DEPENDENCIES.md, the scene recipes have none.
+- `engine/src/ClimbWall.cpp`: wall-climbing graph search; no technique named.
+- `engine/src/ClothGpu.cpp`, `engine/src/HumanClothes.cpp`, `engine/src/VrmClothes.cpp`: cloth
+  set-up around Jolt cloth; check against kke/Cloth.h's credit.
+- `engine/src/backends/jolt/JoltWorld.cpp`: Jolt itself is in docs/DEPENDENCIES.md; any Jolt
+  sample code that was followed is not named.
+- `engine/src/RigidWorld2D.cpp`: Box2D v3 is in docs/DEPENDENCIES.md; "Hertz" there is Box2D's
+  contact stiffness (frequency), not a source.
+
+## Still to do in the sweep
+
+Animation, then rendering, then AI and procedural (task 60).

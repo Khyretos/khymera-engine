@@ -1,3 +1,4 @@
+// Credit: see kke/StressSolver.h.
 #include "kke/StressSolver.h"
 
 #include <algorithm>

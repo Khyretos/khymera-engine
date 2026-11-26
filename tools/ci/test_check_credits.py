@@ -36,6 +36,13 @@ class CheckCredits(unittest.TestCase):
             self.assertTrue(check_credits.terms_used([text]), text)
         self.assertEqual(check_credits.terms_used(["// a mapped value, copied from the swapchain"]), set())
 
+    def test_the_floor_holds_and_the_repo_meets_it(self):
+        import json
+        with open(check_credits.FLOOR) as f:
+            floor = json.load(f)["cited"]
+        cited = [r for r in check_credits.files() if any(not check_credits.POINTER.search(t) for _, t in check_credits.credit_blocks(r)[0])]
+        self.assertGreaterEqual(len(cited), floor)
+
     def test_a_repository_link_needs_its_licence(self):
         bad = check_credits.block_problems("a.cpp", [(3, "Learned from https://github.com/x/y")])
         self.assertEqual(len(bad), 1)

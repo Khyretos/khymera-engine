@@ -18,6 +18,12 @@
 
 namespace kke {
 
+// Credit: the chunk-and-bond model and its damage idea come from NVIDIA Blast, the destruction
+// library inside the PhysX 5 repository (https://github.com/NVIDIA-Omniverse/PhysX, BSD-3): an
+// object cut beforehand into chunks, a graph of bonds between them, damage taken by the bonds
+// near a hit, and each group that still holds together a body of its own. Idea only; nothing
+// copied. We changed it to run on Jolt (compound bodies), with our own contact damage and the
+// stress solver in kke/StressSolver.h.
 // Objects pre-cut into pieces (kke::RigidFracture) that break when hit,
 // all on Jolt, the way NVIDIA Blast drives PhysX: the pieces still bonded
 // together are one compound body; every hit (a contact, from the speed and
