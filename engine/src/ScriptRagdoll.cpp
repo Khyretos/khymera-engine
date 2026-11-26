@@ -430,6 +430,51 @@ std::vector<glm::mat4> ScriptRagdoll::animTargets(Body& b, ModelModule& models, 
     return ragdollTargetsFromPose(b.binding, world, b.powered.desc().bodies.size());
 }
 
+namespace {
+// A body on the floor or getting up (Kees 2026-11-26, dungeon spar: "suddenly the toes are completely bent for no reason"): the
+// toes are no body's, so they took the clip's bend (a walk's toe-off) whatever the foot was doing, and the foot kept the standing
+// angle to the shin, so a kneeling shin pointed it into the floor. Now the toes lie straight on the foot (their rest pose) and
+// the foot turns at the ankle toward lying along the floor (45 degrees toes-down at most, 15 toes-up).
+void settleFeet(const ModelData& rig, Pose& pose, const int legEnd[2], const glm::vec3& up) {
+    for (int l = 0; l < 2; ++l) {
+        const int foot = legEnd[l];
+        if (foot < 0 || static_cast<size_t>(foot) >= pose.size() || static_cast<size_t>(foot) >= rig.bones.size()) continue;
+        int toe = -1;
+        for (size_t i = 0; i < rig.bones.size() && toe < 0; ++i)
+            if (rig.bones[i].parent == foot) toe = static_cast<int>(i);
+        if (toe < 0 || static_cast<size_t>(toe) >= pose.size()) continue;
+        const glm::mat4& rest = rig.bones[static_cast<size_t>(toe)].localRest;
+        pose[static_cast<size_t>(toe)].r = glm::normalize(glm::quat_cast(glm::mat3(glm::normalize(glm::vec3(rest[0])), glm::normalize(glm::vec3(rest[1])),
+                                                                                   glm::normalize(glm::vec3(rest[2])))));
+        const int parent = rig.bones[static_cast<size_t>(foot)].parent;
+        if (parent < 0) continue;
+        const std::vector<glm::mat4> m = poseToModel(rig, pose);
+        const glm::vec3 d = glm::vec3(m[static_cast<size_t>(toe)][3]) - glm::vec3(m[static_cast<size_t>(foot)][3]);
+        glm::vec3 flatD = d - up * glm::dot(d, up);
+        if (glm::length(d) < 1e-4f) continue;
+        if (glm::length(flatD) < 0.2f * glm::length(d)) {
+            // Straight down (a kneeling shin along the floor): the toes point on the way the shin goes, the top of the foot to the floor.
+            const glm::vec3 shin = glm::vec3(m[static_cast<size_t>(foot)][3]) - glm::vec3(m[static_cast<size_t>(parent)][3]);
+            flatD = shin - up * glm::dot(shin, up);
+            if (glm::length(flatD) < 1e-4f) continue;
+        }
+        const glm::vec3 from = glm::normalize(d), to = glm::normalize(flatD);
+        glm::vec3 axis = glm::cross(from, to);
+        // Pointing the toes away from the knee (plantar flexion) goes to 45 degrees; toward the shin (dorsiflexion) only 15.
+        const glm::vec3 shinDir = glm::vec3(m[static_cast<size_t>(foot)][3]) - glm::vec3(m[static_cast<size_t>(parent)][3]);
+        const bool toward = glm::dot(axis, glm::cross(from, shinDir)) < 0.0f;
+        const float angle = std::min(std::acos(std::clamp(glm::dot(from, to), -1.0f, 1.0f)), glm::radians(toward ? 15.0f : 45.0f));
+        if (glm::length(axis) < 1e-5f || angle < 1e-3f) continue;
+        axis = glm::normalize(axis);
+        const glm::mat3 pm(m[static_cast<size_t>(parent)]);
+        const glm::quat parentRot = glm::normalize(glm::quat_cast(glm::mat3(glm::normalize(pm[0]), glm::normalize(pm[1]), glm::normalize(pm[2]))));
+        // The turn in model space, carried into the foot's parent's frame (its local rotation is parent-relative).
+        const glm::quat turn = glm::inverse(parentRot) * glm::angleAxis(angle, axis) * parentRot;
+        pose[static_cast<size_t>(foot)].r = glm::normalize(turn * pose[static_cast<size_t>(foot)].r);
+    }
+}
+} // namespace
+
 void ScriptRagdoll::skin(Body& b, ModelModule& models, const std::vector<glm::mat4>& bodies, const std::vector<glm::mat4>& animModel) {
     const glm::mat4 root = rootMatrix(b);
     const std::vector<glm::mat4> rag = poseFromRagdoll(*b.rig, b.binding, bodies, glm::inverse(root));
@@ -444,6 +489,7 @@ void ScriptRagdoll::skin(Body& b, ModelModule& models, const std::vector<glm::ma
             // Muscle tone in the hands: limp fingers rest curled, never splayed straight.
             const float curl = b.powered.settings().fingerCurl * (st == PoweredRagdoll::State::Rising ? 1.0f - b.powered.rise() : 1.0f);
             for (const HandRig& h : b.hands) wrapFingers(*b.rig, pose, h, GripSurface{}, curl, 0.6f);
+            settleFeet(*b.rig, pose, b.legEnd, glm::normalize(glm::mat3(glm::inverse(root)) * glm::vec3(0, 1, 0)));
         }
         if (st == PoweredRagdoll::State::Settling) {
             Pose blended;

@@ -525,6 +525,18 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
     std::vector<glm::mat4> now;
     int risingFrames = 0, floatFrames = 0;
     float handY = 1e9f; // the lowest forearm while the body is on its hands and knees
+    float baseGap = 0.0f; // the furthest the centre of mass got from the nearest planted foot while the hips lifted
+    // The ankle: the calf's far end, opposite its knee (from the knee joint's anchor in the calf as built).
+    glm::vec3 ankleInCalf[2];
+    for (int l = 0; l < 2; ++l) {
+        const int calf = d.findBody(l ? "calf_r" : "calf_l");
+        ankleInCalf[l] = glm::vec3(0.0f);
+        for (const auto& j : d.joints)
+            if (j.bodyB == calf && j.hinge) ankleInCalf[l] = -glm::vec3(glm::inverse(d.bodies[static_cast<size_t>(calf)].transform) * glm::vec4(j.anchor, 1.0f));
+    }
+    auto ankleOf = [&](int l) {
+        return glm::vec3(now[static_cast<size_t>(d.findBody(l ? "calf_r" : "calf_l"))] * glm::vec4(ankleInCalf[l], 1.0f));
+    };
     for (int f = 0; f < 900; ++f) {
         if (!w.ragdollTransforms(id, now)) break;
         if (r.physical()) {
@@ -548,6 +560,35 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
                     }
                 const float py = now[static_cast<size_t>(d.findBody("pelvis"))][3].y;
                 if (py > 0.35f && py < 0.70f && lowest > 0.12f) ++floatFrames; // (standing, a calf centre is 25 cm up: not counted from 70 cm)
+            }
+            // A base under the body (Kees 2026-11-26: "at least one leg should serve as a base, directly under you"): while the hips
+            // lift (pelvis 45 to 80 cm up), the body's centre of mass is over a foot on the floor, not between a foot and a hand.
+            {
+                const float py = now[static_cast<size_t>(d.findBody("pelvis"))][3].y;
+                if (py > 0.55f && py < 0.85f) {
+                    glm::vec3 com(0.0f);
+                    float mass = 0.0f;
+                    for (size_t b = 0; b < d.bodies.size(); ++b) {
+                        com += glm::vec3(now[b][3]) * d.bodies[b].mass;
+                        mass += d.bodies[b].mass;
+                    }
+                    com /= std::max(mass, 1e-4f);
+                    float nearest = 1e9f;
+                    for (int l = 0; l < 2; ++l) {
+                        const glm::vec3 ankle = ankleOf(l);
+                        if (ankle.y > 0.15f + slab) continue; // a foot in the air is no base
+                        nearest = std::min(nearest, glm::length(glm::vec2(com.x - ankle.x, com.z - ankle.z)));
+                    }
+                    baseGap = std::max(baseGap, nearest);
+                    if (std::getenv("KKE_RISE_REPORT")) {
+                        std::printf("base rise %.2f pelvis y %.2f z %.2f com y %.2f z %.2f", double(r.rise()), double(py), double(now[static_cast<size_t>(d.findBody("pelvis"))][3].z), double(com.y), double(com.z));
+                        for (int l = 0; l < 2; ++l) {
+                            const glm::vec3 ankle = ankleOf(l);
+                            std::printf(" | ankle%d y %.2f z %.2f", l, double(ankle.y), double(ankle.z));
+                        }
+                        std::printf("\n");
+                    }
+                }
             }
             if (r.rise() > 0.3f && r.rise() < 0.55f) handY = std::min(handY, now[static_cast<size_t>(d.findBody("lowerarm_l"))][3].y);
             if (std::getenv("KKE_RISE_REPORT") && risingFrames % 5 == 1) {
@@ -580,6 +621,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
     if (slab > 0.0f) {
         EXPECT_GT(handY, slab + 0.05f) << "the forearms are on the raised floor, not in it";
     }
+    std::printf("[ rise ] base: centre of mass at most %.2f m from a planted foot while the hips lifted\n", double(baseGap));
     std::printf("[ rise ] hands and knees: lowest forearm y %.3f (raised floor %.2f)\n", double(handY), double(slab));
 }
 } // namespace
