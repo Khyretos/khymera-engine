@@ -1,6 +1,6 @@
 # Lesson 6: send your game to a friend
 
-**Needs build b43 or newer.** **[proven]** on a step means: on 2026-11-25 a test with the real mouse did it in the build 43 and build 44 editors, exactly as someone who only downloaded it would (no engine source), and its pictures were looked at.
+**Needs build b43 or newer.** **[proven]** on a step means: on 2026-11-25 a test that points and clicks inside the editor (not with a physical mouse) did it in the build 43 and build 44 editors, exactly as someone who only downloaded it would (no engine source), and its pictures were looked at.
 **[theory]** means nobody has done it that way.
 **[refactor]** means it was proven that way, and the Export window has changed since: the step is written for the new window (builds after b46) and waits for a new mouse test. Its pictures come from a test that drove the new window with editor commands, not the mouse.
 

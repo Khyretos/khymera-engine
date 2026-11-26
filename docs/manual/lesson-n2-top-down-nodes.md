@@ -1,6 +1,6 @@
 # Series 2, lesson 2: a dungeon room seen from above, with nodes (as far as they go today)
 
-**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-26 a test that moves the real mouse and types on the real keyboard did them in this order in the batch 54 editor, adding and typing at **57%** and moving the canvas with a right drag. The saved graph `graphs/dungeon.graph.json` matched this page (71 of 71 nodes, 93 of 93 wires, no wrong values; one wire was long enough that the test rolled out to 50% to drag it), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play **W** collected the five coins and **E** at the door showed **Level won!**. **[theory]**: the mistakes on purpose further down, and typing in the **Inspector** instead.
+**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-26 a test that points, clicks and types inside the editor (not with a physical mouse) did them in this order in the batch 54 editor, adding and typing at **57%** and moving the canvas with a right drag. The saved graph `graphs/dungeon.graph.json` matched this page (71 of 71 nodes, 93 of 93 wires, no wrong values; one wire was long enough that the test rolled out to 50% to drag it), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play **W** collected the five coins and **E** at the door showed **Level won!**. **[theory]**: the mistakes on purpose further down, and typing in the **Inspector** instead.
 What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library <!-- tests/test_node_lesson.cpp -->,
 and a test script <!-- tools/lessons/check_node_lessons.py --> runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
@@ -405,6 +405,8 @@ How to read it:
 
 The editor tells you about a mistake in two ways: a *ring or coloured border on the node*, and a *list under the canvas*. Make three on purpose.
 
+**After every saved change here, open the project again (build 59 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[theory]** for this lesson: seen in Lesson 3 of this series, which writes text the same way.
+
 **Mistake 1: a missing wire.**
 
 1. Take off the wire between **Show text on screen (coins so far)** and **Do it again**: **Alt+click** it (or right-click it).
@@ -414,7 +416,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
-   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), then press **Play**: the room and the hero are there and **W** works, but no coin ever vanishes and the door never answers.
+   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), close the editor and open your project again, then press **Play**: the room and the hero are there and **W** works, but no coin ever vanishes and the door never answers.
 3. Drag a wire from **Show text on screen (coins so far)** to **Do it again** again. The bulbs go out. Save with **Ctrl+S** again.
 
 **Mistake 2: words in a number box.**
@@ -434,7 +436,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 **Mistake 3: a wire that does not fit.**
 
 1. Drag from the **Both?** pin of **Both** (labelled *and all five coins*, a yes/no) to the **Radius** pin of **Make a ball** (labelled *the win signal*, a number).
-2. Nothing happens: the wire does not stay. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a number slot.
+2. The wire does not stay, and the line at the bottom of the window says **Those two pins don't fit together**. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a number slot.
    (The test checked it too: the connection is refused.) Nothing needs fixing.
 
 ## What you have

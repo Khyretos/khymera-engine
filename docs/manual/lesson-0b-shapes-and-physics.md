@@ -1,7 +1,7 @@
 # Lesson 0b: make a floor, a cube and a ball, and watch physics (no code)
 
 **Needs build b41 or newer.**
-**[proven]** on a step means: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did that step in the build 41 editor (and again in build 42), on a new Blank project, and the pictures it took were looked at. **[theory]** means nobody has done it with the mouse yet.
+**[proven]** on a step means: on 2026-11-25 a test that points, clicks and types inside the editor (not with a physical mouse) did that step in the build 41 editor (and again in build 42), on a new Blank project, and the pictures it took were looked at. **[theory]** means nobody has done it with the mouse yet.
 The words for buttons and rows were also checked against the editor's source (the file and line are in a hidden comment after the step).
 
 You will make a floor, a cube that falls and lands on it, and a ball that bounces. **No code, no terminal.** Time: about 15 minutes.

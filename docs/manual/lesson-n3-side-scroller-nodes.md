@@ -1,6 +1,6 @@
 # Series 2, lesson 3: a small 2D side game with nodes
 
-**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 50 editor. The pictures came in by dragging them onto the window (the **Import** button's own file window is **[theory]**; the download from kenney.nl was not tested). The saved graph `graphs/side.graph.json` matched this page (77 of 77 nodes, 103 of 103 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play the bean walked right, picked up three coins (**Coins: 3**), jumped and walked back. **[theory]**: the red bean sending you home, and the three mistakes on purpose further down.
+**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that points, clicks and types inside the editor (not with a physical mouse) did them in this order in the build 50 editor. The pictures came in by dragging them onto the window (the **Import** button's own file window is **[theory]**; the download from kenney.nl was not tested). The saved graph `graphs/side.graph.json` matched this page (77 of 77 nodes, 103 of 103 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play the bean walked right, picked up three coins (**Coins: 3**), jumped and walked back. Done again on 2026-11-26 in the batch 59 download (77 of 77 nodes, 103 of 103 wires), then the three mistakes: mistakes 2 and 3 **[proven]** as written; mistake 1 showed the hints, and showed that the running game breaks after the save (gap G97). **[theory]**: the red bean sending you home, and a pin fading while you drag.
 What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library <!-- tests/test_node_lesson.cpp -->,
 and a test script <!-- tools/lessons/check_node_lessons.py --> runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
@@ -459,6 +459,8 @@ How to read it:
 
 The editor tells you about a mistake in two ways: a *ring or coloured border on the node*, and a *list under the canvas*. Make three on purpose.
 
+**After every saved change here, open the project again (build 59 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[proven]** here: seen in the batch 59 download; a fresh start with the wire off was checked without a mouse.
+
 **Mistake 1: a missing wire.**
 
 1. Take off the wire between **Every frame** and **Run with a body**: **Alt+click** it (or right-click it).
@@ -468,7 +470,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
-   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), then press **Play**: the chamber, the bean and the coins are there, but **A**, **D** and **Space** do nothing, nothing counts and the red bean does nothing.
+   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), close the editor and open your project again, then press **Play**: the chamber, the bean and the coins are there, but **A**, **D** and **Space** do nothing, nothing counts and the red bean does nothing.
 3. Drag a wire from **Every frame** to **Run with a body** again. The bulbs go out. Save with **Ctrl+S** again.
 
 **Mistake 2: words in a number box.**
@@ -488,7 +490,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 **Mistake 3: a wire that does not fit.**
 
 1. Drag from the **Touching** pin of **Two bodies touch (hero and this coin)** (a yes/no) to the **Across** pin of **Run with a body** (a number).
-2. Nothing happens: the wire does not stay. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a number slot.
+2. The wire does not stay, and the line at the bottom of the window says **Those two pins don't fit together**. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a number slot.
    (The test checked it too: the connection is refused.) Nothing needs fixing.
 
 ## What you have

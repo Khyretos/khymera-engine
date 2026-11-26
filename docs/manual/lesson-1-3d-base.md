@@ -1,6 +1,6 @@
 # Lesson 1: build the 3D base game from nothing (coding)
 
-**[proven]** on a step means: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did it in the build 41 editor (and again in build 42), and its pictures were looked at. It typed every code block line by line; each block was read back from `main.lua` and matched exactly. **[theory]** means not done that way.
+**[proven]** on a step means: on 2026-11-25 a test that points, clicks and types inside the editor (not with a physical mouse) did it in the build 41 editor (and again in build 42), and its pictures were looked at. It typed every code block line by line; each block was read back from `main.lua` and matched exactly. **[theory]** means not done that way.
 
 You will start with an empty project and end with a small 3D world you walk around in: a floor, five steps up, and a mannequin
 you steer with the keyboard. You type a little code. Every line is explained in plain words, and one line is broken on purpose

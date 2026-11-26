@@ -523,3 +523,11 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   a script in the enemy, plus a line in the cube's and changes to the coin's and goal's scripts (a trigger area notices every moving thing, not only the player).
 - **Needed:** a **Chase** component (who, how fast) and a trigger area that can be told to notice the player only.
 
+
+## G97: saving a node graph while the game runs breaks a graph that writes text on the screen [proven 2026-11-26, batch 59 mouse run; reproduced without the editor on batch 57]
+- **Step:** series 2, lesson 3, mistake 1: change the graph, **Ctrl+S**, **Play**.
+- **Actual:** the reload stops at **Show text on screen** with `kke_nodes: ui.text: 1 is not a document this script opened`, so everything after it in **When the game starts** is not made: Play shows the level
+  only (no hero, no coins). If the every-frame chain is wired, it then fails each frame (`twod.velocity: no body 0`). A later save keeps failing; closing the editor and opening the project again runs the saved graph cleanly.
+- **Cause (read in `engine/src/GameNodes.cpp`):** `node.hudText` keeps its documents by name in a table that outlives the graph; the reload closes the old documents, and the next call writes to a closed one.
+  A second graph using the same text name should hit the same message **[theory]**.
+- **Needed:** the node library forgets a graph's documents (and its other kept things) when the graph is unloaded, with a test that saves a graph with text twice while it runs.

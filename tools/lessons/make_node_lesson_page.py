@@ -222,6 +222,9 @@ def page(cfg):
     w("")
     w("The editor tells you about a mistake in two ways: a *ring or coloured border on the node*, and a *list under the canvas*. Make three on purpose.")
     w("")
+    if cfg.get("reload_note"):
+        w(f"**After every saved change here, open the project again (build 59 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. {cfg['reload_note']}")
+        w("")
     w("**Mistake 1: a missing wire.**")
     w("")
     w(f"1. {cfg['m1_take']}")
@@ -233,7 +236,8 @@ def page(cfg):
     w("   ```")
     w("")
     assert "Press **Play**" in cfg["m1_effect"]
-    effect = cfg["m1_effect"].replace("Press **Play**", "Save with **Ctrl+S** (the game runs the graph as it is saved), then press **Play**", 1)
+    again = ", close the editor and open your project again" if cfg.get("reload_note") else ""
+    effect = cfg["m1_effect"].replace("Press **Play**", f"Save with **Ctrl+S** (the game runs the graph as it is saved){again}, then press **Play**", 1)
     w(f"   In plain words: *this node is not joined to a green node, so it never runs.* {effect}")
     w(f"3. {cfg['m1_fix']} Save with **Ctrl+S** again.")
     w("")
@@ -254,7 +258,7 @@ def page(cfg):
     w("**Mistake 3: a wire that does not fit.**")
     w("")
     w(f"1. {cfg['m3_do']}")
-    w(f"2. Nothing happens: the wire does not stay. (While you drag, a pin that cannot take it fades **[theory]**.) {cfg['m3_why']}")
+    w(f"2. The wire does not stay, and the line at the bottom of the window says **Those two pins don't fit together**. (While you drag, a pin that cannot take it fades **[theory]**.) {cfg['m3_why']}")
     w("   (The test checked it too: the connection is refused.) Nothing needs fixing.")
     w("")
     w("## What you have")
@@ -292,7 +296,7 @@ N1 = dict(
         "Animation and camera": "The same every-frame chain goes on: if you are pointing anywhere (the length of the direction is more than 0.1) play the walk animation, otherwise the idle one, then the camera follows the mannequin.",
     },
     play="The game gets the whole window: the green floor and the mannequin. You may not see the steps at first. Hold **W**: the mannequin walks off towards the steps, its legs moving; **A**, **S** and **D** walk the other ways. Let go: it stands still, breathing. The camera follows behind it. **F2** brings the editor back.",
-    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 49 editor. The graph was named **walk** and saved as `graphs/walk.graph.json`, matching this page (23 of 23 nodes, 32 of 32 wires, no wrong values); the graph panel said **No problems** and **Problems** showed 0 errors and 0 warnings before and after Play; the camera stayed behind the mannequin; the pictures were looked at. **[theory]**: the three mistakes on purpose further down.",
+    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that points, clicks and types inside the editor (not with a physical mouse) did them in this order in the build 49 editor. The graph was named **walk** and saved as `graphs/walk.graph.json`, matching this page (23 of 23 nodes, 32 of 32 wires, no wrong values); the graph panel said **No problems** and **Problems** showed 0 errors and 0 warnings before and after Play; the camera stayed behind the mannequin; the pictures were looked at. **[proven]** too, on 2026-11-26 in the batch 59 download: the same steps again (23 of 23 nodes, 32 of 32 wires) and then the three mistakes on purpose, with the results written below. **[theory]**: a pin fading while you drag, and the message for a file changed by hand.",
     clicked_pictures=[
         ("lesson-n1-b49-named", "The Name box in the Inspector after Enter: the graph is called walk"),
         ("lesson-n1-b49-graph", "The finished graph after Ctrl+S: No problems; the status line at the bottom names the saved file"),
@@ -317,7 +321,7 @@ N1 = dict(
     ],
     m1_take="Take off the wire between **Every frame** and **Walk a model on the ground**: **Alt+click** it (or right-click it).",
     m1_who="**Walk a model on the ground**, **If**, both **Play animation** nodes and **Camera follows**",
-    m1_effect="Press **Play**: you can still see the world, but **W** does nothing and the mannequin never moves.",
+    m1_effect="Press **Play**: you see the floor and the steps from a camera that stays where it is (the mannequin may be out of view), and **W** does nothing.",
     m1_fix="Drag a wire from **Every frame** to **Walk a model on the ground** again. The bulbs go out.",
     m2_do="Click the box next to **Speed** on **Walk a model on the ground** and type `fast` instead of `3`.",
     m2_plain="*Speed wants a number, and `fast` is words.*",
@@ -333,6 +337,7 @@ N1 = dict(
 )
 
 N2 = dict(
+    reload_note="**[theory]** for this lesson: seen in Lesson 3 of this series, which writes text the same way.",
     prefix="dungeon", nodes="dungeon.nodes.json", mistake_prefix="dungeon.", file="dungeon", page="lesson-n2-top-down-nodes.md",
     title="Series 2, lesson 2: a dungeon room seen from above, with nodes (as far as they go today)",
     intro=[
@@ -351,7 +356,7 @@ N2 = dict(
         "Coins": "Still every frame, **Do it again** five times, once per coin. For each coin: if the hero is closer than 0.8 metres and that coin has not been taken yet, mark it taken (a remembered `c1`, `c2`...), take its ball away so it vanishes, and add one to the coins so far (a remembered `got`).",
         "The door": "Last, once per frame: if **E** was just pressed and the hero is within 2 metres of the door, check the coins: more than 4.5 (all five) shows `Level won!`; fewer shows `The door is locked: collect all 5 coins first!`. Both go to the same line of text, called `status`.",
     },
-    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-26 a test that moves the real mouse and types on the real keyboard did them in this order in the batch 54 editor, adding and typing at **57%** and moving the canvas with a right drag. The saved graph `graphs/dungeon.graph.json` matched this page (71 of 71 nodes, 93 of 93 wires, no wrong values; one wire was long enough that the test rolled out to 50% to drag it), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play **W** collected the five coins and **E** at the door showed **Level won!**. **[theory]**: the mistakes on purpose further down, and typing in the **Inspector** instead.",
+    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-26 a test that points, clicks and types inside the editor (not with a physical mouse) did them in this order in the batch 54 editor, adding and typing at **57%** and moving the canvas with a right drag. The saved graph `graphs/dungeon.graph.json` matched this page (71 of 71 nodes, 93 of 93 wires, no wrong values; one wire was long enough that the test rolled out to 50% to drag it), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play **W** collected the five coins and **E** at the door showed **Level won!**. **[theory]**: the mistakes on purpose further down, and typing in the **Inspector** instead.",
     clicked_pictures=[
         ("lesson-n2-b54-graph", "The finished graph at 57% after Ctrl+S: No problems; the status line at the bottom names graphs/dungeon.graph.json"),
         ("lesson-n2-b54-play-start", "Play: Coins: 0, five coins in a line ahead of the mannequin"),
@@ -396,6 +401,7 @@ N2 = dict(
 )
 
 N3 = dict(
+    reload_note="**[proven]** here: seen in the batch 59 download; a fresh start with the wire off was checked without a mouse.",
     prefix="side", nodes="side.nodes.json", mistake_prefix="side.", file="side", page="lesson-n3-side-scroller-nodes.md", name="my_side_game",
     title="Series 2, lesson 3: a small 2D side game with nodes",
     intro=[
@@ -426,7 +432,7 @@ N3 = dict(
     },
     play="The chamber of plank walls appears on a slate-blue background, the green bean stands on the floor, the red bean waits at the far end, the coins lie in a row, `Coins: 0` is at the top left and Kenney's credit low on the left. **A** and **D** (or the arrows) run, **Space** jumps; each coin vanishes when touched and the line counts up; touching the red bean sends the bean back to the start. ",
     run="A test script <!-- tools/lessons/check_node_lessons.py --> makes the ground with the same editor code that **Make dungeon** uses (a test writes the `twod_project.json`) <!-- TwoDFixtures -->, puts the graph in a Blank project, runs the game headless with an input tape (**D** held from frame 30 to 128, **Space** at frame 135) and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:",
-    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 50 editor. The pictures came in by dragging them onto the window (the **Import** button's own file window is **[theory]**; the download from kenney.nl was not tested). The saved graph `graphs/side.graph.json` matched this page (77 of 77 nodes, 103 of 103 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play the bean walked right, picked up three coins (**Coins: 3**), jumped and walked back. **[theory]**: the red bean sending you home, and the three mistakes on purpose further down.",
+    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that points, clicks and types inside the editor (not with a physical mouse) did them in this order in the build 50 editor. The pictures came in by dragging them onto the window (the **Import** button's own file window is **[theory]**; the download from kenney.nl was not tested). The saved graph `graphs/side.graph.json` matched this page (77 of 77 nodes, 103 of 103 wires, no wrong values), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play the bean walked right, picked up three coins (**Coins: 3**), jumped and walked back. Done again on 2026-11-26 in the batch 59 download (77 of 77 nodes, 103 of 103 wires), then the three mistakes: mistakes 2 and 3 **[proven]** as written; mistake 1 showed the hints, and showed that the running game breaks after the save (gap G97). **[theory]**: the red bean sending you home, and a pin fading while you drag.",
     clicked_pictures=[
         ("lesson-n3-b50-ground", "Make dungeon, Side-scroller view: chambers of plank walls in the game view"),
         ("lesson-n3-b50-graph", "The finished graph after Ctrl+S: No problems; the status line at the bottom names graphs/side.graph.json"),
@@ -474,6 +480,7 @@ N3 = dict(
 )
 
 N4 = dict(
+    reload_note="**[theory]** for this lesson: seen in Lesson 3 of this series, which writes text the same way.",
     prefix="iso", nodes="iso.nodes.json", mistake_prefix="iso.", file="iso", page="lesson-n4-isometric-nodes.md", name="my_iso_game",
     title="Series 2, lesson 4: the isometric game with nodes",
     intro=[
@@ -506,6 +513,12 @@ N4 = dict(
     },
     play="The diamond dungeon appears on a slate-blue background, the green bean in the first room, red beans in the other rooms, `Coins: 0` at the top left and Kenney's credit at the bottom left. **A D W S** (or the arrows) walk the bean along the grid, so it moves diagonally on the screen, and the walls stop it; each coin vanishes when touched and the line counts up; **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.",
     run="A test script <!-- tools/lessons/check_node_lessons.py --> makes the isometric dungeon with the same editor code that **Make dungeon** uses, works out a walk over it (a path search over the dungeon's floor cells: the five coins, nearest first, then the door), plays it as an input tape (each step is 15 game frames, so a busy computer changes nothing), presses **E** at the door and fails on an error or when the first and last pictures are the same. Looked at on 2026-11-25:",
+    clicked="**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-26 a test that points, clicks and types inside the editor (not with a physical mouse) did them in this order in the batch 56 editor, adding and typing at **57%**; two long wires needed 50%. The pictures came in by dropping them onto the window. The saved graph `graphs/iso.graph.json` matched this page (135 of 135 nodes, 182 of 182 wires), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play **D** and **W** walked the bean, the camera followed it and **J** shot; the pictures were looked at. **[theory]**: collecting coins and the door by hand, and the mistakes on purpose further down.",
+    clicked_pictures=[
+        ("lesson-n4-b56-graph", "The finished graph after Ctrl+S, in the batch 56 editor"),
+        ("lesson-n4-b56-play-start", "Play: the bean in the first room of the diamond, Coins: 0, Kenney's credit"),
+        ("lesson-n4-b56-play-walked", "After D and W: the camera followed the bean to the corridor; two red beans in the next room"),
+    ],
     pictures=[
         ("lesson-n4-iso-1", "frame 40: the first room of the isometric dungeon on a slate-blue background, the green bean in it with a sword held ahead of it pointing along the room, a red bean at the edge; `Coins: 0` top left, Kenney's credit bottom left"),
         ("lesson-n4-iso-2", "after the first coin: the bean has turned and its sword points the other way along the diamond; two red beans stand in the room ahead"),

@@ -1,7 +1,6 @@
 # Series 2, lesson 4: the isometric game with nodes
 
-**[theory]** for every click: nobody has followed these steps in the editor yet. A step becomes **[proven]** only after a mouse-driven run did it and
-its pictures were looked at.
+**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-26 a test that points, clicks and types inside the editor (not with a physical mouse) did them in this order in the batch 56 editor, adding and typing at **57%**; two long wires needed 50%. The pictures came in by dropping them onto the window. The saved graph `graphs/iso.graph.json` matched this page (135 of 135 nodes, 182 of 182 wires), **Problems** showed 0 errors and 0 warnings before and after Play, and in Play **D** and **W** walked the bean, the camera followed it and **J** shot; the pictures were looked at. **[theory]**: collecting coins and the door by hand, and the mistakes on purpose further down.
 What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library <!-- tests/test_node_lesson.cpp -->,
 and a test script <!-- tools/lessons/check_node_lessons.py --> runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
@@ -50,7 +49,7 @@ The editor opens on your empty project. You will not use the Code view in this l
 
 ## Build the graph
 
-11. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas. **[theory]**: these words are from [the editor's guide](../EDITOR.md); the first click-through confirms them.
+11. **Open the Node Graph.** Click the **Graph** icon in the strip at the left edge. The **Node Graph** tab opens in the middle. Pick **New graph** in the picker at its top left: an empty canvas.
 12. **Name the graph.** In the **Inspector** on the right, click the box beside **Name** (it says `New graph`), press **Ctrl+A**, type `iso` and press **Enter**. The name shows above the facts, and Save will use it for the file. (The **Name** box shows while no single node is picked: click an empty spot of the canvas if it is gone.)
 13. **Make room.** This graph is big. Click the three small buttons at the top right, **Side bar**, **Bottom panel** and **Inspector**, to hide them: the canvas gets the whole window (**[proven]** in batch 54; in batches 49 to 51 the **Project** and **Assistant** panels stayed, gap G88). The same buttons bring them back.
 
@@ -439,6 +438,17 @@ Now the wires for **the door**. Drag from a pin to another pin. A pin that canno
 
 331. Press **Ctrl+S**. The graph is saved as `graphs/iso.graph.json` in your project, and the game loads every graph in that folder by itself ([NODES.md](../NODES.md)).
 332. Press **Play** (**F5**). If the game's title menu shows, choose **Play** on it (or press **Enter**). The diamond dungeon appears on a slate-blue background, the green bean in the first room, red beans in the other rooms, `Coins: 0` at the top left and Kenney's credit at the bottom left. **A D W S** (or the arrows) walk the bean along the grid, so it moves diagonally on the screen, and the walls stop it; each coin vanishes when touched and the line counts up; **E** at the door says `The door is locked...` with fewer than five and `Level won!` with all five. **[theory]** for the clicks; the game itself is proven below.
+
+## What it looked like (the click-through)
+
+![The finished graph after Ctrl+S, in the batch 56 editor](lessons-media/lesson-n4-b56-graph.jpg)
+*The finished graph after Ctrl+S, in the batch 56 editor*
+
+![Play: the bean in the first room of the diamond, Coins: 0, Kenney's credit](lessons-media/lesson-n4-b56-play-start.jpg)
+*Play: the bean in the first room of the diamond, Coins: 0, Kenney's credit*
+
+![After D and W: the camera followed the bean to the corridor; two red beans in the next room](lessons-media/lesson-n4-b56-play-walked.jpg)
+*After D and W: the camera followed the bean to the corridor; two red beans in the next room*
 
 ## A real run, on a Blank project
 
@@ -1039,6 +1049,8 @@ How to read it:
 
 The editor tells you about a mistake in two ways: a *ring or coloured border on the node*, and a *list under the canvas*. Make three on purpose.
 
+**After every saved change here, open the project again (build 59 and older).** The editor keeps the game running while you work. This graph writes text on the screen, and saving a change while the game runs breaks that game: **Play** shows only the level, and **Problems** shows errors (gap G97). So after you save, close the editor, open your project again, then press **Play**. The saved graph is fine. **[theory]** for this lesson: seen in Lesson 3 of this series, which writes text the same way.
+
 **Mistake 1: a missing wire.**
 
 1. Take off the wire between **Every frame** and **Move a body**: **Alt+click** it (or right-click it).
@@ -1048,7 +1060,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
-   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), then press **Play**: the dungeon, the bean and the coins are there, but the bean does not move, nothing counts and **E** does nothing.
+   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), close the editor and open your project again, then press **Play**: the dungeon, the bean and the coins are there, but the bean does not move, nothing counts and **E** does nothing.
 3. Drag a wire from **Every frame** to **Move a body** again. The bulbs go out. Save with **Ctrl+S** again.
 
 **Mistake 2: words in a number box.**
@@ -1068,7 +1080,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 **Mistake 3: a wire that does not fit.**
 
 1. Drag from the **Less?** pin of **Is less than (close to the coin)** (a yes/no) to the **Left (pixels)** pin of **Show text on screen (won)** (a number).
-2. Nothing happens: the wire does not stay. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a number slot.
+2. The wire does not stay, and the line at the bottom of the window says **Those two pins don't fit together**. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a number slot.
    (The test checked it too: the connection is refused.) Nothing needs fixing.
 
 ## What you have

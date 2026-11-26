@@ -177,7 +177,7 @@ The same message shape (`attempt to call a nil value (field 'xxx')`) always mean
 
 TOPDOWN = dict(
     kit="2d_topdown",
-    clicked="Clicked with the real mouse and keyboard on build 48 on 2026-11-25: every typed line matched the page, the hero was walked through all five coins (a program held the keys, steering by where the hero stood), the locked door and \"Level won!\" were seen, and a click on the Problems row jumped to the line with the mistake. One line changed after that run: `local current = 1` got its checker note (the run showed a yellow warning there); checked with lua-language-server 3.19 (no warnings) and headless, not retyped by mouse.",
+    clicked="Clicked and typed by a test inside the editor (not with a physical mouse) on build 48 on 2026-11-25: every typed line matched the page, the hero was walked through all five coins (a program held the keys, steering by where the hero stood), the locked door and \"Level won!\" were seen, and a click on the Problems row jumped to the line with the mistake. One line changed after that run: `local current = 1` got its checker note (the run showed a yellow warning there); checked with lua-language-server 3.19 (no warnings) and headless, not retyped by mouse.",
     files=DUNGEON_ROWS + [("Scribble Platformer", "PNG/Default", ["tile_door.png"])],
     name="my dungeon from above",
     title="Lesson 2: a dungeon seen from above (2D top-down)",
@@ -265,7 +265,7 @@ You start from a **Blank** project, import Kenney's pictures and type the whole 
 
 ISO = dict(
     kit="2d_iso",
-    clicked="Clicked with the real mouse and keyboard on build 50 on 2026-11-25: every typed line matched the page with no errors and no warnings, the hero was walked through all five coins (a program held the keys, steering by where the hero stood), the locked door and \"Level won!\" were seen, and a click on the Problems row jumped to the mistake. The first mistake below was rewritten after that run (the old one changed nothing you could see); it was checked without the editor.",
+    clicked="Clicked and typed by a test inside the editor (not with a physical mouse) on build 50 on 2026-11-25: every typed line matched the page with no errors and no warnings, the hero was walked through all five coins (a program held the keys, steering by where the hero stood), the locked door and \"Level won!\" were seen, and a click on the Problems row jumped to the mistake. The first mistake below was rewritten after that run (the old one changed nothing you could see); it was checked without the editor.",
     files=DUNGEON_ROWS + [("Scribble Platformer", "PNG/Default", ["tile_door.png"])],
     name="my dungeon on the diagonal",
     title="Lesson 3: the same dungeon drawn on the diagonal (2D isometric)",
@@ -354,7 +354,7 @@ read the rows in **Problems** and click the yellow one: the editor jumps to that
 
 SIDE = dict(
     kit="2d_side",
-    clicked="Clicked with the real mouse and keyboard on build 51 on 2026-11-25: Wall tile 61 typed and saved, every typed line matched the page with no errors and no warnings, the bean walked, jumped and attacked, both mistakes behaved as written and a click on the Problems row jumped to the mistake. The way through to the door (all five coins) was not walked in this run.",
+    clicked="Clicked and typed by a test inside the editor (not with a physical mouse) on build 51 on 2026-11-25: Wall tile 61 typed and saved, every typed line matched the page with no errors and no warnings, the bean walked, jumped and attacked, both mistakes behaved as written and a click on the Problems row jumped to the mistake. The way through to the door (all five coins) was not walked in this run.",
     files=[("Scribble Platformer", "Spritesheet", ["spritesheet_default.png"]),
            ("Scribble Platformer", "PNG/Default", ["character_roundGreen.png", "character_handGreen.png", "character_roundRed.png", "item_sword.png",
                                                     "item_bow.png", "item_spear.png", "item_arrow.png", "tile_coin.png", "tile_door.png"])],
@@ -448,7 +448,7 @@ one: the editor jumps to that line. Fix it and save. **[proven]**
 
 DUNGEON = dict(
     kit="2d_dungeon",
-    clicked="Clicked with the real mouse and keyboard on build 51 on 2026-11-25: every typed line matched the page with no errors and no warnings in the Code view, and the level was won in all three views (in the top-down and isometric views a program held the keys, steering by where the hero stood; in the side view it put the hero at each coin and at the door, because it can not steer through a view with gravity). One line changed after that run (`local b = body {...}`, to remove a checker note); checked with the engine's Lua checker and headless.",
+    clicked="Clicked and typed by a test inside the editor (not with a physical mouse) on build 51 on 2026-11-25: every typed line matched the page with no errors and no warnings in the Code view, and the level was won in all three views (in the top-down and isometric views a program held the keys, steering by where the hero stood; in the side view it put the hero at each coin and at the door, because it can not steer through a view with gravity). One line changed after that run (`local b = body {...}`, to remove a checker note); checked with the engine's Lua checker and headless.",
     files=DUNGEON_ROWS + [("Scribble Platformer", "PNG/Default", ["tile_door.png", "tile_coin.png", "item_spear.png"])],
     name="my scribble dungeon",
     title="Lesson 5: Scribble Dungeon in three views (the whole game)",

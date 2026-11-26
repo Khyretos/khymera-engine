@@ -1,6 +1,6 @@
 # Series 2, lesson 1: the 3D base with the node editor
 
-**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that moves the real mouse and types on the real keyboard did them in this order in the build 49 editor. The graph was named **walk** and saved as `graphs/walk.graph.json`, matching this page (23 of 23 nodes, 32 of 32 wires, no wrong values); the graph panel said **No problems** and **Problems** showed 0 errors and 0 warnings before and after Play; the camera stayed behind the mannequin; the pictures were looked at. **[theory]**: the three mistakes on purpose further down.
+**[proven]** every step from the launcher to **Ctrl+S** and **Play**: on 2026-11-25 a test that points, clicks and types inside the editor (not with a physical mouse) did them in this order in the build 49 editor. The graph was named **walk** and saved as `graphs/walk.graph.json`, matching this page (23 of 23 nodes, 32 of 32 wires, no wrong values); the graph panel said **No problems** and **Problems** showed 0 errors and 0 warnings before and after Play; the camera stayed behind the mannequin; the pictures were looked at. **[proven]** too, on 2026-11-26 in the batch 59 download: the same steps again (23 of 23 nodes, 32 of 32 wires) and then the three mistakes on purpose, with the results written below. **[theory]**: a pin fading while you drag, and the message for a file changed by hand.
 What is also proven, without the mouse, is the graph itself: a test builds it with the editor's own node library <!-- tests/test_node_lesson.cpp -->,
 and a test script <!-- tools/lessons/check_node_lessons.py --> runs it in a real Blank project (see "A real run" below). Every node name, pin and message on this page comes from that.
 
@@ -234,7 +234,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
    hint G003: Not connected to a "When" yet, so it never runs
    ```
 
-   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), then press **Play**: you can still see the world, but **W** does nothing and the mannequin never moves.
+   In plain words: *this node is not joined to a green node, so it never runs.* Save with **Ctrl+S** (the game runs the graph as it is saved), then press **Play**: you see the floor and the steps from a camera that stays where it is (the mannequin may be out of view), and **W** does nothing.
 3. Drag a wire from **Every frame** to **Walk a model on the ground** again. The bulbs go out. Save with **Ctrl+S** again.
 
 **Mistake 2: words in a number box.**
@@ -254,7 +254,7 @@ The editor tells you about a mistake in two ways: a *ring or coloured border on 
 **Mistake 3: a wire that does not fit.**
 
 1. Drag from the **More?** pin of **Is more than** (a yes/no) to the **Direction** pin of **Walk a model on the ground** (a place).
-2. Nothing happens: the wire does not stay. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a place slot.
+2. The wire does not stay, and the line at the bottom of the window says **Those two pins don't fit together**. (While you drag, a pin that cannot take it fades **[theory]**.) The editor does not let a yes/no into a place slot.
    (The test checked it too: the connection is refused.) Nothing needs fixing.
 
 ## What you have

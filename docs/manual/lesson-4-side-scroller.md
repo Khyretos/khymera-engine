@@ -11,7 +11,7 @@ kit's two-brick picture.
 **Needs build b48 or newer** (older builds have no **New script** button and do not find imported pictures).
 
 > [!NOTE]
-> Clicked with the real mouse and keyboard on build 51 on 2026-11-25: Wall tile 61 typed and saved, every typed line matched the page with no errors and no warnings, the bean walked, jumped and attacked, both mistakes behaved as written and a click on the Problems row jumped to the mistake. The way through to the door (all five coins) was not walked in this run. Steps marked **[proven]** were done by that run and its pictures were looked at; the rest is **[theory]**
+> Clicked and typed by a test inside the editor (not with a physical mouse) on build 51 on 2026-11-25: Wall tile 61 typed and saved, every typed line matched the page with no errors and no warnings, the bean walked, jumped and attacked, both mistakes behaved as written and a click on the Problems row jumped to the mistake. The way through to the door (all five coins) was not walked in this run. Steps marked **[proven]** were done by that run and its pictures were looked at; the rest is **[theory]**
 > (see [proof tags](../lessons/feel/proof-tags.md)). The game was also run and looked at without the editor:
 > the finished script ran headless on a side-view dungeon: the bean stands on brick, the spear reaches far, jumping on a red bean beats it (18 beans left became 17), and the 5-coin rule works at the door (pictures in the proof folder, 2026-11-25). Those runs were of the script before the settings were added; the script with the settings ran again headless for 150 frames at their starting values with no error (the bean walks right and picks up a coin, 1 of 5). Moving the sliders and boxes has not been tried.
 
