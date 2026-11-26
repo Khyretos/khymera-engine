@@ -5,9 +5,13 @@
 #include "kke/DevTools.h"
 #include "kke/Log.h"
 
-#include <utility>
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <map>
 #include <mutex>
+#include <thread>
+#include <utility>
 
 #ifndef KKE_AUDIO_DEFAULT
 #define KKE_AUDIO_DEFAULT "miniaudio" // CMake KKE_AUDIO_BACKEND
@@ -87,6 +91,74 @@ std::unique_ptr<AudioOutput> makeAudioOutput() {
 std::unique_ptr<AudioInput> makeAudioInput() {
     const AudioBackend b = chosen();
     return b.input ? b.input() : nullptr;
+}
+
+std::unique_ptr<AudioOutput> startAudioOutput(std::unique_ptr<AudioOutput> device, int sampleRate, AudioOutput::Render render,
+                                              double timeoutSeconds, std::string* why) {
+    if (!device) {
+        if (why) *why = "this audio backend has no output";
+        return nullptr;
+    }
+#ifdef __EMSCRIPTEN__
+    (void)timeoutSeconds;
+    if (!device->start(sampleRate, std::move(render), why)) return nullptr;
+    return device;
+#else
+    // Shared by this function and the thread that starts the device; whichever finishes last frees it.
+    struct Start {
+        std::mutex mutex;
+        std::condition_variable done;
+        bool finished = false;
+        bool ok = false;
+        bool abandoned = false;
+        std::string why;
+        std::unique_ptr<AudioOutput> device;
+        AudioOutput::Render render;
+        std::atomic<bool> live{ true }; // false: given up on, the render callback plays silence
+    };
+    auto s = std::make_shared<Start>();
+    s->device = std::move(device);
+    s->render = std::move(render);
+    // The callback holds the state, not the caller's render: after a give-up it never reaches the mixer again.
+    AudioOutput::Render guarded = [s](float* out, int frames) {
+        if (s->live.load(std::memory_order_acquire)) {
+            s->render(out, frames);
+        } else {
+            for (int i = 0; i < frames * 2; ++i) out[i] = 0.0f;
+        }
+    };
+    std::thread([s, sampleRate, guarded = std::move(guarded)]() mutable {
+        std::string reason;
+        const bool ok = s->device->start(sampleRate, std::move(guarded), &reason);
+        std::unique_ptr<AudioOutput> late;
+        {
+            std::lock_guard<std::mutex> lock(s->mutex);
+            s->finished = true;
+            s->ok = ok;
+            s->why = reason;
+            if (s->abandoned) late = std::move(s->device); // nobody waits for it any more
+        }
+        s->done.notify_all();
+        if (late) {
+            late->stop();
+            late.reset(); // closed here, on this thread, so the game never waits for it
+        }
+    }).detach();
+
+    std::unique_lock<std::mutex> lock(s->mutex);
+    const auto wait = std::chrono::duration<double>(timeoutSeconds < 0.0 ? 0.0 : timeoutSeconds);
+    if (!s->done.wait_for(lock, wait, [&] { return s->finished; })) {
+        s->abandoned = true;
+        s->live.store(false, std::memory_order_release);
+        if (why) *why = "the sound device did not answer in " + std::to_string(int(timeoutSeconds + 0.5)) + " s";
+        return nullptr;
+    }
+    if (!s->ok) {
+        if (why) *why = s->why;
+        return nullptr;
+    }
+    return std::move(s->device);
+#endif
 }
 
 bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why) {

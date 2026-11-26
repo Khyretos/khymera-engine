@@ -9,6 +9,10 @@
 #include <gtest/gtest.h>
 #include <glm/gtc/constants.hpp>
 
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -616,4 +620,69 @@ TEST(AudioDecode, AnOggThatIsNotVorbisSaysSoInsteadOfCrashing) {
     std::string why;
     EXPECT_FALSE(kke::decodeAudio(junk.data(), junk.size(), 48000, out, &why));
     EXPECT_FALSE(why.empty());
+}
+
+// Scribble Dungeon once hung at its start in the sound device's start, ignoring quit and SIGTERM. The device now gets a few
+// seconds; past that the game runs silent, and a device that answers late is stopped and never plays into the mixer.
+namespace {
+struct Gate {
+    std::mutex mutex;
+    std::condition_variable cv;
+    bool open = false;
+    bool stopped = false;
+};
+class SlowOutput final : public AudioOutput {
+public:
+    explicit SlowOutput(std::shared_ptr<Gate> g) : m_gate(std::move(g)) {}
+    bool start(int, Render render, std::string*) override {
+        std::unique_lock<std::mutex> lock(m_gate->mutex);
+        m_gate->cv.wait(lock, [&] { return m_gate->open; });
+        lock.unlock();
+        float out[8] = {};
+        render(out, 4); // the library asks for sound as soon as it runs
+        return true;
+    }
+    void stop() override {
+        std::lock_guard<std::mutex> lock(m_gate->mutex);
+        m_gate->stopped = true;
+        m_gate->cv.notify_all();
+    }
+    std::string name() const override { return "slow"; }
+
+private:
+    std::shared_ptr<Gate> m_gate;
+};
+} // namespace
+
+TEST(AudioBackend, ADeviceThatNeverAnswersMeansSilenceNotAHang) {
+    auto gate = std::make_shared<Gate>();
+    std::atomic<int> mixed{ 0 };
+    std::string why;
+    const auto t0 = std::chrono::steady_clock::now();
+    auto device = startAudioOutput(std::make_unique<SlowOutput>(gate), 48000, [&](float*, int) { ++mixed; }, 0.2, &why);
+    const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    EXPECT_EQ(device, nullptr);
+    EXPECT_NE(why.find("did not answer"), std::string::npos) << why;
+    EXPECT_LT(waited, 2.0);
+    {
+        std::unique_lock<std::mutex> lock(gate->mutex);
+        gate->open = true; // the device answers after all
+        gate->cv.notify_all();
+        EXPECT_TRUE(gate->cv.wait_for(lock, std::chrono::seconds(5), [&] { return gate->stopped; })) << "the late device was not stopped";
+    }
+    EXPECT_EQ(mixed.load(), 0) << "a device given up on still played into the mixer";
+}
+
+TEST(AudioBackend, ADeviceThatAnswersInTimeIsUsed) {
+    auto gate = std::make_shared<Gate>();
+    gate->open = true;
+    std::atomic<int> mixed{ 0 };
+    std::string why;
+    auto device = startAudioOutput(std::make_unique<SlowOutput>(gate), 48000, [&](float*, int) { ++mixed; }, 5.0, &why);
+    ASSERT_NE(device, nullptr) << why;
+    EXPECT_EQ(mixed.load(), 1);
+    EXPECT_EQ(device->name(), "slow");
+    std::string none;
+    EXPECT_EQ(startAudioOutput(nullptr, 48000, [](float*, int) {}, 1.0, &none), nullptr);
+    EXPECT_FALSE(none.empty());
 }

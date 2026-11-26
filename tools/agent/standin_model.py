@@ -39,9 +39,10 @@ class Handler(BaseHTTPRequestHandler):
             elif "component" not in tools_done:
                 msg = call("component", {"name": "Spin"})
             else:
-                msg = {"role": "assistant", "content": "I added a cube in the middle of the view and gave it the Spin component. "
-                       "Press Play to see it turn; its speed is under Spin in the Inspector. Ctrl+Z takes the spin off, and "
-                       "Ctrl+Z again takes the cube away."}
+                # Markdown, as real models answer: the panel shows bold, lists and `code` as such, not as marks.
+                msg = {"role": "assistant", "content": "I added a **cube** in the middle of the view and gave it the "
+                       "`Spin` component.\n\n1. Press **Play** to see it turn.\n2. Its speed is under **Spin** in the "
+                       "Inspector.\n3. **Ctrl+Z** takes the spin off, and Ctrl+Z again takes the cube away."}
             return self.answer({"choices": [{"message": msg}]})
         if "live" not in tools_done and any(t["function"]["name"] == "live" for t in body.get("tools", [])):
             msg = call("live", {"what": "command", "arg": "view.timeline"})

@@ -87,6 +87,10 @@ void AudioModule::onInput(const InputEvent& event) {
     if (m_mixer && m_volumes.muteWhenUnfocused) applyVolumes(*m_mixer, m_volumes, m_focused);
 }
 
+namespace {
+constexpr double kDeviceStartSeconds = 4.0; // how long the output device may take to open before the game runs silent
+} // namespace
+
 void AudioModule::init(Application& app) {
     m_app = &app;
     m_mixer = std::make_unique<AudioMixer>(settings.sampleRate, settings.maxVoices);
@@ -100,10 +104,12 @@ void AudioModule::init(Application& app) {
     if (settings.openDevice && !wantDevice && fixedDt && *fixedDt)
         log->info("Fixed frame time: no output device, sound follows the game clock (KKE_AUDIO=on to hear it anyway)");
     if (wantDevice) {
-        m_device = makeAudioOutput();
         AudioMixer* mixer = m_mixer.get();
         std::string why;
-        if (m_device->start(settings.sampleRate, [mixer](float* out, int frames) { mixer->mix(out, frames); }, &why)) {
+        // At most a few seconds: a sound server that hangs costs silence, never a game that won't start or quit.
+        m_device = startAudioOutput(makeAudioOutput(), settings.sampleRate, [mixer](float* out, int frames) { mixer->mix(out, frames); },
+                                    kDeviceStartSeconds, &why);
+        if (m_device) {
             m_deviceRunning = true;
             m_deviceName = m_device->name();
         } else {

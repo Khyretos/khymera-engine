@@ -932,6 +932,28 @@ std::optional<fs::path> makeOwnCopy(const Project& from, const fs::path& scripts
     return dest;
 }
 
+std::optional<fs::path> userCopyToOpen(const Project& p, const fs::path& programs, const fs::path& intoFolder, bool* made, std::string* error) {
+    if (made) *made = false;
+    std::error_code ec;
+    const fs::path repo = findRepo(programs);
+    if (!shippedProject(p.dir, programs) || (!repo.empty() && fs::is_directory(repo / "engine" / "include" / "kke", ec))) return std::nullopt;
+    const std::string original = fs::weakly_canonical(p.dir, ec).generic_string();
+    // The copy made before: its game.json says where it came from.
+    for (fs::directory_iterator it(intoFolder, ec), end; !ec && it != end; it.increment(ec)) {
+        const nlohmann::json j = nlohmann::json::parse(readText(it->path() / "game.json"), nullptr, false);
+        if (j.is_object() && j.value("copiedFrom", std::string()) == original) return it->path();
+    }
+    std::optional<fs::path> copy = makeOwnCopy(p, {}, intoFolder, error);
+    if (!copy) return fs::path();
+    nlohmann::ordered_json j = nlohmann::ordered_json::parse(readText(*copy / "game.json"), nullptr, false);
+    if (j.is_object()) {
+        j["copiedFrom"] = original;
+        std::ofstream(*copy / "game.json") << j.dump(2) << "\n";
+    }
+    if (made) *made = true;
+    return copy;
+}
+
 bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error) {
     nlohmann::ordered_json j = nlohmann::ordered_json::parse(readText(dir / "game.json"), nullptr, false);
     if (!j.is_object()) j = nlohmann::ordered_json::object(); // a folder with only a CMakeLists.txt gets one

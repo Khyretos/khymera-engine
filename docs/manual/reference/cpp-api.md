@@ -4,7 +4,7 @@
 
 Every header under `engine/include/kke/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**537 headers, 11611 public declarations, 11606 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**537 headers, 11612 public declarations, 11607 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (kke/)
@@ -28,7 +28,7 @@ Every header under `engine/include/kke/`, what it is for, and how many of its pu
 | `AssetIds.h` | AssetIds: a UUID for every asset file of a project (task 234, docs/UUIDS.md). | 17 | 17 |
 | `AssetImport.h` | Importing a file into a game (task 66, docs/EDITOR.md "Import"): a model, a texture or a sound from anywhere on the computer is copied into… | 10 | 10 |
 | `AssetWarnings.h` | Missing assets that change what a game looks like (task 46c): a stand-in pose for a missing animation file, a block for a missing model. | 4 | 4 |
-| `AudioBackend.h` | The audio library behind the engine: three small jobs, one backend folder (docs/BACKENDS.md). | 17 | 17 |
+| `AudioBackend.h` | The audio library behind the engine: three small jobs, one backend folder (docs/BACKENDS.md). | 18 | 18 |
 | `AudioDiffraction.h` | Sound bending round edges (ENG-F41, docs/AUDIO.md "Diffraction"): a sound hidden behind a pillar, a car or a corner without a door is heard… | 5 | 5 |
 | `AudioMixer.h` | Mono PCM, float -1..1. | 73 | 73 |
 | `AutoRig.h` | Auto-rigging: gives a humanoid mesh that has no skeleton (an OBJ export, a sculpt, a scan) the bones and skin weights of a reference skelet… | 3 | 3 |

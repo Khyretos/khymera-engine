@@ -11967,6 +11967,7 @@ constexpr ApiEntry kEntries[] = {
     { "start", "void start(float target, float seconds, FadeCurve c = FadeCurve::Linear)", "Starts fading to a target weight over some seconds.", "kke/AnimPlayer.h" },
     { "start", "void start(std::map<uint32_t, bool> shown) { m_shown = std::move(shown); m_playing = true; }", "Play began: each thing's Shown now.", "kke/EditorEdits.h" },
     { "start", "void start(uint32_t unit, Entry& e, const UnitOrder& o)", "Makes `o` the unit's current order and tells the listeners.", "kke/Orders.h" },
+    { "startAudioOutput", "std::unique_ptr<AudioOutput> startAudioOutput(std::unique_ptr<AudioOutput> device, int rate, AudioOutput::Render render, double seconds, std::string* why)", "Starts `device` but waits at most `seconds` for it: a sound server that never answers (seen once at a game's start) then costs a few seconds and silence, not...", "kke/AudioBackend.h" },
     { "startBenchmark", "void startBenchmark(const BenchOptions& options)", "--- Benchmark (kke/BenchRecorder.h, docs/BENCHMARKS.md) --- Started by KKE_BENCHMARK=<seconds> (tools/kke_benchmark sets it), or by calling startBenchmark() ...", "kke/Application.h" },
     { "startCapture", "[[nodiscard]] bool startCapture()", "the microphone (miniaudio; the browser's own in a web build)", "kke/modules/VoiceModule.h" },
     { "startCapture", "[[nodiscard]] bool startCapture(const CaptureOptions& options, std::string* error = nullptr)", "False (with `error`) when one is already running.", "kke/Profiler.h" },

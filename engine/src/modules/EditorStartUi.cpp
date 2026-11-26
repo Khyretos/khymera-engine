@@ -159,8 +159,21 @@ bool matches(const projects::Project& p, const std::string& filter) {
 }
 
 // Opens a project in its own editor window; true when it started (this window then closes).
-bool openProject(StartState& s, const projects::Project& p) {
+bool openProject(StartState& s, const projects::Project& shipped) {
     std::string error;
+    // A game that came with the download opens as the person's own copy, in their projects folder (b60 download test).
+    projects::Project p = shipped;
+    bool made = false;
+    if (std::optional<fs::path> mine = projects::userCopyToOpen(shipped, s.programs, projects::myProjectsFolder(), &made, &error)) {
+        std::optional<projects::Project> own = mine->empty() ? std::nullopt : projects::projectAt(*mine, s.programs);
+        if (!own) {
+            s.status = "Couldn't make your own copy of " + shipped.title + ": " + (error.empty() ? std::string("its folder could not be read") : error);
+            s.statusBad = true;
+            return false;
+        }
+        p = *own;
+        log::get("Editor")->info("{} came with the engine: {} your copy {}", shipped.title, made ? "made" : "opening", mine->string());
+    }
     if (s.releaseLive) s.releaseLive();
     if (!projects::open(p, &error)) {
         if (s.takeLiveBack) s.takeLiveBack();

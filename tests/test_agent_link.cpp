@@ -634,3 +634,34 @@ TEST(Projects, ACopiedCompiledGameRunsAndSavesItsOwnScripts) {
     ASSERT_TRUE(original);
     EXPECT_EQ(projects::scriptsToRun(*original), repo.root / "games" / "my_game" / "scripts");
 }
+
+// b60 download test: Starter Game opened inside the download and wrote its log there. In a download (an install, no
+// engine source), opening a game that came with it opens the person's own copy, made once and found again after.
+TEST(Projects, ADownloadOpensYourOwnCopyOfItsGames) {
+    TempRepo repo;
+    const fs::path bin = repo.root / "bin";
+    std::optional<projects::Project> from = projects::projectAt(repo.root / "games" / "lua_game", bin);
+    ASSERT_TRUE(from);
+    const fs::path mine = repo.root / "mine";
+    bool made = true;
+    std::string error;
+    // The engine's source folder: a developer changes its games where they are.
+    EXPECT_FALSE(projects::userCopyToOpen(*from, bin, mine, &made, &error));
+    EXPECT_FALSE(made);
+    // The same folder as a download: no engine/, the install mark.
+    fs::remove_all(repo.root / "engine");
+    write(repo.root / ".kke-install", "");
+    std::optional<fs::path> first = projects::userCopyToOpen(*from, bin, mine, &made, &error);
+    ASSERT_TRUE(first && !first->empty()) << error;
+    EXPECT_TRUE(made);
+    EXPECT_EQ(first->parent_path(), mine);
+    EXPECT_TRUE(fs::exists(*first / "game.json"));
+    std::optional<fs::path> again = projects::userCopyToOpen(*from, bin, mine, &made, &error);
+    ASSERT_TRUE(again);
+    EXPECT_EQ(*again, *first) << "the same copy every time";
+    EXPECT_FALSE(made);
+    // A game of your own opens where it is.
+    std::optional<projects::Project> own = projects::projectAt(*first, bin);
+    ASSERT_TRUE(own);
+    EXPECT_FALSE(projects::userCopyToOpen(*own, bin, mine, &made, &error));
+}

@@ -625,7 +625,7 @@ void EditorModule::assistantPanel() {
             ui::icon(tb::Robot, ui::colour(ui::Colour::Orange));
             gui::sameLine();
             gui::textColored(gui::toVec4(ui::colour(ui::Colour::Orange)), "Assistant");
-            gui::textWrapped("%s", l.text.c_str());
+            markdownView(l.text); // **bold**, lists, `code` and fences drawn as such (b60 download test: raw ** marks)
             // The manual pages it names (docs/....md): one click opens each in the Manual tab.
             {
                 std::vector<std::string> pages;

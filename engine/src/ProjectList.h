@@ -150,6 +150,14 @@ bool shippedProject(const std::filesystem::path& folder, const std::filesystem::
 std::optional<std::filesystem::path> makeOwnCopy(const Project& from, const std::filesystem::path& scriptsNow,
                                                  const std::filesystem::path& intoFolder, std::string* error);
 
+// What a download user opens when they open a game that came with the engine (b60 download test: Starter Game opened
+// inside the download and wrote its log there): their own copy in `intoFolder`, made the first time (game.json
+// "copiedFrom" names the original) and the same copy every time after. nullopt: open it where it is (not one of the
+// engine's games, or the engine's own source folder, where a developer changes them on purpose); *made says a new copy
+// was made; an empty path with *error when the copy failed.
+std::optional<std::filesystem::path> userCopyToOpen(const Project& p, const std::filesystem::path& programs,
+                                                    const std::filesystem::path& intoFolder, bool* made, std::string* error);
+
 // Changes one text value of a project's game.json ("title", "description"), keeping the rest as it was.
 bool setManifestText(const std::filesystem::path& dir, const std::string& key, const std::string& value, std::string* error);
 // Copies a picture into the project as icon.<ext> and names it in game.json's "icon": the launcher's card, the

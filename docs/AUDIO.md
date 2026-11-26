@@ -71,6 +71,10 @@ and what's next. Code: `kke/AudioMixer.h`, `kke/ImpactSynth.h`,
 - **Works with no sound card.** miniaudio falls back to its null device;
   failing that the module mixes "silently" on the game thread, so the
   visualizer, logs and tests behave the same in CI and on servers.
+  A sound device that does not answer in 4 s (a stuck sound server) is
+  given up on the same way (`startAudioOutput`, "No audio output: the
+  sound device did not answer in 4 s" in the log): the game starts silent
+  and quits normally, instead of hanging at start.
 - **Budgets** (OPTIMIZATION.md rule 5): 32 voices; a new sound steals the
   quietest voice or is dropped if it would be the quietest; at most 8
   impacts per frame (strongest first) and 80 ms between two sounds from

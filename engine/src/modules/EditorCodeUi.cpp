@@ -495,6 +495,57 @@ void drawTable(const std::vector<std::string>& rows) {
     gui::endTable();
 }
 
+// A paragraph with **bold** and `code` in it, word by word, wrapped to the panel: bold in the heavier face, code in the
+// code face on a dark band (the assistant's answers: Kees's b60 download test showed the raw ** marks).
+void flowText(const std::string& s) {
+    struct Word { std::string text; int style; }; // 0 plain, 1 bold, 2 code
+    std::vector<Word> words;
+    int style = 0;
+    std::string cur;
+    auto push = [&] {
+        if (!cur.empty()) words.push_back({ cur, style });
+        cur.clear();
+    };
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (style != 2 && (s.compare(i, 2, "**") == 0 || s.compare(i, 2, "__") == 0)) {
+            push();
+            style = style == 1 ? 0 : 1;
+            ++i;
+        } else if (s[i] == '`') {
+            push();
+            style = style == 2 ? 0 : 2;
+        } else {
+            cur += s[i];
+            if (s[i] == ' ') push(); // a word keeps its space: it wraps before the next one
+        }
+    }
+    push();
+    const float fs = gui::fontSize(), lineH = gui::textLineHeightWithSpacing();
+    const glm::vec2 origin = gui::cursorScreenPos();
+    const float width = std::max(fs * 4.0f, gui::contentRegionAvail().x);
+    gui::DrawList dl = gui::windowDrawList();
+    gui::Font* faces[3] = { ui::font(ui::Font::Ui), ui::font(ui::Font::Heading), ui::font(ui::Font::Code) };
+    const uint32_t text = gui::colorU32(gui::StyleColor::Text);
+    float x = 0.0f, y = 0.0f;
+    for (const Word& w : words) {
+        gui::Font* face = faces[w.style];
+        std::string shown = w.text;
+        const float wide = gui::fontTextSize(face, fs, shown.c_str()).x;
+        const size_t end = shown.find_last_not_of(' ');
+        const float inked = end == std::string::npos ? 0.0f : gui::fontTextSize(face, fs, shown.substr(0, end + 1).c_str()).x;
+        if (x > 0.0f && x + inked > width) {
+            x = 0.0f;
+            y += lineH;
+            if (end == std::string::npos) continue; // no space at the start of a line
+        }
+        const glm::vec2 at = origin + glm::vec2(x, y);
+        if (w.style == 2) dl.addRectFilled(at - glm::vec2(1.0f, 0.0f), at + glm::vec2(inked + 1.0f, gui::textLineHeight()), ui::colour(ui::Colour::Night), 3.0f);
+        dl.addText(face, fs, at, w.style == 2 ? ui::colour(ui::Colour::Lime) : text, shown.c_str());
+        x += wide;
+    }
+    gui::dummy(glm::vec2(width, y + lineH));
+}
+
 // A small Markdown reader for the preview: headings, bullets, numbered lines, quotes, code fences,
 // rules and tables (shown as text). Lines of one paragraph are joined, as Markdown does.
 void drawMarkdown(const std::string& text) {
@@ -510,7 +561,8 @@ void drawMarkdown(const std::string& text) {
         if (!para.empty()) {
             if (block == Block::Sub) gui::indent(fs * 1.2f);
             if (block != Block::Para) gui::bullet();
-            gui::textUnformatted(plain(para).c_str());
+            if (para.find("**") != std::string::npos || para.find('`') != std::string::npos || para.find("__") != std::string::npos) flowText(para);
+            else gui::textUnformatted(para.c_str());
             if (block == Block::Sub) gui::unindent(fs * 1.2f);
         }
         para.clear();
@@ -552,6 +604,10 @@ void drawMarkdown(const std::string& text) {
             flush();
             block = Block::Sub;
             para = line.substr(4);
+        } else if (const size_t d = line.find_first_not_of("0123456789"); d > 0 && d != std::string::npos && d + 1 < line.size() &&
+                   line[d] == '.' && line[d + 1] == ' ') {
+            flush(); // "1. step": each numbered line its own, number kept
+            para = line;
         } else if (line.rfind("> ", 0) == 0) {
             flush();
             gui::indent(fs * 0.8f);

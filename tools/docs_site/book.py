@@ -1042,8 +1042,10 @@ class Book:
         n_lessons = sum(1 for p in self.pages.values() if p.key.startswith("lessons/"))
         n_recipes = len(self.examples.get("examples", []))
         n_cpp = sum(len(h["decls"]) for h in getattr(self, "cpp", []))
-        start = [("Install and build", "BUILDING.md", "rocket"), ("Open the editor", "manual/howto/open-the-editor.md", "layout-dashboard"),
-                 ("Make your own game", "tutorials/getting-started.md", "device-gamepad-2"), ("Lua API", "reference/lua-api.md", "code")]
+        # A download user first (b60 download test: "Install and build" read as a developer's step): make a game in the
+        # editor, then the editor and the Lua API; building the engine from source comes last.
+        start = [("Make your first game", "manual/howto/new-game.md", "rocket"), ("Open the editor", "manual/howto/open-the-editor.md", "layout-dashboard"),
+                 ("Lua API", "reference/lua-api.md", "code"), ("Build from source", "BUILDING.md", "tools")]
         cards = []
         for label, key, ic in start:
             p = self.pages.get(key)

@@ -66,6 +66,12 @@ std::unique_ptr<AudioOutput> makeAudioOutput();
 // Makes the audio input of the chosen backend (null: none).
 std::unique_ptr<AudioInput> makeAudioInput();
 
+// Starts `device` but waits at most `seconds` for it: a sound server that never answers (seen once at a game's start)
+// then costs a few seconds and silence, not a hung game that ignores quit. Returns the running device, or null and *why
+// (the device was null, it failed, or it did not answer in time; a late answer is stopped and dropped). `render` is never
+// called once this has returned null. The browser build has no threads here and starts it directly.
+std::unique_ptr<AudioOutput> startAudioOutput(std::unique_ptr<AudioOutput> device, int rate, AudioOutput::Render render, double seconds, std::string* why);
+
 // WAV, FLAC, MP3 or Ogg Vorbis bytes to mono floats at `sampleRate`. False and a reason when it can't be read.
 [[nodiscard]] bool decodeAudio(const uint8_t* bytes, size_t size, int sampleRate, std::vector<float>& mono, std::string* why);
 
