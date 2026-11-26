@@ -11,6 +11,7 @@ pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with th
 | [WHERE_IS_WHAT.md](WHERE_IS_WHAT.md) | Where everything is, in the repository and in the build folder, and how to start it |
 | [DEPENDENCIES.md](DEPENDENCIES.md) | Every third-party library, tool, font and asset: version, licence, and what the licence asks of games shipped with KKE |
 | [RELEASES.md](RELEASES.md) | Downloadable Windows and Linux builds: how a tag becomes a release |
+| [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | What must happen before the first public push (history rewrite, art and privacy checks) and before each release |
 | [tutorials/](tutorials/index.md) | Make your own game from the starter template, then walk, break, pick up and add sound |
 | [cookbook/](cookbook/index.md) | Recipes from your first line of Lua to cameras, A*, flocking, IK and multiplayer, each run and pictured by CI |
 | [demos/](demos/index.md) | Every demo explained in depth (how it works, why, how to make a game like it), and which one to start from |

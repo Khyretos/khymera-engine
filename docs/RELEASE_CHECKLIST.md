@@ -1,0 +1,75 @@
+# Before the first public push
+
+Everything here happens **once, right before** the first push that makes the current history public, and the checks again
+before each release. Making a release itself: [RELEASES.md](RELEASES.md).
+
+The repository's GitHub address has been public since 2026-09-26 ([GO_TO_MARKET.md](GO_TO_MARKET.md) 2.8), so "first
+public push" means **the first push to GitHub, or to anything GitHub mirrors, of any commit that carries the files
+below**. Pushing the newest branch before the rewrite publishes them for good.
+
+## 1. Rewrite history: remove the Quaternius Source-tier clips
+
+Decided by Kees (2026-11-26, "purge it"). The free (Standard) tier replaced them in commit "Starter animations: only the
+free (Standard) Universal Animation Library editions ship", but the old files are still in history. **Not before the push
+is next**: it changes every commit hash from where they first appear.
+
+| Blob | Path | First added |
+|---|---|---|
+| `b0e49159dba46b3c9ab9cba6d1fcfaf0d0e8a1d2` | `assets/animations/starter/UAL2_Starter.fbx` | 2026-11-26 |
+| `df5285a6adf7b56b42bfc6e38ba90238f9e6aaef` | `assets/animations/starter/UAL2_Starter_RM.fbx` (the old file) | 2026-11-26 |
+
+Remove them **by blob id, not by path**: `UAL2_Starter_RM.fbx` is also the name of the free-tier file that ships now
+(blob `5ba480f127501839b838e87e47b932c65391d9ff`), which stays.
+
+1. Before: `git log --all --oneline --find-object=<blob>` for both, and `git for-each-ref --contains <commit>` to see
+   every branch, tag and remote that has them. Fetch every remote first.
+2. In a fresh mirror clone, with [git-filter-repo](https://github.com/newren/git-filter-repo) installed:
+
+   ```bash
+   printf '%s\n' b0e49159dba46b3c9ab9cba6d1fcfaf0d0e8a1d2 df5285a6adf7b56b42bfc6e38ba90238f9e6aaef > /tmp/purge-blobs
+   git filter-repo --strip-blobs-with-ids /tmp/purge-blobs
+   ```
+
+3. Verify over the whole history that none remain (this must print nothing), and that the free-tier file is still there:
+
+   ```bash
+   git rev-list --all --objects | grep -E '^(b0e49159dba46b3c|df5285a6adf7b56b)'
+   git ls-tree HEAD assets/animations/starter/
+   ```
+
+4. Push the rewritten branches and tags, re-clone from the server into an empty folder, run step 3 there and look at the
+   size (`git count-objects -vH`).
+5. Update everything made from the old history: bundles, open branches and worktrees (rebase or re-create them), every
+   other clone, and both servers (Forgejo and its GitHub mirror). One old clone pushed afterwards brings the files back.
+
+## 2. History holds no paid art
+
+```bash
+git rev-list --all --objects | cut -d' ' -f2- | grep -iE '(synty|polygon|mixamo|unity-store|shapeforms).*\.(png|jpg|tga|psd|fbx|glb|wav|flac|ogg|mp3|zip|7z|unitypackage)$'
+```
+
+Must print nothing (it did on 2026-11-26). Also look through every model, picture, sound and archive in history
+(`... | grep -iE '\.(fbx|obj|glb|gltf|vrm|blend|kkhpack|zip|7z)$'`) and be able to say where each came from: a file
+renamed from a pack matches no pack name.
+
+## 3. History holds nothing private
+
+- No art keys: `git log --all --oneline -- .kke-art.key .kke-art.build` prints nothing.
+- Private network addresses: `python3 tools/ci/check_no_addresses.py` checks today's files only. 22 commits in history
+  changed a line with a private network address (2026-11-26: `git log --all -G'192\.168\.[0-9]+\.[0-9]+'`): read them,
+  and add those that matter to the rewrite of step 1.
+- A secret scanner over the whole history (none is installed on the build PC yet).
+
+## 4. Credits and licences
+
+- `python3 tools/ci/check_credits.py` (the pending list must be empty), `check_licences.py`, `check_dependencies.py`.
+- Sound packs marked `check` in the sound library ([AUDIO.md](AUDIO.md) "Licences and credits"): say which store each came
+  from, or swap it out.
+- Downloads and exports carry `THIRD_PARTY_LICENSES.txt`.
+
+## 5. What goes out gives nothing away
+
+- Downloads: the art guard and the allow-list pass (`tools/packaging/package.sh` runs both).
+- A game with licensed art, exported sealed (the default, [EXPORT.md](EXPORT.md) "One sealed file"), gives ordinary
+  tools no picture, model or sound: `python3 tools/packaging/extract_probe.py <export folder>` exits 0.
+- Never publish an export made with **Include assets**.

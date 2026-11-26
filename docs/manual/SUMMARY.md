@@ -300,6 +300,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Devlog](../devlog/index.md)
 - [Development history](../HISTORY.md)
 - [Downloadable builds](../RELEASES.md)
+- [Before the first public push](../RELEASE_CHECKLIST.md)
 - [Going to market](../GO_TO_MARKET.md)
 - [Research](../RESEARCH.md)
 - [Contributing](../CONTRIBUTING.md)

@@ -20,6 +20,9 @@ demo by itself and writes one results file to send back
 
 ## Making a release
 
+Before the first public push, and the checks again before each release:
+[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+
 ```sh
 git tag v0.1.0-alpha
 git push origin v0.1.0-alpha
