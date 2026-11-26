@@ -550,3 +550,9 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
 - **Step:** lesson 0f without code: get rid of a script that is no longer wanted.
 - **Read in `EditorFilesUi.cpp`:** a file's right-click menu has **Open Script**, **Copy Path**, **New Script...** and others, but no **Delete** (or move to trash); the file has to be removed in the computer's file manager.
 - **Needed:** **Delete** (to the trash, with an undo or a question first) in the file's menu.
+
+## G9x (provisional): a model a script hid stays hidden in the editor after F2 [proven 2026-11-26, batch 59 lesson run pictures]
+- **Step:** lessons 0e and 0f: play, collect coins (the coin's script calls `models.visible(copy, false)`), press **F2**.
+- **Expected:** **F2** puts the scene back as it was, so every coin shows again.
+- **Actual:** the collected coins stay hidden in the editor: their eye in the **Scene** list is crossed and **Shown** is unticked. Whether **Ctrl+S** then saves them hidden was not tried.
+- **Needed:** **F2** restores what a script changed about what is shown, or the Scene tree says a script hid it and Save leaves it out.
