@@ -11,6 +11,9 @@ layout(location = 6) in vec3 fragOverlayPos;
 layout(location = 7) in vec3 fragOverlayNormal;
 layout(location = 8) flat in vec2 fragKeep; // a LOD cross-fade's dither range (model.vert)
 layout(location = 0) out vec4 outColor;
+#ifndef KKE_GL_TIER
+layout(constant_id = 255) const int kSamples = 1; // the pipeline's sample count (VulkanGpuDevice::createGraphicsPipeline)
+#endif
 
 #ifdef KKE_CROWD
 // Big crowds (kke::BigCrowdModule, engine/shaders/crowd.frag): every body's colour
@@ -100,6 +103,9 @@ void main() {
     // every character, what one holds; ModelModule::mayHide); the 4 comes off for the LOD test below.
     bool seeThrough = fragKeep.y < 3.0;
     vec2 keep = seeThrough ? fragKeep : vec2(fragKeep.x, fragKeep.y - 4.0);
+#ifndef KKE_GL_TIER
+    int sampleKeep = gl_SampleMaskIn[0]; // what the cut-out test below narrows (all of them for an opaque surface)
+#endif
     if (seeThrough && cameraCutout(fragPosWorld)) discard; // the camera's see-through (camera_cutout.glsl; off unless a game turns it on)
 #ifdef KKE_TEXTURE_FEEDBACK
     writeTextureFeedback(fragUV);
@@ -115,7 +121,26 @@ void main() {
     // Cutout cards (leaves, ferns): transparent texels aren't there. An opaque
     // material (emissive.w = 1, ModelMaterial::opaque) keeps something else in
     // its alpha (Unity's smoothness): nothing is cut.
+#ifndef KKE_GL_TIER
+    // With MSAA a cut-out card covers a share of each pixel's samples (alpha to coverage) instead of all or none: a far
+    // crown whose mips hold leaf alpha near the cut-off flipped pixel by pixel, which showed as speckle (b62, the town
+    // from far away; only TAA hid it). The alpha is sharpened to one pixel (Wyman and McGuire, "Hashed Alpha Testing", the
+    // sharpened-alpha trick of Castano, "Computer Graphics Tricks": the edge stays crisp up close) and the samples taken
+    // are turned by pixel, so the share does not show as bands. Without MSAA (one sample) it is the plain test at 0.5.
+    if (pc.emissive.w < 0.5) {
+        float a = clamp((texel.a - 0.5) / max(fwidth(texel.a), 1e-3) + 0.5, 0.0, 1.0);
+        int samples = clamp(kSamples, 1, 16);
+        int covered = int(floor(a * float(samples) + 0.5));
+        if (covered == 0) discard;
+        uint fullMask = (1u << uint(samples)) - 1u;
+        uint mask = (1u << uint(covered)) - 1u;
+        uint turn = uint((int(gl_FragCoord.x) ^ (int(gl_FragCoord.y) * 3)) & (samples - 1));
+        mask = ((mask << turn) | (mask >> (uint(samples) - turn))) & fullMask;
+        sampleKeep = int(mask);
+    }
+#else
     if (texel.a < 0.5 && pc.emissive.w < 0.5) discard;
+#endif
     float lodDither = lodDitherThreshold(ivec2(gl_FragCoord.xy));
     if (lodDither < keep.x || lodDither >= keep.y) discard;
     vec3 albedo = srgbToLinear(fragColor) * texel.rgb;
@@ -126,4 +151,7 @@ void main() {
     }
     if (pc.emissive.r + pc.emissive.g + pc.emissive.b > 0.0) surfaceEmissive = pc.emissive.rgb * texture(emissiveTexture, fragUV).rgb;
     outColor = vec4(shadeSurfaceAA(albedo, metallicRoughness, N, fragPosWorld, fragPosLightSpace, specAA), reflectionMark(metallicRoughness.y));
+#ifndef KKE_GL_TIER
+    gl_SampleMask[0] = sampleKeep & gl_SampleMaskIn[0];
+#endif
 }

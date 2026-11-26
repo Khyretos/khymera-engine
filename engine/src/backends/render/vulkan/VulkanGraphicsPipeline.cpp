@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "VulkanGpuDevice.h"
 #include "QueueWait.h"
 #include "VulkanPipelineState.h"
@@ -68,17 +69,19 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     VkShaderModule vertModule = VulkanShaderModule::vk(*desc.vertex);
     VkShaderModule fragModule = VulkanShaderModule::vk(*desc.fragment);
 
+    // The fragment constants the pipeline asks for (ids 0, 1, ...), then constant id 255: this pipeline's sample count. A shader
+    // that declares `layout(constant_id = 255) const int kSamples` knows how many samples a pixel has (SPIR-V has no
+    // gl_NumSamples); one that does not has the entry ignored.
     std::vector<VkSpecializationMapEntry> specEntries;
+    std::vector<uint32_t> specData(desc.fragmentConstants.begin(), desc.fragmentConstants.end());
+    for (uint32_t i = 0; i < desc.fragmentConstants.size(); ++i) specEntries.push_back({ i, static_cast<uint32_t>(i * sizeof(uint32_t)), sizeof(uint32_t) });
+    specEntries.push_back({ 255u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
+    specData.push_back(std::max<uint32_t>(1u, static_cast<uint32_t>(desc.samples)));
     VkSpecializationInfo specInfo{};
-    if (!desc.fragmentConstants.empty()) {
-        for (uint32_t i = 0; i < desc.fragmentConstants.size(); ++i) {
-            specEntries.push_back({ i, static_cast<uint32_t>(i * sizeof(uint32_t)), sizeof(uint32_t) });
-        }
-        specInfo.mapEntryCount = static_cast<uint32_t>(specEntries.size());
-        specInfo.pMapEntries = specEntries.data();
-        specInfo.dataSize = desc.fragmentConstants.size() * sizeof(uint32_t);
-        specInfo.pData = desc.fragmentConstants.data();
-    }
+    specInfo.mapEntryCount = static_cast<uint32_t>(specEntries.size());
+    specInfo.pMapEntries = specEntries.data();
+    specInfo.dataSize = specData.size() * sizeof(uint32_t);
+    specInfo.pData = specData.data();
 
     VkPipelineShaderStageCreateInfo vertStage{};
     vertStage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -91,7 +94,7 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     fragStage.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     fragStage.module = fragModule;
     fragStage.pName = "main";
-    if (specInfo.mapEntryCount) fragStage.pSpecializationInfo = &specInfo;
+    fragStage.pSpecializationInfo = &specInfo;
 
     std::vector<VkPipelineShaderStageCreateInfo> stages = { vertStage, fragStage };
 
