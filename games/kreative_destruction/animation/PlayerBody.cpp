@@ -1840,8 +1840,9 @@ void PlayerBody::poseTwoHands(const kke::Locomotion& loco, kke::Pose& pose, cons
         auto bodyOf = [&](const glm::vec3& w) { const glm::vec3 d = w - feet; return glm::vec3(glm::dot(d, right), d.y, glm::dot(d, fwd)); };
         const glm::vec3 hl = bodyOf(tg.hand[0]), hr = bodyOf(tg.hand[1]);
         const glm::vec3 sl = bodyOf(m_shoulderWorld[0]), sr = bodyOf(m_shoulderWorld[1]);
-        kke::log::get("Player")->info("swing t {:.3f} tw {:.0f} kgrip ({:.3f},{:.3f},{:.3f}) shL ({:.3f},{:.3f},{:.3f}) shR ({:.3f},{:.3f},{:.3f}) hL ({:.3f},{:.3f},{:.3f}) {:.3f} hR ({:.3f},{:.3f},{:.3f}) {:.3f} reach {:.2f}",
-            m_twoHand.t, k.twist, k.grip.x, k.grip.y, k.grip.z, sl.x, sl.y, sl.z, sr.x, sr.y, sr.z, hl.x, hl.y, hl.z, glm::length(hl - sl), hr.x, hr.y, hr.z, glm::length(hr - sr), m_armReach[0]);
+        kke::log::get("Player")->info("swing t {:.3f} tw {:.0f} kgrip ({:.3f},{:.3f},{:.3f}) shL ({:.3f},{:.3f},{:.3f}) shR ({:.3f},{:.3f},{:.3f}) hL ({:.3f},{:.3f},{:.3f}) {:.3f} hR ({:.3f},{:.3f},{:.3f}) {:.3f} reach {:.2f} yaw {:.2f} feet ({:.3f},{:.3f},{:.3f}) handR ({:.3f},{:.3f},{:.3f})",
+            m_twoHand.t, k.twist, k.grip.x, k.grip.y, k.grip.z, sl.x, sl.y, sl.z, sr.x, sr.y, sr.z, hl.x, hl.y, hl.z, glm::length(hl - sl), hr.x, hr.y, hr.z, glm::length(hr - sr), m_armReach[0],
+            glm::degrees(std::atan2(fwd.x, fwd.z)), feet.x, feet.y, feet.z, tg.hand[1].x, tg.hand[1].y, tg.hand[1].z);
     }
     m_held->posed = tg.itemWorld; // the tool is drawn as posed; the hands go to its grips as near as the arms reach
     // D-51: what was asked, for the pose check (model space).

@@ -90,7 +90,7 @@ struct TwoHandSwing {
     // across the hips, the head out to the side), which he also called fine: a game may set holdIdle = holdLow.
     Key holdLow = held({ 0.16f, 1.0f, 0.34f }, { 0.95f, -0.1f, 0.2f });
     Key holdIdle = held({ 0.10f, 1.16f, 0.32f }, { 0.45f, 0.82f, 0.10f }); // 6 cm in from the walk's: at 0.16 the left hand needed the arm straight (11 swing scenarios: 123 bad pose frames at 0.16, 144 at 0.13, 87 at 0.10)
-    Key holdWalk = held({ 0.10f, 1.16f, 0.32f }, { 0.45f, 0.82f, 0.10f }); // B26: as holdIdle (at x 0.16 the left arm walked at full reach, the reach guard moving the tool every step)
+    Key holdWalk = held({ 0.10f, 1.20f, 0.32f }, { 0.45f, 0.82f, 0.10f }); // B26: as holdIdle, 4 cm higher (B23: at 1.16 the left arm walked at full reach, so each step's shoulder bob pulled the hand: 234 m/s^2 walking up to a swing; holdIdle stays at 1.16, as 1.20 there put the left elbow behind the body in the overhead at waist height)
     Key holdRun = held({ 0.05f, 1.24f, 0.48f }, { 0.42f, 0.80f, 0.30f });
     Key holdShoulder = carry;
     float holdNow = 0.0f; // 0 standing, 1 walking, 2 running (eased by the body)

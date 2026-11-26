@@ -162,6 +162,7 @@ private:
     bool aimedSwing(float seconds, float hitAt, const glm::vec3& target, glm::vec3 face, bool walk);
     std::optional<SwingStance> m_stance;
     float m_fpTurnBack = 0.0f; // s: first person, the body turning back to the view after an aimed swing
+    float m_stanceTurn = 0.0f; // rad/s: the body's turn to an aimed swing's stance, eased in and out (B23)
     std::optional<glm::vec4> m_baseSpeeds; // walk, run, sprint, crouch before player.speedScale (D-50)
     std::string m_gripSource = "none";      // D-51: player.grips()
     struct Skin;

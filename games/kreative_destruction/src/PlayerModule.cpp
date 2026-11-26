@@ -926,27 +926,43 @@ void PlayerModule::update(const kke::UpdateContext& ctx) {
         li.slow = true;
         li.goUp = false;
     }
+    const glm::vec3 faceBefore = m_loco->facing(); // B23: the stance turn eases from where the body faced
     m_loco->update(li, dt);
     if (m_mannequin) m_mannequin->setCarryGuard(!m_stance); // B9: no lift while walking up to swing
     if (m_mannequin) m_mannequin->setSwingStance(m_stance.has_value());
     if (m_mannequin) m_mannequin->setHoldView(m_rig.mode == kke::CameraRig::Mode::FirstPerson, m_loco->settings().walkSpeed, m_loco->settings().runSpeed);
+    if (!m_stance) m_stanceTurn = 0.0f;
     if (m_stance) {
         // D-51 (the motion verifier: hands 10 cm off the handle on the first frame of a swing at a wall 35
-        // degrees off): the body turns to the stance at most 240 degrees a second, not in one frame. Walking up
-        // to it, the walk has the facing; the turn waits for the arrival (above).
-        glm::vec3 now = m_loco->facing();
+        // degrees off): the body turns to the stance, not in one frame.
+        // B23 (the motion verifier: hands at 320 m/s^2 in the first frames of every swing): the walk up to the stance
+        // turned the body 48 degrees in 4 frames, and a turn at a constant 240 degrees a second starts and stops in
+        // one frame; the hands, held still in front of the chest, were flung round with it. So the turn, walking up
+        // and on the spot, speeds up and slows down: at most 240 degrees a second, and 2400 degrees a second
+        // squared (the hands, 0.35 m out, then accelerate at about 15 m/s^2).
+        glm::vec3 now = faceBefore;
         now.y = 0.0f;
-        const glm::vec3 want = m_stance->facing;
-        if (m_stance->pending && !m_stance->pending->arrived) {
-            // walking up: the walk faces its way
-        } else if (glm::dot(now, now) > 1e-6f) {
+        glm::vec3 want = m_stance->facing;
+        if (m_stance->pending && !m_stance->pending->arrived) { // walking up: the walk's own way
+            want = m_loco->facing();
+            want.y = 0.0f;
+        }
+        if (glm::dot(now, now) > 1e-6f && glm::dot(want, want) > 1e-6f) {
             now = glm::normalize(now);
+            want = glm::normalize(want);
             const float angle = std::atan2(glm::dot(glm::cross(now, want), glm::vec3(0, 1, 0)), glm::dot(now, want));
-            const float stepMax = glm::radians(240.0f) * dt;
-            const float turn = std::clamp(angle, -stepMax, stepMax);
+            const float maxRate = glm::radians(240.0f), maxAccel = glm::radians(2400.0f);
+            const float stopRate = std::copysign(std::sqrt(2.0f * maxAccel * std::abs(angle)), angle); // still able to stop on it
+            const float aim = std::clamp(stopRate, -maxRate, maxRate);
+            m_stanceTurn += std::clamp(aim - m_stanceTurn, -maxAccel * dt, maxAccel * dt);
+            float turn = m_stanceTurn * dt;
+            if (std::abs(turn) >= std::abs(angle) && turn * angle >= 0.0f) { // there this frame
+                turn = angle;
+                m_stanceTurn = 0.0f;
+            }
             m_loco->setFacing(glm::angleAxis(turn, glm::vec3(0, 1, 0)) * now);
-        } else {
-            m_loco->setFacing(want);
+        } else if (glm::dot(want, want) > 1e-6f) {
+            m_loco->setFacing(glm::normalize(want));
         }
         // D-51 (i): the swing comes from the top hand's side, so the stance stands beside the aimed point
         // (0.5 m to its left at a wall): in first person the view would turn with the body and the hit land

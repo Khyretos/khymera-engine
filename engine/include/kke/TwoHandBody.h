@@ -91,7 +91,7 @@ struct TwoHandFit {
     glm::mat4 itemModel{ 1.0f };
     float slide = 0.0f;
 };
-// Where the held item goes, and how far the lower hand slides along it, from where the two hands are this frame (R11).
+// The fit above: where the item goes so both drawn hands hold it.
 TwoHandFit itemFromHands(const TwoHandHeld& held, const glm::mat4& topHand, const glm::vec3& lowerHand);
 
 // Where to stand for an aimed swing and the target in body space (D-46/D-51): a swing whose face meets
