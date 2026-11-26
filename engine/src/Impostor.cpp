@@ -98,6 +98,13 @@ ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& op
 
     std::vector<Image> images(model.materials.size());
     for (size_t m = 0; m < model.materials.size(); ++m) images[m] = loadImage(model.materials[m].albedoTexture);
+    {
+        std::vector<char> used(model.materials.size(), 0);
+        for (const ModelMesh& mesh : model.meshes)
+            if (!mesh.skinned && mesh.material < used.size()) used[mesh.material] = 1;
+        for (size_t m = 0; m < used.size(); ++m)
+            if (used[m]) ++(images[m].w > 0 ? a.texturedMaterials : a.plainMaterials);
+    }
 
     std::vector<Sample> samples(static_cast<size_t>(S) * static_cast<size_t>(S));
     for (int fj = 0; fj < a.frames; ++fj)
@@ -221,6 +228,8 @@ bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std
                                { "frameSize", a.frameSize },
                                { "centre", { a.centre.x, a.centre.y, a.centre.z } },
                                { "radius", a.radius },
+                               { "texturedMaterials", a.texturedMaterials },
+                               { "plainMaterials", a.plainMaterials },
                                { "albedo", std::filesystem::path(colour).filename().string() },
                                { "normal", std::filesystem::path(normals).filename().string() } };
     kke::isolation::ofstream out(base.string() + ".impostor.json");
@@ -250,6 +259,7 @@ std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile
             const auto& c = j.at("centre");
             f.centre = { c.at(0).get<float>(), c.at(1).get<float>(), c.at(2).get<float>() };
             f.radius = j.at("radius").get<float>();
+            f.texturedMaterials = j.value("texturedMaterials", -1);
             f.albedo = dir / j.at("albedo").get<std::string>();
             f.normal = dir / j.at("normal").get<std::string>();
             if (f.frames < 2 || f.frameSize < 1 || !(f.radius > 0.0f) || !std::filesystem::is_regular_file(f.albedo, ec) ||

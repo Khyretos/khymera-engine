@@ -110,3 +110,24 @@ TEST(Impostor, FilesAreWrittenAndFoundAgain) {
     EXPECT_FALSE(kke::findImpostor(dir / "models" / "SM_Other.fbx", { dir / "impostors" }).has_value());
     std::filesystem::remove_all(dir);
 }
+
+// G109 (Kees 2026-11-26: the town's far trees "look good in shape but are untextured"): a card says how many of its
+// materials were baked with their picture, so a game can leave out a card baked without the pictures it draws with.
+TEST(Impostor, ACardSaysHowManyMaterialsWereBakedWithTheirPicture) {
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "kke_impostor_textured";
+    std::filesystem::create_directories(dir);
+    kke::ImpostorBakeOptions o;
+    o.frames = 2;
+    o.frameSize = 8;
+    kke::ModelData missing = cube();
+    missing.materials[0].albedoTexture = (dir / "not_there.png").string(); // named, not found: plain colour
+    const kke::ImpostorAtlas plain = kke::bakeImpostor(missing, o);
+    EXPECT_EQ(plain.texturedMaterials, 0);
+    EXPECT_EQ(plain.plainMaterials, 1);
+    std::string error;
+    ASSERT_TRUE(kke::saveImpostor(plain, dir / "SM_Tree", &error)) << error;
+    const auto found = kke::findImpostor(dir / "SM_Tree.fbx", {});
+    KKE_ASSERT_HAS_VALUE(found);
+    EXPECT_EQ(found->texturedMaterials, 0) << "a game drawing it with a picture leaves this card out";
+    std::filesystem::remove_all(dir);
+}

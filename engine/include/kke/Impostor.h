@@ -38,6 +38,9 @@ struct ImpostorAtlas {
     float radius = 0.0f;      // model space: half the bounds' diagonal (each frame covers [-radius, radius])
     std::vector<uint8_t> albedo; // RGBA8, sRGB colour, alpha = coverage
     std::vector<uint8_t> normal; // RGBA8, model-space normal * 0.5 + 0.5, alpha = 255 where covered
+    // G109 (Kees 2026-11-26: the town's far trees "look good in shape but are untextured"): how many of the parts'
+    // materials were baked with their picture, and how many with their plain colour only (no picture named, or not found).
+    int texturedMaterials = 0, plainMaterials = 0;
     // How many pictures there are.
     int size() const { return frames * frameSize; }
 };
@@ -62,6 +65,7 @@ struct ImpostorFiles {
     int frames = 0, frameSize = 0;
     glm::vec3 centre{ 0.0f };
     float radius = 0.0f;
+    int texturedMaterials = -1; // ImpostorAtlas's, from the file (-1: a card baked before G109 does not say)
 };
 // The baked impostor of a model file: `<dir>/<stem>.impostor.json` for each dir in order, then beside the model.
 [[nodiscard]] std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile, const std::vector<std::filesystem::path>& dirs);

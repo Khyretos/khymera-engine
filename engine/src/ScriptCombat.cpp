@@ -501,7 +501,13 @@ void ScriptCombat::follow(Fighter& f, float dt) {
         f.adjust = glm::inverse(base) * held;
         if (!f.adjustShared) held = drawn; // nobody lays it on: the blade is where the hand has it
     } else {
-        const glm::mat4 base = models->transform(f.body) * bones[static_cast<size_t>(f.bone)] * f.grip;
+        // The bones now are the pose that was drawn: where the handle was drawn against where that fist held it.
+        const glm::mat4 fist = models->transform(f.body) * bones[static_cast<size_t>(f.bone)];
+        f.gripGap = f.haveInHand && f.down <= 0.0f
+                        ? glm::length(glm::vec3(models->transform(f.item) * glm::vec4(f.held.handle, 1.0f)) -
+                                      glm::vec3(fist * f.inHand * glm::vec4(f.held.handle, 1.0f)))
+                        : 0.0f;
+        const glm::mat4 base = fist * f.grip;
         aim(f, base, dt);
         held = base * f.adjust;
         // Task 202b: standing idle, the blade eases into a low guard at the hand's side (forward, down and a
@@ -555,6 +561,12 @@ void ScriptCombat::follow(Fighter& f, float dt) {
             f.wristTurn = 0.0f;
         }
         models->setTransform(f.item, held);
+        // In the hand: placed again from the pose that is drawn (ModelModule::attach), so a fast swing's blade does not
+        // trail its fist by a frame (the walk thread's probe: p99 21 cm at 60 fps). Loose (down): it lies where it is.
+        f.inHand = glm::inverse(fist) * held;
+        f.haveInHand = true;
+        if (f.down > 0.0f) models->detach(f.item);
+        else models->attach(f.item, f.body, f.bone, f.inHand);
     }
     c.setStrikeScale(f.quality);
     if (f.length > 0.0f) {
@@ -677,7 +689,10 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
 
     // combat.remove(id)
     vm.registerFunction("combat", "remove", [this](lua_State* L) {
-        const CombatantId id = fighter(L, 1, "combat.remove")->id;
+        Fighter* f = fighter(L, 1, "combat.remove");
+        const CombatantId id = f->id;
+        if (f->item && !f->placed && m_models)
+            if (ModelModule* models = m_models()) models->detach(f->item);
         m_world.remove(id);
         m_fighters.erase(id);
         return 0;
@@ -787,6 +802,8 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     vm.registerFunction("combat", "wield", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.wield");
         if (lua_isnoneornil(L, 2)) {
+            if (f->item && m_models)
+                if (ModelModule* models = m_models()) models->detach(f->item);
             f->body = f->item = 0;
             f->bone = -1;
             m_world.get(f->id).clearStrikeVolumes();
@@ -855,6 +872,8 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             g = f->held.inBone;
         }
         f->body = body;
+        if (f->item && f->item != item) models->detach(f->item); // the hand let go of the one before
+        if (placed) models->detach(item);                        // someone else's hand holds it (player.hold)
         f->item = item;
         f->bone = bone;
         f->grip = g;
@@ -868,6 +887,8 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         f->haveLast = false;
         f->placed = placed;
         f->kept = 0;
+        f->haveInHand = false;
+        f->gripGap = 0.0f;
         f->armChain.clear();
         for (int b = bone, k = 0; b >= 0 && k < 3; b = rig->bones[static_cast<size_t>(b)].parent, ++k) f->armChain.push_back(b);
         f->lifted = 0;
@@ -1176,6 +1197,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         setBool(L, "canAttack", c.canAttack());
         setBool(L, "canFeint", c.canFeint());
         setBool(L, "held", c.held());
+        setField(L, "gripGap", f->gripGap); // m between the handle and the fist as drawn last frame (0: the item moves with the hand)
         setField(L, "wristTurn", f->wristTurn); // degrees the blade stands off the fist's line (0 while the weapon lies on the floor)
         setField(L, "weaponLifted", static_cast<float>(f->lifted)); // task 175b: frames the floor guard lifted its weapon
         setField(L, "weaponKeptOut", static_cast<float>(f->kept)); // task 175b: frames its blade was turned out of its own body

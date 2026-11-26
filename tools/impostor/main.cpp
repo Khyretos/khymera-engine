@@ -6,6 +6,9 @@
 //   kke_impostor --out DIR MODEL...       write the files there (default: beside each model)
 //   kke_impostor --frames N --size PX     views per side (8) and pixels per view (128)
 //   kke_impostor --textures DIR ...       also look for the models' textures here
+//   kke_impostor --catalog DIR ...        the asset packs' folder (e.g. assets/synty): a model in one of its packs gets
+//                                         its textures as the game finds them (the pack's atlas, Synty's leaf and trunk
+//                                         pictures). Without it, a model under a folder named synty uses that folder (G109)
 //   kke_impostor --missing ...            only models with no card yet (in --out, or beside the model)
 //   kke_impostor --lods ...               also build every part's levels of detail into the model cache
 //                                         (kke/ModelCache.h), so the game never simplifies one mid-frame;
@@ -17,7 +20,9 @@
 // model's file name and uses the card for the last, smallest stage.
 // Models with bones are skipped (an impostor cannot move). Exit code 0 = all baked.
 
+#include "kke/AssetCatalog.h"
 #include "kke/Impostor.h"
+#include "kke/SceneLoader.h"
 #include "kke/Parse.h"
 #include "kke/ModelAsset.h"
 #include "kke/ModelCache.h"
@@ -27,6 +32,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <map>
+#include <memory>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -42,9 +49,42 @@ bool isModel(const fs::path& p) {
 }
 
 int usage() {
-    std::fprintf(stderr, "usage: kke_impostor [--out DIR] [--frames N] [--size PX] [--textures DIR] [--missing] [--lods] MODEL_OR_FOLDER...\n");
+    std::fprintf(stderr, "usage: kke_impostor [--out DIR] [--frames N] [--size PX] [--textures DIR] [--catalog DIR] [--missing] [--lods] MODEL_OR_FOLDER...\n");
     return 2;
 }
+
+std::string canonicalKey(const fs::path& p) {
+    std::error_code ec;
+    const fs::path c = fs::weakly_canonical(p, ec);
+    return (ec ? p : c).lexically_normal().string();
+}
+
+// G109: the packs' catalogs, each scanned once, and the asset a model file is in them.
+struct Catalogs {
+    std::map<std::string, std::shared_ptr<const kke::AssetCatalog>> byRoot;
+    std::shared_ptr<const kke::AssetCatalog> get(const fs::path& root) {
+        const std::string key = canonicalKey(root);
+        auto it = byRoot.find(key);
+        if (it == byRoot.end()) it = byRoot.emplace(key, std::make_shared<const kke::AssetCatalog>(kke::AssetCatalog::scan(key))).first;
+        return it->second;
+    }
+    // The catalog asset for `model`: in `root` when given, else in the nearest folder above it named synty.
+    const kke::CatalogAsset* find(const fs::path& model, const fs::path& root, std::shared_ptr<const kke::AssetCatalog>& catalog) {
+        fs::path where = root;
+        if (where.empty())
+            for (fs::path p = fs::absolute(model).parent_path(); !p.empty() && p != p.root_path(); p = p.parent_path())
+                if (p.filename() == "synty") {
+                    where = p;
+                    break;
+                }
+        if (where.empty()) return nullptr;
+        catalog = get(where);
+        const std::string want = canonicalKey(model);
+        for (const kke::CatalogAsset& a : catalog->assets)
+            if (canonicalKey(a.path) == want) return &a;
+        return nullptr;
+    }
+};
 
 } // namespace
 
@@ -54,6 +94,8 @@ int main(int argc, char** argv) {
     std::vector<std::string> textureDirs;
     std::vector<fs::path> models;
     bool missing = false, lods = false;
+    fs::path catalogRoot;
+    Catalogs catalogs;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : std::string(); };
@@ -61,6 +103,7 @@ int main(int argc, char** argv) {
         else if (a == "--frames") options.frames = kke::toInt(value().c_str());
         else if (a == "--size") options.frameSize = kke::toInt(value().c_str());
         else if (a == "--textures") textureDirs.push_back(value());
+        else if (a == "--catalog") catalogRoot = value();
         else if (a == "--missing") missing = true;
         else if (a == "--lods") lods = true;
         else if (!a.empty() && a[0] == '-') return usage(); // -h, --help, or an option it doesn't know
@@ -90,8 +133,10 @@ int main(int argc, char** argv) {
             continue;
         }
         kke::ModelLoadOptions load;
+        std::shared_ptr<const kke::AssetCatalog> catalog;
+        if (const kke::CatalogAsset* asset = catalogs.find(m, catalogRoot, catalog)) load = kke::packLoadOptions(catalog, *asset); // as the game loads it
         load.loadAnimations = false;
-        load.textureSearchPaths = textureDirs;
+        load.textureSearchPaths.insert(load.textureSearchPaths.end(), textureDirs.begin(), textureDirs.end());
         load.textureSearchPaths.push_back(m.parent_path().string());
         kke::ModelData data;
         try {
@@ -131,6 +176,9 @@ int main(int argc, char** argv) {
             continue;
         }
         std::printf("%s -> %s.impostor.* (%d x %d views, %d px)\n", m.string().c_str(), base.string().c_str(), atlas.frames, atlas.frames, atlas.size());
+        if (atlas.plainMaterials > 0)
+            std::printf("  note: %d of its %d materials baked in plain colour (no picture found; a pack model: --catalog the packs' folder)\n",
+                        atlas.plainMaterials, atlas.plainMaterials + atlas.texturedMaterials);
         ++baked;
     }
     std::printf("%d baked, %d had a card, %d skipped, %d failed", baked, had, skipped, failed);

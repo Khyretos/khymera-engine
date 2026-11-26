@@ -151,6 +151,11 @@ private:
         int laid = 0;                     // frames the weapon lay on the floor
         int aimed = 0, wrong = 0, keptOff = 0; // frames: rolled to lead, landed wrong, held out of a body it hit
         float wristTurn = 0.0f; // degrees the blade stands off the hand's own line this frame (combat.info's wristTurn)
+        // How far the handle as drawn last frame stood from the fist as drawn (m; combat.info's gripGap): 0 while the item
+        // is placed from the drawn pose (ModelModule::attach); a frame's worth of hand motion if it trails.
+        float gripGap = 0.0f;
+        glm::mat4 inHand{ 1.0f }; // the item in the hand's bone, as follow() last put it
+        bool haveInHand = false;
         int wristLimited = 0; // frames the blade was brought back toward the hand's own line (a wrist turns 55 degrees)
         int lifted = 0; // frames the floor guard lifted the item (combat.info's weaponLifted)
         bool started = false;

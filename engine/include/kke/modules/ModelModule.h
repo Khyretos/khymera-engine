@@ -128,6 +128,16 @@ public:
     void setTransform(InstanceId instance, const glm::mat4& transform);
     // Where a copy is.
     glm::mat4 transform(InstanceId instance) const;
+    // Holds `item` in a bone of `body` (kke::ScriptCombat's weapons): every frame, after every pose (clips, pose
+    // modifiers, ragdolls) and just before drawing, the item is put at body's place x the bone's x `inBone`. A hand on
+    // a handle never slides on it (Kees R11), and the item never trails the hand by a frame: placed from the pose before
+    // the clip moved on, a fast swing's blade was 21 cm behind the fist (p99 at 60 fps, the dungeon fight). Call it
+    // again whenever the grip changes; detach (or setTransform's own place being wanted) lets go.
+    void attach(InstanceId item, InstanceId body, int bone, const glm::mat4& inBone);
+    // Lets go of an attached item: it stays where it was put last.
+    void detach(InstanceId item);
+    // True while `item` is attached (attach).
+    bool attached(InstanceId item) const;
     // The model an instance draws (0 for an unknown instance).
     ModelId instanceModel(InstanceId instance) const;
     // Shows or hides one copy (a hidden copy is not drawn).
@@ -1055,6 +1065,14 @@ private:
     std::vector<InstanceGpu> m_instanceData;
     std::unique_ptr<SkinWorkers> m_skinWorkers;
     std::vector<Instance*> m_toSkin;
+    // attach(): item -> where it is held. Placed in computeEveryFrame (placeAttached), after every pose.
+    struct Attachment {
+        InstanceId body = 0;
+        int bone = -1;
+        glm::mat4 inBone{ 1.0f };
+    };
+    std::unordered_map<InstanceId, Attachment> m_attached;
+    void placeAttached(); // puts every attached item on its bone as drawn this frame
     bool m_gpuSkinning = false; // ENG-G08; KKE_CPU_SKINNING=1 turns it off
     std::unique_ptr<rhi::BindGroupLayout> m_skinGroupLayout; // skin.comp's set: bind vertices, skin data, out vertices
     std::unique_ptr<rhi::ComputePipeline> m_skinPipeline;

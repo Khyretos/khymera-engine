@@ -775,6 +775,7 @@ end
 -- ------------------------------------------------------------------ every frame
 local downFor, myDownFor = 0, 0
 local wristBad = {} -- frames each fighter's blade stood too far off its hand (R11)
+local gripBad = {}  -- frames each fighter's sword was drawn away from its fist (R11)
 local botAt = nil -- SPAR_BOT=1: the next swing
 local loopAt, round = nil, 1 -- SPAR=auto: when the next round starts once both scripts have run out
 hook.Add("Think", "sparring.frame", function(dt)
@@ -900,6 +901,11 @@ hook.Add("Think", "sparring.frame", function(dt)
     if info and (info.wristTurn or 0) > 58 then
       wristBad[who[2]] = (wristBad[who[2]] or 0) + 1
       if wristBad[who[2]] == 4 then error(string.format("R11: %s's sword is %.0f degrees off its hand (a wrist turns 55)", who[2], info.wristTurn)) end
+    end
+    -- R11 too: the sword is drawn where the fist is drawn, never a frame behind it (a fast swing trailed 21 cm before b66).
+    if info and (info.gripGap or 0) > 0.03 then
+      gripBad[who[2]] = (gripBad[who[2]] or 0) + 1
+      if gripBad[who[2]] == 4 then error(string.format("R11: %s's sword is drawn %.0f cm from its fist", who[2], info.gripGap * 100)) end
     end
   end
   -- (At most a tenth of a second: a load's long first frame is not a blow's length.)

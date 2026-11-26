@@ -847,6 +847,29 @@ void ModelModule::setTransform(InstanceId id, const glm::mat4& t) {
     refreshDrawEntry(inst); // the draw groups test what a pass can see by its bounds
 }
 
+void ModelModule::attach(InstanceId item, InstanceId body, int bone, const glm::mat4& inBone) {
+    if (item == body || !m_instances.count(item) || !m_instances.count(body) || bone < 0) return;
+    m_attached[item] = Attachment{ body, bone, inBone };
+}
+
+void ModelModule::detach(InstanceId item) { m_attached.erase(item); }
+
+bool ModelModule::attached(InstanceId item) const { return m_attached.count(item) != 0; }
+
+void ModelModule::placeAttached() {
+    for (auto it = m_attached.begin(); it != m_attached.end();) {
+        const Attachment& a = it->second;
+        auto body = m_instances.find(a.body);
+        if (body == m_instances.end() || !m_instances.count(it->first)) {
+            it = m_attached.erase(it); // either is gone: nothing holds anything
+            continue;
+        }
+        const std::vector<glm::mat4> bones = boneWorld(a.body); // what is drawn: a follower posed as its leader
+        if (static_cast<size_t>(a.bone) < bones.size()) setTransform(it->first, body->second.transform * bones[static_cast<size_t>(a.bone)] * a.inBone);
+        ++it;
+    }
+}
+
 glm::mat4 ModelModule::transform(InstanceId id) const {
     auto it = m_instances.find(id);
     return it == m_instances.end() ? glm::mat4(1.0f) : it->second.transform;
@@ -1831,6 +1854,7 @@ void ModelModule::gatherGpuGroups(const LodLimits& limits, const glm::vec3& eye,
 
 void ModelModule::computeEveryFrame(const ComputeContext& ctx) {
     rhi::CommandList& list = *ctx.list;
+    placeAttached(); // after every update (clips, modifiers, ragdolls), before the levels, culling and skinning
     if (const Application::FrameViews& fv = m_app->frameViews(); m_showMeshes && fv.count > 0) {
         KKE_PROFILE_SCOPE("Models: levels of detail");
         updateLods(fv.eye[0], fv.proj[0], true);
@@ -2093,6 +2117,23 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
     const std::optional<ImpostorFiles> found = findImpostor(lm.data.sourcePath, m_impostorDirs);
     if (!found) return;
     const ImpostorFiles& files = *found;
+    // G109: a card baked without the pictures the game draws the model with (kke_impostor before it read the packs'
+    // own textures: Synty's meshes name none, the pack's atlas is found by the catalog) draws a far tree in plain
+    // colours. Then the far mesh levels stay instead, and the log says how to bake it again.
+    if (files.texturedMaterials >= 0) {
+        int textured = 0;
+        std::vector<char> used(lm.data.materials.size(), 0);
+        for (const ModelMesh& m : lm.data.meshes)
+            if (m.material < used.size()) used[m.material] = 1;
+        for (size_t i = 0; i < used.size(); ++i)
+            if (used[i] && !lm.data.materials[i].albedoTexture.empty()) ++textured;
+        if (files.texturedMaterials < textured) {
+            log::get(name())->warn("'{}': its impostor card was baked with {} of its {} pictures: not used (bake it again: kke_impostor, "
+                                   "which now finds a pack's textures as the game does)",
+                                   lm.data.sourcePath, files.texturedMaterials, textured);
+            return;
+        }
+    }
     if (!m_impostorPipeline) {
         // Made with the first impostor, so a game without impostors needn't ship the shaders.
         try {
@@ -3126,6 +3167,7 @@ void ModelModule::shutdown() {
     m_gpuCulling = false;
     m_rigged.clear();
     m_moved.clear();
+    m_attached.clear();
     m_instances.clear();
     m_skinPipeline.reset();
     m_skinGroupLayout.reset();

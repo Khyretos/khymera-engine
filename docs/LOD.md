@@ -93,6 +93,11 @@ kke_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a f
   (`kke/ModelCache.h`, the default `LodSettings`), so the first time a copy is small enough costs nothing. `./kke bake` uses both
   (`--all` bakes every card again). The editor's LOD panel shows a picked model's levels and bakes its card (EDITOR.md).
 
+- A model in an asset pack is baked with the textures the game finds for it (G109: Synty's meshes name no picture; the game takes
+  the pack's atlas and its leaf and trunk pictures from the catalog). `--catalog DIR` names the packs' folder; without it a model
+  under a folder named `synty` uses that one. A card says how many of its materials were baked with their picture; a game that
+  draws the model with more pictures than its card had leaves the card out (the log says to bake it again) and keeps the mesh
+  levels, so a far tree is never drawn in plain colours.
 - A game's `impostors/` folder is searched by the model's file name (`SM_Env_Tree_01.impostor.json` next to `.impostor.png` and
   `.impostor_normal.png`), then the model's own folder. A model with bones gets none (a card cannot move).
 - A model with an impostor switches to its card when it fills under 2% of the view's height (about 20 pixels at 1080p:
