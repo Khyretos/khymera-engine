@@ -168,9 +168,14 @@ bool Combatant::inWindow(AttackWindowKind kind) const {
     return false;
 }
 
+bool Combatant::dodgeChains() const {
+    return m_state == State::Dodging && m_stateTime >= m_stats.dodgeTime * std::clamp(m_stats.dodgeChainAt, 0.0f, 1.0f);
+}
+
 bool Combatant::attack(const AttackDesc& a) {
     // Idle, or in the current attack's cancel window (a combo goes on).
-    if ((m_state != State::Idle && !inWindow(AttackWindowKind::Cancel)) || m_blockHold > 0.0f) return false;
+    // A dodge that is mostly over also goes into a swing (dodge-cancel, task 184).
+    if ((m_state != State::Idle && !inWindow(AttackWindowKind::Cancel) && !dodgeChains()) || m_blockHold > 0.0f) return false;
     // A tired fighter can still swing with some stamina left, not with none.
     if (m_stamina <= 0.0f || m_stamina < a.staminaCost * 0.5f) return false;
     m_attack = a;
@@ -201,7 +206,9 @@ bool Combatant::feint() {
 }
 
 bool Combatant::dodge() {
-    if (m_state != State::Idle || m_blockHold > 0.0f || m_stamina < m_stats.dodgeCost * 0.5f) return false;
+    // Idle, or in the recovery of a swing (dodge-cancel, task 184): the dodge takes the rest of it.
+    const bool fromRecovery = m_stats.dodgeCancel && m_state == State::Recovery;
+    if ((m_state != State::Idle && !fromRecovery) || m_blockHold > 0.0f || m_stamina < m_stats.dodgeCost * 0.5f) return false;
     m_blocking = false;
     spend(m_stats.dodgeCost);
     enter(State::Dodging);

@@ -223,6 +223,7 @@ set(ENGINE_SOURCES
     src/GameNodes.cpp
     src/Climber.cpp
     src/Combat.cpp
+    src/CombatTargeting.cpp
     src/Moveset.cpp
     src/UnityModelFind.cpp
     src/Hitboxes.cpp

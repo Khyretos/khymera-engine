@@ -10,6 +10,7 @@
 // One CombatWorld per ScriptModule; fighters belong to the script that added them and go when
 // it unloads. docs/COMBAT.md, docs/api/lua/combat.yaml.
 #include "kke/Combat.h"
+#include "kke/CombatTargeting.h"
 #include "kke/Hitboxes.h"
 #include "kke/Moveset.h"
 
@@ -152,7 +153,13 @@ private:
         bool started = false;
         MoveStart start;
         float shot = 0.0f;
+        // Task 184, free-flow targeting: the enemy chosen (the soft lock), the hard lock, and the numbers for both.
+        targeting::Lock lock;
+        CombatantId target = 0;
+        targeting::Config targeting;
     };
+    // The enemies of fighter `f` that may be chosen: alive, on another team, with how dangerous each is now.
+    std::vector<targeting::Candidate> enemiesOf(const Fighter& f) const;
     Fighter* fighter(lua_State* L, int index, const char* fn);
     void follow(Fighter& f, float dt);
     void aim(Fighter& f, const glm::mat4& base, float dt);

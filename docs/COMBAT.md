@@ -202,6 +202,18 @@ Bodies that react came with task 196 (below, "Hit reactions"). Not yet: blades t
 they cut and limbs that come off (177), stick-direction targeting (184),
 enemy AI (185), vital points (186), arrows in flight (187).
 
+## Targeting: free-flow and lock-on (task 184)
+
+`kke/CombatTargeting.h` is the rule for which enemy a fighter means to hit and how it gets there (the freeflow idea of the Arkham games and the lock-on of the Souls games; our own rule, nothing taken from them). Lua: `combat.pickTarget`, `target`, `lock`, `flick`, `approach` and `swap`.
+
+- **Soft lock**: `combat.pickTarget(id, aim)` with the stick as `aim`. The enemy most in that direction, near, and about to strike (winding up or striking counts) wins; the enemy already chosen has a small bonus so the choice does not flicker; an enemy outside the cone round the stick (70 degrees each way) is not chosen, so the stick never turns the fighter on someone behind. No stick: the chosen one stays, else the nearest in front.
+- **Hard lock**: `combat.lock(id)` toggles; on takes the enemy in front. It stays on that enemy until it dies or is further than 14 m, then lets go. `combat.flick(id, aim)` moves it to the next enemy the stick flicks toward, seen from the locked one, so it walks along a line of enemies.
+- **Step to the enemy**: `combat.approach(id, dt)` says how to turn and step this frame: at most 720 degrees a second and 7 m/s (a sprint), and only to an enemy within 4 m (reach); farther away it is only faced. It stops 1.2 m short and never overshoots. The game moves its own body by the result.
+- **Dodge-cancel**: a dodge may start in the recovery of a swing that is over (`CombatStats::dodgeCancel`), and a swing may start once 60% of the dodge has passed (`dodgeChainAt`). A wind-up and an active swing stay committed.
+- **Weapon swap mid-combo**: `combat.swap(id, weapon)` while idle, in a swing's recovery or at the end of a dodge; the next press starts the new weapon's combo.
+
+Every number is the fighter's own and can be given in the opts of `pickTarget` and `lock` (reach, cone, stepSpeed, turnRate, stopDistance, lockRange, stickiness); step speed is capped at 12 m/s, so no setting makes a teleport.
+
 ## Where it lands
 
 A fighter with hurt boxes ([HITBOXES.md](HITBOXES.md)) takes a hit on

@@ -79,10 +79,91 @@ functions:
     combat.block(hero, input.held("block"), "left")
 - name: dodge
   tip: A short roll no swing lands in, for stamina.
-  doc: Only from idle.
+  doc: |
+    From idle, or in the recovery of a swing that is over (dodge-cancel: the roll takes the rest of it;
+    CombatStats::dodgeCancel in C++). A swing may start again once 60% of the roll has passed (dodgeChainAt), so a dodge
+    goes into an attack. A wind-up or a swing that is still active cannot be dodged out of.
   params: [{name: id, type: integer, doc: "The fighter"}]
   returns: [{name: rolled, type: boolean, doc: "True if it started"}]
   errors: ["not a fighter"]
+- name: pickTarget
+  tip: The enemy the stick points at (soft lock), or nil; a hard lock keeps its enemy.
+  doc: |
+    Free-flow targeting (docs/COMBAT.md "Targeting"). aim is the stick (or the mouse) as a Vec on the ground, camera
+    relative. The enemy that is most in that direction, near and about to strike wins; the one already chosen has a
+    small bonus so the choice does not flicker; an enemy outside the cone round the stick is not chosen. A zero aim
+    keeps the chosen one, else takes the nearest in front. The numbers in opts stay for the fighter.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: aim, type: Vec, optional: true, doc: "Stick direction on the ground; zero or nil for none"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "Numbers for targeting (kept)"
+    fields:
+    - {name: reach, type: number, optional: true, default: "4", doc: "How far an attack steps to an enemy, metres (0.5 to 30)"}
+    - {name: cone, type: number, optional: true, default: "70", doc: "Half the angle round the stick in which an enemy may be chosen, degrees"}
+    - {name: stepSpeed, type: number, optional: true, default: "7", doc: "Fastest step to an enemy, m/s (0 to 12: no teleport)"}
+    - {name: turnRate, type: number, optional: true, default: "720", doc: "Fastest turn, degrees a second"}
+    - {name: stopDistance, type: number, optional: true, default: "1.2", doc: "How near it stops to the enemy, metres"}
+    - {name: lockRange, type: number, optional: true, default: "14", doc: "A hard lock lets go beyond this, metres"}
+    - {name: stickiness, type: number, optional: true, default: "0.35", doc: "Bonus for the enemy already chosen (0 to 2)"}
+  returns: [{name: enemy, type: integer, doc: "The enemy's fighter id, nil for none"}]
+  errors: ["not a fighter"]
+  example: |
+    local foe = combat.pickTarget(hero, Vec(stickX, 0, stickY))
+- name: target
+  tip: The enemy chosen now (or nil) and whether it is hard locked.
+  doc: The enemy is nil once it is dead.
+  params: [{name: id, type: integer, doc: "The fighter"}]
+  returns:
+  - {name: enemy, type: integer, doc: "Fighter id or nil"}
+  - {name: locked, type: boolean, doc: "True under a hard lock"}
+  errors: ["not a fighter"]
+- name: lock
+  tip: Turns the hard lock (souls style) on or off; on takes the enemy in front.
+  doc: |
+    Without on it toggles. The lock stays on its enemy until that enemy dies or is further than lockRange;
+    then it lets go by itself (the next pickTarget says so). While it is on, combat.flick moves it.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: on, type: boolean, optional: true, doc: "true, false, or nil to toggle"}
+  - {name: opts, type: table, optional: true, doc: "Numbers as in pickTarget"}
+  returns: [{name: locked, type: boolean, doc: "True when the lock is on now"}]
+  errors: ["not a fighter"]
+- name: flick
+  tip: Moves a hard lock to the next enemy the stick flicks toward, seen from the locked one.
+  doc: Nothing without a hard lock. Walks along a line of enemies one flick at a time. Stays put when nobody is that way.
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: aim, type: Vec, doc: "The flick direction on the ground"}
+  returns: [{name: enemy, type: integer, doc: "The enemy locked now, nil without a hard lock"}]
+  errors: ["not a fighter"]
+- name: approach
+  tip: How the body turns and steps to the chosen enemy this frame, within its limits.
+  doc: |
+    Returns velocity (m/s, move the body by it), facing (a Vec to face), yaw (degrees), distance, reaches (within
+    reach) and arrived (within stopDistance). The turn is at most turnRate and the step at most stepSpeed: an enemy
+    out of reach is only faced, and the step never goes past stopDistance. Nothing is moved: the game moves its body.
+    nil when no enemy is chosen (combat.pickTarget or combat.lock first).
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: dt, type: number, doc: "Seconds this frame (above 0, at most 1)"}
+  returns: [{name: step, type: table, doc: "velocity, facing, yaw, distance, reaches, arrived; nil without an enemy"}]
+  errors: ["not a fighter", "dt out of range"]
+  example: |
+    local s = combat.approach(hero, dt)
+    if s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end
+- name: swap
+  tip: Takes up another weapon mid-combo; the next press starts its combo.
+  doc: |
+    Only while the fighter is free: idle, in the recovery of a swing, or in the last part of a dodge. True when it
+    swapped. The weapon model is the script's to change (combat.wield).
+  params:
+  - {name: id, type: integer, doc: "The fighter"}
+  - {name: weapon, type: string, doc: "A weapon name (combat.weapons)"}
+  returns: [{name: swapped, type: boolean, doc: "True when it took the weapon up"}]
+  errors: ["not a fighter", "no such weapon"]
 - name: reset
   tip: Full health, stamina and poise again.
   doc: A new round.

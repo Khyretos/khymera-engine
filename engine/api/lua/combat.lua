@@ -20,6 +20,15 @@ combat = {}
 ---@return integer id The fighter
 function combat.add(options) end
 
+--- Returns velocity (m/s, move the body by it), facing (a Vec to face), yaw (degrees), distance, reaches (within
+--- reach) and arrived (within stopDistance). The turn is at most turnRate and the step at most stepSpeed: an enemy
+--- out of reach is only faced, and the step never goes past stopDistance. Nothing is moved: the game moves its body.
+--- nil when no enemy is chosen (combat.pickTarget or combat.lock first).
+---@param id integer The fighter
+---@param dt number Seconds this frame (above 0, at most 1)
+---@return table step velocity, facing, yaw, distance, reaches, arrived; nil without an enemy
+function combat.approach(id, dt) end
+
 --- Raised just before a blow lands (the weapon's parry window, 0.18 s for a sword) it parries.
 ---@param id integer The fighter
 ---@param on boolean Guard up
@@ -34,7 +43,9 @@ function combat.block(id, on, side) end
 ---@return integer boxes How many hurt boxes the body has (0 when cleared)
 function combat.body(id, body) end
 
---- Only from idle.
+--- From idle, or in the recovery of a swing that is over (dodge-cancel: the roll takes the rest of it;
+--- CombatStats::dodgeCancel in C++). A swing may start again once 60% of the roll has passed (dodgeChainAt), so a dodge
+--- goes into an attack. A wind-up or a swing that is still active cannot be dodged out of.
 ---@param id integer The fighter
 ---@return boolean rolled True if it started
 function combat.dodge(id) end
@@ -43,6 +54,12 @@ function combat.dodge(id) end
 ---@param id integer The fighter
 ---@return boolean feinted True if it was taken back
 function combat.feint(id) end
+
+--- Nothing without a hard lock. Walks along a line of enemies one flick at a time. Stays put when nobody is that way.
+---@param id integer The fighter
+---@param aim Vec The flick direction on the ground
+---@return integer enemy The enemy locked now, nil without a hard lock
+function combat.flick(id, aim) end
 
 --- Once the ragdoll has settled, for example.
 ---@param id integer The fighter
@@ -61,6 +78,24 @@ function combat.heldAdjust(id) end
 ---@param id integer The fighter
 ---@return table info {state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}
 function combat.info(id) end
+
+--- Without on it toggles. The lock stays on its enemy until that enemy dies or is further than lockRange;
+--- then it lets go by itself (the next pickTarget says so). While it is on, combat.flick moves it.
+---@param id integer The fighter
+---@param on? boolean true, false, or nil to toggle
+---@param opts? table Numbers as in pickTarget
+---@return boolean locked True when the lock is on now
+function combat.lock(id, on, opts) end
+
+--- Free-flow targeting (docs/COMBAT.md "Targeting"). aim is the stick (or the mouse) as a Vec on the ground, camera
+--- relative. The enemy that is most in that direction, near and about to strike wins; the one already chosen has a
+--- small bonus so the choice does not flicker; an enemy outside the cone round the stick is not chosen. A zero aim
+--- keeps the chosen one, else takes the nearest in front. The numbers in opts stay for the fighter.
+---@param id integer The fighter
+---@param aim? Vec Stick direction on the ground; zero or nil for none
+---@param opts? {reach?: number, cone?: number, stepSpeed?: number, turnRate?: number, stopDistance?: number, lockRange?: number, stickiness?: number} Numbers for targeting (kept)
+---@return integer enemy The enemy's fighter id, nil for none
+function combat.pickTarget(id, aim, opts) end
 
 --- From the body you move; facing is any horizontal direction.
 ---@param id integer The fighter
@@ -100,6 +135,19 @@ function combat.started(id) end
 ---@param dt number Seconds, 0 to 1
 ---@return table events {{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone}, ...}
 function combat.step(dt) end
+
+--- Only while the fighter is free: idle, in the recovery of a swing, or in the last part of a dodge. True when it
+--- swapped. The weapon model is the script's to change (combat.wield).
+---@param id integer The fighter
+---@param weapon string A weapon name (combat.weapons)
+---@return boolean swapped True when it took the weapon up
+function combat.swap(id, weapon) end
+
+--- The enemy is nil once it is dead.
+---@param id integer The fighter
+---@return integer enemy Fighter id or nil
+---@return boolean locked True under a hard lock
+function combat.target(id) end
 
 --- Read from the game's combat/ folder first, then the engine's assets/combat (sword_shield, greatsword, hammer, dual_blades, bow).
 ---@return table weapons {{name, title, grip, shield, blunt, length, model, shieldModel, moves = {{id, input, clip, opener, from = {...}, next = {...}}}}, ...}

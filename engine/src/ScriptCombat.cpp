@@ -146,6 +146,20 @@ void ScriptCombat::release(const std::string& source) {
     }
 }
 
+std::vector<targeting::Candidate> ScriptCombat::enemiesOf(const Fighter& f) const {
+    std::vector<targeting::Candidate> out;
+    const Combatant& me = m_world.get(f.id);
+    m_world.forEach([&](const Combatant& e) {
+        if (e.id() == f.id || e.team() == me.team() || !e.alive()) return;
+        targeting::Candidate c;
+        c.id = e.id();
+        c.feet = e.feet();
+        c.threat = e.state() == Combatant::State::Active ? 1.0f : e.state() == Combatant::State::Windup ? 0.8f : 0.0f;
+        out.push_back(c);
+    });
+    return out;
+}
+
 ScriptCombat::Fighter* ScriptCombat::fighter(lua_State* L, int index, const char* fn) {
     const lua_Integer id = luaL_checkinteger(L, index);
     auto it = m_fighters.find(static_cast<CombatantId>(id));
@@ -856,6 +870,119 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             lua_pushnumber(L, static_cast<lua_Number>(f->adjust[i / 4][i % 4]));
             lua_rawseti(L, -2, i + 1);
         }
+        return 1;
+    });
+
+    // Free-flow targeting (task 184, kke/CombatTargeting.h, docs/COMBAT.md "Targeting").
+    // Numbers given to any of these stay for the fighter: reach, cone, stepSpeed, turnRate, stopDistance, lockRange.
+    auto readConfig = [](lua_State* L, int index, targeting::Config& c) {
+        if (!lua_istable(L, index)) return;
+        c.reach = ScriptVM::fieldNumber(L, index, "reach", c.reach);
+        c.coneDegrees = ScriptVM::fieldNumber(L, index, "cone", c.coneDegrees);
+        c.stepSpeed = ScriptVM::fieldNumber(L, index, "stepSpeed", c.stepSpeed);
+        c.turnRate = ScriptVM::fieldNumber(L, index, "turnRate", c.turnRate);
+        c.stopDistance = ScriptVM::fieldNumber(L, index, "stopDistance", c.stopDistance);
+        c.maxLockRange = ScriptVM::fieldNumber(L, index, "lockRange", c.maxLockRange);
+        c.stickiness = ScriptVM::fieldNumber(L, index, "stickiness", c.stickiness);
+        c.reach = std::clamp(c.reach, 0.5f, 30.0f);
+        c.coneDegrees = std::clamp(c.coneDegrees, 5.0f, 180.0f);
+        c.stepSpeed = std::clamp(c.stepSpeed, 0.0f, 12.0f); // a sprint at most: no teleport
+        c.turnRate = std::clamp(c.turnRate, 30.0f, 2000.0f);
+        c.stopDistance = std::clamp(c.stopDistance, 0.2f, c.reach);
+        c.maxLockRange = std::clamp(c.maxLockRange, 2.0f, 60.0f);
+        c.stickiness = std::clamp(c.stickiness, 0.0f, 2.0f);
+    };
+    // combat.pickTarget(id, aim [, opts]) -> the enemy the stick points at, or nil. aim is a Vec on the ground (the stick, camera-relative);
+    // a zero Vec keeps the chosen enemy, else takes the nearest in front. A hard lock keeps its enemy.
+    vm.registerFunction("combat", "pickTarget", [this, readConfig](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.pickTarget");
+        const glm::vec3 aim = lua_isnoneornil(L, 2) ? glm::vec3(0.0f) : ScriptVM::toVec3(L, 2);
+        readConfig(L, 3, f->targeting);
+        const Combatant& c = m_world.get(f->id);
+        const std::vector<targeting::Candidate> enemies = enemiesOf(*f);
+        if (f->lock.hard && f->lock.update(c.feet(), enemies, f->targeting)) {
+            f->target = f->lock.target;
+        } else {
+            f->target = targeting::pick(c.feet(), c.facing(), aim, enemies, f->target, f->targeting);
+        }
+        if (f->target) lua_pushinteger(L, lua_Integer(f->target));
+        else lua_pushnil(L);
+        return 1;
+    });
+    // combat.target(id) -> the enemy chosen now (or nil), and whether it is hard locked.
+    vm.registerFunction("combat", "target", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.target");
+        const Combatant* t = f->target ? m_world.find(f->target) : nullptr;
+        if (t && t->alive()) lua_pushinteger(L, lua_Integer(f->target));
+        else lua_pushnil(L);
+        lua_pushboolean(L, f->lock.hard ? 1 : 0);
+        return 2;
+    });
+    // combat.lock(id [, on, opts]) -> whether the hard lock is on. No `on`: it toggles. On picks the enemy in front.
+    vm.registerFunction("combat", "lock", [this, readConfig](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.lock");
+        readConfig(L, 3, f->targeting);
+        const Combatant& c = m_world.get(f->id);
+        const bool want = lua_isnoneornil(L, 2) ? !f->lock.hard : lua_toboolean(L, 2) != 0;
+        if (want != f->lock.hard) f->lock.toggle(c.feet(), c.facing(), enemiesOf(*f), f->targeting);
+        if (f->lock.hard) f->target = f->lock.target;
+        lua_pushboolean(L, f->lock.hard ? 1 : 0);
+        return 1;
+    });
+    // combat.flick(id, aim) -> the enemy a hard lock moves to: the next one the stick flicks toward, seen from the locked enemy.
+    vm.registerFunction("combat", "flick", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.flick");
+        const glm::vec3 aim = ScriptVM::toVec3(L, 2);
+        const CombatantId id = f->lock.flick(aim, enemiesOf(*f), f->targeting);
+        if (f->lock.hard) f->target = f->lock.target;
+        if (id && f->lock.hard) lua_pushinteger(L, lua_Integer(id));
+        else lua_pushnil(L);
+        return 1;
+    });
+    // combat.approach(id, dt) -> {velocity, facing, yaw, distance, reaches, arrived}: how the body turns and steps to the chosen enemy this step,
+    // within the body's limits. Nothing happens to the fighter: the game moves its body by velocity and faces it by facing.
+    vm.registerFunction("combat", "approach", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.approach");
+        const float dt = static_cast<float>(luaL_checknumber(L, 2));
+        if (!(dt > 0.0f && dt <= 1.0f)) return luaL_error(L, "combat.approach: dt is above 0 and at most 1 second");
+        const Combatant* t = f->target ? m_world.find(f->target) : nullptr;
+        if (!t || !t->alive()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const Combatant& c = m_world.get(f->id);
+        const targeting::Approach a = targeting::approach(c.feet(), c.facing(), t->feet(), dt, f->targeting);
+        lua_createtable(L, 0, 6);
+        ScriptVM::pushVec3(L, a.velocity);
+        lua_setfield(L, -2, "velocity");
+        const float yaw = glm::radians(a.yawDegrees);
+        ScriptVM::pushVec3(L, glm::vec3(std::sin(yaw), 0.0f, std::cos(yaw)));
+        lua_setfield(L, -2, "facing");
+        setField(L, "yaw", a.yawDegrees);
+        setField(L, "distance", a.distance);
+        lua_pushboolean(L, a.reaches ? 1 : 0);
+        lua_setfield(L, -2, "reaches");
+        lua_pushboolean(L, a.arrived ? 1 : 0);
+        lua_setfield(L, -2, "arrived");
+        return 1;
+    });
+    // combat.swap(id, weapon) -> true when the fighter took up another weapon: only while it is free (idle, in the recovery of a swing or a
+    // dodge that is ending), so a combo can go on with another weapon. The next press starts that weapon's combo.
+    vm.registerFunction("combat", "swap", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.swap");
+        const std::string wname = luaL_checkstring(L, 2);
+        std::string why;
+        const Weapon* w = weapon(wname, &why);
+        if (!w) return luaL_error(L, "combat.swap: %s", why.c_str());
+        Combatant& c = m_world.get(f->id);
+        const bool free = c.state() == Combatant::State::Idle || c.state() == Combatant::State::Recovery || c.dodgeChains();
+        if (!free || c.state() == Combatant::State::Dead) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        f->combo->setWeapon(*w);
+        c.stats().parryWindow = w->parryWindow;
+        lua_pushboolean(L, 1);
         return 1;
     });
 

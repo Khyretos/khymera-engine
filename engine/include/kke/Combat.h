@@ -158,6 +158,10 @@ struct CombatStats {
     float mass = 75.0f;
     float guardBreakStun = 1.1f;   // s
     float dodgeTime = 0.3f, dodgeCost = 18.0f;
+    // Dodge-cancel (task 184): a dodge may start in the recovery of a swing that is over (dodgeCancel), and a swing may start from a dodge
+    // once this share of it has passed (dodgeChainAt, 0..1; 1 = only when it ends).
+    bool dodgeCancel = true;
+    float dodgeChainAt = 0.6f;
     float knockdownTime = 2.2f;    // s on the ground before getting up
     float radius = 0.35f, height = 1.8f; // hurt capsule, from the feet up
     // Presets.
@@ -300,7 +304,9 @@ public:
     // True when idle and free to act.
     bool canAct() const { return m_state == State::Idle && m_blockHold <= 0.0f; }
     // attack() would start one now: idle, or in a cancel window.
-    bool canAttack() const { return (m_state == State::Idle || inWindow(AttackWindowKind::Cancel)) && m_blockHold <= 0.0f; }
+    bool canAttack() const { return (m_state == State::Idle || inWindow(AttackWindowKind::Cancel) || dodgeChains()) && m_blockHold <= 0.0f; }
+    // True in the last part of a dodge, when a swing may start from it (CombatStats::dodgeChainAt, task 184).
+    bool dodgeChains() const;
     // True while the guard is up (and idle).
     bool blocking() const { return m_blocking && (m_state == State::Idle); }
     // The current (or last) attack, and how far through its current phase.
