@@ -796,7 +796,7 @@ int runBodySpawn(int threads, int partsPerFrame, const std::string& counts) {
                 lab.beginBuild();
                 while (after < 30) {
                     const double t0 = nowMs();
-                    if (lab.building()) lab.buildSome(spread ? partsPerFrame : 1 << 20);
+                    if (lab.building()) (void)lab.buildSome(spread ? partsPerFrame : 1 << 20); // building() is asked again next frame
                     else ++after;
                     const double t1 = nowMs();
                     lab.step(dt);

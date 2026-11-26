@@ -383,7 +383,7 @@ TEST(SoftBodyLabScene, ABuildSpreadOverFramesGivesTheSameLab) {
     EXPECT_EQ(b.pieces, a.pieces);
     // A case asked for mid-build finishes the build first.
     spread.lab->beginBuild();
-    spread.lab->buildSome(3);
+    EXPECT_FALSE(spread.lab->buildSome(3)); // only 3 parts: still building
     spread.lab->start(Case::ShieldBlock);
     EXPECT_FALSE(spread.lab->building());
     EXPECT_EQ(spread.lab->stats().tets, a.tets);

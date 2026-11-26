@@ -37,7 +37,7 @@ int main() {
         app.addModule<kke::AudioModule>().setUiVisible(false);
         // The on-screen keyboard (docs/VIRTUAL_INPUT.md): closed until Lua or a player opens it; KKE_VKEYBOARD=1 opens it for tests and pictures.
         auto& keyboard = app.addModule<kke::VirtualInputModule>();
-        keyboard.useGameSettings(kke::programFolder() + "/marketplace/duel"); // game.json "virtualInput", the copy next to the program
+        keyboard.useGameSettings(kke::platform::programFolder() + "/marketplace/duel"); // game.json "virtualInput", the copy next to the program
         if (kke::dev::env("KKE_VKEYBOARD")) keyboard.showKeyboard(true);
         app.addModule<duel::DuelModule>();
         app.addModule<kke::StatsModule>().setUiVisible(false);

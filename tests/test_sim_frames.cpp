@@ -21,7 +21,7 @@ Played play(double fps, double seconds) {
     Played r;
     const double dt = 1.0 / fps;
     double t = 0.0;
-    for (int i = 0; t < seconds; ++i) {
+    while (t < seconds) {
         f.advance(dt);
         t += dt;
         if (f.reached(120)) r.reachedAt.push_back(t);

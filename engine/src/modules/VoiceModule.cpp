@@ -484,8 +484,8 @@ void VoiceModule::playOut(float dt) {
             voice::JitterBuffer::Out o = s.jitter.pop();
             if (o.kind == voice::JitterBuffer::Kind::Nothing) break;
             if (o.kind == voice::JitterBuffer::Kind::Frame) {
-                s.decoder->decode(o.data, pcm);
-                ++m_framesPlayed;
+                if (s.decoder->decode(o.data, pcm)) ++m_framesPlayed;
+                else if (s.decoder->conceal(nullptr, pcm)) ++m_framesConcealed; // a frame that does not decode is played as a lost one
             } else {
                 s.decoder->conceal(o.next, pcm);
                 ++m_framesConcealed;

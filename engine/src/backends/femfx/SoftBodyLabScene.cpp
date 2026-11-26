@@ -448,7 +448,7 @@ Shot Lab::shot(Case c, float aspect, float fovDegrees, float leftShare) const {
 
 void Lab::build() {
     beginBuild();
-    buildSome(m_buildJobs);
+    while (!buildSome(m_buildJobs)) {} // all of it now (buildSome is true once everyone is there)
 }
 
 void Lab::beginBuild() {
@@ -581,7 +581,7 @@ void Lab::spawnSword(int i) {
 }
 
 void Lab::start(Case c) {
-    if (building()) buildSome(m_buildJobs); // a case needs everyone there
+    while (building() && !buildSome(m_buildJobs)) {} // a case needs everyone there
     const bool swordCase = c != Case::Arrow;
     const Case swingCase = c == Case::SwordOnArm ? Case::SwordOnArm : Case::ShieldBlock;
     for (Person& person : m_people) {
