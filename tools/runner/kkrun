@@ -206,6 +206,7 @@ def job_online(args, out):
     subprocess.run(["pkill", "-x", game], check=False)
     host_x, join_x = xdisplay.Xvfb(), xdisplay.Xvfb()
     print(f"== online {game}: {xdisplay.headless_note()}, host on {host_x.name}, joiner on {join_x.name}")
+    # Xvfb windows and xdotool keys: X11 is the only driver that works here (check_game prefers Wayland only for plain desktop runs).
     base = dict(os.environ, KKE_SKIP_INTRO="1", KKE_MAIN_MENU="0", KKE_FULL_SPEED_IN_BACKGROUND="1", SDL_VIDEODRIVER="x11", **xdisplay.headless_env())
     procs, logs = [], []
     try:
