@@ -22,7 +22,7 @@ You make a tiny game with only the editor download: a floor, a cube you steer, a
 
 ## The lift
 
-The editor has no part that moves a platform to and fro (**Spin** only turns), so the lift needs a few typed lines.
+The editor has no part that moves a platform to and fro (**Spin** only turns; editor gap G106), so the lift needs a few typed lines.
 
 6. **[proven]** **+** > **Cube**. **Position**: `0`, `1.5`, `-1`. **Scale**: `3`, `0.3`, `3` (wide, thin, deep).
 7. **[proven]** **Add component** > **Rigid body**. Click the box beside **Type** and choose **Kinematic**.
@@ -41,7 +41,7 @@ local time = 0                                -- seconds the lift has been movin
         models.move(copy, Vec(0, height, -1), 0, Vec(3, 0.3, 3))
 ```
 
-The lift already moves in the editor too: the script runs while you build.
+The lift already moves in the editor too: the script runs while you build. (The script moves the lift itself, not its body's speed: pushed by speed, a Kinematic body carries you while the lift you see stays put, editor gap G105.)
 
 ## Background sound (no code)
 
@@ -69,8 +69,25 @@ A **Sound** is loudest close by. On your own cube it goes where you go, so you h
 
 The most common mistake is to leave the **Scale** out of the last line.
 
-1. **[theory]** In the lift's script change the last line into `models.move(copy, Vec(0, height, -1))`, save with **Ctrl+S** and press **Play**: the lift **shrinks** into a small cube, because moving a thing this way also sets its size, and the size left out means 1.
-2. **[theory]** **F2**, put `, 0, Vec(3, 0.3, 3)` back before the last `)`, save and play: the lift is wide again.
+1. **[proven]** In the lift's script change the last line into `models.move(copy, Vec(0, height, -1))`, save with **Ctrl+S** and press **Play**: the lift **shrinks** into a small cube, because moving a thing this way also sets its size, and the size left out means 1.
+2. **[proven]** **F2**, put `, 0, Vec(3, 0.3, 3)` back before the last `)`, save and play: the lift is wide again.
+
+## A character instead of the cube
+
+The editor download holds a free character by **Quaternius** (public domain, CC0) in `runtime/assets/animations`. You can be it. These steps were done on a new project with only a floor **[proven]** (build 63).
+
+1. **[theory]** In this lesson's game, first make the cube stop being you: click **Cube** and take **Player control** and **Follow camera** off with their bin buttons.
+2. **[proven]** Drag **UAL1_Standard.fbx** from the download's **runtime**, **assets**, **animations** folder onto the editor window. It is imported and put in the scene.
+3. **[proven]** With it picked, scroll the Inspector down to **Prefab** and click **Make prefab**. This character still says **Not a prefab yet** (editor gap G107), so use a copy instead:
+4. **[proven]** Open the **Assets** view, click **ual1_standard** under **Prefabs** and click **Place**.
+5. **[proven]** Back in the **Scene** view, click the character you dropped (the first of the two) and press **Delete**.
+6. **[proven]** Click the new copy. **Add component** > **Rigid body**, then **Add component** > **Player control** (the editor adds **Follow camera** too).
+7. **[proven]** Save with **Ctrl+S** and press **Play**: the character walks where you steer, turns that way and jumps with **Space**.
+
+The character keeps its **arms out** while it moves: the editor has no part that plays its walking yet (editor gap G108).
+
+![The free character as the player, in the editor's Play, arms out](lessons-media/lesson0g-b63-character.jpg)
+*Build 63: walking with the arrow keys, still in its starting pose*
 
 ## Line by line
 

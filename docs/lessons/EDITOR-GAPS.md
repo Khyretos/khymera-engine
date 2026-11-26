@@ -574,10 +574,27 @@ Written from the code (`engine/src/modules/ScriptModule.cpp` physics.box, `engin
   (`shapes::defaultColour` in `ShapeMesh.cpp`) and Tint multiplies it. The Inspector has no field for the shape's own colour; it is a `.mtl` file in the project.
 - **Needed:** a **Colour** for a built-in shape in the Inspector (the shape's own colour), or a new shape starts white when a Tint is the way to colour it.
 
-## G1xx (provisional): a Kinematic body moved by a script's velocity is not drawn where it is [proven 2026-11-26, batch 63 lesson run pictures; the cause read in source]
+## G105: a Kinematic body moved by a script's velocity is not drawn where it is [proven 2026-11-26, batch 63 lesson run pictures; the cause read in source]
 - **Step:** lesson 0g, first try: a lift cube with **Rigid body** **Kinematic** and a script calling `physics.setVelocity(prefab.body(copy), Vec(0, up, 0))`.
 - **Expected:** the drawn lift moves with its body.
 - **Actual:** the body moved (it carried the player up to 3.3 m and down to 0.3 m) but the drawn lift stayed at 1.5 m, so the player rode an invisible platform and passed through the drawn one.
 - **Cause (read in `ScriptPrefabBodies.cpp`):** only a **Dynamic** body writes its place back to the model; a Kinematic body follows the model, never the other way.
 - **Needed:** a Kinematic body that is given a velocity moves its model too (or the call says why it does nothing visible). The lesson moves the model with `models.move` instead.
+
+## G106: no part moves a platform between two points without code [proven 2026-11-26, batch 63 lesson run pictures: the Add component menu]
+- **Step:** lesson 0g and lesson 4's moving platform: make a lift or a sliding platform.
+- **Actual:** **Add component** offers no mover (**Spin** only turns); both lessons type a short script.
+- **Needed:** a no-code part such as **Move between two points** (from here to there and back, with a time), whose body carries what stands on it.
+
+## G107: a model dropped on the window cannot get components: Make prefab and Add component leave it "not a prefab" [proven 2026-11-26, batch 63 lesson run pictures and status lines; the cause read in source]
+- **Step:** lesson 0g, the free character as the player: drag `runtime/assets/animations/UAL1_Standard.fbx` onto the window (it is imported and placed), then **Make prefab**, or **Add component** > **Rigid body** / **Player control**.
+- **Expected:** the model becomes a copy of its new prefab and takes the component.
+- **Actual:** **Make prefab** says **Made prefab 'ual1_standard'** but the model still reads **Not a prefab yet**; **Add component** says **It could not be made a prefab, so it can't have components.** and each try leaves another file (`ual1_standard_2`, `_3`) in `prefabs/`.
+- **Cause (read in `EditorPrefabUi.cpp`):** `makePrefabFrom` saves the prefab file but never makes the picked model its copy, so `prefabOf` stays empty.
+- **Needed:** the picked model becomes a copy of the prefab just made.
+
+## G108: Player control does not animate a character [proven 2026-11-26, batch 63 lesson run pictures]
+- **Step:** lesson 0g, the free Quaternius character (`UAL1_Standard.fbx`, which holds idle, walk and jump clips) with **Rigid body** and **Player control**.
+- **Actual:** it walks, turns and jumps in its starting pose (arms out); no part plays a clip. A script with `models.play` was not tried.
+- **Needed:** Player control (or an **Animation** part) plays the model's idle, walk, run and jump clips by what it does.
 

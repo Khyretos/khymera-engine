@@ -419,10 +419,10 @@ The 2D kits in **New project** come with more of Kenney's sounds wired in (steps
 
 ## A moving platform
 
-**Needs build b48 or newer** (the same **New script** button as above). **[theory]** by mouse until its test run has been looked at. A second, short script puts a platform in the first chamber that slides to and fro and carries the bean. It uses Kenney's brick from the sheet you already imported.
+**Needs build b48 or newer** (the same **New script** button as above). The steps marked **[proven]** were done on build 63 on 2026-11-26 by the in-editor test, on this lesson's finished game. No part does this without code (editor gap G106). A second, short script puts a platform in the first chamber that slides to and fro and carries the bean. It uses Kenney's brick from the sheet you already imported.
 
-1. Open the **Code** view, click **New script**, type `platform` and click **Make**. Click in the text, press ++ctrl+a++ and then **Delete**.
-2. Type this and press ++ctrl+s++:
+1. **[proven]** Open the **Code** view, click **New script**, type `platform` and click **Make**. Click in the text, press ++ctrl+a++ and then **Delete**.
+2. **[proven]** Type this and press ++ctrl+s++:
 
 ```lua
 -- platform.lua: a platform that slides to and fro in the first chamber and carries whoever stands on it.
@@ -435,14 +435,18 @@ hook.Add("Tick", "platform", function(dt)
     middle = d.start + Vec(1.5, 1.0)            -- a little to the right of the start, above the bean
     lift = twod.rigid { kind = "kinematic", pos = middle, size = Vec(2, 0.4) }
     twod.atlas("platform", "spritesheet_default.png", 11, 11)
-    twod.sprite { atlas = "platform", frame = 60, rigid = lift, size = Vec(2, 0.4), z = 4 }
+    twod.sprite { atlas = "platform", frame = 60, rigid = lift, size = Vec(2, 0.4), z = 4,
+                  color = { 0.65, 0.55, 0.49 } }    -- brick brown, like the walls
   end
   time = time + dt
   twod.moveTo(lift, middle + Vec(math.sin(time) * 1.5, 0))
 end)
 ```
 
-3. Press **Play**. A brick platform slides above the floor. When it is at the right end of its path, run right with **D** and press **Space** to jump onto it. Let go of the keys: the platform carries you.
+3. **[proven]** Press **Play**. A brick platform slides above the floor. When it is at the right end of its path, run right with **D** and press **Space** to jump onto it. Let go of the keys: the platform carries you.
+
+![The bean riding the sliding platform](lessons-media/lesson4-b63-platform.jpg)
+*Build 63, in the editor's Play: after the jump the platform carries the bean*
 
 | Line | In plain words |
 |---|---|
