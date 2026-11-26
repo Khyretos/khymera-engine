@@ -1290,6 +1290,10 @@ void PlayerBody::update(const kke::Locomotion& loco, kke::RigidWorld& world, kke
         std::string part;
         const float inside = handsInsideLedge(loco, m_drawn, &part);
         if (inside > 0.01f) ++m_insideFrames; // more than a centimetre (less is skin resting on it)
+        if (inside > 0.01f && m_popLog)
+            kke::log::get("Player")->info("hang inside {:.1f} cm: {} (clip {}, {:.2f} s into it)", inside * 100.0f, part,
+                                          m_player->layer(0).current() ? m_player->layer(0).current()->key() : std::string("-"),
+                                          m_player->layer(0).current() ? m_player->layer(0).current()->time() : 0.0f);
         if (inside > m_insideWorst) {
             m_insideWorst = inside;
             m_insidePart = part;
@@ -2018,6 +2022,7 @@ void PlayerBody::pose(const kke::Locomotion& loco, kke::RigidWorld& world, kke::
     // Task 121c: a hand a layer still held as a clip took over (a wall
     // touch fading out) is handed over to the clip in the body's own space.
     handoffBegin(clipFeet && contactOn, *locals);
+    m_ik.setElbowFromClip(clipFeet && contactOn && (st == State::Hang || loco.mantling()));
     if (clipFeet && contactOn) contactIk(loco, world, pose);
     else {
         m_prevHandOk[0] = m_prevHandOk[1] = false;

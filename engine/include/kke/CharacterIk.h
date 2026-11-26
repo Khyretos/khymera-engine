@@ -274,6 +274,9 @@ public:
     // This frame's hand contact at full weight at once, not faded in: a
     // hand that would be inside a wall goes out of it this frame (task 121).
     void handNow(Side side) { m_handW[side] = 1.0f; m_handSnap[side] = true; }
+    // The arms' elbows take the clip's side where the arm hangs straight (ArmGoal::elbowFromClip): on for a hang or a climb, whose pinned
+    // hands pass under the shoulders. Set every frame.
+    void setElbowFromClip(bool on) { m_elbowFromClip = on; }
     // Feet without a contact stand on the ground under them (FootPlacer);
     // off in the air, where they'd reach down for the floor. Default on.
     // It fades (Settings::groundBlend); `now` switches at once, for a clip
@@ -420,6 +423,7 @@ private:
     float m_ballRest[2] = { 0.03f, 0.03f }; // the ball's height above the floor at rest
     FootContact m_foot[2], m_lastFoot[2];
     float m_handW[2] = { 0.0f, 0.0f }, m_footW[2] = { 0.0f, 0.0f };
+    bool m_elbowFromClip = false;
     bool m_handSnap[2] = { false, false };
     bool m_groundWanted = true;
     float m_originY = 0.0f;   // the model origin's world height last frame (FootPlacer::setBodyRise)

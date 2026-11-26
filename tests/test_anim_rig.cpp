@@ -898,7 +898,7 @@ TEST(AnimRig, HumanArmForearmTakesTheTwistWithinItsRange) {
     goal.hand = glm::vec3(-0.75f, 1.4f, 0.0f); // straight out
     Pose base = restPose(m);
     const glm::quat neutral = kke::solveHumanArm(m, base, arm, goal).handRotation;
-    for (float turn : { 60.0f, 179.0f }) {
+    for (float turn : { 60.0f, 140.0f }) {
         Pose p = restPose(m);
         // Turned about the forearm (straight out along -X).
         goal.handRotation = glm::angleAxis(glm::radians(turn), glm::vec3(-1, 0, 0)) * neutral;
@@ -913,6 +913,112 @@ TEST(AnimRig, HumanArmForearmTakesTheTwistWithinItsRange) {
             EXPECT_NEAR(got, 90.0f + 15.0f, 0.5f); // pronation plus the wrist's own twist
         }
     }
+}
+
+// A hand turned a half turn about the forearm is +180 degrees one frame and -180 the next: the forearm must not flip between its
+// two limits (+90 / -90) as the turn goes through it (task 45: the climb up over an edge turned the forearm 156 degrees in a frame).
+TEST(AnimRig, HumanArmForearmDoesNotFlipWhenTheHandTurnsThroughAHalfTurn) {
+    const ModelData m = arms();
+    const kke::TwoBoneChain r = kke::findChain(m, "upperarm_r", "lowerarm_r", "hand_r");
+    const kke::HumanArm arm = kke::makeHumanArm(m, r);
+    kke::ArmGoal goal;
+    goal.hand = glm::vec3(-0.75f, 1.4f, 0.0f); // straight out
+    Pose base = restPose(m);
+    const glm::quat neutral = kke::solveHumanArm(m, base, arm, goal).handRotation;
+    const int lower = r.lower;
+    glm::quat last(1, 0, 0, 0);
+    bool have = false;
+    float worst = 0.0f;
+    for (float turn = 120.0f; turn <= 240.0f; turn += 1.0f) { // through 180 (the same as -180)
+        goal.handRotation = glm::angleAxis(glm::radians(turn), glm::vec3(-1, 0, 0)) * neutral;
+        Pose p = restPose(m);
+        kke::solveHumanArm(m, p, arm, goal);
+        const glm::quat now = p[static_cast<size_t>(lower)].r;
+        if (have) worst = std::max(worst, glm::degrees(2.0f * std::acos(glm::clamp(std::abs(glm::dot(last, now)), 0.0f, 1.0f))));
+        last = now;
+        have = true;
+    }
+    EXPECT_LT(worst, 8.0f) << "the forearm turned this much in one degree of the hand's turn";
+}
+
+// Task 45: a weight running down to 0 must leave the arm on the clip's, not 45 degrees off it until the weight is 0 and then drop it
+// onto the clip in one frame (the climb's hands let go, the forearm and the upper arm popped).
+TEST(AnimRig, HumanArmFadesBoneByBoneToTheClipAsTheWeightGoesToZero) {
+    const ModelData m = arms();
+    const kke::TwoBoneChain r = kke::findChain(m, "upperarm_r", "lowerarm_r", "hand_r");
+    const kke::HumanArm arm = kke::makeHumanArm(m, r);
+    Pose clip = restPose(m);
+    clip[static_cast<size_t>(r.upper)].r = glm::angleAxis(glm::radians(-50.0f), glm::vec3(0, 0, 1)) * glm::angleAxis(glm::radians(40.0f), glm::vec3(0, 1, 0)); // the clip's own arm, bent, elbow forward
+    clip[static_cast<size_t>(r.lower)].r = glm::angleAxis(glm::radians(70.0f), glm::vec3(0, 1, 0));
+    const glm::vec3 clipHand = pos(m, clip, r.end);
+    const auto turn = [](const glm::quat& a, const glm::quat& b) { return glm::degrees(2.0f * std::acos(glm::clamp(std::abs(glm::dot(a, b)), 0.0f, 1.0f))); };
+    float worstAtLowWeight = 0.0f, atFull = 0.0f;
+    for (float w : { 0.02f, 0.05f, 0.1f, 1.0f }) {
+        kke::ArmGoal goal;
+        goal.hand = clipHand + glm::vec3(0.0f, -0.1f, 0.05f); // asked to be elsewhere; at a small weight hardly
+        goal.weight = w;
+        Pose p = clip;
+        kke::solveHumanArm(m, p, arm, goal);
+        const float off = std::max(turn(p[static_cast<size_t>(r.upper)].r, clip[static_cast<size_t>(r.upper)].r), turn(p[static_cast<size_t>(r.lower)].r, clip[static_cast<size_t>(r.lower)].r));
+        if (w < 0.5f) worstAtLowWeight = std::max(worstAtLowWeight, off);
+        else atFull = off;
+    }
+    EXPECT_LT(worstAtLowWeight, 15.0f) << "at a weight of at most 0.1 the arm sat this far from the clip's";
+    EXPECT_GT(atFull, worstAtLowWeight) << "(at full weight it is the solver's own)";
+}
+
+// Task 45: the hand under the shoulder, the arm hanging straight: the elbow's natural side is not defined there and turned half a circle
+// as the hand moved a few centimetres. With ArmGoal::elbowFromClip the clip's own side is the base, so the elbow moves with the hand.
+TEST(AnimRig, HumanArmElbowFromClipDoesNotSpinWhereTheArmHangsStraight) {
+    const ModelData m = arms();
+    const kke::TwoBoneChain r = kke::findChain(m, "upperarm_r", "lowerarm_r", "hand_r");
+    const kke::HumanArm arm = kke::makeHumanArm(m, r);
+    Pose clip = restPose(m);
+    clip[static_cast<size_t>(r.upper)].r = glm::angleAxis(glm::radians(-70.0f), glm::vec3(0, 0, 1)) * glm::angleAxis(glm::radians(30.0f), glm::vec3(0, 1, 0)); // hanging, the elbow forward
+    clip[static_cast<size_t>(r.lower)].r = glm::angleAxis(glm::radians(60.0f), glm::vec3(0, 1, 0));
+    float worstSpin[2] = { 0.0f, 0.0f };
+    for (int fromClip = 0; fromClip < 2; ++fromClip) {
+        glm::vec3 last(0.0f);
+        bool have = false;
+        for (float dx = -0.12f; dx <= 0.12f; dx += 0.01f) { // the hand passes through the arm's natural hanging line, half a metre from the shoulder
+            kke::ArmGoal goal;
+            goal.hand = glm::vec3(-0.36f + dx, 0.94f, -0.07f); // along the natural elbow direction (down, a little out and back) at dx = 0
+            goal.elbowFromClip = fromClip == 1;
+            Pose p = clip;
+            kke::solveHumanArm(m, p, arm, goal);
+            const glm::vec3 elbow = pos(m, p, r.lower);
+            if (have) worstSpin[fromClip] = std::max(worstSpin[fromClip], glm::length(elbow - last));
+            last = elbow;
+            have = true;
+        }
+    }
+    std::printf("[ arm ] the elbow moved at most %.1f cm per centimetre of the hand's travel (natural side), %.1f cm (the clip's side)\n", double(worstSpin[0] * 100.0f), double(worstSpin[1] * 100.0f));
+    EXPECT_LT(worstSpin[1], 0.04f) << "the elbow spun while the hand moved a centimetre";
+    EXPECT_LT(worstSpin[1], worstSpin[0]);
+}
+
+// Task 45: a hand that goes round behind the shoulder (the climb's pinned hands, the shoulders going past them) is asked to be at
+// +179 degrees one frame and -179 the next: the range clamp sent the upper arm from one limit to the other, 200 degrees, in a step.
+TEST(AnimRig, HumanArmUpperArmDoesNotJumpWhenTheHandGoesRoundBehindTheShoulder) {
+    const ModelData m = arms();
+    const kke::TwoBoneChain r = kke::findChain(m, "upperarm_r", "lowerarm_r", "hand_r");
+    const kke::HumanArm arm = kke::makeHumanArm(m, r);
+    const glm::vec3 shoulder(-0.2f, 1.4f, 0.0f);
+    glm::quat last(1, 0, 0, 0);
+    bool have = false;
+    float worst = 0.0f;
+    for (int deg = 0; deg <= 360; ++deg) { // all the way round, level with the shoulder, 0.4 m out
+        const float a = glm::radians(static_cast<float>(deg));
+        kke::ArmGoal goal;
+        goal.hand = shoulder + 0.4f * glm::vec3(std::sin(a), -0.15f, std::cos(a));
+        Pose p = restPose(m);
+        kke::solveHumanArm(m, p, arm, goal);
+        const glm::quat now = p[static_cast<size_t>(r.upper)].r;
+        if (have) worst = std::max(worst, glm::degrees(2.0f * std::acos(glm::clamp(std::abs(glm::dot(last, now)), 0.0f, 1.0f))));
+        last = now;
+        have = true;
+    }
+    EXPECT_LT(worst, 12.0f) << "the upper arm turned this much for one degree of the hand's direction";
 }
 
 // VRM avatars (VRoid) and MakeHuman's rig pair with the UE-style names,

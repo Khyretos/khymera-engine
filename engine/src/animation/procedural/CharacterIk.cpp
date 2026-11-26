@@ -1339,6 +1339,7 @@ void CharacterIk::placeHands(const ModelData& rig, Pose& pose, const glm::mat4& 
             goal.handRotation = glm::normalize(glm::quat_cast(r) * *c.rotation);
         }
         goal.weight = w;
+        goal.elbowFromClip = m_elbowFromClip;
         if (m_body.valid() && m_s.avoidHeldSide >= 0 && m_s.avoidHeldSide != i && !m_s.avoid.held.empty()) {
             BodyAvoid a = m_s.avoid;
             a.held.clear();

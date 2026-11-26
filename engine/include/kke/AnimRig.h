@@ -124,6 +124,9 @@ struct ArmGoal {
     std::optional<glm::vec3> elbowToward;     // model-space point the elbow leans to (within `swivel`)
     std::optional<glm::quat> handRotation;    // model-space rotation for the hand (within the forearm and wrist ranges)
     float weight = 1.0f;                      // 0 = the animated pose, 1 = the goal
+    // The clip's elbow side, not the natural one, where the arm hangs straight and the natural side is not defined (a hand under the
+    // shoulder): a climb's pinned hands pass there as the body goes over them, and the natural side turns half a circle in a few frames.
+    bool elbowFromClip = false;
     // Degrees the elbow turns further round the shoulder-hand line, +
     // up and out (away from the body), still within `swivel`. The body
     // awareness in kke/BodyShape.h uses it to keep the arm out of the torso.

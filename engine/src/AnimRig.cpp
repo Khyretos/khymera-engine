@@ -245,6 +245,21 @@ HumanArm makeHumanArm(const ModelData& model, const TwoBoneChain& chain, const T
 
 namespace {
 
+// The shoulder's range on the circle round the body: the direction a hand is in (phi, 0 ahead, +90 out, +-180 behind) kept inside lo..hi.
+// A plain clamp sends a hand that passes behind the shoulder (phi through 180) from `hi` to `lo` in one step, 200 degrees at once:
+// the climb up over an edge, the hands holding while the shoulders go past them, turned the upper arm 135 degrees in a frame and
+// flicked the forearm (task 45). In the forbidden arc the range closes smoothly instead: it holds the limit it was nearest for the
+// first and last sixth of the arc, and swings from one to the other over the rest, so the arm follows the hand at a bounded speed.
+float foldIntoRange(float phi, float lo, float hi) {
+    constexpr float kPi = 3.14159265358979f;
+    if (phi >= lo && phi <= hi) return phi;
+    const float arc = 2.0f * kPi - (hi - lo); // the forbidden part of the circle
+    if (arc < 1e-3f) return glm::clamp(phi, lo, hi);
+    const float t = (phi > hi ? phi - hi : phi + 2.0f * kPi - hi) / arc; // 0 at hi, 1 at lo (round the back)
+    const float k = glm::clamp((t - 1.0f / 6.0f) / (4.0f / 6.0f), 0.0f, 1.0f);
+    return glm::mix(hi, lo, k * k * (3.0f - 2.0f * k));
+}
+
 // Steps 1 and 2 of solveHumanArm: where the hand can go and where the
 // elbow goes, from the posed bones. `outDir`/`fwd`: the chest's frame.
 struct ArmPlan {
@@ -301,7 +316,7 @@ ArmPlan planHumanArm(const std::vector<glm::mat4>& world, const HumanArm& arm, c
             const float lo = -glm::radians(glm::mix(glm::mix(limits.acrossChest, limits.acrossChestBent, bent), limits.acrossOverhead, raised));
             const float hi = glm::radians(glm::mix(limits.behind, limits.behindOverhead, raised));
             const float phi = std::atan2(local.x, local.z); // 0 ahead, +90 out to the side, 180 behind
-            kept = glm::clamp(phi, lo, hi);
+            kept = foldIntoRange(phi, lo, hi);
             if (kept != phi) {
                 local.x = flat * std::sin(kept);
                 local.z = flat * std::cos(kept);
@@ -334,7 +349,23 @@ ArmPlan planHumanArm(const std::vector<glm::mat4>& world, const HumanArm& arm, c
     const glm::vec3 centre = S + n * (lab * cosA);
     const float radius = lab * std::sqrt(std::max(0.0f, 1.0f - cosA * cosA));
     glm::vec3 e;
-    if (!across(-up + outDir * 0.35f - fwd * 0.15f, n, e) && !across(-fwd, n, e) && !across(outDir, n, e)) e = up;
+    const glm::vec3 natural = glm::normalize(-up + outDir * 0.35f - fwd * 0.15f);
+    if (!across(natural, n, e) && !across(-fwd, n, e) && !across(outDir, n, e)) e = up;
+    // Where the arm hangs straight (the hand under the shoulder, along the natural elbow direction) the elbow's natural side is
+    // not defined: it turns half a circle as the hand moves a few centimetres, which spun the upper arm 150 degrees in a frame in the
+    // climb up over an edge (the hands hold while the shoulders pass over them, task 45). There the clip's own elbow is the side
+    // the elbow takes; the natural one again as the arm leaves the line (its sideways part, 0.35 to 0.7 of the direction). Only when
+    // asked (ArmGoal::elbowFromClip: a hang or a climb): a walking arm's own natural side was tuned and is steady.
+    {
+        const float sideways = std::sqrt(std::max(0.0f, 1.0f - glm::dot(natural, n) * glm::dot(natural, n)));
+        const float useNatural = glm::clamp((sideways - 0.35f) / 0.35f, 0.0f, 1.0f);
+        glm::vec3 clipElbow;
+        if (goal.elbowFromClip && useNatural < 1.0f && across(positionOf(world[static_cast<size_t>(c.lower)]) - positionOf(world[static_cast<size_t>(c.upper)]), n, clipElbow)) {
+            const float turn = std::atan2(glm::dot(glm::cross(clipElbow, e), n), glm::dot(clipElbow, e)); // from the clip's side to the natural one
+            const float t = useNatural * useNatural * (3.0f - 2.0f * useNatural);
+            e = glm::angleAxis(-turn * (1.0f - t), n) * e;
+        }
+    }
     float angle = 0.0f;
     if (goal.elbowToward) {
         glm::vec3 hint;
@@ -426,18 +457,32 @@ ArmResult solveHumanArm(const ModelData& model, Pose& pose, const HumanArm& arm,
     glm::quat swing;
     const float twist = splitTwist(handLocal * glm::inverse(arm.handRest), arm.lowerAxis, swing);
     const float pron = glm::radians(limits.pronation), wristTwist = glm::radians(limits.wristTwist);
-    const float forearm = goal.handRotation ? glm::clamp(twist, -pron, pron) : 0.0f;
-    const float rest = glm::clamp(twist - forearm, -wristTwist, wristTwist);
+    // A twist near a half turn is +180 one frame and -180 the next (the same turn): a plain clamp sent the forearm from +pron to -pron in
+    // one frame, 156 degrees, in the climb (task 45). Over the last 30 degrees before the half turn the twist the arm takes closes to
+    // nothing, so it passes through neutral on the way across (at the half turn itself both sides agree).
+    const float nearHalf = glm::smoothstep(0.0f, 1.0f, glm::clamp((std::abs(twist) - glm::radians(150.0f)) / glm::radians(30.0f), 0.0f, 1.0f));
+    const float forearm = goal.handRotation ? glm::clamp(twist, -pron, pron) * (1.0f - nearHalf) : 0.0f;
+    const float restTurn = twist - forearm;
+    const float rest = glm::clamp(restTurn, -wristTwist, wristTwist) * (1.0f - nearHalf);
     const float swingAngle = 2.0f * std::acos(glm::clamp(std::abs(swing.w), 0.0f, 1.0f));
     const float bendMax = glm::radians(limits.wristBend);
     if (swingAngle > bendMax) swing = glm::slerp(glm::quat(1, 0, 0, 0), swing.w < 0.0f ? -swing : swing, bendMax / swingAngle);
-    if (std::abs(rest - (twist - forearm)) > 1e-3f || swingAngle > bendMax + 1e-3f) out.limited = true;
+    if (std::abs(rest - restTurn) > 1e-3f || swingAngle > bendMax + 1e-3f) out.limited = true;
     lowerLocal = lowerLocal * glm::angleAxis(forearm, arm.lowerAxis);
     handLocal = glm::angleAxis(rest, arm.lowerAxis) * swing * arm.handRest;
 
-    pose[static_cast<size_t>(c.upper)].r = glm::normalize(upperLocal);
-    pose[static_cast<size_t>(c.lower)].r = glm::normalize(lowerLocal);
-    pose[static_cast<size_t>(c.end)].r = glm::normalize(handLocal);
+    // Faded in and out by the goal's weight bone by bone, not only through where the hand is asked to be: the arm this builds sits
+    // differently from the clip's (its own elbow side, its own twists) even with the hand in the clip's place, so a weight running
+    // down to 0 left it 45 degrees off the clip and then dropped it onto the clip in one frame (task 45).
+    const auto fade = [&](size_t b, const glm::quat& solved) {
+        const glm::quat from = pose[b].r;
+        glm::quat to = glm::normalize(solved);
+        if (glm::dot(from, to) < 0.0f) to = -to;
+        pose[b].r = glm::normalize(glm::slerp(from, to, w));
+    };
+    fade(static_cast<size_t>(c.upper), upperLocal);
+    fade(static_cast<size_t>(c.lower), lowerLocal);
+    fade(static_cast<size_t>(c.end), handLocal);
     updateModelBelow(model, pose, c.upper, world);
     out.hand = positionOf(world[static_cast<size_t>(c.end)]);
     out.handRotation = rotationOf(world[static_cast<size_t>(c.end)]);
