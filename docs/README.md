@@ -60,7 +60,7 @@ pages, searchable, are at <https://khyretos.github.io/kk-engine/>. Start with th
 | [SCENES.md](SCENES.md) | Levels built from asset packs |
 | [SHOWCASE.md](SHOWCASE.md) | kke_demo: the stations, controls, HUD and demo scripts |
 | [OPTIMIZATION.md](OPTIMIZATION.md) | Performance rules, measured log and backlog |
-| [CITY.md](CITY.md) | Cities as data: population and direction maps, growing roads, blocks, lots, styles and a walking score; the editor's City panel |
+| [CITY.md](CITY.md) | Cities as data: population and direction maps, growing roads, blocks, lots, styles and a walking score; the editor's City streets panel |
 | [TERRAIN.md](TERRAIN.md) | Heightmap terrain: from a seed or a picture, sculpted and painted from Lua, distance LOD, collision |
 | [WORLD_GENERATORS.md](WORLD_GENERATORS.md) | One command makes a world: `./kke gen dungeon --seed 42`, Lua `gen.*`; the generator brick (schema, stages, layout), the same bytes for the same seed |
 | [PROCEDURAL_WORLDS.md](PROCEDURAL_WORLDS.md) | The procedural worlds plan: which technique goes where (voxels, marching cubes, dual contouring, clipmaps, WFC, dungeons, FEMFX patches), how they hand data on, modules, budgets, phases |

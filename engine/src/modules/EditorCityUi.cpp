@@ -239,7 +239,7 @@ void EditorModule::cityTick() {
 
 void EditorModule::cityPanel() {
     if (!m_showCity) return;
-    const std::string title = std::string(ui::utf8(tb::Forms).s) + "  City" + editor_windows::kCity;
+    const std::string title = std::string(ui::utf8(tb::Forms).s) + "  City streets" + editor_windows::kCity;
     if (!gui::begin(title.c_str(), &m_showCity)) {
         gui::end();
         return;

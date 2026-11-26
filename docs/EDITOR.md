@@ -1145,9 +1145,9 @@ The dungeon demo shows it: `KKE_OPTION_GENERATED=1 KKE_OPTION_BLUEPRINT=1`
 (see its README). The crowd demo's city (`FloorPlan`) does not write a
 blueprint yet; the World Blueprint view (task 174) reads this same document.
 
-## City plans (task 158-9b)
+## Building floor plans (task 158-9b)
 
-View > **City Plans** (palette: City Plans, Graph view) edits the inside walls of the buildings a module keeps for
+View > **Building Floor Plans** (palette: Building Floor Plans, Graph view) edits the inside walls of the buildings a module keeps for
 the editor: the crowd town's houses and flats. Each building's plan is drawn from above in the town's own frame
 (cell (0, 0)'s corner at the building's origin, turned by its yaw), so you see the walls where they stand. A white
 line is a wall, orange a doorway, teal an opening, red dashed a wall taken out by hand. Move the mouse over a wall
@@ -2211,9 +2211,9 @@ Test steps (nobody has to click): `KKE_EDITOR_2D_STEPS=step,step,...` runs one s
 
 Not yet: joints and sensors drawn in the panel, and shapes that follow a moving body.
 
-## The City panel (task 93)
+## City streets (task 93)
 
-Where: View menu, City (command `view.city`). A top-down map of a city made of data ([CITY.md](CITY.md)); it starts empty, so paint something.
+Where: View menu, City Streets (command `view.city`). A top-down map of a city made of data ([CITY.md](CITY.md)); it starts empty, so paint something.
 
 | Tool | Do |
 |---|---|

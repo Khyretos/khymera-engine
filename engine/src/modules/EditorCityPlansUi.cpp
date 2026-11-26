@@ -167,7 +167,7 @@ void EditorModule::cityPlansPanel() {
     if (!m_cityPlans) m_cityPlans = std::make_shared<CityPlansState>();
     CityPlansState& st = *m_cityPlans;
     BlueprintHost* host = findHost(m_app);
-    const std::string title = std::string(ui::utf8(tb::BoxModel2).s) + "  City plans" + editor_windows::kCityPlans;
+    const std::string title = std::string(ui::utf8(tb::BoxModel2).s) + "  Building floor plans" + editor_windows::kCityPlans;
     if (!gui::begin(title.c_str(), &m_showCityPlans)) {
         gui::end();
         return;

@@ -843,8 +843,8 @@ void EditorModule::registerCommands() {
         "One generated world three ways side by side: its room graph, its grid plan and its 3D world with colliders and navmesh. A pick or a wall "
         "taken out in one shows in the others; a stage slider builds it step by step; Rebuild, Playtest, Copy as command or Lua.",
         [this] { showWorldBlueprint(); });
-    add("view.cityPlans", "View", "City Plans", "", tb::BoxModel2,
-        "The inside walls of the town's buildings from above in the town's frame: click a wall to take it out (again to bring it back), Shift+click for a doorway; Rebuild makes the town again with the edits laid over its plans.",
+    add("view.cityPlans", "View", "Building Floor Plans", "", tb::BoxModel2,
+        "The rooms inside the town's buildings (not its streets: that is City Streets). The inside walls of the town's buildings from above in the town's frame: click a wall to take it out (again to bring it back), Shift+click for a doorway; Rebuild makes the town again with the edits laid over its plans.",
         [this] { showCityPlans(); });
     add("worldBlueprint.playStages", "View", "World Blueprint: Play the Stages", "", tb::PlayerPlay,
         "Opens the World Blueprint and runs its stage slider from the first stage to the last, one step at a time: the world is built before your eyes.",
@@ -958,8 +958,8 @@ void EditorModule::registerCommands() {
     add("view.behaviour", "View", "Behaviour", "", tb::Hierarchy2,
         "The Behaviour panel: the behaviour trees the scripts made (bt.create) as nodes coloured by their last answer; pause and step the tree, rename nodes, read and change the blackboard.",
         [this] { showBehaviour(); });
-    add("view.city", "View", "City", "", tb::Forms,
-        "The City panel: paint a city's population and street directions, drop centres, Grow roads, drag a road node and watch blocks and lots follow, style each block, see the walking score as colour; save and load city/<name>.json.",
+    add("view.city", "View", "City Streets", "", tb::Forms,
+        "A city's streets and blocks, before any building stands (the rooms inside are Building Floor Plans): paint a city's population and street directions, drop centres, Grow roads, drag a road node and watch blocks and lots follow, style each block, see the walking score as colour; save and load city/<name>.json.",
         [this] { showCity(); });
     add("view.ragdolls", "View", "Ragdolls", "", tb::User,
         "The Ragdolls view: the powered ragdolls the game's scripts made (ragdoll.add), their hit rules, muscle tone and every joint's rest, tone, stiffness and limits; saved as the game's tuning.",

@@ -1,6 +1,6 @@
 # Cities as data
 
-`kke/City.h` (task 93) is a city made of data, with no drawing in it: maps you paint, centres to grow from, a road graph, the blocks the roads close, the lots in each block, a style for each block and a score. The editor's [City panel](EDITOR.md#the-city-panel-task-93) paints and shows it; a game can read the same JSON and put buildings on the lots.
+`kke/City.h` (task 93) is a city made of data, with no drawing in it: maps you paint, centres to grow from, a road graph, the blocks the roads close, the lots in each block, a style for each block and a score. The editor's [City streets panel](EDITOR.md#city-streets-task-93) paints and shows it; a game can read the same JSON and put buildings on the lots.
 
 | Part | Is |
 |---|---|
