@@ -1049,7 +1049,7 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     // This step's share of stressWorkPerStep; at least one iteration, so every solve gets somewhere.
     const size_t bonds = std::max<size_t>(s.bonds.size(), 1);
     const int iterations = int(std::clamp<size_t>(work / bonds, 1, size_t(std::max(o.options.stressIterations, 1))));
-    const StressSolver::Result r = s.solve(iterations);
+    const StressSolver::Result r = s.solve(iterations, stressTolerance);
     m_stressIterations += r.iterations;
     const size_t used = size_t(std::max(r.iterations, 1)) * bonds;
     if (!r.converged) return used; // carries on next step

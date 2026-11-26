@@ -520,6 +520,10 @@ public:
     double stressMsLastStep() const { return m_stressMs; }          // time the solver took
     // The stress solver's iterations last step.
     int stressIterationsLastStep() const { return m_stressIterations; }
+    // When a weight solve is done: no supported piece left moving faster than this share of g at any bond (StressSolver::solve's
+    // tolerance). 1% of g decides the same breaks as 0.2% did in CB's C4 run (462 then 465 bonds) with 28% fewer
+    // iterations; smaller is more exact and slower.
+    float stressTolerance = 1e-2f;
 
 private:
     // One body of an object: its chunks, when it was made, and its rest state.

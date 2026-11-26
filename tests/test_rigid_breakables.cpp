@@ -1339,6 +1339,39 @@ TEST(ScriptBreakables, ASledgeBreakOutStaysTheCracksSize) {
     }
 }
 
+// CB C4 run 2026-11-26 (cloud, KKE_BREAK_PROF): every slow breakables step was the weight solve, its
+// conjugate gradients crawling to 0.2% of g. At 1% of g (RigidBreakables::stressTolerance) the same bonds break with
+// fewer iterations.
+TEST(ScriptBreakables, TheWeightSolveStopsAtOnePercentOfGravityAndBreaksTheSame) {
+    auto run = [](float tolerance, long& iterations) {
+        kke::RigidWorld w(single());
+        ground(w);
+        kke::ScriptBreakables sb(w);
+        sb.rigid().stressTolerance = tolerance;
+        kke::ScriptVM vm;
+        sb.bind(vm);
+        EXPECT_TRUE(vm.runString(kWideWall, "level.lua"));
+        iterations = 0;
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+                iterations += sb.rigid().stressIterationsLastStep();
+            }
+        };
+        step(90);
+        sb.rigid().blast({ { glm::vec3(-1.5f, 1.0f, -0.2f), 3e6f, 2.4f, 9.0f } }); // CB's C4 off the middle: the rest must hold
+        step(240);
+        return sb.rigid().fracture(1)->brokenCount();
+    };
+    long exact = 0, loose = 0;
+    const size_t brokeExact = run(2e-3f, exact), brokeLoose = run(1e-2f, loose);
+    std::printf("[ weight tolerance ] 0.2%% of g: %zu bonds broken, %ld iterations; 1%%: %zu, %ld\n", brokeExact, exact, brokeLoose, loose);
+    EXPECT_GT(brokeExact, 0u);
+    EXPECT_NEAR(double(brokeLoose), double(brokeExact), 0.02 * double(brokeExact) + 2.0) << "the same wall comes down";
+    EXPECT_LT(loose, exact) << "with fewer iterations";
+}
+
 // CB TOP BUG 1.36 (2026-11-25, cloud shot 58): walking into a C4 hole, the legs passed through the broken pieces
 // and the feet stayed at 0.00 m. Settled pieces are solid to a walker: it steps up onto them or pushes them, and no
 // piece bigger than gravel stays inside its legs.
