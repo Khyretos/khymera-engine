@@ -131,7 +131,7 @@ struct TwoHandSwing {
         float stanceReach; // m the hands are in front of the feet at the hit
         float bowFrom;     // the bow comes in from this share of the way to the hit (0: over the whole wind-up)
     };
-    StyleKeys sideKeys{ 105.0f, 65.0f, 0.5f, 55.0f, -45.0f, { 0.12f, 1.38f, 0.22f }, { -0.1f, 1.18f, 0.33f }, 0.0f, 45.0f, 0.28f, 0.0f, 0.46f, 0.0f }; // upright at chest height (no bow above lowFrom); a low wall still bows the body (M3k: 15 degrees left waist and knee hits out of reach)
+    StyleKeys sideKeys{ 105.0f, 65.0f, 0.5f, 55.0f, -45.0f, { 0.12f, 1.38f, 0.27f }, { -0.1f, 1.18f, 0.38f }, 0.0f, 45.0f, 0.28f, 0.0f, 0.46f, 0.0f }; // upright at chest height (no bow above lowFrom); a low wall still bows the body (M3k: 15 degrees left waist and knee hits out of reach)
     StyleKeys overheadKeys{ 110.0f, 30.0f, 0.0f, 5.0f, 0.0f, { 0.05f, 1.92f, 0.24f }, { 0.0f, 0.75f, 0.42f }, 18.0f, 44.0f, 0.25f, 0.35f, 0.62f, 0.82f };
     Style style = Style::Side;
     float lowBowMin = 0.0f, handleLean = 0.0f;
@@ -337,9 +337,14 @@ struct TwoHandSwing {
     // body is still coming up from a low blow they come back with it (the pose check: the right upper
     // arm 2.7 cm into the trunk at swing 1.02 s, waist hit: the hands were pulled toward the upright
     // chest's shoulder while the chest was still bowed).
-    Key backToCarry(const Key& from, float x, float when) const {
+    Key backToCarry(const Key& from, float x, float when, bool roundFront = false) const {
         Key k = mix(from, carry, smooth(x));
         k.grip += lowShift(when) * smooth(x);
+        // Round the front, not straight across: coming back from a follow-through on the other side the hands
+        // cross the chest, and on a straight line the top arm went into the trunk and the other upper arm
+        // behind it (the pose check, a swing through the air, swing 1.23-1.53 s). Out by a third of the way across.
+        // Not after a hit: the arms are out at the wall then, and further out was past their reach.
+        if (roundFront) k.grip.z += 0.35f * std::abs(carry.grip.x - from.grip.x) * std::sin(3.14159265f * std::clamp(x, 0.0f, 1.0f));
         return k;
     }
     // The pose at time `at` (seconds into the swing; < 0 or past the end = carried).
@@ -365,7 +370,7 @@ struct TwoHandSwing {
             const float x = (at - hitAt) / follow;
             return around(followDegrees * (2.0f * x - x * x), at);
         }
-        return backToCarry(around(followDegrees, at), (at - out) / std::max(0.05f, seconds - out), at);
+        return backToCarry(around(followDegrees, at), (at - out) / std::max(0.05f, seconds - out), at, true);
     }
     // The swing's key pose now.
     Key now() const { return at(t); }

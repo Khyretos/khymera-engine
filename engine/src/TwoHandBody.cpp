@@ -206,12 +206,17 @@ TwoHandTargets twoHandTargets(const TwoHandSwing& swing, const TwoHandHeld& held
                 const float over = glm::length(d) - f.armReach[s];
                 if (over > 0.0f) shift -= glm::normalize(d) * over;
             }
-            // B19 (2026-11-25): never back toward the body. Overhead at a waist-high wall the hands lead the
-            // bow down, the shoulders were still high, and pulling the tool straight at them put the handle's
-            // end in the belly (the pose check: the lower hand 10 cm off its grip, swing 0.87-0.95 s). Up only:
-            // the next pass takes it as far up as the arms need.
+            // B19 (2026-11-25): back toward the body only as far as both hands stay `kGuardFront` m ahead of the
+            // shoulders (as drawn: a bowed chest is further forward). Overhead at a waist-high wall the hands lead the bow down, the shoulders were still high, and
+            // pulling the tool straight at them put the handle's end in the belly (the pose check: the lower hand
+            // 10 cm off its grip, swing 0.87-0.95 s). Never back at all was too much: after a far hit (from 1.8 m)
+            // the arms stayed 1-2 cm past their reach. What can't go back goes up on the next pass.
+            constexpr float kGuardFront = 0.3f;
+            const glm::vec3 chestNow = 0.5f * (f.shoulderWorld[0] + f.shoulderWorld[1]);
+            float room = 1e9f;
+            for (int s = 0; s < 2; ++s) room = std::min(room, glm::dot(glm::vec3(f.toWorld * handOn(s, inv * itemWorld)[3]) - chestNow, fwd) - kGuardFront);
             const float back = glm::dot(shift, fwd);
-            if (back < 0.0f) shift -= fwd * back;
+            if (back < 0.0f) shift -= fwd * (back + std::min(-back, std::max(0.0f, room)));
             if (glm::dot(shift, shift) < 1e-8f) break;
             itemWorld[3] += glm::vec4(shift, 0.0f);
         }
