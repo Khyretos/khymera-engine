@@ -46,6 +46,16 @@ glm::vec3 triNormal(const glm::vec3* p) {
 
 } // namespace
 
+const std::pair<glm::vec3, glm::vec3>& RigidBreakables::Object::boxOf(uint32_t chunk) {
+    if (chunkBox.size() > fracture.chunks.size()) chunkBox.clear(); // a new set of pieces
+    if (chunkBox.size() < fracture.chunks.size()) {
+        const size_t was = chunkBox.size();
+        chunkBox.resize(fracture.chunks.size());
+        for (size_t c = was; c < chunkBox.size(); ++c) boundsOf(fracture.chunks[c].hull, chunkBox[c].first, chunkBox[c].second);
+    }
+    return chunkBox[chunk];
+}
+
 std::vector<uint32_t> RigidBreakables::cutChunk(Object& o, uint32_t c, const ImpactPattern& pattern, std::vector<glm::vec3>& dust) {
     RigidFracture& f = o.fracture;
     const RigidFracture::Chunk parent = f.chunks[c]; // a copy: chunks grows below
@@ -397,9 +407,9 @@ size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const
     uint32_t hit = UINT32_MAX;
     float best = 1e30f;
     std::vector<std::pair<float, uint32_t>> near;
+    near.reserve(o.bodies[index].chunks.size());
     for (uint32_t c : o.bodies[index].chunks) {
-        glm::vec3 lo, hi;
-        boundsOf(f.chunks[c].hull, lo, hi);
+        const auto& [lo, hi] = o.boxOf(c);
         const float d = boxDistance(local, lo, hi);
         near.emplace_back(d, c);
         if (d < best) {
@@ -434,8 +444,7 @@ size_t RigidBreakables::fractureBody(ObjectId id, Object& o, size_t index, const
     std::vector<uint32_t> cands;
     for (const auto& [d, c] : near) {
         if (d >= r || cands.size() >= F.chunksPerHit) break;
-        glm::vec3 lo, hi;
-        boundsOf(f.chunks[c].hull, lo, hi);
+        const auto& [lo, hi] = o.boxOf(c);
         // At least two of the pattern's cells across where it is, or it would
         // only be cut into a big piece and slivers (Müller's welding, early).
         const float cell = smallest + F.growth * d + (d > r ? 2.0f * F.growth * (d - r) : 0.0f);
@@ -605,8 +614,7 @@ RigidBreakables::CrackHit RigidBreakables::crackHit(const glm::vec3& worldPoint,
             const glm::mat4 inv = glm::inverse(m_world.transform(o.bodies[b].body));
             const glm::vec3 local = glm::vec3(inv * glm::vec4(worldPoint, 1.0f));
             for (uint32_t c : o.bodies[b].chunks) {
-                glm::vec3 lo, hi;
-                boundsOf(o.fracture.chunks[c].hull, lo, hi);
+                const auto& [lo, hi] = o.boxOf(c);
                 const float d = boxDistance(local, lo, hi);
                 if (d < best) {
                     best = d;
@@ -750,6 +758,7 @@ RigidBreakables::CrackHit RigidBreakables::crackHit(const glm::vec3& worldPoint,
         for (uint32_t c : o.bodies[index].chunks) {
             const RigidFracture::Chunk& ch = o.fracture.chunks[c];
             const float r = across(ch.centre);
+            if (r > radius) continue; // before its corners are looked at: most of a house is nowhere near the crack
             const float along = glm::dot(ch.centre - spot->point, axis);
             // In the crack: within its radius and its depth (a piece reaches in if any of it is in front of the depth).
             float front = 1e30f;

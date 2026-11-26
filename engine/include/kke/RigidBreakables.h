@@ -392,6 +392,9 @@ public:
     // True while the piece stands held by the world: in a static body joined to an anchor (not a loose piece lying
     // still, which is kinematic but not held).
     bool chunkHeld(ObjectId object, uint32_t chunk) const;
+    // True when any of its bodies is awake (moving, or able to). None awake and the same version: no piece of it can
+    // have moved since (fixed bodies never move, asleep ones only once woken).
+    bool anyAwake(ObjectId object) const;
     // How many bodies an object is in now (1 until it breaks; 0 for an unknown object).
     size_t bodyCount(ObjectId object) const;
     // Bending steel (Options::bendGive): how many places are bent and holding now, how many gave, and the most any
@@ -507,8 +510,10 @@ public:
     // house of 3 800 bonds is 243 200). A solve that needs more carries on next step, the objects taking turns, so a
     // blast's re-check is spread over more frames instead of a few long ones (CB 2026-11-26: four houses' solves were
     // 17-25 ms a frame in the cloud, about 45 frames for a house after a blast). Always at least one iteration per
-    // pending object. 0 = no limit. Fewer: shorter frames, but a weakened wall gives later.
-    size_t stressWorkPerStep = 160000;
+    // pending object. 0 = no limit. Fewer: shorter frames, but a weakened wall gives later. 80 000 (was 160 000): in
+    // CB's c4throw (cloud) the breakables steps over 6 ms went 14 -> 2, the slowest 13.8 -> 8.9 ms, the same bonds
+    // breaking up to 10 steps later.
+    size_t stressWorkPerStep = 80000;
     // Changes the weight limits of a structural object (a game's knob,
     // a fire weakening a beam): x its own limits. Rechecked next step.
     void setStrengthScale(ObjectId object, float scale);
@@ -538,9 +543,12 @@ private:
         bool rubble = false; // on the debris layer now (Options::singlesAreDebris), until solidAfter
         float lain = 0.0f;   // s it has lain still as rubble (Options::solidAfter)
     };
+    // A number no other object of any RigidBreakables has had (makeBody's hull keys).
+    static uint64_t nextHullSerial();
     // One breakable: its fracture, options, bodies and the stress and landing state.
     struct Object {
         RigidFracture fracture;
+        uint64_t hullSerial = nextHullSerial(); // its pieces' hulls' keys in the world (RigidWorld::BodyDesc::partKeys)
         Options options;
         std::vector<Piece> bodies;
         std::vector<int> bodyOfChunk; // index into bodies, -1 = gone
@@ -589,6 +597,11 @@ private:
         std::unordered_map<uint32_t, float> bentBefore;
         std::vector<uint32_t> gaveBonds;
         size_t gave = 0;
+        // Each piece's box in object space (lo, hi), worked out once: a piece's hull never changes, and finding the
+        // piece a hit lands on looked at every corner of every piece of every house (CB soak: 3.4 ms a sledge hit).
+        std::vector<std::pair<glm::vec3, glm::vec3>> chunkBox;
+        // chunkBox[chunk], filled in for any pieces cut since.
+        const std::pair<glm::vec3, glm::vec3>& boxOf(uint32_t chunk);
     };
     void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed
     void restPieces(float dt); // restAfter: slow loose pieces made still one by one

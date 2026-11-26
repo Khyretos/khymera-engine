@@ -66,6 +66,13 @@ public:
         // body: a breakable's pieces while they still hold together
         // (kke::RigidBreakables). Mass and inertia from all of them. At most 4096.
         std::vector<std::vector<glm::vec3>> parts;
+        // Compound, instead of parts: each part's points by pointer (kept alive by the caller during add()) and a key
+        // that names that part's hull for good (a breakable's piece never changes shape). The hulls are then found
+        // again by key, not by hashing and comparing their points, and the points aren't copied or kept (CB soak
+        // 2026-11-26: a house of 1 300 pieces of ~1 200 points each was copied, hashed and compared on every hit,
+        // 4.7 ms, and every piece's points were kept for good). Keys must differ between any two different hulls.
+        std::vector<const std::vector<glm::vec3>*> partRefs;
+        std::vector<uint64_t> partKeys;
         float hullRadius = 0.01f;            // ConvexHull / Compound: rounding of the hulls' corners (m)
         // HeightField (Static only; kke::Terrain): heightSamples^2 heights, row-major
         // (z * heightSamples + x), sample (x, z) at position + (x * heightSpacing, h, z * heightSpacing).

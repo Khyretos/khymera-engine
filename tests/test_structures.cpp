@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <map>
 #include <vector>
 
 namespace {
@@ -682,10 +683,49 @@ TEST(Structure, ACompoundBuiltAgainReusesItsPartsHulls) {
     EXPECT_NEAR(w.mass(b), w.mass(a) * 2.0f / 3.0f, w.mass(a) * 1e-3f);
 }
 
+// CB soak 2026-11-26: a house of 1 300 pieces rebuilt after each sledge hit copied, hashed and compared every piece's
+// points (~1 200 each) to find their hulls again, 4.7 ms, and kept every piece's points for good. By key
+// (BodyDesc::partRefs + partKeys) the same compound is the same shape, and a key seen before builds no hull.
+TEST(Structure, ACompoundByKeyIsTheSameShapeAndBuildsNoHullTwice) {
+    kke::RigidWorld w(single());
+    std::vector<std::vector<glm::vec3>> boxes;
+    for (int i = 0; i < 3; ++i) {
+        std::vector<glm::vec3> box;
+        for (int k = 0; k < 8; ++k) box.push_back(glm::vec3(float(i) + float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)) * 0.5f);
+        boxes.push_back(box);
+    }
+    kke::RigidWorld::BodyDesc byPoints;
+    byPoints.shape = kke::RigidWorld::Shape::Compound;
+    byPoints.parts = boxes;
+    kke::RigidWorld::BodyDesc byKey;
+    byKey.shape = kke::RigidWorld::Shape::Compound;
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        byKey.partRefs.push_back(&boxes[i]);
+        byKey.partKeys.push_back(100 + i);
+    }
+    const auto a = w.add(byPoints);
+    byKey.position = glm::vec3(0.0f, 3.0f, 0.0f);
+    const auto b = w.add(byKey);
+    ASSERT_NE(a, kke::RigidWorld::kNoBody);
+    ASSERT_NE(b, kke::RigidWorld::kNoBody);
+    EXPECT_NEAR(w.mass(b), w.mass(a), w.mass(a) * 1e-4f) << "the same shape either way";
+    const size_t hulls = w.partHullCount();
+    byKey.partRefs.pop_back(); // fewer pieces, as after a break
+    byKey.partKeys.pop_back();
+    byKey.position = glm::vec3(0.0f, 6.0f, 0.0f);
+    const auto c = w.add(byKey);
+    ASSERT_NE(c, kke::RigidWorld::kNoBody);
+    EXPECT_EQ(w.partHullCount(), hulls) << "no new hulls";
+    EXPECT_NEAR(w.mass(c), w.mass(a) * 2.0f / 3.0f, w.mass(a) * 1e-3f);
+    // Keys and pointers that don't match: refused, not a crash.
+    byKey.partKeys.pop_back();
+    EXPECT_EQ(w.add(byKey), kke::RigidWorld::kNoBody);
+}
+
 namespace {
 
 // A brick wall, 1.2 x 1.2 x 0.24 m in pieces ~0.3 m, standing on the ground.
-uint32_t brickWall(kke::ScriptBreakables& sb) {
+uint32_t brickWall(kke::ScriptBreakables& sb, const glm::vec3& at = glm::vec3(0.0f)) {
     std::vector<kke::RigidFracture::Material> mats(1);
     kke::structureMaterial("brick", mats[0]);
     kke::StructurePart p;
@@ -701,7 +741,7 @@ uint32_t brickWall(kke::ScriptBreakables& sb) {
     o.armAfterSeconds = 0.0f;
     kke::RigidFracture f = kke::makeStructure({ p }, mats, so);
     std::vector<glm::vec3> colors(f.chunks.size(), glm::vec3(0.6f, 0.3f, 0.2f));
-    return sb.makeStructure(std::move(f), glm::vec3(0.0f), o, std::move(colors), "test");
+    return sb.makeStructure(std::move(f), at, o, std::move(colors), "test");
 }
 
 float volumeOf(const kke::RigidBreakables& rb, uint32_t id) {
@@ -876,6 +916,60 @@ TEST(Structure, MeshesAreOnlyNewWhenSomethingChanged) {
     i2.clear();
     EXPECT_TRUE(sb.appendMeshes(v2, i2, g, gi)) << "cleared: the empty lists are new too";
     EXPECT_TRUE(v2.empty());
+}
+
+// CB soak 2026-11-26: every frame looked at all 3 700 pieces of the houses for a few loose stones (1.5-2 ms in the
+// cloud). A breakable with nothing awake and the same version, and a standing piece of one, are now skipped. The
+// skip must not miss a change: a hit on one wall and a piece taken out of the other still come out, and only theirs.
+TEST(Structure, StillWallsArentLookedAtAgainButTheirChangesStillShow) {
+    kke::RigidWorld w(single());
+    ground(w);
+    kke::ScriptBreakables sb(w);
+    const uint32_t a = brickWall(sb), b = brickWall(sb, glm::vec3(5.0f, 0.0f, 0.0f));
+    ASSERT_TRUE(a && b);
+    std::vector<kke::ScriptBreakables::BucketChange> changed;
+    std::map<uint64_t, size_t> shown;
+    auto take = [&] { // breakable -> buckets that changed
+        if (sb.meshBuckets(changed)) shown.clear();
+        std::map<uint32_t, int> of;
+        for (const auto& c : changed) {
+            ++of[uint32_t(c.key >> 32)];
+            if (!c.verts || c.verts->empty()) shown.erase(c.key);
+            else shown[c.key] = c.verts->size();
+        }
+        return of;
+    };
+    auto total = [&] {
+        size_t n = 0;
+        for (const auto& [k, v] : shown) n += v;
+        return n;
+    };
+    auto settle = [&] {
+        for (int i = 0; i < 240; ++i) {
+            w.step(1.0f / 60.0f);
+            sb.update(1.0f / 60.0f, w.takeContacts());
+            take();
+        }
+    };
+    take();
+    settle();
+    const size_t whole = total();
+    EXPECT_GT(whole, 0u);
+    EXPECT_TRUE(take().empty()) << "all still: nothing to send";
+    // A sledge's hit on wall a: a's buckets change, b's don't.
+    const kke::RigidBreakables::CrackHit hit = sb.rigid().crackHit(glm::vec3(0.0f, 0.6f, -0.12f), glm::vec3(0.0f, 0.0f, 1.0f), 5e5f, 0.5f);
+    ASSERT_EQ(hit.object, a);
+    auto afterHit = take();
+    EXPECT_GT(afterHit[a], 0);
+    EXPECT_EQ(afterHit.count(b), 0u) << "the other wall is not sent again";
+    settle();
+    // A piece taken out of b: only b's.
+    const size_t before = total();
+    ASSERT_TRUE(sb.rigid().takeChunk(b, 0));
+    auto afterTake = take();
+    EXPECT_GT(afterTake[b], 0);
+    EXPECT_EQ(afterTake.count(a), 0u);
+    EXPECT_NE(total(), before) << "the piece is gone, its neighbours' broken faces showing";
 }
 
 namespace {

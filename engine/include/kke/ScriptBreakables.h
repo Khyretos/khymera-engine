@@ -183,6 +183,7 @@ private:
         std::vector<uint64_t> open; // per piece: hash of which crack faces were open
         std::vector<uint8_t> list;  // per piece: the list it is drawn in (kNoList: gone)
         bool wasModel = false;      // the whole box was drawn as its model last time
+        bool awake = true;          // a body of it was awake last time: look at its pieces again this time
     };
     mutable std::unordered_map<uint32_t, ItemMesh> m_meshes;
     struct Drawn {

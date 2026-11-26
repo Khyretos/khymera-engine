@@ -1014,6 +1014,12 @@ unsigned ScriptBreakables::refreshMeshes() const {
             im.open.resize(f->chunks.size(), 0);
             im.list.resize(f->chunks.size(), kNoList);
         }
+        // Nothing of it awake now or last time, and the same version: none of its pieces can have moved, opened or
+        // changed list, so they aren't looked at one by one (CB soak 2026-11-26: 3 700 pieces a frame, 1.5-2 ms in
+        // the cloud, for a few loose stones elsewhere). A body woken by a script's push is awake.
+        const bool awakeNow = m_rigid.anyAwake(item.id);
+        if (!awakeNow && !im.awake && im.version == version) continue;
+        im.awake = awakeNow;
         // A split changes which crack faces are open, but only on the
         // pieces along it: the rest of a house keeps what it had.
         const bool split = im.version != version;
@@ -1028,6 +1034,10 @@ unsigned ScriptBreakables::refreshMeshes() const {
         }
         std::vector<uint8_t> openNow;
         for (uint32_t c = 0; c < f->chunks.size(); ++c) {
+            // Held (on a fixed body) or gone, and the object no different: it is where it was (a fixed body never
+            // moves; a crack, a split or a piece going changes the version), so a house's standing pieces aren't
+            // looked at again for a few loose stones of it (CB: 3 000 of them every frame).
+            if (!split && (im.list[c] == kHeldList || im.list[c] == kNoList)) continue;
             // Which list it is in now (none once it has gone).
             const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
             const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) ? kNoList

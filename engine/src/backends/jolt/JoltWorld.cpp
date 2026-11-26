@@ -196,6 +196,12 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     };
     std::unordered_multimap<uint64_t, PartHull> partHulls;
     static constexpr size_t kMaxPartHulls = 65536;
+    // BodyDesc::partKeys: hulls by the caller's key (their points not kept).
+    struct KeyedHull {
+        float radius = 0.0f, density = 0.0f;
+        JPH::ShapeRefC shape;
+    };
+    std::unordered_map<uint64_t, KeyedHull> keyedHulls;
     struct Ragdoll {
         std::vector<BodyId> bodies;
         std::vector<JPH::Ref<JPH::Constraint>> joints; // per RagdollDesc joint
@@ -442,10 +448,32 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
         // Up to 4096 parts: a street or a building in small pieces is one
         // body while it holds together (Jolt spends 12 bits of the
         // sub-shape id on it, of 32).
-        if (d.parts.empty() || d.parts.size() > 4096) return kNoBody;
+        const bool keyed = !d.partRefs.empty();
+        const size_t count = keyed ? d.partRefs.size() : d.parts.size();
+        if (count == 0 || count > 4096 || (keyed && d.partKeys.size() != count)) return kNoBody;
         JPH::StaticCompoundShapeSettings s;
-        if (m->partHulls.size() > Impl::kMaxPartHulls) m->partHulls.clear();
         const float radius = std::clamp(d.hullRadius, 0.0f, 0.05f);
+        if (keyed) {
+            if (m->keyedHulls.size() > Impl::kMaxPartHulls) m->keyedHulls.clear();
+            for (size_t k = 0; k < count; ++k) {
+                const std::vector<glm::vec3>* part = d.partRefs[k];
+                if (!part || part->size() < 4) return kNoBody;
+                Impl::KeyedHull& known = m->keyedHulls[d.partKeys[k]];
+                if (!known.shape || known.radius != radius || known.density != d.density) {
+                    known.shape = hullOf(*part);
+                    if (!known.shape) {
+                        m->keyedHulls.erase(d.partKeys[k]);
+                        return kNoBody;
+                    }
+                    known.radius = radius;
+                    known.density = d.density;
+                }
+                s.AddShape(JPH::Vec3::sZero(), JPH::Quat::sIdentity(), known.shape.GetPtr());
+            }
+            shape = fromSettings(s);
+            break;
+        }
+        if (m->partHulls.size() > Impl::kMaxPartHulls) m->partHulls.clear();
         for (const std::vector<glm::vec3>& part : d.parts) {
             if (part.size() < 4) return kNoBody;
             const uint64_t key = hash64(part.data(), part.size() * sizeof(glm::vec3), hash64(&radius, sizeof(radius), hash64(&d.density, sizeof(d.density))));
@@ -503,7 +531,7 @@ RigidWorld::BodyId JoltWorld::add(const BodyDesc& d) {
 }
 
 size_t JoltWorld::sharedShapeCount() const { return m->sharedShapes.size(); }
-size_t JoltWorld::partHullCount() const { return m->partHulls.size(); }
+size_t JoltWorld::partHullCount() const { return m->partHulls.size() + m->keyedHulls.size(); }
 
 bool JoltWorld::hasSharedShape(const BodyDesc& d) const {
     if (d.shareKey.empty() || (d.shape != Shape::Mesh && d.shape != Shape::ConvexHull)) return false;

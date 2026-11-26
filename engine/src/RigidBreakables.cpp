@@ -5,6 +5,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <iterator>
 #include <limits>
@@ -16,6 +17,15 @@ namespace kke {
 RigidBreakables::RigidBreakables(RigidWorld& world) : m_world(world) {}
 
 RigidBreakables::~RigidBreakables() { clear(); }
+
+uint64_t RigidBreakables::nextHullSerial() {
+    static std::atomic<uint64_t> next{ 1 };
+    return next.fetch_add(1, std::memory_order_relaxed);
+}
+
+namespace {
+float pointBoxDistance(const glm::vec3& p, const glm::vec3& lo, const glm::vec3& hi) { return glm::length(glm::max(glm::max(lo - p, p - hi), glm::vec3(0.0f))); }
+} // namespace
 
 RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position,
                                                   const glm::quat& rotation, const glm::vec3& velocity, const glm::vec3& spin, bool fixed) {
@@ -47,7 +57,13 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
         }
     } else {
         d.shape = RigidWorld::Shape::Compound;
-        for (uint32_t c : chunks) d.parts.push_back(o.fracture.chunks[c].hull);
+        // By pointer and key: a house's hundreds of pieces aren't copied, hashed and compared on every rebuild.
+        d.partRefs.reserve(chunks.size());
+        d.partKeys.reserve(chunks.size());
+        for (uint32_t c : chunks) {
+            d.partRefs.push_back(&o.fracture.chunks[c].hull);
+            d.partKeys.push_back((o.hullSerial << 24) ^ c); // pieces never change shape: one key each, for good
+        }
     }
     // Pieces of several materials (stone on steel): the mass they add up to.
     if (!o.fracture.materials.empty() && !fixed) {
@@ -183,6 +199,7 @@ RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm
         m_owner[b] = id;
     }
     reindex(o);
+    if (!o.fracture.chunks.empty()) o.boxOf(0); // every piece's box now, while loading, not on the first hit
     m_objects.emplace(id, std::move(o));
     return id;
 }
@@ -1157,6 +1174,18 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
             for (size_t bi = 0; bi < blasts.size(); ++bi) {
                 const Blast& b = blasts[bi];
                 const glm::vec3 local = glm::vec3(inv * glm::vec4(b.point, 1.0f));
+                // A piece out of the blast's reach has nothing to break: damage() would still look at every bond of
+                // the object for it (CB soak 2026-11-26: a house's loose pieces made a blast 3-6 ms). Fracture modes
+                // break along faults anywhere, so those are always looked at.
+                if (o.fracture.modes.empty()) {
+                    const float most = std::max({ b.radius, coreR[bi], burstCore > 0.0f ? b.radius * burstCore : 0.0f });
+                    const glm::vec3 coreLocal = contact[bi] ? glm::vec3(inv * glm::vec4(coreAt[bi], 1.0f)) : local;
+                    const bool reaches = std::any_of(p.chunks.begin(), p.chunks.end(), [&](uint32_t c) {
+                        const auto& [lo, hi] = o.boxOf(c);
+                        return pointBoxDistance(local, lo, hi) < most || pointBoxDistance(coreLocal, lo, hi) < most;
+                    });
+                    if (!reaches) continue;
+                }
                 // A charge against the object breaks it out round its core: bonds within chargeRim x its radius
                 // (at least the core) plus how far it stands off the object, not every bond within its whole radius. With the whole radius a CB C4 (2.4 m) freed a
                 // 3 m wall from the ground to the beam; the freed pieces below lay where they were, those above
@@ -1535,6 +1564,12 @@ glm::mat4 RigidBreakables::chunkTransform(ObjectId id, uint32_t chunk) const {
         it->second.bodies[size_t(it->second.bodyOfChunk[chunk])].fixed)
         return m_world.transform(b) * it->second.crackMove[chunk];
     return m_world.transform(b);
+}
+
+bool RigidBreakables::anyAwake(ObjectId id) const {
+    const auto it = m_objects.find(id);
+    if (it == m_objects.end()) return false;
+    return std::any_of(it->second.bodies.begin(), it->second.bodies.end(), [&](const Piece& p) { return m_world.isActive(p.body); });
 }
 
 bool RigidBreakables::chunkPresent(ObjectId id, uint32_t chunk) const { return bodyOf(id, chunk) != RigidWorld::kNoBody; }
