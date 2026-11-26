@@ -785,6 +785,36 @@ bool centralNode(Id d, Node& out) {
     fill(n, out);
     return true;
 }
+bool tabs(Id id, std::vector<Id>& order, Id& shown) {
+    const ImGuiDockNode* n = id ? ImGui::DockBuilderGetNode(id) : nullptr;
+    order.clear();
+    shown = 0;
+    if (!n || !n->TabBar) return false;
+    for (const ImGuiTabItem& t : n->TabBar->Tabs)
+        if (t.Window) {
+            order.push_back(t.Window->ID);
+            if (t.ID == n->TabBar->SelectedTabId) shown = t.Window->ID;
+        }
+    return !order.empty();
+}
+void setTabs(Id id, const std::vector<Id>& order, Id shown) {
+    ImGuiDockNode* n = id ? ImGui::DockBuilderGetNode(id) : nullptr;
+    if (!n || !n->TabBar) return;
+    ImVector<ImGuiTabItem>& list = n->TabBar->Tabs;
+    const auto rank = [&order](const ImGuiTabItem& t) {
+        const auto at = t.Window ? std::find(order.begin(), order.end(), Id(t.Window->ID)) : order.end();
+        return at == order.end() ? order.size() : size_t(at - order.begin());
+    };
+    std::stable_sort(list.begin(), list.end(), [&](const ImGuiTabItem& a, const ImGuiTabItem& b) { return rank(a) < rank(b); });
+    for (const ImGuiTabItem& t : list)
+        if (shown && t.Window && t.Window->ID == shown) {
+            n->SelectedTabId = n->TabBar->SelectedTabId = n->TabBar->NextSelectedTabId = t.ID;
+            // The focused window picks its node's tab every frame: when focus is in this node, it goes to the shown tab.
+            ImGuiContext& g = *GImGui;
+            if (g.NavWindow && g.NavWindow->RootWindow && g.NavWindow->RootWindow->DockNode == n && g.NavWindow->RootWindow != t.Window)
+                ImGui::FocusWindow(t.Window);
+        }
+}
 bool window(Id id, Window& out) {
     const ImGuiWindow* w = ImGui::FindWindowByID(id);
     if (!w) return false;

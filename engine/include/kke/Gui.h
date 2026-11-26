@@ -28,6 +28,7 @@
 
 #include <cfloat>
 #include <cstddef>
+#include <vector>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -1315,6 +1316,10 @@ int windowCount(); // how many windows the tool UI knows
 bool windowAt(int index, Window& out); // every window the tool UI knows, back to front
 bool hasSettings(Id window);           // the window was saved in the layout file
 bool nodeHolds(Id node, Id inside);    // inside is that node or one of its children
+// A node's tabs left to right (the windows' ids) and the one shown; false when it has no tabs now.
+bool tabs(Id node, std::vector<Id>& order, Id& shown);
+// Puts a node's tabs in that order (windows not named keep their place after them) and shows `shown` (0: leaves it).
+void setTabs(Id node, const std::vector<Id>& order, Id shown);
 } // namespace dock
 
 // The layout file's text (window places and docks).

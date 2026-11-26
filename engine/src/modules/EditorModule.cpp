@@ -905,6 +905,13 @@ void EditorModule::setOpen(bool open) {
         gui::dock::Window w;
         for (int wi = 0; gui::dock::windowAt(wi, w); ++wi)
             if (w.dockId != 0 && w.name[0] != '#') m_dockedBeforePlay[w.id] = w.dockId;
+        m_tabsBeforePlay.clear();
+        for (const auto& [window, dock] : m_dockedBeforePlay)
+            if (!m_tabsBeforePlay.count(dock)) {
+                std::vector<gui::Id> order;
+                gui::Id shown = 0;
+                if (gui::dock::tabs(dock, order, shown)) m_tabsBeforePlay[dock] = { order, shown };
+            }
     }
     if (open && !wasOpen) m_redockAfterPlay = 4;
     // The modules a view hid (syncView: the Code view hides all but the Lua console) are the game's again in Play, the
@@ -1701,7 +1708,11 @@ void EditorModule::renderUi() {
             gui::dock::put(w.name, to);
             log::get(name())->info("back from Play: '{}' docked again{}", w.name, to == was->second ? "" : " (with Problems: its own dock was gone)");
         }
+        m_retabAfterPlay = 3; // the tabs are back in their docks a frame or two later
     }
+    // Then each dock's tabs in the order they had, and the tab that was shown in front again.
+    if (m_retabAfterPlay > 0 && --m_retabAfterPlay == 0)
+        for (const auto& [dock, tabs] : m_tabsBeforePlay) gui::dock::setTabs(dock, tabs.first, tabs.second);
     if (m_openFrames < 3) ++m_openFrames;
     {
         KKE_PROFILE_SCOPE("Editor.sideBar");

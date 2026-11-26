@@ -1458,6 +1458,10 @@ private:
     // The panels docked when Play started (window id -> its dock): after F2 one that came back floating goes back
     // (G54: the Scripts (Lua) panel came back as a loose window over Problems). Counts down frames to that.
     std::map<unsigned, unsigned> m_dockedBeforePlay;
+    // Each dock's tabs left to right and the one shown when Play started: back from Play they are put that way again
+    // (the mouse thread, 2026-11-26: Scripts, Rigid bodies and Performance came back after Problems and Output, Output shown).
+    std::map<unsigned, std::pair<std::vector<unsigned>, unsigned>> m_tabsBeforePlay;
+    int m_retabAfterPlay = 0;
     int m_redockAfterPlay = 0;
     bool m_dockNew[5] = { false, false, false, false, false }; // Animation, State Machine, Clip Viewer, Lighting, Cloth: no saved place yet
     // Who the inspector shows: the scene's selection, or a pick in the
