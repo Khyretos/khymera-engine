@@ -1084,21 +1084,56 @@ hook.Add("Tick", "cb.items.c4fly", function(dt)
     end
   end
 end)
--- A C4 stuck on a wall: the Synty model facing out of it (a small box
+-- How a charge sits on a surface, as in the destruction demo (Kees 2026-11-26:
+-- "you could see like the front of the C4"; its onWall, demos/destruction_demo/
+-- Tools.cpp): the model's thinnest side is its back, flat on the wall, its +
+-- side (the front with the keypad) out along the normal, its long side level.
+-- A yaw alone (before) left the flat Synty charge sticking out of the wall face
+-- up. Turns `inst` (of model `m`) so; returns how far its front stands out.
+local shapes = {}
+local function onWall(inst, m, at, n)
+  local sh = shapes[m]
+  if not sh then
+    local lo, hi = models.bounds(m)
+    local size = hi - lo
+    local thin = (size.x <= size.y and size.x <= size.z) and 1 or (size.y <= size.z and 2 or 3)
+    local mid = (lo + hi) * 0.5
+    local base = { mid.x, mid.y, mid.z }
+    base[thin] = ({ lo.x, lo.y, lo.z })[thin] -- the middle of its back
+    sh = { thin = thin, long = thin == 3 and 1 or 3, base = base, depth = ({ size.x, size.y, size.z })[thin] }
+    shapes[m] = sh
+  end
+  local side = math.abs(n.y) < 0.9 and Vec(0, 1, 0):cross(n):normalized() or Vec(1, 0, 0)
+  local axis = {}
+  axis[sh.thin], axis[sh.long] = n, side
+  -- the third axis keeps it right-handed (x cross y = z, and round)
+  axis[6 - sh.thin - sh.long] = (sh.long - sh.thin) % 3 == 1 and n:cross(side) or side:cross(n)
+  local b = sh.base
+  local origin = at - (axis[1] * b[1] + axis[2] * b[2] + axis[3] * b[3])
+  models.aim(inst, origin, axis[3], axis[2])
+  return sh.depth, axis[sh.thin]:dot(n), axis[sh.long].y
+end
+shared.cb.onWall = onWall
+
+-- A C4 stuck on a wall: the Synty model's back on it, front out (a small box
 -- stands in without the pack). Also used by the rival.
 shared.cb.plant = function(pos, normal, it, who)
   local yaw = math.deg(math.atan(normal.x, normal.z))
   local m = model(it.model)
-  local mark, inst
+  local mark, inst, depth
   if m then
-    inst = models.spawn(m, { pos = pos + normal * 0.04, yaw = yaw })
+    inst = models.spawn(m, { pos = pos })
+    local front, level
+    depth, front, level = onWall(inst, m, pos, normal)
+    print(string.format("C4: back on the surface, front out (front . normal %.2f, long side's slope %.2f)", front, level))
   else
     mark = physics.box { pos = pos + normal * 0.05, size = Vec(0.25, 0.18, 0.1), color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
   end
   local t = it.timer_s or 0
   -- on a wall: pinned to the piece it is on, so it rides that piece when the wall breaks (task 1.29, kke/BreakablePin.h)
   local pin = normal.y < 0.7 and breakable.pin and breakable.pin(pos, normal, 0.3) or nil
-  charges[#charges + 1] = { pos = pos, normal = normal, at = t > 0 and kke.time() + t or math.huge, mark = mark, inst = inst, it = it, who = who, pin = pin }
+  charges[#charges + 1] = { pos = pos, normal = normal, at = t > 0 and kke.time() + t or math.huge, mark = mark, inst = inst, m = m, it = it, who = who, pin = pin,
+    depth = depth or 0.1 }
   print(string.format("C4: stuck on %s", pin and "a wall piece (rides it)" or "something that isn't a breakable"))
 end
 
@@ -1117,7 +1152,7 @@ hook.Add("Tick", "cb.items.c4ride", function()
         end
         c.pos, c.normal = pos, normal
         local yaw = math.deg(math.atan(normal.x, normal.z))
-        if c.inst then models.move(c.inst, pos + normal * 0.04, yaw) end
+        if c.inst then onWall(c.inst, c.m, pos, normal) end
         if c.mark then
           physics.remove(c.mark)
           c.mark = physics.box { pos = pos + normal * 0.05, size = Vec(0.25, 0.18, 0.1), color = Vec(0.85, 0.75, 0.45), static = true, yaw = yaw }
@@ -1147,6 +1182,7 @@ timer.Create("cb.items.c4hold", 0.5, 0, function()
       end
       if not wall then
         table.remove(charges, i)
+        if c.light then light.remove(c.light) end
         if c.mark then physics.remove(c.mark) end
         if c.inst then models.remove(c.inst) end
         shared.cb.throwC4(c.pos + c.normal * 0.12, Vec(0, 0, 0), c.it, c.who)
@@ -1176,7 +1212,7 @@ hook.Add("Think", "cb.items.c4ghost", function()
             models.tint(g, Vec(0.4, 1.8, 0.5))
             ghosts[person.id] = g
           end
-          models.move(g, n.pos + n.normal * 0.04, math.deg(math.atan(n.normal.x, n.normal.z)))
+          onWall(g, m, n.pos, n.normal)
           models.visible(g, true)
           show = true
         end
@@ -1188,6 +1224,7 @@ end)
 
 local function detonate(i)
   local c = table.remove(charges, i)
+  if c.light then light.remove(c.light) end
   if c.pin then breakable.unpin(c.pin) end
   if c.mark then physics.remove(c.mark) end
   if c.inst then models.remove(c.inst) end
@@ -1201,15 +1238,58 @@ shared.cb.c4InAir = function(who)
   return n
 end
 
--- Sets off every C4 `who` has stuck on (a person id or "rival").
+-- Sets off every C4 `who` has stuck on (a person id or "rival"): as in the
+-- destruction demo (armCharges, Tools.cpp), a rising arming beep, then they
+-- beep and blink fast for arm_s (0.7 s) and go: you know it's coming.
+local ARM_BEEP, BEEP = audio and audio.beep and audio.beep(1500, 0.3), audio and audio.beep and audio.beep(2600, 0.05)
 shared.cb.detonate = function(who)
-  local n = 0
-  for _, c in ipairs(charges) do if c.who == who then n = n + 1 end end
-  print(string.format("C4: %s sets off %d", who, n))
-  for i = #charges, 1, -1 do
-    if charges[i].who == who then detonate(i) end
+  local n, now = 0, kke.time()
+  for _, c in ipairs(charges) do
+    if c.who == who and not c.armed then
+      n = n + 1
+      c.armed = now + (c.it.arm_s or 0.7)
+      if ARM_BEEP then audio.play(ARM_BEEP, { pos = c.pos, volume = 0.7, range = 20 }) end
+    end
   end
+  print(string.format("C4: %s sets off %d (they go in %.1f s)", who, n, items.c4.arm_s or 0.7))
 end
+-- The countdown: a beep every 0.15 s from each charge, then the blast.
+hook.Add("Tick", "cb.items.c4arm", function()
+  local now = kke.time()
+  for i = #charges, 1, -1 do
+    local c = charges[i]
+    if c.armed then
+      local tick = math.floor(math.max(c.armed - now, 0) / 0.15)
+      if tick ~= c.tick then
+        c.beeps = (c.beeps or 0) + 1
+        if BEEP then audio.play(BEEP, { pos = c.pos, volume = 0.5, pitch = 1.2, range = 25 }) end
+      end
+      c.tick = tick
+      if now >= c.armed then
+        print(string.format("C4: %s's charge goes off after %d beeps", c.who, c.beeps or 0))
+        detonate(i)
+      end
+    end
+  end
+end)
+-- The red light on each charge's front: a short blink every 0.8 s while it
+-- waits, fast (every 0.15 s) once armed (the demo's blink, Tools.cpp).
+hook.Add("Think", "cb.items.c4blink", function()
+  if not (light and light.point) then return end
+  local now = kke.time()
+  for _, c in ipairs(charges) do
+    local every = c.armed and 0.15 or 0.8
+    local on = (now % every) < (c.armed and 0.075 or 0.12)
+    local at = c.pos + c.normal * (c.depth + 0.03)
+    if not c.light then
+      c.light = light.point { pos = at, color = Vec(1, 0.1, 0.05), intensity = 3, range = 0.8 }
+    end
+    if c.light then
+      light.move(c.light, at)
+      light.set(c.light, { on = on })
+    end
+  end
+end)
 input.define("cb_detonate", "Set off your C4", "Q", "rb")
 -- Uses the item in a person's hand once (left mouse / right trigger; tests call it too).
 shared.cb.useHeld = function(pid)

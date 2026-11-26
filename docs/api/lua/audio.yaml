@@ -19,6 +19,15 @@ functions:
   - {name: reason, type: string|nil, doc: "Not found, or not a file this engine reads"}
   errors: ["must be a relative path inside the game's folder", "1024 different sounds are loaded already"]
   example: local bonk = audio.sound("sounds/bonk.wav")
+- name: beep
+  tip: A short made-up electronic beep (a timer, a detonator); returns a sound id for audio.play.
+  doc: Made once for each pitch and length (kke/WeaponSounds.h synthBeep, the destruction demo's C4 beeps); the same pitch and length give the same id.
+  params:
+  - {name: hz, type: number, doc: "Its pitch, 20 to 20000"}
+  - {name: seconds, type: number, doc: "How long, above 0 and at most 5"}
+  returns: [{name: sound, type: integer, doc: "For play"}]
+  errors: ["hz must be 20 to 20000", "seconds must be above 0 and at most 5", "1024 different sounds are loaded already"]
+  example: audio.play(audio.beep(2600, 0.05), {pos = c4, volume = 0.5, range = 25})
 - name: play
   tip: Plays a sound, in 3D at a place or flat; returns the voice, or nil and why.
   doc: |

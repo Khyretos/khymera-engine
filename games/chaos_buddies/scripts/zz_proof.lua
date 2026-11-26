@@ -308,6 +308,53 @@ if mode == "c4ride" then
   print("zz_proof.lua: c4ride proof")
   return
 end
+--   KKE_OPTION_PROOF=c4face  (Kees 2026-11-26 17:35: the C4 must sit as in the destruction
+--                            demo) you stick a C4 on the red outer wall by hand at 3 s and
+--                            throw one at it from 6 m at 6 s; from 9 s you stand 2 m off,
+--                            to one side, looking at them: back on the wall, front out,
+--                            a red blink every 0.8 s. At 13 s you set them off: an arming
+--                            beep, 0.7 s of fast beeps and blinks, the blast. Run with
+--                            KKE_OPTION_RIVAL=0.
+if mode == "c4face" then
+  local base = shared.cb and shared.cb.bases and shared.cb.bases.red
+  local me = shared.cb and shared.cb.people and shared.cb.people.p1
+  if not (base and me and shared.cb.equip) then print("zz_proof.lua: c4face proof needs the red base and items.lua"); return end
+  local out = base.gate.out
+  local side = Vec(-out.z, 0, out.x)
+  local wall = Vec(base.gate.pos.x, 0, base.gate.pos.z) + side * -8
+  local t0, step = kke.time(), 0
+  hook.Add("Tick", "cb.proof.c4face", function()
+    local now = kke.time() - t0
+    if step == 0 and now >= 1 then
+      step = 1
+      player.teleport(wall + out * 1.6, out * -1)
+      shared.cb.equip(me, "c4")
+    elseif step == 1 and now < 3 then
+      player.view("third", 0)
+    elseif step == 1 and now >= 3 then
+      step = 2; shared.cb.useHeld("p1")
+      print("proof c4face: stuck one on by hand")
+    elseif step == 2 and now >= 4 then
+      step = 3
+      player.teleport(wall + out * 6 + side * 1.2, out * -1)
+      shared.cb.equip(me, "c4")
+    elseif step == 3 and now < 6 then
+      player.view("third", -4)
+    elseif step == 3 and now >= 6 then
+      step = 4; shared.cb.useHeld("p1")
+      print("proof c4face: threw one")
+    elseif step == 4 and now >= 9 then
+      step = 5
+      player.teleport(wall + out * 2.2 + side * -1.6, (out * -1 + side * 0.9):normalized())
+    elseif step == 5 and now < 13 then
+      player.view("third", -8)
+    elseif step == 5 and now >= 13 then
+      step = 6; shared.cb.detonate("p1")
+    end
+  end)
+  print("zz_proof.lua: c4face proof")
+  return
+end
 if mode == "c4throw" then
   local base = shared.cb and shared.cb.bases and shared.cb.bases.red
   local me = shared.cb and shared.cb.people and shared.cb.people.p1
@@ -347,6 +394,14 @@ if mode == "c4throw" then
         if math.floor(now * 4) ~= math.floor((now - 1 / 60) * 4) then
           local p = player.position()
           print(string.format("proof c4throw: walking over the rubble, feet at %.2f %.2f %.2f", p.x, p.y, p.z))
+          -- what is in the way, at the shins, knees, hips, chest and head (rubble that stops the walk)
+          local d = to:normalized()
+          local seen = {}
+          for _, y in ipairs({ 0.15, 0.45, 0.8, 1.2, 1.6 }) do
+            local h = physics.raycast(p + Vec(0, y, 0), d, 1.0)
+            seen[#seen + 1] = h and string.format("%.1f:%.2f(%s n%.1f,%.1f)", y, h.distance, tostring(h.body), h.normal.x, h.normal.y) or string.format("%.1f:-", y)
+          end
+          print("proof c4throw: in the way " .. table.concat(seen, " "))
         end
       else
         step = 4; player.steer(nil)
@@ -645,6 +700,11 @@ if mode == "seefilm" then
   end
   local yaw0 = math.deg(math.atan(face.x, -face.z)) -- the camera behind you: in the wall
   local chute = models.load("POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true })
+  -- (as crates.lua: no bigger than a canopy; without the pack a wire coil, scaled up, stands in so the film still
+  -- shows a model falling behind the faded wall: Kees 2026-11-26 17:01, the parachute hidden by a see-through wall)
+  local chuteScale = chute and shared.cb.fitScale and shared.cb.fitScale(chute, Vec(4, 3.5, 4), "parachute model") or 1
+  local standIn = not chute
+  if standIn then chute, chuteScale = models.load("models/barbed_wire_coil.obj"), 3 end
   local t0, step, inst = kke.time(), 0, nil
   hook.Add("Tick", "cb.proof.seefilm", function()
     local now = kke.time() - t0
@@ -652,15 +712,15 @@ if mode == "seefilm" then
       step = 1
       player.teleport(at, face)
       shared.cb.rivalPark(at + face * 1.6, face * -1, 30)
-      if chute then inst = models.spawn(chute, { pos = at + face * 14 + Vec(0, 16, 0) }) end
-      print(string.format("proof seefilm: wall %.2f m behind you; parachute %s", near, chute and "falling" or "not installed"))
+      if chute then inst = models.spawn(chute, { pos = at + face * 14 + Vec(0, 16, 0), scale = chuteScale }) end
+      print(string.format("proof seefilm: wall %.2f m behind you; %s", near, standIn and "a wire coil falls (no parachute pack)" or "parachute falling"))
     elseif step == 1 then
       local s = now - 11
       if s > 0 then
         -- twice round: from behind you (in the wall) out to one side, back through it, out to the other side
         player.view("third", -12, yaw0 + 110 * math.sin(s * math.pi / 4))
       end
-      if inst then models.move(inst, at + face * 14 + Vec(0, math.max(0.5, 16 - 1.2 * s), 0), 0) end
+      if inst then models.move(inst, at + face * 14 + Vec(0, math.max(0.5, 16 - 1.2 * s), 0), 0, chuteScale) end
       if s >= 16 then step = 2; print("proof seefilm: done") end
     end
   end)
@@ -996,6 +1056,63 @@ if mode == "soak" then
     end
   end)
   print("zz_proof.lua: soak (bot player 1 against the rival)")
+  return
+end
+--   KKE_OPTION_PROOF=slapfeel  you (player 1) on the open field take three slaps from 1.2 m in front, as the
+--                              rival's would be: a tap shove (push 3), a half charge (push 7) and a sweet-spot
+--                              slap (push 11). Every frame for 2.5 s after each: how far the feet moved, the
+--                              ragdoll's state, its tilt and rise (the per-frame numbers of the slap's feel).
+if mode == "slapfeel" then
+  local t0 = kke.time()
+  local plan = { { t = 11, push = 3, note = "a tap shove" }, { t = 15, push = 7, note = "a half-charged slap" },
+    { t = 19, push = 11, sweet = true, note = "a sweet-spot slap" } }
+  local i, watch = 1, nil
+  local frame = 0
+  hook.Add("Tick", "cb.proof.slapfeel", function()
+    frame = frame + 1
+    local now = kke.time() - t0
+    if now >= 8 and not watch and i == 1 and not plan.placed then
+      plan.placed = true
+      player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
+    end
+    local step = plan[i]
+    if step and step.t > 11 and not step.placed and now >= step.t - 1 then
+      step.placed = true -- back to the spot a second before (the body settles there first)
+      player.teleport(Vec(-6, 0, 12), Vec(1, 0, 0))
+    end
+    if step and now >= step.t and not (shared.cb.isDown and shared.cb.isDown("p1")) then
+      i = i + 1
+      local me = player.position()
+      local from = me + player.facing() * 1.2 + Vec(0, 1.1, 0)
+      hook.Run("CbSlap", from, player.facing() * -1, step.push, 4, 1.4, "rival", { sweet = step.sweet })
+      watch = { at = now, start = me, frame = frame, peak = 0, far = 0, note = step.note }
+      print(string.format("proof slapfeel: %s (push %d) at frame %d", step.note, step.push, frame))
+    end
+    if watch then
+      local p = player.position()
+      local d = Vec(p.x - watch.start.x, 0, p.z - watch.start.z):length()
+      local body = player.body and player.body()
+      local info = body and ragdoll and ragdoll.info(body)
+      watch.far = math.max(watch.far, d)
+      watch.peak = math.max(watch.peak, p.y - watch.start.y)
+      local fd = info and info.feet and Vec(info.feet.x - watch.start.x, 0, info.feet.z - watch.start.z):length() or 0
+      local pel = info and info.pelvis
+      if pel then
+        watch.pelFar = math.max(watch.pelFar or 0, Vec(pel.x - watch.start.x, 0, pel.z - watch.start.z):length())
+        watch.pelUp = math.max(watch.pelUp or 0, pel.y - watch.start.y)
+      end
+      print(string.format("slapfeel f %d t %.3f moved %.2f body %.2f pelvis %s up %.2f %s tilt %.0f rise %.2f speed %.2f %s", frame - watch.frame, now - watch.at, d,
+        fd, pel and string.format("%.2f/%.2f", Vec(pel.x - watch.start.x, 0, pel.z - watch.start.z):length(), pel.y - watch.start.y) or "-",
+        p.y - watch.start.y, info and info.state or "-", info and info.tilt or 0, info and info.rise or 1, kke.timeScale and kke.timeScale() or 1,
+        (shared.cb.isDown and shared.cb.isDown("p1")) and "down" or (shared.cb.isStaggered and shared.cb.isStaggered("p1")) and "staggered" or "free"))
+      if now - watch.at >= 2.5 then
+        print(string.format("proof slapfeel: %s: feet moved at most %.2f m; pelvis at most %.2f m out, %.2f m high", watch.note, watch.far,
+          watch.pelFar or 0, watch.pelUp or 0))
+        watch = nil
+      end
+    end
+  end)
+  print("zz_proof.lua: slapfeel proof")
   return
 end
 if mode == "knockout" then

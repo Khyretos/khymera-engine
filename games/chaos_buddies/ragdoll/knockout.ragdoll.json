@@ -1,5 +1,8 @@
 // Chaos Buddies' knockout (scripts/knockout.lua): the engine's humanoid, but down only about a
-// second (Kees 2026-11-25: "knocked down for just a second, not 4"): riseDelay 0.05, riseSeconds 0.4.
+// second (Kees 2026-11-25: "knocked down for just a second, not 4"). 2026-11-26 (PC film b67: flat to
+// standing in about 0.33 s read as a snap, not a get-up): riseDelay 0.25 (it lands and lies a beat),
+// riseSeconds 0.9 (a get-up you can follow). A slap's stagger is back within staggerSeconds 0.8, a
+// flinch within reactSeconds 0.35 (CB slap feel: a small slap costs a moment, not a second and a half).
 // A person's powered ragdoll (task 196, kke/PoweredRagdoll.h, docs/COMBAT.md "Hit reactions"):
 // the balance's numbers and every joint's muscle tone. The editor's Ragdoll panel (Window > Ragdoll)
 // edits and saves this file; ragdoll.setJoint changes a running game's.
@@ -29,10 +32,10 @@
   "braceLean": 8,
   "maxStep": 0.45,
   "stepTime": 0.26,
-  "riseDelay": 0.05,
-  "riseSeconds": 0.4,
-  "reactSeconds": 0.5,
-  "staggerSeconds": 1.1,
+  "riseDelay": 0.25,
+  "riseSeconds": 0.9,
+  "reactSeconds": 0.35,
+  "staggerSeconds": 0.8,
   "turnRate": 240,
   "joints": {
     "knee":     { "rest": 12, "tone": 0.08, "stiffness": 1.0, "min": -3, "max": 140 },

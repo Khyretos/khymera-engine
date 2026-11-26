@@ -29,12 +29,18 @@ if not bases then return end
 local drones = {}
 shared.cb.drones = drones
 
-local droneModel
+local droneModel, droneScale = nil, 1
 local function look(d)
-  if droneModel == nil then droneModel = models and models.load(D.model or "POLYGON_Spy_Kit/SK_Prop_Drone_01") or false end
+  if droneModel == nil then
+    droneModel = models and models.load(D.model or "POLYGON_Spy_Kit/SK_Prop_Drone_01") or false
+    -- (D.scale or 1) per axis, then no bigger than a drone (_fit.lua: some pack models import far too big)
+    local s = D.scale or 1
+    local fit = droneModel and shared.cb.fitScale and shared.cb.fitScale(droneModel, Vec(1.2 / s, 0.6 / s, 1.2 / s), "drone model") or 1
+    droneScale = type(fit) == "number" and s * fit or fit * s
+  end
   if droneModel then
-    if not d.inst then d.inst = models.spawn(droneModel, { pos = d.pos }) end
-    if d.inst then models.move(d.inst, d.pos, d.yaw, D.scale or 1) return end
+    if not d.inst then d.inst = models.spawn(droneModel, { pos = d.pos, scale = droneScale }) end
+    if d.inst then models.move(d.inst, d.pos, d.yaw, droneScale) return end
   end
   -- the stand-in box is made again only after it moved 0.25 m: one made and
   -- removed in the same frame is never drawn (cloud frames 2026-11-25)

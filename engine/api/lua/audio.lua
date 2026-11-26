@@ -11,6 +11,12 @@
 --- 64 sounds at a time (ScriptModule::maxSoundsPerScript).
 audio = {}
 
+--- Made once for each pitch and length (kke/WeaponSounds.h synthBeep, the destruction demo's C4 beeps); the same pitch and length give the same id.
+---@param hz number Its pitch, 20 to 20000
+---@param seconds number How long, above 0 and at most 5
+---@return integer sound For play
+function audio.beep(hz, seconds) end
+
 --- The game's own volume for a category (effects, footsteps, voice, ambience, ui, music,
 --- alerts), on top of the player's volume settings, gliding over `seconds`. Without a volume it
 --- only reads.

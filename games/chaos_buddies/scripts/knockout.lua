@@ -38,6 +38,48 @@ end
 
 shared.cb.isDown = function(who) return downs[who] ~= nil end
 
+-- Hit-stop (CB 2026-11-26): the whole game holds still for a few frames when a hit lands, so the impact reads
+-- before the body moves (as fighting games do). Counted in frames, so it is the same at any speed.
+local stopFrames, stopWas = 0, 1
+shared.cb.hitStop = function(frames)
+  if not kke.timeScale or (frames or 0) <= stopFrames then return end
+  if stopFrames == 0 then stopWas = kke.timeScale() end
+  stopFrames = frames
+  kke.timeScale(0.05)
+end
+
+-- A slap that does not knock you out (CB 2026-11-26, "the fun of CB is slaps and ragdolls"): the body takes it
+-- in the powered ragdoll and its own steps catch it (a stagger), you have no input till it stands again, and
+-- the feet follow the body as when knocked out. Too big a push falls anyway (ragdoll.hit says "fall").
+local staggers = {} -- who -> {at, body}
+shared.cb.stagger = function(who, from, push, why)
+  local person = shared.cb.people and shared.cb.people[who]
+  if not person or not person.playing() or downs[who] or staggers[who] then return false end
+  if (guard[who] or 0) > kke.time() then return false end
+  if shared.cb.protectedFor and shared.cb.protectedFor(who) > 0 then return false end
+  local body = ragdollFor(person)
+  if not body then return false end
+  local me = person.pos()
+  local dir = Vec(me.x - from.x, 0, me.z - from.z)
+  dir = dir:length() > 0.01 and dir:normalized() or person.facing() * -1
+  local k = math.min((push or 3) * (K.stagger_share or 0.45), K.stagger_max or 4.2)
+  local r = ragdoll.hit(body, me + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from })
+  local reaction = r and r.reaction or "none"
+  print(string.format("knockout: %s takes %s: %s (%.1f m/s at the %s)", who, tostring(why), reaction, k, r and r.part or "?"))
+  if reaction == "fall" then
+    person.down(true)
+    downs[who] = { at = kke.time(), body = body, why = why }
+    if person.loseGrip then person.loseGrip() end
+    hook.Run("CbKnockedOut", who, why)
+  elseif reaction == "stagger" or reaction == "flinch" then
+    person.down(true)
+    staggers[who] = { at = kke.time(), body = body }
+  end
+  shared.cb.hitStop((K.hitstop_frames or {})[1] or 3)
+  return true
+end
+shared.cb.isStaggered = function(who) return staggers[who] ~= nil end
+
 -- lift (optional): m/s up as well (a blast throws the body up, TASKS 1.29); a slap lifts 1
 shared.cb.knockOut = function(who, from, push, why, lift)
   local person = shared.cb.people and shared.cb.people[who]
@@ -52,8 +94,12 @@ shared.cb.knockOut = function(who, from, push, why, lift)
   if shared.cb.dropCarried then shared.cb.dropCarried(who, dir * 2 + Vec(0, 2, 0)) end
   if person.loseGrip then person.loseGrip() end
   person.down(true)
-  ragdoll.hit(body, me + Vec(0, 1.3, 0), dir * math.max((push or 6) * 0.6, 4) + Vec(0, lift or 1, 0), { fall = true, from = from })
+  -- From high on the chest and a little up (CB 2026-11-26): the body tips back over its feet as it flies, the
+  -- limbs a beat behind the struck part (the push is that part's velocity change), instead of sliding flat.
+  ragdoll.hit(body, me + Vec(0, K.hit_height or 1.55, 0), dir * math.max((push or 6) * (K.launch_share or 0.75), 4) + Vec(0, lift or K.slap_lift or 2.2, 0),
+    { fall = true, from = from })
   downs[who] = { at = kke.time(), body = body, why = why }
+  shared.cb.hitStop((K.hitstop_frames or {})[2] or 6)
   -- The camera stays yours (Kees 2026-11-25 23:21: it never moves on its own): it follows the body, which
   -- Think keeps the feet on, and what is in the way is cut away round you. The old side camera held still
   -- while the body flew out of its view (cloud frame 2026-11-26, PROOF=c4throw: no player on screen).
@@ -74,6 +120,25 @@ local function getUp(who, d)
 end
 
 hook.Add("Think", "cb.knockout", function()
+  if stopFrames > 0 then
+    stopFrames = stopFrames - 1
+    if stopFrames == 0 then kke.timeScale(stopWas) end
+  end
+  for who, s in pairs(staggers) do
+    local person = shared.cb.people[who]
+    local info = ragdoll.info(s.body)
+    if info and info.physical and kke.time() - s.at < K.max_s then
+      -- the steps carry you: the feet (and the camera) stay under the body (the capsule is placed, not
+      -- simulated, while down: PlayerModule::setDown, so it doesn't shove its own ragdoll's legs)
+      s.last = info.feet
+      if person then person.teleport(info.feet) end
+    elseif kke.time() - s.at > 0.1 then
+      staggers[who] = nil
+      if person and s.last then person.teleport(s.last) end -- where the body stands now
+      if person and not downs[who] then person.down(false) end
+      print(string.format("knockout: %s stands again after %.2f s", who, kke.time() - s.at))
+    end
+  end
   for who, d in pairs(downs) do
     local person = shared.cb.people[who]
     local info = ragdoll.info(d.body)

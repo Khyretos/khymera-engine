@@ -510,13 +510,37 @@ local function hit(push, from, big)
       end
       if ragdolled then
         knock = Vec(0, 0, 0) -- the ragdoll carries it now
-        ragdoll.hit(inst, pos + Vec(0, 1.3, 0), dir * math.max(push * 0.6, 4) + Vec(0, 1, 0), { fall = true, from = from })
+        local K = (cb.data("match") or {}).knockout or {}
+        ragdoll.hit(inst, pos + Vec(0, K.hit_height or 1.55, 0), dir * math.max(push * (K.launch_share or 0.75), 4) + Vec(0, K.slap_lift or 2.2, 0),
+          { fall = true, from = from })
         downAt = kke.time()
+        if shared.cb.hitStop then shared.cb.hitStop((K.hitstop_frames or {})[2] or 6) end
         print("rival: knocked down")
         return
       end
     end
     if inst then play(clips.Hit_Chest and "Hit_Chest" or "Idle_Loop") end
+  elseif inst and ragdoll and not downAt and push >= 2 then
+    -- a smaller hit staggers it (CB 2026-11-26, as a person, knockout.lua shared.cb.stagger): the powered
+    -- ragdoll's own steps catch the push, its plan waits while the body is physical (downAt, below)
+    if not ragdolled then
+      local ok = ragdoll.add(inst, { mass = 75, tuning = "knockout" })
+      ragdolled = ok and true or false
+    end
+    if ragdolled then
+      local K = (cb.data("match") or {}).knockout or {}
+      local k = math.min(push * (K.stagger_share or 0.45), K.stagger_max or 4.2)
+      local r = ragdoll.hit(inst, pos + Vec(0, 1.35, 0), dir * k + Vec(0, 0.2, 0), { from = from })
+      if r and r.reaction ~= "braced" then
+        knock = Vec(0, 0, 0)
+        downAt = kke.time()
+        state, until_ = "stunned", kke.time() + 0.3
+        stop()
+        say("Hey!")
+        print(string.format("rival: %s (%.1f m/s)", r.reaction, k))
+        if shared.cb.hitStop then shared.cb.hitStop((K.hitstop_frames or {})[1] or 3) end
+      end
+    end
   end
 end
 shared.cb.rivalHit = function(push, from, big) hit(push, from, big) end

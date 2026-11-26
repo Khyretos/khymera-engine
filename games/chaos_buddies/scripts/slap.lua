@@ -149,10 +149,9 @@ hook.Add("Think", "cb.slap", function()
   end)
 end)
 
--- Hits on players (another player's or the rival's slap, any blast). Lua
--- can't push a player's body yet (DECISIONS D20), so a hit makes you drop
--- your crate, shakes the camera and the crate flies. Spawn protection keeps
--- you safe.
+-- Hits on players (another player's or the rival's slap, any blast): you drop
+-- your crate, the camera shakes and the crate flies; a slap also staggers the
+-- body (knockout.lua, shared.cb.stagger). Spawn protection keeps you safe.
 -- A slap beats a gun: who is slapped can't fire for a moment (items.lua asks).
 local gunBlocked = {}
 shared.cb.gunBlocked = function(pid) return (gunBlocked[pid] or 0) > kke.time() end
@@ -178,12 +177,17 @@ local function teamOf(who)
   local p = shared.cb.people and shared.cb.people[who]
   return p and p.team
 end
-hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, who)
+hook.Add("CbSlap", "cb.slap.people", function(from, dir, push, damage, reach, who, how)
+  local out = how and (how.sweet or how.air or how.slide) -- knockout.lua drops them instead
   shared.cb.each(function(person)
     if person.id == who then return end
     local off = person.pos() + Vec(0, 1.1, 0) - from
     local flat = Vec(off.x, 0, off.z)
-    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then hurt(person, from, push, damage, "a slap") end
+    if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then
+      hurt(person, from, push, damage, "a slap")
+      -- the body takes it (CB 2026-11-26): a stagger, its own steps catching it (knockout.lua)
+      if not out and shared.cb.stagger then shared.cb.stagger(person.id, from, push, "a slap") end
+    end
   end)
 end)
 -- A shot (items.lua, pistol): a person whose body (shins to head) is within 0.4 m of the

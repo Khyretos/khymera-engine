@@ -68,6 +68,8 @@ shared.cb.crateSize = function() return SIZE, HEIGHT end
 -- both sides: the canopy is an open shell, and from below its inside faces away (Kees 2026-11-26 13:01: one falling
 -- in the distance looked cut off, "as if the sky is cutting it off")
 local parachute = models and models.load(data.parachute_model or "POLYGON_BattleRoyale/SM_Prop_Parachute_01", { twoSided = true }) or nil
+-- no bigger than a canopy over a crate (Kees 2026-11-26 17:01: some pack models import far too big; _fit.lua)
+local CHUTE_SCALE = parachute and shared.cb.fitScale and shared.cb.fitScale(parachute, Vec(4, 3.5, 4), "parachute model") or 1
 
 local crates = {}
 shared.cb.crates = crates
@@ -88,7 +90,7 @@ local function place(c)
     models.move(c.inst, c.pos - Vec(0, HALF - LIFT, 0), c.yaw, SCALE)
     models.tint(c.inst, c.build and BUILD_TINT or Vec(1, 1, 1))
   end
-  if c.chute then models.move(c.chute, c.pos + Vec(0, HALF, 0), c.yaw) end
+  if c.chute then models.move(c.chute, c.pos + Vec(0, HALF, 0), c.yaw, CHUTE_SCALE) end
 end
 
 -- A carried crate's model at `centre`, turned `yaw` (its box is out of the world).
@@ -142,7 +144,7 @@ local function drop(zone)
   local c = newCrate(zone.pos + Vec(math.cos(a) * r, 22, math.sin(a) * r), "fall")
   c.zone = zone.name
   -- the parachute's middle on the crate's top (no straps to the corners)
-  if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0) }) end
+  if parachute then c.chute = models.spawn(parachute, { pos = c.pos + Vec(0, HALF, 0), scale = CHUTE_SCALE }) end
 end
 
 local since = preset.every_s * 0.5

@@ -694,7 +694,7 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         return 0;
     });
 
-    // ragdoll.info(body) -> {state, physical, feet, facing, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt}
+    // ragdoll.info(body) -> {state, physical, feet, facing, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt, pelvis}
     vm.registerFunction("ragdoll", "info", [this](lua_State* L) {
         Body* b = body(L, 1, "ragdoll.info");
         const bool on = b->handle != 0 && b->powered.physical();
@@ -727,6 +727,14 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         lua_setfield(L, -2, "fallCause");
         lua_pushnumber(L, static_cast<lua_Number>(on ? b->powered.tilt() : 0.0f));
         lua_setfield(L, -2, "tilt");
+        // Where the pelvis is now (world), while physical: how high and far a thrown body flies (CB 2026-11-26).
+        if (IRagdollPhysics* physics = m_physics ? m_physics() : nullptr; on && b->powered.pelvisIndex() >= 0) {
+            std::vector<glm::mat4> parts;
+            if (physics->ragdollBodyTransforms(b->handle, parts) && static_cast<size_t>(b->powered.pelvisIndex()) < parts.size()) {
+                ScriptVM::pushVec3(L, glm::vec3(parts[static_cast<size_t>(b->powered.pelvisIndex())][3]));
+                lua_setfield(L, -2, "pelvis");
+            }
+        }
         return 1;
     });
 

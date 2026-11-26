@@ -117,7 +117,9 @@ public:
     // Chaos Buddies' knockout (a full slap, a fast wall stone): while down the
     // player takes no move, jump or crouch input; the game's script lays the
     // body down (ragdoll.*) and keeps the feet under it (teleport).
-    void setDown(bool down) { m_down = down; }
+    // Knocked out or staggered (knockout.lua): no input, and the capsule is placed by the script (it follows the
+    // body's ragdoll) without being simulated, so it never shoves its own ragdoll's limbs about while it lies or steps.
+    void setDown(bool down);
     bool down() const { return m_down; }
     // CB 1.33, slide slaps: "slide" while sliding (kke::Locomotion::sliding), "slidejump" in
     // the air after jumping out of a slide (until the feet are down again), else nullptr.

@@ -36,9 +36,10 @@ function ragdoll.hit(body, point, push, opts) end
 --- the ragdoll's: put the character (and its combat feet) at feet facing facing.
 --- fallCause says why it last fell (none, hit, knocked down, leaned too far, legs gave, lost its
 --- balance, went limp); falls counts every fall, so a game can log one it didn't cause. tilt is
---- how far the torso leans from the clip's now, in degrees (task 196b).
+--- how far the torso leans from the clip's now, in degrees (task 196b). pelvis is where the pelvis
+--- is in the world while physical (how high and far a thrown body flies).
 ---@param body integer The model instance
----@return table info {state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt}
+---@return table info {state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt, pelvis = Vec}
 function ragdoll.info(body) end
 
 --- Degrees; hinges have rest, min and max from straight, ball joints swing, side and twist.

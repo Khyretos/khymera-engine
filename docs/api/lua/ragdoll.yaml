@@ -72,9 +72,10 @@ functions:
     the ragdoll's: put the character (and its combat feet) at feet facing facing.
     fallCause says why it last fell (none, hit, knocked down, leaned too far, legs gave, lost its
     balance, went limp); falls counts every fall, so a game can log one it didn't cause. tilt is
-    how far the torso leans from the clip's now, in degrees (task 196b).
+    how far the torso leans from the clip's now, in degrees (task 196b). pelvis is where the pelvis
+    is in the world while physical (how high and far a thrown body flies).
   params: [{name: body, type: integer, doc: "The model instance"}]
-  returns: [{name: info, type: table, doc: "{state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt}"}]
+  returns: [{name: info, type: table, doc: "{state, physical, feet = Vec, facing = Vec, balance, rise, faceUp, falls, rises, steps, stepping, fallCause, tilt, pelvis = Vec}"}]
   example: |
     local s = ragdoll.info(foe)
     if s.physical then print(s.state, s.feet) end

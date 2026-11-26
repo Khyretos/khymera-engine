@@ -35,6 +35,7 @@
 #include "kke/RmlTextSafety.h"
 #include "kke/ShadingRate.h"
 #include "kke/modules/AudioModule.h"
+#include "kke/WeaponSounds.h"
 #include "kke/modules/GameShellModule.h"
 #include "kke/ai/AiScript.h"
 #include "kke/ModelShape.h"
@@ -68,6 +69,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 #include <cstring>
@@ -1954,6 +1956,27 @@ void ScriptModule::bindAudio() {
         m_soundFiles.push_back(s);
         const int id = int(m_soundFiles.size());
         m_soundIds.emplace(name, id);
+        lua_pushinteger(L, id);
+        return 1;
+    });
+    // audio.beep(hz, seconds) -> sound id: a short made-up electronic beep (kke::synthBeep, the
+    // destruction demo's C4 arming and countdown beeps), made once per pitch and length, played
+    // with audio.play like any loaded sound.
+    vm.registerFunction("audio", "beep", [this](lua_State* L) {
+        const float hz = float(luaL_checknumber(L, 1));
+        const float seconds = float(luaL_checknumber(L, 2));
+        if (!std::isfinite(hz) || hz < 20.0f || hz > 20000.0f) return luaL_error(L, "audio.beep: hz must be 20 to 20000");
+        if (!std::isfinite(seconds) || seconds <= 0.0f || seconds > 5.0f) return luaL_error(L, "audio.beep: seconds must be above 0 and at most 5");
+        char key[64];
+        std::snprintf(key, sizeof key, "<beep %.1f Hz %.3f s>", double(hz), double(seconds));
+        if (auto it = m_soundIds.find(key); it != m_soundIds.end()) {
+            lua_pushinteger(L, it->second);
+            return 1;
+        }
+        if (m_soundFiles.size() >= 1024) return luaL_error(L, "audio.beep: 1024 different sounds are loaded already");
+        m_soundFiles.push_back(synthBeep(hz, seconds));
+        const int id = int(m_soundFiles.size());
+        m_soundIds.emplace(key, id);
         lua_pushinteger(L, id);
         return 1;
     });

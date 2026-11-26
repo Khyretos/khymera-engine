@@ -374,7 +374,11 @@ for _, id in ipairs(order) do
       compPos = Vec(c.pos.x, 0, c.pos.z)
       local comp = tryModel("POLYGON_Office/SM_Prop_Computer_Setup_01")
       if comp then
-        models.spawn(comp, { pos = Vec(c.pos.x, hi.y, c.pos.z), yaw = c.yaw or 0 })
+        local top = worldSize(c)
+        local wide = math.max(top.x, top.z, 0.8)
+        local sc, lo = shared.cb.fitScale(comp, Vec(wide, 0.9, wide), "computer model (POLYGON_Office SM_Prop_Computer_Setup_01)")
+        local lift = lo and type(sc) ~= "number" and -lo.y * sc.y or (lo and -lo.y or 0) -- its foot on the desk
+        models.spawn(comp, { pos = Vec(c.pos.x, hi.y + math.max(0, lift), c.pos.z), yaw = c.yaw or 0, scale = sc })
       else
         block(Vec(c.pos.x, hi.y + 0.25, c.pos.z), Vec(0.6, 0.45, 0.08), c.yaw, nil, Vec(0.1, 0.12, 0.14))
       end
