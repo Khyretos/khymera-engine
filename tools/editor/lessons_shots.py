@@ -3188,15 +3188,16 @@ def steps_0f_nocode(r, env):
     r.shot("0fn-step2-player")
     cam = inspector_find(r, lab, lambda: [i for i in lab.vis() if "inspector" in i.window.lower() and i.tip.startswith("Take the Follow camera off")], "0f step 2: Follow camera listed")
     lab.say(f"0f step 2: Follow camera on the cube without adding it: {bool(cam)}")
-    # the camera of lesson 0d's script is still held (G102, seen on build 62): Reload all lets go of it
-    tab = [i for i in lab.vis() if (i.text or "") == "Scripts (Lua)" and i.kind == "tab"]
-    lab.press(tab, "0f step 2b: the Scripts (Lua) tab", "the Scripts (Lua) tab")
-    ed.settle(20)
-    r.shot("0fn-step2b-tab")
-    lab.press([i for i in lab.vis() if (i.text or "").strip() == "Reload all"], "0f step 2b: Reload all", "Reload all")
-    ed.settle(60)
-    r.shot("0fn-step2b-reloaded")
-    problems("0f step 2b")
+    # build 62 needed Reload all (the Scripts (Lua) tab) here: the camera lesson 0d's script held stayed (G102); build 63 lets go by itself
+    if not env.get("no_reload"):
+        tab = [i for i in lab.vis() if (i.text or "") == "Scripts (Lua)" and i.kind == "tab"]
+        lab.press(tab, "0f step 2b: the Scripts (Lua) tab", "the Scripts (Lua) tab")
+        ed.settle(20)
+        r.shot("0fn-step2b-tab")
+        lab.press([i for i in lab.vis() if (i.text or "").strip() == "Reload all"], "0f step 2b: Reload all", "Reload all")
+        ed.settle(60)
+        r.shot("0fn-step2b-reloaded")
+        problems("0f step 2b")
     only_player("Sphere", "0f step 3: coin")
     only_player("Cylinder", "0f step 4: goal")
     if not lab.add("Sphere", "0f step 5: + Sphere"):
@@ -3270,6 +3271,11 @@ def delete_file_check(r, lab):
     ed.settle(40)
     r.shot("g100-undone")
     lab.say(f"G100: after Ctrl+Z the file is back: {file.exists()}")
+
+
+def lesson0f_camera(r):
+    """Lessons 0e and 0f without code, no Reload all: does the Follow camera follow once the Script part is off (build 63, G102)?"""
+    lesson0e(r, then=lambda env: steps_0f_nocode(r, dict(env, no_reload=True)))
 
 
 def lesson0f_both(r):
@@ -3888,7 +3894,7 @@ def lesson6(r):
     (r.out / "facts.json").write_text(json.dumps(lab.facts, indent=1))
 
 
-LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0FB": lesson0f_both, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
+LESSONS = {"0": lesson0, "1": lesson1, "1b": lesson1b, "B": lessonB, "K": lessonK, "T": lessonT, "2d": lesson2d, "3": lesson3, "L1": lessonL1, "D1": lessonD1, "D2": lessonD2, "D3": lessonD3, "B40": lessonB40, "C40": lessonC40, "G49": lessonG49, "F1": lesson1_full, "D0": lesson0d, "D0N": lesson0d_nocode, "S2": lessonS2, "S3": lessonS3, "S4": lessonS4, "G72": lessonG72, "G83": lessonG83, "0E": lesson0e, "0F": lesson0f, "0FN": lesson0f_nocode, "0FB": lesson0f_both, "0FC": lesson0f_camera, "0CF": lesson0c_file, "PICK": lessonPick, "C61": lesson0c_rest, "B61F": lesson0b_rest, "B61P": lesson0b_physics, "G97": lessonG97, "S5": lessonS5, "HUD": lessonHUD, "N1": lessonN1, "N3": lessonN3, "N2": lessonN2, "N4": lessonN4, "L6": lesson6}
 
 
 def pick_port(low=7600, high=7899):
