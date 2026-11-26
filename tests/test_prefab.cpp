@@ -169,6 +169,8 @@ TEST(Prefab, ComponentsRoundTrip) {
     p.chase.target = "ghost";
     p.chase.speed = 3.5f;
     p.chase.stayOnGround = false;
+    p.spin.on = true;
+    p.spin.speed = -45.0f;
     p.script = "scripts/cube.lua";
     const std::string text = prefab::toJson(p);
     EXPECT_LT(text.find("\"id\""), text.find("\"model\"")); // what it is first
@@ -197,6 +199,8 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_FLOAT_EQ(back.chase.speed, 3.5f);
     EXPECT_FLOAT_EQ(back.chase.stopDistance, 1.0f);
     EXPECT_FALSE(back.chase.stayOnGround);
+    EXPECT_TRUE(back.spin.on); // the Spin component (the assistant's "a spinning cube")
+    EXPECT_FLOAT_EQ(back.spin.speed, -45.0f);
     EXPECT_FALSE(prefab::fromJson(R"({"model":"m.obj","body":{"motion":"flying"}})", back, &why));
     EXPECT_NE(why.find("flying"), std::string::npos);
     // A file without components reads as before: no body, no collider, a prop.
@@ -206,6 +210,10 @@ TEST(Prefab, ComponentsRoundTrip) {
     EXPECT_EQ(back.role, prefab::Role::Prop);
     EXPECT_FALSE(back.player.on);
     EXPECT_FALSE(back.followCamera.on);
+    EXPECT_FALSE(back.spin.on);
+    // A silly speed is held to ten turns a second.
+    ASSERT_TRUE(prefab::fromJson(R"({"model":"m.obj","spin":{"speed":99999}})", back, &why)) << why;
+    EXPECT_FLOAT_EQ(back.spin.speed, 3600.0f);
     EXPECT_FALSE(back.chase.on);
 }
 

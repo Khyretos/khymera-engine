@@ -216,6 +216,11 @@ public:
     // The selection, by the outliner row's label when it was picked ("" for
     // none). Panels compare it to see whether something else was picked since.
     std::string selectedLabel() const { return m_hasSelection ? m_selected.label : std::string(); }
+    const Item* selectedItem() const { return m_hasSelection ? &m_selected : nullptr; } // what is picked, or none
+    // One component (a label of + Add component: "Rigid body", "Spin", ...) on the copy's prefab, undoable; false says why.
+    bool addComponent(const Item& item, const std::string& label, std::string* why = nullptr);
+    // What + Add does (the live link's "add"): a thing at the middle of the view, picked, one undo step; 0 when it was not added.
+    uint32_t addFromLink(const std::string& what) { return addThing(what); }
     // The selection as the Inspector title and the status bar show it now
     // (rowTitle: the mood row follows a mood switch).
     std::string selectedTitle() const;

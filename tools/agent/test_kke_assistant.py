@@ -117,6 +117,42 @@ class Assistant(unittest.TestCase):
         chat = json.loads((self.project / ".kke" / "assistant" / "chat.json").read_text())
         self.assertEqual([m["role"] for m in chat[-4:]], ["user", "assistant", "tool", "assistant"])
 
+    def test_ping_says_the_model_and_that_its_server_answers(self):
+        code, events = self.run_main("--ping")
+        self.assertEqual(code, 0, events)
+        self.assertEqual(events[0]["type"], "status")
+        self.assertEqual(events[0]["model"], "fake")
+        self.assertTrue(events[0]["connected"], events[0])
+        self.assertFalse(events[0]["example"])
+
+    def test_ping_without_a_server_says_so_and_never_shows_its_address(self):
+        import socket  # noqa: PLC0415
+        free = socket.socket()
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+        free.close()  # nothing listens there now
+        dead = pathlib.Path(self.tmp.name) / "dead.json"
+        dead.write_text(json.dumps({"models": [{"name": "gone", "provider": "openai", "model": "m", "apiBase": f"http://127.0.0.1:{port}/v1"}]}))
+        kke_assistant.os.environ["KKE_ASSISTANT_CONFIG"] = str(dead)
+        code, events = self.run_main("--ping")
+        self.assertEqual(code, 0, events)
+        self.assertFalse(events[0]["connected"])
+        self.assertNotIn("127.0.0.1", events[0]["why"])
+        self.assertNotIn(str(port), events[0]["why"])
+        code, events = self.run_main("--say", "hello")  # a turn's error says it plainly too, without the address
+        self.assertEqual(events[0]["type"], "error")
+        self.assertNotIn(str(port), events[0]["text"])
+
+    def test_add_and_component_are_offered_only_with_an_editor(self):
+        names = [t["function"]["name"] for t in kke_assistant.tool_specs([], live=True)]
+        self.assertIn("add", names)
+        self.assertIn("component", names)
+        spin = next(t for t in kke_assistant.tool_specs([], live=True) if t["function"]["name"] == "component")
+        self.assertIn("Spin", spin["function"]["parameters"]["properties"]["name"]["enum"])
+        names = [t["function"]["name"] for t in kke_assistant.tool_specs([], live=False)]
+        self.assertNotIn("add", names)
+        self.assertNotIn("component", names)
+
     def test_speech_is_transcribed_first(self):
         wav = pathlib.Path(self.tmp.name) / "said.wav"
         wav.write_bytes(b"RIFF....WAVEfmt ")

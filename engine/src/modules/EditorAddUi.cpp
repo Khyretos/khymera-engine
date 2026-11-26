@@ -253,9 +253,11 @@ void EditorModule::addButton() {
 
 // ---------------------------------------------------------------- components
 
-void EditorModule::changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what) {
+void EditorModule::changePrefab(const prefab::Prefab& beforeRef, const prefab::Prefab& after, const std::string& what) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
+    // A copy first: callers pass the library's own prefab, which apply(after) replaces (undoing + Add component did nothing).
+    const prefab::Prefab before = beforeRef;
     const std::string prefabName = after.name;
     auto apply = [this](const prefab::Prefab& p, bool shapeChanged) {
         auto* s = m_app->getModule<ScriptModule>();
@@ -302,6 +304,15 @@ void EditorModule::componentEdit(const prefab::Prefab& now, const prefab::Prefab
     g_compEdit.active = false;
 }
 
+namespace {
+// Has the prefab this component already (the + Add component menu greys it)?
+bool hasComponent(const prefab::Prefab& p, const std::string& label) {
+    return (label == "Rigid body" && p.body.motion != prefab::Motion::None) || (label == "Collider" && p.collider.on) ||
+           (label == "Trigger area" && p.trigger.on) || (label == "Script" && !p.script.empty()) || (label == "Breakable" && p.breakable.on) ||
+           (label == "Player control" && p.player.on) || (label == "Follow camera" && p.followCamera.on) || (label == "Chase" && p.chase.on) || (label == "Spin" && p.spin.on);
+}
+} // namespace
+
 void EditorModule::componentsInspector(const Item& item) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -315,18 +326,18 @@ void EditorModule::componentsInspector(const Item& item) {
     if (p) {
         // Every component the Add component menu offers (G70: Player control and Follow camera were left out of the count).
         int n = (p->body.motion != prefab::Motion::None) + p->collider.on + p->trigger.on + p->breakable.on + !p->script.empty() + p->player.on +
-                p->followCamera.on + p->chase.on;
+                p->followCamera.on + p->chase.on + p->spin.on;
         for (const prefab::Part& part : p->parts) n += part.kind == prefab::PartKind::Sound;
         std::snprintf(summary, sizeof summary, "%d %s, kind %s", n, n == 1 ? "component" : "components", prefab::roleName(p->role)); // R6: no bare numbers
     }
     ui::Section sec(tb::Atom, "Components", true,
                     "What it does in the game, beside how it looks: a rigid body, a collider, a trigger area, a script, breaking, a "
-                    "sound, player control, a follow camera. The number counts them. They belong to its prefab, so every copy has them; a change is saved to the prefab's file at once.",
+                    "sound, player control, a follow camera, a chase, a spin. The number counts them. They belong to its prefab, so every copy has them; a change is saved to the prefab's file at once.",
                     p ? summary : nullptr);
     if (!sec) return;
 
     // + Add component first: a short Inspector (the Assistant docked below it) still shows it (falling-cube run, 2026-11-25).
-    if (ui::button(tb::Plus, "Add component", "Give it a rigid body, a collider, a trigger area, a script, breaking or a sound. It goes on its prefab, "
+    if (ui::button(tb::Plus, "Add component", "Give it a rigid body, a collider, a trigger area, a script, breaking, a sound, player control, a follow camera, a chase or a spin. It goes on its prefab, "
                                                "so every copy has it."))
         gui::openPopup("addComponent");
     if (p) gui::sameLine();
@@ -673,6 +684,17 @@ void EditorModule::componentsInspector(const Item& item) {
             mark(gui::dragFloat("##fcHeight", &next.followCamera.height, 0.05f, -20.0f, 100.0f, "%.1f m"), "camera height");
             ui::explain("Height", "How far above it the camera stays, in metres. It always looks at the middle of it, a metre up.");
         }
+        // Spin (no code).
+        if (p->spin.on) {
+            if (header(tb::Rotate, "Spin", "While the game runs, it turns round its own up axis. The editor shows it where you put it. No code needed.")) {
+                next.spin.on = false;
+                mark(true, "remove spin");
+            }
+            ui::fieldLabel("Speed");
+            gui::setNextItemWidth(fs * 8.0f);
+            mark(gui::dragFloat("##spinSpeed", &next.spin.speed, 1.0f, -3600.0f, 3600.0f, "%.0f deg/s"), "spin speed");
+            ui::explain("Speed", "How fast it turns, in degrees a second: 360 is one whole turn a second, a negative number turns it the other way.");
+        }
         // Script.
         if (!p->script.empty()) {
             if (header(tb::FileCode, "Script", "A Lua file that says what every copy does: start(copy) once, update(copy, dt) every frame, "
@@ -782,95 +804,117 @@ void EditorModule::componentsInspector(const Item& item) {
             { "Player control", tb::DeviceGamepad, "The player walks it with WASD or the arrows and jumps with Space, while the game runs. No code." },
             { "Chase", tb::Run, "It walks towards the player (or another prefab) and stops a little short of it. No code." },
             { "Follow camera", tb::Video, "The camera follows it from behind and above while the game runs. No code." },
+            { "Spin", tb::Rotate, "It turns round its own up axis while the game runs, at a speed you set. No code." },
         };
         for (const C& c : kComponents) {
             const std::string label = c.label;
-            const bool has = p && ((label == "Rigid body" && p->body.motion != prefab::Motion::None) || (label == "Collider" && p->collider.on) ||
-                                   (label == "Trigger area" && p->trigger.on) || (label == "Script" && !p->script.empty()) ||
-                                   (label == "Breakable" && p->breakable.on) || (label == "Player control" && p->player.on) ||
-                                   (label == "Follow camera" && p->followCamera.on) || (label == "Chase" && p->chase.on));
+            const bool has = p && hasComponent(*p, label);
             gui::beginDisabled(has);
             const bool chosen = ui::menuItem(c.icon, c.label, nullptr, has, has ? "It has one already." : c.why);
             gui::endDisabled();
             if (!chosen) continue;
-            if (!p) { // a plain model: a prefab first, then the component on it
-                std::string msg;
-                if (!makePrefabFrom(item.id, &msg)) {
-                    m_status = msg;
-                    m_statusUntil = float(gui::time()) + 6.0f;
-                    break;
-                }
-                const std::string* made = scripts->prefabOf(item.id);
-                p = made ? lib.get(*made) : nullptr;
-                if (!p) break;
+            std::string why;
+            if (!addComponent(item, label, &why)) {
+                m_status = why;
+                m_statusUntil = float(gui::time()) + 6.0f;
+                break;
             }
-            prefab::Prefab next = *p;
-            if (label == "Rigid body") {
-                next.body.motion = prefab::Motion::Dynamic;
-                next.collider.on = true; // a body needs a shape: fitted to the model
-            } else if (label == "Collider") {
-                next.collider.on = true;
-            } else if (label == "Trigger area") {
-                next.trigger.on = true;
-                glm::vec3 lo(0.0f), hi(0.0f);
-                if (const ModelData* d = models->model(models->instanceModel(item.id)); d && d->boundsMax != d->boundsMin) {
-                    lo = d->boundsMin;
-                    hi = d->boundsMax;
-                    next.trigger.center = (lo + hi) * 0.5f;
-                    next.trigger.halfSize = glm::max((hi - lo) * 0.5f + glm::vec3(0.25f), glm::vec3(0.25f)); // a little round it
-                }
-            } else if (label == "Script") {
-                next.script = "scripts/" + next.name + ".lua";
-                const fs::path file = fs::path(scripts->projectFolder()) / next.script;
-                std::error_code ec;
-                if (!fs::exists(file, ec)) {
-                    kke::isolation::makeFolders(file.parent_path(), ec);
-                    kke::isolation::ofstream out(file);
-                    out << "-- " << next.name << ".lua: what every copy of the prefab \"" << next.name << "\" does (its Script component).\n"
-                        << "-- copy is the copy's model id: models.move, prefab.body, prefab.inside take it.\n"
-                        << "prefab.behaviour(\"" << next.name << "\", {\n"
-                        << "    start = function(copy)        -- once, when the copy is made (or this file is saved)\n"
-                        << "    end,\n"
-                        << "    update = function(copy, dt)   -- every frame while the game runs; dt is the seconds since the last\n"
-                        << "    end,\n"
-                        << "    entered = function(copy, who) -- something came into its trigger area: who.character or who.body\n"
-                        << "    end,\n"
-                        << "})\n";
-                }
-                openCode(file.string());
-            } else if (label == "Breakable") {
-                next.breakable.on = true;
-            } else if (label == "Player control") {
-                // G102: nothing in the scene has a Follow camera (the one it had was deleted with the old player): this
-                // player gets it, or the camera would stay where it is and the player would walk out of sight.
-                bool cameraAdded = false;
-                next = prefab::withPlayerControl(next, scripts->sceneHasFollowCamera(next.name), &cameraAdded);
-                if (cameraAdded) {
-                    m_status = "Added Follow camera too, so the camera follows your player. To remove it: Inspector > Follow camera > its remove button.";
-                    m_statusUntil = float(gui::time()) + 10.0f;
-                }
-            } else if (label == "Chase") {
-                next.chase.on = true;
-                // It is pushed along the ground: a dynamic rigid body with a shape, unless it has its own way of moving.
-                if (next.body.motion == prefab::Motion::None) next.body.motion = prefab::Motion::Dynamic;
-                next.collider.on = true;
-            } else if (label == "Follow camera") {
-                next.followCamera.on = true;
-            } else if (label == "Sound") {
-                prefab::Part sound;
-                sound.kind = prefab::PartKind::Sound;
-                sound.name = next.uniqueName("sound");
-                // G90: the game's own first sound file; a game with none gets the library's torch (silent without a library:
-                // the Inspector says so and how to fix it).
-                const std::vector<std::string>& files = projectSounds(scripts->projectFolder(), m_projectFilesSerial, true);
-                sound.asset = files.empty() ? std::string("fire.torch") : files.front();
-                next.parts.push_back(sound);
-            }
-            changePrefab(*p, next, "add " + label);
-            p = lib.get(next.name);
+            const std::string* now = scripts->prefabOf(item.id);
+            p = now ? lib.get(*now) : nullptr;
         }
         gui::endPopup();
     }
+}
+
+// One component on the copy's prefab (the + Add component menu, and the assistant's "component" ask): undoable like any prefab change.
+bool EditorModule::addComponent(const Item& item, const std::string& label, std::string* why) {
+    auto fail = [&](const std::string& w) {
+        if (why) *why = w;
+        return false;
+    };
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models || item.kind != Kind::Model) return fail("Pick a thing in the scene first: components go on a model.");
+    static const char* const kKnown[] = { "Rigid body", "Collider", "Trigger area", "Script", "Breakable", "Sound", "Player control", "Follow camera", "Chase", "Spin" };
+    if (std::find_if(std::begin(kKnown), std::end(kKnown), [&](const char* k) { return label == k; }) == std::end(kKnown))
+        return fail("There is no component called \"" + label + "\". The + Add component menu lists them.");
+    prefab::Library& lib = scripts->prefabs();
+    const std::string* namePtr = scripts->prefabOf(item.id);
+    const prefab::Prefab* p = namePtr ? lib.get(*namePtr) : nullptr;
+    if (p && hasComponent(*p, label)) return fail("It has a " + label + " already.");
+    if (!p) { // a plain model: a prefab first, then the component on it
+        std::string msg;
+        if (!makePrefabFrom(item.id, &msg)) return fail(msg);
+        const std::string* made = scripts->prefabOf(item.id);
+        p = made ? lib.get(*made) : nullptr;
+        if (!p) return fail("It could not be made a prefab, so it can't have components.");
+    }
+    prefab::Prefab next = *p;
+    if (label == "Rigid body") {
+        next.body.motion = prefab::Motion::Dynamic;
+        next.collider.on = true; // a body needs a shape: fitted to the model
+    } else if (label == "Collider") {
+        next.collider.on = true;
+    } else if (label == "Trigger area") {
+        next.trigger.on = true;
+        glm::vec3 lo(0.0f), hi(0.0f);
+        if (const ModelData* d = models->model(models->instanceModel(item.id)); d && d->boundsMax != d->boundsMin) {
+            lo = d->boundsMin;
+            hi = d->boundsMax;
+            next.trigger.center = (lo + hi) * 0.5f;
+            next.trigger.halfSize = glm::max((hi - lo) * 0.5f + glm::vec3(0.25f), glm::vec3(0.25f)); // a little round it
+        }
+    } else if (label == "Script") {
+        next.script = "scripts/" + next.name + ".lua";
+        const fs::path file = fs::path(scripts->projectFolder()) / next.script;
+        std::error_code ec;
+        if (!fs::exists(file, ec)) {
+            kke::isolation::makeFolders(file.parent_path(), ec);
+            kke::isolation::ofstream out(file);
+            out << "-- " << next.name << ".lua: what every copy of the prefab \"" << next.name << "\" does (its Script component).\n"
+                << "-- copy is the copy's model id: models.move, prefab.body, prefab.inside take it.\n"
+                << "prefab.behaviour(\"" << next.name << "\", {\n"
+                << "    start = function(copy)        -- once, when the copy is made (or this file is saved)\n"
+                << "    end,\n"
+                << "    update = function(copy, dt)   -- every frame while the game runs; dt is the seconds since the last\n"
+                << "    end,\n"
+                << "    entered = function(copy, who) -- something came into its trigger area: who.character or who.body\n"
+                << "    end,\n"
+                << "})\n";
+        }
+        openCode(file.string());
+    } else if (label == "Breakable") {
+        next.breakable.on = true;
+    } else if (label == "Player control") {
+        // G102: nothing in the scene has a Follow camera (the one it had was deleted with the old player): this
+        // player gets it, or the camera would stay where it is and the player would walk out of sight.
+        bool cameraAdded = false;
+        next = prefab::withPlayerControl(next, scripts->sceneHasFollowCamera(next.name), &cameraAdded);
+        if (cameraAdded) {
+            m_status = "Added Follow camera too, so the camera follows your player. To remove it: Inspector > Follow camera > its remove button.";
+            m_statusUntil = float(gui::time()) + 10.0f;
+        }
+    } else if (label == "Chase") {
+        next.chase.on = true;
+        // It is pushed along the ground: a dynamic rigid body with a shape, unless it has its own way of moving.
+        if (next.body.motion == prefab::Motion::None) next.body.motion = prefab::Motion::Dynamic;
+        next.collider.on = true;
+    } else if (label == "Follow camera") {
+        next.followCamera.on = true;
+    } else if (label == "Spin") {
+        next.spin.on = true;
+    } else if (label == "Sound") {
+        prefab::Part sound;
+        sound.kind = prefab::PartKind::Sound;
+        sound.name = next.uniqueName("sound");
+        // G90: the game's own first sound file; a game with none gets the library's torch (silent without a library:
+        // the Inspector says so and how to fix it).
+        const std::vector<std::string>& files = projectSounds(scripts->projectFolder(), m_projectFilesSerial, true);
+        sound.asset = files.empty() ? std::string("fire.torch") : files.front();
+        next.parts.push_back(sound);
+    }
+    changePrefab(*p, next, "add " + label);
+    return true;
 }
 
 // The collider and trigger area of the picked copy, as wireframes in the scene view.

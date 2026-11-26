@@ -92,6 +92,11 @@ struct AssistantState {
     uint16_t editorPort = 0;                    // alone: the editor's live link, which its tools and Show me work on
     bool focusInput = false;                    // assistantDraft: the box gets the keyboard next frame
     gui::Id lastDock = 0;                       // the dock it was last in: Dock back puts it there again
+    // Is the model's server up (kke_assistant.py --ping, on a worker)? The status row and the setup card read it.
+    std::future<std::string> pingRun;
+    enum class Link { Unknown, Checking, Connected, Missing } link = Link::Unknown;
+    std::string linkWhy;       // plain words, never the server's address
+    int pingedModel = -1;      // the model the answer is about (picking another asks again)
 };
 
 AssistantState& state() {
@@ -162,6 +167,36 @@ void setUp(AssistantState& s, Application* app) {
     loadHistory(s);
 }
 
+// Asks, on a worker, whether the picked model's server answers (a quick look at its model list, no question to it).
+void startPing(AssistantState& s) {
+    if (s.repo.empty() || s.models.empty()) return;
+    s.pingedModel = std::clamp(s.model, 0, int(s.models.size()) - 1);
+    std::vector<std::string> args = { "--ping", "--model", s.models[size_t(s.pingedModel)] };
+    if (!s.project.empty()) args.insert(args.end(), { "--project", s.project.string() });
+    s.link = AssistantState::Link::Checking;
+    s.pingRun = std::async(std::launch::async, [repo = s.repo, args] { return runIn(repo, args); });
+}
+
+// The ping's answer, once it is there.
+void pingDone(AssistantState& s) {
+    if (!s.pingRun.valid() || s.pingRun.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+    const std::string out = s.pingRun.get();
+    s.link = AssistantState::Link::Missing;
+    s.linkWhy = "the assistant's helper did not answer";
+    std::istringstream lines(out);
+    for (std::string line; std::getline(lines, line);) {
+        const nlohmann::json j = line.empty() || line.front() != '{' ? nlohmann::json() : nlohmann::json::parse(line, nullptr, false);
+        if (!j.is_object()) continue;
+        if (j.value("type", "") == "status") {
+            s.link = j.value("connected", false) ? AssistantState::Link::Connected : AssistantState::Link::Missing;
+            s.linkWhy = j.value("why", std::string());
+        } else if (j.value("type", "") == "error") {
+            s.linkWhy = j.value("text", s.linkWhy);
+        }
+    }
+    log::get("Editor")->info("assistant: model {} {}", s.pingedModel, s.link == AssistantState::Link::Connected ? "connected" : "not connected");
+}
+
 // The model list setUp asked for, once it is there: false while it is still coming.
 bool setUpDone(AssistantState& s) {
     if (!s.setupRun.valid()) return true;
@@ -176,6 +211,7 @@ bool setUpDone(AssistantState& s) {
         for (const auto& m : j["models"])
             if (m.is_object()) s.models.push_back(m.value("name", std::string("model")));
         s.setupError.clear();
+        startPing(s);
     } else if (j.is_object() && j.value("type", "") == "error") {
         s.setupError = j.value("text", std::string("the assistant's config could not be read"));
     } else {
@@ -410,6 +446,9 @@ void EditorModule::assistantPanel() {
     if (!s.setupError.empty()) {
         ui::message(ui::Colour::Bad, s.setupError.c_str());
         if (ui::button(tb::Refresh, "Try again", "Read the assistant's config again (docs/ASSISTANT.md says what goes in it).")) setUp(s, m_app);
+        gui::sameLine();
+        if (ui::button(tb::Book, "AI setup guide", "Open the manual's page on setting up the assistant (docs/ASSISTANT.md) in the Manual tab."))
+            openManualPage("docs/ASSISTANT.md");
         gui::end();
         return;
     }
@@ -451,6 +490,7 @@ void EditorModule::assistantPanel() {
             if (gui::selectable(s.models[size_t(i)].c_str(), i == s.model)) s.model = i;
         gui::endCombo();
     }
+    if (s.model != s.pingedModel && !s.pingRun.valid()) startPing(s); // another model: is its server up?
     ui::explain("Model", "Which of your config's models answers. Add models to the config (the gear button): Ollama on this PC, or any "
                          "OpenAI-compatible server with its address and key file.");
     if (!narrowRow) gui::sameLine();
@@ -512,8 +552,48 @@ void EditorModule::assistantPanel() {
                 dockAssistantBack(s.lastDock);
         }
     }
-    if (!s.config.empty() && s.config.filename() == "assistant.example.yaml")
+    // Which model answers, and whether its server is there (rule R6: said in words, with a colour and an icon).
+    pingDone(s);
+    {
+        const std::string name = s.models.empty() ? std::string("no model") : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))];
+        using L = AssistantState::Link;
+        const bool ok = s.link == L::Connected, checking = s.link == L::Checking || s.link == L::Unknown;
+        ui::icon(ok ? tb::PlugConnected : checking ? tb::Loader : tb::PlugConnectedX,
+                 ui::colour(ok ? ui::Colour::Good : checking ? ui::Colour::Muted : ui::Colour::Bad));
+        gui::sameLine();
+        const std::string line = (ok ? "Connected: " : checking ? "Checking: " : "Not connected: ") + name;
+        gui::textColored(gui::toVec4(ui::colour(ok ? ui::Colour::Good : checking ? ui::Colour::Muted : ui::Colour::Bad)), "%s", line.c_str());
+        ui::tip(ok ? "The model's server answered: the assistant can talk to it." : checking ? "Asking the model's server whether it is there."
+                                                                                                : "The model's server did not answer: the card below says how to set it up.");
+    }
+    if (s.link == AssistantState::Link::Missing) {
+        // The setup card: what is wrong in plain words, the three steps, the guide and Retry (Kees: the local AI as the editor's assistant).
+        gui::beginChild("##setup", glm::vec2(0.0f, 0.0f), gui::ChildFlags::Borders | gui::ChildFlags::AutoResizeY);
+        ui::heading(tb::PlugConnectedX, "Set up the AI assistant");
+        gui::pushTextWrapPos(0.0f);
+        gui::textWrapped("The assistant needs a model server to talk to, and none answered: %s.", s.linkWhy.c_str());
+        gui::textWrapped("1. Start a model server. The easiest is Ollama on this PC: install it from ollama.com, then run "
+                         "\"ollama pull qwen3.5:9b-q8_0\" once. A server on another computer works too.");
+        gui::textWrapped("2. Tell the editor about it: copy tools/agent/assistant.example.yaml to ~/.config/kke/assistant.yaml and "
+                         "put your model's name in it (and its address and key file, for a server on another computer).");
+        gui::textWrapped("3. Press Retry. (Or use a hosted AI with your own key: the second guide.)");
+        gui::popTextWrapPos();
+        if (ui::button(tb::Book, "AI setup guide", "Open the manual's page on setting up a model on your own computer (docs/setup/assistant-local.md) in "
+                                                    "the Manual tab: every step, and what each field of the config means."))
+            openManualPage("docs/setup/assistant-local.md");
+        gui::sameLine();
+        if (ui::button(tb::Cloud, "Use a hosted AI", "Open the manual's page on using a hosted AI instead (docs/setup/assistant-frontier.md): "
+                                                     "the easiest way, with your own API key."))
+            openManualPage("docs/setup/assistant-frontier.md");
+        gui::sameLine();
+        if (ui::button(tb::Refresh, "Retry", "Read the config again and ask the model's server whether it is there now.")) setUp(s, m_app);
+        gui::sameLine();
+        if (ui::button(tb::Settings, "Open the config", "Open the config in use in the Code view, to put your model in it."))
+            if (!s.config.empty()) openCode(s.config.string());
+        gui::endChild();
+    } else if (!s.config.empty() && s.config.filename() == "assistant.example.yaml") {
         ui::hint("Using the example config (Ollama on this PC). To set your own: docs/setup/assistant-frontier.md (a hosted AI, easy) or docs/setup/assistant-local.md (advanced).");
+    }
     // The conversation.
     const float inputH = gui::textLineHeightWithSpacing() * 3.5f + fs;
     gui::beginChild("##chat", glm::vec2(0.0f, -inputH), gui::ChildFlags::Borders);

@@ -180,6 +180,10 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
         p.followCamera.distance = std::max(0.5f, fj->value("distance", p.followCamera.distance));
         p.followCamera.height = fj->value("height", p.followCamera.height);
     }
+    if (const auto sj = j.find("spin"); sj != j.end() && sj->is_object()) {
+        p.spin.on = true;
+        p.spin.speed = std::clamp(sj->value("speed", p.spin.speed), -3600.0f, 3600.0f);
+    }
     if (const auto uj = j.find("pickup"); uj != j.end() && uj->is_object()) p.pickup.points = uj->value("points", p.pickup.points);
     p.script = j.value("script", std::string());
     if (const auto parts = j.find("parts"); parts != j.end()) {
@@ -270,6 +274,7 @@ std::string toJson(const Prefab& prefab) {
     }
     if (prefab.followCamera.on)
         j["followCamera"] = { { "distance", tidy(prefab.followCamera.distance) }, { "height", tidy(prefab.followCamera.height) } };
+    if (prefab.spin.on) j["spin"] = { { "speed", tidy(prefab.spin.speed) } };
     if (!prefab.script.empty()) j["script"] = prefab.script;
     nlohmann::ordered_json parts = nlohmann::ordered_json::array();
     const Part defaults;

@@ -332,6 +332,17 @@ void ScriptModule::updatePrefabBodies(float dt) {
                 }
             }
         }
+        // Spin (no code): it turns round its own up axis while the game runs; the editor gets it back as it was.
+        if (!m_editing && p->spin.on && !live.simulating) { // a falling body turns by its own physics
+            if (!live.spinning && !live.playerSlid) live.editAt = at;
+            live.spinning = true;
+            at = at * glm::rotate(glm::mat4(1.0f), glm::radians(p->spin.speed * dt), glm::vec3(0.0f, 1.0f, 0.0f));
+            models->setTransform(live.instance, at);
+        } else if (m_editing && live.spinning) {
+            at = live.editAt;
+            models->setTransform(live.instance, at);
+            live.spinning = false;
+        }
         // Player control and the follow camera (no code, lessons G55 and G56): only while the game runs.
         if (!m_editing && p->chase.on) chaseTarget(live, *p, at, dt);
         if (!m_editing && (p->player.on || p->followCamera.on)) playerAndCamera(live, *p, at, dt);

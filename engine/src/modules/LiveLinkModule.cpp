@@ -515,7 +515,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         return fail("not JSON: send {\"what\":\"ping\"}");
     }
     if (!req.is_object() || !req.contains("what") || !req["what"].is_string())
-        return fail("give \"what\": ping, lua, command, objects, select, point, controls, key, shot, problems, log, open or quit");
+        return fail("give \"what\": ping, lua, command, objects, select, add, component, point, controls, key, shot, problems, log, open or quit");
     const std::string what = req["what"].get<std::string>();
     const std::string arg = req.contains("arg") && req["arg"].is_string() ? req["arg"].get<std::string>() : std::string();
     Application& app = *m_app;
@@ -631,6 +631,27 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         if (arg.empty()) return fail("give a name (or words of it) in \"arg\": SM_Wep_Sword, \"door shop\", \"a|b\" for the first that is there");
         if (!editor->select(arg)) return fail("nothing in the scene is called '" + arg + "'");
         json r = { { "ok", true } };
+        editorState(r);
+        return r.dump();
+    }
+    if (what == "add") { // what + Add does: a thing at the middle of the view, picked, one undo step
+        if (!editor) return fail("no editor in this program (a shipping build?)");
+        if (arg.empty()) return fail("give what to add in \"arg\": cube, sphere, cylinder, cone, plane, triangle, light, camera, empty");
+        if (!editor->addFromLink(arg)) {
+            const EditorModule::Note st = editor->lastStatus();
+            return fail("'" + arg + "' was not added" + (st.text.empty() ? std::string(" (is the scene view open?)") : ": " + st.text));
+        }
+        json r = { { "ok", true }, { "undo", "Ctrl+Z takes it away again" } };
+        editorState(r);
+        return r.dump();
+    }
+    if (what == "component") { // what + Add component does, on the picked thing: one undo step
+        if (!editor) return fail("no editor in this program (a shipping build?)");
+        const EditorModule::Item* picked = editor->selectedItem();
+        if (!picked) return fail("nothing is picked: add or select a thing first");
+        std::string why;
+        if (!editor->addComponent(*picked, arg, &why)) return fail(why);
+        json r = { { "ok", true }, { "undo", "Ctrl+Z takes the component off again" } };
         editorState(r);
         return r.dump();
     }

@@ -117,6 +117,8 @@ run (the message says why and what to do).
 | `./kke suggestions` | List the edits proposed with `suggest` (pending ones, or all with --all) and their diffs. | `--all`: include accepted and rejected ones<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
 | `./kke accept` | Apply a suggested edit (the same as the person's Accept click). An open file is changed but left unsaved; a closed one is written. | `id`: the suggestion's id from `suggest`<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
 | `./kke reject` | Drop a suggested edit without changing the file. | `id`: the suggestion's id<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
+| `./kke add` | Add a thing to the open editor's scene, as + Add does: at the middle of the view, picked, and Ctrl+Z takes it away. | `kind`: what to add to the scene<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
+| `./kke component` | Give the picked thing a component, as + Add component does (its prefab gets it); Ctrl+Z takes it off again. | `name`: the component to put on the picked thing<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
 | `./kke point` | Show the person a control in the open editor: a glowing frame, an arrow and a note on it, until they click it. | `control`: the button, field or menu's name as the editor shows it, e.g. Play, Save, Filter nodes<br>`--note`: a short line on what to do there, shown next to it<br>`--port`: the live port (default 7357, or KKE_LIVE_PORT) |
 <!-- AGENT-TOOLS-END -->
 

@@ -151,6 +151,13 @@ struct FollowCameraInfo {
     float height = 3.0f;   // metres above it
 };
 
+// Spin, no code (a beginner's first "make it move"; the assistant's "a spinning cube"): while the game runs it turns
+// round its up axis at this many degrees a second. A negative speed turns the other way.
+struct SpinInfo {
+    bool on = false;     // it has the Spin component
+    float speed = 90.0f; // degrees a second, round its own up axis
+};
+
 // What the thing is to the game: a prop, a weapon, a tool, something to use, something to pick up. The editor's grip
 // and forward warnings are only for weapons and tools.
 enum class Role : uint8_t { Prop, Weapon, Tool, Interactable, Pickup, Count };
@@ -177,6 +184,7 @@ struct Prefab {
     PickupInfo pickup; // only read when role is Pickup
     FollowCameraInfo followCamera;
     ChaseInfo chase; // walks towards its target while the game runs (G96)
+    SpinInfo spin;
     std::string script; // a Lua file in scripts/ that runs for each copy (start(copy), update(copy, dt)); "" = none
     std::vector<Part> parts;
     // Wires inside the copy (docs/WIRES.md): "from" and "to" are part names or "self" (the copy); any other name is a

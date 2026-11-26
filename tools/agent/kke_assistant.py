@@ -5,6 +5,7 @@
     python3 tools/agent/kke_assistant.py --audio question.wav ...   # speech: transcribed first (the config's speech server)
     python3 tools/agent/kke_assistant.py --models                    # the models the config lists, as JSON
     python3 tools/agent/kke_assistant.py --check                     # can it reach the model? one short question
+    python3 tools/agent/kke_assistant.py --ping                      # is the model server up? (a quick look, no question)
 
 One turn per run: it reads the conversation so far (<project>/.kke/assistant/chat.json), adds what you said, asks the
 model, runs the tools the model asks for (the engine's own commands, the same ones as ./kke and the kke MCP server, and
@@ -73,13 +74,15 @@ TOOLS = {
     "new": "Make a new game from the starter game.",
     "live": "Work in the editor that is open: run Lua, run an editor command (open a panel: command view.<panel>), list or pick scene objects, list the controls on screen (controls), take a picture, read problems.",
     "point": "Show the person where a button or field is in the editor: a glowing frame and arrow with your note, until they click it. Open its panel first if it is not on screen.",
+    "add": "Add a thing to the scene the person sees (cube, sphere, light...), as + Add does: it is picked, and Ctrl+Z takes it away.",
+    "component": "Give the picked thing a component, as + Add component does: Spin (turns while the game runs), Rigid body (falls), Collider, Player control...",
     "goto": "Open a file in the editor's Code view at a line, so the person sees it.",
     "manual": "Open a manual page (docs/NAME.md) in the editor's Manual tab so the person reads it there; use it after `docs` found the page.",
     "highlight": "Mark lines of a file in the Code view with a short note (it pulses for a few seconds): 'this is where the jump height is set'.",
     "pulse": "Make a button or field in the editor pulse for 1 to 3 seconds so the person finds it; they can click it as usual.",
     "suggest": "Propose a change to lines of a file: the person sees the diff in the Code view and presses Accept or Reject. Use it for code changes the person should check.",
 }
-EDITOR_ONLY = {"live", "point", "goto", "manual", "highlight", "pulse", "suggest"}  # need the open editor (its live link)
+EDITOR_ONLY = {"live", "add", "component", "point", "goto", "manual", "highlight", "pulse", "suggest"}  # need the open editor (its live link)
 WRITERS = {"write", "edit", "append", "set"}
 RESULT_CAP = 4000  # characters of one tool answer the model sees
 SYSTEM = """You are the AI assistant inside the Kreative Kompas Engine editor. You help one person make their game, \
@@ -89,7 +92,9 @@ use engine functions the docs name. Before a big change, say your plan in a few 
 say what you did. After changing a script, `run` the game and fix any error it prints. When something the game needs \
 is missing (a model, an animation, a sound), say so and offer to find one with `assets` or make one. When the person \
 should click or fill in something in the editor, show them where with `point` (open its panel first with `live` command \
-view.<panel>) and tell them what it does, one step at a time. To show code, `goto` the file and `highlight` the lines; \
+view.<panel>) and tell them what it does, one step at a time. To put something in the scene, use `add` and then \
+`component` on it, so the person sees it happen and can undo it with Ctrl+Z: "a spinning cube" is add cube, then \
+component Spin; "a ball that falls" is add sphere, then component Rigid body. To show code, `goto` the file and `highlight` the lines; \
 to change code the person should check, `suggest` the new lines (they see a diff and accept or reject it). \
 Link manual pages as docs/... paths: the editor opens them in its Manual tab. Game work only: \
 never change the engine itself. The project: {project}; its name for tools such as run, project and files is `{name}`. \
@@ -206,7 +211,32 @@ def post(url, body, key, timeout, content_type="application/json", headers=None)
         raise Fail(f"the model server said {e.code}: {detail}") from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         reason = getattr(e, "reason", e)
-        raise Fail(f"can't reach {url.split('/v')[0]}: {reason}. Is the model server running? (docs/ASSISTANT.md)") from e
+        # Never the address: the editor's panel shows this line, and a server's address stays in the config.
+        raise Fail(f"can't reach the model server: {reason}. Is it running? (docs/ASSISTANT.md)") from e
+
+
+def ping(model, key, timeout=4.0):
+    """Is the model's server up? A quick GET of its /models list (every OpenAI-compatible server and Ollama answer it).
+    Answers (connected, why): why is plain words for the editor's panel and never holds the server's address."""
+    headers = {"x-api-key": key, "anthropic-version": "2023-06-01"} if model.get("provider") == "anthropic" else (
+        {"Authorization": f"Bearer {key}"} if key else {})
+    try:
+        url = endpoint(model, "/models")
+    except Fail as e:
+        return False, str(e)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+            r.read(64 * 1024)
+        return True, "the model server answered"
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            return False, f"the model server is there but refused the key ({e.code}): check apiKey in the config"
+        return True, f"the model server is there (it answered {e.code} to the model list)"
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        reason = getattr(e, "reason", e)
+        return False, ("it did not answer in time" if isinstance(reason, TimeoutError) or "timed out" in str(reason) else
+                       "nothing is listening at the address in the config" if "refused" in str(reason).lower() else
+                       "the address in the config could not be reached")
 
 
 def plain_error(text, what):
@@ -907,6 +937,7 @@ def main(argv=None):
     ap.add_argument("--models", action="store_true", help="list the config's models as JSON")
     ap.add_argument("--check", action="store_true", help="ask the model one short question")
     ap.add_argument("--test", action="store_true", help="test every connection the config names (models, speech, MCP) and say what is wrong in plain words")
+    ap.add_argument("--ping", action="store_true", help="is the model server up? prints a status event (model, connected, why)")
     ap.add_argument("--undo", action="store_true", help="put back every file the assistant's last turn changed")
     ap.add_argument("--yes", action="store_true", help="say yes to every question (replacing files, new games)")
     ap.add_argument("--ask-panel", action="store_true", help="ask through the editor's panel (ask events, answer-<n> files)")
@@ -940,6 +971,12 @@ def main(argv=None):
             emit("done")
             return 0
         model = pick_model(cfg, a.model)
+        if a.ping:
+            ok, why = ping(model, secret(model))
+            emit("status", model=str(model.get("name") or model.get("model") or "?"), connected=ok, why=why,
+                 example=path.resolve() == EXAMPLE.resolve())
+            emit("done")
+            return 0
         if a.check:
             ask = ask_anthropic if model.get("provider") == "anthropic" else ask_openai
             emit("reply", text=ask({**model, "maxTokens": max(int(model.get("maxTokens", 0) or 0), 512)}, secret(model), [{"role": "user", "content": "Say OK."}], []).get("content", ""))

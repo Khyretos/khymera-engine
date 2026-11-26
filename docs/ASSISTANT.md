@@ -105,6 +105,12 @@ rules:
 
 ## Using it
 
+- **Is it connected?** Under the model's name a line says **Connected**
+  (green) or **Not connected** (red) for the model you picked. Without a
+  model server, a **Set up the AI assistant** card says what is wrong and
+  the three steps: start a model server, copy the example config, press
+  **Retry**. **AI setup guide** opens this page; **Open the config** opens
+  the config in the Code view. The panel never shows the server's address.
 - **Typing:** write in the box at the bottom. **Enter** sends, and
   Ctrl+Enter starts a new line.
 - **Speaking:** press the **microphone**, talk, and press it again. The
@@ -116,6 +122,11 @@ rules:
 - **New conversation:** the **+** button starts one. The old conversation
   is kept next to it (see "The conversation").
 - **Tryouts:** an empty chat offers a few questions to try.
+- **Making things you can see:** "add a spinning cube" adds a cube in the
+  middle of the view (`add`) and gives it the **Spin** component
+  (`component`), the same as **+ Add** and **+ Add component** do. Each is
+  one editor step: Ctrl+Z takes the spin off, and Ctrl+Z again takes the
+  cube away. Press **Play** to see it turn.
 - **Showing you where:** when you should click or fill in something, the
   assistant points at it: a glowing orange frame, an arrow and a short note
   next to the control. Click the control (or the note), or press Escape, and
@@ -253,14 +264,19 @@ python3 tools/agent/kke_assistant.py --audio said.wav --project games/my_game
 python3 tools/agent/kke_assistant.py --models      # the config's models
 python3 tools/agent/kke_assistant.py --check       # one short question: is the model reachable?
 python3 tools/agent/kke_assistant.py --undo --project games/my_game   # put back the last turn's changes
+python3 tools/agent/kke_assistant.py --ping                             # is the model server up? (what the panel's status line shows)
 ```
 
 The command prints one JSON line per event: `heard`, `tool`, `result`,
-`ask`, `reply`, `error`, `done`. In a terminal it asks its questions
+`ask`, `reply`, `error`, `done` (and `status` for `--ping`). In a terminal it asks its questions
 there; `--yes` says yes to all of them.
 
 - Tests: `tools/agent/test_kke_assistant.py`. They use a stand-in model
   server that asks for a tool and then answers.
+- Without a model: `python3 tools/agent/standin_model.py --config OUT.json`
+  serves a scripted stand-in and writes a config for it (start the editor
+  with `KKE_ASSISTANT_CONFIG=OUT.json`). Ask it for "a spinning cube" and it
+  adds one with the Spin component, the way a real model should.
 - Pictures: `KKE_EDITOR_ASSISTANT=1` opens the panel, and
   `KKE_EDITOR_ASSISTANT_SAY=<words>` sends those words once.
 

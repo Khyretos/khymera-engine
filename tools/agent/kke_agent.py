@@ -1154,6 +1154,16 @@ def _live_ai(what, a, arg=None, args=None):
     return r
 
 
+def op_add(a):
+    """Add a thing to the open editor's scene, as + Add does: at the middle of the view, picked, and Ctrl+Z takes it away."""
+    return _live_ai("add", a, arg=a.kind)
+
+
+def op_component(a):
+    """Give the picked thing a component, as + Add component does (its prefab gets it); Ctrl+Z takes it off again."""
+    return _live_ai("component", a, arg=a.name)
+
+
 def op_goto(a):
     """Open a file in the editor's Code tab and put the view on a line (the person sees it). FILE is relative to the project or absolute."""
     return _live_ai("open_at", a, arg=f"{a.file}:{a.line}" + (f":{a.col}" if a.col else ""))
@@ -1315,7 +1325,7 @@ OPS = {
                              arg("--restore", help="put this point's changed and missing files back (each is kept first)")]),
     "open": (op_open, [arg("name", help="the project to open in the editor"),
                        arg("--page", choices=["projects"], help="start on this editor page (projects: the project list)")]),
-    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "point", "controls", "key", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
+    "live": (op_live, [arg("what", choices=["ping", "lua", "command", "objects", "select", "add", "component", "point", "controls", "key", "shot", "problems", "log", "open", "quit"], help="what to ask the running program"),
                        arg("arg", nargs="?", help="lua: the code; command: an editor command or step, e.g. workspace.assets, asset.forward=+y, asset.addGrip, scene.click=0.5:0.5 (./kke live command list shows all); objects: words to filter the scene's things by; select: the name of a thing in the scene (words of it are enough); point: a control's name|what to do there; shot: the PNG path; open: a project name; log: how many lines"),
                        arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "goto": (op_goto, [arg("file", help="the file, relative to the project or absolute"), arg("line", type=int, help="1-based line"),
@@ -1334,6 +1344,12 @@ OPS = {
     "suggestions": (op_suggestions, [arg("--all", action="store_true", help="include accepted and rejected ones"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "accept": (op_accept, [arg("id", type=int, help="the suggestion's id from `suggest`"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "reject": (op_reject, [arg("id", type=int, help="the suggestion's id"), arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "add": (op_add, [arg("kind", choices=["cube", "sphere", "capsule", "plane", "cylinder", "triangle", "light", "camera", "empty", "group"],
+                         help="what to add to the scene"),
+                     arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
+    "component": (op_component, [arg("name", choices=["Rigid body", "Collider", "Trigger area", "Script", "Breakable", "Sound", "Player control",
+                                                     "Follow camera", "Chase", "Spin"], help="the component to put on the picked thing"),
+                                 arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),
     "point": (op_point, [arg("control", help="the button, field or menu's name as the editor shows it, e.g. Play, Save, Filter nodes"),
                          arg("--note", help="a short line on what to do there, shown next to it"),
                          arg("--port", type=int, help="the live port (default 7357, or KKE_LIVE_PORT)")]),

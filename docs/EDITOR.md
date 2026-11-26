@@ -766,6 +766,11 @@ model makes it a prefab first.
   its **Speed** and stops **Stop distance** short of it. **Stay on the ground** on: it falls under gravity and only moves
   sideways; off: it also rises and sinks towards the target. Saved as `"chase": {"target", "speed", "stopDistance",
   "stayOnGround"}` in its prefab. Add component gives it a dynamic Rigid body and a Collider, as Player control does.
+- **Spin** (no code): while the game runs it turns round its own up axis at **Speed** degrees a second (360 is one
+  turn a second; a negative speed turns the other way). F2 puts it back as you placed it. Saved as
+  `"spin": {"speed": 90}` in its prefab. A falling rigid body turns by its own physics instead.
+
+Ctrl+Z takes back an added component (and Ctrl+Y puts it on again), like any other edit.
 
 **Play and the editor.** While the editor is open, everything the editor placed holds still where you put it (a
 dynamic body is held, so you can place it in the air). **Play** (F5) lets go: a dynamic cube falls onto the plane.
